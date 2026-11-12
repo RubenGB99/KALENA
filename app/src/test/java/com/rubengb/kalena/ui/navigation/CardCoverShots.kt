@@ -106,6 +106,8 @@ class CardCoverShots : MaterialShots() {
 
     /** Whether Inicio's tile is laid out (the page behind composes as the gesture starts, not all at once). */
     private var tileShown by androidx.compose.runtime.mutableStateOf(true)
+    /** The same album a second time on Inicio, far from the tile (another row). */
+    private var twin = false
 
     private fun scene(artist: Boolean = false, onReady: (NavHostController, OnBackPressedDispatcher) -> Unit) {
         fakeServerCovers()
@@ -135,6 +137,7 @@ class CardCoverShots : MaterialShots() {
                     composable<HomeRoute> { entry ->
                         CompositionLocalProvider(LocalEntryId provides entry.id) {
                             Box(Modifier.fillMaxSize().background(home)) {
+                                if (twin) Artwork(green, contentDescription = null, modifier = Modifier.offset(24.dp, 640.dp).size(56.dp), size = ArtSize.SMALL, shape = RoundedCornerShape(8.dp))
                                 // Another cover of Inicio (laid out from the start).
                                 Artwork(ArtworkRef("zz_other", "t"), contentDescription = null, modifier = Modifier.offset(24.dp, 420.dp).size(56.dp), size = ArtSize.SMALL, shape = RoundedCornerShape(8.dp))
                                 if (tileShown)
@@ -357,6 +360,37 @@ class CardCoverShots : MaterialShots() {
         val w = compose.onRoot().captureToImage().width
         val end = opening.last()
         assertTrue("the header shows the photo at the end: ${end.cover?.flattenToString()}", end.cover != null && end.cover.width() > 0.8f * w)
+    }
+
+    /**
+     * Rubén's video of 11-nov, 18:54 (tablet): «Romance» in «Redescubre» and in «Sin estrenar»;
+     * opening one, both covers hid, and it looked like the cover flew out of two places. Only the
+     * one tapped hides: the other is drawn all the way (until the page grows over it), opening and
+     * going back.
+     */
+    @Test fun theSameAlbumTwiceOnlyTheOneTappedHides() {
+        twin = true
+        var dispatcher: androidx.activity.OnBackPressedDispatcher? = null
+        scene { _, d -> dispatcher = d }
+        val d = compose.onRoot().fetchSemanticsNode().layoutInfo.density.density
+        fun twinShown(): Boolean {
+            val img = compose.onRoot().captureToImage().asAndroidBitmap()
+            val c = img.getPixel(((24 + 28) * d).toInt(), ((640 + 28) * d).toInt())
+            val r = (c shr 16) and 0xFF; val g = (c shr 8) and 0xFF; val b = c and 0xFF
+            return g > 120 && g > r + 40 && g > b + 40
+        }
+        assertTrue("the twin is there before", twinShown())
+        open()
+        // Opening: until the page reaches it, it stays.
+        val opening = (0 until 6).map { compose.mainClock.advanceTimeBy(16); twinShown() }
+        assertTrue("opening, the other cover of the album stays: $opening", opening.drop(1).all { it })
+        compose.mainClock.advanceTimeBy(1_500)
+        compose.runOnUiThread { dispatcher!!.onBackPressed() }
+        val back = (0 until 40).map { compose.mainClock.advanceTimeBy(16); twinShown() }
+        // Going back: once the page has shrunk off it, it is there every frame to the end.
+        val from = back.indexOfFirst { it }
+        assertTrue("going back, it shows: $back", from >= 0 && back.drop(from).all { it })
+        assertTrue("going back, it shows before the cover lands (the page off it): $back", from < 30)
     }
 
     /**

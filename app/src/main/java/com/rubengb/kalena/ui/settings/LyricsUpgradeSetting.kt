@@ -76,7 +76,7 @@ internal fun LyricsUpgradeGroup(status: LyricsUpgrade.Status, container: () -> L
             val material = Sonora.visual.material
             Line(
                 "Mejorar todas las letras",
-                "Pone a cada canción la letra más exacta (lrc.red primero) y la guarda en Jellyfin. Poco a poco y con Wi-Fi; las que editaste a mano solo las cambia la de lrc.red.",
+                "Pone a cada canción la letra de lrc.red (por sílabas, si no palabra a palabra y si no por líneas) y la guarda en Jellyfin. Poco a poco y con Wi-Fi; las que editaste a mano solo las cambia la de lrc.red por sílabas.",
                 onClick = if (material) null else begin,
             )
             if (material) Action("Empezar", "auto_awesome", filled = true, onClick = begin)
@@ -183,7 +183,7 @@ fun LyricsReviewPage(
     val body: @Composable androidx.compose.foundation.layout.ColumnScope.() -> Unit = {
         val list = songs
         Text(
-            "Kalena no pudo buscar la letra de estas canciones. Tócala para escucharla; en su menú tienes «Versión de la letra» y «Editar letra». Con ✓ la quitas de la lista.",
+            "Kalena no pudo buscar la letra de estas canciones. Tócala para escucharla; en su menú tienes «Editar letra». Con ✓ la quitas de la lista.",
             style = MaterialTheme.typography.bodyMedium,
             color = if (Sonora.visual.material) MaterialTheme.colorScheme.onSurfaceVariant else Sonora.colors.textSecondary,
             modifier = Modifier.padding(horizontal = if (Sonora.visual.material) 4.dp else 20.dp, vertical = 8.dp),

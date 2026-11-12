@@ -21,9 +21,6 @@ import okhttp3.RequestBody.Companion.toRequestBody
 import retrofit2.HttpException
 import java.util.concurrent.ConcurrentHashMap
 
-/** The versions of a song's lyrics to pick from, the one [shown] now and whether it was picked by hand. */
-data class LyricsVersions(val all: List<Lyrics>, val shown: Lyrics?, val chosen: Boolean)
-
 /**
  * Lyrics found on the internet for a song (null: none), when they were looked for, and how
  * finely timed they were saved in Jellyfin (null: not saved), so they are saved only once.
@@ -298,9 +295,12 @@ class LyricsRepository(
         // Lyrics the user edited are never looked for again.
         if (known?.lyrics?.edited == true) return@withLock known
         // Kept from before lrc.red came first (format 6): looked for again, unless already lrc.red's.
-        val upToDate = known != null && (known.format >= ONLINE_FORMAT || known.lyrics?.source == OnlineLyrics.LRC_RED)
+        val finest = (known?.lyrics?.level ?: -1) >= Lyrics.SYLLABLE_LEVEL
+        val upToDate = known != null && (known.format >= ONLINE_FORMAT || (known.lyrics?.source == OnlineLyrics.LRC_RED && finest))
+        // By syllables: kept 30 days. Less (by word, by line) or nothing: asked again after 3, so
+        // a song with lyrics by line gets them by syllables as soon as they appear somewhere.
         if (known != null && upToDate &&
-            now - known.at < (if (known.lyrics != null) FOUND_KEEP_MS else NOT_FOUND_KEEP_MS)
+            now - known.at < (if (finest) FOUND_KEEP_MS else NOT_FOUND_KEEP_MS)
         ) return@withLock known
         internetAsked.incrementAndGet()
         val entry = when (val r = online.find(song)) {
@@ -358,63 +358,6 @@ class LyricsRepository(
     /** Goes up by one when lyrics change by hand (chosen or edited): the screens showing them load them again. */
     val revision: kotlinx.coroutines.flow.StateFlow<Int> get() = _revision
     private val _revision = kotlinx.coroutines.flow.MutableStateFlow(0)
-
-    /**
-     * «Versión de la letra» (Rubén, 13-oct): every version of [song] the person can pick from (each
-     * place on the internet, and the one in Jellyfin when it is another), and the one shown now.
-     */
-    suspend fun versions(song: Song): LyricsVersions {
-        val jellyfin = (fromJellyfin(song) as? LyricsResult.Found)?.lyrics?.cleaned()
-        val found = online.all(song)
-        val list = found + listOfNotNull(jellyfin?.takeIf { j -> found.none { Lyrics.sameText(it, j) } })
-        val shown = onDevice(song) ?: jellyfin
-        val chosen = shown?.edited == true
-        return LyricsVersions(list, shown, chosen)
-    }
-
-    /**
-     * The person picks [lyrics] for [song]: shown from now on and never replaced by what Kalena
-     * finds by itself. In Jellyfin too when this user may manage lyrics (marked like an edit, so
-     * every device keeps it); otherwise only on this device. Null when saved in Jellyfin; otherwise
-     * a sentence saying it stays on this device.
-     */
-    suspend fun choose(song: Song, lyrics: Lyrics): String? {
-        val picked = lyrics.copy(edited = true)
-        val problem = saveEdited(song, picked)
-        if (problem != null) {
-            remember(song.id, OnlineEntry(picked, System.currentTimeMillis(), null, ONLINE_FORMAT))
-            replace(song.id, picked)
-        }
-        _revision.value++
-        return problem?.let { "Elegida en este móvil (Jellyfin no la ha guardado: $it)" }
-    }
-
-    /** Back to the version Kalena picks by itself for [song] (also in Jellyfin, when it had the picked one). */
-    suspend fun chooseAutomatic(song: Song) {
-        onlineMemory.remove(song.id)
-        onlineStore?.remove(song.id)
-        memory.remove(song.id)
-        cacheStore?.remove(song.id)
-        try {
-            val userId = session?.activeSession()?.userId
-            val server = (fromJellyfin(song) as? LyricsResult.Found)?.lyrics
-            if (userId != null && server?.edited == true && mayManageLyrics(userId)) {
-                val auto = (online.find(song) as? OnlineResult.Found)?.lyrics?.cleaned()
-                // The mark goes first: with it still there, the edited copy would be put back. If the
-                // automatic one is then not taken, the mark (and its copy) of the edited one comes back.
-                if (auto != null && writeEditedMark(song.id, userId, null, force = true)) {
-                    if (upload(song, userId, auto)) serverLevels[song.id] = minOf(auto.level, Lyrics.WORD_LEVEL)
-                    else writeEditedMark(song.id, userId, server, force = true)
-                }
-            }
-        } catch (e: CancellationException) {
-            throw e
-        } catch (_: Exception) {
-            // Jellyfin keeps the picked one for now; this device goes back to the automatic one.
-        }
-        memory.remove(song.id)
-        _revision.value++
-    }
 
     /**
      * Edited lyrics are also kept in the user's Jellyfin storage: a mark of their words and a
@@ -719,10 +662,12 @@ class LyricsRepository(
             // By syllables first (Rubén, 16-oct): a better level replaces; Apple Music's replaces
             // another version of the same song only when it is as well timed.
             val apple = found.appleTimed && found.level >= base && current?.fromApple != true && current?.source != OnlineLyrics.LRC_RED && current?.let { !Lyrics.sameText(it, found) } != false
-            // lrc.red's by syllables (Rubén, 10-nov, 15:38 and 15:42: first, «incluso en las que
-            // ya están guardadas en Jellyfin, todas»): they replace any other version of the same
-            // song, Jellyfin's included, and are saved there.
-            val red = found.source == OnlineLyrics.LRC_RED && found.level >= Lyrics.SYLLABLE_LEVEL && current?.source != OnlineLyrics.LRC_RED
+            // lrc.red's (Rubén, 10-nov, 15:42: «incluso en las que ya están guardadas en Jellyfin,
+            // todas»; 12-nov, 02:24: «busca todas las letras usando lrc.red, incluso las que están
+            // guardadas ya en Jellyfin y guarde la nueva, en el orden que te he dicho»): they
+            // replace any other version of the same song, Jellyfin's included, and are saved there,
+            // unless that one is more finely timed (syllables > words > lines > text).
+            val red = found.source == OnlineLyrics.LRC_RED && found.level >= Lyrics.LINE_LEVEL && found.level >= base && current?.source != OnlineLyrics.LRC_RED
             val preferred = apple || red
             if (found.level <= base && !preferred) return Choice(false, false)
             if (current != null && !Lyrics.sameSong(current, found)) return Choice(false, false)
@@ -733,8 +678,11 @@ class LyricsRepository(
             return Choice(true, save)
         }
 
-        /** 6 (3.1.2): lrc.red first; older answers are looked for again. */
-        const val ONLINE_FORMAT = 6
+        /**
+         * 6 (3.1.2): lrc.red first; older answers are looked for again. 7 (3.1.10): by line too
+         * when nothing is by syllables or by word; what was not by syllables is looked for again.
+         */
+        const val ONLINE_FORMAT = 7
 
         /** Lyrics shown in the last two minutes are not asked again (changing songs back and forth). */
         private const val FRESH_MS = 2 * 60_000L

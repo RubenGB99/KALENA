@@ -368,7 +368,7 @@ data class AppSettings(
     val appleSync: Boolean = true,
     /** Which of Apple's pictures are put in Jellyfin, by hand and by «Mantener al día» (point 11). */
     val applePictures: Set<ApplePicture> = ApplePicture.entries.toSet(),
-    /** Look for lyrics by syllables on the internet (LyricsPlus, Apple Music, lrc.red, AMLL); only by syllables (3.0.8). */
+    /** Look for lyrics on lrc.red: by syllables, word by word or by line, as it has them (3.1.10). */
     val onlineLyrics: Boolean = true,
     /** Save in Jellyfin the better lyrics found (when this user may manage lyrics there). */
     val saveOnlineLyrics: Boolean = true,

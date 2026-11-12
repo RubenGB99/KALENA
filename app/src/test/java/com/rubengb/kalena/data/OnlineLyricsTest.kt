@@ -16,61 +16,18 @@ import org.junit.Test
 
 class OnlineLyricsTest {
 
-    /** LyricsPlus answer (V2), made up: syllables, background vocals and the song it chose. */
-    private val lyricsPlus = """
-        {"type":"Word","metadata":{"source":"Apple"},
-         "lyrics":[
-          {"time":1000,"duration":2000,"text":"Hello there","syllabus":[
-             {"time":1000,"duration":300,"text":"Hel"},{"time":1300,"duration":400,"text":"lo "},
-             {"time":1800,"duration":900,"text":"there"}]},
-          {"time":4000,"duration":2500,"text":"Every day (every day)","syllabus":[
-             {"time":4000,"duration":200,"text":"Ev"},{"time":4200,"duration":200,"text":"ery "},
-             {"time":4500,"duration":800,"text":"day "},
-             {"time":5600,"duration":400,"text":"(every ","isBackground":true},
-             {"time":6000,"duration":500,"text":"day)","isBackground":true}]}
-         ],
-         "processingTime":{"selectedSongMetadata":{"title":"Hello There","artist":"Someone","duration":180.4}}}
+    /** lrc.red's TTML, made up: syllables and background vocals. */
+    private val syllablesTtml = """
+        <tt xmlns="http://www.w3.org/ns/ttml" xmlns:lrc="http://lrc.red/lyric-ttml-internal" xmlns:ttm="http://www.w3.org/ns/ttml#metadata" lrc:timing="Word"><body dur="180.4"><div begin="1.000" end="6.500">
+        <p begin="1.000" end="2.700"><span begin="1.000" end="1.300">Hel</span><span begin="1.300" end="1.700">lo</span> <span begin="1.800" end="2.700">there</span></p>
+        <p begin="4.000" end="6.500"><span begin="4.000" end="4.200">Ev</span><span begin="4.200" end="4.400">ery</span> <span begin="4.500" end="5.300">day</span><span ttm:role="x-bg"><span begin="5.600" end="6.000">(every</span> <span begin="6.000" end="6.500">day)</span></span></p>
+        </div></body></tt>
     """.trimIndent()
 
     @Test
-    fun lyricsPlusKeepsSyllablesAndBackgroundVocals() {
-        val parsed = OnlineLyrics.parseLyricsPlus(Json.parseToJsonElement(lyricsPlus).jsonObject)!!
-        val l = parsed.lyrics
-        assertEquals(LyricsSync.WORD, l.sync)
-        assertTrue(l.syllables)
-        assertEquals(Lyrics.SYLLABLE_LEVEL, l.level)
-        assertEquals("Apple Music · LyricsPlus", l.source)
-        assertEquals("Hello there", l.lines[0].text)
-        assertEquals(listOf("Hel", "lo", "there"), l.lines[0].cues.map { l.lines[0].text.substring(it.startChar, it.endChar) })
-        assertEquals(1300L, l.lines[0].cues[1].startMs)
-        assertEquals(1700L, l.lines[0].cues[1].endMs)
-        // Background vocals apart, with their own times; not in the main text.
-        assertEquals("Every day", l.lines[1].text)
-        assertEquals("(every day)", l.lines[1].background?.text)
-        assertEquals(5600L, l.lines[1].background?.startMs)
-        assertEquals("Hello There", parsed.title)
-        assertEquals(180_400L, parsed.durationMs)
-    }
-
-    @Test
-    fun appleMusicTimedByWholeWordsIsStillKaraoke() {
-        val words = """
-            {"type":"Word","metadata":{"source":"Apple"},"lyrics":[
-             {"time":1000,"duration":3000,"text":"Set fire","syllabus":[
-               {"time":1000,"duration":500,"text":"Set "},{"time":1500,"duration":2500,"text":"fire"}]}]}
-        """.trimIndent()
-        val l = OnlineLyrics.parseLyricsPlus(Json.parseToJsonElement(words).jsonObject)!!.lyrics
-        assertTrue(l.syllables)
-        assertEquals(Lyrics.SYLLABLE_LEVEL, l.level)
-        // The same timing from another service is word by word.
-        val other = OnlineLyrics.parseLyricsPlus(Json.parseToJsonElement(words.replace("\"Apple\"", "\"Musixmatch\"")).jsonObject)!!.lyrics
-        assertFalse(other.syllables)
-        assertEquals(Lyrics.WORD_LEVEL, other.level)
-    }
-
-    @Test
     fun syllablesAreSavedAsWholeWords() {
-        val l = OnlineLyrics.parseLyricsPlus(Json.parseToJsonElement(lyricsPlus).jsonObject)!!.lyrics
+        val l = OnlineLyrics.parseTtml(syllablesTtml, OnlineLyrics.LRC_RED)!!
+        assertEquals(Lyrics.SYLLABLE_LEVEL, l.level)
         val lrc = LrcWriter.write(l)
         // The background vocals go as a line in parentheses right after theirs (2.17.1).
         assertEquals(
@@ -117,28 +74,6 @@ class OnlineLyricsTest {
     }
 
     @Test
-    fun applesLyricsFromPaxSenix() {
-        val body = """
-            {"type":"Syllable","metadata":{"duration":189898},"content":[
-              {"timestamp":1000,"endtime":2600,"text":[
-                {"text":"Hel","timestamp":1000,"endtime":1300,"part":true},
-                {"text":"lo","timestamp":1300,"endtime":1600,"part":false},
-                {"text":"world","timestamp":1700,"endtime":2600,"part":false}],
-               "backgroundText":[{"text":"oh","timestamp":2000,"endtime":2400,"part":false}]},
-              {"timestamp":3000,"endtime":4000,"text":[{"text":"Bye","timestamp":3000,"endtime":4000,"part":false}],"backgroundText":[]}
-            ]}
-        """.trimIndent()
-        val parsed = OnlineLyrics.parsePaxSenixApple(Json.parseToJsonElement(body).jsonObject)!!
-        val l = parsed.lyrics
-        assertEquals(listOf("Hello world", "Bye"), l.lines.map { it.text })
-        assertTrue(l.fromApple && l.syllables)
-        assertEquals(LyricsSync.WORD, l.sync)
-        assertEquals(3, l.lines[0].cues.size)
-        assertEquals("oh", l.lines[0].background?.text)
-        assertEquals(189_898L, parsed.durationMs)
-    }
-
-    @Test
     fun ttmlBySyllablesWithBackgroundVocals() {
         val ttml = """
             <tt xmlns="http://www.w3.org/ns/ttml" xmlns:ttm="http://www.w3.org/ns/ttml#metadata">
@@ -148,7 +83,7 @@ class OnlineLyricsTest {
               </div></body>
             </tt>
         """.trimIndent()
-        val l = OnlineLyrics.parseTtml(ttml, "AMLL TTML DB")!!
+        val l = OnlineLyrics.parseTtml(ttml, OnlineLyrics.LRC_RED)!!
         assertEquals(listOf("Hello world", "Bye"), l.lines.map { it.text })
         assertEquals(LyricsSync.WORD, l.sync)
         assertTrue(l.syllables)
@@ -159,17 +94,6 @@ class OnlineLyricsTest {
         assertEquals(1_300L, OnlineLyrics.ttmlTime("1.3s"))
         assertEquals(3_723_000L, OnlineLyrics.ttmlTime("1:02:03"))
         assertNull(OnlineLyrics.ttmlTime("abc"))
-    }
-
-    @Test
-    fun theAppleMusicSongIsTheSameSong() {
-        val results = listOf(
-            """{"trackId":1,"trackName":"Midnight Sun","artistName":"Someone Else","trackTimeMillis":190000}""",
-            """{"trackId":2,"trackName":"Midnight Sun (Remix)","artistName":"Zara Larsson","trackTimeMillis":226100}""",
-            """{"trackId":3,"trackName":"Midnight Sun","artistName":"Zara Larsson","trackTimeMillis":189900}""",
-        ).map { Json.parseToJsonElement(it).jsonObject }
-        assertEquals(3L, OnlineLyrics.pickAppleTrack(results, "Midnight Sun", "Zara Larsson", 193_000))
-        assertNull(OnlineLyrics.pickAppleTrack(results, "Midnight Sun", "Zara Larsson", 120_000))
     }
 
     @Test
@@ -196,28 +120,6 @@ class OnlineLyricsTest {
     }
 
     @Test
-    fun lyricsPlusIsAlsoAskedWithoutTheDuration() {
-        // A file a few seconds longer than Apple's version: LyricsPlus turns it down with the duration.
-        val variants = OnlineLyrics.lyricsPlusVariants("Midnight Sun", 193_000)
-        assertEquals("Midnight Sun" to "193", variants.first())
-        assertTrue(("Midnight Sun" to null) in variants)
-        // Kalena's own check still accepts it (189,9 s in Apple).
-        assertTrue(OnlineLyrics.sameDuration(189_900, 193_000))
-        assertFalse(OnlineLyrics.sameDuration(170_000, 193_000))
-        // With the other apostrophe too, with and without the duration.
-        val apostrophe = OnlineLyrics.lyricsPlusVariants("Ain\u2019t In LA", 180_000)
-        assertTrue(("Ain't In LA" to "180") in apostrophe && ("Ain't In LA" to null) in apostrophe)
-    }
-
-    @Test
-    fun theOtherApostropheIsTriedToo() {
-        assertEquals("Ain't In LA", OnlineLyrics.otherApostrophe("Ain\u2019t In LA"))
-        assertEquals("Ain\u2019t In LA", OnlineLyrics.otherApostrophe("Ain't In LA"))
-        assertNull(OnlineLyrics.otherApostrophe("Hello"))
-        assertTrue(OnlineLyrics.sameTitle("Ain't In LA", "Ain\u2019t In LA"))
-    }
-
-    @Test
     fun onlyTheSameSongIsTaken() {
         assertTrue(OnlineLyrics.sameTitle("Hello", "Hello"))
         assertTrue(OnlineLyrics.sameTitle("Malamente (Cap.1: Augurio)", "MALAMENTE"))
@@ -226,6 +128,10 @@ class OnlineLyricsTest {
         assertTrue(OnlineLyrics.sameDuration(180_400, 182_000))
         assertFalse(OnlineLyrics.sameDuration(180_000, 200_000))
         assertTrue(OnlineLyrics.sameDuration(null, 200_000))
+        // A file a few seconds longer (189,9 s in lrc.red, 193 s in Jellyfin) is the same song.
+        assertTrue(OnlineLyrics.sameDuration(189_900, 193_000))
+        assertFalse(OnlineLyrics.sameDuration(170_000, 193_000))
+        assertTrue(OnlineLyrics.sameTitle("Ain't In LA", "Ain\u2019t In LA"))
     }
 
     @Test
@@ -292,29 +198,42 @@ class OnlineLyricsTest {
         assertTrue(agent, Regex("""[\w.+-]+@[\w-]+\.[\w.]+""").containsMatchIn(agent))
     }
 
-    @Test fun onlyBySyllablesFromTheInternet() {
-        // Rubén, 9-nov: word by word and by line, out.
+    @Test fun anyLyricsWithWordsFromTheInternet() {
+        // Rubén, 12-nov, 02:06: «la que no tenga por sílabas o palabras, pónmelas línea por línea,
+        // pero sin letra no se puede quedar una canción» (from 9-nov to then, by syllables only).
         val words = LrcParser.parse("[00:01.00]<00:01.00>It's <00:01.50>that <00:02.00>midnight", "KuGou")!!
         val lines = LrcParser.parse("[00:01.00]It's that midnight\n[00:03.00]Again", "LRCLIB")!!
-        assertFalse(OnlineLyrics.wanted(words))
-        assertFalse(OnlineLyrics.wanted(lines))
-        assertTrue(OnlineLyrics.wanted(OnlineLyrics.parseTtml(lrcRedTtml, OnlineLyrics.LRC_RED)!!))
+        val red = OnlineLyrics.parseTtml(lrcRedTtml, OnlineLyrics.LRC_RED)!!
+        assertTrue(OnlineLyrics.wanted(words))
+        assertTrue(OnlineLyrics.wanted(lines))
+        assertTrue(OnlineLyrics.wanted(red))
+        assertFalse(OnlineLyrics.wanted(LrcParser.parse("[00:01.00] \n[00:03.00]", "x") ?: lines.copy(lines = emptyList())))
+        // In this order: by syllables, word by word, by line.
+        assertTrue(Lyrics.preference(red) > Lyrics.preference(words))
+        assertTrue(Lyrics.preference(words) > Lyrics.preference(lines))
+        // Over lyrics edited by hand, lrc.red's by syllables only.
+        assertTrue(OnlineLyrics.bySyllables(red))
+        assertFalse(OnlineLyrics.bySyllables(words))
+        assertFalse(OnlineLyrics.bySyllables(lines))
     }
 
     // ------------------------------------------------------------- lrc.red first (3.1.2)
 
-    /** The internet, made up: lrc.red with [red] (or nothing), LyricsPlus with Apple's syllables. */
-    private fun internet(red: Boolean, asked: MutableList<String> = mutableListOf()) = okhttp3.OkHttpClient.Builder().addInterceptor { chain ->
+    /**
+     * The internet, made up: lrc.red with [red] (or nothing); LyricsPlus, LRCLIB and Apple would
+     * answer too, to see they are not asked (Rubén, 12-nov: «solo quiero lrc.red»).
+     */
+    private fun internet(red: Boolean, asked: MutableList<String> = mutableListOf(), ttml: String = lrcRedTtml, down: Boolean = false) = okhttp3.OkHttpClient.Builder().addInterceptor { chain ->
         val url = chain.request().url
         asked += url.host + url.encodedPath
         val body = when {
+            down -> null
             url.host == "lrc.red" && url.encodedPath == "/search.json" -> if (red) lrcRedHits else """{"hits":[]}"""
-            url.host == "lrc.red" -> lrcRedTtml
-            url.host.startsWith("lyricsplus") -> lyricsPlus.replace("Hello There", "Neon Rain").replace("Someone", "Mira Sol").replace("180.4", "200.8")
-            else -> null
+            url.host == "lrc.red" -> ttml
+            else -> """{"syncedLyrics":"[00:01.00]Lluvia neón"}"""
         }
         okhttp3.Response.Builder().request(chain.request()).protocol(okhttp3.Protocol.HTTP_1_1)
-            .code(if (body == null) 404 else 200).message("")
+            .code(if (body == null) 503 else 200).message("")
             .body(okhttp3.ResponseBody.Companion.run { (body ?: "").toResponseBody() })
             .build()
     }.build()
@@ -325,24 +244,21 @@ class OnlineLyricsTest {
         isFavorite = false, playCount = 0, container = "flac", trackGainDb = null, albumGainDb = null, hasLyrics = false,
     )
 
-    /** Rubén, 10-nov, 15:38: «prioriza en las lyrics que el proveedor sea lrc.red», over Apple Music's. */
-    @Test fun lrcRedFirst() = kotlinx.coroutines.runBlocking {
-        val found = OnlineLyrics(internet(red = true), Json { ignoreUnknownKeys = true }).find(neonRain)
+    /** Rubén, 12-nov, 02:20: «solo quiero lrc.red». */
+    @Test fun onlyLrcRed() = kotlinx.coroutines.runBlocking {
+        val asked = mutableListOf<String>()
+        val found = OnlineLyrics(internet(red = true, asked), Json { ignoreUnknownKeys = true }).find(neonRain)
         assertTrue("$found", found is com.rubengb.kalena.data.repository.OnlineResult.Found)
         assertEquals("lrc.red", (found as com.rubengb.kalena.data.repository.OnlineResult.Found).lyrics.source)
-    }
-
-    /** Without lrc.red's, the others' by syllables (Apple Music's from LyricsPlus here). */
-    @Test fun withoutLrcRedTheOthers() = kotlinx.coroutines.runBlocking {
-        val found = OnlineLyrics(internet(red = false), Json { ignoreUnknownKeys = true }).find(neonRain)
-        assertTrue("$found", found is com.rubengb.kalena.data.repository.OnlineResult.Found)
-        assertTrue((found as com.rubengb.kalena.data.repository.OnlineResult.Found).lyrics.fromApple)
-    }
-
-    /** «Versión de la letra»: lrc.red's listed first. */
-    @Test fun lrcRedFirstAmongTheVersions() = kotlinx.coroutines.runBlocking {
-        val all = OnlineLyrics(internet(red = true), Json { ignoreUnknownKeys = true }).all(neonRain)
-        assertEquals("lrc.red", all.first().source)
+        assertTrue("$asked", asked.all { it.startsWith("lrc.red/") })
+        // Not in lrc.red: nothing from the internet (Jellyfin's stay), nobody else is asked.
+        val asked2 = mutableListOf<String>()
+        val none = OnlineLyrics(internet(red = false, asked2), Json { ignoreUnknownKeys = true }).find(neonRain)
+        assertEquals(com.rubengb.kalena.data.repository.OnlineResult.NotFound, none)
+        assertTrue("$asked2", asked2.all { it.startsWith("lrc.red/") })
+        // lrc.red down: «no answer» (asked again later), not «nothing».
+        val down = OnlineLyrics(internet(red = true, down = true), Json { ignoreUnknownKeys = true }).find(neonRain)
+        assertEquals(com.rubengb.kalena.data.repository.OnlineResult.Failed, down)
     }
 
     /**
@@ -364,5 +280,36 @@ class OnlineLyricsTest {
         assertEquals(com.rubengb.kalena.data.repository.LyricsRepository.Companion.Choice(use = true, save = false), choose(jellyfins, red, null, Lyrics.WORD_LEVEL, false))
         // lrc.red's already: Apple Music's do not take their place.
         assertFalse(choose(red, apple, null, Lyrics.WORD_LEVEL, true).use)
+    }
+
+    /** lrc.red's for River Lea (Adele): timed by line only (lrc:timing="Line"), as on 12-nov. */
+    private val lrcRedByLine = """
+        <tt xmlns="http://www.w3.org/ns/ttml" xmlns:lrc="http://lrc.red/lyric-ttml-internal" xmlns:ttm="http://www.w3.org/ns/ttml#metadata" lrc:timing="Line" xml:lang="es"><head><metadata><ttm:agent type="person" xml:id="v1"/></metadata></head><body dur="200.8"><div begin="4.340" end="9.000"><p begin="4.340" end="6.062" ttm:agent="v1">Lluvia neón</p><p begin="6.500" end="9.000" ttm:agent="v1">Bajo la luz</p></div></body></tt>
+    """.trimIndent()
+
+    @Test fun byLineRatherThanNoLyrics() = kotlinx.coroutines.runBlocking {
+        val online = OnlineLyrics(internet(red = true, ttml = lrcRedByLine), Json { ignoreUnknownKeys = true })
+        val found = online.find(neonRain)
+        assertTrue("$found", found is com.rubengb.kalena.data.repository.OnlineResult.Found)
+        val l = (found as com.rubengb.kalena.data.repository.OnlineResult.Found).lyrics
+        assertEquals(Lyrics.LINE_LEVEL, l.level)
+        assertEquals(listOf("Lluvia neón", "Bajo la luz"), l.lines.map { it.text })
+        // But never over lyrics edited by hand.
+        assertTrue(online.findRed(neonRain) !is com.rubengb.kalena.data.repository.OnlineResult.Found)
+        // With nothing in Jellyfin, they are shown and saved there.
+        val choose = com.rubengb.kalena.data.repository.LyricsRepository.Companion::choose
+        val yes = com.rubengb.kalena.data.repository.LyricsRepository.Companion.Choice(use = true, save = true)
+        assertEquals(yes, choose(null, l, null, -1, true))
+        // Jellyfin's by line or without times: lrc.red's take their place, saved there (Rubén, 12-nov,
+        // 02:24: «incluso las que están guardadas ya en Jellyfin y guarde la nueva»); once.
+        val jellyfins = LrcParser.parse("[00:04.30]Lluvia neón\n[00:06.40]Bajo la luz", "Jellyfin")!!
+        assertEquals(yes, choose(jellyfins, l, null, Lyrics.LINE_LEVEL, true))
+        assertEquals(yes, choose(LrcParser.plain("Lluvia neón\nBajo la luz", "Jellyfin")!!, l, null, Lyrics.TEXT, true))
+        assertFalse(choose(jellyfins, l, Lyrics.LINE_LEVEL, Lyrics.LINE_LEVEL, true).save)
+        // Another song's words: not.
+        assertFalse(choose(LrcParser.parse("[00:01.00]Never mind I'll find someone like you\n[00:03.00]I wish nothing but the best", "Jellyfin")!!, l, null, Lyrics.LINE_LEVEL, true).use)
+        // In the order: lrc.red's by line do not push Jellyfin's word by word aside.
+        val words = LrcParser.parse("[00:04.34]<00:04.34>Lluvia <00:05.56>neón\n[00:06.50]<00:06.50>Bajo <00:07.00>la <00:07.60>luz", "Jellyfin")!!
+        assertFalse(choose(words, l, null, Lyrics.WORD_LEVEL, true).use)
     }
 }

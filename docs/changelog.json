@@ -1,6 +1,28 @@
 {
   "versions": [
     {
+      "version": "3.1.10",
+      "date": "2026-11-12",
+      "changes": [
+        {
+          "type": "mejora",
+          "text": "Letras: solo de lrc.red, por sílabas, si no palabra a palabra y si no por líneas. Ya no se queda sin letra una canción que lrc.red tiene por líneas"
+        },
+        {
+          "type": "mejora",
+          "text": "Al abrir Kalena tras actualizar, repasa sola todas las letras con lrc.red (con wifi) y guarda la nueva en Jellyfin, también en lugar de la que ya había, salvo que esa esté mejor sincronizada"
+        },
+        {
+          "type": "cambio",
+          "text": "Fuera «Versión de la letra» del menú de las canciones: con un solo proveedor solo hay una versión"
+        },
+        {
+          "type": "arreglo",
+          "text": "Material: con el mismo álbum en dos filas, la portada vuela solo desde la tarjeta que pulsas"
+        }
+      ]
+    },
+    {
       "version": "3.1.9",
       "date": "2026-11-12",
       "changes": [

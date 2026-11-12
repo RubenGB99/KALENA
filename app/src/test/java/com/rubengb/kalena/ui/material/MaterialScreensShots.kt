@@ -32,7 +32,10 @@ class MaterialScreensShots : MaterialShots() {
         compose.onNodeWithText("Actualizaciones").assertExists()
         settle()
         // The newest open, with its changes (opened once the history has loaded: waited for, in a loaded machine it took longer).
-        compose.waitUntil(10_000) { runCatching { compose.onNodeWithText("Novedades").assertExists() }.isSuccess }
+        // Any of its blocks: a version may have only fixes (3.1.9), with no «Novedades».
+        compose.waitUntil(10_000) {
+            listOf("Novedades", "Cambios", "Arreglos").any { runCatching { compose.onNodeWithText(it).assertExists() }.isSuccess }
+        }
         if (System.getProperty("shots") != null) shot("m_updates")
     }
 
