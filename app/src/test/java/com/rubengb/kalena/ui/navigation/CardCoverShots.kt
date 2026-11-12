@@ -82,21 +82,33 @@ open class CardCoverShots : MaterialShots() {
             val r = (c shr 16) and 0xFF; val g = (c shr 8) and 0xFF; val b = c and 0xFF
             if (kotlin.math.abs(r - 0x2A) + kotlin.math.abs(g - 0x20) + kotlin.math.abs(b - 0x20) > 24) notHome++
         }
-        // Separate patches of green (4-neighbour flood fill on the sampled grid).
+        // Separate patches of green (4-neighbour flood fill on the sampled grid), each with its box.
         val seen = Array(h) { BooleanArray(w) }
-        var blobs = 0
+        val patches = ArrayList<IntArray>() // size, x0, y0, x1, y1
         for (y in 0 until h) for (x in 0 until w) if (green[y][x] && !seen[y][x]) {
             var size = 0
+            var x0 = x; var y0 = y; var x1 = x; var y1 = y
             val stack = ArrayDeque<Int>(); stack.add(y * w + x); seen[y][x] = true
             while (stack.isNotEmpty()) {
                 val v = stack.removeLast(); size++
                 val vy = v / w; val vx = v % w
+                x0 = minOf(x0, vx); x1 = maxOf(x1, vx); y0 = minOf(y0, vy); y1 = maxOf(y1, vy)
                 for ((dx, dy) in listOf(1 to 0, -1 to 0, 0 to 1, 0 to -1)) {
                     val nx = vx + dx; val ny = vy + dy
                     if (nx in 0 until w && ny in 0 until h && green[ny][nx] && !seen[ny][nx]) { seen[ny][nx] = true; stack.add(ny * w + nx) }
                 }
             }
-            if (size >= 6) blobs++
+            if (size >= 6) patches += intArrayOf(size, x0, y0, x1, y1)
+        }
+        // A patch inside the biggest one's box (with a margin of a fifth of it, at least 3 cells) is
+        // the same picture, split by what is drawn over it (on the tablet an artist's name cuts the
+        // foot of their photo into pieces and the bar's scrim a line off its top); one elsewhere is
+        // another cover (the card's, 28 cells wide, far off).
+        val big = patches.maxByOrNull { it[0] }
+        val blobs = if (big == null) 0 else 1 + patches.count { p ->
+            if (p === big) return@count false
+            val mx = maxOf(3, (big[3] - big[1]) / 5); val my = maxOf(3, (big[4] - big[2]) / 5)
+            !(p[1] >= big[1] - mx && p[3] <= big[3] + mx && p[2] >= big[2] - my && p[4] <= big[4] + my)
         }
         val f = Frame(ms, if (maxX < 0) null else android.graphics.Rect(minX * step, minY * step, (maxX + 1) * step, (maxY + 1) * step), blobs, notHome.toFloat() / (w * h))
         bmp.recycle()
@@ -123,6 +135,8 @@ open class CardCoverShots : MaterialShots() {
     protected open val layoutClass = LayoutClass.COMPACT
 
     private fun scene(artist: Boolean = false, onReady: (NavHostController, OnBackPressedDispatcher) -> Unit) {
+        // A slow test machine is not a slow tap (see tapFreshMs).
+        tapFreshMs = 60_000L
         fakeServerCovers()
         val green = greenCover()
         compose.mainClock.autoAdvance = false

@@ -85,6 +85,13 @@ private const val HANDOVER_FROM = 0.7f
 private const val TAP_REACH_DP = 96f
 private const val TAP_FRESH_MS = 800L
 
+/**
+ * How old a tap may be (ms). The tests raise it: on a slow test machine a page sometimes came out
+ * more than 800 ms after its tap and opened without the card (measured: 1 run in 3), which is not
+ * what a phone does and made the frames measured wrong.
+ */
+internal var tapFreshMs = TAP_FRESH_MS
+
 /** Material's emphasized curves: decelerating into the page, and into the card going back. */
 private val OpenEasing = CubicBezierEasing(0.05f, 0.7f, 0.1f, 1f)
 private val CloseEasing = CubicBezierEasing(0.2f, 0f, 0f, 1f)
@@ -282,7 +289,7 @@ class CardTransform {
         if (origins.containsKey(target.id)) return true
         if (target.id in opened) return false
         val item = itemOf(target) ?: return false
-        if (tap == Offset.Unspecified || System.currentTimeMillis() - tapAt > TAP_FRESH_MS) return false
+        if (tap == Offset.Unspecified || System.currentTimeMillis() - tapAt > tapFreshMs) return false
         val reach = TAP_REACH_DP * density
         val candidates = spots.values
             .filter { it.entryId == initial.id && it.ref.itemId == item }
@@ -717,6 +724,10 @@ private fun MaterialCardPage(
     }
 
     fun cover(): CoverMorph? {
+        // Read first, always: a layer that asks before the page is placed gets null and, having
+        // read no state, was never asked again (measured: the card's picture never drawn on the
+        // way in, so the page's header, with the name and its shade, flew instead).
+        val p = progress().coerceIn(0f, 1f)
         if (!active || transform == null || origin == null) return null
         val outer = holder.coordinates?.takeIf { it.isAttached } ?: return null
         val page = inside.coordinates?.takeIf { it.isAttached } ?: return null
@@ -744,7 +755,6 @@ private fun MaterialCardPage(
             ha > ca -> { val cw = hero.height * ca; Rect(hero.center.x - cw / 2f, hero.top, hero.center.x + cw / 2f, hero.bottom) }
             else -> { val ch = hero.width / ca; val top = hero.top + (hero.height - ch) * 0.2f; Rect(hero.left, top, hero.right, top + ch) }
         }
-        val p = progress().coerceIn(0f, 1f)
         val open = ease01((p - WINDOW_FROM) / (1f - WINDOW_FROM))
         val travel = ease01(p / TRAVEL_TO)
         // The picture travels with the card's shape to that part (Rubén, 12-nov, 21:26: «una forma
@@ -752,11 +762,19 @@ private fun MaterialCardPage(
         // artistas»): before, it went to the whole header, on the tablet a band about 3 times as
         // wide as high, so it stretched on the way and came back as a flat strip into the circle
         // (measured). The rest of the page opens round it afterwards.
+        // Its size grows by the same factor every step, not by the same pixels (Rubén, 12-nov,
+        // 22:03: «como si fueses un cirujano diseñador de animaciones»): on the tablet the
+        // artist's photo is 7.5 times the card, and going by pixels it grew 22% in its first frame
+        // and 3% in its last (measured), a jump off the card. Its middle goes straight.
         val from = crop                              // in the page
-        val to = lerpRect(card, crop, travel)        // on screen
+        val grow = kotlin.math.exp(kotlin.math.ln(crop.width / card.width) * travel)
+        val mid = androidx.compose.ui.geometry.lerp(card.center, crop.center, travel)
+        val to = Rect(mid.x - card.width * grow / 2f, mid.y - card.height * grow / 2f, mid.x + card.width * grow / 2f, mid.y + card.height * grow / 2f)
         val sx = to.width / from.width
         val sy = to.height / from.height
-        val coverRadius = origin.radiusPx / sx + (heroRadius - origin.radiusPx / sx) * travel
+        // Its corner, as a part of its size: a circle stays round until it starts growing.
+        val corner = origin.radiusPx / card.width + (heroRadius / crop.width - origin.radiusPx / card.width) * travel
+        val coverRadius = corner * from.width
         return CoverMorph(
             clip = lerpRect(from, Rect(Offset.Zero, Size(page.size.width.toFloat(), page.size.height.toFloat())), open),
             radius = coverRadius * (1f - open),
@@ -831,12 +849,15 @@ private fun MaterialCardPage(
                 Box(
                     Modifier
                         .layout { m, c ->
-                            val st = cover()?.stand
-                            val placed = m.measure(androidx.compose.ui.unit.Constraints.fixed((st?.width ?: 1f).roundToInt().coerceAtLeast(1), (st?.height ?: 1f).roundToInt().coerceAtLeast(1)))
-                            layout(c.maxWidth, c.maxHeight) { placed.place(st?.left?.roundToInt() ?: 0, st?.top?.roundToInt() ?: 0) }
+                            // (Read so that it is asked again once the page is placed: asked before,
+                            // it had nothing and was not asked again, measured: a frame with the
+                            // page's header, name and all, instead of the card's picture.)
+                            val st = if (placed) cover()?.stand else null
+                            val pl = m.measure(androidx.compose.ui.unit.Constraints.fixed((st?.width ?: 1f).roundToInt().coerceAtLeast(1), (st?.height ?: 1f).roundToInt().coerceAtLeast(1)))
+                            layout(c.maxWidth, c.maxHeight) { pl.place(st?.left?.roundToInt() ?: 0, st?.top?.roundToInt() ?: 0) }
                         }
                         .graphicsLayer {
-                            val g = if (coverWay) cover() else null
+                            val g = if (coverWay && placed) cover() else null
                             alpha = g?.standAlpha ?: 0f
                             shape = RoundedCornerShape(g?.standRadius ?: 0f)
                             clip = true
