@@ -86,6 +86,8 @@ class AppState(
     val look: Look get() = Look.of(prefs.galaxy, prefs.reduceMotion)
     /** Material: the colour of the window's bar now (from the cover that plays), for Windows' title bar. */
     var materialChrome by mutableStateOf<androidx.compose.ui.graphics.Color?>(null)
+    /** The tab of Galaxy's Biblioteca open (it stays when coming back from an album or an artist). */
+    var libraryTab by mutableStateOf(com.rubengb.kalena.desktop.data.LibraryRow.CANCIONES)
 
     private val stack = mutableStateListOf<Route>(startRoute())
 
