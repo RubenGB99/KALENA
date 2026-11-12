@@ -747,8 +747,13 @@ private fun MaterialCardPage(
         val p = progress().coerceIn(0f, 1f)
         val open = ease01((p - WINDOW_FROM) / (1f - WINDOW_FROM))
         val travel = ease01(p / TRAVEL_TO)
-        val from = lerpRect(crop, hero, travel)     // in the page
-        val to = lerpRect(card, hero, travel)       // on screen
+        // The picture travels with the card's shape to that part (Rubén, 12-nov, 21:26: «una forma
+        // más bonita y mejor que vuelen las imágenes y encajen mejor en la tablet, sobre todo
+        // artistas»): before, it went to the whole header, on the tablet a band about 3 times as
+        // wide as high, so it stretched on the way and came back as a flat strip into the circle
+        // (measured). The rest of the page opens round it afterwards.
+        val from = crop                              // in the page
+        val to = lerpRect(card, crop, travel)        // on screen
         val sx = to.width / from.width
         val sy = to.height / from.height
         val coverRadius = origin.radiusPx / sx + (heroRadius - origin.radiusPx / sx) * travel
@@ -759,7 +764,7 @@ private fun MaterialCardPage(
             translationX = to.left - from.left * sx,
             translationY = to.top - from.top * sy,
             open = open,
-            stand = hero,
+            stand = crop,
             standRadius = heroRadius,
             // The card's picture (already loaded) travels: the page's own cover may still be
             // loading (a frame with no cover at all, measured). It gives way to the page's own as

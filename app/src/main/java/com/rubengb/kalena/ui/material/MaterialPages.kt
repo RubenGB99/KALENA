@@ -284,10 +284,17 @@ fun MaterialArtistScreen(artistId: String, contentPadding: PaddingValues) {
     var look by androidx.compose.runtime.remember(ar.id) { androidx.compose.runtime.mutableStateOf<com.rubengb.kalena.data.artwork.ArtistLook?>(null) }
     // Always, for the logo too (Rubén, 3-nov, «logos de artistas en todos los lados», and 4-nov,
     // «sigo sin los logos»): before, only when a video was wanted, so a phone never had one.
-    androidx.compose.runtime.LaunchedEffect(ar.id) {
-        look = runCatching {
+    // Administrators with «Mantener al día» (as Galaxy's page since 2.17.4): what Jellyfin lacks or
+    // Apple Music changed (photo, wide picture, logo) is saved there when the page opens. Material's
+    // page never did (Rubén, 12-nov, 21:40: «no se cambian los logos de Jellyfin por los de Apple
+    // Music, no se actualiza solo»): only the weekly pass, on Wi-Fi with battery, every 7 days.
+    val keepUpToDate = settings.appleSync && profile?.isAdministrator == true
+    androidx.compose.runtime.LaunchedEffect(ar.id, keepUpToDate) {
+        val found = runCatching {
             container.appleLooks.artist(ar.id, ar.name, (d.albums + d.singlesAndEps).map { it.title }, songs = d.topSongs.map { it.title })
         }.getOrNull()
+        look = found
+        if (found != null && keepUpToDate) container.artistPhotos.syncOne(ar, found)
     }
     // «Canciones»: every song of the artist, newest album first (Jorge, 11-nov: instead of «Lo que más escuchas»).
     // Theirs and those of others they take part in («feat.»), each with all its artists under it,

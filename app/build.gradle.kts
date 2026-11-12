@@ -94,6 +94,7 @@ android {
         unitTests.all { test ->
             if (project.hasProperty("shots")) {
                 test.systemProperty("shots", "1")
+                if (project.hasProperty("photo")) test.systemProperty("photo", project.property("photo") as String)
                 test.systemProperty("shots.dir", project.layout.buildDirectory.dir("material-shots").get().asFile.absolutePath)
             }
         }

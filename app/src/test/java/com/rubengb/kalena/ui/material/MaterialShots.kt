@@ -106,7 +106,9 @@ abstract class MaterialShots {
                 add(coil3.intercept.Interceptor { chain ->
                     val data = chain.request.data
                     val id = (data as? String)?.substringAfter("Items/", "")?.substringBefore('/')
-                    val f = id?.takeIf { it.isNotEmpty() }?.let { File(out, "covers/$it.png") }
+                    // For a video, a real photo in place of the green one (-Dphoto=…).
+                    val photo = System.getProperty("photo")?.takeIf { id == "zz_green" }?.let(::File)?.takeIf { it.exists() }
+                    val f = photo ?: id?.takeIf { it.isNotEmpty() }?.let { File(out, "covers/$it.png") }
                     if (f != null && f.exists()) chain.withRequest(chain.request.newBuilder().data(f).build()).proceed() else chain.proceed()
                 })
             }.build(),

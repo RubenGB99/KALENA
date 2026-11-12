@@ -213,6 +213,9 @@ open class CardCoverShots : MaterialShots() {
      * [maxMove]: how far (share of the screen) the cover may move from one frame to the next.
      */
     private fun checkJourney(name: String, all: List<Frame>, skipFirst: Boolean = false, maxMove: Double = 0.11, overlaysFrom: Float = 2f) {
+        // Recording a video with a real photo (-Pphoto): its colours are not the green measured.
+        if (System.getProperty("photo") != null) return
+
         val frames = if (skipFirst) all.drop(1) else all
         val covers = frames.mapNotNull { it.cover }
         assertTrue("$name: the cover is there in every frame (without: ${frames.withIndex().filter { it.value.cover == null }.map { it.index }})", frames.all { it.cover != null })
@@ -348,7 +351,7 @@ open class CardCoverShots : MaterialShots() {
         val closing = record("cover_artist_close", 45)
         checkJourney("artist closing", closing, maxMove = 1.0, overlaysFrom = 0.05f)
         val end = closing.last()
-        assertTrue("artist closing ends in the circle: ${end.cover?.flattenToString()} window ${end.window}", end.window < 0.1f && end.cover!!.width() < 0.3f * compose.onRoot().captureToImage().width)
+        if (System.getProperty("photo") == null) assertTrue("artist closing ends in the circle: ${end.cover?.flattenToString()} window ${end.window}", end.window < 0.1f && end.cover!!.width() < 0.3f * compose.onRoot().captureToImage().width)
     }
 
     /**
