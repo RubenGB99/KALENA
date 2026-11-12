@@ -6,6 +6,12 @@ versión y lo que cambia, sin detalles técnicos.
 
 ## Versiones nuevas
 
+### 3.1.12 — Colaboraciones en la página del artista (12-nov)
+- **Material, página de artista:** debajo de «Canciones» (que sigue con solo las suyas, como pediste el 11-nov) sale
+  «Colaboraciones», con las canciones de otros en las que participa y, debajo de cada título, todos sus artistas como en Spotify
+  («KAROL G, Judeline, rusowsky»).
+  Los artistas que solo colaboran (Swae Lee, rusowsky) salían vacíos (vídeo de Rubén, 16:46).
+
 ### 3.1.11 — La letra de lrc.red, siempre (12-nov)
 - **Letras:** la de lrc.red se pone siempre que la tenga y se guarda en Jellyfin, también en lugar de una de Jellyfin
   mejor sincronizada y de las editadas o elegidas antes de esta versión. Pasaba con Hasta Los Dientes, que lrc.red

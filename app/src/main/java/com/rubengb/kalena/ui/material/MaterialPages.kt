@@ -290,11 +290,13 @@ fun MaterialArtistScreen(artistId: String, contentPadding: PaddingValues) {
         }.getOrNull()
     }
     // «Canciones»: every song of the artist, newest album first (Jorge, 11-nov: instead of «Lo que más escuchas»).
-    val allSongs by androidx.compose.runtime.produceState<List<com.rubengb.kalena.domain.model.Song>>(emptyList(), ar.id) {
-        // Only the artist's own (Jorge, 11-nov): the first artist of the song is them, not a «feat.».
+    val everySong by androidx.compose.runtime.produceState<List<com.rubengb.kalena.domain.model.Song>>(emptyList(), ar.id) {
         value = runCatching { container.library.artistSongsNewestFirst(ar.id) }.getOrDefault(emptyList())
-            .filter { s -> s.artists.firstOrNull()?.id?.let { it == ar.id } ?: true }
     }
+    // Only the artist's own (Jorge, 11-nov): the first artist of the song is them, not a «feat.».
+    val allSongs = androidx.compose.runtime.remember(everySong, ar.id) { everySong.filter { s -> s.artists.firstOrNull()?.id?.let { it == ar.id } ?: true } }
+    // The rest, «Colaboraciones»: songs of others they take part in (Rubén, 12-nov, 16:46).
+    val features = androidx.compose.runtime.remember(everySong, allSongs) { everySong - allSongs.toSet() }
     MaterialArtistPage(
         video = com.rubengb.kalena.ui.artist.heroVideo(look, tablet, settings.artistVideoPhone),
         logo = com.rubengb.kalena.ui.artist.artistLogoUrl(ar, look),
@@ -327,6 +329,8 @@ fun MaterialArtistScreen(artistId: String, contentPadding: PaddingValues) {
             }
         },
         onSong = { i -> container.player.play(allSongs, i, PlaybackContext(ContextType.ARTIST, ar.id, ar.name)) },
+        features = features,
+        onFeature = { i -> container.player.play(features, i, PlaybackContext(ContextType.ARTIST, ar.id, ar.name)) },
         onAlbum = { navigator.openAlbum(it.id) },
         menu = menu,
         contentPadding = contentPadding,

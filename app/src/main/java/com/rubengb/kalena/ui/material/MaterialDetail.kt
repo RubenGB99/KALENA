@@ -465,6 +465,9 @@ fun MaterialArtistPage(
      * video of 9-nov: «algunas imágenes anchas no se aplican y se ve el corte con ese difuminado»).
      */
     wide: String? = null,
+    /** Songs of other artists they take part in («feat.»), shown under «Colaboraciones». */
+    features: List<Song> = emptyList(),
+    onFeature: (Int) -> Unit = {},
 ) {
     // Jorge's video of 9-nov (tablet): while the photo came, its initials («WK» on purple) showed in
     // the header. Only an artist with no photo has them; else the copy already seen (the card's,
@@ -627,43 +630,16 @@ fun MaterialArtistPage(
                 item(key = "top_h") { MaterialShelfHead("Canciones") }
                 // As Galaxy's (Jorge, 11-nov): columns of four side by side; swipe for the next four,
                 // the next column peeking in at the edge.
-                item(key = "top") {
-                    val pages = remember(topSongs) { topSongs.chunked(4) }
-                    androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxWidth()) {
-                        val columnWidth = minOf(if (pages.size > 1) maxWidth - 40.dp else maxWidth, 480.dp)
-                        val pagerState = androidx.compose.foundation.pager.rememberPagerState { pages.size }
-                        androidx.compose.foundation.pager.HorizontalPager(
-                            state = pagerState,
-                            pageSize = androidx.compose.foundation.pager.PageSize.Fixed(columnWidth),
-                            beyondViewportPageCount = 1,
-                            verticalAlignment = Alignment.Top,
-                            key = { "top_page_$it" },
-                        ) { p ->
-                            Column(Modifier.width(columnWidth).padding(horizontal = 8.dp)) {
-                                pages[p].forEachIndexed { j, s ->
-                                    val i = p * 4 + j
-                                var songMenuOpen by remember { mutableStateOf(false) }
-                                val songMenu = rememberSongMenu(s, onArtistPage = artistId)
-                                Row(
-                                    Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).songRowClicks(onPlay = { onSong(i) }, onMenu = { songMenuOpen = true }).padding(start = 8.dp, top = 4.dp, bottom = 4.dp),
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(16.dp),
-                                ) {
-                                    Text("${i + 1}", style = MaterialTheme.typography.titleMedium, color = scheme.onSurfaceVariant, textAlign = TextAlign.Center, maxLines = 1, softWrap = false, overflow = TextOverflow.Visible, modifier = Modifier.width(20.dp).wrapContentWidth(unbounded = true))
-                                    Artwork(s.artwork, contentDescription = null, modifier = Modifier.size(48.dp), size = ArtSize.SMALL, shape = RoundedCornerShape(8.dp))
-                                    Column(Modifier.weight(1f)) {
-                                        // Jorge, 10-nov: long names move instead of «…».
-                                        com.rubengb.kalena.ui.components.MarqueeText(s.title, MaterialTheme.typography.bodyLarge, scheme.onSurface)
-                                        com.rubengb.kalena.ui.components.MarqueeText(s.album.orEmpty(), MaterialTheme.typography.bodyMedium, scheme.onSurfaceVariant)
-                                    }
-                                    MaterialInPlaylistMark(s.id)
-                                    SongMenuButton(songMenu, songMenuOpen) { songMenuOpen = it }
-                                }
-                                }
-                            }
-                        }
-                    }
-                }
+                item(key = "top") { SongColumns("top", topSongs, artistId, { it.album.orEmpty() }, onSong) }
+            }
+            // Songs of others they take part in (Rubén, 12-nov, 16:46: «los artistas que colaboran
+            // en canciones de otros artistas no les aparecen las canciones en su página»; «Canciones»
+            // has only their own since 11-nov): under them all the song's artists, the main one first
+            // and those taking part after it, as Spotify (Rubén, 17:04: «artista principal, artista
+            // colaborador, artista colaborador 2»).
+            if (features.isNotEmpty()) {
+                item(key = "ft_h") { MaterialShelfHead("Colaboraciones") }
+                item(key = "ft") { SongColumns("ft", features, artistId, { s -> s.artists.joinToString(", ") { it.name }.ifBlank { s.artistLine } }, onFeature) }
             }
             if (albums.isNotEmpty()) {
                 item(key = "al_h") { MaterialShelfHead("Álbumes") }
@@ -786,3 +762,47 @@ private val KNOWN_PHOTO_SHAPES = java.util.concurrent.ConcurrentHashMap<String, 
 
 /** Where Apple's pictures and videos are cut in the header, from -1 (the top) to 1: near the middle. */
 private const val APPLE_KEEP_TOP = -0.2f
+
+/**
+ * An artist's songs as columns of four side by side (as Galaxy's, Jorge, 11-nov): swipe for the
+ * next four, the next column peeking in at the edge. [below]: the line under each title.
+ */
+@Composable
+private fun SongColumns(key: String, songs: List<Song>, artistId: String?, below: (Song) -> String, onSong: (Int) -> Unit) {
+    val scheme = MaterialTheme.colorScheme
+    val pages = remember(songs) { songs.chunked(4) }
+    androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxWidth()) {
+        val columnWidth = minOf(if (pages.size > 1) maxWidth - 40.dp else maxWidth, 480.dp)
+        val pagerState = androidx.compose.foundation.pager.rememberPagerState { pages.size }
+        androidx.compose.foundation.pager.HorizontalPager(
+            state = pagerState,
+            pageSize = androidx.compose.foundation.pager.PageSize.Fixed(columnWidth),
+            beyondViewportPageCount = 1,
+            verticalAlignment = Alignment.Top,
+            key = { "${key}_page_$it" },
+        ) { p ->
+            Column(Modifier.width(columnWidth).padding(horizontal = 8.dp)) {
+                pages[p].forEachIndexed { j, s ->
+                    val i = p * 4 + j
+                    var songMenuOpen by remember { mutableStateOf(false) }
+                    val songMenu = rememberSongMenu(s, onArtistPage = artistId)
+                    Row(
+                        Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).songRowClicks(onPlay = { onSong(i) }, onMenu = { songMenuOpen = true }).padding(start = 8.dp, top = 4.dp, bottom = 4.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(16.dp),
+                    ) {
+                        Text("${i + 1}", style = MaterialTheme.typography.titleMedium, color = scheme.onSurfaceVariant, textAlign = TextAlign.Center, maxLines = 1, softWrap = false, overflow = TextOverflow.Visible, modifier = Modifier.width(20.dp).wrapContentWidth(unbounded = true))
+                        Artwork(s.artwork, contentDescription = null, modifier = Modifier.size(48.dp), size = ArtSize.SMALL, shape = RoundedCornerShape(8.dp))
+                        Column(Modifier.weight(1f)) {
+                            // Jorge, 10-nov: long names move instead of «…».
+                            com.rubengb.kalena.ui.components.MarqueeText(s.title, MaterialTheme.typography.bodyLarge, scheme.onSurface)
+                            com.rubengb.kalena.ui.components.MarqueeText(below(s), MaterialTheme.typography.bodyMedium, scheme.onSurfaceVariant)
+                        }
+                        MaterialInPlaylistMark(s.id)
+                        SongMenuButton(songMenu, songMenuOpen) { songMenuOpen = it }
+                    }
+                }
+            }
+        }
+    }
+}
