@@ -104,7 +104,7 @@ fun KalenaWindow(app: AppState, controls: WindowControls) {
                 // as any window; Kalena's own bar only where there is no system one (the tests).
                 if (controls.ownTitleBar) TitleBar(controls, translucent = app.fullPlayer)
                 // A newer Kalena: Windows' InfoBar at the top (Ajustes has its own page for it).
-                if (app.session != null && !app.fullPlayer && app.route != Route.Updates) {
+                if (app.session != null && !app.fullPlayer && !app.onUpdatesPage) {
                     UpdateInfoBar(app, Modifier.padding(start = 12.dp, end = 12.dp, top = 8.dp, bottom = 4.dp))
                 }
                 Box(Modifier.weight(1f).fillMaxWidth()) {
@@ -161,13 +161,12 @@ private fun MainArea(app: AppState) {
                     is Route.Library -> LibraryScreen(app, r.tab)
                     Route.Playlists -> PlaylistsScreen(app)
                     Route.Search -> SearchScreen(app)
-                    Route.Settings -> SettingsScreen(app)
-                    Route.Updates -> UpdatesScreen(app)
+                    // Ajustes as Windows' own (Jorge, 12-nov): the profile is its «Inicio», Actualizaciones a page of it.
+                    Route.Settings, Route.Updates, Route.Profile -> SettingsWindow(app)
                     Route.Radio -> RadioScreen(app)
                     is Route.Album -> AlbumScreen(app, r.id)
                     is Route.Artist -> ArtistScreen(app, r.id, r.name)
                     is Route.Playlist -> PlaylistScreen(app, r.id, r.name)
-                    Route.Profile -> ProfileScreen(app)
                 }
             }
             AnimatedVisibility(
@@ -204,7 +203,7 @@ private fun SideBar(app: AppState) {
             NavItem(Icons.Rounded.Radio, "Radio", r == Route.Radio) { app.go(Route.Radio) }
         }
         Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            NavItem(Icons.Rounded.Settings, "Ajustes", r == Route.Settings) { app.go(Route.Settings) }
+            NavItem(Icons.Rounded.Settings, "Ajustes", r == Route.Settings || r == Route.Profile || r == Route.Updates) { app.go(Route.Settings) }
             val name = app.session?.userName.orEmpty()
             // The profile, as on the phone (Windows list 2, point 5): a click on the name opens it.
             Row(Modifier.height(52.dp).clip(RoundedCornerShape(12.dp)).clickable(onClickLabel = "Tu perfil") { app.go(Route.Profile) }.pointerHoverIcon(PointerIcon.Hand).padding(horizontal = 12.dp),
@@ -314,7 +313,7 @@ private fun GalaxyWindow(app: AppState, controls: WindowControls) {
                 Box(Modifier.weight(1f).fillMaxWidth()) { GalaxyFullPlayer(app, fullTab); Toast(app, bottom = PLAYER_BAR + 20.dp) }
                 return@Column
             }
-            if (app.route != Route.Updates) UpdateInfoBar(app, Modifier.padding(start = 12.dp, end = 12.dp, bottom = 8.dp))
+            if (!app.onUpdatesPage) UpdateInfoBar(app, Modifier.padding(start = 12.dp, end = 12.dp, bottom = 8.dp))
             // The page goes down to the bottom, under the bar's glass; its lists leave room for it.
             Box(Modifier.weight(1f).fillMaxWidth()) {
                 // The pages are drawn into [barHaze] too, so the bar's glass blurs them.
@@ -326,13 +325,12 @@ private fun GalaxyWindow(app: AppState, controls: WindowControls) {
                     is Route.Library -> LibraryScreen(app, r.tab)
                     Route.Playlists -> PlaylistsScreen(app)
                     Route.Search -> SearchScreen(app)
-                    Route.Settings -> SettingsScreen(app)
-                    Route.Updates -> UpdatesScreen(app)
+                    // Ajustes as Windows' own (Jorge, 12-nov): the profile is its «Inicio», Actualizaciones a page of it.
+                    Route.Settings, Route.Updates, Route.Profile -> SettingsWindow(app)
                     Route.Radio -> RadioScreen(app)
                     is Route.Album -> AlbumScreen(app, r.id)
                     is Route.Artist -> ArtistScreen(app, r.id, r.name)
                     is Route.Playlist -> PlaylistScreen(app, r.id, r.name)
-                    Route.Profile -> ProfileScreen(app)
                 }
                 }
                 }

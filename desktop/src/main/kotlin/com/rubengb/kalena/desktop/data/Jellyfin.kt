@@ -46,6 +46,10 @@ class Jellyfin(
     @Volatile
     var session: Session? = null
 
+    /** Ajustes → Sonido → Calidad: the AAC bitrate, or null for the original file. */
+    @Volatile
+    var quality: Int? = null
+
     /** `Authorization: MediaBrowser Client="Kalena", Device=…, DeviceId=…, Version=…, Token=…`. */
     fun authorization(token: String? = session?.token): String = buildString {
         append("MediaBrowser Client=\"Kalena\", Device=\"").append(enc(deviceName))
@@ -112,6 +116,10 @@ class Jellyfin(
         items(mapOf("userId" to uid(), "artistIds" to artistId, "includeItemTypes" to "Audio", "recursive" to "true", "sortBy" to "PlayCount,SortName",
             "sortOrder" to "Descending", "limit" to "100") + images()).map(::song)
 
+    /** Songs like [songId] (Jellyfin's «mezcla instantánea»), for «Reproducción automática». */
+    suspend fun instantMix(songId: String, limit: Int = 50): List<Song> =
+        list(get("Items/$songId/InstantMix", mapOf("userId" to uid(), "limit" to limit.toString()) + images())).map(::song)
+
     suspend fun playlistSongs(id: String): List<Song> =
         list(get("Playlists/$id/Items", mapOf("userId" to uid()) + images())).map(::song)
 
@@ -172,6 +180,10 @@ class Jellyfin(
     /** The song's file as it is (FLAC, Hi-Res…): mpv plays it all. The token goes in a header, not here. */
     fun streamUrl(songId: String): String {
         val s = session ?: error("Sin sesión")
+        val bitrate = quality
+        // Ajustes → Sonido → Calidad: below «Original», Jellyfin's AAC in HLS (as the phone's), so it seeks well.
+        if (bitrate != null) return "${s.server}/Audio/$songId/master.m3u8?mediaSourceId=$songId&audioCodec=aac&audioBitRate=$bitrate" +
+            "&maxAudioChannels=2&transcodingMaxAudioChannels=2&segmentContainer=ts&playSessionId=${enc(deviceId)}-$songId&deviceId=${enc(deviceId)}"
         return "${s.server}/Audio/$songId/stream?static=true&deviceId=${enc(deviceId)}"
     }
 

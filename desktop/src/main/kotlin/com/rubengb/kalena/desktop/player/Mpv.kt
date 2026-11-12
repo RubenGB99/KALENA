@@ -37,6 +37,8 @@ interface Engine {
     fun seek(seconds: Double)
     fun setVolume(percent: Int)
     fun setHeaders(headers: List<String>)
+    /** An mpv option at run time (Ajustes → Sonido: «replaygain», «audio-exclusive»). */
+    fun setOption(name: String, value: String) {}
     fun stop()
     fun close()
     /** Changes reported by the engine (time, length, pause, playlist position, idle). */
@@ -136,6 +138,8 @@ class MpvEngine(mpvPath: File, volume: Int) : Engine {
     override fun setPause(paused: Boolean) = setProperty("pause", JsonPrimitive(paused))
     override fun seek(seconds: Double) = command("seek", JsonPrimitive(seconds), JsonPrimitive("absolute"))
     override fun setVolume(percent: Int) = setProperty("volume", JsonPrimitive(percent.coerceIn(0, 100)))
+
+    override fun setOption(name: String, value: String) = setProperty(name, JsonPrimitive(value))
 
     override fun setHeaders(headers: List<String>) {
         // One by one with «append»: a header has commas, which a whole list would split.

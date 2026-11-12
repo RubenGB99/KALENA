@@ -22,6 +22,16 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 
+/**
+ * The pages of Ajustes (Jorge, 12-nov: «los ajustes que tiene Android … con la disposición de los
+ * Ajustes de Windows; Inicio sería la pantalla de Perfil»), in the order of its list at the left.
+ */
+enum class SettingsSection(val title: String) {
+    HOME("Inicio"), SOUND("Sonido"), PLAYBACK("Reproducción"), DESIGN("Diseño"), BAR("Barra de arriba"),
+    LIBRARY("Biblioteca"), RADIO("Radio"), MINI("Minirreproductor"), STORAGE("Almacenamiento"), ABOUT("Acerca de Kalena"),
+    UPDATES("Actualizaciones"),
+}
+
 /** Where the main window is. */
 sealed interface Route {
     /**
@@ -173,6 +183,7 @@ class AppState(
                 p.state.map { it.error to Radio.isRadio(it.current?.id) }.distinctUntilChanged().collect { (error, radio) -> if (radio && error != null) say(error) }
             }
         }
+        applyPlayback()
         store.session()?.let { signedIn(it) }
     }
 
@@ -218,6 +229,10 @@ class AppState(
         if (r == Route.Settings && route == Route.Settings) return
         if (r == Route.Updates && route == Route.Updates) return
         if (r == Route.Profile) loadProfile()
+        // Ajustes, the profile and Actualizaciones are one window as Windows' Settings: the profile its «Inicio».
+        if (r == Route.Profile) settingsSection = SettingsSection.HOME
+        if (r == Route.Updates) settingsSection = SettingsSection.UPDATES
+        if (r == Route.Settings && route != Route.Profile && route != Route.Updates) loadProfile()
         stack.add(r)
     }
 
@@ -237,14 +252,36 @@ class AppState(
     }
 
     fun setStyle(galaxy: Boolean) {
+        val here = route
         prefs = store.update { it.copy(galaxy = galaxy) }
         // Each style has its own first page (Galaxy's «Biblioteca» does not exist in Material).
         if (galaxy && stack.firstOrNull() is Route.Library) { stack.clear(); stack.add(Route.Home) }
         if (!galaxy && stack.any { it == Route.Home }) { stack.clear(); stack.add(Route.Library()) }
+        // Chosen in Ajustes: Ajustes stays open.
+        if ((here == Route.Settings || here == Route.Profile || here == Route.Updates) && route != here) stack.add(here)
     }
+    /** The page of Ajustes open (Ajustes, the profile and Actualizaciones are the same window now). */
+    var settingsSection by mutableStateOf(SettingsSection.HOME)
+
+    /** Ajustes → Actualizaciones is open (Windows' InfoBar of a new version is not shown over it). */
+    val onUpdatesPage: Boolean
+        get() = (route == Route.Settings || route == Route.Profile || route == Route.Updates) && settingsSection == SettingsSection.UPDATES
+
+    /** Ajustes → Sonido and Reproducción, given to the player (at start and on each change). */
+    fun applyPlayback(p: com.rubengb.kalena.desktop.data.Prefs = prefs) {
+        jellyfin.quality = com.rubengb.kalena.desktop.data.StreamQuality.entries.firstOrNull { it.name == p.streamQuality }?.bitrate
+        runCatching { engine?.setOption("replaygain", if (p.normalize) "track" else "no") }
+        runCatching { engine?.setOption("audio-exclusive", if (p.exclusive) "yes" else "no") }
+        player?.autoplay = if (p.autoplay) { song -> jellyfin.instantMix(song.id) } else null
+    }
+
     fun setReduceMotion(on: Boolean) { prefs = store.update { it.copy(reduceMotion = on) } }
     fun saveVolume(v: Int) { prefs = store.update { it.copy(volume = v) } }
-    fun updatePrefs(change: (Prefs) -> Prefs) { prefs = store.update(change) }
+    fun updatePrefs(change: (Prefs) -> Prefs) {
+        val before = prefs
+        prefs = store.update(change)
+        if (before.streamQuality != prefs.streamQuality || before.normalize != prefs.normalize || before.exclusive != prefs.exclusive || before.autoplay != prefs.autoplay) applyPlayback()
+    }
 
     fun say(text: String) { message = text }
 

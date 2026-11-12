@@ -16,6 +16,14 @@ data class Prefs(
     val galaxy: Boolean = true,
     val volume: Int = 100,
     val reduceMotion: Boolean = false,
+    /** Ajustes → Sonido (as the phone's): «Calidad», a [StreamQuality] name. */
+    val streamQuality: String = "ORIGINAL",
+    /** Ajustes → Sonido: «Normalizar volumen» (the files' ReplayGain, through mpv). */
+    val normalize: Boolean = false,
+    /** Ajustes → Sonido: «Modo exclusivo» (WASAPI exclusive: the sound only for Kalena). */
+    val exclusive: Boolean = false,
+    /** Ajustes → Reproducción: «Reproducción automática» (when the queue ends, similar songs). */
+    val autoplay: Boolean = false,
     /** Where the window was (screen pixels) and whether it was maximised; null the first time. */
     val windowBounds: WindowBounds? = null,
     val maximized: Boolean = true,
@@ -54,6 +62,14 @@ data class Prefs(
     /** Galaxy's «Biblioteca» rows that are off ([LibraryRow] names), as the phone's «Apartados». */
     val libraryHidden: Set<String> = emptySet(),
 )
+
+/** Ajustes → Sonido → Calidad: the phone's four (null bitrate: the original file). */
+enum class StreamQuality(val label: String, val description: String, val bitrate: Int?) {
+    ORIGINAL("Original", "El archivo tal cual, sin pérdida (FLAC, ALAC, MP3…).", null),
+    AAC_320("AAC 320 kbps", "Jellyfin lo convierte a AAC: gasta menos.", 320_000),
+    AAC_256("AAC 256 kbps", "Buena calidad con menos datos.", 256_000),
+    AAC_128("AAC 128 kbps", "Para conexiones lentas.", 128_000),
+}
 
 /** What a place of Galaxy's bar at the top can open (Jorge's list of 8-nov). */
 enum class GalaxyTab(val label: String) {

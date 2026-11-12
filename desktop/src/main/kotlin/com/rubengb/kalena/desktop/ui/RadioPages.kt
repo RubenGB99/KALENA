@@ -100,7 +100,7 @@ fun RadioScreen(app: AppState) {
                 Text("Sin emisoras", style = Fluent.style(20, FontWeight.SemiBold))
                 Text("Añade emisoras desde Ajustes → Radio.", style = Fluent.style(14, color = Fluent.textSecondary))
                 Spacer(Modifier.height(16.dp))
-                FluentButton("Ir a Ajustes → Radio", { app.go(Route.Settings) }, accent = true)
+                FluentButton("Ir a Ajustes → Radio", { app.settingsSection = com.rubengb.kalena.desktop.SettingsSection.RADIO; app.go(Route.Settings) }, accent = true)
             }
             else -> ScrollGrid(app, GridCells.Adaptive(180.dp), Modifier.fillMaxSize(), spacing = 16.dp) {
                 itemsIndexed(stations, key = { _, s -> s.uuid }) { i, s ->
