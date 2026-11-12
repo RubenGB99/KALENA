@@ -304,7 +304,10 @@ private fun GalaxyWindow(app: AppState, controls: WindowControls) {
             Box(Modifier.weight(1f).fillMaxWidth()) {
                 // The pages are drawn into [barHaze] too, so the bar's glass blurs them.
                 val barHaze = androidx.compose.runtime.remember { dev.chrisbanes.haze.HazeState() }
-                CompositionLocalProvider(LocalBottomInset provides PLAYER_BAR + FLOATING_BAR_BOTTOM + 16.dp) {
+                // Radio with a station on (Jorge, 13-nov, as the phone's): the bar goes, the page's
+                // card has the controls; music of Jellyfin keeps it.
+                val barHidden = app.route == Route.Radio && com.rubengb.kalena.desktop.data.Radio.isRadio(LocalPlayerState.current.current?.id)
+                CompositionLocalProvider(LocalBottomInset provides if (barHidden) 24.dp else PLAYER_BAR + FLOATING_BAR_BOTTOM + 16.dp) {
                 Box(Modifier.fillMaxSize().hazeSource(barHaze)) {
                 when (val r = app.route) {
                     Route.Home -> GalaxyHome(app)
@@ -321,13 +324,20 @@ private fun GalaxyWindow(app: AppState, controls: WindowControls) {
                 }
                 }
                 }
-                Toast(app, bottom = PLAYER_BAR + FLOATING_BAR_BOTTOM + 20.dp)
+                Toast(app, bottom = if (barHidden) 28.dp else PLAYER_BAR + FLOATING_BAR_BOTTOM + 20.dp)
                 CompositionLocalProvider(LocalBarHaze provides barHaze) {
-                    PlayerBar(
-                        app, onLyrics = { fullTab = 0; app.fullPlayer = true }, onQueue = { fullTab = 1; app.fullPlayer = true },
-                        modifier = Modifier.align(Alignment.BottomCenter).padding(start = FLOATING_BAR_SIDE, end = FLOATING_BAR_SIDE, bottom = FLOATING_BAR_BOTTOM),
-                        floating = true,
-                    )
+                    AnimatedVisibility(
+                        !barHidden,
+                        modifier = Modifier.align(Alignment.BottomCenter),
+                        enter = slideInVertically(tween(if (app.look.reduceMotion) 0 else 260)) { it } + fadeIn(),
+                        exit = slideOutVertically(tween(if (app.look.reduceMotion) 0 else 220)) { it } + fadeOut(),
+                    ) {
+                        PlayerBar(
+                            app, onLyrics = { fullTab = 0; app.fullPlayer = true }, onQueue = { fullTab = 1; app.fullPlayer = true },
+                            modifier = Modifier.padding(start = FLOATING_BAR_SIDE, end = FLOATING_BAR_SIDE, bottom = FLOATING_BAR_BOTTOM),
+                            floating = true,
+                        )
+                    }
                 }
             }
         }
