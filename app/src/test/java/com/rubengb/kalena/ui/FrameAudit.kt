@@ -80,10 +80,12 @@ class FrameAudit(private val cellPx: Int, private val edgesX: List<Int> = emptyL
      * Each cell's jumps away from what it showed (more than [jump] in a channel, in one frame) that
      * come back to it (within a third of that) after at most [within] frames, having stayed away;
      * those at the same frames (±1) side by side, [minCells] or more, are a blink.
-     * (8 of 24 px: measured on every cover flight, the moving title and play button make at most 7
-     * that look like one; the player's next cover blinking, 22.)
+     * (10 of 24 px: measured on every animation audited, things moving make at most 8 that look like
+     * one, the tablet player's flat buttons sliding up as it opens; the blinks found were 22 (the
+     * next cover's edge), about 50 (the empty box over the mini) and over 1000 (the frame with no
+     * cover at a song change).)
      */
-    fun blinks(jump: Float = 40f, within: Int = 40, minCells: Int = 8): List<Blink> {
+    fun blinks(jump: Float = 40f, within: Int = 40, minCells: Int = 10): List<Blink> {
         data class Ev(val s: Int, val e: Int, val cx: Int, val cy: Int)
         val evs = ArrayList<Ev>()
         for (cy in 0 until rows) for (cx in 0 until cols) {

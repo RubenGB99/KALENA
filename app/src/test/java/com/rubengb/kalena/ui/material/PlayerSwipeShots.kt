@@ -50,8 +50,8 @@ class PlayerSwipeShots : MaterialShots() {
 
     @Test fun letGoWithoutChangingSongTheNextCoverDoesNotBlink() {
         fakeServerCovers()
-        val now = song("Leak It", "FLO").copy(artwork = art("swipe_now", 215f))
-        val next = song("Romance", "FLO").copy(id = "s-next", artwork = art("swipe_next_green", 110f))
+        val now = song("Prueba Azul", "Kalena Pruebas").copy(artwork = art("swipe_now", 215f))
+        val next = song("Prueba Naranja", "Kalena Pruebas").copy(id = "s-next", artwork = art("swipe_next_green", 110f))
         queue(listOf(now, next), 0)
         compose.mainClock.autoAdvance = false
         setMaterial(0xFFE91E63.toInt()) {

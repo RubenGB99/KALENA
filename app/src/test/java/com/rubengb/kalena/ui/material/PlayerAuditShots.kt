@@ -29,9 +29,9 @@ open class PlayerAuditShots : MaterialShots() {
     protected open val layoutClass = LayoutClass.COMPACT
     private val songs by lazy {
         listOf(
-            song("Romance", "FLO").copy(id = "s-prev", artwork = art("audit_prev_orange", 28f)),
-            song("Leak It", "FLO").copy(id = "s-now", artwork = art("audit_now_blue", 215f)),
-            song("Caught Up", "FLO").copy(id = "s-next", artwork = art("audit_next_green", 110f)),
+            song("Prueba Naranja", "Kalena Pruebas").copy(id = "s-prev", artwork = art("audit_prev_orange", 28f)),
+            song("Prueba Azul", "Kalena Pruebas").copy(id = "s-now", artwork = art("audit_now_blue", 215f)),
+            song("Prueba Verde", "Kalena Pruebas").copy(id = "s-next", artwork = art("audit_next_green", 110f)),
         )
     }
 

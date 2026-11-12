@@ -57,6 +57,7 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.util.VelocityTracker
@@ -238,7 +239,9 @@ fun MaterialPlayerOverlay(
         if (a != null && m != null) {
             // It takes over from the mini's cover once its picture is drawn (before, a frame or
             // two with no cover at all while it loaded at its size).
-            var ready by remember { mutableStateOf(false) }
+            // The mini's picture, drawn at once under its own (see PlayerMorph.miniPicture).
+            val carried = morph.miniPicture?.takeIf { morph.miniPictureOf == song.artwork }
+            var ready by remember { mutableStateOf(carried != null) }
             // (No picture, or one that does not come: its K at once, or after 150 ms.)
             LaunchedEffect(Unit) { if (song.artwork != null) kotlinx.coroutines.delay(150); ready = true }
             androidx.compose.runtime.DisposableEffect(ready) {
@@ -266,8 +269,13 @@ fun MaterialPlayerOverlay(
                         shadowElevation = lerpF(2.dp.toPx(), 16.dp.toPx(), q)
                     },
             ) {
+                val bmp = (carried as? android.graphics.drawable.BitmapDrawable)?.bitmap
+                if (bmp != null) androidx.compose.foundation.Image(
+                    remember(bmp) { androidx.compose.ui.graphics.painter.BitmapPainter(bmp.asImageBitmap()) },
+                    contentDescription = null, modifier = Modifier.fillMaxSize(), contentScale = androidx.compose.ui.layout.ContentScale.Crop,
+                )
                 androidx.compose.runtime.CompositionLocalProvider(com.rubengb.kalena.ui.navigation.LocalArtSpots provides null) {
-                    Artwork(song.artwork, contentDescription = null, modifier = Modifier.fillMaxSize(), size = ArtSize.XL, shape = RoundedCornerShape(0.dp), iconBehind = !Radio.isRadio(song.id), onPicture = { ready = true })
+                    Artwork(song.artwork, contentDescription = null, modifier = Modifier.fillMaxSize(), size = ArtSize.XL, shape = RoundedCornerShape(0.dp), iconBehind = !Radio.isRadio(song.id) && bmp == null, onPicture = { ready = true })
                 }
             }
         }

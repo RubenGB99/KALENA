@@ -62,7 +62,7 @@ open class AppAuditShots : MaterialShots() {
 
     @Test fun playerOpensAndCloses() {
         fakeServerCovers()
-        playing(song("Leak It", "FLO").copy(artwork = art("audit_now_blue", 215f)), isPlaying = false)
+        playing(song("Prueba Azul", "Kalena Pruebas").copy(artwork = art("audit_now_blue", 215f)), isPlaying = false)
         val open = MutableStateFlow(0)
         compose.mainClock.autoAdvance = false
         var back: androidx.activity.OnBackPressedDispatcher? = null

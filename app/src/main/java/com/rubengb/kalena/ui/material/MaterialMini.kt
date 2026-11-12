@@ -263,6 +263,7 @@ fun MaterialMiniPlayer(
                     shape = RoundedCornerShape(12.dp),
                     placeholderIcon = if (radio) Icons.Rounded.Radio else Icons.Rounded.MusicNote,
                     iconBehind = !radio,
+                    onPicture = if (ghost) null else { d -> morph.miniPicture = d; morph.miniPictureOf = radioCover ?: song.artwork },
                 )
             }
             Spacer(Modifier.width(12.dp))

@@ -52,6 +52,16 @@ class PlayerMorph {
      */
     var travellerShown by mutableStateOf(false)
 
+    /**
+     * The picture the mini-player's cover is showing: the travelling cover draws it from its first
+     * frame while its own, bigger, loads (the audit, 13-nov: on the tablet it waited, small, and
+     * came in at three times the size).
+     */
+    var miniPicture by mutableStateOf<android.graphics.drawable.Drawable?>(null)
+
+    /** Whose cover [miniPicture] is (a song just changed: not the old one's). */
+    var miniPictureOf by mutableStateOf<com.rubengb.kalena.domain.model.ArtworkRef?>(null)
+
     /** Style Material (set by MainScaffold). */
     var material = false
 
