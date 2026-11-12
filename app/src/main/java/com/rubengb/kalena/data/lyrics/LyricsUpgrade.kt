@@ -21,10 +21,12 @@ import java.io.File
  * lrc.red o la más exacta a todas las canciones de la biblioteca, y que una vez hecho desaparezca»).
  *
  * Goes through every song of the library, the most played first, and does with each what Kalena
- * already did with a song when it played ([LyricsRepository.upgrade]): lrc.red's by syllables
- * first, or the most finely timed of the others, saved in Jellyfin when better than what it has;
- * never over lyrics chosen or edited by hand. One song at a time with a pause ([PAUSE_MS]): lrc.red
- * is small and free, and Apple's search (asked when lrc.red has no syllables) allows ~20 a minute.
+ * already did with a song when it played ([LyricsRepository.upgrade]): lrc.red's (3.1.10: the only
+ * place), by syllables, word by word or by line, saved in Jellyfin in place of what it has unless
+ * that is more finely timed; over lyrics chosen or edited by hand, only lrc.red's by syllables. One
+ * song at a time with a pause ([PAUSE_MS]): lrc.red is small and free.
+ *
+ * From 3.1.10 it starts by itself, the first time Kalena opens after the update (Rubén, 12-nov).
  *
  * What is done is kept on the device ([dir]), so it goes on where it was left. Once every song is
  * done the button is gone; the songs added later are done by themselves ([LyricsUpgradeWorker]).
@@ -67,8 +69,8 @@ class LyricsUpgrade(
          * The rules the songs done were done with. When they change, every song is looked at
          * again (most from what is kept, without asking the internet). 2: lrc.red over lyrics
          * edited by hand (3.1.4). 3: which songs could not be reviewed is kept (3.1.7; before, only
-         * how many). 4: by line when there is nothing by syllables or by word (3.1.10: «sin letra no
-         * se puede quedar una canción»).
+         * how many). 4: lrc.red only, by syllables, word by word or by line, also over the lyrics
+         * already in Jellyfin (3.1.10); and it starts by itself.
          */
         val rules: Int = 1,
     ) {
@@ -95,12 +97,19 @@ class LyricsUpgrade(
             runCatching { doneFile.forEachLine { if (it.isNotBlank()) doneIds += it.trim() } }
         }
         loaded = true
-        // Done with older rules: all again (the button shows its progress again meanwhile).
+        // Done with older rules: all again (the button shows its progress again meanwhile). From
+        // rules 4 (3.1.10) it starts by itself, button pressed or not (Rubén, 12-nov, 02:24: «al
+        // entrar después de actualizar que se ponga a buscar todas las letras usando lrc.red»).
         val st = _status.value
-        if (st.started && st.rules < RULES) {
+        if (st.rules < RULES) {
             doneIds.clear()
             withContext(Dispatchers.IO) { runCatching { doneFile.delete() } }
-            update { it.copy(rules = RULES, done = 0, gaveUp = 0, gaveUpIds = emptyList(), tries = emptyMap(), finishedAt = null) }
+            update {
+                it.copy(
+                    started = true, paused = false,
+                    rules = RULES, done = 0, saved = 0, gaveUp = 0, gaveUpIds = emptyList(), tries = emptyMap(), finishedAt = null,
+                )
+            }
         }
     }
 

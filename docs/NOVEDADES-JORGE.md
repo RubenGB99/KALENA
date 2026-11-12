@@ -6,9 +6,14 @@ versión y lo que cambia, sin detalles técnicos.
 
 ## Versiones nuevas
 
-### 3.1.10 — Ninguna canción sin letra (12-nov)
-- **Letras:** si no hay letra por sílabas ni palabra a palabra, Kalena pone la de por líneas (lrc.red, Apple Music,
-  LRCLIB…) y la guarda en Jellyfin. Cuando aparezca una por sílabas, la cambia sola. Pasaba con River Lea de Adele.
+### 3.1.10 — Letras solo de lrc.red (12-nov)
+- **Letras:** solo de lrc.red: por sílabas, si no palabra a palabra y si no por líneas, y se guarda en Jellyfin. Ya no
+  se queda sin letra una canción que lrc.red tiene por líneas (pasaba con River Lea de Adele). Si después sale por
+  sílabas, la cambia sola. Si lrc.red no la tiene, se queda la de Jellyfin.
+- **Toda la biblioteca, sola:** al abrir Kalena después de actualizar, repasa todas las letras con lrc.red (con wifi y
+  con aviso del progreso) y guarda la nueva en Jellyfin, también en lugar de la que ya había, salvo que esa esté mejor
+  sincronizada (no cambia una palabra a palabra por una por líneas).
+- **Fuera «Versión de la letra»** del menú de las canciones: con un solo proveedor solo hay una versión.
 - **Material:** con el mismo álbum en dos filas de Inicio, la portada vuela solo desde la tarjeta que pulsas.
 
 ### 3.1.9 — Portadas animadas de Apple Music y Kalena Connect (12-nov)

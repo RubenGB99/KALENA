@@ -515,8 +515,8 @@ private fun SettingsCategoryScreen(category: SettingsCategory, contentPadding: P
                     }
                     SettingsGroup("De dónde salen") {
                         SettingSwitch(
-                            "Buscar letras en internet",
-                            "Busca en lrc.red, Apple Music y otros la letra mejor sincronizada: por sílabas, si no palabra a palabra y si no por líneas. Si la de Jellyfin es mejor, se queda esa. Solo envía título, artista y duración.",
+                            "Buscar letras en lrc.red",
+                            "Busca la letra en lrc.red: por sílabas, si no palabra a palabra y si no por líneas. Si la de Jellyfin es mejor, se queda esa. Solo envía título y artista.",
                             s.onlineLyrics,
                             { v ->
                                 update { it.copy(onlineLyrics = v) }

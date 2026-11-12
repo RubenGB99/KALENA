@@ -31,8 +31,27 @@ class LyricsUpgradeTest {
         pauseMs = pauseMs,
     )
 
-    @Test fun nothingUntilTheButton() = runBlocking {
-        assertEquals(Outcome.OFF, upgrade().run(Long.MAX_VALUE))
+    /** Rubén, 12-nov, 02:24: «al entrar después de actualizar que se ponga a buscar todas las letras». */
+    @Test fun startsByItselfAfterTheUpdate() = runBlocking {
+        // Never started (3.1.9 and before: until the button).
+        val never = tmp.newFolder("never")
+        java.io.File(never, "status.json").writeText("""{"started":false,"rules":3}""")
+        library = (1..3).map(::song)
+        assertEquals(Outcome.FINISHED, upgrade(never).run(Long.MAX_VALUE))
+        assertEquals(listOf("s1", "s2", "s3"), asked)
+        // Paused with the old rules: it goes again too.
+        val paused = tmp.newFolder("paused")
+        java.io.File(paused, "status.json").writeText("""{"started":true,"paused":true,"total":3,"done":1,"rules":3}""")
+        java.io.File(paused, "done.txt").writeText("s1\n")
+        asked.clear()
+        assertEquals(Outcome.FINISHED, upgrade(paused).run(Long.MAX_VALUE))
+        assertEquals(listOf("s1", "s2", "s3"), asked)
+        // Once: a pause after that is kept, also when Kalena opens again.
+        val u = upgrade(paused)
+        u.pause(true)
+        asked.clear()
+        library = library + song(9)
+        assertEquals(Outcome.OFF, upgrade(paused).run(Long.MAX_VALUE))
         assertTrue(asked.isEmpty())
     }
 

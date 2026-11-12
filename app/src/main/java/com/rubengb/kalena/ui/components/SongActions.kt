@@ -25,7 +25,6 @@ import androidx.compose.material.icons.rounded.DeleteOutline
 import androidx.compose.material.icons.rounded.Download
 import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material.icons.rounded.FormatQuote
-import androidx.compose.material.icons.rounded.SwapHoriz
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material.icons.rounded.Info
@@ -88,7 +87,6 @@ fun SongActionsSheet(
     var showPlaylistPicker by remember { mutableStateOf(false) }
     var showEditor by remember { mutableStateOf(false) }
     var showLyricsEditor by remember { mutableStateOf(false) }
-    var showLyricsVersions by remember { mutableStateOf(false) }
     var showArtists by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
     val profile by container.users.profile.collectAsStateWithLifecycle()
@@ -115,10 +113,6 @@ fun SongActionsSheet(
     }
     if (showLyricsEditor) {
         com.rubengb.kalena.ui.edit.LyricsEditDialog(song, onDismiss = { showLyricsEditor = false; onDismiss() })
-        return
-    }
-    if (showLyricsVersions) {
-        com.rubengb.kalena.ui.player.LyricsVersionsSheet(song, onDismiss = { showLyricsVersions = false; onDismiss() })
         return
     }
 
@@ -192,10 +186,6 @@ fun SongActionsSheet(
             }
             if (canEdit) {
                 SheetAction(Icons.Rounded.Edit, "Editar canción") { showEditor = true }
-            }
-            // Another version of the lyrics, for everyone (Rubén, 13-oct); not in the car.
-            if (settings.onlineLyrics && settings.showLyrics && notInCar) {
-                SheetAction(Icons.Rounded.SwapHoriz, "Versión de la letra") { showLyricsVersions = true }
             }
             if (canEditLyrics) {
                 SheetAction(Icons.Rounded.FormatQuote, "Editar letra") { showLyricsEditor = true }
