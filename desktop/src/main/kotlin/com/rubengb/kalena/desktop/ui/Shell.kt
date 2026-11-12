@@ -47,6 +47,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -326,18 +327,15 @@ private fun GalaxyWindow(app: AppState, controls: WindowControls) {
                 }
                 Toast(app, bottom = if (barHidden) 28.dp else PLAYER_BAR + FLOATING_BAR_BOTTOM + 20.dp)
                 CompositionLocalProvider(LocalBarHaze provides barHaze) {
-                    AnimatedVisibility(
-                        !barHidden,
-                        modifier = Modifier.align(Alignment.BottomCenter),
-                        enter = slideInVertically(tween(if (app.look.reduceMotion) 0 else 260)) { it } + fadeIn(),
-                        exit = slideOutVertically(tween(if (app.look.reduceMotion) 0 else 220)) { it } + fadeOut(),
-                    ) {
-                        PlayerBar(
-                            app, onLyrics = { fullTab = 0; app.fullPlayer = true }, onQueue = { fullTab = 1; app.fullPlayer = true },
-                            modifier = Modifier.padding(start = FLOATING_BAR_SIDE, end = FLOATING_BAR_SIDE, bottom = FLOATING_BAR_BOTTOM),
-                            floating = true,
-                        )
-                    }
+                    // It slides down and fades (an AnimatedVisibility here would take the Column's scope).
+                    val gone by androidx.compose.animation.core.animateFloatAsState(if (barHidden) 1f else 0f, tween(if (app.look.reduceMotion) 0 else 240))
+                    if (gone < 1f) PlayerBar(
+                        app, onLyrics = { fullTab = 0; app.fullPlayer = true }, onQueue = { fullTab = 1; app.fullPlayer = true },
+                        modifier = Modifier.align(Alignment.BottomCenter)
+                            .graphicsLayer { translationY = size.height * 1.2f * gone; alpha = 1f - gone }
+                            .padding(start = FLOATING_BAR_SIDE, end = FLOATING_BAR_SIDE, bottom = FLOATING_BAR_BOTTOM),
+                        floating = true,
+                    )
                 }
             }
         }
