@@ -25,8 +25,8 @@ import com.rubengb.kalena.desktop.ConnectDevice
 
 /**
  * «Reproducir en» (Kalena Connect, Jorge 12-nov): this computer, ticked, and the user's other
- * devices, read when the menu opens. Choosing one sends this computer's music there at the same
- * second, or, with nothing playing here, brings its music here. [close] closes the menu.
+ * devices, read when the menu opens. Choosing one sends the music there at the same second and
+ * controls it from here; «Este equipo» brings it back. [close] closes the menu.
  */
 @Composable
 fun ConnectItems(app: AppState, accent: androidx.compose.ui.graphics.Color, close: () -> Unit) {
@@ -34,11 +34,18 @@ fun ConnectItems(app: AppState, accent: androidx.compose.ui.graphics.Color, clos
         value = runCatching { app.connect.devices() }.getOrDefault(emptyList())
     }
     Text("Reproducir en", style = Fluent.style(12, color = Fluent.textSecondary), modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp))
+    val controlled = app.connect.controlled
     DropdownMenuItem(
-        text = { Text("Este equipo", style = Fluent.style(14)) },
+        text = {
+            Column {
+                Text("Este equipo", style = Fluent.style(14))
+                if (controlled != null) Text(if (controlled.nowPlayingId != null) "Traer la música aquí" else "Dejar de controlar «${controlled.name}»",
+                    style = Fluent.style(12, color = Fluent.textSecondary), maxLines = 1, overflow = TextOverflow.Ellipsis)
+            }
+        },
         leadingIcon = { Icon(Icons.Rounded.DesktopWindows, null, tint = Fluent.text) },
-        trailingIcon = { Icon(Icons.Rounded.Check, null, tint = accent) },
-        onClick = close,
+        trailingIcon = if (controlled == null) ({ Icon(Icons.Rounded.Check, null, tint = accent) }) else null,
+        onClick = { close(); if (controlled != null) app.connect.bringHere() },
     )
     when (val list = devices) {
         null -> DropdownMenuItem(
@@ -50,7 +57,8 @@ fun ConnectItems(app: AppState, accent: androidx.compose.ui.graphics.Color, clos
             text = { Text("No hay otros dispositivos con Kalena abierto", style = Fluent.style(14, color = Fluent.textSecondary)) },
             onClick = {}, enabled = false,
         ) else list.forEach { d ->
-            val sends = app.connect.sends(d)
+            val chosen = controlled?.sessionId == d.sessionId
+            val carries = !chosen && (controlled?.nowPlayingId != null || (controlled == null && app.connect.sends()))
             val what = listOfNotNull(d.nowPlayingTitle, d.nowPlayingArtist).joinToString(" · ")
             DropdownMenuItem(
                 text = {
@@ -58,10 +66,11 @@ fun ConnectItems(app: AppState, accent: androidx.compose.ui.graphics.Color, clos
                         Text(d.name, style = Fluent.style(14), maxLines = 1, overflow = TextOverflow.Ellipsis)
                         Text(
                             when {
-                                sends -> "Llevar la música allí"
-                                d.playing -> "Traer aquí: $what"
+                                chosen -> "Controlando desde aquí"
+                                carries -> "Llevar la música allí"
+                                d.playing -> "Sonando: $what"
                                 d.nowPlayingId != null -> "En pausa: $what"
-                                else -> "Sin reproducir"
+                                else -> "Controlar desde aquí"
                             },
                             style = Fluent.style(12, color = Fluent.textSecondary), maxLines = 1, overflow = TextOverflow.Ellipsis,
                         )
@@ -75,8 +84,11 @@ fun ConnectItems(app: AppState, accent: androidx.compose.ui.graphics.Color, clos
                     }
                     Icon(icon, null, tint = Fluent.text)
                 },
-                trailingIcon = if (d.playing) ({ Icon(Icons.Rounded.GraphicEq, "Sonando", tint = accent) }) else null,
-                enabled = sends || d.nowPlayingId != null,
+                trailingIcon = when {
+                    chosen -> ({ Icon(Icons.Rounded.Check, null, tint = accent) })
+                    d.playing -> ({ Icon(Icons.Rounded.GraphicEq, "Sonando", tint = accent) })
+                    else -> null
+                },
                 onClick = { close(); app.connect.choose(d) },
             )
         }

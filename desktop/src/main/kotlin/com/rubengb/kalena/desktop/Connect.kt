@@ -4,7 +4,12 @@ import com.rubengb.kalena.desktop.data.Jellyfin
 import com.rubengb.kalena.desktop.data.Jellyfin.Companion.str
 import com.rubengb.kalena.desktop.data.PlayContext
 import com.rubengb.kalena.desktop.data.Radio
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import com.rubengb.kalena.desktop.data.Song
 import com.rubengb.kalena.desktop.player.Player
+import com.rubengb.kalena.desktop.player.PlayerState
 import com.rubengb.kalena.desktop.player.Repeat
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
@@ -40,6 +45,12 @@ data class ConnectDevice(
     val positionMs: Long,
     val paused: Boolean,
     val queueIds: List<String>,
+    val durationMs: Long = 0,
+    val volume: Int? = null,
+    val shuffle: Boolean = false,
+    val repeat: String = "RepeatNone",
+    /** When [positionMs] was read. */
+    val readAtMs: Long = System.currentTimeMillis(),
 ) {
     val playing: Boolean get() = nowPlayingId != null && !paused
 }
@@ -95,6 +106,7 @@ class Connect(private val app: AppState, private val jellyfin: Jellyfin, private
     }
 
     fun stop() {
+        stopControlling()
         loop?.cancel()
         keepAlive?.cancel()
         socket?.close(1000, null)
@@ -108,7 +120,7 @@ class Connect(private val app: AppState, private val jellyfin: Jellyfin, private
         if (watching != null) return
         val player = app.player ?: return
         watching = scope.launch {
-            player.state
+            player.local
                 .map { s -> listOf(s.current?.id, s.playing, s.shuffle, s.repeat, s.volume, s.queue.size) }
                 .distinctUntilChanged()
                 // A moment's wait, so dragging the volume sends one report and not fifty.
@@ -118,7 +130,7 @@ class Connect(private val app: AppState, private val jellyfin: Jellyfin, private
 
     /** What plays here, with Kalena Connect's part (the queue around it, the volume, shuffle, repeat). */
     fun extra(): Jellyfin.Extra? {
-        val s = app.player?.state?.value ?: return null
+        val s = app.player?.local?.value ?: return null
         if (s.current == null || Radio.isRadio(s.current?.id)) return null
         val from = (s.index - 10).coerceAtLeast(0)
         val ids = s.queue.subList(from, (from + MAX_TRANSFER).coerceAtMost(s.queue.size)).map { it.id }
@@ -127,7 +139,7 @@ class Connect(private val app: AppState, private val jellyfin: Jellyfin, private
     }
 
     private suspend fun report() {
-        val s = app.player?.state?.value ?: return
+        val s = app.player?.local?.value ?: return
         val song = s.current ?: return
         if (Radio.isRadio(song.id)) return
         jellyfin.reportProgress(song.id, s.positionMs, !s.playing, extra())
@@ -151,6 +163,10 @@ class Connect(private val app: AppState, private val jellyfin: Jellyfin, private
                         }
                     }
                 }
+                // An order for this computer: it stops controlling another one first.
+                "Play", "Playstate", "GeneralCommand" -> if (controlled != null) stopControlling()
+            }
+            when (type) {
                 "Play" -> (data as? JsonObject)?.let { play(it) }
                 "Playstate" -> (data as? JsonObject)?.let { playstate(it) }
                 "GeneralCommand" -> (data as? JsonObject)?.let { general(it) }
@@ -168,8 +184,8 @@ class Connect(private val app: AppState, private val jellyfin: Jellyfin, private
         val list = jellyfin.songsByIds(ids)
         if (list.isEmpty()) return
         when (data.str("PlayCommand")) {
-            "PlayNext" -> if (player.state.value.current == null) player.play(list, 0, CONTEXT) else player.playNext(list)
-            "PlayLast" -> if (player.state.value.current == null) player.play(list, 0, CONTEXT) else player.addToQueue(list)
+            "PlayNext" -> if (player.local.value.current == null) player.play(list, 0, CONTEXT) else player.playNext(list)
+            "PlayLast" -> if (player.local.value.current == null) player.play(list, 0, CONTEXT) else player.addToQueue(list)
             else -> {
                 val start = ((data["StartIndex"] as? JsonPrimitive)?.intOrNull ?: 0).coerceIn(0, list.lastIndex)
                 val at = ((data["StartPositionTicks"] as? JsonPrimitive)?.longOrNull ?: 0L) / 10_000
@@ -180,7 +196,7 @@ class Connect(private val app: AppState, private val jellyfin: Jellyfin, private
 
     private fun playstate(data: JsonObject) {
         val player = app.player ?: return
-        val s = player.state.value
+        val s = player.local.value
         when (data.str("Command")) {
             "Stop", "Pause" -> if (s.playing) player.togglePause()
             "Unpause" -> if (!s.playing) player.togglePause()
@@ -198,7 +214,7 @@ class Connect(private val app: AppState, private val jellyfin: Jellyfin, private
     private fun general(data: JsonObject) {
         val player = app.player ?: return
         val args = data["Arguments"] as? JsonObject
-        val volume = player.state.value.volume
+        val volume = player.local.value.volume
         fun setVolume(v: Int) { player.setVolume(v.coerceIn(0, 100)); app.saveVolume(v.coerceIn(0, 100)) }
         when (data.str("Name")) {
             "SetVolume" -> args?.str("Volume")?.toIntOrNull()?.let(::setVolume)
@@ -209,11 +225,11 @@ class Connect(private val app: AppState, private val jellyfin: Jellyfin, private
             "ToggleMute" -> if (volume > 0) { beforeMute = volume; setVolume(0) } else setVolume(beforeMute)
             "SetShuffleQueue" -> {
                 val on = args?.str("ShuffleMode").equals("Shuffle", ignoreCase = true)
-                if (player.state.value.shuffle != on) player.toggleShuffle()
+                if (player.local.value.shuffle != on) player.toggleShuffle()
             }
             "SetRepeatMode" -> {
                 val want = when (args?.str("RepeatMode")) { "RepeatAll" -> Repeat.ALL; "RepeatOne" -> Repeat.ONE; else -> Repeat.OFF }
-                repeat(Repeat.entries.size) { if (player.state.value.repeat != want) player.cycleRepeat() }
+                repeat(Repeat.entries.size) { if (player.local.value.repeat != want) player.cycleRepeat() }
             }
         }
     }
@@ -245,21 +261,28 @@ class Connect(private val app: AppState, private val jellyfin: Jellyfin, private
             positionMs = ((state?.get("PositionTicks") as? JsonPrimitive)?.longOrNull ?: 0L) / 10_000,
             paused = (state?.get("IsPaused") as? JsonPrimitive)?.booleanOrNull ?: true,
             queueIds = (s["NowPlayingQueue"] as? JsonArray).orEmpty().mapNotNull { (it as? JsonObject)?.str("Id") },
+            durationMs = ((item?.get("RunTimeTicks") as? JsonPrimitive)?.longOrNull ?: 0L) / 10_000,
+            volume = (state?.get("VolumeLevel") as? JsonPrimitive)?.intOrNull,
+            shuffle = state?.str("PlaybackOrder").equals("Shuffle", ignoreCase = true),
+            repeat = state?.str("RepeatMode") ?: "RepeatNone",
         )
     }
 
-    /** True when choosing [device] sends this computer's music there (else it brings its music here). */
-    fun sends(device: ConnectDevice): Boolean {
-        val s = app.player?.state?.value ?: return false
-        val current = s.current ?: return false
-        return !Radio.isRadio(current.id) && (s.playing || !device.playing)
-    }
-
-    /** Sends the music there at the same second (this one pauses), or brings it here (that one pauses). */
+    /**
+     * Chooses [device] in «Reproducir en» (as on the phone): this computer's music goes there at
+     * the same second (this one pauses), or the music of the device controlled now moves there;
+     * then that device is controlled from here (the bar shows what plays there).
+     */
     fun choose(device: ConnectDevice) {
         scope.launch {
             try {
-                if (sends(device)) sendTo(device) else bringFrom(device)
+                val from = controlled
+                when {
+                    from != null && from.sessionId == device.sessionId -> return@launch
+                    from != null -> moveBetween(from, device)
+                    sends() -> sendTo(device)
+                    else -> control(device)
+                }
             } catch (e: CancellationException) {
                 throw e
             } catch (_: Exception) {
@@ -268,37 +291,252 @@ class Connect(private val app: AppState, private val jellyfin: Jellyfin, private
         }
     }
 
+    /** True when this computer has music of its own to send (not a station). */
+    fun sends(): Boolean {
+        val current = app.player?.local?.value?.current ?: return false
+        return !Radio.isRadio(current.id)
+    }
+
     private suspend fun sendTo(device: ConnectDevice) {
         val player = app.player ?: return
-        val s = player.state.value
+        val s = player.local.value
         val from = (s.index - 10).coerceAtLeast(0)
         val ids = s.queue.subList(from, (from + MAX_TRANSFER).coerceAtMost(s.queue.size)).map { it.id }
-        jellyfin.playOn(device.sessionId, ids, s.index - from, player.state.value.positionMs)
-        if (player.state.value.playing) player.togglePause()
+        val position = s.positionMs
+        jellyfin.playOn(device.sessionId, ids, s.index - from, position)
+        if (player.local.value.playing) player.togglePause()
+        control(device.copy(nowPlayingId = s.current?.id, nowPlayingTitle = s.current?.title, paused = false, positionMs = position,
+            readAtMs = System.currentTimeMillis(), queueIds = ids, durationMs = s.durationMs), hold = true)
         app.say("Sonando en «${device.name}»")
     }
 
-    private suspend fun bringFrom(device: ConnectDevice) {
-        val player = app.player ?: return
-        // Read again: the second where it is now.
-        val fresh = devices().firstOrNull { it.sessionId == device.sessionId } ?: device
-        val playingId = fresh.nowPlayingId
-        if (playingId == null) {
-            app.say("En «${device.name}» no suena nada")
-            return
-        }
+    private suspend fun moveBetween(source: ConnectDevice, target: ConnectDevice) {
+        val fresh = devices().firstOrNull { it.sessionId == source.sessionId } ?: source
+        val playingId = fresh.nowPlayingId ?: return control(target)
         val ids = fresh.queueIds.ifEmpty { listOf(playingId) }.take(MAX_TRANSFER)
-        val list = jellyfin.songsByIds(ids)
-        if (list.isEmpty()) return
-        val index = list.indexOfFirst { it.id == playingId }.coerceAtLeast(0)
+        val position = fresh.positionNow()
+        jellyfin.playOn(target.sessionId, ids, ids.indexOf(playingId).coerceAtLeast(0), position)
         runCatching { jellyfin.playstateOn(fresh.sessionId, "Pause") }
-        player.play(list, index, PlayContext(PlayContext.Kind.SEARCH, fresh.name), startMs = fresh.positionMs)
-        app.say("Sonando en este equipo")
+        control(target.copy(nowPlayingId = playingId, nowPlayingTitle = fresh.nowPlayingTitle, nowPlayingArtist = fresh.nowPlayingArtist,
+            paused = false, positionMs = position, readAtMs = System.currentTimeMillis(), queueIds = ids, durationMs = fresh.durationMs), hold = true)
+        app.say("Sonando en «${target.name}»")
     }
+
+    /** «Este equipo» while controlling another device: its music comes here at the same second (that one pauses). */
+    fun bringHere() {
+        val device = controlled ?: return
+        scope.launch {
+            try {
+                val fresh = devices().firstOrNull { it.sessionId == device.sessionId } ?: device
+                val playingId = fresh.nowPlayingId
+                if (playingId == null) {
+                    stopControlling()
+                    return@launch
+                }
+                val ids = fresh.queueIds.ifEmpty { listOf(playingId) }.take(MAX_TRANSFER)
+                val list = songsFor(ids)
+                if (list.isEmpty()) return@launch
+                val index = list.indexOfFirst { it.id == playingId }.coerceAtLeast(0)
+                runCatching { jellyfin.playstateOn(fresh.sessionId, "Pause") }
+                val position = if (fresh.paused) fresh.positionMs else shown?.positionMs ?: fresh.positionNow()
+                stopControlling()
+                app.player?.play(list, index, PlayContext(PlayContext.Kind.SEARCH, fresh.name), startMs = position)
+                app.say("Sonando en este equipo")
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                app.say("No se ha podido traer la música")
+            }
+        }
+    }
+
+    // ------------------------------------------------------ Controlling another
+
+    /** The device controlled from here (the bar shows its music), or null. */
+    var controlled by mutableStateOf<ConnectDevice?>(null)
+        private set
+    private var following: Job? = null
+    private var shown: PlayerState? = null
+    /** Until then, a reading does not undo what was just ordered (Jellyfin takes a moment to know). */
+    private var holdUntil = 0L
+    private val songs = HashMap<String, Song>()
+
+    private fun ConnectDevice.positionNow(now: Long = System.currentTimeMillis()): Long =
+        if (paused || nowPlayingId == null) positionMs else (positionMs + now - readAtMs).coerceAtMost(durationMs.takeIf { it > 0 } ?: Long.MAX_VALUE)
+
+    private suspend fun songsFor(ids: List<String>): List<Song> {
+        val missing = ids.filter { it !in songs }
+        if (missing.isNotEmpty()) jellyfin.songsByIds(missing).forEach { songs[it.id] = it }
+        return ids.mapNotNull { songs[it] }
+    }
+
+    private fun control(device: ConnectDevice, hold: Boolean = false) {
+        val player = app.player ?: return
+        controlled = device
+        if (hold) holdUntil = System.currentTimeMillis() + HOLD_MS
+        player.control(remote, null)
+        scope.launch { show(device) }
+        following?.cancel()
+        following = scope.launch {
+            var missed = 0
+            var lastRead = 0L
+            while (isActive && controlled != null) {
+                delay(250)
+                val now = System.currentTimeMillis()
+                if (now - lastRead >= READ_EVERY_MS) {
+                    lastRead = now
+                    val list = runCatching { devices() }.getOrNull()
+                    val fresh = list?.firstOrNull { it.sessionId == controlled?.sessionId }
+                    if (list != null && fresh == null) {
+                        if (++missed >= 3) {
+                            val name = controlled?.name
+                            stopControlling()
+                            app.say("«$name» ya no está disponible")
+                            return@launch
+                        }
+                    } else if (fresh != null) {
+                        missed = 0
+                        if (now >= holdUntil) {
+                            controlled = fresh
+                            show(fresh)
+                        }
+                    }
+                }
+                tick()
+            }
+        }
+    }
+
+    fun stopControlling() {
+        following?.cancel()
+        following = null
+        controlled = null
+        shown = null
+        app.player?.control(null)
+    }
+
+    /** What plays on [device], for the bar (its queue as songs of the library). */
+    private suspend fun show(device: ConnectDevice) {
+        val ids = device.queueIds.ifEmpty { listOfNotNull(device.nowPlayingId) }
+        val queue = runCatching { songsFor(ids) }.getOrDefault(emptyList())
+        if (controlled?.sessionId != device.sessionId) return
+        val index = queue.indexOfFirst { it.id == device.nowPlayingId }
+        val repeat = when (device.repeat) { "RepeatAll" -> Repeat.ALL; "RepeatOne" -> Repeat.ONE; else -> Repeat.OFF }
+        val state = PlayerState(
+            queue = queue, index = index, context = PlayContext(PlayContext.Kind.SEARCH, device.name),
+            playing = device.playing, positionMs = device.positionNow(),
+            durationMs = device.durationMs.takeIf { it > 0 } ?: queue.getOrNull(index)?.durationMs ?: 0,
+            shuffle = device.shuffle, repeat = repeat, volume = device.volume ?: shown?.volume ?: 100,
+        )
+        shown = state
+        app.player?.showRemote(state)
+    }
+
+    /** The second moves on between readings. */
+    private fun tick() {
+        val d = controlled ?: return
+        val s = shown ?: return
+        if (!s.playing) return
+        val next = s.copy(positionMs = d.positionNow())
+        shown = next
+        app.player?.showRemote(next)
+    }
+
+    /** What was just ordered shows at once (the next readings confirm it). */
+    private fun expect(change: (ConnectDevice) -> ConnectDevice) {
+        val d = controlled ?: return
+        val now = System.currentTimeMillis()
+        controlled = change(d.copy(positionMs = d.positionNow(now), readAtMs = now))
+        holdUntil = now + HOLD_MS
+        scope.launch { controlled?.let { show(it) } }
+    }
+
+    private fun order(block: suspend (ConnectDevice) -> Unit) {
+        val d = controlled ?: return
+        scope.launch {
+            try {
+                block(d)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                app.say("«${d.name}» no ha respondido")
+            }
+        }
+    }
+
+    private val remote = object : Player.Remote {
+        override fun togglePause() {
+            val d = controlled ?: return
+            expect { it.copy(paused = !d.paused) }
+            order { jellyfin.playstateOn(it.sessionId, if (d.paused) "Unpause" else "Pause") }
+        }
+        override fun next() = order { jellyfin.playstateOn(it.sessionId, "NextTrack") }
+        override fun previous() = order { jellyfin.playstateOn(it.sessionId, "PreviousTrack") }
+        override fun skipTo(index: Int) {
+            val d = controlled ?: return
+            val ids = d.queueIds.ifEmpty { return }
+            // [index] is in the queue shown (the songs found in the library).
+            val id = shown?.queue?.getOrNull(index)?.id ?: return
+            val at = ids.indexOf(id).takeIf { it >= 0 } ?: return
+            expect { it.copy(nowPlayingId = id, positionMs = 0, paused = false, durationMs = songs[id]?.durationMs ?: 0) }
+            order { jellyfin.playOn(it.sessionId, ids, at, 0) }
+        }
+        override fun seek(ms: Long) {
+            expect { it.copy(positionMs = ms) }
+            order { jellyfin.playstateOn(it.sessionId, "Seek", ms) }
+        }
+        override fun setVolume(percent: Int) {
+            val v = percent.coerceIn(0, 100)
+            expect { it.copy(volume = v) }
+            volumeJob?.cancel()
+            // While dragging, only the last value goes.
+            volumeJob = scope.launch {
+                delay(150)
+                order { jellyfin.commandOn(it.sessionId, "SetVolume", mapOf("Volume" to v.toString())) }
+            }
+        }
+        override fun toggleShuffle() {
+            val on = !(controlled?.shuffle ?: return)
+            expect { it.copy(shuffle = on) }
+            order { jellyfin.commandOn(it.sessionId, "SetShuffleQueue", mapOf("ShuffleMode" to if (on) "Shuffle" else "Sorted")) }
+        }
+        override fun cycleRepeat() {
+            val mode = when (controlled?.repeat ?: return) { "RepeatNone" -> "RepeatAll"; "RepeatAll" -> "RepeatOne"; else -> "RepeatNone" }
+            expect { it.copy(repeat = mode) }
+            order { jellyfin.commandOn(it.sessionId, "SetRepeatMode", mapOf("RepeatMode" to mode)) }
+        }
+        override fun play(songs: List<Song>, start: Int, shuffle: Boolean) {
+            if (songs.isEmpty()) return
+            // A station sounds only here (the others cannot play Kalena's radio from Jellyfin).
+            if (Radio.isRadio(songs.first().id)) {
+                stopControlling()
+                app.player?.play(songs, start, PlayContext(PlayContext.Kind.SEARCH, "Radio"))
+                return
+            }
+            // Shuffled here (as the phone does), so the song chosen is the one that starts.
+            val queue = if (shuffle) {
+                val first = songs.getOrNull(start) ?: songs.random()
+                listOf(first) + (songs - first).shuffled()
+            } else songs
+            val at = if (shuffle) 0 else start.coerceIn(0, songs.lastIndex)
+            val from = (at - 10).coerceAtLeast(0)
+            val window = queue.subList(from, (from + MAX_TRANSFER).coerceAtMost(queue.size))
+            window.forEach { this@Connect.songs[it.id] = it }
+            val ids = window.map { it.id }
+            expect { it.copy(nowPlayingId = ids[at - from], nowPlayingTitle = window[at - from].title, queueIds = ids, positionMs = 0, paused = false, durationMs = window[at - from].durationMs) }
+            order { jellyfin.playOn(it.sessionId, ids, at - from, 0) }
+        }
+        override fun playNext(songs: List<Song>) = order { jellyfin.playOn(it.sessionId, songs.map { s -> s.id }, 0, 0, "PlayNext"); app.say("Se reproducirá a continuación en «${it.name}»") }
+        override fun addToQueue(songs: List<Song>) = order { jellyfin.playOn(it.sessionId, songs.map { s -> s.id }, 0, 0, "PlayLast"); app.say("Añadida a la cola de «${it.name}»") }
+    }
+    private var volumeJob: Job? = null
 
     companion object {
         /** At most these songs go from one device to another (as on the phone). */
         const val MAX_TRANSFER = 100
+        /** How often the controlled device is read (its second moves on in between). */
+        private const val READ_EVERY_MS = 1_500L
+        private const val HOLD_MS = 2_500L
         private val CONTEXT = PlayContext(PlayContext.Kind.SEARCH, "Kalena Connect")
     }
 }

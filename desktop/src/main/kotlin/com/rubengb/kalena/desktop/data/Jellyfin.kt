@@ -228,19 +228,29 @@ class Jellyfin(
     suspend fun sessions(): List<JsonObject> =
         (get("Sessions", mapOf("controllableByUserId" to uid())) as? JsonArray).orEmpty().mapNotNull { it as? JsonObject }
 
-    /** Plays [ids] on another session from [startIndex] at [positionMs]. */
-    suspend fun playOn(sessionId: String, ids: List<String>, startIndex: Int, positionMs: Long) {
+    /** Plays [ids] on another session from [startIndex] at [positionMs] ([command] PlayNow, PlayNext, PlayLast). */
+    suspend fun playOn(sessionId: String, ids: List<String>, startIndex: Int, positionMs: Long, command: String = "PlayNow") {
         val s = session ?: throw JellyfinException("Inicia sesión primero.")
         call(s.server.toHttpUrlOrNull()!!, "Sessions/$sessionId/Playing", post = JsonObject(emptyMap()), query = mapOf(
-            "playCommand" to "PlayNow", "itemIds" to ids.joinToString(","), "startIndex" to startIndex.toString(),
+            "playCommand" to command, "itemIds" to ids.joinToString(","), "startIndex" to startIndex.toString(),
             "startPositionTicks" to (positionMs * 10_000).toString(),
         ))
     }
 
-    /** Pause, Unpause, Stop… on another session. */
-    suspend fun playstateOn(sessionId: String, command: String) {
+    /** Pause, Unpause, PlayPause, NextTrack, Seek ([seekMs])… on another session. */
+    suspend fun playstateOn(sessionId: String, command: String, seekMs: Long? = null) {
         val s = session ?: throw JellyfinException("Inicia sesión primero.")
-        call(s.server.toHttpUrlOrNull()!!, "Sessions/$sessionId/Playing/$command", post = JsonObject(emptyMap()))
+        call(s.server.toHttpUrlOrNull()!!, "Sessions/$sessionId/Playing/$command", post = JsonObject(emptyMap()),
+            query = if (seekMs != null) mapOf("seekPositionTicks" to (seekMs * 10_000).toString()) else emptyMap())
+    }
+
+    /** A general command (SetVolume, SetShuffleQueue, SetRepeatMode…) to another session. */
+    suspend fun commandOn(sessionId: String, name: String, arguments: Map<String, String>) {
+        val s = session ?: throw JellyfinException("Inicia sesión primero.")
+        call(s.server.toHttpUrlOrNull()!!, "Sessions/$sessionId/Command", post = buildJsonObject {
+            put("Name", name)
+            put("Arguments", buildJsonObject { arguments.forEach { (k, v) -> put(k, v) } })
+        })
     }
 
     /** These songs, in the order of [ids] (the ones Jellyfin no longer has are left out). */

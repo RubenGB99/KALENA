@@ -35,6 +35,7 @@ import androidx.compose.material.icons.automirrored.rounded.VolumeUp
 import androidx.compose.material.icons.rounded.ChevronRight
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.DesktopWindows
+import androidx.compose.material.icons.rounded.Devices
 import androidx.compose.material.icons.rounded.DragHandle
 import androidx.compose.material.icons.rounded.FormatQuote
 import androidx.compose.material.icons.rounded.KeyboardArrowDown
@@ -144,8 +145,10 @@ fun OutputRow(app: AppState, state: PlayerState, modifier: Modifier = Modifier) 
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                androidx.compose.material3.Icon(Icons.Rounded.DesktopWindows, null, tint = Color.White.copy(alpha = 0.85f), modifier = Modifier.size(18.dp))
-                Text("Este equipo", color = Color.White.copy(alpha = 0.85f), fontSize = 14.sp)
+                val there = app.connect.controlled
+                androidx.compose.material3.Icon(if (there != null) Icons.Rounded.Devices else Icons.Rounded.DesktopWindows, null,
+                    tint = if (there != null) Fluent.accent else Color.White.copy(alpha = 0.85f), modifier = Modifier.size(18.dp))
+                Text(there?.let { "Sonando en «${it.name}»" } ?: "Este equipo", color = if (there != null) Fluent.accent else Color.White.copy(alpha = 0.85f), fontSize = 14.sp)
             }
             DropdownMenu(devicesOpen, onDismissRequest = { devicesOpen = false }, containerColor = Color(0xFF2C2C2C)) {
                 ConnectItems(app, Fluent.accent) { devicesOpen = false }
