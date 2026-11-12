@@ -43,6 +43,8 @@ data class Prefs(
     val radio: List<RadioStation> = emptyList(),
     /** Jorge's four were already looked for once. */
     val radioSeeded: Boolean = false,
+    /** The station heard last (its uuid), for Radio's «Escuchada recientemente» as on the tablet. */
+    val lastRadio: String? = null,
     /**
      * Galaxy's sections in the bar at the top (Jorge's list of 8-nov: «añadir las demás categorías
      * y poderlas elegir en las pestañas»), four places of [GalaxyTab] names («NADA» leaves one

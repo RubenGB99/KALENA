@@ -483,6 +483,11 @@ class AppState(
         player?.play(list.map(Radio::song), index, com.rubengb.kalena.desktop.data.PlayContext(com.rubengb.kalena.desktop.data.PlayContext.Kind.SEARCH, "Radio"))
     }
 
+    /** Keeps [uuid] as the station heard last (Radio's «Escuchada recientemente»). */
+    fun heardRadio(uuid: String) {
+        if (uuid != prefs.lastRadio) prefs = store.update { it.copy(lastRadio = uuid) }
+    }
+
     /** Favourite on or off in Jellyfin; [done] gets the new state (or the old one if it failed). */
     fun favorite(itemId: String, on: Boolean, done: (Boolean) -> Unit = {}) {
         scope.launch {
