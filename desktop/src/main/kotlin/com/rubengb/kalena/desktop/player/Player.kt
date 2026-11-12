@@ -8,6 +8,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
@@ -52,7 +53,47 @@ class Player(
     }
 
     private val _state = MutableStateFlow(PlayerState(volume = volume))
-    val state: StateFlow<PlayerState> = _state.asStateFlow()
+    /** What plays on this computer. */
+    val local: StateFlow<PlayerState> = _state.asStateFlow()
+
+    /**
+     * Kalena Connect: another device controlled from here. While it is set, [state] shows what
+     * plays there and the controls (and «play this») go there; this computer's music stays as it is.
+     */
+    interface Remote {
+        fun togglePause()
+        fun next()
+        fun previous()
+        fun skipTo(index: Int)
+        fun seek(ms: Long)
+        fun setVolume(percent: Int)
+        fun toggleShuffle()
+        fun cycleRepeat()
+        fun play(songs: List<Song>, start: Int, shuffle: Boolean)
+        fun playNext(songs: List<Song>)
+        fun addToQueue(songs: List<Song>)
+    }
+
+    private val remoteState = MutableStateFlow<PlayerState?>(null)
+    @Volatile
+    private var remote: Remote? = null
+
+    /** What the screen shows: the controlled device's music, else this computer's. */
+    val state: StateFlow<PlayerState> = kotlinx.coroutines.flow.combine(_state, remoteState) { l, r -> r ?: l }
+        .stateIn(scope, kotlinx.coroutines.flow.SharingStarted.Eagerly, _state.value)
+
+    /** Starts controlling another device ([shown] is what plays there), or stops (null). */
+    fun control(remote: Remote?, shown: PlayerState? = null) {
+        this.remote = remote
+        remoteState.value = if (remote == null) null else shown ?: PlayerState()
+    }
+
+    /** What plays on the controlled device, as read now. */
+    fun showRemote(shown: PlayerState) {
+        if (remote != null) remoteState.value = shown
+    }
+
+    val controlling: Boolean get() = remote != null
 
     /** The order before shuffling, to go back to it. */
     private var original: List<Song> = emptyList()
@@ -76,7 +117,8 @@ class Player(
         }
     }
 
-    fun play(songs: List<Song>, start: Int = 0, context: PlayContext? = null, shuffle: Boolean = false) {
+    fun play(songs: List<Song>, start: Int = 0, context: PlayContext? = null, shuffle: Boolean = false, startMs: Long = 0) {
+        remote?.let { it.play(songs, start, shuffle); return }
         if (songs.isEmpty()) return
         stopReport()
         original = songs
@@ -84,11 +126,12 @@ class Player(
             val first = if (start in songs.indices) songs[start] else songs.random()
             (listOf(first) + (songs - first).shuffled()) to 0
         } else songs to start.coerceIn(0, songs.lastIndex)
-        _state.update { it.copy(queue = queue, index = index, context = context, shuffle = shuffle, positionMs = 0, durationMs = queue[index].durationMs, error = null) }
-        startCurrent()
+        _state.update { it.copy(queue = queue, index = index, context = context, shuffle = shuffle, positionMs = startMs.coerceAtLeast(0), durationMs = queue[index].durationMs, error = null) }
+        startCurrent(startMs)
     }
 
     fun togglePause() {
+        remote?.let { it.togglePause(); return }
         val s = _state.value
         if (s.current == null) return
         // A station's button is Stop (review of Windows 1.4.0): it closes, using no data while
@@ -110,6 +153,7 @@ class Player(
     }
 
     fun next() {
+        remote?.let { it.next(); return }
         val s = _state.value
         val n = nextIndex(s, manual = true) ?: return
         skipTo(n)
@@ -117,6 +161,7 @@ class Player(
 
     /** Back to the start of the song, or to the one before if it has just started (as Android). */
     fun previous() {
+        remote?.let { it.previous(); return }
         val s = _state.value
         // A radio station has no start to go back to: the station before, if there is one.
         if (s.current?.isRadio == true) {
@@ -131,6 +176,7 @@ class Player(
     }
 
     fun skipTo(index: Int) {
+        remote?.let { it.skipTo(index); return }
         val s = _state.value
         if (index !in s.queue.indices) return
         stopReport()
@@ -139,17 +185,20 @@ class Player(
     }
 
     fun seek(ms: Long) {
+        remote?.let { it.seek(ms); return }
         if (_state.value.current?.isRadio != false) return
         engine.seek(ms / 1000.0)
         _state.update { it.copy(positionMs = ms) }
     }
 
     fun setVolume(percent: Int) {
+        remote?.let { it.setVolume(percent); return }
         engine.setVolume(percent)
         _state.update { it.copy(volume = percent.coerceIn(0, 100)) }
     }
 
     fun toggleShuffle() {
+        remote?.let { it.toggleShuffle(); return }
         val s = _state.value
         val current = s.current
         if (!s.shuffle) {
@@ -164,11 +213,13 @@ class Player(
     }
 
     fun cycleRepeat() {
+        remote?.let { it.cycleRepeat(); return }
         _state.update { it.copy(repeat = Repeat.entries[(it.repeat.ordinal + 1) % Repeat.entries.size]) }
         refreshNext()
     }
 
     fun playNext(songs: List<Song>) {
+        remote?.let { it.playNext(songs); return }
         val s = _state.value
         if (s.current == null) return play(songs)
         val at = s.index + 1
@@ -178,6 +229,7 @@ class Player(
     }
 
     fun addToQueue(songs: List<Song>) {
+        remote?.let { it.addToQueue(songs); return }
         if (_state.value.current == null) return play(songs)
         _state.update { it.copy(queue = it.queue + songs) }
         original = original + songs
@@ -186,6 +238,7 @@ class Player(
 
     /** Moves a song of the queue (positions in the whole queue); the one playing stays playing. */
     fun move(from: Int, to: Int) {
+        if (remote != null) return
         val s = _state.value
         if (from !in s.queue.indices || to !in s.queue.indices || from == s.index || to == s.index) return
         val q = s.queue.toMutableList()
@@ -211,12 +264,16 @@ class Player(
 
     // ------------------------------------------------------------------ Engine
 
-    private fun startCurrent() {
+    private fun startCurrent(startMs: Long = 0) {
         val s = _state.value
         val song = s.current ?: return
         radioJob?.cancel()
         if (song.isRadio) radioRetries = 0
-        if (song.isRadio) engine.loadOutside(urlOf(song)) else engine.load(urlOf(song), replace = true)
+        when {
+            song.isRadio -> engine.loadOutside(urlOf(song))
+            startMs > 0 -> engine.loadAt(urlOf(song), startMs / 1000.0)
+            else -> engine.load(urlOf(song), replace = true)
+        }
         engine.setPause(false)
         preparedNext = null
         _state.update { it.copy(playing = true) }

@@ -29,6 +29,8 @@ interface Engine {
      * session's token never goes to anyone but Jellyfin.
      */
     fun loadOutside(url: String) = load(url, replace = true)
+    /** Plays [url] now from [seconds] in (Kalena Connect: the music brought here at the same second). */
+    fun loadAt(url: String, seconds: Double) = load(url, replace = true)
     fun removeFromPlaylist(index: Int)
     fun playlistCount(): Int
     fun setPause(paused: Boolean)
@@ -113,6 +115,10 @@ class MpvEngine(mpvPath: File, volume: Int) : Engine {
 
     override fun load(url: String, replace: Boolean) {
         command("loadfile", JsonPrimitive(url), JsonPrimitive(if (replace) "replace" else "append"))
+    }
+
+    override fun loadAt(url: String, seconds: Double) {
+        command("loadfile", JsonPrimitive(url), JsonPrimitive("replace"), JsonPrimitive(-1), JsonPrimitive("start=${"%.3f".format(java.util.Locale.ROOT, seconds)}"))
     }
 
     override fun loadOutside(url: String) {

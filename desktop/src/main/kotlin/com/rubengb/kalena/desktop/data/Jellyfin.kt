@@ -32,7 +32,7 @@ class JellyfinException(message: String, val code: Int = 0) : IOException(messag
  * addresses inside the home network (as the phone allows).
  */
 class Jellyfin(
-    private val deviceId: String,
+    val deviceId: String,
     private val deviceName: String,
     private val version: String,
     client: OkHttpClient = OkHttpClient(),
@@ -178,12 +178,19 @@ class Jellyfin(
     /** The headers mpv sends with each song (the session's token, never in the address). */
     fun streamHeaders(): List<String> = listOf("Authorization: ${authorization()}")
 
-    /** «Reproduciendo» / progress / stopped, so Jellyfin counts plays and shows it in its panel. */
-    suspend fun reportPlaying(songId: String) = report("Sessions/Playing", songId, 0, false)
-    suspend fun reportProgress(songId: String, positionMs: Long, paused: Boolean) = report("Sessions/Playing/Progress", songId, positionMs, paused)
-    suspend fun reportStopped(songId: String, positionMs: Long) = report("Sessions/Playing/Stopped", songId, positionMs, false)
+    /**
+     * «Reproduciendo» / progress / stopped, so Jellyfin counts plays and shows it in its panel; with
+     * [extra], also what Kalena Connect reads from the other devices (the queue, the volume, shuffle
+     * and repeat), so the phone or the tablet can bring the music from here at the same second.
+     */
+    suspend fun reportPlaying(songId: String, extra: Extra? = null) = report("Sessions/Playing", songId, 0, false, extra)
+    suspend fun reportProgress(songId: String, positionMs: Long, paused: Boolean, extra: Extra? = null) = report("Sessions/Playing/Progress", songId, positionMs, paused, extra)
+    suspend fun reportStopped(songId: String, positionMs: Long) = report("Sessions/Playing/Stopped", songId, positionMs, false, null)
 
-    private suspend fun report(path: String, songId: String, positionMs: Long, paused: Boolean) {
+    /** Kalena Connect's part of a report: [queue] the ids in order, [volume] 0–100. */
+    data class Extra(val queue: List<String>, val volume: Int, val shuffle: Boolean, val repeat: String)
+
+    private suspend fun report(path: String, songId: String, positionMs: Long, paused: Boolean, extra: Extra?) {
         val s = session ?: return
         runCatching {
             call(s.server.toHttpUrlOrNull()!!, path, post = buildJsonObject {
@@ -192,8 +199,74 @@ class Jellyfin(
                 put("IsPaused", paused)
                 put("CanSeek", true)
                 put("PlayMethod", "DirectPlay")
+                if (extra != null) {
+                    put("VolumeLevel", extra.volume)
+                    put("RepeatMode", extra.repeat)
+                    put("PlaybackOrder", if (extra.shuffle) "Shuffle" else "Default")
+                    put("NowPlayingQueue", JsonArray(extra.queue.mapIndexed { i, id -> buildJsonObject { put("Id", id); put("PlaylistItemId", "playlistItem$i") } }))
+                }
             })
         }
+    }
+
+    // ------------------------------------------------------------- Kalena Connect
+
+    /** This computer can be controlled from the other Kalenas (and any Jellyfin app). */
+    suspend fun reportCapabilities() {
+        val s = session ?: return
+        runCatching {
+            call(s.server.toHttpUrlOrNull()!!, "Sessions/Capabilities/Full", post = buildJsonObject {
+                put("PlayableMediaTypes", JsonArray(listOf(JsonPrimitive("Audio"))))
+                put("SupportedCommands", JsonArray(CONNECT_COMMANDS.map { JsonPrimitive(it) }))
+                put("SupportsMediaControl", true)
+                put("SupportsPersistentIdentifier", true)
+            })
+        }
+    }
+
+    /** The user's sessions that can be controlled (also inactive ones), as Jellyfin gives them. */
+    suspend fun sessions(): List<JsonObject> =
+        (get("Sessions", mapOf("controllableByUserId" to uid())) as? JsonArray).orEmpty().mapNotNull { it as? JsonObject }
+
+    /** Plays [ids] on another session from [startIndex] at [positionMs] ([command] PlayNow, PlayNext, PlayLast). */
+    suspend fun playOn(sessionId: String, ids: List<String>, startIndex: Int, positionMs: Long, command: String = "PlayNow") {
+        val s = session ?: throw JellyfinException("Inicia sesión primero.")
+        call(s.server.toHttpUrlOrNull()!!, "Sessions/$sessionId/Playing", post = JsonObject(emptyMap()), query = mapOf(
+            "playCommand" to command, "itemIds" to ids.joinToString(","), "startIndex" to startIndex.toString(),
+            "startPositionTicks" to (positionMs * 10_000).toString(),
+        ))
+    }
+
+    /** Pause, Unpause, PlayPause, NextTrack, Seek ([seekMs])… on another session. */
+    suspend fun playstateOn(sessionId: String, command: String, seekMs: Long? = null) {
+        val s = session ?: throw JellyfinException("Inicia sesión primero.")
+        call(s.server.toHttpUrlOrNull()!!, "Sessions/$sessionId/Playing/$command", post = JsonObject(emptyMap()),
+            query = if (seekMs != null) mapOf("seekPositionTicks" to (seekMs * 10_000).toString()) else emptyMap())
+    }
+
+    /** A general command (SetVolume, SetShuffleQueue, SetRepeatMode…) to another session. */
+    suspend fun commandOn(sessionId: String, name: String, arguments: Map<String, String>) {
+        val s = session ?: throw JellyfinException("Inicia sesión primero.")
+        call(s.server.toHttpUrlOrNull()!!, "Sessions/$sessionId/Command", post = buildJsonObject {
+            put("Name", name)
+            put("Arguments", buildJsonObject { arguments.forEach { (k, v) -> put(k, v) } })
+        })
+    }
+
+    /** These songs, in the order of [ids] (the ones Jellyfin no longer has are left out). */
+    suspend fun songsByIds(ids: List<String>): List<Song> {
+        if (ids.isEmpty()) return emptyList()
+        val found = ids.chunked(100).flatMap { part -> items(mapOf("userId" to uid(), "ids" to part.joinToString(",")) + images()).map(::song) }
+            .associateBy { it.id }
+        return ids.mapNotNull { found[it] }
+    }
+
+    /** Jellyfin's socket (`/socket`), where the other devices' orders arrive; null without a session. */
+    fun openSocket(listener: okhttp3.WebSocketListener): okhttp3.WebSocket? {
+        val s = session ?: return null
+        val url = s.server.toHttpUrlOrNull()?.newBuilder()?.addPathSegment("socket")?.addQueryParameter("deviceId", deviceId)?.build() ?: return null
+        val socketClient = http.newBuilder().readTimeout(0, TimeUnit.SECONDS).pingInterval(30, TimeUnit.SECONDS).build()
+        return socketClient.newWebSocket(Request.Builder().url(url).header("Authorization", authorization()).build(), listener)
     }
 
     /** A picture of Jellyfin's at most [size] pixels, as an address (pictures need no token). */
@@ -285,6 +358,9 @@ class Jellyfin(
     }
 
     companion object {
+        /** The orders this computer obeys (Kalena Connect). */
+        val CONNECT_COMMANDS = listOf("SetVolume", "VolumeUp", "VolumeDown", "ToggleMute", "Mute", "Unmute", "SetRepeatMode", "SetShuffleQueue", "DisplayMessage")
+
         /** «jellyfin.casa.com» → «https://jellyfin.casa.com»; null if it is not an address. */
         fun normalizeServer(input: String): HttpUrl? {
             val t = input.trim().trimEnd('/')
