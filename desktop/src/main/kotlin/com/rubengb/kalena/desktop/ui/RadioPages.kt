@@ -1,6 +1,12 @@
 package com.rubengb.kalena.desktop.ui
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.basicMarquee
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.graphics.BlendMode
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.CompositingStrategy
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.material.icons.rounded.Stop
 import androidx.compose.material.icons.rounded.PlayArrow
@@ -111,69 +117,81 @@ fun RadioScreen(app: AppState) {
 }
 
 /**
- * Galaxy's Radio as the tablet's (Jorge's list of 8-nov): the station sounding (else the first)
- * in a big card under «Ahora suena», «En pausa» or «Tus emisoras» — its colour glowing behind,
- * «● EN DIRECTO», what is on and the controls (the station before, play / stop, the next one) —;
- * «Tus emisoras» as a grid of logos (the one on air ringed, with its equaliser); «Descubre más»,
- * the other «Emisoras de Kalena», with ＋ to add them.
+ * Galaxy's Radio as the tablet's (Jorge's list of 8-nov, and «en la página Radio (Windows) como en
+ * Android Tablet», 12-nov): the station sounding (else the one heard last, else the first) in a
+ * big card fixed at the top, under «Ahora suena», «En pausa» or «Escuchada recientemente» — its
+ * colour glowing behind, «● EN DIRECTO», what is on (moving when it does not fit), the logo big on
+ * the right and the controls in glass —; under it, scrolling beneath the card with a soft cut,
+ * «Tus emisoras» as a grid of logos (the one on air ringed, with its equaliser) and «Descubre más»,
+ * the other «Emisoras de Kalena», with ＋ to add them and their names.
  */
 @Composable
 private fun GalaxyRadio(app: AppState) {
     val stations = app.stations
     val state = LocalPlayerState.current
     val onAir = state.current?.id?.takeIf { Radio.isRadio(it) }
-    val heroIndex = stations.indexOfFirst { Radio.PREFIX + it.uuid == onAir }.takeIf { it >= 0 } ?: 0
+    LaunchedEffect(onAir) { onAir?.removePrefix(Radio.PREFIX)?.let(app::heardRadio) }
+    val heroIndex = stations.indexOfFirst { Radio.PREFIX + it.uuid == onAir }.takeIf { it >= 0 }
+        ?: stations.indexOfFirst { it.uuid == app.prefs.lastRadio }.takeIf { it >= 0 }
+        ?: 0
     val hero = stations[heroIndex]
     val heroOn = onAir == Radio.PREFIX + hero.uuid
     val discover = app.kalenaStations.filter { k -> stations.none { it.uuid == k.uuid } }
-    ScrollGrid(app, GridCells.Adaptive(132.dp), Modifier.fillMaxSize().padding(start = 48.dp, end = 48.dp, top = 16.dp), spacing = 16.dp) {
-        item(span = { GridItemSpan(maxLineSpan) }) {
-            Column {
-                RadioHead(if (heroOn && state.playing) "Ahora suena" else if (heroOn) "En pausa" else "Tus emisoras")
-                RadioHero(app, hero, heroOn, heroOn && state.playing, state.liveTitle) { if (heroOn) app.player?.togglePause() else app.playRadio(heroIndex) }
-                RadioHead("Tus emisoras", Modifier.padding(top = 28.dp))
-            }
-        }
-        itemsIndexed(stations, key = { _, s -> s.uuid }) { i, s ->
-            val current = onAir == Radio.PREFIX + s.uuid
-            Box(
-                Modifier.fillMaxWidth().aspectRatio(1f)
-                    .then(if (current) Modifier.border(3.dp, Color.White, RoundedCornerShape(26.dp)).padding(6.dp) else Modifier)
-                    .clip(RoundedCornerShape(20.dp))
-                    .clickable(onClickLabel = "Escuchar ${s.name}") { if (!current) app.playRadio(i) }
-                    .pointerHoverIcon(PointerIcon.Hand)
-                    .semantics { contentDescription = s.name },
-            ) {
-                StationLogo(app, s, Modifier.fillMaxSize())
-                if (current && state.playing) Box(Modifier.align(Alignment.BottomEnd).padding(8.dp).clip(CircleShape).background(Color.Black.copy(alpha = 0.55f)).padding(6.dp)) {
-                    Icon(Icons.Rounded.GraphicEq, "Sonando", tint = Color.White, modifier = Modifier.size(18.dp))
-                }
-            }
-        }
-        if (discover.isNotEmpty()) {
-            item(span = { GridItemSpan(maxLineSpan) }) {
-                Column {
-                    RadioHead("Descubre más", Modifier.padding(top = 28.dp))
-                    androidx.compose.foundation.lazy.LazyRow(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                        items(discover.size, key = { discover[it].uuid }) { j ->
-                            val s = discover[j]
-                            Column(Modifier.width(132.dp)) {
-                                Box(Modifier.size(132.dp)) {
-                                    StationLogo(app, s, Modifier.fillMaxSize())
-                                    RoundButton(Icons.Rounded.Add, "Añadir ${s.name}", { app.addStation(s); app.say("«${s.name}» añadida a Radio") },
-                                        Modifier.align(Alignment.BottomEnd).padding(8.dp), size = 36.dp, iconSize = 20.dp, background = Color.Black.copy(alpha = 0.6f))
-                                }
-                                Spacer(Modifier.height(8.dp))
-                                Text(s.name, style = Fluent.style(14, FontWeight.SemiBold), maxLines = 1, overflow = TextOverflow.Ellipsis)
-                            }
-                        }
+    Column(Modifier.fillMaxSize().padding(start = 48.dp, end = 48.dp, top = 16.dp)) {
+        RadioHead(if (heroOn && state.playing) "Ahora suena" else if (heroOn) "En pausa" else "Escuchada recientemente")
+        RadioHero(app, hero, heroOn, heroOn && state.playing, state.liveTitle) { if (heroOn) app.player?.togglePause() else app.playRadio(heroIndex) }
+        Spacer(Modifier.height(12.dp))
+        ScrollGrid(
+            app, GridCells.Adaptive(132.dp),
+            Modifier.fillMaxWidth().weight(1f)
+                .graphicsLayer(compositingStrategy = CompositingStrategy.Offscreen)
+                .drawWithContent {
+                    drawContent()
+                    drawRect(Brush.verticalGradient(listOf(Color.Transparent, Color.Black), startY = 0f, endY = 28.dp.toPx()), blendMode = BlendMode.DstIn)
+                },
+            spacing = 16.dp,
+        ) {
+            item(span = { GridItemSpan(maxLineSpan) }) { RadioHead("Tus emisoras", Modifier.padding(top = 16.dp)) }
+            itemsIndexed(stations, key = { _, s -> s.uuid }) { i, s ->
+                val current = onAir == Radio.PREFIX + s.uuid
+                Box(
+                    Modifier.fillMaxWidth().aspectRatio(1f)
+                        .then(if (current) Modifier.border(3.dp, Color.White, RoundedCornerShape(26.dp)).padding(6.dp) else Modifier)
+                        .clip(RoundedCornerShape(20.dp))
+                        .clickable(onClickLabel = "Escuchar ${s.name}") { if (!current) app.playRadio(i) }
+                        .pointerHoverIcon(PointerIcon.Hand)
+                        .semantics { contentDescription = s.name },
+                ) {
+                    StationLogo(app, s, Modifier.fillMaxSize())
+                    if (current && state.playing) Box(Modifier.align(Alignment.BottomEnd).padding(8.dp).clip(CircleShape).background(Color.Black.copy(alpha = 0.55f)).padding(6.dp)) {
+                        Icon(Icons.Rounded.GraphicEq, "Sonando", tint = Color.White, modifier = Modifier.size(18.dp))
                     }
                 }
             }
+            if (discover.isNotEmpty()) {
+                item(span = { GridItemSpan(maxLineSpan) }) { RadioHead("Descubre más", Modifier.padding(top = 28.dp)) }
+                itemsIndexed(discover, key = { _, s -> "k" + s.uuid }) { _, s ->
+                    Column(Modifier.fillMaxWidth()) {
+                        Box(Modifier.fillMaxWidth().aspectRatio(1f).clip(RoundedCornerShape(20.dp))) {
+                            StationLogo(app, s, Modifier.fillMaxSize())
+                            RoundButton(Icons.Rounded.Add, "Añadir ${s.name}", { app.addStation(s); app.say("«${s.name}» añadida a Radio") },
+                                Modifier.align(Alignment.BottomEnd).padding(8.dp).glassRing(), size = 36.dp, iconSize = 20.dp, background = GLASS)
+                        }
+                        Spacer(Modifier.height(8.dp))
+                        Text(s.name, style = Fluent.style(14, FontWeight.SemiBold), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    }
+                }
+            }
+            item(span = { GridItemSpan(maxLineSpan) }) { Spacer(Modifier.height(32.dp)) }
         }
-        item(span = { GridItemSpan(maxLineSpan) }) { Spacer(Modifier.height(32.dp)) }
     }
 }
+
+/** The see-through fill of Radio's glass buttons and pill (as the tablet's). */
+private val GLASS = Color.White.copy(alpha = 0.16f)
+
+/** The thin light edge of the glass. */
+private fun Modifier.glassRing(): Modifier = border(1.dp, Color.White.copy(alpha = 0.28f), CircleShape)
 
 @Composable
 private fun RadioHead(text: String, modifier: Modifier = Modifier) {
@@ -187,38 +205,35 @@ private fun RadioHero(app: AppState, station: RadioStation, on: Boolean, soundin
     val glow = coverColour(app.images, logo) ?: Color(0xFF3A3F55)
     val shown = if (on) Radio.shown(Radio.song(station), live) else null
     val title = shown?.title?.takeIf { it.isNotBlank() && it != station.name } ?: station.name
-    val subtitle = shown?.artists?.firstOrNull()?.takeIf { title != station.name }
+    val subtitle = shown?.artists?.firstOrNull()?.takeIf { title != station.name } ?: station.name.takeIf { title != station.name }
     Box(
-        Modifier.fillMaxWidth().height(260.dp).clip(RoundedCornerShape(32.dp)).background(Color(0xFF101014))
+        Modifier.fillMaxWidth().height(280.dp).clip(RoundedCornerShape(32.dp)).background(Color(0xFF101014))
             .drawBehind {
-                drawCircle(androidx.compose.ui.graphics.Brush.radialGradient(listOf(glow.copy(alpha = 0.75f), Color.Transparent), center = androidx.compose.ui.geometry.Offset(size.width * 0.78f, size.height * 0.3f), radius = size.height * 1.6f), radius = size.height * 1.6f, center = androidx.compose.ui.geometry.Offset(size.width * 0.78f, size.height * 0.3f))
-                drawCircle(androidx.compose.ui.graphics.Brush.radialGradient(listOf(glow.copy(alpha = 0.35f), Color.Transparent), center = androidx.compose.ui.geometry.Offset(size.width * 0.15f, size.height), radius = size.height * 1.3f), radius = size.height * 1.3f, center = androidx.compose.ui.geometry.Offset(size.width * 0.15f, size.height))
-                drawRect(androidx.compose.ui.graphics.Brush.horizontalGradient(0f to Color.Black.copy(alpha = 0.35f), 0.7f to Color.Transparent))
+                drawCircle(Brush.radialGradient(listOf(glow.copy(alpha = 0.75f), Color.Transparent), center = androidx.compose.ui.geometry.Offset(size.width * 0.78f, size.height * 0.3f), radius = size.height * 1.6f), radius = size.height * 1.6f, center = androidx.compose.ui.geometry.Offset(size.width * 0.78f, size.height * 0.3f))
+                drawCircle(Brush.radialGradient(listOf(glow.copy(alpha = 0.35f), Color.Transparent), center = androidx.compose.ui.geometry.Offset(size.width * 0.15f, size.height), radius = size.height * 1.3f), radius = size.height * 1.3f, center = androidx.compose.ui.geometry.Offset(size.width * 0.15f, size.height))
+                drawRect(Brush.horizontalGradient(0f to Color.Black.copy(alpha = 0.35f), 0.7f to Color.Transparent))
             },
     ) {
         Row(
-            Modifier.padding(start = 24.dp, top = 28.dp).clip(CircleShape).background(Color.Black.copy(alpha = 0.35f)).padding(horizontal = 10.dp, vertical = 3.dp),
+            Modifier.padding(start = 24.dp, top = 24.dp).glassRing().clip(CircleShape).background(GLASS).padding(horizontal = 12.dp, vertical = 4.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Box(Modifier.size(8.dp).clip(CircleShape).background(Color(0xFFFF4D4D)))
             Spacer(Modifier.width(6.dp))
             Text("EN DIRECTO", style = Fluent.style(11, FontWeight.Bold))
         }
-        Box(Modifier.align(Alignment.CenterEnd).padding(end = 40.dp).size(180.dp)) {
+        Box(Modifier.align(Alignment.TopEnd).padding(top = 20.dp, end = 24.dp).size(240.dp)) {
             StationLogo(app, station, Modifier.fillMaxSize())
         }
-        Row(
-            Modifier.align(Alignment.BottomStart).fillMaxWidth().padding(start = 24.dp, end = 260.dp, bottom = 24.dp),
-            verticalAlignment = Alignment.Bottom,
-            horizontalArrangement = Arrangement.spacedBy(16.dp),
-        ) {
-            Column(Modifier.weight(1f)) {
-                Text(title, style = Fluent.style(26, FontWeight.Bold), maxLines = 1, overflow = TextOverflow.Ellipsis)
-                if (subtitle != null) Text(subtitle, style = Fluent.style(15, color = Color.White.copy(alpha = 0.85f)), maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Column(Modifier.align(Alignment.BottomStart).fillMaxWidth().padding(start = 24.dp, end = 288.dp, bottom = 20.dp)) {
+            Text(title, style = Fluent.style(24, FontWeight.Bold), maxLines = 1, modifier = Modifier.basicMarquee(initialDelayMillis = 2500))
+            if (subtitle != null) Text(subtitle, style = Fluent.style(15, color = Color.White.copy(alpha = 0.85f)), maxLines = 1, modifier = Modifier.basicMarquee(initialDelayMillis = 2500))
+            Spacer(Modifier.height(14.dp))
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                RoundButton(Icons.Rounded.SkipPrevious, "Emisora anterior", { if (on) app.player?.previous() else onPlay() }, Modifier.glassRing(), size = 48.dp, iconSize = 28.dp, background = GLASS)
+                RoundButton(if (sounding) Icons.Rounded.Stop else Icons.Rounded.PlayArrow, if (sounding) "Detener" else "Escuchar", onPlay, Modifier.glassRing(), size = 64.dp, iconSize = 34.dp, background = GLASS)
+                RoundButton(Icons.Rounded.SkipNext, "Emisora siguiente", { if (on) app.player?.next() else onPlay() }, Modifier.glassRing(), size = 48.dp, iconSize = 28.dp, background = GLASS)
             }
-            RoundButton(Icons.Rounded.SkipPrevious, "Emisora anterior", { if (on) app.player?.previous() else onPlay() }, size = 48.dp, iconSize = 30.dp, background = Color.Transparent)
-            RoundButton(if (sounding) Icons.Rounded.Stop else Icons.Rounded.PlayArrow, if (sounding) "Detener" else "Escuchar", onPlay, size = 64.dp, iconSize = 34.dp, background = Color.White.copy(alpha = 0.22f))
-            RoundButton(Icons.Rounded.SkipNext, "Emisora siguiente", { if (on) app.player?.next() else onPlay() }, size = 48.dp, iconSize = 30.dp, background = Color.Transparent)
         }
     }
 }
