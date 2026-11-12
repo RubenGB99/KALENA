@@ -583,6 +583,11 @@ fun MainScaffold(
                         Modifier
                             .fillMaxHeight()
                             .width(fullWidth - room * sideK())
+                            // Jorge, 13-nov (tablet, an artist with the lyrics on the side): the header's
+                            // blurred photo bled past the page's edge, a grey band across the gap and
+                            // under the player, as if one screen lay over the other. Nothing of the
+                            // page goes out of its own width.
+                            .clipToBounds()
                             .nestedScroll(fold.connection)
                             .hazeSource(hazeState),
                     ) {
