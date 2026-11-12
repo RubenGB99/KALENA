@@ -372,8 +372,9 @@ fun ProfileScreen(app: AppState) {
     // Galaxy (review of Windows 1.4.0): centred, at most 1120 wide, in Galaxy's gold.
     val galaxy = LocalLook.current.galaxy
     val accent = if (galaxy) GalaxyAccent else Fluent.accent
-    val centred: Modifier = if (galaxy) Modifier.fillMaxWidth().wrapContentWidth(Alignment.CenterHorizontally).widthIn(max = 1120.dp).fillMaxWidth() else Modifier
-    ScrollList(app, Modifier.fillMaxSize().padding(start = 48.dp, end = 48.dp, top = if (galaxy) 12.dp else 28.dp)) {
+    // The «Inicio» of Ajustes (Jorge, 12-nov: Ajustes as Windows' own, «Inicio sería la pantalla de Perfil»).
+    val centred: Modifier = Modifier.widthIn(max = 1100.dp)
+    ScrollList(app, Modifier.fillMaxSize().padding(start = 8.dp, end = 32.dp, top = 8.dp)) {
         item {
             Row(centred, verticalAlignment = Alignment.CenterVertically) {
                 Box(Modifier.size(112.dp)) {
@@ -415,8 +416,7 @@ fun ProfileScreen(app: AppState) {
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     Text("Cuenta", style = Fluent.style(14, FontWeight.SemiBold), modifier = Modifier.padding(bottom = 4.dp))
                     ActionRow(Icons.Rounded.Edit, "Cambiar nombre visible", "Desde Jellyfin, por ahora") { app.say("Se cambia desde Jellyfin, por ahora.") }
-                    ActionRow(Icons.Rounded.Download, "Actualizaciones", "Kalena para Windows ${BuildInfo.VERSION}") { app.go(com.rubengb.kalena.desktop.Route.Updates) }
-                    ActionRow(Icons.Rounded.Settings, "Ajustes", "Playlists, minirreproductor…") { app.go(com.rubengb.kalena.desktop.Route.Settings) }
+                    ActionRow(Icons.Rounded.Download, "Actualizaciones", "Kalena para Windows ${BuildInfo.VERSION}") { app.settingsSection = com.rubengb.kalena.desktop.SettingsSection.UPDATES }
                     ActionRow(Icons.AutoMirrored.Rounded.Logout, "Cerrar sesión", null, danger = true) { app.signOut() }
                 }
             }
@@ -477,14 +477,17 @@ private fun ActionRow(icon: ImageVector, title: String, subtitle: String?, dange
  * Ajustes → «Biblioteca» (the playlists' names) and «Minirreproductor» (Windows list 2, points 2 and 4), as
  * Windows' Settings: general, the same for Galaxy and Inmersivo.
  */
+/** Which part of [GeneralSettings] a page of Ajustes shows (Jorge, 12-nov: Ajustes as Windows' own). */
+enum class GeneralPart { BAR, LIBRARY, MINI }
+
 @Composable
-fun GeneralSettings(app: AppState) {
+fun GeneralSettings(app: AppState, part: GeneralPart) {
     Column(Modifier.widthIn(max = 1000.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
         // Jorge's list of 8-nov: Galaxy's sections at the top can be chosen again (four places), and
         // the rows of its «Biblioteca», as the phone's «Apartados».
-        if (LocalLook.current.galaxy) {
-            Text("Barra de arriba", style = Fluent.style(20, FontWeight.SemiBold), modifier = Modifier.padding(top = 24.dp, bottom = 8.dp))
-            SettingsCard {
+        if (part == GeneralPart.BAR) {
+            if (!LocalLook.current.galaxy) Text("La barra de arriba es la del estilo Galaxy.", style = Fluent.style(14, color = Fluent.textSecondary))
+            else SettingsCard {
                 Column(Modifier.padding(horizontal = 16.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text("Las secciones de la barra de arriba, de izquierda a derecha. Con «Nada» ese sitio queda libre.", style = Fluent.style(12, color = Fluent.textSecondary))
                     val places = app.prefs.galaxyTabs
@@ -504,8 +507,9 @@ fun GeneralSettings(app: AppState) {
                     }
                 }
             }
-            Text("Biblioteca", style = Fluent.style(20, FontWeight.SemiBold), modifier = Modifier.padding(top = 32.dp, bottom = 8.dp))
-            Text("Apartados", style = Fluent.style(14, FontWeight.SemiBold), modifier = Modifier.padding(top = 8.dp, bottom = 4.dp))
+        }
+        if (part == GeneralPart.LIBRARY && LocalLook.current.galaxy) {
+            Text("Apartados", style = Fluent.style(14, FontWeight.SemiBold), modifier = Modifier.padding(bottom = 4.dp))
             com.rubengb.kalena.desktop.data.LibraryRow.entries.forEach { row ->
                 SettingsCard {
                     Row(Modifier.fillMaxWidth().heightIn(min = 56.dp).padding(horizontal = 16.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -519,9 +523,8 @@ fun GeneralSettings(app: AppState) {
                     }
                 }
             }
-        } else {
-            Text("Biblioteca", style = Fluent.style(20, FontWeight.SemiBold), modifier = Modifier.padding(top = 24.dp, bottom = 8.dp))
         }
+        if (part == GeneralPart.LIBRARY) {
         Text("Playlists", style = Fluent.style(14, FontWeight.SemiBold), modifier = Modifier.padding(top = 16.dp, bottom = 4.dp))
         SettingsCard {
             Column(Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
@@ -532,7 +535,8 @@ fun GeneralSettings(app: AppState) {
                 }
             }
         }
-        Text("Minirreproductor", style = Fluent.style(20, FontWeight.SemiBold), modifier = Modifier.padding(top = 32.dp, bottom = 8.dp))
+        }
+        if (part == GeneralPart.MINI) {
         SettingsCard {
             Column(Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
                 Text("Dónde sale", style = Fluent.style(14))
@@ -550,8 +554,17 @@ fun GeneralSettings(app: AppState) {
                 Toggle(app.prefs.miniOnTop) { on -> app.updatePrefs { it.copy(miniOnTop = on) } }
             }
         }
+        }
     }
 }
+
+/** Windows' radio button, for the pages of Ajustes. */
+@Composable
+internal fun SettingRadio(title: String, subtitle: String?, selected: Boolean, onClick: () -> Unit) = Radio(title, subtitle, selected, onClick)
+
+/** Windows' ComboBox, for the pages of Ajustes. */
+@Composable
+internal fun SettingDropdown(options: List<Pair<String, String>>, selected: String, onPick: (String) -> Unit) = Dropdown(options, selected, onPick)
 
 @Composable
 private fun Radio(title: String, subtitle: String?, selected: Boolean, onClick: () -> Unit) {

@@ -63,6 +63,10 @@ class Player(
     private var radioRetries = 0
     private var radioJob: Job? = null
 
+    /** «Reproducción automática»: songs to go on with after [Song] when the queue ends (null: off). */
+    @Volatile
+    var autoplay: (suspend (Song) -> List<Song>)? = null
+
     private val Song.isRadio: Boolean get() = com.rubengb.kalena.desktop.data.Radio.isRadio(id)
 
     init {
@@ -274,8 +278,19 @@ class Player(
                 radioDropped(failed = false)
             } else if (e.idle && _state.value.playing && preparedNext == null) {
                 // The last song ended.
+                val last = _state.value.current
                 stopReport()
                 _state.update { it.copy(playing = false, positionMs = 0) }
+                // «Reproducción automática»: similar songs go on after it.
+                val more = autoplay
+                if (last != null && more != null) scope.launch {
+                    val known = _state.value.queue.map { it.id }.toSet()
+                    val songs = runCatching { more(last) }.getOrDefault(emptyList()).filter { it.id !in known }
+                    if (songs.isEmpty() || _state.value.playing || _state.value.current?.id != last.id) return@launch
+                    _state.update { it.copy(queue = it.queue + songs) }
+                    original = original + songs
+                    skipTo(_state.value.index + 1)
+                }
             }
             is Engine.Event.Failed -> if (_state.value.current?.isRadio == true) radioDropped(failed = true) else _state.update { it.copy(error = e.message) }
             Engine.Event.Next -> scope.launch { next() }

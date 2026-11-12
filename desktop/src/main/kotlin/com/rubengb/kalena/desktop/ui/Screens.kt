@@ -641,67 +641,7 @@ fun SearchScreen(app: AppState) {
 
 // ---------------------------------------------------------------------------------- Ajustes
 
-@Composable
-fun SettingsScreen(app: AppState) {
-    val look = LocalLook.current
-    ScrollList(app, Modifier.fillMaxSize().padding(start = 32.dp, end = 32.dp, top = 24.dp)) {
-        item { ScreenTitle("Ajustes") }
-        item { SectionTitle("Estilo") }
-        item {
-            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                StyleOption("Galaxy", "Oscuro, con el color de la carátula", look.galaxy) { app.setStyle(true) }
-                StyleOption("Inmersivo", "La carátula difuminada detrás", !look.galaxy) { app.setStyle(false) }
-            }
-        }
-        item {
-            Row(Modifier.fillMaxWidth().padding(top = 16.dp), verticalAlignment = Alignment.CenterVertically) {
-                Column(Modifier.weight(1f)) {
-                    Text("Reducir movimiento", color = Color.White, fontSize = 15.sp)
-                    Text("Las ondas de la barra no se mueven", color = look.textSecondary, fontSize = 13.sp)
-                }
-                Switch(app.prefs.reduceMotion, app::setReduceMotion, colors = SwitchDefaults.colors(checkedTrackColor = Color.White, checkedThumbColor = Color(0xFF111111)))
-            }
-        }
-        item { SectionTitle("Cuenta") }
-        item {
-            Column {
-                Text(app.session?.userName ?: "", color = Color.White, fontSize = 15.sp)
-                Text(app.session?.server ?: "", color = look.textSecondary, fontSize = 13.sp)
-                Spacer(Modifier.height(12.dp))
-                PillButton("Cerrar sesión", null, app::signOut, primary = false)
-            }
-        }
-        // Inicio y barra, Minirreproductor (Windows list 2, points 1, 2 and 4): general.
-        item { GeneralSettings(app) }
-        // Windows list 3, point 9: the stations of Radio.
-        item { RadioSettings(app) }
-        item { Spacer(Modifier.height(32.dp)) }
-    }
-}
-
-/**
- * «Actualizaciones», its own page from the profile (Windows list 3, point 1; before, at the end of
- * Ajustes): Windows' business, in Windows' own look (nothing of the phone's design).
- */
-@Composable
-fun UpdatesScreen(app: AppState) {
-    ScrollList(app, Modifier.fillMaxSize().padding(start = 48.dp, end = 48.dp, top = 24.dp)) {
-        item { UpdatePanel(app, Modifier.padding(bottom = 32.dp)) }
-    }
-}
-
-@Composable
-private fun StyleOption(title: String, text: String, selected: Boolean, onClick: () -> Unit) {
-    Column(
-        Modifier.width(260.dp).clip(RoundedCornerShape(16.dp))
-            .background(Color.White.copy(alpha = if (selected) 0.12f else 0.05f))
-            .border(if (selected) 2.dp else 1.dp, Color.White.copy(alpha = if (selected) 0.8f else 0.15f), RoundedCornerShape(16.dp))
-            .clickable(onClick = onClick).pointerHoverIcon(PointerIcon.Hand).padding(16.dp),
-    ) {
-        Text(title, color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.SemiBold, fontFamily = if (title == "Galaxy") KalenaFont else null)
-        Text(text, color = LocalLook.current.textSecondary, fontSize = 13.sp)
-    }
-}
+// Ajustes, the profile and Actualizaciones: [SettingsWindow] (Windows' Settings, 12-nov).
 
 // ---------------------------------------------------------------------------------- Entrar
 
