@@ -14,6 +14,8 @@ versión y lo que cambia, sin detalles técnicos.
   cambia la de lrc.red por sílabas.
 - **Material, Biblioteca:** al bajar, las pestañas se quedan justo debajo de la barra de estado, no debajo de la hora
   y la batería.
+- **Material, Buscar:** si un artista o álbum sale dos veces (resultado principal y en su lista), tocar su nombre ya
+  hace volar la foto desde esa fila; antes se abría con un fundido en negro.
 
 ### 3.1.10 — Letras solo de lrc.red (12-nov)
 - **Letras:** solo de lrc.red: por sílabas, si no palabra a palabra y si no por líneas, y se guarda en Jellyfin. Ya no

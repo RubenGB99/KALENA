@@ -35,6 +35,7 @@ import com.rubengb.kalena.ui.components.ArtSize
 import com.rubengb.kalena.ui.components.Artwork
 import com.rubengb.kalena.ui.material.MaterialCollectionPage
 import com.rubengb.kalena.ui.material.MaterialShots
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -109,6 +110,12 @@ open class CardCoverShots : MaterialShots() {
     /** The same album a second time on Inicio, far from the tile (another row). */
     private var twin = false
 
+    /** The tile has its name to the right of the cover, tappable too (a row of «Buscar»). */
+    private var named = false
+
+    /** The pages' [CardTransform], to see where a page opened from. */
+    private var shownTransform: CardTransform? = null
+
     /** How Kalena lays the screens out: the phone's here, a tablet's in [CardCoverTabletShots]. */
     protected open val layoutClass = LayoutClass.COMPACT
 
@@ -119,7 +126,7 @@ open class CardCoverShots : MaterialShots() {
         setMaterial(0xFFE91E63.toInt()) {
             val dispatcher = LocalOnBackPressedDispatcherOwner.current!!.onBackPressedDispatcher
             val nav = rememberNavController()
-            val transform = remember { CardTransform() }
+            val transform = remember { CardTransform() }.also { shownTransform = it }
             val navigator = remember(nav) { AppNavigator(nav) {} }
             remember { onReady(nav, dispatcher); 0 }
             fun intoCard(l: androidx.navigation.NavBackStackEntry, b: androidx.navigation.NavBackStackEntry) = transform.origins[l.id]?.fromEntry == b.id
@@ -147,6 +154,8 @@ open class CardCoverShots : MaterialShots() {
                                 // A tile of «accesos rápidos»: a 56 cover with 8 corners.
                                 if (artist) Artwork(green, contentDescription = null, modifier = Modifier.offset(232.dp, 420.dp).size(56.dp).clickable { nav.navigate(ArtistRoute("zz_green")) }, size = ArtSize.SMALL, shape = androidx.compose.foundation.shape.CircleShape)
                                 else Artwork(green, contentDescription = null, modifier = Modifier.offset(232.dp, 420.dp).size(56.dp).clickable { nav.navigate(AlbumRoute("zz_green")) }, size = ArtSize.SMALL, shape = RoundedCornerShape(8.dp))
+                                // Its name, to the right of the cover (110 wide), opens it too.
+                                if (named) Box(Modifier.offset(288.dp, 420.dp).size(110.dp, 56.dp).clickable { nav.navigate(AlbumRoute("zz_green")) })
                             }
                         }
                     }
@@ -397,6 +406,29 @@ open class CardCoverShots : MaterialShots() {
         val from = back.indexOfFirst { it }
         assertTrue("going back, it shows: $back", from >= 0 && back.drop(from).all { it })
         assertTrue("going back, it shows before the cover lands (the page off it): $back", from < 30)
+    }
+
+    /**
+     * Rubén's video of 12-nov, 13:30 (Buscar: Imagine Dragons as the top result and again in
+     * «Artistas»): a touch on the top result's name, more than 96 dp from its picture, opened the
+     * page with a plain fade, the picture not flying, as the artist had two pictures there. The
+     * picture in the same row as the finger is the one.
+     */
+    @Test fun theSameAlbumTwiceTouchedOnItsName() {
+        twin = true
+        named = true
+        var nav: NavHostController? = null
+        scene { n, _ -> nav = n }
+        val d = compose.onRoot().fetchSemanticsNode().layoutInfo.density.density
+        // On the name, 100 dp right of the cover's edge.
+        compose.onRoot().performTouchInput { down(androidx.compose.ui.geometry.Offset((288 + 100).dp.toPx(), (420 + 28).dp.toPx())); up() }
+        repeat(4) { compose.mainClock.advanceTimeBy(16) }
+        val entry = compose.runOnIdle { nav!!.currentBackStackEntry!!.id }
+        val origin = shownTransform!!.origins[entry]
+        assertTrue("it opened out of a card, not with a fade: ${nav!!.currentDestination?.route} ${shownTransform!!.origins.keys} $entry", origin != null)
+        // Out of the tapped row's cover (232, 420), not the other one (24, 640).
+        assertEquals(232f * d, origin!!.rect.left, 2f)
+        assertEquals(420f * d, origin.rect.top, 2f)
     }
 
     /**

@@ -246,7 +246,12 @@ class CardTransform {
         // the page, that one (Jorge's video of 9-nov: a touch on the name of a tile of «accesos
         // rápidos», far from its small cover, opened the page with a plain fade, and back it faded
         // over Inicio instead of going into its tile).
+        // Rubén's video of 12-nov, 13:30 (Buscar: the artist as the top result and again in
+        // «Artistas»): a touch on the top result's name, far from its small picture, faded too, as
+        // the artist had two pictures there. The picture in the finger's row is the one: the
+        // nearest whose height takes in the finger, along the row (a name, its buttons).
         val found = candidates.filter { it.third <= reach }.minByOrNull { it.third }
+            ?: candidates.filter { tap.y in it.second.top..it.second.bottom && it.third <= reach * 4 }.minByOrNull { it.third }
             ?: candidates.singleOrNull()?.takeIf { it.third <= reach * 3 }
             ?: return false
         val (spot, rect) = found
