@@ -1,6 +1,20 @@
 {
   "versions": [
     {
+      "version": "3.1.11",
+      "date": "2026-11-12",
+      "changes": [
+        {
+          "type": "arreglo",
+          "text": "Letras: la de lrc.red se pone siempre que la tenga, también en lugar de una de Jellyfin mejor sincronizada y de las editadas o elegidas antes de esta versión (como Hasta Los Dientes)"
+        },
+        {
+          "type": "mejora",
+          "text": "Al abrir Kalena tras actualizar, repasa otra vez todas las letras con lrc.red. Las que edites a mano desde ahora solo las cambia la de lrc.red por sílabas"
+        }
+      ]
+    },
+    {
       "version": "3.1.10",
       "date": "2026-11-12",
       "changes": [

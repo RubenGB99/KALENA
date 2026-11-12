@@ -22,8 +22,9 @@ import java.io.File
  *
  * Goes through every song of the library, the most played first, and does with each what Kalena
  * already did with a song when it played ([LyricsRepository.upgrade]): lrc.red's (3.1.10: the only
- * place), by syllables, word by word or by line, saved in Jellyfin in place of what it has unless
- * that is more finely timed; over lyrics chosen or edited by hand, only lrc.red's by syllables. One
+ * place), by syllables, word by word or by line, saved in Jellyfin in place of what it has (3.1.11);
+ * also over lyrics chosen or edited by hand before 3.1.11; over those edited since, only lrc.red's
+ * by syllables. One
  * song at a time with a pause ([PAUSE_MS]): lrc.red is small and free.
  *
  * From 3.1.10 it starts by itself, the first time Kalena opens after the update (Rubén, 12-nov).
@@ -70,7 +71,8 @@ class LyricsUpgrade(
          * again (most from what is kept, without asking the internet). 2: lrc.red over lyrics
          * edited by hand (3.1.4). 3: which songs could not be reviewed is kept (3.1.7; before, only
          * how many). 4: lrc.red only, by syllables, word by word or by line, also over the lyrics
-         * already in Jellyfin (3.1.10); and it starts by itself.
+         * already in Jellyfin (3.1.10); and it starts by itself. 5: lrc.red's always, also over
+         * more finely timed ones and over those edited before (3.1.11).
          */
         val rules: Int = 1,
     ) {
@@ -260,7 +262,7 @@ class LyricsUpgrade(
         /** A song that fails this many times (in different turns or not) is left as it was. */
         const val MAX_TRIES = 3
         /** See [Status.rules]. */
-        const val RULES = 4
+        const val RULES = 5
         /** No song takes more (each question to the internet gives up at 12 s; Jellyfin's at 10). */
         const val SONG_TIMEOUT_MS = 90_000L
     }

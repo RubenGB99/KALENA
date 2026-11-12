@@ -33,6 +33,13 @@ class UpgradeSongTest : com.rubengb.kalena.ui.material.MaterialShots() {
     private val marks = mutableListOf<String>()
     /** Whether lrc.red has the song. */
     private var redHasIt = true
+    /** lrc.red's only by line (as Hasta Los Dientes or River Lea). */
+    private var redByLine = false
+    /** The edit was made since 3.1.11 (its mark says so). */
+    private var editedSince = false
+    /** Jellyfin's lyrics word by word, not by line. */
+    private var jellyfinWords = false
+    private val ttmlByLine = """<tt xmlns="http://www.w3.org/ns/ttml" xmlns:lrc="http://lrc.red/lyric-ttml-internal" lrc:timing="Line" xml:lang="es"><body dur="200.8"><div begin="4.340" end="9.000"><p begin="4.340" end="6.062">Lluvia neón</p><p begin="6.500" end="9.000">Bajo la luz</p></div></body></tt>"""
 
     private val ttml = """<tt xmlns="http://www.w3.org/ns/ttml" xmlns:lrc="http://lrc.red/lyric-ttml-internal" xmlns:ttm="http://www.w3.org/ns/ttml#metadata" lrc:timing="Word" xml:lang="es"><head><metadata><ttm:agent type="person" xml:id="v1"/></metadata></head><body dur="200.8"><div begin="4.340" end="9.000"><p begin="4.340" end="6.062" ttm:agent="v1"><span begin="4.340" end="4.903">Llu</span><span begin="4.903" end="5.561">via</span> <span begin="5.561" end="6.062">neón</span></p><p begin="6.500" end="9.000" ttm:agent="v1"><span begin="6.500" end="7.000">Bajo</span> <span begin="7.000" end="7.600">la</span> <span begin="7.600" end="8.200">luz</span></p></div></body></tt>"""
 
@@ -42,13 +49,13 @@ class UpgradeSongTest : com.rubengb.kalena.ui.material.MaterialShots() {
         val path = url.encodedPath
         val (code, body) = when {
             url.host == "lrc.red" && path == "/search.json" -> 200 to (if (redHasIt) """{"hits":[{"isrc":"XXORG0000001","title":"Neon Rain","artist":"Mira Sol","duration":200.8}]}""" else """{"hits":[]}""")
-            url.host == "lrc.red" -> 200 to ttml
+            url.host == "lrc.red" -> 200 to (if (redByLine) ttmlByLine else ttml)
             url.host != "jellyfin.test" -> { internetAsked += url.host; 404 to "" }
             jellyfinDown -> 503 to ""
-            path == "/Audio/s1/Lyrics" && r.method == "GET" -> 200 to """{"Metadata":{${if (edited) "\"By\":\"${Lyrics.EDITED_MARK}\"" else ""}},"Lyrics":[{"Text":"Lluvia neón","Start":43400000},{"Text":"Bajo la luz","Start":65000000}]}"""
+            path == "/Audio/s1/Lyrics" && r.method == "GET" -> 200 to """{"Metadata":{${if (edited) "\"By\":\"${Lyrics.EDITED_MARK}\"" else ""}},"Lyrics":${if (jellyfinWords) words else """[{"Text":"Lluvia neón","Start":43400000},{"Text":"Bajo la luz","Start":65000000}]"""}}"""
             path == "/Audio/s1/Lyrics" -> { uploads += okio.Buffer().also { r.body!!.writeTo(it) }.readUtf8(); 200 to "" }
             path.startsWith("/DisplayPreferences/") && r.method == "POST" -> { marks += okio.Buffer().also { r.body!!.writeTo(it) }.readUtf8(); 204 to "" }
-            path.startsWith("/DisplayPreferences/") -> 200 to (if (edited) """{"CustomPrefs":{"text":"x"}}""" else """{"CustomPrefs":{}}""")
+            path.startsWith("/DisplayPreferences/") -> 200 to (if (edited) """{"CustomPrefs":{"text":"x"${if (editedSince) ""","since":"3.1.11"""" else ""}}}""" else """{"CustomPrefs":{}}""")
             path == "/Users/Me" -> 200 to """{"Id":"u1","Policy":{"IsAdministrator":true}}"""
             path == "/Items/s1" -> 200 to """{"Id":"s1","Path":"/music/Mira Sol/Neon Rain.flac"}"""
             else -> 404 to ""
@@ -56,6 +63,9 @@ class UpgradeSongTest : com.rubengb.kalena.ui.material.MaterialShots() {
         Response.Builder().request(r).protocol(Protocol.HTTP_1_1).code(code).message("")
             .body(body.toResponseBody("application/json".toMediaType())).build()
     }.build()
+
+    /** Jellyfin's lyrics word by word (its «Cues»). */
+    private val words = """[{"Text":"Lluvia neón","Start":43400000,"Cues":[{"Start":43400000,"End":55600000,"Text":"Lluvia ","Position":0,"EndPosition":7},{"Start":55600000,"End":60620000,"Text":"neón","Position":7,"EndPosition":11}]},{"Text":"Bajo la luz","Start":65000000,"Cues":[{"Start":65000000,"End":70000000,"Text":"Bajo ","Position":0,"EndPosition":5},{"Start":70000000,"End":76000000,"Text":"la ","Position":5,"EndPosition":8},{"Start":76000000,"End":82000000,"Text":"luz","Position":8,"EndPosition":11}]}]"""
 
     private val song = Song(
         "s1", "Neon Rain", listOf(ArtistRef("a1", "Mira Sol")), "Mira Sol", "A", "al1", 200_800, 1, 1, 2024, null,
@@ -102,6 +112,40 @@ class UpgradeSongTest : com.rubengb.kalena.ui.material.MaterialShots() {
         assertEquals(Upgrade.KEPT, repository(edited = true).upgrade(song))
         assertTrue(uploads.isEmpty())
         assertTrue(marks.isEmpty())
+    }
+
+    /**
+     * Rubén, 12-nov, 12:24: «las letras ya editadas de antes no se cambian a lrc.red, por ejemplo
+     * la de Hasta Los Dientes» (lrc.red has it by line only): edited before 3.1.11, they get
+     * lrc.red's in any timing.
+     */
+    @Test fun editedBeforeGetLrcRedsByLine() = runBlocking {
+        redByLine = true
+        assertEquals(Upgrade.SAVED, repository(edited = true).upgrade(song))
+        assertEquals(1, uploads.size)
+        assertTrue(uploads.single(), uploads.single().contains("[00:04.34]Lluvia neón"))
+        assertTrue(marks.single(), marks.single().contains("\"text\":\"\""))
+    }
+
+    /** Edited since 3.1.11: kept, unless lrc.red has them by syllables (as on 11-nov). */
+    @Test fun editedSinceOnlyGiveWayToSyllables() = runBlocking {
+        editedSince = true
+        redByLine = true
+        assertEquals(Upgrade.KEPT, repository(edited = true).upgrade(song))
+        assertTrue(uploads.isEmpty())
+        assertTrue(marks.isEmpty())
+        redByLine = false
+        val r = repository(edited = true)
+        r.clearCache()
+        assertEquals(Upgrade.SAVED, r.upgrade(song.copy(id = "s1")))
+    }
+
+    /** Not edited, word by word in Jellyfin, lrc.red's only by line: lrc.red's (3.1.11). */
+    @Test fun wordsInJellyfinGetLrcRedsByLine() = runBlocking {
+        jellyfinWords = true
+        redByLine = true
+        assertEquals(Upgrade.SAVED, repository().upgrade(song))
+        assertTrue(uploads.single(), uploads.single().contains("[00:04.34]Lluvia neón"))
     }
 
     @Test fun aJellyfinThatDoesNotAnswerIsTriedAgain() = runBlocking {

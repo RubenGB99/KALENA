@@ -6,6 +6,13 @@ versión y lo que cambia, sin detalles técnicos.
 
 ## Versiones nuevas
 
+### 3.1.11 — La letra de lrc.red, siempre (12-nov)
+- **Letras:** la de lrc.red se pone siempre que la tenga y se guarda en Jellyfin, también en lugar de una de Jellyfin
+  mejor sincronizada y de las editadas o elegidas antes de esta versión. Pasaba con Hasta Los Dientes, que lrc.red
+  tiene por líneas y se quedaba con la de otro proveedor.
+- Al abrir tras actualizar, repasa otra vez toda la biblioteca. Lo que edites a mano desde ahora se respeta: solo lo
+  cambia la de lrc.red por sílabas.
+
 ### 3.1.10 — Letras solo de lrc.red (12-nov)
 - **Letras:** solo de lrc.red: por sílabas, si no palabra a palabra y si no por líneas, y se guarda en Jellyfin. Ya no
   se queda sin letra una canción que lrc.red tiene por líneas (pasaba con River Lea de Adele). Si después sale por

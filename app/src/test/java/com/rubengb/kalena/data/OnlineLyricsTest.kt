@@ -308,8 +308,9 @@ class OnlineLyricsTest {
         assertFalse(choose(jellyfins, l, Lyrics.LINE_LEVEL, Lyrics.LINE_LEVEL, true).save)
         // Another song's words: not.
         assertFalse(choose(LrcParser.parse("[00:01.00]Never mind I'll find someone like you\n[00:03.00]I wish nothing but the best", "Jellyfin")!!, l, null, Lyrics.LINE_LEVEL, true).use)
-        // In the order: lrc.red's by line do not push Jellyfin's word by word aside.
+        // lrc.red's by line also push Jellyfin's word by word aside (Rubén, 12-nov, 12:24: Hasta Los
+        // Dientes kept another place's; until 3.1.10 they did not).
         val words = LrcParser.parse("[00:04.34]<00:04.34>Lluvia <00:05.56>neón\n[00:06.50]<00:06.50>Bajo <00:07.00>la <00:07.60>luz", "Jellyfin")!!
-        assertFalse(choose(words, l, null, Lyrics.WORD_LEVEL, true).use)
+        assertEquals(yes, choose(words, l, null, Lyrics.WORD_LEVEL, true))
     }
 }

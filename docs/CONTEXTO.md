@@ -18,6 +18,7 @@ Lee también `docs/TECNICO.md` (arquitectura, historial y decisiones) y `README.
   cambios van al PR con sus pruebas y capturas, y Rubén los recibe al publicar con su OK.
 
 ## Estado actual
+- **3.1.11 (12-nov, pendiente del OK de Rubén):** la de lrc.red siempre que la tenga (Rubén, 12:24: «las letras ya editadas de antes no se cambian a lrc.red, por ejemplo la de Hasta Los Dientes»): también sobre la de Jellyfin mejor sincronizada y sobre las editadas o elegidas antes de 3.1.11; las editadas desde 3.1.11 (marca `since`), solo con la de lrc.red por sílabas. `LyricsUpgrade.RULES` 5: repaso otra vez. Ver TECNICO.md.
 - **3.1.10 (12-nov, publicada con el OK de Rubén, PR #296 y #315, run 43138419414):** letras solo de lrc.red (Rubén, 12-nov, 02:20: «solo quiero lrc.red y si no está por sílabas, vas por palabra y si no está tampoco vas línea por línea y ya»): fuera LyricsPlus, PaxSenix, AMLL y «Versión de la letra»; River Lea de Adele, que lrc.red tiene solo por líneas, ya tiene letra. Al abrir tras actualizar, «Mejorar todas las letras» arranca solo (02:24) y la de lrc.red sustituye a la de Jellyfin salvo que esa esté mejor sincronizada. La portada vuela solo desde la tarjeta pulsada (mismo álbum en dos filas). Ver TECNICO.md.
 - **3.1.9 (12-nov, OK de Jorge):** PR #297–#313 de Leo (portadas animadas de Apple Music, Kalena Connect, artista, Radio; reloj 1.16.2). Ver TECNICO.md.
 - **3.1.8 (11-nov, OK de Jorge):** PR #278, #279, #281–#294 y el resto de #271 de Leo (reloj 1.16.1, Radio, Galaxy, tablet). Ver TECNICO.md.
