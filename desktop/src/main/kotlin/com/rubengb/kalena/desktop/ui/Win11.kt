@@ -295,7 +295,7 @@ private fun KalenaWordmark(withName: Boolean) {
         if (withName) Text(
             "alena",
             style = androidx.compose.ui.text.TextStyle(fontFamily = Fluent.font, fontWeight = FontWeight.SemiBold, fontSize = 32.sp, color = GalaxyText, lineHeight = 32.sp, letterSpacing = 0.2.sp),
-            modifier = Modifier.padding(start = 1.dp).alignBy(androidx.compose.foundation.layout.FirstBaseline),
+            modifier = Modifier.padding(start = 1.dp).alignBy(androidx.compose.ui.layout.FirstBaseline),
         )
     }
 }
