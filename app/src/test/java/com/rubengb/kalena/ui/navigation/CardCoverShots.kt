@@ -45,7 +45,7 @@ import org.junit.Test
  * in every frame: where it is, how big, and whether there is ever a second one (the card's own
  * while the page's travels).
  */
-class CardCoverShots : MaterialShots() {
+open class CardCoverShots : MaterialShots() {
 
     private class Frame(val ms: Long, val cover: android.graphics.Rect?, val greenBlobs: Int, val window: Float)
 
@@ -109,6 +109,9 @@ class CardCoverShots : MaterialShots() {
     /** The same album a second time on Inicio, far from the tile (another row). */
     private var twin = false
 
+    /** How Kalena lays the screens out: the phone's here, a tablet's in [CardCoverTabletShots]. */
+    protected open val layoutClass = LayoutClass.COMPACT
+
     private fun scene(artist: Boolean = false, onReady: (NavHostController, OnBackPressedDispatcher) -> Unit) {
         fakeServerCovers()
         val green = greenCover()
@@ -124,7 +127,7 @@ class CardCoverShots : MaterialShots() {
             val popExit: androidx.compose.animation.AnimatedContentTransitionScope<androidx.navigation.NavBackStackEntry>.() -> ExitTransition = {
                 if (intoCard(initialState, targetState)) ExitTransition.None else fadeOut()
             }
-            CompositionLocalProvider(LocalArtSpots provides transform, LocalNavigator provides navigator) {
+            CompositionLocalProvider(LocalArtSpots provides transform, LocalNavigator provides navigator, LocalLayoutClass provides layoutClass) {
                 NavHost(
                     nav, startDestination = HomeRoute, modifier = Modifier.cardTaps(transform),
                     // As MainScaffold: asking it is what records the card the page opens from.
@@ -359,7 +362,10 @@ class CardCoverShots : MaterialShots() {
         checkJourney("artist opening, its photo slow", opening, skipFirst = true, maxMove = 1.0, overlaysFrom = 0.05f)
         val w = compose.onRoot().captureToImage().width
         val end = opening.last()
-        assertTrue("the header shows the photo at the end: ${end.cover?.flattenToString()}", end.cover != null && end.cover.width() > 0.8f * w)
+        // The phone's header is the photo across; the tablet's, the photo whole in its band, 420 wide.
+        val d = compose.onRoot().fetchSemanticsNode().layoutInfo.density.density
+        val wide = if (layoutClass == LayoutClass.COMPACT) 0.8f * w else 400 * d
+        assertTrue("the header shows the photo at the end: ${end.cover?.flattenToString()}", end.cover != null && end.cover.width() > wide)
     }
 
     /**
@@ -405,6 +411,9 @@ class CardCoverShots : MaterialShots() {
         val density = androidx.test.core.app.ApplicationProvider.getApplicationContext<android.content.Context>().resources.displayMetrics.density
         compose.runOnIdle { artistList.dispatchRawDelta(900f * density) }
         repeat(10) { compose.mainClock.advanceTimeBy(16) }
+        // It did go down: the photo is off the top.
+        val scrolled = compose.runOnIdle { artistList.firstVisibleItemIndex to artistList.firstVisibleItemScrollOffset }
+        assertTrue("the page went down: $scrolled", scrolled.first > 0 || scrolled.second > 300 * density)
         compose.runOnIdle { nav!!.popBackStack() }
         val closing = record("cover_artist_scrolled", 40)
         val w = compose.onRoot().captureToImage().width
