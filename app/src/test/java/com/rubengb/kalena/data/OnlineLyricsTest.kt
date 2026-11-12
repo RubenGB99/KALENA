@@ -313,4 +313,87 @@ class OnlineLyricsTest {
         val words = LrcParser.parse("[00:04.34]<00:04.34>Lluvia <00:05.56>neón\n[00:06.50]<00:06.50>Bajo <00:07.00>la <00:07.60>luz", "Jellyfin")!!
         assertEquals(yes, choose(words, l, null, Lyrics.WORD_LEVEL, true))
     }
+
+    /**
+     * Rubén, 12-nov, 17:55: Hasta Los Dientes kept another place's lyrics. lrc.red's search gives
+     * nothing for «Camila Cabello Hasta los Dientes (feat. María Becerra)» and the song for
+     * «Camila Cabello Hasta los Dientes» (measured on lrc.red). Here a search that does the same.
+     */
+    @Test fun lrcRedIsSearchedWithoutWhatIsInBrackets() = kotlinx.coroutines.runBlocking {
+        assertEquals(listOf("Hasta los Dientes", "Hasta los Dientes (feat. María Becerra)"), OnlineLyrics.searchTitles("Hasta los Dientes (feat. María Becerra)"))
+        assertEquals(listOf("Neon Rain"), OnlineLyrics.searchTitles("Neon Rain"))
+        assertEquals(listOf("Yesterday", "Yesterday - Remastered 2009"), OnlineLyrics.searchTitles("Yesterday - Remastered 2009"))
+        val asked = mutableListOf<String>()
+        val client = okhttp3.OkHttpClient.Builder().addInterceptor { chain ->
+            val url = chain.request().url
+            val body = when {
+                url.host == "lrc.red" && url.encodedPath == "/search.json" -> {
+                    val q = url.queryParameter("q").orEmpty()
+                    asked += q
+                    if ("(" in q || "feat" in q.lowercase()) """{"hits":[]}"""
+                    else """{"hits":[{"isrc":"XXORG0000001","title":"Neon Rain (feat. DJ Uno)","artist":"Mira Sol, DJ Uno","duration":200.8}]}"""
+                }
+                url.host == "lrc.red" -> lrcRedTtml
+                else -> null
+            }
+            okhttp3.Response.Builder().request(chain.request()).protocol(okhttp3.Protocol.HTTP_1_1)
+                .code(if (body == null) 404 else 200).message("")
+                .body(okhttp3.ResponseBody.Companion.run { (body ?: "").toResponseBody() })
+                .build()
+        }.build()
+        val song = neonRain.copy(title = "Neon Rain (feat. DJ Uno)", artists = listOf(com.rubengb.kalena.domain.model.ArtistRef("a1", "Mira Sol"), com.rubengb.kalena.domain.model.ArtistRef("a2", "DJ Uno")))
+        val found = OnlineLyrics(client, Json { ignoreUnknownKeys = true }).find(song)
+        assertTrue("$found, asked: $asked", found is com.rubengb.kalena.data.repository.OnlineResult.Found)
+        assertEquals(listOf("Mira Sol Neon Rain"), asked)
+    }
+
+    /**
+     * Measured on lrc.red (12-nov): «Dua Lipa Don't Start Now» gives nothing and «Dua Lipa Dont
+     * Start Now» the song; «KAROL G TQG» nothing, as lrc.red has it by «カロルG, شاكيرا», and «TQG»
+     * the song among others of the same name (KIDZ BOP's, Sunseekers'…).
+     */
+    @Test fun apostrophesAndArtistsInOtherScripts() {
+        assertEquals(listOf("Dua Lipa Dont Start Now", "Dont Start Now", "Dua Lipa Don't Start Now"), OnlineLyrics.searchQueries("Dua Lipa", "Don't Start Now"))
+        assertEquals(listOf("Ariana Grande we cant be friends", "we cant be friends", "Ariana Grande we can't be friends (wait for your love)"), OnlineLyrics.searchQueries("Ariana Grande", "we can't be friends (wait for your love)"))
+        assertTrue(OnlineLyrics.otherScript("カロルG, شاكيرا"))
+        assertTrue(OnlineLyrics.otherScript("주카"))
+        assertFalse(OnlineLyrics.otherScript("ROSALÍA"))
+        assertFalse(OnlineLyrics.otherScript("KIDZ BOP Kids"))
+        val tqg = listOf(
+            """{"isrc":"USAB02303682","title":"TQG","artist":"KIDZ BOP Kids","album":"KIDZ BOP 2023, Vol. 2","duration":167.385}""",
+            """{"isrc":"USUM72222541","title":"TQG","artist":"カロルG, شاكيرا","album":"MAÑANA SERÁ BONITO","duration":198.36}""",
+            """{"isrc":"XXFAKE000001","title":"TQG","artist":"カロルG","album":"Otro disco","duration":198.0}""",
+        ).map { Json.parseToJsonElement(it).jsonObject }
+        // KAROL G's, by the album: not KIDZ BOP's (another artist), nor one in another script of another album.
+        assertEquals("USUM72222541", OnlineLyrics.pickLrcRed(tqg, "TQG", listOf("KAROL G", "Shakira"), 197_000, "MAÑANA SERÁ BONITO"))
+        assertNull(OnlineLyrics.pickLrcRed(tqg, "TQG", listOf("KAROL G", "Shakira"), 197_000, "Otro álbum"))
+        assertNull(OnlineLyrics.pickLrcRed(tqg, "TQG", listOf("KAROL G", "Shakira"), 197_000, null))
+        // The whole album, not a name inside another («A» is in «MAÑANA SERÁ BONITO»); and a known duration.
+        assertNull(OnlineLyrics.pickLrcRed(tqg, "TQG", listOf("KAROL G"), 197_000, "A"))
+        assertNull(OnlineLyrics.pickLrcRed(tqg, "TQG", listOf("KAROL G"), 0, "MAÑANA SERÁ BONITO"))
+        assertTrue(OnlineLyrics.sameAlbum("Un Verano Sin Ti", "Un Verano Sin Ti (Deluxe)"))
+        // The studio one, not the live one closer in duration (measured: 352 s live, 356 s studio, 354 s ours).
+        val queen = listOf(
+            """{"isrc":"GBCEG0100046","title":"Bohemian Rhapsody (Live)","artist":"Queen","album":"Live Killers","duration":352.04}""",
+            """{"isrc":"GBUM71029604","title":"Bohemian Rhapsody (Remastered 2011)","artist":"Queen","album":"A Night at the Opera","duration":356.52}""",
+        ).map { Json.parseToJsonElement(it).jsonObject }
+        assertEquals("GBUM71029604", OnlineLyrics.pickLrcRed(queen, "Bohemian Rhapsody - Remastered 2011", listOf("Queen"), 354_000, null))
+        assertEquals("GBUM71029604", OnlineLyrics.pickLrcRed(queen, "Bohemian Rhapsody", listOf("Queen"), 353_000, null))
+        assertEquals("GBCEG0100046", OnlineLyrics.pickLrcRed(queen, "Bohemian Rhapsody (Live)", listOf("Queen"), 352_000, null))
+        assertFalse(OnlineLyrics.sameAlbum("Un Verano Sin Ti", "Un Verano"))
+        // Any of the song's artists: «Chencho Corleone» in «バッド・バニー, Chencho Corleone».
+        val mpb = listOf(Json.parseToJsonElement("""{"isrc":"QM6MZ2214877","title":"Me Porto Bonito","artist":"バッド・バニー, Chencho Corleone","album":"Un Verano Sin Ti","duration":178.567}""").jsonObject)
+        assertEquals("QM6MZ2214877", OnlineLyrics.pickLrcRed(mpb, "Me Porto Bonito", listOf("Bad Bunny", "Chencho Corleone"), 178_000, null))
+    }
+
+    /** lrc.red's saved in Jellyfin read again (also with background vocals): the same words, so «Información» knows them. */
+    @Test fun lrcRedsSavedInJellyfinHaveTheSameWords() {
+        for (ttml in listOf(syllablesTtml, lrcRedTtml, lrcRedByLine)) {
+            val red = OnlineLyrics.parseTtml(ttml, OnlineLyrics.LRC_RED)!!
+            val back = LrcParser.fromFile(com.rubengb.kalena.data.repository.LrcWriter.write(red))!!.copy(source = "Jellyfin")
+            assertTrue("${red.lines.map { it.text }} → ${back.lines.map { it.text }}", com.rubengb.kalena.data.repository.LyricsRepository.savedFrom(back, red))
+            // Other words: not.
+            assertFalse(com.rubengb.kalena.data.repository.LyricsRepository.savedFrom(back.copy(lines = back.lines.mapIndexed { i, l -> if (i == 0) l.copy(text = l.text + " otra") else l }), red))
+        }
+    }
 }

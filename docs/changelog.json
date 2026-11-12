@@ -1,6 +1,24 @@
 {
   "versions": [
     {
+      "version": "3.1.12",
+      "date": "2026-11-12",
+      "changes": [
+        {
+          "type": "cambio",
+          "text": "Material: la página de un artista enseña en «Canciones» también las canciones de otros en las que participa, y debajo de cada una todos sus artistas, como en Spotify; los que solo colaboran (como Swae Lee) ya no salen vacíos. Y en «Álbumes», también los compartidos"
+        },
+        {
+          "type": "arreglo",
+          "text": "Letras: lrc.red encuentra ya las canciones con «(feat. …)» u otra cosa entre paréntesis en el título (como Hasta Los Dientes), con apóstrofos («Don't Start Now») y las que tiene con el artista en otro alfabeto (TQG, Me Porto Bonito); y coge la versión buena (no la «Live» de Bohemian Rhapsody). Al abrir Kalena tras actualizar, el repaso las vuelve a buscar"
+        },
+        {
+          "type": "mejora",
+          "text": "En la información de la canción, la letra que viene de lrc.red dice «fuente: lrc.red», también cuando ya está guardada en Jellyfin («lrc.red (guardada en Jellyfin)»)"
+        }
+      ]
+    },
+    {
       "version": "3.1.11",
       "date": "2026-11-12",
       "changes": [

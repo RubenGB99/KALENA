@@ -72,7 +72,8 @@ class LyricsUpgrade(
          * edited by hand (3.1.4). 3: which songs could not be reviewed is kept (3.1.7; before, only
          * how many). 4: lrc.red only, by syllables, word by word or by line, also over the lyrics
          * already in Jellyfin (3.1.10); and it starts by itself. 5: lrc.red's always, also over
-         * more finely timed ones and over those edited before (3.1.11).
+         * more finely timed ones and over those edited before (3.1.11). 6: lrc.red searched without
+         * what comes in brackets («(feat. …)»), so songs it had not found are looked for again (3.1.12).
          */
         val rules: Int = 1,
     ) {
@@ -262,7 +263,7 @@ class LyricsUpgrade(
         /** A song that fails this many times (in different turns or not) is left as it was. */
         const val MAX_TRIES = 3
         /** See [Status.rules]. */
-        const val RULES = 5
+        const val RULES = 6
         /** No song takes more (each question to the internet gives up at 12 s; Jellyfin's at 10). */
         const val SONG_TIMEOUT_MS = 90_000L
     }

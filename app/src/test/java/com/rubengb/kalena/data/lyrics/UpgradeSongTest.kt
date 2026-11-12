@@ -148,6 +148,29 @@ class UpgradeSongTest : com.rubengb.kalena.ui.material.MaterialShots() {
         assertTrue(uploads.single(), uploads.single().contains("[00:04.34]Lluvia neón"))
     }
 
+    /**
+     * Rubén, 12-nov, 18:36: «¿y cómo sé que está usando la de lrc.red?». In «Información», lyrics
+     * read from Jellyfin that are lrc.red's (saved there by Kalena) say so; others say Jellyfin.
+     */
+    @Test fun informationSaysLrcRedForTheOnesSavedFromIt() = runBlocking {
+        val r = repository()
+        val jellyfins = (r.lyricsFor(song) as com.rubengb.kalena.data.repository.LyricsResult.Found).lyrics
+        assertEquals("Jellyfin", jellyfins.source)
+        // The same words as lrc.red's (by syllables there, by line here): lrc.red's, saved in Jellyfin.
+        assertEquals("lrc.red (guardada en Jellyfin)", r.sourceOf(song, jellyfins))
+        // Without lrc.red, or other words: Jellyfin.
+        redHasIt = false
+        val other = repository()
+        other.clearCache()
+        assertEquals("Jellyfin", other.sourceOf(song.copy(id = "s1"), jellyfins.copy(lines = jellyfins.lines.map { it.copy(text = it.text + " otra") })))
+        // And lrc.red's as they come from it, as before.
+        val red = com.rubengb.kalena.data.repository.OnlineLyrics.parseTtml(ttml, com.rubengb.kalena.data.repository.OnlineLyrics.LRC_RED)!!
+        assertEquals("lrc.red", r.sourceOf(song, red))
+        // Kalena's file saved from lrc.red's, read again: the same words (what is compared).
+        val back = com.rubengb.kalena.data.repository.LrcParser.fromFile(com.rubengb.kalena.data.repository.LrcWriter.write(red))!!
+        assertTrue(com.rubengb.kalena.domain.model.Lyrics.sameText(back, red))
+    }
+
     @Test fun aJellyfinThatDoesNotAnswerIsTriedAgain() = runBlocking {
         assertEquals(Upgrade.FAILED, repository(jellyfinDown = true).upgrade(song))
         assertTrue(uploads.isEmpty())
