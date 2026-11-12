@@ -465,9 +465,6 @@ fun MaterialArtistPage(
      * video of 9-nov: «algunas imágenes anchas no se aplican y se ve el corte con ese difuminado»).
      */
     wide: String? = null,
-    /** Songs of other artists they take part in («feat.»), shown under «Colaboraciones». */
-    features: List<Song> = emptyList(),
-    onFeature: (Int) -> Unit = {},
 ) {
     // Jorge's video of 9-nov (tablet): while the photo came, its initials («WK» on purple) showed in
     // the header. Only an artist with no photo has them; else the copy already seen (the card's,
@@ -625,21 +622,13 @@ fun MaterialArtistPage(
                     RoundButton("sensors", "Mezcla de $name: sus canciones y otras parecidas", onMix)
                 }
             }
-            // Jorge, 11-nov: «Canciones» with all the artist's songs, then the albums.
+            // «Canciones»: all the artist's songs, theirs and those they take part in, then the albums.
+            // Under each, all its artists, as Spotify (Rubén, 12-nov, 17:19).
             if (topSongs.isNotEmpty()) {
                 item(key = "top_h") { MaterialShelfHead("Canciones") }
                 // As Galaxy's (Jorge, 11-nov): columns of four side by side; swipe for the next four,
                 // the next column peeking in at the edge.
-                item(key = "top") { SongColumns("top", topSongs, artistId, { it.album.orEmpty() }, onSong) }
-            }
-            // Songs of others they take part in (Rubén, 12-nov, 16:46: «los artistas que colaboran
-            // en canciones de otros artistas no les aparecen las canciones en su página»; «Canciones»
-            // has only their own since 11-nov): under them all the song's artists, the main one first
-            // and those taking part after it, as Spotify (Rubén, 17:04: «artista principal, artista
-            // colaborador, artista colaborador 2»).
-            if (features.isNotEmpty()) {
-                item(key = "ft_h") { MaterialShelfHead("Colaboraciones") }
-                item(key = "ft") { SongColumns("ft", features, artistId, { s -> s.artists.joinToString(", ") { it.name }.ifBlank { s.artistLine } }, onFeature) }
+                item(key = "top") { SongColumns("top", topSongs, artistId, { it.artistLine }, onSong) }
             }
             if (albums.isNotEmpty()) {
                 item(key = "al_h") { MaterialShelfHead("Álbumes") }

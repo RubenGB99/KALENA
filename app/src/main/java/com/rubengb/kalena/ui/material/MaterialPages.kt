@@ -290,13 +290,13 @@ fun MaterialArtistScreen(artistId: String, contentPadding: PaddingValues) {
         }.getOrNull()
     }
     // «Canciones»: every song of the artist, newest album first (Jorge, 11-nov: instead of «Lo que más escuchas»).
-    val everySong by androidx.compose.runtime.produceState<List<com.rubengb.kalena.domain.model.Song>>(emptyList(), ar.id) {
+    // Theirs and those of others they take part in («feat.»), each with all its artists under it,
+    // as Spotify (Rubén, 12-nov, 16:46 and 17:19: «yo no lo quiero como Jorge, en Material también
+    // ponen el nombre de los colaboradores en la canción»; from 11-nov, Jorge's way, only theirs,
+    // so an artist who only takes part in others' songs had an empty page: Swae Lee, rusowsky).
+    val allSongs by androidx.compose.runtime.produceState<List<com.rubengb.kalena.domain.model.Song>>(emptyList(), ar.id) {
         value = runCatching { container.library.artistSongsNewestFirst(ar.id) }.getOrDefault(emptyList())
     }
-    // Only the artist's own (Jorge, 11-nov): the first artist of the song is them, not a «feat.».
-    val allSongs = androidx.compose.runtime.remember(everySong, ar.id) { everySong.filter { s -> s.artists.firstOrNull()?.id?.let { it == ar.id } ?: true } }
-    // The rest, «Colaboraciones»: songs of others they take part in (Rubén, 12-nov, 16:46).
-    val features = androidx.compose.runtime.remember(everySong, allSongs) { everySong - allSongs.toSet() }
     MaterialArtistPage(
         video = com.rubengb.kalena.ui.artist.heroVideo(look, tablet, settings.artistVideoPhone),
         logo = com.rubengb.kalena.ui.artist.artistLogoUrl(ar, look),
@@ -311,8 +311,9 @@ fun MaterialArtistScreen(artistId: String, contentPadding: PaddingValues) {
         photo = com.rubengb.kalena.ui.artist.heroJellyfinPicture(ar, LocalLayoutClass.current != LayoutClass.COMPACT),
         face = ar.artwork,
         topSongs = allSongs,
-        // The same for the albums: theirs, not shared ones where they come second (Jorge, 11-nov).
-        albums = (d.albums + d.singlesAndEps).filter { a -> a.artists.firstOrNull()?.id?.let { it == ar.id } ?: true },
+        // Every album of theirs, shared ones too (Rubén, 17:19: not Jorge's way of 11-nov, only those
+        // where they come first).
+        albums = d.albums + d.singlesAndEps,
         favorite = fav,
         onBack = navigator::back,
         onFavorite = { toggleFav(ar.id, fav) },
@@ -329,8 +330,6 @@ fun MaterialArtistScreen(artistId: String, contentPadding: PaddingValues) {
             }
         },
         onSong = { i -> container.player.play(allSongs, i, PlaybackContext(ContextType.ARTIST, ar.id, ar.name)) },
-        features = features,
-        onFeature = { i -> container.player.play(features, i, PlaybackContext(ContextType.ARTIST, ar.id, ar.name)) },
         onAlbum = { navigator.openAlbum(it.id) },
         menu = menu,
         contentPadding = contentPadding,

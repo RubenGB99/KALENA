@@ -5,8 +5,8 @@
       "date": "2026-11-12",
       "changes": [
         {
-          "type": "arreglo",
-          "text": "Material: la página de un artista enseña también, en «Colaboraciones», las canciones de otros en las que participa, con todos sus artistas como en Spotify; los que solo colaboran (como Swae Lee) ya no salen vacíos"
+          "type": "cambio",
+          "text": "Material: la página de un artista enseña en «Canciones» también las canciones de otros en las que participa, y debajo de cada una todos sus artistas, como en Spotify; los que solo colaboran (como Swae Lee) ya no salen vacíos. Y en «Álbumes», también los compartidos"
         }
       ]
     },
