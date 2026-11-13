@@ -270,7 +270,7 @@ private data class CardLines(val songId: String, val lyrics: com.rubengb.kalena.
  * spring. Dragging the top down follows the finger; past 110 it closes.
  */
 @Composable
-fun MaterialLyricsFull(song: Song, from: () -> Rect?, onClosed: () -> Unit) {
+fun MaterialLyricsFull(song: Song, from: () -> Rect?, onClosed: () -> Unit, shown: androidx.compose.runtime.MutableFloatState? = null) {
     val container = LocalAppContainer.current
     val density = LocalDensity.current
     val scope = rememberCoroutineScope()
@@ -284,6 +284,7 @@ fun MaterialLyricsFull(song: Song, from: () -> Rect?, onClosed: () -> Unit) {
     }
     androidx.activity.compose.BackHandler(onBack = close)
     LaunchedEffect(Unit) { p.animateTo(1f, MaterialSprings.spatialSlow(), initialVelocity = 1.5f) }
+    if (shown != null) LaunchedEffect(Unit) { androidx.compose.runtime.snapshotFlow { p.value }.collect { shown.floatValue = it } }
     val lyrics = rememberLyricsState(song)
     val found = (lyrics.result as? LyricsResult.Found)?.lyrics
     val translateOn by container.translator.enabled.collectAsStateWithLifecycle()

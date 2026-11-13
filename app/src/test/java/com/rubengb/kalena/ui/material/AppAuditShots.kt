@@ -5,6 +5,8 @@ import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onFirst
 import com.rubengb.kalena.ui.FrameAudit
 import com.rubengb.kalena.ui.navigation.LayoutClass
 import com.rubengb.kalena.ui.navigation.MainScaffold
@@ -140,6 +142,39 @@ open class AppAuditShots : MaterialShots() {
         compose.runOnUiThread { back!!.onBackPressed() }
         sheetFrames("queue_down", 40, down)
         assertTrue("queue going down: blinks: ${down.blinks()}", down.blinks().isEmpty())
+    }
+
+    /** The lyrics whole growing out of the player's lyrics card and back («atrás»), frame by frame. */
+    @Test fun lyricsOpenAndClose() {
+        fakeServerCovers()
+        val song = song("Prueba Letra", "Kalena Pruebas").copy(id = "ly1", artwork = art("audit_now_blue", 215f))
+        val lines = listOf("Primera línea de la prueba", "La segunda viene después", "Y una tercera para ver", "Cuarta línea de la letra", "Quinta y última línea")
+        kotlinx.coroutines.runBlocking {
+            container.lyrics.replace(song.id, com.rubengb.kalena.domain.model.Lyrics(lines.mapIndexed { i, t -> com.rubengb.kalena.domain.model.LyricLine(t, i * 4_000L, emptyList()) }, com.rubengb.kalena.domain.model.LyricsSync.LINE, "Prueba"))
+        }
+        playing(song, isPlaying = false)
+        val open = MutableStateFlow(0)
+        compose.mainClock.autoAdvance = false
+        var back: androidx.activity.OnBackPressedDispatcher? = null
+        setMaterial(0xFFE91E63.toInt()) {
+            back = androidx.activity.compose.LocalOnBackPressedDispatcherOwner.current?.onBackPressedDispatcher
+            MainScaffold(layoutClass, open, mode)
+        }
+        repeat(30) { Thread.sleep(20); org.robolectric.shadows.ShadowLooper.idleMainLooper(); compose.mainClock.advanceTimeBy(100) }
+        compose.runOnIdle { open.value = 1 }
+        repeat(30) { Thread.sleep(10); org.robolectric.shadows.ShadowLooper.idleMainLooper(); compose.mainClock.advanceTimeBy(100) }
+        if (System.getProperty("shots") != null) shot("lyrics_before_$layoutClass")
+        val up = FrameAudit(24)
+        compose.onAllNodesWithText(lines[0]).onFirst().performClick()
+        val o = record("lyrics_open", 50, up)
+        java.io.File(out, "lyrics_open_${layoutClass}_blinks.txt").writeText(up.blinks().joinToString("\n"))
+        assertTrue("lyrics opening: blinks: ${up.blinks()}", up.blinks().isEmpty())
+        repeat(10) { compose.mainClock.advanceTimeBy(100) }
+        val down = FrameAudit(24)
+        compose.runOnUiThread { back!!.onBackPressed() }
+        record("lyrics_close", 50, down)
+        assertTrue("lyrics closing: blinks: ${down.blinks()}", down.blinks().isEmpty())
+        @Suppress("UNUSED_VARIABLE") val unused = o
     }
 
     @Test fun playerOpensAndCloses() {

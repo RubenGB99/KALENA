@@ -383,6 +383,8 @@ fun MaterialPlayerScreen(onCollapse: () -> Unit, hideArt: () -> Boolean, onArt: 
     var showTimer by remember { mutableStateOf(false) }
     var showQueue by remember { mutableStateOf(false) }
     var lyricsOpen by remember { mutableStateOf(false) }
+    /** How far the lyrics whole are open (0 … 1), for the card they grow out of. */
+    val lyricsShown = remember { androidx.compose.runtime.mutableFloatStateOf(0f) }
     var cardRect by remember { mutableStateOf<Rect?>(null) }
     var fileInfo by remember(song.id) { mutableStateOf<FileAudioInfo?>(null) }
     LaunchedEffect(raw.id) { if (!radio) fileInfo = runCatching { container.library.fileInfo(raw.id) }.getOrNull() }
@@ -532,7 +534,11 @@ fun MaterialPlayerScreen(onCollapse: () -> Unit, hideArt: () -> Boolean, onArt: 
                     MaterialLyricsCard(
                         song,
                         onOpen = { lyricsOpen = true },
-                        modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 8.dp).onGloballyPositioned { c -> rootHolder.coordinates?.takeIf { it.isAttached }?.let { cardRect = it.localBoundingBoxOf(c, clipBounds = false) } },
+                        // Gone by the time the lyrics whole grow out of it (15 %), back as they go
+                        // into it: their window is see-through at first, and its lines and the
+                        // card's showed one over the other (the audit, 13-nov, on the tablet).
+                        modifier = Modifier.graphicsLayer { alpha = 1f - (lyricsShown.floatValue / 0.15f).coerceIn(0f, 1f) }
+                            .padding(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 8.dp).onGloballyPositioned { c -> rootHolder.coordinates?.takeIf { it.isAttached }?.let { cardRect = it.localBoundingBoxOf(c, clipBounds = false) } },
                     )
                 }
             }
@@ -554,7 +560,7 @@ fun MaterialPlayerScreen(onCollapse: () -> Unit, hideArt: () -> Boolean, onArt: 
                 }
             }
         }
-        if (lyricsOpen) MaterialLyricsFull(song, from = { cardRect }, onClosed = { lyricsOpen = false })
+        if (lyricsOpen) MaterialLyricsFull(song, from = { cardRect }, onClosed = { lyricsOpen = false; lyricsShown.floatValue = 0f }, shown = lyricsShown)
     }
     }
 }
