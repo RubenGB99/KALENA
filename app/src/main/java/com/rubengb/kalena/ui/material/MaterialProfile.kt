@@ -125,7 +125,9 @@ fun MaterialProfileScreen(contentPadding: PaddingValues) {
     ) {
         // «Estadísticas de escucha» as an icon at the top right (Rubén, 10-nov, 13:21: «mejor que sea
         // un icono en el perfil arriba a la derecha»), level with the title.
-        Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+        // Over the column below, not at the screen's edges (tablet: the title at the far left and the
+        // rest in a centred column of 640, audit of 13-nov; on a phone the same).
+        Row(Modifier.align(Alignment.CenterHorizontally).widthIn(max = 640.dp).fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
             Text("Perfil", style = MaterialTitles.screen(tablet), color = scheme.onSurface, modifier = Modifier.weight(1f))
             Box(
                 Modifier.size(48.dp).clip(CircleShape).background(scheme.secondaryContainer)

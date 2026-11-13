@@ -138,7 +138,9 @@ fun MaterialSettingRow(
         }
         Column(Modifier.weight(1f)) {
             Text(title, style = MaterialTheme.typography.bodyLarge, color = scheme.onSurface)
-            if (summary != null) Text(summary, style = MaterialTheme.typography.bodyMedium, color = scheme.onSurfaceVariant, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            // Whole (audit of 13-nov: cut at two lines, «Tipografía de las letras», «Posición de las
+            // letras», «Igualar volumen», «Buscar letras en lrc.red»… ended in «....» unread).
+            if (summary != null) Text(summary, style = MaterialTheme.typography.bodyMedium, color = scheme.onSurfaceVariant)
         }
         end?.invoke()
     }
@@ -259,12 +261,18 @@ fun <T> MaterialSegmented(options: List<T>, selected: T, label: (T) -> String, o
 fun MaterialSettingsPage(title: String, contentPadding: PaddingValues, onBack: () -> Unit, body: @Composable ColumnScope.() -> Unit) {
     Column(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surface).statusBarsPadding()) {
         MaterialPageBar(title, onBack)
+        // At most 720 wide, centred (on a tablet the rows went from edge to edge, 1250 wide: the
+        // limit came after filling the screen and did nothing; audit of 13-nov).
         Column(
-            Modifier.fillMaxSize().verticalScroll(rememberScrollState())
-                .padding(start = 16.dp, end = 16.dp, bottom = contentPadding.calculateBottomPadding() + 24.dp)
-                .widthIn(max = 720.dp),
-            content = body,
-        )
+            Modifier.fillMaxSize().verticalScroll(rememberScrollState()),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            Column(
+                Modifier.widthIn(max = 720.dp).fillMaxWidth()
+                    .padding(start = 16.dp, end = 16.dp, bottom = contentPadding.calculateBottomPadding() + 24.dp),
+                content = body,
+            )
+        }
     }
 }
 

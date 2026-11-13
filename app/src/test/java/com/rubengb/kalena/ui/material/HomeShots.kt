@@ -15,7 +15,7 @@ import com.rubengb.kalena.ui.home.materialHome
 import java.io.File
 
 /** Inicio's pieces in style Material. */
-class HomeShots : MaterialShots() {
+open class HomeShots : MaterialShots() {
     @Test fun recents() {
         assumeTrue(System.getProperty("shots") != null)
         val items = listOf(
@@ -107,4 +107,9 @@ class HomeShots : MaterialShots() {
             shot(part)
         }
     }
+}
+
+@org.robolectric.annotation.Config(qualifiers = "w1280dp-h800dp-land-xhdpi")
+class HomeShotsTablet : HomeShots() {
+    override val tablet = true
 }

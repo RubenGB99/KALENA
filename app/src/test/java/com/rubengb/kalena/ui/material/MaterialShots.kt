@@ -41,11 +41,14 @@ abstract class MaterialShots {
 
     protected val out: File = File(System.getProperty("shots.dir") ?: "build/material-shots").also { it.mkdirs() }
 
+    /** The tablet's version of a phone's pictures (audit of 13-nov): EXPANDED, shots named «…_tab». */
+    protected open val tablet: Boolean = false
+
     protected val container: AppContainer by lazy { AppContainer(ApplicationProvider.getApplicationContext()) }
 
     protected fun setMaterial(seed: Int?, content: @Composable () -> Unit) {
         compose.setContent {
-            CompositionLocalProvider(LocalAppContainer provides container) {
+            CompositionLocalProvider(LocalAppContainer provides container, com.rubengb.kalena.ui.navigation.LocalLayoutClass provides if (tablet) com.rubengb.kalena.ui.navigation.LayoutClass.EXPANDED else com.rubengb.kalena.ui.navigation.LayoutClass.COMPACT) {
                 SonoraTheme(visual = VisualPrefs(material = true), materialScheme = CoverScheme.colorScheme(seed)) {
                     Box(Modifier.fillMaxSize().background(androidx.compose.material3.MaterialTheme.colorScheme.surface)) { content() }
                 }
@@ -123,6 +126,6 @@ abstract class MaterialShots {
 
     protected fun shot(name: String) {
         val bmp: Bitmap = compose.onRoot().captureToImage().asAndroidBitmap()
-        File(out, "$name.png").outputStream().use { bmp.compress(Bitmap.CompressFormat.PNG, 100, it) }
+        File(out, "$name${if (tablet) "_tab" else ""}.png").outputStream().use { bmp.compress(Bitmap.CompressFormat.PNG, 100, it) }
     }
 }

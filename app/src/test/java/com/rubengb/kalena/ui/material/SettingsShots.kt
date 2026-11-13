@@ -9,7 +9,7 @@ import org.junit.Assume.assumeTrue
 import org.junit.Test
 
 /** Ajustes in style Material (the categories and one of them). */
-class SettingsShots : MaterialShots() {
+open class SettingsShots : MaterialShots() {
     private fun render(name: String, category: String?) {
         assumeTrue(System.getProperty("shots") != null)
         compose.mainClock.autoAdvance = false
@@ -39,4 +39,9 @@ class SettingsShots : MaterialShots() {
         repeat(20) { compose.mainClock.advanceTimeBy(100) }
         shot("settings_style")
     }
+}
+
+@org.robolectric.annotation.Config(qualifiers = "w1280dp-h800dp-land-xhdpi")
+class SettingsShotsTablet : SettingsShots() {
+    override val tablet = true
 }

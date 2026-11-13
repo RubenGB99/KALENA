@@ -5,7 +5,7 @@ import org.junit.Assume.assumeTrue
 import org.junit.Test
 
 /** The album / artist / playlist header in style Material. */
-class DetailShots : MaterialShots() {
+open class DetailShots : MaterialShots() {
     @Test fun albumHeader() {
         assumeTrue(System.getProperty("shots") != null)
         setMaterial(0xFFE91E63.toInt()) {
@@ -22,4 +22,9 @@ class DetailShots : MaterialShots() {
         compose.waitForIdle()
         shot("album_header")
     }
+}
+
+@org.robolectric.annotation.Config(qualifiers = "w1280dp-h800dp-land-xhdpi")
+class DetailShotsTablet : DetailShots() {
+    override val tablet = true
 }

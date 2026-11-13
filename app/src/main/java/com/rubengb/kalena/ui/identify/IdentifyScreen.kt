@@ -238,7 +238,20 @@ fun IdentifyScreen(contentPadding: PaddingValues) {
     }
     BoxWithConstraints(Modifier.fillMaxSize().statusBarsPadding()) {
         val wide = maxWidth >= 700.dp && maxWidth > maxHeight
-        if (wide) {
+        // Nothing to put on the right (no history yet): the button in the middle, not in the left
+        // half beside an empty one (Material's audit, 13-nov). Galaxy as it was.
+        val nothingBeside = com.rubengb.kalena.ui.theme.Sonora.visual.material && history.isEmpty() &&
+            !(configured == true && vm.trialPhase && !state.isBusy())
+        if (wide && nothingBeside) {
+            Column(Modifier.fillMaxSize()) {
+                TopRow(Modifier.padding(horizontal = 20.dp))
+                Box(Modifier.weight(1f).fillMaxWidth().padding(bottom = bottomSpace), contentAlignment = Alignment.Center) {
+                    Column(Modifier.widthIn(max = 560.dp).verticalScroll(rememberScrollState()), horizontalAlignment = Alignment.CenterHorizontally) {
+                        main(true)
+                    }
+                }
+            }
+        } else if (wide) {
             // Tablet: the button (or the song found) on the left, the history on the right.
             Column(Modifier.fillMaxSize()) {
                 TopRow(Modifier.padding(horizontal = 20.dp))

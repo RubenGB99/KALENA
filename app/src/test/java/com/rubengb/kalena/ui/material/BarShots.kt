@@ -34,6 +34,9 @@ class BarShots : MaterialShots() {
         assumeTrue(System.getProperty("shots") != null)
         fakeServerCovers()
         if (withMini) playing(song("SUPERESTRELLA", "Aitana").copy(artwork = art("sup", 220f)))
+        // (The mini's bars move for as long as something plays: with the clock running by itself
+        // Compose is never idle; it was failing on main too, 13-nov.)
+        if (withMini) compose.mainClock.autoAdvance = false
         var collapse: MaterialNavFold? = null
         setMaterial(0xFF3D7F7E.toInt()) {
             val nav = rememberNavController()

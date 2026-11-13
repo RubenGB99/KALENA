@@ -15,7 +15,7 @@ import org.junit.Assume.assumeTrue
 import org.junit.Test
 
 /** Biblioteca in style Material (no server here: only what does not come from Jellyfin). */
-class LibraryShots : MaterialShots() {
+open class LibraryShots : MaterialShots() {
     @Test fun library() {
         assumeTrue(System.getProperty("shots") != null)
         fakeServerCovers()
@@ -36,4 +36,9 @@ class LibraryShots : MaterialShots() {
         repeat(20) { Thread.sleep(120); org.robolectric.shadows.ShadowLooper.idleMainLooper(); compose.mainClock.advanceTimeBy(100); compose.waitForIdle() }
         shot("library")
     }
+}
+
+@org.robolectric.annotation.Config(qualifiers = "w1280dp-h800dp-land-xhdpi")
+class LibraryShotsTablet : LibraryShots() {
+    override val tablet = true
 }
