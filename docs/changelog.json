@@ -1,7 +1,7 @@
 {
   "versions": [
     {
-      "version": "3.1.16",
+      "version": "3.1.20",
       "date": "2026-11-13",
       "changes": [
         {
@@ -15,6 +15,14 @@
         {
           "type": "arreglo",
           "text": "Material en tablet: al abrir o cerrar el reproductor, la barra de abajo ya no se va hacia un lado y vuelve; va directa a su sitio (en tablet horizontal, se queda quieta)"
+        },
+        {
+          "type": "arreglo",
+          "text": "Portadas animadas de Apple Music: se buscan mucho mejor. Muchos álbumes no se encontraban (MOTOMAMI, Un verano sin ti, MAYHEM, BRAT, Short n' Sweet (Deluxe)…); de 40 probados, ahora se encuentran todos"
+        },
+        {
+          "type": "novedad",
+          "text": "La portada animada de Apple Music también se mueve en la página del álbum (Material y Kalena)"
         }
       ]
     },

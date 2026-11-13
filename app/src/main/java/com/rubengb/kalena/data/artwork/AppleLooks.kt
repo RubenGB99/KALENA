@@ -162,19 +162,18 @@ class AppleLooks(client: OkHttpClient, private val json: Json, private val store
      * The album's moving cover in Apple Music (Jorge, 12-nov), when it has one: the square HLS
      * video of its page's header. Null: not in Apple Music, or no moving cover.
      */
-    suspend fun albumVideo(key: String, title: String, artist: String): AppleVideo? = cached("albumvideo2:$key", AppleVideo.serializer()) {
+    suspend fun albumVideo(key: String, title: String, artist: String): AppleVideo? = cached("albumvideo3:$key", AppleVideo.serializer()) {
         // The same edition first: «Short n' Sweet (Deluxe)» took the first «Short n' Sweet», the
         // normal one, and its moving cover, another picture (Rubén, 13-nov). Whether it is the
         // same picture is still looked at before showing it (AppleMotionCover, CoverMatch).
-        val id = pickAlbum(searchAll("$artist $title", "album"), title, artist)?.str("collectionId") ?: return@cached null
+        // (3: found by [findAlbum]; what the old search did not find is looked for again now.)
+        val id = findAlbum(title, artist)?.str("collectionId") ?: return@cached null
         val header = headerItem("album/$id", "containerDetailHeaderLockup") ?: return@cached null
         header.video("videoArtwork", "motionDetailSquare", "motionSquareVideo1x1", "motionDetailTall", "motionTallVideo3x4")
     }
 
     suspend fun album(key: String, title: String, artist: String): AlbumLook? = cached("album:$key", AlbumLook.serializer()) {
-        val id = search("$artist $title", "album") { r ->
-            same(r.str("collectionName")?.withoutExtras(), title.withoutExtras()) && same(r.str("artistName"), artist, loose = true)
-        }?.str("collectionId") ?: return@cached null
+        val id = findAlbum(title, artist)?.str("collectionId") ?: return@cached null
         val header = headerItem("album/$id", "containerDetailHeaderLockup") ?: return@cached null
         AlbumLook(cover = header.art("artwork"))
     }
@@ -184,9 +183,7 @@ class AppleLooks(client: OkHttpClient, private val json: Json, private val store
      * public search, the label from the album's page. Null: not in Apple Music.
      */
     suspend fun albumFooter(key: String, title: String, artist: String): AlbumFooter? = cached("albumfooter:$key", AlbumFooter.serializer()) {
-        val found = search("$artist $title", "album") { r ->
-            same(r.str("collectionName")?.withoutExtras(), title.withoutExtras()) && same(r.str("artistName"), artist, loose = true)
-        } ?: return@cached null
+        val found = findAlbum(title, artist) ?: return@cached null
         val label = runCatching {
             found.str("collectionId")?.let { id -> footerLabel(headerItem("album/$id", "containerDetailTracklistFooterLockup")) }
         }.getOrNull()
@@ -225,14 +222,51 @@ class AppleLooks(client: OkHttpClient, private val json: Json, private val store
 
     // ------------------------------------------------------------------------------ Apple
 
-    /** The first result of Apple's public search (iTunes) that [matches]. */
-    private suspend fun search(term: String, entity: String, matches: (JsonObject) -> Boolean): JsonObject? =
-        searchAll(term, entity).firstOrNull(matches)
+    /**
+     * The album [title] by [artist] in Apple Music (Rubén, 13-nov, 20:53: «hay portadas animadas
+     * que no salen automáticamente, yo creo que eso no busca del todo bien»). Apple's search by
+     * «artist title» gives its ten best guesses, and with artists of many songs the album was often
+     * not among them: of 40 albums tried (13-nov, Spain), 15 were not found (MOTOMAMI, Un verano sin
+     * ti, MAYHEM, BRAT, Short n' Sweet (Deluxe)…) and one was taken for its single. So, when that
+     * search does not give it with exactly its name: among all the albums of the artist (by its
+     * id in Apple); then the search's nearest (same name without what is between brackets); then
+     * a search by the title alone. With this, the 40 were found.
+     */
+    private suspend fun findAlbum(title: String, artist: String): JsonObject? {
+        val found = searchAll("$artist $title", "album")
+        val near = pickAlbum(found, title, artist)
+        if (near != null && same(near.str("collectionName"), title)) return near
+        for (id in artistIds(artist, found)) {
+            val theirs = albumsOf(id)
+            val mine = pickAlbum(theirs, title, artist) ?: continue
+            if (same(mine.str("collectionName"), title) || near == null) return mine
+        }
+        return near ?: pickAlbum(searchAll(title, "album", limit = 50), title, artist)
+    }
 
-    private suspend fun searchAll(term: String, entity: String): List<JsonObject> {
+    /** Apple's ids of the artist named exactly [artist]: from [found], then Apple's artists (two at most). */
+    private suspend fun artistIds(artist: String, found: List<JsonObject>): List<String> {
+        val ids = LinkedHashSet<String>()
+        found.filter { same(it.str("artistName"), artist) }.mapNotNullTo(ids) { it.str("artistId") }
+        if (ids.size < 2) searchAll(artist, "musicArtist").filter { same(it.str("artistName"), artist) }.mapNotNullTo(ids) { it.str("artistId") }
+        return ids.take(2)
+    }
+
+    /** The albums of Apple's artist [id] (up to 200). */
+    private suspend fun albumsOf(id: String): List<JsonObject> {
+        val url = "https://itunes.apple.com/lookup".toHttpUrl().newBuilder()
+            .addQueryParameter("id", id).addQueryParameter("entity", "album")
+            .addQueryParameter("limit", "200").addQueryParameter("country", country)
+            .build()
+        val body = get(url.toString()) ?: return emptyList()
+        return (json.parseToJsonElement(body).jsonObject["results"] as? JsonArray).orEmpty()
+            .mapNotNull { it as? JsonObject }.filter { it.str("wrapperType") == "collection" }
+    }
+
+    private suspend fun searchAll(term: String, entity: String, limit: Int = 10): List<JsonObject> {
         val url = "https://itunes.apple.com/search".toHttpUrl().newBuilder()
             .addQueryParameter("term", term).addQueryParameter("entity", entity)
-            .addQueryParameter("limit", "10").addQueryParameter("country", country)
+            .addQueryParameter("limit", limit.toString()).addQueryParameter("country", country)
             .build()
         val body = get(url.toString()) ?: return emptyList()
         return (json.parseToJsonElement(body).jsonObject["results"] as? JsonArray).orEmpty().mapNotNull { it as? JsonObject }

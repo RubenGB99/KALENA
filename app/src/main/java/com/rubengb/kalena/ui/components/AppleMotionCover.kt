@@ -24,12 +24,22 @@ import com.rubengb.kalena.ui.theme.Sonora
 @Composable
 fun AppleMotionCover(song: Song?, modifier: Modifier = Modifier) {
     if (song == null || song.isRadio) return
+    val title = song.album?.takeIf { it.isNotBlank() } ?: return
+    val artist = (song.albumArtist ?: song.artists.firstOrNull()?.name)?.takeIf { it.isNotBlank() } ?: return
+    AppleAlbumMotion(song.albumId ?: "$artist|$title", title, artist, song.artwork, modifier)
+}
+
+/**
+ * The same over an album's own cover, on its page (Rubén, 13-nov, 20:54: «y quiero que se muevan
+ * también en la página del álbum en cuestión»): the album [key] (its id, as the songs' albumId, so
+ * the player and the page ask Apple once), its [title], [artist] and [cover].
+ */
+@Composable
+fun AppleAlbumMotion(key: String, title: String, artist: String, cover: com.rubengb.kalena.domain.model.ArtworkRef?, modifier: Modifier = Modifier) {
+    if (title.isBlank() || artist.isBlank()) return
     val container = LocalAppContainer.current
     val settings by container.settings.settings.collectAsStateWithLifecycle()
     if (!settings.animatedCovers || Sonora.visual.reduceMotion || settings.appleMotion == AppleMotion.NEVER) return
-    val title = song.album?.takeIf { it.isNotBlank() } ?: return
-    val artist = (song.albumArtist ?: song.artists.firstOrNull()?.name)?.takeIf { it.isNotBlank() } ?: return
-    val key = song.albumId ?: "$artist|$title"
     val context = androidx.compose.ui.platform.LocalContext.current
     val allowed = settings.appleMotion == AppleMotion.ALWAYS || runCatching {
         val cm = context.getSystemService(android.net.ConnectivityManager::class.java)
@@ -37,8 +47,7 @@ fun AppleMotionCover(song: Song?, modifier: Modifier = Modifier) {
     }.getOrDefault(false)
     if (!allowed) return
     // A moving cover of the user's own (uploaded to Jellyfin) goes first.
-    if (song.artwork?.let { container.animatedCovers.isKnownAnimated(it) } == true) return
-    val cover = song.artwork
+    if (cover?.let { container.animatedCovers.isKnownAnimated(it) } == true) return
     val url by produceState<String?>(null, key, cover) {
         value = runCatching {
             val video = container.appleLooks.albumVideo(key, title, artist) ?: return@runCatching null

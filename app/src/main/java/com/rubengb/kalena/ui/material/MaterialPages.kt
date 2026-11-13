@@ -125,6 +125,7 @@ fun MaterialAlbumScreen(albumId: String, contentPadding: PaddingValues) {
         menu = menu,
         contentPadding = contentPadding,
         onAlbumPage = true,
+        overCover = { m -> com.rubengb.kalena.ui.components.AppleAlbumMotion(a.id, a.title, a.artists.firstOrNull()?.name.orEmpty(), a.artwork, m) },
     )
 }
 
