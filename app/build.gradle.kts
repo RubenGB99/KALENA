@@ -92,6 +92,8 @@ android {
         unitTests.isIncludeAndroidResources = true
         // Style Material's pictures (ui.material.*Shots): only with -Pshots, into build/material-shots.
         unitTests.all { test ->
+            // TEMPORAL (Leo, #328): el mensaje de la aserción que falla en el registro del CI. Se quita antes de fusionar.
+            test.testLogging { exceptionFormat = org.gradle.api.tasks.testing.logging.TestExceptionFormat.FULL; events("failed") }
             if (project.hasProperty("shots")) {
                 test.systemProperty("shots", "1")
                 test.systemProperty("shots.dir", project.layout.buildDirectory.dir("material-shots").get().asFile.absolutePath)
