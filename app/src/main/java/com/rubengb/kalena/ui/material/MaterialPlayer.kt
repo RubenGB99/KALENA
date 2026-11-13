@@ -138,7 +138,10 @@ fun MaterialPlayerOverlay(
     // drew neither the mini's texts nor its cover over the mini (the audit, 13-nov: an empty box).
     val window = androidx.compose.ui.platform.LocalWindowInfo.current.containerSize
     var size by remember { mutableStateOf(androidx.compose.ui.geometry.Size(window.width.toFloat(), window.height.toFloat())) }
-    var artLocal by remember { mutableStateOf<Rect?>(null) }
+    // Where each layout's cover is (in its own coordinates): the side panel's and the whole
+    // screen's (on the phone only the whole screen's).
+    var artPanel by remember { mutableStateOf<Rect?>(null) }
+    var artFull by remember { mutableStateOf<Rect?>(null) }
     val miniRadius = with(density) { 20.dp.toPx() }
     val sideRadius = with(density) { 28.dp.toPx() }
     // Where it sits open, in the overlay's coordinates.
@@ -152,17 +155,40 @@ fun MaterialPlayerOverlay(
         val from = morph.miniBounds?.translate(-origin) ?: Rect(16f, size.height - 160f, size.width - 16f, size.height - 96f)
         return lerpRect(from, target(), p)
     }
+    fun sideNow(): Rect? = panel?.invoke()?.translate(-origin)
+    // Tablet, from the side panel to the whole screen and back (Rubén, 13-nov: «tablet hay que
+    // tomárselo aún más en serio que el móvil»). It was laid out at every size on the way and, at
+    // each width where its layout changes, everything jumped (measured: the cover 460 px in a
+    // frame as it went from one column to two, then 716 → 1020 px). Now each layout stays as it is
+    // at its own size, the panel's where the panel was and the whole screen's where it ends, the
+    // window opening over them; the panel's fades out (first 35 %), the other in (the rest), as
+    // Material 3's fade through; and the cover flies between its two places.
+    val switching: () -> Boolean = { panel != null && full() > 0f && full() < 1f }
+    /** The cover on the screen as it is now (root coordinates), between its two places. */
+    fun artOnScreen(): Rect? {
+        val sd = sideNow()
+        val b = artFull?.translate(origin)
+        if (sd == null) return b
+        val a = artPanel?.translate(sd.topLeft + origin)
+        val f = full().coerceIn(0f, 1f)
+        return when {
+            f <= 0f -> a ?: b
+            f >= 1f -> b ?: a
+            a != null && b != null -> lerpRect(a, b, f)
+            else -> a ?: b
+        }
+    }
     val openRadius: () -> Float = { if (panel == null) 0f else lerpF(sideRadius, 0f, full().coerceIn(0f, 1f)) }
     // The mini-player's colour (its surface, solid since 8-nov).
     val miniColour = androidx.compose.material3.MaterialTheme.colorScheme.surfaceContainerHighest
     // How far the finger travels for the whole way: from the mini-player's cover to the big one's.
-    LaunchedEffect(artLocal, morph.miniArt, origin, size) {
-        val a = artLocal ?: return@LaunchedEffect
+    LaunchedEffect(artPanel, artFull, morph.miniArt, origin, size) {
+        val a = artOnScreen() ?: return@LaunchedEffect
         val m = morph.miniArt ?: return@LaunchedEffect
-        val t = target()
-        morph.travelPx = max(with(density) { 200.dp.toPx() }, m.top - (a.top + t.top + origin.y))
-        morph.fullArt = FullArtTarget(a.translate(t.topLeft + origin), with(density) { 36.dp.toPx() }, vinyl = false)
+        morph.travelPx = max(with(density) { 200.dp.toPx() }, m.top - a.top)
+        morph.fullArt = FullArtTarget(a, with(density) { 36.dp.toPx() }, vinyl = false)
     }
+    val artHidden: () -> Boolean = { morph.progress.value < 1f || morph.progress.isRunning || switching() }
     Box(
         Modifier
             .fillMaxSize()
@@ -202,15 +228,38 @@ fun MaterialPlayerOverlay(
                 .pointerInput(Unit) { detectTapGestures { } },
         ) {
             Box(Modifier.fillMaxSize().graphicsLayer { alpha = ((morph.progress.value - 0.2f) / 0.4f).coerceIn(0f, 1f) }) {
-            MaterialPlayerScreen(
-                onCollapse = onCollapse,
-                hideArt = { morph.progress.value < 1f || morph.progress.isRunning },
-                onArt = { artLocal = it },
-                onToggleFull = onToggleFull,
-                isFull = { full() > 0.5f },
-                // In the side panel the window already keeps clear of the bars.
-                edgeInsets = panel == null || full() > 0.5f,
-            )
+                val showPanel by remember(panel) { androidx.compose.runtime.derivedStateOf { panel != null && full() < 1f } }
+                val showFull by remember(panel) { androidx.compose.runtime.derivedStateOf { panel == null || full() > 0f } }
+                // The side panel's layout, where the panel is.
+                if (showPanel) androidx.compose.runtime.key("panel") {
+                    Box(
+                        Modifier
+                            .layout { m, c ->
+                                val t = target()
+                                val sd = sideNow() ?: t
+                                val placed = m.measure(androidx.compose.ui.unit.Constraints.fixed(sd.width.roundToInt().coerceAtLeast(1), sd.height.roundToInt().coerceAtLeast(1)))
+                                layout(c.maxWidth, c.maxHeight) { placed.place((sd.left - t.left).roundToInt(), (sd.top - t.top).roundToInt()) }
+                            }
+                            .graphicsLayer { alpha = 1f - androidx.compose.animation.core.FastOutLinearInEasing.transform((full() / 0.35f).coerceIn(0f, 1f)) },
+                    ) {
+                        // In the side panel the window already keeps clear of the bars.
+                        MaterialPlayerScreen(onCollapse = onCollapse, hideArt = artHidden, onArt = { artPanel = it }, onToggleFull = onToggleFull, isFull = { false }, edgeInsets = false)
+                    }
+                }
+                // The whole screen's layout, where it ends.
+                if (showFull) androidx.compose.runtime.key("full") {
+                    Box(
+                        Modifier
+                            .layout { m, c ->
+                                val t = target()
+                                val placed = m.measure(androidx.compose.ui.unit.Constraints.fixed(size.width.roundToInt().coerceAtLeast(1), size.height.roundToInt().coerceAtLeast(1)))
+                                layout(c.maxWidth, c.maxHeight) { placed.place(-t.left.roundToInt(), -t.top.roundToInt()) }
+                            }
+                            .graphicsLayer { alpha = if (panel == null) 1f else androidx.compose.animation.core.LinearOutSlowInEasing.transform(((full() - 0.35f) / 0.65f).coerceIn(0f, 1f)) },
+                    ) {
+                        MaterialPlayerScreen(onCollapse = onCollapse, hideArt = artHidden, onArt = { artFull = it }, onToggleFull = onToggleFull, isFull = { true }, edgeInsets = true)
+                    }
+                }
             }
         }
         // The mini's own texts and buttons ride at the top of the growing box and fade out by 25 %
@@ -238,8 +287,9 @@ fun MaterialPlayerOverlay(
         // three times the size (the audit, 13-nov: 92 → 268 px). A square as big as the screen's
         // short side, scaled to where it goes; where the big cover is is read while drawing, in
         // the same frame as the player's layout.
+        // (Its way from the mini-player; switching panel ⇄ whole screen it needs none.)
         val m = morph.miniArt
-        if (m != null) {
+        if (m != null || panel != null) {
             // It takes over from the mini's cover once its picture is drawn (before, a frame or
             // two with no cover at all while it loaded at its size).
             // The mini's picture, drawn at once under its own (see PlayerMorph.miniPicture).
@@ -257,11 +307,11 @@ fun MaterialPlayerOverlay(
                     .size(with(density) { squarePx.toDp() })
                     .graphicsLayer {
                         val p = morph.progress.value
-                        val showing = ready && p > 0f && (p < 1f || morph.progress.isRunning)
+                        val showing = ready && ((p > 0f && (p < 1f || morph.progress.isRunning)) || switching())
                         alpha = if (showing) 1f else 0f
                         // (Not known yet: the mini's place.)
-                        val big = artLocal?.translate(target().topLeft + origin) ?: m
-                        val r = lerpRect(m, big, p)
+                        val big = artOnScreen() ?: m ?: Rect.Zero
+                        val r = if (m != null) lerpRect(m, big, p) else big
                         transformOrigin = androidx.compose.ui.graphics.TransformOrigin(0f, 0f)
                         translationX = r.left - origin.x
                         translationY = r.top - origin.y

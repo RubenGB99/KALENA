@@ -3,6 +3,8 @@ package com.rubengb.kalena.ui.material
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.performClick
 import com.rubengb.kalena.ui.FrameAudit
 import com.rubengb.kalena.ui.navigation.LayoutClass
 import com.rubengb.kalena.ui.navigation.MainScaffold
@@ -17,6 +19,8 @@ import org.junit.Test
  */
 open class AppAuditShots : MaterialShots() {
     protected open val layoutClass = LayoutClass.COMPACT
+    /** The screen mode as on the device: a tablet runs Kalena in «Tablet» (the player in the side panel). */
+    protected open val mode = com.rubengb.kalena.data.settings.ScreenMode.MOBILE
 
     private fun blueBox(bmp: android.graphics.Bitmap): android.graphics.Rect? {
         var r: android.graphics.Rect? = null
@@ -68,7 +72,7 @@ open class AppAuditShots : MaterialShots() {
         var back: androidx.activity.OnBackPressedDispatcher? = null
         setMaterial(0xFFE91E63.toInt()) {
             back = androidx.activity.compose.LocalOnBackPressedDispatcherOwner.current?.onBackPressedDispatcher
-            MainScaffold(layoutClass, open)
+            MainScaffold(layoutClass, open, mode)
         }
         repeat(30) { Thread.sleep(20); org.robolectric.shadows.ShadowLooper.idleMainLooper(); compose.mainClock.advanceTimeBy(100) }
         val opening = FrameAudit(24)
@@ -76,6 +80,19 @@ open class AppAuditShots : MaterialShots() {
         val o = record("app_player_open", 50, opening)
         check("player opening", o, opening)
         repeat(10) { compose.mainClock.advanceTimeBy(100) }
+        if (mode == com.rubengb.kalena.data.settings.ScreenMode.TABLET) {
+            // The side panel to the whole screen and back.
+            val toFull = FrameAudit(24)
+            compose.onNodeWithContentDescription("Pantalla completa").performClick()
+            val f = record("app_player_full", 50, toFull)
+            check("panel to full screen", f, toFull)
+            repeat(10) { compose.mainClock.advanceTimeBy(100) }
+            val toPanel = FrameAudit(24)
+            compose.onNodeWithContentDescription("Reducir").performClick()
+            val b = record("app_player_panel", 50, toPanel)
+            check("full screen to panel", b, toPanel)
+            repeat(10) { compose.mainClock.advanceTimeBy(100) }
+        }
         val closing = FrameAudit(24)
         compose.runOnUiThread { back!!.onBackPressed() }
         val c = record("app_player_close", 50, closing)
@@ -86,4 +103,5 @@ open class AppAuditShots : MaterialShots() {
 @org.robolectric.annotation.Config(qualifiers = "w1280dp-h800dp-land-xhdpi")
 class AppAuditTabletShots : AppAuditShots() {
     override val layoutClass = LayoutClass.EXPANDED
+    override val mode = com.rubengb.kalena.data.settings.ScreenMode.TABLET
 }
