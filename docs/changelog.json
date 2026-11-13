@@ -1,6 +1,32 @@
 {
   "versions": [
     {
+      "version": "3.1.13",
+      "date": "2026-11-13",
+      "changes": [
+        {
+          "type": "cambio",
+          "text": "Galaxy: la página de un artista enseña en «Canciones» también aquellas en las que colabora y en «Álbumes» los compartidos, como en Material"
+        },
+        {
+          "type": "mejora",
+          "text": "Galaxy: las playlists fijadas llevan la chincheta y su marco con la K"
+        },
+        {
+          "type": "arreglo",
+          "text": "Material en tablet: la carátula del reproductor ya no aparece repetida a su lado cuando la siguiente canción es del mismo álbum"
+        },
+        {
+          "type": "arreglo",
+          "text": "Material en tablet: la página ya no se mete por debajo del reproductor lateral"
+        },
+        {
+          "type": "mejora",
+          "text": "Kalena para Windows 1.7.0: Kalena Connect (se controla desde el móvil o la tablet y controla los otros dispositivos), estilo Material con los colores de la carátula, Ajustes como los de Windows (con Sonido, Reproducción y Almacenamiento), Biblioteca con pestañas, Radio como en la tablet y otros retoques"
+        }
+      ]
+    },
+    {
       "version": "3.1.12",
       "date": "2026-11-12",
       "changes": [

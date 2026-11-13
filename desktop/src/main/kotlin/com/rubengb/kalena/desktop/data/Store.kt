@@ -12,10 +12,18 @@ data class Prefs(
     val server: String? = null,
     val userId: String? = null,
     val userName: String? = null,
-    /** «Galaxy» or «Inmersivo», as on the phone. */
+    /** «Galaxy» or «Material», as on the phone. */
     val galaxy: Boolean = true,
     val volume: Int = 100,
     val reduceMotion: Boolean = false,
+    /** Ajustes → Sonido (as the phone's): «Calidad», a [StreamQuality] name. */
+    val streamQuality: String = "ORIGINAL",
+    /** Ajustes → Sonido: «Normalizar volumen» (the files' ReplayGain, through mpv). */
+    val normalize: Boolean = false,
+    /** Ajustes → Sonido: «Modo exclusivo» (WASAPI exclusive: the sound only for Kalena). */
+    val exclusive: Boolean = false,
+    /** Ajustes → Reproducción: «Reproducción automática» (when the queue ends, similar songs). */
+    val autoplay: Boolean = false,
     /** Where the window was (screen pixels) and whether it was maximised; null the first time. */
     val windowBounds: WindowBounds? = null,
     val maximized: Boolean = true,
@@ -43,6 +51,8 @@ data class Prefs(
     val radio: List<RadioStation> = emptyList(),
     /** Jorge's four were already looked for once. */
     val radioSeeded: Boolean = false,
+    /** The station heard last (its uuid), for Radio's «Escuchada recientemente» as on the tablet. */
+    val lastRadio: String? = null,
     /**
      * Galaxy's sections in the bar at the top (Jorge's list of 8-nov: «añadir las demás categorías
      * y poderlas elegir en las pestañas»), four places of [GalaxyTab] names («NADA» leaves one
@@ -53,13 +63,24 @@ data class Prefs(
     val libraryHidden: Set<String> = emptySet(),
 )
 
+/** Ajustes → Sonido → Calidad: the phone's four (null bitrate: the original file). */
+enum class StreamQuality(val label: String, val description: String, val bitrate: Int?) {
+    ORIGINAL("Original", "El archivo tal cual, sin pérdida (FLAC, ALAC, MP3…).", null),
+    AAC_320("AAC 320 kbps", "Jellyfin lo convierte a AAC: gasta menos.", 320_000),
+    AAC_256("AAC 256 kbps", "Buena calidad con menos datos.", 256_000),
+    AAC_128("AAC 128 kbps", "Para conexiones lentas.", 128_000),
+}
+
 /** What a place of Galaxy's bar at the top can open (Jorge's list of 8-nov). */
 enum class GalaxyTab(val label: String) {
     BIBLIOTECA("Biblioteca"), RADIO("Radio"), PLAYLISTS("Playlists"), ARTISTAS("Artistas"), ALBUMES("Álbumes"), CANCIONES("Canciones"), NADA("Nada"),
 }
 
 /** The rows of Galaxy's «Biblioteca» (Jorge's list of 8-nov: chosen as on the phone). */
-enum class LibraryRow(val label: String) { PLAYLISTS("Playlists"), ARTISTAS("Artistas"), ALBUMES("Álbumes") }
+enum class LibraryRow(val label: String) {
+    // The phone's tabs, in its order (Jorge, 13-nov: each tab its own page, as on Android).
+    CANCIONES("Canciones"), ALBUMES("Álbumes"), ARTISTAS("Artistas"), PLAYLISTS("Playlists"),
+}
 
 /** How a section shows its things (Windows list 2, G6, as the phone's «Visualización»). */
 @Serializable

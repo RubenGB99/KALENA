@@ -112,7 +112,7 @@ import kotlin.math.roundToInt
  * canvas «Kalena para Windows», boards «Windows 11 · …»): no waves and no aurora; Windows' accent
  * colour for what stands out; a frosted glass over the whole window like the taskbar's; the bar of
  * sections under the title bar as Amazon Music's, and the player at the bottom as Windows' own
- * Media Player. Inmersivo keeps its own look.
+ * Media Player. Material keeps its own look.
  */
 
 // ------------------------------------------------------------------------------------ Glass
@@ -205,7 +205,7 @@ private fun Route.clean(): Boolean = this == Route.Profile || this == Route.Sett
  * 21, icons 26, a 36 × 4 bar under the one open: the accent, the cover's colour over the full
  * player). In the middle «Kalena», its K the logo. At the right «Buscar» as a pill, the profile's
  * picture and the window's buttons. On the profile, Ajustes and Actualizaciones, only back, Kalena
- * and the window's buttons. Where Windows still draws its own title bar (Inmersivo's fallback) the
+ * and the window's buttons. Where Windows still draws its own title bar (Material's fallback) the
  * logo and the window's buttons are Windows'.
  */
 @Composable
@@ -285,17 +285,17 @@ val GalaxyAccent = Color(0xFFE8B27A)
 /** «Kalena» in the middle of the bar, its K the official logo (32, the logo 34, 6 over the line); only the logo when it does not fit. */
 @Composable
 private fun KalenaWordmark(withName: Boolean) {
-    Row(verticalAlignment = Alignment.Bottom, modifier = Modifier.semantics { contentDescription = "Kalena" }) {
+    Row(modifier = Modifier.semantics { contentDescription = "Kalena" }) {
+        // Jorge's list of 8-nov: a little bigger (it reads as the capital of «alena»). Jorge, 13-nov:
+        // «alena» sat higher than the K — now the K's foot and the letters' baseline are one line.
         androidx.compose.foundation.Image(
             androidx.compose.ui.res.painterResource("kalena/kalena_logo_white.png"), null,
-            // Jorge's list of 8-nov: a little bigger (it reads as the capital of «alena») and higher,
-            // its foot on the letters' line instead of under it.
-            modifier = Modifier.height(40.dp).padding(bottom = 6.dp),
+            modifier = Modifier.height(40.dp).alignBy { it.measuredHeight },
         )
         if (withName) Text(
             "alena",
             style = androidx.compose.ui.text.TextStyle(fontFamily = Fluent.font, fontWeight = FontWeight.SemiBold, fontSize = 32.sp, color = GalaxyText, lineHeight = 32.sp, letterSpacing = 0.2.sp),
-            modifier = Modifier.padding(start = 1.dp),
+            modifier = Modifier.padding(start = 1.dp).alignBy(androidx.compose.ui.layout.FirstBaseline),
         )
     }
 }

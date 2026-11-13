@@ -23,6 +23,15 @@ class Images(private val jellyfin: Jellyfin, private val dir: File = defaultDir(
     /** For pictures that are not Jellyfin's: a client of its own, without Jellyfin's anything. */
     private val outside by lazy { okhttp3.OkHttpClient() }
 
+    /** Ajustes → Almacenamiento: what the covers kept on this computer take (bytes). */
+    fun diskBytes(): Long = runCatching { dir.walkTopDown().filter { it.isFile }.sumOf { it.length() } }.getOrDefault(0L)
+
+    /** Ajustes → Almacenamiento: forgets the covers kept (they come back from Jellyfin when needed). */
+    fun clearDisk() {
+        synchronized(memory) { memory.clear() }
+        runCatching { dir.listFiles()?.forEach { if (it.isFile) it.delete() } }
+    }
+
     fun cached(art: Art, size: Int): ImageBitmap? = synchronized(memory) { memory[key(art, size)] }
 
     suspend fun load(art: Art, size: Int): ImageBitmap? {
@@ -51,7 +60,7 @@ class Images(private val jellyfin: Jellyfin, private val dir: File = defaultDir(
     }
 
     /**
-     * The cover's colour for the glows (Galaxy) and the page (Inmersivo): the most vivid of its
+     * The cover's colour for the glows (Galaxy) and the page (Material): the most vivid of its
      * common colours, toned so white text always reads over it.
      */
     suspend fun colour(art: Art?): Color? {
