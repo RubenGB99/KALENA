@@ -297,6 +297,11 @@ data class AppSettings(
     val homeHeader: HomeHeaderStyle = HomeHeaderStyle.LEFT,
     /** Inicio's header in style Material: its own, the K in the middle by default (Rubén's prototype). */
     val materialHomeHeader: HomeHeaderStyle = HomeHeaderStyle.LOGO_CENTERED,
+    /**
+     * «Más color (prueba)», Material (Rubén, 14-nov, 00:27: «me gusta Material pero siento que está
+     * soso»): the playing cover's own colours across Inicio and the player. Off until he chooses.
+     */
+    val materialVivid: Boolean = false,
     /** Chosen screen mode; null = not chosen yet (Móvil on phones, Tablet on large screens). */
     val screenMode: ScreenMode? = null,
     /** Tablet mode: player on the whole screen or as a panel docked on the right. */

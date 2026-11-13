@@ -13,10 +13,10 @@ import org.junit.Assume.assumeTrue
 import org.junit.Test
 
 /** The full player of style Material, open. */
-class PlayerShots : MaterialShots() {
+open class PlayerShots : MaterialShots() {
     private fun render(name: String, isPlaying: Boolean, screen: Boolean = true) {
         assumeTrue(System.getProperty("shots") != null)
-        playing(song("SUPERESTRELLA", "Aitana"), isPlaying = isPlaying)
+        if (vivid) vividSong() else playing(song("SUPERESTRELLA", "Aitana"), isPlaying = isPlaying)
         // The wave and the karaoke never stop while playing: the clock is moved by hand.
         compose.mainClock.autoAdvance = false
         setMaterial(0xFFE91E63.toInt()) {
@@ -44,4 +44,14 @@ class PlayerShots : MaterialShots() {
         repeat(20) { compose.mainClock.advanceTimeBy(100) }
         shot("player_queue")
     }
+}
+
+class PlayerShotsVivid : PlayerShots() {
+    override val vivid = true
+}
+
+@org.robolectric.annotation.Config(qualifiers = "w1280dp-h800dp-land-xhdpi")
+class PlayerShotsVividTablet : PlayerShots() {
+    override val tablet = true
+    override val vivid = true
 }

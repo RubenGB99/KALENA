@@ -398,3 +398,15 @@ class AppAuditTabletShots : AppAuditShots() {
     override val layoutClass = LayoutClass.EXPANDED
     override val mode = com.rubengb.kalena.data.settings.ScreenMode.TABLET
 }
+
+/** The same with «Más color (prueba)» on (14-nov): the cover's colour in the player and Inicio. */
+class AppAuditVividShots : AppAuditShots() {
+    override val vivid = true
+}
+
+@org.robolectric.annotation.Config(qualifiers = "w1280dp-h800dp-land-xhdpi")
+class AppAuditVividTabletShots : AppAuditShots() {
+    override val layoutClass = LayoutClass.EXPANDED
+    override val mode = com.rubengb.kalena.data.settings.ScreenMode.TABLET
+    override val vivid = true
+}

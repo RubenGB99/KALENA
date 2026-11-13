@@ -1,6 +1,16 @@
 {
   "versions": [
     {
+      "version": "3.1.30",
+      "date": "2026-11-14",
+      "changes": [
+        {
+          "type": "novedad",
+          "text": "Material: «Más color (prueba)» en Ajustes › Diseño. El color de la portada que suena tiñe el reproductor y la parte de arriba de Inicio, y cambia con cada canción. Apagado de serie"
+        }
+      ]
+    },
+    {
       "version": "3.1.25",
       "date": "2026-11-13",
       "changes": [

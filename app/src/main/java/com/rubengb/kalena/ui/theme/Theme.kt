@@ -93,6 +93,8 @@ data class VisualPrefs(
     val galaxy: Boolean = false,
     /** Style Material (3.0.0): Material 3 Expressive with the playing cover's colours (Móvil and Tablet). */
     val material: Boolean = false,
+    /** Material «Más color (prueba)»: the playing cover's colours across Inicio and the player. */
+    val vivid: Boolean = false,
 )
 
 val LocalSonoraColors = staticCompositionLocalOf { DarkSonoraColors }

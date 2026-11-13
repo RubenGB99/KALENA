@@ -63,6 +63,7 @@ open class HomeShots : MaterialShots() {
     @Test fun whole() {
         assumeTrue(System.getProperty("shots") != null)
         fakeServerCovers()
+        if (vivid) vividSong()
         val ar = { n: String -> listOf(com.rubengb.kalena.domain.model.ArtistRef("a" + n.hashCode(), n)) }
         fun album(id: String, t: String, a: String, h: Float) = com.rubengb.kalena.domain.model.Album(id, t, ar(a), 2019, 10, null, art(id, h), false, null)
         val quick = listOf(
@@ -92,11 +93,14 @@ open class HomeShots : MaterialShots() {
             val nav = androidx.navigation.compose.rememberNavController()
             val navigator = androidx.compose.runtime.remember(nav) { com.rubengb.kalena.ui.navigation.AppNavigator(nav) {} }
             androidx.compose.runtime.CompositionLocalProvider(com.rubengb.kalena.ui.navigation.LocalNavigator provides navigator) {
+            androidx.compose.foundation.layout.Box {
+            com.rubengb.kalena.ui.material.MaterialVividGlow(st)
             androidx.compose.foundation.lazy.LazyColumn(state = st) {
                 item { androidx.compose.foundation.layout.Box(Modifier.fillMaxWidth().height(64.dp), contentAlignment = androidx.compose.ui.Alignment.Center) { com.rubengb.kalena.ui.components.ThemedKalenaLogo(size = 31.dp) } }
                 run {
-                    materialHome(feed, extras, stations, compact = true, onQuick = {}, playingContextId = null, onPlayMix = {}, onPlayWeek = {}, onAlbum = {}, onArtist = {}, onStation = {})
+                    materialHome(feed, extras, stations, compact = !tablet, onQuick = {}, playingContextId = null, onPlayMix = {}, onPlayWeek = {}, onAlbum = {}, onArtist = {}, onStation = {})
                 }
+            }
             }
             }
         }
@@ -112,4 +116,14 @@ open class HomeShots : MaterialShots() {
 @org.robolectric.annotation.Config(qualifiers = "w1280dp-h800dp-land-xhdpi")
 class HomeShotsTablet : HomeShots() {
     override val tablet = true
+}
+
+class HomeShotsVivid : HomeShots() {
+    override val vivid = true
+}
+
+@org.robolectric.annotation.Config(qualifiers = "w1280dp-h800dp-land-xhdpi")
+class HomeShotsVividTablet : HomeShots() {
+    override val tablet = true
+    override val vivid = true
 }

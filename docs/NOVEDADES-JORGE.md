@@ -6,6 +6,10 @@ versión y lo que cambia, sin detalles técnicos.
 
 ## Versiones nuevas
 
+### 3.1.30 — Más color (prueba) (14-nov)
+- **Ajustes › Diseño › Más color (prueba), Material:** el color de la portada que suena tiñe el reproductor y la parte de
+  arriba de Inicio. Apagado de serie.
+
 ### 3.1.25 — Revisión de Material (13-nov)
 - **Ajustes › Biblioteca › Revisar la biblioteca (Material):** repasa toda la biblioteca y da un informe de lo que no
   sale bien (álbumes, portadas animadas, fotos, logos y letras) para enviarlo.

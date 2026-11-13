@@ -105,6 +105,7 @@ class SettingsRepository(context: Context, scope: CoroutineScope, private val js
                 ?: d.homeSections,
             homeHeader = enumOr(this[HOME_HEADER], d.homeHeader),
             materialHomeHeader = enumOr(this[MATERIAL_HOME_HEADER], d.materialHomeHeader),
+            materialVivid = this[MATERIAL_VIVID] ?: d.materialVivid,
             screenMode = this[SCREEN_MODE]?.let { n -> ScreenMode.entries.firstOrNull { it.name == n } },
             tabletPlayerView = enumOr(this[TABLET_PLAYER_VIEW], d.tabletPlayerView),
             skippedUpdate = this[UPDATE_SKIPPED],
@@ -195,6 +196,7 @@ class SettingsRepository(context: Context, scope: CoroutineScope, private val js
         this[HOME_HIDDEN] = HomeSection.entries.filter { it !in s.homeSections }.map { it.name }.toSet()
         this[HOME_HEADER] = s.homeHeader.name
         this[MATERIAL_HOME_HEADER] = s.materialHomeHeader.name
+        this[MATERIAL_VIVID] = s.materialVivid
         val mode = s.screenMode
         if (mode == null) remove(SCREEN_MODE) else this[SCREEN_MODE] = mode.name
         this[TABLET_PLAYER_VIEW] = s.tabletPlayerView.name
@@ -294,6 +296,7 @@ class SettingsRepository(context: Context, scope: CoroutineScope, private val js
         val LIBRARY_HIDDEN = stringSetPreferencesKey("library_hidden")
         val HOME_HEADER = stringPreferencesKey("home_header")
         val MATERIAL_HOME_HEADER = stringPreferencesKey("material_home_header")
+        val MATERIAL_VIVID = booleanPreferencesKey("material_vivid")
         val SCREEN_MODE = stringPreferencesKey("screen_mode")
         val TABLET_PLAYER_VIEW = stringPreferencesKey("tablet_player_view")
         val UPDATE_SKIPPED = stringPreferencesKey("update_skipped")

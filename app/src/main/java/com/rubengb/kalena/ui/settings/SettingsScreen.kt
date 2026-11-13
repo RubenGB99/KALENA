@@ -561,6 +561,15 @@ private fun SettingsCategoryScreen(category: SettingsCategory, contentPadding: P
                         }
                         Divider()
                         PaletteSetting(s, material = materialStyle) { t -> update(t) }
+                        if (materialStyle) {
+                            Divider()
+                            SettingSwitch(
+                                "Más color (prueba)",
+                                "El color de la portada que suena tiñe Inicio y el reproductor.",
+                                s.materialVivid,
+                                { v -> update { it.copy(materialVivid = v) } },
+                            )
+                        }
                         Divider()
                         FontSetting(s, material = materialStyle) { t -> update(t) }
                         if (materialStyle) {

@@ -290,7 +290,11 @@ private fun MaterialQuickTile(item: QuickItem, playing: Boolean, onClick: () -> 
         androidx.compose.animation.core.tween(250, easing = androidx.compose.animation.core.CubicBezierEasing(0.2f, 0f, 0f, 1f)),
         label = "quickCorner",
     )
-    val bg by androidx.compose.animation.animateColorAsState(if (pressed) scheme.surfaceContainerHighest else scheme.surfaceContainer, androidx.compose.animation.core.tween(200), label = "quickBg")
+    // «Más color»: see-through (white over the colour behind), not a grey block on it.
+    val vivid = com.rubengb.kalena.ui.theme.Sonora.visual.vivid
+    val rest = if (vivid) androidx.compose.ui.graphics.Color.White.copy(alpha = 0.09f) else scheme.surfaceContainer
+    val hold = if (vivid) androidx.compose.ui.graphics.Color.White.copy(alpha = 0.16f) else scheme.surfaceContainerHighest
+    val bg by androidx.compose.animation.animateColorAsState(if (pressed) hold else rest, androidx.compose.animation.core.tween(200), label = "quickBg")
     Row(
         modifier
             .height(56.dp)

@@ -43,13 +43,15 @@ abstract class MaterialShots {
 
     /** The tablet's version of a phone's pictures (audit of 13-nov): EXPANDED, shots named «…_tab». */
     protected open val tablet: Boolean = false
+    /** «Más color (prueba)» on (14-nov): shots named «…_vivo». */
+    protected open val vivid: Boolean = false
 
     protected val container: AppContainer by lazy { AppContainer(ApplicationProvider.getApplicationContext()) }
 
     protected fun setMaterial(seed: Int?, content: @Composable () -> Unit) {
         compose.setContent {
             CompositionLocalProvider(LocalAppContainer provides container, com.rubengb.kalena.ui.navigation.LocalLayoutClass provides if (tablet) com.rubengb.kalena.ui.navigation.LayoutClass.EXPANDED else com.rubengb.kalena.ui.navigation.LayoutClass.COMPACT) {
-                SonoraTheme(visual = VisualPrefs(material = true), materialScheme = CoverScheme.colorScheme(seed)) {
+                SonoraTheme(visual = VisualPrefs(material = true, vivid = vivid), materialScheme = CoverScheme.colorScheme(seed)) {
                     Box(Modifier.fillMaxSize().background(androidx.compose.material3.MaterialTheme.colorScheme.surface)) { content() }
                 }
             }
@@ -118,6 +120,16 @@ abstract class MaterialShots {
         )
     }
 
+    /**
+     * «Más color»: something playing whose cover gives the colour (a real photo with -Pphoto,
+     * served as «zz_green»; else a drawn one of [hue]).
+     */
+    protected fun vividSong(title: String = "SUPERESTRELLA", artist: String = "Aitana", hue: Float = 330f) {
+        fakeServerCovers()
+        val ref = if (System.getProperty("photo") != null) com.rubengb.kalena.domain.model.ArtworkRef("zz_green", "t") else art("vivid_$title".hashCode().toString(), hue)
+        playing(song(title, artist).copy(artwork = ref), isPlaying = false)
+    }
+
     /** A picture «on the server» for [id] (see [fakeServerCovers]). */
     protected fun art(id: String, hue: Float): com.rubengb.kalena.domain.model.ArtworkRef {
         cover(id, hue)
@@ -126,6 +138,6 @@ abstract class MaterialShots {
 
     protected fun shot(name: String) {
         val bmp: Bitmap = compose.onRoot().captureToImage().asAndroidBitmap()
-        File(out, "$name${if (tablet) "_tab" else ""}.png").outputStream().use { bmp.compress(Bitmap.CompressFormat.PNG, 100, it) }
+        File(out, "$name${if (tablet) "_tab" else ""}${if (vivid) "_vivo" else ""}.png").outputStream().use { bmp.compress(Bitmap.CompressFormat.PNG, 100, it) }
     }
 }

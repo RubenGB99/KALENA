@@ -184,8 +184,10 @@ fun MaterialPlayerOverlay(
     // mini's, it showed as a lighter window while the tablet's player went from the side panel to
     // the whole screen (Rubén's video of 13-nov, 01:43: «esa ventana más clara porque sale?»).
     val miniColour = androidx.compose.material3.MaterialTheme.colorScheme.surfaceContainerHighest
-    val playerTop = androidx.compose.material3.MaterialTheme.colorScheme.surfaceContainerHigh
-    val playerBottom = androidx.compose.material3.MaterialTheme.colorScheme.surface
+    // («Más color»: the cover's, as MaterialPlayerScreen's own, so the box ends as the player is.)
+    val vividColours = rememberVividColors()
+    val playerTop = vividColours?.let { MaterialVivid.deep(it) } ?: androidx.compose.material3.MaterialTheme.colorScheme.surfaceContainerHigh
+    val playerBottom = vividColours?.let { androidx.compose.ui.graphics.lerp(MaterialVivid.deep(it), androidx.compose.material3.MaterialTheme.colorScheme.surface, 0.82f) } ?: androidx.compose.material3.MaterialTheme.colorScheme.surface
     // How far the finger travels for the whole way: from the mini-player's cover to the big one's.
     LaunchedEffect(artPanel, artFull, morph.miniArt, origin, size) {
         val a = artOnScreen() ?: return@LaunchedEffect
@@ -437,13 +439,14 @@ fun MaterialPlayerScreen(onCollapse: () -> Unit, hideArt: () -> Boolean, onArt: 
         }
     }
 
+    val vivid = rememberVividColors()
     val rootHolder = remember { RootHolder() }
     androidx.compose.runtime.CompositionLocalProvider(LocalPlayerRoot provides rootHolder) {
     Box(
         Modifier
             .fillMaxSize()
             .onGloballyPositioned { rootHolder.coordinates = it }
-            .background(Brush.verticalGradient(0f to scheme.surfaceContainerHigh, 0.7f to scheme.surface, 1f to scheme.surface))
+            .background(materialPlayerBrush(scheme.surfaceContainerHigh, scheme.surface, vivid))
             .then(dragClose),
     ) {
         Column(Modifier.fillMaxSize().then(if (edgeInsets) Modifier.statusBarsPadding().navigationBarsPadding() else Modifier).padding(top = 8.dp, bottom = 16.dp)) {
@@ -1078,4 +1081,16 @@ internal fun QualityBadge(file: FileAudioInfo?, state: PlayerUiState, onClick: (
         }
         if (!atmos) Text(label, style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight(500), letterSpacing = 0.2.sp, fontFeatureSettings = "tnum"), color = scheme.onSurfaceVariant, maxLines = 1)
     }
+}
+
+
+/**
+ * The player's background: surface-container-high to the screen's colour at 70 %; with «Más color»
+ * ([vivid]), the cover's own deep colour at the top melting into a hint of it at the bottom.
+ */
+internal fun materialPlayerBrush(top: Color, bottom: Color, vivid: com.rubengb.kalena.ui.theme.ArtworkColors?): Brush {
+    if (vivid == null) return Brush.verticalGradient(0f to top, 0.7f to bottom, 1f to bottom)
+    val deep = MaterialVivid.deep(vivid)
+    val end = androidx.compose.ui.graphics.lerp(deep, bottom, 0.82f)
+    return Brush.verticalGradient(0f to deep, 0.7f to end, 1f to end)
 }

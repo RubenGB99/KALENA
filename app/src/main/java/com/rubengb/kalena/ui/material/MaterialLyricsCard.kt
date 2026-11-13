@@ -132,7 +132,8 @@ fun MaterialLyricsCard(song: Song, onOpen: () -> Unit, modifier: Modifier = Modi
             .fillMaxWidth()
             .then(
                 if (look?.glass == true) Modifier.liquidGlassOver(RoundedCornerShape(look.corner))
-                else Modifier.clip(RoundedCornerShape(look?.corner ?: 22.dp)).background(scheme.surfaceContainer),
+                // («Más color»: darker see-through over the player's colour, not a grey block.)
+                else Modifier.clip(RoundedCornerShape(look?.corner ?: 22.dp)).background(if (com.rubengb.kalena.ui.theme.Sonora.visual.vivid) Color.Black.copy(alpha = 0.22f) else scheme.surfaceContainer),
             )
             .clickable(enabled = found != null, role = Role.Button, onClickLabel = "Ver la letra", onClick = onOpen)
             // Jorge, 9-nov: without «LETRA» and 90 high (56 of text and 17 above and below).
