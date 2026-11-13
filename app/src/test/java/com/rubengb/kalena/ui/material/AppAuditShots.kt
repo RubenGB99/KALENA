@@ -5,6 +5,7 @@ import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onAllNodesWithContentDescription
@@ -214,6 +215,69 @@ open class AppAuditShots : MaterialShots() {
             repeat(10) { Thread.sleep(10); org.robolectric.shadows.ShadowLooper.idleMainLooper(); compose.mainClock.advanceTimeBy(100) }
         }
         assertTrue("tabs: $failures", failures.isEmpty())
+    }
+
+    /**
+     * Rubén, 13-nov, 22:21 («quiero que lo mires todo»): pages opening and closing inside the app,
+     * frame by frame: Perfil, Ajustes, one of its pages, and back each time with «Atrás». Nothing
+     * blinks, and the tab bar does not wander.
+     */
+    @Test fun pagesOpenAndClose() {
+        fakeServerCovers()
+        playing(song("Prueba Azul", "Kalena Pruebas").copy(artwork = art("audit_now_blue", 215f)), isPlaying = false)
+        val open = MutableStateFlow(0)
+        compose.mainClock.autoAdvance = false
+        setMaterial(0xFFE91E63.toInt()) { MainScaffold(layoutClass, open, mode) }
+        repeat(30) { Thread.sleep(20); org.robolectric.shadows.ShadowLooper.idleMainLooper(); compose.mainClock.advanceTimeBy(100) }
+        val failures = ArrayList<String>()
+        fun step(name: String, act: () -> Unit) {
+            val audit = FrameAudit(24)
+            try { act() } catch (e: Throwable) { failures += "$name: ${e.message?.take(120)}"; return }
+            record(name, 40, audit)
+            val b = audit.blinks()
+            java.io.File(out, "${name}_${layoutClass}_blinks.txt").writeText(b.joinToString("\n"))
+            if (b.isNotEmpty()) failures += "$name: $b"
+            val xs = homeX.filterNotNull()
+            if (xs.size > 2) {
+                val path = xs.zipWithNext().sumOf { (a, c) -> kotlin.math.abs(c - a).toDouble() }
+                // (A spring's overshoot at the end, a few px, is not wandering.)
+                val net = kotlin.math.abs(xs.last() - xs.first())
+                if (path > net + 8 + net * 0.05) failures += "$name: the tab bar wanders: ${xs.map { it.toInt() }}"
+            }
+            repeat(10) { Thread.sleep(10); org.robolectric.shadows.ShadowLooper.idleMainLooper(); compose.mainClock.advanceTimeBy(100) }
+        }
+        fun back() = compose.onAllNodesWithContentDescription("Atrás").onFirst().performClick()
+        step("page_profile") { compose.onAllNodesWithContentDescription("Perfil").onFirst().performClick() }
+        step("page_settings") { compose.onAllNodesWithText("Ajustes").onFirst().performClick() }
+        step("page_settings_lyrics") { compose.onAllNodesWithText("Letras").onFirst().performClick() }
+        step("page_settings_back") { back() }
+        step("page_profile_back") { back() }
+        assertTrue("pages: $failures", failures.isEmpty())
+    }
+
+    /** The player's «Más opciones» menu opening and closing over the open player: nothing blinks. */
+    @Test fun playerMenuOpensAndCloses() {
+        fakeServerCovers()
+        playing(song("Prueba Azul", "Kalena Pruebas").copy(artwork = art("audit_now_blue", 215f)), isPlaying = false)
+        val open = MutableStateFlow(0)
+        compose.mainClock.autoAdvance = false
+        setMaterial(0xFFE91E63.toInt()) { MainScaffold(layoutClass, open, mode) }
+        repeat(30) { Thread.sleep(20); org.robolectric.shadows.ShadowLooper.idleMainLooper(); compose.mainClock.advanceTimeBy(100) }
+        compose.runOnIdle { open.value = 1 }
+        repeat(20) { compose.mainClock.advanceTimeBy(100) }
+        val audit = FrameAudit(24)
+        compose.onAllNodesWithContentDescription("Más opciones").onFirst().performClick()
+        record("player_menu_open", 30, audit)
+        if (System.getProperty("shots") != null) {
+            val d = compose.onAllNodes(androidx.compose.ui.test.isPopup()).fetchSemanticsNodes()
+            if (d.isNotEmpty()) shot("player_menu_$layoutClass")
+        }
+        // A touch outside it closes it.
+        compose.onAllNodes(androidx.compose.ui.test.isRoot()).onFirst().performTouchInput { down(androidx.compose.ui.geometry.Offset(width / 2f, height - 8f)); up() }
+        record("player_menu_close", 30, audit)
+        val b = audit.blinks()
+        java.io.File(out, "player_menu_${layoutClass}_blinks.txt").writeText(b.joinToString("\n"))
+        assertTrue("player menu: blinks: $b", b.isEmpty())
     }
 
     @Test fun playerOpensAndCloses() {

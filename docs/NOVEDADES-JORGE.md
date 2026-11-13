@@ -6,6 +6,13 @@ versión y lo que cambia, sin detalles técnicos.
 
 ## Versiones nuevas
 
+### 3.1.25 — Revisión de Material (13-nov)
+- **Ajustes › Biblioteca › Revisar la biblioteca (Material):** repasa toda la biblioteca y da un informe de lo que no
+  sale bien (álbumes, portadas animadas, fotos, logos y letras) para enviarlo.
+- **Ajustes:** las explicaciones se leen enteras; en tablet, en una columna centrada.
+- **Páginas:** al abrir o volver, la vieja y la nueva ya no se leen una encima de otra.
+- **Tablet:** Identificar canción centrado y Perfil alineado.
+
 ### 3.1.20 — Logos de Apple Music y portadas animadas (13-nov)
 - **Material, artista:** siempre el logo de Apple Music; el que trae Jellyfin por su cuenta ya no sale (si Apple no
   tiene logo, el nombre). Galaxy no cambia.

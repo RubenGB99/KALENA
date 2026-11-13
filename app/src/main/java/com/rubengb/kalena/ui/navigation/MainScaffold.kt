@@ -1289,8 +1289,16 @@ private fun AppNavHost(nav: NavHostController, navigator: AppNavigator, layout: 
     val std = androidx.compose.animation.core.CubicBezierEasing(0.2f, 0f, 0f, 1f)
     val mTabIn: EnterTransition = fadeIn(tween(260, delayMillis = 90, easing = std)) + androidx.compose.animation.scaleIn(tween(260, delayMillis = 90, easing = std), initialScale = 0.94f)
     val mTabOut: ExitTransition = fadeOut(tween(90, easing = androidx.compose.animation.core.LinearEasing))
-    val mPushIn: EnterTransition = slideInHorizontally(tween(420, easing = emDec)) { it * 3 / 10 } + fadeIn(tween(420, easing = emDec))
-    val mPushOut: ExitTransition = slideOutHorizontally(tween(300, easing = emAcc)) { -it * 12 / 100 } + fadeOut(tween(300, easing = emAcc))
+    // The prototype's 30 % and 12 % were of a phone (about 120 and 48 dp); on a tablet they were of
+    // 1280: the page came 384 dp from the side, both pages read over each other for most of the way
+    // (audit of 13-nov, Ajustes › Letras). The phone's distances, at most.
+    val pushInMax = with(androidx.compose.ui.platform.LocalDensity.current) { 120.dp.roundToPx() }
+    val pushOutMax = with(androidx.compose.ui.platform.LocalDensity.current) { 48.dp.roundToPx() }
+    // And the two pages never read over each other: the old one fades in the first 90 ms, the new
+    // one after it, as Material 3's shared axis (and the player's title, 3.1.15). Measured on
+    // Ajustes › Letras, 13-nov: from the 3rd to the 6th frame both were legible at once.
+    val mPushIn: EnterTransition = slideInHorizontally(tween(420, easing = emDec)) { minOf(it * 3 / 10, pushInMax) } + fadeIn(tween(330, delayMillis = 90, easing = emDec))
+    val mPushOut: ExitTransition = slideOutHorizontally(tween(300, easing = emAcc)) { -minOf(it * 12 / 100, pushOutMax) } + fadeOut(tween(90, easing = androidx.compose.animation.core.LinearEasing))
     // Going back (button, arrow or the back gesture, which plays it following the finger: Rubén,
     // 3-nov, «que la pantalla se vaya desvaneciendo con alguna animación que tenga sentido, no que
     // se quede estática»): the page shrinks to 90 % and moves a little to the right as it fades,
@@ -1298,7 +1306,9 @@ private fun AppNavHost(nav: NavHostController, navigator: AppNavigator, layout: 
     // and the same smooth curve for both, so dragged halfway both are halfway.
     val backCurve = androidx.compose.animation.core.FastOutSlowInEasing
     val mPopIn: EnterTransition = fadeIn(tween(320, easing = backCurve), initialAlpha = 0.5f) + androidx.compose.animation.scaleIn(tween(320, easing = backCurve), initialScale = 0.96f)
-    val mPopOut: ExitTransition = fadeOut(tween(320, easing = backCurve)) + androidx.compose.animation.scaleOut(tween(320, easing = backCurve), targetScale = 0.9f) +
+    // (Faded in its first 200 ms, not over the whole 320: both pages were legible over each other
+    // from the 6th to the 12th frame; audit of 13-nov. The shrinking and the drift stay as they were.)
+    val mPopOut: ExitTransition = fadeOut(tween(200, easing = backCurve)) + androidx.compose.animation.scaleOut(tween(320, easing = backCurve), targetScale = 0.9f) +
         slideOutHorizontally(tween(320, easing = backCurve)) { it / 12 }
     val simpleIn: EnterTransition = fadeIn(tween(150))
     val simpleOut: ExitTransition = fadeOut(tween(150))

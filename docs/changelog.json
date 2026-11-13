@@ -1,6 +1,28 @@
 {
   "versions": [
     {
+      "version": "3.1.25",
+      "date": "2026-11-13",
+      "changes": [
+        {
+          "type": "novedad",
+          "text": "Material: «Revisar la biblioteca» (Ajustes › Biblioteca) repasa toda tu biblioteca y apunta lo que no sale bien: álbumes que no están en Apple Music, portadas animadas que no se muestran y por qué, artistas sin la foto o el logo de Apple y canciones sin letra. El informe se envía con un toque y solo lleva nombres"
+        },
+        {
+          "type": "arreglo",
+          "text": "Material: en Ajustes las explicaciones de cada opción se leen enteras (se cortaban en «....»)"
+        },
+        {
+          "type": "arreglo",
+          "text": "Material: al abrir una página o volver atrás, la vieja y la nueva ya no se leen una encima de otra"
+        },
+        {
+          "type": "arreglo",
+          "text": "Material en tablet: Ajustes en una columna centrada (iban de borde a borde), Identificar canción centrado y el título de Perfil alineado con su contenido; las páginas entran desde cerca, no desde media pantalla"
+        }
+      ]
+    },
+    {
       "version": "3.1.20",
       "date": "2026-11-13",
       "changes": [
