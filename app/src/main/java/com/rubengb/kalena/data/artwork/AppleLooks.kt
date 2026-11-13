@@ -72,6 +72,10 @@ data class ArtistLook(
     val squareVideo: AppleVideo? = null,
 )
 
+/** An album found in Apple Music: its name there and its id. */
+@Serializable
+data class AlbumMatch(val name: String, val id: String? = null)
+
 /** How an album looks in Apple Music: its cover with Apple's colours. */
 @Serializable
 data class AlbumLook(val cover: AppleArt? = null)
@@ -170,6 +174,15 @@ class AppleLooks(client: OkHttpClient, private val json: Json, private val store
         val id = findAlbum(title, artist)?.str("collectionId") ?: return@cached null
         val header = headerItem("album/$id", "containerDetailHeaderLockup") ?: return@cached null
         header.video("videoArtwork", "motionDetailSquare", "motionSquareVideo1x1", "motionDetailTall", "motionTallVideo3x4")
+    }
+
+    /**
+     * The album as Apple Music has it, for «Revisar la biblioteca» (Rubén, 13-nov, 22:21: «quiero
+     * que lo mires todo»): its name there, or null when it is not found.
+     */
+    suspend fun albumMatch(key: String, title: String, artist: String): AlbumMatch? = cached("albummatch:$key", AlbumMatch.serializer()) {
+        val found = findAlbum(title, artist) ?: return@cached null
+        AlbumMatch(name = found.str("collectionName") ?: title, id = found.str("collectionId"))
     }
 
     suspend fun album(key: String, title: String, artist: String): AlbumLook? = cached("album:$key", AlbumLook.serializer()) {

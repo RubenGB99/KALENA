@@ -72,7 +72,7 @@ private val sameCovers = java.util.concurrent.ConcurrentHashMap<String, Boolean>
  * album's cover in Jellyfin ([cover]): [com.rubengb.kalena.data.artwork.CoverMatch]. No when either
  * cannot be had.
  */
-private suspend fun sameCover(
+internal suspend fun sameCover(
     context: android.content.Context,
     preview: com.rubengb.kalena.data.artwork.AppleArt,
     cover: com.rubengb.kalena.domain.model.ArtworkRef?,

@@ -183,7 +183,7 @@ class AppContainer(private val app: Application) {
     /** Artist and album pages as Apple Music shows them (logo, header picture, colours). */
     /** The cover of what a station says is on (Radio's card in Material and Galaxy). */
     val liveCovers by lazy { com.rubengb.kalena.data.radio.LiveCover(bareClient, json) { q -> library.search(q).songs } }
-    val appleLooks = com.rubengb.kalena.data.artwork.AppleLooks(bareClient, json, JsonDiskCache(File(app.filesDir, "apple-looks"), json, maxEntries = LYRICS_CACHE_MAX))
+    val appleLooks = com.rubengb.kalena.data.artwork.AppleLooks(bareClient, json, JsonDiskCache(File(app.filesDir, "apple-looks"), json, maxEntries = APPLE_CACHE_MAX))
     /** «Fotos y logos de Apple Music»: every artist's photo, background and logo saved in Jellyfin. */
     val artistPhotos = com.rubengb.kalena.data.artwork.ArtistPhotos(
         api, library, appleLooks, bareClient, sessionManager,
@@ -191,6 +191,12 @@ class AppContainer(private val app: Application) {
         appScope,
         pictures = { settings.current.applePictures },
         galaxy = { settings.current.playerStyle == com.rubengb.kalena.data.settings.PlayerStyle.GALAXY },
+    )
+    /** «Revisar la biblioteca» (Material, Rubén 13-nov): what does not come out, in a file to send. */
+    val libraryReport = com.rubengb.kalena.data.library.LibraryReport(
+        library, appleLooks, artistPhotos, File(app.cacheDir, "report"), appScope,
+        sameCover = { art, ref -> com.rubengb.kalena.ui.components.sameCover(app, art, ref) },
+        version = com.rubengb.kalena.BuildConfig.VERSION_NAME,
     )
     val users = UserRepository(app, api, sessionManager, settings, cache)
     /** «Editar» in a song's menu: the details, saved in Jellyfin. */
@@ -463,6 +469,12 @@ class AppContainer(private val app: Application) {
     companion object {
         /** About 2–5 KB each: a few MB at most. */
         const val LYRICS_CACHE_MAX = 3000
+        /**
+         * What is known from Apple Music: four entries an album (it, its moving cover, its look and
+         * its footer) and one an artist; 3000 left a big library forgetting, and asking again, what
+         * it had found (13-nov).
+         */
+        const val APPLE_CACHE_MAX = 15000
     }
 }
 

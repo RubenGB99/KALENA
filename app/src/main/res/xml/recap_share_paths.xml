@@ -2,4 +2,6 @@
 <!-- Only the pictures of Kalena Recap stories that the user chooses to share. -->
 <paths>
     <cache-path name="recap" path="recap-share/" />
+    <!-- And «Revisar la biblioteca»'s report (only names), when the user shares it. -->
+    <cache-path name="report" path="report/" />
 </paths>
