@@ -233,10 +233,13 @@ fun MaterialPlayerOverlay(
                 MaterialMiniPlayer(onExpand = {}, ghost = true)
             }
         }
-        // The flying cover.
-        val a = artLocal
+        // The flying cover. Always there from the first frame: it waited to be told where the big
+        // cover is (after the player's first layout), a frame late, and on the tablet came in at
+        // three times the size (the audit, 13-nov: 92 → 268 px). A square as big as the screen's
+        // short side, scaled to where it goes; where the big cover is is read while drawing, in
+        // the same frame as the player's layout.
         val m = morph.miniArt
-        if (a != null && m != null) {
+        if (m != null) {
             // It takes over from the mini's cover once its picture is drawn (before, a frame or
             // two with no cover at all while it loaded at its size).
             // The mini's picture, drawn at once under its own (see PlayerMorph.miniPicture).
@@ -248,21 +251,23 @@ fun MaterialPlayerOverlay(
                 morph.travellerShown = ready
                 onDispose { morph.travellerShown = false }
             }
+            val squarePx = max(1f, min(size.width, size.height))
             Box(
                 Modifier
-                    .size(with(density) { a.width.toDp() }, with(density) { a.height.toDp() })
+                    .size(with(density) { squarePx.toDp() })
                     .graphicsLayer {
                         val p = morph.progress.value
                         val showing = ready && p > 0f && (p < 1f || morph.progress.isRunning)
                         alpha = if (showing) 1f else 0f
-                        val big = a.translate(target().topLeft + origin)
+                        // (Not known yet: the mini's place.)
+                        val big = artLocal?.translate(target().topLeft + origin) ?: m
                         val r = lerpRect(m, big, p)
                         transformOrigin = androidx.compose.ui.graphics.TransformOrigin(0f, 0f)
                         translationX = r.left - origin.x
                         translationY = r.top - origin.y
-                        val s = r.width / big.width
+                        val s = r.width / squarePx
                         scaleX = s
-                        scaleY = r.height / big.height
+                        scaleY = r.height / squarePx
                         val q = p.coerceIn(0f, 1f)
                         shape = RoundedCornerShape(lerpF(12.dp.toPx(), 36.dp.toPx(), q) / s)
                         clip = true
