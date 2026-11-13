@@ -42,7 +42,7 @@ open class AppAuditShots : MaterialShots() {
             out += blueBox(bmp)
             bmp.recycle()
             if (k % 8 == 0) System.gc()
-            if (System.getProperty("shots") != null && (k < 12 || k % 3 == 0)) shot("%s_%s_%02d".format(name, layoutClass, k))
+            if (System.getProperty("shots") != null && (k < 12 || k % 3 == 0 || System.getProperty("photo") != null)) shot("%s_%s_%02d".format(name, layoutClass, k))
         }
         return out
     }
@@ -51,6 +51,7 @@ open class AppAuditShots : MaterialShots() {
         val blinks = audit.blinks()
         java.io.File(out, "${name}_${layoutClass}_blinks.txt").writeText(blinks.joinToString("\n"))
         java.io.File(out, "${name}_${layoutClass}.txt").writeText(boxes.withIndex().joinToString("\n") { (i, b) -> "$i ${b?.flattenToString()}" })
+        if (System.getProperty("photo") != null) return
         assertTrue("$name: blinks: $blinks", blinks.isEmpty())
         val none = boxes.withIndex().filter { it.value == null }.map { it.index }
         assertTrue("$name: frames with no cover: $none", none.isEmpty())
@@ -66,7 +67,9 @@ open class AppAuditShots : MaterialShots() {
 
     @Test fun playerOpensAndCloses() {
         fakeServerCovers()
-        playing(song("Prueba Azul", "Kalena Pruebas").copy(artwork = art("audit_now_blue", 215f)), isPlaying = false)
+        // (Recording a video with a real cover, -Pphoto: served for «zz_green», nothing measured.)
+        val photo = System.getProperty("photo") != null
+        playing(song("Prueba Azul", "Kalena Pruebas").copy(artwork = if (photo) com.rubengb.kalena.domain.model.ArtworkRef("zz_green", "t") else art("audit_now_blue", 215f)), isPlaying = false)
         val open = MutableStateFlow(0)
         compose.mainClock.autoAdvance = false
         var back: androidx.activity.OnBackPressedDispatcher? = null
