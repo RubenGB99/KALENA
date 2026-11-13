@@ -6,6 +6,12 @@ versión y lo que cambia, sin detalles técnicos.
 
 ## Versiones nuevas
 
+### 3.1.16 — Logos de Apple Music (13-nov)
+- **Material, artista:** siempre el logo de Apple Music; el que trae Jellyfin por su cuenta ya no sale (si Apple no
+  tiene logo, el nombre). Galaxy no cambia.
+- **Ajustes › Fotos y logos de Apple Music:** «Solo los que les falta» también cambia los logos de Jellyfin que no son
+  de Apple, aunque el artista ya tenga foto.
+
 ### 3.1.15 — Animaciones de Material, sobre todo en la tablet (13-nov)
 - **Reproductor:** al cambiar de canción ya no hay un instante sin carátula ni título, y el título viejo y el nuevo no se
   leen a la vez. Al deslizar sin llegar a cambiar, el borde de la siguiente ya no parpadea. Al abrirlo desde el mini, la

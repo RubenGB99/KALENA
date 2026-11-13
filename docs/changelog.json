@@ -1,6 +1,20 @@
 {
   "versions": [
     {
+      "version": "3.1.16",
+      "date": "2026-11-13",
+      "changes": [
+        {
+          "type": "cambio",
+          "text": "Material: la página de un artista enseña siempre el logo de Apple Music; nunca el que Jellyfin trae por su cuenta (si Apple Music no tiene logo de ese artista, sale su nombre)"
+        },
+        {
+          "type": "arreglo",
+          "text": "Fotos y logos de Apple Music: «Solo los que les falta» también cambia los logos de Jellyfin que no son de Apple Music, aunque el artista ya tenga foto"
+        }
+      ]
+    },
+    {
       "version": "3.1.15",
       "date": "2026-11-13",
       "changes": [
