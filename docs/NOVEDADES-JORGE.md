@@ -6,6 +6,19 @@ versión y lo que cambia, sin detalles técnicos.
 
 ## Versiones nuevas
 
+### 3.1.15 — Animaciones de Material, sobre todo en la tablet (13-nov)
+- **Reproductor:** al cambiar de canción ya no hay un instante sin carátula ni título, y el título viejo y el nuevo no se
+  leen a la vez. Al deslizar sin llegar a cambiar, el borde de la siguiente ya no parpadea. Al abrirlo desde el mini, la
+  carátula crece desde el primer momento.
+- **Tablet:** el paso del panel a pantalla completa ya no salta ni saca una ventana más clara; al deslizar, la siguiente
+  carátula no tapa los botones; la cola sale dentro del panel; al abrir y volver de un artista vuela su foto limpia
+  (lo del fondo difuminado que quedaba del #328). Márgenes de 24 dp en Inicio, Buscar, Biblioteca y Radio y el buscador
+  más estrecho.
+- **Letra:** la tarjeta hace un fundido al cambiar de canción y no se mezcla con la letra completa al abrirla.
+- **Artista:** desde Material también se ponen en Jellyfin la foto y el logo de Apple Music (como en Galaxy).
+- **Portadas animadas de Apple:** solo si son la misma imagen que la portada del álbum. Short n' Sweet (Deluxe) se
+  movía con la de la edición normal, que es otra foto.
+
 ### 3.1.13 — Windows 1.7.0 y arreglos de la tablet (13-nov)
 - **Galaxy, artista:** también las canciones en las que colabora y los álbumes compartidos (como Material).
 - **Galaxy, fijados:** la chincheta y, en las playlists, el marco y la K.

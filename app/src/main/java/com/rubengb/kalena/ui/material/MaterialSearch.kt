@@ -147,7 +147,8 @@ fun MaterialSearchScreen(contentPadding: PaddingValues) {
                 onIdentify = if (container.settings.settings.collectAsStateWithLifecycle().value.identifyInSearch ?: true) {
                     { (navigator as? AppNavigator)?.openIdentify() }
                 } else null,
-                modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+                // At most 720 wide (Material 3's search bar; on the tablet it took the whole width).
+                modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp).widthIn(max = 720.dp),
             )
         }
         val results = state.results

@@ -56,6 +56,8 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipRect
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.util.VelocityTracker
@@ -132,8 +134,14 @@ fun MaterialPlayerOverlay(
     val state by container.player.state.collectAsStateWithLifecycle()
     val song = state.current ?: return
     var origin by remember { mutableStateOf(Offset.Zero) }
-    var size by remember { mutableStateOf(androidx.compose.ui.geometry.Size.Zero) }
-    var artLocal by remember { mutableStateOf<Rect?>(null) }
+    // The window's size until it is laid out (the whole screen): its first frame had none, so it
+    // drew neither the mini's texts nor its cover over the mini (the audit, 13-nov: an empty box).
+    val window = androidx.compose.ui.platform.LocalWindowInfo.current.containerSize
+    var size by remember { mutableStateOf(androidx.compose.ui.geometry.Size(window.width.toFloat(), window.height.toFloat())) }
+    // Where each layout's cover is (in its own coordinates): the side panel's and the whole
+    // screen's (on the phone only the whole screen's).
+    var artPanel by remember { mutableStateOf<Rect?>(null) }
+    var artFull by remember { mutableStateOf<Rect?>(null) }
     val miniRadius = with(density) { 20.dp.toPx() }
     val sideRadius = with(density) { 28.dp.toPx() }
     // Where it sits open, in the overlay's coordinates.
@@ -147,17 +155,45 @@ fun MaterialPlayerOverlay(
         val from = morph.miniBounds?.translate(-origin) ?: Rect(16f, size.height - 160f, size.width - 16f, size.height - 96f)
         return lerpRect(from, target(), p)
     }
-    val openRadius: () -> Float = { if (panel == null) 0f else lerpF(sideRadius, 0f, full().coerceIn(0f, 1f)) }
-    // The mini-player's colour (its surface, solid since 8-nov).
-    val miniColour = androidx.compose.material3.MaterialTheme.colorScheme.surfaceContainerHighest
-    // How far the finger travels for the whole way: from the mini-player's cover to the big one's.
-    LaunchedEffect(artLocal, morph.miniArt, origin, size) {
-        val a = artLocal ?: return@LaunchedEffect
-        val m = morph.miniArt ?: return@LaunchedEffect
-        val t = target()
-        morph.travelPx = max(with(density) { 200.dp.toPx() }, m.top - (a.top + t.top + origin.y))
-        morph.fullArt = FullArtTarget(a.translate(t.topLeft + origin), with(density) { 36.dp.toPx() }, vinyl = false)
+    fun sideNow(): Rect? = panel?.invoke()?.translate(-origin)
+    // Tablet, from the side panel to the whole screen and back (Rubén, 13-nov: «tablet hay que
+    // tomárselo aún más en serio que el móvil»). It was laid out at every size on the way and, at
+    // each width where its layout changes, everything jumped (measured: the cover 460 px in a
+    // frame as it went from one column to two, then 716 → 1020 px). Now each layout stays as it is
+    // at its own size, the panel's where the panel was and the whole screen's where it ends, the
+    // window opening over them; the panel's fades out (first 35 %), the other in (the rest), as
+    // Material 3's fade through; and the cover flies between its two places.
+    val switching: () -> Boolean = { panel != null && full() > 0f && full() < 1f }
+    /** The cover on the screen as it is now (root coordinates), between its two places. */
+    fun artOnScreen(): Rect? {
+        val sd = sideNow()
+        val b = artFull?.translate(origin)
+        if (sd == null) return b
+        val a = artPanel?.translate(sd.topLeft + origin)
+        val f = full().coerceIn(0f, 1f)
+        return when {
+            f <= 0f -> a ?: b
+            f >= 1f -> b ?: a
+            a != null && b != null -> lerpRect(a, b, f)
+            else -> a ?: b
+        }
     }
+    val openRadius: () -> Float = { if (panel == null) 0f else lerpF(sideRadius, 0f, full().coerceIn(0f, 1f)) }
+    // The mini-player's colour (its surface, solid since 8-nov), and the player's own background
+    // (MaterialPlayerScreen's gradient): the box goes from one to the other as it opens. Only the
+    // mini's, it showed as a lighter window while the tablet's player went from the side panel to
+    // the whole screen (Rubén's video of 13-nov, 01:43: «esa ventana más clara porque sale?»).
+    val miniColour = androidx.compose.material3.MaterialTheme.colorScheme.surfaceContainerHighest
+    val playerTop = androidx.compose.material3.MaterialTheme.colorScheme.surfaceContainerHigh
+    val playerBottom = androidx.compose.material3.MaterialTheme.colorScheme.surface
+    // How far the finger travels for the whole way: from the mini-player's cover to the big one's.
+    LaunchedEffect(artPanel, artFull, morph.miniArt, origin, size) {
+        val a = artOnScreen() ?: return@LaunchedEffect
+        val m = morph.miniArt ?: return@LaunchedEffect
+        morph.travelPx = max(with(density) { 200.dp.toPx() }, m.top - a.top)
+        morph.fullArt = FullArtTarget(a, with(density) { 36.dp.toPx() }, vinyl = false)
+    }
+    val artHidden: () -> Boolean = { morph.progress.value < 1f || morph.progress.isRunning || switching() }
     Box(
         Modifier
             .fillMaxSize()
@@ -192,20 +228,51 @@ fun MaterialPlayerOverlay(
                 // de ventanas y debería ser que el minirreproductor se expanda»): the box is solid in
                 // the mini's colour from the first frame (it was invisible until 15 % and then the
                 // player's top half faded in high on the screen), and the player comes in over it.
-                .drawBehind { drawRect(miniColour) }
+                .drawBehind {
+                    val q = morph.progress.value.coerceIn(0f, 1f)
+                    val top = androidx.compose.ui.graphics.lerp(miniColour, playerTop, q)
+                    val bottom = androidx.compose.ui.graphics.lerp(miniColour, playerBottom, q)
+                    drawRect(Brush.verticalGradient(0f to top, 0.7f to bottom, 1f to bottom))
+                }
                 // Nothing behind reacts while it is open.
                 .pointerInput(Unit) { detectTapGestures { } },
         ) {
             Box(Modifier.fillMaxSize().graphicsLayer { alpha = ((morph.progress.value - 0.2f) / 0.4f).coerceIn(0f, 1f) }) {
-            MaterialPlayerScreen(
-                onCollapse = onCollapse,
-                hideArt = { morph.progress.value < 1f || morph.progress.isRunning },
-                onArt = { artLocal = it },
-                onToggleFull = onToggleFull,
-                isFull = { full() > 0.5f },
-                // In the side panel the window already keeps clear of the bars.
-                edgeInsets = panel == null || full() > 0.5f,
-            )
+                val showPanel by remember(panel) { androidx.compose.runtime.derivedStateOf { panel != null && full() < 1f } }
+                val showFull by remember(panel) { androidx.compose.runtime.derivedStateOf { panel == null || full() > 0f } }
+                // The side panel's layout, where the panel is.
+                if (showPanel) androidx.compose.runtime.key("panel") {
+                    Box(
+                        Modifier
+                            .layout { m, c ->
+                                val t = target()
+                                val sd = sideNow() ?: t
+                                val placed = m.measure(androidx.compose.ui.unit.Constraints.fixed(sd.width.roundToInt().coerceAtLeast(1), sd.height.roundToInt().coerceAtLeast(1)))
+                                layout(c.maxWidth, c.maxHeight) { placed.place((sd.left - t.left).roundToInt(), (sd.top - t.top).roundToInt()) }
+                            }
+                            .graphicsLayer { alpha = 1f - androidx.compose.animation.core.FastOutLinearInEasing.transform((full() / 0.35f).coerceIn(0f, 1f)) },
+                    ) {
+                        // In the side panel the window already keeps clear of the bars; its sheets
+                        // (the queue…) come up in the panel.
+                        androidx.compose.runtime.CompositionLocalProvider(LocalSheetAnchor provides { sideNow()?.translate(origin) }) {
+                            MaterialPlayerScreen(onCollapse = onCollapse, hideArt = artHidden, onArt = { artPanel = it }, onToggleFull = onToggleFull, isFull = { false }, edgeInsets = false)
+                        }
+                    }
+                }
+                // The whole screen's layout, where it ends.
+                if (showFull) androidx.compose.runtime.key("full") {
+                    Box(
+                        Modifier
+                            .layout { m, c ->
+                                val t = target()
+                                val placed = m.measure(androidx.compose.ui.unit.Constraints.fixed(size.width.roundToInt().coerceAtLeast(1), size.height.roundToInt().coerceAtLeast(1)))
+                                layout(c.maxWidth, c.maxHeight) { placed.place(-t.left.roundToInt(), -t.top.roundToInt()) }
+                            }
+                            .graphicsLayer { alpha = if (panel == null) 1f else androidx.compose.animation.core.LinearOutSlowInEasing.transform(((full() - 0.35f) / 0.65f).coerceIn(0f, 1f)) },
+                    ) {
+                        MaterialPlayerScreen(onCollapse = onCollapse, hideArt = artHidden, onArt = { artFull = it }, onToggleFull = onToggleFull, isFull = { true }, edgeInsets = true)
+                    }
+                }
             }
         }
         // The mini's own texts and buttons ride at the top of the growing box and fade out by 25 %
@@ -228,37 +295,55 @@ fun MaterialPlayerOverlay(
                 MaterialMiniPlayer(onExpand = {}, ghost = true)
             }
         }
-        // The flying cover.
-        val a = artLocal
+        // The flying cover. Always there from the first frame: it waited to be told where the big
+        // cover is (after the player's first layout), a frame late, and on the tablet came in at
+        // three times the size (the audit, 13-nov: 92 → 268 px). A square as big as the screen's
+        // short side, scaled to where it goes; where the big cover is is read while drawing, in
+        // the same frame as the player's layout.
+        // (Its way from the mini-player; switching panel ⇄ whole screen it needs none.)
         val m = morph.miniArt
-        if (a != null && m != null) {
-            androidx.compose.runtime.DisposableEffect(Unit) {
-                morph.travellerShown = true
+        if (m != null || panel != null) {
+            // It takes over from the mini's cover once its picture is drawn (before, a frame or
+            // two with no cover at all while it loaded at its size).
+            // The mini's picture, drawn at once under its own (see PlayerMorph.miniPicture).
+            val carried = morph.miniPicture?.takeIf { morph.miniPictureOf == song.artwork }
+            var ready by remember { mutableStateOf(carried != null) }
+            // (No picture, or one that does not come: its K at once, or after 150 ms.)
+            LaunchedEffect(Unit) { if (song.artwork != null) kotlinx.coroutines.delay(150); ready = true }
+            androidx.compose.runtime.DisposableEffect(ready) {
+                morph.travellerShown = ready
                 onDispose { morph.travellerShown = false }
             }
+            val squarePx = max(1f, min(size.width, size.height))
             Box(
                 Modifier
-                    .size(with(density) { a.width.toDp() }, with(density) { a.height.toDp() })
+                    .size(with(density) { squarePx.toDp() })
                     .graphicsLayer {
                         val p = morph.progress.value
-                        val showing = p > 0f && (p < 1f || morph.progress.isRunning)
+                        val showing = ready && ((p > 0f && (p < 1f || morph.progress.isRunning)) || switching())
                         alpha = if (showing) 1f else 0f
-                        val big = a.translate(target().topLeft + origin)
-                        val r = lerpRect(m, big, p)
+                        // (Not known yet: the mini's place.)
+                        val big = artOnScreen() ?: m ?: Rect.Zero
+                        val r = if (m != null) lerpRect(m, big, p) else big
                         transformOrigin = androidx.compose.ui.graphics.TransformOrigin(0f, 0f)
                         translationX = r.left - origin.x
                         translationY = r.top - origin.y
-                        val s = r.width / big.width
+                        val s = r.width / squarePx
                         scaleX = s
-                        scaleY = r.height / big.height
+                        scaleY = r.height / squarePx
                         val q = p.coerceIn(0f, 1f)
                         shape = RoundedCornerShape(lerpF(12.dp.toPx(), 36.dp.toPx(), q) / s)
                         clip = true
                         shadowElevation = lerpF(2.dp.toPx(), 16.dp.toPx(), q)
                     },
             ) {
+                val bmp = (carried as? android.graphics.drawable.BitmapDrawable)?.bitmap
+                if (bmp != null) androidx.compose.foundation.Image(
+                    remember(bmp) { androidx.compose.ui.graphics.painter.BitmapPainter(bmp.asImageBitmap()) },
+                    contentDescription = null, modifier = Modifier.fillMaxSize(), contentScale = androidx.compose.ui.layout.ContentScale.Crop,
+                )
                 androidx.compose.runtime.CompositionLocalProvider(com.rubengb.kalena.ui.navigation.LocalArtSpots provides null) {
-                    Artwork(song.artwork, contentDescription = null, modifier = Modifier.fillMaxSize(), size = ArtSize.XL, shape = RoundedCornerShape(0.dp), iconBehind = !Radio.isRadio(song.id))
+                    Artwork(song.artwork, contentDescription = null, modifier = Modifier.fillMaxSize(), size = ArtSize.XL, shape = RoundedCornerShape(0.dp), iconBehind = !Radio.isRadio(song.id) && bmp == null, onPicture = { ready = true })
                 }
             }
         }
@@ -298,6 +383,8 @@ fun MaterialPlayerScreen(onCollapse: () -> Unit, hideArt: () -> Boolean, onArt: 
     var showTimer by remember { mutableStateOf(false) }
     var showQueue by remember { mutableStateOf(false) }
     var lyricsOpen by remember { mutableStateOf(false) }
+    /** How far the lyrics whole are open (0 … 1), for the card they grow out of. */
+    val lyricsShown = remember { androidx.compose.runtime.mutableFloatStateOf(0f) }
     var cardRect by remember { mutableStateOf<Rect?>(null) }
     var fileInfo by remember(song.id) { mutableStateOf<FileAudioInfo?>(null) }
     LaunchedEffect(raw.id) { if (!radio) fileInfo = runCatching { container.library.fileInfo(raw.id) }.getOrNull() }
@@ -447,7 +534,11 @@ fun MaterialPlayerScreen(onCollapse: () -> Unit, hideArt: () -> Boolean, onArt: 
                     MaterialLyricsCard(
                         song,
                         onOpen = { lyricsOpen = true },
-                        modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 8.dp).onGloballyPositioned { c -> rootHolder.coordinates?.takeIf { it.isAttached }?.let { cardRect = it.localBoundingBoxOf(c, clipBounds = false) } },
+                        // Gone by the time the lyrics whole grow out of it (15 %), back as they go
+                        // into it: their window is see-through at first, and its lines and the
+                        // card's showed one over the other (the audit, 13-nov, on the tablet).
+                        modifier = Modifier.graphicsLayer { alpha = 1f - (lyricsShown.floatValue / 0.15f).coerceIn(0f, 1f) }
+                            .padding(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 8.dp).onGloballyPositioned { c -> rootHolder.coordinates?.takeIf { it.isAttached }?.let { cardRect = it.localBoundingBoxOf(c, clipBounds = false) } },
                     )
                 }
             }
@@ -469,7 +560,7 @@ fun MaterialPlayerScreen(onCollapse: () -> Unit, hideArt: () -> Boolean, onArt: 
                 }
             }
         }
-        if (lyricsOpen) MaterialLyricsFull(song, from = { cardRect }, onClosed = { lyricsOpen = false })
+        if (lyricsOpen) MaterialLyricsFull(song, from = { cardRect }, onClosed = { lyricsOpen = false; lyricsShown.floatValue = 0f }, shown = lyricsShown)
     }
     }
 }
@@ -505,19 +596,29 @@ private fun CoverCarousel(state: PlayerUiState, side: androidx.compose.ui.unit.D
     var fromDx by remember { mutableFloatStateOf(0f) }
     var fromV by remember { mutableFloatStateOf(0f) }
     val reduce = com.rubengb.kalena.ui.theme.Sonora.visual.reduceMotion
-    LaunchedEffect(song.id) {
-        if (song.id == shownId) return@LaunchedEffect
+    // The covers change roles in the same frame as the song, not in an effect a frame later
+    // (measured, 12-nov: that frame drew no cover in the middle, the old one at the screen's edge
+    // where the next one had been; a flash at every song change). The change then starts from 0.
+    var starting by remember { mutableStateOf(false) }
+    if (song.id != shownId) {
         val d = (state.currentIndex - lastIndex).let { if (it >= 0) 1 else -1 }
         lastIndex = state.currentIndex
-        if (reduce) { shownId = song.id; shownArt = song.artwork; drag = 0f; return@LaunchedEffect }
-        leavingArt = shownArt
-        shownId = song.id
-        shownArt = song.artwork
-        dir = d
-        val span = -d * w - fromDx
+        if (reduce) { shownId = song.id; shownArt = song.artwork; leavingArt = null; drag = 0f }
+        else {
+            leavingArt = shownArt
+            shownId = song.id
+            shownArt = song.artwork
+            dir = d
+            drag = 0f
+            starting = true
+        }
+    }
+    LaunchedEffect(shownId) {
+        if (!starting) return@LaunchedEffect
+        val span = -dir * w - fromDx
         val v0 = if (span != 0f && fromV != 0f) fromV / span else 0f
-        drag = 0f
         u.snapTo(0f)
+        starting = false
         u.animateTo(1f, MaterialSprings.spatial(), initialVelocity = max(v0, 3.5f))
         leavingArt = null
         fromDx = 0f; fromV = 0f
@@ -566,33 +667,67 @@ private fun CoverCarousel(state: PlayerUiState, side: androidx.compose.ui.unit.D
             },
         )
     }
+    // Nothing of the carousel beyond the gap to the next cover (24 each side; above and below, room
+    // for the shadow), and that gap fading out to its edge: on the tablet the title, the bar and
+    // the buttons are beside the cover, and the next song's cover was drawn over them while swiping
+    // (the audit, 12-nov); cut straight there, a cover came in as a hard line. On the phone that
+    // edge is the screen's.
+    val gapDp = 24.dp
+    Box(
+        Modifier
+            .layout { m, c ->
+                val g = gapDp.roundToPx(); val v = 4 * g; val s = side.roundToPx()
+                val p = m.measure(androidx.compose.ui.unit.Constraints.fixed(s + 2 * g, s + 2 * v))
+                layout(s, s) { p.place(-g, -v) }
+            }
+            .graphicsLayer { compositingStrategy = androidx.compose.ui.graphics.CompositingStrategy.Offscreen }
+            .drawWithContent {
+                drawContent()
+                val f = gapDp.toPx() / size.width
+                drawRect(
+                    androidx.compose.ui.graphics.Brush.horizontalGradient(0f to Color.Transparent, f to Color.Black, 1f - f to Color.Black, 1f to Color.Transparent),
+                    blendMode = androidx.compose.ui.graphics.BlendMode.DstIn,
+                )
+            }
+            .padding(horizontal = gapDp, vertical = gapDp * 4),
+    ) {
     Box(Modifier.size(side).then(swipe)) {
         // While changing: the old one leaves by −dir × w (from where the finger left it) and the new comes after it.
         val span = -dir * w - fromDx
-        val xo: () -> Float = { if (leavingArt != null) fromDx + span * u.value else drag }
+        val xo: () -> Float = { if (leavingArt != null) fromDx + span * (if (starting) 0f else u.value) else drag }
         // Each cover keeps its own picture as it changes role (Jorge's video of 9-nov: the next
         // song's, loaded beside, was dropped when it became the shown one, which started again
         // from Kalena's K and faded its picture in): keyed by the cover, Compose moves it.
-        // Jorge's video of 13-nov (tablet): with the next song on the same album, two covers had
-        // the same key, and Compose swapped them on a recomposition (each new lyric line): the
-        // cover flashed beside itself, over the title. One key per cover on screen: the shown
-        // one keeps the plain key (it is the one to move), a twin gets its role added.
-        val shownKey = coverKey(shownArt)
-        val taken = mutableSetOf(shownKey)
-        fun uniqueKey(art: com.rubengb.kalena.domain.model.ArtworkRef?, role: String): Any {
-            val k = coverKey(art)
-            return (if (taken.add(k)) k else "$k|$role").also { taken.add(it) }
+        // Keys never twice (songs of one album share their cover: the one shown, the next and the
+        // one before had the same key, and Compose gave one's loaded picture to another, by place;
+        // the audit of 12-nov, and Jorge's video of 13-nov, tablet: the cover flashed beside
+        // itself, over the title, at each new lyric line, #328, published in 3.1.13 as one key per
+        // role):
+        // the cover and how many times it is already here, counted first for the one shown, then
+        // the one leaving, then the neighbours, so the one shown keeps its own.
+        val counts = HashMap<Any, Int>()
+        fun keyOf(art: com.rubengb.kalena.domain.model.ArtworkRef?): String {
+            val base = coverKey(art)
+            val n = counts[base] ?: 0
+            counts[base] = n + 1
+            return "$base#$n"
         }
-        val leavingKey = uniqueKey(leavingArt, "leaving")
-        val nextKey = uniqueKey(nextArt, "next")
-        val prevKey = uniqueKey(prevArt, "prev")
+        val shownKey = keyOf(shownArt)
+        val leavingKey = leavingArt?.let { keyOf(it) }
+        val nextKey = if (hasNext) keyOf(nextArt) else null
+        val prevKey = if (hasPrev) keyOf(prevArt) else null
         if (leavingArt != null) androidx.compose.runtime.key(leavingKey) { CoverBox(leavingArt, side, Modifier.graphicsLayer { translationX = xo() }) }
         // The neighbours, always laid out (out of sight until the swipe brings one in), so their
         // covers are loaded before they are seen (Jorge's video of 9-nov: they came in as Kalena's
         // K on grey and the picture a second later).
         // Only a song that is there (no empty cover with the K); settling back, only its own side.
-        if (hasNext) androidx.compose.runtime.key(nextKey) { CoverBox(nextArt, side, Modifier.graphicsLayer { translationX = drag + w; alpha = if (leavingArt == null && settling <= 0f && drag < 0f) 1f else 0f }) }
-        if (hasPrev) androidx.compose.runtime.key(prevKey) { CoverBox(prevArt, side, Modifier.graphicsLayer { translationX = drag - w; alpha = if (leavingArt == null && settling >= 0f && drag > 0f) 1f else 0f }) }
+        // How much it shows goes with how far the cover has moved, never all or nothing (Rubén's
+        // video of 12-nov, 22:23: let go without changing song, the next cover's edge, in sight
+        // 24 dp beside it, went off as the spring passed the middle by 2 px and on again as it
+        // came back, measured: off 130 ms, on 450 ms, off; it blinked).
+        val fade = with(density) { 24.dp.toPx() }
+        if (hasNext) androidx.compose.runtime.key(nextKey) { CoverBox(nextArt, side, Modifier.graphicsLayer { translationX = drag + w; alpha = if (leavingArt == null && settling <= 0f) (-drag / fade).coerceIn(0f, 1f) else 0f }) }
+        if (hasPrev) androidx.compose.runtime.key(prevKey) { CoverBox(prevArt, side, Modifier.graphicsLayer { translationX = drag - w; alpha = if (leavingArt == null && settling >= 0f) (drag / fade).coerceIn(0f, 1f) else 0f }) }
         androidx.compose.runtime.key(shownKey) { CoverBox(
             shownArt, side, animate = true, motion = song.takeIf { it.id == shownId },
             modifier = Modifier
@@ -603,6 +738,7 @@ private fun CoverCarousel(state: PlayerUiState, side: androidx.compose.ui.unit.D
                     alpha = if (hideArt()) 0f else 1f
                 },
         ) }
+    }
     }
 }
 
@@ -688,29 +824,40 @@ private fun SongTitle(state: PlayerUiState, song: Song, radio: Boolean) {
     var old by remember { mutableStateOf<Song?>(null) }
     var lastIndex by remember { mutableIntStateOf(state.currentIndex) }
     var dir by remember { mutableIntStateOf(1) }
-    val out = remember { Animatable(1f) }
-    val inn = remember { Animatable(1f) }
+    // Material 3's shared axis (X): one 300 ms move of 30 dp for both; the old one gone in its
+    // first 30 %, the new one appearing in the rest, so they are never read on top of each other
+    // (measured, 12-nov: for 150 ms «Leak It» and «Caught Up» were both there, «LeaCaught Up»).
+    // And the change from the same frame as the song's (that frame had no title at all).
+    val p = remember { Animatable(1f) }
+    var starting by remember { mutableStateOf(false) }
     val reduce = com.rubengb.kalena.ui.theme.Sonora.visual.reduceMotion
-    LaunchedEffect(song.id, song.title, song.artistLine) {
-        if (song.id == shown.id && song.title == shown.title) { shown = song; return@LaunchedEffect }
+    if (song.id == shown.id && song.title == shown.title) { if (song != shown) shown = song }
+    else {
         val sameSong = song.id == shown.id
         dir = (state.currentIndex - lastIndex).let { if (it >= 0) 1 else -1 }
         lastIndex = state.currentIndex
-        if (reduce || sameSong) { shown = song; old = null; return@LaunchedEffect }
-        old = shown
-        shown = song
-        out.snapTo(0f); inn.snapTo(0f)
-        launch { out.animateTo(1f, tween(220, easing = EmphasizedAccelerate)); old = null }
-        inn.animateTo(1f, tween(420, delayMillis = 70, easing = EmphasizedDecelerate))
+        if (reduce || sameSong) { shown = song; old = null }
+        else { old = shown; shown = song; starting = true }
     }
+    LaunchedEffect(shown.id, shown.title) {
+        if (!starting) return@LaunchedEffect
+        p.snapTo(0f)
+        starting = false
+        p.animateTo(1f, tween(300, easing = androidx.compose.animation.core.LinearEasing))
+        old = null
+    }
+    val at = { if (starting) 0f else p.value }
+    val slide = { androidx.compose.animation.core.FastOutSlowInEasing.transform(at()) }
+    val outAlpha = { 1f - androidx.compose.animation.core.FastOutLinearInEasing.transform((at() / 0.3f).coerceIn(0f, 1f)) }
+    val inAlpha = { androidx.compose.animation.core.LinearOutSlowInEasing.transform(((at() - 0.3f) / 0.7f).coerceIn(0f, 1f)) }
     val fav = rememberIsFavorite(shown.id, shown.isFavorite)
     val toggleFav = rememberFavoriteToggler()
     Row(Modifier.fillMaxWidth().padding(horizontal = 24.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         Box(Modifier.weight(1f)) {
             old?.let { o ->
-                TitleTexts(o, Modifier.graphicsLayer { translationX = -dir * 40.dp.toPx() * out.value; alpha = 1f - out.value })
+                TitleTexts(o, Modifier.graphicsLayer { translationX = -dir * 30.dp.toPx() * slide(); alpha = outAlpha() })
             }
-            TitleTexts(shown, Modifier.graphicsLayer { translationX = dir * 40.dp.toPx() * (1f - inn.value); alpha = inn.value })
+            TitleTexts(shown, Modifier.graphicsLayer { translationX = dir * 30.dp.toPx() * (1f - slide()); alpha = if (old != null) inAlpha() else 1f })
         }
         if (radio) {
             val stations by container.radio.stations.collectAsStateWithLifecycle()

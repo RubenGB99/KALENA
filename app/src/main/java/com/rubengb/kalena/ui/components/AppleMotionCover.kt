@@ -1,6 +1,8 @@
 package com.rubengb.kalena.ui.components
 
 import androidx.compose.foundation.layout.Box
+import coil3.request.allowHardware
+import coil3.toBitmap
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
@@ -36,9 +38,42 @@ fun AppleMotionCover(song: Song?, modifier: Modifier = Modifier) {
     if (!allowed) return
     // A moving cover of the user's own (uploaded to Jellyfin) goes first.
     if (song.artwork?.let { container.animatedCovers.isKnownAnimated(it) } == true) return
-    val url by produceState<String?>(null, key) {
-        value = runCatching { container.appleLooks.albumVideo(key, title, artist)?.url }.getOrNull()
+    val cover = song.artwork
+    val url by produceState<String?>(null, key, cover) {
+        value = runCatching {
+            val video = container.appleLooks.albumVideo(key, title, artist) ?: return@runCatching null
+            // Only if it is the same picture as the cover (Rubén, 13-nov: Short n' Sweet (Deluxe)
+            // moved with the normal edition's cover, another picture; «no tener 2 portadas en 1
+            // misma canción»). Without the cover to compare with, not.
+            val same = sameCovers.getOrPut("$key|${cover?.itemId}|${cover?.tag}") { sameCover(context, video.preview, cover) }
+            video.url.takeIf { same }
+        }.getOrNull()
     }
     val shown = url ?: return
     Box(modifier) { com.rubengb.kalena.ui.artist.HeroVideo(shown, aspect = 1f, keepTop = 0f) }
+}
+
+/** What [sameCover] found, per album and cover (worked out once while Kalena is open). */
+private val sameCovers = java.util.concurrent.ConcurrentHashMap<String, Boolean>()
+
+/**
+ * Whether Apple's moving cover, by its [preview] (its first picture), is the same picture as the
+ * album's cover in Jellyfin ([cover]): [com.rubengb.kalena.data.artwork.CoverMatch]. No when either
+ * cannot be had.
+ */
+private suspend fun sameCover(
+    context: android.content.Context,
+    preview: com.rubengb.kalena.data.artwork.AppleArt,
+    cover: com.rubengb.kalena.domain.model.ArtworkRef?,
+): Boolean {
+    if (cover == null) return false
+    val loader = coil3.SingletonImageLoader.get(context)
+    suspend fun load(url: String): android.graphics.Bitmap? {
+        val request = coil3.request.ImageRequest.Builder(context).data(url).size(128).allowHardware(false).build()
+        val result = loader.execute(request) as? coil3.request.SuccessResult ?: return null
+        return result.image.toBitmap()
+    }
+    val mine = load(com.rubengb.kalena.data.jellyfin.JellyfinUrls.image(cover.itemId, cover.tag, ArtSize.SMALL.px, cover.type)) ?: return false
+    val theirs = load(preview.url(128)) ?: return false
+    return com.rubengb.kalena.data.artwork.CoverMatch.same(mine, theirs)
 }

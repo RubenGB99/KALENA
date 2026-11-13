@@ -48,7 +48,7 @@ import org.junit.Test
  */
 open class CardCoverShots : MaterialShots() {
 
-    private class Frame(val ms: Long, val cover: android.graphics.Rect?, val greenBlobs: Int, val window: Float)
+    private class Frame(val ms: Long, val cover: android.graphics.Rect?, val greenBlobs: Int, val window: Float, val clean: Float = 1f)
 
     private val home = Color(0xFF2A2020)
 
@@ -82,23 +82,43 @@ open class CardCoverShots : MaterialShots() {
             val r = (c shr 16) and 0xFF; val g = (c shr 8) and 0xFF; val b = c and 0xFF
             if (kotlin.math.abs(r - 0x2A) + kotlin.math.abs(g - 0x20) + kotlin.math.abs(b - 0x20) > 24) notHome++
         }
-        // Separate patches of green (4-neighbour flood fill on the sampled grid).
+        // Separate patches of green (4-neighbour flood fill on the sampled grid), each with its box.
         val seen = Array(h) { BooleanArray(w) }
-        var blobs = 0
+        val patches = ArrayList<IntArray>() // size, x0, y0, x1, y1
         for (y in 0 until h) for (x in 0 until w) if (green[y][x] && !seen[y][x]) {
             var size = 0
+            var x0 = x; var y0 = y; var x1 = x; var y1 = y
             val stack = ArrayDeque<Int>(); stack.add(y * w + x); seen[y][x] = true
             while (stack.isNotEmpty()) {
                 val v = stack.removeLast(); size++
                 val vy = v / w; val vx = v % w
+                x0 = minOf(x0, vx); x1 = maxOf(x1, vx); y0 = minOf(y0, vy); y1 = maxOf(y1, vy)
                 for ((dx, dy) in listOf(1 to 0, -1 to 0, 0 to 1, 0 to -1)) {
                     val nx = vx + dx; val ny = vy + dy
                     if (nx in 0 until w && ny in 0 until h && green[ny][nx] && !seen[ny][nx]) { seen[ny][nx] = true; stack.add(ny * w + nx) }
                 }
             }
-            if (size >= 6) blobs++
+            if (size >= 6) patches += intArrayOf(size, x0, y0, x1, y1)
         }
-        val f = Frame(ms, if (maxX < 0) null else android.graphics.Rect(minX * step, minY * step, (maxX + 1) * step, (maxY + 1) * step), blobs, notHome.toFloat() / (w * h))
+        // A patch inside the biggest one's box (with a margin of a fifth of it, at least 3 cells) is
+        // the same picture, split by what is drawn over it (on the tablet an artist's name cuts the
+        // foot of their photo into pieces and the bar's scrim a line off its top); one elsewhere is
+        // another cover (the card's, 28 cells wide, far off).
+        val big = patches.maxByOrNull { it[0] }
+        val blobs = if (big == null) 0 else 1 + patches.count { p ->
+            if (p === big) return@count false
+            val mx = maxOf(3, (big[3] - big[1]) / 5); val my = maxOf(3, (big[4] - big[2]) / 5)
+            !(p[1] >= big[1] - mx && p[3] <= big[3] + mx && p[2] >= big[2] - my && p[4] <= big[4] + my)
+        }
+        // How much of the middle of the green box (a quarter in from each side) is the green picture:
+        // the card's own picture flying is all green; the page's header flying instead has the
+        // artist's name and its shade there.
+        var inGreen = 0; var inAll = 0
+        if (maxX >= 0) {
+            val qx = (maxX - minX) / 4; val qy = (maxY - minY) / 4
+            for (y in minY + qy..maxY - qy) for (x in minX + qx..maxX - qx) { inAll++; if (green[y][x]) inGreen++ }
+        }
+        val f = Frame(ms, if (maxX < 0) null else android.graphics.Rect(minX * step, minY * step, (maxX + 1) * step, (maxY + 1) * step), blobs, notHome.toFloat() / (w * h), if (inAll == 0) 1f else inGreen.toFloat() / inAll)
         bmp.recycle()
         return f
     }
@@ -123,6 +143,8 @@ open class CardCoverShots : MaterialShots() {
     protected open val layoutClass = LayoutClass.COMPACT
 
     private fun scene(artist: Boolean = false, onReady: (NavHostController, OnBackPressedDispatcher) -> Unit) {
+        // A slow test machine is not a slow tap (see tapFreshMs).
+        tapFreshMs = 60_000L
         fakeServerCovers()
         val green = greenCover()
         compose.mainClock.autoAdvance = false
@@ -197,13 +219,19 @@ open class CardCoverShots : MaterialShots() {
 
     private fun record(name: String, frames: Int): List<Frame> {
         val list = ArrayList<Frame>()
+        val audit = com.rubengb.kalena.ui.FrameAudit(24)
         for (i in 0 until frames) {
             compose.mainClock.advanceTimeBy(16)
             list += frame(i * 16L)
+            compose.onRoot().captureToImage().asAndroidBitmap().let { audit.add(it); it.recycle() }
             if (System.getProperty("shots") != null) shot("%s_%03d".format(name, i))
             if (i % 20 == 0) System.gc()
         }
         java.io.File(out, "$name.txt").writeText(list.joinToString("\n") { f -> "${f.ms} cover=${f.cover?.flattenToString()} blobs=${f.greenBlobs} window=${"%.3f".format(f.window)}" })
+        val blinks = audit.blinks()
+        java.io.File(out, "${name}_${layoutClass}_blinks.txt").writeText(blinks.joinToString("\n"))
+        // Nothing blinks on the way (Rubén, 12-nov, 23:04: the audit of every animation).
+        assertTrue("$name: blinks: $blinks", blinks.isEmpty())
         return list
     }
 
@@ -213,6 +241,9 @@ open class CardCoverShots : MaterialShots() {
      * [maxMove]: how far (share of the screen) the cover may move from one frame to the next.
      */
     private fun checkJourney(name: String, all: List<Frame>, skipFirst: Boolean = false, maxMove: Double = 0.11, overlaysFrom: Float = 2f) {
+        // Recording a video with a real photo (-Pphoto): its colours are not the green measured.
+        if (System.getProperty("photo") != null) return
+
         val frames = if (skipFirst) all.drop(1) else all
         val covers = frames.mapNotNull { it.cover }
         assertTrue("$name: the cover is there in every frame (without: ${frames.withIndex().filter { it.value.cover == null }.map { it.index }})", frames.all { it.cover != null })
@@ -334,6 +365,26 @@ open class CardCoverShots : MaterialShots() {
     }
 
     /** An artist: from their circle to their photo across the top, and back into the circle. */
+    /**
+     * Rubén, 12-nov, 22:03 («hay que optimizar bien lo de las imágenes y las animaciones en tablet»).
+     * While the picture flies on its own (a square, the card's shape), it is the card's picture,
+     * clean: measured on the tablet, the page's header flew instead, the artist's name and its shade
+     * on it. And it grows by about the same factor every frame: going by pixels it grew 22 % in its
+     * first frame off the card and 3 % in its last (the tablet's photo is 7.5 times the card).
+     * [frames] in the opening's order (a closing reversed).
+     */
+    private fun checkFlight(name: String, frames: List<Frame>) {
+        if (System.getProperty("photo") != null) return
+        val flying = frames.filter { f -> f.cover != null && kotlin.math.abs(f.cover.width() - f.cover.height()) < 0.06f * f.cover.width() + 8 && f.window < 0.3f }
+        assertTrue("$name: it flies (${flying.size} frames)", flying.size >= 6)
+        for (f in flying) assertTrue("$name: only the card's picture flies, at ${f.ms} ms: ${"%.2f".format(f.clean)} of its middle is it (${f.cover?.flattenToString()})", f.clean > 0.97f)
+        val widths = flying.map { it.cover!!.width().toFloat() }.zipWithNext().filter { (a, b) -> b != a }
+        assertTrue("$name: it grows", widths.isNotEmpty())
+        val first = widths.first().let { (a, b) -> b / a }
+        assertTrue("$name: it leaves the card gently: ${"%.3f".format(first)} in its first frame", first < 1.10f)
+        for ((a, b) in widths) assertTrue("$name: it grows by at most 16 % a frame: $a → $b", b / a < 1.16f)
+    }
+
     @Test fun artistIntoTheCircle() {
         var nav: NavHostController? = null
         scene(artist = true) { n, _ -> nav = n }
@@ -347,8 +398,10 @@ open class CardCoverShots : MaterialShots() {
         compose.runOnIdle { nav!!.popBackStack() }
         val closing = record("cover_artist_close", 45)
         checkJourney("artist closing", closing, maxMove = 1.0, overlaysFrom = 0.05f)
+        checkFlight("artist opening", opening)
+        checkFlight("artist closing", closing.reversed())
         val end = closing.last()
-        assertTrue("artist closing ends in the circle: ${end.cover?.flattenToString()} window ${end.window}", end.window < 0.1f && end.cover!!.width() < 0.3f * compose.onRoot().captureToImage().width)
+        if (System.getProperty("photo") == null) assertTrue("artist closing ends in the circle: ${end.cover?.flattenToString()} window ${end.window}", end.window < 0.1f && end.cover!!.width() < 0.3f * compose.onRoot().captureToImage().width)
     }
 
     /**
@@ -494,6 +547,32 @@ open class CardCoverShots : MaterialShots() {
      * Jorge's video of 9-nov: back from an artist's page scrolled down, the photo (off the top)
      * must not fly down onto the card as a big square: the page shrinks into the card instead.
      */
+    /**
+     * Rubén, 13-nov: the audit of every animation, the tablet first. The artist's page going down
+     * and back up a little each frame (its header photo going, the name coming into the bar):
+     * nothing blinks.
+     */
+    @Test fun artistPageScrolls() {
+        scene(artist = true) { _, _ -> }
+        open()
+        repeat(60) { compose.mainClock.advanceTimeBy(16) }
+        val density = androidx.test.core.app.ApplicationProvider.getApplicationContext<android.content.Context>().resources.displayMetrics.density
+        for ((name, step) in listOf("down" to 14f, "up" to -14f)) {
+            val audit = com.rubengb.kalena.ui.FrameAudit(24)
+            repeat(50) { k ->
+                compose.runOnIdle { artistList.dispatchRawDelta(step * density) }
+                compose.mainClock.advanceTimeBy(16)
+                compose.onRoot().captureToImage().asAndroidBitmap().recycle()
+                compose.onRoot().captureToImage().asAndroidBitmap().let { audit.add(it); it.recycle() }
+                if (System.getProperty("shots") != null && k % 5 == 0) shot("artist_scroll_${name}_${layoutClass}_%02d".format(k))
+                if (k % 10 == 0) System.gc()
+            }
+            val blinks = audit.blinks()
+            java.io.File(out, "artist_scroll_${name}_${layoutClass}_blinks.txt").writeText(blinks.joinToString("\n"))
+            assertTrue("artist page going $name: blinks: $blinks", blinks.isEmpty())
+        }
+    }
+
     @Test fun artistScrolledDownDoesNotFly() {
         var nav: NavHostController? = null
         scene(artist = true) { n, _ -> nav = n }

@@ -1381,13 +1381,13 @@ private fun AppNavHost(nav: NavHostController, navigator: AppNavigator, layout: 
         predictivePopEnterTransition = { _ -> popEnter() },
         predictivePopExitTransition = { _ -> popExit() },
     ) {
-        screen<HomeRoute> { HomeScreen(contentPadding = padding) }
-        screen<SearchRoute> { if (Sonora.visual.material) com.rubengb.kalena.ui.material.MaterialSearchScreen(padding) else SearchScreen(padding) }
+        screen<HomeRoute> { MaterialGutter { HomeScreen(contentPadding = padding) } }
+        screen<SearchRoute> { if (Sonora.visual.material) MaterialGutter { com.rubengb.kalena.ui.material.MaterialSearchScreen(padding) } else SearchScreen(padding) }
         screen<LibraryRoute> { entry ->
             // Full screen in every mode; opening an item navigates to its own screen.
             // Material (prototype): Playlists first, then Artistas, Álbumes and Canciones; it opens on Playlists.
             // Material: the prototype's own Biblioteca (a search handed over still uses the list of songs).
-            if (Sonora.visual.material && entry.toRoute<LibraryRoute>().search.isNullOrBlank()) com.rubengb.kalena.ui.material.MaterialLibraryScreen(padding, navigator)
+            if (Sonora.visual.material && entry.toRoute<LibraryRoute>().search.isNullOrBlank()) MaterialGutter { com.rubengb.kalena.ui.material.MaterialLibraryScreen(padding, navigator) }
             else if (Sonora.visual.material) LibraryScreen(
                 padding, entry.toRoute<LibraryRoute>().search, onOpen = navigator::open,
                 tabs = listOf(LibraryTab.SONGS), initialTab = LibraryTab.SONGS,
@@ -1423,10 +1423,10 @@ private fun AppNavHost(nav: NavHostController, navigator: AppNavigator, layout: 
             else PlaylistScreen(it.toRoute<PlaylistRoute>().id, padding)
         }
         screen<SongRoute> { if (Sonora.visual.material) com.rubengb.kalena.ui.material.MaterialSongScreen(it.toRoute<SongRoute>().id, padding) else SongScreen(it.toRoute<SongRoute>().id, padding) }
-        screen<SongsRoute> { if (Sonora.visual.material) com.rubengb.kalena.ui.material.MaterialLibraryScreen(padding, navigator, only = LibraryTab.SONGS) else LibrarySection(padding, navigator, "Canciones", listOf(LibraryTab.SONGS)) }
-        screen<AlbumsRoute> { if (Sonora.visual.material) com.rubengb.kalena.ui.material.MaterialLibraryScreen(padding, navigator, only = LibraryTab.ALBUMS) else LibrarySection(padding, navigator, "Álbumes", listOf(LibraryTab.ALBUMS)) }
-        screen<ArtistsRoute> { if (Sonora.visual.material) com.rubengb.kalena.ui.material.MaterialLibraryScreen(padding, navigator, only = LibraryTab.ARTISTS) else LibrarySection(padding, navigator, "Artistas", listOf(LibraryTab.ARTISTS)) }
-        screen<PlaylistsRoute> { if (Sonora.visual.material) com.rubengb.kalena.ui.material.MaterialLibraryScreen(padding, navigator, only = LibraryTab.PLAYLISTS) else LibrarySection(padding, navigator, "Playlists", listOf(LibraryTab.PLAYLISTS)) }
+        screen<SongsRoute> { if (Sonora.visual.material) MaterialGutter { com.rubengb.kalena.ui.material.MaterialLibraryScreen(padding, navigator, only = LibraryTab.SONGS) } else LibrarySection(padding, navigator, "Canciones", listOf(LibraryTab.SONGS)) }
+        screen<AlbumsRoute> { if (Sonora.visual.material) MaterialGutter { com.rubengb.kalena.ui.material.MaterialLibraryScreen(padding, navigator, only = LibraryTab.ALBUMS) } else LibrarySection(padding, navigator, "Álbumes", listOf(LibraryTab.ALBUMS)) }
+        screen<ArtistsRoute> { if (Sonora.visual.material) MaterialGutter { com.rubengb.kalena.ui.material.MaterialLibraryScreen(padding, navigator, only = LibraryTab.ARTISTS) } else LibrarySection(padding, navigator, "Artistas", listOf(LibraryTab.ARTISTS)) }
+        screen<PlaylistsRoute> { if (Sonora.visual.material) MaterialGutter { com.rubengb.kalena.ui.material.MaterialLibraryScreen(padding, navigator, only = LibraryTab.PLAYLISTS) } else LibrarySection(padding, navigator, "Playlists", listOf(LibraryTab.PLAYLISTS)) }
         screen<FavoritesRoute> {
             if (Sonora.visual.material) com.rubengb.kalena.ui.material.MaterialFavoritesScreen(padding)
             else LibrarySection(padding, navigator, "Favoritos", listOf(LibraryTab.SONGS, LibraryTab.ALBUMS, LibraryTab.ARTISTS), lockFavorites = true)
@@ -1434,7 +1434,7 @@ private fun AppNavHost(nav: NavHostController, navigator: AppNavigator, layout: 
         screen<OfflineRoute> { if (Sonora.visual.material) com.rubengb.kalena.ui.material.MaterialOfflineScreen(padding) else com.rubengb.kalena.ui.offline.OfflineScreen(padding) }
         // Material has its own Radio, apart from Galaxy's (Rubén, 2-nov).
         // Galaxy has Material's Radio screen too (Jorge, 3-nov, with Rubén's OK).
-        screen<RadioRoute> { if (Sonora.visual.material || Sonora.visual.galaxy) com.rubengb.kalena.ui.material.MaterialRadioScreen(padding) else com.rubengb.kalena.ui.radio.RadioScreen(padding) }
+        screen<RadioRoute> { if (Sonora.visual.material || Sonora.visual.galaxy) MaterialGutter { com.rubengb.kalena.ui.material.MaterialRadioScreen(padding) } else com.rubengb.kalena.ui.radio.RadioScreen(padding) }
         screen<CarHomeRoute> { com.rubengb.kalena.ui.car.CarHomeScreen(padding) }
     }
     }
@@ -1718,3 +1718,15 @@ private fun CarProfileButton(selected: Boolean, onClick: () -> Unit) {
 @Composable
 private fun statsLook(): com.rubengb.kalena.ui.stats.StatsLook =
     if (Sonora.visual.material) com.rubengb.kalena.ui.material.MaterialStatsLook else com.rubengb.kalena.ui.stats.GalaxyStatsLook
+
+
+/**
+ * Material on the tablet: the tab pages' sides at 24 dp, as Material 3 asks of large screens, not
+ * the phone's 16 (Rubén, 13-nov, 10:07: «pon los márgenes si crees que va a estar mejor»). Their
+ * parts keep their own 16 and get 8 more here, all alike. Nothing on the phone, nor in Galaxy.
+ */
+@Composable
+private fun MaterialGutter(content: @Composable () -> Unit) {
+    val side = if (Sonora.visual.material && LocalLayoutClass.current != LayoutClass.COMPACT) 8.dp else 0.dp
+    Box(Modifier.fillMaxSize().padding(horizontal = side)) { content() }
+}

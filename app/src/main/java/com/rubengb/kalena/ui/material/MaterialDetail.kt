@@ -544,7 +544,13 @@ fun MaterialArtistPage(
             if (wholeOnTablet) {
                 // Not much wider than tall (most artists' photos): itself blurred across the band and
                 // whole in the middle, so heads are neither huge nor cut.
-                Artwork(photo, contentDescription = null, modifier = Modifier.fillMaxSize().graphicsLayer { scaleX = 1.3f; scaleY = 1.3f }.blur(40.dp), size = ArtSize.SMALL, shape = RoundedCornerShape(0.dp), monogram = initials, transparentPlaceholder = initials == null)
+                // Not the photo the card's flies to (Rubén, 12-nov, 22:03: tablet animations done
+                // «como si fueses un cirujano»): the biggest picture of the artist on the page was
+                // taken for it, this blurred copy 1,3 times the band, so the flying photo carried the
+                // blurred sides, the name and the buttons (measured: 1,5 wide for 1 high).
+                androidx.compose.runtime.CompositionLocalProvider(com.rubengb.kalena.ui.navigation.LocalArtSpots provides null) {
+                    Artwork(photo, contentDescription = null, modifier = Modifier.fillMaxSize().graphicsLayer { scaleX = 1.3f; scaleY = 1.3f }.blur(40.dp), size = ArtSize.SMALL, shape = RoundedCornerShape(0.dp), monogram = initials, transparentPlaceholder = initials == null)
+                }
                 Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.35f)))
             }
             // The blur grows with the scroll in the drawing only (Jorge, 3-nov): reading it here

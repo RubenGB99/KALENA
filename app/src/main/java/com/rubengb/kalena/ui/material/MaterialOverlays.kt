@@ -47,6 +47,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import kotlinx.coroutines.delay
+import androidx.compose.ui.layout.layout
+import kotlin.math.roundToInt
 import kotlinx.coroutines.launch
 
 /**
@@ -57,6 +59,7 @@ import kotlinx.coroutines.launch
  */
 @Composable
 fun MaterialSheet(onDismiss: () -> Unit, content: @Composable ColumnScope.(close: () -> Unit) -> Unit) {
+    val anchor = LocalSheetAnchor.current?.invoke()
     val y = remember { Animatable(1f) }        // 1 = all the way down (fraction of its height)
     val scrim = remember { Animatable(0f) }
     val drag = remember { Animatable(0f) }     // px, the finger's
@@ -85,14 +88,22 @@ fun MaterialSheet(onDismiss: () -> Unit, content: @Composable ColumnScope.(close
             )
             Column(
                 Modifier
-                    .align(Alignment.BottomCenter)
-                    .widthIn(max = 640.dp)
-                    .fillMaxWidth()
+                    .then(
+                        // Opened from the tablet's side panel: in the panel, as wide as it and at
+                        // its foot (Rubén, 13-nov: the queue came up in the middle of the screen,
+                        // half over the page beside it).
+                        if (anchor != null) Modifier.layout { m, c ->
+                            val w = anchor.width.roundToInt().coerceIn(1, c.maxWidth)
+                            val placed = m.measure(c.copy(minWidth = w, maxWidth = w, minHeight = 0))
+                            layout(c.maxWidth, c.maxHeight) { placed.place(anchor.left.roundToInt(), (anchor.bottom - placed.height).roundToInt().coerceAtLeast(0)) }
+                        } else Modifier.align(Alignment.BottomCenter).widthIn(max = 640.dp).fillMaxWidth(),
+                    )
                     .graphicsLayer {
                         height = size.height
                         translationY = y.value.coerceAtLeast(-0.05f) * size.height + drag.value
                     }
-                    .clip(RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp))
+                    // (In the panel, its foot rounded as the panel's.)
+                    .clip(if (anchor != null) RoundedCornerShape(28.dp) else RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp))
                     .background(MaterialTheme.colorScheme.surfaceContainerLow)
                     .pointerInput(Unit) {
                         detectVerticalDragGestures(
@@ -103,7 +114,7 @@ fun MaterialSheet(onDismiss: () -> Unit, content: @Composable ColumnScope.(close
                             onVerticalDrag = { ch, dy -> ch.consume(); scope.launch { drag.snapTo((drag.value + dy).coerceAtLeast(0f)) } },
                         )
                     }
-                    .navigationBarsPadding()
+                    .then(if (anchor != null) Modifier else Modifier.navigationBarsPadding())
                     .padding(start = 20.dp, end = 20.dp, top = 8.dp, bottom = 24.dp),
             ) {
                 Box(Modifier.align(Alignment.CenterHorizontally).padding(top = 8.dp, bottom = 16.dp).width(32.dp).height(4.dp).clip(RoundedCornerShape(2.dp)).background(MaterialTheme.colorScheme.outlineVariant))
@@ -112,6 +123,12 @@ fun MaterialSheet(onDismiss: () -> Unit, content: @Composable ColumnScope.(close
         }
     }
 }
+
+/**
+ * Where a [MaterialSheet] opened from here goes (root coordinates): the tablet's side panel with
+ * the player, so its sheets (the queue…) come up in it; null: at the foot of the screen.
+ */
+val LocalSheetAnchor = androidx.compose.runtime.compositionLocalOf<(() -> androidx.compose.ui.geometry.Rect?)?> { null }
 
 /**
  * The prototype's dialog (`confirmDialog`): a scrim (black 60 %, 200 ms), the box in

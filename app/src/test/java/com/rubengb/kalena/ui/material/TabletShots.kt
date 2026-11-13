@@ -46,7 +46,10 @@ class TabletShots : MaterialShots() {
 
     @Test fun stats() { assumeTrue(System.getProperty("shots") != null); seed(); show { com.rubengb.kalena.ui.stats.StatsSummaryScreen(MaterialStatsLook, "WEEK", null, PaddingValues()) }; settle(); shot("tab_stats") }
     @Test fun statsChart() { assumeTrue(System.getProperty("shots") != null); seed(); show { com.rubengb.kalena.ui.stats.StatsListScreen(MaterialStatsLook, "MINUTES", "MONTH", java.time.LocalDate.now().withDayOfMonth(1).toString(), PaddingValues()) }; settle(); shot("tab_chart") }
-    @Test fun statsArtists() { assumeTrue(System.getProperty("shots") != null); seed(); show { com.rubengb.kalena.ui.stats.StatsListScreen(MaterialStatsLook, "ARTISTS", "YEAR", java.time.LocalDate.now().withDayOfYear(1).toString(), PaddingValues()) }; settle(); shot("tab_artists") }
+    @Test fun statsArtists() { assumeTrue(System.getProperty("shots") != null); seed(); show { com.rubengb.kalena.ui.stats.StatsListScreen(MaterialStatsLook, "ARTISTS", "YEAR", java.time.LocalDate.now().withDayOfYear(1).toString(), PaddingValues()) }; settle(); shot("tab_artists")
+        // (Its list is worked out away from the screen: real time for it, not only the clock's.)
+        repeat(40) { Thread.sleep(100); org.robolectric.shadows.ShadowLooper.idleMainLooper(); compose.mainClock.advanceTimeBy(100) }
+        shot("tab_artists_later") }
     @Test fun profile() { assumeTrue(System.getProperty("shots") != null); show { MaterialProfileScreen(PaddingValues()) }; settle(); shot("tab_profile") }
     @Test fun offline() { assumeTrue(System.getProperty("shots") != null); show { MaterialOfflineScreen(PaddingValues()) }; settle(); shot("tab_offline") }
     @Test fun updates() { assumeTrue(System.getProperty("shots") != null); show { MaterialUpdatesScreen(PaddingValues()) }; settle(); shot("tab_updates") }

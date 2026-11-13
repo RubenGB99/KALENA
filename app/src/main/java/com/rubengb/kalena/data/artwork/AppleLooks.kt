@@ -162,10 +162,11 @@ class AppleLooks(client: OkHttpClient, private val json: Json, private val store
      * The album's moving cover in Apple Music (Jorge, 12-nov), when it has one: the square HLS
      * video of its page's header. Null: not in Apple Music, or no moving cover.
      */
-    suspend fun albumVideo(key: String, title: String, artist: String): AppleVideo? = cached("albumvideo:$key", AppleVideo.serializer()) {
-        val id = search("$artist $title", "album") { r ->
-            same(r.str("collectionName")?.withoutExtras(), title.withoutExtras()) && same(r.str("artistName"), artist, loose = true)
-        }?.str("collectionId") ?: return@cached null
+    suspend fun albumVideo(key: String, title: String, artist: String): AppleVideo? = cached("albumvideo2:$key", AppleVideo.serializer()) {
+        // The same edition first: «Short n' Sweet (Deluxe)» took the first «Short n' Sweet», the
+        // normal one, and its moving cover, another picture (Rubén, 13-nov). Whether it is the
+        // same picture is still looked at before showing it (AppleMotionCover, CoverMatch).
+        val id = pickAlbum(searchAll("$artist $title", "album"), title, artist)?.str("collectionId") ?: return@cached null
         val header = headerItem("album/$id", "containerDetailHeaderLockup") ?: return@cached null
         header.video("videoArtwork", "motionDetailSquare", "motionSquareVideo1x1", "motionDetailTall", "motionTallVideo3x4")
     }
@@ -348,6 +349,16 @@ class AppleLooks(client: OkHttpClient, private val json: Json, private val store
         private fun JsonObject.str(key: String): String? = (this[key] as? JsonPrimitive)?.contentOrNull
 
         /** The same name, without accents, symbols or case; [loose]: one contains the other («Adele» in «Adele & …»). */
+        /**
+         * The album [title] by [artist] among Apple's [found]: the same edition first (with its
+         * «(Deluxe)»…), else one with the same title without what is between brackets.
+         */
+        internal fun pickAlbum(found: List<JsonObject>, title: String, artist: String): JsonObject? {
+            val theArtist = found.filter { same(it.str("artistName"), artist, loose = true) }
+            return theArtist.firstOrNull { same(it.str("collectionName"), title) }
+                ?: theArtist.firstOrNull { same(it.str("collectionName")?.withoutExtras(), title.withoutExtras()) }
+        }
+
         internal fun same(found: String?, wanted: String, loose: Boolean = false): Boolean {
             if (found == null) return false
             val a = normalized(found)

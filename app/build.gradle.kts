@@ -27,7 +27,7 @@ android {
         minSdk = 26
         targetSdk = 35
         versionCode = (System.getenv("SONORA_VERSION_CODE") ?: "1").toInt()
-        versionName = "3.1.13"
+        versionName = "3.1.15"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         vectorDrawables { useSupportLibrary = true }
         // Public repository holding only the published APKs, read by the in-app updater (no
@@ -94,6 +94,7 @@ android {
         unitTests.all { test ->
             if (project.hasProperty("shots")) {
                 test.systemProperty("shots", "1")
+                if (project.hasProperty("photo")) test.systemProperty("photo", project.property("photo") as String)
                 test.systemProperty("shots.dir", project.layout.buildDirectory.dir("material-shots").get().asFile.absolutePath)
             }
         }
