@@ -179,8 +179,13 @@ fun MaterialPlayerOverlay(
         }
     }
     val openRadius: () -> Float = { if (panel == null) 0f else lerpF(sideRadius, 0f, full().coerceIn(0f, 1f)) }
-    // The mini-player's colour (its surface, solid since 8-nov).
+    // The mini-player's colour (its surface, solid since 8-nov), and the player's own background
+    // (MaterialPlayerScreen's gradient): the box goes from one to the other as it opens. Only the
+    // mini's, it showed as a lighter window while the tablet's player went from the side panel to
+    // the whole screen (Rubén's video of 13-nov, 01:43: «esa ventana más clara porque sale?»).
     val miniColour = androidx.compose.material3.MaterialTheme.colorScheme.surfaceContainerHighest
+    val playerTop = androidx.compose.material3.MaterialTheme.colorScheme.surfaceContainerHigh
+    val playerBottom = androidx.compose.material3.MaterialTheme.colorScheme.surface
     // How far the finger travels for the whole way: from the mini-player's cover to the big one's.
     LaunchedEffect(artPanel, artFull, morph.miniArt, origin, size) {
         val a = artOnScreen() ?: return@LaunchedEffect
@@ -223,7 +228,12 @@ fun MaterialPlayerOverlay(
                 // de ventanas y debería ser que el minirreproductor se expanda»): the box is solid in
                 // the mini's colour from the first frame (it was invisible until 15 % and then the
                 // player's top half faded in high on the screen), and the player comes in over it.
-                .drawBehind { drawRect(miniColour) }
+                .drawBehind {
+                    val q = morph.progress.value.coerceIn(0f, 1f)
+                    val top = androidx.compose.ui.graphics.lerp(miniColour, playerTop, q)
+                    val bottom = androidx.compose.ui.graphics.lerp(miniColour, playerBottom, q)
+                    drawRect(Brush.verticalGradient(0f to top, 0.7f to bottom, 1f to bottom))
+                }
                 // Nothing behind reacts while it is open.
                 .pointerInput(Unit) { detectTapGestures { } },
         ) {

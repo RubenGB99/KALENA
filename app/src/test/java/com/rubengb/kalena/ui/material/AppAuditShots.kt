@@ -32,14 +32,22 @@ open class AppAuditShots : MaterialShots() {
         return r
     }
 
+    /** Points of the screen (shares of it) whose brightness is followed frame by frame. */
+    private val spots = listOf(0.30f to 0.15f, 0.30f to 0.50f, 0.50f to 0.92f, 0.62f to 0.30f)
+    private val light = ArrayList<IntArray>()
+
+    private fun lum(c: Int) = (((c shr 16) and 0xFF) * 3 + ((c shr 8) and 0xFF) * 6 + (c and 0xFF)) / 10
+
     private fun record(name: String, n: Int, audit: FrameAudit): List<android.graphics.Rect?> {
         val out = ArrayList<android.graphics.Rect?>()
+        light.clear()
         repeat(n) { k ->
             compose.mainClock.advanceTimeBy(16)
             compose.onRoot().captureToImage().asAndroidBitmap().recycle()
             val bmp = compose.onRoot().captureToImage().asAndroidBitmap()
             audit.add(bmp)
             out += blueBox(bmp)
+            light += IntArray(spots.size) { i -> lum(bmp.getPixel((spots[i].first * bmp.width).toInt(), (spots[i].second * bmp.height).toInt())) }
             bmp.recycle()
             if (k % 8 == 0) System.gc()
             if (System.getProperty("shots") != null && (k < 12 || k % 3 == 0 || System.getProperty("photo") != null)) shot("%s_%s_%02d".format(name, layoutClass, k))
@@ -53,6 +61,13 @@ open class AppAuditShots : MaterialShots() {
         java.io.File(out, "${name}_${layoutClass}.txt").writeText(boxes.withIndex().joinToString("\n") { (i, b) -> "$i ${b?.flattenToString()}" })
         if (System.getProperty("photo") != null) return
         assertTrue("$name: blinks: $blinks", blinks.isEmpty())
+        // Nothing lighter on the way than before and after (Rubén's video of 13-nov, 01:43: a
+        // lighter window showed while the tablet's player went to the whole screen).
+        for (i in spots.indices) {
+            val most = maxOf(light.first()[i], light.last()[i]) + 6
+            val over = light.withIndex().filter { it.value[i] > most }.map { "${it.index}:${it.value[i]}" }
+            assertTrue("$name: lighter on the way at ${spots[i]} than before and after ($most): $over", over.isEmpty())
+        }
         val none = boxes.withIndex().filter { it.value == null }.map { it.index }
         assertTrue("$name: frames with no cover: $none", none.isEmpty())
         val w = compose.onRoot().captureToImage().width
