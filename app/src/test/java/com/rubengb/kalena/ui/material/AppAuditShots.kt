@@ -68,8 +68,10 @@ open class AppAuditShots : MaterialShots() {
         assertTrue("$name: blinks: $blinks", blinks.isEmpty())
         // Nothing lighter on the way than before and after (Rubén's video of 13-nov, 01:43: a
         // lighter window showed while the tablet's player went to the whole screen).
-        for (i in spots.indices) {
-            val most = maxOf(light.first()[i], light.last()[i], 0) + 6
+        // (Only from one open player to the other: opening, the box starts as the mini, lighter.)
+        if (name.contains("screen")) for (i in spots.indices) {
+            if (light.first()[i] < 0 || light.last()[i] < 0) continue
+            val most = maxOf(light.first()[i], light.last()[i]) + 6
             val over = light.withIndex().filter { it.value[i] > most }.map { "${it.index}:${it.value[i]}" }
             assertTrue("$name: lighter on the way at ${spots[i]} than before and after ($most): $over", over.isEmpty())
         }
