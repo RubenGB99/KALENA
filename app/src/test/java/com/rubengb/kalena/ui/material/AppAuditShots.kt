@@ -36,7 +36,12 @@ open class AppAuditShots : MaterialShots() {
     private val spots = listOf(0.30f to 0.15f, 0.30f to 0.50f, 0.50f to 0.92f, 0.62f to 0.30f)
     private val light = ArrayList<IntArray>()
 
-    private fun lum(c: Int) = (((c shr 16) and 0xFF) * 3 + ((c shr 8) and 0xFF) * 6 + (c and 0xFF)) / 10
+    /** Brightness of a grey (a background; the window was one), −1 for a colour (the cover going by). */
+    private fun lum(c: Int): Int {
+        val r = (c shr 16) and 0xFF; val g = (c shr 8) and 0xFF; val b = c and 0xFF
+        if (maxOf(r, g, b) - minOf(r, g, b) > 24) return -1
+        return (r * 3 + g * 6 + b) / 10
+    }
 
     private fun record(name: String, n: Int, audit: FrameAudit): List<android.graphics.Rect?> {
         val out = ArrayList<android.graphics.Rect?>()
@@ -64,7 +69,7 @@ open class AppAuditShots : MaterialShots() {
         // Nothing lighter on the way than before and after (Rubén's video of 13-nov, 01:43: a
         // lighter window showed while the tablet's player went to the whole screen).
         for (i in spots.indices) {
-            val most = maxOf(light.first()[i], light.last()[i]) + 6
+            val most = maxOf(light.first()[i], light.last()[i], 0) + 6
             val over = light.withIndex().filter { it.value[i] > most }.map { "${it.index}:${it.value[i]}" }
             assertTrue("$name: lighter on the way at ${spots[i]} than before and after ($most): $over", over.isEmpty())
         }
