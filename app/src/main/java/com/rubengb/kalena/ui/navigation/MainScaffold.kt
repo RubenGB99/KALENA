@@ -596,15 +596,21 @@ fun MainScaffold(
                     Column(
                         Modifier
                             .align(Alignment.BottomStart)
-                            .width(fullWidth - room * sideK())
+                            // The whole width: the bar works out its two places in it (it moved
+                            // with this width shrinking every frame).
+                            .width(fullWidth)
                             .navigationBarsPadding()
                             .padding(bottom = 12.dp),
                     ) {
-                        OfflineChip(showOfflineChip, Modifier.align(Alignment.CenterHorizontally).padding(bottom = 8.dp))
+                        Box(Modifier.width(fullWidth - room * sideK())) {
+                            OfflineChip(showOfflineChip, Modifier.align(Alignment.Center).padding(bottom = 8.dp))
+                        }
                         MaterialTabletBottom(
                             fold, miniVisible, sideOpen = panelOpen && !tabletFull, destination, navigator,
                             onExpandPlayer = expandPlayer,
                             modifier = Modifier.fillMaxWidth(),
+                            side = sideK,
+                            room = room,
                         )
                     }
                     // Where Material's player sits open on the side (MaterialPlayerOverlay draws it).

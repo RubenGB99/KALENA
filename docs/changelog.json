@@ -11,6 +11,10 @@
         {
           "type": "arreglo",
           "text": "Fotos y logos de Apple Music: «Solo los que les falta» también cambia los logos de Jellyfin que no son de Apple Music, aunque el artista ya tenga foto"
+        },
+        {
+          "type": "arreglo",
+          "text": "Material en tablet: al abrir o cerrar el reproductor, la barra de abajo ya no se va hacia un lado y vuelve; va directa a su sitio (en tablet horizontal, se queda quieta)"
         }
       ]
     },

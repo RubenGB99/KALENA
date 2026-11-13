@@ -72,6 +72,9 @@ internal fun MaterialBottomArea(
     navigator: AppNavigator,
     onExpandPlayer: () -> Unit,
     modifier: Modifier = Modifier,
+    /** How open the player on the side is (0 … 1), and the room it takes (Rubén's video of 13-nov, 20:21). */
+    side: () -> Float = { 0f },
+    room: androidx.compose.ui.unit.Dp = 0.dp,
 ) {
     val bar = rememberBarPages()
     fun selected(item: TopLevel) = destination?.hierarchy?.any { item.matches(it) } == true
@@ -231,6 +234,9 @@ internal fun MaterialTabletBottom(
     navigator: AppNavigator,
     onExpandPlayer: () -> Unit,
     modifier: Modifier = Modifier,
+    /** How open the player on the side is (0 … 1), and the room it takes (Rubén's video of 13-nov, 20:21). */
+    side: () -> Float = { 0f },
+    room: androidx.compose.ui.unit.Dp = 0.dp,
 ) {
     val bar = rememberBarPages()
     fun selected(item: TopLevel) = destination?.hierarchy?.any { item.matches(it) } == true
@@ -247,12 +253,13 @@ internal fun MaterialTabletBottom(
     val tabs = pages[page.coerceIn(0, pages.lastIndex)] + bar.profile
     val c: () -> Float = { fold.progress.value.coerceIn(0f, 1f) }
 
-    // The mini's share of the row (`barMix`): there while something plays and the side is closed.
-    val mix = remember { Animatable(if (showMini && !sideOpen) 1f else 0f) }
+    // The mini's share of the row (`barMix`): there while something plays. Not with the side: that
+    // spring of its own and the side's narrowing pushed the bar one way and then the other.
+    val mix = remember { Animatable(if (showMini) 1f else 0f) }
     var miniComposed by remember { mutableStateOf(showMini) }
-    LaunchedEffect(showMini, sideOpen) {
+    LaunchedEffect(showMini) {
         if (showMini) miniComposed = true
-        mix.animateTo(if (showMini && !sideOpen) 1f else 0f, MaterialSprings.spatial())
+        mix.animateTo(if (showMini) 1f else 0f, MaterialSprings.spatial())
         if (!showMini) miniComposed = false
     }
     // `.tablet #mini { transition: opacity .25s }`, gone while the side is open.
@@ -302,21 +309,31 @@ internal fun MaterialTabletBottom(
     ) { (barM, miniM), constraints ->
         val d = density
         fun px(v: Float) = v * d
+        // Its place with the side closed (with the mini beside it) and with it open (centred in
+        // what is left), each worked out once, and straight from one to the other as the side opens
+        // (Rubén's video of 13-nov, 20:21, «porque coño se mueven tanto las barras de abajo cuando
+        // abres o cierras el reproductor?»: worked out in a width shrinking every frame, it went
+        // 280 px aside and back to nearly where it was). The mini fades where it is.
         val avail = constraints.maxWidth.toFloat()
+        val availOpen = (avail - room.toPx()).coerceAtLeast(px(200f))
+        val k = side().coerceIn(0f, 1f)
         val cc = c()
-        val navW = lerp(px(560f), px(340f), cc).coerceAtMost(avail - px(32f))
+        val navBase = lerp(px(560f), px(340f), cc)
+        val navW = lerp(navBase.coerceAtMost(avail - px(32f)), navBase.coerceAtMost(availOpen - px(32f)), k)
         val navH = lerp(px(72f), px(60f), cc)
-        val miniW = px(420f).coerceAtMost((avail - navW - px(44f)).coerceAtLeast(px(200f)))
+        val miniW = px(420f).coerceAtMost((avail - navBase.coerceAtMost(avail - px(32f)) - px(44f)).coerceAtLeast(px(200f)))
         val miniH = px(64f)
         val m = mix.value
-        val total = navW + (miniW + px(12f)) * m
-        val start = (avail - total) / 2f
+        val closedStart = (avail - (navW + (miniW + px(12f)) * m)) / 2f
+        val openStart = (availOpen - navW) / 2f
+        val start = lerp(closedStart, openStart, k)
         val navP = barM.first().measure(Constraints.fixed(navW.roundToInt(), navH.roundToInt()))
         val miniP = miniM.firstOrNull()?.measure(Constraints.fixed(miniW.roundToInt(), miniH.roundToInt()))
         val height = maxOf(navH, miniH).roundToInt()
         layout(constraints.maxWidth, height) {
             navP.placeWithLayer(start.roundToInt(), (height - navH).roundToInt() / 2) {}
-            miniP?.placeWithLayer((start + navW + px(12f)).roundToInt(), (height - miniP.height) / 2) {}
+            // (Faded out with the side open, not placed: over the side, it would take its touches.)
+            if (miniAlpha > 0f) miniP?.placeWithLayer((closedStart + navW + px(12f)).roundToInt(), (height - miniP.height) / 2) {}
         }
     }
 }

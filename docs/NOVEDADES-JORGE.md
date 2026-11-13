@@ -11,6 +11,7 @@ versión y lo que cambia, sin detalles técnicos.
   tiene logo, el nombre). Galaxy no cambia.
 - **Ajustes › Fotos y logos de Apple Music:** «Solo los que les falta» también cambia los logos de Jellyfin que no son
   de Apple, aunque el artista ya tenga foto.
+- **Tablet:** al abrir o cerrar el reproductor, la barra de abajo ya no se va hacia un lado y vuelve.
 
 ### 3.1.15 — Animaciones de Material, sobre todo en la tablet (13-nov)
 - **Reproductor:** al cambiar de canción ya no hay un instante sin carátula ni título, y el título viejo y el nuevo no se

@@ -46,15 +46,20 @@ open class AppAuditShots : MaterialShots() {
         return (r * 3 + g * 6 + b) / 10
     }
 
+    /** Where the tab bar's «Inicio» is (its left edge, px), frame by frame. */
+    private val homeX = ArrayList<Float?>()
+
     private fun record(name: String, n: Int, audit: FrameAudit): List<android.graphics.Rect?> {
         val out = ArrayList<android.graphics.Rect?>()
         light.clear()
+        homeX.clear()
         repeat(n) { k ->
             compose.mainClock.advanceTimeBy(16)
             compose.onRoot().captureToImage().asAndroidBitmap().recycle()
             val bmp = compose.onRoot().captureToImage().asAndroidBitmap()
             audit.add(bmp)
             out += blueBox(bmp)
+            homeX += compose.onAllNodesWithContentDescription("Inicio").fetchSemanticsNodes().firstOrNull()?.boundsInRoot?.left
             light += IntArray(spots.size) { i -> lum(bmp.getPixel((spots[i].first * bmp.width).toInt(), (spots[i].second * bmp.height).toInt())) }
             bmp.recycle()
             if (k % 8 == 0) System.gc()
@@ -69,6 +74,16 @@ open class AppAuditShots : MaterialShots() {
         java.io.File(out, "${name}_${layoutClass}.txt").writeText(boxes.withIndex().joinToString("\n") { (i, b) -> "$i ${b?.flattenToString()}" })
         if (System.getProperty("photo") != null) return
         assertTrue("$name: blinks: $blinks", blinks.isEmpty())
+        // The tab bar goes straight from where it was to where it ends, if anywhere (Rubén's video
+        // of 13-nov, 20:21, tablet: «porque coño se mueven tanto las barras de abajo cuando abres o
+        // cierras el reproductor?»: it went 280 px aside and back to nearly the same place).
+        val xs = homeX.filterNotNull()
+        if (xs.size > 2) {
+            val path = xs.zipWithNext().sumOf { (a, b) -> kotlin.math.abs(b - a).toDouble() }
+            val net = kotlin.math.abs(xs.last() - xs.first())
+            java.io.File(out, "${name}_${layoutClass}_bar.txt").writeText(xs.joinToString(" ") { "%.0f".format(it) })
+            assertTrue("$name: the tab bar goes ${"%.0f".format(path)} px to end ${"%.0f".format(net)} px away: ${xs.map { it.toInt() }}", path <= net + 8)
+        }
         // Nothing lighter on the way than before and after (Rubén's video of 13-nov, 01:43: a
         // lighter window showed while the tablet's player went to the whole screen).
         // (Only from one open player to the other: opening, the box starts as the mini, lighter.)
