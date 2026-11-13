@@ -192,11 +192,11 @@ fun ArtistScreen(artistId: String, contentPadding: PaddingValues, showBack: Bool
             ).joinToString(" · ")
             // Pull down to read the page again from Jellyfin (Jorge's note of 19-oct, point 1).
             PullToRefresh(onRefresh = vm::load, refreshedWith = detail) {
-                // Galaxy (Jorge, 11-nov, as Material): every song that is the artist's own (not
-                // their «feat.»), newest album first; elsewhere the most heard.
+                // Galaxy (Jorge, 12-nov, as Material since 3.1.12): every song of the artist, also
+                // the others' they take part in, newest album first, each with all its artists under
+                // it, as Spotify; elsewhere the most heard.
                 val ownSongs by androidx.compose.runtime.produceState<List<com.rubengb.kalena.domain.model.Song>?>(null, artist.id, galaxy) {
                     value = if (!galaxy) null else runCatching { container.library.artistSongsNewestFirst(artist.id) }.getOrNull()
-                        ?.filter { s -> s.artists.firstOrNull()?.id?.let { it == artist.id } ?: true }
                 }
                 val songs = ownSongs?.takeIf { it.isNotEmpty() } ?: detail.topSongs
                 LazyColumn(
@@ -335,7 +335,8 @@ fun ArtistScreen(artistId: String, contentPadding: PaddingValues, showBack: Bool
                         }
                     }
                     // Galaxy: «Álbumes» with the singles and EPs too, only the artist's own (as Material).
-                    val albumsShown = if (galaxy) (detail.albums + detail.singlesAndEps).filter { a -> a.artists.firstOrNull()?.id?.let { it == artist.id } ?: true } else detail.albums
+                    // Also the shared ones (Jorge, 12-nov, as Material since 3.1.12).
+                    val albumsShown = if (galaxy) detail.albums + detail.singlesAndEps else detail.albums
                     if (albumsShown.isNotEmpty()) {
                         item(key = "albums") {
                             Column {

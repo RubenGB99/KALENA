@@ -1,5 +1,9 @@
 package com.rubengb.kalena.ui.library
 
+import androidx.compose.ui.draw.clip
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.offset
+import androidx.compose.material.icons.rounded.PushPin
 import com.rubengb.kalena.ui.theme.KalenaShapes
 import androidx.activity.compose.BackHandler
 import androidx.compose.runtime.LaunchedEffect
@@ -306,12 +310,25 @@ private fun PinnedRow(onOpen: (LibraryTarget) -> Unit) {
                 },
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
-                com.rubengb.kalena.ui.components.Artwork(
-                    p.artwork, contentDescription = null, localPath = p.localPath,
-                    modifier = Modifier.size(56.dp), size = com.rubengb.kalena.ui.components.ArtSize.SMALL,
-                    shape = if (p.kind == "artist") androidx.compose.foundation.shape.CircleShape else androidx.compose.foundation.shape.RoundedCornerShape(14.dp),
-                    monogram = if (p.kind == "artist") p.title else null,
-                )
+                Box(Modifier.size(56.dp)) {
+                    com.rubengb.kalena.ui.components.Artwork(
+                        p.artwork, contentDescription = null, localPath = p.localPath,
+                        modifier = Modifier.fillMaxSize(), size = com.rubengb.kalena.ui.components.ArtSize.SMALL,
+                        shape = if (p.kind == "artist") androidx.compose.foundation.shape.CircleShape else androidx.compose.foundation.shape.RoundedCornerShape(14.dp),
+                        monogram = if (p.kind == "artist") p.title else null,
+                        // A playlist keeps Kalena's frame and K, as everywhere (Jorge, 12-nov).
+                        mark = if (p.kind == "playlist") com.rubengb.kalena.ui.components.CoverMark(p.title) else null,
+                    )
+                    // The pin, top left (the K is top right), as Material's (Jorge, 12-nov).
+                    Box(
+                        Modifier.align(Alignment.TopStart).offset(x = (-2).dp, y = (-2).dp).size(20.dp)
+                            .clip(androidx.compose.foundation.shape.CircleShape)
+                            .background(Sonora.colors.background.copy(alpha = 0.8f)),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Icon(androidx.compose.material.icons.Icons.Rounded.PushPin, contentDescription = null, tint = Sonora.colors.accent, modifier = Modifier.size(12.dp))
+                    }
+                }
                 Text(p.title, style = MaterialTheme.typography.labelSmall, color = if (com.rubengb.kalena.ui.theme.Sonora.visual.galaxy) Sonora.colors.textSecondary else scheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 4.dp))
             }
         }

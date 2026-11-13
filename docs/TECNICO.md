@@ -730,3 +730,11 @@ PR #297–#313 de Leo, fusionados en `leo/publicar-3.1.9`. Reloj 1.16.2.
 - Radio: `playingRadio` en `miniVisible` / `playerBlocked` (#305); sin compactar la barra (#300); fundido `DstIn` y carátula 140 (#298, #301).
 - `drawAurora` estirada en sitios anchos (#304); `MarqueeSync` vuelve deslizando (#307); `lists(wide)` en Identificar (#306); miniaturas de tablet (#299); `NowPlayingIcon.variant` = «Sesión de música» (#297).
 
+## 3.1.13 — Windows 1.7.0 y arreglos de la tablet (Leo, 13-nov)
+
+PR #318–#327 y #329 de Leo y la parte del reproductor de #328 (la de `Artwork(travels = false)` queda en #328: falla `CardCoverTabletShots.artistIntoTheCircle`), fusionados en `leo/publicar-3.1.13`. Reloj sin cambios (1.16.2). Windows 1.7.0.
+
+- Galaxy, artista: todas las de `artistSongsNewestFirst` y `albums + singlesAndEps` (#318). Fijados: `CoverMark` y chincheta (#319).
+- Material tablet: claves únicas por carátula en el carrusel del reproductor (`uniqueKey`, una gemela lleva `|next` / `|prev` / `|leaving`) (de #328); `clipToBounds` en la caja de la página (#329).
+- Windows: `Connect.kt` (capacidades, `/socket` con KeepAlive, obedece Play / Playstate / GeneralCommand, informes con `NowPlayingQueue`, «Reproducir en», `Player.Remote` para controlar otro dispositivo leyendo `Sessions` cada 1,5 s) (#321); `MaterialLook.kt` (materialkolor, `rememberCoverScheme`, Google Sans Flex, `MaterialButtonGroup`, `drawSeekWave`) (#322); `SettingsPages.kt` + `AppState.settingsSection`, `applyPlayback` (calidad AAC en HLS, `replaygain`, `audio-exclusive`, `instantMix`) (#323); `GalaxyHome` con pestañas (`LibraryRow.CANCIONES`, `libraryTab`) (#324); Radio con tarjeta fija y `lastRadio` (#320); sin barra en Radio con emisora (#325); `alignBy` en el logo (#326); reproductor completo centrado en alto (#327).
+

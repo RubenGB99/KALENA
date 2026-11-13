@@ -35,6 +35,7 @@ import androidx.compose.material.icons.automirrored.rounded.VolumeUp
 import androidx.compose.material.icons.rounded.ChevronRight
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.DesktopWindows
+import androidx.compose.material.icons.rounded.Devices
 import androidx.compose.material.icons.rounded.DragHandle
 import androidx.compose.material.icons.rounded.FormatQuote
 import androidx.compose.material.icons.rounded.KeyboardArrowDown
@@ -94,7 +95,7 @@ fun PlayingFrom(state: PlayerState, small: Boolean) {
     }
 }
 
-/** The background of the panel and of the full player: glows (Galaxy) or the cover blurred (Inmersivo). */
+/** The background of the panel and of the full player: glows (Galaxy) or Material's tonal surfaces. */
 @Composable
 fun PlayerBackdrop(app: AppState, song: Song?, accent: Color, full: Boolean) {
     val look = LocalLook.current
@@ -103,9 +104,15 @@ fun PlayerBackdrop(app: AppState, song: Song?, accent: Color, full: Boolean) {
         if (look.galaxy) {
             if (full) Glows(accent, Glow(0.25f, 0.2f, 0.62f, 0.5f), Glow(0.55f, 0.85f, 0.45f, 0.25f), Glow(0.85f, 0.05f, 0.4f, 0.35f))
             else Glows(accent, Glow(0.4f, 0.28f, 0.75f, 0.48f), Glow(0.75f, 0.68f, 0.5f, 0.2f))
-        } else if (song != null) {
-            Cover(app.images, song.art, 300, Modifier.fillMaxSize().graphicsLayer { scaleX = 1.3f; scaleY = 1.3f }.blur(if (full) 80.dp else 60.dp), shape = RoundedCornerShape(0.dp))
-            Box(Modifier.fillMaxSize().background(Color(0xFF0A0A0C).copy(alpha = if (full) 0.5f else 0.38f)))
+        } else {
+            // Material: its tonal surfaces, the cover's colours (no blurred picture): the panel a
+            // container, the full player the surface with primary-container coming down from the top.
+            val scheme = look.scheme
+            if (scheme != null) {
+                Box(Modifier.fillMaxSize().background(if (full) scheme.surface else scheme.surfaceContainer))
+                if (full) Box(Modifier.fillMaxSize().background(androidx.compose.ui.graphics.Brush.verticalGradient(
+                    0f to scheme.primaryContainer.copy(alpha = 0.55f), 0.6f to Color.Transparent)))
+            }
         }
     }
 }
@@ -115,6 +122,17 @@ fun PlayerBackdrop(app: AppState, song: Song?, accent: Color, full: Boolean) {
 fun Transport(app: AppState, state: PlayerState, side: Dp, main: Dp, modifier: Modifier = Modifier) {
     val look = LocalLook.current
     val p = app.player ?: return
+    val scheme = look.scheme
+    if (scheme != null) {
+        // Material: the phone's button group between shuffle and repeat.
+        Row(modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+            MaterialExtraButton(scheme, Icons.Rounded.Shuffle, if (state.shuffle) "Desactivar aleatorio" else "Aleatorio", state.shuffle, p::toggleShuffle, size = 44.dp)
+            MaterialButtonGroup(scheme, state.playing, state.current != null, p::previous, p::togglePause, p::next, scale = main.value / 98f)
+            MaterialExtraButton(scheme, if (state.repeat == Repeat.ONE) Icons.Rounded.RepeatOne else Icons.Rounded.Repeat,
+                when (state.repeat) { Repeat.OFF -> "Repetir"; Repeat.ALL -> "Repetir una"; Repeat.ONE -> "No repetir" }, state.repeat != Repeat.OFF, p::cycleRepeat, size = 44.dp)
+        }
+        return
+    }
     Row(modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
         RoundButton(Icons.Rounded.Shuffle, if (state.shuffle) "Desactivar aleatorio" else "Aleatorio", p::toggleShuffle, background = Color.Transparent,
             tint = if (state.shuffle) Color.White else Color.White.copy(alpha = 0.55f), size = 48.dp, iconSize = 22.dp)
@@ -133,8 +151,26 @@ fun Transport(app: AppState, state: PlayerState, side: Dp, main: Dp, modifier: M
 fun OutputRow(app: AppState, state: PlayerState, modifier: Modifier = Modifier) {
     var open by remember { mutableStateOf(false) }
     Row(modifier, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        androidx.compose.material3.Icon(Icons.Rounded.DesktopWindows, null, tint = Color.White.copy(alpha = 0.85f), modifier = Modifier.size(18.dp))
-        Text("Este equipo", color = Color.White.copy(alpha = 0.85f), fontSize = 14.sp)
+        // «Reproducir en» (Kalena Connect): the other devices, to send the music there or bring it here.
+        var devicesOpen by remember { mutableStateOf(false) }
+        Box {
+            Row(
+                Modifier.clip(androidx.compose.foundation.shape.RoundedCornerShape(8.dp))
+                    .clickable(onClickLabel = "Reproducir en") { devicesOpen = true }
+                    .pointerHoverIcon(androidx.compose.ui.input.pointer.PointerIcon.Hand)
+                    .padding(horizontal = 6.dp, vertical = 4.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                val there = app.connect.controlled
+                androidx.compose.material3.Icon(if (there != null) Icons.Rounded.Devices else Icons.Rounded.DesktopWindows, null,
+                    tint = if (there != null) Fluent.accent else Color.White.copy(alpha = 0.85f), modifier = Modifier.size(18.dp))
+                Text(there?.let { "Sonando en «${it.name}»" } ?: "Este equipo", color = if (there != null) Fluent.accent else Color.White.copy(alpha = 0.85f), fontSize = 14.sp)
+            }
+            DropdownMenu(devicesOpen, onDismissRequest = { devicesOpen = false }, containerColor = Color(0xFF2C2C2C)) {
+                ConnectItems(app, Fluent.accent) { devicesOpen = false }
+            }
+        }
         Box {
             val icon = when {
                 state.volume == 0 -> Icons.AutoMirrored.Rounded.VolumeOff
@@ -160,7 +196,7 @@ fun OutputRow(app: AppState, state: PlayerState, modifier: Modifier = Modifier) 
 
 /**
  * The panel at the right of the window (design «Ventana principal»): the cover, title, the bar,
- * the controls and «Este equipo». In Inmersivo, «Letra» and «Cola» open the full player there.
+ * the controls and «Este equipo». In Material, «Letra» and «Cola» open the full player there.
  */
 @Composable
 fun NowPlayingPanel(app: AppState, onFull: (tab: Int) -> Unit, modifier: Modifier = Modifier) {
@@ -184,8 +220,8 @@ fun NowPlayingPanel(app: AppState, onFull: (tab: Int) -> Unit, modifier: Modifie
                     Spacer(Modifier.weight(1f))
                     return@Column
                 }
-                Cover(app.images, song.art, 600, Modifier.size(cover).shadow(20.dp, RoundedCornerShape(if (look.galaxy) 18.dp else 24.dp)),
-                    shape = RoundedCornerShape(if (look.galaxy) 18.dp else 24.dp), description = "Carátula de ${song.album ?: song.title}")
+                Cover(app.images, song.art, 600, Modifier.size(cover).then(if (look.galaxy) Modifier.shadow(20.dp, RoundedCornerShape(18.dp)) else Modifier),
+                    shape = RoundedCornerShape(if (look.galaxy) 18.dp else 28.dp), description = "Carátula de ${song.album ?: song.title}")
                 Spacer(Modifier.weight(0.3f))
                 Column(Modifier.fillMaxWidth().padding(horizontal = 24.dp)) {
                     Text(song.title, color = Color.White, fontSize = 22.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -236,7 +272,8 @@ fun FullPlayer(app: AppState, startTab: Int) {
                         Box { SongMenu(app, song) }
                     }
                     Spacer(Modifier.weight(0.3f))
-                    Cover(app.images, song.art, 900, Modifier.size(cover).shadow(30.dp, RoundedCornerShape(22.dp)), shape = RoundedCornerShape(22.dp))
+                    Cover(app.images, song.art, 900, Modifier.size(cover).then(if (look.galaxy) Modifier.shadow(30.dp, RoundedCornerShape(22.dp)) else Modifier),
+                        shape = RoundedCornerShape(if (look.galaxy) 22.dp else 28.dp))
                     Spacer(Modifier.weight(0.25f))
                     Column(Modifier.width(560.dp)) {
                         Text(song.title, color = Color.White, fontSize = 30.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -261,7 +298,8 @@ fun FullPlayer(app: AppState, startTab: Int) {
                         Column(Modifier.clickable { tab = i }.pointerHoverIcon(PointerIcon.Hand)) {
                             Text(label, color = if (tab == i) Color.White else Color.White.copy(alpha = 0.65f), fontSize = 16.sp,
                                 fontWeight = if (tab == i) FontWeight.SemiBold else FontWeight.Normal, modifier = Modifier.padding(vertical = 10.dp))
-                            Box(Modifier.width(if (tab == i) (label.length * 9).dp else 0.dp).height(3.dp).background(if (look.galaxy) accent else Color.White))
+                            Box(Modifier.width(if (tab == i) (label.length * 9).dp else 0.dp).height(3.dp)
+                                .clip(RoundedCornerShape(topStart = 3.dp, topEnd = 3.dp)).background(accent))
                         }
                     }
                 }

@@ -699,7 +699,10 @@ private fun CoverCarousel(state: PlayerUiState, side: androidx.compose.ui.unit.D
         // song's, loaded beside, was dropped when it became the shown one, which started again
         // from Kalena's K and faded its picture in): keyed by the cover, Compose moves it.
         // Keys never twice (songs of one album share their cover: the one shown, the next and the
-        // one before had the same key, and Compose gave one's loaded picture to another, by place):
+        // one before had the same key, and Compose gave one's loaded picture to another, by place;
+        // the audit of 12-nov, and Jorge's video of 13-nov, tablet: the cover flashed beside
+        // itself, over the title, at each new lyric line, #328, published in 3.1.13 as one key per
+        // role):
         // the cover and how many times it is already here, counted first for the one shown, then
         // the one leaving, then the neighbours, so the one shown keeps its own.
         val counts = HashMap<Any, Int>()

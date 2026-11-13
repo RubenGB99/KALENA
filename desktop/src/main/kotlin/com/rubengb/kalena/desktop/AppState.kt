@@ -22,6 +22,16 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 
+/**
+ * The pages of Ajustes (Jorge, 12-nov: «los ajustes que tiene Android … con la disposición de los
+ * Ajustes de Windows; Inicio sería la pantalla de Perfil»), in the order of its list at the left.
+ */
+enum class SettingsSection(val title: String) {
+    HOME("Inicio"), SOUND("Sonido"), PLAYBACK("Reproducción"), DESIGN("Diseño"), BAR("Barra de arriba"),
+    LIBRARY("Biblioteca"), RADIO("Radio"), MINI("Minirreproductor"), STORAGE("Almacenamiento"), ABOUT("Acerca de Kalena"),
+    UPDATES("Actualizaciones"),
+}
+
 /** Where the main window is. */
 sealed interface Route {
     /**
@@ -74,10 +84,14 @@ class AppState(
     var session by mutableStateOf<Session?>(null)
         private set
     val look: Look get() = Look.of(prefs.galaxy, prefs.reduceMotion)
+    /** Material: the colour of the window's bar now (from the cover that plays), for Windows' title bar. */
+    var materialChrome by mutableStateOf<androidx.compose.ui.graphics.Color?>(null)
+    /** The tab of Galaxy's Biblioteca open (it stays when coming back from an album or an artist). */
+    var libraryTab by mutableStateOf(com.rubengb.kalena.desktop.data.LibraryRow.CANCIONES)
 
     private val stack = mutableStateListOf<Route>(startRoute())
 
-    /** Where Kalena opens: Galaxy's «Biblioteca», or the library's songs in Inmersivo. */
+    /** Where Kalena opens: Galaxy's «Biblioteca», or the library's songs in Material. */
     private fun startRoute(): Route = if (prefs.galaxy) Route.Home else Route.Library()
 
     /** The section the page shown belongs to (where its history starts). */
@@ -148,6 +162,8 @@ class AppState(
     val player: Player?
     val playerProblem: String?
     private val engine: Engine?
+    /** Kalena Connect: this computer controlled from the other devices, and sending the music to them. */
+    val connect = Connect(this, jellyfin, scope)
 
     init {
         var problem: String? = null
@@ -158,8 +174,8 @@ class AppState(
         player = e?.let { en ->
             // A radio station sounds from its own address and is not reported to Jellyfin (Windows list 3, point 9).
             Player(en, scope, urlOf = { s -> if (Radio.isRadio(s.id)) stationUrl(s.id) else jellyfin.streamUrl(s.id) }, report = object : Player.Reporter {
-                override fun playing(song: Song) { if (!Radio.isRadio(song.id)) scope.launch { jellyfin.reportPlaying(song.id) } }
-                override fun progress(song: Song, positionMs: Long, paused: Boolean) { if (!Radio.isRadio(song.id)) scope.launch { jellyfin.reportProgress(song.id, positionMs, paused) } }
+                override fun playing(song: Song) { if (!Radio.isRadio(song.id)) scope.launch { jellyfin.reportPlaying(song.id, connect.extra()) } }
+                override fun progress(song: Song, positionMs: Long, paused: Boolean) { if (!Radio.isRadio(song.id)) scope.launch { jellyfin.reportProgress(song.id, positionMs, paused, connect.extra()) } }
                 override fun stopped(song: Song, positionMs: Long) { if (!Radio.isRadio(song.id)) scope.launch { jellyfin.reportStopped(song.id, positionMs) } }
             }, volume = prefs.volume)
         }
@@ -169,6 +185,7 @@ class AppState(
                 p.state.map { it.error to Radio.isRadio(it.current?.id) }.distinctUntilChanged().collect { (error, radio) -> if (radio && error != null) say(error) }
             }
         }
+        applyPlayback()
         store.session()?.let { signedIn(it) }
     }
 
@@ -177,6 +194,7 @@ class AppState(
         engineHeaders()
         store.keep(s)
         session = s
+        connect.start()
     }
 
     /** mpv sends the session's header with each song (the token never goes in an address). */
@@ -187,6 +205,7 @@ class AppState(
     fun signOut() {
         scope.launch {
             player?.stop()
+            connect.stop()
             runCatching { jellyfin.signOut() }
             store.forget()
             session = null
@@ -202,7 +221,7 @@ class AppState(
         // Galaxy (review of Windows 1.4.0): only Biblioteca, Radio and the profile start one; the
         // rest (an artist, «Ver todos», Buscar…) open over the page they came from, back goes there.
         // Galaxy (Jorge, 4-nov: «en perfil el botón de atrás está deshabilitado»): the profile opens
-        // over the page it came from too, so back takes there; Inmersivo keeps it as a section.
+        // over the page it came from too, so back takes there; Material keeps it as a section.
         val root = r == Route.Home || r == Route.Radio ||
             (r == Route.Profile && !prefs.galaxy) ||
             (!prefs.galaxy && (r is Route.Library || r == Route.Playlists || r == Route.Search))
@@ -212,6 +231,10 @@ class AppState(
         if (r == Route.Settings && route == Route.Settings) return
         if (r == Route.Updates && route == Route.Updates) return
         if (r == Route.Profile) loadProfile()
+        // Ajustes, the profile and Actualizaciones are one window as Windows' Settings: the profile its «Inicio».
+        if (r == Route.Profile) settingsSection = SettingsSection.HOME
+        if (r == Route.Updates) settingsSection = SettingsSection.UPDATES
+        if (r == Route.Settings && route != Route.Profile && route != Route.Updates) loadProfile()
         stack.add(r)
     }
 
@@ -231,14 +254,36 @@ class AppState(
     }
 
     fun setStyle(galaxy: Boolean) {
+        val here = route
         prefs = store.update { it.copy(galaxy = galaxy) }
-        // Each style has its own first page (Galaxy's «Biblioteca» does not exist in Inmersivo).
+        // Each style has its own first page (Galaxy's «Biblioteca» does not exist in Material).
         if (galaxy && stack.firstOrNull() is Route.Library) { stack.clear(); stack.add(Route.Home) }
         if (!galaxy && stack.any { it == Route.Home }) { stack.clear(); stack.add(Route.Library()) }
+        // Chosen in Ajustes: Ajustes stays open.
+        if ((here == Route.Settings || here == Route.Profile || here == Route.Updates) && route != here) stack.add(here)
     }
+    /** The page of Ajustes open (Ajustes, the profile and Actualizaciones are the same window now). */
+    var settingsSection by mutableStateOf(SettingsSection.HOME)
+
+    /** Ajustes → Actualizaciones is open (Windows' InfoBar of a new version is not shown over it). */
+    val onUpdatesPage: Boolean
+        get() = (route == Route.Settings || route == Route.Profile || route == Route.Updates) && settingsSection == SettingsSection.UPDATES
+
+    /** Ajustes → Sonido and Reproducción, given to the player (at start and on each change). */
+    fun applyPlayback(p: com.rubengb.kalena.desktop.data.Prefs = prefs) {
+        jellyfin.quality = com.rubengb.kalena.desktop.data.StreamQuality.entries.firstOrNull { it.name == p.streamQuality }?.bitrate
+        runCatching { engine?.setOption("replaygain", if (p.normalize) "track" else "no") }
+        runCatching { engine?.setOption("audio-exclusive", if (p.exclusive) "yes" else "no") }
+        player?.autoplay = if (p.autoplay) { song -> jellyfin.instantMix(song.id) } else null
+    }
+
     fun setReduceMotion(on: Boolean) { prefs = store.update { it.copy(reduceMotion = on) } }
     fun saveVolume(v: Int) { prefs = store.update { it.copy(volume = v) } }
-    fun updatePrefs(change: (Prefs) -> Prefs) { prefs = store.update(change) }
+    fun updatePrefs(change: (Prefs) -> Prefs) {
+        val before = prefs
+        prefs = store.update(change)
+        if (before.streamQuality != prefs.streamQuality || before.normalize != prefs.normalize || before.exclusive != prefs.exclusive || before.autoplay != prefs.autoplay) applyPlayback()
+    }
 
     fun say(text: String) { message = text }
 
@@ -481,6 +526,11 @@ class AppState(
         val list = stations
         if (list.isEmpty()) return
         player?.play(list.map(Radio::song), index, com.rubengb.kalena.desktop.data.PlayContext(com.rubengb.kalena.desktop.data.PlayContext.Kind.SEARCH, "Radio"))
+    }
+
+    /** Keeps [uuid] as the station heard last (Radio's «Escuchada recientemente»). */
+    fun heardRadio(uuid: String) {
+        if (uuid != prefs.lastRadio) prefs = store.update { it.copy(lastRadio = uuid) }
     }
 
     /** Favourite on or off in Jellyfin; [done] gets the new state (or the old one if it failed). */

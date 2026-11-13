@@ -29,12 +29,16 @@ interface Engine {
      * session's token never goes to anyone but Jellyfin.
      */
     fun loadOutside(url: String) = load(url, replace = true)
+    /** Plays [url] now from [seconds] in (Kalena Connect: the music brought here at the same second). */
+    fun loadAt(url: String, seconds: Double) = load(url, replace = true)
     fun removeFromPlaylist(index: Int)
     fun playlistCount(): Int
     fun setPause(paused: Boolean)
     fun seek(seconds: Double)
     fun setVolume(percent: Int)
     fun setHeaders(headers: List<String>)
+    /** An mpv option at run time (Ajustes → Sonido: «replaygain», «audio-exclusive»). */
+    fun setOption(name: String, value: String) {}
     fun stop()
     fun close()
     /** Changes reported by the engine (time, length, pause, playlist position, idle). */
@@ -115,6 +119,10 @@ class MpvEngine(mpvPath: File, volume: Int) : Engine {
         command("loadfile", JsonPrimitive(url), JsonPrimitive(if (replace) "replace" else "append"))
     }
 
+    override fun loadAt(url: String, seconds: Double) {
+        command("loadfile", JsonPrimitive(url), JsonPrimitive("replace"), JsonPrimitive(-1), JsonPrimitive("start=${"%.3f".format(java.util.Locale.ROOT, seconds)}"))
+    }
+
     override fun loadOutside(url: String) {
         // Only for this file: no header at all (the session's goes to Jellyfin only).
         command("loadfile", JsonPrimitive(url), JsonPrimitive("replace"), JsonPrimitive(-1), JsonPrimitive("http-header-fields=\"\""))
@@ -130,6 +138,8 @@ class MpvEngine(mpvPath: File, volume: Int) : Engine {
     override fun setPause(paused: Boolean) = setProperty("pause", JsonPrimitive(paused))
     override fun seek(seconds: Double) = command("seek", JsonPrimitive(seconds), JsonPrimitive("absolute"))
     override fun setVolume(percent: Int) = setProperty("volume", JsonPrimitive(percent.coerceIn(0, 100)))
+
+    override fun setOption(name: String, value: String) = setProperty(name, JsonPrimitive(value))
 
     override fun setHeaders(headers: List<String>) {
         // One by one with «append»: a header has commas, which a whole list would split.
