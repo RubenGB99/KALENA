@@ -7,6 +7,7 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onFirst
+import androidx.compose.ui.test.onAllNodesWithContentDescription
 import com.rubengb.kalena.ui.FrameAudit
 import com.rubengb.kalena.ui.navigation.LayoutClass
 import com.rubengb.kalena.ui.navigation.MainScaffold
@@ -175,6 +176,29 @@ open class AppAuditShots : MaterialShots() {
         record("lyrics_close", 50, down)
         assertTrue("lyrics closing: blinks: ${down.blinks()}", down.blinks().isEmpty())
         @Suppress("UNUSED_VARIABLE") val unused = o
+    }
+
+    /** Going from tab to tab (Buscar, Biblioteca, Radio, Inicio), frame by frame: nothing blinks. */
+    @Test fun tabsChange() {
+        fakeServerCovers()
+        playing(song("Prueba Azul", "Kalena Pruebas").copy(artwork = art("audit_now_blue", 215f)), isPlaying = false)
+        val open = MutableStateFlow(0)
+        compose.mainClock.autoAdvance = false
+        setMaterial(0xFFE91E63.toInt()) { MainScaffold(layoutClass, open, mode) }
+        repeat(30) { Thread.sleep(20); org.robolectric.shadows.ShadowLooper.idleMainLooper(); compose.mainClock.advanceTimeBy(100) }
+        val failures = ArrayList<String>()
+        for (tab in listOf("Buscar", "Biblioteca", "Radio", "Inicio")) {
+            val nodes = compose.onAllNodesWithContentDescription(tab).fetchSemanticsNodes()
+            if (nodes.isEmpty()) { failures += "$tab: no tab"; continue }
+            val audit = FrameAudit(24)
+            compose.onAllNodesWithContentDescription(tab).onFirst().performClick()
+            record("tab_$tab", 40, audit)
+            val b = audit.blinks()
+            java.io.File(out, "tab_${tab}_${layoutClass}_blinks.txt").writeText(b.joinToString("\n"))
+            if (b.isNotEmpty()) failures += "$tab: $b"
+            repeat(10) { Thread.sleep(10); org.robolectric.shadows.ShadowLooper.idleMainLooper(); compose.mainClock.advanceTimeBy(100) }
+        }
+        assertTrue("tabs: $failures", failures.isEmpty())
     }
 
     @Test fun playerOpensAndCloses() {
