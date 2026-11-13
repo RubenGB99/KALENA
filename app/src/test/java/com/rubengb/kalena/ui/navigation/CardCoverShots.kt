@@ -343,7 +343,10 @@ open class CardCoverShots : MaterialShots() {
         // green measured is split by them and grows where the scrim fades into the card's clean
         // picture, so here the journey's smoothness is the album's, measured above; checked: the
         // cover always there, never two while it travels, and the end in the circle.)
-        checkJourney("artist opening", opening, skipFirst = true, maxMove = 1.0, overlaysFrom = 0.05f)
+        // (On the tablet the photo travels alone — not its blurred copy behind, Jorge's video of 13-nov
+        // — and that copy is the page around it from the window's first opening on, not a cover.)
+        val tablet = layoutClass != LayoutClass.COMPACT
+        checkJourney("artist opening", opening, skipFirst = true, maxMove = 1.0, overlaysFrom = if (tablet) 0.001f else 0.05f)
         compose.runOnIdle { nav!!.popBackStack() }
         val closing = record("cover_artist_close", 45)
         checkJourney("artist closing", closing, maxMove = 1.0, overlaysFrom = 0.05f)
