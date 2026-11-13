@@ -1,6 +1,48 @@
 {
   "versions": [
     {
+      "version": "3.1.15",
+      "date": "2026-11-13",
+      "changes": [
+        {
+          "type": "arreglo",
+          "text": "Material: al cambiar de canción ya no hay un instante sin carátula ni título, y el título viejo y el nuevo ya no se leen a la vez"
+        },
+        {
+          "type": "arreglo",
+          "text": "Material: al deslizar la carátula sin llegar a cambiar de canción, el borde de la siguiente ya no parpadea"
+        },
+        {
+          "type": "arreglo",
+          "text": "Material: al abrir el reproductor desde el mini, la carátula crece desde el primer momento, sin hueco vacío ni salto"
+        },
+        {
+          "type": "arreglo",
+          "text": "Material en tablet: al pasar el reproductor del panel a pantalla completa ya no salta ni sale una ventana más clara; la carátula viaja de un sitio a otro"
+        },
+        {
+          "type": "arreglo",
+          "text": "Material en tablet: al deslizar, la carátula siguiente ya no tapa el título ni los botones, y la cola sale dentro del panel del reproductor"
+        },
+        {
+          "type": "arreglo",
+          "text": "Material en tablet: al abrir y volver de un artista vuela su foto limpia, sin el fondo difuminado ni el nombre, y crece de forma pareja"
+        },
+        {
+          "type": "mejora",
+          "text": "Material: la tarjeta de la letra hace un fundido al cambiar de canción y deja paso a la letra completa sin que se mezclen las líneas"
+        },
+        {
+          "type": "mejora",
+          "text": "Material en tablet: márgenes de 24 dp en Inicio, Buscar, Biblioteca y Radio, y el buscador de 720 dp como máximo"
+        },
+        {
+          "type": "mejora",
+          "text": "Material: la página de un artista pone en Jellyfin la foto y el logo de Apple Music, como Galaxy (con «Sincronizar con Apple Music» y siendo administrador)"
+        }
+      ]
+    },
+    {
       "version": "3.1.13",
       "date": "2026-11-13",
       "changes": [
