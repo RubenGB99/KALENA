@@ -67,7 +67,7 @@ import java.util.Locale
 
 /**
  * Windows 11's own look (Fluent, dark) for what is Windows' business in Kalena: its updater. It
- * does not follow Galaxy or Inmersivo nor anything of the phone: Segoe UI Variable, Windows'
+ * does not follow Galaxy or Material nor anything of the phone: Segoe UI Variable, Windows'
  * accent colour, its buttons, its bar of progress, its «InfoBar» and its Windows Update page.
  */
 @OptIn(androidx.compose.ui.text.ExperimentalTextApi::class)

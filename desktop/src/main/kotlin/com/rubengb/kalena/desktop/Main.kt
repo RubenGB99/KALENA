@@ -117,6 +117,11 @@ fun main() {
                 })
                 runCatching { window.contentPane.locationOnScreen }.getOrNull()?.let { app.windowOrigin = androidx.compose.ui.unit.IntOffset(it.x, it.y) }
             }
+            // Material: Windows' title bar takes the colours of the cover too.
+            LaunchedEffect(app.materialChrome, app.look.galaxy) {
+                val c = app.materialChrome
+                if (!app.look.galaxy && c != null) WindowsBar.paint(window, c)
+            }
             LaunchedEffect(app.look.galaxy) {
                 WindowsBar.paint(window, app.look.chrome)
                 merged = mergeBar(window, app.look.galaxy)
@@ -178,7 +183,7 @@ fun main() {
                     }
                 }
                 val state by (app.player?.state ?: kotlinx.coroutines.flow.MutableStateFlow(com.rubengb.kalena.desktop.player.PlayerState())).collectAsState()
-                KalenaTheme(app.look) {
+                KalenaTheme(app.look, app.images, state.current?.art) {
                     androidx.compose.runtime.CompositionLocalProvider(LocalPlayerState provides state) {
                         WindowDraggableArea {
                             if (galaxy) com.rubengb.kalena.desktop.ui.GalaxyMini(app, onExit = ::leave)
@@ -197,7 +202,7 @@ private fun toggleMaximize(state: androidx.compose.ui.window.WindowState) {
 
 /**
  * Galaxy's one bar as the window's caption (Windows list 3, point 12), or Windows' own title bar
- * (Inmersivo, or anything that does not take: then never a window without a way to move it).
+ * (Material, or anything that does not take: then never a window without a way to move it).
  */
 private suspend fun mergeBar(window: java.awt.Window, galaxy: Boolean): Boolean {
     // Installed in both styles: the taskbar's thumbnail (list 3, point 8) hears through it too.

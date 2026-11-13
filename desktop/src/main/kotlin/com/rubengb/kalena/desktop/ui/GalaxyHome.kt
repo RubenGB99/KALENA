@@ -53,6 +53,9 @@ import com.rubengb.kalena.desktop.data.Album
 import com.rubengb.kalena.desktop.data.Artist
 import com.rubengb.kalena.desktop.data.LibrarySort
 import com.rubengb.kalena.desktop.data.Playlist
+import com.rubengb.kalena.desktop.data.LibraryRow
+import androidx.compose.foundation.background
+import androidx.compose.ui.draw.clip
 
 /** The size of the covers in «Biblioteca»'s rows and the room between them (the design's). */
 private val HOME_COVER = 168.dp
@@ -62,50 +65,51 @@ private val HOME_GAP = 20.dp
 private const val HOME_FIRST = 7
 
 /**
- * «Biblioteca» in Galaxy (Jorge's review of Windows 1.4.0, «Nueva distribución»): three rows
- * titled in ZunekiKalena. Playlists: all of them, the name only on the cover, sliding sideways and
- * placed by dragging them (the order shared with the phone). Artistas: the first seven, round, the
- * name under them. Álbumes: the first seven, with the artist under them. The last two have
- * «Ver todos ›», which opens their page.
+ * «Biblioteca» in Galaxy, as the phone's (Jorge, 13-nov: «que cada pestaña sea independiente como
+ * en Android»): its tabs at the top — Canciones, Álbumes, Artistas and Playlists, the ones switched
+ * on in Ajustes → Biblioteca — each its whole page of its own (its order, its «Visualización», its
+ * scroll kept while the others are open). The tab open stays when coming back from an album.
  */
 @Composable
 fun GalaxyHome(app: AppState) {
-    var playlists by remember { mutableStateOf<List<Playlist>?>(null) }
-    var artists by remember { mutableStateOf<List<Artist>?>(null) }
-    var albums by remember { mutableStateOf<List<Album>?>(null) }
-    var problem by remember { mutableStateOf<String?>(null) }
-    var attempt by remember { mutableStateOf(0) }
-    LaunchedEffect(attempt) {
-        problem = null
-        // The order chosen on the phone too (Windows list 3, point 10).
-        app.syncPlaylistOrder()
-        try {
-            playlists = app.jellyfin.playlists().also { l -> l.forEach { p -> p.art?.let { app.playlistArt[p.id] = it } } }
-            // The first ones of each page, in its own order (the artists' as Jellyfin gives them,
-            // the albums' by title, as their page opens).
-            artists = app.jellyfin.artists(0, 40).distinctBy { it.id }.take(HOME_FIRST)
-            albums = app.jellyfin.albums(LibrarySort.TITLE, 0, HOME_FIRST)
-        } catch (e: Exception) {
-            problem = failureText(e, "No se ha podido cargar la biblioteca.") ?: throw e
+    val hidden = app.prefs.libraryHidden
+    val tabs = LibraryRow.entries.filter { it.name !in hidden }.ifEmpty { LibraryRow.entries }
+    val tab = tabs.firstOrNull { it == app.libraryTab } ?: tabs.first()
+    val saved = androidx.compose.runtime.saveable.rememberSaveableStateHolder()
+    Column(Modifier.fillMaxSize()) {
+        Row(Modifier.fillMaxWidth().padding(start = 40.dp, end = 40.dp, top = 8.dp), horizontalArrangement = Arrangement.spacedBy(28.dp)) {
+            tabs.forEach { t -> LibraryTabTitle(t.label, t == tab) { app.libraryTab = t } }
         }
-    }
-    ScrollList(app, Modifier.fillMaxSize()) {
-        item { Spacer(Modifier.height(28.dp)) }
-        if (problem != null && playlists == null) {
-            item {
-                Column(Modifier.fillMaxWidth().padding(32.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                    Text(problem!!, style = Fluent.style(15, color = GalaxyTextSecondary))
-                    Spacer(Modifier.height(12.dp))
-                    PillButton("Reintentar", null, { attempt++ }, primary = false)
+        Box(Modifier.weight(1f).fillMaxWidth()) {
+            saved.SaveableStateProvider(tab.name) {
+                when (tab) {
+                    LibraryRow.CANCIONES -> LibraryScreen(app, LibraryTab.SONGS)
+                    LibraryRow.ALBUMES -> LibraryScreen(app, LibraryTab.ALBUMS)
+                    LibraryRow.ARTISTAS -> LibraryScreen(app, LibraryTab.ARTISTS)
+                    LibraryRow.PLAYLISTS -> PlaylistsScreen(app)
                 }
             }
-            return@ScrollList
         }
-        // The rows chosen in Ajustes → Biblioteca (Jorge's list of 8-nov, as the phone's «Apartados»).
-        val hidden = app.prefs.libraryHidden
-        if ("PLAYLISTS" !in hidden) item { HomeRow("Playlists", more = null) { PlaylistsRow(app, playlists) } }
-        if ("ARTISTAS" !in hidden) item { HomeRow("Artistas", more = { app.go(Route.Library(LibraryTab.ARTISTS)) }) { FirstArtists(app, artists) } }
-        if ("ALBUMES" !in hidden) item { HomeRow("Álbumes", more = { app.go(Route.Library(LibraryTab.ALBUMS)) }) { FirstAlbums(app, albums) } }
+    }
+}
+
+/** A tab of Biblioteca: its name (the open one white and bold) with Galaxy's gold line under it, as the phone's. */
+@Composable
+private fun LibraryTabTitle(label: String, selected: Boolean, onClick: () -> Unit) {
+    val hover = remember { MutableInteractionSource() }
+    val hovered by hover.collectIsHoveredAsState()
+    val line by animateDpAsState(if (selected) 28.dp else 0.dp, tween(200))
+    Column(
+        Modifier.hoverable(hover).clickable(onClickLabel = label, onClick = onClick).pointerHoverIcon(PointerIcon.Hand),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Text(
+            label,
+            style = TextStyle(fontFamily = KalenaFont, fontWeight = FontWeight.Normal, fontSize = 24.sp,
+                color = if (selected) GalaxyText else if (hovered) GalaxyText.copy(alpha = 0.8f) else GalaxyTextSecondary),
+            modifier = Modifier.padding(vertical = 8.dp),
+        )
+        Box(Modifier.width(line).height(3.dp).clip(RoundedCornerShape(2.dp)).background(GalaxyAccent))
     }
 }
 

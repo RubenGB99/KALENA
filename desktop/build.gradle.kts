@@ -8,7 +8,7 @@ plugins {
 }
 
 /** Kalena for Windows: its own version, apart from the phone's (MSI needs major ≥ 1). */
-val kalenaWindowsVersion = "1.6.2"
+val kalenaWindowsVersion = "1.7.0"
 
 kotlin {
     compilerOptions { jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17) }
@@ -26,6 +26,8 @@ dependencies {
     implementation(libs.haze)
     implementation(libs.haze.blur)
     implementation(libs.okhttp)
+    // Material on Windows (Jorge, 12-nov): the colours of the cover, as the phone's Material.
+    implementation(libs.material.color.utilities)
     implementation(libs.kotlinx.serialization.json)
     implementation(libs.kotlinx.coroutines.swing)
     // Windows' own safe for the session (DPAPI): the token is never written in plain text.

@@ -1,5 +1,6 @@
 package com.rubengb.kalena.desktop.ui
 
+import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.runtime.Composable
@@ -13,8 +14,9 @@ import androidx.compose.ui.text.platform.Font
 
 /**
  * The two looks of Kalena, as on the phone (Jorge's design «Kalena para Windows», 23-oct):
- * Galaxy, dark with glows of the cover's colour and the titles in Kalena's own letters; Inmersivo,
- * the cover blurred behind and white buttons.
+ * Galaxy, dark with glows of the cover's colour and the titles in Kalena's own letters; Material
+ * (Inmersivo until 12-nov, Jorge: «el estilo inmersivo pasa a ser Material»), the phone's Material:
+ * every colour from the cover that plays ([scheme]), Google Sans Flex and Expressive's shapes.
  */
 @Immutable
 data class Look(
@@ -26,23 +28,31 @@ data class Look(
     val textSecondary: Color = Color.White.copy(alpha = 0.65f),
     val divider: Color = Color.White.copy(alpha = 0.06f),
     val reduceMotion: Boolean = false,
+    /** Material: the colours of the cover that plays (null in Galaxy). */
+    val scheme: ColorScheme? = null,
 ) {
-    /** Titles of screens and albums: Kalena's letters in Galaxy, the system's in Inmersivo. */
-    val display: FontFamily get() = if (galaxy) KalenaFont else FontFamily.Default
-    /** The round play button: see-through in Galaxy, white in Inmersivo. */
-    val playBackground: Color get() = if (galaxy) Color.White.copy(alpha = 0.16f) else Color.White
-    val playIcon: Color get() = if (galaxy) Color.White else Color(0xFF111111)
-    val sideButton: Color get() = if (galaxy) Color.White.copy(alpha = 0.12f) else Color.Transparent
+    /** Titles of screens and albums: Kalena's letters in Galaxy, Google Sans Flex in Material. */
+    val display: FontFamily get() = if (galaxy) KalenaFont else GoogleSansFlex
+    /** The round play button: see-through in Galaxy, primary in Material. */
+    val playBackground: Color get() = if (galaxy) Color.White.copy(alpha = 0.16f) else scheme?.primary ?: Color.White
+    val playIcon: Color get() = if (galaxy) Color.White else scheme?.onPrimary ?: Color(0xFF111111)
+    val sideButton: Color get() = if (galaxy) Color.White.copy(alpha = 0.12f) else scheme?.secondaryContainer ?: Color.Transparent
 
     /**
      * The colour things take: in Galaxy, Windows' own accent colour (Jorge's Windows list 2, G1:
      * Kalena speaks Windows 11 there, so what stands out follows the system, not the cover);
-     * white in Inmersivo.
+     * Material's primary in Material.
      */
-    fun accent(@Suppress("UNUSED_PARAMETER") cover: Color?): Color = if (galaxy) Fluent.accent else Color.White
+    fun accent(@Suppress("UNUSED_PARAMETER") cover: Color?): Color = if (galaxy) Fluent.accent else scheme?.primary ?: Color.White
 
-    /** The selected tab, the song playing…: Windows' accent in Galaxy, white in Inmersivo. */
-    val highlight: Color get() = if (galaxy) Fluent.accent else Color.White
+    /** The selected tab, the song playing…: Windows' accent in Galaxy, primary in Material. */
+    val highlight: Color get() = if (galaxy) Fluent.accent else scheme?.primary ?: Color.White
+
+    /** Material's look with [s]'s colours (the window, its panels and its text). */
+    fun withScheme(s: ColorScheme) = copy(
+        background = s.surface, chrome = s.surfaceContainer, panel = s.surfaceContainerHigh,
+        text = s.onSurface, textSecondary = s.onSurfaceVariant, divider = s.outlineVariant.copy(alpha = 0.5f), scheme = s,
+    )
 
     companion object {
         val DefaultAccent = Color(0xFFE8492A)
@@ -88,8 +98,22 @@ val KalenaFont = FontFamily(
     Font("kalena/zuneki_kalena_light.ttf", FontWeight.Light),
 )
 
+/**
+ * Kalena's theme. Material takes its colours from [art], the cover that plays (read through
+ * [images]), and reports the window's bar colour to [onChrome] (Windows paints its title bar).
+ */
 @Composable
-fun KalenaTheme(look: Look, content: @Composable () -> Unit) {
+fun KalenaTheme(look: Look, images: com.rubengb.kalena.desktop.data.Images? = null, art: com.rubengb.kalena.desktop.data.Art? = null,
+                onChrome: (Color) -> Unit = {}, content: @Composable () -> Unit) {
+    if (!look.galaxy) {
+        val scheme = rememberCoverScheme(images, art)
+        val material = look.withScheme(scheme)
+        androidx.compose.runtime.LaunchedEffect(material.chrome) { onChrome(material.chrome) }
+        MaterialTheme(colorScheme = scheme, typography = MaterialTypography, shapes = MaterialShapes) {
+            CompositionLocalProvider(LocalLook provides material, content = content)
+        }
+        return
+    }
     MaterialTheme(
         colorScheme = darkColorScheme(
             primary = Color.White,

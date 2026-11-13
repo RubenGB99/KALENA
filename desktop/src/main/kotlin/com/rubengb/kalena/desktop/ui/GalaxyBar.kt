@@ -197,9 +197,11 @@ fun PlayerBar(app: AppState, full: Boolean = false, onLyrics: () -> Unit = {}, o
                         Text(song.title, style = Fluent.style(18, FontWeight.SemiBold, GalaxyText), maxLines = 1, overflow = TextOverflow.Ellipsis)
                         val sub = if (radio) song.artistLine else listOfNotNull(song.artistLine.ifBlank { null }, song.album?.ifBlank { null }).joinToString(" · ")
                         Text(sub, style = Fluent.style(13, color = GalaxyTextSecondary), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        // Kalena Connect: the music of another device, controlled from here.
+                        app.connect.controlled?.let { Text("Sonando en «${it.name}»", style = Fluent.style(12, FontWeight.SemiBold, GalaxyAccent), maxLines = 1, overflow = TextOverflow.Ellipsis) }
                     }
                 } else if (song == null) {
-                    Text(app.playerProblem ?: "Elige una canción para empezar", style = Fluent.style(14, color = GalaxyTextSecondary))
+                    Text(app.connect.controlled?.let { "Controlando «${it.name}»: elige una canción" } ?: app.playerProblem ?: "Elige una canción para empezar", style = Fluent.style(14, color = GalaxyTextSecondary))
                 }
             }
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(22.dp)) {
@@ -215,7 +217,8 @@ fun PlayerBar(app: AppState, full: Boolean = false, onLyrics: () -> Unit = {}, o
                     if (full) BarButton(Icons.Rounded.CloseFullscreen, "Salir del reproductor completo", enabled = true) { app.fullPlayer = false }
                     else BarButton(Icons.Rounded.OpenInFull, "Reproductor completo", enabled = song != null) { app.fullPlayer = true }
                 }
-                MoreMenu(app, radio, onLyrics = onLyrics, onQueue = onQueue, enabled = song != null)
+                // Always there: «Reproducir en» works with nothing playing too (Kalena Connect).
+                MoreMenu(app, radio || song == null, onLyrics = onLyrics, onQueue = onQueue, enabled = true)
             }
         }
     }
@@ -574,12 +577,7 @@ private fun MoreMenu(app: AppState, radio: Boolean, onLyrics: () -> Unit, onQueu
             }
             DropdownMenuItem(text = { Text("Minirreproductor", style = Fluent.style(14)) }, leadingIcon = { Icon(Icons.Rounded.PictureInPictureAlt, null, tint = Fluent.text) },
                 onClick = { open = false; app.miniShown = true })
-            DropdownMenuItem(
-                text = { Column { Text("Reproducir en", style = Fluent.style(12, color = Fluent.textSecondary)); Text("Este equipo", style = Fluent.style(14)) } },
-                leadingIcon = { Icon(Icons.Rounded.DesktopWindows, null, tint = Fluent.text) },
-                trailingIcon = { Icon(Icons.Rounded.Check, null, tint = GalaxyAccent) },
-                onClick = { open = false },
-            )
+            ConnectItems(app, GalaxyAccent) { open = false }
         }
     }
 }

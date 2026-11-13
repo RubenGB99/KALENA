@@ -75,7 +75,9 @@ fun GalaxyFullPlayerContent(app: AppState, state: PlayerState, song: Song, tab: 
         // column is a little wider than the cover, so the bigger title does not wrap so soon.
         val cover = minOf(380.dp, maxHeight - 190.dp, maxWidth * 0.36f).coerceAtLeast(200.dp)
         Row(Modifier.fillMaxSize()) {
-            Column(Modifier.width(cover * 1.2f)) {
+            // Jorge, 13-nov: «bajar un poco la carátula y el texto» — centred in the height, level
+            // with the lyrics' line being sung, instead of stuck to the top.
+            Column(Modifier.width(cover * 1.2f).fillMaxHeight(), verticalArrangement = Arrangement.Center) {
                 Cover(
                     app.images, song.art, 900,
                     Modifier.shadow(18.dp, RoundedCornerShape(10.dp), ambientColor = Color.Black.copy(alpha = 0.35f), spotColor = Color.Black.copy(alpha = 0.35f)).size(cover),

@@ -47,6 +47,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -54,6 +55,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.PointerIcon
@@ -91,19 +93,19 @@ class WindowControls(
 fun KalenaWindow(app: AppState, controls: WindowControls) {
     val look = app.look
     val state by (app.player?.state ?: remember { kotlinx.coroutines.flow.MutableStateFlow(PlayerState()) }).collectAsState()
-    KalenaTheme(look) {
+    KalenaTheme(look, app.images, state.current?.art, onChrome = { app.materialChrome = it }) {
         CompositionLocalProvider(LocalPlayerState provides state) {
             // Galaxy speaks Windows 11 (Jorge's Windows list 2): its own window, below.
             if (look.galaxy) {
                 GalaxyWindow(app, controls)
                 return@CompositionLocalProvider
             }
-            Column(Modifier.fillMaxSize().background(look.background)) {
+            Column(Modifier.fillMaxSize().background(LocalLook.current.background)) {
                 // Windows draws the window's bar (in Kalena's colour), so it moves, snaps and resizes
                 // as any window; Kalena's own bar only where there is no system one (the tests).
                 if (controls.ownTitleBar) TitleBar(controls, translucent = app.fullPlayer)
                 // A newer Kalena: Windows' InfoBar at the top (Ajustes has its own page for it).
-                if (app.session != null && !app.fullPlayer && app.route != Route.Updates) {
+                if (app.session != null && !app.fullPlayer && !app.onUpdatesPage) {
                     UpdateInfoBar(app, Modifier.padding(start = 12.dp, end = 12.dp, top = 8.dp, bottom = 4.dp))
                 }
                 Box(Modifier.weight(1f).fillMaxWidth()) {
@@ -155,18 +157,17 @@ private fun MainArea(app: AppState) {
             SideBar(app)
             Box(Modifier.weight(1f).fillMaxHeight()) {
                 when (val r = app.route) {
-                    // Galaxy's «Biblioteca»: Inmersivo has no such page, its own library instead.
+                    // Galaxy's «Biblioteca»: Material has no such page, its own library instead.
                     Route.Home -> LibraryScreen(app, LibraryTab.SONGS)
                     is Route.Library -> LibraryScreen(app, r.tab)
                     Route.Playlists -> PlaylistsScreen(app)
                     Route.Search -> SearchScreen(app)
-                    Route.Settings -> SettingsScreen(app)
-                    Route.Updates -> UpdatesScreen(app)
+                    // Ajustes as Windows' own (Jorge, 12-nov): the profile is its «Inicio», Actualizaciones a page of it.
+                    Route.Settings, Route.Updates, Route.Profile -> SettingsWindow(app)
                     Route.Radio -> RadioScreen(app)
                     is Route.Album -> AlbumScreen(app, r.id)
                     is Route.Artist -> ArtistScreen(app, r.id, r.name)
                     is Route.Playlist -> PlaylistScreen(app, r.id, r.name)
-                    Route.Profile -> ProfileScreen(app)
                 }
             }
             AnimatedVisibility(
@@ -203,15 +204,18 @@ private fun SideBar(app: AppState) {
             NavItem(Icons.Rounded.Radio, "Radio", r == Route.Radio) { app.go(Route.Radio) }
         }
         Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            NavItem(Icons.Rounded.Settings, "Ajustes", r == Route.Settings) { app.go(Route.Settings) }
+            NavItem(Icons.Rounded.Settings, "Ajustes", r == Route.Settings || r == Route.Profile || r == Route.Updates) { app.go(Route.Settings) }
             val name = app.session?.userName.orEmpty()
             // The profile, as on the phone (Windows list 2, point 5): a click on the name opens it.
             Row(Modifier.height(52.dp).clip(RoundedCornerShape(12.dp)).clickable(onClickLabel = "Tu perfil") { app.go(Route.Profile) }.pointerHoverIcon(PointerIcon.Hand).padding(horizontal = 12.dp),
                 verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                Box(Modifier.size(32.dp).clip(CircleShape).background(Brush.linearGradient(listOf(Color(0xFFD9A441), Color(0xFF7A4A18)))), contentAlignment = Alignment.Center) {
-                    Text(name.take(1).uppercase(), color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.Bold)
+                val scheme = LocalLook.current.scheme
+                Box(Modifier.size(32.dp).clip(CircleShape)
+                    .background(if (scheme != null) SolidColor(scheme.primaryContainer) else Brush.linearGradient(listOf(Color(0xFFD9A441), Color(0xFF7A4A18)))),
+                    contentAlignment = Alignment.Center) {
+                    Text(name.take(1).uppercase(), color = scheme?.onPrimaryContainer ?: Color.White, fontSize = 14.sp, fontWeight = FontWeight.Bold)
                 }
-                Text(name, color = Color.White.copy(alpha = 0.85f), fontSize = 14.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(name, color = scheme?.onSurface ?: Color.White.copy(alpha = 0.85f), fontSize = 14.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
         }
     }
@@ -222,10 +226,14 @@ private fun NavItem(icon: ImageVector, label: String, selected: Boolean, onClick
     val look = LocalLook.current
     val hover = remember { MutableInteractionSource() }
     val hovered by hover.collectIsHoveredAsState()
+    val scheme = look.scheme
+    // Material: the navigation drawer's item, a full pill in secondary-container when chosen.
     Row(
-        Modifier.fillMaxWidth().height(44.dp).clip(RoundedCornerShape(12.dp))
+        Modifier.fillMaxWidth().height(if (scheme != null) 52.dp else 44.dp).clip(if (scheme != null) RoundedCornerShape(50) else RoundedCornerShape(12.dp))
             .background(
                 when {
+                    selected && scheme != null -> scheme.secondaryContainer
+                    hovered && scheme != null -> scheme.onSurface.copy(alpha = 0.08f)
                     selected -> if (look.galaxy) Look.DefaultAccent.copy(alpha = 0.18f) else Color.White.copy(alpha = 0.10f)
                     hovered -> Color.White.copy(alpha = 0.05f)
                     else -> Color.Transparent
@@ -235,8 +243,13 @@ private fun NavItem(icon: ImageVector, label: String, selected: Boolean, onClick
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(14.dp),
     ) {
-        Icon(icon, null, tint = if (selected) Color.White else Color.White.copy(alpha = 0.75f), modifier = Modifier.size(20.dp))
-        Text(label, color = if (selected) Color.White else Color.White.copy(alpha = 0.75f), fontSize = 15.sp, fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal)
+        val tint = when {
+            scheme != null -> if (selected) scheme.onSecondaryContainer else scheme.onSurfaceVariant
+            selected -> Color.White
+            else -> Color.White.copy(alpha = 0.75f)
+        }
+        Icon(icon, null, tint = tint, modifier = Modifier.size(if (scheme != null) 24.dp else 20.dp))
+        Text(label, color = tint, fontSize = if (scheme != null) 14.sp else 15.sp, fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium)
     }
 }
 
@@ -244,7 +257,7 @@ private fun NavItem(icon: ImageVector, label: String, selected: Boolean, onClick
 private fun ShowPanelPill(app: AppState, state: PlayerState, modifier: Modifier) {
     val song = state.current ?: return
     Row(
-        modifier.height(56.dp).width(300.dp).clip(RoundedCornerShape(28.dp)).background(Color(0xFF1C1D22))
+        modifier.height(56.dp).width(300.dp).clip(RoundedCornerShape(28.dp)).background(LocalLook.current.scheme?.surfaceContainerHighest ?: Color(0xFF1C1D22))
             .clickable(onClickLabel = "Mostrar el reproductor") { app.panelShown = true }.pointerHoverIcon(PointerIcon.Hand).padding(horizontal = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(10.dp),
@@ -268,10 +281,12 @@ private fun BoxScope.Toast(app: AppState, bottom: androidx.compose.ui.unit.Dp = 
         if (app.message == text) app.message = null
     }
     Box(
-        Modifier.align(Alignment.BottomCenter).padding(bottom = bottom).clip(RoundedCornerShape(20.dp)).background(Color(0xFF2A2B31))
+        // Material: its snackbar (inverse-surface).
+        Modifier.align(Alignment.BottomCenter).padding(bottom = bottom).clip(RoundedCornerShape(if (LocalLook.current.scheme != null) 12.dp else 20.dp))
+            .background(LocalLook.current.scheme?.inverseSurface ?: Color(0xFF2A2B31))
             .padding(horizontal = 18.dp, vertical = 10.dp),
     ) {
-        Text(text, color = Color.White, fontSize = 14.sp)
+        Text(text, color = LocalLook.current.scheme?.inverseOnSurface ?: Color.White, fontSize = 14.sp)
     }
 }
 
@@ -299,33 +314,39 @@ private fun GalaxyWindow(app: AppState, controls: WindowControls) {
                 Box(Modifier.weight(1f).fillMaxWidth()) { GalaxyFullPlayer(app, fullTab); Toast(app, bottom = PLAYER_BAR + 20.dp) }
                 return@Column
             }
-            if (app.route != Route.Updates) UpdateInfoBar(app, Modifier.padding(start = 12.dp, end = 12.dp, bottom = 8.dp))
+            if (!app.onUpdatesPage) UpdateInfoBar(app, Modifier.padding(start = 12.dp, end = 12.dp, bottom = 8.dp))
             // The page goes down to the bottom, under the bar's glass; its lists leave room for it.
             Box(Modifier.weight(1f).fillMaxWidth()) {
                 // The pages are drawn into [barHaze] too, so the bar's glass blurs them.
                 val barHaze = androidx.compose.runtime.remember { dev.chrisbanes.haze.HazeState() }
-                CompositionLocalProvider(LocalBottomInset provides PLAYER_BAR + FLOATING_BAR_BOTTOM + 16.dp) {
+                // Radio with a station on (Jorge, 13-nov, as the phone's): the bar goes, the page's
+                // card has the controls; music of Jellyfin keeps it.
+                val barHidden = app.route == Route.Radio && com.rubengb.kalena.desktop.data.Radio.isRadio(LocalPlayerState.current.current?.id)
+                CompositionLocalProvider(LocalBottomInset provides if (barHidden) 24.dp else PLAYER_BAR + FLOATING_BAR_BOTTOM + 16.dp) {
                 Box(Modifier.fillMaxSize().hazeSource(barHaze)) {
                 when (val r = app.route) {
                     Route.Home -> GalaxyHome(app)
                     is Route.Library -> LibraryScreen(app, r.tab)
                     Route.Playlists -> PlaylistsScreen(app)
                     Route.Search -> SearchScreen(app)
-                    Route.Settings -> SettingsScreen(app)
-                    Route.Updates -> UpdatesScreen(app)
+                    // Ajustes as Windows' own (Jorge, 12-nov): the profile is its «Inicio», Actualizaciones a page of it.
+                    Route.Settings, Route.Updates, Route.Profile -> SettingsWindow(app)
                     Route.Radio -> RadioScreen(app)
                     is Route.Album -> AlbumScreen(app, r.id)
                     is Route.Artist -> ArtistScreen(app, r.id, r.name)
                     is Route.Playlist -> PlaylistScreen(app, r.id, r.name)
-                    Route.Profile -> ProfileScreen(app)
                 }
                 }
                 }
-                Toast(app, bottom = PLAYER_BAR + FLOATING_BAR_BOTTOM + 20.dp)
+                Toast(app, bottom = if (barHidden) 28.dp else PLAYER_BAR + FLOATING_BAR_BOTTOM + 20.dp)
                 CompositionLocalProvider(LocalBarHaze provides barHaze) {
-                    PlayerBar(
+                    // It slides down and fades (an AnimatedVisibility here would take the Column's scope).
+                    val gone by androidx.compose.animation.core.animateFloatAsState(if (barHidden) 1f else 0f, tween(if (app.look.reduceMotion) 0 else 240))
+                    if (gone < 1f) PlayerBar(
                         app, onLyrics = { fullTab = 0; app.fullPlayer = true }, onQueue = { fullTab = 1; app.fullPlayer = true },
-                        modifier = Modifier.align(Alignment.BottomCenter).padding(start = FLOATING_BAR_SIDE, end = FLOATING_BAR_SIDE, bottom = FLOATING_BAR_BOTTOM),
+                        modifier = Modifier.align(Alignment.BottomCenter)
+                            .graphicsLayer { translationY = size.height * 1.2f * gone; alpha = 1f - gone }
+                            .padding(start = FLOATING_BAR_SIDE, end = FLOATING_BAR_SIDE, bottom = FLOATING_BAR_BOTTOM),
                         floating = true,
                     )
                 }
