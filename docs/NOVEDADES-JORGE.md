@@ -13,7 +13,8 @@ versión y lo que cambia, sin detalles técnicos.
   de Apple, aunque el artista ya tenga foto.
 - **Tablet:** al abrir o cerrar el reproductor, la barra de abajo ya no se va hacia un lado y vuelve.
 - **Portadas animadas de Apple Music:** se encuentran muchas más (antes fallaban MOTOMAMI, Un verano sin ti, MAYHEM, BRAT…)
-  y ahora también se mueven en la página del álbum, no solo en el reproductor.
+  y ahora también se mueven en la página del álbum, no solo en el reproductor. Se guardan en el móvil la primera vez:
+  después salen al momento y sin gastar datos (también los vídeos de artista).
 
 ### 3.1.15 — Animaciones de Material, sobre todo en la tablet (13-nov)
 - **Reproductor:** al cambiar de canción ya no hay un instante sin carátula ni título, y el título viejo y el nuevo no se

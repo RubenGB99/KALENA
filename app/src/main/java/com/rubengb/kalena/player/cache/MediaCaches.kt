@@ -35,6 +35,17 @@ class MediaCaches(context: Context, private val settings: SettingsRepository, sc
     private val evictor = AdjustableLruEvictor(limitBytes(settings.current.autoCacheLimitMb))
     val autoCache: SimpleCache = SimpleCache(File(context.cacheDir, "media-auto"), evictor, database)
     val offlineCache: SimpleCache = SimpleCache(File(context.filesDir, "media-offline"), NoOpCacheEvictor(), database)
+    /**
+     * Apple Music's moving covers and artists' loops, once seen (Rubén, 13-nov, 21:34: «la que tarde
+     * menos en cargar y me ahorre los pantallazos de carga al entrar»): from then on they play from
+     * the phone, at once, with no data and with no connection. Not in Jellyfin: as a picture there
+     * (animated WebP) Short n' Sweet's, 6,6 MB as Apple's video, took 9,3 MB at 480 px (15 MB at 600).
+     * Apart from the songs, so neither pushes the other out; [MOTION_LIMIT_BYTES], the least
+     * recently seen go first.
+     */
+    val motionCache: SimpleCache by lazy {
+        SimpleCache(File(context.cacheDir, "apple-motion"), androidx.media3.datasource.cache.LeastRecentlyUsedCacheEvictor(MOTION_LIMIT_BYTES), database)
+    }
 
     init {
         scope.launch(Dispatchers.IO) {
@@ -74,6 +85,11 @@ class MediaCaches(context: Context, private val settings: SettingsRepository, sc
     }
 
     private fun limitBytes(mb: Int): Long = mb.coerceAtLeast(128).toLong() * 1024 * 1024
+
+    companion object {
+        /** About 90 covers at a phone's size (768 px, 6–7 MB each). */
+        const val MOTION_LIMIT_BYTES = 600L * 1024 * 1024
+    }
 }
 
 /**

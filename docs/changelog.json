@@ -23,6 +23,10 @@
         {
           "type": "novedad",
           "text": "La portada animada de Apple Music también se mueve en la página del álbum (Material y Kalena)"
+        },
+        {
+          "type": "cambio",
+          "text": "Las portadas animadas y los vídeos de artista de Apple Music se guardan en el móvil la primera vez que se ven: después salen al momento, sin gastar datos y sin conexión (hasta 600 MB; se borran primero los que llevas más tiempo sin ver)"
         }
       ]
     },

@@ -59,7 +59,9 @@ fun AppleAlbumMotion(key: String, title: String, artist: String, cover: com.rube
         }.getOrNull()
     }
     val shown = url ?: return
-    Box(modifier) { com.rubengb.kalena.ui.artist.HeroVideo(shown, aspect = 1f, keepTop = 0f) }
+    // 768 px on a phone (its cover is about 900 px wide; 6–7 MB kept), 960 on a tablet.
+    val side = if (com.rubengb.kalena.ui.navigation.LocalLayoutClass.current == com.rubengb.kalena.ui.navigation.LayoutClass.COMPACT) 768 else 960
+    Box(modifier) { com.rubengb.kalena.ui.artist.HeroVideo(shown, aspect = 1f, keepTop = 0f, maxSide = side) }
 }
 
 /** What [sameCover] found, per album and cover (worked out once while Kalena is open). */
