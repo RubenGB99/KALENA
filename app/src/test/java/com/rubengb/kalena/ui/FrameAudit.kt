@@ -52,6 +52,8 @@ class FrameAudit(private val cellPx: Int, private val edgesX: List<Int> = emptyL
     private fun cameFromBeside(t: Int, cx: Int, cy: Int, near: Float, reach: Int = maxOf(4, cols / 6), reachUp: Int = maxOf(reach, rows / 4)): Boolean {
         // By the screen's sides, what comes in may come from outside it (a cover sliding in).
         if (cx < 4 || cx >= cols - 4) return true
+        // And by its top and foot (a sheet coming up from below, its rows into sight).
+        if (cy < maxOf(4, rows / 8) || cy >= rows - maxOf(4, rows / 8)) return true
         // So may it by an edge something is drawn up to ([edgesX], in px: the player's carousel on
         // the tablet, which fades out beside the cover).
         if (edgesX.any { kotlin.math.abs(cx * cellPx + cellPx / 2 - it) <= 3 * cellPx }) return true
