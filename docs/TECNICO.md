@@ -332,6 +332,8 @@ ver la lista de comprobación manual más abajo.
   3. Identificar en tablet sin historial: el botón en la mitad izquierda junto a una columna vacía. Centrado (solo Material).
   4. Perfil en tablet: el título a la izquierda de la pantalla y el contenido en una columna centrada de 640. El título va sobre la columna.
   5. Abrir una página (Material): entraba desde el 30 % del ancho (384 dp en tablet) y la vieja se desvanecía en 300 ms con curva acelerada, así que se leían las dos a la vez del 3.er al 6.º fotograma. Como máximo 120 dp (la de debajo, 48) y «shared axis»: la vieja se va en 90 ms y la nueva entra después (330 ms, 90 de retraso). Volver: la que se va se desvanece en 200 ms (antes 320; se leían las dos del 6.º al 12.º); el encogerse y el desplazamiento siguen igual (y el gesto de atrás).
+  6. Menús (⋮, `MaterialMenu`, todos los de Material): abrir animaba un valor 0 → 1 y cerrar 1 → −1, pero la fórmula leía «abriéndose» mientras era positivo, así que al cerrar se desvanecía como una apertura deshecha y al pasar por 0 volvía casi entero (medido: 1 → 0,44 → 0,77 → 0,37 → 0). Ahora abrir (`enter`) y cerrar (`exit`) son dos valores aparte, leídos al dibujar. Rubén, 13-nov, 23:58: «haz el punto 1» (hojas, menús y buscador).
+- Pruebas nuevas también: `sheetOpensAndCloses` («Añadir a una playlist» desde el menú del reproductor), `menuEntryCloses`, `searchTyping` (tocar el buscador y escribir letra a letra), en móvil y tablet.
 - Visto y bien (sin cambios): el resto de pantallas de móvil y tablet en las capturas. Pendiente de comprobar con datos reales lo que en las pruebas sale vacío (carga de las estadísticas, secciones de Inicio sin contenido).
 
 ## 3.1.20 — Logos de Apple Music, barra de la tablet y portadas animadas (13-nov)

@@ -18,6 +18,10 @@
         },
         {
           "type": "arreglo",
+          "text": "Material: al elegir una opción de un menú (⋮), el menú ya no parpadea al cerrarse (se iba, volvía casi entero y se iba otra vez)"
+        },
+        {
+          "type": "arreglo",
           "text": "Material en tablet: Ajustes en una columna centrada (iban de borde a borde), Identificar canción centrado y el título de Perfil alineado con su contenido; las páginas entran desde cerca, no desde media pantalla"
         }
       ]

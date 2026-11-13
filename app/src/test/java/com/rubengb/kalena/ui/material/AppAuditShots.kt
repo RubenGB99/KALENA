@@ -5,6 +5,7 @@ import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onFirst
@@ -50,13 +51,16 @@ open class AppAuditShots : MaterialShots() {
     /** Where the tab bar's «Inicio» is (its left edge, px), frame by frame. */
     private val homeX = ArrayList<Float?>()
 
+    /** Captures thrown away before each kept one (Robolectric: the first can miss what was just drawn). */
+    private var discard = 1
+
     private fun record(name: String, n: Int, audit: FrameAudit): List<android.graphics.Rect?> {
         val out = ArrayList<android.graphics.Rect?>()
         light.clear()
         homeX.clear()
         repeat(n) { k ->
             compose.mainClock.advanceTimeBy(16)
-            compose.onRoot().captureToImage().asAndroidBitmap().recycle()
+            repeat(discard) { compose.onRoot().captureToImage().asAndroidBitmap().recycle() }
             val bmp = compose.onRoot().captureToImage().asAndroidBitmap()
             audit.add(bmp)
             out += blueBox(bmp)
@@ -255,7 +259,7 @@ open class AppAuditShots : MaterialShots() {
         assertTrue("pages: $failures", failures.isEmpty())
     }
 
-    /** The player's «Más opciones» menu opening and closing over the open player: nothing blinks. */
+    /** The player's «Más opciones» menu opening over the open player: nothing blinks. */
     @Test fun playerMenuOpensAndCloses() {
         fakeServerCovers()
         playing(song("Prueba Azul", "Kalena Pruebas").copy(artwork = art("audit_now_blue", 215f)), isPlaying = false)
@@ -272,12 +276,83 @@ open class AppAuditShots : MaterialShots() {
             val d = compose.onAllNodes(androidx.compose.ui.test.isPopup()).fetchSemanticsNodes()
             if (d.isNotEmpty()) shot("player_menu_$layoutClass")
         }
-        // A touch outside it closes it.
-        compose.onAllNodes(androidx.compose.ui.test.isRoot()).onFirst().performTouchInput { down(androidx.compose.ui.geometry.Offset(width / 2f, height - 8f)); up() }
-        record("player_menu_close", 30, audit)
+        // (Closing: menuEntryCloses; a touch outside did not reach it here.)
         val b = audit.blinks()
         java.io.File(out, "player_menu_${layoutClass}_blinks.txt").writeText(b.joinToString("\n"))
         assertTrue("player menu: blinks: $b", b.isEmpty())
+    }
+
+    /**
+     * A sheet coming up from below and going down (Rubén, 13-nov, 23:58, «haz el punto 1»): from
+     * the player's «Más opciones», «Añadir a una playlist»; closed with a touch above it. Frame by
+     * frame: nothing blinks.
+     */
+    @Test fun sheetOpensAndCloses() {
+        fakeServerCovers()
+        playing(song("Prueba Azul", "Kalena Pruebas").copy(artwork = art("audit_now_blue", 215f)), isPlaying = false)
+        val open = MutableStateFlow(0)
+        compose.mainClock.autoAdvance = false
+        setMaterial(0xFFE91E63.toInt()) { MainScaffold(layoutClass, open, mode) }
+        repeat(30) { Thread.sleep(20); org.robolectric.shadows.ShadowLooper.idleMainLooper(); compose.mainClock.advanceTimeBy(100) }
+        compose.runOnIdle { open.value = 1 }
+        repeat(20) { compose.mainClock.advanceTimeBy(100) }
+        compose.onAllNodesWithContentDescription("Más opciones").onFirst().performClick()
+        repeat(10) { compose.mainClock.advanceTimeBy(100) }
+        val audit = FrameAudit(24)
+        compose.onAllNodesWithText("Añadir a una playlist").onFirst().performClick()
+        record("sheet_open", 40, audit)
+        if (System.getProperty("shots") != null) shot("sheet_$layoutClass")
+        compose.onAllNodes(androidx.compose.ui.test.isRoot()).onFirst().performTouchInput { down(androidx.compose.ui.geometry.Offset(width / 2f, 40f)); up() }
+        record("sheet_close", 40, audit)
+        val b = audit.blinks()
+        java.io.File(out, "sheet_${layoutClass}_blinks.txt").writeText(b.joinToString("\n"))
+        assertTrue("sheet: blinks: $b", b.isEmpty())
+    }
+
+    /**
+     * The same menu closing as one of its entries is chosen («Me gusta»): it blinked (1 → 0.44 →
+     * 0.77 → 0.37 → 0, 14-nov), see MaterialMenu.
+     */
+    @Test fun menuEntryCloses() {
+        fakeServerCovers()
+        playing(song("Prueba Azul", "Kalena Pruebas").copy(artwork = art("audit_now_blue", 215f)), isPlaying = false)
+        val open = MutableStateFlow(0)
+        compose.mainClock.autoAdvance = false
+        setMaterial(0xFFE91E63.toInt()) { MainScaffold(layoutClass, open, mode) }
+        repeat(30) { Thread.sleep(20); org.robolectric.shadows.ShadowLooper.idleMainLooper(); compose.mainClock.advanceTimeBy(100) }
+        compose.runOnIdle { open.value = 1 }
+        repeat(20) { compose.mainClock.advanceTimeBy(100) }
+        compose.onAllNodesWithContentDescription("Más opciones").onFirst().performClick()
+        repeat(10) { compose.mainClock.advanceTimeBy(100) }
+        val audit = FrameAudit(24)
+        compose.onAllNodesWithText("Me gusta").onFirst().performClick()
+        record("menu_entry", 30, audit)
+        val b = audit.blinks()
+        assertTrue("menu entry: blinks: $b", b.isEmpty())
+    }
+
+    /** Buscar: the field tapped and a word typed, letter by letter, frame by frame: nothing blinks. */
+    @Test fun searchTyping() {
+        fakeServerCovers()
+        playing(song("Prueba Azul", "Kalena Pruebas").copy(artwork = art("audit_now_blue", 215f)), isPlaying = false)
+        val open = MutableStateFlow(0)
+        compose.mainClock.autoAdvance = false
+        setMaterial(0xFFE91E63.toInt()) { MainScaffold(layoutClass, open, mode) }
+        repeat(30) { Thread.sleep(20); org.robolectric.shadows.ShadowLooper.idleMainLooper(); compose.mainClock.advanceTimeBy(100) }
+        compose.onAllNodesWithContentDescription("Buscar").onFirst().performClick()
+        repeat(10) { Thread.sleep(10); org.robolectric.shadows.ShadowLooper.idleMainLooper(); compose.mainClock.advanceTimeBy(100) }
+        val audit = FrameAudit(24)
+        val field = compose.onAllNodes(androidx.compose.ui.test.hasSetTextAction()).onFirst()
+        field.performClick()
+        record("search_focus", 20, audit)
+        for ((i, word) in listOf("R", "Ro", "Ros").withIndex()) {
+            field.performTextReplacement(word)
+            record("search_type_$i", 20, audit)
+        }
+        if (System.getProperty("shots") != null) shot("search_typed_$layoutClass")
+        val b = audit.blinks()
+        java.io.File(out, "search_${layoutClass}_blinks.txt").writeText(b.joinToString("\n"))
+        assertTrue("search: blinks: $b", b.isEmpty())
     }
 
     @Test fun playerOpensAndCloses() {

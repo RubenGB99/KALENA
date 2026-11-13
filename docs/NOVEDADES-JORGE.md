@@ -11,6 +11,7 @@ versión y lo que cambia, sin detalles técnicos.
   sale bien (álbumes, portadas animadas, fotos, logos y letras) para enviarlo.
 - **Ajustes:** las explicaciones se leen enteras; en tablet, en una columna centrada.
 - **Páginas:** al abrir o volver, la vieja y la nueva ya no se leen una encima de otra.
+- **Menús (⋮):** ya no parpadean al elegir una opción.
 - **Tablet:** Identificar canción centrado y Perfil alineado.
 
 ### 3.1.20 — Logos de Apple Music y portadas animadas (13-nov)
