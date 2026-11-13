@@ -39,6 +39,10 @@
         {
           "type": "mejora",
           "text": "Material: la página de un artista pone en Jellyfin la foto y el logo de Apple Music, como Galaxy (con «Sincronizar con Apple Music» y siendo administrador)"
+        },
+        {
+          "type": "arreglo",
+          "text": "Portadas animadas de Apple Music: solo se ponen si son la misma imagen que la portada del álbum (Short n' Sweet (Deluxe) se movía con la de la edición normal, otra imagen)"
         }
       ]
     },

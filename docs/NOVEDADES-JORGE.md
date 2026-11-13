@@ -16,6 +16,8 @@ versión y lo que cambia, sin detalles técnicos.
   más estrecho.
 - **Letra:** la tarjeta hace un fundido al cambiar de canción y no se mezcla con la letra completa al abrirla.
 - **Artista:** desde Material también se ponen en Jellyfin la foto y el logo de Apple Music (como en Galaxy).
+- **Portadas animadas de Apple:** solo si son la misma imagen que la portada del álbum. Short n' Sweet (Deluxe) se
+  movía con la de la edición normal, que es otra foto.
 
 ### 3.1.13 — Windows 1.7.0 y arreglos de la tablet (13-nov)
 - **Galaxy, artista:** también las canciones en las que colabora y los álbumes compartidos (como Material).
