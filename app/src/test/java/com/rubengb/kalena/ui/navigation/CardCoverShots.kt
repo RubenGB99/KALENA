@@ -547,6 +547,32 @@ open class CardCoverShots : MaterialShots() {
      * Jorge's video of 9-nov: back from an artist's page scrolled down, the photo (off the top)
      * must not fly down onto the card as a big square: the page shrinks into the card instead.
      */
+    /**
+     * Rubén, 13-nov: the audit of every animation, the tablet first. The artist's page going down
+     * and back up a little each frame (its header photo going, the name coming into the bar):
+     * nothing blinks.
+     */
+    @Test fun artistPageScrolls() {
+        scene(artist = true) { _, _ -> }
+        open()
+        repeat(60) { compose.mainClock.advanceTimeBy(16) }
+        val density = androidx.test.core.app.ApplicationProvider.getApplicationContext<android.content.Context>().resources.displayMetrics.density
+        for ((name, step) in listOf("down" to 14f, "up" to -14f)) {
+            val audit = com.rubengb.kalena.ui.FrameAudit(24)
+            repeat(50) { k ->
+                compose.runOnIdle { artistList.dispatchRawDelta(step * density) }
+                compose.mainClock.advanceTimeBy(16)
+                compose.onRoot().captureToImage().asAndroidBitmap().recycle()
+                compose.onRoot().captureToImage().asAndroidBitmap().let { audit.add(it); it.recycle() }
+                if (System.getProperty("shots") != null && k % 5 == 0) shot("artist_scroll_${name}_${layoutClass}_%02d".format(k))
+                if (k % 10 == 0) System.gc()
+            }
+            val blinks = audit.blinks()
+            java.io.File(out, "artist_scroll_${name}_${layoutClass}_blinks.txt").writeText(blinks.joinToString("\n"))
+            assertTrue("artist page going $name: blinks: $blinks", blinks.isEmpty())
+        }
+    }
+
     @Test fun artistScrolledDownDoesNotFly() {
         var nav: NavHostController? = null
         scene(artist = true) { n, _ -> nav = n }
