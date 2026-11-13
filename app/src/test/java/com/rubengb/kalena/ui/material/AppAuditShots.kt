@@ -87,6 +87,61 @@ open class AppAuditShots : MaterialShots() {
         }
     }
 
+    /** The queue over the open player: how it looks (the app and the sheet's own window). */
+    @Test fun queueShot() {
+        org.junit.Assume.assumeTrue(System.getProperty("shots") != null)
+        fakeServerCovers()
+        queue((1..8).map { song("Prueba $it", "Kalena Pruebas").copy(id = "q$it", artwork = if (it == 1) art("audit_now_blue", 215f) else art("audit_q$it", 30f + it * 37f)) }, 0)
+        val open = MutableStateFlow(0)
+        compose.mainClock.autoAdvance = false
+        setMaterial(0xFFE91E63.toInt()) { MainScaffold(layoutClass, open, mode) }
+        repeat(30) { Thread.sleep(20); org.robolectric.shadows.ShadowLooper.idleMainLooper(); compose.mainClock.advanceTimeBy(100) }
+        compose.runOnIdle { open.value = 1 }
+        repeat(20) { compose.mainClock.advanceTimeBy(100) }
+        compose.onNodeWithContentDescription("Cola").performClick()
+        repeat(20) { compose.mainClock.advanceTimeBy(100) }
+        shot("queue_app_$layoutClass")
+        val d = compose.onNode(androidx.compose.ui.test.isDialog()).captureToImage().asAndroidBitmap()
+        java.io.File(out, "queue_sheet_$layoutClass.png").outputStream().use { d.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it) }
+    }
+
+    /** The queue coming up over the open player and going down («atrás»), frame by frame: nothing blinks. */
+    @Test fun queueOpensAndCloses() {
+        fakeServerCovers()
+        queue((1..8).map { song("Prueba $it", "Kalena Pruebas").copy(id = "q$it", artwork = if (it == 1) art("audit_now_blue", 215f) else art("audit_q$it", 30f + it * 37f)) }, 0)
+        val open = MutableStateFlow(0)
+        compose.mainClock.autoAdvance = false
+        var back: androidx.activity.OnBackPressedDispatcher? = null
+        setMaterial(0xFFE91E63.toInt()) {
+            back = androidx.activity.compose.LocalOnBackPressedDispatcherOwner.current?.onBackPressedDispatcher
+            MainScaffold(layoutClass, open, mode)
+        }
+        repeat(30) { Thread.sleep(20); org.robolectric.shadows.ShadowLooper.idleMainLooper(); compose.mainClock.advanceTimeBy(100) }
+        compose.runOnIdle { open.value = 1 }
+        repeat(20) { compose.mainClock.advanceTimeBy(100) }
+        fun sheetFrames(name: String, n: Int, audit: FrameAudit) {
+            repeat(n) { k ->
+                compose.mainClock.advanceTimeBy(16)
+                val dialogs = compose.onAllNodes(androidx.compose.ui.test.isDialog()).fetchSemanticsNodes()
+                if (dialogs.isEmpty()) return
+                compose.onNode(androidx.compose.ui.test.isDialog()).captureToImage().asAndroidBitmap().recycle()
+                val bmp = compose.onNode(androidx.compose.ui.test.isDialog()).captureToImage().asAndroidBitmap()
+                audit.add(bmp)
+                if (System.getProperty("shots") != null && (k < 12 || k % 3 == 0)) java.io.File(out, "%s_%s_%02d.png".format(name, layoutClass, k)).outputStream().use { bmp.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it) }
+                bmp.recycle()
+                if (k % 8 == 0) System.gc()
+            }
+        }
+        val up = FrameAudit(24)
+        compose.onNodeWithContentDescription("Cola").performClick()
+        sheetFrames("queue_up", 40, up)
+        assertTrue("queue coming up: blinks: ${up.blinks()}", up.blinks().isEmpty())
+        val down = FrameAudit(24)
+        compose.runOnUiThread { back!!.onBackPressed() }
+        sheetFrames("queue_down", 40, down)
+        assertTrue("queue going down: blinks: ${down.blinks()}", down.blinks().isEmpty())
+    }
+
     @Test fun playerOpensAndCloses() {
         fakeServerCovers()
         // (Recording a video with a real cover, -Pphoto: served for «zz_green», nothing measured.)

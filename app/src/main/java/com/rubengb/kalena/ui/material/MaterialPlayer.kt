@@ -252,8 +252,11 @@ fun MaterialPlayerOverlay(
                             }
                             .graphicsLayer { alpha = 1f - androidx.compose.animation.core.FastOutLinearInEasing.transform((full() / 0.35f).coerceIn(0f, 1f)) },
                     ) {
-                        // In the side panel the window already keeps clear of the bars.
-                        MaterialPlayerScreen(onCollapse = onCollapse, hideArt = artHidden, onArt = { artPanel = it }, onToggleFull = onToggleFull, isFull = { false }, edgeInsets = false)
+                        // In the side panel the window already keeps clear of the bars; its sheets
+                        // (the queue…) come up in the panel.
+                        androidx.compose.runtime.CompositionLocalProvider(LocalSheetAnchor provides { sideNow()?.translate(origin) }) {
+                            MaterialPlayerScreen(onCollapse = onCollapse, hideArt = artHidden, onArt = { artPanel = it }, onToggleFull = onToggleFull, isFull = { false }, edgeInsets = false)
+                        }
                     }
                 }
                 // The whole screen's layout, where it ends.

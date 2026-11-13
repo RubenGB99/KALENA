@@ -49,7 +49,7 @@ class FrameAudit(private val cellPx: Int, private val edgesX: List<Int> = emptyL
      * or part of it: a cell an edge goes across shows a mix of what it showed and what came in, so
      * its colour on the way from its own to a colour beside it counts too.
      */
-    private fun cameFromBeside(t: Int, cx: Int, cy: Int, near: Float, reach: Int = maxOf(4, cols / 6)): Boolean {
+    private fun cameFromBeside(t: Int, cx: Int, cy: Int, near: Float, reach: Int = maxOf(4, cols / 6), reachUp: Int = maxOf(reach, rows / 4)): Boolean {
         // By the screen's sides, what comes in may come from outside it (a cover sliding in).
         if (cx < 4 || cx >= cols - 4) return true
         // So may it by an edge something is drawn up to ([edgesX], in px: the player's carousel on
@@ -58,7 +58,8 @@ class FrameAudit(private val cellPx: Int, private val edgesX: List<Int> = emptyL
         val i = (cy * cols + cx) * 3
         val now = frames[t]; val before = frames[t - 1]
         val x0 = now[i] - before[i]; val x1 = now[i + 1] - before[i + 1]; val x2 = now[i + 2] - before[i + 2]
-        for (ny in maxOf(0, cy - reach)..minOf(rows - 1, cy + reach)) for (nx in maxOf(0, cx - reach)..minOf(cols - 1, cx + reach)) {
+        // (Up and down further: sheets and lists go up or down fast, a row of the queue a frame.)
+        for (ny in maxOf(0, cy - reachUp)..minOf(rows - 1, cy + reachUp)) for (nx in maxOf(0, cx - reach)..minOf(cols - 1, cx + reach)) {
             if (nx == cx && ny == cy) continue
             val j = (ny * cols + nx) * 3
             if (dist(now, i, before, j) < near) return true
