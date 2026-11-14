@@ -98,6 +98,9 @@ open class AppAuditShots : MaterialShots() {
             val over = light.withIndex().filter { it.value[i] > most }.map { "${it.index}:${it.value[i]}" }
             assertTrue("$name: lighter on the way at ${spots[i]} than before and after ($most): $over", over.isEmpty())
         }
+        // B and C («Fondo (prueba)»): the background is the cover itself, blurred, the same blue the
+        // cover is found by: where the cover is cannot be told by its colour (blinks still are).
+        if (look == com.rubengb.kalena.data.settings.MaterialLook.IMAGE || look == com.rubengb.kalena.data.settings.MaterialLook.MIX) return
         val none = boxes.withIndex().filter { it.value == null }.map { it.index }
         assertTrue("$name: frames with no cover: $none", none.isEmpty())
         val w = compose.onRoot().captureToImage().width
