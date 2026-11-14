@@ -120,7 +120,7 @@ fun SonoraRoot(
             playlistNames = settings.playlistNames,
             galaxy = settings.playerStyle == com.rubengb.kalena.data.settings.PlayerStyle.GALAXY,
             material = material,
-            vivid = material && settings.materialVivid,
+            look = if (material) settings.materialLook else com.rubengb.kalena.data.settings.MaterialLook.PLAIN,
         ),
         accents = accents,
         fontFamily = fontFamily,

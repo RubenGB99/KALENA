@@ -16,7 +16,7 @@ import org.junit.Test
 open class PlayerShots : MaterialShots() {
     private fun render(name: String, isPlaying: Boolean, screen: Boolean = true) {
         assumeTrue(System.getProperty("shots") != null)
-        if (vivid) vividSong() else playing(song("SUPERESTRELLA", "Aitana"), isPlaying = isPlaying)
+        if (vivid || System.getProperty("photo") != null) vividSong() else playing(song("SUPERESTRELLA", "Aitana"), isPlaying = isPlaying)
         // The wave and the karaoke never stop while playing: the clock is moved by hand.
         compose.mainClock.autoAdvance = false
         setMaterial(0xFFE91E63.toInt()) {
@@ -46,12 +46,32 @@ open class PlayerShots : MaterialShots() {
     }
 }
 
-class PlayerShotsVivid : PlayerShots() {
-    override val vivid = true
+class PlayerShotsLookA : PlayerShots() {
+    override val look = com.rubengb.kalena.data.settings.MaterialLook.COLOR
 }
 
 @org.robolectric.annotation.Config(qualifiers = "w1280dp-h800dp-land-xhdpi")
-class PlayerShotsVividTablet : PlayerShots() {
+class PlayerShotsLookATablet : PlayerShots() {
     override val tablet = true
-    override val vivid = true
+    override val look = com.rubengb.kalena.data.settings.MaterialLook.COLOR
+}
+
+class PlayerShotsLookB : PlayerShots() {
+    override val look = com.rubengb.kalena.data.settings.MaterialLook.IMAGE
+}
+
+@org.robolectric.annotation.Config(qualifiers = "w1280dp-h800dp-land-xhdpi")
+class PlayerShotsLookBTablet : PlayerShots() {
+    override val tablet = true
+    override val look = com.rubengb.kalena.data.settings.MaterialLook.IMAGE
+}
+
+class PlayerShotsLookC : PlayerShots() {
+    override val look = com.rubengb.kalena.data.settings.MaterialLook.MIX
+}
+
+@org.robolectric.annotation.Config(qualifiers = "w1280dp-h800dp-land-xhdpi")
+class PlayerShotsLookCTablet : PlayerShots() {
+    override val tablet = true
+    override val look = com.rubengb.kalena.data.settings.MaterialLook.MIX
 }

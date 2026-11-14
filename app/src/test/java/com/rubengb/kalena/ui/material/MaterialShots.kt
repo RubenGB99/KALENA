@@ -43,15 +43,16 @@ abstract class MaterialShots {
 
     /** The tablet's version of a phone's pictures (audit of 13-nov): EXPANDED, shots named «…_tab». */
     protected open val tablet: Boolean = false
-    /** «Más color (prueba)» on (14-nov): shots named «…_vivo». */
-    protected open val vivid: Boolean = false
+    /** One of the designs to choose from (14-nov, «Fondo (prueba)»): shots named «…_A», «…_B», «…_C». */
+    protected open val look: com.rubengb.kalena.data.settings.MaterialLook = com.rubengb.kalena.data.settings.MaterialLook.PLAIN
+    protected val vivid: Boolean get() = look != com.rubengb.kalena.data.settings.MaterialLook.PLAIN
 
     protected val container: AppContainer by lazy { AppContainer(ApplicationProvider.getApplicationContext()) }
 
     protected fun setMaterial(seed: Int?, content: @Composable () -> Unit) {
         compose.setContent {
             CompositionLocalProvider(LocalAppContainer provides container, com.rubengb.kalena.ui.navigation.LocalLayoutClass provides if (tablet) com.rubengb.kalena.ui.navigation.LayoutClass.EXPANDED else com.rubengb.kalena.ui.navigation.LayoutClass.COMPACT) {
-                SonoraTheme(visual = VisualPrefs(material = true, vivid = vivid), materialScheme = CoverScheme.colorScheme(seed)) {
+                SonoraTheme(visual = VisualPrefs(material = true, look = look), materialScheme = CoverScheme.colorScheme(seed)) {
                     Box(Modifier.fillMaxSize().background(androidx.compose.material3.MaterialTheme.colorScheme.surface)) { content() }
                 }
             }
@@ -138,6 +139,6 @@ abstract class MaterialShots {
 
     protected fun shot(name: String) {
         val bmp: Bitmap = compose.onRoot().captureToImage().asAndroidBitmap()
-        File(out, "$name${if (tablet) "_tab" else ""}${if (vivid) "_vivo" else ""}.png").outputStream().use { bmp.compress(Bitmap.CompressFormat.PNG, 100, it) }
+        File(out, "$name${if (tablet) "_tab" else ""}${when (look) { com.rubengb.kalena.data.settings.MaterialLook.PLAIN -> ""; com.rubengb.kalena.data.settings.MaterialLook.COLOR -> "_A"; com.rubengb.kalena.data.settings.MaterialLook.IMAGE -> "_B"; com.rubengb.kalena.data.settings.MaterialLook.MIX -> "_C" }}.png").outputStream().use { bmp.compress(Bitmap.CompressFormat.PNG, 100, it) }
     }
 }

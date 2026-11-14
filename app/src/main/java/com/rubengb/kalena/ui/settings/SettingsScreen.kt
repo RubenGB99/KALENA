@@ -107,7 +107,7 @@ enum class SettingsCategory(val title: String, val icon: ImageVector, val symbol
     }
 }
 
-private enum class Dialog { NONE, SWIPE_RIGHT, SWIPE_LEFT, ENDPOINTS, MODE, WIFI_Q, MOBILE_Q, NORMALIZATION, THEME, HOME_HEADER, SCREEN_MODE, PLAYLIST_NAMES, APPLE_PHOTOS, PLAYS_RESET, COLLABORATIONS, GEMINI_KEY, CONNECTION_LOG }
+private enum class Dialog { NONE, SWIPE_RIGHT, SWIPE_LEFT, ENDPOINTS, MODE, WIFI_Q, MOBILE_Q, NORMALIZATION, THEME, HOME_HEADER, MATERIAL_LOOK, SCREEN_MODE, PLAYLIST_NAMES, APPLE_PHOTOS, PLAYS_RESET, COLLABORATIONS, GEMINI_KEY, CONNECTION_LOG }
 
 @Composable
 fun SettingsScreen(contentPadding: PaddingValues, category: String? = null) {
@@ -340,6 +340,10 @@ private fun SettingsCategoryScreen(category: SettingsCategory, contentPadding: P
             onSelect = { m -> update { it.copy(screenMode = m) } }, onDismiss = { dialog = Dialog.NONE },
         )
         // Material has its own (Jorge, 4-nov: the option did nothing there), so Galaxy's stays.
+        Dialog.MATERIAL_LOOK -> ChoiceDialog(
+            "Fondo (prueba)", com.rubengb.kalena.data.settings.MaterialLook.entries, s.materialLook, { it.label },
+            onSelect = { l -> update { it.copy(materialLook = l) } }, onDismiss = { dialog = Dialog.NONE },
+        )
         Dialog.HOME_HEADER -> ChoiceDialog(
             "Encabezado de Inicio", com.rubengb.kalena.data.settings.HomeHeaderStyle.entries,
             if (s.playerStyle == com.rubengb.kalena.data.settings.PlayerStyle.IMMERSIVE) s.materialHomeHeader else s.homeHeader, { it.label },
@@ -563,11 +567,11 @@ private fun SettingsCategoryScreen(category: SettingsCategory, contentPadding: P
                         PaletteSetting(s, material = materialStyle) { t -> update(t) }
                         if (materialStyle) {
                             Divider()
-                            SettingSwitch(
-                                "Más color (prueba)",
-                                "El color de la portada que suena tiñe Inicio y el reproductor.",
-                                s.materialVivid,
-                                { v -> update { it.copy(materialVivid = v) } },
+                            SettingClick(
+                                "Fondo (prueba)",
+                                s.materialLook.label,
+                                onClick = { dialog = Dialog.MATERIAL_LOOK },
+                                subtitle = "Diseños de Inicio y del reproductor para elegir. " + s.materialLook.description,
                             )
                         }
                         Divider()

@@ -93,9 +93,18 @@ data class VisualPrefs(
     val galaxy: Boolean = false,
     /** Style Material (3.0.0): Material 3 Expressive with the playing cover's colours (Móvil and Tablet). */
     val material: Boolean = false,
-    /** Material «Más color (prueba)»: the playing cover's colours across Inicio and the player. */
-    val vivid: Boolean = false,
-)
+    /** Material's design to choose from («Fondo (prueba)», 14-nov). */
+    val look: com.rubengb.kalena.data.settings.MaterialLook = com.rubengb.kalena.data.settings.MaterialLook.PLAIN,
+) {
+    /** The cover's colour across the top of Inicio (A, C), and see-through pieces over it. */
+    val vivid: Boolean get() = look == com.rubengb.kalena.data.settings.MaterialLook.COLOR || look == com.rubengb.kalena.data.settings.MaterialLook.MIX
+    /** The player's own background: the cover's colour (A) or the cover blurred (B, C). */
+    val playerColour: Boolean get() = look != com.rubengb.kalena.data.settings.MaterialLook.PLAIN
+    val playerImage: Boolean get() = look == com.rubengb.kalena.data.settings.MaterialLook.IMAGE || look == com.rubengb.kalena.data.settings.MaterialLook.MIX
+    /** What plays, big, at the top of Inicio (B, C). */
+    val homeFeatured: Boolean get() = look == com.rubengb.kalena.data.settings.MaterialLook.IMAGE || look == com.rubengb.kalena.data.settings.MaterialLook.MIX
+}
+
 
 val LocalSonoraColors = staticCompositionLocalOf { DarkSonoraColors }
 val LocalVisualPrefs = compositionLocalOf { VisualPrefs() }

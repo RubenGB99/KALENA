@@ -63,7 +63,7 @@ open class HomeShots : MaterialShots() {
     @Test fun whole() {
         assumeTrue(System.getProperty("shots") != null)
         fakeServerCovers()
-        if (vivid) vividSong()
+        if (vivid || System.getProperty("photo") != null) vividSong()
         val ar = { n: String -> listOf(com.rubengb.kalena.domain.model.ArtistRef("a" + n.hashCode(), n)) }
         fun album(id: String, t: String, a: String, h: Float) = com.rubengb.kalena.domain.model.Album(id, t, ar(a), 2019, 10, null, art(id, h), false, null)
         val quick = listOf(
@@ -118,12 +118,32 @@ class HomeShotsTablet : HomeShots() {
     override val tablet = true
 }
 
-class HomeShotsVivid : HomeShots() {
-    override val vivid = true
+class HomeShotsLookA : HomeShots() {
+    override val look = com.rubengb.kalena.data.settings.MaterialLook.COLOR
 }
 
 @org.robolectric.annotation.Config(qualifiers = "w1280dp-h800dp-land-xhdpi")
-class HomeShotsVividTablet : HomeShots() {
+class HomeShotsLookATablet : HomeShots() {
     override val tablet = true
-    override val vivid = true
+    override val look = com.rubengb.kalena.data.settings.MaterialLook.COLOR
+}
+
+class HomeShotsLookB : HomeShots() {
+    override val look = com.rubengb.kalena.data.settings.MaterialLook.IMAGE
+}
+
+@org.robolectric.annotation.Config(qualifiers = "w1280dp-h800dp-land-xhdpi")
+class HomeShotsLookBTablet : HomeShots() {
+    override val tablet = true
+    override val look = com.rubengb.kalena.data.settings.MaterialLook.IMAGE
+}
+
+class HomeShotsLookC : HomeShots() {
+    override val look = com.rubengb.kalena.data.settings.MaterialLook.MIX
+}
+
+@org.robolectric.annotation.Config(qualifiers = "w1280dp-h800dp-land-xhdpi")
+class HomeShotsLookCTablet : HomeShots() {
+    override val tablet = true
+    override val look = com.rubengb.kalena.data.settings.MaterialLook.MIX
 }

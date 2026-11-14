@@ -298,10 +298,11 @@ data class AppSettings(
     /** Inicio's header in style Material: its own, the K in the middle by default (Rubén's prototype). */
     val materialHomeHeader: HomeHeaderStyle = HomeHeaderStyle.LOGO_CENTERED,
     /**
-     * «Más color (prueba)», Material (Rubén, 14-nov, 00:27: «me gusta Material pero siento que está
-     * soso»): the playing cover's own colours across Inicio and the player. Off until he chooses.
+     * «Fondo (prueba)», Material (Rubén, 14-nov, 00:27: «me gusta Material pero siento que está
+     * soso»; 00:53: «pensaba que eran varios diseños de Inicio y Reproductor para elegir»): the
+     * designs to choose from, in the app itself. As it was until he chooses.
      */
-    val materialVivid: Boolean = false,
+    val materialLook: MaterialLook = MaterialLook.PLAIN,
     /** Chosen screen mode; null = not chosen yet (Móvil on phones, Tablet on large screens). */
     val screenMode: ScreenMode? = null,
     /** Tablet mode: player on the whole screen or as a panel docked on the right. */
@@ -419,3 +420,12 @@ fun AppSettings.identifyLivesInSearch(material: Boolean): Boolean = identifyInSe
 
 /** When Kalena shows the albums' moving covers from Apple Music. */
 enum class AppleMotion(val label: String) { ALWAYS("Siempre"), WIFI("Solo con wifi"), NEVER("Nunca") }
+
+
+/** Material's designs to choose from (14-nov, see [AppSettings.materialLook]). */
+enum class MaterialLook(val label: String, val description: String) {
+    PLAIN("Como siempre", "Fondos oscuros, sin el color de la portada."),
+    COLOR("A · Color", "El color de la portada que suena tiñe el reproductor y la parte de arriba de Inicio."),
+    IMAGE("B · Imagen", "La portada difuminada de fondo en el reproductor y lo que suena, en grande, arriba en Inicio."),
+    MIX("C · Mezcla", "La portada difuminada en el reproductor; en Inicio, lo que suena en grande y su color arriba."),
+}

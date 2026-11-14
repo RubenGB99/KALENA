@@ -185,7 +185,7 @@ fun MaterialPlayerOverlay(
     // the whole screen (Rubén's video of 13-nov, 01:43: «esa ventana más clara porque sale?»).
     val miniColour = androidx.compose.material3.MaterialTheme.colorScheme.surfaceContainerHighest
     // («Más color»: the cover's, as MaterialPlayerScreen's own, so the box ends as the player is.)
-    val vividColours = rememberVividColors()
+    val vividColours = rememberPlayerColours()
     val playerTop = vividColours?.let { MaterialVivid.deep(it) } ?: androidx.compose.material3.MaterialTheme.colorScheme.surfaceContainerHigh
     val playerBottom = vividColours?.let { androidx.compose.ui.graphics.lerp(MaterialVivid.deep(it), androidx.compose.material3.MaterialTheme.colorScheme.surface, 0.82f) } ?: androidx.compose.material3.MaterialTheme.colorScheme.surface
     // How far the finger travels for the whole way: from the mini-player's cover to the big one's.
@@ -439,7 +439,7 @@ fun MaterialPlayerScreen(onCollapse: () -> Unit, hideArt: () -> Boolean, onArt: 
         }
     }
 
-    val vivid = rememberVividColors()
+    val vivid = rememberPlayerColours()
     val rootHolder = remember { RootHolder() }
     androidx.compose.runtime.CompositionLocalProvider(LocalPlayerRoot provides rootHolder) {
     Box(
@@ -449,6 +449,8 @@ fun MaterialPlayerScreen(onCollapse: () -> Unit, hideArt: () -> Boolean, onArt: 
             .background(materialPlayerBrush(scheme.surfaceContainerHigh, scheme.surface, vivid))
             .then(dragClose),
     ) {
+        // B and C: the cover itself, blurred, behind everything (as Apple Music's player).
+        if (com.rubengb.kalena.ui.theme.Sonora.visual.playerImage && vivid != null) MaterialPlayerImage(vivid)
         Column(Modifier.fillMaxSize().then(if (edgeInsets) Modifier.statusBarsPadding().navigationBarsPadding() else Modifier).padding(top = 8.dp, bottom = 16.dp)) {
             // The bar.
             Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
