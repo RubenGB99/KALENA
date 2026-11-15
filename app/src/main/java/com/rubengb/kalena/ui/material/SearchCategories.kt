@@ -22,6 +22,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.rubengb.kalena.domain.model.Album
 import com.rubengb.kalena.domain.model.ArtworkRef
 import com.rubengb.kalena.domain.model.Playlist
@@ -106,9 +107,10 @@ private fun SearchCategoryCard(c: SearchCategory, modifier: Modifier, onClick: (
                 .graphicsLayer { rotationZ = 18f; translationX = 10.dp.toPx(); translationY = 8.dp.toPx() },
         )
         Text(
-            c.title, color = Color.White, maxLines = 1, overflow = TextOverflow.Ellipsis,
-            style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight(600)),
-            modifier = Modifier.align(Alignment.BottomStart).padding(start = 12.dp, end = 52.dp, bottom = 8.dp),
+            // Two lines if it needs them (never cut with «…»: «Añadido recientemente» was, on a phone).
+            c.title, color = Color.White, maxLines = 2, overflow = TextOverflow.Ellipsis,
+            style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight(600), lineHeight = 16.sp),
+            modifier = Modifier.align(Alignment.BottomStart).padding(start = 12.dp, end = 48.dp, bottom = 7.dp),
         )
     }
 }
