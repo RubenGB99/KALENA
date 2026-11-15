@@ -73,7 +73,12 @@ fun ApplePhotosDialog(
                 }
                 Spacer(Modifier.padding(top = 8.dp))
                 Text("A quién", style = MaterialTheme.typography.titleSmall, color = Sonora.colors.textPrimary)
-                listOf("Solo los artistas sin foto", "Todos los artistas", "Elegir artistas").forEachIndexed { i, label ->
+                listOf(
+                    // Galaxy's words as they were (Jorge's style; independent review, 15-nov).
+                    if (Sonora.visual.material) "Solo los que les falta (foto o logo de Apple)" else "Solo los artistas sin foto",
+                    "Todos los artistas",
+                    "Elegir artistas",
+                ).forEachIndexed { i, label ->
                     Row(
                         Modifier.fillMaxWidth().clickable(role = Role.RadioButton) { who = i },
                         verticalAlignment = Alignment.CenterVertically,

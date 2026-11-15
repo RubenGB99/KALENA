@@ -10,6 +10,7 @@ import androidx.compose.ui.graphics.RectangleShape
 import com.rubengb.kalena.ui.theme.KalenaShapes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
@@ -101,11 +102,13 @@ fun DetailHero(
     galaxy: Boolean = false,
     /** Albums: the name in Kalena's own font, also under the cover (Rubén's note of 19-oct, point 4). */
     titleFont: Boolean = false,
+    /** Over the cover (an album: its moving cover from Apple Music, Rubén 13-nov). */
+    overCover: (@Composable (Modifier) -> Unit)? = null,
     actions: @Composable RowScope.() -> Unit,
 ) {
     val wide = LocalLayoutClass.current != LayoutClass.COMPACT
     if (fullBleed && !wide && !galaxy) {
-        FullBleedHero(artwork, title, subtitle, meta, description, onBack, localCover, placeholderIcon, onSubtitleClick, animateCover, badges, topActions, fadeTo, actions)
+        FullBleedHero(artwork, title, subtitle, meta, description, onBack, localCover, placeholderIcon, onSubtitleClick, animateCover, badges, topActions, fadeTo, actions, overCover)
         return
     }
     // The name goes on the cover unless playlists show it «Solo debajo»; then it shows under it
@@ -167,12 +170,12 @@ fun DetailHero(
                 Spacer(Modifier.weight(1f))
                 topActions()
             }
-            val art: @Composable (Modifier) -> Unit = { m ->
+            val art: @Composable (Modifier) -> Unit = { m -> Box(m) {
                 Artwork(
                     ref = artwork,
                     localPath = localCover,
                     contentDescription = "Portada de $title",
-                    modifier = m.shadow(if (Sonora.visual.material) 16.dp else 24.dp, heroShape(circular), ambientColor = if (Sonora.visual.material) Color.Black else colors.vibrant, spotColor = if (Sonora.visual.material) Color.Black else colors.vibrant),
+                    modifier = Modifier.matchParentSize().shadow(if (Sonora.visual.material) 16.dp else 24.dp, heroShape(circular), ambientColor = if (Sonora.visual.material) Color.Black else colors.vibrant, spotColor = if (Sonora.visual.material) Color.Black else colors.vibrant),
                     size = ArtSize.LARGE,
                     shape = heroShape(circular),
                     placeholderIcon = placeholderIcon,
@@ -180,7 +183,8 @@ fun DetailHero(
                     monogram = monogram,
                     animate = animateCover,
                 )
-            }
+                overCover?.invoke(Modifier.matchParentSize().clip(heroShape(circular)))
+            } }
             if (wide) {
                 Row(
                     Modifier.fillMaxWidth().padding(horizontal = 28.dp, vertical = 12.dp),
@@ -229,6 +233,7 @@ private fun FullBleedHero(
     topActions: @Composable RowScope.() -> Unit,
     fadeTo: Color,
     actions: @Composable RowScope.() -> Unit,
+    overCover: (@Composable (Modifier) -> Unit)? = null,
 ) {
     Column(Modifier.fillMaxWidth()) {
         // Taller than wide, as Apple's: the cover (cropped at the sides) reaches the buttons.
@@ -243,6 +248,7 @@ private fun FullBleedHero(
                 placeholderIcon = placeholderIcon,
                 animate = animateCover,
             )
+            overCover?.invoke(Modifier.fillMaxSize())
             // A little shade at the top for the buttons; from the middle down the cover melts into
             // the page's colour, so the title and the buttons read on it.
             Box(

@@ -12,7 +12,7 @@ import org.junit.Test
 import java.time.YearMonth
 
 /** Perfil and «Tu mes en Kalena» in style Material. */
-class ProfileShots : MaterialShots() {
+open class ProfileShots : MaterialShots() {
     private fun seed() = runBlocking {
         val now = YearMonth.now()
         val base = now.atDay(1).atStartOfDay(java.time.ZoneId.systemDefault()).toInstant().toEpochMilli()
@@ -33,4 +33,9 @@ class ProfileShots : MaterialShots() {
         repeat(30) { compose.mainClock.advanceTimeBy(100) }
         shot("profile")
     }
+}
+
+@org.robolectric.annotation.Config(qualifiers = "w1280dp-h800dp-land-xhdpi")
+class ProfileShotsTablet : ProfileShots() {
+    override val tablet = true
 }

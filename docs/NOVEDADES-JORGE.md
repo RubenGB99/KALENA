@@ -6,6 +6,38 @@ versión y lo que cambia, sin detalles técnicos.
 
 ## Versiones nuevas
 
+### 3.1.27 — Kalena Connect y Windows 1.7.1 (16-nov)
+- **Kalena Connect:** al pasar la música entre el móvil, la tablet y el PC ya no se pierde la cola, así
+  que «Siguiente» va a la siguiente (antes volvía a empezar la misma). Y empieza siempre la canción pedida.
+- **Windows 1.7.1:** el mismo arreglo.
+- Incluye todo lo de la 3.1.26, 3.1.25 y 3.1.20 de Rubén (logos de Apple Music, portadas animadas, la
+  revisión de Material), que no se habían publicado.
+
+### 3.1.26 — Arreglos (15-nov)
+- **Portadas animadas:** cada álbum se busca en Apple Music una sola vez, así Apple no deja de responder.
+- **Revisar la biblioteca (Material):** distingue cuando Apple no responde de cuando el álbum no está.
+- **Menús (⋮, Material):** un toque doble ya no repite la opción.
+- **Tablet (Material):** en Identificar canción el botón ya no salta al tocar «Escuchar».
+- **Fotos y logos de Apple Music:** en Galaxy, «Solo los artistas sin foto» como antes.
+
+### 3.1.25 — Revisión de Material (13-nov)
+- **Ajustes › Biblioteca › Revisar la biblioteca (Material):** repasa toda la biblioteca y da un informe de lo que no
+  sale bien (álbumes, portadas animadas, fotos, logos y letras) para enviarlo.
+- **Ajustes:** las explicaciones se leen enteras; en tablet, en una columna centrada.
+- **Páginas:** al abrir o volver, la vieja y la nueva ya no se leen una encima de otra.
+- **Menús (⋮):** ya no parpadean al elegir una opción.
+- **Tablet:** Identificar canción centrado y Perfil alineado.
+
+### 3.1.20 — Logos de Apple Music y portadas animadas (13-nov)
+- **Material, artista:** siempre el logo de Apple Music; el que trae Jellyfin por su cuenta ya no sale (si Apple no
+  tiene logo, el nombre). Galaxy no cambia.
+- **Ajustes › Fotos y logos de Apple Music:** «Solo los que les falta» también cambia los logos de Jellyfin que no son
+  de Apple, aunque el artista ya tenga foto.
+- **Tablet:** al abrir o cerrar el reproductor, la barra de abajo ya no se va hacia un lado y vuelve.
+- **Portadas animadas de Apple Music:** se encuentran muchas más (antes fallaban MOTOMAMI, Un verano sin ti, MAYHEM, BRAT…)
+  y ahora también se mueven en la página del álbum, no solo en el reproductor. Se guardan en el móvil la primera vez:
+  después salen al momento y sin gastar datos (también los vídeos de artista).
+
 ### 3.1.15 — Animaciones de Material, sobre todo en la tablet (13-nov)
 - **Reproductor:** al cambiar de canción ya no hay un instante sin carátula ni título, y el título viejo y el nuevo no se
   leen a la vez. Al deslizar sin llegar a cambiar, el borde de la siguiente ya no parpadea. Al abrirlo desde el mini, la

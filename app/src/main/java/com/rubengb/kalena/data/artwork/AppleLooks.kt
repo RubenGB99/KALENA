@@ -72,6 +72,10 @@ data class ArtistLook(
     val squareVideo: AppleVideo? = null,
 )
 
+/** An album found in Apple Music: its name there and its id. */
+@Serializable
+data class AlbumMatch(val name: String, val id: String? = null)
+
 /** How an album looks in Apple Music: its cover with Apple's colours. */
 @Serializable
 data class AlbumLook(val cover: AppleArt? = null)
@@ -162,19 +166,32 @@ class AppleLooks(client: OkHttpClient, private val json: Json, private val store
      * The album's moving cover in Apple Music (Jorge, 12-nov), when it has one: the square HLS
      * video of its page's header. Null: not in Apple Music, or no moving cover.
      */
-    suspend fun albumVideo(key: String, title: String, artist: String): AppleVideo? = cached("albumvideo2:$key", AppleVideo.serializer()) {
+    suspend fun albumVideo(key: String, title: String, artist: String): AppleVideo? = cached("albumvideo3:$key", AppleVideo.serializer()) {
         // The same edition first: «Short n' Sweet (Deluxe)» took the first «Short n' Sweet», the
         // normal one, and its moving cover, another picture (Rubén, 13-nov). Whether it is the
         // same picture is still looked at before showing it (AppleMotionCover, CoverMatch).
-        val id = pickAlbum(searchAll("$artist $title", "album"), title, artist)?.str("collectionId") ?: return@cached null
+        // (3: found by [findAlbum]; what the old search did not find is looked for again now.)
+        val id = findAlbum(title, artist)?.str("collectionId") ?: return@cached null
         val header = headerItem("album/$id", "containerDetailHeaderLockup") ?: return@cached null
         header.video("videoArtwork", "motionDetailSquare", "motionSquareVideo1x1", "motionDetailTall", "motionTallVideo3x4")
     }
 
+    /**
+     * The album as Apple Music has it, for «Revisar la biblioteca» (Rubén, 13-nov, 22:21: «quiero
+     * que lo mires todo»): its name there, or null when it is not found.
+     */
+    suspend fun albumMatch(
+        key: String,
+        title: String,
+        artist: String,
+        failed: (() -> Unit)? = null,
+    ): AlbumMatch? = cached("albummatch:$key", AlbumMatch.serializer(), failed = failed) {
+        val found = findAlbum(title, artist) ?: return@cached null
+        AlbumMatch(name = found.str("collectionName") ?: title, id = found.str("collectionId"))
+    }
+
     suspend fun album(key: String, title: String, artist: String): AlbumLook? = cached("album:$key", AlbumLook.serializer()) {
-        val id = search("$artist $title", "album") { r ->
-            same(r.str("collectionName")?.withoutExtras(), title.withoutExtras()) && same(r.str("artistName"), artist, loose = true)
-        }?.str("collectionId") ?: return@cached null
+        val id = findAlbum(title, artist)?.str("collectionId") ?: return@cached null
         val header = headerItem("album/$id", "containerDetailHeaderLockup") ?: return@cached null
         AlbumLook(cover = header.art("artwork"))
     }
@@ -184,9 +201,7 @@ class AppleLooks(client: OkHttpClient, private val json: Json, private val store
      * public search, the label from the album's page. Null: not in Apple Music.
      */
     suspend fun albumFooter(key: String, title: String, artist: String): AlbumFooter? = cached("albumfooter:$key", AlbumFooter.serializer()) {
-        val found = search("$artist $title", "album") { r ->
-            same(r.str("collectionName")?.withoutExtras(), title.withoutExtras()) && same(r.str("artistName"), artist, loose = true)
-        } ?: return@cached null
+        val found = findAlbum(title, artist) ?: return@cached null
         val label = runCatching {
             found.str("collectionId")?.let { id -> footerLabel(headerItem("album/$id", "containerDetailTracklistFooterLockup")) }
         }.getOrNull()
@@ -200,6 +215,8 @@ class AppleLooks(client: OkHttpClient, private val json: Json, private val store
         key: String,
         serializer: kotlinx.serialization.KSerializer<T>,
         maxAgeMs: Long = FOUND_KEEP_MS,
+        /** Told when Apple could not be asked (no connection, too many questions): not «not found». */
+        failed: (() -> Unit)? = null,
         load: suspend () -> T?,
     ): T? = locks.getOrPut(key) { Mutex() }.withLock {
         val kept = store?.get(key, Kept.serializer(serializer))
@@ -216,6 +233,7 @@ class AppleLooks(client: OkHttpClient, private val json: Json, private val store
             throw e
         } catch (_: Exception) {
             // No connection, or Apple changed its pages: what was known before (if anything).
+            if (kept == null) failed?.invoke()
             return@withLock kept?.look
         }
         memory[key] = loaded
@@ -225,14 +243,67 @@ class AppleLooks(client: OkHttpClient, private val json: Json, private val store
 
     // ------------------------------------------------------------------------------ Apple
 
-    /** The first result of Apple's public search (iTunes) that [matches]. */
-    private suspend fun search(term: String, entity: String, matches: (JsonObject) -> Boolean): JsonObject? =
-        searchAll(term, entity).firstOrNull(matches)
+    /**
+     * The album [title] by [artist] in Apple Music (Rubén, 13-nov, 20:53: «hay portadas animadas
+     * que no salen automáticamente, yo creo que eso no busca del todo bien»). Apple's search by
+     * «artist title» gives its ten best guesses, and with artists of many songs the album was often
+     * not among them: of 40 albums tried (13-nov, Spain), 15 were not found (MOTOMAMI, Un verano sin
+     * ti, MAYHEM, BRAT, Short n' Sweet (Deluxe)…) and one was taken for its single. So, when that
+     * search does not give it with exactly its name: among all the albums of the artist (by its
+     * id in Apple); then the search's nearest (same name without what is between brackets); then
+     * a search by the title alone. With this, the 40 were found.
+     */
+    private suspend fun findAlbum(title: String, artist: String): JsonObject? {
+        // Once per album while the app is open (independent review, 15-nov): the moving cover, the
+        // footer, the page's cover and «Revisar la biblioteca» each asked again, up to five
+        // questions each, and Apple's public search answers «too many» after some twenty a
+        // minute. Only what was answered is kept: a failure is asked again next time.
+        val k = "findalbum:${artist.lowercase()}|${title.lowercase()}"
+        return locks.getOrPut(k) { Mutex() }.withLock {
+            (memory[k] as? FoundAlbum)?.let { return@withLock it.album }
+            searchAlbum(title, artist).also { memory[k] = FoundAlbum(it) }
+        }
+    }
 
-    private suspend fun searchAll(term: String, entity: String): List<JsonObject> {
+    private class FoundAlbum(val album: JsonObject?)
+
+    private suspend fun searchAlbum(title: String, artist: String): JsonObject? {
+        // No artist in Jellyfin: nothing to tell the album from others of the same name.
+        if (artist.isBlank()) return null
+        val found = searchAll("$artist $title", "album")
+        val near = pickAlbum(found, title, artist)
+        if (near != null && same(near.str("collectionName"), title)) return near
+        for (id in artistIds(artist, found)) {
+            val theirs = albumsOf(id)
+            val mine = pickAlbum(theirs, title, artist) ?: continue
+            if (same(mine.str("collectionName"), title) || near == null) return mine
+        }
+        return near ?: pickAlbum(searchAll(title, "album", limit = 50), title, artist)
+    }
+
+    /** Apple's ids of the artist named exactly [artist]: from [found], then Apple's artists (two at most). */
+    private suspend fun artistIds(artist: String, found: List<JsonObject>): List<String> {
+        val ids = LinkedHashSet<String>()
+        found.filter { same(it.str("artistName"), artist) }.mapNotNullTo(ids) { it.str("artistId") }
+        if (ids.size < 2) searchAll(artist, "musicArtist").filter { same(it.str("artistName"), artist) }.mapNotNullTo(ids) { it.str("artistId") }
+        return ids.take(2)
+    }
+
+    /** The albums of Apple's artist [id] (up to 200). */
+    private suspend fun albumsOf(id: String): List<JsonObject> {
+        val url = "https://itunes.apple.com/lookup".toHttpUrl().newBuilder()
+            .addQueryParameter("id", id).addQueryParameter("entity", "album")
+            .addQueryParameter("limit", "200").addQueryParameter("country", country)
+            .build()
+        val body = get(url.toString()) ?: return emptyList()
+        return (json.parseToJsonElement(body).jsonObject["results"] as? JsonArray).orEmpty()
+            .mapNotNull { it as? JsonObject }.filter { it.str("wrapperType") == "collection" }
+    }
+
+    private suspend fun searchAll(term: String, entity: String, limit: Int = 10): List<JsonObject> {
         val url = "https://itunes.apple.com/search".toHttpUrl().newBuilder()
             .addQueryParameter("term", term).addQueryParameter("entity", entity)
-            .addQueryParameter("limit", "10").addQueryParameter("country", country)
+            .addQueryParameter("limit", limit.toString()).addQueryParameter("country", country)
             .build()
         val body = get(url.toString()) ?: return emptyList()
         return (json.parseToJsonElement(body).jsonObject["results"] as? JsonArray).orEmpty().mapNotNull { it as? JsonObject }

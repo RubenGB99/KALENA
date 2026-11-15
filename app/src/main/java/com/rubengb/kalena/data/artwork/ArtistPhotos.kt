@@ -51,7 +51,7 @@ class ArtistPhotos(
 ) {
     /** Who «Cambiar» goes through (point 11). */
     sealed interface Who {
-        /** Only the artists with no photo in Jellyfin (the default). */
+        /** The artists with no photo in Jellyfin, or whose logo there is not Apple's (the default). */
         data object WithoutPhoto : Who
         data object All : Who
         data class Chosen(val ids: Set<String>) : Who
@@ -95,6 +95,23 @@ class ArtistPhotos(
         runAll(AppleLooks.WEEK_MS, Who.All, pictures())
     }
 
+    /**
+     * Whether the logo Jellyfin has for [artist] is Apple Music's, the one Kalena saved there (and
+     * Jellyfin has not replaced it since): Material shows no other (Rubén, 13-nov, 13:13:
+     * «actualizarme siempre a los logos de los artistas de Apple Music, no quiero los que use
+     * Jellyfin»).
+     */
+    suspend fun isApplesLogo(artist: Artist): Boolean {
+        val tag = artist.logo?.tag ?: return false
+        return isOurs(store?.get("${artist.id}:$LOGO", Saved.serializer()), tag)
+    }
+
+    /** Apple Music is known (from what is kept) not to have [artist], or to have it without a logo. */
+    private suspend fun knownWithoutLogo(artist: Artist): Boolean {
+        val known = looks.knownArtist(artist.id) ?: return false
+        return known.look?.logo == null
+    }
+
     /** One artist, when its page opens with Apple's [look] at hand: only what is missing or changed. */
     fun syncOne(artist: Artist, look: ArtistLook) {
         scope.launch {
@@ -116,7 +133,15 @@ class ArtistPhotos(
             library.artistsWithMusic().filter { m ->
                 when (who) {
                     Who.All -> true
-                    Who.WithoutPhoto -> m.artist.artwork == null
+                    // And those whose logo in Jellyfin is not Apple's (Rubén, 13-nov: «no quiero los
+                    // que use Jellyfin»; with a photo, they were left with Jellyfin's).
+                    // Only in Material: Galaxy goes through those without a photo, as it did
+                    // (Jorge's style; independent review, 15-nov). And not the artists Apple Music
+                    // is already known to have no logo for: they were gone through every time.
+                    Who.WithoutPhoto -> m.artist.artwork == null || (
+                        !galaxy() && com.rubengb.kalena.data.settings.ApplePicture.LOGO in kinds &&
+                            !isApplesLogo(m.artist) && !knownWithoutLogo(m.artist)
+                        )
                     is Who.Chosen -> m.artist.id in who.ids
                 }
             }
@@ -214,6 +239,13 @@ class ArtistPhotos(
          * never sent one, Apple changed it, or Jellyfin's is not the one Kalena sent (its tag
          * changed). When Jellyfin's tag after sending was not known, a picture there counts as ours.
          */
+        /**
+         * Whether Jellyfin's picture (its tag [tagNow]) is the one Kalena saved ([saved]): saved and
+         * not replaced since (a tag unknown after saving counts as Kalena's, as in [needsUpload]).
+         */
+        internal fun isOurs(saved: Saved?, tagNow: String?): Boolean =
+            tagNow != null && saved != null && (saved.tag == null || saved.tag == tagNow)
+
         internal fun needsUpload(saved: Saved?, url: String, tagNow: String?): Boolean = when {
             tagNow == null -> true
             saved == null -> true

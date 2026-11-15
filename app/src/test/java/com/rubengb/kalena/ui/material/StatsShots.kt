@@ -39,7 +39,7 @@ import java.time.temporal.TemporalAdjusters
  * listens over the last months: the summary of week, month and year, its lists, an earlier week
  * and the profiles' card. Run with -Pshots.
  */
-class StatsShots : MaterialShots() {
+open class StatsShots : MaterialShots() {
     private val zone = ZoneId.systemDefault()
     private val today = LocalDate.now(zone)
     private val monday = today.with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY))
@@ -196,4 +196,9 @@ class StatsShots : MaterialShots() {
         settle()
         shot("stats_g_profile")
     }
+}
+
+@org.robolectric.annotation.Config(qualifiers = "w1280dp-h800dp-land-xhdpi")
+class StatsShotsTablet : StatsShots() {
+    override val tablet = true
 }

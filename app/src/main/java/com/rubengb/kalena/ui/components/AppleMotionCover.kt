@@ -24,12 +24,22 @@ import com.rubengb.kalena.ui.theme.Sonora
 @Composable
 fun AppleMotionCover(song: Song?, modifier: Modifier = Modifier) {
     if (song == null || song.isRadio) return
+    val title = song.album?.takeIf { it.isNotBlank() } ?: return
+    val artist = (song.albumArtist ?: song.artists.firstOrNull()?.name)?.takeIf { it.isNotBlank() } ?: return
+    AppleAlbumMotion(song.albumId ?: "$artist|$title", title, artist, song.artwork, modifier)
+}
+
+/**
+ * The same over an album's own cover, on its page (Rubén, 13-nov, 20:54: «y quiero que se muevan
+ * también en la página del álbum en cuestión»): the album [key] (its id, as the songs' albumId, so
+ * the player and the page ask Apple once), its [title], [artist] and [cover].
+ */
+@Composable
+fun AppleAlbumMotion(key: String, title: String, artist: String, cover: com.rubengb.kalena.domain.model.ArtworkRef?, modifier: Modifier = Modifier) {
+    if (title.isBlank() || artist.isBlank()) return
     val container = LocalAppContainer.current
     val settings by container.settings.settings.collectAsStateWithLifecycle()
     if (!settings.animatedCovers || Sonora.visual.reduceMotion || settings.appleMotion == AppleMotion.NEVER) return
-    val title = song.album?.takeIf { it.isNotBlank() } ?: return
-    val artist = (song.albumArtist ?: song.artists.firstOrNull()?.name)?.takeIf { it.isNotBlank() } ?: return
-    val key = song.albumId ?: "$artist|$title"
     val context = androidx.compose.ui.platform.LocalContext.current
     val allowed = settings.appleMotion == AppleMotion.ALWAYS || runCatching {
         val cm = context.getSystemService(android.net.ConnectivityManager::class.java)
@@ -37,20 +47,24 @@ fun AppleMotionCover(song: Song?, modifier: Modifier = Modifier) {
     }.getOrDefault(false)
     if (!allowed) return
     // A moving cover of the user's own (uploaded to Jellyfin) goes first.
-    if (song.artwork?.let { container.animatedCovers.isKnownAnimated(it) } == true) return
-    val cover = song.artwork
+    if (cover?.let { container.animatedCovers.isKnownAnimated(it) } == true) return
     val url by produceState<String?>(null, key, cover) {
         value = runCatching {
             val video = container.appleLooks.albumVideo(key, title, artist) ?: return@runCatching null
             // Only if it is the same picture as the cover (Rubén, 13-nov: Short n' Sweet (Deluxe)
             // moved with the normal edition's cover, another picture; «no tener 2 portadas en 1
             // misma canción»). Without the cover to compare with, not.
-            val same = sameCovers.getOrPut("$key|${cover?.itemId}|${cover?.tag}") { sameCover(context, video.preview, cover) }
-            video.url.takeIf { same }
+            val k = "$key|${cover?.itemId}|${cover?.tag}"
+            // A picture that could not be read (no connection) is not kept as «another picture»:
+            // it is looked at again the next time (independent review, 15-nov).
+            val same = sameCovers[k] ?: sameCover(context, video.preview, cover)?.also { sameCovers[k] = it }
+            video.url.takeIf { same == true }
         }.getOrNull()
     }
     val shown = url ?: return
-    Box(modifier) { com.rubengb.kalena.ui.artist.HeroVideo(shown, aspect = 1f, keepTop = 0f) }
+    // 768 px on a phone (its cover is about 900 px wide; 6–7 MB kept), 960 on a tablet.
+    val side = if (com.rubengb.kalena.ui.navigation.LocalLayoutClass.current == com.rubengb.kalena.ui.navigation.LayoutClass.COMPACT) 768 else 960
+    Box(modifier) { com.rubengb.kalena.ui.artist.HeroVideo(shown, aspect = 1f, keepTop = 0f, maxSide = side) }
 }
 
 /** What [sameCover] found, per album and cover (worked out once while Kalena is open). */
@@ -61,11 +75,12 @@ private val sameCovers = java.util.concurrent.ConcurrentHashMap<String, Boolean>
  * album's cover in Jellyfin ([cover]): [com.rubengb.kalena.data.artwork.CoverMatch]. No when either
  * cannot be had.
  */
-private suspend fun sameCover(
+internal suspend fun sameCover(
     context: android.content.Context,
     preview: com.rubengb.kalena.data.artwork.AppleArt,
     cover: com.rubengb.kalena.domain.model.ArtworkRef?,
-): Boolean {
+): Boolean? {
+    // Null: one of the two pictures could not be read, so it is not known.
     if (cover == null) return false
     val loader = coil3.SingletonImageLoader.get(context)
     suspend fun load(url: String): android.graphics.Bitmap? {
@@ -73,7 +88,7 @@ private suspend fun sameCover(
         val result = loader.execute(request) as? coil3.request.SuccessResult ?: return null
         return result.image.toBitmap()
     }
-    val mine = load(com.rubengb.kalena.data.jellyfin.JellyfinUrls.image(cover.itemId, cover.tag, ArtSize.SMALL.px, cover.type)) ?: return false
-    val theirs = load(preview.url(128)) ?: return false
+    val mine = load(com.rubengb.kalena.data.jellyfin.JellyfinUrls.image(cover.itemId, cover.tag, ArtSize.SMALL.px, cover.type)) ?: return null
+    val theirs = load(preview.url(128)) ?: return null
     return com.rubengb.kalena.data.artwork.CoverMatch.same(mine, theirs)
 }

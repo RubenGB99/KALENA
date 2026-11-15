@@ -9,7 +9,7 @@ import org.junit.Assume.assumeTrue
 import org.junit.Test
 
 /** Radio in style Material. */
-class RadioShots : MaterialShots() {
+open class RadioShots : MaterialShots() {
     @Test fun radio() {
         assumeTrue(System.getProperty("shots") != null)
         val kalena = container.radio.kalena.value
@@ -24,4 +24,9 @@ class RadioShots : MaterialShots() {
         repeat(30) { compose.mainClock.advanceTimeBy(100) }
         shot("radio")
     }
+}
+
+@org.robolectric.annotation.Config(qualifiers = "w1280dp-h800dp-land-xhdpi")
+class RadioShotsTablet : RadioShots() {
+    override val tablet = true
 }

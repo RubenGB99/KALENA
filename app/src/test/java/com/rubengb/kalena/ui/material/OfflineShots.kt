@@ -12,7 +12,7 @@ import com.rubengb.kalena.ui.navigation.LocalNavigator
 import org.junit.Test
 
 /** «Sin conexión» in style Material (Rubén, 10-nov, 17:40), with no explanation under its title. */
-class OfflineShots : MaterialShots() {
+open class OfflineShots : MaterialShots() {
     @Test fun offlineScreen() {
         setMaterial(0xFF8D6E3F.toInt()) {
             val nav = rememberNavController()
@@ -28,4 +28,9 @@ class OfflineShots : MaterialShots() {
         compose.onAllNodesWithText("no tiene conexión", substring = true).assertCountEquals(0)
         if (System.getProperty("shots") != null) shot("offline_material")
     }
+}
+
+@org.robolectric.annotation.Config(qualifiers = "w1280dp-h800dp-land-xhdpi")
+class OfflineShotsTablet : OfflineShots() {
+    override val tablet = true
 }

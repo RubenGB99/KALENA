@@ -12,7 +12,7 @@ import org.junit.Assume.assumeTrue
 import org.junit.Test
 
 /** Buscar in style Material, before writing (recents and identified songs). */
-class SearchShots : MaterialShots() {
+open class SearchShots : MaterialShots() {
     @Test fun idle() {
         assumeTrue(System.getProperty("shots") != null)
         runBlocking {
@@ -33,4 +33,9 @@ class SearchShots : MaterialShots() {
         repeat(30) { compose.mainClock.advanceTimeBy(100) }
         shot("search_idle")
     }
+}
+
+@org.robolectric.annotation.Config(qualifiers = "w1280dp-h800dp-land-xhdpi")
+class SearchShotsTablet : SearchShots() {
+    override val tablet = true
 }

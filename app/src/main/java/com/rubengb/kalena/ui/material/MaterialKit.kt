@@ -111,14 +111,26 @@ data class MenuEntry(val icon: String, val label: String, val checked: Boolean =
 @Composable
 fun MaterialMenu(open: Boolean, onDismiss: () -> Unit, entries: List<MenuEntry>, fromRight: Boolean = true) {
     var shown by remember { mutableStateOf(open) }
-    val anim = remember { Animatable(0f) }
+    // Opening (0 → 1) and closing (0 → 1) apart. Before, one value went 0 → 1 to open and 1 → −1
+    // to close, read as «opening» while above 0: closing it faded as an opening undone, then at 0
+    // came back almost whole and faded again (audit of 14-nov: 1 → 0.44 → 0.77 → 0.37, a blink
+    // every time an entry was chosen).
+    // (From 0 even when it is open from the start: it is opened with its animation below, not
+    // shown whole for a frame and then snapped to nothing; independent review, 15-nov.)
+    val enter = remember { Animatable(0f) }
+    val exit = remember { Animatable(0f) }
+    // One choice per opening: while it fades out (120 ms) a second tap on an entry did it again
+    // («Añadir a la cola» twice; independent review, 15-nov).
+    val chosen = remember { booleanArrayOf(false) }
     LaunchedEffect(open) {
         if (open) {
+            chosen[0] = false
             shown = true
-            anim.snapTo(0f)
-            anim.animateTo(1f, tween(220, easing = EmphasizedDecelerate))
+            exit.snapTo(0f)
+            enter.snapTo(0f)
+            enter.animateTo(1f, tween(220, easing = EmphasizedDecelerate))
         } else if (shown) {
-            anim.animateTo(-1f, tween(120))
+            exit.animateTo(1f, tween(120))
             shown = false
         }
     }
@@ -144,14 +156,16 @@ fun MaterialMenu(open: Boolean, onDismiss: () -> Unit, entries: List<MenuEntry>,
     }
     val scheme = MaterialTheme.colorScheme
     Popup(popupPositionProvider = position, onDismissRequest = onDismiss, properties = PopupProperties(focusable = true)) {
-        val v = anim.value
         Column(
             Modifier
                 .graphicsLayer {
+                    // (Read as it is drawn, not as the menu is composed.)
+                    val e = enter.value
+                    val x = exit.value
                     transformOrigin = if (fromRight) TransformOrigin(1f, 0f) else TransformOrigin(0f, 0f)
-                    val s = if (v >= 0f) 0.85f + 0.15f * v else 1f + 0.1f * v
+                    val s = (0.85f + 0.15f * e) * (1f - 0.1f * x)
                     scaleX = s; scaleY = s
-                    alpha = if (v >= 0f) v else 1f + v
+                    alpha = e * (1f - x)
                 }
                 .padding(8.dp)
                 .shadow(14.dp, RoundedCornerShape(16.dp), ambientColor = Color.Black.copy(alpha = 0.5f), spotColor = Color.Black.copy(alpha = 0.5f))
@@ -167,7 +181,12 @@ fun MaterialMenu(open: Boolean, onDismiss: () -> Unit, entries: List<MenuEntry>,
                     Modifier
                         .fillMaxWidth()
                         .height(48.dp)
-                        .clickable(role = Role.Button) { onDismiss(); e.onClick() }
+                        .clickable(role = Role.Button) {
+                            if (!chosen[0]) {
+                                chosen[0] = true
+                                onDismiss(); e.onClick()
+                            }
+                        }
                         .padding(horizontal = 16.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(12.dp),

@@ -314,16 +314,29 @@ private val GALAXY_PHOTO_TOP = 48.dp
  * Kalena goes to the background and is let go when the header leaves the screen.
  */
 @Composable
-internal fun HeroVideo(url: String, aspect: Float, keepTop: Float = WIDE_KEEP_TOP) {
+internal fun HeroVideo(url: String, aspect: Float, keepTop: Float = WIDE_KEEP_TOP, maxSide: Int? = null) {
     val context = LocalContext.current
     val lifecycle = androidx.lifecycle.compose.LocalLifecycleOwner.current.lifecycle
     var ready by remember(url) { mutableStateOf(false) }
+    val caches = com.rubengb.kalena.ui.navigation.LocalAppContainer.current.mediaCaches
     val player = remember(url) {
-        androidx.media3.exoplayer.ExoPlayer.Builder(context).build().apply {
+        // Kept on the phone once seen ([com.rubengb.kalena.player.cache.MediaCaches.motionCache]).
+        val sources = androidx.media3.datasource.cache.CacheDataSource.Factory()
+            .setCache(caches.motionCache)
+            .setUpstreamDataSourceFactory(androidx.media3.datasource.DefaultDataSource.Factory(context))
+            .setFlags(androidx.media3.datasource.cache.CacheDataSource.FLAG_IGNORE_CACHE_ON_ERROR)
+        androidx.media3.exoplayer.ExoPlayer.Builder(context)
+            .setMediaSourceFactory(androidx.media3.exoplayer.source.DefaultMediaSourceFactory(sources))
+            .build().apply {
             volume = 0f
             repeatMode = androidx.media3.common.Player.REPEAT_MODE_ONE
             trackSelectionParameters = trackSelectionParameters.buildUpon()
                 .setTrackTypeDisabled(androidx.media3.common.C.TRACK_TYPE_AUDIO, true)
+                .apply {
+                    // Always the same version (the best up to [maxSide]): the one kept is the one
+                    // played next time, not a smaller one picked while the connection warms up.
+                    if (maxSide != null) setMaxVideoSize(maxSide, maxSide).setForceHighestSupportedBitrate(true)
+                }
                 .build()
             setMediaItem(androidx.media3.common.MediaItem.fromUri(url))
             prepare()

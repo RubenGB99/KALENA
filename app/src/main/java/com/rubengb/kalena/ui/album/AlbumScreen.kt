@@ -218,6 +218,8 @@ fun AlbumScreen(albumId: String, contentPadding: PaddingValues, showBack: Boolea
                             },
                             placeholderIcon = Icons.Rounded.Album,
                             animateCover = true,
+                            // (Galaxy's album page is left as it is.)
+                            overCover = if (galaxy) null else { m -> com.rubengb.kalena.ui.components.AppleAlbumMotion(album.id, album.title, album.artists.firstOrNull()?.name.orEmpty(), album.artwork, m) },
                             fullBleed = appleHero,
                             galaxy = galaxy,
                             description = album.overview.takeIf { appleHero },

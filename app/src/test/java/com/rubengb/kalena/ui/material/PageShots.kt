@@ -16,7 +16,7 @@ import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipe
 
 /** The album page's collapsing header, step by step. */
-class PageShots : MaterialShots() {
+open class PageShots : MaterialShots() {
     @Test fun album() {
         assumeTrue(System.getProperty("shots") != null)
         fakeServerCovers()
@@ -154,4 +154,9 @@ class PageShots : MaterialShots() {
         }
         org.junit.Assert.assertTrue(lines.joinToString("\n"), lines.isEmpty())
     }
+}
+
+@org.robolectric.annotation.Config(qualifiers = "w1280dp-h800dp-land-xhdpi")
+class PageShotsTablet : PageShots() {
+    override val tablet = true
 }

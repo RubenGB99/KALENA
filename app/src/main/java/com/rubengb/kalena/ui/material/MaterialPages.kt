@@ -125,6 +125,7 @@ fun MaterialAlbumScreen(albumId: String, contentPadding: PaddingValues) {
         menu = menu,
         contentPadding = contentPadding,
         onAlbumPage = true,
+        overCover = { m -> com.rubengb.kalena.ui.components.AppleAlbumMotion(a.id, a.title, a.artists.firstOrNull()?.name.orEmpty(), a.artwork, m) },
     )
 }
 
@@ -296,6 +297,9 @@ fun MaterialArtistScreen(artistId: String, contentPadding: PaddingValues) {
         look = found
         if (found != null && keepUpToDate) container.artistPhotos.syncOne(ar, found)
     }
+    val jellyfinLogoIsApples by androidx.compose.runtime.produceState(false, ar.id, ar.logo?.tag) {
+        value = runCatching { container.artistPhotos.isApplesLogo(ar) }.getOrDefault(false)
+    }
     // «Canciones»: every song of the artist, newest album first (Jorge, 11-nov: instead of «Lo que más escuchas»).
     // Theirs and those of others they take part in («feat.»), each with all its artists under it,
     // as Spotify (Rubén, 12-nov, 16:46 and 17:19: «yo no lo quiero como Jorge, en Material también
@@ -306,7 +310,11 @@ fun MaterialArtistScreen(artistId: String, contentPadding: PaddingValues) {
     }
     MaterialArtistPage(
         video = com.rubengb.kalena.ui.artist.heroVideo(look, tablet, settings.artistVideoPhone),
-        logo = com.rubengb.kalena.ui.artist.artistLogoUrl(ar, look),
+        // Apple Music's logo only (Rubén, 13-nov, 13:13: «actualizarme siempre a los logos de los
+        // artistas de Apple Music, no quiero los que use Jellyfin»): Jellyfin's only when it is the
+        // one Kalena saved there from Apple (the same picture, there at once while Apple's comes);
+        // with none in Apple Music, the name.
+        logo = materialArtistLogo(look, ar, jellyfinLogoIsApples),
         // Jorge, 9-nov (screenshots, tablet): Apple's picture first, as Galaxy — the video's first
         // frame when there is one (the video fades in over the same picture, not over Jellyfin's
         // photo: «se nota el salto de foto a vídeo»), else its wide picture or its header, when wide.
@@ -427,3 +435,12 @@ private fun MaterialPlaylistEditor(songs: List<Song>, vm: PlaylistViewModel, con
     }
 }
 
+
+/**
+ * The logo on Material's artist page: Apple Music's (Rubén, 13-nov, 13:13: «no quiero los que use
+ * Jellyfin»); Jellyfin's only when [jellyfinIsApples] (the one Kalena saved there from Apple: the
+ * same picture, at once while Apple's comes); else none, and the name shows.
+ */
+internal fun materialArtistLogo(look: com.rubengb.kalena.data.artwork.ArtistLook?, artist: com.rubengb.kalena.domain.model.Artist, jellyfinIsApples: Boolean): String? =
+    look?.logo?.url(1200, png = true)
+        ?: artist.logo?.takeIf { jellyfinIsApples }?.let { com.rubengb.kalena.data.jellyfin.JellyfinUrls.image(it.itemId, it.tag, 1200, it.type) }

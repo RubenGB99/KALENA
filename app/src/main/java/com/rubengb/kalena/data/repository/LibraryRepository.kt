@@ -675,6 +675,14 @@ class LibraryRepository(
         return artists.values.map { ArtistMusic(it, albums[it.id].orEmpty().toList(), songs[it.id].orEmpty().toList()) }
     }
 
+    /** Every album A–Z with its cover and artists («Revisar la biblioteca»). */
+    suspend fun allAlbums(): List<Album> =
+        api.items(query().types(ItemQuery.MUSIC_ALBUM).recursive().sort(ItemQuery.SORT_NAME).limit(20000).images().userData(false).build()).items.map { it.toAlbum() }
+
+    /** Every song with whether Jellyfin has its lyrics, without pictures («Revisar la biblioteca»). */
+    suspend fun allSongsBare(): List<Song> =
+        api.items(query().types(ItemQuery.AUDIO).recursive().limit(50000).set("enableImages", "false").userData(false).build()).items.map { it.toSong() }
+
     /** Every album artist with the names of their albums («Fotos y logos de Apple Music»). */
     suspend fun albumArtistsWithAlbums(): List<Pair<Artist, List<String>>> {
         // With the logo's tag too: «Mantener al día» compares what Jellyfin has with what it sent.

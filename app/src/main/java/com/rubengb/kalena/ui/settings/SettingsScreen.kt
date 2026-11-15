@@ -58,6 +58,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
@@ -415,10 +416,14 @@ private fun SettingsCategoryScreen(category: SettingsCategory, contentPadding: P
         Column(
             Modifier
                 .weight(1f)
+                .fillMaxWidth()
                 .verticalScroll(rememberScrollState())
-                .padding(bottom = contentPadding.calculateBottomPadding() + 24.dp)
+                .padding(bottom = contentPadding.calculateBottomPadding() + 24.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-
+          // Material: at most 752 wide, centred, as Ajustes' first page (on a tablet the rows went
+          // from edge to edge; audit of 13-nov). Galaxy as it was.
+          Column(if (com.rubengb.kalena.ui.theme.Sonora.visual.material) Modifier.widthIn(max = 752.dp).fillMaxWidth() else Modifier.fillMaxWidth()) {
             when (category) {
                 SettingsCategory.SOUND -> {
                     SettingsGroup("Calidad") {
@@ -675,6 +680,10 @@ private fun SettingsCategoryScreen(category: SettingsCategory, contentPadding: P
                             )
                         }
                     }
+                    // «Revisar la biblioteca» (Material, Rubén 13-nov, 22:21: «quiero que lo mires todo»).
+                    if (s.playerStyle == com.rubengb.kalena.data.settings.PlayerStyle.IMMERSIVE) SettingsGroup("Revisar") {
+                        LibraryReportRow()
+                    }
                     // Jorge's list of 8-nov: Apple Music's pictures and the collaborations, here (they
                     // were under «Servidor y biblioteca»). Only for an administrator of Jellyfin.
                     val profile by container.users.profile.collectAsStateWithLifecycle()
@@ -818,6 +827,7 @@ private fun SettingsCategoryScreen(category: SettingsCategory, contentPadding: P
                     }
                 }
             }
+          }
 
             Spacer(Modifier.height(16.dp))
         }
@@ -959,3 +969,51 @@ private fun EndpointsDialog(lan: String, wan: String, onDismiss: () -> Unit, onS
 }
 
 
+
+
+/**
+ * «Revisar la biblioteca»: goes through the whole library and writes down what does not come out
+ * (albums not found in Apple Music, moving covers not shown, artists without Apple's photo or logo,
+ * songs without lyrics); then «Enviar informe» shares the file (only names).
+ */
+@Composable
+private fun LibraryReportRow() {
+    val container = com.rubengb.kalena.ui.navigation.LocalAppContainer.current
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val state by container.libraryReport.state.collectAsStateWithLifecycle()
+    val st = state
+    SettingClick(
+        "Revisar la biblioteca",
+        if (st is com.rubengb.kalena.data.library.LibraryReport.State.Running && st.total > 0) "${st.done}/${st.total}" else null,
+        onClick = {
+            when (st) {
+                is com.rubengb.kalena.data.library.LibraryReport.State.Running -> container.libraryReport.stop()
+                is com.rubengb.kalena.data.library.LibraryReport.State.Done -> shareReport(context, st.file)
+                else -> container.libraryReport.start()
+            }
+        },
+        subtitle = when (st) {
+            null -> "Busca en toda tu biblioteca lo que no sale bien (álbumes, portadas animadas, fotos, logos y letras) y lo deja en un informe para enviar. Solo lleva nombres."
+            is com.rubengb.kalena.data.library.LibraryReport.State.Running -> "${st.stage.removeSuffix("…")}… Toca para parar."
+            is com.rubengb.kalena.data.library.LibraryReport.State.Done -> "${st.summary} Toca para enviar el informe."
+            is com.rubengb.kalena.data.library.LibraryReport.State.Failed -> st.message
+        },
+    )
+    if (st is com.rubengb.kalena.data.library.LibraryReport.State.Done || st is com.rubengb.kalena.data.library.LibraryReport.State.Failed) {
+        Divider()
+        SettingClick("Revisar otra vez", null, onClick = { container.libraryReport.start() }, subtitle = "Vuelve a repasarla entera (lo ya buscado en Apple Music va rápido).")
+    }
+}
+
+private fun shareReport(context: android.content.Context, file: java.io.File) {
+    runCatching {
+        val uri = androidx.core.content.FileProvider.getUriForFile(context, "${context.packageName}.recapshare", file)
+        val send = android.content.Intent(android.content.Intent.ACTION_SEND).apply {
+            type = "text/plain"
+            putExtra(android.content.Intent.EXTRA_STREAM, uri)
+            putExtra(android.content.Intent.EXTRA_SUBJECT, "Informe de la biblioteca de Kalena")
+            addFlags(android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        }
+        context.startActivity(android.content.Intent.createChooser(send, "Enviar informe").addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK))
+    }
+}

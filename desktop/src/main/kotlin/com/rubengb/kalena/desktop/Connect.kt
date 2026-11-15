@@ -126,7 +126,34 @@ class Connect(private val app: AppState, private val jellyfin: Jellyfin, private
                 // A moment's wait, so dragging the volume sends one report and not fifty.
                 .collectLatest { delay(400); report() }
         }
+        // The queue noted for the others (Jellyfin keeps it only when playing stops): see [queueOf].
+        scope.launch {
+            player.local
+                .map { s -> s.current?.id to s.queue.map { it.id }.let { q -> val from = (s.index - 10).coerceAtLeast(0); if (q.isEmpty()) q else q.subList(from, (from + MAX_TRANSFER).coerceAtMost(q.size)) } }
+                .distinctUntilChanged()
+                .collectLatest { (current, ids) ->
+                    delay(1_500)
+                    if (current != null && !Radio.isRadio(current) && ids.isNotEmpty()) jellyfin.writeQueueNote(current, ids)
+                }
+        }
     }
+
+    /**
+     * [device]'s queue (Jorge's videos of 15-nov: moved between devices it was lost, Jellyfin
+     * keeps a session's queue only when it stops playing): its own note if it holds the song
+     * playing there, else Jellyfin's (if it does), else that song alone.
+     */
+    private suspend fun queueOf(device: ConnectDevice): List<String> {
+        val playing = device.nowPlayingId ?: return device.queueIds
+        val noted = device.deviceId?.let { jellyfin.queueNote(it) }
+        return when {
+            noted != null && noted.any { same(it, playing) } -> noted
+            device.queueIds.any { same(it, playing) } -> device.queueIds
+            else -> listOf(playing)
+        }
+    }
+
+    private fun same(a: String, b: String) = a.replace("-", "").equals(b.replace("-", ""), ignoreCase = true)
 
     /** What plays here, with Kalena Connect's part (the queue around it, the volume, shuffle, repeat). */
     fun extra(): Jellyfin.Extra? {
@@ -187,7 +214,10 @@ class Connect(private val app: AppState, private val jellyfin: Jellyfin, private
             "PlayNext" -> if (player.local.value.current == null) player.play(list, 0, CONTEXT) else player.playNext(list)
             "PlayLast" -> if (player.local.value.current == null) player.play(list, 0, CONTEXT) else player.addToQueue(list)
             else -> {
-                val start = ((data["StartIndex"] as? JsonPrimitive)?.intOrNull ?: 0).coerceIn(0, list.lastIndex)
+                // The song asked for by its id (one Jellyfin no longer has would shift the index).
+                val asked = (data["StartIndex"] as? JsonPrimitive)?.intOrNull ?: 0
+                val wanted = ids.getOrNull(asked)
+                val start = list.indexOfFirst { wanted != null && same(it.id, wanted) }.takeIf { it >= 0 } ?: asked.coerceIn(0, list.lastIndex)
                 val at = ((data["StartPositionTicks"] as? JsonPrimitive)?.longOrNull ?: 0L) / 10_000
                 player.play(list, start, CONTEXT, shuffle = data.str("PlayCommand") == "PlayShuffle", startMs = at)
             }
@@ -313,7 +343,7 @@ class Connect(private val app: AppState, private val jellyfin: Jellyfin, private
     private suspend fun moveBetween(source: ConnectDevice, target: ConnectDevice) {
         val fresh = devices().firstOrNull { it.sessionId == source.sessionId } ?: source
         val playingId = fresh.nowPlayingId ?: return control(target)
-        val ids = fresh.queueIds.ifEmpty { listOf(playingId) }.take(MAX_TRANSFER)
+        val ids = queueOf(fresh).take(MAX_TRANSFER)
         val position = fresh.positionNow()
         jellyfin.playOn(target.sessionId, ids, ids.indexOf(playingId).coerceAtLeast(0), position)
         runCatching { jellyfin.playstateOn(fresh.sessionId, "Pause") }
@@ -333,7 +363,7 @@ class Connect(private val app: AppState, private val jellyfin: Jellyfin, private
                     stopControlling()
                     return@launch
                 }
-                val ids = fresh.queueIds.ifEmpty { listOf(playingId) }.take(MAX_TRANSFER)
+                val ids = queueOf(fresh).take(MAX_TRANSFER)
                 val list = songsFor(ids)
                 if (list.isEmpty()) return@launch
                 val index = list.indexOfFirst { it.id == playingId }.coerceAtLeast(0)
@@ -397,8 +427,13 @@ class Connect(private val app: AppState, private val jellyfin: Jellyfin, private
                     } else if (fresh != null) {
                         missed = 0
                         if (now >= holdUntil) {
-                            controlled = fresh
-                            show(fresh)
+                            // Jellyfin's queue is old while it plays: the one known here stays while it holds the song.
+                            val known = controlled?.queueIds.orEmpty()
+                            val playingThere = fresh.nowPlayingId
+                            controlled = if (playingThere != null && known.any { same(it, playingThere) } && fresh.queueIds.none { same(it, playingThere) }) fresh.copy(queueIds = known)
+                                else if (playingThere != null && fresh.queueIds.none { same(it, playingThere) }) fresh.copy(queueIds = queueOf(fresh))
+                                else fresh
+                            show(controlled ?: fresh)
                         }
                     }
                 }

@@ -46,4 +46,15 @@ class ArtistPhotosTest {
         assertFalse(AppleLooks.uniqueEnough("Nova"))
         assertFalse(AppleLooks.uniqueEnough("JID"))
     }
+
+    /** Rubén, 13-nov, 13:13: «no quiero los que use Jellyfin». Whether Jellyfin's logo is the one Kalena saved from Apple. */
+    @Test
+    fun jellyfinsLogoIsApplesOnlyWhenKalenaSavedIt() {
+        assertTrue(ArtistPhotos.isOurs(ArtistPhotos.Saved(url, "t1"), "t1"))
+        assertTrue(ArtistPhotos.isOurs(ArtistPhotos.Saved(url, null), "t9"))
+        // Jellyfin's own (Kalena never saved one), or replaced since (another tag), or none at all.
+        assertFalse(ArtistPhotos.isOurs(null, "theirs"))
+        assertFalse(ArtistPhotos.isOurs(ArtistPhotos.Saved(url, "t1"), "t2"))
+        assertFalse(ArtistPhotos.isOurs(ArtistPhotos.Saved(url, "t1"), null))
+    }
 }
