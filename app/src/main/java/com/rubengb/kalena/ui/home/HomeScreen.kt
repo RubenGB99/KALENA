@@ -147,7 +147,6 @@ fun HomeScreen(contentPadding: PaddingValues) {
 
     com.rubengb.kalena.ui.navigation.ScrollToTopOnRequest { vm.listState.animateScrollToItem(0) }
     PullToRefreshBox(isRefreshing = state.refreshing, onRefresh = vm::refresh, modifier = Modifier.fillMaxSize()) {
-        com.rubengb.kalena.ui.material.MaterialVividGlow(vm.listState)
         val favoritesOn = Sonora.visual.favorites
         LazyColumn(Modifier.fillMaxSize(), state = vm.listState, contentPadding = contentPadding) {
             item(key = "header") {
@@ -479,8 +478,8 @@ internal fun androidx.compose.foundation.lazy.LazyListScope.materialHome(
     onArtist: (String) -> Unit,
     onStation: (com.rubengb.kalena.data.radio.RadioStation) -> Unit,
 ) {
-    // B and C (14-nov): what plays, big, above everything.
-    item(key = "hero") { com.rubengb.kalena.ui.material.MaterialNowPlayingHero(); com.rubengb.kalena.ui.material.MaterialLookHeader() }
+    // (Nothing above the cards: Rubén, 15-nov, 14:20, «deja de ponerme cosas encima de las píldoras
+    // de Inicio, no quiero eso». The designs' hero, greeting and title are gone from here.)
     // Prototype `.recent`: 8 above, 4 below.
     if (feed.quickAccess.isNotEmpty()) item(key = "quick") {
         Box(Modifier.padding(top = 8.dp, bottom = 4.dp)) { QuickAccessGrid(feed.quickAccess, if (compact) 2 else 4, playingContextId, onQuick) }
