@@ -10,6 +10,11 @@ Lee también `docs/TECNICO.md` (arquitectura, historial y decisiones) y `README.
 > igual que el historial de `docs/TECNICO.md`. La versión exacta está siempre en
 > `app/build.gradle.kts` (`versionName`).
 
+
+> **15-nov, 23:45 — Leo decide sobre todo Kalena.** Rubén deja el desarrollo de Kalena (Material y
+> el resto) en manos de Leo, que decide y publica sin su OK. Galaxy sigue siendo de Jorge. Ver
+> `CLAUDE.md` §0 (qué queda pendiente y dónde).
+
 ## Regla: animaciones medidas, nunca a ojo
 - Rubén, 24-oct: «usa siempre ese programa y no hagas nada más a ojo». Para copiar o comprobar una
   animación de un vídeo (BitChord, Apple Music, Spotify…) se mide con `tools/medir_animacion.py`
