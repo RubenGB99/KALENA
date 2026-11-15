@@ -67,6 +67,8 @@ import androidx.compose.foundation.interaction.collectIsPressedAsState
 /** Spotify-style grid of shortcuts to what was played last. */
 @Composable
 fun QuickAccessGrid(items: List<QuickItem>, columns: Int, playingContextId: String?, onClick: (QuickItem) -> Unit) {
+    // Editorial (15-nov): big pictures in Material's carousel instead of the small cards.
+    if (Sonora.visual.editorial) { com.rubengb.kalena.ui.material.MaterialQuickCarousel(items, onClick); return }
     Column(
         Modifier.fillMaxWidth().padding(horizontal = 16.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
@@ -292,8 +294,10 @@ private fun MaterialQuickTile(item: QuickItem, playing: Boolean, onClick: () -> 
     )
     // «Más color»: see-through (white over the colour behind), not a grey block on it.
     val vivid = com.rubengb.kalena.ui.theme.Sonora.visual.vivid
-    val rest = if (vivid) androidx.compose.ui.graphics.Color.White.copy(alpha = 0.09f) else scheme.surfaceContainer
-    val hold = if (vivid) androidx.compose.ui.graphics.Color.White.copy(alpha = 0.16f) else scheme.surfaceContainerHighest
+    // Color tonal (15-nov): the scheme's secondary container, not grey.
+    val tonal = com.rubengb.kalena.ui.theme.Sonora.visual.tonal
+    val rest = if (vivid) androidx.compose.ui.graphics.Color.White.copy(alpha = 0.09f) else if (tonal) scheme.secondaryContainer else scheme.surfaceContainer
+    val hold = if (vivid) androidx.compose.ui.graphics.Color.White.copy(alpha = 0.16f) else if (tonal) scheme.tertiaryContainer else scheme.surfaceContainerHighest
     val bg by androidx.compose.animation.animateColorAsState(if (pressed) hold else rest, androidx.compose.animation.core.tween(200), label = "quickBg")
     Row(
         modifier
@@ -311,7 +315,8 @@ private fun MaterialQuickTile(item: QuickItem, playing: Boolean, onClick: () -> 
             contentDescription = null,
             modifier = Modifier.size(44.dp),
             size = ArtSize.SMALL,
-            shape = androidx.compose.foundation.shape.RoundedCornerShape(8.dp),
+            // Formas (15-nov): each picture one of Material Expressive's shapes, always the same one.
+            shape = if (com.rubengb.kalena.ui.theme.Sonora.visual.shapes) com.rubengb.kalena.ui.material.ExpressiveShapes.cycle[Math.floorMod(item.id.hashCode(), com.rubengb.kalena.ui.material.ExpressiveShapes.cycle.size)] else androidx.compose.foundation.shape.RoundedCornerShape(8.dp),
             placeholderIcon = when (item.kind) {
                 ContextType.ARTIST -> Icons.Rounded.Person
                 ContextType.PLAYLIST -> Icons.AutoMirrored.Rounded.QueueMusic
@@ -325,7 +330,7 @@ private fun MaterialQuickTile(item: QuickItem, playing: Boolean, onClick: () -> 
         Text(
             item.title,
             style = MaterialTheme.typography.labelLarge,
-            color = if (playing) scheme.primary else scheme.onSurface,
+            color = if (playing) scheme.primary else if (tonal) scheme.onSecondaryContainer else scheme.onSurface,
             maxLines = 2,
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier.weight(1f).padding(start = 10.dp),

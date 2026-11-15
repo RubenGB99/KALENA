@@ -99,8 +99,12 @@ data class VisualPrefs(
     /** The cover's colour across the top of Inicio (A, C), and see-through pieces over it. */
     val vivid: Boolean get() = look == com.rubengb.kalena.data.settings.MaterialLook.COLOR || look == com.rubengb.kalena.data.settings.MaterialLook.MIX
     /** The player's own background: the cover's colour (A) or the cover blurred (B, C). */
-    val playerColour: Boolean get() = look != com.rubengb.kalena.data.settings.MaterialLook.PLAIN
+    val playerColour: Boolean get() = look == com.rubengb.kalena.data.settings.MaterialLook.COLOR || look == com.rubengb.kalena.data.settings.MaterialLook.IMAGE || look == com.rubengb.kalena.data.settings.MaterialLook.MIX
     val playerImage: Boolean get() = look == com.rubengb.kalena.data.settings.MaterialLook.IMAGE || look == com.rubengb.kalena.data.settings.MaterialLook.MIX
+    /** Material 3 Expressive's three (15-nov). */
+    val shapes: Boolean get() = look == com.rubengb.kalena.data.settings.MaterialLook.SHAPES
+    val tonal: Boolean get() = look == com.rubengb.kalena.data.settings.MaterialLook.TONAL
+    val editorial: Boolean get() = look == com.rubengb.kalena.data.settings.MaterialLook.EDITORIAL
     /** What plays, big, at the top of Inicio (B, C). */
     val homeFeatured: Boolean get() = look == com.rubengb.kalena.data.settings.MaterialLook.IMAGE || look == com.rubengb.kalena.data.settings.MaterialLook.MIX
 }

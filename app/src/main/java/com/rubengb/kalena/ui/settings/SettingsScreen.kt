@@ -341,7 +341,7 @@ private fun SettingsCategoryScreen(category: SettingsCategory, contentPadding: P
         )
         // Material has its own (Jorge, 4-nov: the option did nothing there), so Galaxy's stays.
         Dialog.MATERIAL_LOOK -> ChoiceDialog(
-            "Fondo (prueba)", com.rubengb.kalena.data.settings.MaterialLook.entries, s.materialLook, { it.label },
+            "Diseño (prueba)", com.rubengb.kalena.data.settings.MaterialLook.offered, s.materialLook, { it.label },
             onSelect = { l -> update { it.copy(materialLook = l) } }, onDismiss = { dialog = Dialog.NONE },
         )
         Dialog.HOME_HEADER -> ChoiceDialog(
@@ -568,7 +568,7 @@ private fun SettingsCategoryScreen(category: SettingsCategory, contentPadding: P
                         if (materialStyle) {
                             Divider()
                             SettingClick(
-                                "Fondo (prueba)",
+                                "Diseño (prueba)",
                                 s.materialLook.label,
                                 onClick = { dialog = Dialog.MATERIAL_LOOK },
                                 subtitle = "Diseños de Inicio y del reproductor para elegir. " + s.materialLook.description,

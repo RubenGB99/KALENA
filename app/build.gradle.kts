@@ -219,6 +219,7 @@ dependencies {
     implementation(libs.androidx.compose.foundation)
     implementation(libs.androidx.compose.animation)
     implementation(libs.androidx.compose.material3)
+    implementation(libs.androidx.graphics.shapes)
     implementation(libs.androidx.compose.material3.windowsize)
     implementation(libs.androidx.compose.material.icons)
     // Material colour schemes from the playing cover (style Material, 3.0.0): Google's Material Color Utilities in Kotlin

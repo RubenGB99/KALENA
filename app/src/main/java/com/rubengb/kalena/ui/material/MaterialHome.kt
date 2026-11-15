@@ -93,11 +93,17 @@ object HomeDay {
 /** A shelf's heading (prototype `.shelf-head`: 20 above, 12 below, title-l 620). */
 @Composable
 fun MaterialShelfHead(title: String) {
+    val v = com.rubengb.kalena.ui.theme.Sonora.visual
+    // Editorial: headline-s, bold, more room above; Color tonal: in primary; Formas: title-l bold.
     Text(
         title,
-        style = MaterialTheme.typography.titleLarge,
-        color = MaterialTheme.colorScheme.onSurface,
-        modifier = Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 20.dp, bottom = 12.dp).semantics { heading() },
+        style = when {
+            v.editorial -> MaterialTheme.typography.headlineSmall.copy(fontWeight = androidx.compose.ui.text.font.FontWeight(700))
+            v.shapes -> MaterialTheme.typography.titleLarge.copy(fontWeight = androidx.compose.ui.text.font.FontWeight(700))
+            else -> MaterialTheme.typography.titleLarge
+        },
+        color = if (v.tonal) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
+        modifier = Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = if (v.editorial) 32.dp else 20.dp, bottom = 12.dp).semantics { heading() },
     )
 }
 

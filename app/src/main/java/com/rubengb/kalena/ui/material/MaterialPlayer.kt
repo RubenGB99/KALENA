@@ -186,7 +186,7 @@ fun MaterialPlayerOverlay(
     val miniColour = androidx.compose.material3.MaterialTheme.colorScheme.surfaceContainerHighest
     // («Más color»: the cover's, as MaterialPlayerScreen's own, so the box ends as the player is.)
     val vividColours = rememberPlayerColours()
-    val playerTop = vividColours?.let { MaterialVivid.deep(it) } ?: androidx.compose.material3.MaterialTheme.colorScheme.surfaceContainerHigh
+    val playerTop = vividColours?.let { MaterialVivid.deep(it) } ?: if (com.rubengb.kalena.ui.theme.Sonora.visual.tonal) androidx.compose.material3.MaterialTheme.colorScheme.primaryContainer else androidx.compose.material3.MaterialTheme.colorScheme.surfaceContainerHigh
     val playerBottom = vividColours?.let { androidx.compose.ui.graphics.lerp(MaterialVivid.deep(it), androidx.compose.material3.MaterialTheme.colorScheme.surface, 0.82f) } ?: androidx.compose.material3.MaterialTheme.colorScheme.surface
     // How far the finger travels for the whole way: from the mini-player's cover to the big one's.
     LaunchedEffect(artPanel, artFull, morph.miniArt, origin, size) {
@@ -446,7 +446,8 @@ fun MaterialPlayerScreen(onCollapse: () -> Unit, hideArt: () -> Boolean, onArt: 
         Modifier
             .fillMaxSize()
             .onGloballyPositioned { rootHolder.coordinates = it }
-            .background(materialPlayerBrush(scheme.surfaceContainerHigh, scheme.surface, vivid))
+            // (Color tonal: primary container at the top, 15-nov.)
+            .background(materialPlayerBrush(if (com.rubengb.kalena.ui.theme.Sonora.visual.tonal) scheme.primaryContainer else scheme.surfaceContainerHigh, scheme.surface, vivid))
             .then(dragClose),
     ) {
         // B and C: the cover itself, blurred, behind everything (as Apple Music's player).
@@ -887,7 +888,7 @@ private fun TitleTexts(song: Song, modifier: Modifier) {
     val scheme = MaterialTheme.colorScheme
     Column(modifier) {
         // What does not fit moves, as in Galaxy (Jorge's list of 8-nov).
-        com.rubengb.kalena.ui.components.MarqueeText(song.title, MaterialTheme.typography.headlineMedium.copy(fontWeight = FontWeight(600), fontSize = 24.sp, lineHeight = 32.sp), scheme.onSurface, Modifier.fillMaxWidth())
+        com.rubengb.kalena.ui.components.MarqueeText(song.title, MaterialTheme.typography.headlineMedium.copy(fontWeight = FontWeight(if (com.rubengb.kalena.ui.theme.Sonora.visual.editorial) 800 else 600), fontSize = if (com.rubengb.kalena.ui.theme.Sonora.visual.editorial) 30.sp else 24.sp, lineHeight = if (com.rubengb.kalena.ui.theme.Sonora.visual.editorial) 36.sp else 32.sp), scheme.onSurface, Modifier.fillMaxWidth())
         // Jorge, 10-nov: the artist goes to their page (a short list to choose with several); the
         // title does nothing.
         if (com.rubengb.kalena.data.radio.Radio.isRadio(song.id)) com.rubengb.kalena.ui.components.MarqueeText(song.artistLine, MaterialTheme.typography.titleMedium, scheme.onSurfaceVariant, Modifier.fillMaxWidth())

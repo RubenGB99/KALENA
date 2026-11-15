@@ -480,7 +480,7 @@ internal fun androidx.compose.foundation.lazy.LazyListScope.materialHome(
     onStation: (com.rubengb.kalena.data.radio.RadioStation) -> Unit,
 ) {
     // B and C (14-nov): what plays, big, above everything.
-    item(key = "hero") { com.rubengb.kalena.ui.material.MaterialNowPlayingHero() }
+    item(key = "hero") { com.rubengb.kalena.ui.material.MaterialNowPlayingHero(); com.rubengb.kalena.ui.material.MaterialLookHeader() }
     // Prototype `.recent`: 8 above, 4 below.
     if (feed.quickAccess.isNotEmpty()) item(key = "quick") {
         Box(Modifier.padding(top = 8.dp, bottom = 4.dp)) { QuickAccessGrid(feed.quickAccess, if (compact) 2 else 4, playingContextId, onQuick) }

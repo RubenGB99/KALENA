@@ -79,9 +79,14 @@ fun MaterialTransport(
         horizontalArrangement = Arrangement.spacedBy(8.dp * scale, Alignment.CenterHorizontally),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        GroupButton(0, pressed, { pressed = it }, "skip_previous", previousLabel, 76f, 32.dp, scale, scheme.secondaryContainer, scheme.onSecondaryContainer, enabled = true, onClick = onPrevious)
-        GroupButton(1, pressed, { pressed = it }, if (playing) "pause" else "play_arrow", if (playing) "Pausar" else "Reproducir", 132f, 40.dp, scale, scheme.primary, scheme.onPrimary, enabled = state.hasMedia, onClick = onPlayPause)
-        GroupButton(2, pressed, { pressed = it }, "skip_next", nextLabel, 76f, 32.dp, scale, scheme.secondaryContainer, scheme.onSecondaryContainer, enabled = state.hasNext, onClick = onNext)
+        val v = com.rubengb.kalena.ui.theme.Sonora.visual
+        // Color tonal: previous and next on the tertiary container (15-nov).
+        val side = if (v.tonal) scheme.tertiaryContainer else scheme.secondaryContainer
+        val onSide = if (v.tonal) scheme.onTertiaryContainer else scheme.onSecondaryContainer
+        GroupButton(0, pressed, { pressed = it }, "skip_previous", previousLabel, 76f, 32.dp, scale, side, onSide, enabled = true, onClick = onPrevious)
+        if (v.shapes) MorphingPlayButton(playing, if (playing) "Pausar" else "Reproducir", scale, scheme.primary, scheme.onPrimary, enabled = state.hasMedia, onClick = onPlayPause)
+        else GroupButton(1, pressed, { pressed = it }, if (playing) "pause" else "play_arrow", if (playing) "Pausar" else "Reproducir", 132f, 40.dp, scale, scheme.primary, scheme.onPrimary, enabled = state.hasMedia, onClick = onPlayPause)
+        GroupButton(2, pressed, { pressed = it }, "skip_next", nextLabel, 76f, 32.dp, scale, side, onSide, enabled = state.hasNext, onClick = onNext)
     }
 }
 
@@ -221,6 +226,42 @@ fun ExtraButton(icon: String, label: String, on: Boolean, motion: ExtraMotion = 
                     }
                 },
             )
+        }
+    }
+}
+
+
+/**
+ * Formas (15-nov): play / pause as Material Expressive's morphing button. Paused, a 9-point
+ * cookie; playing, it becomes a 10-point soft burst (a spring, Material's expressive spatial one)
+ * that turns slowly while the music plays.
+ */
+@Composable
+private fun MorphingPlayButton(playing: Boolean, label: String, scale: Float, container: Color, content: Color, enabled: Boolean, onClick: () -> Unit) {
+    val morph = remember { androidx.graphics.shapes.Morph(ExpressiveShapes.cookie9, ExpressiveShapes.softBurst) }
+    val p = remember { androidx.compose.animation.core.Animatable(if (playing) 1f else 0f) }
+    LaunchedEffect(playing) { p.animateTo(if (playing) 1f else 0f, spring(dampingRatio = 0.6f, stiffness = 380f)) }
+    val turn = remember { androidx.compose.animation.core.Animatable(0f) }
+    val still = com.rubengb.kalena.ui.theme.Sonora.visual.reduceMotion
+    LaunchedEffect(playing, still) {
+        if (playing && !still) {
+            while (true) turn.animateTo(turn.value + 360f, tween(20000, easing = androidx.compose.animation.core.LinearEasing))
+        }
+    }
+    val shape = remember(morph) { MorphShape(morph) { p.value } }
+    val tint = if (enabled) content else content.copy(alpha = 0.38f)
+    Box(
+        Modifier
+            .size(96.dp * scale)
+            .graphicsLayer { rotationZ = turn.value % 360f }
+            .clip(shape)
+            .background(if (enabled) container else container.copy(alpha = 0.38f))
+            .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
+            .semantics { contentDescription = label },
+        contentAlignment = Alignment.Center,
+    ) {
+        Box(Modifier.graphicsLayer { rotationZ = -(turn.value % 360f) }) {
+            MSym(if (playing) "pause" else "play_arrow", size = 40.dp * scale, fill = true, tint = tint)
         }
     }
 }

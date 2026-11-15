@@ -139,6 +139,6 @@ abstract class MaterialShots {
 
     protected fun shot(name: String) {
         val bmp: Bitmap = compose.onRoot().captureToImage().asAndroidBitmap()
-        File(out, "$name${if (tablet) "_tab" else ""}${when (look) { com.rubengb.kalena.data.settings.MaterialLook.PLAIN -> ""; com.rubengb.kalena.data.settings.MaterialLook.COLOR -> "_A"; com.rubengb.kalena.data.settings.MaterialLook.IMAGE -> "_B"; com.rubengb.kalena.data.settings.MaterialLook.MIX -> "_C" }}.png").outputStream().use { bmp.compress(Bitmap.CompressFormat.PNG, 100, it) }
+        File(out, "$name${if (tablet) "_tab" else ""}${when (look) { com.rubengb.kalena.data.settings.MaterialLook.PLAIN -> ""; com.rubengb.kalena.data.settings.MaterialLook.COLOR -> "_A"; com.rubengb.kalena.data.settings.MaterialLook.IMAGE -> "_B"; com.rubengb.kalena.data.settings.MaterialLook.MIX -> "_C"; com.rubengb.kalena.data.settings.MaterialLook.SHAPES -> "_formas"; com.rubengb.kalena.data.settings.MaterialLook.TONAL -> "_tonal"; com.rubengb.kalena.data.settings.MaterialLook.EDITORIAL -> "_editorial" }}.png").outputStream().use { bmp.compress(Bitmap.CompressFormat.PNG, 100, it) }
     }
 }

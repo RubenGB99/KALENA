@@ -118,32 +118,32 @@ class HomeShotsTablet : HomeShots() {
     override val tablet = true
 }
 
-class HomeShotsLookA : HomeShots() {
-    override val look = com.rubengb.kalena.data.settings.MaterialLook.COLOR
+class HomeShotsFormas : HomeShots() {
+    override val look = com.rubengb.kalena.data.settings.MaterialLook.SHAPES
 }
 
 @org.robolectric.annotation.Config(qualifiers = "w1280dp-h800dp-land-xhdpi")
-class HomeShotsLookATablet : HomeShots() {
+class HomeShotsFormasTablet : HomeShots() {
     override val tablet = true
-    override val look = com.rubengb.kalena.data.settings.MaterialLook.COLOR
+    override val look = com.rubengb.kalena.data.settings.MaterialLook.SHAPES
 }
 
-class HomeShotsLookB : HomeShots() {
-    override val look = com.rubengb.kalena.data.settings.MaterialLook.IMAGE
+class HomeShotsTonal : HomeShots() {
+    override val look = com.rubengb.kalena.data.settings.MaterialLook.TONAL
 }
 
 @org.robolectric.annotation.Config(qualifiers = "w1280dp-h800dp-land-xhdpi")
-class HomeShotsLookBTablet : HomeShots() {
+class HomeShotsTonalTablet : HomeShots() {
     override val tablet = true
-    override val look = com.rubengb.kalena.data.settings.MaterialLook.IMAGE
+    override val look = com.rubengb.kalena.data.settings.MaterialLook.TONAL
 }
 
-class HomeShotsLookC : HomeShots() {
-    override val look = com.rubengb.kalena.data.settings.MaterialLook.MIX
+class HomeShotsEditorial : HomeShots() {
+    override val look = com.rubengb.kalena.data.settings.MaterialLook.EDITORIAL
 }
 
 @org.robolectric.annotation.Config(qualifiers = "w1280dp-h800dp-land-xhdpi")
-class HomeShotsLookCTablet : HomeShots() {
+class HomeShotsEditorialTablet : HomeShots() {
     override val tablet = true
-    override val look = com.rubengb.kalena.data.settings.MaterialLook.MIX
+    override val look = com.rubengb.kalena.data.settings.MaterialLook.EDITORIAL
 }

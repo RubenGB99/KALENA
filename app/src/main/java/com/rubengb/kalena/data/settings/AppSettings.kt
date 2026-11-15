@@ -428,4 +428,15 @@ enum class MaterialLook(val label: String, val description: String) {
     COLOR("A · Color", "El color de la portada que suena tiñe el reproductor y la parte de arriba de Inicio."),
     IMAGE("B · Imagen", "La portada difuminada de fondo en el reproductor y lo que suena, en grande, arriba en Inicio."),
     MIX("C · Mezcla", "La portada difuminada en el reproductor; en Inicio, lo que suena en grande y su color arriba."),
+    // The second round (Rubén, 15-nov, 13:01: A, B and C «no me convencen del todo»; 13:04: «que
+    // respete el diseño Material de Google pero sin copiar estilos de otros»): Material 3 Expressive.
+    SHAPES("Formas", "Las formas de Material Expressive en las imágenes y un botón de reproducir que cambia de forma."),
+    TONAL("Color tonal", "El color de Material You a plena fuerza: bloques de color en lugar de gris, un saludo arriba en Inicio."),
+    EDITORIAL("Editorial", "Letra grande, imágenes grandes en un carrusel y menos cajas."),
+    ;
+
+    companion object {
+        /** What Ajustes offers (A, B and C were not chosen, 15-nov). */
+        val offered = listOf(PLAIN, SHAPES, TONAL, EDITORIAL)
+    }
 }

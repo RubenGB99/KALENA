@@ -194,3 +194,84 @@ internal object SoftenCover : coil3.transform.Transformation() {
         return b
     }
 }
+
+/**
+ * The top of Inicio in the second round of designs (15-nov): Color tonal, a greeting on a block
+ * of primary container; Editorial, a big title. Nothing in the others.
+ */
+@Composable
+fun MaterialLookHeader() {
+    val v = Sonora.visual
+    val scheme = androidx.compose.material3.MaterialTheme.colorScheme
+    val type = androidx.compose.material3.MaterialTheme.typography
+    if (v.tonal) {
+        val container = LocalAppContainer.current
+        val state by container.player.state.collectAsStateWithLifecycle()
+        val hour = java.time.LocalTime.now().hour
+        val hello = when (hour) { in 6..13 -> "Buenos días"; in 14..20 -> "Buenas tardes"; else -> "Buenas noches" }
+        val song = state.current
+        androidx.compose.foundation.layout.Column(
+            Modifier.padding(horizontal = 16.dp, vertical = 8.dp).fillMaxWidth()
+                .clip(androidx.compose.foundation.shape.RoundedCornerShape(28.dp))
+                .background(scheme.primaryContainer)
+                .padding(horizontal = 24.dp, vertical = 22.dp),
+        ) {
+            androidx.compose.material3.Text(hello, style = type.headlineMedium.copy(fontWeight = androidx.compose.ui.text.font.FontWeight(700)), color = scheme.onPrimaryContainer)
+            androidx.compose.material3.Text(
+                if (song != null) "Sonando: ${song.title} · ${song.artistLine}" else "¿Qué te apetece escuchar?",
+                style = type.bodyLarge, color = scheme.onPrimaryContainer.copy(alpha = 0.8f), maxLines = 1,
+                overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis, modifier = Modifier.padding(top = 4.dp),
+            )
+        }
+    } else if (v.editorial) {
+        androidx.compose.material3.Text(
+            "Escuchar ahora",
+            style = type.displaySmall.copy(fontWeight = androidx.compose.ui.text.font.FontWeight(800)),
+            color = scheme.onSurface,
+            modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 12.dp),
+        )
+    }
+}
+
+/**
+ * Editorial (15-nov): the recent things as Material's carousel (multi-browse: one big, the next
+ * smaller, as Google's Material 3 carousel), each picture with its name over the bottom.
+ */
+@OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
+@Composable
+fun MaterialQuickCarousel(items: List<com.rubengb.kalena.data.repository.QuickItem>, onClick: (com.rubengb.kalena.data.repository.QuickItem) -> Unit) {
+    if (items.isEmpty()) return
+    val state = androidx.compose.material3.carousel.rememberCarouselState { items.size }
+    androidx.compose.material3.carousel.HorizontalMultiBrowseCarousel(
+        state = state,
+        preferredItemWidth = 200.dp,
+        itemSpacing = 8.dp,
+        contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 16.dp),
+        modifier = Modifier.fillMaxWidth().height(232.dp),
+    ) { i ->
+        val item = items[i]
+        androidx.compose.foundation.layout.Box(
+            Modifier.fillMaxSize().maskClip(androidx.compose.material3.MaterialTheme.shapes.extraLarge)
+                .clickable(role = androidx.compose.ui.semantics.Role.Button, onClickLabel = item.title) { onClick(item) },
+        ) {
+            com.rubengb.kalena.ui.components.Artwork(
+                ref = item.artwork, localPath = item.localCover, contentDescription = null,
+                modifier = Modifier.fillMaxSize(), size = com.rubengb.kalena.ui.components.ArtSize.LARGE,
+                shape = androidx.compose.ui.graphics.RectangleShape,
+                monogram = if (item.kind == com.rubengb.kalena.domain.model.ContextType.ARTIST) item.title else null,
+            )
+            androidx.compose.foundation.layout.Box(
+                Modifier.fillMaxSize().background(Brush.verticalGradient(0.55f to Color.Transparent, 1f to Color.Black.copy(alpha = 0.7f))),
+            )
+            androidx.compose.material3.Text(
+                item.title, style = androidx.compose.material3.MaterialTheme.typography.titleMedium.copy(fontWeight = androidx.compose.ui.text.font.FontWeight(700)),
+                color = Color.White, maxLines = 2, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                // Only on the big ones: on a narrow one the name was cut («agine Dragons»).
+                modifier = Modifier.align(androidx.compose.ui.Alignment.BottomStart).padding(14.dp).graphicsLayer {
+                    val info = carouselItemDrawInfo
+                    alpha = if (info.maxSize > info.minSize) (((info.size - info.minSize) / (info.maxSize - info.minSize) - 0.85f) / 0.15f).coerceIn(0f, 1f) else 1f
+                },
+            )
+        }
+    }
+}
