@@ -778,3 +778,14 @@ PR #318–#327 y #329 de Leo y la parte del reproductor de #328 (la de `Artwork(
 - Material tablet: claves únicas por carátula en el carrusel del reproductor (`uniqueKey`, una gemela lleva `|next` / `|prev` / `|leaving`) (de #328); `clipToBounds` en la caja de la página (#329).
 - Windows: `Connect.kt` (capacidades, `/socket` con KeepAlive, obedece Play / Playstate / GeneralCommand, informes con `NowPlayingQueue`, «Reproducir en», `Player.Remote` para controlar otro dispositivo leyendo `Sessions` cada 1,5 s) (#321); `MaterialLook.kt` (materialkolor, `rememberCoverScheme`, Google Sans Flex, `MaterialButtonGroup`, `drawSeekWave`) (#322); `SettingsPages.kt` + `AppState.settingsSection`, `applyPlayback` (calidad AAC en HLS, `replaygain`, `audio-exclusive`, `instantMix`) (#323); `GalaxyHome` con pestañas (`LibraryRow.CANCIONES`, `libraryTab`) (#324); Radio con tarjeta fija y `lastRadio` (#320); sin barra en Radio con emisora (#325); `alignBy` en el logo (#326); reproductor completo centrado en alto (#327).
 
+## 3.1.27 — Kalena Connect: la cola de cada dispositivo (Leo, 16-nov; Windows 1.7.1)
+
+Sobre la 3.1.26 de Rubén (sin publicar) más #335. Jellyfin guarda `NowPlayingQueue` solo en
+`OnPlaybackStopped` (ni en el inicio ni en el progreso): mientras un dispositivo suena, la cola de
+`/Sessions` es vieja o está vacía, y los traspasos se quedaban con una canción. Cada dispositivo
+anota su cola (hasta 100 alrededor de la que suena) en las preferencias de pantalla del usuario,
+`kalena-queue-<deviceId>`, cliente `kalena`, 1,5 s después de cada cambio (Android
+`KalenaConnect.publishQueue`, Windows `Connect.watchPlayer`); al traer, pasar o mostrar la música de
+otro se lee con `queueOf` (la nota si contiene la canción que suena; si no, la de Jellyfin; si no, la
+canción sola). «PlayNow» busca la canción pedida por su id.
+

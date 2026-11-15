@@ -6,6 +6,13 @@ versión y lo que cambia, sin detalles técnicos.
 
 ## Versiones nuevas
 
+### 3.1.27 — Kalena Connect y Windows 1.7.1 (16-nov)
+- **Kalena Connect:** al pasar la música entre el móvil, la tablet y el PC ya no se pierde la cola, así
+  que «Siguiente» va a la siguiente (antes volvía a empezar la misma). Y empieza siempre la canción pedida.
+- **Windows 1.7.1:** el mismo arreglo.
+- Incluye todo lo de la 3.1.26, 3.1.25 y 3.1.20 de Rubén (logos de Apple Music, portadas animadas, la
+  revisión de Material), que no se habían publicado.
+
 ### 3.1.26 — Arreglos (15-nov)
 - **Portadas animadas:** cada álbum se busca en Apple Music una sola vez, así Apple no deja de responder.
 - **Revisar la biblioteca (Material):** distingue cuando Apple no responde de cuando el álbum no está.
