@@ -39,6 +39,7 @@ import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.conflate
+import kotlinx.coroutines.flow.debounce
 import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.json.JsonElement
 import kotlinx.coroutines.CoroutineScope
@@ -217,6 +218,92 @@ class KalenaConnect(
             }
         }
         watchHeadphones()
+        publishQueue()
+    }
+
+    // ------------------------------------------------------------------- The queue, for the others
+
+    /**
+     * Jorge's videos of 15-nov (phone, tablet and Windows at once): the music moved between
+     * devices lost its queue — «Siguiente» on the tablet started the same song again — because
+     * Jellyfin keeps a session's queue only when it stops playing (`OnPlaybackStopped`), never
+     * while it plays: the queue read from the sessions was old or empty. So each device notes its
+     * own queue (the songs around the one playing, as reported) in the user's display preferences,
+     * one note per device, and the others read it there when they take or show its music.
+     */
+    @OptIn(kotlinx.coroutines.FlowPreview::class)
+    private fun publishQueue() {
+        scope.launch {
+            player.localState
+                .map { s -> s.current?.id to s.queue.let { q -> windowAround(q.map { it.song.id }, q.indexOfFirst { it.index == s.currentIndex }) } }
+                .distinctUntilChanged()
+                .debounce(QUEUE_NOTE_DELAY_MS)
+                .collect { (current, ids) -> if (current != null && ids.isNotEmpty()) writeQueue(current, ids) }
+        }
+    }
+
+    private fun windowAround(order: List<String>, at: Int): List<String> {
+        if (order.isEmpty()) return emptyList()
+        val from = (at.coerceAtLeast(0) - 10).coerceAtLeast(0)
+        return order.subList(from, (from + MAX_TRANSFER).coerceAtMost(order.size))
+    }
+
+    private suspend fun writeQueue(current: String, ids: List<String>) {
+        val userId = session.activeSession()?.userId ?: return
+        val id = QUEUE_ID_PREFIX + identity.deviceId
+        attempt {
+            val prefs = api.displayPreferences(id, userId, CLIENT)
+            val custom = kotlinx.serialization.json.JsonObject(
+                mapOf(
+                    "current" to kotlinx.serialization.json.JsonPrimitive(current),
+                    "ids" to kotlinx.serialization.json.JsonPrimitive(ids.joinToString(",")),
+                    "at" to kotlinx.serialization.json.JsonPrimitive(System.currentTimeMillis().toString()),
+                ),
+            )
+            api.updateDisplayPreferences(id, userId, CLIENT, kotlinx.serialization.json.JsonObject(prefs + ("CustomPrefs" to custom)))
+        }
+    }
+
+    /**
+     * [device]'s queue: its own note if it holds the song playing there, else Jellyfin's (if it
+     * does), else that song alone.
+     */
+    private suspend fun queueOf(device: ConnectDevice): List<String> {
+        val playing = device.nowPlayingId ?: return device.queueIds
+        val noted = device.deviceId?.let { readQueue(it) }
+        return when {
+            noted != null && noted.any { sameId(it, playing) } -> noted
+            device.queueIds.any { sameId(it, playing) } -> device.queueIds
+            else -> listOf(playing)
+        }
+    }
+
+    private suspend fun readQueue(deviceId: String): List<String>? {
+        val userId = session.activeSession()?.userId ?: return null
+        return try {
+            val custom = api.displayPreferences(QUEUE_ID_PREFIX + deviceId, userId, CLIENT)["CustomPrefs"] as? kotlinx.serialization.json.JsonObject ?: return null
+            (custom["ids"] as? kotlinx.serialization.json.JsonPrimitive)?.content?.split(",")?.filter { it.isNotBlank() }?.takeIf { it.isNotEmpty() }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Exception) {
+            null
+        }
+    }
+
+    /** The followed device's queue, read from its note when the song there is not in the one shown. */
+    private var queueReading: Job? = null
+    private fun refreshQueue(device: ConnectDevice) {
+        val playing = device.nowPlayingId ?: return
+        if (device.queueIds.size > 1 && device.queueIds.any { sameId(it, playing) }) return
+        if (queueReading?.isActive == true) return
+        queueReading = scope.launch {
+            val ids = queueOf(device)
+            val now = _controlling.value ?: return@launch
+            if (!now.sameDevice(device) || now.nowPlayingId != playing || ids == now.queueIds) return@launch
+            val updated = now.copy(queueIds = ids)
+            _controlling.value = updated
+            publish(updated)
+        }
     }
 
     // ------------------------------------------------------------- Following the headphones
@@ -282,7 +369,7 @@ class KalenaConnect(
         val source = read()?.firstOrNull { it.deviceId == from && it.nowPlayingId != null } ?: return
         val playingId = source.nowPlayingId ?: return
         val list = try {
-            library.songsByIds(source.queueIds.ifEmpty { listOf(playingId) })
+            library.songsByIds(queueOf(source))
         } catch (e: CancellationException) {
             throw e
         } catch (_: Exception) {
@@ -500,9 +587,13 @@ class KalenaConnect(
         }
         missing = 0
         val jump = fresh.nowPlayingId != current.nowPlayingId || fresh.isPaused != current.isPaused
-        _controlling.value = fresh
-        retime(fresh, jump)
-        publish(fresh)
+        // Jellyfin's queue is old while a device plays: the one known here stays while it holds the song.
+        val playing = fresh.nowPlayingId
+        val shown = if (playing != null && current.queueIds.any { sameId(it, playing) } && fresh.queueIds.none { sameId(it, playing) }) fresh.copy(queueIds = current.queueIds) else fresh
+        _controlling.value = shown
+        retime(shown, jump)
+        publish(shown)
+        refreshQueue(shown)
     }
 
     private fun localBusy(): Boolean {
@@ -576,6 +667,7 @@ class KalenaConnect(
         _controlling.value = device
         retime(device, jump = true)
         publish(device)
+        refreshQueue(device)
     }
 
     /** Back to showing and controlling this device (what plays elsewhere keeps playing). */
@@ -669,8 +761,8 @@ class KalenaConnect(
             control(target)
             return true
         }
-        val ids = source.queueIds.ifEmpty { listOf(playingId) }.take(MAX_TRANSFER)
-        val at = ids.indexOf(playingId).coerceAtLeast(0)
+        val ids = queueOf(source).take(MAX_TRANSFER)
+        val at = ids.indexOfFirst { sameId(it, playingId) }.coerceAtLeast(0)
         val position = shownPosition()
         val ok = attempt { api.playOnSession(target.sessionId, "PlayNow", ids.joinToString(","), at, position.msToTicks()) }
         if (!ok) return false
@@ -706,7 +798,7 @@ class KalenaConnect(
             stopControlling()
             return true
         }
-        val ids = fresh.queueIds.ifEmpty { listOf(playingId) }
+        val ids = queueOf(fresh)
         val known = ids.mapNotNull { songs[it] }
         val list = if (known.size == ids.size) known else try {
             library.songsByIds(ids).also { fetched -> fetched.forEach { songs[it.id] = it } }
@@ -935,7 +1027,10 @@ class KalenaConnect(
                     }
                 }
                 else -> {
-                    val start = (request.startIndex ?: 0).coerceIn(0, list.size - 1)
+                    // The song asked for by its id (one Jellyfin no longer has would shift the index).
+                    val wanted = request.itemIds.getOrNull(request.startIndex ?: 0)
+                    val start = list.indexOfFirst { wanted != null && sameId(it.id, wanted) }.takeIf { it >= 0 }
+                        ?: (request.startIndex ?: 0).coerceIn(0, list.size - 1)
                     // As when playing here: shuffle goes on after the queue, so the chosen song starts.
                     c.shuffleModeEnabled = false
                     c.setMediaItems(list.map { MediaItems.fromSong(it, context) }, start, (request.startPositionTicks ?: 0L) / 10_000)
@@ -1054,6 +1149,10 @@ class KalenaConnect(
 
         /** Where a device notes that its headphones just left (user's display preferences). */
         const val HANDOFF_ID = "kalena-handoff"
+        /** Where each device notes its queue (one note per device: this prefix and its id). */
+        const val QUEUE_ID_PREFIX = "kalena-queue-"
+        /** The queue is noted once it has stayed the same this long (a song changing, a few songs added). */
+        const val QUEUE_NOTE_DELAY_MS = 1_500L
         const val CLIENT = "kalena"
         const val HANDOFF_HEADER = "kalena-handoff"
         /** How long after the headphones left another device its music may still follow them. */

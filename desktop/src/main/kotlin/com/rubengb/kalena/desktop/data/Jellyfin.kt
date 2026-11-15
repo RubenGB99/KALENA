@@ -236,6 +236,32 @@ class Jellyfin(
         }
     }
 
+    /**
+     * Kalena Connect's note of a device's queue (Jellyfin keeps a session's queue only when it
+     * stops playing): one note per device in the user's display preferences, as Android's.
+     */
+    suspend fun queueNote(ofDeviceId: String): List<String>? = runCatching {
+        val prefs = get("DisplayPreferences/$QUEUE_ID_PREFIX$ofDeviceId", mapOf("userId" to uid(), "client" to "kalena")) as? JsonObject
+        val custom = prefs?.get("CustomPrefs") as? JsonObject
+        (custom?.get("ids") as? JsonPrimitive)?.contentOrNull?.split(",")?.filter { it.isNotBlank() }?.takeIf { it.isNotEmpty() }
+    }.getOrNull()
+
+    /** Notes this computer's queue ([current] playing) for the other devices. */
+    suspend fun writeQueueNote(current: String, ids: List<String>) {
+        val s = session ?: return
+        runCatching {
+            val path = "DisplayPreferences/$QUEUE_ID_PREFIX$deviceId"
+            val q = mapOf("userId" to uid(), "client" to "kalena")
+            val prefs = (get(path, q) as? JsonObject) ?: JsonObject(emptyMap())
+            val custom = buildJsonObject {
+                put("current", current)
+                put("ids", ids.joinToString(","))
+                put("at", System.currentTimeMillis().toString())
+            }
+            call(s.server.toHttpUrlOrNull()!!, path, post = JsonObject(prefs + ("CustomPrefs" to custom)), query = q)
+        }
+    }
+
     /** The user's sessions that can be controlled (also inactive ones), as Jellyfin gives them. */
     suspend fun sessions(): List<JsonObject> =
         (get("Sessions", mapOf("controllableByUserId" to uid())) as? JsonArray).orEmpty().mapNotNull { it as? JsonObject }
@@ -370,6 +396,9 @@ class Jellyfin(
     }
 
     companion object {
+        /** Where each device notes its queue (Kalena Connect; the same as Android's). */
+        const val QUEUE_ID_PREFIX = "kalena-queue-"
+
         /** The orders this computer obeys (Kalena Connect). */
         val CONNECT_COMMANDS = listOf("SetVolume", "VolumeUp", "VolumeDown", "ToggleMute", "Mute", "Unmute", "SetRepeatMode", "SetShuffleQueue", "DisplayMessage")
 
