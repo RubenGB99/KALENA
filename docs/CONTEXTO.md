@@ -2,6 +2,10 @@
 
 Lee también `docs/TECNICO.md` (arquitectura, historial y decisiones) y `README.md`.
 
+> **`CLAUDE.md`** (en la raíz, 15-nov, pedido por Rubén: «si lo hacemos, lo hacemos bien») resume
+> las reglas obligatorias y la lista de comprobaciones de calidad de cada cambio; se lee solo al
+> empezar cada sesión. Si cambia una regla, se cambia allí también.
+
 > Este archivo se actualiza en el mismo commit que cada cambio (estado, pendientes, reglas nuevas),
 > igual que el historial de `docs/TECNICO.md`. La versión exacta está siempre en
 > `app/build.gradle.kts` (`versionName`).
