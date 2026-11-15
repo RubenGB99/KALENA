@@ -8,6 +8,21 @@ Antes de trabajar lee también `docs/CONTEXTO.md` (estado y reglas con su histor
 técnico, `docs/TECNICO.md`. Este archivo es el resumen obligatorio: si algo de aquí choca con lo
 que creas recordar, manda esto.
 
+## 0. Quién decide (desde el 15-nov)
+Rubén, 15-nov, 23:45: «Le encargo a Leo todo el desarrollo de Material, yo me olvido» y, a la
+pregunta de si Leo puede decidir sin su OK, eligió que **Leo decide sobre todo Kalena** (Material
+y el resto: diseño, arreglos, versiones y publicar). Desde entonces:
+- **Las decisiones y los OK son de Leo**, no de Rubén. Donde abajo dice «preguntar a Rubén» o «OK
+  de Rubén», léase Leo. No hay que pedirle nada a Rubén.
+- **Siguen igual:** Galaxy es de Jorge (cambios de su aspecto, solo con el OK de Jorge); nada de
+  claves, tokens ni contraseñas en código, registros o GitHub; el correo de Rubén es privado.
+- Lo pendiente que Rubén dejó, para que Leo decida: la 3.1.26 sin publicar (PR de
+  `claude/version-3125`, con la 3.1.16, 3.1.20 y 3.1.25); la prueba del diseño inspirado en Cider
+  (`claude/material-cider`; Rubén eligió pestañas B en tablet, álbum A en dos paneles y categorías
+  «Añadido recientemente», «Tus favoritos» y playlists); los diseños aparcados
+  (`claude/material-vivo`, `claude/material-expresivo`); y su correo, que va en el código de las
+  peticiones a lrc.red (`OnlineLyrics.kt`), a revisar.
+
 ## 1. Cómo hablar con Rubén
 - **Siempre en español.** Nunca en inglés, ni una frase (se ha quejado varias veces).
 - Lenguaje sencillo, sin jerga técnica: Rubén no es programador. Nombres de archivos, clases o
@@ -72,7 +87,7 @@ tablet». Cada cambio, antes de enseñárselo:
   arreglo), historial en `docs/TECNICO.md`, estado en `docs/CONTEXTO.md` y
   `docs/NOVEDADES-JORGE.md` (lenguaje sencillo, para Jorge).
 - **Un PR por versión.**
-- **Nada se fusiona ni se publica sin el OK expreso de Rubén.** Un «vale» ambiguo no es un OK;
+- **Nada se fusiona ni se publica sin el OK expreso de Leo** (antes de Rubén; ver §0). Un «vale» ambiguo no es un OK;
   responder a otra pregunta tampoco.
 - Publicar (con su OK): mirar si hay commits de Leo en `main`; fusionar el PR
   (`gh api -X PUT repos/RubenGB99/KALENA/pulls/N/merge -f merge_method=merge`); cancelar el run
