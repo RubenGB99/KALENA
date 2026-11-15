@@ -36,7 +36,9 @@ abstract class CiderAlbumTrialShots : MaterialShots() {
         if (System.getProperty("photo") == null) cover("zz_green", 140f)
         val songs = tracks.mapIndexed { i, t -> song(t, "Sabrina Carpenter").copy(id = "sns$i", durationMs = 150_000L + i * 7_000L) }
         setMaterial(0xFF3060C0.toInt()) {
-            CompositionLocalProvider(LocalCiderTrial provides trial) {
+            val nav = androidx.navigation.compose.rememberNavController()
+            val navigator = androidx.compose.runtime.remember(nav) { com.rubengb.kalena.ui.navigation.AppNavigator(nav) {} }
+            CompositionLocalProvider(LocalCiderTrial provides trial, com.rubengb.kalena.ui.navigation.LocalNavigator provides navigator) {
                 Box(Modifier.fillMaxSize()) {
                     Box(if (panelOpen) Modifier.fillMaxHeight().width(848.dp) else Modifier.fillMaxSize()) {
                         MaterialCollectionPage(

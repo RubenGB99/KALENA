@@ -164,6 +164,9 @@ fun MaterialMiniPlayer(
     }
 
     val f = if (cider) 0f else fold().coerceIn(0f, 1f)
+    if (!ghost) androidx.compose.runtime.SideEffect { morph.miniCider = cider; morph.miniCollapse = if (cider) collapse().coerceIn(0f, 1f) else 0f }
+    // Folded, play and «next» are gone: not touchable either while they fade (independent review, 15-nov).
+    val controlsOn by remember { androidx.compose.runtime.derivedStateOf { contentAlpha() > 0.5f } }
     val k = if (cider) collapse().coerceIn(0f, 1f) else 0f
     val corner = lerpDp(20.dp, 18.dp, f)
     val shape = if (cider) RoundedCornerShape(50) else RoundedCornerShape(corner)
@@ -222,7 +225,8 @@ fun MaterialMiniPlayer(
                     total += amount
                     if (!vertical && !horizontal) {
                         // Prototype: sideways once past 10 and more sideways than up; up from 8.
-                        if (abs(total.x) > 10.dp.toPx() && abs(total.x) > abs(total.y)) horizontal = true
+                        // (Folded to its cover it does not slide: it left its place, over the bar.)
+                        if (abs(total.x) > 10.dp.toPx() && abs(total.x) > abs(total.y) && !(cider && collapse() > 0.5f)) horizontal = true
                         else if (-total.y >= 8.dp.toPx()) vertical = true
                     }
                     if (vertical && morph.swipeOpens) morph.dragByNow(scope, amount.y)
@@ -332,8 +336,8 @@ fun MaterialMiniPlayer(
                         )
                     }
                     Spacer(Modifier.width(8.dp))
-                    CiderPlay(state.isPlaying, touchable = !ghost, onClick = container.player::togglePlayPause)
-                    MiniControl("skip_next", "Siguiente", touchable = !ghost && state.hasNext, dimmed = !state.hasNext, onClick = container.player::next)
+                    CiderPlay(state.isPlaying, touchable = !ghost && controlsOn, onClick = container.player::togglePlayPause)
+                    MiniControl("skip_next", "Siguiente", touchable = !ghost && controlsOn && state.hasNext, dimmed = !state.hasNext, onClick = container.player::next)
                 }
             } else {
                 Spacer(Modifier.width(12.dp))

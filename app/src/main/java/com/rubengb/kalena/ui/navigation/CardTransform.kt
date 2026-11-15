@@ -694,7 +694,8 @@ private fun MaterialCardPage(
     val statusTop = androidx.compose.foundation.layout.WindowInsets.statusBars.getTop(density).toFloat()
     val tablet = LocalLayoutClass.current != LayoutClass.COMPACT
     val inside = remember { PageBounds() }
-    val splitTrial = LocalCiderTrial.current.album == CiderAlbumTablet.SPLIT
+    val splitTrial = LocalCiderTrial.current.album == CiderAlbumTablet.SPLIT &&
+        com.rubengb.kalena.ui.material.splitScreen(androidx.compose.ui.platform.LocalConfiguration.current)
 
     /** Where the page's header cover is with the page at its top (and its corner), not laid out. */
     fun topHero(w: Float, h: Float): Triple<Rect, Float, Boolean>? {
@@ -702,7 +703,7 @@ private fun MaterialCardPage(
         return with(density) {
             when (kind) {
                 // (The same place as the page's own: MaterialCollectionPage / CollectionSplit.)
-                PageKind.COLLECTION -> if (tablet && splitTrial && w > h && w >= 720.dp.toPx()) {
+                PageKind.COLLECTION -> if (tablet && splitTrial && w >= 600.dp.toPx()) {
                     Triple(com.rubengb.kalena.ui.material.splitCoverRect(w, statusTop, density), 28.dp.toPx(), false)
                 } else {
                     val side = com.rubengb.kalena.ui.material.collectionCoverDp(tablet).dp.toPx()

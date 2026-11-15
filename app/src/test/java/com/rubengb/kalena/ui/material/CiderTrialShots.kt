@@ -67,7 +67,7 @@ abstract class CiderTrialShots : MaterialShots() {
         shot("${name}_1_reposo")
         // Folding and unfolding as a list scrolls (on Inicio: the test's server has no list to scroll).
         val failures = ArrayList<String>()
-        val fold = com.rubengb.kalena.ui.navigation.MaterialNavFold.latest!!
+        val fold = com.rubengb.kalena.ui.navigation.MaterialNavFold.latest!!.get()!!
         compose.runOnIdle { fold.foldNow(true) }
         frames("3_encoger", 40).let { if (it.isNotEmpty()) failures += "folding: $it" }
         settle(10)

@@ -34,6 +34,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -112,7 +114,8 @@ internal fun rememberCiderFold(folded: Boolean, reduceMotion: Boolean): CiderFol
             launch { f.bar.animateTo(1f, tween(220, easing = MaterialMotion.EaseStandard)) }
             launch { f.cover.animateTo(1f, MaterialMotion.springSheet()) }
         } else {
-            launch { f.bar.animateTo(0f, spring(0.81f, 650f)) }
+            // (The cover rises first: widening at once, the bar's end went under it, over the profile.)
+            launch { delay(70); f.bar.animateTo(0f, spring(0.81f, 650f)) }
             launch { f.cover.animateTo(0f, MaterialMotion.springSheet()) }
             launch { delay(120); f.text.animateTo(1f, tween(150)) }
         }
@@ -217,13 +220,26 @@ internal fun CiderBottomArea(
     val bar = rememberBarPages()
     fun selected(item: TopLevel) = destination?.hierarchy?.any { item.matches(it) } == true
     val pages = bar.pages
-    val here = pages.indexOfFirst { p -> p.any(::selected) }.coerceAtLeast(0)
-    val tabs = pages[here.coerceIn(0, pages.lastIndex)] + bar.profile
-    val folded = showMini && fold.folded
-    val k = rememberCiderFold(folded, reduceMotion)
+    // The same pages as ever (1–4 and 5–8, Jorge 3-nov): the one with the screen you are on comes
+    // by itself; swiping the bar sideways turns it (the review of 15-nov: with the new bar the
+    // tabs 5–8 could not be reached).
+    val here = pages.indexOfFirst { p -> p.any(::selected) }
+    var page by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableIntStateOf(0) }
+    val slide = remember { Animatable(0f) }
+    val scope = androidx.compose.runtime.rememberCoroutineScope()
+    LaunchedEffect(here) { if (here >= 0 && here != page) { slide.snapTo(if (here > page) 1f else -1f); page = here; slide.animateTo(0f, com.rubengb.kalena.ui.material.MaterialSprings.spatial()) } }
+    fun turn(to: Int) {
+        if (to !in pages.indices || to == page) return
+        scope.launch { slide.snapTo(if (to > page) 1f else -1f); page = to; slide.animateTo(0f, com.rubengb.kalena.ui.material.MaterialSprings.spatial()) }
+    }
+    val tabs = pages[page.coerceIn(0, pages.lastIndex)] + bar.profile
     // The mini coming and going (spatial spring), from 20 lower.
     val miniIn = remember { Animatable(if (showMini) 1f else 0f) }
     var miniComposed by remember { mutableStateOf(showMini) }
+    // Folded only with a mini; and kept as it is while the mini goes (the player opening on the
+    // side): unfolding then, it slid off its place under the opening player (review of 15-nov).
+    val folded = (showMini || miniComposed) && fold.folded
+    val k = rememberCiderFold(folded, reduceMotion)
     LaunchedEffect(showMini) {
         if (showMini) { miniComposed = true; miniIn.animateTo(1f, com.rubengb.kalena.ui.material.MaterialSprings.spatial()) }
         else { miniIn.animateTo(0f, com.rubengb.kalena.ui.material.MaterialSprings.spatial()); miniComposed = false }
@@ -231,8 +247,28 @@ internal fun CiderBottomArea(
     Layout(
         contents = listOf<@Composable () -> Unit>(
             {
-                if (showBar) Box(Modifier.fillMaxSize().materialGlass(RoundedCornerShape(50), GlassKind.BAR).padding(horizontal = 7.dp)) {
-                    CiderTabs(tabs, ::selected, navigator, Modifier.fillMaxSize())
+                if (showBar) Box(
+                    Modifier
+                        .fillMaxSize()
+                        .materialGlass(RoundedCornerShape(50), GlassKind.BAR)
+                        .then(
+                            if (pages.size > 1) Modifier.pointerInput(pages.size, page) {
+                                var dx = 0f
+                                detectHorizontalDragGestures(
+                                    onDragStart = { dx = 0f },
+                                    onDragEnd = { if (kotlin.math.abs(dx) > 48.dp.toPx()) turn(if (dx < 0) page + 1 else page - 1) },
+                                ) { change, amount -> change.consume(); dx += amount }
+                            } else Modifier,
+                        )
+                        .padding(horizontal = 7.dp),
+                ) {
+                    CiderTabs(
+                        tabs, ::selected, navigator,
+                        Modifier.fillMaxSize().graphicsLayer {
+                            alpha = (1f - kotlin.math.abs(slide.value)).coerceIn(0f, 1f)
+                            translationX = slide.value * 24.dp.toPx()
+                        },
+                    )
                 }
             },
             {
@@ -252,7 +288,8 @@ internal fun CiderBottomArea(
         val W = c.maxWidth.toFloat()
         val limit = if (maxWidth == Dp.Unspecified) Float.MAX_VALUE else maxWidth.toPx()
         // The bar's whole width, and its left edge (centred).
-        val group = minOf(W - px(2 * CIDER_BAR_SIDE), limit)
+        // (The mini, 16 wider, at most [maxWidth]: the bar 16 narrower.)
+        val group = minOf(W - px(2 * CIDER_BAR_SIDE), limit - px(2 * (CIDER_BAR_SIDE - CIDER_MINI_SIDE)))
         val barLeft = (W - group) / 2f
         val barW = group - px(CIDER_FOLD_NARROW) * k.bar.value
         val height = px(CIDER_BOTTOM + CIDER_BAR_H + CIDER_GAP + CIDER_MINI_H).roundToInt()
@@ -319,10 +356,10 @@ internal fun CiderRailMini(
     modifier: Modifier = Modifier,
     reduceMotion: Boolean = false,
 ) {
-    val folded = showMini && fold.folded
-    val k = rememberCiderFold(folded, reduceMotion)
     val miniIn = remember { Animatable(if (showMini) 1f else 0f) }
     var miniComposed by remember { mutableStateOf(showMini) }
+    val folded = (showMini || miniComposed) && fold.folded
+    val k = rememberCiderFold(folded, reduceMotion)
     LaunchedEffect(showMini) {
         if (showMini) { miniComposed = true; miniIn.animateTo(1f, com.rubengb.kalena.ui.material.MaterialSprings.spatial()) }
         else { miniIn.animateTo(0f, com.rubengb.kalena.ui.material.MaterialSprings.spatial()); miniComposed = false }

@@ -35,6 +35,9 @@ import com.rubengb.kalena.ui.components.Artwork
 data class SearchCategory(val id: String, val title: String, val kind: String, val art: ArtworkRef?)
 
 object SearchCategories {
+    /** What was proposed, kept while Kalena is open. */
+    @Volatile var kept: List<SearchCategory>? = null
+
     /**
      * What can be proposed from the library: each decade with at least [minPerDecade] albums
      * (newest first), «Añadido recientemente» (added in the last 30 days), «Tus favoritos» (albums

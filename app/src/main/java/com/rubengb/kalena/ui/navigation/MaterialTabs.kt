@@ -139,7 +139,7 @@ internal class MaterialNavFold(private val scope: CoroutineScope) {
         scope.launch { if (reduceMotion) progress.snapTo(to) else progress.animateTo(to, MaterialSprings.spatial()) }
     }
 
-    init { latest = this }
+    init { latest = java.lang.ref.WeakReference(this) }
 
     /** Folds or unfolds it as a scroll would (the tests' frame-by-frame audits, on any screen). */
     @androidx.annotation.VisibleForTesting
@@ -148,7 +148,7 @@ internal class MaterialNavFold(private val scope: CoroutineScope) {
     companion object {
         /** The last one made (the tests reach the bar's through it). */
         @androidx.annotation.VisibleForTesting
-        internal var latest: MaterialNavFold? = null
+        internal var latest: java.lang.ref.WeakReference<MaterialNavFold>? = null
     }
 
     /** A new screen: whole bar, at the top. */

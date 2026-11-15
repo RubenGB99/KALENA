@@ -262,7 +262,7 @@ fun MaterialCollectionPage(
         if (collectionSplit(tablet, maxWidth, maxHeight)) {
             CollectionSplit(
                 title, who, meta, cover, localCover, songs, onBack, onPlay, onShuffle, onWho, menu, contentPadding,
-                favoritesCover, songSubtitle, onAlbumPage, removeFromPlaylist, markInPlaylist, playlistMark, overCover,
+                favoritesCover, songSubtitle, onAlbumPage, removeFromPlaylist, markInPlaylist, playlistMark, overCover, list,
             )
             return@BoxWithConstraints
         }
@@ -415,10 +415,19 @@ fun MaterialCollectionPage(
 /** The album / playlist header cover's side: 260 on a phone, 320 on a tablet (brief of 15-nov, section 7). */
 internal fun collectionCoverDp(tablet: Boolean): Int = if (tablet) 320 else com.rubengb.kalena.ui.navigation.COLLECTION_COVER_DP
 
-/** Two panes (Rubén's trial A): a tablet held sideways. */
+/**
+ * Two panes (Rubén's trial A): a tablet held sideways. By the screen's way, not the page's: the
+ * page narrows every frame as the player opens on the side, and by its own size it went from two
+ * panes to one column half-way (review of 15-nov).
+ */
 @Composable
-internal fun collectionSplit(tablet: Boolean, w: androidx.compose.ui.unit.Dp, h: androidx.compose.ui.unit.Dp): Boolean =
-    tablet && w > h && w >= 720.dp && com.rubengb.kalena.ui.navigation.LocalCiderTrial.current.album == com.rubengb.kalena.ui.navigation.CiderAlbumTablet.SPLIT
+internal fun collectionSplit(tablet: Boolean, w: androidx.compose.ui.unit.Dp, @Suppress("UNUSED_PARAMETER") h: androidx.compose.ui.unit.Dp): Boolean =
+    tablet && splitScreen(androidx.compose.ui.platform.LocalConfiguration.current) && w >= 600.dp &&
+        com.rubengb.kalena.ui.navigation.LocalCiderTrial.current.album == com.rubengb.kalena.ui.navigation.CiderAlbumTablet.SPLIT
+
+/** A screen held sideways and wide enough for two panes. */
+internal fun splitScreen(c: android.content.res.Configuration): Boolean =
+    c.screenWidthDp > c.screenHeightDp && c.screenWidthDp >= 900
 
 /** Where the split page's cover is, in the page (px): its pane 40 % wide, the cover at most 320, 80 under the status bar. */
 internal fun splitCoverRect(w: Float, statusTop: Float, density: androidx.compose.ui.unit.Density): androidx.compose.ui.geometry.Rect = with(density) {
@@ -456,6 +465,7 @@ private fun CollectionSplit(
     markInPlaylist: Boolean,
     playlistMark: Boolean,
     overCover: (@Composable (Modifier) -> Unit)?,
+    list: LazyListState,
 ) {
     val scheme = MaterialTheme.colorScheme
     val density = LocalDensity.current
@@ -512,6 +522,7 @@ private fun CollectionSplit(
             }
             LazyColumn(
                 Modifier.weight(1f).fillMaxSize(),
+                state = list,
                 contentPadding = PaddingValues(top = with(density) { inset.toDp() } + 64.dp, bottom = contentPadding.calculateBottomPadding(), end = 16.dp),
             ) {
                 itemsIndexed(songs, key = { i, s -> "t$i${s.id}" }) { i, s ->
@@ -519,6 +530,8 @@ private fun CollectionSplit(
                 }
             }
         }
+        // The songs going up under the status bar and the bar's buttons: the screen's colour behind them.
+        TopScrim { if (list.firstVisibleItemIndex > 0 || list.firstVisibleItemScrollOffset > 0) 1f else 0f }
         PageBar(onBack, scheme.onSurface, 0f) {
             if (menu.isNotEmpty()) Box {
                 BarIcon("more_vert", "Más opciones", scheme.onSurface, 0f, { menuOpen = true })
