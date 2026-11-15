@@ -240,8 +240,10 @@ fun IdentifyScreen(contentPadding: PaddingValues) {
         val wide = maxWidth >= 700.dp && maxWidth > maxHeight
         // Nothing to put on the right (no history yet): the button in the middle, not in the left
         // half beside an empty one (Material's audit, 13-nov). Galaxy as it was.
+        // Not by whether it is listening (independent review, 15-nov): the trial block steps aside
+        // while listening, and the button jumped from the left half to the middle on «Escuchar».
         val nothingBeside = com.rubengb.kalena.ui.theme.Sonora.visual.material && history.isEmpty() &&
-            !(configured == true && vm.trialPhase && !state.isBusy())
+            !(configured == true && vm.trialPhase)
         if (wide && nothingBeside) {
             Column(Modifier.fillMaxSize()) {
                 TopRow(Modifier.padding(horizontal = 20.dp))

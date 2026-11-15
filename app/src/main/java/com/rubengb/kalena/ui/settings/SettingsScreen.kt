@@ -994,7 +994,7 @@ private fun LibraryReportRow() {
         },
         subtitle = when (st) {
             null -> "Busca en toda tu biblioteca lo que no sale bien (álbumes, portadas animadas, fotos, logos y letras) y lo deja en un informe para enviar. Solo lleva nombres."
-            is com.rubengb.kalena.data.library.LibraryReport.State.Running -> "${st.stage}… Toca para parar."
+            is com.rubengb.kalena.data.library.LibraryReport.State.Running -> "${st.stage.removeSuffix("…")}… Toca para parar."
             is com.rubengb.kalena.data.library.LibraryReport.State.Done -> "${st.summary} Toca para enviar el informe."
             is com.rubengb.kalena.data.library.LibraryReport.State.Failed -> st.message
         },

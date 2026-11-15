@@ -54,8 +54,11 @@ fun AppleAlbumMotion(key: String, title: String, artist: String, cover: com.rube
             // Only if it is the same picture as the cover (Rubén, 13-nov: Short n' Sweet (Deluxe)
             // moved with the normal edition's cover, another picture; «no tener 2 portadas en 1
             // misma canción»). Without the cover to compare with, not.
-            val same = sameCovers.getOrPut("$key|${cover?.itemId}|${cover?.tag}") { sameCover(context, video.preview, cover) }
-            video.url.takeIf { same }
+            val k = "$key|${cover?.itemId}|${cover?.tag}"
+            // A picture that could not be read (no connection) is not kept as «another picture»:
+            // it is looked at again the next time (independent review, 15-nov).
+            val same = sameCovers[k] ?: sameCover(context, video.preview, cover)?.also { sameCovers[k] = it }
+            video.url.takeIf { same == true }
         }.getOrNull()
     }
     val shown = url ?: return
@@ -76,7 +79,8 @@ internal suspend fun sameCover(
     context: android.content.Context,
     preview: com.rubengb.kalena.data.artwork.AppleArt,
     cover: com.rubengb.kalena.domain.model.ArtworkRef?,
-): Boolean {
+): Boolean? {
+    // Null: one of the two pictures could not be read, so it is not known.
     if (cover == null) return false
     val loader = coil3.SingletonImageLoader.get(context)
     suspend fun load(url: String): android.graphics.Bitmap? {
@@ -84,7 +88,7 @@ internal suspend fun sameCover(
         val result = loader.execute(request) as? coil3.request.SuccessResult ?: return null
         return result.image.toBitmap()
     }
-    val mine = load(com.rubengb.kalena.data.jellyfin.JellyfinUrls.image(cover.itemId, cover.tag, ArtSize.SMALL.px, cover.type)) ?: return false
-    val theirs = load(preview.url(128)) ?: return false
+    val mine = load(com.rubengb.kalena.data.jellyfin.JellyfinUrls.image(cover.itemId, cover.tag, ArtSize.SMALL.px, cover.type)) ?: return null
+    val theirs = load(preview.url(128)) ?: return null
     return com.rubengb.kalena.data.artwork.CoverMatch.same(mine, theirs)
 }

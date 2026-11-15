@@ -180,7 +180,12 @@ class AppleLooks(client: OkHttpClient, private val json: Json, private val store
      * The album as Apple Music has it, for «Revisar la biblioteca» (Rubén, 13-nov, 22:21: «quiero
      * que lo mires todo»): its name there, or null when it is not found.
      */
-    suspend fun albumMatch(key: String, title: String, artist: String): AlbumMatch? = cached("albummatch:$key", AlbumMatch.serializer()) {
+    suspend fun albumMatch(
+        key: String,
+        title: String,
+        artist: String,
+        failed: (() -> Unit)? = null,
+    ): AlbumMatch? = cached("albummatch:$key", AlbumMatch.serializer(), failed = failed) {
         val found = findAlbum(title, artist) ?: return@cached null
         AlbumMatch(name = found.str("collectionName") ?: title, id = found.str("collectionId"))
     }
@@ -210,6 +215,8 @@ class AppleLooks(client: OkHttpClient, private val json: Json, private val store
         key: String,
         serializer: kotlinx.serialization.KSerializer<T>,
         maxAgeMs: Long = FOUND_KEEP_MS,
+        /** Told when Apple could not be asked (no connection, too many questions): not «not found». */
+        failed: (() -> Unit)? = null,
         load: suspend () -> T?,
     ): T? = locks.getOrPut(key) { Mutex() }.withLock {
         val kept = store?.get(key, Kept.serializer(serializer))
@@ -226,6 +233,7 @@ class AppleLooks(client: OkHttpClient, private val json: Json, private val store
             throw e
         } catch (_: Exception) {
             // No connection, or Apple changed its pages: what was known before (if anything).
+            if (kept == null) failed?.invoke()
             return@withLock kept?.look
         }
         memory[key] = loaded
@@ -246,6 +254,22 @@ class AppleLooks(client: OkHttpClient, private val json: Json, private val store
      * a search by the title alone. With this, the 40 were found.
      */
     private suspend fun findAlbum(title: String, artist: String): JsonObject? {
+        // Once per album while the app is open (independent review, 15-nov): the moving cover, the
+        // footer, the page's cover and «Revisar la biblioteca» each asked again, up to five
+        // questions each, and Apple's public search answers «too many» after some twenty a
+        // minute. Only what was answered is kept: a failure is asked again next time.
+        val k = "findalbum:${artist.lowercase()}|${title.lowercase()}"
+        return locks.getOrPut(k) { Mutex() }.withLock {
+            (memory[k] as? FoundAlbum)?.let { return@withLock it.album }
+            searchAlbum(title, artist).also { memory[k] = FoundAlbum(it) }
+        }
+    }
+
+    private class FoundAlbum(val album: JsonObject?)
+
+    private suspend fun searchAlbum(title: String, artist: String): JsonObject? {
+        // No artist in Jellyfin: nothing to tell the album from others of the same name.
+        if (artist.isBlank()) return null
         val found = searchAll("$artist $title", "album")
         val near = pickAlbum(found, title, artist)
         if (near != null && same(near.str("collectionName"), title)) return near

@@ -115,10 +115,16 @@ fun MaterialMenu(open: Boolean, onDismiss: () -> Unit, entries: List<MenuEntry>,
     // to close, read as «opening» while above 0: closing it faded as an opening undone, then at 0
     // came back almost whole and faded again (audit of 14-nov: 1 → 0.44 → 0.77 → 0.37, a blink
     // every time an entry was chosen).
-    val enter = remember { Animatable(if (open) 1f else 0f) }
+    // (From 0 even when it is open from the start: it is opened with its animation below, not
+    // shown whole for a frame and then snapped to nothing; independent review, 15-nov.)
+    val enter = remember { Animatable(0f) }
     val exit = remember { Animatable(0f) }
+    // One choice per opening: while it fades out (120 ms) a second tap on an entry did it again
+    // («Añadir a la cola» twice; independent review, 15-nov).
+    val chosen = remember { booleanArrayOf(false) }
     LaunchedEffect(open) {
         if (open) {
+            chosen[0] = false
             shown = true
             exit.snapTo(0f)
             enter.snapTo(0f)
@@ -175,7 +181,12 @@ fun MaterialMenu(open: Boolean, onDismiss: () -> Unit, entries: List<MenuEntry>,
                     Modifier
                         .fillMaxWidth()
                         .height(48.dp)
-                        .clickable(role = Role.Button) { onDismiss(); e.onClick() }
+                        .clickable(role = Role.Button) {
+                            if (!chosen[0]) {
+                                chosen[0] = true
+                                onDismiss(); e.onClick()
+                            }
+                        }
                         .padding(horizontal = 16.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(12.dp),

@@ -1,6 +1,32 @@
 {
   "versions": [
     {
+      "version": "3.1.26",
+      "date": "2026-11-15",
+      "changes": [
+        {
+          "type": "arreglo",
+          "text": "Portadas animadas: cada álbum se busca en Apple Music una sola vez (antes se buscaba varias veces y Apple dejaba de responder un rato); y si una portada no se pudo comparar por falta de conexión, se vuelve a mirar la próxima vez"
+        },
+        {
+          "type": "arreglo",
+          "text": "Material, «Revisar la biblioteca»: si Apple no responde, el álbum sale como «no se pudo comprobar», no como «no está en Apple Music»; los álbumes sin artista ya no se buscan; el aviso ya no lleva «……»"
+        },
+        {
+          "type": "arreglo",
+          "text": "Material en tablet: en Identificar canción el botón ya no salta del centro a un lado al tocar «Escuchar»"
+        },
+        {
+          "type": "arreglo",
+          "text": "Material: en los menús (⋮) un toque doble ya no hace la opción dos veces"
+        },
+        {
+          "type": "arreglo",
+          "text": "Fotos y logos de Apple Music: «Solo los que les falta» ya no repasa cada vez a los artistas que no tienen logo en Apple Music; en Galaxy sigue como antes (solo los artistas sin foto)"
+        }
+      ]
+    },
+    {
       "version": "3.1.25",
       "date": "2026-11-13",
       "changes": [

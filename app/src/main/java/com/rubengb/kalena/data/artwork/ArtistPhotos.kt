@@ -106,6 +106,12 @@ class ArtistPhotos(
         return isOurs(store?.get("${artist.id}:$LOGO", Saved.serializer()), tag)
     }
 
+    /** Apple Music is known (from what is kept) not to have [artist], or to have it without a logo. */
+    private suspend fun knownWithoutLogo(artist: Artist): Boolean {
+        val known = looks.knownArtist(artist.id) ?: return false
+        return known.look?.logo == null
+    }
+
     /** One artist, when its page opens with Apple's [look] at hand: only what is missing or changed. */
     fun syncOne(artist: Artist, look: ArtistLook) {
         scope.launch {
@@ -129,8 +135,13 @@ class ArtistPhotos(
                     Who.All -> true
                     // And those whose logo in Jellyfin is not Apple's (Rubén, 13-nov: «no quiero los
                     // que use Jellyfin»; with a photo, they were left with Jellyfin's).
-                    Who.WithoutPhoto -> m.artist.artwork == null ||
-                        (com.rubengb.kalena.data.settings.ApplePicture.LOGO in kinds && !isApplesLogo(m.artist))
+                    // Only in Material: Galaxy goes through those without a photo, as it did
+                    // (Jorge's style; independent review, 15-nov). And not the artists Apple Music
+                    // is already known to have no logo for: they were gone through every time.
+                    Who.WithoutPhoto -> m.artist.artwork == null || (
+                        !galaxy() && com.rubengb.kalena.data.settings.ApplePicture.LOGO in kinds &&
+                            !isApplesLogo(m.artist) && !knownWithoutLogo(m.artist)
+                        )
                     is Who.Chosen -> m.artist.id in who.ids
                 }
             }

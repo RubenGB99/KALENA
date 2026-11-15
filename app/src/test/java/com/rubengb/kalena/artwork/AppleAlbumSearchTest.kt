@@ -86,4 +86,49 @@ class AppleAlbumSearchTest {
         }
         assertNull(apple.albumVideo("a4", "MOTOMAMI", "Rosalía"))
     }
+
+    // Independent review, 15-nov: each of the album's lookups (moving cover, footer, «Revisar la
+    // biblioteca») searched again, up to five questions each.
+    @Test fun anAlbumIsSearchedForOnceForEverythingAskedOfIt() = runBlocking {
+        val apple = looks { url ->
+            when {
+                "entity=album" in url && "search" in url -> """{"results":[${album(1, "ROSALÍA", "EL MAL QUERER", 7)}]}"""
+                "lookup" in url && "id=7" in url -> """{"results":[${album(3, "ROSALÍA", "MOTOMAMI", 7)}]}"""
+                "musicArtist" in url -> """{"results":[]}"""
+                "album/3" in url -> page("https://example.com/motomami.m3u8")
+                else -> null
+            }
+        }
+        apple.albumMatch("b1", "MOTOMAMI", "Rosalía")
+        val searches = asked.count { "itunes.apple.com" in it }
+        apple.albumVideo("b1", "MOTOMAMI", "Rosalía")
+        apple.albumFooter("b1", "MOTOMAMI", "Rosalía")
+        assertEquals(searches, asked.count { "itunes.apple.com" in it })
+    }
+
+    // Apple not answering is not «not in Apple Music»: said apart, and not kept.
+    @Test fun appleNotAnsweringIsToldApartAndAskedAgain() = runBlocking {
+        var down = true
+        val client = OkHttpClient.Builder().addInterceptor(Interceptor { chain ->
+            val url = chain.request().url.toString()
+            val body = if (down) null else if ("search" in url) """{"results":[${album(1, "ROSALÍA", "MOTOMAMI", 7)}]}""" else null
+            Response.Builder().request(chain.request()).protocol(Protocol.HTTP_1_1)
+                .code(if (down) 429 else if (body == null) 404 else 200).message("")
+                .body((body ?: "").toResponseBody("text/html".toMediaType())).build()
+        }).build()
+        val apple = AppleLooks(client, json, null)
+        var failed = false
+        assertNull(apple.albumMatch("c1", "MOTOMAMI", "Rosalía", failed = { failed = true }))
+        assertEquals(true, failed)
+        down = false
+        failed = false
+        assertEquals("MOTOMAMI", apple.albumMatch("c1", "MOTOMAMI", "Rosalía", failed = { failed = true })?.name)
+        assertEquals(false, failed)
+    }
+
+    @Test fun anAlbumWithoutArtistIsNotSearchedFor() = runBlocking {
+        val apple = looks { """{"results":[]}""" }
+        assertNull(apple.albumMatch("d1", "Greatest Hits", ""))
+        assertEquals(0, asked.size)
+    }
 }

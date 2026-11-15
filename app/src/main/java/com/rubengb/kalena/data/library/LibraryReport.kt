@@ -11,6 +11,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import java.io.File
 
@@ -30,7 +31,7 @@ class LibraryReport(
     private val dir: File,
     private val scope: CoroutineScope,
     /** Whether Apple's moving cover (by its first picture) is the same picture as the album's cover. */
-    private val sameCover: suspend (AppleArt, ArtworkRef?) -> Boolean,
+    private val sameCover: suspend (AppleArt, ArtworkRef?) -> Boolean?,
     private val version: String,
 ) {
     sealed interface State {
@@ -49,7 +50,8 @@ class LibraryReport(
             try {
                 run()
             } catch (e: CancellationException) {
-                _state.value = null
+                // Only this run's: stopped and started again at once, the new one's stays.
+                if (job === coroutineContext[Job]) _state.value = null
                 throw e
             } catch (e: Exception) {
                 _state.value = State.Failed("No se pudo terminar: ${e.message ?: e.javaClass.simpleName}")
@@ -72,6 +74,7 @@ class LibraryReport(
         _state.value = State.Running("Leyendo tus álbumes…", 0, 0)
         val albums = library.allAlbums()
         val notFound = ArrayList<String>()
+        val unchecked = ArrayList<String>()
         val otherName = ArrayList<String>()
         val moving = ArrayList<String>()
         val notShown = ArrayList<String>()
@@ -80,16 +83,30 @@ class LibraryReport(
             _state.value = State.Running("Álbumes en Apple Music", i, albums.size)
             val artist = a.artists.firstOrNull()?.name.orEmpty()
             val line = "$artist — ${a.title}"
-            val match = guard { looks.albumMatch(a.id, a.title, artist) }
-            if (match == null) { notFound += line; return@forEachIndexed }
+            if (artist.isBlank()) { notFound += "${a.title} (sin artista en Jellyfin)"; return@forEachIndexed }
+            // Apple not answering (no connection, «too many questions») is not «not in Apple
+            // Music» (independent review, 15-nov): asked once more after a pause, else said apart.
+            var match: com.rubengb.kalena.data.artwork.AlbumMatch? = null
+            var failed = false
+            for (attempt in 0..1) {
+                failed = false
+                match = guard { looks.albumMatch(a.id, a.title, artist, failed = { failed = true }) }
+                if (!failed) break
+                if (attempt == 0) delay(RETRY_PAUSE_MS)
+            }
+            if (match == null) { if (failed) unchecked += line else notFound += line; return@forEachIndexed }
             found++
             if (!AppleLooks.same(match.name, a.title)) otherName += "$line → en Apple: «${match.name}»"
             val video = guard { looks.albumVideo(a.id, a.title, artist) } ?: return@forEachIndexed
-            if (guard { sameCover(video.preview, a.artwork) } == true) moving += line
-            else notShown += "$line" + (if (a.artwork == null) " (sin portada en Jellyfin)" else " (la portada de Jellyfin es otra imagen)")
+            when (guard { sameCover(video.preview, a.artwork) }) {
+                true -> moving += line
+                false -> notShown += line + if (a.artwork == null) " (sin portada en Jellyfin)" else " (la portada de Jellyfin es otra imagen)"
+                null -> notShown += "$line (no se pudo comparar la portada)"
+            }
         }
         out.appendLine("ÁLBUMES: ${albums.size} · encontrados en Apple Music ${found} · con portada animada que se muestra ${moving.size}")
         section(out, "Álbumes que no se encuentran en Apple Music", notFound)
+        if (unchecked.isNotEmpty()) section(out, "Álbumes que no se pudieron comprobar (Apple no respondió; revisar otra vez más tarde)", unchecked)
         section(out, "Álbumes encontrados con otro nombre (comprobar que es la misma edición)", otherName)
         section(out, "Portada animada en Apple Music que no se muestra", notShown)
         section(out, "Portada animada que se muestra", moving)
@@ -134,6 +151,10 @@ class LibraryReport(
             "${notFound.size} álbumes sin encontrar, ${notShown.size} portadas animadas sin mostrar, " +
                 "${artistMissing.size} artistas sin encontrar, ${noLyrics.size} canciones sin letra.",
         )
+    }
+
+    private companion object {
+        const val RETRY_PAUSE_MS = 5_000L
     }
 
     private fun section(out: StringBuilder, title: String, lines: List<String>) {

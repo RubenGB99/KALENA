@@ -6,6 +6,13 @@ versión y lo que cambia, sin detalles técnicos.
 
 ## Versiones nuevas
 
+### 3.1.26 — Arreglos (15-nov)
+- **Portadas animadas:** cada álbum se busca en Apple Music una sola vez, así Apple no deja de responder.
+- **Revisar la biblioteca (Material):** distingue cuando Apple no responde de cuando el álbum no está.
+- **Menús (⋮, Material):** un toque doble ya no repite la opción.
+- **Tablet (Material):** en Identificar canción el botón ya no salta al tocar «Escuchar».
+- **Fotos y logos de Apple Music:** en Galaxy, «Solo los artistas sin foto» como antes.
+
 ### 3.1.25 — Revisión de Material (13-nov)
 - **Ajustes › Biblioteca › Revisar la biblioteca (Material):** repasa toda la biblioteca y da un informe de lo que no
   sale bien (álbumes, portadas animadas, fotos, logos y letras) para enviarlo.
