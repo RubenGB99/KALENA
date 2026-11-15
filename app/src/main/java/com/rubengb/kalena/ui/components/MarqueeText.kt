@@ -47,7 +47,9 @@ fun MarqueeText(text: AnnotatedString, style: TextStyle, color: Color, modifier:
         val measurer = rememberTextMeasurer()
         val width = remember(text, style) { measurer.measure(text, style, maxLines = 1, softWrap = false).size.width }
         val fits = width <= constraints.maxWidth
-        if (fits) {
+        // With (almost) no room it does not move: a marquee in no width loops on nothing and froze
+        // the app (the new Material's mini folding to its cover, 15-nov: measured, the test hung).
+        if (fits || constraints.maxWidth < with(LocalDensity.current) { 24.dp.roundToPx() }) {
             Text(text, style = style, color = color, maxLines = 1, modifier = textModifier)
             return@BoxWithConstraints
         }

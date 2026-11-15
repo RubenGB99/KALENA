@@ -286,8 +286,9 @@ fun MaterialMiniPlayer(
                         alpha = if (morph.travellerShown && (ghost || morph.progress.value > 0f)) 0f else fadeOf(dragX)
                         translationX = dragX * 0.8f
                     }
-                    // Folded, the cover is a button of its own, with its shadow (piece 1).
-                    .then(if (cider && k > 0f) Modifier.graphicsLayer { shadowElevation = 6.dp.toPx() * k; this.shape = artShape; clip = false } else Modifier)
+                    // Folded, the cover is a button of its own, with its shadow (piece 1): a round one (the
+                    // cookie's own outline, concave, cost 100 s a frame to shadow in the tests).
+                    .then(if (cider && k > 0f) Modifier.graphicsLayer { shadowElevation = 6.dp.toPx() * k; this.shape = CircleShape; clip = false } else Modifier)
                     .clip(artShape)
                     .clipToBounds(),
             ) {

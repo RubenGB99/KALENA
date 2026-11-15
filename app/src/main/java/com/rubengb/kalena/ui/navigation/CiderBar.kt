@@ -67,6 +67,7 @@ data class CiderTrial(val nav: CiderTabletNav = CiderTabletNav.PILL, val album: 
 val LocalCiderTrial = compositionLocalOf { CiderTrial() }
 
 private fun lerp(a: Float, b: Float, t: Float) = a + (b - a) * t
+private fun smoothstep(x: Float): Float { val t = x.coerceIn(0f, 1f); return t * t * (3f - 2f * t) }
 
 /** The bar: 62 high [APK], 24 from the sides; the mini 64 high [APK], 16 from the sides, 8 above it [APK]. */
 internal const val CIDER_BAR_H = 62f
@@ -264,11 +265,15 @@ internal fun CiderBottomArea(
         val wholeT = barTop - px(CIDER_GAP + CIDER_MINI_H)
         val coverR = barLeft + group
         val coverT = barTop + px((CIDER_BAR_H - CIDER_FOLDED_COVER) / 2f)
+        // Across first, at the mini's height, then down into the room the bar leaves: going
+        // straight, the cover crossed over the bar's tabs (measured on the phone, 15-nov).
         val ck = k.cover.value
-        val mL = lerp(wholeL, coverR - px(CIDER_FOLDED_COVER), ck)
-        val mR = lerp(wholeR, coverR, ck)
-        val mT = lerp(wholeT, coverT, ck)
-        val mH = lerp(px(CIDER_MINI_H), px(CIDER_FOLDED_COVER), ck)
+        val h = (ck / 0.92f).coerceAtMost(1f)
+        val v = smoothstep((ck - 0.85f) / 0.15f)
+        val mL = lerp(wholeL, coverR - px(CIDER_FOLDED_COVER), h)
+        val mR = lerp(wholeR, coverR, h)
+        val mT = lerp(wholeT, coverT, v)
+        val mH = lerp(px(CIDER_MINI_H), px(CIDER_FOLDED_COVER), h)
         val miniP = miniM.firstOrNull()?.measure(Constraints.fixed((mR - mL).roundToInt().coerceAtLeast(1), mH.roundToInt()))
         layout(c.maxWidth, height) {
             barP?.placeWithLayer(barLeft.roundToInt(), barTop.roundToInt()) {}
