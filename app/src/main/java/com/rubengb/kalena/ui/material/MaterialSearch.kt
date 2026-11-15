@@ -103,6 +103,9 @@ fun MaterialSearchScreen(contentPadding: PaddingValues) {
     val vm: SearchViewModel = viewModel { SearchViewModel(container.library) }
     val state by vm.state.collectAsStateWithLifecycle()
     val recents by container.recentSearches.items.collectAsStateWithLifecycle()
+    val categories by androidx.compose.runtime.produceState(emptyList<SearchCategory>()) {
+        value = runCatching { SearchCategories.propose(container.library.allAlbums(), container.library.playlists()) }.getOrDefault(emptyList())
+    }
     val identified by container.identifyHistory.items.collectAsStateWithLifecycle()
     val player by container.player.state.collectAsStateWithLifecycle()
     val scope = rememberCoroutineScope()
@@ -185,7 +188,20 @@ fun MaterialSearchScreen(contentPadding: PaddingValues) {
                         })
                     }
                 }
-                if (recents.isEmpty() && identified.isEmpty()) {
+                // Trial of Rubén's brief of 15-nov (piece 26): categories made from his library, for him to choose.
+                if (categories.isNotEmpty()) {
+                    item(key = "categories_head") { Heading("Explorar") }
+                    item(key = "categories") {
+                        SearchCategoryGrid(categories, columns = if (tablet) 4 else 2, onOpen = { c ->
+                            when {
+                                c.id.startsWith("playlist:") -> navigator.openPlaylist(c.id.removePrefix("playlist:"))
+                                c.id.startsWith("artist:") -> navigator.openArtist(c.id.removePrefix("artist:"))
+                                else -> messenger.show("«${c.title}» abrirá su lista cuando elijas las categorías")
+                            }
+                        }, modifier = Modifier.padding(horizontal = 16.dp))
+                    }
+                }
+                if (recents.isEmpty() && identified.isEmpty() && categories.isEmpty()) {
                     item(key = "hint") {
                         Text(
                             "Busca canciones, álbumes, artistas o playlists de tu biblioteca, o pulsa la onda para identificar lo que suena.",

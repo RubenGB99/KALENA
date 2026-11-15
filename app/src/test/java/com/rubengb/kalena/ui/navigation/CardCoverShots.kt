@@ -141,6 +141,8 @@ open class CardCoverShots : MaterialShots() {
 
     /** How Kalena lays the screens out: the phone's here, a tablet's in [CardCoverTabletShots]. */
     protected open val layoutClass = LayoutClass.COMPACT
+    /** The new Material's trial shown (Rubén's brief of 15-nov, 0.1): which album layout on a tablet held sideways. */
+    protected open val trial = CiderTrial()
 
     private fun scene(artist: Boolean = false, onReady: (NavHostController, OnBackPressedDispatcher) -> Unit) {
         // A slow test machine is not a slow tap (see tapFreshMs).
@@ -159,7 +161,7 @@ open class CardCoverShots : MaterialShots() {
             val popExit: androidx.compose.animation.AnimatedContentTransitionScope<androidx.navigation.NavBackStackEntry>.() -> ExitTransition = {
                 if (intoCard(initialState, targetState)) ExitTransition.None else fadeOut()
             }
-            CompositionLocalProvider(LocalArtSpots provides transform, LocalNavigator provides navigator, LocalLayoutClass provides layoutClass) {
+            CompositionLocalProvider(LocalArtSpots provides transform, LocalNavigator provides navigator, LocalLayoutClass provides layoutClass, LocalCiderTrial provides trial) {
                 NavHost(
                     nav, startDestination = HomeRoute, modifier = Modifier.cardTaps(transform),
                     // As MainScaffold: asking it is what records the card the page opens from.
@@ -592,4 +594,24 @@ open class CardCoverShots : MaterialShots() {
         assertTrue("a big picture flew: ${big.map { it.ms to it.cover?.flattenToString() }}", big.isEmpty())
         assertTrue("it ends in the card: ${closing.last().cover?.flattenToString()} window ${closing.last().window}", closing.last().window < 0.1f)
     }
+}
+
+/** Trial A (brief of 15-nov, 0.1): the album in two panes, a tablet held sideways; the cover flies to the left pane and back. */
+@org.robolectric.annotation.Config(qualifiers = "w1280dp-h800dp-land-xhdpi")
+class CardCoverSplitShots : CardCoverShots() {
+    override val layoutClass = LayoutClass.EXPANDED
+    override val trial = CiderTrial(album = CiderAlbumTablet.SPLIT)
+}
+
+/** Trial B: one centred column (the cover 320), a tablet held sideways. */
+@org.robolectric.annotation.Config(qualifiers = "w1280dp-h800dp-land-xhdpi")
+class CardCoverColumnShots : CardCoverShots() {
+    override val layoutClass = LayoutClass.EXPANDED
+    override val trial = CiderTrial(album = CiderAlbumTablet.COLUMN)
+}
+
+/** A tablet held upright: one column in both trials. */
+@org.robolectric.annotation.Config(qualifiers = "w800dp-h1280dp-port-xhdpi")
+class CardCoverPortraitShots : CardCoverShots() {
+    override val layoutClass = LayoutClass.EXPANDED
 }

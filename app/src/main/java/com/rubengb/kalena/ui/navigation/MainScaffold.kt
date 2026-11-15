@@ -567,22 +567,29 @@ fun MainScaffold(
                 val reduceMotion = Sonora.visual.reduceMotion
                 val collapseBars = LocalAppContainer.current.settings.settings.collectAsStateWithLifecycle().value.collapseBars
                 androidx.compose.runtime.SideEffect {
-                    fold.stepPx = with(dens) { 12.dp.toPx() }
+                    fold.stepPx = with(dens) { 24.dp.toPx() }
                     fold.topPx = with(dens) { 24.dp.toPx() }
                     fold.reduceMotion = reduceMotion
                     fold.enabled = !offlineMode && collapseBars && !onRadioPage
                 }
                 LaunchedEffect(entry?.id, offlineMode, collapseBars, onRadioPage) { fold.expand() }
+                val railNav = LocalCiderTrial.current.nav == CiderTabletNav.RAIL
+                // With the player on the side there is no mini (brief, section 7).
+                val tabletMini = miniVisible && !(panelOpen && !tabletFull)
                 // How open the side is: the player on the side, not on the whole screen.
                 val sideK: () -> Float = { (morph.progress.value.coerceIn(0f, 1f) * (1f - materialFull.value.coerceIn(0f, 1f))) }
                 androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxSize()) {
                     val fullWidth = maxWidth
                     val room = MATERIAL_SIDE_WIDTH + MATERIAL_SIDE_GAP * 2
-                    val bottomPadding = PaddingValues(bottom = navInsets.calculateBottomPadding() + MATERIAL_TABLET_BOTTOM_SPACE)
+                    val rail = if (railNav) CIDER_RAIL_W else 0.dp
+                    val bottomPadding = PaddingValues(
+                        bottom = navInsets.calculateBottomPadding() + if (railNav) (CIDER_BOTTOM + CIDER_MINI_H + 24f).dp else CIDER_BOTTOM_SPACE,
+                    )
                     Box(
                         Modifier
+                            .padding(start = rail)
                             .fillMaxHeight()
-                            .width(fullWidth - room * sideK())
+                            .width(fullWidth - rail - room * sideK())
                             // Jorge, 13-nov (tablet, an artist with the lyrics on the side): the header's
                             // blurred photo bled past the page's edge, a grey band across the gap and
                             // under the player, as if one screen lay over the other. Nothing of the
@@ -593,25 +600,38 @@ fun MainScaffold(
                     ) {
                         AppNavHost(nav, navigator, layout, bottomPadding, startRoute)
                     }
-                    Column(
-                        Modifier
-                            .align(Alignment.BottomStart)
-                            // The whole width: the bar works out its two places in it (it moved
-                            // with this width shrinking every frame).
-                            .width(fullWidth)
-                            .navigationBarsPadding()
-                            .padding(bottom = 12.dp),
-                    ) {
-                        Box(Modifier.width(fullWidth - room * sideK())) {
-                            OfflineChip(showOfflineChip, Modifier.align(Alignment.Center).padding(bottom = 8.dp))
-                        }
-                        MaterialTabletBottom(
-                            fold, miniVisible, sideOpen = panelOpen && !tabletFull, destination, navigator,
-                            onExpandPlayer = expandPlayer,
-                            modifier = Modifier.fillMaxWidth(),
-                            side = sideK,
-                            room = room,
+                    if (railNav) {
+                        // A: the rail on the left, under the status bar; the mini floating at the
+                        // bottom of the content, docking at the rail's foot when it folds.
+                        CiderRail(
+                            destination, navigator,
+                            Modifier.align(Alignment.TopStart).windowInsetsPadding(WindowInsets.systemBars.union(WindowInsets.displayCutout).only(WindowInsetsSides.Vertical + WindowInsetsSides.Start)),
+                            dockRoom = (CIDER_BOTTOM + CIDER_FOLDED_COVER + 12f).dp,
                         )
+                        Column(Modifier.align(Alignment.BottomStart).width(fullWidth).navigationBarsPadding()) {
+                            Box(Modifier.padding(start = rail).width(fullWidth - rail - room * sideK())) {
+                                OfflineChip(showOfflineChip, Modifier.align(Alignment.Center).padding(bottom = 8.dp))
+                            }
+                            val railPx = with(dens) { rail.toPx() }
+                            val fullPx = with(dens) { fullWidth.toPx() }
+                            val roomPx = with(dens) { room.toPx() }
+                            CiderRailMini(
+                                fold, tabletMini, onExpandPlayer = expandPlayer,
+                                contentLeft = { railPx },
+                                contentWidth = { fullPx - railPx - roomPx * sideK() },
+                                modifier = Modifier.fillMaxWidth(),
+                                reduceMotion = reduceMotion,
+                            )
+                        }
+                    } else {
+                        // B: the phone's pill, centred in the content's room, at most 560, the mini over it.
+                        Column(Modifier.align(Alignment.BottomStart).width(fullWidth - room * sideK()).navigationBarsPadding()) {
+                            OfflineChip(showOfflineChip, Modifier.align(Alignment.CenterHorizontally).padding(bottom = 8.dp))
+                            CiderBottomArea(
+                                fold, tabletMini, destination, navigator, onExpandPlayer = expandPlayer,
+                                modifier = Modifier.fillMaxWidth(), maxWidth = 560.dp, reduceMotion = reduceMotion,
+                            )
+                        }
                     }
                     // Where Material's player sits open on the side (MaterialPlayerOverlay draws it).
                     Box(
@@ -843,14 +863,15 @@ fun MainScaffold(
                 }
             } else if (layout == LayoutClass.COMPACT && Sonora.visual.material) {
                 // Style Material: the prototype's bar, mini-player and folding (MaterialBottomArea).
-                val bottomPadding = PaddingValues(bottom = navInsets.calculateBottomPadding() + if (onProfile) 16.dp else MATERIAL_BOTTOM_SPACE)
+                val bottomPadding = PaddingValues(bottom = navInsets.calculateBottomPadding() + if (onProfile) 16.dp else CIDER_BOTTOM_SPACE)
                 val foldScope = androidx.compose.runtime.rememberCoroutineScope()
                 val fold = remember { MaterialNavFold(foldScope) }
                 val dens = androidx.compose.ui.platform.LocalDensity.current
                 val reduceMotion = Sonora.visual.reduceMotion
                 val collapseBars = LocalAppContainer.current.settings.settings.collectAsStateWithLifecycle().value.collapseBars
                 androidx.compose.runtime.SideEffect {
-                    fold.stepPx = with(dens) { 12.dp.toPx() }
+                    // Brief of 15-nov, 2.2: the state changes only after 24 the other way.
+                    fold.stepPx = with(dens) { 24.dp.toPx() }
                     fold.topPx = with(dens) { 24.dp.toPx() }
                     fold.reduceMotion = reduceMotion
                     fold.enabled = !offlineMode && collapseBars && !onRadioPage
@@ -862,7 +883,7 @@ fun MainScaffold(
                 Column(Modifier.align(Alignment.BottomCenter).fillMaxWidth().navigationBarsPadding()) {
                     OfflineChip(showOfflineChip, Modifier.align(Alignment.CenterHorizontally).padding(bottom = 8.dp))
                     AnimatedVisibility(visible = !onProfile, enter = barEnter, exit = barExit) {
-                        MaterialBottomArea(fold, miniVisible, destination, navigator, onExpandPlayer = expandPlayer, modifier = Modifier.fillMaxWidth())
+                        CiderBottomArea(fold, miniVisible, destination, navigator, onExpandPlayer = expandPlayer, modifier = Modifier.fillMaxWidth(), reduceMotion = reduceMotion)
                     }
                 }
             } else if (layout == LayoutClass.COMPACT) {

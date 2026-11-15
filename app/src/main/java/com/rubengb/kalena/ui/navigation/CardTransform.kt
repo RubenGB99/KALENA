@@ -694,14 +694,18 @@ private fun MaterialCardPage(
     val statusTop = androidx.compose.foundation.layout.WindowInsets.statusBars.getTop(density).toFloat()
     val tablet = LocalLayoutClass.current != LayoutClass.COMPACT
     val inside = remember { PageBounds() }
+    val splitTrial = LocalCiderTrial.current.album == CiderAlbumTablet.SPLIT
 
     /** Where the page's header cover is with the page at its top (and its corner), not laid out. */
-    fun topHero(w: Float): Triple<Rect, Float, Boolean>? {
+    fun topHero(w: Float, h: Float): Triple<Rect, Float, Boolean>? {
         if (kind == null) return null
         return with(density) {
             when (kind) {
-                PageKind.COLLECTION -> {
-                    val side = COLLECTION_COVER_DP.dp.toPx()
+                // (The same place as the page's own: MaterialCollectionPage / CollectionSplit.)
+                PageKind.COLLECTION -> if (tablet && splitTrial && w > h && w >= 720.dp.toPx()) {
+                    Triple(com.rubengb.kalena.ui.material.splitCoverRect(w, statusTop, density), 28.dp.toPx(), false)
+                } else {
+                    val side = com.rubengb.kalena.ui.material.collectionCoverDp(tablet).dp.toPx()
                     Triple(Rect(Offset((w - side) / 2f, statusTop + COLLECTION_COVER_TOP_DP.dp.toPx()), Size(side, side)), 28.dp.toPx(), false)
                 }
                 PageKind.ARTIST -> Triple(Rect(0f, 0f, w, if (tablet) 420.dp.toPx() else w), 0f, false)
@@ -710,7 +714,7 @@ private fun MaterialCardPage(
     }
 
     /** Where the page's header cover is (page coordinates) and its corner, laid out or not yet. */
-    fun hero(page: LayoutCoordinates, w: Float): Triple<Rect, Float, Boolean>? {
+    fun hero(page: LayoutCoordinates, w: Float, h: Float): Triple<Rect, Float, Boolean>? {
         if (transform == null || origin == null || kind == null) return null
         transform.heroSpot(entryId, origin.itemId)?.let { spot ->
             val r = page.localBoundingBoxOf(spot.coordinates!!, clipBounds = false)
@@ -720,7 +724,7 @@ private fun MaterialCardPage(
         // that had opened and has none laid out has scrolled it away (Jorge's video of 9-nov):
         // out of sight, see [cover].
         if (transform.isOpened(entryId)) return Triple(Rect(0f, -1f, 0f, 0f), 0f, false)
-        return topHero(w)
+        return topHero(w, h)
     }
 
     fun cover(): CoverMorph? {
@@ -734,7 +738,7 @@ private fun MaterialCardPage(
         val full = Rect(Offset.Zero, Size(outer.size.width.toFloat(), outer.size.height.toFloat()))
         // (A card scrolled off the screen too: the page goes towards it, the one way.)
         val card = transform.returnRectIn(origin, outer)?.takeIf { it.width > 0f && it.height > 0f } ?: return null
-        var (hero, heroRadius, laidOut) = hero(page, full.width) ?: return null
+        var (hero, heroRadius, laidOut) = hero(page, full.width, full.height) ?: return null
         // A cover mostly out of sight (a page scrolled down: an artist's photo gone off the top):
         // its place at the page's top, so the page goes back the one way (Rubén, 11-nov: «solo
         // quiero 1 animación»; before, it shrank into the card another way, or faded).

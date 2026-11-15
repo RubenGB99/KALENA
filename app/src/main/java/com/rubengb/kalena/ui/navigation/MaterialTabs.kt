@@ -23,6 +23,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -108,6 +109,9 @@ internal class MaterialNavFold(private val scope: CoroutineScope) {
     var stepPx = 12f
     var topPx = 24f
     private var target = 0f
+    /** Whether it is folded (the target, not the animation): the new Material's pieces animate each on its own clock. */
+    var folded by androidx.compose.runtime.mutableStateOf(false)
+        private set
     private var acc = 0f
     /** How far down the current list is (from what it scrolled since it was opened). */
     private var y = 0f
@@ -131,7 +135,20 @@ internal class MaterialNavFold(private val scope: CoroutineScope) {
         val to = if (folded) 1f else 0f
         if (to == target) return
         target = to
+        this.folded = folded
         scope.launch { if (reduceMotion) progress.snapTo(to) else progress.animateTo(to, MaterialSprings.spatial()) }
+    }
+
+    init { latest = this }
+
+    /** Folds or unfolds it as a scroll would (the tests' frame-by-frame audits, on any screen). */
+    @androidx.annotation.VisibleForTesting
+    internal fun foldNow(folded: Boolean) = set(folded)
+
+    companion object {
+        /** The last one made (the tests reach the bar's through it). */
+        @androidx.annotation.VisibleForTesting
+        internal var latest: MaterialNavFold? = null
     }
 
     /** A new screen: whole bar, at the top. */
