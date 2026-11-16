@@ -49,6 +49,43 @@ fun MaterialAura(modifier: Modifier = Modifier, height: Dp = 520.dp, strength: F
 fun rememberCardTint(art: ArtworkRef?, localPath: String? = null, amount: Float = 0.62f): Color {
     val base = MaterialTheme.colorScheme.surfaceContainerHigh
     val colours = rememberArtworkColors(art, localPath, fallback = com.rubengb.kalena.ui.theme.ArtworkColors(base, base, base))
-    if (colours.tone == base) return base
-    return deepTone(colours.tone).copy(alpha = amount).compositeOver(base)
+    if (colours.vibrant == base) return base
+    // The most vivid colour (a pale lilac cover's lilac, not the grey that covers more of it).
+    return deepTone(colours.vibrant).copy(alpha = amount).compositeOver(base)
+}
+
+/** A colour of a cover made strong for a background: its own hue, saturated, at [value] (white reads on it). */
+internal fun stageTone(c: Color, value: Float = 0.52f): Color {
+    val hsv = FloatArray(3)
+    android.graphics.Color.colorToHSV(android.graphics.Color.argb(255, (c.red * 255).toInt(), (c.green * 255).toInt(), (c.blue * 255).toInt()), hsv)
+    hsv[1] = if (hsv[1] < 0.12f) hsv[1] else (hsv[1] * 1.15f).coerceIn(0.35f, 0.85f)
+    hsv[2] = value
+    return Color(android.graphics.Color.HSVToColor(hsv))
+}
+
+/**
+ * The three lights of a cover for [MaterialAura]: its most vivid colour, the one that stands for
+ * it and its dominant one, each made strong ([stageTone]). Null while they are not known (the
+ * aura then takes the scheme's, which are the same cover's once it plays).
+ */
+@Composable
+fun rememberCoverLights(art: ArtworkRef?, localPath: String? = null): List<Color>? {
+    val none = com.rubengb.kalena.ui.theme.ArtworkColors.Default
+    val c = rememberArtworkColors(art, localPath, fallback = none)
+    if (art == null && localPath == null || c == none) return null
+    return listOf(stageTone(c.vibrant, 0.62f), stageTone(c.tone, 0.50f), stageTone(c.dominant, 0.42f))
+}
+
+/**
+ * The page behind a cover (the player, an album): its colour from the top, deep, into the page's
+ * own colour, with [MaterialAura]'s lights over it.
+ */
+@Composable
+fun MaterialCoverStage(lights: List<Color>?, modifier: Modifier = Modifier, height: Dp = 820.dp) {
+    val surface = MaterialTheme.colorScheme.surface
+    androidx.compose.foundation.layout.Box(modifier.fillMaxWidth().height(height)) {
+        val top = lights?.get(1)?.let { deepTone(it).copy(alpha = 0.9f).compositeOver(surface) } ?: MaterialTheme.colorScheme.surfaceContainerHigh
+        Canvas(Modifier.fillMaxWidth().height(height)) { drawRect(Brush.verticalGradient(0f to top, 0.65f to top.copy(alpha = 0.35f).compositeOver(surface), 1f to surface)) }
+        MaterialAura(height = height, strength = 1.2f, colours = lights)
+    }
 }

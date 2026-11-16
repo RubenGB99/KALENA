@@ -262,10 +262,10 @@ fun MaterialCollectionPage(
         val split = collectionSplit(tablet, maxWidth, maxHeight)
         // The new Material (Rubén, 16-nov: «con más color»): the cover's lights behind its page,
         // going up with the header (read while drawing; two panes: standing still).
-        val glows = com.rubengb.kalena.ui.theme.rememberArtworkColors(cover, localCover, fallback = com.rubengb.kalena.ui.theme.ArtworkColors(scheme.primary, scheme.tertiary, scheme.surface)).glows
-        MaterialAura(
+        MaterialCoverStage(
+            rememberCoverLights(cover, localCover),
             Modifier.graphicsLayer { if (!split) translationY = -list.headerScroll(heroPx).coerceAtMost(2_000f) },
-            height = 640.dp, strength = 1.15f, colours = glows.takeIf { it.size >= 3 && it != com.rubengb.kalena.ui.theme.GalaxyNeutral },
+            height = 720.dp,
         )
         if (split) {
             CollectionSplit(
