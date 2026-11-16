@@ -1,0 +1,5 @@
+CardCoverPortraitShots > theSameAlbumTwiceTouchedOnItsName FAILED
+CardCoverPortraitShots > artistIntoTheCircle FAILED
+637 tests completed, 2 failed, 127 skipped
+> Task :app:testDebugUnitTest FAILED
+BUILD FAILED in 29m 30s
