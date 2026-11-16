@@ -224,6 +224,9 @@ fun Artwork(
             }
         }.value
     } else null
+    // The new Material: while the picture is on its way, only its colour (the note or the K only
+    // once it is known there is none: no glyph flashing before every cover).
+    val materialWaiting = Sonora.visual.material && data != null && !rejected && !failedAll && !shown
     Box(
         modifier = modifier
             .then(spot)
@@ -235,6 +238,13 @@ fun Artwork(
                 else if (!iconBehind) Modifier.background(if (colors.isDark) Color(0xFF1C1B1F) else colors.backgroundElevated)
                 // No cover (Rubén chose «A», 15-oct): graphite with Kalena's logo in soft white.
                 else if (kalenaMark) Modifier.background(NO_COVER_GRAPHITE).border(1.dp, Color.White.copy(alpha = 0.06f), shape)
+                // The new Material (Rubén, 16-nov: «sin pantallazos de carga de imágenes»): while a
+                // cover comes, its own colour if it was seen before, else the page's container;
+                // never the accent's gradient flashing before the picture.
+                else if (Sonora.visual.material) Modifier.background(
+                    com.rubengb.kalena.ui.theme.cachedArtworkColors(ref)?.let { com.rubengb.kalena.ui.material.deepTone(it.vibrant) }
+                        ?: androidx.compose.material3.MaterialTheme.colorScheme.surfaceContainerHigh,
+                )
                 else Modifier.background(
                     Brush.linearGradient(
                         listOf(
@@ -252,14 +262,14 @@ fun Artwork(
             // (Apple's photo, when there is one, covers them.)
             val settled = jellyfinGaveUp
             Monogram(monogram, letters = settled)
-        } else if (kalenaMark && (iconBehind || !shown)) {
+        } else if (kalenaMark && (iconBehind || !shown) && !materialWaiting) {
             androidx.compose.foundation.Image(
                 androidx.compose.ui.res.painterResource(com.rubengb.kalena.R.drawable.kalena_logo_white),
                 contentDescription = null,
                 modifier = Modifier.fillMaxSize(0.42f),
                 colorFilter = androidx.compose.ui.graphics.ColorFilter.tint(Color.White.copy(alpha = 0.28f)),
             )
-        } else if (!transparentPlaceholder && (iconBehind || !shown)) Icon(
+        } else if (!transparentPlaceholder && (iconBehind || !shown) && !materialWaiting) Icon(
             imageVector = placeholderIcon,
             contentDescription = null,
             tint = colors.textPrimary.copy(alpha = 0.35f),

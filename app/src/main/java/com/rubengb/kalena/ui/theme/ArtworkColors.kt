@@ -54,7 +54,10 @@ data class ArtworkColors(
     }
 }
 
-private val paletteCache = LruCache<String, ArtworkColors>(120)
+private val paletteCache = LruCache<String, ArtworkColors>(300)
+
+/** A cover's colours if they were read already (no work, no waiting): for a place-holder of its colour. */
+fun cachedArtworkColors(ref: ArtworkRef?): ArtworkColors? = ref?.let { paletteCache.get("${it.itemId}:${it.tag}:${it.type}") }
 
 /**
  * Extracts colours from a small (96 px) version of the artwork off the main thread. Results are
