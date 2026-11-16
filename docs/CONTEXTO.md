@@ -27,6 +27,7 @@ Lee también `docs/TECNICO.md` (arquitectura, historial y decisiones) y `README.
   cambios van al PR con sus pruebas y capturas, y Rubén los recibe al publicar con su OK.
 
 ## Estado actual
+- **3.1.28 (16-nov, Leo):** las peticiones a lrc.red ya no llevan el correo de Rubén (solo la app y el enlace al proyecto).
 - **3.1.27 (16-nov, publicada por Leo, que decide desde el 15-nov; PR #336, run 43775265770; Windows 1.7.1, run 43775268111):** la 3.1.26 de Rubén más #335 (Kalena Connect: cada dispositivo anota su cola, porque Jellyfin solo la guarda al parar). Ver TECNICO.md.
 - **3.1.26 (15-nov, preparada sobre la 3.1.25, sin los diseños de prueba, a falta del OK de Rubén):** la versión que Rubén pidió sin los diseños de prueba (3.1.30 aparcada en `claude/material-vivo` y `claude/material-expresivo`), más los arreglos de la primera revisión independiente: cada álbum se busca en Apple una sola vez, el informe distingue «Apple no respondió» de «no está», Identificar sin salto en tablet, menús sin doble elección, «Cambiar» en Galaxy como antes. Ver TECNICO.md.
 - **3.1.25 (13-nov, preparada sobre la 3.1.20, a falta del OK de Rubén):** revisión completa de Material (Rubén, 22:21: «quiero que lo mires todo»): «Revisar la biblioteca» (informe con sus datos reales), Ajustes enteros y centrados en tablet, transiciones de página sin dos páginas a la vez, menús sin parpadeo al cerrarse, Identificar y Perfil en tablet; pruebas de tablet de todas las pantallas. Ver TECNICO.md.

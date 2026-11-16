@@ -1,6 +1,16 @@
 {
   "versions": [
     {
+      "version": "3.1.28",
+      "date": "2026-11-16",
+      "changes": [
+        {
+          "type": "arreglo",
+          "text": "Las búsquedas de letras en lrc.red ya no envían el correo de Rubén"
+        }
+      ]
+    },
+    {
       "version": "3.1.27",
       "date": "2026-11-16",
       "changes": [

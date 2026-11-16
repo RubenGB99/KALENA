@@ -6,6 +6,9 @@ versión y lo que cambia, sin detalles técnicos.
 
 ## Versiones nuevas
 
+### 3.1.28 — Privacidad (16-nov)
+- Al buscar letras en lrc.red, Kalena ya no manda el correo de Rubén (iba dentro de la app). Nada cambia al usarla.
+
 ### 3.1.27 — Kalena Connect y Windows 1.7.1 (16-nov)
 - **Kalena Connect:** al pasar la música entre el móvil, la tablet y el PC ya no se pierde la cola, así
   que «Siguiente» va a la siguiente (antes volvía a empezar la misma). Y empieza siempre la canción pedida.

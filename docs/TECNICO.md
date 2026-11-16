@@ -789,3 +789,7 @@ anota su cola (hasta 100 alrededor de la que suena) en las preferencias de panta
 otro se lee con `queueOf` (la nota si contiene la canción que suena; si no, la de Jellyfin; si no, la
 canción sola). «PlayNow» busca la canción pedida por su id.
 
+## 3.1.28 — Sin el correo de Rubén (Leo, 16-nov)
+
+`OnlineLyrics.LRC_RED_AGENT` se presenta solo con la app y el enlace al proyecto; el correo iba en cada copia de la app y en cada petición a lrc.red (CLAUDE.md §0 y §5: el correo de Rubén es privado).
+

@@ -120,10 +120,11 @@ class OnlineLyrics(client: OkHttpClient, private val json: Json) {
         internal const val LRC_RED = "lrc.red"
 
         /**
-         * How Kalena introduces itself to lrc.red, as its terms ask: the app, a link and an e-mail
-         * to reach whoever runs it (Rubén's, with his OK of 9-nov).
+         * How Kalena introduces itself to lrc.red, as its terms ask: the app and a link to it.
+         * Without Rubén's e-mail since 16-nov (it went inside every copy of the app and in every
+         * request; his e-mail is private, CLAUDE.md §0 and §5).
          */
-        internal val LRC_RED_AGENT = "Kalena/${com.rubengb.kalena.BuildConfig.VERSION_NAME} (+https://github.com/RubenGB99/KALENA; rb1813.rb@gmail.com)"
+        internal val LRC_RED_AGENT = "Kalena/${com.rubengb.kalena.BuildConfig.VERSION_NAME} (+https://github.com/RubenGB99/KALENA)"
 
         /**
          * The song among lrc.red's search [hits]: same title, artist and duration; the same title
