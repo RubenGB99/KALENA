@@ -149,9 +149,25 @@ private fun rememberColors(key: String?, data: Any?, fallback: ArtworkColors): A
  * back as a moving picture the colours were never read from): read as a still picture, its first
  * frame; and whatever kind of picture comes back, its pixels are read.
  */
-internal suspend fun loadColors(context: android.content.Context, loader: coil3.ImageLoader, data: Any): ArtworkColors? {
+/**
+ * [ref]'s colours read now from the phone's copy of its small picture (none asked of the server),
+ * for [rememberKnownArtworkColors] to have them from the first frame: Inicio's pills, read ahead as
+ * Kalena opens (ArtworkPrefetch), come in their colour at once instead of fading into it (and ask
+ * nothing; HomePillsLoadShots, 16-nov). Whether they are known now.
+ */
+suspend fun warmArtworkColors(context: android.content.Context, loader: coil3.ImageLoader, ref: ArtworkRef): Boolean {
+    val key = "${ref.itemId}:${ref.tag}:${ref.type}"
+    if (paletteCache.get(key) != null) return true
+    val data = com.rubengb.kalena.data.radio.Radio.bundledLogoUri(ref) ?: JellyfinUrls.image(ref.itemId, ref.tag, 96, ref.type)
+    val colors = loadColors(context, loader, data, network = false) ?: return false
+    paletteCache.put(key, colors)
+    return true
+}
+
+internal suspend fun loadColors(context: android.content.Context, loader: coil3.ImageLoader, data: Any, network: Boolean = true): ArtworkColors? {
     val request = ImageRequest.Builder(context)
         .data(data)
+        .apply { if (!network) networkCachePolicy(coil3.request.CachePolicy.DISABLED) }
         .size(96)
         .allowHardware(false)
         .decoderFactory(coil3.decode.BitmapFactoryDecoder.Factory())
