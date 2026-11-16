@@ -470,6 +470,7 @@ fun MaterialLibraryScreen(
                             onLong = { menu = true },
                             onMore = { menu = true },
                             more = false,
+                            tint = if (p.playlist == null) FAVORITES_TINT else rememberCardTint(p.playlist.artwork, p.playlist.localCoverPath, 0.70f),
                         ) {
                             MaterialMenu(menu, { menu = false }, listOfNotNull(
                                 MenuEntry(if (pinned) "keep_off" else "push_pin", if (pinned) "Desfijar" else "Fijar arriba") { togglePin(pinOf("playlist", p.id, p.name, p.playlist?.artwork, p.playlist?.localCoverPath)) },
@@ -597,6 +598,7 @@ private fun AlbumCell(
         onOpen = { navigator.openAlbum(id) },
         onLong = { longPin(pinOf("album", id, title, art, local)) },
         onMore = { menu = true },
+        tint = rememberCardTint(art, local, 0.70f),
     ) {
         MaterialMenu(menu, { menu = false }, listOf(
             MenuEntry(if (pinned) "keep_off" else "push_pin", if (pinned) "Desfijar" else "Fijar arriba") { togglePin(pinOf("album", id, title, art, local)) },
@@ -735,6 +737,9 @@ private fun PinTile(p: LibraryPins.Pin, pop: Boolean, onOpen: () -> Unit, onLong
     }
 }
 
+/** «Favoritas»' card colour (its cover's purple, made deep as [rememberCardTint]'s). */
+private val FAVORITES_TINT by lazy { stageTone(Color(0xFF9B1FD0), 0.42f) }
+
 /** «Favoritas»' cover: the prototype's purple-to-pink square with a white heart. */
 @Composable
 private fun FavoritesCover(modifier: Modifier) {
@@ -766,6 +771,8 @@ internal fun CoverCard(
     cover: @Composable (Modifier) -> Unit,
     onOpen: () -> Unit, onLong: () -> Unit, onMore: () -> Unit,
     more: Boolean = true,
+    /** The new Material (16-nov): the card in its cover's colour ([rememberCardTint]), as on Inicio. */
+    tint: Color? = null,
     menu: @Composable () -> Unit,
 ) {
     val scheme = MaterialTheme.colorScheme
@@ -774,6 +781,7 @@ internal fun CoverCard(
     val corner by animateDpAsState(if (pressed) 32.dp else 20.dp, tween(300, easing = StandardEasing), label = "cardCorner")
     Column(
         Modifier.fillMaxWidth()
+            .then(if (tint != null) Modifier.clip(RoundedCornerShape(TINTED_CORNER)).background(tint).padding(TINTED_PAD) else Modifier)
             .combinedClickable(interactionSource = press, indication = null, role = Role.Button, onClick = onOpen, onLongClickLabel = if (pinned) "Desfijar" else "Fijar arriba", onLongClick = onLong),
     ) {
         Box(Modifier.fillMaxWidth().aspectRatio(1f).clip(RoundedCornerShape(corner)).background(scheme.surfaceContainerHigh)) {
@@ -806,13 +814,17 @@ internal fun CoverCard(
         }
         // A playlist whose name is not wanted under it (Ajustes → «Nombre de las playlists»).
         if (title.isNotEmpty() || pinned || downloaded) Row(Modifier.padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-            Text(title, style = MaterialTheme.typography.titleMedium.copy(fontSize = 15.sp), color = scheme.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
+            Text(title, style = MaterialTheme.typography.titleMedium.copy(fontSize = 15.sp), color = if (tint != null) Color.White else scheme.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false).then(if (tint != null) Modifier.padding(start = 4.dp) else Modifier))
             if (pinned) MSym("push_pin", size = 16.dp, fill = true, tint = scheme.primary)
             if (downloaded) MSym("download_done", size = 16.dp, tint = scheme.primary)
         }
-        if (subtitle.isNotEmpty() || title.isNotEmpty()) Text(subtitle.ifEmpty { " " }, style = MaterialTheme.typography.bodyMedium, color = scheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = if (title.isEmpty()) Modifier.padding(top = 8.dp) else Modifier)
+        if (subtitle.isNotEmpty() || title.isNotEmpty()) Text(subtitle.ifEmpty { " " }, style = MaterialTheme.typography.bodyMedium, color = if (tint != null) Color.White.copy(alpha = 0.78f) else scheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = (if (title.isEmpty()) Modifier.padding(top = 8.dp) else Modifier).then(if (tint != null) Modifier.padding(start = 4.dp, bottom = 4.dp) else Modifier))
     }
 }
+
+/** A tinted card ([CoverCard]'s tint): 24 corners, its cover 8 in (the cover's 20 inside, as on Inicio). */
+private val TINTED_CORNER = 24.dp
+private val TINTED_PAD = 8.dp
 
 /** The fade behind a card's ⋮, from the cover's corner. */
 private val SCRIM = 80.dp
@@ -821,7 +833,8 @@ private val SCRIM = 80.dp
 @Composable
 private fun NewPlaylistCard(onClick: () -> Unit) {
     val scheme = MaterialTheme.colorScheme
-    Column(Modifier.fillMaxWidth().clickable(role = Role.Button, onClick = onClick)) {
+    // (In the frame of the tinted cards beside it, the container's own colour: their covers level.)
+    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(TINTED_CORNER)).background(scheme.surfaceContainer.copy(alpha = 0.6f)).clickable(role = Role.Button, onClick = onClick).padding(TINTED_PAD)) {
         Box(
             Modifier.fillMaxWidth().aspectRatio(1f).drawBehind {
                 val s = 2.dp.toPx()
@@ -835,8 +848,8 @@ private fun NewPlaylistCard(onClick: () -> Unit) {
             },
             contentAlignment = Alignment.Center,
         ) { MSym("add", size = 40.dp, tint = scheme.primary) }
-        Text("Nueva playlist", style = MaterialTheme.typography.titleMedium.copy(fontSize = 15.sp), color = scheme.onSurface, maxLines = 1, modifier = Modifier.padding(top = 8.dp))
-        Text(" ", style = MaterialTheme.typography.bodyMedium)
+        Text("Nueva playlist", style = MaterialTheme.typography.titleMedium.copy(fontSize = 15.sp), color = scheme.onSurface, maxLines = 1, modifier = Modifier.padding(top = 8.dp, start = 4.dp))
+        Text(" ", style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(bottom = 4.dp))
     }
 }
 

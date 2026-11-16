@@ -34,7 +34,7 @@ jobs:
       - name: Shots
         run: |
           set -o pipefail
-          for c in PropuestaShots PropuestaTabletShots PropuestaTabletVerticalShots LibraryShots LibraryShotsTablet SearchShots SearchShotsTablet ProfileShots ProfileShotsTablet RadioShots RadioShotsTablet PageShots PageShotsTablet; do
+          for c in PropuestaShots PropuestaTabletShots PropuestaTabletVerticalShots LibraryShots LibraryShotsTablet SearchShots SearchShotsTablet ProfileShots ProfileShotsTablet RadioShots RadioShotsTablet PageShots PageShotsTablet TabletShots; do
             for t in 1 2; do ./gradlew :app:testDebugUnitTest -Pshots --tests "*.$c" 2>&1 | tee -a shots.log | grep -q "BUILD SUCCESSFUL" && break; echo "otra vez: $c" | tee -a shots.log; done
             # Each screen size under its own name (the two tablets' pictures are both «_tab»).
             mkdir -p out; for f in app/build/material-shots/*.png; do [ -e "$f" ] && mv "$f" "out/${c#Propuesta}_$(basename "$f")"; done
