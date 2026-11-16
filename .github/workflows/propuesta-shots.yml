@@ -6,7 +6,9 @@ on:
   workflow_dispatch:
 permissions:
   contents: write
-concurrency: { group: propuesta-${{ github.ref }}, cancel-in-progress: true }
+concurrency:
+  group: propuesta-${{ github.ref }}
+  cancel-in-progress: true
 jobs:
   shots:
     runs-on: ubuntu-latest
