@@ -191,11 +191,12 @@ class OnlineLyricsTest {
     }
 
     @Test fun lrcRedIsToldWhoAsks() {
-        // Its terms: the app, a link and an e-mail to reach whoever runs it.
+        // The app and a link to it; no personal e-mail (Rubén's is private, 16-nov: it went in every
+        // copy of the app and in every request).
         val agent = OnlineLyrics.LRC_RED_AGENT
         assertTrue(agent, agent.startsWith("Kalena/"))
         assertTrue(agent, "https://github.com/RubenGB99/KALENA" in agent)
-        assertTrue(agent, Regex("""[\w.+-]+@[\w-]+\.[\w.]+""").containsMatchIn(agent))
+        assertTrue(agent, !Regex("""[\w.+-]+@[\w-]+\.[\w.]+""").containsMatchIn(agent))
     }
 
     @Test fun anyLyricsWithWordsFromTheInternet() {

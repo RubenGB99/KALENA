@@ -1,6 +1,34 @@
 {
   "versions": [
     {
+      "version": "3.1.28",
+      "date": "2026-11-16",
+      "changes": [
+        {
+          "type": "arreglo",
+          "text": "Las búsquedas de letras en lrc.red ya no envían el correo de Rubén"
+        }
+      ]
+    },
+    {
+      "version": "3.1.27",
+      "date": "2026-11-16",
+      "changes": [
+        {
+          "type": "arreglo",
+          "text": "Kalena Connect: la cola ya no se pierde al pasar la música entre el móvil, la tablet y el PC («Siguiente» volvía a empezar la misma canción)"
+        },
+        {
+          "type": "arreglo",
+          "text": "Kalena Connect: al recibir música empieza siempre la canción pedida, aunque a Jellyfin le falte alguna de la lista"
+        },
+        {
+          "type": "mejora",
+          "text": "Kalena para Windows 1.7.1, con el mismo arreglo de Kalena Connect"
+        }
+      ]
+    },
+    {
       "version": "3.1.26",
       "date": "2026-11-15",
       "changes": [

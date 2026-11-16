@@ -10,6 +10,11 @@ Lee también `docs/TECNICO.md` (arquitectura, historial y decisiones) y `README.
 > igual que el historial de `docs/TECNICO.md`. La versión exacta está siempre en
 > `app/build.gradle.kts` (`versionName`).
 
+
+> **15-nov, 23:45 — Leo decide sobre todo Kalena.** Rubén deja el desarrollo de Kalena (Material y
+> el resto) en manos de Leo, que decide y publica sin su OK. Galaxy sigue siendo de Jorge. Ver
+> `CLAUDE.md` §0 (qué queda pendiente y dónde).
+
 ## Regla: animaciones medidas, nunca a ojo
 - Rubén, 24-oct: «usa siempre ese programa y no hagas nada más a ojo». Para copiar o comprobar una
   animación de un vídeo (BitChord, Apple Music, Spotify…) se mide con `tools/medir_animacion.py`
@@ -22,6 +27,8 @@ Lee también `docs/TECNICO.md` (arquitectura, historial y decisiones) y `README.
   cambios van al PR con sus pruebas y capturas, y Rubén los recibe al publicar con su OK.
 
 ## Estado actual
+- **3.1.28 (16-nov, Leo):** las peticiones a lrc.red ya no llevan el correo de Rubén (solo la app y el enlace al proyecto). Publicada con el OK de Leo, PR #338, run 43785878417.
+- **3.1.27 (16-nov, publicada por Leo, que decide desde el 15-nov; PR #336, run 43775265770; Windows 1.7.1, run 43775268111):** la 3.1.26 de Rubén más #335 (Kalena Connect: cada dispositivo anota su cola, porque Jellyfin solo la guarda al parar). Ver TECNICO.md.
 - **3.1.26 (15-nov, preparada sobre la 3.1.25, sin los diseños de prueba, a falta del OK de Rubén):** la versión que Rubén pidió sin los diseños de prueba (3.1.30 aparcada en `claude/material-vivo` y `claude/material-expresivo`), más los arreglos de la primera revisión independiente: cada álbum se busca en Apple una sola vez, el informe distingue «Apple no respondió» de «no está», Identificar sin salto en tablet, menús sin doble elección, «Cambiar» en Galaxy como antes. Ver TECNICO.md.
 - **3.1.25 (13-nov, preparada sobre la 3.1.20, a falta del OK de Rubén):** revisión completa de Material (Rubén, 22:21: «quiero que lo mires todo»): «Revisar la biblioteca» (informe con sus datos reales), Ajustes enteros y centrados en tablet, transiciones de página sin dos páginas a la vez, menús sin parpadeo al cerrarse, Identificar y Perfil en tablet; pruebas de tablet de todas las pantallas. Ver TECNICO.md.
 - **3.1.20 (13-nov, preparada, a falta del OK de Rubén; era la 3.1.16):** siempre el logo de Apple Music en la página de artista de Material, nunca el que trae Jellyfin (13:13); «Cambiar» en Ajustes también cambia los logos de Jellyfin que no son de Apple; en tablet, la barra de abajo ya no se mueve al abrir o cerrar el reproductor (vídeo de las 20:21); portadas animadas de Apple Music: búsqueda nueva (de 40 álbumes se encontraban 25, ahora 40) y también en la página del álbum (Material y Kalena); guardadas en el móvil la primera vez (600 MB), no en Jellyfin. Ver TECNICO.md.
