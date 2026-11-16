@@ -593,3 +593,9 @@ open class CardCoverShots : MaterialShots() {
         assertTrue("it ends in the card: ${closing.last().cover?.flattenToString()} window ${closing.last().window}", closing.last().window < 0.1f)
     }
 }
+
+/** A tablet held upright (added 16-nov to check the published version, as the Cider trial does). */
+@org.robolectric.annotation.Config(qualifiers = "w800dp-h1280dp-port-xhdpi")
+class CardCoverPortraitShots : CardCoverShots() {
+    override val layoutClass = LayoutClass.EXPANDED
+}

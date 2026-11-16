@@ -34,7 +34,7 @@ jobs:
       - name: Shots
         run: |
           set -o pipefail
-          ./gradlew :app:testDebugUnitTest -Pshots --tests '*PropuestaShots' --tests '*PropuestaTabletShots' --tests '*PropuestaTabletVerticalShots' 2>&1 | tee shots.log
+          ./gradlew :app:testDebugUnitTest --tests '*CardCoverPortraitShots' 2>&1 | tee shots.log; mkdir -p out/tests; cp app/build/test-results/testDebugUnitTest/*.xml out/tests/ || true
         continue-on-error: true
       - name: Push pictures to a branch
         if: always()
