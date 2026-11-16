@@ -1,0 +1,5 @@
+w: file:///home/runner/work/KALENA/KALENA/app/src/main/java/com/rubengb/kalena/ui/home/HomeScreen.kt:163:100 Unnecessary non-null assertion (!!) on a non-null receiver of type 'AppError'.
+AppAuditShots > playerOpensAndCloses FAILED
+    java.lang.AssertionError at AppAuditShots.kt:110
+> Task :app:testDebugUnitTest FAILED
+BUILD FAILED in 5m 48s
