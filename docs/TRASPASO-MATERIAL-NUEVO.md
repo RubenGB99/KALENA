@@ -61,19 +61,18 @@ de ahora tan básico… con características de aplicaciones de hoy en día».
   `CardCoverShots` es azul grisáceo (el granate coincidía con las filas nuevas); la apertura del
   reproductor distingue salto de movimiento rápido y suave (202 px entre 172 y 195; Cider, 199;
   fotogramas comparados con Cider: el mismo movimiento).
-- **Último estado:** run 43923681490 (commit 2740c98) en marcha a las 19:10 del 16-nov. El
-  anterior dio 646 pruebas con 1 fallo (el de la apertura, ya ajustado). Si este falla, mirar
-  `tests.log` y `tests/*.xml` de `leo/material-nuevo-out`.
+- **Último estado (16-nov, 21:30):** run 43923681490 (commit 2740c98, segundo intento: el primero
+  se cayó porque la máquina de GitHub perdió la conexión) **todo en verde**: la batería entera y
+  las cuatro auditorías de animación (AppAudit y PlayerAudit, móvil y tablet).
 
 ## Lo que falta
-1. Confirmar que la batería queda en verde.
-2. Seguir el rediseño en el resto de Material, coherente con lo hecho: Biblioteca, Buscar, artista,
+1. Seguir el rediseño en el resto de Material, coherente con lo hecho: Biblioteca, Buscar, artista,
    Radio, Perfil, Ajustes, mini reproductor y la barra de Cider. Formas que cambian al tocar y más
    movimiento; animaciones de entrada sin parpadeos; imágenes sin destellos (quizá leer de
    antemano).
-3. Repasar la lista de «fallos que no deben volver» de `CLAUDE.md`, con la tablet primero
+2. Repasar la lista de «fallos que no deben volver» de `CLAUDE.md`, con la tablet primero
    (horizontal y vertical, panel abierto y cerrado, pantalla completa).
-4. Al terminar: versión **3.2.0** con todos los documentos (changelog.json, TECNICO, CONTEXTO,
+3. Al terminar: versión **3.2.0** con todos los documentos (changelog.json, TECNICO, CONTEXTO,
    NOVEDADES-JORGE), quitar `propuesta-shots.yml`, `cider-shots.yml` y este archivo, un solo PR,
    revisión independiente, capturas antes/después en móvil y tablet para Rubén, y publicar.
    Después, decirle a Rubén que ya está.
