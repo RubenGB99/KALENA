@@ -19,7 +19,7 @@ open class RadioShots : MaterialShots() {
         setMaterial(0xFFE91E63.toInt()) {
             val nav = rememberNavController()
             val navigator = remember(nav) { AppNavigator(nav) {} }
-            CompositionLocalProvider(LocalNavigator provides navigator) { MaterialRadioScreen(androidx.compose.foundation.layout.PaddingValues()) }
+            CompositionLocalProvider(LocalNavigator provides navigator) { AsTab { MaterialRadioScreen(androidx.compose.foundation.layout.PaddingValues()) } }
         }
         repeat(30) { compose.mainClock.advanceTimeBy(100) }
         shot("radio")

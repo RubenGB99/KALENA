@@ -28,7 +28,7 @@ open class SearchShots : MaterialShots() {
         setMaterial(0xFF7B2FF7.toInt()) {
             val nav = rememberNavController()
             val navigator = remember(nav) { AppNavigator(nav) {} }
-            CompositionLocalProvider(LocalNavigator provides navigator) { MaterialSearchScreen(androidx.compose.foundation.layout.PaddingValues()) }
+            CompositionLocalProvider(LocalNavigator provides navigator) { AsTab { MaterialSearchScreen(androidx.compose.foundation.layout.PaddingValues()) } }
         }
         repeat(30) { compose.mainClock.advanceTimeBy(100) }
         shot("search_idle")

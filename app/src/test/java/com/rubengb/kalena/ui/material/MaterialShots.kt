@@ -39,6 +39,25 @@ import java.io.File
 abstract class MaterialShots {
     @get:Rule val compose = createComposeRule()
 
+    /**
+     * Robolectric's drawing loaded on the test's thread before the screens read their covers'
+     * colours on others (on the CI, two runs in three of PropuestaShots and LibraryShots ended with the test process aborting while it loaded
+     * them from a background thread: «Class not found: java/nio/IntBuffer»).
+     */
+    @org.junit.Before fun warmGraphics() {
+        val b = android.graphics.Bitmap.createBitmap(8, 8, android.graphics.Bitmap.Config.ARGB_8888)
+        android.graphics.Canvas(b).drawColor(android.graphics.Color.RED)
+        b.getPixels(IntArray(64), 0, 8, 0, 0, 8, 8)
+        // What the native side looks up once (its JniConstants: java.nio's buffers), here first.
+        b.copyPixelsToBuffer(java.nio.IntBuffer.allocate(64))
+        b.copyPixelsFromBuffer(java.nio.ByteBuffer.allocate(256))
+        android.graphics.Matrix().apply { setRotate(10f); mapPoints(floatArrayOf(1f, 2f)) }
+        android.graphics.Path().apply { addCircle(4f, 4f, 3f, android.graphics.Path.Direction.CW); android.graphics.Canvas(b).drawPath(this, android.graphics.Paint()) }
+        java.io.ByteArrayOutputStream().use { b.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it) }
+        b.recycle()
+    }
+
+
     protected val out: File = File(System.getProperty("shots.dir") ?: "build/material-shots").also { it.mkdirs() }
 
     /** The tablet's version of a phone's pictures (audit of 13-nov): EXPANDED, shots named «…_tab». */
@@ -80,6 +99,12 @@ abstract class MaterialShots {
         album = "Álbum", albumId = "al1", durationMs = 200_000, trackNumber = 1, discNumber = 1, year = 2024, artwork = null,
         isFavorite = false, playCount = 0, container = "flac", trackGainDb = null, albumGainDb = null, hasLyrics = true,
     )
+
+    /** A tab as MainScaffold's MaterialTab shows it: the light of what plays behind it (the new Material, 16-nov). */
+    @androidx.compose.runtime.Composable
+    protected fun AsTab(content: @androidx.compose.runtime.Composable () -> Unit) {
+        androidx.compose.foundation.layout.Box(androidx.compose.ui.Modifier.fillMaxSize()) { MaterialAura(); content() }
+    }
 
     /** A cover drawn here (a diagonal gradient of [hue] with rings), saved as a file the app's Artwork can show. */
     protected fun cover(name: String, hue: Float): String {

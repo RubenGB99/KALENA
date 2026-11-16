@@ -353,6 +353,13 @@ fun MaterialLibraryScreen(
     // The list starts below the status bar (Rubén's video of 12-nov, 13:00: the tabs, stuck at the
     // top, went under the clock, the battery and the Wi-Fi): what scrolls up goes out of sight
     // there, and the tabs stop right below it.
+    // (The tabs stay at the top once what was above them has gone up: their offset 0, scrolled.)
+    val tabsStuck by remember(listState) {
+        androidx.compose.runtime.derivedStateOf {
+            val t = listState.layoutInfo.visibleItemsInfo.firstOrNull { it.key == "tabs" }
+            t != null && t.offset <= 0 && (listState.firstVisibleItemIndex > 0 || listState.firstVisibleItemScrollOffset > 0)
+        }
+    }
     LazyColumn(Modifier.fillMaxSize().statusBarsPadding().then(swipe), state = listState, contentPadding = contentPadding) {
         item(key = "title") {
             Row(
@@ -394,7 +401,7 @@ fun MaterialLibraryScreen(
             }
         }
         if (tabsShown.size > 1) stickyHeader(key = "tabs") {
-            LibraryTabs(tabsShown, tab, onSelect = selectTab, tablet = tablet)
+            LibraryTabs(tabsShown, tab, onSelect = selectTab, tablet = tablet, stuck = tabsStuck)
         }
         item(key = "tools") {
             Row(Modifier.fillMaxWidth().padding(start = 8.dp, end = 16.dp, top = 12.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -635,12 +642,17 @@ internal fun FilterChip(label: String, on: Boolean, onClick: () -> Unit) {
  * 72 wide, 24 narrower than its tab, rounded on top) moving on the spatial-fast spring.
  */
 @Composable
-private fun LibraryTabs(tabsShown: List<Pair<LibraryTab, String>>, current: LibraryTab, onSelect: (LibraryTab) -> Unit, tablet: Boolean) =
-    MaterialLineTabs(tabsShown.map { it.second }, tabsShown.indexOfFirst { it.first == current }, { onSelect(tabsShown[it].first) }, tablet)
+private fun LibraryTabs(tabsShown: List<Pair<LibraryTab, String>>, current: LibraryTab, onSelect: (LibraryTab) -> Unit, tablet: Boolean, stuck: Boolean) {
+    // The new Material (16-nov): over the tab's light while they scroll with the page; their own
+    // colour only once they stay at the top, with the list going under them.
+    val scheme = MaterialTheme.colorScheme
+    val bg by animateColorAsState(if (stuck) scheme.surfaceContainer else scheme.surface.copy(alpha = 0f), tween(200), label = "tabsBg")
+    MaterialLineTabs(tabsShown.map { it.second }, tabsShown.indexOfFirst { it.first == current }, { onSelect(tabsShown[it].first) }, tablet, background = bg)
+}
 
 /** [LibraryTabs] for any list of [labels] (also «Sin conexión», 3.1.3). */
 @Composable
-internal fun MaterialLineTabs(labels: List<String>, index: Int, onSelect: (Int) -> Unit, tablet: Boolean, start: androidx.compose.ui.unit.Dp = 0.dp) {
+internal fun MaterialLineTabs(labels: List<String>, index: Int, onSelect: (Int) -> Unit, tablet: Boolean, start: androidx.compose.ui.unit.Dp = 0.dp, background: Color? = null) {
     val tabsShown = labels.mapIndexed { i, l -> i to l }
     val current = index
     val scheme = MaterialTheme.colorScheme
@@ -661,7 +673,7 @@ internal fun MaterialLineTabs(labels: List<String>, index: Int, onSelect: (Int) 
     // 720-wide block of four left the line stopping half way); on the tablet each tab is at most
     // 180 wide, from the left.
     Box(
-        Modifier.fillMaxWidth().background(scheme.surface)
+        Modifier.fillMaxWidth().background(background ?: scheme.surface)
             .drawBehind { drawRect(scheme.outlineVariant, topLeft = Offset(0f, size.height - 1.dp.toPx()), size = Size(size.width, 1.dp.toPx())) },
     ) {
         Box(

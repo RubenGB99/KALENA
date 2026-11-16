@@ -28,7 +28,7 @@ open class LibraryShots : MaterialShots() {
             val navigator = remember(nav) { AppNavigator(nav) {} }
             CompositionLocalProvider(LocalNavigator provides navigator) {
                 NavHost(nav, startDestination = HomeRoute) {
-                    composable<HomeRoute> { MaterialLibraryScreen(PaddingValues(bottom = 184.dp), navigator) }
+                    composable<HomeRoute> { AsTab { MaterialLibraryScreen(PaddingValues(bottom = 184.dp), navigator) } }
                 }
             }
         }

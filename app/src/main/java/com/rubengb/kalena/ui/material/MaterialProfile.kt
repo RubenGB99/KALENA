@@ -54,6 +54,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -164,10 +165,10 @@ fun MaterialProfileScreen(contentPadding: PaddingValues) {
             // The same figures as Galaxy's Perfil (Jorge, 4-nov): the month's hours, songs, albums and artists.
             fun n(v: Int?) = v?.let { "%,d".format(it).replace(',', '.') } ?: "—"
             Row(Modifier.fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Stat(com.rubengb.kalena.ui.profile.monthHours(plays), "este mes", Modifier.weight(1f))
-                Stat(n(counts?.songs), "canciones", Modifier.weight(1f))
-                Stat(n(counts?.albums), "álbumes", Modifier.weight(1f))
-                Stat(n(counts?.artists), "artistas", Modifier.weight(1f))
+                Stat(com.rubengb.kalena.ui.profile.monthHours(plays), "este mes", Modifier.weight(1f), 0)
+                Stat(n(counts?.songs), "canciones", Modifier.weight(1f), 1)
+                Stat(n(counts?.albums), "álbumes", Modifier.weight(1f), 2)
+                Stat(n(counts?.artists), "artistas", Modifier.weight(1f), 3)
             }
             Group(Modifier.padding(top = 8.dp)) {
                 Row1(Icons.Rounded.Edit, "Cambiar nombre visible", "Solo en esta app; tu usuario de Jellyfin no cambia") { editingName = true }
@@ -211,11 +212,19 @@ val CookieShape = GenericShape { size, _ ->
 }
 
 @Composable
-private fun Stat(value: String, label: String, modifier: Modifier) {
+private fun Stat(value: String, label: String, modifier: Modifier, index: Int) {
     val scheme = MaterialTheme.colorScheme
-    Column(modifier.clip(RoundedCornerShape(16.dp)).background(scheme.surfaceContainer).padding(horizontal = 14.dp, vertical = 12.dp)) {
-        Text(value, style = MaterialTheme.typography.titleLarge, color = scheme.primary)
-        Text(label, style = MaterialTheme.typography.bodySmall, color = scheme.onSurfaceVariant, maxLines = 2)
+    // The new Material (16-nov, «con más color»): each figure in its own colour of the scheme,
+    // the month's hours in the strongest; numbers bigger and heavier.
+    val (bg, fg) = when (index) {
+        0 -> scheme.primaryContainer to scheme.onPrimaryContainer
+        1 -> scheme.secondaryContainer to scheme.onSecondaryContainer
+        2 -> scheme.tertiaryContainer to scheme.onTertiaryContainer
+        else -> scheme.surfaceContainerHighest to scheme.onSurface
+    }
+    Column(modifier.clip(RoundedCornerShape(20.dp)).background(bg).padding(horizontal = 14.dp, vertical = 12.dp)) {
+        Text(value, style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight(750)), color = fg, maxLines = 1)
+        Text(label, style = MaterialTheme.typography.bodySmall, color = fg.copy(alpha = 0.8f), maxLines = 2)
     }
 }
 

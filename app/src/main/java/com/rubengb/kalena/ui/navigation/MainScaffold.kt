@@ -1419,19 +1419,19 @@ private fun AppNavHost(nav: NavHostController, navigator: AppNavigator, layout: 
         predictivePopExitTransition = { _ -> popExit() },
     ) {
         screen<HomeRoute> { MaterialGutter { HomeScreen(contentPadding = padding) } }
-        screen<SearchRoute> { if (Sonora.visual.material) MaterialGutter { com.rubengb.kalena.ui.material.MaterialSearchScreen(padding) } else SearchScreen(padding) }
+        screen<SearchRoute> { if (Sonora.visual.material) MaterialTab { com.rubengb.kalena.ui.material.MaterialSearchScreen(padding) } else SearchScreen(padding) }
         screen<LibraryRoute> { entry ->
             // Full screen in every mode; opening an item navigates to its own screen.
             // Material (prototype): Playlists first, then Artistas, Álbumes and Canciones; it opens on Playlists.
             // Material: the prototype's own Biblioteca (a search handed over still uses the list of songs).
-            if (Sonora.visual.material && entry.toRoute<LibraryRoute>().search.isNullOrBlank()) MaterialGutter { com.rubengb.kalena.ui.material.MaterialLibraryScreen(padding, navigator) }
+            if (Sonora.visual.material && entry.toRoute<LibraryRoute>().search.isNullOrBlank()) MaterialTab { com.rubengb.kalena.ui.material.MaterialLibraryScreen(padding, navigator) }
             else if (Sonora.visual.material) LibraryScreen(
                 padding, entry.toRoute<LibraryRoute>().search, onOpen = navigator::open,
                 tabs = listOf(LibraryTab.SONGS), initialTab = LibraryTab.SONGS,
             ) else LibraryScreen(padding, entry.toRoute<LibraryRoute>().search, onOpen = navigator::open)
         }
         screen<ProfileRoute> {
-            if (Sonora.visual.material) com.rubengb.kalena.ui.material.MaterialProfileScreen(padding)
+            if (Sonora.visual.material) MaterialTab(gutter = false) { com.rubengb.kalena.ui.material.MaterialProfileScreen(padding) }
             else ProfileScreen(padding)
         }
         screen<IdentifyRoute> { com.rubengb.kalena.ui.identify.IdentifyScreen(padding) }
@@ -1460,10 +1460,10 @@ private fun AppNavHost(nav: NavHostController, navigator: AppNavigator, layout: 
             else PlaylistScreen(it.toRoute<PlaylistRoute>().id, padding)
         }
         screen<SongRoute> { if (Sonora.visual.material) com.rubengb.kalena.ui.material.MaterialSongScreen(it.toRoute<SongRoute>().id, padding) else SongScreen(it.toRoute<SongRoute>().id, padding) }
-        screen<SongsRoute> { if (Sonora.visual.material) MaterialGutter { com.rubengb.kalena.ui.material.MaterialLibraryScreen(padding, navigator, only = LibraryTab.SONGS) } else LibrarySection(padding, navigator, "Canciones", listOf(LibraryTab.SONGS)) }
-        screen<AlbumsRoute> { if (Sonora.visual.material) MaterialGutter { com.rubengb.kalena.ui.material.MaterialLibraryScreen(padding, navigator, only = LibraryTab.ALBUMS) } else LibrarySection(padding, navigator, "Álbumes", listOf(LibraryTab.ALBUMS)) }
-        screen<ArtistsRoute> { if (Sonora.visual.material) MaterialGutter { com.rubengb.kalena.ui.material.MaterialLibraryScreen(padding, navigator, only = LibraryTab.ARTISTS) } else LibrarySection(padding, navigator, "Artistas", listOf(LibraryTab.ARTISTS)) }
-        screen<PlaylistsRoute> { if (Sonora.visual.material) MaterialGutter { com.rubengb.kalena.ui.material.MaterialLibraryScreen(padding, navigator, only = LibraryTab.PLAYLISTS) } else LibrarySection(padding, navigator, "Playlists", listOf(LibraryTab.PLAYLISTS)) }
+        screen<SongsRoute> { if (Sonora.visual.material) MaterialTab { com.rubengb.kalena.ui.material.MaterialLibraryScreen(padding, navigator, only = LibraryTab.SONGS) } else LibrarySection(padding, navigator, "Canciones", listOf(LibraryTab.SONGS)) }
+        screen<AlbumsRoute> { if (Sonora.visual.material) MaterialTab { com.rubengb.kalena.ui.material.MaterialLibraryScreen(padding, navigator, only = LibraryTab.ALBUMS) } else LibrarySection(padding, navigator, "Álbumes", listOf(LibraryTab.ALBUMS)) }
+        screen<ArtistsRoute> { if (Sonora.visual.material) MaterialTab { com.rubengb.kalena.ui.material.MaterialLibraryScreen(padding, navigator, only = LibraryTab.ARTISTS) } else LibrarySection(padding, navigator, "Artistas", listOf(LibraryTab.ARTISTS)) }
+        screen<PlaylistsRoute> { if (Sonora.visual.material) MaterialTab { com.rubengb.kalena.ui.material.MaterialLibraryScreen(padding, navigator, only = LibraryTab.PLAYLISTS) } else LibrarySection(padding, navigator, "Playlists", listOf(LibraryTab.PLAYLISTS)) }
         screen<FavoritesRoute> {
             if (Sonora.visual.material) com.rubengb.kalena.ui.material.MaterialFavoritesScreen(padding)
             else LibrarySection(padding, navigator, "Favoritos", listOf(LibraryTab.SONGS, LibraryTab.ALBUMS, LibraryTab.ARTISTS), lockFavorites = true)
@@ -1471,7 +1471,7 @@ private fun AppNavHost(nav: NavHostController, navigator: AppNavigator, layout: 
         screen<OfflineRoute> { if (Sonora.visual.material) com.rubengb.kalena.ui.material.MaterialOfflineScreen(padding) else com.rubengb.kalena.ui.offline.OfflineScreen(padding) }
         // Material has its own Radio, apart from Galaxy's (Rubén, 2-nov).
         // Galaxy has Material's Radio screen too (Jorge, 3-nov, with Rubén's OK).
-        screen<RadioRoute> { if (Sonora.visual.material || Sonora.visual.galaxy) MaterialGutter { com.rubengb.kalena.ui.material.MaterialRadioScreen(padding) } else com.rubengb.kalena.ui.radio.RadioScreen(padding) }
+        screen<RadioRoute> { if (Sonora.visual.material || Sonora.visual.galaxy) MaterialTab { com.rubengb.kalena.ui.material.MaterialRadioScreen(padding) } else com.rubengb.kalena.ui.radio.RadioScreen(padding) }
         screen<CarHomeRoute> { com.rubengb.kalena.ui.car.CarHomeScreen(padding) }
     }
     }
@@ -1756,6 +1756,19 @@ private fun CarProfileButton(selected: Boolean, onClick: () -> Unit) {
 private fun statsLook(): com.rubengb.kalena.ui.stats.StatsLook =
     if (Sonora.visual.material) com.rubengb.kalena.ui.material.MaterialStatsLook else com.rubengb.kalena.ui.stats.GalaxyStatsLook
 
+
+/**
+ * A tab of the new Material (Rubén, 16-nov: «con más color»): the light of what plays behind it,
+ * still while the page scrolls, as on Inicio ([com.rubengb.kalena.ui.material.MaterialAura]); and
+ * [MaterialGutter] on the tablet. Galaxy (its Radio comes here too) has no light: its look is Jorge's.
+ */
+@Composable
+private fun MaterialTab(gutter: Boolean = true, content: @Composable () -> Unit) {
+    Box(Modifier.fillMaxSize()) {
+        if (Sonora.visual.material) com.rubengb.kalena.ui.material.MaterialAura()
+        if (gutter) MaterialGutter(content) else content()
+    }
+}
 
 /**
  * Material on the tablet: the tab pages' sides at 24 dp, as Material 3 asks of large screens, not
