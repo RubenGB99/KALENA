@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
@@ -96,6 +97,42 @@ open class PropuestaShots : MaterialShots() {
         }
         repeat(25) { Thread.sleep(40); org.robolectric.shadows.ShadowLooper.idleMainLooper(); compose.mainClock.advanceTimeBy(100) }
         shot("reproductor")
+    }
+
+    /**
+     * Biblioteca's albums as its grid lays them out (2 columns on the phone, side 160+ on the
+     * tablet), with real covers: there is no server here for the tab itself (MaterialLibraryScreen
+     * asks Jellyfin for them).
+     */
+    @Test fun biblioteca() {
+        assumeTrue(System.getProperty("shots") != null)
+        fakeServerCovers()
+        val albums = listOf("sns" to "Short n' Sweet", "sour" to "SOUR", "midnights" to "Midnights", "dawnfm" to "Dawn FM", "evolve" to "Evolve", "romance" to "Romance", "four" to "FOUR", "1989" to "1989 (Taylor's Version)", "happier" to "Happier Than Ever", "cxoxo" to "C,XOXO", "superestrella" to "SUPERESTRELLA", "shawn" to "Shawn")
+        setMaterial(0xFF3060C0.toInt()) {
+            AsTab {
+                androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxWidth().padding(16.dp)) {
+                    val cols = if (maxWidth < 600.dp) 2 else (maxWidth / 170.dp).toInt()
+                    androidx.compose.foundation.lazy.grid.LazyVerticalGrid(
+                        androidx.compose.foundation.lazy.grid.GridCells.Fixed(cols),
+                        horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(12.dp),
+                        verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(16.dp),
+                    ) {
+                        items(albums.size) { i ->
+                            val (id, t) = albums[i]
+                            val a = real(id, i * 30f)
+                            CoverCard(
+                                title = t, subtitle = "Artista", pinned = i == 1, downloaded = i == 2,
+                                cover = { m -> com.rubengb.kalena.ui.components.Artwork(a, contentDescription = null, modifier = m, size = com.rubengb.kalena.ui.components.ArtSize.MEDIUM, shape = androidx.compose.foundation.shape.RoundedCornerShape(20.dp)) },
+                                onOpen = {}, onLong = {}, onMore = {},
+                                tint = rememberCardTint(a, null, 0.70f),
+                            ) {}
+                        }
+                    }
+                }
+            }
+        }
+        settle()
+        shot("biblioteca")
     }
 
     @Test fun album() {
