@@ -32,7 +32,9 @@ open class AppAuditShots : MaterialShots() {
         for (y in 0 until bmp.height step 4) for (x in 0 until bmp.width step 4) {
             val c = bmp.getPixel(x, y)
             val rr = (c shr 16) and 0xFF; val g = (c shr 8) and 0xFF; val b = c and 0xFF
-            if (b > rr + 50 && b > g + 20) { if (r == null) r = android.graphics.Rect(x, y, x, y) else r.union(x, y) }
+            // (Only the cover's light part: the new Material's stage behind the player takes the
+            // cover's blue too, at most ~120 in its strongest channel, see PlayerAuditShots.hue.)
+            if (b > rr + 50 && b > g + 20 && b >= 150) { if (r == null) r = android.graphics.Rect(x, y, x, y) else r.union(x, y) }
         }
         return r
     }

@@ -50,7 +50,9 @@ open class CardCoverShots : MaterialShots() {
 
     private class Frame(val ms: Long, val cover: android.graphics.Rect?, val greenBlobs: Int, val window: Float, val clean: Float = 1f)
 
-    private val home = Color(0xFF2A2020)
+    // (Blue-grey: no colour of the pink scheme. It was 0xFF2A2020, which the new Material's rows of
+    // songs, on surfaceContainer, matched: the open page read as a third of it «Inicio».)
+    private val home = Color(0xFF1C2638)
 
     private fun greenCover(): ArtworkRef {
         val f = java.io.File(out, "covers/zz_green.png").also { it.parentFile!!.mkdirs() }
@@ -80,7 +82,7 @@ open class CardCoverShots : MaterialShots() {
             if (green[y][x]) { minX = minOf(minX, x); minY = minOf(minY, y); maxX = maxOf(maxX, x); maxY = maxOf(maxY, y) }
             val c = bmp.getPixel(x * step, y * step)
             val r = (c shr 16) and 0xFF; val g = (c shr 8) and 0xFF; val b = c and 0xFF
-            if (kotlin.math.abs(r - 0x2A) + kotlin.math.abs(g - 0x20) + kotlin.math.abs(b - 0x20) > 24) notHome++
+            if (kotlin.math.abs(r - 0x1C) + kotlin.math.abs(g - 0x26) + kotlin.math.abs(b - 0x38) > 24) notHome++
         }
         // Separate patches of green (4-neighbour flood fill on the sampled grid), each with its box.
         val seen = Array(h) { BooleanArray(w) }
