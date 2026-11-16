@@ -449,9 +449,13 @@ fun MaterialPlayerScreen(onCollapse: () -> Unit, hideArt: () -> Boolean, onArt: 
         Modifier
             .fillMaxSize()
             .onGloballyPositioned { rootHolder.coordinates = it }
-            .background(Brush.verticalGradient(0f to scheme.surfaceContainerHigh, 0.7f to scheme.surface, 1f to scheme.surface))
+            .background(scheme.surface)
             .then(dragClose),
     ) {
+        // The new Material (Rubén, 16-nov: «con más color»): the cover's own lights behind the
+        // player, the three of its picture (they move to the next song's with the scheme).
+        val glows = com.rubengb.kalena.ui.theme.rememberArtworkColors(song.artwork, fallback = com.rubengb.kalena.ui.theme.ArtworkColors(scheme.primary, scheme.tertiary, scheme.surface)).glows
+        MaterialAura(height = 760.dp, strength = 1.25f, colours = glows.takeIf { it.size >= 3 && it != com.rubengb.kalena.ui.theme.GalaxyNeutral })
         Column(Modifier.fillMaxSize().then(if (edgeInsets) Modifier.statusBarsPadding().navigationBarsPadding() else Modifier).padding(top = 8.dp, bottom = 16.dp)) {
             // The bar.
             Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {

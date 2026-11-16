@@ -27,7 +27,7 @@ import com.materialkolor.dynamiccolor.DynamicScheme
 import com.materialkolor.hct.Hct
 import com.materialkolor.quantize.QuantizerCelebi
 import com.materialkolor.scheme.SchemeMonochrome
-import com.materialkolor.scheme.SchemeTonalSpot
+import com.materialkolor.scheme.SchemeVibrant
 import com.materialkolor.score.Score
 import com.rubengb.kalena.data.jellyfin.JellyfinUrls
 import com.rubengb.kalena.domain.model.ArtworkRef
@@ -61,7 +61,10 @@ object CoverScheme {
     /** Material's dark scheme for [seed]; null (nothing playing) gives the neutral grey one. */
     fun dynamicScheme(seed: Int?): DynamicScheme =
         if (seed == null) SchemeMonochrome(Hct.fromInt(0xFF808080.toInt()), isDark = true, contrastLevel = 0.0, specVersion = ColorSpec.SpecVersion.SPEC_2021)
-        else SchemeTonalSpot(Hct.fromInt(seed), isDark = true, contrastLevel = 0.0, specVersion = ColorSpec.SpecVersion.SPEC_2021)
+        // The new Material (Rubén, 16-nov: «con más color»): «vibrant», the cover's colour at its
+        // fullest in the accents and a tint of it in every surface (the prototype's «tonal spot»
+        // kept them almost grey).
+        else SchemeVibrant(Hct.fromInt(seed), isDark = true, contrastLevel = 0.0, specVersion = ColorSpec.SpecVersion.SPEC_2021)
 
     /** The scheme as Compose's [ColorScheme], every role Material 3 components read. */
     fun colorScheme(seed: Int?): ColorScheme {

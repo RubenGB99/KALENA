@@ -6,9 +6,9 @@ import org.junit.Assert.assertNull
 import org.junit.Test
 
 /**
- * The app's Material colours must be exactly the prototype's (Rubén approved them there, 2-nov).
- * Reference values computed with the prototype's own library (Material Color Utilities 0.3.0, JS)
- * for the same seeds; any difference of a single shade fails.
+ * The app's Material colours. Until 16-nov they were exactly the prototype's (reference values
+ * from its Material Color Utilities 0.3.0, JS, kept below as the measure); the new Material has
+ * more colour than them.
  */
 class CoverSchemeTest {
     private val roles = listOf("primary", "onPrimary", "primaryContainer", "onPrimaryContainer", "secondaryContainer", "surface", "surfaceContainerHigh", "onSurfaceVariant", "outlineVariant")
@@ -27,10 +27,22 @@ class CoverSchemeTest {
             .map { it.toArgb().toLong() and 0xFFFFFFFFL }
     }
 
-    @Test fun schemesMatchThePrototype() {
-        reference.forEach { (seed, expected) ->
+    /**
+     * The new Material (Rubén, 16-nov: «con más color»): for every seed the accents and the
+     * surfaces carry more of the cover's colour than the prototype's scheme did, and text still
+     * reads on them (the prototype's values above stay as the measure).
+     */
+    @Test fun moreColourThanThePrototype() {
+        fun chroma(argb: Long) = com.materialkolor.hct.Hct.fromInt(argb.toInt()).chroma
+        fun tone(argb: Long) = com.materialkolor.hct.Hct.fromInt(argb.toInt()).tone
+        reference.forEach { (seed, old) ->
             val got = rolesOf(seed)
-            roles.indices.forEach { i -> assertEquals("seed ${Integer.toHexString(seed)} · ${roles[i]}", expected[i], got[i]) }
+            val primary = roles.indexOf("primary"); val surface = roles.indexOf("surface"); val container = roles.indexOf("primaryContainer")
+            org.junit.Assert.assertTrue("seed ${Integer.toHexString(seed)}: primary less colourful", chroma(got[primary]) >= chroma(old[primary]) - 0.5)
+            org.junit.Assert.assertTrue("seed ${Integer.toHexString(seed)}: surface not more tinted", chroma(got[surface]) > chroma(old[surface]))
+            org.junit.Assert.assertTrue("seed ${Integer.toHexString(seed)}: container less colourful", chroma(got[container]) >= chroma(old[container]) - 0.5)
+            // Dark: light text on a dark page, as before.
+            org.junit.Assert.assertTrue("seed ${Integer.toHexString(seed)}: contrast", tone(got[surface]) < 12.0 && tone(got[roles.indexOf("onSurfaceVariant")]) > 70.0)
         }
     }
 

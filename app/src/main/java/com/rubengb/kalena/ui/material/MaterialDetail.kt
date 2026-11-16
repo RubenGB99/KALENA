@@ -259,7 +259,15 @@ fun MaterialCollectionPage(
 
     androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxSize().background(scheme.surface)) {
         val rowSide = if (tablet) ((maxWidth - 720.dp) / 2).coerceAtLeast(0.dp) else 0.dp
-        if (collectionSplit(tablet, maxWidth, maxHeight)) {
+        val split = collectionSplit(tablet, maxWidth, maxHeight)
+        // The new Material (Rubén, 16-nov: «con más color»): the cover's lights behind its page,
+        // going up with the header (read while drawing; two panes: standing still).
+        val glows = com.rubengb.kalena.ui.theme.rememberArtworkColors(cover, localCover, fallback = com.rubengb.kalena.ui.theme.ArtworkColors(scheme.primary, scheme.tertiary, scheme.surface)).glows
+        MaterialAura(
+            Modifier.graphicsLayer { if (!split) translationY = -list.headerScroll(heroPx).coerceAtMost(2_000f) },
+            height = 640.dp, strength = 1.15f, colours = glows.takeIf { it.size >= 3 && it != com.rubengb.kalena.ui.theme.GalaxyNeutral },
+        )
+        if (split) {
             CollectionSplit(
                 title, who, meta, cover, localCover, songs, onBack, onPlay, onShuffle, onWho, menu, contentPadding,
                 favoritesCover, songSubtitle, onAlbumPage, removeFromPlaylist, markInPlaylist, playlistMark, overCover, list,

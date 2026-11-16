@@ -63,10 +63,14 @@ open class PropuestaShots : MaterialShots() {
             val nav = rememberNavController()
             val navigator = remember(nav) { AppNavigator(nav) {} }
             CompositionLocalProvider(LocalNavigator provides navigator) {
+              Box {
+                // As Inicio draws it (HomeScreen): the light of what plays behind the page.
+                MaterialAura()
                 androidx.compose.foundation.lazy.LazyColumn(state = st) {
                     item { Box(Modifier.fillMaxWidth().height(64.dp), contentAlignment = androidx.compose.ui.Alignment.Center) { com.rubengb.kalena.ui.components.ThemedKalenaLogo(size = 31.dp) } }
                     materialHome(feed, extras, emptyList(), compact = !tablet, onQuick = {}, playingContextId = null, onPlayMix = {}, onPlayWeek = {}, onAlbum = {}, onArtist = {}, onStation = {})
                 }
+              }
             }
         }
         for ((part, px) in listOf("inicio_1" to 0f, "inicio_2" to 1700f)) {
