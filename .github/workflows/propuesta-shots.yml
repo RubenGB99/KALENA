@@ -36,10 +36,15 @@ jobs:
           set -o pipefail
           ./gradlew :app:testDebugUnitTest -Pshots --tests '*PropuestaShots' --tests '*PropuestaTabletShots' --tests '*PropuestaTabletVerticalShots' 2>&1 | tee shots.log
         continue-on-error: true
+      - name: Tests that failed on the Cider trial (their messages)
+        continue-on-error: true
+        run: |
+          ./gradlew :app:testDebugUnitTest --tests '*CardCoverPortraitShots' --tests '*CiderTrialPhoneShots' --tests '*CoverSchemeTest' 2>&1 | tail -30 > tests.log
+          mkdir -p out/tests && cp app/build/test-results/testDebugUnitTest/*.xml out/tests/ 2>/dev/null || true
       - name: Push pictures to a branch
         if: always()
         run: |
-          mkdir -p out; cp shots.log out/ || true
+          mkdir -p out; cp shots.log tests.log out/ || true
           find app/build/material-shots -maxdepth 1 -name '*.png' ! -name '*_[0-9][0-9][0-9].png' -exec cp {} out/ \;
           cd out && git init -q && git checkout -q -b leo/material-nuevo-out && git add -A
           git -c user.name=ci -c user.email=ci@users.noreply.github.com commit -qm "capturas [skip ci]"
