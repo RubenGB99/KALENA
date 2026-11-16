@@ -1,0 +1,2 @@
+w: file:///home/runner/work/KALENA/KALENA/app/src/main/java/com/rubengb/kalena/ui/home/HomeScreen.kt:160:100 Unnecessary non-null assertion (!!) on a non-null receiver of type 'AppError'.
+BUILD SUCCESSFUL in 5m 46s
