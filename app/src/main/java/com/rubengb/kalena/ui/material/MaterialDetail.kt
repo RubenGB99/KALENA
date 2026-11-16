@@ -311,7 +311,7 @@ fun MaterialCollectionPage(
             }
             item(key = "tracks_top") { Spacer(Modifier.height(8.dp)) }
             itemsIndexed(songs, key = { i, s -> "t$i${s.id}" }) { i, s ->
-                CollectionTrackRow(i, s, player.current?.id == s.id, onPlay, onAlbumPage, removeFromPlaylist, songSubtitle, markInPlaylist, Modifier.padding(horizontal = rowSide))
+                CollectionTrackRow(i, s, player.current?.id == s.id, onPlay, onAlbumPage, removeFromPlaylist, songSubtitle, markInPlaylist, Modifier.padding(horizontal = rowSide), count = songs.size)
             }
             item(key = "end") { Spacer(Modifier.height(collapseRoom(list, range))) }
         }
@@ -534,7 +534,7 @@ private fun CollectionSplit(
                 contentPadding = PaddingValues(top = with(density) { inset.toDp() } + 64.dp, bottom = contentPadding.calculateBottomPadding(), end = 16.dp),
             ) {
                 itemsIndexed(songs, key = { i, s -> "t$i${s.id}" }) { i, s ->
-                    CollectionTrackRow(i, s, player.current?.id == s.id, onPlay, onAlbumPage, removeFromPlaylist, songSubtitle, markInPlaylist)
+                    CollectionTrackRow(i, s, player.current?.id == s.id, onPlay, onAlbumPage, removeFromPlaylist, songSubtitle, markInPlaylist, count = songs.size)
                 }
             }
         }
@@ -561,14 +561,21 @@ private fun CollectionTrackRow(
     songSubtitle: (Song) -> String,
     markInPlaylist: Boolean,
     modifier: Modifier = Modifier,
+    /** Of how many songs this is one (the new Material: the songs in one container of rounded ends). */
+    count: Int = 0,
 ) {
     val scheme = MaterialTheme.colorScheme
+    // The new Material (16-nov): the songs as one block (Expressive's grouped list), 28 at its ends,
+    // 6 between them; the one that plays in its own colour.
+    val big = 28.dp; val small = 6.dp
+    val group = RoundedCornerShape(if (i == 0) big else small, if (i == 0) big else small, if (i == count - 1) big else small, if (i == count - 1) big else small)
     // 3.0.1: each song has its ⋮ (and a long press opens the same menu).
     var menuOpen by remember { mutableStateOf(false) }
     val menu = rememberSongMenu(s, onAlbumPage = onAlbumPage, onRemoveFromPlaylist = removeFromPlaylist?.let { r -> { r(i, s) } })
     Row(
-        modifier.padding(horizontal = 8.dp).fillMaxWidth().clip(RoundedCornerShape(16.dp)).songRowClicks(onPlay = { onPlay(i) }, onMenu = { menuOpen = true })
-            .padding(start = 16.dp, end = 4.dp, top = 4.dp, bottom = 4.dp).semantics(mergeDescendants = false) {},
+        modifier.padding(horizontal = 16.dp).padding(bottom = if (i < count - 1) 2.dp else 0.dp).fillMaxWidth().clip(group)
+            .background(if (now) scheme.primaryContainer.copy(alpha = 0.55f) else scheme.surfaceContainer.copy(alpha = 0.72f)).songRowClicks(onPlay = { onPlay(i) }, onMenu = { menuOpen = true })
+            .padding(start = 12.dp, end = 0.dp, top = 6.dp, bottom = 6.dp).semantics(mergeDescendants = false) {},
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(16.dp),
     ) {
