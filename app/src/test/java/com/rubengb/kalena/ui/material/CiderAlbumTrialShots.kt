@@ -112,7 +112,7 @@ open class CiderCategoriesShots : MaterialShots() {
         val cats = SearchCategories.propose(albums, playlists, minPerDecade = 1)
         setMaterial(0xFF3060C0.toInt()) {
             androidx.compose.foundation.layout.Column(Modifier.fillMaxSize().padding(top = 48.dp)) {
-                androidx.compose.material3.Text("Explorar", style = androidx.compose.material3.MaterialTheme.typography.titleLarge, modifier = Modifier.padding(16.dp))
+                androidx.compose.material3.Text("Explorar", style = androidx.compose.material3.MaterialTheme.typography.titleLarge, color = androidx.compose.material3.MaterialTheme.colorScheme.onSurface, modifier = Modifier.padding(16.dp))
                 SearchCategoryGrid(cats, columns, onOpen = {}, modifier = Modifier.padding(horizontal = 16.dp))
             }
         }

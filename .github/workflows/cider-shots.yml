@@ -1,0 +1,57 @@
+name: Capturas prueba Cider
+on:
+  push:
+    branches: [ leo/cider-al-dia ]
+    paths: [ .github/workflows/cider-shots.yml, app/** ]
+permissions:
+  contents: write
+jobs:
+  shots:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3 # v4.9.1
+        with: { distribution: temurin, java-version: '17' }
+      - uses: gradle/actions/setup-gradle@ed408507eac070d1f99cc633dbcf757c94c7933a # v4.4.3
+      - name: Real cover (Espresso, Apple Music artwork)
+        continue-on-error: true
+        run: |
+          set -x
+          sudo apt-get install -y -qq ffmpeg >/dev/null
+          U=$(curl -sfL "https://itunes.apple.com/search?term=sabrina+carpenter+espresso&entity=song&limit=1" | python3 -c "import json,sys;print(json.load(sys.stdin)['results'][0]['artworkUrl100'].replace('100x100bb','1000x1000bb'))")
+          curl -sfL "$U" -o cover.jpg
+          ffmpeg -loglevel error -y -i cover.jpg cover.png && ls -la cover.png
+      - name: Real covers for the categories
+        continue-on-error: true
+        run: |
+          mkdir -p app/build/material-shots/covers
+          get() { U=$(curl -sfL "https://itunes.apple.com/search?term=$2&entity=album&limit=1" | python3 -c "import json,sys;print(json.load(sys.stdin)['results'][0]['artworkUrl100'].replace('100x100bb','600x600bb'))") && curl -sfL "$U" -o /tmp/c.jpg && ffmpeg -loglevel error -y -i /tmp/c.jpg "app/build/material-shots/covers/$1.png"; }
+          get real_sns "sabrina+carpenter+short+n+sweet"; get real_midnights "taylor+swift+midnights"; get real_sour "olivia+rodrigo+sour"
+          get real_dawnfm "the+weeknd+dawn+fm"; get real_happier "billie+eilish+happier+than+ever"; get real_1989 "taylor+swift+1989+deluxe"
+          get real_1989tv "taylor+swift+1989+taylors+version"; get real_midnights3 "taylor+swift+red"; get real_sns2 "taylor+swift+speak+now"
+          ls app/build/material-shots/covers
+      - name: Full suite
+        run: ./gradlew :app:testDebugUnitTest 2>&1 | tee suite.log
+        continue-on-error: true
+      - name: Cider shots
+        run: |
+          ./gradlew :app:testDebugUnitTest -Pshots $( [ -f cover.png ] && echo -Pphoto=$PWD/cover.png ) \
+            --tests '*CiderTrialPillLandShots' --tests '*CiderTrialPillPortShots' --tests '*CiderTrialPhoneShots' \
+            --tests '*CiderAlbum*' --tests '*CiderCategories*' 2>&1 | tee shots.log
+        continue-on-error: true
+      - name: Collect
+        if: always()
+        run: |
+          mkdir -p out/frames
+          cp suite.log shots.log out/ || true
+          grep -E "FAILED|tests completed" suite.log > out/suite-summary.txt || true
+          cd app/build/material-shots 2>/dev/null && for f in *.png; do case "$f" in *_[0-9][0-9][0-9].png) cp "$f" ../../../out/frames/;; *) cp "$f" ../../../out/;; esac; done || true
+      - name: Videos and push to branch
+        if: always()
+        run: |
+          cd out/frames 2>/dev/null && for p in $(ls *.png | sed -E 's/_[0-9]{3}\.png$//' | sort -u); do ffmpeg -loglevel error -y -framerate 30 -i "${p}_%03d.png" -vf "scale=trunc(iw/2)*2:trunc(ih/2)*2" -pix_fmt yuv420p "../${p}.mp4"; done; cd "$GITHUB_WORKSPACE"
+          rm -rf out/frames; ls out
+          cd out && git init -q && git checkout -q -b leo/cider-al-dia-out && git add -A
+          git -c user.name=ci -c user.email=ci@users.noreply.github.com commit -qm "capturas [skip ci]"
+          git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" leo/cider-al-dia-out
