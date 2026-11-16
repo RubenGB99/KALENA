@@ -37,6 +37,11 @@ open class PropuestaShots : MaterialShots() {
         val b = android.graphics.Bitmap.createBitmap(8, 8, android.graphics.Bitmap.Config.ARGB_8888)
         android.graphics.Canvas(b).drawColor(android.graphics.Color.RED)
         b.getPixels(IntArray(64), 0, 8, 0, 0, 8, 8)
+        // What the native side looks up once (its JniConstants: java.nio's buffers), here first.
+        b.copyPixelsToBuffer(java.nio.IntBuffer.allocate(64))
+        b.copyPixelsFromBuffer(java.nio.ByteBuffer.allocate(256))
+        android.graphics.Matrix().apply { setRotate(10f); mapPoints(floatArrayOf(1f, 2f)) }
+        android.graphics.Path().apply { addCircle(4f, 4f, 3f, android.graphics.Path.Direction.CW); android.graphics.Canvas(b).drawPath(this, android.graphics.Paint()) }
         java.io.ByteArrayOutputStream().use { b.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it) }
         b.recycle()
     }
