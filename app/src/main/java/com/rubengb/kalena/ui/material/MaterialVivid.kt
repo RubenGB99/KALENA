@@ -5,6 +5,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
@@ -13,7 +15,6 @@ import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.rubengb.kalena.domain.model.ArtworkRef
-import com.rubengb.kalena.ui.theme.rememberArtworkColors
 
 /**
  * Rubén, 16-nov: «un Material moderno, más diferente al actual… con más color y que sea bonito».
@@ -48,10 +49,11 @@ fun MaterialAura(modifier: Modifier = Modifier, height: Dp = 520.dp, strength: F
 @Composable
 fun rememberCardTint(art: ArtworkRef?, localPath: String? = null, amount: Float = 0.62f): Color {
     val base = MaterialTheme.colorScheme.surfaceContainerHigh
-    val colours = rememberArtworkColors(art, localPath, fallback = com.rubengb.kalena.ui.theme.ArtworkColors(base, base, base))
-    if (colours.vibrant == base) return base
-    // The most vivid colour (a pale lilac cover's lilac, not the grey that covers more of it).
-    return stageTone(colours.vibrant, 0.42f).copy(alpha = amount).compositeOver(base)
+    val known = com.rubengb.kalena.ui.theme.rememberKnownArtworkColors(art, localPath)
+    // The most vivid colour (a pale lilac cover's lilac, not the grey that covers more of it),
+    // faded to from the container once it is known (never from a default colour).
+    val target = known?.let { stageTone(it.vibrant, 0.42f).copy(alpha = amount).compositeOver(base) } ?: base
+    return androidx.compose.animation.animateColorAsState(target, androidx.compose.animation.core.tween(400), label = "cardTint").value
 }
 
 /** A colour of a cover made strong for a background: its own hue, saturated, at [value] (white reads on it). */
@@ -70,10 +72,18 @@ internal fun stageTone(c: Color, value: Float = 0.52f): Color {
  */
 @Composable
 fun rememberCoverLights(art: ArtworkRef?, localPath: String? = null): List<Color>? {
-    val none = com.rubengb.kalena.ui.theme.ArtworkColors.Default
-    val c = rememberArtworkColors(art, localPath, fallback = none)
-    if (art == null && localPath == null || c == none) return null
-    return listOf(stageTone(c.vibrant, 0.62f), stageTone(c.tone, 0.50f), stageTone(c.dominant, 0.42f))
+    val known = com.rubengb.kalena.ui.theme.rememberKnownArtworkColors(art, localPath)
+    // While a new cover's are read, the last ones stay (no fall back to anything in between).
+    var last by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf<List<Color>?>(null) }
+    val target = known?.let { listOf(stageTone(it.vibrant, 0.62f), stageTone(it.tone, 0.50f), stageTone(it.dominant, 0.42f)) } ?: last
+    androidx.compose.runtime.SideEffect { if (target != null && target != last) last = target }
+    if (target == null) return null
+    val spec = androidx.compose.animation.core.tween<Color>(600)
+    return listOf(
+        androidx.compose.animation.animateColorAsState(target[0], spec, label = "light0").value,
+        androidx.compose.animation.animateColorAsState(target[1], spec, label = "light1").value,
+        androidx.compose.animation.animateColorAsState(target[2], spec, label = "light2").value,
+    )
 }
 
 /**

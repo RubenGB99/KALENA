@@ -138,7 +138,7 @@ fun MaterialWeekList(songs: List<Song>, onPlay: (Int) -> Unit) {
     // Wide (a tablet, Jorge 16-nov: «esa parte vacía»): in columns of at least 340, read down
     // (1-2-3 | 4-5), so the container is never a strip of empty colour beside short titles.
     androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
-        val columns = ((maxWidth - 8.dp) / 340.dp).toInt().coerceIn(1, 3)
+        val columns = ((maxWidth - 8.dp) / 340.dp).toInt().coerceIn(1, 3).coerceAtMost(songs.size.coerceAtLeast(1))
         val perColumn = (songs.size + columns - 1) / columns
         Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(28.dp)).background(scheme.surfaceContainer).padding(vertical = 6.dp, horizontal = 4.dp)) {
             for (c in 0 until columns) {

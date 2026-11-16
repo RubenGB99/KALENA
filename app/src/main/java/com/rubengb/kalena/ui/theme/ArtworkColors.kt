@@ -57,7 +57,30 @@ data class ArtworkColors(
 private val paletteCache = LruCache<String, ArtworkColors>(300)
 
 /** A cover's colours if they were read already (no work, no waiting): for a place-holder of its colour. */
-fun cachedArtworkColors(ref: ArtworkRef?): ArtworkColors? = ref?.let { paletteCache.get("${it.itemId}:${it.tag}:${it.type}") }
+fun cachedArtworkColors(ref: ArtworkRef?, localPath: String? = null): ArtworkColors? =
+    (localPath?.let { "file:$it" } ?: ref?.let { "${it.itemId}:${it.tag}:${it.type}" })?.let { paletteCache.get(it) }
+
+/**
+ * A cover's colours once they are known, null until then: no fallback colours to fade from (the
+ * new Material keeps what it showed, or the page's own colour, until the cover's are read; the
+ * review of 16-nov: fading from Kalena's default pink flashed it on every card).
+ */
+@Composable
+fun rememberKnownArtworkColors(ref: ArtworkRef?, localPath: String? = null): ArtworkColors? {
+    val context = LocalContext.current
+    val local = localPath?.substringBefore('?')
+    val key = local?.let { "file:$localPath" } ?: ref?.let { "${it.itemId}:${it.tag}:${it.type}" }
+    val data: Any? = local?.let { java.io.File(it) }
+        ?: ref?.let { com.rubengb.kalena.data.radio.Radio.bundledLogoUri(it) ?: JellyfinUrls.image(it.itemId, it.tag, 96, it.type) }
+    var known by remember(key) { mutableStateOf(key?.let { paletteCache.get(it) }) }
+    LaunchedEffect(key) {
+        if (key == null || data == null || known != null) return@LaunchedEffect
+        val colors = loadColors(context, context.imageLoader, data) ?: return@LaunchedEffect
+        paletteCache.put(key, colors)
+        known = colors
+    }
+    return known
+}
 
 /**
  * Extracts colours from a small (96 px) version of the artwork off the main thread. Results are

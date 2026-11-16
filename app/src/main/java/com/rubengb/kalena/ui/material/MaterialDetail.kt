@@ -264,7 +264,15 @@ fun MaterialCollectionPage(
         // going up with the header (read while drawing; two panes: standing still).
         MaterialCoverStage(
             rememberCoverLights(cover, localCover),
-            Modifier.graphicsLayer { if (!split) translationY = -list.headerScroll(heroPx).coerceAtMost(2_000f) },
+            // Up with the header and gone with it (the review of 16-nov: once the header left the
+            // list it jumped 2000 px with part of it still in sight).
+            Modifier.graphicsLayer {
+                if (!split) {
+                    val scrolled = list.headerScroll(heroPx)
+                    translationY = -scrolled.coerceAtMost(heroPx)
+                    alpha = 1f - clamp01(scrolled / range())
+                }
+            },
             height = 720.dp,
         )
         if (split) {

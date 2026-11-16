@@ -50,7 +50,7 @@ internal object MaterialWidget {
     fun colours(context: Context): Colours {
         val cover = WidgetStore.bitmap(WidgetStore.coverFile(context))
         val seed = cover?.let { runCatching { CoverScheme.seedOf(it) }.getOrNull() }
-        val s = CoverScheme.dynamicScheme(seed)
+        val s = CoverScheme.dynamicScheme(seed, vivid = false)
         val on = Color(s.onPrimaryContainer)
         return Colours(Color(s.primaryContainer), on, on.copy(alpha = 0.75f), Color(s.primary), Color(s.onPrimary), on.copy(alpha = 0.14f))
     }

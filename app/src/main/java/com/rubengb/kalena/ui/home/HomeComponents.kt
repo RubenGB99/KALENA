@@ -396,8 +396,8 @@ private fun MaterialMixCard(mix: SmartMix, onClick: () -> Unit) {
             modifier = Modifier.padding(start = 6.dp, end = 6.dp, top = 12.dp),
         )
         Text(
-            mix.subtitle, style = MaterialTheme.typography.bodyMedium, color = Color.White.copy(alpha = 0.78f), maxLines = 2, overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.padding(start = 6.dp, end = 6.dp, top = 2.dp, bottom = 6.dp).height(40.dp),
+            mix.subtitle, style = MaterialTheme.typography.bodyMedium, color = Color.White.copy(alpha = 0.78f), minLines = 2, maxLines = 2, overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.padding(start = 6.dp, end = 6.dp, top = 2.dp, bottom = 6.dp),
         )
     }
 }

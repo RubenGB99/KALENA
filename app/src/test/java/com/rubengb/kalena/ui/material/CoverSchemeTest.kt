@@ -1,5 +1,6 @@
 package com.rubengb.kalena.ui.material
 
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.toArgb
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -41,6 +42,18 @@ class CoverSchemeTest {
             org.junit.Assert.assertTrue("seed ${Integer.toHexString(seed)}: primary less colourful", chroma(got[primary]) >= chroma(old[primary]) - 0.5)
             org.junit.Assert.assertTrue("seed ${Integer.toHexString(seed)}: surface not more tinted", chroma(got[surface]) > chroma(old[surface]))
             org.junit.Assert.assertTrue("seed ${Integer.toHexString(seed)}: container less colourful", chroma(got[container]) >= chroma(old[container]) - 0.5)
+            // Text on the accents reads (WCAG's 4.5 : 1 for text).
+            val c = CoverScheme.colorScheme(seed)
+            fun ratio(a: androidx.compose.ui.graphics.Color, b: androidx.compose.ui.graphics.Color): Double {
+                val la = a.luminance() + 0.05; val lb = b.luminance() + 0.05
+                return maxOf(la, lb) / minOf(la, lb).toDouble()
+            }
+            org.junit.Assert.assertTrue("seed ${Integer.toHexString(seed)}: onPrimary on primary", ratio(c.onPrimary, c.primary) >= 4.5)
+            org.junit.Assert.assertTrue("seed ${Integer.toHexString(seed)}: onPrimaryContainer on its container", ratio(c.onPrimaryContainer, c.primaryContainer) >= 4.5)
+            org.junit.Assert.assertTrue("seed ${Integer.toHexString(seed)}: onSurface on surface", ratio(c.onSurface, c.surface) >= 4.5)
+            // The watch and the widget keep the prototype's scheme exactly.
+            val proto = CoverScheme.colorScheme(seed, vivid = false)
+            org.junit.Assert.assertEquals("seed ${Integer.toHexString(seed)}: the watch's primary", old[primary], proto.primary.toArgb().toLong() and 0xFFFFFFFFL)
             // Dark: light text on a dark page, as before.
             org.junit.Assert.assertTrue("seed ${Integer.toHexString(seed)}: contrast", tone(got[surface]) < 12.0 && tone(got[roles.indexOf("onSurfaceVariant")]) > 70.0)
         }
