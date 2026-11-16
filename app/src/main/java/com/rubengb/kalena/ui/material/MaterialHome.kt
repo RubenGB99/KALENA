@@ -135,6 +135,120 @@ fun LazyListScope.materialAlbumShelf(key: String, title: String, albums: List<Al
 fun MaterialWeekList(songs: List<Song>, onPlay: (Int) -> Unit) {
     val scheme = MaterialTheme.colorScheme
     // The new Material: the five in one container (Expressive's grouped list), big numbers in colour.
+    // Wide (a tablet, Jorge 16-nov: «esa parte vacía»): in columns of at least 340, read down
+    // (1-2-3 | 4-5), so the container is never a strip of empty colour beside short titles.
+    androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
+        val columns = ((maxWidth - 8.dp) / 340.dp).toInt().coerceIn(1, 3)
+        val perColumn = (songs.size + columns - 1) / columns
+        Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(28.dp)).background(scheme.surfaceContainer).padding(vertical = 6.dp, horizontal = 4.dp)) {
+            for (c in 0 until columns) {
+                Column(Modifier.weight(1f)) {
+                    for (i in c * perColumn until minOf(songs.size, (c + 1) * perColumn)) WeekRow(i, songs[i], onPlay)
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun WeekRow(i: Int, s: Song, onPlay: (Int) -> Unit) {
+    val scheme = MaterialTheme.colorScheme
+    // A long press opens the song's menu (anchored at the row's end).
+    var open by remember { mutableStateOf(false) }
+    val menu = rememberSongMenu(s)
+    menu.dialogs()
+    Row(
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).songRowClicks(onPlay = { onPlay(i) }, onMenu = { open = true }).padding(8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(16.dp),
+    ) {
+        Text("${i + 1}", style = MaterialTheme.typography.headlineSmall.copy(fontWeight = androidx.compose.ui.text.font.FontWeight(750)), color = scheme.primary, textAlign = TextAlign.Center, modifier = Modifier.width(28.dp))
+        Artwork(s.artwork, contentDescription = null, modifier = Modifier.size(52.dp), size = ArtSize.SMALL, shape = RoundedCornerShape(14.dp))
+        Column(Modifier.weight(1f)) {
+            Text(s.title, style = MaterialTheme.typography.bodyLarge, color = scheme.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(s.artistLine, style = MaterialTheme.typography.bodyMedium, color = scheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        }
+        Box { MaterialMenu(open, { open = false }, menu.entries) }
+    }
+}
+
+/** «Un día como hoy»: an album and the year it was heard. */
+    data class OnThisDay(val albumId: String, val album: String, val artist: String, val art: ArtworkRef?, val year: Int)
+
+    /** Ids of the five songs heard most the last 7 days (ties: the one heard last first). */
+    fun week(plays: List<ListeningLog.Play>, now: Long): List<String> {
+        val from = now - 7L * 24 * 3600 * 1000
+        return plays.filter { it.t in from..now }
+            .groupBy { it.id }
+            .entries
+            .sortedWith(compareByDescending<Map.Entry<String, List<ListeningLog.Play>>> { it.value.size }.thenByDescending { e -> e.value.maxOf { it.t } })
+            .take(5)
+            .map { it.key }
+    }
+
+    /** The album heard longest on [today]'s day and month in an earlier year (the latest such year). */
+    fun onThisDay(plays: List<ListeningLog.Play>, today: LocalDate, zone: ZoneId): OnThisDay? {
+        val same = plays.filter { p ->
+            val d = Instant.ofEpochMilli(p.t).atZone(zone).toLocalDate()
+            d.year < today.year && d.monthValue == today.monthValue && d.dayOfMonth == today.dayOfMonth && p.albumId != null
+        }
+        if (same.isEmpty()) return null
+        val year = same.maxOf { Instant.ofEpochMilli(it.t).atZone(zone).year }
+        val ofYear = same.filter { Instant.ofEpochMilli(it.t).atZone(zone).year == year }
+        val best = ofYear.groupBy { it.albumId!! }.maxByOrNull { e -> e.value.sumOf { it.ms } } ?: return null
+        val p = best.value.first()
+        return OnThisDay(best.key, p.album ?: p.title, p.artists.firstOrNull().orEmpty(), p.art, year)
+    }
+
+    /** The artist of the day: the same one all day, a different one each day. */
+    fun <T> ofTheDay(candidates: List<T>, today: LocalDate): T? =
+        if (candidates.isEmpty()) null else candidates[Math.floorMod(today.toEpochDay(), candidates.size.toLong()).toInt()]
+}
+
+/** A shelf's heading (prototype `.shelf-head`: 20 above, 12 below, title-l 620). */
+@Composable
+fun MaterialShelfHead(title: String) {
+    Text(
+        title,
+        style = MaterialTheme.typography.titleLarge,
+        color = MaterialTheme.colorScheme.onSurface,
+        modifier = Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 20.dp, bottom = 12.dp).semantics { heading() },
+    )
+}
+
+/** The prototype's album card: 148 wide, cover 16 corners, title-m 14/20 and the artist. */
+@Composable
+fun MaterialAlbumCard(title: String, subtitle: String?, art: ArtworkRef?, onClick: () -> Unit) {
+    // The new Material (Rubén, 16-nov): the cover inside a card of its own colour, its name under it.
+    val tint = rememberCardTint(art, amount = 0.70f)
+    Column(
+        Modifier.width(164.dp).clip(RoundedCornerShape(24.dp)).background(tint)
+            .clickable(role = Role.Button, onClick = onClick).padding(8.dp).semantics(mergeDescendants = true) {},
+    ) {
+        Artwork(art, contentDescription = null, modifier = Modifier.size(148.dp), size = ArtSize.MEDIUM, shape = RoundedCornerShape(18.dp), placeholderIcon = Icons.Rounded.Album)
+        Text(title, style = MaterialTheme.typography.titleSmall.copy(fontWeight = androidx.compose.ui.text.font.FontWeight(650)), color = Color.White, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(start = 4.dp, end = 4.dp, top = 10.dp))
+        Text(subtitle ?: " ", style = MaterialTheme.typography.bodyMedium, color = Color.White.copy(alpha = 0.75f), maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(start = 4.dp, end = 4.dp, bottom = 4.dp))
+    }
+}
+
+/** A row of the prototype's album cards (16 at the sides, 8 between). */
+fun LazyListScope.materialAlbumShelf(key: String, title: String, albums: List<Album>, onOpen: (Album) -> Unit) {
+    if (albums.isEmpty()) return
+    item(key = key) {
+        Column(Modifier.padding(bottom = 8.dp)) {
+            MaterialShelfHead(title)
+            LazyRow(contentPadding = PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                items(albums, key = { key + it.id }) { a -> MaterialAlbumCard(a.title, a.artistLine.ifBlank { null }, a.artwork) { onOpen(a) } }
+            }
+        }
+    }
+}
+
+/** «Tu semana»: numbered rows (number 20 wide, cover 48 with 8 corners, title body-l). */
+@Composable
+fun MaterialWeekList(songs: List<Song>, onPlay: (Int) -> Unit) {
+    val scheme = MaterialTheme.colorScheme
+    // The new Material: the five in one container (Expressive's grouped list), big numbers in colour.
     Column(Modifier.padding(horizontal = 16.dp).clip(RoundedCornerShape(28.dp)).background(scheme.surfaceContainer).padding(vertical = 6.dp, horizontal = 4.dp)) {
         songs.forEachIndexed { i, s ->
             // A long press opens the song's menu (anchored at the row's end).

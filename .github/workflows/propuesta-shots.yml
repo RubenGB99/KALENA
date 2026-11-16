@@ -36,6 +36,8 @@ jobs:
           set -o pipefail
           for c in PropuestaShots PropuestaTabletShots PropuestaTabletVerticalShots; do
             for t in 1 2; do ./gradlew :app:testDebugUnitTest -Pshots --tests "*.$c" 2>&1 | tee -a shots.log | grep -q "BUILD SUCCESSFUL" && break; echo "otra vez: $c" | tee -a shots.log; done
+            # Each screen size under its own name (the two tablets' pictures are both «_tab»).
+            mkdir -p out; for f in app/build/material-shots/*.png; do [ -e "$f" ] && mv "$f" "out/${c#Propuesta}_$(basename "$f")"; done
           done
         continue-on-error: true
       - name: Tests that failed on the Cider trial (their messages)
@@ -47,7 +49,6 @@ jobs:
         if: always()
         run: |
           mkdir -p out; cp shots.log tests.log out/ || true
-          find app/build/material-shots -maxdepth 1 -name '*.png' ! -name '*_[0-9][0-9][0-9].png' -exec cp {} out/ \;
           cd out && git init -q && git checkout -q -b leo/material-nuevo-out && git add -A
           git -c user.name=ci -c user.email=ci@users.noreply.github.com commit -qm "capturas [skip ci]"
           git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" leo/material-nuevo-out
