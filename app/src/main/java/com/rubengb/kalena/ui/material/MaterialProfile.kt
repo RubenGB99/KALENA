@@ -217,7 +217,7 @@ private fun Stat(value: String, label: String, modifier: Modifier, index: Int) {
     // The new Material (16-nov, «con más color»): each figure in its own colour of the scheme,
     // the month's hours in the strongest; numbers bigger and heavier.
     val (bg, fg) = when (index) {
-        0 -> scheme.primaryContainer to scheme.onPrimaryContainer
+        0 -> scheme.primary to scheme.onPrimary
         1 -> scheme.secondaryContainer to scheme.onSecondaryContainer
         2 -> scheme.tertiaryContainer to scheme.onTertiaryContainer
         else -> scheme.surfaceContainerHighest to scheme.onSurface
