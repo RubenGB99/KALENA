@@ -347,7 +347,9 @@ private fun MaterialMixCard(mix: SmartMix, onClick: () -> Unit) {
     // The new Material (Rubén, 16-nov): the mix is a card of its own colour (its first cover's),
     // the block of four covers inside it, its name big and white, and a round play button that
     // squares itself while pressed (Expressive's shape morph).
-    val tint = com.rubengb.kalena.ui.material.rememberCardTint(mix.covers.firstOrNull(), amount = 0.78f)
+    val tint = com.rubengb.kalena.ui.material.rememberCoverLights(mix.covers.firstOrNull())?.let { com.rubengb.kalena.ui.material.stageTone(it[0], 0.42f) }
+        ?: MaterialTheme.colorScheme.surfaceContainerHigh
+    val shownTint by androidx.compose.animation.animateColorAsState(tint, androidx.compose.animation.core.tween(400), label = "mixTint")
     val press = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
     val pressed by press.collectIsPressedAsState()
     val scale by androidx.compose.animation.core.animateFloatAsState(if (pressed) 0.96f else 1f, androidx.compose.animation.core.spring(dampingRatio = 0.55f, stiffness = 700f), label = "mixScale")
@@ -356,7 +358,7 @@ private fun MaterialMixCard(mix: SmartMix, onClick: () -> Unit) {
             .width(212.dp)
             .graphicsLayer { scaleX = scale; scaleY = scale }
             .clip(androidx.compose.foundation.shape.RoundedCornerShape(28.dp))
-            .background(tint)
+            .background(shownTint)
             .clickable(interactionSource = press, indication = null, role = Role.Button, onClickLabel = "Reproducir mezcla", onClick = onClick)
             .padding(10.dp)
             .semantics(mergeDescendants = true) { contentDescription = "${mix.title}. ${mix.subtitle}" },

@@ -51,7 +51,7 @@ fun rememberCardTint(art: ArtworkRef?, localPath: String? = null, amount: Float 
     val colours = rememberArtworkColors(art, localPath, fallback = com.rubengb.kalena.ui.theme.ArtworkColors(base, base, base))
     if (colours.vibrant == base) return base
     // The most vivid colour (a pale lilac cover's lilac, not the grey that covers more of it).
-    return deepTone(colours.vibrant).copy(alpha = amount).compositeOver(base)
+    return stageTone(colours.vibrant, 0.42f).copy(alpha = amount).compositeOver(base)
 }
 
 /** A colour of a cover made strong for a background: its own hue, saturated, at [value] (white reads on it). */
