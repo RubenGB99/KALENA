@@ -28,6 +28,19 @@ import org.junit.Test
  * same on the published Material («antes») and on the new one («después»).
  */
 open class PropuestaShots : MaterialShots() {
+    /**
+     * Robolectric's drawing loaded on the test's thread before the screens read their covers'
+     * colours on others (two runs in three ended with the test process aborting while it loaded
+     * them from a background thread: «Class not found: java/nio/IntBuffer»).
+     */
+    @org.junit.Before fun warmGraphics() {
+        val b = android.graphics.Bitmap.createBitmap(8, 8, android.graphics.Bitmap.Config.ARGB_8888)
+        android.graphics.Canvas(b).drawColor(android.graphics.Color.RED)
+        b.getPixels(IntArray(64), 0, 8, 0, 0, 8, 8)
+        java.io.ByteArrayOutputStream().use { b.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it) }
+        b.recycle()
+    }
+
     private fun settle(n: Int = 25) = repeat(n) { Thread.sleep(40); org.robolectric.shadows.ShadowLooper.idleMainLooper(); compose.mainClock.advanceTimeBy(100); compose.waitForIdle() }
 
     private fun real(id: String, hue: Float) = art("real_$id", hue)
