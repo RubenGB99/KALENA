@@ -149,8 +149,7 @@ fun HomeScreen(contentPadding: PaddingValues) {
     PullToRefreshBox(isRefreshing = state.refreshing, onRefresh = vm::refresh, modifier = Modifier.fillMaxSize()) {
         val favoritesOn = Sonora.visual.favorites
         // The new Material (Rubén, 16-nov): the colours of what plays as a light at the top of
-        // Inicio, standing still behind the page (nothing moves with the scroll: no jump, no cost).
-        if (material) com.rubengb.kalena.ui.material.MaterialAura()
+        // Inicio, standing still behind the page: MainScaffold's, behind every tab (its route is lit).
         LazyColumn(Modifier.fillMaxSize(), state = vm.listState, contentPadding = contentPadding) {
             item(key = "header") {
                 // Profile is reached from its tab (the user's photo in the bar), not from here.

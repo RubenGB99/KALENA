@@ -353,11 +353,13 @@ fun MaterialLibraryScreen(
     // The list starts below the status bar (Rubén's video of 12-nov, 13:00: the tabs, stuck at the
     // top, went under the clock, the battery and the Wi-Fi): what scrolls up goes out of sight
     // there, and the tabs stop right below it.
-    // (The tabs stay at the top once what was above them has gone up: their offset 0, scrolled.)
-    val tabsStuck by remember(listState) {
+    // (The tabs stay at the top once the list has gone past their own place: the title, and the
+    // pinned row when there is one, above them. By index, not by where the sticky header is laid.)
+    val pinsAbove = pinsOn && (if (favoritesShown) pins else pins.filter { it.id != FAVORITES_ID }).isNotEmpty()
+    val tabsIndex = if (pinsAbove) 2 else 1
+    val tabsStuck by remember(listState, tabsIndex) {
         androidx.compose.runtime.derivedStateOf {
-            val t = listState.layoutInfo.visibleItemsInfo.firstOrNull { it.key == "tabs" }
-            t != null && t.offset <= 0 && (listState.firstVisibleItemIndex > 0 || listState.firstVisibleItemScrollOffset > 0)
+            listState.firstVisibleItemIndex > tabsIndex || (listState.firstVisibleItemIndex == tabsIndex && listState.firstVisibleItemScrollOffset > 0)
         }
     }
     LazyColumn(Modifier.fillMaxSize().statusBarsPadding().then(swipe), state = listState, contentPadding = contentPadding) {
@@ -648,7 +650,8 @@ private fun LibraryTabs(tabsShown: List<Pair<LibraryTab, String>>, current: Libr
     // The new Material (16-nov): over the tab's light while they scroll with the page; their own
     // colour only once they stay at the top, with the list going under them.
     val scheme = MaterialTheme.colorScheme
-    val bg by animateColorAsState(if (stuck) scheme.surfaceContainer else scheme.surface.copy(alpha = 0f), tween(200), label = "tabsBg")
+    // (At once: with a fade, the cards' names showed through the tabs' for 200 ms, review of 16-nov.)
+    val bg = if (stuck) scheme.surfaceContainer else Color.Transparent
     MaterialLineTabs(tabsShown.map { it.second }, tabsShown.indexOfFirst { it.first == current }, { onSelect(tabsShown[it].first) }, tablet, background = bg)
 }
 
@@ -813,12 +816,14 @@ internal fun CoverCard(
             }
         }
         // A playlist whose name is not wanted under it (Ajustes → «Nombre de las playlists»).
-        if (title.isNotEmpty() || pinned || downloaded) Row(Modifier.padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-            Text(title, style = MaterialTheme.typography.titleMedium.copy(fontSize = 15.sp), color = if (tint != null) Color.White else scheme.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false).then(if (tint != null) Modifier.padding(start = 4.dp) else Modifier))
+        // (Tinted, always both lines: the coloured cards of a row the same height, with or without the
+        // playlist's name under it, «Nombre de las playlists»; review of 16-nov.)
+        if (tint != null || title.isNotEmpty() || pinned || downloaded) Row(Modifier.padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+            Text(if (tint != null) title.ifEmpty { " " } else title, style = MaterialTheme.typography.titleMedium.copy(fontSize = 15.sp), color = if (tint != null) Color.White else scheme.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false).then(if (tint != null) Modifier.padding(start = 4.dp) else Modifier))
             if (pinned) MSym("push_pin", size = 16.dp, fill = true, tint = scheme.primary)
             if (downloaded) MSym("download_done", size = 16.dp, tint = scheme.primary)
         }
-        if (subtitle.isNotEmpty() || title.isNotEmpty()) Text(subtitle.ifEmpty { " " }, style = MaterialTheme.typography.bodyMedium, color = if (tint != null) Color.White.copy(alpha = 0.78f) else scheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = (if (title.isEmpty()) Modifier.padding(top = 8.dp) else Modifier).then(if (tint != null) Modifier.padding(start = 4.dp, bottom = 4.dp) else Modifier))
+        if (tint != null || subtitle.isNotEmpty() || title.isNotEmpty()) Text(subtitle.ifEmpty { " " }, style = MaterialTheme.typography.bodyMedium, color = if (tint != null) Color.White.copy(alpha = 0.78f) else scheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = (if (title.isEmpty() && tint == null) Modifier.padding(top = 8.dp) else Modifier).then(if (tint != null) Modifier.padding(start = 4.dp, bottom = 4.dp) else Modifier))
     }
 }
 

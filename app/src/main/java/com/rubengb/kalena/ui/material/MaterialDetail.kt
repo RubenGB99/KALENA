@@ -949,7 +949,9 @@ private const val APPLE_KEEP_TOP = -0.2f
 private fun SongColumns(key: String, songs: List<Song>, artistId: String?, below: (Song) -> String, onSong: (Int) -> Unit) {
     val scheme = MaterialTheme.colorScheme
     val pages = remember(songs) { songs.chunked(4) }
-    val playing = LocalAppContainer.current.player.state.collectAsStateWithLifecycle().value.current?.id
+    // (Only which song plays: not every change of the player's state, a pause, a load…)
+    val playerState = LocalAppContainer.current.player.state.collectAsStateWithLifecycle()
+    val playing by remember { androidx.compose.runtime.derivedStateOf { playerState.value.current?.id } }
     androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxWidth()) {
         val columnWidth = minOf(if (pages.size > 1) maxWidth - 40.dp else maxWidth, 480.dp)
         val pagerState = androidx.compose.foundation.pager.rememberPagerState { pages.size }

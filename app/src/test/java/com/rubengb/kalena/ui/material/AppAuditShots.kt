@@ -112,7 +112,8 @@ open class AppAuditShots : MaterialShots() {
             // pill's opening peaks at 202 px a frame, between steps of 172 and 195, on a screen
             // 1200 wide: a fast movement, not a jump; Cider's trial measured 199.)
             fun step(i: Int) = if (i < 1 || i >= boxes.size) 0.0 else kotlin.math.hypot((boxes[i]!!.exactCenterX() - boxes[i - 1]!!.exactCenterX()).toDouble(), (boxes[i]!!.exactCenterY() - boxes[i - 1]!!.exactCenterY()).toDouble())
-            val smoothPeak = move < w / 4.0 && step(k - 1) >= 0.8 * move && step(k + 1) >= 0.8 * move
+            // (Only the one longest step of its curve: a run of long steps is not a peak; review of 16-nov.)
+            val smoothPeak = move < w / 4.0 && step(k - 1) >= 0.8 * move && step(k + 1) >= 0.8 * move && move >= step(k - 1) && move >= step(k + 1)
             assertTrue("$name: the cover jumps at frame $k: ${a.flattenToString()} → ${b.flattenToString()}", move < w / 6.0 || smoothPeak)
             assertTrue("$name: its size jumps at frame $k: ${a.width()} → ${b.width()}", kotlin.math.abs(b.width() - a.width()) < 0.15f * biggest + 8)
         }

@@ -57,6 +57,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.rubengb.kalena.core.Outcome
 import com.rubengb.kalena.core.outcome
@@ -223,7 +224,11 @@ private fun Stat(value: String, label: String, modifier: Modifier, index: Int) {
         else -> scheme.surfaceContainerHighest to scheme.onSurface
     }
     Column(modifier.clip(RoundedCornerShape(20.dp)).background(bg).padding(horizontal = 14.dp, vertical = 12.dp)) {
-        Text(value, style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight(750)), color = fg, maxLines = 1)
+        // (Smaller when it does not fit: «12.345» in a quarter of a 360 phone, review of 16-nov.)
+        androidx.compose.foundation.text.BasicText(
+            value, style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight(750), color = fg), maxLines = 1,
+            autoSize = androidx.compose.foundation.text.TextAutoSize.StepBased(minFontSize = 13.sp, maxFontSize = MaterialTheme.typography.titleLarge.fontSize, stepSize = 0.5.sp),
+        )
         Text(label, style = MaterialTheme.typography.bodySmall, color = fg.copy(alpha = 0.8f), maxLines = 2)
     }
 }

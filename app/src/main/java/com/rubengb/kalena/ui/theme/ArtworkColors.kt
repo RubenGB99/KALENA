@@ -54,7 +54,10 @@ data class ArtworkColors(
     }
 }
 
-private val paletteCache = LruCache<String, ArtworkColors>(300)
+// 3000 (16-nov): Biblioteca's cards take their cover's colour now, and a big library has hundreds;
+// with 300, going back up (or back from an album) read them again and faded each card in anew.
+// Each entry is a few colours: some hundred kB in all.
+private val paletteCache = LruCache<String, ArtworkColors>(3000)
 
 /** A cover's colours if they were read already (no work, no waiting): for a place-holder of its colour. */
 fun cachedArtworkColors(ref: ArtworkRef?, localPath: String? = null): ArtworkColors? =
