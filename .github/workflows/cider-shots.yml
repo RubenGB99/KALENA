@@ -4,7 +4,7 @@ on:
     branches: [ leo/cider-capturas ]
     paths: [ .github/workflows/cider-shots.yml ]
 permissions:
-  contents: read
+  contents: write
 jobs:
   shots:
     runs-on: ubuntu-latest
@@ -15,15 +15,18 @@ jobs:
         with: { distribution: temurin, java-version: '17' }
       - uses: gradle/actions/setup-gradle@ed408507eac070d1f99cc633dbcf757c94c7933a # v4.4.3
       - name: Real cover (Espresso, Apple Music artwork)
+        continue-on-error: true
         run: |
-          U=$(curl -s "https://itunes.apple.com/search?term=sabrina+carpenter+espresso&entity=song&limit=1" | python3 -c "import json,sys;print(json.load(sys.stdin)['results'][0]['artworkUrl100'].replace('100x100bb','1000x1000bb'))")
-          curl -sL "$U" -o cover.jpg && convert cover.jpg "$PWD/cover.png" && ls -la cover.png
+          set -x
+          U=$(curl -sfL "https://itunes.apple.com/search?term=sabrina+carpenter+espresso&entity=song&limit=1" | python3 -c "import json,sys;print(json.load(sys.stdin)['results'][0]['artworkUrl100'].replace('100x100bb','1000x1000bb'))")
+          curl -sfL "$U" -o cover.jpg
+          ffmpeg -loglevel error -y -i cover.jpg cover.png && ls -la cover.png
       - name: Full suite
         run: ./gradlew :app:testDebugUnitTest 2>&1 | tee suite.log
         continue-on-error: true
       - name: Cider shots
         run: |
-          ./gradlew :app:testDebugUnitTest -Pshots -Pphoto="$PWD/cover.png" \
+          ./gradlew :app:testDebugUnitTest -Pshots $( [ -f cover.png ] && echo -Pphoto=$PWD/cover.png ) \
             --tests '*CiderTrialPillLandShots' --tests '*CiderTrialPillPortShots' --tests '*CiderTrialPhoneShots' \
             --tests '*CiderAlbum*' --tests '*CiderCategories*' 2>&1 | tee shots.log
         continue-on-error: true
@@ -34,6 +37,11 @@ jobs:
           cp suite.log shots.log out/ || true
           grep -E "FAILED|tests completed" suite.log > out/suite-summary.txt || true
           cd app/build/material-shots 2>/dev/null && for f in *.png; do case "$f" in *_[0-9][0-9][0-9].png) cp "$f" ../../../out/frames/;; *) cp "$f" ../../../out/;; esac; done || true
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+      - name: Videos and push to branch
         if: always()
-        with: { name: cider-shots, path: out/, retention-days: 7 }
+        run: |
+          cd out/frames 2>/dev/null && for p in $(ls *.png | sed -E 's/_[0-9]{3}\.png$//' | sort -u); do ffmpeg -loglevel error -y -framerate 30 -i "${p}_%03d.png" -vf "scale=trunc(iw/2)*2:trunc(ih/2)*2" -pix_fmt yuv420p "../${p}.mp4"; done; cd "$GITHUB_WORKSPACE"
+          rm -rf out/frames; ls out
+          cd out && git init -q && git checkout -q -b leo/cider-capturas-out && git add -A
+          git -c user.name=ci -c user.email=ci@users.noreply.github.com commit -qm "capturas [skip ci]"
+          git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" leo/cider-capturas-out
