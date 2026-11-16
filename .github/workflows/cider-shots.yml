@@ -18,12 +18,10 @@ jobs:
         continue-on-error: true
         run: |
           set -x
+          sudo apt-get install -y -qq ffmpeg >/dev/null
           U=$(curl -sfL "https://itunes.apple.com/search?term=sabrina+carpenter+espresso&entity=song&limit=1" | python3 -c "import json,sys;print(json.load(sys.stdin)['results'][0]['artworkUrl100'].replace('100x100bb','1000x1000bb'))")
           curl -sfL "$U" -o cover.jpg
           ffmpeg -loglevel error -y -i cover.jpg cover.png && ls -la cover.png
-      - name: Full suite
-        run: ./gradlew :app:testDebugUnitTest 2>&1 | tee suite.log
-        continue-on-error: true
       - name: Cider shots
         run: |
           ./gradlew :app:testDebugUnitTest -Pshots $( [ -f cover.png ] && echo -Pphoto=$PWD/cover.png ) \
