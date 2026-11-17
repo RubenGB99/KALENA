@@ -1,6 +1,52 @@
 {
   "versions": [
     {
+      "version": "3.2.0",
+      "date": "2026-11-17",
+      "changes": [
+        {
+          "type": "novedad",
+          "text": "Material nuevo, con mucho más color: cada pantalla toma los colores de la portada de lo que suena. Inicio, Buscar, Biblioteca, Perfil y Radio con una luz de colores de fondo; el reproductor, el álbum, la playlist y la canción sobre los colores de su portada"
+        },
+        {
+          "type": "novedad",
+          "text": "Material: las píldoras, mezclas y tarjetas de Inicio y las tarjetas de álbumes y playlists de Biblioteca, cada una del color de su portada; formas que cambian al tocarlas"
+        },
+        {
+          "type": "novedad",
+          "text": "Material: barra de abajo nueva en forma de píldora (inspirada en Cider), con el mini reproductor encima que se pliega al bajar por la página; en tablet, la misma píldora centrada"
+        },
+        {
+          "type": "novedad",
+          "text": "Material, tablet en horizontal: el álbum en dos paneles (la portada a un lado y las canciones al otro)"
+        },
+        {
+          "type": "novedad",
+          "text": "Material, Buscar: categorías para explorar (añadido recientemente, tus favoritos y tus playlists)"
+        },
+        {
+          "type": "mejora",
+          "text": "Material: las canciones del álbum, la playlist y el artista en bloques redondeados; la que suena, resaltada en su color"
+        },
+        {
+          "type": "mejora",
+          "text": "Material, Inicio: «Tu semana» en columnas en pantallas anchas; «Un día como hoy» y «Artista del día» con el color de su portada"
+        },
+        {
+          "type": "mejora",
+          "text": "Material: mientras carga una portada se ve ya su color, sin destellos; los colores de las píldoras de Inicio se leen al abrir Kalena"
+        },
+        {
+          "type": "mejora",
+          "text": "Material, Perfil: las cifras del mes, cada una de un color"
+        },
+        {
+          "type": "cambio",
+          "text": "Material: el título de la canción en el reproductor, más grande"
+        }
+      ]
+    },
+    {
       "version": "3.1.28",
       "date": "2026-11-16",
       "changes": [
