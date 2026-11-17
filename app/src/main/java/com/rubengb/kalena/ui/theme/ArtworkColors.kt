@@ -144,12 +144,6 @@ private fun rememberColors(key: String?, data: Any?, fallback: ArtworkColors): A
 }
 
 /**
- * The colours of [data] (a small copy of it), or null if it cannot be read. An animated cover too
- * (Rubén, 16-oct: its page and Sonando got Kalena's own purple and grey, as the animation came
- * back as a moving picture the colours were never read from): read as a still picture, its first
- * frame; and whatever kind of picture comes back, its pixels are read.
- */
-/**
  * [ref]'s colours read now from the phone's copy of its small picture (none asked of the server),
  * for [rememberKnownArtworkColors] to have them from the first frame: Inicio's pills, read ahead as
  * Kalena opens (ArtworkPrefetch), come in their colour at once instead of fading into it (and ask
@@ -164,6 +158,12 @@ suspend fun warmArtworkColors(context: android.content.Context, loader: coil3.Im
     return true
 }
 
+/**
+ * The colours of [data] (a small copy of it), or null if it cannot be read. An animated cover too
+ * (Rubén, 16-oct: its page and Sonando got Kalena's own purple and grey, as the animation came
+ * back as a moving picture the colours were never read from): read as a still picture, its first
+ * frame; and whatever kind of picture comes back, its pixels are read.
+ */
 internal suspend fun loadColors(context: android.content.Context, loader: coil3.ImageLoader, data: Any, network: Boolean = true): ArtworkColors? {
     val request = ImageRequest.Builder(context)
         .data(data)

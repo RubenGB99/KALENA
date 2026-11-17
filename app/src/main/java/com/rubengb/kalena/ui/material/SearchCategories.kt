@@ -14,6 +14,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -30,20 +31,21 @@ import com.rubengb.kalena.ui.components.ArtSize
 import com.rubengb.kalena.ui.components.Artwork
 
 /**
- * Search's categories (Rubén's brief of 15-nov, piece 26). Kalena has no genres, so the trial
- * proposes ones made from his own library, and he chooses which stay.
+ * Search's categories (Rubén's brief of 15-nov, piece 26). Kalena has no genres; of what the trial
+ * proposed from his own library, Rubén chose «Añadido recientemente», «Tus favoritos» and his
+ * playlists (3.2.0).
  */
 data class SearchCategory(val id: String, val title: String, val kind: String, val art: ArtworkRef?)
 
 object SearchCategories {
-    /** What was proposed, kept while Kalena is open. */
+    /** What was worked out, kept while Kalena is open (not when the library was still empty). */
     @Volatile var kept: List<SearchCategory>? = null
 
     /**
-     * What can be proposed from the library: each decade with at least [minPerDecade] albums
-     * (newest first), «Añadido recientemente» (added in the last 30 days), «Tus favoritos» (albums
-     * marked), the artists with most albums (up to 4) and the playlists (up to 6).
+     * «Añadido recientemente» (albums added in the last 30 days), «Tus favoritos» (albums marked)
+     * and the playlists (up to 6). ([minPerDecade]: the trial's decades, no longer shown.)
      */
+    @Suppress("UNUSED_PARAMETER")
     fun propose(
         albums: List<Album>,
         playlists: List<Playlist>,
@@ -51,13 +53,6 @@ object SearchCategories {
         minPerDecade: Int = 3,
     ): List<SearchCategory> {
         val out = ArrayList<SearchCategory>()
-        albums.filter { (it.year ?: 0) in 1900..2100 }.groupBy { it.year!! / 10 * 10 }
-            .filterValues { it.size >= minPerDecade }
-            .toSortedMap(compareByDescending { it })
-            .forEach { (decade, list) ->
-                val name = if (decade >= 2000) "Los ${decade}" else "Los ${decade % 100}"
-                out += SearchCategory("decade:$decade", name, "Década", list.maxByOrNull { it.year ?: 0 }?.artwork)
-            }
         val recent = albums.filter { a ->
             val added = a.dateAdded?.let { runCatching { java.time.Instant.parse(it) }.getOrNull() } ?: return@filter false
             java.time.Duration.between(added, now).toDays() in 0..30
@@ -65,9 +60,6 @@ object SearchCategories {
         if (recent.isNotEmpty()) out += SearchCategory("recent", "Añadido recientemente", "Novedades", recent.maxByOrNull { it.dateAdded ?: "" }?.artwork)
         val favs = albums.filter { it.isFavorite }
         if (favs.isNotEmpty()) out += SearchCategory("favorites", "Tus favoritos", "Favoritos", favs.first().artwork)
-        albums.groupBy { it.artists.firstOrNull()?.id }.filterKeys { it != null }
-            .entries.sortedByDescending { it.value.size }.take(4)
-            .forEach { (id, list) -> out += SearchCategory("artist:$id", list.first().artists.first().name, "Artista", list.first().artwork) }
         playlists.take(6).forEach { out += SearchCategory("playlist:${it.id}", it.name, "Playlist", it.artwork) }
         return out
     }
@@ -91,9 +83,10 @@ fun SearchCategoryGrid(categories: List<SearchCategory>, columns: Int, onOpen: (
 
 @Composable
 private fun SearchCategoryCard(c: SearchCategory, modifier: Modifier, onClick: () -> Unit) {
-    val colours = com.rubengb.kalena.ui.theme.rememberArtworkColors(c.art)
+    // Its colour only once known (never a flash of Kalena's pink first: final review, 17-nov).
+    val colours = com.rubengb.kalena.ui.theme.rememberKnownArtworkColors(c.art)
     // A deep tone of the picture's colour, so white text always reads (never a light card).
-    val bg = deepTone(colours.vibrant)
+    val bg by androidx.compose.animation.animateColorAsState(colours?.vibrant?.let(::deepTone) ?: MaterialTheme.colorScheme.surfaceContainerHigh, label = "category")
     Box(
         modifier
             .height(56.dp)

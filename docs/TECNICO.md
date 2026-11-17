@@ -832,3 +832,12 @@ Rubén eligió: en tablet la píldora abajo (B) y el álbum en dos paneles (A); 
   portadas (el fondo nuevo toma su color; `PlayerAuditShots.hue`), y la apertura del reproductor
   distingue salto de pico suave (`AppAuditShots`); `CardCoverShots` con un «Inicio» de prueba azul
   grisáceo; `HomePillsLoadShots` espera a los colores; `MaterialShots.warmGraphics` para todas.
+- **Revisión final (17-nov):** volver atrás entre dos páginas con luz (`lit` en las dos: Perfil ›
+  Inicio, etc.) con `mLitPopOut` (fundido en 90 ms) y `mLitPopIn` (después): sin fondo propio no se
+  tapaban y se leían las dos; la lista de búsqueda de Biblioteca en Material, opaca. Buscar: solo
+  las categorías elegidas («Añadido recientemente» → Biblioteca › Álbumes por «Añadidos» con
+  `MaterialLibraryLaunch`; «Tus favoritos» → Favoritas; playlists), con su color solo cuando se
+  conoce (`rememberKnownArtworkColors`), y no se guardan vacías. `MaterialCoverStage` funde los
+  colores de la portada (450 ms) si llegan con la página ya abierta. El álbum en dos paneles se
+  decide solo por la pantalla (`collectionSplit`, `CardTransform.topHero`): con el panel del
+  reproductor abriéndose en tablets de 900–1031 dp cambiaba a mitad.

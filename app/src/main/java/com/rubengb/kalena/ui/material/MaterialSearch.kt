@@ -106,7 +106,7 @@ fun MaterialSearchScreen(contentPadding: PaddingValues) {
     // (Worked out once while Kalena is open: the whole library each time Buscar opened.)
     val categories by androidx.compose.runtime.produceState(SearchCategories.kept ?: emptyList()) {
         if (SearchCategories.kept == null) value = runCatching {
-            SearchCategories.propose(container.library.allAlbums(), container.library.playlists()).also { SearchCategories.kept = it }
+            SearchCategories.propose(container.library.allAlbums(), container.library.playlists()).also { if (it.isNotEmpty()) SearchCategories.kept = it }
         }.getOrDefault(emptyList())
     }
     val identified by container.identifyHistory.items.collectAsStateWithLifecycle()
@@ -191,15 +191,16 @@ fun MaterialSearchScreen(contentPadding: PaddingValues) {
                         })
                     }
                 }
-                // Trial of Rubén's brief of 15-nov (piece 26): categories made from his library, for him to choose.
+                // Rubén's brief of 15-nov (piece 26): categories made from his library, the ones he chose.
                 if (categories.isNotEmpty()) {
                     item(key = "categories_head") { Heading("Explorar") }
                     item(key = "categories") {
                         SearchCategoryGrid(categories, columns = if (tablet) 4 else 2, onOpen = { c ->
                             when {
                                 c.id.startsWith("playlist:") -> navigator.openPlaylist(c.id.removePrefix("playlist:"))
-                                c.id.startsWith("artist:") -> navigator.openArtist(c.id.removePrefix("artist:"))
-                                else -> messenger.show("«${c.title}» abrirá su lista cuando elijas las categorías")
+                                c.id == "favorites" -> (navigator as? AppNavigator)?.openFavorites()
+                                // Biblioteca › Álbumes, newest added first.
+                                c.id == "recent" -> { MaterialLibraryLaunch.albumsByAdded = true; navigator.openLibrary() }
                             }
                         }, modifier = Modifier.padding(horizontal = if (tablet) 24.dp else 16.dp))
                     }

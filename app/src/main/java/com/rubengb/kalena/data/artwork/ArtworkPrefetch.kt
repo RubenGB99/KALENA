@@ -45,7 +45,7 @@ object ArtworkPrefetch {
                             .build(),
                     )
                     // And its colours (the new Material's pills are tinted with them), from the phone too.
-                    runCatching { com.rubengb.kalena.ui.theme.warmArtworkColors(context, loader, ref) }
+                    try { com.rubengb.kalena.ui.theme.warmArtworkColors(context, loader, ref) } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (_: Exception) {}
                     r is coil3.request.SuccessResult
                 }
             }.awaitAll().count { it }

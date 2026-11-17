@@ -127,6 +127,11 @@ private enum class Order(val label: String, val icon: String) {
     RECENT("Recientes", "schedule"), ALPHA("Alfabético", "sort_by_alpha"), ADDED("Añadidos", "library_add")
 }
 
+/** A request for Biblioteca's next opening, from Buscar's «Añadido recientemente». */
+object MaterialLibraryLaunch {
+    @Volatile var albumsByAdded = false
+}
+
 /** «Favoritas»: your favourite songs, as the first playlist (its id here). */
 private const val FAVORITES_ID = "kalena:favoritas"
 
@@ -279,6 +284,15 @@ fun MaterialLibraryScreen(
     }
     // A section switched off while it was open: the first one shown instead.
     LaunchedEffect(tabsShown) { if (tabsShown.none { it.first == tab }) selectTab(tabsShown.first().first) }
+    // Buscar › «Añadido recientemente» (3.2.0): Álbumes, the newest added first.
+    LaunchedEffect(Unit) {
+        if (only == null && MaterialLibraryLaunch.albumsByAdded) {
+            MaterialLibraryLaunch.albumsByAdded = false
+            if (tabsShown.any { it.first == LibraryTab.ALBUMS }) selectTab(LibraryTab.ALBUMS)
+            order = Order.ADDED
+            listState.scrollToItem(0)
+        }
+    }
     LaunchedEffect(tab) {
         if (tab == shownTab) return@LaunchedEffect
         if (reduceMotion) { shownTab = tab; return@LaunchedEffect }

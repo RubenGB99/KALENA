@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -92,10 +93,23 @@ fun rememberCoverLights(art: ArtworkRef?, localPath: String? = null): List<Color
  */
 @Composable
 fun MaterialCoverStage(lights: List<Color>?, modifier: Modifier = Modifier, height: Dp = 820.dp) {
+    // The cover's own colours fade in over the stand-in (what plays) when they are read after the
+    // page opened, never at a stroke; known from the start, they are there from the first frame
+    // (final review, 17-nov).
+    val shown by androidx.compose.animation.core.animateFloatAsState(if (lights != null) 1f else 0f, androidx.compose.animation.core.tween(450), label = "stage")
+    androidx.compose.foundation.layout.Box(modifier.fillMaxWidth().height(height)) {
+        if (lights == null || shown < 1f) StageLayer(null, height)
+        if (lights != null) StageLayer(lights, height, Modifier.graphicsLayer { alpha = shown })
+    }
+}
+
+@Composable
+private fun StageLayer(lights: List<Color>?, height: Dp, modifier: Modifier = Modifier) {
     val surface = MaterialTheme.colorScheme.surface
     androidx.compose.foundation.layout.Box(modifier.fillMaxWidth().height(height)) {
         val top = lights?.get(1)?.let { deepTone(it).copy(alpha = 0.9f).compositeOver(surface) } ?: MaterialTheme.colorScheme.surfaceContainerHigh
         Canvas(Modifier.fillMaxWidth().height(height)) { drawRect(Brush.verticalGradient(0f to top, 0.65f to top.copy(alpha = 0.35f).compositeOver(surface), 1f to surface)) }
         MaterialAura(height = height, strength = 1.2f, colours = lights)
     }
+}
 }

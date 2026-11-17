@@ -1331,6 +1331,16 @@ private fun AppNavHost(nav: NavHostController, navigator: AppNavigator, layout: 
     // from the 6th to the 12th frame; audit of 13-nov. The shrinking and the drift stay as they were.)
     val mPopOut: ExitTransition = fadeOut(tween(200, easing = backCurve)) + androidx.compose.animation.scaleOut(tween(320, easing = backCurve), targetScale = 0.9f) +
         slideOutHorizontally(tween(320, easing = backCurve)) { it / 12 }
+    // Back between two pages over the new Material's light (Perfil › Inicio, Buscar › Inicio…): they
+    // have no background of their own, so the one leaving can't hide the one coming back: the same
+    // motion, but the one leaving fades in its first 90 ms and the other after it, as the tabs
+    // (final review, 17-nov: both were legible at once).
+    val mLitPopIn: EnterTransition = fadeIn(tween(230, delayMillis = 90, easing = backCurve)) + androidx.compose.animation.scaleIn(tween(320, easing = backCurve), initialScale = 0.96f)
+    val mLitPopOut: ExitTransition = fadeOut(tween(90, easing = androidx.compose.animation.core.LinearEasing)) + androidx.compose.animation.scaleOut(tween(320, easing = backCurve), targetScale = 0.9f) +
+        slideOutHorizontally(tween(320, easing = backCurve)) { it / 12 }
+    fun lit(dest: androidx.navigation.NavDestination) = mat && (dest.hasRoute(HomeRoute::class) || dest.hasRoute(SearchRoute::class) ||
+        dest.hasRoute(LibraryRoute::class) || dest.hasRoute(ProfileRoute::class) || dest.hasRoute(RadioRoute::class) ||
+        dest.hasRoute(SongsRoute::class) || dest.hasRoute(AlbumsRoute::class) || dest.hasRoute(ArtistsRoute::class) || dest.hasRoute(PlaylistsRoute::class))
     val simpleIn: EnterTransition = fadeIn(tween(150))
     val simpleOut: ExitTransition = fadeOut(tween(150))
     // Album, artist and playlist pages, as Apple Music (Rubén, 22-oct: going back was abrupt): the
@@ -1366,6 +1376,7 @@ private fun AppNavHost(nav: NavHostController, navigator: AppNavigator, layout: 
     val popEnter: androidx.compose.animation.AnimatedContentTransitionScope<androidx.navigation.NavBackStackEntry>.() -> EnterTransition = {
         when {
             reduceMotion -> simpleIn
+            lit(initialState.destination) && lit(targetState.destination) -> mLitPopIn
             // Material: going back from a tab (Biblioteca, Radio…) as from any page, one way for all
             // (Rubén, 11-nov, 01:07: «no me gusta varias animaciones para lo mismo»).
             tab(initialState.destination) -> if (mat) mPopIn else tabIn
@@ -1377,6 +1388,7 @@ private fun AppNavHost(nav: NavHostController, navigator: AppNavigator, layout: 
     val popExit: androidx.compose.animation.AnimatedContentTransitionScope<androidx.navigation.NavBackStackEntry>.() -> ExitTransition = {
         when {
             reduceMotion -> simpleOut
+            lit(initialState.destination) && lit(targetState.destination) -> mLitPopOut
             tab(initialState.destination) -> if (mat) mPopOut else tabOut
             // Back into its card: the page draws its own closing (CardPage).
             detail(initialState.destination) && intoCard(initialState, targetState) -> ExitTransition.None
@@ -1428,10 +1440,11 @@ private fun AppNavHost(nav: NavHostController, navigator: AppNavigator, layout: 
             // Material (prototype): Playlists first, then Artistas, Álbumes and Canciones; it opens on Playlists.
             // Material: the prototype's own Biblioteca (a search handed over still uses the list of songs).
             if (Sonora.visual.material && entry.toRoute<LibraryRoute>().search.isNullOrBlank()) MaterialTab { com.rubengb.kalena.ui.material.MaterialLibraryScreen(padding, navigator) }
-            else if (Sonora.visual.material) LibraryScreen(
+            // (This list has no light of its own: opaque, as before. Final review, 17-nov.)
+            else if (Sonora.visual.material) Box(Modifier.fillMaxSize().background(Sonora.colors.background)) { LibraryScreen(
                 padding, entry.toRoute<LibraryRoute>().search, onOpen = navigator::open,
                 tabs = listOf(LibraryTab.SONGS), initialTab = LibraryTab.SONGS,
-            ) else LibraryScreen(padding, entry.toRoute<LibraryRoute>().search, onOpen = navigator::open)
+            ) } else LibraryScreen(padding, entry.toRoute<LibraryRoute>().search, onOpen = navigator::open)
         }
         screen<ProfileRoute>(lit = true) {
             if (Sonora.visual.material) MaterialTab(gutter = false) { com.rubengb.kalena.ui.material.MaterialProfileScreen(padding) }

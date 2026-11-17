@@ -78,7 +78,7 @@ fun MaterialSongScreen(
     var pickArtists by remember { mutableStateOf(false) }
 
     // The new Material (16-nov): the song's page over its cover's colours, as its album's and the
-    // player (nothing until they are known: no default colour first).
+    // player (until they are known, what plays; then they fade in, MaterialCoverStage).
     Box(Modifier.fillMaxSize()) {
     MaterialCoverStage(rememberCoverLights((shown ?: state.data)?.song?.artwork), height = 640.dp)
     Column(Modifier.fillMaxSize().statusBarsPadding()) {

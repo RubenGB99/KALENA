@@ -703,7 +703,7 @@ private fun MaterialCardPage(
         return with(density) {
             when (kind) {
                 // (The same place as the page's own: MaterialCollectionPage / CollectionSplit.)
-                PageKind.COLLECTION -> if (tablet && splitTrial && w >= 600.dp.toPx()) {
+                PageKind.COLLECTION -> if (tablet && splitTrial) {
                     Triple(com.rubengb.kalena.ui.material.splitCoverRect(w, statusTop, density), 28.dp.toPx(), false)
                 } else {
                     val side = com.rubengb.kalena.ui.material.collectionCoverDp(tablet).dp.toPx()

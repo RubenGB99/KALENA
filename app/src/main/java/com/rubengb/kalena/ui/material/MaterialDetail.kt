@@ -437,8 +437,10 @@ internal fun collectionCoverDp(tablet: Boolean): Int = if (tablet) 320 else com.
  * panes to one column half-way (review of 15-nov).
  */
 @Composable
-internal fun collectionSplit(tablet: Boolean, w: androidx.compose.ui.unit.Dp, @Suppress("UNUSED_PARAMETER") h: androidx.compose.ui.unit.Dp): Boolean =
-    tablet && splitScreen(androidx.compose.ui.platform.LocalConfiguration.current) && w >= 600.dp &&
+// (Not «and the page at least 600 wide» either: on a tablet 900–1031 wide, the page went under it
+// as the player opened on the side, and the album changed layout half-way. Final review, 17-nov.)
+internal fun collectionSplit(tablet: Boolean, @Suppress("UNUSED_PARAMETER") w: androidx.compose.ui.unit.Dp, @Suppress("UNUSED_PARAMETER") h: androidx.compose.ui.unit.Dp): Boolean =
+    tablet && splitScreen(androidx.compose.ui.platform.LocalConfiguration.current) &&
         com.rubengb.kalena.ui.navigation.LocalCiderTrial.current.album == com.rubengb.kalena.ui.navigation.CiderAlbumTablet.SPLIT
 
 /** A screen held sideways and wide enough for two panes. */
