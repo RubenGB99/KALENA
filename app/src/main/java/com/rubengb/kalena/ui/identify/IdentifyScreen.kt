@@ -331,13 +331,14 @@ private fun Main(
     tokenSaveFailed: Boolean,
     preview: PreviewPlayer,
 ) {
+    val springy = Sonora.visual.material && !Sonora.visual.reduceMotion
     AnimatedContent(
         targetState = state,
         contentKey = { if (it is IdentifyUiState.Found) "found" else if (it is IdentifyUiState.NotConfigured) "token" else "orb" },
         transitionSpec = {
             // Material (Jorge, 17-nov): the result grows out of where the button was, on a spring;
             // the button goes first, a little bigger, so the two are never read over each other.
-            if (Sonora.visual.material && !Sonora.visual.reduceMotion) {
+            if (springy) {
                 (fadeIn(tween(220, delayMillis = 90)) + androidx.compose.animation.scaleIn(androidx.compose.animation.core.spring(dampingRatio = 0.7f, stiffness = 380f), initialScale = 0.82f)) togetherWith
                     (fadeOut(tween(90)) + androidx.compose.animation.scaleOut(tween(160), targetScale = 1.08f))
             } else fadeIn(KalenaMotion.enter()) togetherWith fadeOut(KalenaMotion.exit())
