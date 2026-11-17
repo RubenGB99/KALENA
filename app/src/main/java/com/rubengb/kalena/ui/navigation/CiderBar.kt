@@ -63,7 +63,7 @@ enum class CiderTabletNav { RAIL, PILL }
 /** The album on a tablet held sideways (brief, 0.1): A, two panes; B, one centred column. */
 enum class CiderAlbumTablet { SPLIT, COLUMN }
 
-/** What the trial shows (not a setting: a trial branch, never published). */
+/** What Rubén chose from the Cider trial (B pill on tablet, A two-pane album), shipped in 3.2.0; not a setting. */
 data class CiderTrial(val nav: CiderTabletNav = CiderTabletNav.PILL, val album: CiderAlbumTablet = CiderAlbumTablet.SPLIT)
 
 val LocalCiderTrial = compositionLocalOf { CiderTrial() }
