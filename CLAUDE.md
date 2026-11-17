@@ -16,10 +16,9 @@ y el resto: diseño, arreglos, versiones y publicar). Desde entonces:
   de Rubén», léase Leo. No hay que pedirle nada a Rubén.
 - **Siguen igual:** Galaxy es de Jorge (cambios de su aspecto, solo con el OK de Jorge); nada de
   claves, tokens ni contraseñas en código, registros o GitHub; el correo de Rubén es privado.
-- Lo pendiente que Rubén dejó, para que Leo decida: la 3.1.26 sin publicar (PR de
-  `claude/version-3125`, con la 3.1.16, 3.1.20 y 3.1.25); los diseños aparcados
-  (`claude/material-vivo`, `claude/material-expresivo`); y su correo, que va en el código de las
-  peticiones a lrc.red (`OnlineLyrics.kt`), a revisar.
+- Lo pendiente que Rubén dejó está cerrado (17-nov): la 3.1.26 salió (y la 3.1.27); su correo ya no va
+  en las peticiones a lrc.red (`OnlineLyrics.kt`, 16-nov); los diseños aparcados (PR #333 y #334)
+  quedan cerrados sin fusionar porque la 3.2.0 los sustituye.
 - **3.2.0 (17-nov): el Material nuevo** que pidió Rubén («moderno, con más color… hasta que me digas
   que ya está terminado en tablet y móvil»), con lo que eligió de la prueba de Cider (píldora abajo,
   álbum en dos paneles en tablet, categorías de Buscar «Añadido recientemente», «Tus favoritos» y
