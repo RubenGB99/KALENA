@@ -25,7 +25,8 @@ permissions:
 jobs:
   build:
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    # 75: with the new Material's tests (3.2.0) the suite alone passed 45 minutes and the run was cut.
+    timeout-minutes: 75
     env:
       SONORA_VERSION_CODE: ${{ github.run_number }}
     steps:
