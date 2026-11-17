@@ -636,7 +636,7 @@ fun MainScaffold(
                             CiderBottomArea(
                                 fold, tabletMini, destination, navigator, onExpandPlayer = expandPlayer,
                                 modifier = Modifier.fillMaxWidth(), maxWidth = 560.dp, reduceMotion = reduceMotion,
-                                sideBySide = TabletBars.sideBySide,
+                                sideBySide = TabletBars.sideBySide, miniRoom = miniVisible,
                             )
                         }
                     }

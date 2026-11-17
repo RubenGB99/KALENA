@@ -226,8 +226,15 @@ internal fun CiderBottomArea(
      * 560, the mini 420 beside it, 12 between them; the bar alone, centred). Nothing folds then.
      */
     sideBySide: Boolean = false,
+    /**
+     * Side by side: whether the mini has its room beside the bar (something playing), even while
+     * the mini itself is hidden under the player opening on the side. The bar never moves for that
+     * (the audit: it went 80 px to a side and back as the player opened, a «do not return» fault).
+     */
+    miniRoom: Boolean = showMini,
 ) {
     val bar = rememberBarPages()
+    val room by androidx.compose.animation.core.animateFloatAsState(if (miniRoom) 1f else 0f, com.rubengb.kalena.ui.material.MaterialSprings.spatial(), label = "ciderRoom")
     fun selected(item: TopLevel) = destination?.hierarchy?.any { item.matches(it) } == true
     val pages = bar.pages
     // The same pages as ever (1–4 and 5–8, Jorge 3-nov): the one with the screen you are on comes
@@ -298,7 +305,7 @@ internal fun CiderBottomArea(
         val W = c.maxWidth.toFloat()
         if (sideBySide) {
             val half = (W - px(CIDER_SIDE_GAP + 2 * CIDER_BAR_SIDE)) / 2f
-            val m0 = miniIn.value.coerceIn(0f, 1f)
+            val m0 = room.coerceIn(0f, 1f)
             // With no mini the bar has the whole room (at most 560), not half of it (review).
             val barW = lerp(minOf(W - px(2 * CIDER_BAR_SIDE), px(CIDER_SIDE_BAR_MAX)), minOf(half, px(CIDER_SIDE_BAR_MAX)), m0).coerceAtLeast(1f)
             val miniW = minOf(half, px(CIDER_SIDE_MINI_MAX)).coerceAtLeast(1f)
@@ -306,8 +313,8 @@ internal fun CiderBottomArea(
             val barTop = height - px(CIDER_BOTTOM + CIDER_BAR_H)
             val miniTop = barTop + px(CIDER_BAR_H - CIDER_MINI_H) / 2f
             val groupX = (W - (barW + px(CIDER_SIDE_GAP) + miniW)) / 2f
-            val m = miniIn.value.coerceIn(0f, 1f)
-            // With no mini the bar is centred; as the mini comes, both slide to share the middle.
+            val m = m0
+            // With nothing playing the bar is centred; as a song comes, both slide to share the middle.
             val barX = lerp((W - barW) / 2f, groupX, m)
             val barP = barM.firstOrNull()?.measure(Constraints.fixed(barW.roundToInt(), px(CIDER_BAR_H).roundToInt()))
             val miniP = miniM.firstOrNull()?.measure(Constraints.fixed(miniW.roundToInt(), px(CIDER_MINI_H).roundToInt()))

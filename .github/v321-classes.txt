@@ -1,8 +1,7 @@
-IdentifyOrbShots
-PlayerLayoutShotsTablet
-ProposalTabletShots
-AppAuditShots
 AppAuditTabletShots
-PlayerAuditShots
-PlayerAuditTabletShots
+CardCoverTabletShots
+CardCoverPortraitShots
+CardCoverSplitShots
+CardCoverColumnShots
+ProposalTabletShots
 SUITE
