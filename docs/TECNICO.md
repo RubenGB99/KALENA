@@ -321,6 +321,22 @@ ver la lista de comprobación manual más abajo.
 - Reproductor, controles y letras: campos de `AppSettings` leídos por `FullPlayer`, `PlayerControls`
   y `LyricsView`. Tema «Negro» (AMOLED) y color dinámico (Material You, Android 12+).; cabecera de artista (`HeroPhoto`): en móvil la cabecera toma la forma de la foto (`aspectRatio(shape.coerceIn(1/1,24, 1))`, la forma se lee al cargarla y hasta entonces se supone cuadrada), así la foto la llena entera y sin nada añadido; en tablet, si la foto mide menos de `WIDE_FIT_BELOW` 1,5 de ancho/alto (leído con `onPicture` de `Artwork` o `onSuccess` de Coil; hasta que carga se supone 16:9 para la ancha de Apple o el fondo de Jellyfin y 1 para la foto), se dibuja entera a todo el alto de la franja (`fillMaxHeight` + `aspectRatio`) con los lados fundidos (máscara `DstIn` en capa `Offscreen`), y a los lados `EdgeSides`: la foto leída a 200 px (`EDGE_SOURCE_PX`), y por cada fila el color medio de su 3 % exterior de cada lado (`EDGE_COLUMN`), promediado con 10 filas arriba y abajo (`EDGE_SMOOTH`; `edgeColours`, probado en `EdgeColoursTest`), pintado en rectángulos hasta el borde de la pantalla y bajo el borde fundido de la foto (`SIDE_FADE` 0,08 con curva de salida rápida); las anchas se recortan como antes (`WIDE_KEEP_TOP`); el degradado (`drawHeroFade`, en la capa propia de la cabecera): desde `SHADOW_FROM` 0,4 el color de la página con `BlendMode.Luminosity` (la foto baja a su luminosidad sin perder tono ni saturación) y desde `TINT_FROM` 0,75 el color de la página normal, ambos con smoothstep de `FADE_STEPS` 10 paradas (`smoothFrom`); sin `Luminosity` (antes de Android 10) solo el color de la página desde `FADE_FROM` 0,5
 
+## 3.2.5 — Lista de Jorge del 17-nov (Leo)
+Lista completa en `docs/FALLOS-3.2.1.md` (con sus capturas en `docs/fallos-321/`).
+- «Recientes» de álbumes y artistas: Jellyfin no guarda fecha de escucha en álbumes ni artistas, así que
+  `DatePlayed` caía al nombre al revés. `LibraryRepository.recentFirst`: cabeza con los álbumes/artistas de
+  las 400 últimas canciones escuchadas (hasta 200), después el resto A→Z (`ItemsPagingSource` quita repetidos).
+- Píldoras de Inicio: `HomeCache.recentAlbumItems` pide los álbumes reales; nombre/portada si la canción no los trae.
+- Deslizar: `SongSwipe` (SongRow.kt) reutilizable; Material lo usa con `reveal` (`MaterialSongSwipe`).
+  No en las canciones del artista (van en un pager horizontal).
+- Tarjeta al abrir: `Artwork(spotId=)` / `artSpot` registra tarjetas sin portada; fundido de reserva corto.
+- Reproductor: `MaterialTransportSize` (B: 76 alto, 68/112/68); `MaterialPlayerLayout.galaxyLike` (tablet
+  completa: columna + `MaterialLyricsPane`), y `unfold`/`panelCentreX` para minimizar como Galaxy.
+- Tablet: `CiderBottomArea(sideBySide)` + `TabletBars`; aura a todo el ancho (`LocalAuraBehind`).
+- Identificar: `MaterialIdentifyOrb` (MaterialIdentify.kt). Artista: `ArtistHeaderTrial.circle`.
+- Vistas sin cristal (`LibItemView`, solo Material); K = la de Galaxy (8,5 %); aura con `animateColorAsState`.
+- Pestañas fijas: tarjeta redondeada dibujada detrás (`LibraryTabs`), sin mover las pestañas.
+
 ## 3.1.26 — Arreglos de la revisión independiente (15-nov)
 
 - Primera versión con la revisión independiente de `CLAUDE.md` (un agente que no hizo el trabajo lee el diff de 3.1.16–3.1.25 buscando fallos). Arreglado lo que encontró:
