@@ -22,6 +22,10 @@ y el resto: diseño, arreglos, versiones y publicar). Desde entonces:
   «Añadido recientemente», «Tus favoritos» y playlists); los diseños aparcados
   (`claude/material-vivo`, `claude/material-expresivo`); y su correo, que va en el código de las
   peticiones a lrc.red (`OnlineLyrics.kt`), a revisar.
+- **En curso (16-nov): el Material nuevo** que pidió Rubén («moderno, con más color… hasta que me
+  digas que ya está terminado en tablet y móvil»). Rama `leo/material-nuevo`; saldrá entero como
+  3.2.0 y nada se publica antes. Para seguirlo desde otra sesión: `docs/TRASPASO-MATERIAL-NUEVO.md`
+  en esa rama (qué hay hecho, pruebas en el CI, lo que falta).
 
 ## 1. Cómo hablar con Rubén
 - **Siempre en español.** Nunca en inglés, ni una frase (se ha quejado varias veces).
