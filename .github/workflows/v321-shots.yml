@@ -44,7 +44,9 @@ jobs:
               ./gradlew :app:testDebugUnitTest 2>&1 | grep -E "FAILED|tests completed|BUILD" | sed "s/^/SUITE: /" >> tests.log
             else
               ./gradlew :app:testDebugUnitTest -Pshots --tests "*.$c" 2>&1 | grep -E "FAILED|tests completed|BUILD" | sed "s/^/$c: /" >> tests.log
-              mkdir -p "out/$c"; find app/build/material-shots -maxdepth 1 -name '*.png' -exec mv {} "out/$c/" \; ; find app/build/material-shots -maxdepth 1 -name '*.txt' -exec mv {} "out/$c/" \;
+              mkdir -p "out/$c"
+              case "$c" in *Audit*) find app/build/material-shots -maxdepth 1 -name '*.png' -delete;; *) find app/build/material-shots -maxdepth 1 -name '*.png' -exec mv {} "out/$c/" \; ;; esac
+              find app/build/material-shots -maxdepth 1 -name '*.txt' -exec mv {} "out/$c/" \;
             fi
             cp app/build/test-results/testDebugUnitTest/*.xml out/tests/ 2>/dev/null || true
           done < .github/v321-classes.txt
