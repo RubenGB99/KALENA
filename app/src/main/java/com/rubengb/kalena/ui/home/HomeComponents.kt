@@ -322,6 +322,7 @@ private fun MaterialQuickTile(item: QuickItem, playing: Boolean, onClick: () -> 
             // Kalena's K is for your playlists, never on a radio station's logo (Rubén, 3-nov).
             iconBehind = !com.rubengb.kalena.data.radio.Radio.isRadio(item.id),
             mark = if (item.kind == ContextType.PLAYLIST && !com.rubengb.kalena.data.radio.Radio.isRadio(item.id)) com.rubengb.kalena.ui.components.CoverMark(item.title) else null,
+            spotId = item.id,
         )
         Text(
             item.title,

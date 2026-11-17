@@ -394,10 +394,12 @@ class CardTransform {
 
 /** A cover says where it is, for a page to open out of it (only while the transformation is on). */
 @Composable
-internal fun Modifier.artSpot(ref: ArtworkRef?, localPath: String?, size: ArtSize, shape: Shape, monogram: String? = null, picture: ShownPicture? = null): Modifier {
+internal fun Modifier.artSpot(ref: ArtworkRef?, localPath: String?, size: ArtSize, shape: Shape, monogram: String? = null, picture: ShownPicture? = null, spotId: String? = null): Modifier {
     val transform = LocalArtSpots.current ?: return this
     val entry = LocalEntryId.current ?: return this
-    if (ref == null) return this
+    // With no picture, the item it stands for (no tag: nothing is ever asked of Jellyfin for it).
+    @Suppress("NAME_SHADOWING")
+    val ref = ref ?: spotId?.let { ArtworkRef(it, null) } ?: return this
     val key = remember { Any() }
     val corner = LocalHeroCorner.current
     val spot = remember(entry, ref, localPath, size, shape, monogram, corner, picture) { ArtSpot(entry, ref, localPath, size, shape, monogram, corner, picture) }
@@ -874,7 +876,7 @@ private fun MaterialCardPage(
                         val painter = remember(carried) { carried.asPainter(context) }
                         androidx.compose.foundation.Image(painter, contentDescription = null, modifier = Modifier.fillMaxSize(), contentScale = androidx.compose.ui.layout.ContentScale.Crop)
                     } else androidx.compose.runtime.CompositionLocalProvider(LocalArtSpots provides null) {
-                        Artwork(origin.ref, contentDescription = null, modifier = Modifier.fillMaxSize(), size = origin.size, shape = RectangleShape, localPath = origin.localPath, monogram = origin.monogram, onPicture = { standReady = true })
+                        Artwork(origin.ref.takeIf { it.tag != null || origin.localPath != null }, contentDescription = null, modifier = Modifier.fillMaxSize(), size = origin.size, shape = RectangleShape, localPath = origin.localPath, monogram = origin.monogram, onPicture = { standReady = true })
                     }
                 }
             }
@@ -908,7 +910,9 @@ private fun androidx.compose.ui.graphics.GraphicsLayerScope.boxMorph(active: Boo
     val b = boxOf(active, transform, origin, holder, progress)
     if (b == null) {
         // No card on screen (scrolled away): a soft fade towards the middle.
-        if (active) { alpha = progress().coerceIn(0f, 1f); val s = 0.9f + 0.1f * progress().coerceIn(0f, 1f); scaleX = s; scaleY = s }
+        // Its fade is short (in the middle of the way): faded evenly over the whole way, the page
+        // and Inicio could be read over each other for a long while (Jorge's video, 17-nov).
+        if (active) { alpha = ((progress() - 0.35f) / 0.3f).coerceIn(0f, 1f); val s = 0.9f + 0.1f * progress().coerceIn(0f, 1f); scaleX = s; scaleY = s }
         return
     }
     val (r, radius) = b

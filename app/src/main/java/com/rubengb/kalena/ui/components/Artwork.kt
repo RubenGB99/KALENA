@@ -99,6 +99,12 @@ fun Artwork(
      * the icon showed through them, Rubén 3-nov).
      */
     iconBehind: Boolean = true,
+    /**
+     * The album, artist or playlist this picture stands for, when it has no picture at all (an
+     * album with no cover, «GTAVI The Album»): its page still opens out of it and goes back into
+     * it (Jorge, 17-nov: that pill's page faded in and out over Inicio).
+     */
+    spotId: String? = null,
 ) {
     // A station's logo never keeps the icon behind it, wherever it is drawn (Jorge, 3-nov: in
     // Galaxy's Radio, its player and the strip of stations the radio icon showed through them;
@@ -129,7 +135,7 @@ fun Artwork(
     // Album, artist and playlist pages open out of this cover (Inmersivo, CardTransform).
     // What it shows, for a page opening out of it to carry the same picture (CardTransform).
     val showing = remember(ref, monogram) { com.rubengb.kalena.ui.navigation.ShownPicture() }
-    val spot = Modifier.artSpot(ref, localPath, size, shape, monogram, showing)
+    val spot = Modifier.artSpot(ref, localPath, size, shape, monogram, showing, spotId)
     @Suppress("NAME_SHADOWING")
     val ref = otherCard ?: ref
     val animatedUrl = if (animate && localPath == null) rememberAnimatedCoverUrl(ref) else null

@@ -26,7 +26,12 @@ import com.rubengb.kalena.domain.model.ArtworkRef
 @Composable
 fun MaterialAura(modifier: Modifier = Modifier, height: Dp = 520.dp, strength: Float = 1f, colours: List<Color>? = null) {
     val scheme = MaterialTheme.colorScheme
-    val lights = colours ?: listOf(scheme.primary, scheme.tertiary, scheme.secondary)
+    // The page's light follows the song that plays. The scheme moves in 12 steps (cheap for the
+    // whole app); this big light, read on its own, glides between them instead (Jorge, 17-nov:
+    // «el color de fondo cambia de golpe con cada canción»).
+    @Composable fun glide(c: Color): Color = androidx.compose.animation.animateColorAsState(c, androidx.compose.animation.core.tween(240, easing = androidx.compose.animation.core.LinearEasing), label = "aura").value
+    val own = listOf(glide(scheme.primary), glide(scheme.tertiary), glide(scheme.secondary))
+    val lights = colours ?: own
     Canvas(modifier.fillMaxWidth().height(height)) {
         val w = size.width
         val h = size.height

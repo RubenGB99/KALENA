@@ -86,7 +86,10 @@ fun MaterialPlaylistMark(
             // todo en tablet»): its cookie 14.5 %, at least 33 (11-nov: «amplía un poco las galletas»;
             // the K keeps its size).
             // Small covers (the pinned ones, 84 dp) in proportion, not at the minimum (11-nov: «demasiado grande»).
-            val badge = if (w >= 120.dp) (w * 0.145f).coerceAtLeast(33.dp) else w * 0.2f
+            // Jorge, 17-nov: «las K de las playlists no son del mismo tamaño que en Galaxy». The K itself
+            // now exactly Galaxy's (CoverMarkOverlay: 8.5 % of the cover, at least 20), its cookie
+            // around it as before (the K 68 % of it); it was 9.9 % of the cover, bigger than Galaxy's.
+            val badge = if (w >= 120.dp) (w * 0.085f).coerceAtLeast(20.dp) / 0.68f else w * 0.2f
             Box(
                 Modifier.align(Alignment.TopEnd).padding(top = w * 0.045f + stroke, end = w * 0.045f + stroke).size(badge)
                     .clip(CookieShape).background(deep.copy(alpha = 0.92f)),

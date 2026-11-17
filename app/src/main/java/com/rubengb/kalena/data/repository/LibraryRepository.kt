@@ -12,6 +12,7 @@ import com.rubengb.kalena.data.cache.JsonDiskCache
 import com.rubengb.kalena.data.jellyfin.ItemQuery
 import com.rubengb.kalena.data.jellyfin.JellyfinApi
 import com.rubengb.kalena.data.jellyfin.dto.BaseItemDto
+import com.rubengb.kalena.data.jellyfin.dto.ItemsResult
 import com.rubengb.kalena.data.session.SessionManager
 import com.rubengb.kalena.data.settings.SettingsRepository
 import com.rubengb.kalena.domain.mapper.releaseKind
@@ -34,6 +35,7 @@ import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.sync.withLock
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.builtins.ListSerializer
 import retrofit2.HttpException
@@ -42,6 +44,8 @@ import retrofit2.HttpException
 internal data class HomeCache(
     val recent: List<BaseItemDto> = emptyList(),
     val recentArtists: List<BaseItemDto> = emptyList(),
+    /** The albums of the songs heard last, as Jellyfin has them (their name when the song lacks it). */
+    val recentAlbumItems: List<BaseItemDto> = emptyList(),
     val added: List<BaseItemDto> = emptyList(),
     val favoriteSongs: List<BaseItemDto> = emptyList(),
     val favoriteAlbums: List<BaseItemDto> = emptyList(),
@@ -148,12 +152,19 @@ class LibraryRepository(
             val byId = api.items(query().ids(artistIds).images().build()).items.associateBy { it.id }
             artistIds.mapNotNull { byId[it] }
         }
+        // A song can carry its album's id without its name (songs from YouTube, «GTAVI The Album»):
+        // its pill in Inicio came out with no name (Jorge, 17-nov). The albums themselves say it.
+        val recentAlbumIds = recentItems.mapNotNull { it.albumId }.distinct().take(16)
+        val recentAlbumItems = if (recentAlbumIds.isEmpty()) emptyList() else safe {
+            api.items(query().ids(recentAlbumIds).images().build()).items
+        }
         val all = listOf(recentItems, added.await(), favSongs.await(), favAlbums.await(), playlists.await(), most.await(), rediscover.await())
         val error = firstError
         if (all.all { it.isEmpty() } && error != null) throw error
         HomeCache(
             recent = recentItems,
             recentArtists = recentArtists,
+            recentAlbumItems = recentAlbumItems,
             added = all[1],
             favoriteSongs = all[2],
             favoriteAlbums = all[3],
@@ -182,7 +193,15 @@ class LibraryRepository(
     private fun HomeCache.toFeed(): HomeFeed {
         val covers = settings.current.localPlaylistCovers
         val recentSongs = recent.map { it.toSong() }
-        val recentAlbums = albumsOf(recentSongs, 16)
+        val albumById = recentAlbumItems.associateBy { it.id }
+        val recentAlbums = albumsOf(recentSongs, 16).map { a ->
+            val real = albumById[a.id]?.toAlbum() ?: return@map a
+            a.copy(
+                title = a.title.ifBlank { real.title },
+                artists = a.artists.ifEmpty { real.artists },
+                artwork = a.artwork ?: real.artwork,
+            )
+        }
         val artists = recentArtists.map { it.toArtist() }
         val playlistModels = playlists.map { it.toPlaylist(covers) }
         val randomAlbums = rediscover.map { it.toAlbum() }
@@ -294,6 +313,19 @@ class LibraryRepository(
         songQuery().sort(*sort.sortBy, descending = sort.descending).applyFilter(filter)
 
     fun albumsPager(sort: AlbumSort, filter: LibraryFilter): Flow<PagingData<Album>> = Pager(pagingConfig) {
+        if (sort == AlbumSort.RECENT) return@Pager ItemsPagingSource(
+            fetch = recentFirst(
+                head = { ids -> query().types(ItemQuery.MUSIC_ALBUM).ids(ids).images().applyFilter(filter) },
+                headIds = { songs -> songs.mapNotNull { it.albumId } },
+                tail = { start, limit ->
+                    api.items(
+                        query().types(ItemQuery.MUSIC_ALBUM).recursive().sort(*AlbumSort.TITLE.sortBy)
+                            .images().applyFilter(filter).page(start, limit).build()
+                    )
+                },
+            ),
+            map = { it.toAlbum() },
+        )
         ItemsPagingSource(
             fetch = { start, limit ->
                 api.items(
@@ -306,6 +338,24 @@ class LibraryRepository(
     }.flow
 
     fun artistsPager(sort: ArtistSort, filter: LibraryFilter): Flow<PagingData<Artist>> = Pager(pagingConfig) {
+        if (sort == ArtistSort.RECENT) return@Pager ItemsPagingSource(
+            fetch = recentFirst(
+                head = { ids ->
+                    query().ids(ids).images().apply {
+                        if (filter.search.isNotBlank()) search(filter.search.trim())
+                        if (filter.favoritesOnly) favoritesOnly()
+                    }
+                },
+                headIds = { songs -> songs.flatMap { s -> (s.artistItems.orEmpty() + s.albumArtists.orEmpty()).mapNotNull { it.id } } },
+                tail = { start, limit ->
+                    val q = query().sort(*ArtistSort.NAME.sortBy).images().page(start, limit)
+                    if (filter.search.isNotBlank()) q.search(filter.search.trim())
+                    if (filter.favoritesOnly) q.favoritesOnly()
+                    api.artists(q.build())
+                },
+            ),
+            map = { it.toArtist() },
+        )
         ItemsPagingSource(
             fetch = { start, limit ->
                 val q = query().sort(*sort.sortBy, descending = sort.descending).images().page(start, limit)
@@ -317,6 +367,41 @@ class LibraryRepository(
             map = { it.toArtist() },
         )
     }.flow
+
+    /**
+     * «Recientes» for albums and artists (Material). Jellyfin keeps no play date on an album or an
+     * artist, so sorting them by it fell back to the name, backwards: Z to A (Jorge, 17-nov). The
+     * order comes from the songs heard last: their albums or artists first, in that order, and
+     * then everything else from A to Z (the paging source drops the ones already shown).
+     */
+    private fun recentFirst(
+        head: (List<String>) -> ItemQuery,
+        headIds: (List<BaseItemDto>) -> List<String>,
+        tail: suspend (start: Int, limit: Int) -> ItemsResult,
+    ): suspend (Int, Int) -> ItemsResult {
+        var resolved: List<BaseItemDto>? = null
+        val lock = kotlinx.coroutines.sync.Mutex()
+        suspend fun first(): List<BaseItemDto> = lock.withLock {
+            resolved ?: run {
+                val heard = api.items(
+                    songQuery().sort(ItemQuery.DATE_PLAYED, descending = true).filters("IsPlayed").limit(RECENT_SONGS).build()
+                ).items
+                val ids = headIds(heard).distinct().take(RECENT_HEAD)
+                val byId = ids.chunked(100).flatMap { api.items(head(it).build()).items }.associateBy { it.id }
+                ids.mapNotNull { byId[it] }
+            }.also { resolved = it }
+        }
+        return { start, limit ->
+            val h = first()
+            if (start < h.size) {
+                // More may follow after the head: the tail decides when the list ends.
+                ItemsResult(items = h.subList(start, minOf(start + limit, h.size)), totalRecordCount = Int.MAX_VALUE)
+            } else {
+                val r = tail(start - h.size, limit)
+                ItemsResult(items = r.items, totalRecordCount = r.totalRecordCount + h.size)
+            }
+        }
+    }
 
     private fun ItemQuery.applyFilter(filter: LibraryFilter): ItemQuery = apply {
         if (filter.search.isNotBlank()) search(filter.search.trim())
@@ -771,6 +856,9 @@ class LibraryRepository(
     companion object {
         const val MAX_QUEUE = 500
         const val MIX_SIZE = 100
+        // «Recientes» of albums and artists: how many songs heard last decide the order, and how many lead.
+        private const val RECENT_SONGS = 400
+        private const val RECENT_HEAD = 200
         private const val HOME_KEY = "home"
         private const val PLAYLISTS_KEY = "playlists"
         private const val MORE_MARKER = "__more__"

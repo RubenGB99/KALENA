@@ -133,6 +133,14 @@ fun LibItemView(item: LibItem, mode: ViewMode, modifier: Modifier = Modifier) {
             animate = item.animate && mode.isGrid, paused = item.paused,
         )
     }
+    // Material has no glass (Jorge, 17-nov: «en Material no tiene que haber cristal»): the cards of
+    // these views are solid, in their cover's colour, as Material's own album cards.
+    val material = Sonora.visual.material
+    val tint = if (material && (mode == ViewMode.GRID_CARDS || mode == ViewMode.GRID_WIDE || mode == ViewMode.GRID_WIDE_ROUND))
+        com.rubengb.kalena.ui.material.rememberCardTint(item.artwork, item.localPath, 0.70f) else null
+    val card: Modifier = if (tint != null) Modifier.clip(KalenaShapes.tile).background(tint) else Modifier.glass(KalenaShapes.tile)
+    val cardText = if (tint != null) Color.White else colors.textPrimary
+    val cardText2 = if (tint != null) Color.White.copy(alpha = 0.78f) else colors.textSecondary
     @Composable
     fun OfflineMark() {
         if (item.offline) Icon(Icons.Rounded.DownloadDone, contentDescription = "Disponible sin conexión", tint = colors.textSecondary, modifier = Modifier.size(14.dp))
@@ -193,13 +201,13 @@ fun LibItemView(item: LibItem, mode: ViewMode, modifier: Modifier = Modifier) {
         }
         ViewMode.GRID_CARDS -> {
             Column(
-                modifier.fillMaxWidth().glass(KalenaShapes.tile).then(clickable).padding(10.dp).semantics(mergeDescendants = true) {}.then(spokenTitle),
+                modifier.fillMaxWidth().then(card).then(clickable).padding(10.dp).semantics(mergeDescendants = true) {}.then(spokenTitle),
             ) {
                 Art(Modifier.fillMaxWidth().aspectRatio(1f), if (item.round) CircleShape else KalenaShapes.art)
                 if (titleBelow || countBelow || item.offline) Spacer(Modifier.height(8.dp))
-                if (titleBelow) Text(item.title, style = item.titleStyle(MaterialTheme.typography.titleSmall), color = colors.textPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                if (titleBelow) Text(item.title, style = item.titleStyle(MaterialTheme.typography.titleSmall), color = cardText, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 if (countBelow || item.offline) Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(if (countBelow) item.subtitle.orEmpty() else "", style = MaterialTheme.typography.bodySmall, color = colors.textSecondary, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+                    Text(if (countBelow) item.subtitle.orEmpty() else "", style = MaterialTheme.typography.bodySmall, color = cardText2, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
                     OfflineMark()
                 }
             }
@@ -215,14 +223,14 @@ fun LibItemView(item: LibItem, mode: ViewMode, modifier: Modifier = Modifier) {
             }
         }
         ViewMode.GRID_WIDE, ViewMode.GRID_WIDE_ROUND -> Row(
-            modifier.fillMaxWidth().glass(KalenaShapes.tile).then(clickable).padding(8.dp),
+            modifier.fillMaxWidth().then(card).then(clickable).padding(8.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Art(Modifier.size(72.dp), if (mode == ViewMode.GRID_WIDE_ROUND) CircleShape else KalenaShapes.art, ArtSize.SMALL)
             Spacer(Modifier.width(12.dp))
             Column(Modifier.weight(1f)) {
-                Text(item.title, style = item.titleStyle(MaterialTheme.typography.titleSmall), color = colors.textPrimary, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                item.subtitle?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = colors.textSecondary, maxLines = 1, overflow = TextOverflow.Ellipsis) }
+                Text(item.title, style = item.titleStyle(MaterialTheme.typography.titleSmall), color = cardText, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                item.subtitle?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = cardText2, maxLines = 1, overflow = TextOverflow.Ellipsis) }
             }
             OfflineMark()
         }

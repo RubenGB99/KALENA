@@ -582,8 +582,10 @@ private fun CollectionTrackRow(
     // 3.0.1: each song has its ⋮ (and a long press opens the same menu).
     var menuOpen by remember { mutableStateOf(false) }
     val menu = rememberSongMenu(s, onAlbumPage = onAlbumPage, onRemoveFromPlaylist = removeFromPlaylist?.let { r -> { r(i, s) } })
+    // Swiping it does what Ajustes says, as in the other styles (Jorge, 17-nov).
+    MaterialSongSwipe(s, modifier.padding(horizontal = 16.dp).padding(bottom = if (i < count - 1) 2.dp else 0.dp), group) {
     Row(
-        modifier.padding(horizontal = 16.dp).padding(bottom = if (i < count - 1) 2.dp else 0.dp).fillMaxWidth().clip(group)
+        Modifier.fillMaxWidth().clip(group)
             .background(if (now) scheme.primaryContainer.copy(alpha = 0.55f) else scheme.surfaceContainer.copy(alpha = 0.72f)).songRowClicks(onPlay = { onPlay(i) }, onMenu = { menuOpen = true })
             .padding(start = 12.dp, end = 0.dp, top = 6.dp, bottom = 6.dp).semantics(mergeDescendants = false) {},
         verticalAlignment = Alignment.CenterVertically,
@@ -597,6 +599,7 @@ private fun CollectionTrackRow(
         if (s.durationMs > 0) Text(formatDuration(s.durationMs), style = MaterialTheme.typography.bodyMedium.copy(fontFeatureSettings = "tnum"), color = scheme.onSurfaceVariant)
         if (markInPlaylist) MaterialInPlaylistMark(s.id)
         SongMenuButton(menu, menuOpen) { menuOpen = it }
+    }
     }
 }
 
