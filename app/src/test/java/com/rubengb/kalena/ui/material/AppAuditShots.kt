@@ -240,7 +240,11 @@ open class AppAuditShots : MaterialShots() {
         playing(song("Prueba Azul", "Kalena Pruebas").copy(artwork = art("audit_now_blue", 215f)), isPlaying = false)
         val open = MutableStateFlow(0)
         compose.mainClock.autoAdvance = false
-        setMaterial(0xFFE91E63.toInt()) { MainScaffold(layoutClass, open, mode) }
+        var dispatcher: androidx.activity.OnBackPressedDispatcher? = null
+        setMaterial(0xFFE91E63.toInt()) {
+            dispatcher = androidx.activity.compose.LocalOnBackPressedDispatcherOwner.current?.onBackPressedDispatcher
+            MainScaffold(layoutClass, open, mode)
+        }
         repeat(30) { Thread.sleep(20); org.robolectric.shadows.ShadowLooper.idleMainLooper(); compose.mainClock.advanceTimeBy(100) }
         val failures = ArrayList<String>()
         fun step(name: String, act: () -> Unit) {
@@ -265,6 +269,9 @@ open class AppAuditShots : MaterialShots() {
         step("page_settings_lyrics") { compose.onAllNodesWithText("Letras").onFirst().performClick() }
         step("page_settings_back") { back() }
         step("page_profile_back") { back() }
+        // Perfil › Inicio: both over the new Material's light, neither with a background of its own
+        // (final review, 17-nov: they were legible over each other).
+        step("page_home_back") { compose.runOnUiThread { dispatcher!!.onBackPressed() } }
         assertTrue("pages: $failures", failures.isEmpty())
     }
 

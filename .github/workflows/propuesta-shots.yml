@@ -51,7 +51,7 @@ jobs:
           for c in AppAuditShots AppAuditTabletShots PlayerAuditShots PlayerAuditTabletShots; do
             ./gradlew :app:testDebugUnitTest -Pshots --tests "*.$c" 2>&1 | grep -E "FAILED|tests completed|BUILD" | sed "s/^/$c: /" >> tests.log
             cp app/build/test-results/testDebugUnitTest/*.xml out/tests/ 2>/dev/null || true
-            mkdir -p out/frames; cp app/build/material-shots/page_profile_back_*.png out/frames/ 2>/dev/null || true
+            mkdir -p out/frames; cp app/build/material-shots/page_profile_back_*.png app/build/material-shots/page_home_back_*.png out/frames/ 2>/dev/null || true
             find app/build/material-shots -maxdepth 1 -name '*.png' -delete
           done
       - name: Push pictures to a branch
