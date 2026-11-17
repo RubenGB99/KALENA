@@ -59,6 +59,19 @@ import com.rubengb.kalena.player.PlayerUiState
  * and its corners go to 20 (200 ms, standard curve). The icons are Material Symbols, filled
  * (32; play / pause 40), swapped at once as the prototype does.
  */
+/**
+ * How big previous, play / pause and next are (Jorge, 17-nov: «ocupan demasiado», on the phone's
+ * player, the tablet's panel and its whole screen). They were the prototype's 96 high, 76 / 132 / 76
+ * wide; Galaxy's are 56 / 60 / 56 circles. The tests draw the other proposal by changing these.
+ */
+internal object MaterialTransportSize {
+    var height = 64f
+    var side = 64f
+    var play = 96f
+    var sideIcon = 28f
+    var playIcon = 32f
+}
+
 @Composable
 fun MaterialTransport(
     state: PlayerUiState,
@@ -75,13 +88,13 @@ fun MaterialTransport(
     val playing = state.isPlaying || (state.playWhenReady && state.isBuffering)
     var pressed by remember { mutableIntStateOf(-1) }
     Row(
-        modifier.fillMaxWidth().height(96.dp * scale),
+        modifier.fillMaxWidth().height(MaterialTransportSize.height.dp * scale),
         horizontalArrangement = Arrangement.spacedBy(8.dp * scale, Alignment.CenterHorizontally),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        GroupButton(0, pressed, { pressed = it }, "skip_previous", previousLabel, 76f, 32.dp, scale, scheme.secondaryContainer, scheme.onSecondaryContainer, enabled = true, onClick = onPrevious)
-        GroupButton(1, pressed, { pressed = it }, if (playing) "pause" else "play_arrow", if (playing) "Pausar" else "Reproducir", 132f, 40.dp, scale, scheme.primary, scheme.onPrimary, enabled = state.hasMedia, onClick = onPlayPause)
-        GroupButton(2, pressed, { pressed = it }, "skip_next", nextLabel, 76f, 32.dp, scale, scheme.secondaryContainer, scheme.onSecondaryContainer, enabled = state.hasNext, onClick = onNext)
+        GroupButton(0, pressed, { pressed = it }, "skip_previous", previousLabel, MaterialTransportSize.side, MaterialTransportSize.sideIcon.dp, scale, scheme.secondaryContainer, scheme.onSecondaryContainer, enabled = true, onClick = onPrevious)
+        GroupButton(1, pressed, { pressed = it }, if (playing) "pause" else "play_arrow", if (playing) "Pausar" else "Reproducir", MaterialTransportSize.play, MaterialTransportSize.playIcon.dp, scale, scheme.primary, scheme.onPrimary, enabled = state.hasMedia, onClick = onPlayPause)
+        GroupButton(2, pressed, { pressed = it }, "skip_next", nextLabel, MaterialTransportSize.side, MaterialTransportSize.sideIcon.dp, scale, scheme.secondaryContainer, scheme.onSecondaryContainer, enabled = state.hasNext, onClick = onNext)
     }
 }
 
@@ -114,7 +127,7 @@ private fun GroupButton(
     Box(
         Modifier
             .width(width.dp * scale)
-            .height(96.dp * scale)
+            .height(MaterialTransportSize.height.dp * scale)
             .clip(RoundedCornerShape(corner * scale))
             .background(if (enabled) container else container.copy(alpha = 0.38f))
             .clickable(interactionSource = source, indication = null, enabled = enabled, role = Role.Button, onClick = onClick)

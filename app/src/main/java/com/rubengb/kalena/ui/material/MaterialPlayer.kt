@@ -552,7 +552,19 @@ fun MaterialPlayerScreen(onCollapse: () -> Unit, hideArt: () -> Boolean, onArt: 
                 }
             }
             BoxWithConstraints(Modifier.weight(1f).fillMaxWidth()) {
-                if (maxWidth > maxHeight && maxWidth >= 640.dp) {
+                if (maxWidth > maxHeight && maxWidth >= 640.dp && !radio && look.showLyrics && MaterialPlayerLayout.galaxyLike) {
+                    // Jorge, 17-nov: «esta pantalla que tenga la misma distribución que Galaxy»: the
+                    // cover and, under it, the song and its controls on one half; the lyrics, moving
+                    // with the song, on the other (Galaxy's wide player: FullPlayer's controls + SidePanel).
+                    Row(Modifier.fillMaxSize().padding(horizontal = 24.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Column(Modifier.weight(1f).fillMaxHeight()) {
+                            stageBox(Modifier.weight(1f).fillMaxWidth())
+                            controls()
+                        }
+                        Spacer(Modifier.width(24.dp))
+                        MaterialLyricsPane(song, Modifier.weight(1f).fillMaxHeight().padding(vertical = 8.dp))
+                    }
+                } else if (maxWidth > maxHeight && maxWidth >= 640.dp) {
                     Row(Modifier.fillMaxSize().padding(horizontal = 24.dp), verticalAlignment = Alignment.CenterVertically) {
                         Column(Modifier.weight(1f).fillMaxHeight()) {
                             stageBox(Modifier.weight(1f).fillMaxWidth())
@@ -573,6 +585,9 @@ fun MaterialPlayerScreen(onCollapse: () -> Unit, hideArt: () -> Boolean, onArt: 
     }
     }
 }
+
+/** The tablet's whole-screen player as Galaxy's (3.2.1 proposal); the tests draw the earlier one too. */
+internal object MaterialPlayerLayout { var galaxyLike = true }
 
 /** The player's own coordinates (unscaled while it opens), to measure its parts in. */
 internal class RootHolder { var coordinates: LayoutCoordinates? = null }

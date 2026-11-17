@@ -665,13 +665,23 @@ private fun LibraryTabs(tabsShown: List<Pair<LibraryTab, String>>, current: Libr
     // colour only once they stay at the top, with the list going under them.
     val scheme = MaterialTheme.colorScheme
     // (At once: with a fade, the cards' names showed through the tabs' for 200 ms, review of 16-nov.)
-    val bg = if (stuck) scheme.surfaceContainer else Color.Transparent
-    MaterialLineTabs(tabsShown.map { it.second }, tabsShown.indexOfFirst { it.first == current }, { onSelect(tabsShown[it].first) }, tablet, background = bg)
+    // Jorge, 17-nov: stuck at the top they were a dark band from edge to edge with square corners,
+    // unlike the rest of Material. Now a rounded card inside the page's margins (drawn behind
+    // them: the tabs themselves do not move when they stick), without the line under them.
+    val side = if (tablet) 24.dp else 16.dp
+    val card = scheme.surfaceContainer
+    Box(
+        Modifier.fillMaxWidth().drawBehind {
+            if (stuck) drawRoundRect(card, topLeft = Offset(side.toPx(), 0f), size = Size(size.width - 2 * side.toPx(), size.height), cornerRadius = androidx.compose.ui.geometry.CornerRadius(24.dp.toPx()))
+        },
+    ) {
+        MaterialLineTabs(tabsShown.map { it.second }, tabsShown.indexOfFirst { it.first == current }, { onSelect(tabsShown[it].first) }, tablet, background = Color.Transparent, line = !stuck)
+    }
 }
 
 /** [LibraryTabs] for any list of [labels] (also «Sin conexión», 3.1.3). */
 @Composable
-internal fun MaterialLineTabs(labels: List<String>, index: Int, onSelect: (Int) -> Unit, tablet: Boolean, start: androidx.compose.ui.unit.Dp = 0.dp, background: Color? = null) {
+internal fun MaterialLineTabs(labels: List<String>, index: Int, onSelect: (Int) -> Unit, tablet: Boolean, start: androidx.compose.ui.unit.Dp = 0.dp, background: Color? = null, line: Boolean = true) {
     val tabsShown = labels.mapIndexed { i, l -> i to l }
     val current = index
     val scheme = MaterialTheme.colorScheme
@@ -693,7 +703,7 @@ internal fun MaterialLineTabs(labels: List<String>, index: Int, onSelect: (Int) 
     // 180 wide, from the left.
     Box(
         Modifier.fillMaxWidth().background(background ?: scheme.surface)
-            .drawBehind { drawRect(scheme.outlineVariant, topLeft = Offset(0f, size.height - 1.dp.toPx()), size = Size(size.width, 1.dp.toPx())) },
+            .drawBehind { if (line) drawRect(scheme.outlineVariant, topLeft = Offset(0f, size.height - 1.dp.toPx()), size = Size(size.width, 1.dp.toPx())) },
     ) {
         Box(
             // start: where a centred page's column begins (Sin conexión on the tablet, 3.1.3).

@@ -25,7 +25,7 @@ import java.io.File
  * the playlists' wide cards, Galaxy's size. Real covers when the run has them.
  */
 open class LibraryViewsShots : MaterialShots() {
-    private fun cover(name: String, hue: Float): ArtworkRef =
+    private fun realCover(name: String, hue: Float): ArtworkRef =
         if (File(out, "covers/real_$name.png").exists()) ArtworkRef("real_$name", "t") else art(name, hue)
 
     private val names = listOf("sns" to "Short n' Sweet", "sour" to "SOUR", "midnights" to "Midnights", "dawnfm" to "Dawn FM", "happier" to "Happier Than Ever", "1989" to "1989", "evolve" to "Evolve", "romance" to "Romance")
@@ -36,7 +36,7 @@ open class LibraryViewsShots : MaterialShots() {
             LibItem(
                 title = if (round) "Artista ${i + 1}" else t,
                 subtitle = if (playlists) "${20 + i} canciones" else if (round) "Artista" else "Autor ${i + 1}",
-                artwork = cover(id, i * 45f),
+                artwork = realCover(id, i * 45f),
                 placeholder = if (round) Icons.Rounded.Person else Icons.Rounded.Album,
                 onClick = {},
                 round = round,

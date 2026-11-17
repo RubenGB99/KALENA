@@ -81,6 +81,10 @@ internal const val CIDER_GAP = 8f
 internal const val CIDER_FOLD_NARROW = 60f
 internal const val CIDER_FOLDED_COVER = 48f
 internal const val CIDER_BOTTOM = 12f
+/** The tablet's bar and mini side by side (3.2.1, as Galaxy's tablet): widths at most, and the gap. */
+internal const val CIDER_SIDE_BAR_MAX = 560f
+internal const val CIDER_SIDE_MINI_MAX = 420f
+internal const val CIDER_SIDE_GAP = 12f
 /** The rail on a tablet: always narrow, 64, icons only. [APK] */
 internal val CIDER_RAIL_W = 64.dp
 
@@ -216,6 +220,12 @@ internal fun CiderBottomArea(
     maxWidth: Dp = Dp.Unspecified,
     showBar: Boolean = true,
     reduceMotion: Boolean = false,
+    /**
+     * The tablet (Jorge, 17-nov: «la barra inferior en tablet lo mismo que Galaxy»): the bar and the
+     * mini side by side, together in the middle, as Galaxy's tablet (MainScaffold: the bar at most
+     * 560, the mini 420 beside it, 12 between them; the bar alone, centred). Nothing folds then.
+     */
+    sideBySide: Boolean = false,
 ) {
     val bar = rememberBarPages()
     fun selected(item: TopLevel) = destination?.hierarchy?.any { item.matches(it) } == true
@@ -238,7 +248,7 @@ internal fun CiderBottomArea(
     var miniComposed by remember { mutableStateOf(showMini) }
     // Folded only with a mini; and kept as it is while the mini goes (the player opening on the
     // side): unfolding then, it slid off its place under the opening player (review of 15-nov).
-    val folded = (showMini || miniComposed) && fold.folded
+    val folded = !sideBySide && (showMini || miniComposed) && fold.folded
     val k = rememberCiderFold(folded, reduceMotion)
     LaunchedEffect(showMini) {
         if (showMini) { miniComposed = true; miniIn.animateTo(1f, com.rubengb.kalena.ui.material.MaterialSprings.spatial()) }
@@ -286,6 +296,27 @@ internal fun CiderBottomArea(
         val d = density
         fun px(v: Float) = v * d
         val W = c.maxWidth.toFloat()
+        if (sideBySide) {
+            val half = (W - px(CIDER_SIDE_GAP + 2 * CIDER_BAR_SIDE)) / 2f
+            val barW = minOf(half, px(CIDER_SIDE_BAR_MAX))
+            val miniW = minOf(half, px(CIDER_SIDE_MINI_MAX))
+            val height = px(CIDER_BOTTOM + maxOf(CIDER_BAR_H, CIDER_MINI_H)).roundToInt()
+            val barTop = height - px(CIDER_BOTTOM + CIDER_BAR_H)
+            val miniTop = barTop + px(CIDER_BAR_H - CIDER_MINI_H) / 2f
+            val groupX = (W - (barW + px(CIDER_SIDE_GAP) + miniW)) / 2f
+            val m = miniIn.value.coerceIn(0f, 1f)
+            // With no mini the bar is centred; as the mini comes, both slide to share the middle.
+            val barX = lerp((W - barW) / 2f, groupX, m)
+            val barP = barM.firstOrNull()?.measure(Constraints.fixed(barW.roundToInt(), px(CIDER_BAR_H).roundToInt()))
+            val miniP = miniM.firstOrNull()?.measure(Constraints.fixed(miniW.roundToInt(), px(CIDER_MINI_H).roundToInt()))
+            return@Layout layout(c.maxWidth, height) {
+                barP?.placeWithLayer(barX.roundToInt(), barTop.roundToInt()) {}
+                miniP?.placeWithLayer((groupX + barW + px(CIDER_SIDE_GAP)).roundToInt(), miniTop.roundToInt()) {
+                    alpha = (miniIn.value * 1.6f).coerceIn(0f, 1f)
+                    translationY = (1f - miniIn.value) * px(20f)
+                }
+            }
+        }
         val limit = if (maxWidth == Dp.Unspecified) Float.MAX_VALUE else maxWidth.toPx()
         // The bar's whole width, and its left edge (centred).
         // (The mini, 16 wider, at most [maxWidth]: the bar 16 narrower.)

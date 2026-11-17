@@ -1,2 +1,5 @@
 LibraryViewsShots
 LibraryViewsShotsTablet
+PlayerLayoutShots
+PlayerLayoutShotsTablet
+ProposalTabletShots

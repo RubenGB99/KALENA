@@ -358,6 +358,28 @@ fun MaterialLyricsFull(song: Song, from: () -> Rect?, onClosed: () -> Unit, show
     @Suppress("UNUSED_VARIABLE") val unused = density
 }
 
+/**
+ * The lyrics in a column of their own, beside the player on the tablet's whole screen (Jorge,
+ * 17-nov: «que tenga la misma distribución que Galaxy»: the cover and the controls on one half, the
+ * lyrics, moving with the song, on the other). The same lines as the lyrics whole, on a dark card.
+ */
+@Composable
+fun MaterialLyricsPane(song: Song, modifier: Modifier = Modifier) {
+    val container = LocalAppContainer.current
+    val lyrics = rememberLyricsState(song)
+    val found = (lyrics.result as? LyricsResult.Found)?.lyrics
+    val translateOn by container.translator.enabled.collectAsStateWithLifecycle()
+    Box(modifier.clip(RoundedCornerShape(28.dp)).background(Color.Black.copy(alpha = 0.32f))) {
+        if (found != null) LyricsLines(found, if (translateOn) lyrics.translation else null, translateOn, Modifier.fillMaxSize())
+        else androidx.compose.material3.Text(
+            if (lyrics.result == null) "" else "Esta canción no tiene letra",
+            style = MaterialTheme.typography.titleMedium,
+            color = Color.White.copy(alpha = 0.7f),
+            modifier = Modifier.align(Alignment.Center),
+        )
+    }
+}
+
 @Composable
 private fun LyricsLines(lyrics: com.rubengb.kalena.domain.model.Lyrics?, translation: List<String?>?, translateOn: Boolean, modifier: Modifier) {
     val container = LocalAppContainer.current
