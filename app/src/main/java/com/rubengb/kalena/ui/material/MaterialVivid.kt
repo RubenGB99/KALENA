@@ -112,4 +112,3 @@ private fun StageLayer(lights: List<Color>?, height: Dp, modifier: Modifier = Mo
         MaterialAura(height = height, strength = 1.2f, colours = lights)
     }
 }
-}
