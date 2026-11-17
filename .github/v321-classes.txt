@@ -1,7 +1,0 @@
-AppAuditTabletShots
-CardCoverTabletShots
-CardCoverPortraitShots
-CardCoverSplitShots
-CardCoverColumnShots
-ProposalTabletShots
-SUITE
