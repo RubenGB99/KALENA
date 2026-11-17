@@ -30,6 +30,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -104,11 +105,15 @@ fun MaterialShelfHead(title: String) {
 /** The prototype's album card: 148 wide, cover 16 corners, title-m 14/20 and the artist. */
 @Composable
 fun MaterialAlbumCard(title: String, subtitle: String?, art: ArtworkRef?, onClick: () -> Unit) {
-    val scheme = MaterialTheme.colorScheme
-    Column(Modifier.width(148.dp).clickable(role = Role.Button, onClick = onClick).semantics(mergeDescendants = true) {}) {
-        Artwork(art, contentDescription = null, modifier = Modifier.size(148.dp), size = ArtSize.MEDIUM, shape = RoundedCornerShape(16.dp), placeholderIcon = Icons.Rounded.Album)
-        Text(title, style = MaterialTheme.typography.titleSmall, color = scheme.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 8.dp))
-        if (subtitle != null) Text(subtitle, style = MaterialTheme.typography.bodyMedium, color = scheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+    // The new Material (Rubén, 16-nov): the cover inside a card of its own colour, its name under it.
+    val tint = rememberCardTint(art, amount = 0.70f)
+    Column(
+        Modifier.width(164.dp).clip(RoundedCornerShape(24.dp)).background(tint)
+            .clickable(role = Role.Button, onClick = onClick).padding(8.dp).semantics(mergeDescendants = true) {},
+    ) {
+        Artwork(art, contentDescription = null, modifier = Modifier.size(148.dp), size = ArtSize.MEDIUM, shape = RoundedCornerShape(18.dp), placeholderIcon = Icons.Rounded.Album)
+        Text(title, style = MaterialTheme.typography.titleSmall.copy(fontWeight = androidx.compose.ui.text.font.FontWeight(650)), color = Color.White, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(start = 4.dp, end = 4.dp, top = 10.dp))
+        Text(subtitle ?: " ", style = MaterialTheme.typography.bodyMedium, color = Color.White.copy(alpha = 0.75f), maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(start = 4.dp, end = 4.dp, bottom = 4.dp))
     }
 }
 
@@ -118,7 +123,7 @@ fun LazyListScope.materialAlbumShelf(key: String, title: String, albums: List<Al
     item(key = key) {
         Column(Modifier.padding(bottom = 8.dp)) {
             MaterialShelfHead(title)
-            LazyRow(contentPadding = PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            LazyRow(contentPadding = PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 items(albums, key = { key + it.id }) { a -> MaterialAlbumCard(a.title, a.artistLine.ifBlank { null }, a.artwork) { onOpen(a) } }
             }
         }
@@ -129,44 +134,66 @@ fun LazyListScope.materialAlbumShelf(key: String, title: String, albums: List<Al
 @Composable
 fun MaterialWeekList(songs: List<Song>, onPlay: (Int) -> Unit) {
     val scheme = MaterialTheme.colorScheme
-    Column(Modifier.padding(horizontal = 8.dp)) {
-        songs.forEachIndexed { i, s ->
-            // A long press opens the song's menu (anchored at the row's end).
-            var open by remember { mutableStateOf(false) }
-            val menu = rememberSongMenu(s)
-            menu.dialogs()
-            Row(
-                Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).songRowClicks(onPlay = { onPlay(i) }, onMenu = { open = true }).padding(8.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(16.dp),
-            ) {
-                Text("${i + 1}", style = MaterialTheme.typography.titleMedium, color = scheme.onSurfaceVariant, textAlign = TextAlign.Center, modifier = Modifier.width(20.dp))
-                Artwork(s.artwork, contentDescription = null, modifier = Modifier.size(48.dp), size = ArtSize.SMALL, shape = RoundedCornerShape(8.dp))
+    // The new Material: the five in one container (Expressive's grouped list), big numbers in colour.
+    // Wide (a tablet, Jorge 16-nov: «esa parte vacía»): in columns of at least 340, read down
+    // (1-2-3 | 4-5), so the container is never a strip of empty colour beside short titles.
+    androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
+        val columns = ((maxWidth - 8.dp) / 340.dp).toInt().coerceIn(1, 3).coerceAtMost(songs.size.coerceAtLeast(1))
+        val perColumn = (songs.size + columns - 1) / columns
+        Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(28.dp)).background(scheme.surfaceContainer).padding(vertical = 6.dp, horizontal = 4.dp)) {
+            for (c in 0 until columns) {
                 Column(Modifier.weight(1f)) {
-                    Text(s.title, style = MaterialTheme.typography.bodyLarge, color = scheme.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    Text(s.artistLine, style = MaterialTheme.typography.bodyMedium, color = scheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    for (i in c * perColumn until minOf(songs.size, (c + 1) * perColumn)) WeekRow(i, songs[i], onPlay)
                 }
-                Box { MaterialMenu(open, { open = false }, menu.entries) }
             }
         }
+    }
+}
+
+@Composable
+private fun WeekRow(i: Int, s: Song, onPlay: (Int) -> Unit) {
+    val scheme = MaterialTheme.colorScheme
+    // A long press opens the song's menu (anchored at the row's end).
+    var open by remember { mutableStateOf(false) }
+    val menu = rememberSongMenu(s)
+    menu.dialogs()
+    Row(
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).songRowClicks(onPlay = { onPlay(i) }, onMenu = { open = true }).padding(8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(16.dp),
+    ) {
+        Text("${i + 1}", style = MaterialTheme.typography.headlineSmall.copy(fontWeight = androidx.compose.ui.text.font.FontWeight(750)), color = scheme.primary, textAlign = TextAlign.Center, modifier = Modifier.width(28.dp))
+        Artwork(s.artwork, contentDescription = null, modifier = Modifier.size(52.dp), size = ArtSize.SMALL, shape = RoundedCornerShape(14.dp))
+        Column(Modifier.weight(1f)) {
+            Text(s.title, style = MaterialTheme.typography.bodyLarge, color = scheme.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(s.artistLine, style = MaterialTheme.typography.bodyMedium, color = scheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        }
+        Box { MaterialMenu(open, { open = false }, menu.entries) }
     }
 }
 
 /** «Un día como hoy»: a 28-corner card, the cover 72 with 16 corners, title-m and the artist. */
 @Composable
 fun MaterialOnThisDay(day: HomeDay.OnThisDay, onOpen: () -> Unit) {
+    // The new Material: a big card of the album's colour, its cover large and the year in a tag.
+    val tint = rememberCardTint(day.art, amount = 0.85f)
     val scheme = MaterialTheme.colorScheme
     Row(
-        Modifier.padding(horizontal = 16.dp).fillMaxWidth().clip(RoundedCornerShape(28.dp)).background(scheme.surfaceContainer)
-            .clickable(role = Role.Button, onClick = onOpen).padding(16.dp)
+        Modifier.padding(horizontal = 16.dp).fillMaxWidth().clip(RoundedCornerShape(32.dp))
+            .background(androidx.compose.ui.graphics.Brush.linearGradient(listOf(tint, scheme.surfaceContainer)))
+            .clickable(role = Role.Button, onClick = onOpen).padding(14.dp)
             .semantics(mergeDescendants = true) { contentDescription = "${day.album}, de ${day.artist}. Lo escuchaste un día como hoy de ${day.year}" },
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(16.dp),
     ) {
-        Artwork(day.art, contentDescription = null, modifier = Modifier.size(72.dp), size = ArtSize.SMALL, shape = RoundedCornerShape(16.dp), placeholderIcon = Icons.Rounded.Album)
+        Artwork(day.art, contentDescription = null, modifier = Modifier.size(112.dp), size = ArtSize.MEDIUM, shape = RoundedCornerShape(22.dp), placeholderIcon = Icons.Rounded.Album)
         Column(Modifier.weight(1f)) {
-            Text(day.album, style = MaterialTheme.typography.titleMedium, color = scheme.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            Text(day.artist, style = MaterialTheme.typography.bodyMedium, color = scheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(
+                "${day.year}", style = MaterialTheme.typography.labelLarge.copy(fontWeight = androidx.compose.ui.text.font.FontWeight(700)), color = scheme.onPrimaryContainer,
+                modifier = Modifier.clip(RoundedCornerShape(10.dp)).background(scheme.primaryContainer).padding(horizontal = 10.dp, vertical = 3.dp),
+            )
+            Text(day.album, style = MaterialTheme.typography.titleLarge.copy(fontWeight = androidx.compose.ui.text.font.FontWeight(750)), color = Color.White, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 8.dp))
+            Text(day.artist, style = MaterialTheme.typography.bodyMedium, color = Color.White.copy(alpha = 0.78f), maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
     }
 }
@@ -176,7 +203,8 @@ fun MaterialOnThisDay(day: HomeDay.OnThisDay, onOpen: () -> Unit) {
 fun MaterialArtistOfDay(artist: Artist, onOpen: () -> Unit) {
     val scheme = MaterialTheme.colorScheme
     Row(
-        Modifier.padding(horizontal = 16.dp).fillMaxWidth().clip(RoundedCornerShape(28.dp)).background(scheme.surfaceContainer)
+        Modifier.padding(horizontal = 16.dp).fillMaxWidth().clip(RoundedCornerShape(32.dp))
+            .background(androidx.compose.ui.graphics.Brush.linearGradient(listOf(scheme.surfaceContainer, rememberCardTint(artist.artwork, amount = 0.85f))))
             .clickable(role = Role.Button, onClick = onOpen).padding(16.dp)
             .semantics(mergeDescendants = true) {},
         verticalAlignment = Alignment.CenterVertically,
@@ -184,8 +212,8 @@ fun MaterialArtistOfDay(artist: Artist, onOpen: () -> Unit) {
     ) {
         // With no picture in Jellyfin it still says where it is (its initials stand in), so the artist's
         // page opens out of it and goes back into it as the prototype's (`openArtist(spot)`).
-        Artwork(artist.artwork ?: com.rubengb.kalena.domain.model.ArtworkRef(artist.id, null), contentDescription = null, modifier = Modifier.size(88.dp), size = ArtSize.SMALL, shape = CookieShape, placeholderIcon = Icons.Rounded.Person, monogram = artist.name)
-        Text(artist.name, style = MaterialTheme.typography.titleLarge.copy(fontWeight = androidx.compose.ui.text.font.FontWeight(500)), color = scheme.onSurface, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+        Artwork(artist.artwork ?: com.rubengb.kalena.domain.model.ArtworkRef(artist.id, null), contentDescription = null, modifier = Modifier.size(112.dp), size = ArtSize.MEDIUM, shape = CookieShape, placeholderIcon = Icons.Rounded.Person, monogram = artist.name)
+        Text(artist.name, style = MaterialTheme.typography.headlineSmall.copy(fontWeight = androidx.compose.ui.text.font.FontWeight(750)), color = Color.White, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
     }
 }
 

@@ -108,6 +108,15 @@ fun MaterialMiniPlayer(
     fold: () -> Float = { 0f },
     /** Copy drawn inside the opening player: only texts and controls, no surface, no touch. */
     ghost: Boolean = false,
+    /**
+     * The new Material's mini (Rubén's brief of 15-nov, «Cider», piece 1): a 64-high pill, the cover
+     * 44 with 12 corners 12 from the edge, play a 48 circle in the cover's accent, «next» bare, the
+     * progress under the texts. [collapse] 0 → 1 makes it the folded cover (48, Cookie 12, its
+     * surface gone), its box given by the bar; [contentAlpha] fades the texts and controls.
+     */
+    cider: Boolean = false,
+    collapse: () -> Float = { 0f },
+    contentAlpha: () -> Float = { 1f },
 ) {
     val container = LocalAppContainer.current
     val navigator = LocalNavigator.current
@@ -154,14 +163,19 @@ fun MaterialMiniPlayer(
         launch { delay(40); textA.animateTo(1f, spec) }
     }
 
-    val f = fold().coerceIn(0f, 1f)
+    val f = if (cider) 0f else fold().coerceIn(0f, 1f)
+    if (!ghost) androidx.compose.runtime.SideEffect { morph.miniCider = cider; morph.miniCollapse = if (cider) collapse().coerceIn(0f, 1f) else 0f }
+    // Folded, play and «next» are gone: not touchable either while they fade (independent review, 15-nov).
+    val controlsOn by remember { androidx.compose.runtime.derivedStateOf { contentAlpha() > 0.5f } }
+    val k = if (cider) collapse().coerceIn(0f, 1f) else 0f
     val corner = lerpDp(20.dp, 18.dp, f)
-    val shape = RoundedCornerShape(corner)
-    val artSize = lerpDp(48.dp, 40.dp, f)
+    val shape = if (cider) RoundedCornerShape(50) else RoundedCornerShape(corner)
+    val artSize = if (cider) lerpDp(44.dp, 48.dp, k) else lerpDp(48.dp, 40.dp, f)
+    val artShape = if (cider) remember { MorphShape(androidx.graphics.shapes.Morph(CiderShapes.miniCover, ExpressiveShapes.cookie12)) { collapse().coerceIn(0f, 1f) } } else RoundedCornerShape(12.dp)
     val fadeOf: (Float) -> Float = { x -> 1f - (abs(x) / with(density) { 180.dp.toPx() }).coerceIn(0f, 1f) * 0.8f }
 
     val interactive = if (ghost) Modifier.clearAndSetSemantics {} else Modifier
-        .materialGlass(shape, GlassKind.MINI)
+        .then(if (cider) Modifier else Modifier.materialGlass(shape, GlassKind.MINI))
         .onGloballyPositioned { morph.miniBounds = it.rectInRoot() }
         .pointerInput(song.id) {
             var vertical = false
@@ -211,7 +225,8 @@ fun MaterialMiniPlayer(
                     total += amount
                     if (!vertical && !horizontal) {
                         // Prototype: sideways once past 10 and more sideways than up; up from 8.
-                        if (abs(total.x) > 10.dp.toPx() && abs(total.x) > abs(total.y)) horizontal = true
+                        // (Folded to its cover it does not slide: it left its place, over the bar.)
+                        if (abs(total.x) > 10.dp.toPx() && abs(total.x) > abs(total.y) && !(cider && collapse() > 0.5f)) horizontal = true
                         else if (-total.y >= 8.dp.toPx()) vertical = true
                     }
                     if (vertical && morph.swipeOpens) morph.dragByNow(scope, amount.y)
@@ -237,78 +252,6 @@ fun MaterialMiniPlayer(
             )
         }
 
-    Box(modifier.fillMaxWidth().then(interactive)) {
-        Row(Modifier.fillMaxSize().padding(start = 8.dp, end = lerpDp(8.dp, 2.dp, f)), verticalAlignment = Alignment.CenterVertically) {
-            // The cover: its picture moves inside its rounded frame (overflow hidden).
-            Box(
-                Modifier
-                    .size(artSize)
-                    .then(if (ghost) Modifier else Modifier.onGloballyPositioned { morph.miniArt = it.rectInRoot() })
-                    .graphicsLayer {
-                        // While the player opens or closes, the travelling cover is drawn by the morph,
-                        // once it has its picture; until then the mini's own (in the growing box, the
-                        // ghost's) stays: the audit, 13-nov, measured a first frame with no cover at all.
-                        alpha = if (morph.travellerShown && (ghost || morph.progress.value > 0f)) 0f else fadeOf(dragX)
-                        translationX = dragX * 0.8f
-                    }
-                    .clip(RoundedCornerShape(12.dp))
-                    .clipToBounds(),
-            ) {
-                val radioCover = if (radio) rememberRadioCover(state.liveTitle) else null
-                Artwork(
-                    radioCover ?: song.artwork,
-                    contentDescription = null,
-                    modifier = Modifier.fillMaxSize().graphicsLayer { translationX = artX.value; alpha = artA.value },
-                    size = ArtSize.SMALL,
-                    shape = RoundedCornerShape(12.dp),
-                    placeholderIcon = if (radio) Icons.Rounded.Radio else Icons.Rounded.MusicNote,
-                    iconBehind = !radio,
-                    onPicture = if (ghost) null else { d -> morph.miniPicture = d; morph.miniPictureOf = radioCover ?: song.artwork },
-                )
-            }
-            Spacer(Modifier.width(12.dp))
-            // The texts move inside their own room (Jorge, 3-nov: sliding, they went over pause
-            // and «next»).
-            Column(
-                Modifier.weight(1f).clipToBounds().graphicsLayer {
-                    translationX = dragX + textX.value
-                    alpha = fadeOf(dragX) * textA.value
-                },
-            ) {
-                // What does not fit moves, as in Galaxy (Jorge's list of 8-nov).
-                com.rubengb.kalena.ui.components.MarqueeText(song.title, MaterialTheme.typography.labelLarge, scheme.onSurface, Modifier.fillMaxWidth())
-                com.rubengb.kalena.ui.components.MarqueeText(song.artistLine, MaterialTheme.typography.bodyMedium, scheme.onSurfaceVariant, Modifier.fillMaxWidth())
-            }
-            Spacer(Modifier.width(12.dp))
-            // «Previous» before play (Jorge's list of 8-nov); folding, it goes as «next» does.
-            if (f < 1f) {
-                Box(Modifier.width(lerpDp(48.dp, 0.dp, f)).clipToBounds().graphicsLayer { alpha = (1f - f * 2f).coerceIn(0f, 1f) }) {
-                    Box(Modifier.requiredWidth(48.dp)) {
-                        MiniControl(
-                            "skip_previous", "Anterior", touchable = !ghost && f < 0.5f, dimmed = false,
-                            onClick = { if (radio) container.player.previousSong() else container.player.previous() },
-                        )
-                    }
-                }
-                Spacer(Modifier.width(lerpDp(12.dp, 0.dp, f)))
-            }
-            MiniControl(
-                if (state.isPlaying) "pause" else "play_arrow",
-                if (state.isPlaying) "Pausar" else "Reproducir",
-                touchable = !ghost,
-                dimmed = false,
-                onClick = container.player::togglePlayPause,
-            )
-            // Folding, «next» narrows to nothing and its gap closes (prototype: width 48 → 0, margin 0 → −12, fading 2 × as fast).
-            if (f < 1f) {
-                Spacer(Modifier.width(lerpDp(12.dp, 0.dp, f)))
-                Box(Modifier.width(lerpDp(48.dp, 0.dp, f)).clipToBounds().graphicsLayer { alpha = (1f - f * 2f).coerceIn(0f, 1f) }) {
-                    Box(Modifier.requiredWidth(48.dp)) {
-                        MiniControl("skip_next", "Siguiente", touchable = !ghost && state.hasNext && f < 0.5f, dimmed = !state.hasNext, onClick = container.player::next)
-                    }
-                }
-            }
-        }
         val duration = state.durationMs.takeIf { it > 0 } ?: song.durationMs
         val fraction = if (duration > 0) (position.toFloat() / duration).coerceIn(0f, 1f) else 0f
         // The line of progress (Jorge, 3-nov: a dash under the cover that hardly said where the
@@ -328,7 +271,120 @@ fun MaterialMiniPlayer(
         val shown = if (playingNow) frameFraction else androidx.compose.runtime.rememberUpdatedState(fraction)
         val track = scheme.onSurface.copy(alpha = 0.14f)
         val fill = scheme.primary
-        if (!radio && !ghost) Box(
+    Box(modifier.fillMaxWidth().then(interactive)) {
+        // (The pill's surface on its own layer, fading as it becomes the folded cover.)
+        if (cider && !ghost) Box(Modifier.matchParentSize().graphicsLayer { alpha = 1f - collapse().coerceIn(0f, 1f) }.materialGlass(shape, GlassKind.MINI))
+        Row(
+            Modifier.fillMaxSize().padding(start = if (cider) lerpDp(10.dp, 0.dp, k) else 8.dp, end = if (cider) lerpDp(8.dp, 0.dp, k) else lerpDp(8.dp, 2.dp, f)),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            // The cover: its picture moves inside its rounded frame (overflow hidden).
+            Box(
+                Modifier
+                    .size(artSize)
+                    .then(if (ghost) Modifier else Modifier.onGloballyPositioned { morph.miniArt = it.rectInRoot() })
+                    .graphicsLayer {
+                        // While the player opens or closes, the travelling cover is drawn by the morph,
+                        // once it has its picture; until then the mini's own (in the growing box, the
+                        // ghost's) stays: the audit, 13-nov, measured a first frame with no cover at all.
+                        alpha = if (morph.travellerShown && (ghost || morph.progress.value > 0f)) 0f else fadeOf(dragX)
+                        translationX = dragX * 0.8f
+                    }
+                    // Folded, the cover is a button of its own, with its shadow (piece 1): a round one (the
+                    // cookie's own outline, concave, cost 100 s a frame to shadow in the tests).
+                    .then(if (cider && k > 0f) Modifier.graphicsLayer { shadowElevation = 6.dp.toPx() * k; this.shape = CircleShape; clip = false } else Modifier)
+                    .clip(artShape)
+                    .clipToBounds(),
+            ) {
+                val radioCover = if (radio) rememberRadioCover(state.liveTitle) else null
+                Artwork(
+                    radioCover ?: song.artwork,
+                    contentDescription = null,
+                    modifier = Modifier.fillMaxSize().graphicsLayer { translationX = artX.value; alpha = artA.value },
+                    size = ArtSize.SMALL,
+                    shape = if (cider) androidx.compose.ui.graphics.RectangleShape else RoundedCornerShape(12.dp),
+                    placeholderIcon = if (radio) Icons.Rounded.Radio else Icons.Rounded.MusicNote,
+                    iconBehind = !radio,
+                    onPicture = if (ghost) null else { d -> morph.miniPicture = d; morph.miniPictureOf = radioCover ?: song.artwork },
+                )
+            }
+            if (cider) {
+                // Everything but the cover, fading on its own clock while it folds (piece 1).
+                Row(Modifier.weight(1f).clipToBounds().graphicsLayer { alpha = contentAlpha().coerceIn(0f, 1f) }, verticalAlignment = Alignment.CenterVertically) {
+                    Spacer(Modifier.width(12.dp))
+                    Column(
+                        Modifier.weight(1f).clipToBounds().graphicsLayer {
+                            translationX = dragX + textX.value
+                            alpha = fadeOf(dragX) * textA.value
+                        },
+                    ) {
+                        com.rubengb.kalena.ui.components.MarqueeText(song.title, MaterialTheme.typography.titleMedium, scheme.onSurface, Modifier.fillMaxWidth())
+                        com.rubengb.kalena.ui.components.MarqueeText(song.artistLine, MaterialTheme.typography.bodyMedium, scheme.onSurfaceVariant, Modifier.fillMaxWidth())
+                        // The progress, a 3 line under the texts.
+                        if (!radio && !ghost) Box(
+                            Modifier
+                                .padding(top = 6.dp)
+                                .fillMaxWidth()
+                                .height(3.dp)
+                                .then(if (playingNow) Modifier.preferredFrameRate(androidx.compose.ui.FrameRateCategory.Normal) else Modifier)
+                                .drawBehind {
+                                    val r = androidx.compose.ui.geometry.CornerRadius(size.height / 2)
+                                    drawRoundRect(track, cornerRadius = r)
+                                    val w = size.width * shown.value.coerceIn(0f, 1f)
+                                    if (w > 0f) drawRoundRect(fill, size = androidx.compose.ui.geometry.Size(w.coerceAtLeast(size.height), size.height), cornerRadius = r)
+                                },
+                        )
+                    }
+                    Spacer(Modifier.width(8.dp))
+                    CiderPlay(state.isPlaying, touchable = !ghost && controlsOn, onClick = container.player::togglePlayPause)
+                    MiniControl("skip_next", "Siguiente", touchable = !ghost && controlsOn && state.hasNext, dimmed = !state.hasNext, onClick = container.player::next)
+                }
+            } else {
+                Spacer(Modifier.width(12.dp))
+                // The texts move inside their own room (Jorge, 3-nov: sliding, they went over pause
+                // and «next»).
+                Column(
+                    Modifier.weight(1f).clipToBounds().graphicsLayer {
+                        translationX = dragX + textX.value
+                        alpha = fadeOf(dragX) * textA.value
+                    },
+                ) {
+                    // What does not fit moves, as in Galaxy (Jorge's list of 8-nov).
+                    com.rubengb.kalena.ui.components.MarqueeText(song.title, MaterialTheme.typography.labelLarge, scheme.onSurface, Modifier.fillMaxWidth())
+                    com.rubengb.kalena.ui.components.MarqueeText(song.artistLine, MaterialTheme.typography.bodyMedium, scheme.onSurfaceVariant, Modifier.fillMaxWidth())
+                }
+                Spacer(Modifier.width(12.dp))
+                // «Previous» before play (Jorge's list of 8-nov); folding, it goes as «next» does.
+                if (f < 1f) {
+                    Box(Modifier.width(lerpDp(48.dp, 0.dp, f)).clipToBounds().graphicsLayer { alpha = (1f - f * 2f).coerceIn(0f, 1f) }) {
+                        Box(Modifier.requiredWidth(48.dp)) {
+                            MiniControl(
+                                "skip_previous", "Anterior", touchable = !ghost && f < 0.5f, dimmed = false,
+                                onClick = { if (radio) container.player.previousSong() else container.player.previous() },
+                            )
+                        }
+                    }
+                    Spacer(Modifier.width(lerpDp(12.dp, 0.dp, f)))
+                }
+                MiniControl(
+                    if (state.isPlaying) "pause" else "play_arrow",
+                    if (state.isPlaying) "Pausar" else "Reproducir",
+                    touchable = !ghost,
+                    dimmed = false,
+                    onClick = container.player::togglePlayPause,
+                )
+                // Folding, «next» narrows to nothing and its gap closes (prototype: width 48 → 0, margin 0 → −12, fading 2 × as fast).
+                if (f < 1f) {
+                    Spacer(Modifier.width(lerpDp(12.dp, 0.dp, f)))
+                    Box(Modifier.width(lerpDp(48.dp, 0.dp, f)).clipToBounds().graphicsLayer { alpha = (1f - f * 2f).coerceIn(0f, 1f) }) {
+                        Box(Modifier.requiredWidth(48.dp)) {
+                            MiniControl("skip_next", "Siguiente", touchable = !ghost && state.hasNext && f < 0.5f, dimmed = !state.hasNext, onClick = container.player::next)
+                        }
+                    }
+                }
+            }
+        }
+        if (!radio && !ghost && !cider) Box(
             Modifier
                 .align(Alignment.BottomStart)
                 .padding(start = 20.dp, end = 20.dp, bottom = 2.dp)
@@ -343,6 +399,23 @@ fun MaterialMiniPlayer(
                 },
         )
     }
+}
+
+/** The new mini's play / pause: a 48 circle filled with the cover's accent (piece 1). */
+@Composable
+private fun CiderPlay(playing: Boolean, touchable: Boolean, onClick: () -> Unit) {
+    val scheme = MaterialTheme.colorScheme
+    val bg by androidx.compose.animation.animateColorAsState(scheme.primary, MaterialMotion.springColor(), label = "ciderPlay")
+    val label = if (playing) "Pausar" else "Reproducir"
+    Box(
+        Modifier
+            .size(48.dp)
+            .clip(CircleShape)
+            .background(bg)
+            .clickable(enabled = touchable, role = Role.Button, onClickLabel = label, onClick = onClick)
+            .semantics { contentDescription = label },
+        contentAlignment = Alignment.Center,
+    ) { MSym(if (playing) "pause" else "play_arrow", fill = true, tint = scheme.onPrimary) }
 }
 
 /** A 48 round control of the mini-player (`#mini .ctl`): the icon in the text colour, filled. */

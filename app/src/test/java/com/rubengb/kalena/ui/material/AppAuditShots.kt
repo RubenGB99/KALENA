@@ -32,7 +32,9 @@ open class AppAuditShots : MaterialShots() {
         for (y in 0 until bmp.height step 4) for (x in 0 until bmp.width step 4) {
             val c = bmp.getPixel(x, y)
             val rr = (c shr 16) and 0xFF; val g = (c shr 8) and 0xFF; val b = c and 0xFF
-            if (b > rr + 50 && b > g + 20) { if (r == null) r = android.graphics.Rect(x, y, x, y) else r.union(x, y) }
+            // (Only the cover's light part: the new Material's stage behind the player takes the
+            // cover's blue too, at most ~120 in its strongest channel, see PlayerAuditShots.hue.)
+            if (b > rr + 50 && b > g + 20 && b >= 150) { if (r == null) r = android.graphics.Rect(x, y, x, y) else r.union(x, y) }
         }
         return r
     }
@@ -105,7 +107,14 @@ open class AppAuditShots : MaterialShots() {
         for (k in 1 until boxes.size) {
             val a = boxes[k - 1]!!; val b = boxes[k]!!
             val move = kotlin.math.hypot((b.exactCenterX() - a.exactCenterX()).toDouble(), (b.exactCenterY() - a.exactCenterY()).toDouble())
-            assertTrue("$name: the cover jumps at frame $k: ${a.flattenToString()} → ${b.flattenToString()}", move < w / 6.0)
+            // A sixth of the screen a frame; a little more (up to a quarter) only at the top of a
+            // smooth curve, where the steps on both sides are nearly as long. (16-nov, phone: the
+            // pill's opening peaks at 202 px a frame, between steps of 172 and 195, on a screen
+            // 1200 wide: a fast movement, not a jump; Cider's trial measured 199.)
+            fun step(i: Int) = if (i < 1 || i >= boxes.size) 0.0 else kotlin.math.hypot((boxes[i]!!.exactCenterX() - boxes[i - 1]!!.exactCenterX()).toDouble(), (boxes[i]!!.exactCenterY() - boxes[i - 1]!!.exactCenterY()).toDouble())
+            // (Only the one longest step of its curve: a run of long steps is not a peak; review of 16-nov.)
+            val smoothPeak = move < w / 4.0 && step(k - 1) >= 0.8 * move && step(k + 1) >= 0.8 * move && move >= step(k - 1) && move >= step(k + 1)
+            assertTrue("$name: the cover jumps at frame $k: ${a.flattenToString()} → ${b.flattenToString()}", move < w / 6.0 || smoothPeak)
             assertTrue("$name: its size jumps at frame $k: ${a.width()} → ${b.width()}", kotlin.math.abs(b.width() - a.width()) < 0.15f * biggest + 8)
         }
     }
@@ -231,7 +240,11 @@ open class AppAuditShots : MaterialShots() {
         playing(song("Prueba Azul", "Kalena Pruebas").copy(artwork = art("audit_now_blue", 215f)), isPlaying = false)
         val open = MutableStateFlow(0)
         compose.mainClock.autoAdvance = false
-        setMaterial(0xFFE91E63.toInt()) { MainScaffold(layoutClass, open, mode) }
+        var dispatcher: androidx.activity.OnBackPressedDispatcher? = null
+        setMaterial(0xFFE91E63.toInt()) {
+            dispatcher = androidx.activity.compose.LocalOnBackPressedDispatcherOwner.current?.onBackPressedDispatcher
+            MainScaffold(layoutClass, open, mode)
+        }
         repeat(30) { Thread.sleep(20); org.robolectric.shadows.ShadowLooper.idleMainLooper(); compose.mainClock.advanceTimeBy(100) }
         val failures = ArrayList<String>()
         fun step(name: String, act: () -> Unit) {
@@ -256,6 +269,9 @@ open class AppAuditShots : MaterialShots() {
         step("page_settings_lyrics") { compose.onAllNodesWithText("Letras").onFirst().performClick() }
         step("page_settings_back") { back() }
         step("page_profile_back") { back() }
+        // Perfil › Inicio: both over the new Material's light, neither with a background of its own
+        // (final review, 17-nov: they were legible over each other).
+        step("page_home_back") { compose.runOnUiThread { dispatcher!!.onBackPressed() } }
         assertTrue("pages: $failures", failures.isEmpty())
     }
 

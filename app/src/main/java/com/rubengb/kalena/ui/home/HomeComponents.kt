@@ -47,12 +47,15 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.compositeOver
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.rubengb.kalena.data.repository.Mood
 import com.rubengb.kalena.data.repository.QuickItem
 import com.rubengb.kalena.data.repository.SmartMix
@@ -286,11 +289,13 @@ private fun MaterialQuickTile(item: QuickItem, playing: Boolean, onClick: () -> 
     val press = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
     val pressed by press.collectIsPressedAsState()
     val corner by androidx.compose.animation.core.animateDpAsState(
-        if (pressed) 22.dp else 14.dp,
-        androidx.compose.animation.core.tween(250, easing = androidx.compose.animation.core.CubicBezierEasing(0.2f, 0f, 0f, 1f)),
+        if (pressed) 28.dp else 16.dp,
+        androidx.compose.animation.core.spring(dampingRatio = 0.6f, stiffness = 900f),
         label = "quickCorner",
     )
-    val bg by androidx.compose.animation.animateColorAsState(if (pressed) scheme.surfaceContainerHighest else scheme.surfaceContainer, androidx.compose.animation.core.tween(200), label = "quickBg")
+    // The new Material (Rubén, 16-nov: «con más color»): each pill in its own cover's colour.
+    val tint = com.rubengb.kalena.ui.material.rememberCardTint(item.artwork, item.localCover, amount = 0.55f)
+    val bg by androidx.compose.animation.animateColorAsState(if (pressed) Color.White.copy(alpha = 0.10f).compositeOver(tint) else tint, androidx.compose.animation.core.tween(200), label = "quickBg")
     Row(
         modifier
             .height(56.dp)
@@ -339,42 +344,60 @@ private val MIX_CORNER = 12.dp
  */
 @Composable
 private fun MaterialMixCard(mix: SmartMix, onClick: () -> Unit) {
-    val scheme = MaterialTheme.colorScheme
+    // The new Material (Rubén, 16-nov): the mix is a card of its own colour (its first cover's),
+    // the block of four covers inside it, its name big and white, and a round play button that
+    // squares itself while pressed (Expressive's shape morph).
+    val tint = com.rubengb.kalena.ui.material.rememberCoverLights(mix.covers.firstOrNull())?.let { com.rubengb.kalena.ui.material.stageTone(it[0], 0.42f) }
+        ?: MaterialTheme.colorScheme.surfaceContainerHigh
+    val shownTint by androidx.compose.animation.animateColorAsState(tint, androidx.compose.animation.core.tween(400), label = "mixTint")
+    val press = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
+    val pressed by press.collectIsPressedAsState()
+    val scale by androidx.compose.animation.core.animateFloatAsState(if (pressed) 0.96f else 1f, androidx.compose.animation.core.spring(dampingRatio = 0.55f, stiffness = 700f), label = "mixScale")
     Column(
         Modifier
-            .width(196.dp)
-            .clickable(role = Role.Button, onClickLabel = "Reproducir mezcla", onClick = onClick)
+            .width(212.dp)
+            .graphicsLayer { scaleX = scale; scaleY = scale }
+            .clip(androidx.compose.foundation.shape.RoundedCornerShape(28.dp))
+            .background(shownTint)
+            .clickable(interactionSource = press, indication = null, role = Role.Button, onClickLabel = "Reproducir mezcla", onClick = onClick)
+            .padding(10.dp)
             .semantics(mergeDescendants = true) { contentDescription = "${mix.title}. ${mix.subtitle}" },
     ) {
-        // Rubén, 3-nov: one block, the four covers touching, its outer corners sharper (12, not 28).
         val tile = androidx.compose.ui.graphics.RectangleShape
-        Box(Modifier.fillMaxWidth().aspectRatio(1f).clip(androidx.compose.foundation.shape.RoundedCornerShape(MIX_CORNER))) {
-            val covers = mix.covers
-            if (covers.size >= 4) {
-                Column(Modifier.fillMaxSize()) {
-                    for (r in 0 until 2) {
-                        Row(Modifier.weight(1f)) {
-                            for (c in 0 until 2) {
-                                Artwork(covers[r * 2 + c], contentDescription = null, modifier = Modifier.weight(1f).fillMaxHeight(), size = ArtSize.SMALL, shape = tile)
+        Box(Modifier.fillMaxWidth().aspectRatio(1f)) {
+            Box(Modifier.fillMaxSize().clip(androidx.compose.foundation.shape.RoundedCornerShape(20.dp))) {
+                val covers = mix.covers
+                if (covers.size >= 4) {
+                    Column(Modifier.fillMaxSize()) {
+                        for (r in 0 until 2) {
+                            Row(Modifier.weight(1f)) {
+                                for (c in 0 until 2) {
+                                    Artwork(covers[r * 2 + c], contentDescription = null, modifier = Modifier.weight(1f).fillMaxHeight(), size = ArtSize.SMALL, shape = tile)
+                                }
                             }
                         }
                     }
+                } else {
+                    Artwork(covers.firstOrNull(), contentDescription = null, modifier = Modifier.fillMaxSize(), size = ArtSize.MEDIUM, shape = tile, placeholderIcon = Icons.Rounded.AutoAwesome)
                 }
-            } else {
-                Artwork(covers.firstOrNull(), contentDescription = null, modifier = Modifier.fillMaxSize(), size = ArtSize.MEDIUM, shape = tile, placeholderIcon = Icons.Rounded.AutoAwesome)
             }
+            val corner by androidx.compose.animation.core.animateDpAsState(if (pressed) 14.dp else 26.dp, androidx.compose.animation.core.spring(dampingRatio = 0.6f, stiffness = 900f), label = "mixPlay")
+            Box(
+                Modifier.align(Alignment.BottomEnd).padding(8.dp).size(52.dp)
+                    .clip(androidx.compose.foundation.shape.RoundedCornerShape(corner))
+                    .background(MaterialTheme.colorScheme.primaryContainer),
+                contentAlignment = Alignment.Center,
+            ) { Icon(Icons.Rounded.PlayArrow, contentDescription = null, tint = MaterialTheme.colorScheme.onPrimaryContainer, modifier = Modifier.size(28.dp)) }
         }
-        Spacer(Modifier.height(8.dp))
         Text(
             mix.title,
-            style = MaterialTheme.typography.labelMedium.copy(fontWeight = androidx.compose.ui.text.font.FontWeight(500), letterSpacing = androidx.compose.ui.unit.TextUnit.Unspecified),
-            color = scheme.onSecondaryContainer,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.clip(androidx.compose.foundation.shape.RoundedCornerShape(8.dp)).background(scheme.secondaryContainer).padding(horizontal = 8.dp, vertical = 2.dp),
+            style = MaterialTheme.typography.titleLarge.copy(fontWeight = androidx.compose.ui.text.font.FontWeight(750), fontSize = 20.sp, lineHeight = 24.sp),
+            color = Color.White, maxLines = 1, overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.padding(start = 6.dp, end = 6.dp, top = 12.dp),
         )
-        Spacer(Modifier.height(8.dp))
-        // Prototype `.mix b`: title-m at 14/20 in the text colour (who is in it).
-        Text(mix.subtitle, style = MaterialTheme.typography.titleSmall, color = scheme.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Text(
+            mix.subtitle, style = MaterialTheme.typography.bodyMedium, color = Color.White.copy(alpha = 0.78f), minLines = 2, maxLines = 2, overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.padding(start = 6.dp, end = 6.dp, top = 2.dp, bottom = 6.dp),
+        )
     }
 }

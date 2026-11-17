@@ -148,6 +148,8 @@ fun HomeScreen(contentPadding: PaddingValues) {
     com.rubengb.kalena.ui.navigation.ScrollToTopOnRequest { vm.listState.animateScrollToItem(0) }
     PullToRefreshBox(isRefreshing = state.refreshing, onRefresh = vm::refresh, modifier = Modifier.fillMaxSize()) {
         val favoritesOn = Sonora.visual.favorites
+        // The new Material (Rubén, 16-nov): the colours of what plays as a light at the top of
+        // Inicio, standing still behind the page: MainScaffold's, behind every tab (its route is lit).
         LazyColumn(Modifier.fillMaxSize(), state = vm.listState, contentPadding = contentPadding) {
             item(key = "header") {
                 // Profile is reached from its tab (the user's photo in the bar), not from here.

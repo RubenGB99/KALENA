@@ -6,6 +6,19 @@ versión y lo que cambia, sin detalles técnicos.
 
 ## Versiones nuevas
 
+### 3.2.0 — Material nuevo (17-nov)
+- **Mucho más color:** cada pantalla de Material toma los colores de la portada de lo que suena. Inicio,
+  Buscar, Biblioteca, Perfil y Radio tienen una luz de colores de fondo; el reproductor, los álbumes, las
+  playlists y las canciones se ven sobre los colores de su portada.
+- **Tarjetas de colores:** las píldoras, mezclas y álbumes de Inicio y los álbumes y playlists de
+  Biblioteca, cada uno del color de su portada.
+- **Barra nueva:** abajo, una píldora (inspirada en Cider) con el mini reproductor encima, que se pliega
+  al bajar por la página. En la tablet, igual y centrada; y en horizontal, el álbum en dos paneles.
+- **Buscar:** categorías para explorar (añadido recientemente, favoritos y playlists).
+- **Canciones en bloques** redondeados en álbumes, playlists y artistas; la que suena, resaltada.
+- **Sin destellos:** mientras carga una portada ya se ve su color.
+- Galaxy, el coche, el reloj y Windows no cambian.
+
 ### 3.1.28 — Privacidad (16-nov)
 - Al buscar letras en lrc.red, Kalena ya no manda el correo de Rubén (iba dentro de la app). Nada cambia al usarla.
 

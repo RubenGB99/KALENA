@@ -103,6 +103,12 @@ fun MaterialSearchScreen(contentPadding: PaddingValues) {
     val vm: SearchViewModel = viewModel { SearchViewModel(container.library) }
     val state by vm.state.collectAsStateWithLifecycle()
     val recents by container.recentSearches.items.collectAsStateWithLifecycle()
+    // (Worked out once while Kalena is open: the whole library each time Buscar opened.)
+    val categories by androidx.compose.runtime.produceState(SearchCategories.kept ?: emptyList()) {
+        if (SearchCategories.kept == null) value = runCatching {
+            SearchCategories.propose(container.library.allAlbums(), container.library.playlists()).also { if (it.isNotEmpty()) SearchCategories.kept = it }
+        }.getOrDefault(emptyList())
+    }
     val identified by container.identifyHistory.items.collectAsStateWithLifecycle()
     val player by container.player.state.collectAsStateWithLifecycle()
     val scope = rememberCoroutineScope()
@@ -185,7 +191,21 @@ fun MaterialSearchScreen(contentPadding: PaddingValues) {
                         })
                     }
                 }
-                if (recents.isEmpty() && identified.isEmpty()) {
+                // Rubén's brief of 15-nov (piece 26): categories made from his library, the ones he chose.
+                if (categories.isNotEmpty()) {
+                    item(key = "categories_head") { Heading("Explorar") }
+                    item(key = "categories") {
+                        SearchCategoryGrid(categories, columns = if (tablet) 4 else 2, onOpen = { c ->
+                            when {
+                                c.id.startsWith("playlist:") -> navigator.openPlaylist(c.id.removePrefix("playlist:"))
+                                c.id == "favorites" -> (navigator as? AppNavigator)?.openFavorites()
+                                // Biblioteca › Álbumes, newest added first.
+                                c.id == "recent" -> { MaterialLibraryLaunch.albumsByAdded = true; navigator.openLibrary() }
+                            }
+                        }, modifier = Modifier.padding(horizontal = if (tablet) 24.dp else 16.dp))
+                    }
+                }
+                if (recents.isEmpty() && identified.isEmpty() && categories.isEmpty()) {
                     item(key = "hint") {
                         Text(
                             "Busca canciones, álbumes, artistas o playlists de tu biblioteca, o pulsa la onda para identificar lo que suena.",

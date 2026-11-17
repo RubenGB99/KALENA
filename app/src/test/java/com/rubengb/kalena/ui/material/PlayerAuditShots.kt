@@ -56,8 +56,15 @@ open class PlayerAuditShots : MaterialShots() {
 
     private enum class Hue { BLUE, GREEN, ORANGE }
 
-    private fun hue(c: Int): Hue? {
+    /**
+     * [bright]: only a cover's light part (its strongest channel 150 or more). The new Material's
+     * stage behind the player takes the cover's colour (16-nov), at most ~120 in its strongest
+     * channel: followed frame by frame, the whole screen would turn into the green «cover» as
+     * the stage goes to the next song's colour. (Its own fade is checked by [FrameAudit].)
+     */
+    private fun hue(c: Int, bright: Boolean = false): Hue? {
         val r = (c shr 16) and 0xFF; val g = (c shr 8) and 0xFF; val b = c and 0xFF
+        if (bright && maxOf(r, g, b) < 150) return null
         return when {
             b > r + 50 && b > g + 20 -> Hue.BLUE
             g > r + 50 && g > b + 30 -> Hue.GREEN
@@ -67,10 +74,10 @@ open class PlayerAuditShots : MaterialShots() {
     }
 
     /** Each cover's box in the frame (sampled every 4 px), by its colour. */
-    private fun boxes(bmp: android.graphics.Bitmap): Map<Hue, android.graphics.Rect> {
+    private fun boxes(bmp: android.graphics.Bitmap, bright: Boolean = false): Map<Hue, android.graphics.Rect> {
         val out = HashMap<Hue, android.graphics.Rect>()
         for (y in 0 until bmp.height step 4) for (x in 0 until bmp.width step 4) {
-            val h = hue(bmp.getPixel(x, y)) ?: continue
+            val h = hue(bmp.getPixel(x, y), bright) ?: continue
             val r = out.getOrPut(h) { android.graphics.Rect(x, y, x, y) }
             r.union(x, y)
         }
@@ -89,7 +96,7 @@ open class PlayerAuditShots : MaterialShots() {
             if (true) compose.onRoot().captureToImage().asAndroidBitmap().recycle()
             val bmp = compose.onRoot().captureToImage().asAndroidBitmap()
             audit.add(bmp)
-            list += Frame(boxes(bmp))
+            list += Frame(boxes(bmp, bright = true))
             bmp.recycle()
             // (The tablet's frames are big: the container's memory ran out without this.)
             if (k % 8 == 0) System.gc()

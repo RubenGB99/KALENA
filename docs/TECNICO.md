@@ -793,3 +793,51 @@ canción sola). «PlayNow» busca la canción pedida por su id.
 
 `OnlineLyrics.LRC_RED_AGENT` se presenta solo con la app y el enlace al proyecto; el correo iba en cada copia de la app y en cada petición a lrc.red (CLAUDE.md §0 y §5: el correo de Rubén es privado).
 
+
+## 3.2.0 — Material nuevo (Leo, 16–17-nov)
+
+Rubén, 16-nov: «lo de Material quiero uno moderno más diferente al actual… con animaciones fluidas,
+sin pantallazos de carga de imágenes, con más color y que sea bonito». Lleva dentro la prueba
+inspirada en Cider (rama `claude/material-cider`, puesta al día en `leo/cider-al-dia`) con lo que
+Rubén eligió: en tablet la píldora abajo (B) y el álbum en dos paneles (A); categorías de Buscar.
+`CiderTrial` queda fijo en esas dos (no es un ajuste).
+
+- **Esquema:** `CoverScheme.dynamicScheme(seed, vivid = true)` usa `SchemeVibrant` (antes
+  `SchemeTonalSpot`). El reloj (`WearStates`) y el widget (`MaterialWidget`) siguen con TonalSpot
+  (`vivid = false`). `CoverSchemeTest.moreColourThanThePrototype`: más croma que el prototipo y
+  contraste ≥ 4,5 en los pares de texto.
+- **`ui/material/MaterialVivid.kt`:** `MaterialAura` (tres luces radiales del color de lo que suena,
+  sin desenfoque), `rememberCardTint` (el color más vivo de la portada, `stageTone` a 0,42, sobre
+  `surfaceContainerHigh`), `rememberCoverLights` y `MaterialCoverStage` (fondo del reproductor, del
+  álbum/playlist y de la canción). Nada de color por defecto mientras se lee el de una portada
+  (`ArtworkColors.rememberKnownArtworkColors`, nulo hasta saberlo).
+- **Una sola luz para las pestañas:** `MainScaffold.AppNavHost` dibuja `MaterialAura` detrás del
+  `NavHost`; las rutas `screen(lit = true)` (Inicio, Buscar, Biblioteca y sus secciones, Perfil,
+  Radio) no pintan fondo propio en Material, así la luz no se apaga y enciende al cambiar de pestaña.
+  Galaxy (que usa la Radio de Material) sigue con su fondo opaco.
+- **Tarjetas teñidas:** Inicio (`MaterialQuickTile`, `MaterialMixCard`, `MaterialAlbumCard`) y
+  Biblioteca (`CoverCard(tint = …)`, también «Nueva playlist» y Favoritas con el mismo marco y
+  altura). Caché de colores de 3000 (`paletteCache`). `ArtworkPrefetch.warm` lee también los colores
+  de las píldoras del disco al abrir (`warmArtworkColors`): salen ya teñidas y no se pide nada.
+- **Canciones en bloque:** `CollectionTrackRow` (álbum y playlist) y `SongColumns` (artista) con
+  esquinas de 28 en los extremos y 6 entre filas; la que suena en `primaryContainer`.
+- **Biblioteca:** pestañas transparentes hasta quedarse pegadas (por índice), entonces
+  `surfaceContainer` de golpe.
+- **Inicio:** «Tu semana» en columnas (`MaterialWeekList`, 340 dp por columna, nunca más columnas
+  que canciones).
+- **Artwork:** en Material, mientras llega una portada solo su color (`deepTone` del vibrante si se
+  conoce), sin la K ni el icono.
+- **Pruebas:** `PropuestaShots` (Inicio, reproductor, álbum, cuadrícula de Biblioteca con portadas
+  reales; móvil, tablet horizontal y vertical); las auditorías siguen solo la parte clara de las
+  portadas (el fondo nuevo toma su color; `PlayerAuditShots.hue`), y la apertura del reproductor
+  distingue salto de pico suave (`AppAuditShots`); `CardCoverShots` con un «Inicio» de prueba azul
+  grisáceo; `HomePillsLoadShots` espera a los colores; `MaterialShots.warmGraphics` para todas.
+- **Revisión final (17-nov):** volver atrás entre dos páginas con luz (`lit` en las dos: Perfil ›
+  Inicio, etc.) con `mLitPopOut` (fundido en 90 ms) y `mLitPopIn` (después): sin fondo propio no se
+  tapaban y se leían las dos; la lista de búsqueda de Biblioteca en Material, opaca. Buscar: solo
+  las categorías elegidas («Añadido recientemente» → Biblioteca › Álbumes por «Añadidos» con
+  `MaterialLibraryLaunch`; «Tus favoritos» → Favoritas; playlists), con su color solo cuando se
+  conoce (`rememberKnownArtworkColors`), y no se guardan vacías. `MaterialCoverStage` funde los
+  colores de la portada (450 ms) si llegan con la página ya abierta. El álbum en dos paneles se
+  decide solo por la pantalla (`collectionSplit`, `CardTransform.topHero`): con el panel del
+  reproductor abriéndose en tablets de 900–1031 dp cambiaba a mitad.

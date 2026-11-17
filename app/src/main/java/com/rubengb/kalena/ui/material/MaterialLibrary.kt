@@ -127,6 +127,11 @@ private enum class Order(val label: String, val icon: String) {
     RECENT("Recientes", "schedule"), ALPHA("Alfabético", "sort_by_alpha"), ADDED("Añadidos", "library_add")
 }
 
+/** A request for Biblioteca's next opening, from Buscar's «Añadido recientemente». */
+object MaterialLibraryLaunch {
+    @Volatile var albumsByAdded = false
+}
+
 /** «Favoritas»: your favourite songs, as the first playlist (its id here). */
 private const val FAVORITES_ID = "kalena:favoritas"
 
@@ -279,6 +284,15 @@ fun MaterialLibraryScreen(
     }
     // A section switched off while it was open: the first one shown instead.
     LaunchedEffect(tabsShown) { if (tabsShown.none { it.first == tab }) selectTab(tabsShown.first().first) }
+    // Buscar › «Añadido recientemente» (3.2.0): Álbumes, the newest added first.
+    LaunchedEffect(Unit) {
+        if (only == null && MaterialLibraryLaunch.albumsByAdded) {
+            MaterialLibraryLaunch.albumsByAdded = false
+            if (tabsShown.any { it.first == LibraryTab.ALBUMS }) selectTab(LibraryTab.ALBUMS)
+            order = Order.ADDED
+            listState.scrollToItem(0)
+        }
+    }
     LaunchedEffect(tab) {
         if (tab == shownTab) return@LaunchedEffect
         if (reduceMotion) { shownTab = tab; return@LaunchedEffect }
@@ -353,6 +367,15 @@ fun MaterialLibraryScreen(
     // The list starts below the status bar (Rubén's video of 12-nov, 13:00: the tabs, stuck at the
     // top, went under the clock, the battery and the Wi-Fi): what scrolls up goes out of sight
     // there, and the tabs stop right below it.
+    // (The tabs stay at the top once the list has gone past their own place: the title, and the
+    // pinned row when there is one, above them. By index, not by where the sticky header is laid.)
+    val pinsAbove = pinsOn && (if (favoritesShown) pins else pins.filter { it.id != FAVORITES_ID }).isNotEmpty()
+    val tabsIndex = if (pinsAbove) 2 else 1
+    val tabsStuck by remember(listState, tabsIndex) {
+        androidx.compose.runtime.derivedStateOf {
+            listState.firstVisibleItemIndex > tabsIndex || (listState.firstVisibleItemIndex == tabsIndex && listState.firstVisibleItemScrollOffset > 0)
+        }
+    }
     LazyColumn(Modifier.fillMaxSize().statusBarsPadding().then(swipe), state = listState, contentPadding = contentPadding) {
         item(key = "title") {
             Row(
@@ -394,7 +417,7 @@ fun MaterialLibraryScreen(
             }
         }
         if (tabsShown.size > 1) stickyHeader(key = "tabs") {
-            LibraryTabs(tabsShown, tab, onSelect = selectTab, tablet = tablet)
+            LibraryTabs(tabsShown, tab, onSelect = selectTab, tablet = tablet, stuck = tabsStuck)
         }
         item(key = "tools") {
             Row(Modifier.fillMaxWidth().padding(start = 8.dp, end = 16.dp, top = 12.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -463,6 +486,7 @@ fun MaterialLibraryScreen(
                             onLong = { menu = true },
                             onMore = { menu = true },
                             more = false,
+                            tint = if (p.playlist == null) FAVORITES_TINT else rememberCardTint(p.playlist.artwork, p.playlist.localCoverPath, 0.70f),
                         ) {
                             MaterialMenu(menu, { menu = false }, listOfNotNull(
                                 MenuEntry(if (pinned) "keep_off" else "push_pin", if (pinned) "Desfijar" else "Fijar arriba") { togglePin(pinOf("playlist", p.id, p.name, p.playlist?.artwork, p.playlist?.localCoverPath)) },
@@ -590,6 +614,7 @@ private fun AlbumCell(
         onOpen = { navigator.openAlbum(id) },
         onLong = { longPin(pinOf("album", id, title, art, local)) },
         onMore = { menu = true },
+        tint = rememberCardTint(art, local, 0.70f),
     ) {
         MaterialMenu(menu, { menu = false }, listOf(
             MenuEntry(if (pinned) "keep_off" else "push_pin", if (pinned) "Desfijar" else "Fijar arriba") { togglePin(pinOf("album", id, title, art, local)) },
@@ -635,12 +660,18 @@ internal fun FilterChip(label: String, on: Boolean, onClick: () -> Unit) {
  * 72 wide, 24 narrower than its tab, rounded on top) moving on the spatial-fast spring.
  */
 @Composable
-private fun LibraryTabs(tabsShown: List<Pair<LibraryTab, String>>, current: LibraryTab, onSelect: (LibraryTab) -> Unit, tablet: Boolean) =
-    MaterialLineTabs(tabsShown.map { it.second }, tabsShown.indexOfFirst { it.first == current }, { onSelect(tabsShown[it].first) }, tablet)
+private fun LibraryTabs(tabsShown: List<Pair<LibraryTab, String>>, current: LibraryTab, onSelect: (LibraryTab) -> Unit, tablet: Boolean, stuck: Boolean) {
+    // The new Material (16-nov): over the tab's light while they scroll with the page; their own
+    // colour only once they stay at the top, with the list going under them.
+    val scheme = MaterialTheme.colorScheme
+    // (At once: with a fade, the cards' names showed through the tabs' for 200 ms, review of 16-nov.)
+    val bg = if (stuck) scheme.surfaceContainer else Color.Transparent
+    MaterialLineTabs(tabsShown.map { it.second }, tabsShown.indexOfFirst { it.first == current }, { onSelect(tabsShown[it].first) }, tablet, background = bg)
+}
 
 /** [LibraryTabs] for any list of [labels] (also «Sin conexión», 3.1.3). */
 @Composable
-internal fun MaterialLineTabs(labels: List<String>, index: Int, onSelect: (Int) -> Unit, tablet: Boolean, start: androidx.compose.ui.unit.Dp = 0.dp) {
+internal fun MaterialLineTabs(labels: List<String>, index: Int, onSelect: (Int) -> Unit, tablet: Boolean, start: androidx.compose.ui.unit.Dp = 0.dp, background: Color? = null) {
     val tabsShown = labels.mapIndexed { i, l -> i to l }
     val current = index
     val scheme = MaterialTheme.colorScheme
@@ -661,7 +692,7 @@ internal fun MaterialLineTabs(labels: List<String>, index: Int, onSelect: (Int) 
     // 720-wide block of four left the line stopping half way); on the tablet each tab is at most
     // 180 wide, from the left.
     Box(
-        Modifier.fillMaxWidth().background(scheme.surface)
+        Modifier.fillMaxWidth().background(background ?: scheme.surface)
             .drawBehind { drawRect(scheme.outlineVariant, topLeft = Offset(0f, size.height - 1.dp.toPx()), size = Size(size.width, 1.dp.toPx())) },
     ) {
         Box(
@@ -723,6 +754,9 @@ private fun PinTile(p: LibraryPins.Pin, pop: Boolean, onOpen: () -> Unit, onLong
     }
 }
 
+/** «Favoritas»' card colour (its cover's purple, made deep as [rememberCardTint]'s). */
+private val FAVORITES_TINT by lazy { stageTone(Color(0xFF9B1FD0), 0.42f) }
+
 /** «Favoritas»' cover: the prototype's purple-to-pink square with a white heart. */
 @Composable
 private fun FavoritesCover(modifier: Modifier) {
@@ -754,6 +788,8 @@ internal fun CoverCard(
     cover: @Composable (Modifier) -> Unit,
     onOpen: () -> Unit, onLong: () -> Unit, onMore: () -> Unit,
     more: Boolean = true,
+    /** The new Material (16-nov): the card in its cover's colour ([rememberCardTint]), as on Inicio. */
+    tint: Color? = null,
     menu: @Composable () -> Unit,
 ) {
     val scheme = MaterialTheme.colorScheme
@@ -762,6 +798,7 @@ internal fun CoverCard(
     val corner by animateDpAsState(if (pressed) 32.dp else 20.dp, tween(300, easing = StandardEasing), label = "cardCorner")
     Column(
         Modifier.fillMaxWidth()
+            .then(if (tint != null) Modifier.clip(RoundedCornerShape(TINTED_CORNER)).background(tint).padding(TINTED_PAD) else Modifier)
             .combinedClickable(interactionSource = press, indication = null, role = Role.Button, onClick = onOpen, onLongClickLabel = if (pinned) "Desfijar" else "Fijar arriba", onLongClick = onLong),
     ) {
         Box(Modifier.fillMaxWidth().aspectRatio(1f).clip(RoundedCornerShape(corner)).background(scheme.surfaceContainerHigh)) {
@@ -793,14 +830,20 @@ internal fun CoverCard(
             }
         }
         // A playlist whose name is not wanted under it (Ajustes → «Nombre de las playlists»).
-        if (title.isNotEmpty() || pinned || downloaded) Row(Modifier.padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-            Text(title, style = MaterialTheme.typography.titleMedium.copy(fontSize = 15.sp), color = scheme.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
+        // (Tinted, always both lines: the coloured cards of a row the same height, with or without the
+        // playlist's name under it, «Nombre de las playlists»; review of 16-nov.)
+        if (tint != null || title.isNotEmpty() || pinned || downloaded) Row(Modifier.padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+            Text(if (tint != null) title.ifEmpty { " " } else title, style = MaterialTheme.typography.titleMedium.copy(fontSize = 15.sp), color = if (tint != null) Color.White else scheme.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false).then(if (tint != null) Modifier.padding(start = 4.dp) else Modifier))
             if (pinned) MSym("push_pin", size = 16.dp, fill = true, tint = scheme.primary)
             if (downloaded) MSym("download_done", size = 16.dp, tint = scheme.primary)
         }
-        if (subtitle.isNotEmpty() || title.isNotEmpty()) Text(subtitle.ifEmpty { " " }, style = MaterialTheme.typography.bodyMedium, color = scheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = if (title.isEmpty()) Modifier.padding(top = 8.dp) else Modifier)
+        if (tint != null || subtitle.isNotEmpty() || title.isNotEmpty()) Text(subtitle.ifEmpty { " " }, style = MaterialTheme.typography.bodyMedium, color = if (tint != null) Color.White.copy(alpha = 0.78f) else scheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = (if (title.isEmpty() && tint == null) Modifier.padding(top = 8.dp) else Modifier).then(if (tint != null) Modifier.padding(start = 4.dp, bottom = 4.dp) else Modifier))
     }
 }
+
+/** A tinted card ([CoverCard]'s tint): 24 corners, its cover 8 in (the cover's 20 inside, as on Inicio). */
+private val TINTED_CORNER = 24.dp
+private val TINTED_PAD = 8.dp
 
 /** The fade behind a card's ⋮, from the cover's corner. */
 private val SCRIM = 80.dp
@@ -809,7 +852,8 @@ private val SCRIM = 80.dp
 @Composable
 private fun NewPlaylistCard(onClick: () -> Unit) {
     val scheme = MaterialTheme.colorScheme
-    Column(Modifier.fillMaxWidth().clickable(role = Role.Button, onClick = onClick)) {
+    // (In the frame of the tinted cards beside it, the container's own colour: their covers level.)
+    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(TINTED_CORNER)).background(scheme.surfaceContainer.copy(alpha = 0.6f)).clickable(role = Role.Button, onClick = onClick).padding(TINTED_PAD)) {
         Box(
             Modifier.fillMaxWidth().aspectRatio(1f).drawBehind {
                 val s = 2.dp.toPx()
@@ -823,8 +867,8 @@ private fun NewPlaylistCard(onClick: () -> Unit) {
             },
             contentAlignment = Alignment.Center,
         ) { MSym("add", size = 40.dp, tint = scheme.primary) }
-        Text("Nueva playlist", style = MaterialTheme.typography.titleMedium.copy(fontSize = 15.sp), color = scheme.onSurface, maxLines = 1, modifier = Modifier.padding(top = 8.dp))
-        Text(" ", style = MaterialTheme.typography.bodyMedium)
+        Text("Nueva playlist", style = MaterialTheme.typography.titleMedium.copy(fontSize = 15.sp), color = scheme.onSurface, maxLines = 1, modifier = Modifier.padding(top = 8.dp, start = 4.dp))
+        Text(" ", style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(bottom = 4.dp))
     }
 }
 

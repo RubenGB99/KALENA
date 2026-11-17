@@ -142,7 +142,8 @@ fun MaterialPlayerOverlay(
     // screen's (on the phone only the whole screen's).
     var artPanel by remember { mutableStateOf<Rect?>(null) }
     var artFull by remember { mutableStateOf<Rect?>(null) }
-    val miniRadius = with(density) { 20.dp.toPx() }
+    // The mini's corners: the old card's 20, the new pill's half its height (folded: a circle).
+    val miniRadius = with(density) { if (morph.miniCider) (morph.miniBounds?.height ?: 64.dp.toPx()) / 2f else 20.dp.toPx() }
     val sideRadius = with(density) { 28.dp.toPx() }
     // Where it sits open, in the overlay's coordinates.
     fun target(): Rect {
@@ -292,7 +293,10 @@ fun MaterialPlayerOverlay(
                         alpha = (1f - p / 0.25f).coerceIn(0f, 1f)
                     },
             ) {
-                MaterialMiniPlayer(onExpand = {}, ghost = true)
+                MaterialMiniPlayer(
+                    onExpand = {}, ghost = true, cider = morph.miniCider,
+                    collapse = { morph.miniCollapse }, contentAlpha = { 1f - morph.miniCollapse },
+                )
             }
         }
         // The flying cover. Always there from the first frame: it waited to be told where the big
@@ -332,7 +336,9 @@ fun MaterialPlayerOverlay(
                         scaleX = s
                         scaleY = r.height / squarePx
                         val q = p.coerceIn(0f, 1f)
-                        shape = RoundedCornerShape(lerpF(12.dp.toPx(), 36.dp.toPx(), q) / s)
+                        // (From the folded mini, a round cover: its Cookie's circle.)
+                        val from = if (morph.miniCider) lerpF(12.dp.toPx(), r.width / 2f, morph.miniCollapse) else 12.dp.toPx()
+                        shape = RoundedCornerShape(lerpF(from, 36.dp.toPx(), q) / s)
                         clip = true
                         shadowElevation = lerpF(2.dp.toPx(), 16.dp.toPx(), q)
                     },
@@ -443,9 +449,12 @@ fun MaterialPlayerScreen(onCollapse: () -> Unit, hideArt: () -> Boolean, onArt: 
         Modifier
             .fillMaxSize()
             .onGloballyPositioned { rootHolder.coordinates = it }
-            .background(Brush.verticalGradient(0f to scheme.surfaceContainerHigh, 0.7f to scheme.surface, 1f to scheme.surface))
+            .background(scheme.surface)
             .then(dragClose),
     ) {
+        // The new Material (Rubén, 16-nov: «con más color»): the cover's own lights behind the
+        // player, the three of its picture (they move to the next song's with the scheme).
+        MaterialCoverStage(rememberCoverLights(song.artwork))
         Column(Modifier.fillMaxSize().then(if (edgeInsets) Modifier.statusBarsPadding().navigationBarsPadding() else Modifier).padding(top = 8.dp, bottom = 16.dp)) {
             // The bar.
             Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -882,7 +891,7 @@ private fun TitleTexts(song: Song, modifier: Modifier) {
     val scheme = MaterialTheme.colorScheme
     Column(modifier) {
         // What does not fit moves, as in Galaxy (Jorge's list of 8-nov).
-        com.rubengb.kalena.ui.components.MarqueeText(song.title, MaterialTheme.typography.headlineMedium.copy(fontWeight = FontWeight(600), fontSize = 24.sp, lineHeight = 32.sp), scheme.onSurface, Modifier.fillMaxWidth())
+        com.rubengb.kalena.ui.components.MarqueeText(song.title, MaterialTheme.typography.headlineMedium.copy(fontWeight = FontWeight(750), fontSize = 27.sp, lineHeight = 34.sp, letterSpacing = (-0.3).sp), scheme.onSurface, Modifier.fillMaxWidth())
         // Jorge, 10-nov: the artist goes to their page (a short list to choose with several); the
         // title does nothing.
         if (com.rubengb.kalena.data.radio.Radio.isRadio(song.id)) com.rubengb.kalena.ui.components.MarqueeText(song.artistLine, MaterialTheme.typography.titleMedium, scheme.onSurfaceVariant, Modifier.fillMaxWidth())

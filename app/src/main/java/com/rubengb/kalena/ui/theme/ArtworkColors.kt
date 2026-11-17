@@ -54,7 +54,36 @@ data class ArtworkColors(
     }
 }
 
-private val paletteCache = LruCache<String, ArtworkColors>(120)
+// 3000 (16-nov): Biblioteca's cards take their cover's colour now, and a big library has hundreds;
+// with 300, going back up (or back from an album) read them again and faded each card in anew.
+// Each entry is a few colours: some hundred kB in all.
+private val paletteCache = LruCache<String, ArtworkColors>(3000)
+
+/** A cover's colours if they were read already (no work, no waiting): for a place-holder of its colour. */
+fun cachedArtworkColors(ref: ArtworkRef?, localPath: String? = null): ArtworkColors? =
+    (localPath?.let { "file:$it" } ?: ref?.let { "${it.itemId}:${it.tag}:${it.type}" })?.let { paletteCache.get(it) }
+
+/**
+ * A cover's colours once they are known, null until then: no fallback colours to fade from (the
+ * new Material keeps what it showed, or the page's own colour, until the cover's are read; the
+ * review of 16-nov: fading from Kalena's default pink flashed it on every card).
+ */
+@Composable
+fun rememberKnownArtworkColors(ref: ArtworkRef?, localPath: String? = null): ArtworkColors? {
+    val context = LocalContext.current
+    val local = localPath?.substringBefore('?')
+    val key = local?.let { "file:$localPath" } ?: ref?.let { "${it.itemId}:${it.tag}:${it.type}" }
+    val data: Any? = local?.let { java.io.File(it) }
+        ?: ref?.let { com.rubengb.kalena.data.radio.Radio.bundledLogoUri(it) ?: JellyfinUrls.image(it.itemId, it.tag, 96, it.type) }
+    var known by remember(key) { mutableStateOf(key?.let { paletteCache.get(it) }) }
+    LaunchedEffect(key) {
+        if (key == null || data == null || known != null) return@LaunchedEffect
+        val colors = loadColors(context, context.imageLoader, data) ?: return@LaunchedEffect
+        paletteCache.put(key, colors)
+        known = colors
+    }
+    return known
+}
 
 /**
  * Extracts colours from a small (96 px) version of the artwork off the main thread. Results are
@@ -115,14 +144,30 @@ private fun rememberColors(key: String?, data: Any?, fallback: ArtworkColors): A
 }
 
 /**
+ * [ref]'s colours read now from the phone's copy of its small picture (none asked of the server),
+ * for [rememberKnownArtworkColors] to have them from the first frame: Inicio's pills, read ahead as
+ * Kalena opens (ArtworkPrefetch), come in their colour at once instead of fading into it (and ask
+ * nothing; HomePillsLoadShots, 16-nov). Whether they are known now.
+ */
+suspend fun warmArtworkColors(context: android.content.Context, loader: coil3.ImageLoader, ref: ArtworkRef): Boolean {
+    val key = "${ref.itemId}:${ref.tag}:${ref.type}"
+    if (paletteCache.get(key) != null) return true
+    val data = com.rubengb.kalena.data.radio.Radio.bundledLogoUri(ref) ?: JellyfinUrls.image(ref.itemId, ref.tag, 96, ref.type)
+    val colors = loadColors(context, loader, data, network = false) ?: return false
+    paletteCache.put(key, colors)
+    return true
+}
+
+/**
  * The colours of [data] (a small copy of it), or null if it cannot be read. An animated cover too
  * (Rubén, 16-oct: its page and Sonando got Kalena's own purple and grey, as the animation came
  * back as a moving picture the colours were never read from): read as a still picture, its first
  * frame; and whatever kind of picture comes back, its pixels are read.
  */
-internal suspend fun loadColors(context: android.content.Context, loader: coil3.ImageLoader, data: Any): ArtworkColors? {
+internal suspend fun loadColors(context: android.content.Context, loader: coil3.ImageLoader, data: Any, network: Boolean = true): ArtworkColors? {
     val request = ImageRequest.Builder(context)
         .data(data)
+        .apply { if (!network) networkCachePolicy(coil3.request.CachePolicy.DISABLED) }
         .size(96)
         .allowHardware(false)
         .decoderFactory(coil3.decode.BitmapFactoryDecoder.Factory())

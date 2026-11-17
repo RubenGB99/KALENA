@@ -98,7 +98,7 @@ object WearStates {
                 palette == com.rubengb.kalena.data.settings.AccentPalette.WALLPAPER || (palette == com.rubengb.kalena.data.settings.AccentPalette.KALENA && !material) -> null
                 else -> {
                     val seed = (if (palette == com.rubengb.kalena.data.settings.AccentPalette.CUSTOM) s.customColors else palette.colors).firstOrNull()?.toInt() ?: return@runCatching null
-                    if (material) com.rubengb.kalena.ui.material.CoverScheme.colorScheme(seed).primary.toArgb() else seed
+                    if (material) com.rubengb.kalena.ui.material.CoverScheme.colorScheme(seed, vivid = false).primary.toArgb() else seed
                 }
             }
         }.getOrNull()

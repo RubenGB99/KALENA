@@ -43,6 +43,9 @@ class PlayerMorph {
 
     /** Mini-player capsule and its cover, in root coordinates (last known). */
     var miniBounds by mutableStateOf<Rect?>(null)
+    /** The new Material's mini (brief of 15-nov): whether it is the pill, and how far folded into its cover (0 … 1). */
+    var miniCider by mutableStateOf(false)
+    var miniCollapse by androidx.compose.runtime.mutableFloatStateOf(0f)
     var miniArt by mutableStateOf<Rect?>(null)
     var fullArt by mutableStateOf<FullArtTarget?>(null)
     /**

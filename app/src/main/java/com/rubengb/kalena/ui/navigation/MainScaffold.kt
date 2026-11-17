@@ -567,22 +567,29 @@ fun MainScaffold(
                 val reduceMotion = Sonora.visual.reduceMotion
                 val collapseBars = LocalAppContainer.current.settings.settings.collectAsStateWithLifecycle().value.collapseBars
                 androidx.compose.runtime.SideEffect {
-                    fold.stepPx = with(dens) { 12.dp.toPx() }
+                    fold.stepPx = with(dens) { 24.dp.toPx() }
                     fold.topPx = with(dens) { 24.dp.toPx() }
                     fold.reduceMotion = reduceMotion
                     fold.enabled = !offlineMode && collapseBars && !onRadioPage
                 }
                 LaunchedEffect(entry?.id, offlineMode, collapseBars, onRadioPage) { fold.expand() }
+                val railNav = LocalCiderTrial.current.nav == CiderTabletNav.RAIL
+                // With the player on the side there is no mini (brief, section 7).
+                val tabletMini = miniVisible && !(panelOpen && !tabletFull)
                 // How open the side is: the player on the side, not on the whole screen.
                 val sideK: () -> Float = { (morph.progress.value.coerceIn(0f, 1f) * (1f - materialFull.value.coerceIn(0f, 1f))) }
                 androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxSize()) {
                     val fullWidth = maxWidth
                     val room = MATERIAL_SIDE_WIDTH + MATERIAL_SIDE_GAP * 2
-                    val bottomPadding = PaddingValues(bottom = navInsets.calculateBottomPadding() + MATERIAL_TABLET_BOTTOM_SPACE)
+                    val rail = if (railNav) CIDER_RAIL_W else 0.dp
+                    val bottomPadding = PaddingValues(
+                        bottom = navInsets.calculateBottomPadding() + if (railNav) (CIDER_BOTTOM + CIDER_MINI_H + 24f).dp else CIDER_BOTTOM_SPACE,
+                    )
                     Box(
                         Modifier
+                            .padding(start = rail)
                             .fillMaxHeight()
-                            .width(fullWidth - room * sideK())
+                            .width(fullWidth - rail - room * sideK())
                             // Jorge, 13-nov (tablet, an artist with the lyrics on the side): the header's
                             // blurred photo bled past the page's edge, a grey band across the gap and
                             // under the player, as if one screen lay over the other. Nothing of the
@@ -593,25 +600,38 @@ fun MainScaffold(
                     ) {
                         AppNavHost(nav, navigator, layout, bottomPadding, startRoute)
                     }
-                    Column(
-                        Modifier
-                            .align(Alignment.BottomStart)
-                            // The whole width: the bar works out its two places in it (it moved
-                            // with this width shrinking every frame).
-                            .width(fullWidth)
-                            .navigationBarsPadding()
-                            .padding(bottom = 12.dp),
-                    ) {
-                        Box(Modifier.width(fullWidth - room * sideK())) {
-                            OfflineChip(showOfflineChip, Modifier.align(Alignment.Center).padding(bottom = 8.dp))
-                        }
-                        MaterialTabletBottom(
-                            fold, miniVisible, sideOpen = panelOpen && !tabletFull, destination, navigator,
-                            onExpandPlayer = expandPlayer,
-                            modifier = Modifier.fillMaxWidth(),
-                            side = sideK,
-                            room = room,
+                    if (railNav) {
+                        // A: the rail on the left, under the status bar; the mini floating at the
+                        // bottom of the content, docking at the rail's foot when it folds.
+                        CiderRail(
+                            destination, navigator,
+                            Modifier.align(Alignment.TopStart).windowInsetsPadding(WindowInsets.systemBars.union(WindowInsets.displayCutout).only(WindowInsetsSides.Vertical + WindowInsetsSides.Start)),
+                            dockRoom = (CIDER_BOTTOM + CIDER_FOLDED_COVER + 12f).dp,
                         )
+                        Column(Modifier.align(Alignment.BottomStart).width(fullWidth).navigationBarsPadding()) {
+                            Box(Modifier.padding(start = rail).width(fullWidth - rail - room * sideK())) {
+                                OfflineChip(showOfflineChip, Modifier.align(Alignment.Center).padding(bottom = 8.dp))
+                            }
+                            val railPx = with(dens) { rail.toPx() }
+                            val fullPx = with(dens) { fullWidth.toPx() }
+                            val roomPx = with(dens) { room.toPx() }
+                            CiderRailMini(
+                                fold, tabletMini, onExpandPlayer = expandPlayer,
+                                contentLeft = { railPx },
+                                contentWidth = { fullPx - railPx - roomPx * sideK() },
+                                modifier = Modifier.fillMaxWidth(),
+                                reduceMotion = reduceMotion,
+                            )
+                        }
+                    } else {
+                        // B: the phone's pill, centred in the content's room, at most 560, the mini over it.
+                        Column(Modifier.align(Alignment.BottomStart).width(fullWidth - room * sideK()).navigationBarsPadding()) {
+                            OfflineChip(showOfflineChip, Modifier.align(Alignment.CenterHorizontally).padding(bottom = 8.dp))
+                            CiderBottomArea(
+                                fold, tabletMini, destination, navigator, onExpandPlayer = expandPlayer,
+                                modifier = Modifier.fillMaxWidth(), maxWidth = 560.dp, reduceMotion = reduceMotion,
+                            )
+                        }
                     }
                     // Where Material's player sits open on the side (MaterialPlayerOverlay draws it).
                     Box(
@@ -843,14 +863,15 @@ fun MainScaffold(
                 }
             } else if (layout == LayoutClass.COMPACT && Sonora.visual.material) {
                 // Style Material: the prototype's bar, mini-player and folding (MaterialBottomArea).
-                val bottomPadding = PaddingValues(bottom = navInsets.calculateBottomPadding() + if (onProfile) 16.dp else MATERIAL_BOTTOM_SPACE)
+                val bottomPadding = PaddingValues(bottom = navInsets.calculateBottomPadding() + if (onProfile) 16.dp else CIDER_BOTTOM_SPACE)
                 val foldScope = androidx.compose.runtime.rememberCoroutineScope()
                 val fold = remember { MaterialNavFold(foldScope) }
                 val dens = androidx.compose.ui.platform.LocalDensity.current
                 val reduceMotion = Sonora.visual.reduceMotion
                 val collapseBars = LocalAppContainer.current.settings.settings.collectAsStateWithLifecycle().value.collapseBars
                 androidx.compose.runtime.SideEffect {
-                    fold.stepPx = with(dens) { 12.dp.toPx() }
+                    // Brief of 15-nov, 2.2: the state changes only after 24 the other way.
+                    fold.stepPx = with(dens) { 24.dp.toPx() }
                     fold.topPx = with(dens) { 24.dp.toPx() }
                     fold.reduceMotion = reduceMotion
                     fold.enabled = !offlineMode && collapseBars && !onRadioPage
@@ -862,7 +883,7 @@ fun MainScaffold(
                 Column(Modifier.align(Alignment.BottomCenter).fillMaxWidth().navigationBarsPadding()) {
                     OfflineChip(showOfflineChip, Modifier.align(Alignment.CenterHorizontally).padding(bottom = 8.dp))
                     AnimatedVisibility(visible = !onProfile, enter = barEnter, exit = barExit) {
-                        MaterialBottomArea(fold, miniVisible, destination, navigator, onExpandPlayer = expandPlayer, modifier = Modifier.fillMaxWidth())
+                        CiderBottomArea(fold, miniVisible, destination, navigator, onExpandPlayer = expandPlayer, modifier = Modifier.fillMaxWidth(), reduceMotion = reduceMotion)
                     }
                 }
             } else if (layout == LayoutClass.COMPACT) {
@@ -1310,6 +1331,16 @@ private fun AppNavHost(nav: NavHostController, navigator: AppNavigator, layout: 
     // from the 6th to the 12th frame; audit of 13-nov. The shrinking and the drift stay as they were.)
     val mPopOut: ExitTransition = fadeOut(tween(200, easing = backCurve)) + androidx.compose.animation.scaleOut(tween(320, easing = backCurve), targetScale = 0.9f) +
         slideOutHorizontally(tween(320, easing = backCurve)) { it / 12 }
+    // Back between two pages over the new Material's light (Perfil › Inicio, Buscar › Inicio…): they
+    // have no background of their own, so the one leaving can't hide the one coming back: the same
+    // motion, but the one leaving fades in its first 90 ms and the other after it, as the tabs
+    // (final review, 17-nov: both were legible at once).
+    val mLitPopIn: EnterTransition = fadeIn(tween(230, delayMillis = 90, easing = backCurve)) + androidx.compose.animation.scaleIn(tween(320, easing = backCurve), initialScale = 0.96f)
+    val mLitPopOut: ExitTransition = fadeOut(tween(90, easing = androidx.compose.animation.core.LinearEasing)) + androidx.compose.animation.scaleOut(tween(320, easing = backCurve), targetScale = 0.9f) +
+        slideOutHorizontally(tween(320, easing = backCurve)) { it / 12 }
+    fun lit(dest: androidx.navigation.NavDestination) = mat && (dest.hasRoute(HomeRoute::class) || dest.hasRoute(SearchRoute::class) ||
+        dest.hasRoute(LibraryRoute::class) || dest.hasRoute(ProfileRoute::class) || dest.hasRoute(RadioRoute::class) ||
+        dest.hasRoute(SongsRoute::class) || dest.hasRoute(AlbumsRoute::class) || dest.hasRoute(ArtistsRoute::class) || dest.hasRoute(PlaylistsRoute::class))
     val simpleIn: EnterTransition = fadeIn(tween(150))
     val simpleOut: ExitTransition = fadeOut(tween(150))
     // Album, artist and playlist pages, as Apple Music (Rubén, 22-oct: going back was abrupt): the
@@ -1345,6 +1376,7 @@ private fun AppNavHost(nav: NavHostController, navigator: AppNavigator, layout: 
     val popEnter: androidx.compose.animation.AnimatedContentTransitionScope<androidx.navigation.NavBackStackEntry>.() -> EnterTransition = {
         when {
             reduceMotion -> simpleIn
+            lit(initialState.destination) && lit(targetState.destination) -> mLitPopIn
             // Material: going back from a tab (Biblioteca, Radio…) as from any page, one way for all
             // (Rubén, 11-nov, 01:07: «no me gusta varias animaciones para lo mismo»).
             tab(initialState.destination) -> if (mat) mPopIn else tabIn
@@ -1356,6 +1388,7 @@ private fun AppNavHost(nav: NavHostController, navigator: AppNavigator, layout: 
     val popExit: androidx.compose.animation.AnimatedContentTransitionScope<androidx.navigation.NavBackStackEntry>.() -> ExitTransition = {
         when {
             reduceMotion -> simpleOut
+            lit(initialState.destination) && lit(targetState.destination) -> mLitPopOut
             tab(initialState.destination) -> if (mat) mPopOut else tabOut
             // Back into its card: the page draws its own closing (CardPage).
             detail(initialState.destination) && intoCard(initialState, targetState) -> ExitTransition.None
@@ -1365,6 +1398,9 @@ private fun AppNavHost(nav: NavHostController, navigator: AppNavigator, layout: 
     }
     val startSettings = LocalAppContainer.current.settings.current
     CompositionLocalProvider(LocalArtSpots provides cardTransform) {
+    // The new Material's light behind the tabs (see [screen]'s lit): the colours of what plays, still.
+    Box(Modifier.fillMaxSize()) {
+    if (Sonora.visual.material) Box(Modifier.fillMaxSize().background(Sonora.colors.background)) { com.rubengb.kalena.ui.material.MaterialAura() }
     NavHost(
         navController = nav,
         modifier = Modifier.cardTaps(cardTransform),
@@ -1397,20 +1433,21 @@ private fun AppNavHost(nav: NavHostController, navigator: AppNavigator, layout: 
         predictivePopEnterTransition = { _ -> popEnter() },
         predictivePopExitTransition = { _ -> popExit() },
     ) {
-        screen<HomeRoute> { MaterialGutter { HomeScreen(contentPadding = padding) } }
-        screen<SearchRoute> { if (Sonora.visual.material) MaterialGutter { com.rubengb.kalena.ui.material.MaterialSearchScreen(padding) } else SearchScreen(padding) }
-        screen<LibraryRoute> { entry ->
+        screen<HomeRoute>(lit = true) { MaterialGutter { HomeScreen(contentPadding = padding) } }
+        screen<SearchRoute>(lit = true) { if (Sonora.visual.material) MaterialTab { com.rubengb.kalena.ui.material.MaterialSearchScreen(padding) } else SearchScreen(padding) }
+        screen<LibraryRoute>(lit = true) { entry ->
             // Full screen in every mode; opening an item navigates to its own screen.
             // Material (prototype): Playlists first, then Artistas, Álbumes and Canciones; it opens on Playlists.
             // Material: the prototype's own Biblioteca (a search handed over still uses the list of songs).
-            if (Sonora.visual.material && entry.toRoute<LibraryRoute>().search.isNullOrBlank()) MaterialGutter { com.rubengb.kalena.ui.material.MaterialLibraryScreen(padding, navigator) }
-            else if (Sonora.visual.material) LibraryScreen(
+            if (Sonora.visual.material && entry.toRoute<LibraryRoute>().search.isNullOrBlank()) MaterialTab { com.rubengb.kalena.ui.material.MaterialLibraryScreen(padding, navigator) }
+            // (This list has no light of its own: opaque, as before. Final review, 17-nov.)
+            else if (Sonora.visual.material) Box(Modifier.fillMaxSize().background(Sonora.colors.background)) { LibraryScreen(
                 padding, entry.toRoute<LibraryRoute>().search, onOpen = navigator::open,
                 tabs = listOf(LibraryTab.SONGS), initialTab = LibraryTab.SONGS,
-            ) else LibraryScreen(padding, entry.toRoute<LibraryRoute>().search, onOpen = navigator::open)
+            ) } else LibraryScreen(padding, entry.toRoute<LibraryRoute>().search, onOpen = navigator::open)
         }
-        screen<ProfileRoute> {
-            if (Sonora.visual.material) com.rubengb.kalena.ui.material.MaterialProfileScreen(padding)
+        screen<ProfileRoute>(lit = true) {
+            if (Sonora.visual.material) MaterialTab(gutter = false) { com.rubengb.kalena.ui.material.MaterialProfileScreen(padding) }
             else ProfileScreen(padding)
         }
         screen<IdentifyRoute> { com.rubengb.kalena.ui.identify.IdentifyScreen(padding) }
@@ -1439,10 +1476,10 @@ private fun AppNavHost(nav: NavHostController, navigator: AppNavigator, layout: 
             else PlaylistScreen(it.toRoute<PlaylistRoute>().id, padding)
         }
         screen<SongRoute> { if (Sonora.visual.material) com.rubengb.kalena.ui.material.MaterialSongScreen(it.toRoute<SongRoute>().id, padding) else SongScreen(it.toRoute<SongRoute>().id, padding) }
-        screen<SongsRoute> { if (Sonora.visual.material) MaterialGutter { com.rubengb.kalena.ui.material.MaterialLibraryScreen(padding, navigator, only = LibraryTab.SONGS) } else LibrarySection(padding, navigator, "Canciones", listOf(LibraryTab.SONGS)) }
-        screen<AlbumsRoute> { if (Sonora.visual.material) MaterialGutter { com.rubengb.kalena.ui.material.MaterialLibraryScreen(padding, navigator, only = LibraryTab.ALBUMS) } else LibrarySection(padding, navigator, "Álbumes", listOf(LibraryTab.ALBUMS)) }
-        screen<ArtistsRoute> { if (Sonora.visual.material) MaterialGutter { com.rubengb.kalena.ui.material.MaterialLibraryScreen(padding, navigator, only = LibraryTab.ARTISTS) } else LibrarySection(padding, navigator, "Artistas", listOf(LibraryTab.ARTISTS)) }
-        screen<PlaylistsRoute> { if (Sonora.visual.material) MaterialGutter { com.rubengb.kalena.ui.material.MaterialLibraryScreen(padding, navigator, only = LibraryTab.PLAYLISTS) } else LibrarySection(padding, navigator, "Playlists", listOf(LibraryTab.PLAYLISTS)) }
+        screen<SongsRoute>(lit = true) { if (Sonora.visual.material) MaterialTab { com.rubengb.kalena.ui.material.MaterialLibraryScreen(padding, navigator, only = LibraryTab.SONGS) } else LibrarySection(padding, navigator, "Canciones", listOf(LibraryTab.SONGS)) }
+        screen<AlbumsRoute>(lit = true) { if (Sonora.visual.material) MaterialTab { com.rubengb.kalena.ui.material.MaterialLibraryScreen(padding, navigator, only = LibraryTab.ALBUMS) } else LibrarySection(padding, navigator, "Álbumes", listOf(LibraryTab.ALBUMS)) }
+        screen<ArtistsRoute>(lit = true) { if (Sonora.visual.material) MaterialTab { com.rubengb.kalena.ui.material.MaterialLibraryScreen(padding, navigator, only = LibraryTab.ARTISTS) } else LibrarySection(padding, navigator, "Artistas", listOf(LibraryTab.ARTISTS)) }
+        screen<PlaylistsRoute>(lit = true) { if (Sonora.visual.material) MaterialTab { com.rubengb.kalena.ui.material.MaterialLibraryScreen(padding, navigator, only = LibraryTab.PLAYLISTS) } else LibrarySection(padding, navigator, "Playlists", listOf(LibraryTab.PLAYLISTS)) }
         screen<FavoritesRoute> {
             if (Sonora.visual.material) com.rubengb.kalena.ui.material.MaterialFavoritesScreen(padding)
             else LibrarySection(padding, navigator, "Favoritos", listOf(LibraryTab.SONGS, LibraryTab.ALBUMS, LibraryTab.ARTISTS), lockFavorites = true)
@@ -1450,8 +1487,9 @@ private fun AppNavHost(nav: NavHostController, navigator: AppNavigator, layout: 
         screen<OfflineRoute> { if (Sonora.visual.material) com.rubengb.kalena.ui.material.MaterialOfflineScreen(padding) else com.rubengb.kalena.ui.offline.OfflineScreen(padding) }
         // Material has its own Radio, apart from Galaxy's (Rubén, 2-nov).
         // Galaxy has Material's Radio screen too (Jorge, 3-nov, with Rubén's OK).
-        screen<RadioRoute> { if (Sonora.visual.material || Sonora.visual.galaxy) MaterialGutter { com.rubengb.kalena.ui.material.MaterialRadioScreen(padding) } else com.rubengb.kalena.ui.radio.RadioScreen(padding) }
+        screen<RadioRoute>(lit = true) { if (Sonora.visual.material || Sonora.visual.galaxy) MaterialTab { com.rubengb.kalena.ui.material.MaterialRadioScreen(padding) } else com.rubengb.kalena.ui.radio.RadioScreen(padding) }
         screen<CarHomeRoute> { com.rubengb.kalena.ui.car.CarHomeScreen(padding) }
+    }
     }
     }
 }
@@ -1682,13 +1720,21 @@ private fun MorphingCover(morph: com.rubengb.kalena.ui.player.PlayerMorph, origi
     }
 }
 
-/** A destination drawn on an opaque background, so transitions never mix two screens. */
+/**
+ * A destination drawn on an opaque background, so transitions never mix two screens.
+ * [lit]: a tab of the new Material (Rubén, 16-nov, «con más color»), with no background of its own:
+ * the light behind the whole NavHost ([AppNavHost]) shows through it. One light for every tab, so
+ * going from one to another it stays still (the review of 16-nov: one light in each page went out
+ * and on again with the tabs' fade). Its transitions still never mix two pages: the tabs' one goes
+ * out before the next comes in, and the pages pushed over a tab are opaque.
+ */
 private inline fun <reified T : Any> androidx.navigation.NavGraphBuilder.screen(
+    lit: Boolean = false,
     noinline content: @Composable (androidx.navigation.NavBackStackEntry) -> Unit,
 ) {
     composable<T> { entry ->
         CompositionLocalProvider(LocalEntryId provides entry.id) {
-            Box(Modifier.fillMaxSize().background(Sonora.colors.background)) { content(entry) }
+            Box(Modifier.fillMaxSize().then(if (lit && Sonora.visual.material) Modifier else Modifier.background(Sonora.colors.background))) { content(entry) }
         }
     }
 }
@@ -1735,6 +1781,15 @@ private fun CarProfileButton(selected: Boolean, onClick: () -> Unit) {
 private fun statsLook(): com.rubengb.kalena.ui.stats.StatsLook =
     if (Sonora.visual.material) com.rubengb.kalena.ui.material.MaterialStatsLook else com.rubengb.kalena.ui.stats.GalaxyStatsLook
 
+
+/**
+ * A tab of the new Material (Rubén, 16-nov): its page over the light behind the NavHost (its
+ * [screen] is `lit`), with [MaterialGutter] on the tablet.
+ */
+@Composable
+private fun MaterialTab(gutter: Boolean = true, content: @Composable () -> Unit) {
+    if (gutter) MaterialGutter(content) else content()
+}
 
 /**
  * Material on the tablet: the tab pages' sides at 24 dp, as Material 3 asks of large screens, not

@@ -17,15 +17,13 @@ y el resto: diseño, arreglos, versiones y publicar). Desde entonces:
 - **Siguen igual:** Galaxy es de Jorge (cambios de su aspecto, solo con el OK de Jorge); nada de
   claves, tokens ni contraseñas en código, registros o GitHub; el correo de Rubén es privado.
 - Lo pendiente que Rubén dejó, para que Leo decida: la 3.1.26 sin publicar (PR de
-  `claude/version-3125`, con la 3.1.16, 3.1.20 y 3.1.25); la prueba del diseño inspirado en Cider
-  (`claude/material-cider`; Rubén eligió pestañas B en tablet, álbum A en dos paneles y categorías
-  «Añadido recientemente», «Tus favoritos» y playlists); los diseños aparcados
+  `claude/version-3125`, con la 3.1.16, 3.1.20 y 3.1.25); los diseños aparcados
   (`claude/material-vivo`, `claude/material-expresivo`); y su correo, que va en el código de las
   peticiones a lrc.red (`OnlineLyrics.kt`), a revisar.
-- **En curso (16-nov): el Material nuevo** que pidió Rubén («moderno, con más color… hasta que me
-  digas que ya está terminado en tablet y móvil»). Rama `leo/material-nuevo`; saldrá entero como
-  3.2.0 y nada se publica antes. Para seguirlo desde otra sesión: `docs/TRASPASO-MATERIAL-NUEVO.md`
-  en esa rama (qué hay hecho, pruebas en el CI, lo que falta).
+- **3.2.0 (17-nov): el Material nuevo** que pidió Rubén («moderno, con más color… hasta que me digas
+  que ya está terminado en tablet y móvil»), con lo que eligió de la prueba de Cider (píldora abajo,
+  álbum en dos paneles en tablet, categorías de Buscar «Añadido recientemente», «Tus favoritos» y
+  playlists). Qué es cada pieza: `docs/TECNICO.md`, sección 3.2.0.
 
 ## 1. Cómo hablar con Rubén
 - **Siempre en español.** Nunca en inglés, ni una frase (se ha quejado varias veces).

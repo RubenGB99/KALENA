@@ -15,6 +15,7 @@ import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.gestures.animateScrollBy
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
@@ -252,8 +253,35 @@ fun MaterialCollectionPage(
     val range: () -> Float = { max(1f, heroPx + with(density) { 20.dp.toPx() } - (inset + barPx + with(density) { 8.dp.toPx() })) }
     var menuOpen by remember { mutableStateOf(false) }
     val titleBig = if (tablet) 32f else 28f
+    // The new Material on a tablet (brief of 15-nov, section 7): the cover 320, the songs in a
+    // centred column of at most 720; held sideways, Rubén chooses between that and two panes.
+    val coverDp = collectionCoverDp(tablet)
 
-    Box(Modifier.fillMaxSize().background(scheme.surface)) {
+    androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxSize().background(scheme.surface)) {
+        val rowSide = if (tablet) ((maxWidth - 720.dp) / 2).coerceAtLeast(0.dp) else 0.dp
+        val split = collectionSplit(tablet, maxWidth, maxHeight)
+        // The new Material (Rubén, 16-nov: «con más color»): the cover's lights behind its page,
+        // going up with the header (read while drawing; two panes: standing still).
+        MaterialCoverStage(
+            rememberCoverLights(cover, localCover),
+            // Up with the header and gone with it (the review of 16-nov: once the header left the
+            // list it jumped 2000 px with part of it still in sight).
+            Modifier.graphicsLayer {
+                if (!split) {
+                    val scrolled = list.headerScroll(heroPx)
+                    translationY = -scrolled.coerceAtMost(heroPx)
+                    alpha = 1f - clamp01(scrolled / range())
+                }
+            },
+            height = 720.dp,
+        )
+        if (split) {
+            CollectionSplit(
+                title, who, meta, cover, localCover, songs, onBack, onPlay, onShuffle, onWho, menu, contentPadding,
+                favoritesCover, songSubtitle, onAlbumPage, removeFromPlaylist, markInPlaylist, playlistMark, overCover, list,
+            )
+            return@BoxWithConstraints
+        }
         LazyColumn(Modifier.fillMaxSize(), state = list, contentPadding = contentPadding, flingBehavior = headerSnapFling(list, range)) {
             item(key = "hero") {
                 // Place-holders (the travelling cover and title are drawn over them): 56 under the bar,
@@ -262,7 +290,7 @@ fun MaterialCollectionPage(
                     Modifier.fillMaxWidth().onSizeChanged { heroPx = it.height.toFloat() }.padding(top = with(density) { inset.toDp() } + 56.dp),
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
-                    Spacer(Modifier.height(4.dp + 260.dp))
+                    Spacer(Modifier.height(4.dp + coverDp.dp))
                     // The title and who, invisible, so their room is exactly what the travelling ones
                     // take (with a bigger font size in Android's settings, or the tablet's 32, a fixed
                     // room let what it is overlap who: Rubén's capture, 3-nov).
@@ -291,25 +319,7 @@ fun MaterialCollectionPage(
             }
             item(key = "tracks_top") { Spacer(Modifier.height(8.dp)) }
             itemsIndexed(songs, key = { i, s -> "t$i${s.id}" }) { i, s ->
-                val now = player.current?.id == s.id
-                // 3.0.1: each song has its ⋮ (and a long press opens the same menu).
-                var menuOpen by remember { mutableStateOf(false) }
-                val menu = rememberSongMenu(s, onAlbumPage = onAlbumPage, onRemoveFromPlaylist = removeFromPlaylist?.let { r -> { r(i, s) } })
-                Row(
-                    Modifier.padding(horizontal = 8.dp).fillMaxWidth().clip(RoundedCornerShape(16.dp)).songRowClicks(onPlay = { onPlay(i) }, onMenu = { menuOpen = true })
-                        .padding(start = 16.dp, end = 4.dp, top = 4.dp, bottom = 4.dp).semantics(mergeDescendants = false) {},
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(16.dp),
-                ) {
-                    Text("${i + 1}", style = MaterialTheme.typography.bodyLarge.copy(fontFeatureSettings = "tnum"), color = if (now) scheme.primary else scheme.onSurfaceVariant, textAlign = TextAlign.Center, maxLines = 1, softWrap = false, overflow = TextOverflow.Visible, modifier = Modifier.width(20.dp).wrapContentWidth(unbounded = true))
-                    Column(Modifier.weight(1f)) {
-                        Text(s.title, style = MaterialTheme.typography.bodyLarge, color = if (now) scheme.primary else scheme.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        Text(songSubtitle(s), style = MaterialTheme.typography.bodyMedium, color = scheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    }
-                    if (s.durationMs > 0) Text(formatDuration(s.durationMs), style = MaterialTheme.typography.bodyMedium.copy(fontFeatureSettings = "tnum"), color = scheme.onSurfaceVariant)
-                    if (markInPlaylist) MaterialInPlaylistMark(s.id)
-                    SongMenuButton(menu, menuOpen) { menuOpen = it }
-                }
+                CollectionTrackRow(i, s, player.current?.id == s.id, onPlay, onAlbumPage, removeFromPlaylist, songSubtitle, markInPlaylist, Modifier.padding(horizontal = rowSide), count = songs.size)
             }
             item(key = "end") { Spacer(Modifier.height(collapseRoom(list, range))) }
         }
@@ -332,7 +342,7 @@ fun MaterialCollectionPage(
             content = {
                 // 0: the cover. Its corner for its width (28 big, 8 in the bar), for a page closing onto it.
                 androidx.compose.runtime.CompositionLocalProvider(com.rubengb.kalena.ui.navigation.LocalHeroCorner provides { w ->
-                    val big = with(density) { com.rubengb.kalena.ui.navigation.COLLECTION_COVER_DP.dp.toPx() }
+                    val big = with(density) { coverDp.dp.toPx() }
                     val small = with(density) { 36.dp.toPx() }
                     with(density) { lerpF(28f, 8f, clamp01((big - w) / (big - small))).dp.toPx() }
                 }) {
@@ -372,7 +382,7 @@ fun MaterialCollectionPage(
             val cw = c.maxWidth.toFloat()
             val p = q()
             // (CardTransform puts a loading page's cover here too: the same numbers.)
-            val B = com.rubengb.kalena.ui.navigation.COLLECTION_COVER_DP.dp.toPx()
+            val B = coverDp.dp.toPx()
             val sm = 36.dp.toPx()
             val top0 = inset + com.rubengb.kalena.ui.navigation.COLLECTION_COVER_TOP_DP.dp.toPx()
             // Where the small cover and text land: centred together in the bar, 10 apart.
@@ -415,6 +425,178 @@ fun MaterialCollectionPage(
                 whoP.place((tx + wIn).roundToInt(), (ty + titleP.height + gap).roundToInt())
             }
         }
+    }
+}
+
+/** The album / playlist header cover's side: 260 on a phone, 320 on a tablet (brief of 15-nov, section 7). */
+internal fun collectionCoverDp(tablet: Boolean): Int = if (tablet) 320 else com.rubengb.kalena.ui.navigation.COLLECTION_COVER_DP
+
+/**
+ * Two panes (Rubén's trial A): a tablet held sideways. By the screen's way, not the page's: the
+ * page narrows every frame as the player opens on the side, and by its own size it went from two
+ * panes to one column half-way (review of 15-nov).
+ */
+@Composable
+// (Not «and the page at least 600 wide» either: on a tablet 900–1031 wide, the page went under it
+// as the player opened on the side, and the album changed layout half-way. Final review, 17-nov.)
+internal fun collectionSplit(tablet: Boolean, @Suppress("UNUSED_PARAMETER") w: androidx.compose.ui.unit.Dp, @Suppress("UNUSED_PARAMETER") h: androidx.compose.ui.unit.Dp): Boolean =
+    tablet && splitScreen(androidx.compose.ui.platform.LocalConfiguration.current) &&
+        com.rubengb.kalena.ui.navigation.LocalCiderTrial.current.album == com.rubengb.kalena.ui.navigation.CiderAlbumTablet.SPLIT
+
+/** A screen held sideways and wide enough for two panes. */
+internal fun splitScreen(c: android.content.res.Configuration): Boolean =
+    c.screenWidthDp > c.screenHeightDp && c.screenWidthDp >= 900
+
+/** Where the split page's cover is, in the page (px): its pane 40 % wide, the cover at most 320, 80 under the status bar. */
+internal fun splitCoverRect(w: Float, statusTop: Float, density: androidx.compose.ui.unit.Density): androidx.compose.ui.geometry.Rect = with(density) {
+    val pane = w * SPLIT_SHARE
+    val side = minOf(320.dp.toPx(), pane - 48.dp.toPx())
+    androidx.compose.ui.geometry.Rect(androidx.compose.ui.geometry.Offset((pane - side) / 2f, statusTop + SPLIT_COVER_TOP.dp.toPx()), androidx.compose.ui.geometry.Size(side, side))
+}
+
+private const val SPLIT_SHARE = 0.4f
+private const val SPLIT_COVER_TOP = 80
+
+/**
+ * Trial A of Rubén's brief (0.1, section 7): an album or playlist on a tablet held sideways in two
+ * panes. On the left (40 %) the cover (at most 320, 28 corners), the title, who, what it is and
+ * the buttons, fixed; on the right the songs, scrolling on their own.
+ */
+@Composable
+private fun CollectionSplit(
+    title: String,
+    who: String,
+    meta: String,
+    cover: ArtworkRef?,
+    localCover: String?,
+    songs: List<Song>,
+    onBack: () -> Unit,
+    onPlay: (Int) -> Unit,
+    onShuffle: () -> Unit,
+    onWho: (() -> Unit)?,
+    menu: List<MenuEntry>,
+    contentPadding: PaddingValues,
+    favoritesCover: Boolean,
+    songSubtitle: (Song) -> String,
+    onAlbumPage: Boolean,
+    removeFromPlaylist: ((Int, Song) -> Unit)?,
+    markInPlaylist: Boolean,
+    playlistMark: Boolean,
+    overCover: (@Composable (Modifier) -> Unit)?,
+    list: LazyListState,
+) {
+    val scheme = MaterialTheme.colorScheme
+    val density = LocalDensity.current
+    val player by LocalAppContainer.current.player.state.collectAsStateWithLifecycle()
+    val inset = WindowInsets.statusBars.getTop(density).toFloat()
+    var menuOpen by remember { mutableStateOf(false) }
+    androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxSize()) {
+        val w = with(density) { maxWidth.toPx() }
+        val rect = splitCoverRect(w, inset, density)
+        val pane = maxWidth * SPLIT_SHARE
+        Row(Modifier.fillMaxSize()) {
+            Column(
+                Modifier.width(pane).fillMaxSize().verticalScroll(androidx.compose.foundation.rememberScrollState()).padding(bottom = contentPadding.calculateBottomPadding()),
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                Spacer(Modifier.height(with(density) { rect.top.toDp() }))
+                val side = with(density) { rect.width.toDp() }
+                androidx.compose.runtime.CompositionLocalProvider(com.rubengb.kalena.ui.navigation.LocalHeroCorner provides { with(density) { 28.dp.toPx() } }) {
+                    Box(
+                        Modifier.size(side)
+                            .graphicsLayer {
+                                shape = RoundedCornerShape(28.dp); clip = true
+                                shadowElevation = 16.dp.toPx()
+                                ambientShadowColor = Color.Black.copy(alpha = 0.4f); spotShadowColor = Color.Black.copy(alpha = 0.4f)
+                            }
+                            .clearAndSetSemantics {},
+                    ) {
+                        if (favoritesCover) FavoritesArt(Modifier.fillMaxSize())
+                        else {
+                            Artwork(cover, contentDescription = null, modifier = Modifier.fillMaxSize(), size = ArtSize.MEDIUM, shape = RoundedCornerShape(0.dp), localPath = localCover)
+                            Artwork(cover, contentDescription = null, modifier = Modifier.fillMaxSize(), size = ArtSize.LARGE, shape = RoundedCornerShape(0.dp), localPath = localCover, transparentPlaceholder = true, animate = true)
+                            overCover?.invoke(Modifier.fillMaxSize())
+                            if (playlistMark) com.rubengb.kalena.ui.material.MaterialPlaylistMark(cover, localCover, RoundedCornerShape(28.dp))
+                        }
+                    }
+                }
+                Spacer(Modifier.height(24.dp))
+                Text(
+                    title, maxLines = 2, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center,
+                    modifier = Modifier.padding(horizontal = 24.dp).semantics { heading() },
+                    style = TextStyle(fontFamily = materialFamily, fontSize = 28.sp, lineHeight = 36.sp, fontWeight = FontWeight(600), color = scheme.onSurface),
+                )
+                Spacer(Modifier.height(4.dp))
+                Text(
+                    who, maxLines = 1, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center,
+                    modifier = Modifier.padding(horizontal = 24.dp).then(if (onWho != null) Modifier.clickable(role = Role.Button, onClick = onWho) else Modifier),
+                    style = TextStyle(fontFamily = materialFamily, fontSize = 16.sp, lineHeight = 24.sp, fontWeight = FontWeight(500), color = scheme.primary),
+                )
+                Text(meta, style = MaterialTheme.typography.bodyMedium, color = scheme.onSurfaceVariant, textAlign = TextAlign.Center, modifier = Modifier.padding(top = 4.dp, start = 24.dp, end = 24.dp))
+                Row(Modifier.padding(top = 20.dp, start = 16.dp, end = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    MaterialButton("Reproducir", "play_arrow", filled = true, onClick = { onPlay(0) }, iconFill = true)
+                    MaterialButton("Aleatorio", "shuffle", filled = false, onClick = onShuffle)
+                }
+            }
+            LazyColumn(
+                Modifier.weight(1f).fillMaxSize(),
+                state = list,
+                contentPadding = PaddingValues(top = with(density) { inset.toDp() } + 64.dp, bottom = contentPadding.calculateBottomPadding(), end = 16.dp),
+            ) {
+                itemsIndexed(songs, key = { i, s -> "t$i${s.id}" }) { i, s ->
+                    CollectionTrackRow(i, s, player.current?.id == s.id, onPlay, onAlbumPage, removeFromPlaylist, songSubtitle, markInPlaylist, count = songs.size)
+                }
+            }
+        }
+        // The songs going up under the status bar and the bar's buttons: the screen's colour behind them.
+        TopScrim { if (list.firstVisibleItemIndex > 0 || list.firstVisibleItemScrollOffset > 0) 1f else 0f }
+        PageBar(onBack, scheme.onSurface, 0f) {
+            if (menu.isNotEmpty()) Box {
+                BarIcon("more_vert", "Más opciones", scheme.onSurface, 0f, { menuOpen = true })
+                MaterialMenu(menuOpen, { menuOpen = false }, menu)
+            }
+        }
+    }
+}
+
+/** One song of an album or playlist page: its number (primary while it plays), title, who, length, ✓ and ⋮. */
+@Composable
+private fun CollectionTrackRow(
+    i: Int,
+    s: Song,
+    now: Boolean,
+    onPlay: (Int) -> Unit,
+    onAlbumPage: Boolean,
+    removeFromPlaylist: ((Int, Song) -> Unit)?,
+    songSubtitle: (Song) -> String,
+    markInPlaylist: Boolean,
+    modifier: Modifier = Modifier,
+    /** Of how many songs this is one (the new Material: the songs in one container of rounded ends). */
+    count: Int = 0,
+) {
+    val scheme = MaterialTheme.colorScheme
+    // The new Material (16-nov): the songs as one block (Expressive's grouped list), 28 at its ends,
+    // 6 between them; the one that plays in its own colour.
+    val big = 28.dp; val small = 6.dp
+    val group = RoundedCornerShape(if (i == 0) big else small, if (i == 0) big else small, if (i == count - 1) big else small, if (i == count - 1) big else small)
+    // 3.0.1: each song has its ⋮ (and a long press opens the same menu).
+    var menuOpen by remember { mutableStateOf(false) }
+    val menu = rememberSongMenu(s, onAlbumPage = onAlbumPage, onRemoveFromPlaylist = removeFromPlaylist?.let { r -> { r(i, s) } })
+    Row(
+        modifier.padding(horizontal = 16.dp).padding(bottom = if (i < count - 1) 2.dp else 0.dp).fillMaxWidth().clip(group)
+            .background(if (now) scheme.primaryContainer.copy(alpha = 0.55f) else scheme.surfaceContainer.copy(alpha = 0.72f)).songRowClicks(onPlay = { onPlay(i) }, onMenu = { menuOpen = true })
+            .padding(start = 12.dp, end = 0.dp, top = 6.dp, bottom = 6.dp).semantics(mergeDescendants = false) {},
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(16.dp),
+    ) {
+        Text("${i + 1}", style = MaterialTheme.typography.bodyLarge.copy(fontFeatureSettings = "tnum"), color = if (now) scheme.primary else scheme.onSurfaceVariant, textAlign = TextAlign.Center, maxLines = 1, softWrap = false, overflow = TextOverflow.Visible, modifier = Modifier.width(20.dp).wrapContentWidth(unbounded = true))
+        Column(Modifier.weight(1f)) {
+            Text(s.title, style = MaterialTheme.typography.bodyLarge, color = if (now) scheme.primary else scheme.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(songSubtitle(s), style = MaterialTheme.typography.bodyMedium, color = scheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        }
+        if (s.durationMs > 0) Text(formatDuration(s.durationMs), style = MaterialTheme.typography.bodyMedium.copy(fontFeatureSettings = "tnum"), color = scheme.onSurfaceVariant)
+        if (markInPlaylist) MaterialInPlaylistMark(s.id)
+        SongMenuButton(menu, menuOpen) { menuOpen = it }
     }
 }
 
@@ -769,6 +951,9 @@ private const val APPLE_KEEP_TOP = -0.2f
 private fun SongColumns(key: String, songs: List<Song>, artistId: String?, below: (Song) -> String, onSong: (Int) -> Unit) {
     val scheme = MaterialTheme.colorScheme
     val pages = remember(songs) { songs.chunked(4) }
+    // (Only which song plays: not every change of the player's state, a pause, a load…)
+    val playerState = LocalAppContainer.current.player.state.collectAsStateWithLifecycle()
+    val playing by remember { androidx.compose.runtime.derivedStateOf { playerState.value.current?.id } }
     androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxWidth()) {
         val columnWidth = minOf(if (pages.size > 1) maxWidth - 40.dp else maxWidth, 480.dp)
         val pagerState = androidx.compose.foundation.pager.rememberPagerState { pages.size }
@@ -780,20 +965,28 @@ private fun SongColumns(key: String, songs: List<Song>, artistId: String?, below
             key = { "${key}_page_$it" },
         ) { p ->
             Column(Modifier.width(columnWidth).padding(horizontal = 8.dp)) {
+                val n = pages[p].size
                 pages[p].forEachIndexed { j, s ->
                     val i = p * 4 + j
                     var songMenuOpen by remember { mutableStateOf(false) }
                     val songMenu = rememberSongMenu(s, onArtistPage = artistId)
+                    // The new Material (16-nov): each column of four as one block, as the album's
+                    // songs (28 at its ends, 6 between them); the one that plays in its own colour.
+                    val now = s.id == playing
+                    val big = 28.dp; val small = 6.dp
+                    val group = RoundedCornerShape(if (j == 0) big else small, if (j == 0) big else small, if (j == n - 1) big else small, if (j == n - 1) big else small)
                     Row(
-                        Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).songRowClicks(onPlay = { onSong(i) }, onMenu = { songMenuOpen = true }).padding(start = 8.dp, top = 4.dp, bottom = 4.dp),
+                        Modifier.padding(bottom = if (j < n - 1) 2.dp else 0.dp).fillMaxWidth().clip(group)
+                            .background(if (now) scheme.primaryContainer.copy(alpha = 0.55f) else scheme.surfaceContainer.copy(alpha = 0.72f))
+                            .songRowClicks(onPlay = { onSong(i) }, onMenu = { songMenuOpen = true }).padding(start = 12.dp, top = 6.dp, bottom = 6.dp),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(16.dp),
                     ) {
-                        Text("${i + 1}", style = MaterialTheme.typography.titleMedium, color = scheme.onSurfaceVariant, textAlign = TextAlign.Center, maxLines = 1, softWrap = false, overflow = TextOverflow.Visible, modifier = Modifier.width(20.dp).wrapContentWidth(unbounded = true))
-                        Artwork(s.artwork, contentDescription = null, modifier = Modifier.size(48.dp), size = ArtSize.SMALL, shape = RoundedCornerShape(8.dp))
+                        Text("${i + 1}", style = MaterialTheme.typography.titleMedium, color = if (now) scheme.primary else scheme.onSurfaceVariant, textAlign = TextAlign.Center, maxLines = 1, softWrap = false, overflow = TextOverflow.Visible, modifier = Modifier.width(20.dp).wrapContentWidth(unbounded = true))
+                        Artwork(s.artwork, contentDescription = null, modifier = Modifier.size(48.dp), size = ArtSize.SMALL, shape = RoundedCornerShape(12.dp))
                         Column(Modifier.weight(1f)) {
                             // Jorge, 10-nov: long names move instead of «…».
-                            com.rubengb.kalena.ui.components.MarqueeText(s.title, MaterialTheme.typography.bodyLarge, scheme.onSurface)
+                            com.rubengb.kalena.ui.components.MarqueeText(s.title, MaterialTheme.typography.bodyLarge, if (now) scheme.primary else scheme.onSurface)
                             com.rubengb.kalena.ui.components.MarqueeText(below(s), MaterialTheme.typography.bodyMedium, scheme.onSurfaceVariant)
                         }
                         MaterialInPlaylistMark(s.id)

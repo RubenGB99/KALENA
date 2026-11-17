@@ -118,6 +118,14 @@ class HomePillsLoadShots : MaterialShots() {
         }
     }
 
+    /**
+     * A while on Inicio once the covers are there, for the pills' colours to be read too (the new
+     * Material, 16-nov: each pill in its cover's colour, from its small picture, a request of its
+     * own). Leaving at once, a colour not yet read is asked again next time; on a phone Inicio stays
+     * longer than the 0 ms the test waited.
+     */
+    private fun coloursRead() = repeat(60) { Thread.sleep(20); org.robolectric.shadows.ShadowLooper.idleMainLooper(); compose.mainClock.advanceTimeBy(16) }
+
     @Test fun pillsOnOpeningKalenaAgain() {
         startServer()
         val disk = File(out, "image-cache-test").also { it.deleteRecursively() }
@@ -129,6 +137,7 @@ class HomePillsLoadShots : MaterialShots() {
         // The first time ever.
         run = 1
         val first = untilAllShown("first time")
+        coloursRead()
         val firstAsked = asked.size
         // Back to Inicio with Kalena still open (the same loader: in memory).
         run = 2
@@ -142,6 +151,7 @@ class HomePillsLoadShots : MaterialShots() {
         asked.clear()
         run = 5
         val again = untilAllShown("opened again")
+        coloursRead()
         val againAsked = asked.size
         println("RESULT first: $firstAsked pictures asked, all shown at frame $first; opened again: ${asked.size} asked ${asked.take(3)}, all shown at frame $again")
         // Once more, now with Kalena reading the pills' covers ahead as it opens (KalenaApp).
