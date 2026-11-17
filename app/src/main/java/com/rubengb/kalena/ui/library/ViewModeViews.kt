@@ -143,7 +143,7 @@ fun LibItemView(item: LibItem, mode: ViewMode, modifier: Modifier = Modifier) {
     val cardText2 = if (tint != null) Color.White.copy(alpha = 0.78f) else colors.textSecondary
     @Composable
     fun OfflineMark() {
-        if (item.offline) Icon(Icons.Rounded.DownloadDone, contentDescription = "Disponible sin conexión", tint = colors.textSecondary, modifier = Modifier.size(14.dp))
+        if (item.offline) Icon(Icons.Rounded.DownloadDone, contentDescription = "Disponible sin conexión", tint = cardText2, modifier = Modifier.size(14.dp))
     }
     when (mode) {
         ViewMode.LIST, ViewMode.COMPACT_LIST -> {

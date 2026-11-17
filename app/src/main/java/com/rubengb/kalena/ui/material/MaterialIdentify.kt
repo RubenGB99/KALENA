@@ -20,6 +20,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -70,14 +71,27 @@ fun MaterialIdentifyOrb(
     val heard by animateFloatAsState(if (listening && !reduceMotion) level.coerceIn(0f, 1f) else 0f, spring(dampingRatio = 0.7f, stiffness = 320f), label = "idLevel")
     val colour by androidx.compose.animation.animateColorAsState(if (active) scheme.primaryContainer else scheme.surfaceContainerHighest, tween(300), label = "idColour")
     val iconColour by androidx.compose.animation.animateColorAsState(if (active) scheme.onPrimaryContainer else scheme.onSurface, tween(300), label = "idIcon")
-    val spin = rememberInfiniteTransition(label = "idSpin")
-    val turn by spin.animateFloat(0f, 360f, infiniteRepeatable(tween(if (working) TURN_FAST_MS else TURN_MS, easing = LinearEasing), RepeatMode.Restart), label = "idTurn")
-    val rings by spin.animateFloat(0f, 1f, infiniteRepeatable(tween(RING_MS * RINGS, easing = LinearEasing), RepeatMode.Restart), label = "idRings")
+    // One clock, read only while drawing (no recomposition on every frame); the speed changes
+    // without the shape jumping back to its start (independent review).
+    val angleState = remember { androidx.compose.runtime.mutableFloatStateOf(0f) }
+    val ringState = remember { androidx.compose.runtime.mutableFloatStateOf(0f) }
+    val speed by rememberUpdatedState(if (working) 360f / TURN_FAST_MS else 360f / TURN_MS)
+    if (active && !reduceMotion) androidx.compose.runtime.LaunchedEffect(Unit) {
+        var last = 0L
+        while (true) androidx.compose.runtime.withFrameNanos { t ->
+            if (last != 0L) {
+                val ms = (t - last) / 1_000_000f
+                angleState.floatValue = (angleState.floatValue + ms * speed) % 360f
+                ringState.floatValue = (ringState.floatValue + ms / (RING_MS * RINGS)) % 1f
+            }
+            last = t
+        }
+    }
     // The rings come in and go softly as listening starts and ends.
     val ringsOn by animateFloatAsState(if (listening && !reduceMotion) 1f else 0f, tween(if (listening) 400 else 300), label = "idRingsOn")
-    val angle = if (active && !reduceMotion) turn else 0f
     val primary = scheme.primary
 
+    val ringPath = remember(morph) { morph.toPath(1f, android.graphics.Path()).asComposePath() }
     Box(Modifier.size(orbSize * 1.9f), contentAlignment = Alignment.Center) {
         Canvas(Modifier.fillMaxSize()) {
             val side = orbSize.toPx()
@@ -87,7 +101,9 @@ fun MaterialIdentifyOrb(
             drawCircle(Brush.radialGradient(listOf(primary.copy(alpha = 0.10f + 0.18f * shapeK), Color.Transparent), c, glow), glow)
             // Rings of the button's own shape leaving it (only while it listens).
             if (ringsOn > 0f) {
-                val path = morph.toPath(1f, android.graphics.Path()).asComposePath()
+                val path = ringPath
+                val rings = ringState.floatValue
+                val angle = angleState.floatValue
                 for (i in 0 until RINGS) {
                     val p = (rings + i.toFloat() / RINGS) % 1f
                     val s = side * (1f + 0.85f * p)
@@ -114,8 +130,8 @@ fun MaterialIdentifyOrb(
             contentAlignment = Alignment.Center,
         ) {
             Canvas(Modifier.fillMaxSize()) {
-                val path = morph.toPath(shapeK, android.graphics.Path()).asComposePath()
-                rotate(angle, pivot = center) {
+                val path = morph.toPath(shapeK.coerceIn(0f, 1f), android.graphics.Path()).asComposePath()
+                rotate(if (reduceMotion) 0f else angleState.floatValue, pivot = center) {
                     scale(size.width, size.height, pivot = Offset.Zero) { drawPath(path, colour) }
                 }
             }

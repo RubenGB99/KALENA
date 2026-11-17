@@ -298,8 +298,10 @@ internal fun CiderBottomArea(
         val W = c.maxWidth.toFloat()
         if (sideBySide) {
             val half = (W - px(CIDER_SIDE_GAP + 2 * CIDER_BAR_SIDE)) / 2f
-            val barW = minOf(half, px(CIDER_SIDE_BAR_MAX))
-            val miniW = minOf(half, px(CIDER_SIDE_MINI_MAX))
+            val m0 = miniIn.value.coerceIn(0f, 1f)
+            // With no mini the bar has the whole room (at most 560), not half of it (review).
+            val barW = lerp(minOf(W - px(2 * CIDER_BAR_SIDE), px(CIDER_SIDE_BAR_MAX)), minOf(half, px(CIDER_SIDE_BAR_MAX)), m0).coerceAtLeast(1f)
+            val miniW = minOf(half, px(CIDER_SIDE_MINI_MAX)).coerceAtLeast(1f)
             val height = px(CIDER_BOTTOM + maxOf(CIDER_BAR_H, CIDER_MINI_H)).roundToInt()
             val barTop = height - px(CIDER_BOTTOM + CIDER_BAR_H)
             val miniTop = barTop + px(CIDER_BAR_H - CIDER_MINI_H) / 2f

@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.PlaylistAdd
@@ -45,6 +46,7 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
@@ -300,9 +302,12 @@ fun SongSwipe(
                 SwipeToDismissBoxValue.EndToStart -> look(left, Alignment.CenterEnd)
                 else -> Quad(Color.Transparent, null, "", Alignment.Center)
             }
-            val strip = if (!reveal) Modifier.fillMaxSize() else Modifier.fillMaxHeight().width(
-                with(androidx.compose.ui.platform.LocalDensity.current) { runCatching { abs(state.requireOffset()) }.getOrDefault(0f).toDp() }
-            )
+            // (Its width read while laying out, not composing: no recomposition on every frame of the drag.)
+            val strip = if (!reveal) Modifier.fillMaxSize() else Modifier.fillMaxHeight().layout { m, c ->
+                val w = runCatching { abs(state.requireOffset()) }.getOrDefault(0f).toInt().coerceIn(0, c.maxWidth)
+                val p = m.measure(c.copy(minWidth = w, maxWidth = w))
+                layout(w, p.height) { p.place(0, 0) }
+            }
             Box(Modifier.fillMaxSize(), contentAlignment = alignment) {
             Box(
                 strip
@@ -312,7 +317,7 @@ fun SongSwipe(
                 contentAlignment = alignment,
             ) {
                 if (icon != null) {
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Row(Modifier.wrapContentWidth(if (alignment == Alignment.CenterEnd) Alignment.End else Alignment.Start, unbounded = true), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         Icon(icon, contentDescription = null, tint = Color.White)
                         Text(label, color = Color.White, style = MaterialTheme.typography.labelLarge, maxLines = 1, softWrap = false)
                     }

@@ -344,16 +344,20 @@ fun MaterialLibraryScreen(
             val t0 = down.uptimeMillis
             var last = down.position
             var upTime = t0
+            // A song's own swipe (its options, 3.2.5) takes the gesture: then no tab change too
+            // (the independent review: a swipe on a song also moved to the next tab).
+            var taken = false
             while (true) {
-                val e = awaitPointerEvent(PointerEventPass.Initial)
+                val e = awaitPointerEvent(PointerEventPass.Final)
                 val c = e.changes.firstOrNull { it.id == down.id } ?: break
+                if (c.isConsumed && c.pressed && abs(c.position.x - down.position.x) > abs(c.position.y - down.position.y)) taken = true
                 last = c.position
                 upTime = c.uptimeMillis
                 if (!c.pressed) break
             }
             val dx = (last.x - down.position.x) / density.density
             val dy = (last.y - down.position.y) / density.density
-            if (abs(dx) > 60f && abs(dx) > abs(dy) * 1.5f && upTime - t0 < 600) {
+            if (!taken && abs(dx) > 60f && abs(dx) > abs(dy) * 1.5f && upTime - t0 < 600) {
                 val i = tabsShown.indexOfFirst { it.first == tab } + if (dx < 0) 1 else -1
                 tabsShown.getOrNull(i)?.let { selectTab(it.first) }
             }
@@ -670,12 +674,26 @@ private fun LibraryTabs(tabsShown: List<Pair<LibraryTab, String>>, current: Libr
     // them: the tabs themselves do not move when they stick), without the line under them.
     val side = if (tablet) 24.dp else 16.dp
     val card = scheme.surfaceContainer
+    // The card floats inside the margins, as the bar at the bottom (Jorge did not want a band from
+    // edge to edge); the tabs, their indicator and ripples clipped to it (independent review).
+    val inCard = remember(side) {
+        object : androidx.compose.ui.graphics.Shape {
+            override fun createOutline(size: Size, layoutDirection: androidx.compose.ui.unit.LayoutDirection, density: androidx.compose.ui.unit.Density): androidx.compose.ui.graphics.Outline {
+                val s = with(density) { side.toPx() }
+                return androidx.compose.ui.graphics.Outline.Rounded(androidx.compose.ui.geometry.RoundRect(s, 0f, size.width - s, size.height, androidx.compose.ui.geometry.CornerRadius(with(density) { 24.dp.toPx() })))
+            }
+        }
+    }
     Box(
         Modifier.fillMaxWidth().drawBehind {
-            if (stuck) drawRoundRect(card, topLeft = Offset(side.toPx(), 0f), size = Size(size.width - 2 * side.toPx(), size.height), cornerRadius = androidx.compose.ui.geometry.CornerRadius(24.dp.toPx()))
+            if (stuck) {
+                drawRoundRect(card, topLeft = Offset(side.toPx(), 0f), size = Size(size.width - 2 * side.toPx(), size.height), cornerRadius = androidx.compose.ui.geometry.CornerRadius(24.dp.toPx()))
+            }
         },
     ) {
-        MaterialLineTabs(tabsShown.map { it.second }, tabsShown.indexOfFirst { it.first == current }, { onSelect(tabsShown[it].first) }, tablet, background = Color.Transparent, line = !stuck)
+        Box(if (stuck) Modifier.clip(inCard) else Modifier) {
+            MaterialLineTabs(tabsShown.map { it.second }, tabsShown.indexOfFirst { it.first == current }, { onSelect(tabsShown[it].first) }, tablet, background = Color.Transparent, line = !stuck)
+        }
     }
 }
 
