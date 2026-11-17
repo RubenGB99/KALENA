@@ -136,8 +136,9 @@ fun MaterialSongRow(
     val scheme = androidx.compose.material3.MaterialTheme.colorScheme
     var open by remember { mutableStateOf(false) }
     val menu = rememberSongMenu(song, extra = menuExtra)
+    MaterialSongSwipe(song, modifier, androidx.compose.foundation.shape.RoundedCornerShape(14.dp)) {
     androidx.compose.foundation.layout.Row(
-        modifier.fillMaxWidth().clip(androidx.compose.foundation.shape.RoundedCornerShape(14.dp)).songRowClicks(onPlay = onPlay, onMenu = { open = true })
+        Modifier.fillMaxWidth().clip(androidx.compose.foundation.shape.RoundedCornerShape(14.dp)).songRowClicks(onPlay = onPlay, onMenu = { open = true })
             .padding(start = 4.dp, top = 4.dp, bottom = 4.dp),
         verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
         horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(14.dp),
@@ -150,4 +151,27 @@ fun MaterialSongRow(
         trailing()
         SongMenuButton(menu, open) { open = it }
     }
+    }
+}
+
+/**
+ * Material's song rows swipe like Kalena's and Galaxy's (what each side does, from Ajustes):
+ * Jorge, 17-nov, «las opciones al deslizar no funcionan en Material». The action's colour shows
+ * only where the row has moved away, in the row's own [shape].
+ */
+@Composable
+fun MaterialSongSwipe(song: com.rubengb.kalena.domain.model.Song, modifier: Modifier = Modifier, shape: androidx.compose.ui.graphics.Shape, content: @Composable () -> Unit) {
+    val container = com.rubengb.kalena.ui.navigation.LocalAppContainer.current
+    val fav = rememberIsFavorite(song.id, song.isFavorite)
+    val toggleFav = rememberFavoriteToggler()
+    com.rubengb.kalena.ui.components.SongSwipe(
+        song = song,
+        isFavorite = fav,
+        onQueue = { container.player.addToQueue(listOf(song)) },
+        onToggleFavorite = { toggleFav(song.id, fav) },
+        modifier = modifier,
+        reveal = true,
+        shape = shape,
+        content = content,
+    )
 }

@@ -6,6 +6,18 @@ versión y lo que cambia, sin detalles técnicos.
 
 ## Versiones nuevas
 
+### 3.2.5 — Tu lista de Material (17-nov)
+- **Arreglos:** «Recientes» ya no ordena de la Z a la A; la píldora vacía de Inicio ya tiene nombre;
+  deslizar una canción ya funciona en Material; ninguna página se monta encima de otra al abrir o volver.
+- **Reproductor:** botones más pequeños (el tamaño B que elegiste). En la tablet, a pantalla completa
+  como Galaxy (portada y controles a un lado, letra al otro) y al minimizar se recoge como Galaxy.
+- **Tablet:** la barra y el mini reproductor uno al lado del otro, como Galaxy; el color de fondo sigue
+  detrás del reproductor del lado; el artista sin foto ancha, con su foto en un círculo.
+- **Identificar:** animaciones nuevas en Material.
+- **Biblioteca:** sin cristal, cada tarjeta de su color; las pestañas fijas, en una tarjeta redondeada.
+- La K de las playlists como en Galaxy; el color de fondo cambia suave entre canciones.
+- Galaxy, el coche, el reloj y Windows no cambian.
+
 ### 3.2.0 — Material nuevo (17-nov)
 - **Mucho más color:** cada pantalla de Material toma los colores de la portada de lo que suena. Inicio,
   Buscar, Biblioteca, Perfil y Radio tienen una luz de colores de fondo; el reproductor, los álbumes, las

@@ -582,8 +582,10 @@ private fun CollectionTrackRow(
     // 3.0.1: each song has its ⋮ (and a long press opens the same menu).
     var menuOpen by remember { mutableStateOf(false) }
     val menu = rememberSongMenu(s, onAlbumPage = onAlbumPage, onRemoveFromPlaylist = removeFromPlaylist?.let { r -> { r(i, s) } })
+    // Swiping it does what Ajustes says, as in the other styles (Jorge, 17-nov).
+    MaterialSongSwipe(s, modifier.padding(horizontal = 16.dp).padding(bottom = if (i < count - 1) 2.dp else 0.dp), group) {
     Row(
-        modifier.padding(horizontal = 16.dp).padding(bottom = if (i < count - 1) 2.dp else 0.dp).fillMaxWidth().clip(group)
+        Modifier.fillMaxWidth().clip(group)
             .background(if (now) scheme.primaryContainer.copy(alpha = 0.55f) else scheme.surfaceContainer.copy(alpha = 0.72f)).songRowClicks(onPlay = { onPlay(i) }, onMenu = { menuOpen = true })
             .padding(start = 12.dp, end = 0.dp, top = 6.dp, bottom = 6.dp).semantics(mergeDescendants = false) {},
         verticalAlignment = Alignment.CenterVertically,
@@ -598,6 +600,7 @@ private fun CollectionTrackRow(
         if (markInPlaylist) MaterialInPlaylistMark(s.id)
         SongMenuButton(menu, menuOpen) { menuOpen = it }
     }
+    }
 }
 
 /** «Favoritas»' picture (purple to pink with a white heart), for its page. */
@@ -605,6 +608,9 @@ private fun CollectionTrackRow(
 internal fun FavoritesArt(modifier: Modifier) = Box(modifier.background(Brush.linearGradient(listOf(Color(0xFF7B2FF7), Color(0xFFF107A3)))), contentAlignment = Alignment.Center) {
     MSym("favorite", size = 96.dp, fill = true, tint = Color.White)
 }
+
+/** The tablet's artist header with no wide picture: the photo in a circle over its colours (3.2.1 proposal). */
+internal object ArtistHeaderTrial { var circle = true }
 
 /**
  * The artist's page in style Material, exactly the prototype's `buildArtist`: the photo 340 high
@@ -726,7 +732,15 @@ fun MaterialArtistPage(
         ) {
             var wideShown by remember(wide) { mutableStateOf(false) }
             val wholeOnTablet = tablet && aspect in 0.01f..1.5f && !wideShown
-            if (wholeOnTablet) {
+            // Jorge, 17-nov: an artist with no wide picture nor video (Halsey) «hay que darle una
+            // vuelta»: the photo stood in the middle of the band with itself blurred at its sides.
+            // Now the band in the photo's own colours (as the player and the albums) and the photo
+            // whole in a big circle over them, as the artists everywhere else in Material.
+            val circle = wholeOnTablet && ArtistHeaderTrial.circle && video == null
+            val circleSide = (headDp * 0.62f)
+            if (circle) {
+                MaterialCoverStage(rememberCoverLights(photo), height = headDp)
+            } else if (wholeOnTablet) {
                 // Not much wider than tall (most artists' photos): itself blurred across the band and
                 // whole in the middle, so heads are neither huge nor cut.
                 // Not the photo the card's flies to (Rubén, 12-nov, 22:03: tablet animations done
@@ -745,8 +759,8 @@ fun MaterialArtistPage(
             // memory), so the page opens with the photo; the big one sharpens it when it comes.
             Artwork(
                 photo, contentDescription = null,
-                modifier = if (wholeOnTablet) Modifier.fillMaxHeight().aspectRatio(aspect).align(Alignment.Center) else Modifier.fillMaxSize(),
-                size = ArtSize.SMALL, shape = RoundedCornerShape(0.dp), monogram = initials, transparentPlaceholder = initials == null,
+                modifier = if (circle) Modifier.align(Alignment.TopCenter).padding(top = headDp * 0.1f).size(circleSide) else if (wholeOnTablet) Modifier.fillMaxHeight().aspectRatio(aspect).align(Alignment.Center) else Modifier.fillMaxSize(),
+                size = ArtSize.SMALL, shape = if (circle) androidx.compose.foundation.shape.CircleShape else RoundedCornerShape(0.dp), monogram = initials, transparentPlaceholder = initials == null,
                 alignment = androidx.compose.ui.BiasAlignment(0f, -0.6f),
                 onPicture = readShape,
             )
@@ -755,20 +769,20 @@ fun MaterialArtistPage(
                 val painter = remember(carried) { carried.asPainter(context) }
                 androidx.compose.foundation.Image(
                     painter, contentDescription = null,
-                    modifier = if (wholeOnTablet) Modifier.fillMaxHeight().aspectRatio(aspect).align(Alignment.Center) else Modifier.fillMaxSize(),
+                    modifier = if (circle) Modifier.align(Alignment.TopCenter).padding(top = headDp * 0.1f).size(circleSide).clip(androidx.compose.foundation.shape.CircleShape) else if (wholeOnTablet) Modifier.fillMaxHeight().aspectRatio(aspect).align(Alignment.Center) else Modifier.fillMaxSize(),
                     contentScale = androidx.compose.ui.layout.ContentScale.Crop,
                     alignment = androidx.compose.ui.BiasAlignment(0f, -0.6f),
                 )
             }
             Artwork(
                 photo, contentDescription = null,
-                modifier = (if (wholeOnTablet) Modifier.fillMaxHeight().aspectRatio(aspect).align(Alignment.Center) else Modifier.fillMaxSize()).graphicsLayer {
+                modifier = (if (circle) Modifier.align(Alignment.TopCenter).padding(top = headDp * 0.1f).size(circleSide) else if (wholeOnTablet) Modifier.fillMaxHeight().aspectRatio(aspect).align(Alignment.Center) else Modifier.fillMaxSize()).graphicsLayer {
                     val r = q() * 14f * this.density
                     // On the tablet the photo sits whole in the band: blurred, its edges fade into the
                     // blurred copy behind (Decal) instead of showing as a box (Jorge's video, 4-nov).
                     renderEffect = if (r > 0.5f * this.density && android.os.Build.VERSION.SDK_INT >= 31) androidx.compose.ui.graphics.BlurEffect(r, r, if (wholeOnTablet) androidx.compose.ui.graphics.TileMode.Decal else androidx.compose.ui.graphics.TileMode.Clamp) else null
                 },
-                size = ArtSize.XL, shape = RoundedCornerShape(0.dp), transparentPlaceholder = true,
+                size = ArtSize.XL, shape = if (circle) androidx.compose.foundation.shape.CircleShape else RoundedCornerShape(0.dp), transparentPlaceholder = true,
                 // Faces are in the upper part: a crop keeps the top.
                 alignment = androidx.compose.ui.BiasAlignment(0f, -0.6f),
                 // Animated pictures in Jellyfin (an artist's «video») move here.

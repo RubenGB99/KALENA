@@ -271,7 +271,11 @@ fun MaterialPlayerOverlay(
                             }
                             .graphicsLayer { alpha = if (panel == null) 1f else androidx.compose.animation.core.LinearOutSlowInEasing.transform(((full() - 0.35f) / 0.65f).coerceIn(0f, 1f)) },
                     ) {
-                        MaterialPlayerScreen(onCollapse = onCollapse, hideArt = artHidden, onArt = { artFull = it }, onToggleFull = onToggleFull, isFull = { true }, edgeInsets = true)
+                        MaterialPlayerScreen(
+                            onCollapse = onCollapse, hideArt = artHidden, onArt = { artFull = it }, onToggleFull = onToggleFull, isFull = { true }, edgeInsets = true,
+                            unfold = { if (panel == null) 1f else full() },
+                            panelCentreX = { sideNow()?.let { it.center.x + origin.x } },
+                        )
                     }
                 }
             }
@@ -371,7 +375,17 @@ private class RoundRectShape(private val box: Rect, private val radius: Float) :
  * A station: [MaterialRadioPlayer]'s parts instead.
  */
 @Composable
-fun MaterialPlayerScreen(onCollapse: () -> Unit, hideArt: () -> Boolean, onArt: (Rect) -> Unit, onToggleFull: (() -> Unit)? = null, isFull: () -> Boolean = { true }, edgeInsets: Boolean = true) {
+fun MaterialPlayerScreen(
+    onCollapse: () -> Unit, hideArt: () -> Boolean, onArt: (Rect) -> Unit, onToggleFull: (() -> Unit)? = null, isFull: () -> Boolean = { true }, edgeInsets: Boolean = true,
+    /**
+     * Tablet, the whole screen opening from the side panel (0) or going back into it: how far, and
+     * where the panel's middle is (root coordinates). As Galaxy's (Jorge, 17-nov: «y el comportamiento
+     * al minimizar también»): the cover and the controls travel between the panel and their half, the
+     * lyrics leave first and come in last, sliding a little.
+     */
+    unfold: () -> Float = { 1f },
+    panelCentreX: () -> Float? = { null },
+) {
     val container = LocalAppContainer.current
     val navigator = LocalNavigator.current
     val morph = LocalPlayerMorph.current
@@ -552,7 +566,36 @@ fun MaterialPlayerScreen(onCollapse: () -> Unit, hideArt: () -> Boolean, onArt: 
                 }
             }
             BoxWithConstraints(Modifier.weight(1f).fillMaxWidth()) {
-                if (maxWidth > maxHeight && maxWidth >= 640.dp) {
+                if (maxWidth > maxHeight && maxWidth >= 640.dp && !radio && look.showLyrics && MaterialPlayerLayout.galaxyLike) {
+                    // Jorge, 17-nov: «esta pantalla que tenga la misma distribución que Galaxy»: the
+                    // cover and, under it, the song and its controls on one half; the lyrics, moving
+                    // with the song, on the other (Galaxy's wide player: FullPlayer's controls + SidePanel).
+                    Row(Modifier.fillMaxSize().padding(horizontal = 24.dp), verticalAlignment = Alignment.CenterVertically) {
+                        var colX by remember { mutableStateOf(Float.NaN) }
+                        Column(
+                            Modifier.weight(1f).fillMaxHeight()
+                                .onGloballyPositioned { colX = it.positionInRoot().x + it.size.width / 2f }
+                                .graphicsLayer {
+                                    val from = panelCentreX() ?: return@graphicsLayer
+                                    if (colX.isNaN()) return@graphicsLayer
+                                    val k = androidx.compose.animation.core.FastOutSlowInEasing.transform(unfold().coerceIn(0f, 1f))
+                                    translationX = (from - colX) * (1f - k)
+                                },
+                        ) {
+                            stageBox(Modifier.weight(1f).fillMaxWidth())
+                            controls()
+                        }
+                        Spacer(Modifier.width(24.dp))
+                        MaterialLyricsPane(
+                            song,
+                            Modifier.weight(1f).fillMaxHeight().padding(vertical = 8.dp).graphicsLayer {
+                                val a = ((unfold() - 0.65f) / 0.35f).coerceIn(0f, 1f)
+                                alpha = a
+                                translationX = (1f - a) * 48.dp.toPx()
+                            },
+                        )
+                    }
+                } else if (maxWidth > maxHeight && maxWidth >= 640.dp) {
                     Row(Modifier.fillMaxSize().padding(horizontal = 24.dp), verticalAlignment = Alignment.CenterVertically) {
                         Column(Modifier.weight(1f).fillMaxHeight()) {
                             stageBox(Modifier.weight(1f).fillMaxWidth())
@@ -573,6 +616,9 @@ fun MaterialPlayerScreen(onCollapse: () -> Unit, hideArt: () -> Boolean, onArt: 
     }
     }
 }
+
+/** The tablet's whole-screen player as Galaxy's (3.2.1 proposal); the tests draw the earlier one too. */
+internal object MaterialPlayerLayout { var galaxyLike = true }
 
 /** The player's own coordinates (unscaled while it opens), to measure its parts in. */
 internal class RootHolder { var coordinates: LayoutCoordinates? = null }

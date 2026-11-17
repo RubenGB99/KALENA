@@ -579,11 +579,15 @@ fun MainScaffold(
                 // How open the side is: the player on the side, not on the whole screen.
                 val sideK: () -> Float = { (morph.progress.value.coerceIn(0f, 1f) * (1f - materialFull.value.coerceIn(0f, 1f))) }
                 androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxSize()) {
+                    // The light across the whole screen, under the player on the side too (Jorge,
+                    // 17-nov: with the player open it stopped dead where the player began, a black
+                    // band above it). The pages, narrower then, show this same one through.
+                    Box(Modifier.fillMaxSize().background(Sonora.colors.background)) { com.rubengb.kalena.ui.material.MaterialAura() }
                     val fullWidth = maxWidth
                     val room = MATERIAL_SIDE_WIDTH + MATERIAL_SIDE_GAP * 2
                     val rail = if (railNav) CIDER_RAIL_W else 0.dp
                     val bottomPadding = PaddingValues(
-                        bottom = navInsets.calculateBottomPadding() + if (railNav) (CIDER_BOTTOM + CIDER_MINI_H + 24f).dp else CIDER_BOTTOM_SPACE,
+                        bottom = navInsets.calculateBottomPadding() + if (railNav || TabletBars.sideBySide) (CIDER_BOTTOM + CIDER_MINI_H + 24f).dp else CIDER_BOTTOM_SPACE,
                     )
                     Box(
                         Modifier
@@ -598,7 +602,9 @@ fun MainScaffold(
                             .nestedScroll(fold.connection)
                             .hazeSource(hazeState),
                     ) {
-                        AppNavHost(nav, navigator, layout, bottomPadding, startRoute)
+                        CompositionLocalProvider(LocalAuraBehind provides true) {
+                            AppNavHost(nav, navigator, layout, bottomPadding, startRoute)
+                        }
                     }
                     if (railNav) {
                         // A: the rail on the left, under the status bar; the mini floating at the
@@ -630,6 +636,7 @@ fun MainScaffold(
                             CiderBottomArea(
                                 fold, tabletMini, destination, navigator, onExpandPlayer = expandPlayer,
                                 modifier = Modifier.fillMaxWidth(), maxWidth = 560.dp, reduceMotion = reduceMotion,
+                                sideBySide = TabletBars.sideBySide, miniRoom = miniVisible,
                             )
                         }
                     }
@@ -983,6 +990,12 @@ fun MainScaffold(
         }
     }
 }
+
+/** Material's tablet: the bar and the mini side by side, as Galaxy's (3.2.1); the tests draw the earlier way too. */
+internal object TabletBars { var sideBySide = true }
+
+/** Material's light is drawn behind the pages already, across the whole screen (the tablet). */
+internal val LocalAuraBehind = androidx.compose.runtime.staticCompositionLocalOf { false }
 
 internal val BAR_HEIGHT = 64.dp
 
@@ -1400,7 +1413,7 @@ private fun AppNavHost(nav: NavHostController, navigator: AppNavigator, layout: 
     CompositionLocalProvider(LocalArtSpots provides cardTransform) {
     // The new Material's light behind the tabs (see [screen]'s lit): the colours of what plays, still.
     Box(Modifier.fillMaxSize()) {
-    if (Sonora.visual.material) Box(Modifier.fillMaxSize().background(Sonora.colors.background)) { com.rubengb.kalena.ui.material.MaterialAura() }
+    if (Sonora.visual.material && !LocalAuraBehind.current) Box(Modifier.fillMaxSize().background(Sonora.colors.background)) { com.rubengb.kalena.ui.material.MaterialAura() }
     NavHost(
         navController = nav,
         modifier = Modifier.cardTaps(cardTransform),

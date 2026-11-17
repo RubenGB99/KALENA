@@ -434,9 +434,10 @@ open class CardCoverShots : MaterialShots() {
         checkJourney("artist opening, its photo slow", opening, skipFirst = true, maxMove = 1.0, overlaysFrom = 0.05f)
         val w = compose.onRoot().captureToImage().width
         val end = opening.last()
-        // The phone's header is the photo across; the tablet's, the photo whole in its band, 420 wide.
+        // The phone's header is the photo across; the tablet's (3.2.5, Jorge 17-nov), the photo whole
+        // in a circle 62 % of its 420 band (260).
         val d = compose.onRoot().fetchSemanticsNode().layoutInfo.density.density
-        val wide = if (layoutClass == LayoutClass.COMPACT) 0.8f * w else 400 * d
+        val wide = if (layoutClass == LayoutClass.COMPACT) 0.8f * w else 240 * d
         assertTrue("the header shows the photo at the end: ${end.cover?.flattenToString()}", end.cover != null && end.cover.width() > wide)
     }
 

@@ -1,6 +1,60 @@
 {
   "versions": [
     {
+      "version": "3.2.5",
+      "date": "2026-11-17",
+      "changes": [
+        {
+          "type": "arreglo",
+          "text": "Material: el orden «Recientes» de artistas y álbumes salía de la Z a la A; ahora van primero los de lo último que has escuchado"
+        },
+        {
+          "type": "arreglo",
+          "text": "Inicio: una píldora de un álbum cuyas canciones no traen el nombre del álbum salía vacía; ahora sale su nombre"
+        },
+        {
+          "type": "arreglo",
+          "text": "Material: deslizar una canción hacia los lados no hacía nada; ahora hace lo elegido en Ajustes, como en los otros estilos"
+        },
+        {
+          "type": "arreglo",
+          "text": "Material: al abrir o cerrar algunas páginas se leían dos pantallas una encima de otra; todas las píldoras abren y cierran desde su tarjeta"
+        },
+        {
+          "type": "cambio",
+          "text": "Material: los botones de anterior, reproducir y siguiente, más pequeños"
+        },
+        {
+          "type": "cambio",
+          "text": "Material, tablet: el reproductor a pantalla completa como el de Galaxy (portada y controles a un lado, letra al otro) y al minimizar se recoge como el de Galaxy"
+        },
+        {
+          "type": "cambio",
+          "text": "Material, tablet: la barra de abajo y el mini reproductor uno al lado del otro, como en Galaxy"
+        },
+        {
+          "type": "mejora",
+          "text": "Material, tablet: el color de fondo sigue por detrás del reproductor del lado, sin franja negra"
+        },
+        {
+          "type": "cambio",
+          "text": "Material: Identificar con animaciones nuevas (el botón cambia de forma, gira, late con el sonido y suelta anillos; el resultado sale de él)"
+        },
+        {
+          "type": "cambio",
+          "text": "Material: el artista sin foto ancha, con su foto en un círculo grande sobre sus colores (tablet)"
+        },
+        {
+          "type": "mejora",
+          "text": "Material: las vistas de Biblioteca sin cristal, cada tarjeta del color de su portada; las pestañas fijas arriba, en una tarjeta redondeada"
+        },
+        {
+          "type": "mejora",
+          "text": "Material: la K de las playlists, del mismo tamaño que en Galaxy; el color de fondo pasa de una canción a otra sin saltos"
+        }
+      ]
+    },
+    {
       "version": "3.2.0",
       "date": "2026-11-17",
       "changes": [

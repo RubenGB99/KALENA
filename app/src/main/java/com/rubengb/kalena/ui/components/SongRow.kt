@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.PlaylistAdd
@@ -45,6 +46,7 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
@@ -110,7 +112,6 @@ fun SongRow(
     val downloaded = song.id in LocalDownloadedIds.current
     val marks = showInPlaylist && (!bare || marksWhenBare)
     val inPlaylist = marks && song.id in LocalPlaylistSongIds.current
-    val haptics = LocalHapticFeedback.current
     val colors = Sonora.colors
     val content: @Composable () -> Unit = {
         Row(
@@ -189,6 +190,31 @@ fun SongRow(
         }
     }
 
+    SongSwipe(song, isFavorite, onQueue, onToggleFavorite, modifier, content = content)
+}
+
+/**
+ * What swiping a song sideways does (chosen in Ajustes; Jorge's note of 16-oct, point 9), around
+ * any song row: Kalena's and Galaxy's [SongRow] and Material's rows (Jorge, 17-nov: «las opciones
+ * al deslizar no funcionan en Material»). With [reveal] the action's colour shows only in the
+ * room the row leaves as it moves, in [shape] (Material's rows have no background of their own:
+ * a full-row colour would show through them).
+ */
+@Composable
+fun SongSwipe(
+    song: Song,
+    isFavorite: Boolean,
+    onQueue: (() -> Unit)?,
+    onToggleFavorite: (() -> Unit)?,
+    modifier: Modifier = Modifier,
+    reveal: Boolean = false,
+    shape: androidx.compose.ui.graphics.Shape = androidx.compose.ui.graphics.RectangleShape,
+    content: @Composable () -> Unit,
+) {
+    @Suppress("NAME_SHADOWING")
+    val onToggleFavorite = onToggleFavorite.takeIf { Sonora.visual.favorites }
+    val haptics = LocalHapticFeedback.current
+    val colors = Sonora.colors
     if (onQueue == null && onToggleFavorite == null) {
         Box(modifier) { content() }
         return
@@ -276,19 +302,27 @@ fun SongRow(
                 SwipeToDismissBoxValue.EndToStart -> look(left, Alignment.CenterEnd)
                 else -> Quad(Color.Transparent, null, "", Alignment.Center)
             }
+            // (Its width read while laying out, not composing: no recomposition on every frame of the drag.)
+            val strip = if (!reveal) Modifier.fillMaxSize() else Modifier.fillMaxHeight().layout { m, c ->
+                val w = runCatching { abs(state.requireOffset()) }.getOrDefault(0f).toInt().coerceIn(0, c.maxWidth)
+                val p = m.measure(c.copy(minWidth = w, maxWidth = w))
+                layout(w, p.height) { p.place(0, 0) }
+            }
+            Box(Modifier.fillMaxSize(), contentAlignment = alignment) {
             Box(
-                Modifier
-                    .fillMaxSize()
+                strip
+                    .clip(shape)
                     .background(bg)
-                    .padding(horizontal = 24.dp),
+                    .padding(horizontal = if (reveal) 16.dp else 24.dp),
                 contentAlignment = alignment,
             ) {
                 if (icon != null) {
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Row(Modifier.wrapContentWidth(if (alignment == Alignment.CenterEnd) Alignment.End else Alignment.Start, unbounded = true), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         Icon(icon, contentDescription = null, tint = Color.White)
-                        Text(label, color = Color.White, style = MaterialTheme.typography.labelLarge)
+                        Text(label, color = Color.White, style = MaterialTheme.typography.labelLarge, maxLines = 1, softWrap = false)
                     }
                 }
+            }
             }
         },
     ) { content() }
