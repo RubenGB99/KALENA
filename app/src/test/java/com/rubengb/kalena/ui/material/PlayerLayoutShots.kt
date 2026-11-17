@@ -41,7 +41,7 @@ open class PlayerLayoutShots : MaterialShots() {
         @Suppress("UNCHECKED_CAST") (f.get(repo) as android.util.LruCache<String, Any>).put(id, entry)
     }
 
-    @After fun reset() { variant("A") }
+    @After fun reset() { variant("B") }
 
     private fun variant(v: String) {
         val t = MaterialTransportSize

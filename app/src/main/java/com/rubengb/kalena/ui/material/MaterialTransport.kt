@@ -65,11 +65,12 @@ import com.rubengb.kalena.player.PlayerUiState
  * wide; Galaxy's are 56 / 60 / 56 circles. The tests draw the other proposal by changing these.
  */
 internal object MaterialTransportSize {
-    var height = 64f
-    var side = 64f
-    var play = 96f
-    var sideIcon = 28f
-    var playIcon = 32f
+    // Jorge chose B (17-nov): in between, 76 high, 68 / 112 / 68.
+    var height = 76f
+    var side = 68f
+    var play = 112f
+    var sideIcon = 30f
+    var playIcon = 36f
 }
 
 @Composable

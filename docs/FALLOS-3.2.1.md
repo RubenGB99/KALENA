@@ -1,7 +1,7 @@
 # Fallos 3.2.1 (Jorge, 17-nov, todo de Material). No tocar hasta que diga que están todos.
 > Lista de Jorge para la 3.2.1 (17-nov). Los dos vídeos (Inicio en tablet y Canciones en móvil) solo están en la sesión de Leo; lo que se ve en ellos está descrito abajo. Jorge dijo «Creo que es todo» a las 19:39: empezar.
 
-1. Botones play / anterior / siguiente ocupan demasiado → reducir. Dónde: pantalla completa móvil, panel tablet, pantalla completa tablet. (Proponer tamaños medidos antes de cambiar.)
+1. [ELEGIDO B: 76 alto, 68/112/68] Botones play / anterior / siguiente ocupan demasiado → reducir. Dónde: pantalla completa móvil, panel tablet, pantalla completa tablet. (Proponer tamaños medidos antes de cambiar.)
 2. Barra inferior en tablet (mini reproductor + píldora de pestañas): que sea como la de Galaxy en tablet. Captura de Jorge: docs/fallos-321/d2ec3019-image.jpg (Identificar, tablet horizontal: mini reproductor y píldora apilados en el centro). Mirar cómo es la de Galaxy en el código antes de proponer.
 3. Identificar canción: «darle una vuelta», sobre todo a las animaciones. Jorge: TODO (ondas/círculo escuchando, paso a resultado, entrada en la lista) → proponer planteamiento nuevo entero.
 4. Biblioteca > Artistas, tablet horizontal (captura sin texto: docs/fallos-321/29c0765c-image.jpg). Lo que veo yo: (a) franja oscura de pestañas Artistas/Álbumes de borde a borde, esquinas rectas, no casa con el resto; (b) orden «Recientes» pero salen Z→A alfabético (Zion, Zara, Yandel…). Jorge confirma: LAS DOS. (a) franja de pestañas a rediseñar (proponer antes). (b) orden «Recientes» mal: fallo, diagnosticar y arreglar.
