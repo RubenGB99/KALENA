@@ -238,6 +238,12 @@ internal fun CiderBottomArea(
      * page as Galaxy's — Jorge, 18-nov — and goes there straight, never off to a side and back).
      */
     miniRoomK: (() -> Float)? = null,
+    /**
+     * With [miniRoomK]: the room's width (px) with the player closed and with it open on the side.
+     * The bar then goes in a straight line between where it sits in each (the audit, 18-nov: worked
+     * out frame by frame from the shrinking room it went 32 px aside and back).
+     */
+    widths: (() -> Pair<Float, Float>)? = null,
 ) {
     val bar = rememberBarPages()
     val room by androidx.compose.animation.core.animateFloatAsState(if (miniRoom) 1f else 0f, com.rubengb.kalena.ui.material.MaterialSprings.spatial(), label = "ciderRoom")
@@ -310,18 +316,32 @@ internal fun CiderBottomArea(
         fun px(v: Float) = v * d
         val W = c.maxWidth.toFloat()
         if (sideBySide) {
-            val half = (W - px(CIDER_SIDE_GAP + 2 * CIDER_BAR_SIDE)) / 2f
-            val m0 = (room * (miniRoomK?.invoke() ?: 1f)).coerceIn(0f, 1f)
-            // With no mini the bar has the whole room (at most 560), not half of it (review).
-            val barW = lerp(minOf(W - px(2 * CIDER_BAR_SIDE), px(CIDER_SIDE_BAR_MAX)), minOf(half, px(CIDER_SIDE_BAR_MAX)), m0).coerceAtLeast(1f)
-            val miniW = minOf(half, px(CIDER_SIDE_MINI_MAX)).coerceAtLeast(1f)
+            // Where the bar and the mini sit in a room [w] wide with [m] of the mini's room kept:
+            // the bar's left, the bar's width, the group's left, the mini's width.
+            fun place(w: Float, m: Float): FloatArray {
+                val half = (w - px(CIDER_SIDE_GAP + 2 * CIDER_BAR_SIDE)) / 2f
+                // With no mini the bar has the whole room (at most 560), not half of it (review).
+                val bw = lerp(minOf(w - px(2 * CIDER_BAR_SIDE), px(CIDER_SIDE_BAR_MAX)), minOf(half, px(CIDER_SIDE_BAR_MAX)), m).coerceAtLeast(1f)
+                val mw = minOf(half, px(CIDER_SIDE_MINI_MAX)).coerceAtLeast(1f)
+                val gx = (w - (bw + px(CIDER_SIDE_GAP) + mw)) / 2f
+                // With nothing playing the bar is centred; as a song comes, both slide to share the middle.
+                return floatArrayOf(lerp((w - bw) / 2f, gx, m), bw, gx, mw)
+            }
+            val r = room.coerceIn(0f, 1f)
+            val p = if (miniRoomK != null && widths != null) {
+                val (w0, w1) = widths()
+                val k = (1f - miniRoomK()).coerceIn(0f, 1f)
+                val a = place(w0, r)
+                val b = place(w1, 0f)
+                floatArrayOf(lerp(a[0], b[0], k), lerp(a[1], b[1], k), a[2], a[3])
+            } else place(W, (r * (miniRoomK?.invoke() ?: 1f)).coerceIn(0f, 1f))
+            val barX = p[0]
+            val barW = p[1]
+            val groupX = p[2]
+            val miniW = p[3]
             val height = px(CIDER_BOTTOM + maxOf(CIDER_BAR_H, CIDER_MINI_H)).roundToInt()
             val barTop = height - px(CIDER_BOTTOM + CIDER_BAR_H)
             val miniTop = barTop + px(CIDER_BAR_H - CIDER_MINI_H) / 2f
-            val groupX = (W - (barW + px(CIDER_SIDE_GAP) + miniW)) / 2f
-            val m = m0
-            // With nothing playing the bar is centred; as a song comes, both slide to share the middle.
-            val barX = lerp((W - barW) / 2f, groupX, m)
             val barP = barM.firstOrNull()?.measure(Constraints.fixed(barW.roundToInt(), px(CIDER_BAR_H).roundToInt()))
             val miniP = miniM.firstOrNull()?.measure(Constraints.fixed(miniW.roundToInt(), px(CIDER_MINI_H).roundToInt()))
             return@Layout layout(c.maxWidth, height) {

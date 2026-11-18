@@ -650,6 +650,7 @@ fun MainScaffold(
                                 modifier = Modifier.fillMaxWidth(), maxWidth = 560.dp, reduceMotion = reduceMotion,
                                 sideBySide = TabletBars.sideBySide, miniRoom = miniVisible,
                                 miniRoomK = { 1f - sideK() },
+                                widths = { with(dens) { fullWidth.toPx() to (fullWidth - room).toPx() } },
                             )
                         }
                     }

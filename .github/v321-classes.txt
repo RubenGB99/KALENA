@@ -1,7 +1,3 @@
-ProposalTabletShots
-LibraryViewsShotsTablet
 AppAuditTabletShots
-AppAuditShots
-PlayerAuditTabletShots
-CardCoverTabletShots
+ProposalTabletShots
 SUITE
