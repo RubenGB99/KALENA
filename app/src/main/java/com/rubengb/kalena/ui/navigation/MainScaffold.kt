@@ -593,8 +593,11 @@ fun MainScaffold(
                     val room = MATERIAL_SIDE_WIDTH + MATERIAL_SIDE_GAP * 2
                     val rail = if (railNav) CIDER_RAIL_W else 0.dp
                     val statusTop = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
+                    // (Measured from the page's card: with the player on the side its bottom is already
+                    // the bar's inset plus 16 up — the review of 3.2.6.)
                     val bottomPadding = PaddingValues(
-                        bottom = navInsets.calculateBottomPadding() + if (railNav || TabletBars.sideBySide) (CIDER_BOTTOM + CIDER_MINI_H + 24f).dp else CIDER_BOTTOM_SPACE,
+                        bottom = (navInsets.calculateBottomPadding() + (if (railNav || TabletBars.sideBySide) (CIDER_BOTTOM + CIDER_MINI_H + 24f).dp else CIDER_BOTTOM_SPACE) -
+                            (navInsets.calculateBottomPadding() + MATERIAL_SIDE_GAP) * sideK()).coerceAtLeast(0.dp),
                     )
                     Box(
                         Modifier
@@ -616,7 +619,9 @@ fun MainScaffold(
                             .nestedScroll(fold.connection)
                             .hazeSource(hazeState),
                     ) {
-                        AppNavHost(nav, navigator, layout, bottomPadding, startRoute)
+                        CompositionLocalProvider(LocalStatusScale provides { 1f - sideK() }) {
+                            AppNavHost(nav, navigator, layout, bottomPadding, startRoute)
+                        }
                     }
                     if (railNav) {
                         // A: the rail on the left, under the status bar; the mini floating at the
@@ -1007,6 +1012,17 @@ fun MainScaffold(
 
 /** Material's tablet: the bar and the mini side by side, as Galaxy's (3.2.1); the tests draw the earlier way too. */
 internal object TabletBars { var sideBySide = true }
+
+/**
+ * How much of the status bar the pages have to leave room for themselves: all of it, except on the
+ * tablet with the player on the side, where the page's card already starts below it (the review of
+ * 3.2.6: the album and artist pages left it twice). Pages that read the raw inset multiply by this.
+ */
+val LocalStatusScale = androidx.compose.runtime.compositionLocalOf<() -> Float> { { 1f } }
+
+@Composable
+fun pageStatusTop(density: androidx.compose.ui.unit.Density): Float =
+    WindowInsets.statusBars.getTop(density) * LocalStatusScale.current().coerceIn(0f, 1f)
 
 /** Material's light is drawn behind the pages already, across the whole screen (the tablet). */
 internal val LocalAuraBehind = androidx.compose.runtime.staticCompositionLocalOf { false }

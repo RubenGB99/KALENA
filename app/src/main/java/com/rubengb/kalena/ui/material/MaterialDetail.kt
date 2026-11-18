@@ -168,7 +168,7 @@ internal fun headerSnapFling(list: LazyListState, range: () -> Float): androidx.
 @Composable
 private fun PageBar(onBack: () -> Unit, tint: Color, pill: Float, end: @Composable () -> Unit) {
     Row(
-        Modifier.fillMaxWidth().padding(top = with(LocalDensity.current) { WindowInsets.statusBars.getTop(this).toDp() }).height(56.dp).padding(horizontal = 4.dp),
+        Modifier.fillMaxWidth().padding(top = with(LocalDensity.current) { com.rubengb.kalena.ui.navigation.pageStatusTop(this).toDp() }).height(56.dp).padding(horizontal = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         BarIcon("arrow_back", "Atrás", tint, pill, onBack)
@@ -194,7 +194,7 @@ private fun BarIcon(icon: String, label: String, tint: Color, @Suppress("UNUSED_
 @Composable
 private fun TopScrim(alpha: () -> Float) {
     val surface = MaterialTheme.colorScheme.surface
-    val top = with(LocalDensity.current) { WindowInsets.statusBars.getTop(this).toDp() }
+    val top = with(LocalDensity.current) { com.rubengb.kalena.ui.navigation.pageStatusTop(this).toDp() }
     Box(
         Modifier.fillMaxWidth().height(top + 80.dp).graphicsLayer { this.alpha = alpha() }
             .background(Brush.verticalGradient(0f to surface, 0.62f to surface, 1f to Color.Transparent)),
@@ -246,7 +246,7 @@ fun MaterialCollectionPage(
     val tablet = LocalLayoutClass.current != LayoutClass.COMPACT
     val player by LocalAppContainer.current.player.state.collectAsStateWithLifecycle()
     val list = listState ?: rememberLazyListState()
-    val inset = WindowInsets.statusBars.getTop(density).toFloat()
+    val inset = com.rubengb.kalena.ui.navigation.pageStatusTop(density)
     var heroPx by remember { mutableFloatStateOf(1f) }
     val barPx = with(density) { 56.dp.toPx() }
     // The collapse lasts until the buttons reach the bar (prototype: actions.offsetTop − (bar + 8)).
@@ -488,7 +488,7 @@ private fun CollectionSplit(
     val scheme = MaterialTheme.colorScheme
     val density = LocalDensity.current
     val player by LocalAppContainer.current.player.state.collectAsStateWithLifecycle()
-    val inset = WindowInsets.statusBars.getTop(density).toFloat()
+    val inset = com.rubengb.kalena.ui.navigation.pageStatusTop(density)
     var menuOpen by remember { mutableStateOf(false) }
     androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxSize()) {
         val w = with(density) { maxWidth.toPx() }
@@ -678,7 +678,7 @@ fun MaterialArtistPage(
     val density = LocalDensity.current
     val tablet = LocalLayoutClass.current != LayoutClass.COMPACT
     val list = listState ?: rememberLazyListState()
-    val inset = WindowInsets.statusBars.getTop(density).toFloat()
+    val inset = com.rubengb.kalena.ui.navigation.pageStatusTop(density)
     // The header takes the photo's own shape where it can (Rubén, 3-nov: «que la imagen no se vea
     // cortada»): on the phone as tall as the photo is at the screen's width, between the prototype's
     // 340 and a square; on the tablet a fixed band, the photo whole in it over itself blurred.

@@ -333,11 +333,12 @@ internal fun CiderBottomArea(
                 val k = (1f - miniRoomK()).coerceIn(0f, 1f)
                 val a = place(w0, r)
                 val b = place(w1, 0f)
-                floatArrayOf(lerp(a[0], b[0], k), lerp(a[1], b[1], k), a[2], a[3])
-            } else place(W, (r * (miniRoomK?.invoke() ?: 1f)).coerceIn(0f, 1f))
+                // The mini stays where it is with the player closed (review: it slid as the bar's width changed).
+                floatArrayOf(lerp(a[0], b[0], k), lerp(a[1], b[1], k), a[2] + a[1], a[3])
+            } else place(W, (r * (miniRoomK?.invoke() ?: 1f)).coerceIn(0f, 1f)).let { floatArrayOf(it[0], it[1], it[2] + it[1], it[3]) }
             val barX = p[0]
             val barW = p[1]
-            val groupX = p[2]
+            val miniLeft = p[2] + px(CIDER_SIDE_GAP)
             val miniW = p[3]
             val height = px(CIDER_BOTTOM + maxOf(CIDER_BAR_H, CIDER_MINI_H)).roundToInt()
             val barTop = height - px(CIDER_BOTTOM + CIDER_BAR_H)
@@ -346,7 +347,7 @@ internal fun CiderBottomArea(
             val miniP = miniM.firstOrNull()?.measure(Constraints.fixed(miniW.roundToInt(), px(CIDER_MINI_H).roundToInt()))
             return@Layout layout(c.maxWidth, height) {
                 barP?.placeWithLayer(barX.roundToInt(), barTop.roundToInt()) {}
-                miniP?.placeWithLayer((groupX + barW + px(CIDER_SIDE_GAP)).roundToInt(), miniTop.roundToInt()) {
+                miniP?.placeWithLayer(miniLeft.roundToInt(), miniTop.roundToInt()) {
                     alpha = (miniIn.value * 1.6f).coerceIn(0f, 1f)
                     translationY = (1f - miniIn.value) * px(20f)
                 }

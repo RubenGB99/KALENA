@@ -704,7 +704,7 @@ private fun MaterialCardPage(
 ) {
     val surface = androidx.compose.material3.MaterialTheme.colorScheme.surface
     val density = LocalDensity.current
-    val statusTop = androidx.compose.foundation.layout.WindowInsets.statusBars.getTop(density).toFloat()
+    val statusTop = pageStatusTop(density)
     val tablet = LocalLayoutClass.current != LayoutClass.COMPACT
     val inside = remember { PageBounds() }
     val splitTrial = LocalCiderTrial.current.album == CiderAlbumTablet.SPLIT &&

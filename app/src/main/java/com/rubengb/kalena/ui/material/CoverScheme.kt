@@ -99,6 +99,9 @@ object CoverScheme {
     private const val NO_SEED = 0
 
     /** The seed of a cover (cached by its picture), read off the main thread; null if unreadable. */
+    /** The seed already known for [ref], without waiting (null: not known, or none). */
+    fun knownSeed(ref: ArtworkRef): Int? = seeds.get("${ref.itemId}:${ref.tag}:${ref.type}")?.takeIf { it != NO_SEED }
+
     suspend fun seedOf(context: android.content.Context, ref: ArtworkRef): Int? {
         val key = "${ref.itemId}:${ref.tag}:${ref.type}"
         seeds.get(key)?.let { return it.takeIf { s -> s != NO_SEED } }
@@ -195,17 +198,26 @@ fun MaterialPageTheme(cover: ArtworkRef?, content: @Composable () -> Unit) {
     if (cover == null || !LocalCoverFollows.current) { content(); return }
     val context = LocalContext.current
     val outer = androidx.compose.material3.MaterialTheme.colorScheme
-    // Its colours at once when known (they usually are: the covers' colours are read ahead), else
-    // the app's until they are, then a short fade: the page never opens grey or changes for long.
-    var scheme by remember(cover.itemId) { mutableStateOf(outer) }
+    // Its colours from the first frame when known (they usually are: covers' colours are read
+    // ahead); else the app's, live, until they are, then 12 steps (as the app's own scheme): never
+    // a frame in other colours, nor a page recomposed on every frame (review of 3.2.6).
+    val known = remember(cover.itemId, cover.tag) { CoverScheme.knownSeed(cover)?.let { CoverScheme.colorScheme(it) } }
+    var own by remember(cover.itemId, cover.tag) { mutableStateOf(known) }
+    var from by remember(cover.itemId, cover.tag) { mutableStateOf<androidx.compose.material3.ColorScheme?>(null) }
+    var step by remember(cover.itemId, cover.tag) { androidx.compose.runtime.mutableIntStateOf(PAGE_STEPS) }
     LaunchedEffect(cover.itemId, cover.tag) {
-        val started = System.currentTimeMillis()
+        if (own != null) return@LaunchedEffect
         val seed = CoverScheme.seedOf(context, cover) ?: return@LaunchedEffect
-        val next = CoverScheme.colorScheme(seed)
-        if (System.currentTimeMillis() - started < 150) { scheme = next; return@LaunchedEffect }
-        val a = scheme
-        val f = Animatable(0f)
-        f.animateTo(1f, androidx.compose.animation.core.tween(300)) { scheme = lerpScheme(a, next, value) }
+        from = outer
+        own = CoverScheme.colorScheme(seed)
+        step = 0
+        while (step < PAGE_STEPS) { kotlinx.coroutines.delay(25); step++ }
+    }
+    val target = own
+    val scheme = when {
+        target == null -> outer
+        step >= PAGE_STEPS || from == null -> target
+        else -> lerpScheme(from!!, target, step.toFloat() / PAGE_STEPS)
     }
     androidx.compose.material3.MaterialTheme(
         colorScheme = scheme,
@@ -214,3 +226,5 @@ fun MaterialPageTheme(cover: ArtworkRef?, content: @Composable () -> Unit) {
         content = content,
     )
 }
+
+private const val PAGE_STEPS = 12

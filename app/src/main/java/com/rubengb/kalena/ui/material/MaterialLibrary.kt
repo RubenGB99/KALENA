@@ -404,8 +404,11 @@ fun MaterialLibraryScreen(
                         )
                     }
                     drawPath(around, Color.Black, blendMode = androidx.compose.ui.graphics.BlendMode.DstOut)
+                    // The fade comes in as the list goes past the point where the tabs stick (review:
+                    // all at once it looked like a flicker there).
+                    val past = if (listState.firstVisibleItemIndex > tabsIndex) 1f else (listState.firstVisibleItemScrollOffset / fade).coerceIn(0f, 1f)
                     drawRect(
-                        androidx.compose.ui.graphics.Brush.verticalGradient(0f to Color.Black, 1f to Color.Transparent, startY = h, endY = h + fade),
+                        androidx.compose.ui.graphics.Brush.verticalGradient(0f to Color.Black.copy(alpha = past), 1f to Color.Transparent, startY = h, endY = h + fade),
                         topLeft = Offset(0f, h), size = Size(size.width, fade), blendMode = androidx.compose.ui.graphics.BlendMode.DstOut,
                     )
                 }

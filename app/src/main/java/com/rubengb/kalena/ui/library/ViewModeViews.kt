@@ -252,7 +252,7 @@ fun LibItemView(item: LibItem, mode: ViewMode, modifier: Modifier = Modifier) {
             Column(Modifier.align(Alignment.BottomStart).padding(14.dp)) {
                 // A playlist's name the size of Galaxy's wide card (7,5 % of the card, 22 to 32): Jorge,
                 // 18-nov, «estandarizar el tamaño de los textos».
-                Text(item.title, style = if (item.mark != null) com.rubengb.kalena.ui.theme.overCoverStyle(MaterialTheme.typography.titleMedium).copy(fontSize = (cardW.value * 0.075f).coerceIn(22f, 32f).sp, lineHeight = 1.12.em) else item.titleStyle(MaterialTheme.typography.titleMedium), color = Color.White, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(item.title, style = if (item.mark != null) com.rubengb.kalena.ui.theme.overCoverStyle(MaterialTheme.typography.titleMedium).let { if (material) it.copy(fontSize = (cardW.value * 0.075f).coerceIn(22f, 32f).sp, lineHeight = 1.12.em) else it } else item.titleStyle(MaterialTheme.typography.titleMedium), color = Color.White, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 // The view's own text is the name on the cover; the setting only decides the count.
                 item.subtitle?.takeIf { countBelow }?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = Color.White.copy(alpha = 0.8f), maxLines = 1, overflow = TextOverflow.Ellipsis) }
             }
