@@ -4,7 +4,7 @@ Kalena es la app de música de Rubén para su servidor Jellyfin (Android móvil 
 Wear OS y Windows). Paquete `com.rubengb.kalena` (el `applicationId` sigue siendo
 `com.rubengb.sonora` a propósito). Kotlin, Jetpack Compose, Media3, Coil 3, Material 3.
 
-Antes de trabajar lee también `docs/CONTEXTO.md` (estado y reglas con su historia) y, para lo
+**Si existe `docs/RELEVO.md`, léelo primero: dice dónde se quedó el trabajo.** Antes de trabajar lee también `docs/CONTEXTO.md` (estado y reglas con su historia) y, para lo
 técnico, `docs/TECNICO.md`. Este archivo es el resumen obligatorio: si algo de aquí choca con lo
 que creas recordar, manda esto.
 
