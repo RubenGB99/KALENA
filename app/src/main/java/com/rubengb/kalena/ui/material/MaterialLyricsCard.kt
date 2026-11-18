@@ -107,7 +107,7 @@ fun MaterialLyricsCard(song: Song, onOpen: () -> Unit, modifier: Modifier = Modi
     val m3 = MaterialTheme.colorScheme
     // Galaxy's colours through the same names (the rest of the card reads `scheme`).
     // The new Material (16-nov): over the cover's colour, a veil of it (light through), not a dark slab.
-    val scheme = if (look == null) m3.copy(surfaceContainer = Color.White.copy(alpha = 0.10f)) else m3.copy(onSurface = look.fg, onSurfaceVariant = look.fgVariant, surfaceContainer = look.background)
+    val scheme = if (look == null) m3.copy(surfaceContainer = if (LocalMaterialDark.current) Color.White.copy(alpha = 0.10f) else Color.Black.copy(alpha = 0.05f)) else m3.copy(onSurface = look.fg, onSurfaceVariant = look.fgVariant, surfaceContainer = look.background)
     val family = if (look == null) GoogleSansFlex else look.family ?: androidx.compose.ui.text.font.FontFamily.Default
     val container = LocalAppContainer.current
     val lyrics = rememberLyricsState(song)

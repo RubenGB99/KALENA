@@ -1043,11 +1043,11 @@ internal fun CoverCard(
         // (Tinted, always both lines: the coloured cards of a row the same height, with or without the
         // playlist's name under it, «Nombre de las playlists»; review of 16-nov.)
         if (tint != null || title.isNotEmpty() || pinned || downloaded) Row(Modifier.padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-            Text(if (tint != null) title.ifEmpty { " " } else title, style = MaterialTheme.typography.titleMedium.copy(fontSize = 15.sp), color = if (tint != null) Color.White else scheme.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false).then(if (tint != null) Modifier.padding(start = 4.dp) else Modifier))
+            Text(if (tint != null) title.ifEmpty { " " } else title, style = MaterialTheme.typography.titleMedium.copy(fontSize = 15.sp), color = if (tint != null) onCard(tint) else scheme.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false).then(if (tint != null) Modifier.padding(start = 4.dp) else Modifier))
             if (pinned) MSym("push_pin", size = 16.dp, fill = true, tint = scheme.primary)
             if (downloaded) MSym("download_done", size = 16.dp, tint = scheme.primary)
         }
-        if (tint != null || subtitle.isNotEmpty() || title.isNotEmpty()) Text(subtitle.ifEmpty { " " }, style = MaterialTheme.typography.bodyMedium, color = if (tint != null) Color.White.copy(alpha = 0.78f) else scheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = (if (title.isEmpty() && tint == null) Modifier.padding(top = 8.dp) else Modifier).then(if (tint != null) Modifier.padding(start = 4.dp, bottom = 4.dp) else Modifier))
+        if (tint != null || subtitle.isNotEmpty() || title.isNotEmpty()) Text(subtitle.ifEmpty { " " }, style = MaterialTheme.typography.bodyMedium, color = if (tint != null) onCard(tint, variant = true) else scheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = (if (title.isEmpty() && tint == null) Modifier.padding(top = 8.dp) else Modifier).then(if (tint != null) Modifier.padding(start = 4.dp, bottom = 4.dp) else Modifier))
     }
 }
 

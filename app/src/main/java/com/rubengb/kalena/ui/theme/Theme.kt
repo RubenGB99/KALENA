@@ -127,7 +127,9 @@ fun SonoraTheme(
 ) {
     if (materialScheme != null) {
         val m = materialScheme
-        val colors = DarkSonoraColors.copy(
+        // 3.3.0: the light theme too (the scheme says which: its surface is light or dark).
+        val light = m.surface.luminance() > 0.5f
+        val colors = (if (light) LightSonoraColors else DarkSonoraColors).copy(
             accent = m.primary,
             accentSecondary = m.tertiary,
             accentTertiary = m.secondary,

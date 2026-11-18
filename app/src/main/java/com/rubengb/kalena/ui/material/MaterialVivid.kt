@@ -12,6 +12,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -58,8 +59,21 @@ fun rememberCardTint(art: ArtworkRef?, localPath: String? = null, amount: Float 
     val known = com.rubengb.kalena.ui.theme.rememberKnownArtworkColors(art, localPath)
     // The most vivid colour (a pale lilac cover's lilac, not the grey that covers more of it),
     // faded to from the container once it is known (never from a default colour).
-    val target = known?.let { stageTone(it.vibrant, 0.42f).copy(alpha = amount).compositeOver(base) } ?: base
+    // Light theme (3.3.0): a pale wash of the colour instead (its texts go dark: [onCard]).
+    val light = LocalMaterialDark.current.not()
+    val target = known?.let { stageTone(it.vibrant, if (light) 0.80f else 0.42f).copy(alpha = if (light) amount * 0.45f else amount).compositeOver(base) } ?: base
     return androidx.compose.animation.animateColorAsState(target, androidx.compose.animation.core.tween(400), label = "cardTint").value
+}
+
+/**
+ * The text on a card of [rememberCardTint] (or any coloured box): white on a dark one, the theme's
+ * own dark text on a light one (Material's light theme, 3.3.0). [variant]: the second line.
+ */
+@Composable
+fun onCard(tint: Color, variant: Boolean = false): Color {
+    val dark = tint.luminance() < 0.45f
+    val c = if (dark) Color.White else MaterialTheme.colorScheme.onSurface
+    return if (variant) c.copy(alpha = if (dark) 0.76f else 0.72f) else c
 }
 
 /** A colour of a cover made strong for a background: its own hue, saturated, at [value] (white reads on it). */

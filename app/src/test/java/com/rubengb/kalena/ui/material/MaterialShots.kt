@@ -63,13 +63,18 @@ abstract class MaterialShots {
     /** The tablet's version of a phone's pictures (audit of 13-nov): EXPANDED, shots named «…_tab». */
     protected open val tablet: Boolean = false
 
+    /** Material's light theme (3.3.0): shots named «…_claro». */
+    protected open val light: Boolean = false
+
     protected val container: AppContainer by lazy { AppContainer(ApplicationProvider.getApplicationContext()) }
 
     protected fun setMaterial(seed: Int?, content: @Composable () -> Unit) {
         compose.setContent {
             CompositionLocalProvider(LocalAppContainer provides container, com.rubengb.kalena.ui.navigation.LocalLayoutClass provides if (tablet) com.rubengb.kalena.ui.navigation.LayoutClass.EXPANDED else com.rubengb.kalena.ui.navigation.LayoutClass.COMPACT) {
-                SonoraTheme(visual = VisualPrefs(material = true), materialScheme = CoverScheme.colorScheme(seed)) {
-                    Box(Modifier.fillMaxSize().background(androidx.compose.material3.MaterialTheme.colorScheme.surface)) { content() }
+                CompositionLocalProvider(LocalMaterialDark provides !light) {
+                    SonoraTheme(visual = VisualPrefs(material = true), materialScheme = CoverScheme.colorScheme(seed, dark = !light)) {
+                        Box(Modifier.fillMaxSize().background(androidx.compose.material3.MaterialTheme.colorScheme.surface)) { content() }
+                    }
                 }
             }
         }
@@ -151,6 +156,6 @@ abstract class MaterialShots {
 
     protected fun shot(name: String) {
         val bmp: Bitmap = compose.onRoot().captureToImage().asAndroidBitmap()
-        File(out, "$name${if (tablet) "_tab" else ""}.png").outputStream().use { bmp.compress(Bitmap.CompressFormat.PNG, 100, it) }
+        File(out, "$name${if (light) "_claro" else ""}${if (tablet) "_tab" else ""}.png").outputStream().use { bmp.compress(Bitmap.CompressFormat.PNG, 100, it) }
     }
 }

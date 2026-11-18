@@ -15,6 +15,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalContext
 import androidx.core.graphics.drawable.toBitmap
 import coil3.asDrawable
@@ -59,20 +60,21 @@ object CoverScheme {
     }
 
     /** Material's dark scheme for [seed]; null (nothing playing) gives the neutral grey one. */
-    fun dynamicScheme(seed: Int?, vivid: Boolean = true): DynamicScheme =
-        if (seed == null) SchemeMonochrome(Hct.fromInt(0xFF808080.toInt()), isDark = true, contrastLevel = 0.0, specVersion = ColorSpec.SpecVersion.SPEC_2021)
+    fun dynamicScheme(seed: Int?, vivid: Boolean = true, dark: Boolean = true): DynamicScheme =
+        if (seed == null) SchemeMonochrome(Hct.fromInt(0xFF808080.toInt()), isDark = dark, contrastLevel = 0.0, specVersion = ColorSpec.SpecVersion.SPEC_2021)
         // The new Material (Rubén, 16-nov: «con más color»): «vibrant», the cover's colour at its
         // fullest in the accents and a tint of it in every surface (the prototype's «tonal spot»
         // kept them almost grey).
-        else if (vivid) SchemeVibrant(Hct.fromInt(seed), isDark = true, contrastLevel = 0.0, specVersion = ColorSpec.SpecVersion.SPEC_2021)
+        // 3.3.0 (Jorge, 18-nov): the light theme too, the same scheme in its light tones.
+        else if (vivid) SchemeVibrant(Hct.fromInt(seed), isDark = dark, contrastLevel = 0.0, specVersion = ColorSpec.SpecVersion.SPEC_2021)
         // The watch and the widget: as they were (not part of the new Material).
         else com.materialkolor.scheme.SchemeTonalSpot(Hct.fromInt(seed), isDark = true, contrastLevel = 0.0, specVersion = ColorSpec.SpecVersion.SPEC_2021)
 
     /** The scheme as Compose's [ColorScheme], every role Material 3 components read. */
-    fun colorScheme(seed: Int?, vivid: Boolean = true): ColorScheme {
-        val s = dynamicScheme(seed, vivid)
+    fun colorScheme(seed: Int?, vivid: Boolean = true, dark: Boolean = true): ColorScheme {
+        val s = dynamicScheme(seed, vivid, dark)
         fun c(argb: Int) = Color(argb)
-        return darkColorScheme(
+        val base = darkColorScheme(
             primary = c(s.primary), onPrimary = c(s.onPrimary),
             primaryContainer = c(s.primaryContainer), onPrimaryContainer = c(s.onPrimaryContainer),
             inversePrimary = c(s.inversePrimary),
@@ -92,6 +94,20 @@ object CoverScheme {
             surfaceContainerLowest = c(s.surfaceContainerLowest), surfaceContainerLow = c(s.surfaceContainerLow),
             surfaceContainer = c(s.surfaceContainer), surfaceContainerHigh = c(s.surfaceContainerHigh),
             surfaceContainerHighest = c(s.surfaceContainerHighest),
+        )
+        return if (dark) base else androidx.compose.material3.lightColorScheme().copy(
+            primary = base.primary, onPrimary = base.onPrimary, primaryContainer = base.primaryContainer, onPrimaryContainer = base.onPrimaryContainer,
+            inversePrimary = base.inversePrimary, secondary = base.secondary, onSecondary = base.onSecondary,
+            secondaryContainer = base.secondaryContainer, onSecondaryContainer = base.onSecondaryContainer,
+            tertiary = base.tertiary, onTertiary = base.onTertiary, tertiaryContainer = base.tertiaryContainer, onTertiaryContainer = base.onTertiaryContainer,
+            background = base.background, onBackground = base.onBackground, surface = base.surface, onSurface = base.onSurface,
+            surfaceVariant = base.surfaceVariant, onSurfaceVariant = base.onSurfaceVariant, surfaceTint = base.surfaceTint,
+            inverseSurface = base.inverseSurface, inverseOnSurface = base.inverseOnSurface,
+            error = base.error, onError = base.onError, errorContainer = base.errorContainer, onErrorContainer = base.onErrorContainer,
+            outline = base.outline, outlineVariant = base.outlineVariant, scrim = base.scrim,
+            surfaceBright = base.surfaceBright, surfaceDim = base.surfaceDim,
+            surfaceContainerLowest = base.surfaceContainerLowest, surfaceContainerLow = base.surfaceContainerLow,
+            surfaceContainer = base.surfaceContainer, surfaceContainerHigh = base.surfaceContainerHigh, surfaceContainerHighest = base.surfaceContainerHighest,
         )
     }
 
@@ -126,25 +142,25 @@ object CoverScheme {
  * by a newer song is dropped (the effect restarts with the new key).
  */
 @Composable
-fun rememberCoverColorScheme(ref: ArtworkRef?, fixed: ColorScheme? = null): ColorScheme {
+fun rememberCoverColorScheme(ref: ArtworkRef?, fixed: ColorScheme? = null, dark: Boolean = true): ColorScheme {
     val context = LocalContext.current
     // A palette chosen in Ajustes → Diseño ([fixed]) takes the cover's place, with the same fade.
-    val key = if (fixed != null) "fixed:${fixed.primary}:${fixed.tertiary}" else ref?.let { "${it.itemId}:${it.tag}:${it.type}" }
+    val key = (if (fixed != null) "fixed:${fixed.primary}:${fixed.tertiary}" else ref?.let { "${it.itemId}:${it.tag}:${it.type}" }) to dark
     val fixedNow by androidx.compose.runtime.rememberUpdatedState(fixed)
     // Smoothness (Jorge, 3-nov: every animation stalled 100–140 ms in Material, not in Galaxy).
     // The scheme is what the whole app reads (MaterialTheme's colours are a static local: a new
     // scheme recomposes every screen). So it is a new object only while the colours move — the
     // same one otherwise, whatever else changes around it — and while they move it changes in
     // 12 steps, not on every frame.
-    var from by remember { mutableStateOf(CoverScheme.colorScheme(null)) }
+    var from by remember { mutableStateOf(CoverScheme.colorScheme(null, dark = dark)) }
     var target by remember { mutableStateOf(from) }
     val fraction = remember { Animatable(1f) }
     LaunchedEffect(key) {
         val chosen = fixedNow
         val seed = if (chosen != null) null else ref?.let { CoverScheme.seedOf(context, it) }
         // A cover that cannot be read keeps the colours there are (no grey flash); nothing playing goes grey.
-        if (chosen != null || seed != null || ref == null) {
-            val next = chosen ?: CoverScheme.colorScheme(seed)
+        if (chosen != null || seed != null || ref == null || target.surface.luminance() > 0.5f == dark) {
+            val next = chosen ?: CoverScheme.colorScheme(seed, dark = dark)
             from = lerpScheme(from, target, fraction.value)
             target = next
             fraction.snapTo(0f)
@@ -184,6 +200,9 @@ private fun lerpScheme(a: ColorScheme, b: ColorScheme, f: Float): ColorScheme {
 }
 
 
+/** Style Material in its dark theme (3.3.0: Ajustes → Tema; the light one otherwise). */
+val LocalMaterialDark = androidx.compose.runtime.staticCompositionLocalOf { true }
+
 /** Material follows the covers («Según la portada» in Ajustes); a fixed palette keeps one scheme everywhere. */
 val LocalCoverFollows = androidx.compose.runtime.staticCompositionLocalOf { false }
 
@@ -201,15 +220,16 @@ fun MaterialPageTheme(cover: ArtworkRef?, content: @Composable () -> Unit) {
     // Its colours from the first frame when known (they usually are: covers' colours are read
     // ahead); else the app's, live, until they are, then 12 steps (as the app's own scheme): never
     // a frame in other colours, nor a page recomposed on every frame (review of 3.2.6).
-    val known = remember(cover.itemId, cover.tag) { CoverScheme.knownSeed(cover)?.let { CoverScheme.colorScheme(it) } }
-    var own by remember(cover.itemId, cover.tag) { mutableStateOf(known) }
-    var from by remember(cover.itemId, cover.tag) { mutableStateOf<androidx.compose.material3.ColorScheme?>(null) }
-    var step by remember(cover.itemId, cover.tag) { androidx.compose.runtime.mutableIntStateOf(PAGE_STEPS) }
-    LaunchedEffect(cover.itemId, cover.tag) {
+    val dark = LocalMaterialDark.current
+    val known = remember(cover.itemId, cover.tag, dark) { CoverScheme.knownSeed(cover)?.let { CoverScheme.colorScheme(it, dark = dark) } }
+    var own by remember(cover.itemId, cover.tag, dark) { mutableStateOf(known) }
+    var from by remember(cover.itemId, cover.tag, dark) { mutableStateOf<androidx.compose.material3.ColorScheme?>(null) }
+    var step by remember(cover.itemId, cover.tag, dark) { androidx.compose.runtime.mutableIntStateOf(PAGE_STEPS) }
+    LaunchedEffect(cover.itemId, cover.tag, dark) {
         if (own != null) return@LaunchedEffect
         val seed = CoverScheme.seedOf(context, cover) ?: return@LaunchedEffect
         from = outer
-        own = CoverScheme.colorScheme(seed)
+        own = CoverScheme.colorScheme(seed, dark = dark)
         step = 0
         while (step < PAGE_STEPS) { kotlinx.coroutines.delay(25); step++ }
     }

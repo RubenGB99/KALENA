@@ -14,7 +14,7 @@ import org.junit.Assume.assumeTrue
 import org.junit.Test
 
 /** The lyrics' card and the lyrics whole in style Material (the prototype's `.lycard` and `.lyfull`). */
-class LyricsShots : MaterialShots() {
+open class LyricsShots : MaterialShots() {
     private var lines = listOf("City lights are fading out", "But I still hear your voice", "Every road I take tonight", "Leads me back to you", "Hold on, hold on", "Don't let the morning come too soon", "We were dancing on the edge")
 
     private fun inject(repo: LyricsRepository, id: String) {
