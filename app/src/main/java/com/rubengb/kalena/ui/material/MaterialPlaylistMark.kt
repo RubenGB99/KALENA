@@ -1,5 +1,7 @@
 package com.rubengb.kalena.ui.material
 
+import androidx.compose.ui.unit.em
+import androidx.compose.ui.unit.sp
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.ui.graphics.addOutline
@@ -72,7 +74,12 @@ fun MaterialPlaylistMark(
             )
             androidx.compose.material3.Text(
                 title,
-                style = com.rubengb.kalena.ui.theme.overCoverStyle(androidx.compose.material3.MaterialTheme.typography.titleMedium),
+                // Its size as Galaxy's (CoverMarkOverlay: 8,8 % of the cover, 12 to 30): Jorge, 18-nov,
+                // «estandarizar el tamaño de los textos» (here it was always 16, small on the tablet).
+                style = com.rubengb.kalena.ui.theme.overCoverStyle(androidx.compose.material3.MaterialTheme.typography.titleMedium).copy(
+                    fontSize = (w.value * 0.088f).coerceIn(12f, 30f).sp,
+                    lineHeight = 1.12.em,
+                ),
                 color = Color.White,
                 maxLines = 2,
                 overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,

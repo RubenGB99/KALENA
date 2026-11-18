@@ -99,6 +99,9 @@ object CoverScheme {
     private const val NO_SEED = 0
 
     /** The seed of a cover (cached by its picture), read off the main thread; null if unreadable. */
+    /** The seed already known for [ref], without waiting (null: not known, or none). */
+    fun knownSeed(ref: ArtworkRef): Int? = seeds.get("${ref.itemId}:${ref.tag}:${ref.type}")?.takeIf { it != NO_SEED }
+
     suspend fun seedOf(context: android.content.Context, ref: ArtworkRef): Int? {
         val key = "${ref.itemId}:${ref.tag}:${ref.type}"
         seeds.get(key)?.let { return it.takeIf { s -> s != NO_SEED } }
@@ -179,3 +182,49 @@ private fun lerpScheme(a: ColorScheme, b: ColorScheme, f: Float): ColorScheme {
         surfaceContainerHighest = l(a.surfaceContainerHighest, b.surfaceContainerHighest),
     )
 }
+
+
+/** Material follows the covers («Según la portada» in Ajustes); a fixed palette keeps one scheme everywhere. */
+val LocalCoverFollows = androidx.compose.runtime.staticCompositionLocalOf { false }
+
+/**
+ * An album's, playlist's or artist's page in its own cover's colours, its buttons and accents
+ * included (Jorge, 18-nov, «¿y esta fiesta de colores?»: Berlín's page was green-blue from its
+ * cover, its buttons purple from the song playing, the player red-brown; he chose «cada cosa, su
+ * portada»: the page all in its own, the player in what plays). Only with «Según la portada».
+ */
+@Composable
+fun MaterialPageTheme(cover: ArtworkRef?, content: @Composable () -> Unit) {
+    if (cover == null || !LocalCoverFollows.current) { content(); return }
+    val context = LocalContext.current
+    val outer = androidx.compose.material3.MaterialTheme.colorScheme
+    // Its colours from the first frame when known (they usually are: covers' colours are read
+    // ahead); else the app's, live, until they are, then 12 steps (as the app's own scheme): never
+    // a frame in other colours, nor a page recomposed on every frame (review of 3.2.6).
+    val known = remember(cover.itemId, cover.tag) { CoverScheme.knownSeed(cover)?.let { CoverScheme.colorScheme(it) } }
+    var own by remember(cover.itemId, cover.tag) { mutableStateOf(known) }
+    var from by remember(cover.itemId, cover.tag) { mutableStateOf<androidx.compose.material3.ColorScheme?>(null) }
+    var step by remember(cover.itemId, cover.tag) { androidx.compose.runtime.mutableIntStateOf(PAGE_STEPS) }
+    LaunchedEffect(cover.itemId, cover.tag) {
+        if (own != null) return@LaunchedEffect
+        val seed = CoverScheme.seedOf(context, cover) ?: return@LaunchedEffect
+        from = outer
+        own = CoverScheme.colorScheme(seed)
+        step = 0
+        while (step < PAGE_STEPS) { kotlinx.coroutines.delay(25); step++ }
+    }
+    val target = own
+    val scheme = when {
+        target == null -> outer
+        step >= PAGE_STEPS || from == null -> target
+        else -> lerpScheme(from!!, target, step.toFloat() / PAGE_STEPS)
+    }
+    androidx.compose.material3.MaterialTheme(
+        colorScheme = scheme,
+        typography = androidx.compose.material3.MaterialTheme.typography,
+        shapes = androidx.compose.material3.MaterialTheme.shapes,
+        content = content,
+    )
+}
+
+private const val PAGE_STEPS = 12

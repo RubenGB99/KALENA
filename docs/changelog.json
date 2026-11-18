@@ -1,6 +1,36 @@
 {
   "versions": [
     {
+      "version": "3.2.6",
+      "date": "2026-11-18",
+      "changes": [
+        {
+          "type": "arreglo",
+          "text": "Material, tablet: al abrir un artista su foto volaba cuadrada y al llegar se volvía redonda; ahora vuela ya hacia el círculo"
+        },
+        {
+          "type": "arreglo",
+          "text": "Inicio: algunas píldoras (las que enseñan la foto de una canción, como «Borondo») abrían su página sin la animación de la tarjeta"
+        },
+        {
+          "type": "cambio",
+          "text": "Material: cada página de álbum, playlist o artista entera en los colores de su portada (también sus botones)"
+        },
+        {
+          "type": "mejora",
+          "text": "Material: con las pestañas de Biblioteca fijas arriba, la lista ya no asoma por sus esquinas y se desvanece al pasar por debajo"
+        },
+        {
+          "type": "cambio",
+          "text": "Material, tablet: con el reproductor al lado, la página y el reproductor son dos tarjetas separadas sobre fondo oscuro, como en Galaxy (cada una con sus colores; nada se corta en seco contra el reproductor)"
+        },
+        {
+          "type": "mejora",
+          "text": "Material: el nombre de las playlists sobre su portada, del mismo tamaño que en Galaxy (crece con la tarjeta)"
+        }
+      ]
+    },
+    {
       "version": "3.2.5",
       "date": "2026-11-17",
       "changes": [

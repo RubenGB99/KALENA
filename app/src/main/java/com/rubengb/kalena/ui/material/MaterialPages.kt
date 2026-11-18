@@ -113,6 +113,7 @@ fun MaterialAlbumScreen(albumId: String, contentPadding: PaddingValues) {
     )
     sheets()
     val ctx = PlaybackContext(ContextType.ALBUM, a.id, a.title)
+    MaterialPageTheme(a.artwork) {
     MaterialCollectionPage(
         title = a.title,
         who = a.artistLine,
@@ -127,6 +128,7 @@ fun MaterialAlbumScreen(albumId: String, contentPadding: PaddingValues) {
         onAlbumPage = true,
         overCover = { m -> com.rubengb.kalena.ui.components.AppleAlbumMotion(a.id, a.title, a.artists.firstOrNull()?.name.orEmpty(), a.artwork, m) },
     )
+    }
 }
 
 /** A playlist in style Material: as an album, «Playlist · N canciones», each song with its artist. */
@@ -188,6 +190,7 @@ fun MaterialPlaylistScreen(playlistId: String, contentPadding: PaddingValues) {
         return
     }
     val ctx = PlaybackContext(ContextType.PLAYLIST, p.id, p.name)
+    MaterialPageTheme(p.artwork) {
     MaterialCollectionPage(
         title = p.name,
         who = "Playlist",
@@ -206,6 +209,7 @@ fun MaterialPlaylistScreen(playlistId: String, contentPadding: PaddingValues) {
         markInPlaylist = false,
         playlistMark = true,
     )
+    }
 }
 
 /** «Favoritas» in style Material: your favourite songs as a playlist page. */
@@ -308,6 +312,7 @@ fun MaterialArtistScreen(artistId: String, contentPadding: PaddingValues) {
     val allSongs by androidx.compose.runtime.produceState<List<com.rubengb.kalena.domain.model.Song>>(emptyList(), ar.id) {
         value = runCatching { container.library.artistSongsNewestFirst(ar.id) }.getOrDefault(emptyList())
     }
+    MaterialPageTheme(ar.artwork) {
     MaterialArtistPage(
         video = com.rubengb.kalena.ui.artist.heroVideo(look, tablet, settings.artistVideoPhone),
         // Apple Music's logo only (Rubén, 13-nov, 13:13: «actualizarme siempre a los logos de los
@@ -350,6 +355,7 @@ fun MaterialArtistScreen(artistId: String, contentPadding: PaddingValues) {
         contentPadding = contentPadding,
         artistId = ar.id,
     )
+    }
 }
 
 /**
