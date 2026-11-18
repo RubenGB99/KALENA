@@ -422,13 +422,13 @@ private fun FilterBar(state: LibraryUiState, vm: LibraryViewModel) {
             )
             com.rubengb.kalena.ui.components.KalenaMenu(expanded = sortMenu, onDismissRequest = { sortMenu = false }, header = com.rubengb.kalena.ui.components.SheetHeader.Plain(Icons.AutoMirrored.Rounded.Sort, "Ordenar")) {
                 when (state.tab) {
-                    LibraryTab.SONGS -> com.rubengb.kalena.data.repository.SongSort.entries.filter { it.name != "RECENT" }.forEach { s ->
+                    LibraryTab.SONGS -> com.rubengb.kalena.data.repository.SongSort.entries.forEach { s ->
                         DropdownMenuItem(text = { Text(s.label) }, onClick = { vm.setSongSort(s); sortMenu = false })
                     }
-                    LibraryTab.ALBUMS -> com.rubengb.kalena.data.repository.AlbumSort.entries.filter { it.name != "RECENT" }.forEach { s ->
+                    LibraryTab.ALBUMS -> com.rubengb.kalena.data.repository.AlbumSort.entries.forEach { s ->
                         DropdownMenuItem(text = { Text(s.label) }, onClick = { vm.setAlbumSort(s); sortMenu = false })
                     }
-                    else -> com.rubengb.kalena.data.repository.ArtistSort.entries.filter { it.name != "RECENT" }.forEach { s ->
+                    else -> com.rubengb.kalena.data.repository.ArtistSort.entries.forEach { s ->
                         DropdownMenuItem(text = { Text(s.label) }, onClick = { vm.setArtistSort(s); sortMenu = false })
                     }
                 }

@@ -8,6 +8,7 @@ import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.gestures.awaitEachGesture
@@ -124,9 +125,24 @@ import kotlin.math.abs
 /** The prototype's tabs, in its order. */
 private val ALL_TABS = listOf(LibraryTab.PLAYLISTS to "Playlists", LibraryTab.ARTISTS to "Artistas", LibraryTab.ALBUMS to "Álbumes", LibraryTab.SONGS to "Canciones")
 
-/** The prototype's three orders (`SORTS`). */
-private enum class Order(val label: String, val icon: String) {
-    RECENT("Recientes", "schedule"), ALPHA("Alfabético", "sort_by_alpha"), ADDED("Añadidos", "library_add")
+/**
+ * The orders, each section its own, the same as Galaxy's (3.3.0, Jorge 18-nov: «que la única
+ * diferencia entre Galaxy y Material sea el aspecto»), «Recientes» kept: its icon in the menu.
+ */
+private fun sortIcon(name: String): String = when (name) {
+    "RECENT", "LAST_PLAYED" -> "schedule"
+    "TITLE", "NAME", "NAME_ASC" -> "sort_by_alpha"
+    "NAME_DESC" -> "text_rotation_down"
+    "ARTIST" -> "person"
+    "ALBUM" -> "album"
+    "YEAR" -> "calendar_month"
+    "ADDED", "CREATED" -> "library_add"
+    "DURATION" -> "timer"
+    "PLAYS" -> "trending_up"
+    "RANDOM" -> "shuffle"
+    "SONGS" -> "format_list_numbered"
+    "CUSTOM" -> "drag_indicator"
+    else -> "sort"
 }
 
 /** A request for Biblioteca's next opening, from Buscar's «Añadido recientemente». */
@@ -185,8 +201,9 @@ fun MaterialLibraryScreen(
     // back from an album opened from Álbumes, the tab started again as Playlists and, that one being
     // off, the first one shown). The page's ViewModel remembers it; saved too, as the order.
     var tab by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(vm.state.value.tab) }
-    // Kept until changed (Jorge, 11-nov: «que se quede donde lo pongo»).
-    var order by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(com.rubengb.kalena.ui.library.LibraryOrderStore.read("material", Order.RECENT)) }
+    // The playlists' order: Galaxy's, kept in Jellyfin for every device (3.3.0).
+    val playlistOrder by container.playlistOrder.order.collectAsStateWithLifecycle()
+    LaunchedEffect(Unit) { runCatching { container.playlistOrder.sync() } }
     // Galaxy's «Visualización» here too (Jorge, 3-nov): what you chose for each section; until
     // you choose, Material's own look (the prototype's covers, faces and songs).
     val settings by container.settings.settings.collectAsStateWithLifecycle()
@@ -204,11 +221,22 @@ fun MaterialLibraryScreen(
     var newPlaylist by remember { mutableStateOf(false) }
     var favoritesCount by remember { mutableStateOf<Int?>(null) }
     LaunchedEffect(Unit) { favoritesCount = runCatching { container.library.favoriteSongs(shuffle = false).size }.getOrNull() }
-    LaunchedEffect(order) {
-        com.rubengb.kalena.ui.library.LibraryOrderStore.put("material", order.name)
-        vm.setAlbumSort(when (order) { Order.RECENT -> AlbumSort.RECENT; Order.ALPHA -> AlbumSort.TITLE; Order.ADDED -> AlbumSort.ADDED })
-        vm.setArtistSort(when (order) { Order.RECENT -> ArtistSort.RECENT; Order.ALPHA -> ArtistSort.NAME; Order.ADDED -> ArtistSort.ADDED })
-        vm.setSongSort(when (order) { Order.RECENT -> SongSort.RECENT; Order.ALPHA -> SongSort.TITLE; Order.ADDED -> SongSort.ADDED })
+    var yearDialog by remember { mutableStateOf(false) }
+    if (yearDialog) {
+        var text by remember { mutableStateOf("") }
+        MaterialDialog(
+            icon = "calendar_month", title = "Filtrar por año", text = null, confirm = "Aplicar",
+            onConfirm = { text.toIntOrNull()?.takeIf { text.length == 4 }?.let(vm::setYear) ?: messenger.show("Escribe un año de cuatro cifras") },
+            onDismiss = { yearDialog = false },
+            body = {
+                androidx.compose.material3.OutlinedTextField(
+                    value = text, onValueChange = { v -> text = v.filter { it.isDigit() }.take(4) }, singleLine = true,
+                    label = { Text("Año (p. ej. 1997)") },
+                    keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = androidx.compose.ui.text.input.KeyboardType.Number),
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            },
+        )
     }
     if (newPlaylist) CreatePlaylistDialog(onDismiss = { newPlaylist = false }, onCreate = { name ->
         newPlaylist = false
@@ -291,7 +319,7 @@ fun MaterialLibraryScreen(
         if (only == null && MaterialLibraryLaunch.albumsByAdded) {
             MaterialLibraryLaunch.albumsByAdded = false
             if (tabsShown.any { it.first == LibraryTab.ALBUMS }) selectTab(LibraryTab.ALBUMS)
-            order = Order.ADDED
+            vm.setAlbumSort(AlbumSort.ADDED)
             listState.scrollToItem(0)
         }
     }
@@ -317,13 +345,16 @@ fun MaterialLibraryScreen(
     val artists = vm.artists.collectAsLazyPagingItems()
     val songs = vm.songs.collectAsLazyPagingItems()
     val query = state.filter.search.trim()
-    val playlists = remember(state.playlists, order, query) {
+    val playlists = remember(state.playlists, playlistOrder, query) {
         val l = state.playlists.orEmpty().let { all -> if (query.isEmpty()) all else all.filter { it.name.contains(query, ignoreCase = true) } }
-        when (order) {
-            Order.RECENT -> l
-            Order.ALPHA -> l.sortedBy { it.name.trimStart { c -> !c.isLetterOrDigit() }.lowercase() }
-            Order.ADDED -> l.sortedByDescending { it.dateCreated.orEmpty() }
-        }
+        playlistOrder.apply(l)
+    }
+    // (Galaxy's too: the order it shows, for «Personalizado» to start from.)
+    LaunchedEffect(playlists, query) { if (query.isEmpty() && state.playlists != null) container.playlistOrder.shown(playlists.map { it.id }) }
+    val downloadedArtists = remember(downloadedIds, onlyDown) {
+        if (!onlyDown) emptyList() else container.offline.completedSongs().flatMap { it.artists }.filter { it.id != null }.distinctBy { it.id }
+            .sortedBy { it.name.lowercase() }
+            .map { com.rubengb.kalena.domain.model.Artist(it.id!!, it.name, com.rubengb.kalena.domain.model.ArtworkRef(it.id, null), null, null, false) }
     }
     val side = if (tablet) 24.dp else 16.dp
     // The tab's chosen view (null: Material's own) and its columns.
@@ -432,6 +463,8 @@ fun MaterialLibraryScreen(
                 } else {
                     Text(tabsShown.singleOrNull()?.takeIf { only != null }?.second ?: "Biblioteca", style = MaterialTitles.screen(tablet), color = scheme.onSurface, modifier = Modifier.weight(1f).semantics { heading() })
                     if (ownSearch) IconButton48("search", "Buscar en la biblioteca") { searching = true }
+                    // Descargas, as Galaxy's button (3.3.0).
+                    if (only == null) IconButton48("download", "Descargas") { navigator.openOffline() }
                     if (only == null || only == LibraryTab.PLAYLISTS) IconButton48("add", "Nueva playlist") { newPlaylist = true }
                 }
             }
@@ -459,28 +492,77 @@ fun MaterialLibraryScreen(
             Box(Modifier.onSizeChanged { tabsH = it.height }) { LibraryTabs(tabsShown, tab, onSelect = selectTab, tablet = tablet, stuck = tabsStuck) }
         }
         item(key = "tools") {
-            Row(Modifier.fillMaxWidth().padding(start = 8.dp, end = 16.dp, top = 12.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-                var sortOpen by remember { mutableStateOf(false) }
-                Box {
-                    Row(
-                        Modifier.height(36.dp).clip(RoundedCornerShape(18.dp)).clickable(role = Role.Button) { sortOpen = true }.padding(start = 8.dp, end = 12.dp)
-                            .semantics { contentDescription = "Ordenar: ${order.label}" },
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(6.dp),
-                    ) {
-                        MSym("swap_vert", size = 20.dp, tint = scheme.primary)
-                        Text(order.label, style = MaterialTheme.typography.labelLarge, color = scheme.onSurface)
+            // The order of the section shown, its own (3.3.0: Galaxy's options, «Recientes» kept),
+            // and the filters: Favoritos, Año, Descargadas; they scroll sideways when they do not fit.
+            val sortLabel = when (tab) {
+                LibraryTab.SONGS -> state.songSort.label
+                LibraryTab.ALBUMS -> state.albumSort.label
+                LibraryTab.ARTISTS -> state.artistSort.label
+                else -> playlistOrder.sort.label
+            }
+            val sortEntries: List<MenuEntry> = when (tab) {
+                LibraryTab.SONGS -> SongSort.entries.map { o -> MenuEntry(sortIcon(o.name), o.label, checked = o == state.songSort) { vm.setSongSort(o) } }
+                LibraryTab.ALBUMS -> AlbumSort.entries.map { o -> MenuEntry(sortIcon(o.name), o.label, checked = o == state.albumSort) { vm.setAlbumSort(o) } }
+                LibraryTab.ARTISTS -> ArtistSort.entries.map { o -> MenuEntry(sortIcon(o.name), o.label, checked = o == state.artistSort) { vm.setArtistSort(o) } }
+                else -> com.rubengb.kalena.data.repository.PlaylistSort.entries.map { o -> MenuEntry(sortIcon(o.name), o.label, checked = o == playlistOrder.sort) { container.playlistOrder.setSort(o) } }
+            }
+            Row(Modifier.fillMaxWidth().padding(start = 8.dp, end = 8.dp, top = 12.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                // More to the right: the row fades out at its edge (a chip cut there read as a fault).
+                val chipsScroll = androidx.compose.foundation.rememberScrollState()
+                Row(
+                    Modifier.weight(1f)
+                        .graphicsLayer { compositingStrategy = androidx.compose.ui.graphics.CompositingStrategy.Offscreen }
+                        .drawWithContent {
+                            drawContent()
+                            val fade = 32.dp.toPx()
+                            if (chipsScroll.canScrollForward) drawRect(
+                                androidx.compose.ui.graphics.Brush.horizontalGradient(0f to Color.Transparent, 1f to Color.Black, startX = size.width - fade, endX = size.width),
+                                topLeft = Offset(size.width - fade, 0f), size = Size(fade, size.height), blendMode = androidx.compose.ui.graphics.BlendMode.DstOut,
+                            )
+                            if (chipsScroll.canScrollBackward) drawRect(
+                                androidx.compose.ui.graphics.Brush.horizontalGradient(0f to Color.Black, 1f to Color.Transparent, startX = 0f, endX = fade),
+                                size = Size(fade, size.height), blendMode = androidx.compose.ui.graphics.BlendMode.DstOut,
+                            )
+                        }
+                        .horizontalScroll(chipsScroll),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    var sortOpen by remember { mutableStateOf(false) }
+                    Box {
+                        Row(
+                            Modifier.height(36.dp).clip(RoundedCornerShape(18.dp)).clickable(role = Role.Button) { sortOpen = true }.padding(start = 8.dp, end = 12.dp)
+                                .semantics { contentDescription = "Ordenar: $sortLabel" },
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        ) {
+                            MSym("swap_vert", size = 20.dp, tint = scheme.primary)
+                            Text(sortLabel, style = MaterialTheme.typography.labelLarge, color = scheme.onSurface, maxLines = 1)
+                        }
+                        MaterialMenu(sortOpen, { sortOpen = false }, sortEntries, fromRight = false)
                     }
-                    MaterialMenu(sortOpen, { sortOpen = false }, Order.entries.map { o -> MenuEntry(o.icon, o.label, checked = o == order) { order = o } }, fromRight = false)
+                    if (tab != LibraryTab.PLAYLISTS && !state.favoritesLocked && (favoritesShown || state.filter.favoritesOnly)) {
+                        FilterChip("Favoritos", state.filter.favoritesOnly) { vm.toggleFavoritesOnly() }
+                    }
+                    if (tab == LibraryTab.SONGS || tab == LibraryTab.ALBUMS) {
+                        val y = state.filter.year
+                        FilterChip(y?.toString() ?: "Año", y != null) { if (y != null) vm.setYear(null) else yearDialog = true }
+                    }
+                    FilterChip("Descargadas", onlyDown) { onlyDown = !onlyDown }
                 }
-                Spacer(Modifier.weight(1f))
-                FilterChip("Descargadas", onlyDown) { onlyDown = !onlyDown }
                 IconButton48("grid_view", "Visualización") { viewSheet = true }
             }
         }
         // The list of the tab shown.
         when (shownTab) {
-            LibraryTab.PLAYLISTS -> {
+            LibraryTab.PLAYLISTS -> if (state.playlists == null) {
+                // Loading or failed (3.3.0, as Galaxy): never an empty page with no word.
+                item(key = "plState") {
+                    val err = state.playlistsError
+                    if (err != null) com.rubengb.kalena.ui.components.ErrorState(err, onRetry = { vm.loadPlaylists() }, modifier = Modifier.then(bodyLayer))
+                    else com.rubengb.kalena.ui.components.ListSkeleton(Modifier.then(bodyLayer), rows = 6)
+                }
+            } else {
                 val favorites = PlaylistRow(FAVORITES_ID, "Favoritas", favoritesCount, null)
                 // Favoritos off (Ajustes → Reproducción): no «Favoritas», as Galaxy (Jorge, 10-nov).
                 val all = (if (favoritesShown) listOf(favorites) else emptyList()) + playlists.map { PlaylistRow(it.id, it.name, it.songCount, it) }
@@ -539,22 +621,33 @@ fun MaterialLibraryScreen(
             LibraryTab.ALBUMS -> {
                 if (onlyDown) {
                     val list = offlineCollections.filter { it.type == OfflineCollection.Type.ALBUM }.let { l ->
-                        if (order == Order.ALPHA) l.sortedBy { it.title.lowercase() } else l
+                        if (state.albumSort == AlbumSort.TITLE) l.sortedBy { it.title.lowercase() } else l
                     }
                     if (!native) gridRows("aldv", list, otherCols, side, bodyLayer, rowGap = rowGapOf(chosen)) { c ->
                         LibItemView(albumItem(c.id, c.title, c.subtitle, c.artwork, c.localCover, true, navigator, longPin), chosen!!.mode)
                     } else gridRows("ald", list, cols, side, bodyLayer, rowGap = 16.dp) { c ->
                         AlbumCell(c.id, c.title, c.subtitle, c.artwork, c.localCover, isPinned("album", c.id), true, navigator, longPin, togglePin, playAlbum, toggleDownload)
                     }
-                } else if (!native) pagedGridRows("alv", albums, otherCols, side, bodyLayer, rowGap = rowGapOf(chosen)) { a ->
+                } else if (pagedState("al", albums, bodyLayer, "No hay álbumes")) Unit
+                else if (!native) pagedGridRows("alv", albums, otherCols, side, bodyLayer, rowGap = rowGapOf(chosen)) { a ->
                     LibItemView(albumItem(a.id, a.title, a.artistLine, a.artwork, null, a.id in downloadedCollections, navigator, longPin), chosen!!.mode)
                 } else pagedGridRows("al", albums, cols, side, bodyLayer, rowGap = 16.dp) { a ->
                     AlbumCell(a.id, a.title, a.artistLine, a.artwork, null, isPinned("album", a.id), a.id in downloadedCollections, navigator, longPin, togglePin, playAlbum, toggleDownload)
                 }
             }
             LibraryTab.ARTISTS -> {
-                val downFilter: ((com.rubengb.kalena.domain.model.Artist) -> Boolean)? = if (onlyDown) { a -> container.offline.completedSongs().any { s -> s.artists.any { it.id == a.id } } } else null
-                if (!native) pagedGridRows("arv", artists, otherCols, side, bodyLayer, rowGap = rowGapOf(chosen), filter = downFilter) { a ->
+                if (onlyDown) {
+                    // From the downloaded songs themselves (review of 15-nov: the filter looked only at
+                    // the artists already loaded, so one far down the alphabet never showed).
+                    val down = downloadedArtists
+                    if (down.isEmpty()) item(key = "ardEmpty") { com.rubengb.kalena.ui.components.EmptyState("Sin artistas descargados", "Descarga canciones para escucharlas sin conexión.", Modifier.then(bodyLayer)) }
+                    else if (!native) gridRows("ardv", down, otherCols, side, bodyLayer, rowGap = rowGapOf(chosen)) { a ->
+                        LibItemView(LibItem(title = a.name, subtitle = if (chosen!!.mode.isGrid) null else "Artista", artwork = a.artwork, placeholder = androidx.compose.material.icons.Icons.Rounded.Person, monogram = a.name, round = true, onClick = { navigator.openArtist(a.id) }, onLongClick = { longPin(pinOf("artist", a.id, a.name, a.artwork, null)) }), chosen!!.mode)
+                    } else gridRows("ard", down, faceCols, side, bodyLayer, rowGap = 20.dp) { a ->
+                        FaceCard(a, onOpen = { navigator.openArtist(a.id) }, onLong = { longPin(pinOf("artist", a.id, a.name, a.artwork, null)) })
+                    }
+                } else if (pagedState("ar", artists, bodyLayer, "No hay artistas", circular = true)) Unit
+                else if (!native) pagedGridRows("arv", artists, otherCols, side, bodyLayer, rowGap = rowGapOf(chosen)) { a ->
                     LibItemView(
                         LibItem(
                             title = a.name,
@@ -568,14 +661,19 @@ fun MaterialLibraryScreen(
                         ),
                         chosen!!.mode,
                     )
-                } else pagedGridRows("ar", artists, faceCols, side, bodyLayer, rowGap = 20.dp, filter = downFilter) { a ->
+                } else pagedGridRows("ar", artists, faceCols, side, bodyLayer, rowGap = 20.dp) { a ->
                     FaceCard(a, onOpen = { navigator.openArtist(a.id) }, onLong = { longPin(pinOf("artist", a.id, a.name, a.artwork, null)) })
                 }
             }
             LibraryTab.SONGS -> {
                 item(key = "shuffle") {
-                    Row(Modifier.padding(start = side, end = side, top = 8.dp, bottom = 8.dp).then(bodyLayer)) {
-                        MaterialButton("Aleatorio", "shuffle", filled = true, onClick = { vm.shuffleAll { messenger.show(it) } })
+                    // «Reproducir» too, as Galaxy (3.3.0): from the first, in the order shown.
+                    Row(Modifier.padding(start = side, end = side, top = 8.dp, bottom = 8.dp).then(bodyLayer), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        MaterialButton("Reproducir", "play_arrow", filled = true, iconFill = true, onClick = {
+                            if (onlyDown) container.offline.completedSongs().takeIf { it.isNotEmpty() }?.let { container.player.play(it, 0, PlaybackContext(ContextType.LIBRARY, title = "Descargadas")) }
+                            else vm.playSongsFrom(0, songs.itemSnapshotList.items) { messenger.show(it) }
+                        })
+                        MaterialButton("Aleatorio", "shuffle", filled = false, onClick = { vm.shuffleAll { messenger.show(it) } })
                     }
                 }
                 if (onlyDown) {
@@ -585,7 +683,8 @@ fun MaterialLibraryScreen(
                             container.player.play(list, i, PlaybackContext(ContextType.LIBRARY, title = "Descargadas"))
                         }
                     }
-                } else items(songs.itemCount, key = { i -> songs.peek(i)?.id?.let { "s$it" } ?: "s#$i" }) { i ->
+                } else if (pagedState("s", songs, bodyLayer, "No hay canciones")) Unit
+                else items(songs.itemCount, key = { i -> songs.peek(i)?.id?.let { "s$it" } ?: "s#$i" }) { i ->
                     val s = songs[i] ?: return@items
                     SongRow(s, downloaded = s.id in downloadedIds, art = songArt(chosen), modifier = Modifier.padding(horizontal = side).then(bodyLayer)) {
                         vm.playSongsFrom(i, songs.itemSnapshotList.items) { messenger.show(it) }
@@ -599,6 +698,32 @@ fun MaterialLibraryScreen(
 }
 
 private object NewPlaylistCell
+
+/**
+ * A paged list's loading, failure (with «Reintentar») or emptiness, as Galaxy's (3.3.0; the review
+ * of 15-nov: without the server Álbumes, Artistas and Canciones were just blank). True when shown
+ * (then the list itself is not). A list that failed loads again by itself when Jellyfin is back.
+ */
+private fun <T : Any> LazyListScope.pagedState(key: String, paged: androidx.paging.compose.LazyPagingItems<T>, layer: Modifier, empty: String, circular: Boolean = false): Boolean {
+    val refresh = paged.loadState.refresh
+    val what = when {
+        paged.itemCount == 0 && (refresh is androidx.paging.LoadState.Loading || (refresh is androidx.paging.LoadState.NotLoading && !paged.loadState.append.endOfPaginationReached)) -> 0
+        refresh is androidx.paging.LoadState.Error && paged.itemCount == 0 -> 1
+        refresh is androidx.paging.LoadState.NotLoading && paged.itemCount == 0 && paged.loadState.append.endOfPaginationReached -> 2
+        else -> return false
+    }
+    item(key = "${key}State$what") {
+        val connection by LocalAppContainer.current.endpoints.state.collectAsStateWithLifecycle()
+        val generation = (connection as? com.rubengb.kalena.data.network.ConnectionState.Connected)?.generation
+        LaunchedEffect(generation) { if (generation != null && refresh is androidx.paging.LoadState.Error) paged.retry() }
+        when (what) {
+            0 -> com.rubengb.kalena.ui.components.ListSkeleton(Modifier.then(layer), rows = 6, circular = circular)
+            1 -> com.rubengb.kalena.ui.components.ErrorState(com.rubengb.kalena.core.AppError.from((refresh as androidx.paging.LoadState.Error).error), onRetry = { paged.retry() }, modifier = Modifier.then(layer))
+            else -> com.rubengb.kalena.ui.components.EmptyState(empty, "Prueba a cambiar la búsqueda o los filtros.", Modifier.then(layer))
+        }
+    }
+    return true
+}
 
 private data class PlaylistRow(val id: String, val name: String, val count: Int?, val playlist: Playlist?)
 
