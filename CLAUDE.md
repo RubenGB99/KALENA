@@ -41,6 +41,11 @@ y el resto: diseño, arreglos, versiones y publicar). Desde entonces:
 - **Galaxy, Coche, el reloj y Windows no se tocan** salvo que Rubén lo pida. Galaxy es de Jorge
   (norma del 16-oct): cambios de aspecto en Galaxy, solo con el OK de Jorge; los arreglos de
   fallos que no cambian el aspecto, en todos los estilos sin preguntar.
+- **Galaxy y Material solo se diferencian en el aspecto** (Jorge, 18-nov: «quiero que la única
+  diferencia entre Galaxy y Material sea el aspecto» y «si se añade o se quita algo que no tenga que
+  ver con el aspecto se aplica en ambos estilos»). Toda función nueva, quitada o cambiada (órdenes,
+  filtros, botones con acción, menús, gestos, opciones de Ajustes) va a los dos estilos a la vez, cada
+  uno con su aspecto. Lo que falta hoy en Material: `docs/PARIDAD-3.3.0.md`.
 - Fallos claros: arreglarlos directamente. Decisiones de diseño: decidir por sus criterios
   conocidos y avisar, o preguntar si cambian el diseño.
 - No tocar nada que no se haya pedido.
