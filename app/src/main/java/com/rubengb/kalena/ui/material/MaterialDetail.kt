@@ -681,6 +681,14 @@ private fun CollectionTrackRow(
             Text(s.title, style = MaterialTheme.typography.bodyLarge, color = if (now) scheme.primary else scheme.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis)
             Text(songSubtitle(s), style = MaterialTheme.typography.bodyMedium, color = scheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
+        // 3.3.0 (parity with Galaxy's rows, Jorge 18-nov): downloaded and favourite marks.
+        val down = s.id in com.rubengb.kalena.ui.components.LocalDownloadedIds.current
+        val fav = com.rubengb.kalena.ui.navigation.rememberIsFavorite(s.id, s.isFavorite) && com.rubengb.kalena.ui.theme.Sonora.visual.favorites
+        // Together, close to each other (as Galaxy's), so the length keeps its place.
+        if (down || fav) Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+            if (down) MSym("download_done", size = 18.dp, tint = scheme.primary, modifier = Modifier.semantics { contentDescription = "Disponible sin conexión" })
+            if (fav) MSym("favorite", size = 18.dp, fill = true, tint = scheme.primary, modifier = Modifier.semantics { contentDescription = "Favorito" })
+        }
         if (s.durationMs > 0) Text(formatDuration(s.durationMs), style = MaterialTheme.typography.bodyMedium.copy(fontFeatureSettings = "tnum"), color = scheme.onSurfaceVariant)
         if (markInPlaylist) MaterialInPlaylistMark(s.id)
         SongMenuButton(menu, menuOpen) { menuOpen = it }

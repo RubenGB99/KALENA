@@ -25,7 +25,7 @@ Auditoría (18-nov) de lo que Galaxy hace y Material no. Rutas relativas a app/s
 - [x] Deslizar abajo para actualizar; aviso «Mostrando datos guardados».
 - [x] Varios artistas → selector (ArtistPickerSheet).
 - [x] Aleatorio con modo aleatorio de verdad (shuffle = true).
-- [ ] Marcas de favorito/descargada en las filas.
+- [x] Marcas de favorito/descargada en las filas.
 
 ## Playlist (ui/playlist/PlaylistScreen.kt vs MaterialPages 134-213, 366-442)
 - [x] Ordenar canciones dentro de la playlist (container.playlistSort; reproducir en ese orden).

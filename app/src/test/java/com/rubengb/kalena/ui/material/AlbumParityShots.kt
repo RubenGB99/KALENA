@@ -13,6 +13,7 @@ import com.rubengb.kalena.domain.model.ArtworkRef
 import com.rubengb.kalena.ui.navigation.AppNavigator
 import com.rubengb.kalena.ui.navigation.LocalNavigator
 import org.junit.Assert.assertTrue
+import androidx.compose.ui.test.onAllNodesWithContentDescription
 import org.junit.Test
 
 /**
@@ -25,12 +26,12 @@ open class AlbumParityShots : MaterialShots() {
         fakeServerCovers()
         val songs = (0 until 8).map { i ->
             song(listOf("Intro", "Luz", "Mar", "Fin", "Otra vez", "Cielo", "Ruido", "Calma")[i], "Rosalía")
-                .copy(id = "d$i", durationMs = 150_000L + i * 9_000L, discNumber = if (i < 4) 1 else 2, trackNumber = i % 4 + 1)
+                .copy(id = "d$i", durationMs = 150_000L + i * 9_000L, discNumber = if (i < 4) 1 else 2, trackNumber = i % 4 + 1, isFavorite = i == 1)
         }
         setMaterial(0xFF8A2BE2.toInt()) {
             val nav = androidx.navigation.compose.rememberNavController()
             val navigator = remember(nav) { AppNavigator(nav) {} }
-            CompositionLocalProvider(LocalNavigator provides navigator) {
+            CompositionLocalProvider(LocalNavigator provides navigator, com.rubengb.kalena.ui.components.LocalDownloadedIds provides setOf("d0", "d1")) {
                 MaterialCollectionPage(
                     title = "MOTOMAMI +", who = "Rosalía", meta = "Álbum · 2022 · 8 canciones · 32 min",
                     cover = art("zz_moto", 300f), localCover = null, songs = songs,
@@ -47,6 +48,8 @@ open class AlbumParityShots : MaterialShots() {
         }
         repeat(15) { Thread.sleep(60); org.robolectric.shadows.ShadowLooper.idleMainLooper(); compose.mainClock.advanceTimeBy(100) }
         assertTrue(compose.onAllNodesWithText("Disco 1").fetchSemanticsNodes().isNotEmpty())
+        assertTrue(compose.onAllNodesWithContentDescription("Favorito").fetchSemanticsNodes().isNotEmpty())
+        assertTrue(compose.onAllNodesWithContentDescription("Disponible sin conexión").fetchSemanticsNodes().size == 2)
         assertTrue(compose.onAllNodesWithText("Mostrando datos guardados: sin conexión").fetchSemanticsNodes().isNotEmpty())
         shot("album_paridad_1")
         compose.onRoot().performTouchInput { swipeUp(startY = height * 0.8f, endY = height * 0.2f) }
