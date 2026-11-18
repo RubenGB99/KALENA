@@ -1482,12 +1482,9 @@ private fun AppNavHost(nav: NavHostController, navigator: AppNavigator, layout: 
             // Full screen in every mode; opening an item navigates to its own screen.
             // Material (prototype): Playlists first, then Artistas, Álbumes and Canciones; it opens on Playlists.
             // Material: the prototype's own Biblioteca (a search handed over still uses the list of songs).
-            if (Sonora.visual.material && entry.toRoute<LibraryRoute>().search.isNullOrBlank()) MaterialTab { com.rubengb.kalena.ui.material.MaterialLibraryScreen(padding, navigator) }
-            // (This list has no light of its own: opaque, as before. Final review, 17-nov.)
-            else if (Sonora.visual.material) Box(Modifier.fillMaxSize().background(Sonora.colors.background)) { LibraryScreen(
-                padding, entry.toRoute<LibraryRoute>().search, onOpen = navigator::open,
-                tabs = listOf(LibraryTab.SONGS), initialTab = LibraryTab.SONGS,
-            ) } else LibraryScreen(padding, entry.toRoute<LibraryRoute>().search, onOpen = navigator::open)
+            // (A search handed over too, since 3.3.0: Material's own, on Canciones, searching for it.)
+            if (Sonora.visual.material) MaterialTab { com.rubengb.kalena.ui.material.MaterialLibraryScreen(padding, navigator, search = entry.toRoute<LibraryRoute>().search?.takeIf { it.isNotBlank() }) }
+            else LibraryScreen(padding, entry.toRoute<LibraryRoute>().search, onOpen = navigator::open)
         }
         screen<ProfileRoute>(lit = true) {
             if (Sonora.visual.material) MaterialTab(gutter = false) { com.rubengb.kalena.ui.material.MaterialProfileScreen(padding) }

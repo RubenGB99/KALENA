@@ -151,7 +151,15 @@ fun MaterialProfileScreen(contentPadding: PaddingValues) {
                     ) { Icon(Icons.Rounded.PhotoCamera, contentDescription = "Cambiar foto de perfil", tint = scheme.onPrimary, modifier = Modifier.size(16.dp)) }
                 }
                 Column(Modifier.padding(start = 16.dp)) {
-                    Text(settings.localDisplayName ?: profile?.name ?: session?.userName.orEmpty(), style = MaterialTheme.typography.headlineSmall, color = scheme.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(settings.localDisplayName ?: profile?.name ?: session?.userName.orEmpty(), style = MaterialTheme.typography.headlineSmall, color = scheme.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
+                        // Administrators: Galaxy's badge (3.3.0).
+                        if (profile?.isAdministrator == true) MSym("verified", size = 20.dp, fill = true, tint = scheme.primary, modifier = Modifier.padding(start = 6.dp).semantics { contentDescription = "Administrador" })
+                    }
+                    // Who you are in Jellyfin, as Galaxy says it (the name here may be one of your own).
+                    (profile?.name ?: session?.userName)?.takeIf { it.isNotBlank() }?.let { user ->
+                        Text("Usuario de Jellyfin: $user", style = MaterialTheme.typography.bodyMedium, color = scheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    }
                     val up = connection is ConnectionState.Connected
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Box(Modifier.size(8.dp).clip(CircleShape).background(if (up) Color(0xFF6DD58C) else scheme.outline))
@@ -177,7 +185,13 @@ fun MaterialProfileScreen(contentPadding: PaddingValues) {
             }
             Group(Modifier.padding(top = 8.dp)) {
                 Row1(Icons.Rounded.Settings, "Ajustes", "Reproducción, letras, radio…") { navigator.openSettings() }
-                Row1(Icons.Rounded.SystemUpdate, "Actualizaciones", "Novedades de cada versión") { navigator.openUpdates() }
+                // The installed version and its state, a dot when a new one is out (as Galaxy's, 3.3.0).
+                val updates = container.updates
+                val upState by updates.state.collectAsStateWithLifecycle()
+                val latest by updates.latest.collectAsStateWithLifecycle()
+                val newer = latest?.let { com.rubengb.kalena.data.update.UpdateRules.compare(it.version, updates.currentVersion) > 0 } == true
+                val upStatus = com.rubengb.kalena.ui.update.updateStatusText(upState, latest, updates.currentVersion)
+                Row1(Icons.Rounded.SystemUpdate, "Actualizaciones", listOfNotNull("Versión ${updates.currentVersion}", upStatus).joinToString(" · "), dot = newer) { navigator.openUpdates() }
                 Row1(Icons.Rounded.Info, "Acerca de Kalena", "Versión ${com.rubengb.kalena.BuildConfig.VERSION_NAME}") { navigator.openSettings(SettingsCategory.ABOUT.name) }
             }
             Row(
@@ -239,11 +253,18 @@ private fun Group(modifier: Modifier, content: @Composable () -> Unit) {
 }
 
 @Composable
-private fun Row1(icon: ImageVector, title: String, subtitle: String, onClick: () -> Unit) {
+private fun Row1(icon: ImageVector, title: String, subtitle: String, dot: Boolean = false, onClick: () -> Unit) {
     val scheme = MaterialTheme.colorScheme
     Row(Modifier.fillMaxWidth().clickable(role = Role.Button, onClick = onClick).padding(horizontal = 16.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-        Box(Modifier.size(40.dp).clip(RoundedCornerShape(12.dp)).background(scheme.secondaryContainer), contentAlignment = Alignment.Center) {
-            Icon(icon, contentDescription = null, tint = scheme.onSecondaryContainer, modifier = Modifier.size(22.dp))
+        Box {
+            Box(Modifier.size(40.dp).clip(RoundedCornerShape(12.dp)).background(scheme.secondaryContainer), contentAlignment = Alignment.Center) {
+                Icon(icon, contentDescription = null, tint = scheme.onSecondaryContainer, modifier = Modifier.size(22.dp))
+            }
+            // A new version is out (Galaxy's dot, 3.3.0).
+            if (dot) Box(
+                Modifier.align(Alignment.TopEnd).size(10.dp).clip(CircleShape).background(scheme.primary)
+                    .semantics { contentDescription = "Hay una versión nueva" },
+            )
         }
         Column(Modifier.weight(1f).padding(horizontal = 14.dp)) {
             Text(title, style = MaterialTheme.typography.bodyLarge, color = scheme.onSurface)

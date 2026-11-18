@@ -132,7 +132,7 @@ private val ALL_TABS = listOf(LibraryTab.PLAYLISTS to "Playlists", LibraryTab.AR
 private fun sortIcon(name: String): String = when (name) {
     "RECENT", "LAST_PLAYED" -> "schedule"
     "TITLE", "NAME", "NAME_ASC" -> "sort_by_alpha"
-    "NAME_DESC" -> "text_rotation_down"
+    "NAME_DESC" -> "arrow_downward"
     "ARTIST" -> "person"
     "ALBUM" -> "album"
     "YEAR" -> "calendar_month"
@@ -183,6 +183,8 @@ fun MaterialLibraryScreen(
      * favourites, no pins, no playlists.
      */
     favorites: Boolean = false,
+    /** Buscar's «Ver todo» (3.3.0): Canciones, searching for it. */
+    search: String? = null,
 ) {
     val container = LocalAppContainer.current
     val messenger = LocalMessenger.current
@@ -190,8 +192,8 @@ fun MaterialLibraryScreen(
     val tablet = LocalLayoutClass.current != LayoutClass.COMPACT
     val scope = rememberCoroutineScope()
     val haptics = LocalHapticFeedback.current
-    val vm: LibraryViewModel = viewModel(key = "material-library" + (only?.name ?: "") + (if (favorites) "fav" else "")) {
-        LibraryViewModel(container.library, container.playlists, container.sync, container.player, null, only ?: if (favorites) LibraryTab.SONGS else LibraryTab.PLAYLISTS, lockFavorites = favorites)
+    val vm: LibraryViewModel = viewModel(key = "material-library" + (only?.name ?: "") + (if (favorites) "fav" else "") + (search?.let { "q:$it" } ?: "")) {
+        LibraryViewModel(container.library, container.playlists, container.sync, container.player, search, only ?: if (favorites || search != null) LibraryTab.SONGS else LibraryTab.PLAYLISTS, lockFavorites = favorites)
     }
     val state by vm.state.collectAsStateWithLifecycle()
     val pins by container.libraryPins.pins.collectAsStateWithLifecycle()
@@ -220,7 +222,7 @@ fun MaterialLibraryScreen(
     var viewSheet by remember { mutableStateOf(false) }
     // The section's own search (Jorge, 3-nov): only when Buscar is not in the bar.
     val ownSearch = !com.rubengb.kalena.ui.library.searchInBar(settings)
-    var searching by remember { mutableStateOf(false) }
+    var searching by remember { mutableStateOf(search != null) }
     LaunchedEffect(ownSearch) { if (!ownSearch && searching) { searching = false; vm.setSearch("") } }
     androidx.activity.compose.BackHandler(enabled = searching) { searching = false; vm.setSearch("") }
     var onlyDown by remember { mutableStateOf(false) }

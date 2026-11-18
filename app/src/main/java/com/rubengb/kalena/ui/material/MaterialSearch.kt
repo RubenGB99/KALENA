@@ -260,7 +260,8 @@ fun MaterialSearchScreen(contentPadding: PaddingValues) {
                 }
             }
             if ((all || filter == Filter.SONGS) && results.songs.isNotEmpty()) {
-                item(key = "songs_head") { Heading("Canciones") }
+                // «Ver todo»: every song that matches, in Biblioteca (as Galaxy's, 3.3.0).
+                item(key = "songs_head") { if (all) Heading("Canciones", action = "Ver todo") { navigator.openLibrary(results.query) } else Heading("Canciones") }
                 val songs = if (all) results.songs.take(5) else results.songs
                 itemsIndexed(songs, key = { _, s -> "s" + s.id }) { index, song ->
                     MaterialSongRow(
