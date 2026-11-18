@@ -1,3 +1,4 @@
+ProposalTabletShots
 LibraryViewsShotsTablet
 AppAuditTabletShots
 AppAuditShots

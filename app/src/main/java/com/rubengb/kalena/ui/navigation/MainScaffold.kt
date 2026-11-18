@@ -607,8 +607,10 @@ fun MainScaffold(
                             // page goes out of its own width.
                             // As Galaxy's (Jorge, 18-nov): with the player on the side the page is a card of
                             // its own, below the status bar, its corners rounded, the dark round it.
-                            .padding(top = statusTop * sideK(), bottom = 8.dp * sideK())
-                            .consumeWindowInsets(PaddingValues(top = statusTop * sideK()))
+                            // Its top and bottom where the player's card has them (Jorge, 18-nov: «que esté a
+                            // la misma altura que el panel del reproductor»): the bars' insets plus 16.
+                            .padding(top = (statusTop + MATERIAL_SIDE_GAP) * sideK(), bottom = (navInsets.calculateBottomPadding() + MATERIAL_SIDE_GAP) * sideK())
+                            .consumeWindowInsets(PaddingValues(top = statusTop * sideK(), bottom = navInsets.calculateBottomPadding() * sideK()))
                             .clip(androidx.compose.foundation.shape.RoundedCornerShape(28.dp * sideK()))
                             .clipToBounds()
                             .nestedScroll(fold.connection)
