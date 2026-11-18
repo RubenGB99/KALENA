@@ -37,12 +37,12 @@ Auditoría (18-nov) de lo que Galaxy hace y Material no. Rutas relativas a app/s
 - [x] Deslizar abajo para actualizar; línea «N álbumes · N singles y EPs».
 
 ## Reproductor / mini
-- [ ] Tocar la portada abre el álbum (o la canción); «Reproduciendo desde» también para canción/mezcla.
-- [ ] Chip de salida con nombre del dispositivo («Este dispositivo», Bluetooth…) y «Sonando en X».
+- [x] Tocar la portada abre el álbum (o la canción); «Reproduciendo desde» también para canción/mezcla.
+- [x] Chip de salida con nombre del dispositivo («Este dispositivo», Bluetooth…) y «Sonando en X».
 - [ ] Letra abierta con barra de progreso y controles visibles, y ⋮.
-- [ ] Ajustes → Reproductor (favorito, información técnica, barra de progreso, aleatorio/repetir, tamaño de controles…) y Ajustes → Letras (tamaño, tipografía, resaltado, desplazamiento, posición) respetados en Material.
-- [ ] Temporizador con el tiempo que queda en el ⋮.
-- [ ] Mini: deslizar a la derecha reinicia si van >3 s (previous()); botón Anterior en la píldora.
+- [x] (Rubén, 18-nov: las de aspecto —portada, controles, tamaño/tipo/posición de la letra— ocultas en Material; las demás, respetadas) Ajustes → Reproductor (favorito, información técnica, barra de progreso, aleatorio/repetir, tamaño de controles…) y Ajustes → Letras (tamaño, tipografía, resaltado, desplazamiento, posición) respetados en Material.
+- [x] Temporizador con el tiempo que queda en el ⋮.
+- [x] Mini: deslizar a la derecha reinicia si van >3 s (previous()); botón Anterior en la píldora.
 
 ## Cola (ui/player/QueuePanel.kt vs MaterialQueue.kt)
 - [ ] Aleatorio / Repetir / Reproducción automática arriba; Historial (volver a poner, Borrar); Vaciar con confirmación; «De [contexto]» y sección automática; opciones de canción (pulsación larga / ⋮); deslizar para quitar; accesibilidad.
