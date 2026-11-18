@@ -412,10 +412,12 @@ fun MaterialPlayerScreen(
     if (showDevices) DevicePickerSheet(onDismiss = { showDevices = false })
     if (showTimer) SleepTimerDialog(onDismiss = { showTimer = false })
     // 3.0.1: the ⋮ opens the prototype's menu (no more of the old sheet).
+    // The timer's entry says how long is left when it is set, as Galaxy's (3.3.0).
+    val sleep by container.sleepTimer.state.collectAsStateWithLifecycle()
     val songMenu = rememberSongMenu(
         song,
         extra = listOf(
-            MenuEntry("bedtime", "Temporizador") { showTimer = true },
+            MenuEntry("bedtime", com.rubengb.kalena.ui.player.sleepTimerLabel(sleep).replace("Temporizador de apagado", "Temporizador"), checked = sleep != null) { showTimer = true },
             MenuEntry("high_quality", "Calidad de audio") { showQuality = true },
         ),
     )
@@ -482,6 +484,8 @@ fun MaterialPlayerScreen(
                             ContextType.ALBUM -> navigator.openAlbum(id)
                             ContextType.ARTIST -> navigator.openArtist(id)
                             ContextType.PLAYLIST -> navigator.openPlaylist(id)
+                            // A song or a mix: its page, as Galaxy's (3.3.0).
+                            ContextType.SONG, ContextType.MIX -> navigator.openSong(id)
                             else -> Unit
                         }
                     },
@@ -507,7 +511,15 @@ fun MaterialPlayerScreen(
                 BoxWithConstraints(m.padding(horizontal = 24.dp, vertical = 8.dp), contentAlignment = Alignment.Center) {
                     val side = minOf(maxWidth, maxHeight, if (maxWidth > 500.dp) 560.dp else 360.dp)
                     if (radio) RadioStage(raw, state.liveTitle, side, hideArt, onArt)
-                    else CoverCarousel(state, side, hideArt, onArt)
+                    // Tapping the cover opens its album (or the song), as Galaxy's (3.3.0); the
+                    // tablet's side panel stays open beside the page.
+                    else CoverCarousel(state, side, hideArt, onArt, onCover = {
+                        val now = state.current
+                        if (now != null) {
+                            if (onToggleFull == null || isFull()) onCollapse()
+                            now.albumId?.let { navigator.openAlbum(it) } ?: navigator.openSong(now.id)
+                        }
+                    })
                 }
             }
             val controls: @Composable () -> Unit = {
@@ -530,7 +542,7 @@ fun MaterialPlayerScreen(
                 )
                 if (radio) {
                     Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 16.dp), horizontalArrangement = Arrangement.SpaceAround) {
-                        ExtraButton("bedtime", "Temporizador", false) { showTimer = true }
+                        ExtraButton("bedtime", com.rubengb.kalena.ui.player.sleepTimerLabel(sleep).replace("Temporizador de apagado", "Temporizador"), sleep != null) { showTimer = true }
                         ExtraButton("speaker_group", "Kalena Connect", false) { showDevices = true }
                         // No «Compartir» since Jorge's list of 8-nov.
                     }
@@ -633,7 +645,7 @@ private fun LayoutCoordinates.boundsInRoot(): Rect = Rect(positionInRoot(), andr
  * peeking in; let go past a quarter of it (or flicked), it changes song; else it springs back.
  */
 @Composable
-private fun CoverCarousel(state: PlayerUiState, side: androidx.compose.ui.unit.Dp, hideArt: () -> Boolean, onArt: (Rect) -> Unit) {
+private fun CoverCarousel(state: PlayerUiState, side: androidx.compose.ui.unit.Dp, hideArt: () -> Boolean, onArt: (Rect) -> Unit, onCover: () -> Unit = {}) {
     val container = LocalAppContainer.current
     val density = LocalDensity.current
     val scope = rememberCoroutineScope()
@@ -699,9 +711,14 @@ private fun CoverCarousel(state: PlayerUiState, side: androidx.compose.ui.unit.D
                 val vx = tracker.calculateVelocity().x / 1000f   // px per ms
                 val dx = drag
                 val allowed = if (dx < 0) hasNext else hasPrev
-                if (allowed && (abs(dx) > (w - 24.dp.toPx()) * 0.25f || (abs(vx) > 0.5f * density.density && kotlin.math.sign(vx) == kotlin.math.sign(dx)))) {
+                val far = abs(dx) > (w - 24.dp.toPx()) * 0.25f || (abs(vx) > 0.5f * density.density && kotlin.math.sign(vx) == kotlin.math.sign(dx))
+                // Back more than 3 s into the song: it starts again (Galaxy's), and the cover goes
+                // back to its place at once — the review of 15-nov: it stayed aside, the song the same.
+                val restart = far && dx > 0 && container.player.currentPositionNow() > 3_000L
+                if (restart) container.player.seekTo(0L)
+                if (!restart && allowed && far) {
                     fromDx = dx; fromV = vx * 1000f
-                    if (dx < 0) container.player.next() else container.player.previous()
+                    if (dx < 0) container.player.next() else container.player.previousSong()
                 } else {
                     val start = drag
                     // Back to its place: only the side it comes from shows, or the spring's
@@ -746,7 +763,10 @@ private fun CoverCarousel(state: PlayerUiState, side: androidx.compose.ui.unit.D
             }
             .padding(horizontal = gapDp, vertical = gapDp * 4),
     ) {
-    Box(Modifier.size(side).then(swipe)) {
+    Box(
+        Modifier.size(side).then(swipe)
+            .clickable(interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }, indication = null, role = Role.Button, onClickLabel = "Ir al álbum", onClick = onCover),
+    ) {
         // While changing: the old one leaves by −dir × w (from where the finger left it) and the new comes after it.
         val span = -dir * w - fromDx
         val xo: () -> Float = { if (leavingArt != null) fromDx + span * (if (starting) 0f else u.value) else drag }
