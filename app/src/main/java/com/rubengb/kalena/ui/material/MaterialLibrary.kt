@@ -178,6 +178,11 @@ fun MaterialLibraryScreen(
      * fixed in the bar, Rubén 10-nov: they still opened Galaxy's): its title, no tabs, no pins.
      */
     only: LibraryTab? = null,
+    /**
+     * Favoritos, the section (3.3.0, as Galaxy's): Canciones, Álbumes and Artistas with only the
+     * favourites, no pins, no playlists.
+     */
+    favorites: Boolean = false,
 ) {
     val container = LocalAppContainer.current
     val messenger = LocalMessenger.current
@@ -185,8 +190,8 @@ fun MaterialLibraryScreen(
     val tablet = LocalLayoutClass.current != LayoutClass.COMPACT
     val scope = rememberCoroutineScope()
     val haptics = LocalHapticFeedback.current
-    val vm: LibraryViewModel = viewModel(key = "material-library" + (only?.name ?: "")) {
-        LibraryViewModel(container.library, container.playlists, container.sync, container.player, null, only ?: LibraryTab.PLAYLISTS)
+    val vm: LibraryViewModel = viewModel(key = "material-library" + (only?.name ?: "") + (if (favorites) "fav" else "")) {
+        LibraryViewModel(container.library, container.playlists, container.sync, container.player, null, only ?: if (favorites) LibraryTab.SONGS else LibraryTab.PLAYLISTS, lockFavorites = favorites)
     }
     val state by vm.state.collectAsStateWithLifecycle()
     val pins by container.libraryPins.pins.collectAsStateWithLifecycle()
@@ -209,8 +214,9 @@ fun MaterialLibraryScreen(
     val settings by container.settings.settings.collectAsStateWithLifecycle()
     // Only the sections switched on in Ajustes (Jorge, 4-nov); never none.
     val tabsShown = if (only != null) ALL_TABS.filter { it.first == only }
+        else if (favorites) listOf(LibraryTab.SONGS to "Canciones", LibraryTab.ALBUMS to "Álbumes", LibraryTab.ARTISTS to "Artistas")
         else ALL_TABS.filter { it.first.section in settings.librarySections }.ifEmpty { ALL_TABS }
-    val pinsOn = only == null && com.rubengb.kalena.data.settings.LibrarySection.PINNED in settings.librarySections
+    val pinsOn = only == null && !favorites && com.rubengb.kalena.data.settings.LibrarySection.PINNED in settings.librarySections
     var viewSheet by remember { mutableStateOf(false) }
     // The section's own search (Jorge, 3-nov): only when Buscar is not in the bar.
     val ownSearch = !com.rubengb.kalena.ui.library.searchInBar(settings)
@@ -461,11 +467,11 @@ fun MaterialLibraryScreen(
                         modifier = Modifier.weight(1f),
                     )
                 } else {
-                    Text(tabsShown.singleOrNull()?.takeIf { only != null }?.second ?: "Biblioteca", style = MaterialTitles.screen(tablet), color = scheme.onSurface, modifier = Modifier.weight(1f).semantics { heading() })
+                    Text(if (favorites) "Favoritos" else tabsShown.singleOrNull()?.takeIf { only != null }?.second ?: "Biblioteca", style = MaterialTitles.screen(tablet), color = scheme.onSurface, modifier = Modifier.weight(1f).semantics { heading() })
                     if (ownSearch) IconButton48("search", "Buscar en la biblioteca") { searching = true }
                     // Descargas, as Galaxy's button (3.3.0).
-                    if (only == null) IconButton48("download", "Descargas") { navigator.openOffline() }
-                    if (only == null || only == LibraryTab.PLAYLISTS) IconButton48("add", "Nueva playlist") { newPlaylist = true }
+                    if (only == null && !favorites) IconButton48("download", "Descargas") { navigator.openOffline() }
+                    if (!favorites && (only == null || only == LibraryTab.PLAYLISTS)) IconButton48("add", "Nueva playlist") { newPlaylist = true }
                 }
             }
         }
@@ -482,7 +488,7 @@ fun MaterialLibraryScreen(
                         when (p.kind) {
                             "artist" -> navigator.openArtist(p.id)
                             "album" -> navigator.openAlbum(p.id)
-                            else -> if (p.id == FAVORITES_ID) navigator.openFavorites() else navigator.openPlaylist(p.id)
+                            else -> if (p.id == FAVORITES_ID) navigator.openFavoriteSongs() else navigator.openPlaylist(p.id)
                         }
                     }, onLong = { longPin(p) })
                 }
@@ -577,7 +583,7 @@ fun MaterialLibraryScreen(
                             artwork = p.playlist?.artwork,
                             localPath = p.playlist?.localCoverPath,
                             placeholder = if (p.playlist == null) androidx.compose.material.icons.Icons.Rounded.Favorite else androidx.compose.material.icons.Icons.AutoMirrored.Rounded.QueueMusic,
-                            onClick = { if (p.id == FAVORITES_ID) navigator.openFavorites() else navigator.openPlaylist(p.id) },
+                            onClick = { if (p.id == FAVORITES_ID) navigator.openFavoriteSongs() else navigator.openPlaylist(p.id) },
                             onLongClick = { longPin(pinOf("playlist", p.id, p.name, p.playlist?.artwork, p.playlist?.localCoverPath)) },
                             offline = p.id in downloadedCollections,
                             // A playlist (not Favoritas): Kalena's frame and K, and its name where
@@ -601,7 +607,7 @@ fun MaterialLibraryScreen(
                             subtitle = if (!isList || names.countBelow) p.count?.let { "$it ${if (it == 1) "canción" else "canciones"}" } ?: "Playlist" else "",
                             pinned = pinned, downloaded = down,
                             cover = { m -> if (p.playlist == null) FavoritesCover(m) else Artwork(p.playlist.artwork, contentDescription = null, modifier = m, size = ArtSize.MEDIUM, shape = RoundedCornerShape(20.dp), localPath = p.playlist.localCoverPath, placeholderIcon = androidx.compose.material.icons.Icons.AutoMirrored.Rounded.QueueMusic, mark = com.rubengb.kalena.ui.components.CoverMark(p.name)) },
-                            onOpen = { if (p.id == FAVORITES_ID) navigator.openFavorites() else navigator.openPlaylist(p.id) },
+                            onOpen = { if (p.id == FAVORITES_ID) navigator.openFavoriteSongs() else navigator.openPlaylist(p.id) },
                             // Jorge, 9-nov: no ⋮ on playlists (Kalena's K is in that corner); its menu
                             // (with «Fijar arriba») opens on a long press.
                             onLong = { menu = true },

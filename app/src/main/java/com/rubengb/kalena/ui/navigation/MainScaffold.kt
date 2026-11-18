@@ -1523,8 +1523,11 @@ private fun AppNavHost(nav: NavHostController, navigator: AppNavigator, layout: 
         screen<AlbumsRoute>(lit = true) { if (Sonora.visual.material) MaterialTab { com.rubengb.kalena.ui.material.MaterialLibraryScreen(padding, navigator, only = LibraryTab.ALBUMS) } else LibrarySection(padding, navigator, "Álbumes", listOf(LibraryTab.ALBUMS)) }
         screen<ArtistsRoute>(lit = true) { if (Sonora.visual.material) MaterialTab { com.rubengb.kalena.ui.material.MaterialLibraryScreen(padding, navigator, only = LibraryTab.ARTISTS) } else LibrarySection(padding, navigator, "Artistas", listOf(LibraryTab.ARTISTS)) }
         screen<PlaylistsRoute>(lit = true) { if (Sonora.visual.material) MaterialTab { com.rubengb.kalena.ui.material.MaterialLibraryScreen(padding, navigator, only = LibraryTab.PLAYLISTS) } else LibrarySection(padding, navigator, "Playlists", listOf(LibraryTab.PLAYLISTS)) }
+        // Favoritos (the section): songs, albums and artists, as Galaxy's (3.3.0); Material's
+        // «Favoritas» playlist card opens the songs' page on its own route.
+        screen<FavoriteSongsRoute> { com.rubengb.kalena.ui.material.MaterialFavoritesScreen(padding) }
         screen<FavoritesRoute> {
-            if (Sonora.visual.material) com.rubengb.kalena.ui.material.MaterialFavoritesScreen(padding)
+            if (Sonora.visual.material) com.rubengb.kalena.ui.material.MaterialLibraryScreen(padding, navigator, favorites = true)
             else LibrarySection(padding, navigator, "Favoritos", listOf(LibraryTab.SONGS, LibraryTab.ALBUMS, LibraryTab.ARTISTS), lockFavorites = true)
         }
         screen<OfflineRoute> { if (Sonora.visual.material) com.rubengb.kalena.ui.material.MaterialOfflineScreen(padding) else com.rubengb.kalena.ui.offline.OfflineScreen(padding) }

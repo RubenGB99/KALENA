@@ -59,6 +59,24 @@ open class LibraryParityShots : MaterialShots() {
         assertTrue(compose.onAllNodesWithText("Más escuchadas").fetchSemanticsNodes().isEmpty())
         shot("paridad_4_artistas")
     }
+
+    /** Favoritos, the section: Canciones, Álbumes and Artistas (as Galaxy's), only the favourites. */
+    @Test fun favoritesSection() {
+        fakeServerCovers()
+        setMaterial(0xFFE91E63.toInt()) {
+            val nav = rememberNavController()
+            val navigator = remember(nav) { AppNavigator(nav) {} }
+            CompositionLocalProvider(LocalNavigator provides navigator) {
+                NavHost(nav, startDestination = HomeRoute) {
+                    composable<HomeRoute> { AsTab { MaterialLibraryScreen(PaddingValues(bottom = 184.dp), navigator, favorites = true) } }
+                }
+            }
+        }
+        settle()
+        listOf("Favoritos", "Canciones", "Álbumes", "Artistas").forEach { assertTrue(it, compose.onAllNodesWithText(it).fetchSemanticsNodes().isNotEmpty()) }
+        assertTrue(compose.onAllNodesWithText("Playlists").fetchSemanticsNodes().isEmpty())
+        shot("paridad_5_favoritos")
+    }
 }
 
 @org.robolectric.annotation.Config(qualifiers = "w1280dp-h800dp-land-xhdpi")

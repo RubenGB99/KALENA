@@ -30,6 +30,8 @@ import kotlinx.serialization.Serializable
 @Serializable data object ArtistsRoute
 @Serializable data object PlaylistsRoute
 @Serializable data object FavoritesRoute
+/** Material's «Favoritas» playlist (its card and pin in Biblioteca): the favourite songs as a page. */
+@Serializable data object FavoriteSongsRoute
 @Serializable data object OfflineRoute
 /** Radio (Jorge's list of 26-oct): the stations added in Ajustes → Radio. */
 @Serializable data object RadioRoute
