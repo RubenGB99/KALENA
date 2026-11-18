@@ -11,6 +11,13 @@
   biblioteca) y la hipótesis de «la canción que cambia sola» (gesto lateral del mini).
 
 ## 2. Lo siguiente: la 3.3.0 (paridad Galaxy ⇄ Material + tema claro)
+
+> **En marcha (18-nov, 14:30, sesión de Rubén):** la 3.3.0 se está haciendo en la rama `leo/v330`.
+> Hecho ya en Biblioteca: orden propio por sección (opciones de Galaxy y «Recientes», también en
+> Galaxy), orden de playlists sincronizado con «Personalizado» (hoja «Ordenar a mano»), Favoritos y
+> Año, botón Descargas, «Reproducir» en Canciones, avisos de carga / error / vacío, «Descargadas» de
+> artistas desde las descargas, y Favoritos (la sección) con canciones, álbumes y artistas. Antes de
+> tocar la 3.3.0 desde otra sesión, partir de `leo/v330` y avisar aquí.
 Jorge dio el OK a las tres partes. La lista completa, pantalla por pantalla, está en
 `docs/PARIDAD-3.3.0.md`.
 1. **Material recibe todas las funciones de Galaxy.** Se empieza por **Biblioteca** (dicho a Jorge
