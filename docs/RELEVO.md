@@ -12,12 +12,15 @@
 
 ## 2. Lo siguiente: la 3.3.0 (paridad Galaxy ⇄ Material + tema claro)
 
-> **En marcha (18-nov, 14:30, sesión de Rubén):** la 3.3.0 se está haciendo en la rama `leo/v330`.
-> Hecho ya en Biblioteca: orden propio por sección (opciones de Galaxy y «Recientes», también en
-> Galaxy), orden de playlists sincronizado con «Personalizado» (hoja «Ordenar a mano»), Favoritos y
-> Año, botón Descargas, «Reproducir» en Canciones, avisos de carga / error / vacío, «Descargadas» de
-> artistas desde las descargas, y Favoritos (la sección) con canciones, álbumes y artistas. Antes de
-> tocar la 3.3.0 desde otra sesión, partir de `leo/v330` y avisar aquí.
+> **En marcha (18-nov, sesión de Rubén), rama `leo/v330`.** Hecho y probado (capturas móvil y
+> tablet; batería entera 681 en verde a mitad de camino): Biblioteca entera, Favoritos (sección),
+> álbum, playlist, artista, reproductor (portada → álbum, temporizador, ajustes de Reproductor y
+> Letras; Rubén eligió **ocultar en Material** las opciones de aspecto de Galaxy), mini (atrás pasados
+> 3 s reinicia), Buscar «Ver todo», Perfil. Lo que queda, marcado `[ ]` en `docs/PARIDAD-3.3.0.md`:
+> cola, Inicio (secciones e interruptores), letra a pantalla completa con controles, Radio en tablet,
+> marcas en filas del álbum; lo de Material → Galaxy (capturas a Jorge antes) y el tema claro.
+> Al terminar: versión 3.3.0 y docs, batería entera, auditorías de tablet, revisión independiente,
+> un PR. Antes de tocar la 3.3.0 desde otra sesión, partir de `leo/v330` y avisar aquí.
 Jorge dio el OK a las tres partes. La lista completa, pantalla por pantalla, está en
 `docs/PARIDAD-3.3.0.md`.
 1. **Material recibe todas las funciones de Galaxy.** Se empieza por **Biblioteca** (dicho a Jorge
