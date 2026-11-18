@@ -9,6 +9,8 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.ui.draw.clip
+import androidx.compose.material.icons.rounded.Radio
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -140,11 +142,10 @@ fun HomeScreen(contentPadding: PaddingValues) {
     // later and moved every card under it, so the page going back into its card landed off it
     // (Rubén's video, 3-nov).
     val extras = vm.materialExtras
-    LaunchedEffect(material, state.feed) {
-        if (material) {
-            val fresh = loadMaterialHomeExtras(container)
-            if (fresh != vm.materialExtras) vm.materialExtras = fresh
-        }
+    // Both styles since 3.3.0 (Galaxy has «Tu semana» and «Un día como hoy» too).
+    LaunchedEffect(state.feed) {
+        val fresh = loadMaterialHomeExtras(container)
+        if (fresh != vm.materialExtras) vm.materialExtras = fresh
     }
 
     com.rubengb.kalena.ui.navigation.ScrollToTopOnRequest { vm.listState.animateScrollToItem(0) }
@@ -193,6 +194,18 @@ fun HomeScreen(contentPadding: PaddingValues) {
                         )
                     } else for (section in HomeSection.entries) {
                         if (section !in settings.homeSections) continue
+                        when (section) {
+                            HomeSection.WEEK, HomeSection.ON_THIS_DAY, HomeSection.ARTIST_OF_DAY, HomeSection.STATIONS -> {
+                                galaxyExtraSection(section, feed, extras, stations,
+                                    onPlayWeek = { i -> container.player.play(extras.week, i, PlaybackContext(ContextType.QUEUE, title = "Tu semana")) },
+                                    onSongMore = { sheetSong = it },
+                                    onAlbum = navigator::openAlbum, onArtist = navigator::openArtist,
+                                    onStation = { st -> container.player.playRadio(stations, stations.indexOfFirst { it.uuid == st.uuid }.coerceAtLeast(0)) },
+                                    playingId = player.current?.id)
+                                continue
+                            }
+                            else -> Unit
+                        }
                         homeSection(section, feed, favorites = favoritesOn, onSongClick = { songs, index, ctx ->
                             container.player.play(songs, index, ctx)
                         }, onSongMore = { sheetSong = it }, navigatorAlbum = navigator::openAlbum, navigatorArtist = navigator::openArtist,
@@ -380,6 +393,7 @@ private fun androidx.compose.foundation.lazy.LazyListScope.homeSection(
                 }
             }
         }
+        else -> Unit
     }
 }
 
@@ -476,7 +490,8 @@ private suspend fun loadMaterialHomeExtras(container: com.rubengb.kalena.di.AppC
  * Inicio in style Material, in the prototype's order. 3.3.0 (Jorge, 18-nov: «la única diferencia
  * entre Galaxy y Material sea el aspecto»): Galaxy's sections too, each in Material's look, and all
  * of them follow Ajustes → Inicio y barra (its switches did nothing in Material). The prototype's
- * own (Tu semana, Un día como hoy, Artista del día, Tus emisoras) stay as they were.
+ * own (Tu semana, Un día como hoy, Artista del día, Tus emisoras) have their switches too, and are
+ * in Galaxy as well ([galaxyExtraSection]).
  */
 internal fun androidx.compose.foundation.lazy.LazyListScope.materialHome(
     feed: HomeFeed,
@@ -511,7 +526,7 @@ internal fun androidx.compose.foundation.lazy.LazyListScope.materialHome(
     }
     // Kalena Recap, in its season (Galaxy has it at the top; here under the mixes, never above the pills).
     item(key = "recap") { com.rubengb.kalena.ui.material.MaterialRecapEntry() }
-    if (extras.week.isNotEmpty()) item(key = "week") {
+    if (on(HomeSection.WEEK) && extras.week.isNotEmpty()) item(key = "week") {
         Column(Modifier.padding(bottom = 8.dp)) {
             com.rubengb.kalena.ui.material.MaterialShelfHead("Tu semana")
             com.rubengb.kalena.ui.material.MaterialWeekList(extras.week, onPlayWeek)
@@ -522,7 +537,7 @@ internal fun androidx.compose.foundation.lazy.LazyListScope.materialHome(
         materialAlbumShelf("again", HomeSection.RECENT_ALBUMS.title, feed.recentAlbums.filter { it.id !in inGrid }) { onAlbum(it.id) }
     }
     if (on(HomeSection.RECENTLY_ADDED)) materialAlbumShelf("new", "Nuevo en tu biblioteca", feed.recentlyAdded) { onAlbum(it.id) }
-    extras.onThisDay?.let { day ->
+    extras.onThisDay?.takeIf { on(HomeSection.ON_THIS_DAY) }?.let { day ->
         item(key = "otd") {
             Column(Modifier.padding(bottom = 8.dp)) {
                 com.rubengb.kalena.ui.material.MaterialShelfHead("Un día como hoy")
@@ -530,7 +545,7 @@ internal fun androidx.compose.foundation.lazy.LazyListScope.materialHome(
             }
         }
     }
-    com.rubengb.kalena.ui.material.HomeDay.ofTheDay(feed.recentArtists, java.time.LocalDate.now())?.let { artist ->
+    com.rubengb.kalena.ui.material.HomeDay.ofTheDay(feed.recentArtists, java.time.LocalDate.now())?.takeIf { on(HomeSection.ARTIST_OF_DAY) }?.let { artist ->
         item(key = "spot") {
             Column(Modifier.padding(bottom = 8.dp)) {
                 com.rubengb.kalena.ui.material.MaterialShelfHead("Artista del día")
@@ -571,10 +586,102 @@ internal fun androidx.compose.foundation.lazy.LazyListScope.materialHome(
     }
     if (on(HomeSection.REDISCOVER)) materialAlbumShelf("redisc", "Redescubre", feed.rediscover) { onAlbum(it.id) }
     if (on(HomeSection.UNDISCOVERED)) materialAlbumShelf("unplayed", "Sin estrenar", feed.undiscovered) { onAlbum(it.id) }
-    if (stations.isNotEmpty()) item(key = "stations") {
+    if (on(HomeSection.STATIONS) && stations.isNotEmpty()) item(key = "stations") {
         Column(Modifier.padding(bottom = 8.dp)) {
             com.rubengb.kalena.ui.material.MaterialShelfHead("Tus emisoras")
             com.rubengb.kalena.ui.material.MaterialStationsRow(stations, onStation)
+        }
+    }
+}
+
+/**
+ * Material's own sections in Galaxy's look (3.3.0, Jorge 18-nov: the same in both styles): «Tu
+ * semana» as numbered song rows, «Un día como hoy» and «Artista del día» as glass cards, «Tus
+ * emisoras» as a row of round logos.
+ */
+internal fun androidx.compose.foundation.lazy.LazyListScope.galaxyExtraSection(
+    section: HomeSection,
+    feed: HomeFeed,
+    extras: MaterialHomeExtras,
+    stations: List<com.rubengb.kalena.data.radio.RadioStation>,
+    onPlayWeek: (Int) -> Unit,
+    onSongMore: (Song) -> Unit,
+    onAlbum: (String) -> Unit,
+    onArtist: (String) -> Unit,
+    onStation: (com.rubengb.kalena.data.radio.RadioStation) -> Unit,
+    playingId: String?,
+) {
+    when (section) {
+        HomeSection.WEEK -> if (extras.week.isNotEmpty()) {
+            item(key = "g_week_head") { SectionHeader(section.title, subtitle = "Lo que más has escuchado estos 7 días") }
+            items(extras.week.size, key = { "g_week" + extras.week[it].id }) { i ->
+                val song = extras.week[i]
+                com.rubengb.kalena.ui.components.SongRow(
+                    song = song, onClick = { onPlayWeek(i) }, onMore = { onSongMore(song) },
+                    isCurrent = playingId == song.id, leadingNumber = i + 1, bare = true,
+                )
+            }
+            item(key = "g_week_end") { Spacer(Modifier.height(16.dp)) }
+        }
+        HomeSection.ON_THIS_DAY -> extras.onThisDay?.let { day ->
+            item(key = "g_otd") {
+                Column {
+                    SectionHeader(section.title, subtitle = "Lo que escuchabas este día en ${day.year}")
+                    GalaxyFeatureCard(day.art, round = false, kicker = day.year.toString(), title = day.album, subtitle = day.artist) { onAlbum(day.albumId) }
+                    Spacer(Modifier.height(16.dp))
+                }
+            }
+        }
+        HomeSection.ARTIST_OF_DAY -> com.rubengb.kalena.ui.material.HomeDay.ofTheDay(feed.recentArtists, java.time.LocalDate.now())?.let { artist ->
+            item(key = "g_spot") {
+                Column {
+                    SectionHeader(section.title)
+                    GalaxyFeatureCard(artist.artwork, round = true, kicker = "Hoy", title = artist.name, subtitle = null) { onArtist(artist.id) }
+                    Spacer(Modifier.height(16.dp))
+                }
+            }
+        }
+        HomeSection.STATIONS -> if (stations.isNotEmpty()) {
+            item(key = "g_stations") {
+                Column {
+                    SectionHeader(section.title)
+                    Carousel(stations, key = { "st" + it.uuid }) { st ->
+                        Column(
+                            Modifier.width(96.dp).clip(RoundedCornerShape(18.dp)).clickable(role = androidx.compose.ui.semantics.Role.Button) { onStation(st) }.padding(vertical = 4.dp),
+                            horizontalAlignment = androidx.compose.ui.Alignment.CenterHorizontally,
+                        ) {
+                            com.rubengb.kalena.ui.components.Artwork(
+                                com.rubengb.kalena.data.radio.Radio.song(st).artwork, contentDescription = null,
+                                modifier = Modifier.size(84.dp), size = com.rubengb.kalena.ui.components.ArtSize.SMALL, shape = androidx.compose.foundation.shape.CircleShape,
+                                placeholderIcon = androidx.compose.material.icons.Icons.Rounded.Radio, iconBehind = false,
+                            )
+                            Text(st.shownName, style = MaterialTheme.typography.labelLarge, color = Sonora.colors.textPrimary, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis, modifier = Modifier.padding(top = 6.dp))
+                        }
+                    }
+                    Spacer(Modifier.height(16.dp))
+                }
+            }
+        }
+        else -> Unit
+    }
+}
+
+/** A wide glass card with a picture, a small accent line, a title and a line under it (Galaxy). */
+@Composable
+private fun GalaxyFeatureCard(art: com.rubengb.kalena.domain.model.ArtworkRef?, round: Boolean, kicker: String, title: String, subtitle: String?, onClick: () -> Unit) {
+    androidx.compose.foundation.layout.Row(
+        Modifier.padding(horizontal = 20.dp).fillMaxWidth().glass(com.rubengb.kalena.ui.theme.KalenaShapes.container)
+            .clip(com.rubengb.kalena.ui.theme.KalenaShapes.container).clickable(role = androidx.compose.ui.semantics.Role.Button, onClick = onClick).padding(14.dp),
+        verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
+    ) {
+        com.rubengb.kalena.ui.components.Artwork(
+            art, contentDescription = null, modifier = Modifier.size(96.dp), size = com.rubengb.kalena.ui.components.ArtSize.MEDIUM,
+            shape = if (round) androidx.compose.foundation.shape.CircleShape else com.rubengb.kalena.ui.theme.KalenaShapes.art, monogram = if (round) title else null,
+        )
+        Column(Modifier.weight(1f).padding(start = 16.dp)) {
+            Text(kicker, style = MaterialTheme.typography.labelLarge, color = Sonora.colors.accent)
+            Text(title, style = com.rubengb.kalena.ui.theme.headerStyle(MaterialTheme.typography.titleLarge, title), color = Sonora.colors.textPrimary, maxLines = 2, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+            if (subtitle != null) Text(subtitle, style = MaterialTheme.typography.bodyMedium, color = Sonora.colors.textSecondary, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
         }
     }
 }

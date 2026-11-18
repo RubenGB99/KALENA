@@ -99,6 +99,11 @@ enum class HomeSection(val title: String, val description: String? = null) {
     PLAYLISTS("Tus playlists"),
     REDISCOVER("Álbumes al azar"),
     RECENT_PLAYED("Canciones recientes"),
+    // 3.3.0 (Jorge, 18-nov: lo mismo en Galaxy y Material): Material's own, now in both and switchable.
+    WEEK("Tu semana", "Lo que más has escuchado estos 7 días"),
+    ON_THIS_DAY("Un día como hoy", "Lo que escuchabas este día otro año"),
+    ARTIST_OF_DAY("Artista del día", "Uno de tus artistas recientes, cada día otro"),
+    STATIONS("Tus emisoras", "Las emisoras que has añadido"),
 }
 
 /**
