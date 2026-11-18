@@ -234,10 +234,11 @@ fun LibItemView(item: LibItem, mode: ViewMode, modifier: Modifier = Modifier) {
             }
             OfflineMark()
         }
-        ViewMode.OVERLAY_WIDE -> if (galaxy && item.mark != null) GalaxyOverlayWide(item, countBelow, clickable, modifier) { m, mark -> Art(m, KalenaShapes.art, mark = mark) } else Box(
+        ViewMode.OVERLAY_WIDE -> if (galaxy && item.mark != null) GalaxyOverlayWide(item, countBelow, clickable, modifier) { m, mark -> Art(m, KalenaShapes.art, mark = mark) } else androidx.compose.foundation.layout.BoxWithConstraints(
             modifier.fillMaxWidth().aspectRatio(16f / 9f).clip(KalenaShapes.art).then(clickable)
                 .semantics(mergeDescendants = true) {},
         ) {
+            val cardW = maxWidth
             // The name is already written over the picture here: only the logo.
             Art(Modifier.fillMaxSize(), KalenaShapes.art, mark = item.mark?.copy(title = null))
             // Style Material: the shade for the name stays inside Kalena's frame, which keeps one
@@ -249,7 +250,9 @@ fun LibItemView(item: LibItem, mode: ViewMode, modifier: Modifier = Modifier) {
                     .background(Brush.verticalGradient(0.35f to Color.Transparent, 1f to Color.Black.copy(alpha = 0.75f))),
             )
             Column(Modifier.align(Alignment.BottomStart).padding(14.dp)) {
-                Text(item.title, style = if (item.mark != null) com.rubengb.kalena.ui.theme.overCoverStyle(MaterialTheme.typography.titleMedium) else item.titleStyle(MaterialTheme.typography.titleMedium), color = Color.White, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                // A playlist's name the size of Galaxy's wide card (7,5 % of the card, 22 to 32): Jorge,
+                // 18-nov, «estandarizar el tamaño de los textos».
+                Text(item.title, style = if (item.mark != null) com.rubengb.kalena.ui.theme.overCoverStyle(MaterialTheme.typography.titleMedium).copy(fontSize = (cardW.value * 0.075f).coerceIn(22f, 32f).sp, lineHeight = 1.12.em) else item.titleStyle(MaterialTheme.typography.titleMedium), color = Color.White, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 // The view's own text is the name on the cover; the setting only decides the count.
                 item.subtitle?.takeIf { countBelow }?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = Color.White.copy(alpha = 0.8f), maxLines = 1, overflow = TextOverflow.Ellipsis) }
             }
