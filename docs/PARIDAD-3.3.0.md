@@ -49,9 +49,9 @@ Auditoría (18-nov) de lo que Galaxy hace y Material no. Rutas relativas a app/s
 
 ## Inicio / Buscar / otros
 - [ ] Inicio: interruptores de secciones de Ajustes; secciones de Galaxy (Vuelve a escuchar, Hace tiempo que no suenan, Viaje en el tiempo, Artistas recientes, Lo que más escuchas, Tus favoritos, Tus playlists con Ver todo, Canciones recientes); ocultar «favoritas al azar» sin favoritos; entrada del Kalena Recap (1-dic a 15-ene).
-- [ ] Buscar: «Ver todo» en canciones.
+- [x] Buscar: «Ver todo» en canciones.
 - [ ] Radio en tablet: fila de emisoras; temporizador con tiempo.
-- [ ] Perfil: insignia de admin, «Usuario de Jellyfin», punto de actualización nueva.
+- [x] Perfil: insignia de admin, «Usuario de Jellyfin», punto de actualización nueva.
 - Tema claro/oscuro: ver abajo (Jorge quiere los dos en Material).
 
 ## Lo de Material que pasa a Galaxy (Jorge, 18-nov 09:22: «Sí, ambas»; aspecto de Galaxy: enseñar capturas antes)
