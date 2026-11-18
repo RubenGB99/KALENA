@@ -64,6 +64,8 @@ import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.consumeWindowInsets
+import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -584,10 +586,13 @@ fun MainScaffold(
                     // The light across the whole screen, under the player on the side too (Jorge,
                     // 17-nov: with the player open it stopped dead where the player began, a black
                     // band above it). The pages, narrower then, show this same one through.
-                    MaterialBackdrop()
+                    // Jorge, 18-nov («aísla cada parte como en Galaxy»): the page and the player on the
+                    // side are two cards on the dark, as Galaxy's tablet; each keeps its own light.
+                    Box(Modifier.fillMaxSize().background(Sonora.colors.background))
                     val fullWidth = maxWidth
                     val room = MATERIAL_SIDE_WIDTH + MATERIAL_SIDE_GAP * 2
                     val rail = if (railNav) CIDER_RAIL_W else 0.dp
+                    val statusTop = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
                     val bottomPadding = PaddingValues(
                         bottom = navInsets.calculateBottomPadding() + if (railNav || TabletBars.sideBySide) (CIDER_BOTTOM + CIDER_MINI_H + 24f).dp else CIDER_BOTTOM_SPACE,
                     )
@@ -600,29 +605,16 @@ fun MainScaffold(
                             // blurred photo bled past the page's edge, a grey band across the gap and
                             // under the player, as if one screen lay over the other. Nothing of the
                             // page goes out of its own width.
+                            // As Galaxy's (Jorge, 18-nov): with the player on the side the page is a card of
+                            // its own, below the status bar, its corners rounded, the dark round it.
+                            .padding(top = statusTop * sideK(), bottom = 8.dp * sideK())
+                            .consumeWindowInsets(PaddingValues(top = statusTop * sideK()))
+                            .clip(androidx.compose.foundation.shape.RoundedCornerShape(28.dp * sideK()))
                             .clipToBounds()
-                            // Jorge, 18-nov (Inicio with the player on the side): the rows of covers
-                            // were cut by a straight line where the page ends. That edge fades now,
-                            // only while the player is there.
-                            .graphicsLayer { compositingStrategy = if (sideK() > 0.01f) androidx.compose.ui.graphics.CompositingStrategy.Offscreen else androidx.compose.ui.graphics.CompositingStrategy.Auto }
-                            .drawWithContent {
-                                drawContent()
-                                val k = sideK()
-                                if (k > 0.01f) {
-                                    val w = 32.dp.toPx()
-                                    drawRect(
-                                        androidx.compose.ui.graphics.Brush.horizontalGradient(0f to Color.Transparent, 1f to Color.Black.copy(alpha = k.coerceIn(0f, 1f)), startX = size.width - w, endX = size.width),
-                                        topLeft = androidx.compose.ui.geometry.Offset(size.width - w, 0f), size = androidx.compose.ui.geometry.Size(w, size.height),
-                                        blendMode = androidx.compose.ui.graphics.BlendMode.DstOut,
-                                    )
-                                }
-                            }
                             .nestedScroll(fold.connection)
                             .hazeSource(hazeState),
                     ) {
-                        CompositionLocalProvider(LocalAuraBehind provides true) {
-                            AppNavHost(nav, navigator, layout, bottomPadding, startRoute)
-                        }
+                        AppNavHost(nav, navigator, layout, bottomPadding, startRoute)
                     }
                     if (railNav) {
                         // A: the rail on the left, under the status bar; the mini floating at the
@@ -1011,21 +1003,6 @@ fun MainScaffold(
 
 /** Material's tablet: the bar and the mini side by side, as Galaxy's (3.2.1); the tests draw the earlier way too. */
 internal object TabletBars { var sideBySide = true }
-
-/**
- * The tablet's light behind everything (3.2.5): in the colours of the cover that plays, the same
- * as the player's on the side (Jorge, 18-nov, «¿y esta fiesta de colores?»: around the player it
- * was the scheme's purple, the player itself red-brown from its cover; «cada cosa, su portada»).
- */
-@Composable
-private fun MaterialBackdrop() {
-    val container = LocalAppContainer.current
-    val art by remember(container) {
-        container.player.state.map { it.current?.artwork }.distinctUntilChanged()
-    }.collectAsStateWithLifecycle(null)
-    val lights = if (com.rubengb.kalena.ui.material.LocalCoverFollows.current) com.rubengb.kalena.ui.material.rememberCoverLights(art) else null
-    Box(Modifier.fillMaxSize().background(Sonora.colors.background)) { com.rubengb.kalena.ui.material.MaterialAura(colours = lights) }
-}
 
 /** Material's light is drawn behind the pages already, across the whole screen (the tablet). */
 internal val LocalAuraBehind = androidx.compose.runtime.staticCompositionLocalOf { false }
