@@ -1,6 +1,20 @@
 {
   "versions": [
     {
+      "version": "3.2.6",
+      "date": "2026-11-18",
+      "changes": [
+        {
+          "type": "arreglo",
+          "text": "Material, tablet: al abrir un artista su foto volaba cuadrada y al llegar se volvía redonda; ahora vuela ya hacia el círculo"
+        },
+        {
+          "type": "arreglo",
+          "text": "Inicio: algunas píldoras (las que enseñan la foto de una canción, como «Borondo») abrían su página sin la animación de la tarjeta"
+        }
+      ]
+    },
+    {
       "version": "3.2.5",
       "date": "2026-11-17",
       "changes": [

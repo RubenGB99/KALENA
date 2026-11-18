@@ -1,0 +1,3 @@
+CardCoverTabletShots
+AppAuditTabletShots
+SUITE

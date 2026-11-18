@@ -152,6 +152,12 @@ internal class ArtSpot(
     val corner: ((Float) -> Float)? = null,
     /** What it shows. */
     val picture: ShownPicture? = null,
+    /**
+     * The album, artist or playlist it stands for: its picture's own item unless told otherwise. A
+     * pill in Inicio can show a song's own picture for its album (Jorge's video, 18-nov: «Borondo»
+     * opened with no animation, its picture being its song's, not its album's).
+     */
+    val itemId: String = ref.itemId,
 ) {
     var coordinates: LayoutCoordinates? = null
 
@@ -205,13 +211,13 @@ class CardTransform {
      */
     internal fun hides(spot: ArtSpot): Boolean {
         val t = travelling ?: return false
-        if (t.fromEntry != spot.entryId || t.itemId != spot.ref.itemId) return false
+        if (t.fromEntry != spot.entryId || t.itemId != spot.itemId) return false
         return liveSpot(t) === spot
     }
 
     /** The card [origin] came from: of the covers of its album on its page, the nearest to where it was. */
     private fun liveSpot(origin: CardOrigin): ArtSpot? = spots.values
-        .filter { it.entryId == origin.fromEntry && it.ref.itemId == origin.itemId }
+        .filter { it.entryId == origin.fromEntry && it.itemId == origin.itemId }
         .mapNotNull { s -> s.rect()?.let { s to it } }
         .minByOrNull { (_, r) -> distance(r, origin.rect.center) }
         ?.first
@@ -250,7 +256,7 @@ class CardTransform {
             return if (i.width > 0f && i.height > 0f) i.width * i.height else 0f
         }
         val (spot, rect) = (spots.values + left[back.id].orEmpty())
-            .filter { it.entryId == back.id && it.ref.itemId == item }
+            .filter { it.entryId == back.id && it.itemId == item }
             .mapNotNull { s -> (s.rect() ?: s.lastRect)?.let { s to it } }
             // Wholly (or mostly) on screen; of those, the biggest.
             .filter { (_, r) -> visible(r) >= 0.6f * r.width * r.height }
@@ -292,7 +298,7 @@ class CardTransform {
         if (tap == Offset.Unspecified || System.currentTimeMillis() - tapAt > tapFreshMs) return false
         val reach = TAP_REACH_DP * density
         val candidates = spots.values
-            .filter { it.entryId == initial.id && it.ref.itemId == item }
+            .filter { it.entryId == initial.id && it.itemId == item }
             .mapNotNull { s -> s.rect()?.let { s to it } }
             .map { (s, r) -> Triple(s, r, distance(r, tap)) }
         // The nearest within reach; else, when that album, artist or playlist has only one cover on
@@ -335,7 +341,7 @@ class CardTransform {
     internal fun returnRectIn(origin: CardOrigin, page: LayoutCoordinates): Rect? {
         if (!page.isAttached) return null
         val live = spots.values
-            .filter { it.entryId == origin.fromEntry && it.ref.itemId == origin.itemId }
+            .filter { it.entryId == origin.fromEntry && it.itemId == origin.itemId }
             .mapNotNull { s -> s.coordinates?.takeIf { it.isAttached && it.size.width > 0 && it.size.height > 0 } }
             .minByOrNull { c -> distance(Rect(c.positionInRoot(), Size(c.size.width.toFloat(), c.size.height.toFloat())), origin.rect.center) }
         if (live != null) return page.localBoundingBoxOf(live, clipBounds = false)
@@ -347,7 +353,7 @@ class CardTransform {
 
     /** The page's own header cover of [itemId] (its biggest), where it is laid out and its corner. */
     internal fun heroSpot(entryId: String, itemId: String): ArtSpot? = spots.values
-        .filter { it.entryId == entryId && it.ref.itemId == itemId && it.coordinates?.isAttached == true }
+        .filter { it.entryId == entryId && it.itemId == itemId && it.coordinates?.isAttached == true }
         .maxByOrNull { s -> s.coordinates!!.size.let { it.width.toLong() * it.height } }
         ?.takeIf { s -> s.coordinates!!.size.let { it.width > 0 && it.height > 0 } }
 
@@ -363,7 +369,7 @@ class CardTransform {
 
     /** The page's own header picture of [itemId] (its biggest cover of it), if laid out. */
     internal fun heroOf(entryId: String, itemId: String): Pair<Rect, Float>? = spots.values
-        .filter { it.entryId == entryId && it.ref.itemId == itemId }
+        .filter { it.entryId == entryId && it.itemId == itemId }
         .mapNotNull { s -> s.rect()?.let { it to radiusOf(s.shape, it.size) } }
         .maxByOrNull { it.first.width * it.first.height }
 
@@ -374,6 +380,11 @@ class CardTransform {
         origins.remove(entryId)
         opened.remove(entryId)
         left.remove(entryId)
+    }
+
+    internal fun cornerOf(shape: Shape, size: Size): Float = when (val o = shape.createOutline(size, LayoutDirection.Ltr, Density(density))) {
+        is Outline.Rounded -> o.roundRect.topLeftCornerRadius.x
+        else -> 0f
     }
 
     private fun radiusOf(shape: Shape, size: Size): Float =
@@ -402,7 +413,7 @@ internal fun Modifier.artSpot(ref: ArtworkRef?, localPath: String?, size: ArtSiz
     val ref = ref ?: spotId?.let { ArtworkRef(it, null) } ?: return this
     val key = remember { Any() }
     val corner = LocalHeroCorner.current
-    val spot = remember(entry, ref, localPath, size, shape, monogram, corner, picture) { ArtSpot(entry, ref, localPath, size, shape, monogram, corner, picture) }
+    val spot = remember(entry, ref, localPath, size, shape, monogram, corner, picture, spotId) { ArtSpot(entry, ref, localPath, size, shape, monogram, corner, picture, spotId ?: ref.itemId) }
     DisposableEffect(transform, spot) {
         transform.put(key, spot)
         onDispose { transform.remove(key) }
@@ -711,7 +722,11 @@ private fun MaterialCardPage(
                     val side = com.rubengb.kalena.ui.material.collectionCoverDp(tablet).dp.toPx()
                     Triple(Rect(Offset((w - side) / 2f, statusTop + COLLECTION_COVER_TOP_DP.dp.toPx()), Size(side, side)), 28.dp.toPx(), false)
                 }
-                PageKind.ARTIST -> Triple(Rect(0f, 0f, w, if (tablet) 420.dp.toPx() else w), 0f, false)
+                // The tablet's (3.2.5): the photo in a circle, 62 % of the 420 band, 42 from its top.
+                PageKind.ARTIST -> if (tablet && com.rubengb.kalena.ui.material.ArtistHeaderTrial.circle) {
+                    val side = 420.dp.toPx() * 0.62f
+                    Triple(Rect(Offset((w - side) / 2f, 42.dp.toPx()), Size(side, side)), side / 2f, false)
+                } else Triple(Rect(0f, 0f, w, if (tablet) 420.dp.toPx() else w), 0f, false)
             }
         }
     }
@@ -721,7 +736,9 @@ private fun MaterialCardPage(
         if (transform == null || origin == null || kind == null) return null
         transform.heroSpot(entryId, origin.itemId)?.let { spot ->
             val r = page.localBoundingBoxOf(spot.coordinates!!, clipBounds = false)
-            return Triple(r, spot.corner?.invoke(r.width) ?: 0f, true)
+            // Its own shape's corner when the page does not round it (the tablet's artist circle:
+            // Jorge's video of 18-nov, the picture flew there square and then turned round).
+            return Triple(r, spot.corner?.invoke(r.width) ?: transform.cornerOf(spot.shape, r.size), true)
         }
         // Where a page's cover is going to be is only for a page still opening (loading): one
         // that had opened and has none laid out has scrolled it away (Jorge's video of 9-nov):

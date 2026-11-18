@@ -6,6 +6,10 @@ versión y lo que cambia, sin detalles técnicos.
 
 ## Versiones nuevas
 
+### 3.2.6 — Lo de tu vídeo de la tablet (18-nov)
+- Al abrir un artista en la tablet, su foto ya vuela redonda hasta el círculo (antes llegaba cuadrada y saltaba).
+- «Borondo» y las demás píldoras que enseñan la foto de una canción ya abren con la animación de la tarjeta.
+
 ### 3.2.5 — Tu lista de Material (17-nov)
 - **Arreglos:** «Recientes» ya no ordena de la Z a la A; la píldora vacía de Inicio ya tiene nombre;
   deslizar una canción ya funciona en Material; ninguna página se monta encima de otra al abrir o volver.
