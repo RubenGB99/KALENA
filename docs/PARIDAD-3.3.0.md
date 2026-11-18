@@ -49,4 +49,14 @@ Auditoría (18-nov) de lo que Galaxy hace y Material no. Rutas relativas a app/s
 - [ ] Buscar: «Ver todo» en canciones.
 - [ ] Radio en tablet: fila de emisoras; temporizador con tiempo.
 - [ ] Perfil: insignia de admin, «Usuario de Jellyfin», punto de actualización nueva.
-- Tema claro/oscuro: Material siempre oscuro (decisión antigua) — preguntar.
+- Tema claro/oscuro: ver abajo (Jorge quiere los dos en Material).
+
+## Lo de Material que pasa a Galaxy (Jorge, 18-nov 09:22: «Sí, ambas»; aspecto de Galaxy: enseñar capturas antes)
+- [ ] Buscar: búsquedas recientes (Borrar todo), canciones identificadas, categorías para explorar, filtros Todo/Canciones/…, resultado principal.
+- [ ] Biblioteca: deslizar de lado para cambiar de pestaña, filtro «Descargadas», orden «Recientes» (lo último escuchado), menú (⋮ / pulsación larga) en tarjetas de álbum y playlist (Fijar, Reproducir, Descargar), «Favoritas» como playlist, tarjeta «Nueva playlist».
+- [ ] Inicio: Tu semana, Un día como hoy, Artista del día, Tus emisoras.
+- [ ] Álbum/playlist ⋮: Fijar arriba. Artista: botón de mezcla del artista.
+- [ ] Reproductor: «Calidad de audio» en ⋮; fijar emisora en «Tus emisoras»; «Me gusta» en el menú de canción. Página de canción: favorito.
+
+## Tema claro en Material (Jorge, 18-nov 09:22: sí)
+- [ ] Material con tema claro y oscuro como Galaxy (hoy siempre oscuro): esquema claro desde la portada, el ajuste «Tema» visible en Material.
