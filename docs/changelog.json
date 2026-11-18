@@ -15,6 +15,14 @@
         {
           "type": "cambio",
           "text": "Material: cada página de álbum, playlist o artista entera en los colores de su portada (también sus botones); en la tablet, alrededor del reproductor del lado, los colores de lo que suena, como el propio reproductor"
+        },
+        {
+          "type": "mejora",
+          "text": "Material, tablet: con el reproductor al lado, las filas de portadas ya no se cortan en seco al llegar a él: se desvanecen"
+        },
+        {
+          "type": "mejora",
+          "text": "Material: con las pestañas de Biblioteca fijas arriba, la lista ya no asoma por sus esquinas y se desvanece al pasar por debajo"
         }
       ]
     },

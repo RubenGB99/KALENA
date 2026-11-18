@@ -601,6 +601,22 @@ fun MainScaffold(
                             // under the player, as if one screen lay over the other. Nothing of the
                             // page goes out of its own width.
                             .clipToBounds()
+                            // Jorge, 18-nov (Inicio with the player on the side): the rows of covers
+                            // were cut by a straight line where the page ends. That edge fades now,
+                            // only while the player is there.
+                            .graphicsLayer { compositingStrategy = if (sideK() > 0.01f) androidx.compose.ui.graphics.CompositingStrategy.Offscreen else androidx.compose.ui.graphics.CompositingStrategy.Auto }
+                            .drawWithContent {
+                                drawContent()
+                                val k = sideK()
+                                if (k > 0.01f) {
+                                    val w = 32.dp.toPx()
+                                    drawRect(
+                                        androidx.compose.ui.graphics.Brush.horizontalGradient(0f to Color.Transparent, 1f to Color.Black.copy(alpha = k.coerceIn(0f, 1f)), startX = size.width - w, endX = size.width),
+                                        topLeft = androidx.compose.ui.geometry.Offset(size.width - w, 0f), size = androidx.compose.ui.geometry.Size(w, size.height),
+                                        blendMode = androidx.compose.ui.graphics.BlendMode.DstOut,
+                                    )
+                                }
+                            }
                             .nestedScroll(fold.connection)
                             .hazeSource(hazeState),
                     ) {

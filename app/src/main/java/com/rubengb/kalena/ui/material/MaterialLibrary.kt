@@ -65,6 +65,8 @@ import androidx.compose.material.icons.rounded.Album
 import androidx.compose.material.icons.rounded.Favorite
 import androidx.compose.material.icons.rounded.Person
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onGloballyPositioned
@@ -380,7 +382,37 @@ fun MaterialLibraryScreen(
             listState.firstVisibleItemIndex > tabsIndex || (listState.firstVisibleItemIndex == tabsIndex && listState.firstVisibleItemScrollOffset > 0)
         }
     }
-    LazyColumn(Modifier.fillMaxSize().statusBarsPadding().then(swipe), state = listState, contentPadding = contentPadding) {
+    // Jorge, 18-nov: with the tabs stuck, the list showed round the card's corners and at its sides.
+    // He chose «degradado»: nothing shows round the card, and under it the list fades out as it goes
+    // up (cleared from the layer, so the page's own light shows there, whatever its colour).
+    var tabsH by remember { androidx.compose.runtime.mutableIntStateOf(0) }
+    val tabsSide = if (tablet) 24.dp else 16.dp
+    LazyColumn(
+        Modifier.fillMaxSize().statusBarsPadding()
+            .graphicsLayer { compositingStrategy = if (tabsStuck) androidx.compose.ui.graphics.CompositingStrategy.Offscreen else androidx.compose.ui.graphics.CompositingStrategy.Auto }
+            .drawWithContent {
+                drawContent()
+                if (tabsStuck && tabsH > 0) {
+                    val h = tabsH.toFloat()
+                    val side = tabsSide.toPx()
+                    val fade = 28.dp.toPx()
+                    val around = androidx.compose.ui.graphics.Path().apply {
+                        op(
+                            androidx.compose.ui.graphics.Path().apply { addRect(androidx.compose.ui.geometry.Rect(0f, 0f, size.width, h)) },
+                            androidx.compose.ui.graphics.Path().apply { addRoundRect(androidx.compose.ui.geometry.RoundRect(side, 0f, size.width - side, h, androidx.compose.ui.geometry.CornerRadius(24.dp.toPx()))) },
+                            androidx.compose.ui.graphics.PathOperation.Difference,
+                        )
+                    }
+                    drawPath(around, Color.Black, blendMode = androidx.compose.ui.graphics.BlendMode.DstOut)
+                    drawRect(
+                        androidx.compose.ui.graphics.Brush.verticalGradient(0f to Color.Black, 1f to Color.Transparent, startY = h, endY = h + fade),
+                        topLeft = Offset(0f, h), size = Size(size.width, fade), blendMode = androidx.compose.ui.graphics.BlendMode.DstOut,
+                    )
+                }
+            }
+            .then(swipe),
+        state = listState, contentPadding = contentPadding,
+    ) {
         item(key = "title") {
             Row(
                 Modifier.fillMaxWidth().padding(start = 16.dp, end = 8.dp, top = 12.dp, bottom = 8.dp),
@@ -421,7 +453,7 @@ fun MaterialLibraryScreen(
             }
         }
         if (tabsShown.size > 1) stickyHeader(key = "tabs") {
-            LibraryTabs(tabsShown, tab, onSelect = selectTab, tablet = tablet, stuck = tabsStuck)
+            Box(Modifier.onSizeChanged { tabsH = it.height }) { LibraryTabs(tabsShown, tab, onSelect = selectTab, tablet = tablet, stuck = tabsStuck) }
         }
         item(key = "tools") {
             Row(Modifier.fillMaxWidth().padding(start = 8.dp, end = 16.dp, top = 12.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {

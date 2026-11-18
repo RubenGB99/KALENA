@@ -9,6 +9,7 @@ versión y lo que cambia, sin detalles técnicos.
 ### 3.2.6 — Lo de tu vídeo de la tablet (18-nov)
 - Al abrir un artista en la tablet, su foto ya vuela redonda hasta el círculo (antes llegaba cuadrada y saltaba).
 - «Borondo» y las demás píldoras que enseñan la foto de una canción ya abren con la animación de la tarjeta.
+- Con el reproductor al lado, las filas de portadas se desvanecen en vez de cortarse en seco; con las pestañas de Biblioteca fijas, la lista ya no asoma por las esquinas y se desvanece por debajo (el «degradado» que elegiste).
 - Se acabó la fiesta de colores: cada página (álbum, playlist, artista) entera en los colores de su portada, botones incluidos; el reproductor y lo de su alrededor, en los de lo que suena.
 
 ### 3.2.5 — Tu lista de Material (17-nov)
