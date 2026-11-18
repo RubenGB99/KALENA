@@ -11,6 +11,10 @@
         {
           "type": "arreglo",
           "text": "Inicio: algunas píldoras (las que enseñan la foto de una canción, como «Borondo») abrían su página sin la animación de la tarjeta"
+        },
+        {
+          "type": "cambio",
+          "text": "Material: cada página de álbum, playlist o artista entera en los colores de su portada (también sus botones); en la tablet, alrededor del reproductor del lado, los colores de lo que suena, como el propio reproductor"
         }
       ]
     },

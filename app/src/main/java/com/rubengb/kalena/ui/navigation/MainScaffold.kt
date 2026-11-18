@@ -124,6 +124,8 @@ import androidx.compose.material.icons.rounded.Album
 import androidx.compose.material.icons.rounded.DownloadDone
 import androidx.compose.material.icons.rounded.CloudOff
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.collectLatest
 import androidx.compose.material.icons.rounded.Favorite
 import androidx.compose.material.icons.rounded.Mic
@@ -582,7 +584,7 @@ fun MainScaffold(
                     // The light across the whole screen, under the player on the side too (Jorge,
                     // 17-nov: with the player open it stopped dead where the player began, a black
                     // band above it). The pages, narrower then, show this same one through.
-                    Box(Modifier.fillMaxSize().background(Sonora.colors.background)) { com.rubengb.kalena.ui.material.MaterialAura() }
+                    MaterialBackdrop()
                     val fullWidth = maxWidth
                     val room = MATERIAL_SIDE_WIDTH + MATERIAL_SIDE_GAP * 2
                     val rail = if (railNav) CIDER_RAIL_W else 0.dp
@@ -993,6 +995,21 @@ fun MainScaffold(
 
 /** Material's tablet: the bar and the mini side by side, as Galaxy's (3.2.1); the tests draw the earlier way too. */
 internal object TabletBars { var sideBySide = true }
+
+/**
+ * The tablet's light behind everything (3.2.5): in the colours of the cover that plays, the same
+ * as the player's on the side (Jorge, 18-nov, «¿y esta fiesta de colores?»: around the player it
+ * was the scheme's purple, the player itself red-brown from its cover; «cada cosa, su portada»).
+ */
+@Composable
+private fun MaterialBackdrop() {
+    val container = LocalAppContainer.current
+    val art by remember(container) {
+        container.player.state.map { it.current?.artwork }.distinctUntilChanged()
+    }.collectAsStateWithLifecycle(null)
+    val lights = if (com.rubengb.kalena.ui.material.LocalCoverFollows.current) com.rubengb.kalena.ui.material.rememberCoverLights(art) else null
+    Box(Modifier.fillMaxSize().background(Sonora.colors.background)) { com.rubengb.kalena.ui.material.MaterialAura(colours = lights) }
+}
 
 /** Material's light is drawn behind the pages already, across the whole screen (the tablet). */
 internal val LocalAuraBehind = androidx.compose.runtime.staticCompositionLocalOf { false }

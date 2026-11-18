@@ -179,3 +179,38 @@ private fun lerpScheme(a: ColorScheme, b: ColorScheme, f: Float): ColorScheme {
         surfaceContainerHighest = l(a.surfaceContainerHighest, b.surfaceContainerHighest),
     )
 }
+
+
+/** Material follows the covers («Según la portada» in Ajustes); a fixed palette keeps one scheme everywhere. */
+val LocalCoverFollows = androidx.compose.runtime.staticCompositionLocalOf { false }
+
+/**
+ * An album's, playlist's or artist's page in its own cover's colours, its buttons and accents
+ * included (Jorge, 18-nov, «¿y esta fiesta de colores?»: Berlín's page was green-blue from its
+ * cover, its buttons purple from the song playing, the player red-brown; he chose «cada cosa, su
+ * portada»: the page all in its own, the player in what plays). Only with «Según la portada».
+ */
+@Composable
+fun MaterialPageTheme(cover: ArtworkRef?, content: @Composable () -> Unit) {
+    if (cover == null || !LocalCoverFollows.current) { content(); return }
+    val context = LocalContext.current
+    val outer = androidx.compose.material3.MaterialTheme.colorScheme
+    // Its colours at once when known (they usually are: the covers' colours are read ahead), else
+    // the app's until they are, then a short fade: the page never opens grey or changes for long.
+    var scheme by remember(cover.itemId) { mutableStateOf(outer) }
+    LaunchedEffect(cover.itemId, cover.tag) {
+        val started = System.currentTimeMillis()
+        val seed = CoverScheme.seedOf(context, cover) ?: return@LaunchedEffect
+        val next = CoverScheme.colorScheme(seed)
+        if (System.currentTimeMillis() - started < 150) { scheme = next; return@LaunchedEffect }
+        val a = scheme
+        val f = Animatable(0f)
+        f.animateTo(1f, androidx.compose.animation.core.tween(300)) { scheme = lerpScheme(a, next, value) }
+    }
+    androidx.compose.material3.MaterialTheme(
+        colorScheme = scheme,
+        typography = androidx.compose.material3.MaterialTheme.typography,
+        shapes = androidx.compose.material3.MaterialTheme.shapes,
+        content = content,
+    )
+}

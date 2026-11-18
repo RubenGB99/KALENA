@@ -325,6 +325,7 @@ ver la lista de comprobación manual más abajo.
 - `CardTransform.hero()`: la esquina del destino sale de la forma del propio sitio (`cornerOf`) si la página no
   la redondea: el círculo del artista en tablet. `topHero` del artista en tablet: el círculo (62 % de 420, a 42).
 - `ArtSpot.itemId` (= `spotId` o el de la foto): la píldora de un álbum con la foto de una canción casa con su álbum.
+- Colores: `MaterialPageTheme(cover)` (CoverScheme.kt) envuelve las páginas de MaterialPages.kt con el esquema de su portada (solo con «Según la portada», `LocalCoverFollows`); `MaterialBackdrop` (MainScaffold) pinta el fondo de tablet con `rememberCoverLights` de lo que suena.
 
 ## 3.2.5 — Lista de Jorge del 17-nov (Leo)
 Lista completa en `docs/FALLOS-3.2.1.md` (con sus capturas en `docs/fallos-321/`).

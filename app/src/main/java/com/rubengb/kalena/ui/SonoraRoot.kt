@@ -126,6 +126,7 @@ fun SonoraRoot(
         materialScheme = materialScheme,
         materialFamily = materialFamily,
     ) {
+      androidx.compose.runtime.CompositionLocalProvider(com.rubengb.kalena.ui.material.LocalCoverFollows provides (material && settings.materialPalette == AccentPalette.ARTWORK)) {
         val dark = Sonora.colors.isDark
         LaunchedEffect(dark) { onDarkTheme(dark) }
         val snackbar = remember { SnackbarHostState() }
@@ -228,6 +229,7 @@ fun SonoraRoot(
                 }
             }
         }
+      }
     }
 }
 
