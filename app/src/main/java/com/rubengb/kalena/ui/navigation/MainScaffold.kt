@@ -649,6 +649,7 @@ fun MainScaffold(
                                 fold, tabletMini, destination, navigator, onExpandPlayer = expandPlayer,
                                 modifier = Modifier.fillMaxWidth(), maxWidth = 560.dp, reduceMotion = reduceMotion,
                                 sideBySide = TabletBars.sideBySide, miniRoom = miniVisible,
+                                miniRoomK = { 1f - sideK() },
                             )
                         }
                     }

@@ -232,6 +232,12 @@ internal fun CiderBottomArea(
      * (the audit: it went 80 px to a side and back as the player opened, a «do not return» fault).
      */
     miniRoom: Boolean = showMini,
+    /**
+     * How much of the mini's room is kept, 0 to 1, when the caller moves it itself (the tablet: it
+     * goes as the player opens on the side, with the same progress, so the bar ends centred in the
+     * page as Galaxy's — Jorge, 18-nov — and goes there straight, never off to a side and back).
+     */
+    miniRoomK: (() -> Float)? = null,
 ) {
     val bar = rememberBarPages()
     val room by androidx.compose.animation.core.animateFloatAsState(if (miniRoom) 1f else 0f, com.rubengb.kalena.ui.material.MaterialSprings.spatial(), label = "ciderRoom")
@@ -305,7 +311,7 @@ internal fun CiderBottomArea(
         val W = c.maxWidth.toFloat()
         if (sideBySide) {
             val half = (W - px(CIDER_SIDE_GAP + 2 * CIDER_BAR_SIDE)) / 2f
-            val m0 = room.coerceIn(0f, 1f)
+            val m0 = (room * (miniRoomK?.invoke() ?: 1f)).coerceIn(0f, 1f)
             // With no mini the bar has the whole room (at most 560), not half of it (review).
             val barW = lerp(minOf(W - px(2 * CIDER_BAR_SIDE), px(CIDER_SIDE_BAR_MAX)), minOf(half, px(CIDER_SIDE_BAR_MAX)), m0).coerceAtLeast(1f)
             val miniW = minOf(half, px(CIDER_SIDE_MINI_MAX)).coerceAtLeast(1f)
