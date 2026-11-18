@@ -23,6 +23,10 @@
         {
           "type": "cambio",
           "text": "Material, tablet: con el reproductor al lado, la página y el reproductor son dos tarjetas separadas sobre fondo oscuro, como en Galaxy (cada una con sus colores; nada se corta en seco contra el reproductor)"
+        },
+        {
+          "type": "mejora",
+          "text": "Material: el nombre de las playlists sobre su portada, del mismo tamaño que en Galaxy (crece con la tarjeta)"
         }
       ]
     },

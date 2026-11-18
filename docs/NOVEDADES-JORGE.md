@@ -11,6 +11,7 @@ versión y lo que cambia, sin detalles técnicos.
 - «Borondo» y las demás píldoras que enseñan la foto de una canción ya abren con la animación de la tarjeta.
 - Tablet con el reproductor al lado: la página y el reproductor son dos tarjetas separadas, como en Galaxy.
 - Con las pestañas de Biblioteca fijas, la lista ya no asoma por las esquinas y se desvanece por debajo (el «degradado» que elegiste).
+- El nombre de las playlists sobre la portada, del mismo tamaño que en Galaxy.
 - Se acabó la fiesta de colores: cada página (álbum, playlist, artista) entera en los colores de su portada, botones incluidos; el reproductor, en los de lo que suena.
 
 ### 3.2.5 — Tu lista de Material (17-nov)
