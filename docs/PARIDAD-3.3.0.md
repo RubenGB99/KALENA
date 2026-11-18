@@ -48,7 +48,7 @@ Auditoría (18-nov) de lo que Galaxy hace y Material no. Rutas relativas a app/s
 - [x] Aleatorio / Repetir / Reproducción automática arriba; Historial (volver a poner, Borrar); Vaciar con confirmación; «De [contexto]» y sección automática; opciones de canción (pulsación larga / ⋮); deslizar para quitar; accesibilidad.
 
 ## Inicio / Buscar / otros
-- [ ] Inicio: interruptores de secciones de Ajustes; secciones de Galaxy (Vuelve a escuchar, Hace tiempo que no suenan, Viaje en el tiempo, Artistas recientes, Lo que más escuchas, Tus favoritos, Tus playlists con Ver todo, Canciones recientes); ocultar «favoritas al azar» sin favoritos; entrada del Kalena Recap (1-dic a 15-ene).
+- [x] Inicio: interruptores de secciones de Ajustes; secciones de Galaxy (Vuelve a escuchar, Hace tiempo que no suenan, Viaje en el tiempo, Artistas recientes, Lo que más escuchas, Tus favoritos, Tus playlists con Ver todo, Canciones recientes); ocultar «favoritas al azar» sin favoritos; entrada del Kalena Recap (1-dic a 15-ene).
 - [x] Buscar: «Ver todo» en canciones.
 - [ ] Radio en tablet: fila de emisoras; temporizador con tiempo.
 - [x] Perfil: insignia de admin, «Usuario de Jellyfin», punto de actualización nueva.

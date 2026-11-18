@@ -92,6 +92,8 @@ import com.rubengb.kalena.ui.theme.glass
 import com.rubengb.kalena.ui.theme.rememberArtworkColors
 import kotlinx.coroutines.launch
 import com.rubengb.kalena.ui.material.materialAlbumShelf
+import com.rubengb.kalena.ui.material.materialArtistShelf
+import com.rubengb.kalena.ui.material.materialSongShelf
 import java.time.LocalTime
 
 @Composable
@@ -517,9 +519,9 @@ internal fun androidx.compose.foundation.lazy.LazyListScope.materialHome(
     }
     if (on(HomeSection.RECENT_ALBUMS)) {
         val inGrid = if (on(HomeSection.QUICK_ACCESS)) feed.quickAccess.map { it.id }.toSet() else emptySet()
-        com.rubengb.kalena.ui.material.materialAlbumShelf("again", HomeSection.RECENT_ALBUMS.title, feed.recentAlbums.filter { it.id !in inGrid }) { onAlbum(it.id) }
+        materialAlbumShelf("again", HomeSection.RECENT_ALBUMS.title, feed.recentAlbums.filter { it.id !in inGrid }) { onAlbum(it.id) }
     }
-    if (on(HomeSection.RECENTLY_ADDED)) com.rubengb.kalena.ui.material.materialAlbumShelf("new", "Nuevo en tu biblioteca", feed.recentlyAdded) { onAlbum(it.id) }
+    if (on(HomeSection.RECENTLY_ADDED)) materialAlbumShelf("new", "Nuevo en tu biblioteca", feed.recentlyAdded) { onAlbum(it.id) }
     extras.onThisDay?.let { day ->
         item(key = "otd") {
             Column(Modifier.padding(bottom = 8.dp)) {
@@ -536,16 +538,16 @@ internal fun androidx.compose.foundation.lazy.LazyListScope.materialHome(
             }
         }
     }
-    if (on(HomeSection.RECENT_ARTISTS)) com.rubengb.kalena.ui.material.materialArtistShelf("artists", HomeSection.RECENT_ARTISTS.title, feed.recentArtists) { onArtist(it.id) }
-    if (on(HomeSection.MOST_PLAYED)) com.rubengb.kalena.ui.material.materialSongShelf("most", HomeSection.MOST_PLAYED.title, feed.mostPlayed) { i ->
+    if (on(HomeSection.RECENT_ARTISTS)) materialArtistShelf("artists", HomeSection.RECENT_ARTISTS.title, feed.recentArtists) { onArtist(it.id) }
+    if (on(HomeSection.MOST_PLAYED)) materialSongShelf("most", HomeSection.MOST_PLAYED.title, feed.mostPlayed) { i ->
         onPlaySongs(feed.mostPlayed, i, PlaybackContext(ContextType.QUEUE, title = HomeSection.MOST_PLAYED.title))
     }
-    if (on(HomeSection.RECENT_PLAYED)) com.rubengb.kalena.ui.material.materialSongShelf("recent_songs", HomeSection.RECENT_PLAYED.title, feed.recentSongs) { i ->
+    if (on(HomeSection.RECENT_PLAYED)) materialSongShelf("recent_songs", HomeSection.RECENT_PLAYED.title, feed.recentSongs) { i ->
         onPlaySongs(feed.recentSongs, i, PlaybackContext(ContextType.QUEUE, title = HomeSection.RECENT_PLAYED.title))
     }
     if (on(HomeSection.FAVORITES) && favorites) {
-        if (feed.favoriteAlbums.isNotEmpty()) com.rubengb.kalena.ui.material.materialAlbumShelf("fav", HomeSection.FAVORITES.title, feed.favoriteAlbums) { onAlbum(it.id) }
-        com.rubengb.kalena.ui.material.materialSongShelf("fav_songs", if (feed.favoriteAlbums.isEmpty()) HomeSection.FAVORITES.title else null, feed.favoriteSongs) { i ->
+        if (feed.favoriteAlbums.isNotEmpty()) materialAlbumShelf("fav", HomeSection.FAVORITES.title, feed.favoriteAlbums) { onAlbum(it.id) }
+        materialSongShelf("fav_songs", if (feed.favoriteAlbums.isEmpty()) HomeSection.FAVORITES.title else null, feed.favoriteSongs) { i ->
             onPlaySongs(feed.favoriteSongs, i, PlaybackContext(ContextType.FAVORITES, title = "Favoritos"))
         }
     }
@@ -563,12 +565,12 @@ internal fun androidx.compose.foundation.lazy.LazyListScope.materialHome(
             }
         }
     }
-    if (on(HomeSection.FORGOTTEN)) com.rubengb.kalena.ui.material.materialAlbumShelf("forgotten", HomeSection.FORGOTTEN.title, feed.forgotten) { onAlbum(it.id) }
+    if (on(HomeSection.FORGOTTEN)) materialAlbumShelf("forgotten", HomeSection.FORGOTTEN.title, feed.forgotten) { onAlbum(it.id) }
     if (on(HomeSection.DECADE)) feed.decade?.let { d ->
-        com.rubengb.kalena.ui.material.materialAlbumShelf("decade", "Viaje en el tiempo: ${d.label.lowercase()}", d.albums) { onAlbum(it.id) }
+        materialAlbumShelf("decade", "Viaje en el tiempo: ${d.label.lowercase()}", d.albums) { onAlbum(it.id) }
     }
-    if (on(HomeSection.REDISCOVER)) com.rubengb.kalena.ui.material.materialAlbumShelf("redisc", "Redescubre", feed.rediscover) { onAlbum(it.id) }
-    if (on(HomeSection.UNDISCOVERED)) com.rubengb.kalena.ui.material.materialAlbumShelf("unplayed", "Sin estrenar", feed.undiscovered) { onAlbum(it.id) }
+    if (on(HomeSection.REDISCOVER)) materialAlbumShelf("redisc", "Redescubre", feed.rediscover) { onAlbum(it.id) }
+    if (on(HomeSection.UNDISCOVERED)) materialAlbumShelf("unplayed", "Sin estrenar", feed.undiscovered) { onAlbum(it.id) }
     if (stations.isNotEmpty()) item(key = "stations") {
         Column(Modifier.padding(bottom = 8.dp)) {
             com.rubengb.kalena.ui.material.MaterialShelfHead("Tus emisoras")
