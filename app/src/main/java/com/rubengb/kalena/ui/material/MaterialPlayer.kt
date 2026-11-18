@@ -626,7 +626,11 @@ fun MaterialPlayerScreen(
                 }
             }
         }
-        if (lyricsOpen) MaterialLyricsFull(song, from = { cardRect }, onClosed = { lyricsOpen = false; lyricsShown.floatValue = 0f }, shown = lyricsShown)
+        if (lyricsOpen) MaterialLyricsFull(
+            song, from = { cardRect }, onClosed = { lyricsOpen = false; lyricsShown.floatValue = 0f }, shown = lyricsShown,
+            // 3.3.0, as Galaxy's open lyrics: the bar and the controls stay, and the song's ⋮.
+            state = state, menu = songMenu.entries, showBar = look.showProgressBar,
+        )
     }
     }
 }
@@ -986,7 +990,7 @@ private fun TitleTexts(song: Song, modifier: Modifier) {
  * the lyrics (the player's own jumps a little every few seconds).
  */
 @Composable
-private fun Wave(state: PlayerUiState, modifier: Modifier) {
+internal fun Wave(state: PlayerUiState, modifier: Modifier) {
     val container = LocalAppContainer.current
     val scheme = MaterialTheme.colorScheme
     val reduceMotion = com.rubengb.kalena.ui.theme.Sonora.visual.reduceMotion
@@ -1110,7 +1114,7 @@ internal fun androidx.compose.ui.graphics.drawscope.DrawScope.drawSeekWave(fract
 
 /** Position and length (label-m, tabular, at least 40 wide) with the quality badge between them. */
 @Composable
-private fun Times(state: PlayerUiState, song: Song, file: FileAudioInfo?, onQuality: () -> Unit, times: Boolean = true, tech: Boolean = true) {
+internal fun Times(state: PlayerUiState, song: Song, file: FileAudioInfo?, onQuality: () -> Unit, times: Boolean = true, tech: Boolean = true) {
     val container = LocalAppContainer.current
     val scheme = MaterialTheme.colorScheme
     var pos by remember { mutableLongStateOf(container.player.currentPositionNow()) }

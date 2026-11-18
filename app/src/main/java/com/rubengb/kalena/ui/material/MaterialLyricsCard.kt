@@ -21,6 +21,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
@@ -273,7 +274,17 @@ private data class CardLines(val songId: String, val lyrics: com.rubengb.kalena.
  * spring. Dragging the top down follows the finger; past 110 it closes.
  */
 @Composable
-fun MaterialLyricsFull(song: Song, from: () -> Rect?, onClosed: () -> Unit, shown: androidx.compose.runtime.MutableFloatState? = null) {
+fun MaterialLyricsFull(
+    song: Song,
+    from: () -> Rect?,
+    onClosed: () -> Unit,
+    shown: androidx.compose.runtime.MutableFloatState? = null,
+    /** What plays: with it, the seek bar and the controls stay under the lines (as Galaxy's, 3.3.0). */
+    state: com.rubengb.kalena.player.PlayerUiState? = null,
+    /** The song's ⋮ at the top (the player's own menu). */
+    menu: List<MenuEntry> = emptyList(),
+    showBar: Boolean = true,
+) {
     val container = LocalAppContainer.current
     val density = LocalDensity.current
     val scope = rememberCoroutineScope()
@@ -349,12 +360,37 @@ fun MaterialLyricsFull(song: Song, from: () -> Rect?, onClosed: () -> Unit, show
                     Text(song.artistLine, style = MaterialTheme.typography.bodyMedium, color = Color.White.copy(alpha = 0.75f), maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
                 }
                 // No «Traducir» since Jorge's list of 8-nov («Quitar las traducciones de las letras»).
+                if (menu.isNotEmpty()) Box {
+                    var open by remember { mutableStateOf(false) }
+                    IconButton48("more_vert", "Más opciones", tint = Color.White) { open = true }
+                    MaterialMenu(open, { open = false }, menu)
+                }
                 Box(
                     Modifier.size(48.dp).clip(CircleShape).clickable(role = Role.Button, onClickLabel = "Cerrar la letra", onClick = close),
                     contentAlignment = Alignment.Center,
                 ) { MSym("keyboard_arrow_down", tint = Color.White) }
             }
             LyricsLines(found, if (translateOn) lyrics.translation else null, translateOn, Modifier.weight(1f).graphicsLayer { alpha = ((p.value - 0.2f) / 0.5f).coerceIn(0f, 1f) })
+            // 3.3.0 (Jorge, 18-nov: the same functions as Galaxy, whose open lyrics keep the bar and
+            // the controls): the seek bar, the times and the button group, a little smaller, coming
+            // in with the top.
+            if (state != null) Column(
+                Modifier.fillMaxWidth().navigationBarsPadding().padding(bottom = 12.dp)
+                    .graphicsLayer { alpha = ((p.value - 0.5f) / 0.4f).coerceIn(0f, 1f) },
+            ) {
+                if (showBar) {
+                    Wave(state, Modifier.padding(horizontal = 24.dp).fillMaxWidth().height(32.dp))
+                    Times(state, song, null, onQuality = {}, tech = false)
+                }
+                MaterialTransport(
+                    state,
+                    onPrevious = container.player::previous,
+                    onPlayPause = container.player::togglePlayPause,
+                    onNext = container.player::next,
+                    modifier = Modifier.padding(top = 8.dp),
+                    scale = 0.72f,
+                )
+            }
         }
     }
     @Suppress("UNUSED_VARIABLE") val unused = density
