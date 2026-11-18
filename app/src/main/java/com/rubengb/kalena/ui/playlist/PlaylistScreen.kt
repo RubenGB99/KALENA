@@ -324,6 +324,9 @@ fun PlaylistScreen(playlistId: String, contentPadding: PaddingValues, showBack: 
                                         mark = com.rubengb.kalena.ui.components.CoverMark(playlist.name),
                                     ),
                                 ) {
+                                    com.rubengb.kalena.ui.components.PinMenuItem(
+                                        com.rubengb.kalena.data.library.LibraryPins.Pin("playlist", playlist.id, playlist.name, playlist.artwork?.itemId, playlist.artwork?.tag, localPath = playlist.localCoverPath),
+                                    ) { menu = false }
                                     DropdownMenuItem(
                                         text = { Text(if (editing) "Terminar edición" else "Editar orden y canciones") },
                                         leadingIcon = { Icon(if (editing) Icons.Rounded.Check else Icons.Rounded.Edit, null) },

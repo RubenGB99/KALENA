@@ -77,6 +77,9 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.HighQuality
+import androidx.compose.material.icons.rounded.Timer
+import androidx.compose.material.icons.rounded.PushPin
 import androidx.compose.material.icons.rounded.OpenInFull
 import androidx.compose.material.icons.rounded.ViewSidebar
 import androidx.compose.material.icons.automirrored.rounded.QueueMusic
@@ -216,9 +219,15 @@ fun FullPlayer(
     val menuQuality = if (look.playerStyle == com.rubengb.kalena.data.settings.PlayerStyle.GALAXY && look.showTechInfo) {
         com.rubengb.kalena.domain.model.AudioQualityFormatter.menuLine(fileInfo, state.delivery)
     } else null
-    // A station has nothing of Jellyfin's to do with it: «⋮» is the sleep timer.
-    if (showActions && song.isRadio) LaunchedEffect(Unit) { showActions = false; showTimer = true }
-    else if (showActions) SongActionsSheet(song, onDismiss = { showActions = false }, extraActions = sleepTimerActions { showTimer = true }, quality = menuQuality)
+    // A station has nothing of Jellyfin's to do with it: «⋮» has the sleep timer and, since 3.3.0
+    // (as Material's pin), adding it to or taking it from «Tus emisoras».
+    if (showActions && song.isRadio) RadioActionsSheet(song, onDismiss = { showActions = false }, onTimer = { showActions = false; showTimer = true })
+    else if (showActions) SongActionsSheet(
+        song, onDismiss = { showActions = false },
+        // «Calidad de audio» too (3.3.0, as Material's ⋮): the sheet with the file's details.
+        extraActions = sleepTimerActions { showTimer = true } + com.rubengb.kalena.ui.components.ExtraSongAction("Calidad de audio", androidx.compose.material.icons.Icons.Rounded.HighQuality) { showQuality = true },
+        quality = menuQuality,
+    )
     if (showTimer) SleepTimerDialog(onDismiss = { showTimer = false })
 
     // Swipe down: the player shrinks back into the mini-player while the finger moves
@@ -1909,6 +1918,32 @@ internal fun LiveBadge(modifier: Modifier, playing: Boolean) {
             Box(Modifier.size(8.dp).graphicsLayer { this.alpha = alpha }.clip(CircleShape).background(Color(0xFFFF4D4D)))
             Spacer(Modifier.width(8.dp))
             Text("EN DIRECTO", style = MaterialTheme.typography.labelMedium.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold, letterSpacing = androidx.compose.ui.unit.TextUnit(1.2f, androidx.compose.ui.unit.TextUnitType.Sp)), color = Color.White)
+        }
+    }
+}
+
+/** A station's ⋮ in Galaxy (3.3.0): the sleep timer, and «Tus emisoras» (add or take away). */
+@Composable
+private fun RadioActionsSheet(song: Song, onDismiss: () -> Unit, onTimer: () -> Unit) {
+    val container = com.rubengb.kalena.ui.navigation.LocalAppContainer.current
+    val messenger = com.rubengb.kalena.ui.navigation.LocalMessenger.current
+    val stations by container.radio.stations.collectAsStateWithLifecycle()
+    val kalena by container.radio.kalena.collectAsStateWithLifecycle()
+    val timer by container.sleepTimer.state.collectAsStateWithLifecycle()
+    val uuid = com.rubengb.kalena.data.radio.Radio.uuidOf(song.id)
+    val pinned = stations.any { it.uuid == uuid }
+    val station = (stations + kalena).firstOrNull { it.uuid == uuid }
+    com.rubengb.kalena.ui.components.KalenaSheet(onDismiss, com.rubengb.kalena.ui.components.SheetHeader.Picture(song.artwork, song.title, "Radio en directo")) {
+        Column(Modifier.navigationBarsPadding().padding(bottom = 12.dp)) {
+            com.rubengb.kalena.ui.components.SheetAction(androidx.compose.material.icons.Icons.Rounded.Timer, sleepTimerLabel(timer), onTimer)
+            if (station != null) com.rubengb.kalena.ui.components.SheetAction(
+                androidx.compose.material.icons.Icons.Rounded.PushPin,
+                if (pinned) "Quitar de Tus emisoras" else "Añadir a Tus emisoras",
+            ) {
+                if (pinned) { container.radio.remove(station.uuid); messenger.show("${station.shownName} quitada de tus emisoras") }
+                else { container.radio.add(station); messenger.show("${station.shownName} añadida a tus emisoras") }
+                onDismiss()
+            }
         }
     }
 }

@@ -256,6 +256,9 @@ fun AlbumScreen(albumId: String, contentPadding: PaddingValues, showBack: Boolea
                                     Icon(Icons.Rounded.MoreHoriz, contentDescription = "Más opciones del álbum", tint = Color.White)
                                 }
                                 com.rubengb.kalena.ui.components.KalenaMenu(expanded = menu, onDismissRequest = { menu = false }, header = com.rubengb.kalena.ui.components.SheetHeader.Picture(album.artwork, album.title, album.artistLine)) {
+                                    com.rubengb.kalena.ui.components.PinMenuItem(
+                                        com.rubengb.kalena.data.library.LibraryPins.Pin("album", album.id, album.title, album.artwork?.itemId, album.artwork?.tag, album.artwork?.type ?: "Primary"),
+                                    ) { menu = false }
                                     DropdownMenuItem(
                                         text = { Text("Añadir a la cola") },
                                         leadingIcon = { Icon(Icons.AutoMirrored.Rounded.QueueMusic, null) },

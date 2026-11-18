@@ -59,6 +59,7 @@ import com.rubengb.kalena.ui.components.SectionHeader
 import com.rubengb.kalena.ui.components.ShuffleButton
 import androidx.compose.material3.Icon
 import androidx.compose.material.icons.rounded.Shuffle
+import androidx.compose.material.icons.rounded.Sensors
 import androidx.compose.foundation.layout.size
 import com.rubengb.kalena.ui.components.SongActionsSheet
 import com.rubengb.kalena.ui.components.SongRow
@@ -143,6 +144,14 @@ fun ArtistScreen(artistId: String, contentPadding: PaddingValues, showBack: Bool
             val artist = detail.artist
             val colors = rememberArtworkColors(artist.backdrop ?: artist.artwork)
             val isFav = rememberIsFavorite(artist.id, artist.isFavorite)
+            val mixScope = androidx.compose.runtime.rememberCoroutineScope()
+            val artistMix: () -> Unit = {
+                mixScope.launch {
+                    val songs = runCatching { container.library.instantMix(artist.id) }.getOrDefault(emptyList())
+                    if (songs.isEmpty()) messenger.show("No hay canciones para la mezcla de ${artist.name}")
+                    else container.player.play(songs, 0, com.rubengb.kalena.domain.model.PlaybackContext(com.rubengb.kalena.domain.model.ContextType.MIX, artist.id, "Mezcla de ${artist.name}"))
+                }
+            }
             val settings by container.settings.settings.collectAsStateWithLifecycle()
             // As Apple Music shows it (2.17.0): its picture, logo and colours when it has the artist.
             var look by remember(artist.id) { mutableStateOf<com.rubengb.kalena.data.artwork.ArtistLook?>(null) }
@@ -224,6 +233,10 @@ fun ArtistScreen(artistId: String, contentPadding: PaddingValues, showBack: Bool
                             }
                             // White with a black triangle, as Apple Music's (Rubén, 13-oct).
                             HeroPlayButton(onClick = { vm.playCatalogue(false, artist.name, messenger::show) })
+                            // 3.3.0 (as Material's): the artist's mix — their songs and others like them.
+                            HeroRoundButton("Mezcla de ${artist.name}: sus canciones y otras parecidas", onClick = artistMix) {
+                                Icon(Icons.Rounded.Sensors, contentDescription = null, tint = Color.White, modifier = Modifier.size(22.dp))
+                            }
                             if (Sonora.visual.favorites) {
                                 HeroRoundButton(if (isFav) "Quitar de favoritos" else "Añadir a favoritos", onClick = { toggleFavorite(artist.id, isFav) }) {
                                     com.rubengb.kalena.ui.components.FavoriteIcon(
@@ -254,6 +267,9 @@ fun ArtistScreen(artistId: String, contentPadding: PaddingValues, showBack: Bool
                         ) {
                             PlayButton(onClick = { vm.playCatalogue(false, artist.name, messenger::show) })
                             ShuffleButton(onClick = { vm.playCatalogue(true, artist.name, messenger::show) })
+                            HeroRoundButton("Mezcla de ${artist.name}: sus canciones y otras parecidas", onClick = artistMix) {
+                                Icon(Icons.Rounded.Sensors, contentDescription = null, tint = Color.White, modifier = Modifier.size(22.dp))
+                            }
                         }
                     }
                     // The artist's song and album added last, in cards like Apple Music's latest
