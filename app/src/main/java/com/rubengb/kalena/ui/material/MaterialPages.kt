@@ -1,5 +1,8 @@
 package com.rubengb.kalena.ui.material
 
+import com.rubengb.kalena.domain.mapper.releaseKind
+import androidx.compose.material.icons.rounded.Layers
+import androidx.compose.material.icons.Icons
 import com.rubengb.kalena.ui.navigation.LayoutClass
 import com.rubengb.kalena.ui.navigation.LocalLayoutClass
 import androidx.compose.foundation.background
@@ -104,31 +107,99 @@ fun MaterialAlbumScreen(albumId: String, contentPadding: PaddingValues) {
     val a = d.album
     val fav = rememberIsFavorite(a.id, a.isFavorite)
     val toggleFav = rememberFavoriteToggler()
+    val ctx = PlaybackContext(ContextType.ALBUM, a.id, a.title)
+    val messenger = com.rubengb.kalena.ui.navigation.LocalMessenger.current
+    // Galaxy's (3.3.0): «Editar álbum» for administrators; several artists, which one to open.
+    val profile by container.users.profile.collectAsStateWithLifecycle()
+    var editAlbum by remember { mutableStateOf(false) }
+    var pickArtists by remember { mutableStateOf(false) }
+    var showMixed by remember { mutableStateOf(false) }
+    val withPages = a.artists.filter { it.id != null }.distinctBy { it.id }
+    val openWho: (() -> Unit)? = when {
+        withPages.size > 1 -> { { pickArtists = true } }
+        withPages.size == 1 -> { { navigator.openArtist(withPages.first().id!!) } }
+        else -> null
+    }
     val (menu, sheets) = rememberPageMenu(
         "album", a.id, a.title, a.artistLine, a.artwork, null, d.songs, OfflineCollection.Type.ALBUM,
         extra = listOfNotNull(
             if (!com.rubengb.kalena.ui.theme.Sonora.visual.favorites) null else MenuEntry("favorite", if (fav) "Quitar de favoritos" else "Añadir a favoritos", checked = fav) { toggleFav(a.id, fav) },
-            a.artists.firstOrNull { it.id != null }?.let { ar -> MenuEntry("person", "Ir al artista") { navigator.openArtist(ar.id!!) } },
+            MenuEntry("queue_music", "Añadir a la cola") { container.player.addToQueue(d.songs, ctx); messenger.show("Añadido a la cola") },
+            MenuEntry("playlist_play", "Reproducir a continuación") { container.player.playNext(d.songs, ctx); messenger.show("Sonará a continuación") },
+            if (profile?.isAdministrator == true) MenuEntry("edit", "Editar álbum") { editAlbum = true } else null,
+            openWho?.let { MenuEntry("person", "Ir al artista", onClick = it) },
         ),
     )
     sheets()
-    val ctx = PlaybackContext(ContextType.ALBUM, a.id, a.title)
+    if (editAlbum) com.rubengb.kalena.ui.edit.AlbumEditDialog(a, d.songs, onDismiss = { editAlbum = false; vm.load() })
+    if (pickArtists) com.rubengb.kalena.ui.components.ArtistPickerSheet(a.artists, onPick = { id -> pickArtists = false; navigator.openArtist(id) }, onDismiss = { pickArtists = false })
+    if (showMixed) com.rubengb.kalena.ui.components.MixedQualitySheet(d.songs, d.songFiles, onDismiss = { showMixed = false })
     MaterialPageTheme(a.artwork) {
     MaterialCollectionPage(
         title = a.title,
         who = a.artistLine,
-        meta = listOfNotNull("Álbum", a.year?.toString(), "${d.songs.size} ${if (d.songs.size == 1) "canción" else "canciones"}").joinToString(" · "),
+        // What it is as Galaxy says it (Single, EP or Álbum) and how long.
+        meta = listOfNotNull(
+            when (a.releaseKind()) {
+                com.rubengb.kalena.domain.model.ReleaseKind.SINGLE -> "Single"
+                com.rubengb.kalena.domain.model.ReleaseKind.EP -> "EP"
+                com.rubengb.kalena.domain.model.ReleaseKind.ALBUM -> "Álbum"
+            },
+            a.year?.toString(), "${d.songs.size} ${if (d.songs.size == 1) "canción" else "canciones"}",
+            a.durationMs?.let { com.rubengb.kalena.core.formatLongDuration(it) },
+        ).joinToString(" · "),
         cover = a.artwork, localCover = null, songs = d.songs,
         onBack = navigator::back,
         onPlay = { i -> container.player.play(d.songs, i, ctx) },
-        onShuffle = { if (d.songs.isNotEmpty()) container.player.play(d.songs, d.songs.indices.random(), ctx) },
-        onWho = a.artists.firstOrNull { it.id != null }?.let { ar -> { navigator.openArtist(ar.id!!) } },
+        // Aleatorio with the shuffle on, as Galaxy's (3.3.0; it started at a random song in order).
+        onShuffle = { container.player.play(d.songs, 0, ctx, shuffle = true) },
+        onWho = openWho,
         menu = menu,
         contentPadding = contentPadding,
         onAlbumPage = true,
+        discs = d.discCount > 1,
+        badges = {
+            // Galaxy's quality tag: one song's for an album of alike songs, else «Calidad mixta»
+            // (tap: each song's); Atmos's logo when some are; «descargado».
+            d.quality?.let { q ->
+                if (q.file != null) com.rubengb.kalena.ui.components.QualityTag(q.file, null)
+                else com.rubengb.kalena.ui.components.QualityPill(
+                    com.rubengb.kalena.ui.components.TagLead.Symbol(androidx.compose.material.icons.Icons.Rounded.Layers), "Calidad mixta", onClick = { showMixed = true },
+                )
+            }
+            if (d.quality?.atmos == true && d.quality.label != com.rubengb.kalena.domain.model.AudioQualityFormatter.DOLBY_ATMOS) com.rubengb.kalena.ui.components.AtmosTag()
+            com.rubengb.kalena.ui.components.OfflineBadge(d.songs.map { it.id }, a.id)
+        },
+        notice = state.error?.let { "Mostrando datos guardados: ${it.message}" },
+        onRefresh = vm::load,
+        refreshedWith = d,
+        below = {
+            d.quality?.detail?.let { note -> item(key = "quality_note") { BelowText(note) } }
+            if (!a.overview.isNullOrBlank()) {
+                item(key = "overview_h") { MaterialShelfHead("Información") }
+                item(key = "overview") { BelowText(a.overview) }
+            }
+            if (d.moreFromArtist.isNotEmpty()) {
+                item(key = "more_h") { MaterialShelfHead("Más de ${a.artistLine}") }
+                item(key = "more") {
+                    androidx.compose.foundation.lazy.LazyRow(contentPadding = PaddingValues(horizontal = 16.dp), horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp)) {
+                        items(d.moreFromArtist.size, key = { d.moreFromArtist[it].id }) { k ->
+                            val m = d.moreFromArtist[k]
+                            MaterialAlbumCard(m.title, m.year?.toString(), m.artwork) { navigator.openAlbum(m.id) }
+                        }
+                    }
+                }
+            }
+        },
         overCover = { m -> com.rubengb.kalena.ui.components.AppleAlbumMotion(a.id, a.title, a.artists.firstOrNull()?.name.orEmpty(), a.artwork, m) },
     )
     }
+}
+
+/** A paragraph under an album's songs (Información, the quality note). */
+@Composable
+private fun BelowText(text: String) {
+    androidx.compose.material3.Text(text, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 8.dp))
 }
 
 /** A playlist in style Material: as an album, «Playlist · N canciones», each song with its artist. */
@@ -200,7 +271,8 @@ fun MaterialPlaylistScreen(playlistId: String, contentPadding: PaddingValues) {
         cover = p.artwork, localCover = p.localCoverPath, songs = d.songs,
         onBack = navigator::back,
         onPlay = { i -> container.player.play(d.songs, i, ctx) },
-        onShuffle = { if (d.songs.isNotEmpty()) container.player.play(d.songs, d.songs.indices.random(), ctx) },
+        // Aleatorio with the shuffle on, as Galaxy's (3.3.0; it started at a random song in order).
+        onShuffle = { container.player.play(d.songs, 0, ctx, shuffle = true) },
         onWho = null,
         menu = menu,
         contentPadding = contentPadding,
@@ -238,7 +310,7 @@ fun MaterialFavoritesScreen(contentPadding: PaddingValues) {
         cover = null, localCover = null, songs = list,
         onBack = navigator::back,
         onPlay = { i -> container.player.play(list, i, ctx) },
-        onShuffle = { if (list.isNotEmpty()) container.player.play(list, list.indices.random(), ctx) },
+        onShuffle = { container.player.play(list, 0, ctx, shuffle = true) },
         onWho = null,
         menu = emptyList(),
         contentPadding = contentPadding,
