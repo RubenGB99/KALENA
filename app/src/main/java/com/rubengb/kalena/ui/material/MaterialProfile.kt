@@ -191,7 +191,7 @@ fun MaterialProfileScreen(contentPadding: PaddingValues) {
                 val latest by updates.latest.collectAsStateWithLifecycle()
                 val newer = latest?.let { com.rubengb.kalena.data.update.UpdateRules.compare(it.version, updates.currentVersion) > 0 } == true
                 val upStatus = com.rubengb.kalena.ui.update.updateStatusText(upState, latest, updates.currentVersion)
-                Row1(Icons.Rounded.SystemUpdate, "Actualizaciones", listOfNotNull("Versión ${updates.currentVersion}", upStatus).joinToString(" · "), dot = newer) { navigator.openUpdates() }
+                Row1(Icons.Rounded.SystemUpdate, "Actualizaciones", upStatus ?: "Versión ${updates.currentVersion}", dot = newer) { navigator.openUpdates() }
                 Row1(Icons.Rounded.Info, "Acerca de Kalena", "Versión ${com.rubengb.kalena.BuildConfig.VERSION_NAME}") { navigator.openSettings(SettingsCategory.ABOUT.name) }
             }
             Row(

@@ -234,7 +234,7 @@ fun ArtistScreen(artistId: String, contentPadding: PaddingValues, showBack: Bool
                             // White with a black triangle, as Apple Music's (Rubén, 13-oct).
                             HeroPlayButton(onClick = { vm.playCatalogue(false, artist.name, messenger::show) })
                             // 3.3.0 (as Material's): the artist's mix — their songs and others like them.
-                            HeroRoundButton("Mezcla de ${artist.name}: sus canciones y otras parecidas", onClick = artistMix) {
+                            if (galaxy) HeroRoundButton("Mezcla de ${artist.name}: sus canciones y otras parecidas", onClick = artistMix) {
                                 Icon(Icons.Rounded.Sensors, contentDescription = null, tint = Color.White, modifier = Modifier.size(22.dp))
                             }
                             if (Sonora.visual.favorites) {
@@ -267,8 +267,9 @@ fun ArtistScreen(artistId: String, contentPadding: PaddingValues, showBack: Bool
                         ) {
                             PlayButton(onClick = { vm.playCatalogue(false, artist.name, messenger::show) })
                             ShuffleButton(onClick = { vm.playCatalogue(true, artist.name, messenger::show) })
-                            HeroRoundButton("Mezcla de ${artist.name}: sus canciones y otras parecidas", onClick = artistMix) {
-                                Icon(Icons.Rounded.Sensors, contentDescription = null, tint = Color.White, modifier = Modifier.size(22.dp))
+                            // Over the page's own background here (light in the light theme).
+                            if (galaxy) HeroRoundButton("Mezcla de ${artist.name}: sus canciones y otras parecidas", onClick = artistMix) {
+                                Icon(Icons.Rounded.Sensors, contentDescription = null, tint = Sonora.colors.textPrimary, modifier = Modifier.size(22.dp))
                             }
                         }
                     }

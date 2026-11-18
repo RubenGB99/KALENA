@@ -113,6 +113,9 @@ import com.rubengb.kalena.domain.model.ContextType
 import com.rubengb.kalena.ui.components.LocalDownloadedIds
 import androidx.compose.material.icons.rounded.DeleteOutline
 
+/** A one-off wish for the next Biblioteca opened (Galaxy): Álbumes, newest added first. */
+object GalaxyLibraryLaunch { @Volatile var albumsByAdded = false }
+
 /** Something the library can open (in the same pane on phones, in the detail pane on tablets). */
 sealed interface LibraryTarget {
     data class Album(val id: String) : LibraryTarget
@@ -151,6 +154,14 @@ fun LibraryScreen(
     val shown = if (tabs.size > 1) tabs.filter { it.section in settings.librarySections }.ifEmpty { tabs } else tabs
     val tab = if (state.tab in shown) state.tab else shown.first()
     LaunchedEffect(tab) { if (state.tab != tab) vm.selectTab(tab) }
+    // From Buscar's «Añadido recientemente» (3.3.0): Álbumes, newest added first.
+    LaunchedEffect(Unit) {
+        if (GalaxyLibraryLaunch.albumsByAdded && LibraryTab.ALBUMS in shown) {
+            GalaxyLibraryLaunch.albumsByAdded = false
+            vm.setAlbumSort(com.rubengb.kalena.data.repository.AlbumSort.ADDED)
+            vm.selectTab(LibraryTab.ALBUMS)
+        }
+    }
     // Opened on this screen (Playlists, Biblioteca…): the opening animation goes in once it has
     // something to show (Jorge's note of 20-oct, point 3: it waited still for its 4 s cap).
     androidx.compose.runtime.LaunchedEffect(tab, state.playlists, state.playlistsError) {
@@ -469,14 +480,14 @@ private fun FilterBar(state: LibraryUiState, vm: LibraryViewModel, onlyDown: Boo
                 }
             }
         }
-        if (state.tab != LibraryTab.PLAYLISTS && !state.favoritesLocked && (Sonora.visual.favorites || state.filter.favoritesOnly)) FilterChip(
+        if (!onlyDown && state.tab != LibraryTab.PLAYLISTS && !state.favoritesLocked && (Sonora.visual.favorites || state.filter.favoritesOnly)) FilterChip(
             selected = state.filter.favoritesOnly,
             onClick = vm::toggleFavoritesOnly,
             label = { Text("Favoritos") },
             leadingIcon = { Icon(Icons.Rounded.Favorite, contentDescription = null, modifier = Modifier.size(16.dp)) },
             colors = chipColors,
         )
-        if (state.tab != LibraryTab.ARTISTS && state.tab != LibraryTab.PLAYLISTS) {
+        if (!onlyDown && state.tab != LibraryTab.ARTISTS && state.tab != LibraryTab.PLAYLISTS) {
             FilterChip(
                 selected = state.filter.year != null,
                 onClick = { if (state.filter.year != null) vm.setYear(null) else yearDialog = true },
@@ -720,7 +731,9 @@ private fun PlaylistsTab(
     val favoritesOn = Sonora.visual.favorites
     val container = LocalAppContainer.current
     var favoritesCount by remember { mutableStateOf<Int?>(null) }
-    LaunchedEffect(favoritesOn) { if (favoritesOn) favoritesCount = runCatching { container.library.favoriteSongs(shuffle = false).size }.getOrNull() }
+    // Again when a favourite changes (review of 3.3.0: the number stayed as it was).
+    val favOverrides by container.favorites.overrides.collectAsStateWithLifecycle()
+    LaunchedEffect(favoritesOn, favOverrides) { if (favoritesOn) favoritesCount = runCatching { container.library.favoriteSongs(shuffle = false).size }.getOrNull() }
     // The order chosen in «Visualización · Orden» (kept in Jellyfin for every device).
     val store = LocalAppContainer.current.playlistOrder
     val order by store.order.collectAsStateWithLifecycle()
@@ -788,7 +801,12 @@ private fun PlaylistsTab(
                     }
                 }
                 gridItems(list, key = { it.id }) { playlist ->
-                    WithCardMenu(actions.playlistMenu(playlist.id, playlist.name, playlist.artwork, playlist.localCoverPath), enabled = !dragging) { open ->
+                    WithCardMenu(
+                        actions.playlistMenu(playlist.id, playlist.name, playlist.artwork, playlist.localCoverPath), enabled = !dragging,
+                        modifier = Modifier
+                            .then(if (reorder.dragging == playlist.id) Modifier else Modifier.animateItem())
+                            .reorderable(reorder, playlist.id, enabled = dragging),
+                    ) { open ->
                     LibItemView(
                         LibItem(
                             title = playlist.name,
@@ -803,9 +821,6 @@ private fun PlaylistsTab(
                             mark = com.rubengb.kalena.ui.components.CoverMark(playlist.name, outline = true),
                         ),
                         config.mode,
-                        modifier = Modifier
-                            .then(if (reorder.dragging == playlist.id) Modifier else Modifier.animateItem())
-                            .reorderable(reorder, playlist.id, enabled = dragging),
                     )
                     }
                 }
@@ -826,10 +841,11 @@ internal class CardMenu(
 
 /** [content] with [menu] under it, opened by the callback it gets (its long press). */
 @Composable
-internal fun WithCardMenu(menu: CardMenu, enabled: Boolean = true, content: @Composable (open: (() -> Unit)?) -> Unit) {
+internal fun WithCardMenu(menu: CardMenu, enabled: Boolean = true, modifier: Modifier = Modifier, content: @Composable (open: (() -> Unit)?) -> Unit) {
     var open by remember { mutableStateOf(false) }
     val haptics = androidx.compose.ui.platform.LocalHapticFeedback.current
-    Box {
+    // [modifier] on the outer box: a grid item's placement animation and drag layer (review of 3.3.0).
+    Box(modifier) {
         content(if (enabled) ({ haptics.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.LongPress); open = true }) else null)
         com.rubengb.kalena.ui.components.KalenaMenu(expanded = open, onDismissRequest = { open = false }, header = null) {
             menu.onPin?.let { pin ->

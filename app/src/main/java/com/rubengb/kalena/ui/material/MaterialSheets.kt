@@ -27,6 +27,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.material.icons.automirrored.rounded.QueueMusic
@@ -141,8 +142,19 @@ fun MaterialArrangePlaylists(playlists: List<Playlist>, onDone: (List<String>) -
         Text("Arrastra cada playlist por ☰ hasta su sitio.", style = MaterialTheme.typography.bodyMedium, color = scheme.onSurfaceVariant, modifier = Modifier.padding(bottom = 12.dp))
         LazyColumn(Modifier.heightIn(max = 460.dp), state = list) {
             items(shown, key = { it.id }) { p ->
+                val pos = shown.indexOf(p)
+                fun moveTo(t: Int) { shown = shown.toMutableList().apply { add(t, removeAt(pos)) } }
                 androidx.compose.foundation.layout.Row(
-                    Modifier.fillMaxWidth().then(Modifier.draggedRow(reorder, p.id)).background(scheme.surfaceContainerHigh).padding(vertical = 6.dp),
+                    // The others slide as one passes (as the queue's); «Subir»/«Bajar» for a screen
+                    // reader (review of 3.3.0).
+                    Modifier.then(if (reorder.dragging == p.id) Modifier else Modifier.animateItem(fadeInSpec = null, fadeOutSpec = null))
+                        .fillMaxWidth().then(Modifier.draggedRow(reorder, p.id)).background(scheme.surfaceContainerHigh).padding(vertical = 6.dp)
+                        .semantics {
+                            customActions = listOfNotNull(
+                                if (pos > 0) androidx.compose.ui.semantics.CustomAccessibilityAction("Subir") { moveTo(pos - 1); true } else null,
+                                if (pos < shown.size - 1) androidx.compose.ui.semantics.CustomAccessibilityAction("Bajar") { moveTo(pos + 1); true } else null,
+                            )
+                        },
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Artwork(p.artwork, localPath = p.localCoverPath, contentDescription = null, modifier = Modifier.size(48.dp), size = ArtSize.SMALL, shape = RoundedCornerShape(12.dp), placeholderIcon = androidx.compose.material.icons.Icons.AutoMirrored.Rounded.QueueMusic)

@@ -289,6 +289,18 @@ fun MaterialLyricsFull(
     val density = LocalDensity.current
     val scope = rememberCoroutineScope()
     val p = remember { Animatable(0f) }
+    // Always over black: light status-bar icons while it is open, even in the light theme (review
+    // of 3.3.0: dark on black, the clock and battery did not show).
+    val view = androidx.compose.ui.platform.LocalView.current
+    androidx.compose.runtime.DisposableEffect(Unit) {
+        var ctx = view.context
+        while (ctx is android.content.ContextWrapper && ctx !is android.app.Activity) ctx = ctx.baseContext
+        val window = (ctx as? android.app.Activity)?.window
+        val bars = window?.let { androidx.core.view.WindowCompat.getInsetsController(it, view) }
+        val before = bars?.isAppearanceLightStatusBars
+        bars?.isAppearanceLightStatusBars = false
+        onDispose { if (before != null) bars.isAppearanceLightStatusBars = before }
+    }
     var closing by remember { mutableStateOf(false) }
     val close: () -> Unit = {
         if (!closing) {
@@ -377,7 +389,7 @@ fun MaterialLyricsFull(
             // Over the lyrics' black always, so in the dark scheme of the song's colours even in
             // the light theme (3.3.0: light buttons over black did not belong).
             val darkScheme = if (LocalMaterialDark.current) MaterialTheme.colorScheme
-                else remember(song.artwork) { CoverScheme.colorScheme(song.artwork?.let { CoverScheme.knownSeed(it) }, dark = true) }
+                else MaterialTheme.colorScheme.primary.let { seed -> remember(seed) { CoverScheme.colorScheme(android.graphics.Color.argb(255, (seed.red * 255).toInt(), (seed.green * 255).toInt(), (seed.blue * 255).toInt()), dark = true) } }
             if (state != null) MaterialTheme(colorScheme = darkScheme, typography = MaterialTheme.typography, shapes = MaterialTheme.shapes) { Column(
                 Modifier.fillMaxWidth().navigationBarsPadding().padding(bottom = 12.dp)
                     .graphicsLayer { alpha = ((p.value - 0.5f) / 0.4f).coerceIn(0f, 1f) },

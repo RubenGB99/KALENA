@@ -103,7 +103,7 @@ fun QueuePanel(
     if (confirmClear) {
         ConfirmDialog(
             title = "Vaciar la cola",
-            message = "Se quitarán todas las canciones que quedan por sonar.",
+            message = "Se quitarán las canciones que quedan por sonar y el historial; solo se queda la que suena.",
             confirmLabel = "Vaciar",
             onConfirm = { player.clearUpcoming() },
             onDismiss = { confirmClear = false },

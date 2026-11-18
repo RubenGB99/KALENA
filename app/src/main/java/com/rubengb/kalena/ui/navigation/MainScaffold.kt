@@ -1522,7 +1522,11 @@ private fun AppNavHost(nav: NavHostController, navigator: AppNavigator, layout: 
         screen<PlaylistsRoute>(lit = true) { if (Sonora.visual.material) MaterialTab { com.rubengb.kalena.ui.material.MaterialLibraryScreen(padding, navigator, only = LibraryTab.PLAYLISTS) } else LibrarySection(padding, navigator, "Playlists", listOf(LibraryTab.PLAYLISTS)) }
         // Favoritos (the section): songs, albums and artists, as Galaxy's (3.3.0); Material's
         // «Favoritas» playlist card opens the songs' page on its own route.
-        screen<FavoriteSongsRoute> { com.rubengb.kalena.ui.material.MaterialFavoritesScreen(padding) }
+        // Galaxy (3.3.0, review): its own page, the favourite songs (not Material's in Galaxy).
+        screen<FavoriteSongsRoute> {
+            if (Sonora.visual.material) com.rubengb.kalena.ui.material.MaterialFavoritesScreen(padding)
+            else LibrarySection(padding, navigator, "Favoritas", listOf(LibraryTab.SONGS), lockFavorites = true)
+        }
         screen<FavoritesRoute> {
             if (Sonora.visual.material) com.rubengb.kalena.ui.material.MaterialLibraryScreen(padding, navigator, favorites = true)
             else LibrarySection(padding, navigator, "Favoritos", listOf(LibraryTab.SONGS, LibraryTab.ALBUMS, LibraryTab.ARTISTS), lockFavorites = true)

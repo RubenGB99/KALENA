@@ -219,7 +219,9 @@ fun SearchScreen(contentPadding: PaddingValues) {
                                 when {
                                     c.id.startsWith("playlist:") -> navigator.openPlaylist(c.id.removePrefix("playlist:"))
                                     c.id == "favorites" -> appNavigator?.openFavorites()
-                                    c.id == "recent" -> { com.rubengb.kalena.ui.material.MaterialLibraryLaunch.albumsByAdded = true; navigator.openLibrary() }
+                                    // Galaxy's own Biblioteca, in Álbumes newest added first (review of 3.3.0:
+                                    // Material's flag did nothing here and stayed set for Material).
+                                    c.id == "recent" -> { com.rubengb.kalena.ui.library.GalaxyLibraryLaunch.albumsByAdded = true; navigator.openLibrary() }
                                 }
                             }, modifier = Modifier.padding(horizontal = 20.dp))
                         }

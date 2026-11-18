@@ -25,6 +25,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -670,7 +671,8 @@ internal fun androidx.compose.foundation.lazy.LazyListScope.galaxyExtraSection(
 @Composable
 private fun GalaxyFeatureCard(art: com.rubengb.kalena.domain.model.ArtworkRef?, round: Boolean, kicker: String, title: String, subtitle: String?, onClick: () -> Unit) {
     androidx.compose.foundation.layout.Row(
-        Modifier.padding(horizontal = 20.dp).fillMaxWidth().glass(com.rubengb.kalena.ui.theme.KalenaShapes.container)
+        // At most 560 wide (review of 3.3.0: edge to edge on a tablet).
+        Modifier.padding(horizontal = 20.dp).widthIn(max = 560.dp).fillMaxWidth().glass(com.rubengb.kalena.ui.theme.KalenaShapes.container)
             .clip(com.rubengb.kalena.ui.theme.KalenaShapes.container).clickable(role = androidx.compose.ui.semantics.Role.Button, onClick = onClick).padding(14.dp),
         verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
     ) {

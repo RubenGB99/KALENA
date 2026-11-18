@@ -38,6 +38,7 @@ import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.customActions
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
@@ -129,7 +130,7 @@ fun MaterialQueueSheet(state: PlayerUiState, onDismiss: () -> Unit) {
         MaterialDialog(
             icon = "delete",
             title = "Vaciar la cola",
-            text = "Se quitarán todas las canciones que quedan por sonar.",
+            text = "Se quitarán las canciones que quedan por sonar y el historial; solo se queda la que suena.",
             confirm = "Vaciar",
             danger = true,
             onConfirm = { player.clearUpcoming() },
@@ -258,7 +259,7 @@ private fun RowScope.ModeToggle(icon: String, label: String, on: Boolean, onClic
 private fun QueueHeading(title: String, subtitle: String? = null, action: String? = null, onAction: () -> Unit = {}) {
     val scheme = MaterialTheme.colorScheme
     Row(Modifier.fillMaxWidth().padding(start = 8.dp, top = 16.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-        Column(Modifier.weight(1f).semantics(mergeDescendants = true) { role = Role.Image; contentDescription = listOfNotNull(title, subtitle).joinToString(", ") }) {
+        Column(Modifier.weight(1f).semantics(mergeDescendants = true) { heading() }) {
             Text(title, style = MaterialTheme.typography.titleMedium, color = scheme.onSurface)
             subtitle?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = scheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis) }
         }

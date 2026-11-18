@@ -178,13 +178,13 @@ fun MaterialAlbumScreen(albumId: String, contentPadding: PaddingValues) {
         below = {
             d.quality?.detail?.let { note -> item(key = "quality_note") { BelowText(note) } }
             if (!a.overview.isNullOrBlank()) {
-                item(key = "overview_h") { MaterialShelfHead("Información") }
+                item(key = "overview_h") { Box(Modifier.padding(horizontal = LocalCollectionSide.current)) { MaterialShelfHead("Información") } }
                 item(key = "overview") { BelowText(a.overview) }
             }
             if (d.moreFromArtist.isNotEmpty()) {
-                item(key = "more_h") { MaterialShelfHead("Más de ${a.artistLine}") }
+                item(key = "more_h") { Box(Modifier.padding(horizontal = LocalCollectionSide.current)) { MaterialShelfHead("Más de ${a.artistLine}") } }
                 item(key = "more") {
-                    androidx.compose.foundation.lazy.LazyRow(contentPadding = PaddingValues(horizontal = 16.dp), horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp)) {
+                    androidx.compose.foundation.lazy.LazyRow(contentPadding = PaddingValues(horizontal = 16.dp + LocalCollectionSide.current), horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp)) {
                         items(d.moreFromArtist.size, key = { d.moreFromArtist[it].id }) { k ->
                             val m = d.moreFromArtist[k]
                             MaterialAlbumCard(m.title, m.year?.toString(), m.artwork) { navigator.openAlbum(m.id) }
@@ -201,7 +201,7 @@ fun MaterialAlbumScreen(albumId: String, contentPadding: PaddingValues) {
 /** A paragraph under an album's songs (Información, the quality note). */
 @Composable
 private fun BelowText(text: String) {
-    androidx.compose.material3.Text(text, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 8.dp))
+    androidx.compose.material3.Text(text, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp + LocalCollectionSide.current, vertical = 8.dp))
 }
 
 /** A playlist in style Material: as an album, «Playlist · N canciones», each song with its artist. */

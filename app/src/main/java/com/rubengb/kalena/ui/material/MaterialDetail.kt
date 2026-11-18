@@ -299,6 +299,7 @@ fun MaterialCollectionPage(
             return@BoxWithConstraints
         }
         RefreshBox(onRefresh, refreshedWith) {
+        androidx.compose.runtime.CompositionLocalProvider(LocalCollectionSide provides rowSide) {
         LazyColumn(Modifier.fillMaxSize(), state = list, contentPadding = contentPadding, flingBehavior = headerSnapFling(list, range)) {
             item(key = "hero") {
                 // Place-holders (the travelling cover and title are drawn over them): 56 under the bar,
@@ -344,11 +345,12 @@ fun MaterialCollectionPage(
             if (notice != null) item(key = "notice") { NoticeLine(notice) }
             if (tools != null) item(key = "tools") { Box(Modifier.padding(horizontal = rowSide + 8.dp)) { tools() } }
             item(key = "tracks_top") { Spacer(Modifier.height(8.dp)) }
-            collectionTracks(songs, discs, onAlbumPage) { i, s, number, pos, count ->
+            collectionTracks(songs, discs, onAlbumPage, side = rowSide) { i, s, number, pos, count ->
                 CollectionTrackRow(i, s, player.current?.id == s.id, onPlay, onAlbumPage, removeFromPlaylist, songSubtitle, markInPlaylist, Modifier.padding(horizontal = rowSide), count = count, number = number, pos = pos)
             }
             below?.invoke(this)
             item(key = "end") { Spacer(Modifier.height(collapseRoom(list, range))) }
+        }
         }
         }
 
@@ -602,6 +604,9 @@ private fun CollectionSplit(
     }
 }
 
+/** The side of a page's centred column on a tablet (0 elsewhere): what goes under its songs uses it. */
+val LocalCollectionSide = androidx.compose.runtime.compositionLocalOf { 0.dp }
+
 /**
  * The songs of an album or playlist page: an album with several discs, «Disco N» before each, its
  * songs a block of their own; an album's songs with their own track numbers (as Galaxy's).
@@ -610,13 +615,15 @@ private fun LazyListScope.collectionTracks(
     songs: List<Song>,
     discs: Boolean,
     onAlbumPage: Boolean,
+    /** The tablet column's side (as its rows'), so «Disco N» lines up with the songs. */
+    side: androidx.compose.ui.unit.Dp = 0.dp,
     row: @Composable (i: Int, s: Song, number: String, pos: Int, count: Int) -> Unit,
 ) {
     val blocks: List<Pair<Int?, List<Int>>> =
         if (discs) songs.indices.groupBy { songs[it].discNumber ?: 1 }.toList().map { (d, l) -> d to l }
         else listOf(null to songs.indices.toList())
     blocks.forEach { (disc, idx) ->
-        if (disc != null) item(key = "disc_$disc") { MaterialShelfHead("Disco $disc") }
+        if (disc != null) item(key = "disc_$disc") { Box(Modifier.padding(horizontal = side)) { MaterialShelfHead("Disco $disc") } }
         items(idx.size, key = { k -> "t${idx[k]}${songs[idx[k]].id}" }) { k ->
             val i = idx[k]
             val s = songs[i]
