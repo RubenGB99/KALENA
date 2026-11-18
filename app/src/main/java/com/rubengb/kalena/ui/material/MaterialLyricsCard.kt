@@ -374,7 +374,11 @@ fun MaterialLyricsFull(
             // 3.3.0 (Jorge, 18-nov: the same functions as Galaxy, whose open lyrics keep the bar and
             // the controls): the seek bar, the times and the button group, a little smaller, coming
             // in with the top.
-            if (state != null) Column(
+            // Over the lyrics' black always, so in the dark scheme of the song's colours even in
+            // the light theme (3.3.0: light buttons over black did not belong).
+            val darkScheme = if (LocalMaterialDark.current) MaterialTheme.colorScheme
+                else remember(song.artwork) { CoverScheme.colorScheme(song.artwork?.let { CoverScheme.knownSeed(it) }, dark = true) }
+            if (state != null) MaterialTheme(colorScheme = darkScheme, typography = MaterialTheme.typography, shapes = MaterialTheme.shapes) { Column(
                 Modifier.fillMaxWidth().navigationBarsPadding().padding(bottom = 12.dp)
                     .graphicsLayer { alpha = ((p.value - 0.5f) / 0.4f).coerceIn(0f, 1f) },
             ) {
@@ -390,7 +394,7 @@ fun MaterialLyricsFull(
                     modifier = Modifier.padding(top = 8.dp),
                     scale = 0.72f,
                 )
-            }
+            } }
         }
     }
     @Suppress("UNUSED_VARIABLE") val unused = density

@@ -62,4 +62,4 @@ Auditoría (18-nov) de lo que Galaxy hace y Material no. Rutas relativas a app/s
 - [ ] Reproductor: «Calidad de audio» en ⋮; fijar emisora en «Tus emisoras»; «Me gusta» en el menú de canción. Página de canción: favorito.
 
 ## Tema claro en Material (Jorge, 18-nov 09:22: sí)
-- [ ] Material con tema claro y oscuro como Galaxy (hoy siempre oscuro): esquema claro desde la portada, el ajuste «Tema» visible en Material.
+- [x] Material con tema claro y oscuro como Galaxy (hoy siempre oscuro): esquema claro desde la portada, el ajuste «Tema» visible en Material.
