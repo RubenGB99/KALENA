@@ -30,11 +30,15 @@ fun PlayerLookSettings(s: AppSettings, update: ((AppSettings) -> AppSettings) ->
     var dialog by remember { mutableStateOf(PlayerDialog.NONE) }
     val div: @Composable () -> Unit = { HorizontalDivider(color = Sonora.colors.divider) }
 
-    SettingClick("Tamaño de la portada", s.artworkSize.label, onClick = { dialog = PlayerDialog.SIZE }, subtitle = "Lo grande que se ve en el reproductor."); div()
-    SettingClick("Bordes de la portada", s.artworkShape.label, onClick = { dialog = PlayerDialog.SHAPE }, subtitle = "Esquinas más o menos redondeadas."); div()
-    SettingSwitch("Sombra de la portada", "Una sombra suave bajo la portada.", s.artworkShadow, { v -> update { it.copy(artworkShadow = v) } }); div()
-    SettingClick("Animación de la portada", s.artworkMotion.label, onClick = { dialog = PlayerDialog.MOTION }, subtitle = "Cómo se mueve mientras suena."); div()
-    SettingClick("Tamaño de los controles", s.controlsSize.label, onClick = { dialog = PlayerDialog.CONTROLS }, subtitle = "Reproducir, siguiente y anterior."); div()
+    // Only the look of Galaxy and Kalena's player: Material has its own, so not shown there
+    // (Rubén, 18-nov, 3.3.0: «Ocultarlas en Material»; they did nothing in it).
+    if (!com.rubengb.kalena.ui.theme.Sonora.visual.material) {
+        SettingClick("Tamaño de la portada", s.artworkSize.label, onClick = { dialog = PlayerDialog.SIZE }, subtitle = "Lo grande que se ve en el reproductor."); div()
+        SettingClick("Bordes de la portada", s.artworkShape.label, onClick = { dialog = PlayerDialog.SHAPE }, subtitle = "Esquinas más o menos redondeadas."); div()
+        SettingSwitch("Sombra de la portada", "Una sombra suave bajo la portada.", s.artworkShadow, { v -> update { it.copy(artworkShadow = v) } }); div()
+        SettingClick("Animación de la portada", s.artworkMotion.label, onClick = { dialog = PlayerDialog.MOTION }, subtitle = "Cómo se mueve mientras suena."); div()
+        SettingClick("Tamaño de los controles", s.controlsSize.label, onClick = { dialog = PlayerDialog.CONTROLS }, subtitle = "Reproducir, siguiente y anterior."); div()
+    }
     val carMode = s.effectiveScreenMode(androidx.compose.ui.platform.LocalConfiguration.current.smallestScreenWidthDp >= 600) ==
         com.rubengb.kalena.data.settings.ScreenMode.CAR
     if (s.playerStyle == com.rubengb.kalena.data.settings.PlayerStyle.IMMERSIVE && !carMode) {
@@ -105,15 +109,18 @@ fun LyricsLookSettings(s: AppSettings, update: ((AppSettings) -> AppSettings) ->
     var dialog by remember { mutableStateOf(PlayerDialog.NONE) }
     val div: @Composable () -> Unit = { HorizontalDivider(color = Sonora.colors.divider) }
     SettingSwitch("Mostrar letras", "El botón de la letra en el reproductor y su panel en la tablet.", s.showLyrics, { v -> update { it.copy(showLyrics = v) } }); div()
-    SettingClick("Tamaño de la letra", s.lyricsSize.label, onClick = { dialog = PlayerDialog.LYRICS_SIZE }, subtitle = "Lo grande que se ve el texto.", enabled = s.showLyrics); div()
-    LyricsFontSetting(enabled = s.showLyrics); div()
-    SettingClick(
-        "Posición de las letras",
-        s.lyricsPosition.label,
-        onClick = { dialog = PlayerDialog.LYRICS_POSITION },
-        subtitle = "En la tablet o en horizontal, a qué lado de los controles va.",
-        enabled = s.showLyrics,
-    ); div()
+    // The lyrics' look (size, typeface, side): Galaxy's and Kalena's; Material has its own (Rubén, 18-nov).
+    if (!com.rubengb.kalena.ui.theme.Sonora.visual.material) {
+        SettingClick("Tamaño de la letra", s.lyricsSize.label, onClick = { dialog = PlayerDialog.LYRICS_SIZE }, subtitle = "Lo grande que se ve el texto.", enabled = s.showLyrics); div()
+        LyricsFontSetting(enabled = s.showLyrics); div()
+        SettingClick(
+            "Posición de las letras",
+            s.lyricsPosition.label,
+            onClick = { dialog = PlayerDialog.LYRICS_POSITION },
+            subtitle = "En la tablet o en horizontal, a qué lado de los controles va.",
+            enabled = s.showLyrics,
+        ); div()
+    }
     SettingSwitch("Resaltar la línea actual", "La línea que suena, más brillante que las demás.", s.lyricsHighlight, { v -> update { it.copy(lyricsHighlight = v) } }, enabled = s.showLyrics); div()
     // Galaxy draws the lyrics line by line, as Spotify (Jorge, 10-nov): no karaoke to choose there.
     if (!com.rubengb.kalena.ui.theme.Sonora.visual.galaxy) {
