@@ -55,11 +55,13 @@ Auditoría (18-nov) de lo que Galaxy hace y Material no. Rutas relativas a app/s
 - Tema claro/oscuro: ver abajo (Jorge quiere los dos en Material).
 
 ## Lo de Material que pasa a Galaxy (Jorge, 18-nov 09:22: «Sí, ambas»; aspecto de Galaxy: enseñar capturas antes)
-- [ ] Buscar: búsquedas recientes (Borrar todo), canciones identificadas, categorías para explorar, filtros Todo/Canciones/…, resultado principal.
-- [ ] Biblioteca: deslizar de lado para cambiar de pestaña, filtro «Descargadas», orden «Recientes» (lo último escuchado), menú (⋮ / pulsación larga) en tarjetas de álbum y playlist (Fijar, Reproducir, Descargar), «Favoritas» como playlist, tarjeta «Nueva playlist».
-- [ ] Inicio: Tu semana, Un día como hoy, Artista del día, Tus emisoras.
-- [ ] Álbum/playlist ⋮: Fijar arriba. Artista: botón de mezcla del artista.
-- [ ] Reproductor: «Calidad de audio» en ⋮; fijar emisora en «Tus emisoras»; «Me gusta» en el menú de canción. Página de canción: favorito.
+- [x] Buscar: búsquedas recientes (Borrar todo), canciones identificadas, categorías para explorar, filtros Todo/Canciones/…, resultado principal.
+- [x] Biblioteca: deslizar de lado para cambiar de pestaña, filtro «Descargadas», orden «Recientes» (lo último escuchado), menú (⋮ / pulsación larga) en tarjetas de álbum y playlist (Fijar, Reproducir, Descargar), «Favoritas» como playlist, tarjeta «Nueva playlist».
+- [x] Inicio: Tu semana, Un día como hoy, Artista del día, Tus emisoras.
+- [x] Álbum/playlist ⋮: Fijar arriba. Artista: botón de mezcla del artista.
+- [x] Reproductor: «Calidad de audio» en ⋮; fijar emisora en «Tus emisoras»; «Me gusta» en el menú de canción. Página de canción: favorito.
 
 ## Tema claro en Material (Jorge, 18-nov 09:22: sí)
 - [x] Material con tema claro y oscuro como Galaxy (hoy siempre oscuro): esquema claro desde la portada, el ajuste «Tema» visible en Material.
+
+Estado (18-nov, noche): todo hecho en `leo/v330`. Lo que va a Galaxy espera el OK de Jorge con capturas. «Me gusta» en el menú de canción de Galaxy: preguntado a Jorge (Rubén lo quitó de los menús el 20-oct). La página de canción de Galaxy ya tenía favorito.

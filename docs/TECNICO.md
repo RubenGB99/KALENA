@@ -321,6 +321,28 @@ ver la lista de comprobación manual más abajo.
 - Reproductor, controles y letras: campos de `AppSettings` leídos por `FullPlayer`, `PlayerControls`
   y `LyricsView`. Tema «Negro» (AMOLED) y color dinámico (Material You, Android 12+).; cabecera de artista (`HeroPhoto`): en móvil la cabecera toma la forma de la foto (`aspectRatio(shape.coerceIn(1/1,24, 1))`, la forma se lee al cargarla y hasta entonces se supone cuadrada), así la foto la llena entera y sin nada añadido; en tablet, si la foto mide menos de `WIDE_FIT_BELOW` 1,5 de ancho/alto (leído con `onPicture` de `Artwork` o `onSuccess` de Coil; hasta que carga se supone 16:9 para la ancha de Apple o el fondo de Jellyfin y 1 para la foto), se dibuja entera a todo el alto de la franja (`fillMaxHeight` + `aspectRatio`) con los lados fundidos (máscara `DstIn` en capa `Offscreen`), y a los lados `EdgeSides`: la foto leída a 200 px (`EDGE_SOURCE_PX`), y por cada fila el color medio de su 3 % exterior de cada lado (`EDGE_COLUMN`), promediado con 10 filas arriba y abajo (`EDGE_SMOOTH`; `edgeColours`, probado en `EdgeColoursTest`), pintado en rectángulos hasta el borde de la pantalla y bajo el borde fundido de la foto (`SIDE_FADE` 0,08 con curva de salida rápida); las anchas se recortan como antes (`WIDE_KEEP_TOP`); el degradado (`drawHeroFade`, en la capa propia de la cabecera): desde `SHADOW_FROM` 0,4 el color de la página con `BlendMode.Luminosity` (la foto baja a su luminosidad sin perder tono ni saturación) y desde `TINT_FROM` 0,75 el color de la página normal, ambos con smoothstep de `FADE_STEPS` 10 paradas (`smoothFrom`); sin `Luminosity` (antes de Android 10) solo el color de la página desde `FADE_FROM` 0,5
 
+## 3.3.0 — Galaxy y Material con las mismas funciones; tema claro (Leo)
+Norma de Jorge (18-nov): solo cambia el aspecto. Lista y estado: `docs/PARIDAD-3.3.0.md`.
+- Biblioteca (MaterialLibrary.kt): orden por pestaña (`songSort`/`albumSort`/`artistSort`, `playlistOrder`;
+  «A mano» → `MaterialArrangePlaylists`), chips desplazables, `pagedState` (esqueleto/error/vacío), parámetros
+  `favorites` y `search`. Ruta `FavoriteSongsRoute`.
+- Páginas (MaterialDetail.kt, MaterialPages.kt): `discs`, `badges`, `notice`, `below`, `onRefresh` (RefreshBox),
+  `MaterialSortButton`; marcas de favorita/descargada en `CollectionTrackRow`.
+- Cola (MaterialQueue.kt): `ModeToggle`, `QueueHeading`, historial, «Vaciar» con `MaterialDialog`, sección
+  automática (`context.isAutoplay`), `SwipeToDismissBox`, `customActions` Subir/Bajar/Quitar.
+- Letra abierta (MaterialLyricsCard.kt): `state`/`menu`/`showBar`; los controles van en un esquema oscuro.
+- Inicio (HomeScreen.kt): `materialHome(sections, favorites…)` sigue `homeSections`; nuevas `HomeSection`
+  WEEK, ON_THIS_DAY, ARTIST_OF_DAY, STATIONS (se guardan como ocultas, así que salen encendidas);
+  Galaxy las pinta con `galaxyExtraSection`. `MaterialRecapEntry` + `rememberRecapYear` (RecapHomeIcon.kt).
+- Tema claro: `LocalMaterialDark`; `CoverScheme.colorScheme(seed, dark)` (SchemeVibrant con `isDark`);
+  `rememberCoverColorScheme(…, dark)`; `SonoraTheme` elige `LightSonoraColors` por la luminancia de la
+  superficie; `rememberCardTint` lava claro en claro y `onCard(tint)` decide el texto. Pruebas `…_claro`
+  (`MaterialShots.lightTheme`, LightThemeShots.kt).
+- Galaxy: SearchScreen.kt (recientes, identificadas, `SearchCategoryGrid`, filtros, `GalaxyTopHit`);
+  LibraryScreen.kt (`DownloadedTab`, deslizar, `WithCardMenu`/`rememberLibraryActions`, «Favoritas» y
+  «Nueva playlist»); `PinMenuItem`; mezcla del artista; `RadioActionsSheet` y «Calidad de audio» (FullPlayer.kt).
+  Capturas para Jorge: `GalaxySearchShots`, `GalaxyLibraryShots`, `GalaxyHomeShots` (`MaterialShots.setGalaxy`).
+
 ## 3.2.6 — Vídeo de Jorge del 18-nov (Leo)
 - `CardTransform.hero()`: la esquina del destino sale de la forma del propio sitio (`cornerOf`) si la página no
   la redondea: el círculo del artista en tablet. `topHero` del artista en tablet: el círculo (62 % de 420, a 42).
