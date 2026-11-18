@@ -253,6 +253,8 @@ fun MaterialCollectionPage(
     below: (LazyListScope.() -> Unit)? = null,
     onRefresh: (() -> Unit)? = null,
     refreshedWith: Any? = null,
+    /** Over the songs (a playlist: the order they show in, as Galaxy's). */
+    tools: (@Composable () -> Unit)? = null,
 ) {
     val scheme = MaterialTheme.colorScheme
     val density = LocalDensity.current
@@ -292,7 +294,7 @@ fun MaterialCollectionPage(
             CollectionSplit(
                 title, who, meta, cover, localCover, songs, onBack, onPlay, onShuffle, onWho, menu, contentPadding,
                 favoritesCover, songSubtitle, onAlbumPage, removeFromPlaylist, markInPlaylist, playlistMark, overCover, list,
-                discs, badges, notice, below, onRefresh, refreshedWith,
+                discs, badges, notice, below, onRefresh, refreshedWith, tools,
             )
             return@BoxWithConstraints
         }
@@ -340,6 +342,7 @@ fun MaterialCollectionPage(
                 }
             }
             if (notice != null) item(key = "notice") { NoticeLine(notice) }
+            if (tools != null) item(key = "tools") { Box(Modifier.padding(horizontal = rowSide + 8.dp)) { tools() } }
             item(key = "tracks_top") { Spacer(Modifier.height(8.dp)) }
             collectionTracks(songs, discs, onAlbumPage) { i, s, number, pos, count ->
                 CollectionTrackRow(i, s, player.current?.id == s.id, onPlay, onAlbumPage, removeFromPlaylist, songSubtitle, markInPlaylist, Modifier.padding(horizontal = rowSide), count = count, number = number, pos = pos)
@@ -515,6 +518,7 @@ private fun CollectionSplit(
     below: (LazyListScope.() -> Unit)?,
     onRefresh: (() -> Unit)?,
     refreshedWith: Any?,
+    tools: (@Composable () -> Unit)?,
 ) {
     val scheme = MaterialTheme.colorScheme
     val density = LocalDensity.current
@@ -578,6 +582,7 @@ private fun CollectionSplit(
                 contentPadding = PaddingValues(top = with(density) { inset.toDp() } + 64.dp, bottom = contentPadding.calculateBottomPadding(), end = 16.dp),
             ) {
                 if (notice != null) item(key = "notice") { NoticeLine(notice) }
+                if (tools != null) item(key = "tools") { Box(Modifier.padding(horizontal = 8.dp)) { tools() } }
                 collectionTracks(songs, discs, onAlbumPage) { i, s, number, pos, count ->
                     CollectionTrackRow(i, s, player.current?.id == s.id, onPlay, onAlbumPage, removeFromPlaylist, songSubtitle, markInPlaylist, count = count, number = number, pos = pos)
                 }
@@ -723,6 +728,10 @@ fun MaterialArtistPage(
     listState: LazyListState? = null,
     /** The artist's id: their songs' menus have no «Ir al artista» to them. */
     artistId: String? = null,
+    /** «N álbumes · N singles y EPs» (Galaxy's), and pulling down reads the page again (3.3.0). */
+    summary: String? = null,
+    onRefresh: (() -> Unit)? = null,
+    refreshedWith: Any? = null,
     /** The artist's moving picture (Apple Music), over the photo when there is one (Jorge, 4-nov). */
     video: com.rubengb.kalena.data.artwork.AppleVideo? = null,
     /**
@@ -894,6 +903,7 @@ fun MaterialArtistPage(
             Box(Modifier.fillMaxSize().graphicsLayer { alpha = lerpF(0f, 0.55f, q()) }.background(Color.Black))
             Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0f to Color(0x59000000), 0.28f to Color.Transparent, 0.48f to Color.Transparent, 1f to scheme.surface)))
         }
+        RefreshBox(onRefresh, refreshedWith) {
         LazyColumn(Modifier.fillMaxSize(), state = list, contentPadding = contentPadding, flingBehavior = headerSnapFling(list, range)) {
             item(key = "head") { Spacer(Modifier.fillMaxWidth().height(headDp)) }
             item(key = "actions") {
@@ -906,6 +916,10 @@ fun MaterialArtistPage(
                     PlayBig(onPlay)
                     RoundButton("sensors", "Mezcla de $name: sus canciones y otras parecidas", onMix)
                 }
+            }
+            // «N álbumes · N singles y EPs», as Galaxy's (3.3.0).
+            if (summary != null) item(key = "summary") {
+                Text(summary, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 4.dp))
             }
             // «Canciones»: all the artist's songs, theirs and those they take part in, then the albums.
             // Under each, all its artists, as Spotify (Rubén, 12-nov, 17:19).
@@ -924,6 +938,7 @@ fun MaterialArtistPage(
                 }
             }
             item(key = "end") { Spacer(Modifier.height(collapseRoom(list, range))) }
+        }
         }
         TopScrim { clamp01((q() - 0.85f) / 0.15f) }
         // The bar: white icons on dark circles that fade as the header goes; the heart pink when on.
@@ -1089,5 +1104,24 @@ private fun SongColumns(key: String, songs: List<Song>, artistId: String?, below
                 }
             }
         }
+    }
+}
+
+/** The sort button of Material's lists (Biblioteca, a playlist): ⇅ and what it is, its menu under it. */
+@Composable
+internal fun MaterialSortButton(label: String, entries: List<MenuEntry>) {
+    val scheme = MaterialTheme.colorScheme
+    var open by remember { mutableStateOf(false) }
+    Box {
+        Row(
+            Modifier.height(36.dp).clip(RoundedCornerShape(18.dp)).clickable(role = Role.Button) { open = true }.padding(start = 8.dp, end = 12.dp)
+                .semantics { contentDescription = "Ordenar: $label" },
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
+            MSym("swap_vert", size = 20.dp, tint = scheme.primary)
+            Text(label, style = MaterialTheme.typography.labelLarge, color = scheme.onSurface, maxLines = 1)
+        }
+        MaterialMenu(open, { open = false }, entries, fromRight = false)
     }
 }

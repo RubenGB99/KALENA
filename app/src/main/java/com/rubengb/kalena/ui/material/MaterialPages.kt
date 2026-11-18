@@ -9,6 +9,8 @@ import androidx.compose.foundation.background
 import com.rubengb.kalena.ui.components.reorderHandle
 import com.rubengb.kalena.ui.components.draggedRow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.semantics.customActions
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.padding
@@ -261,6 +263,10 @@ fun MaterialPlaylistScreen(playlistId: String, contentPadding: PaddingValues) {
         return
     }
     val ctx = PlaybackContext(ContextType.PLAYLIST, p.id, p.name)
+    // The order chosen for this playlist, kept until another is chosen; played in it (Galaxy's, 3.3.0).
+    val sort by remember(playlistId) { container.playlistSort.sort(playlistId) }.collectAsStateWithLifecycle(null)
+    val current = sort ?: com.rubengb.kalena.data.settings.PlaylistSort.CUSTOM
+    val songs = remember(d.songs, current) { current.apply(d.songs) }
     MaterialPageTheme(p.artwork) {
     MaterialCollectionPage(
         title = p.name,
@@ -268,11 +274,29 @@ fun MaterialPlaylistScreen(playlistId: String, contentPadding: PaddingValues) {
         // Who already says «Playlist»: what it is says how many and how long (Rubén, 3-nov: twice
         // «Playlist» under the title).
         meta = collectionMeta(d.songs),
-        cover = p.artwork, localCover = p.localCoverPath, songs = d.songs,
+        cover = p.artwork, localCover = p.localCoverPath, songs = songs,
         onBack = navigator::back,
-        onPlay = { i -> container.player.play(d.songs, i, ctx) },
+        onPlay = { i -> container.player.play(songs, i, ctx) },
         // Aleatorio with the shuffle on, as Galaxy's (3.3.0; it started at a random song in order).
-        onShuffle = { container.player.play(d.songs, 0, ctx, shuffle = true) },
+        onShuffle = { container.player.play(songs, 0, ctx, shuffle = true) },
+        tools = if (d.songs.size < 2) null else { {
+            MaterialSortButton(current.label, com.rubengb.kalena.data.settings.PlaylistSort.entries.map { o ->
+                MenuEntry(when (o) {
+                    com.rubengb.kalena.data.settings.PlaylistSort.CUSTOM -> "drag_indicator"
+                    com.rubengb.kalena.data.settings.PlaylistSort.TITLE -> "sort_by_alpha"
+                    com.rubengb.kalena.data.settings.PlaylistSort.ARTIST -> "person"
+                    com.rubengb.kalena.data.settings.PlaylistSort.ALBUM -> "album"
+                    com.rubengb.kalena.data.settings.PlaylistSort.RECENT -> "library_add"
+                }, o.label, checked = o == current) { container.appScope.launch { container.playlistSort.set(p.id, o) } }
+            })
+        } },
+        badges = { com.rubengb.kalena.ui.components.OfflineBadge(d.songs.map { it.id }, p.id) },
+        notice = state.error?.let { "Mostrando datos guardados: ${it.message}" },
+        onRefresh = vm::load,
+        refreshedWith = d,
+        below = if (d.songs.isNotEmpty()) null else { {
+            item(key = "empty") { com.rubengb.kalena.ui.components.EmptyState("Playlist vacía", "Añade canciones desde cualquier lista con «Añadir a una playlist».") }
+        } },
         onWho = null,
         menu = menu,
         contentPadding = contentPadding,
@@ -406,6 +430,12 @@ fun MaterialArtistScreen(artistId: String, contentPadding: PaddingValues) {
         // Every album of theirs, shared ones too (Rubén, 17:19: not Jorge's way of 11-nov, only those
         // where they come first).
         albums = d.albums + d.singlesAndEps,
+        summary = listOfNotNull(
+            d.albums.size.takeIf { it > 0 }?.let { com.rubengb.kalena.core.pluralEs(it, "álbum", "álbumes") },
+            d.singlesAndEps.size.takeIf { it > 0 }?.let { com.rubengb.kalena.core.pluralEs(it, "single o EP", "singles y EPs") },
+        ).joinToString(" · ").ifBlank { null },
+        onRefresh = vm::load,
+        refreshedWith = d,
         favorite = fav,
         onBack = navigator::back,
         onFavorite = { toggleFav(ar.id, fav) },
@@ -487,6 +517,13 @@ private fun MaterialPlaylistEditor(songs: List<Song>, vm: PlaylistViewModel, con
                         .draggedRow(reorder, key)
                         .fillMaxWidth()
                         .background(if (dragged) scheme.surfaceContainerHigh else scheme.surface)
+                        // A screen reader moves it one place up or down (Galaxy's, 3.3.0).
+                        .semantics {
+                            customActions = listOfNotNull(
+                                androidx.compose.ui.semantics.CustomAccessibilityAction("Subir") { vm.move(i, i - 1) { messenger.show(it) }; true }.takeIf { i > 0 },
+                                androidx.compose.ui.semantics.CustomAccessibilityAction("Bajar") { vm.move(i, i + 1) { messenger.show(it) }; true }.takeIf { i < songs.lastIndex },
+                            )
+                        }
                         .padding(horizontal = 8.dp, vertical = 4.dp),
                     verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
                 ) {
