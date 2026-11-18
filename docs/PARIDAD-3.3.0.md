@@ -45,7 +45,7 @@ Auditoría (18-nov) de lo que Galaxy hace y Material no. Rutas relativas a app/s
 - [x] Mini: deslizar a la derecha reinicia si van >3 s (previous()); botón Anterior en la píldora.
 
 ## Cola (ui/player/QueuePanel.kt vs MaterialQueue.kt)
-- [ ] Aleatorio / Repetir / Reproducción automática arriba; Historial (volver a poner, Borrar); Vaciar con confirmación; «De [contexto]» y sección automática; opciones de canción (pulsación larga / ⋮); deslizar para quitar; accesibilidad.
+- [x] Aleatorio / Repetir / Reproducción automática arriba; Historial (volver a poner, Borrar); Vaciar con confirmación; «De [contexto]» y sección automática; opciones de canción (pulsación larga / ⋮); deslizar para quitar; accesibilidad.
 
 ## Inicio / Buscar / otros
 - [ ] Inicio: interruptores de secciones de Ajustes; secciones de Galaxy (Vuelve a escuchar, Hace tiempo que no suenan, Viaje en el tiempo, Artistas recientes, Lo que más escuchas, Tus favoritos, Tus playlists con Ver todo, Canciones recientes); ocultar «favoritas al azar» sin favoritos; entrada del Kalena Recap (1-dic a 15-ene).
