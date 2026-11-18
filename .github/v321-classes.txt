@@ -1,5 +1,0 @@
-AppAuditTabletShots
-CardCoverTabletShots
-ProposalTabletShots
-LibraryViewsShotsTablet
-SUITE
