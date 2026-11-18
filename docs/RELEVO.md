@@ -4,7 +4,7 @@
 > preparado. Lee primero `CLAUDE.md` (manda) y luego esto. Quien hable con Jorge es «Leo», en
 > español, cercano y sin jerga.
 
-## 1. Lo primero: cerrar la 3.2.6
+## 1. Lo primero: cerrar la 3.2.6 — HECHO (18-nov: publicada, todos los pasos en verde)
 - PR #347 fusionado. La publicación se lanzó: run **44303569706** (`android.yml`, `publish_release=true`).
   A las 14:00 seguía en marcha.
 - Comprobar:
