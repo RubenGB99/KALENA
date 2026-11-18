@@ -1,5 +1,26 @@
 package com.rubengb.kalena.ui.search
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.rounded.CheckCircle
+import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.PlayArrow
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextOverflow
+import com.rubengb.kalena.ui.theme.glass
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
@@ -102,17 +123,45 @@ class SearchViewModel(private val library: LibraryRepository) : ViewModel() {
     }
 }
 
+/** The results' filters (as Material's, 3.3.0): only for what was found. */
+private enum class SearchFilter(val label: String) { ALL("Todo"), SONGS("Canciones"), ALBUMS("Álbumes"), ARTISTS("Artistas"), PLAYLISTS("Playlists") }
+
+/**
+ * Buscar in style Galaxy. 3.3.0 (Jorge, 18-nov: «la única diferencia entre Galaxy y Material sea el
+ * aspecto»): what Material's Buscar does, in Galaxy's look — before writing, «Recientes» (what was
+ * opened from a search, «Borrar todo»), «Identificadas» and «Explorar» (the categories made from
+ * the library); with results, the filters Todo / Canciones / Álbumes / Artistas / Playlists and,
+ * first, the best match.
+ */
 @Composable
 fun SearchScreen(contentPadding: PaddingValues) {
     val container = LocalAppContainer.current
     val navigator = LocalNavigator.current
+    val messenger = com.rubengb.kalena.ui.navigation.LocalMessenger.current
     val vm: SearchViewModel = viewModel { SearchViewModel(container.library) }
     val state by vm.state.collectAsStateWithLifecycle()
     val player by container.player.state.collectAsStateWithLifecycle()
     val favorites by container.favorites.overrides.collectAsStateWithLifecycle()
+    val recents by container.recentSearches.items.collectAsStateWithLifecycle()
+    val identified by container.identifyHistory.items.collectAsStateWithLifecycle()
+    val categories by androidx.compose.runtime.produceState(com.rubengb.kalena.ui.material.SearchCategories.kept ?: emptyList()) {
+        if (com.rubengb.kalena.ui.material.SearchCategories.kept == null) value = runCatching {
+            com.rubengb.kalena.ui.material.SearchCategories.propose(container.library.allAlbums(), container.library.playlists())
+                .also { if (it.isNotEmpty()) com.rubengb.kalena.ui.material.SearchCategories.kept = it }
+        }.getOrDefault(emptyList())
+    }
+    androidx.compose.runtime.LaunchedEffect(Unit) {
+        runCatching { container.recentSearches.load() }
+        runCatching { container.identifyHistory.load() }
+    }
+    val tablet = com.rubengb.kalena.ui.navigation.LocalLayoutClass.current != com.rubengb.kalena.ui.navigation.LayoutClass.COMPACT
+    val scope = androidx.compose.runtime.rememberCoroutineScope()
+    val keep: (com.rubengb.kalena.data.search.RecentSearches.Item) -> Unit = { item -> scope.launch { container.recentSearches.add(item) } }
     val toggleFavorite = rememberFavoriteToggler()
     var sheetSong by remember { mutableStateOf<Song?>(null) }
+    var filter by remember(state.results?.query) { mutableStateOf(SearchFilter.ALL) }
     sheetSong?.let { SongActionsSheet(it, onDismiss = { sheetSong = null }) }
+    val appNavigator = navigator as? com.rubengb.kalena.ui.navigation.AppNavigator
 
     Column(Modifier.fillMaxSize()) {
         Column(Modifier.statusBarsPadding().padding(top = 8.dp)) {
@@ -120,7 +169,7 @@ fun SearchScreen(contentPadding: PaddingValues) {
             androidx.compose.foundation.layout.Row(Modifier.padding(start = 20.dp, end = 8.dp), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
                 Text("Buscar", style = com.rubengb.kalena.ui.theme.headerStyle(MaterialTheme.typography.headlineLarge, "Buscar"), color = Sonora.colors.textPrimary, modifier = Modifier.weight(1f))
                 // «Identificar canción» lives here when chosen in Ajustes → Inicio y barra (Jorge, 3-nov).
-                if (identifyHere) com.rubengb.kalena.ui.components.IconButton(onClick = { (navigator as? com.rubengb.kalena.ui.navigation.AppNavigator)?.openIdentify() }) {
+                if (identifyHere) com.rubengb.kalena.ui.components.IconButton(onClick = { appNavigator?.openIdentify() }) {
                     androidx.compose.material3.Icon(androidx.compose.material.icons.Icons.Rounded.GraphicEq, contentDescription = "Identificar canción", tint = Sonora.colors.accent)
                 }
             }
@@ -129,6 +178,53 @@ fun SearchScreen(contentPadding: PaddingValues) {
         }
         val results = state.results
         when {
+            state.query.trim().length < 2 && (recents.isNotEmpty() || identified.isNotEmpty() || categories.isNotEmpty()) ->
+                LazyColumn(Modifier.fillMaxSize(), contentPadding = contentPadding) {
+                    if (recents.isNotEmpty()) {
+                        item(key = "recents_head") { SectionHeaderAction("Recientes", "Borrar todo") { scope.launch { container.recentSearches.clear() } } }
+                        item(key = "recents") {
+                            androidx.compose.foundation.layout.Row(
+                                Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 20.dp),
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            ) {
+                                recents.forEach { r ->
+                                    GalaxyRecentChip(r, onClick = {
+                                        keep(r)
+                                        when (r.kind) {
+                                            "artist" -> navigator.openArtist(r.id)
+                                            "album" -> navigator.openAlbum(r.id)
+                                            "playlist" -> navigator.openPlaylist(r.id)
+                                            else -> scope.launch {
+                                                runCatching { container.library.search(r.title).songs.firstOrNull { it.id == r.id } }.getOrNull()
+                                                    ?.let { container.player.play(listOf(it), 0, PlaybackContext(ContextType.SEARCH, title = it.title)) }
+                                            }
+                                        }
+                                    }, onRemove = { scope.launch { container.recentSearches.remove(r) } })
+                                }
+                            }
+                        }
+                    }
+                    if (identified.isNotEmpty()) {
+                        item(key = "identified_head") { SectionHeader("Identificadas", onSeeAll = { appNavigator?.openIdentify() }) }
+                        itemsIndexed(identified.take(if (tablet) 6 else 5), key = { i, it -> "id$i-" + it.time }) { _, item ->
+                            GalaxyIdentifiedRow(item, onPlay = { song -> container.player.play(listOf(song), 0, PlaybackContext(ContextType.SEARCH, title = song.title)) }, onMissing = {
+                                messenger.show("«${item.title}» no está en tu biblioteca")
+                            })
+                        }
+                    }
+                    if (categories.isNotEmpty()) {
+                        item(key = "categories_head") { SectionHeader("Explorar") }
+                        item(key = "categories") {
+                            com.rubengb.kalena.ui.material.SearchCategoryGrid(categories, columns = if (tablet) 4 else 2, onOpen = { c ->
+                                when {
+                                    c.id.startsWith("playlist:") -> navigator.openPlaylist(c.id.removePrefix("playlist:"))
+                                    c.id == "favorites" -> appNavigator?.openFavorites()
+                                    c.id == "recent" -> { com.rubengb.kalena.ui.material.MaterialLibraryLaunch.albumsByAdded = true; navigator.openLibrary() }
+                                }
+                            }, modifier = Modifier.padding(horizontal = 20.dp))
+                        }
+                    }
+                }
             state.query.trim().length < 2 -> MessageState(
                 Icons.Rounded.Search,
                 "Busca en tu biblioteca",
@@ -139,56 +235,204 @@ fun SearchScreen(contentPadding: PaddingValues) {
             state.loading && results == null -> ListSkeleton()
             state.error != null && results == null -> ErrorState(state.error!!, onRetry = vm::retry)
             results != null && results.isEmpty -> EmptyState("Sin resultados", "No hay nada que coincida con «${results.query}».")
-            results != null -> LazyColumn(Modifier.fillMaxSize(), contentPadding = contentPadding) {
-                if (results.artists.isNotEmpty()) {
-                    item(key = "artists") {
-                        Column {
-                            SectionHeader("Artistas")
-                            Carousel(results.artists, key = { it.id }) { ArtistCard(it, onClick = { navigator.openArtist(it.id) }, width = 110.dp) }
-                            Spacer(Modifier.height(12.dp))
+            results != null -> Column(Modifier.fillMaxSize()) {
+                val shown = SearchFilter.entries.filter {
+                    when (it) {
+                        SearchFilter.ALL -> true
+                        SearchFilter.SONGS -> results.songs.isNotEmpty()
+                        SearchFilter.ALBUMS -> results.albums.isNotEmpty()
+                        SearchFilter.ARTISTS -> results.artists.isNotEmpty()
+                        SearchFilter.PLAYLISTS -> results.playlists.isNotEmpty()
+                    }
+                }
+                val chipColors = androidx.compose.material3.FilterChipDefaults.filterChipColors(
+                    selectedContainerColor = Sonora.colors.accent.copy(alpha = 0.22f),
+                    selectedLabelColor = Sonora.colors.textPrimary,
+                    labelColor = Sonora.colors.textSecondary,
+                )
+                androidx.compose.foundation.layout.Row(
+                    Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 4.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    shown.forEach { f -> com.rubengb.kalena.ui.components.FilterChip(selected = filter == f, onClick = { filter = f }, label = { Text(f.label) }, colors = chipColors) }
+                }
+                val all = filter == SearchFilter.ALL
+                LazyColumn(Modifier.fillMaxSize(), contentPadding = contentPadding) {
+                    if (all) {
+                        val q = results.query.trim().lowercase()
+                        val artist = results.artists.firstOrNull { it.name.lowercase().startsWith(q) }
+                        item(key = "top") {
+                            if (artist != null) GalaxyTopHit(artist.artwork, "Artista", artist.name, null, round = true) {
+                                keep(com.rubengb.kalena.data.search.RecentSearches.Item("artist", artist.id, artist.name, artist.artwork?.itemId, artist.artwork?.tag, artist.artwork?.type ?: "Primary"))
+                                navigator.openArtist(artist.id)
+                            } else results.songs.firstOrNull()?.let { s ->
+                                GalaxyTopHit(s.artwork, "Canción", s.title, s.artistLine, round = false) {
+                                    keep(com.rubengb.kalena.data.search.RecentSearches.Item("song", s.id, s.title, s.artwork?.itemId, s.artwork?.tag, albumId = s.albumId))
+                                    container.player.play(results.songs, 0, PlaybackContext(ContextType.SEARCH, title = "Búsqueda: ${results.query}"))
+                                }
+                            }
                         }
                     }
-                }
-                if (results.songs.isNotEmpty()) {
-                    item(key = "songs_header") {
-                        SectionHeader("Canciones", onSeeAll = { navigator.openLibrary(results.query) })
-                    }
-                    itemsIndexed(results.songs, key = { _, s -> "s" + s.id }) { index, song ->
-                        val fav = favorites[song.id] ?: song.isFavorite
-                        SongRow(
-                            song = song,
-                            onClick = {
-                                container.player.play(results.songs, index, PlaybackContext(ContextType.SEARCH, title = "Búsqueda: ${results.query}"))
-                            },
-                            onMore = { sheetSong = song },
-                            isCurrent = player.current?.id == song.id,
-                            isPlaying = player.isPlaying,
-                            isFavorite = fav,
-                            subtitle = listOfNotNull(song.artistLine, song.album).joinToString(" · "),
-                            onQueue = { container.player.addToQueue(listOf(song)) },
-                            onToggleFavorite = { toggleFavorite(song.id, fav) },
-                        )
-                    }
-                }
-                if (results.albums.isNotEmpty()) {
-                    item(key = "albums") {
-                        Column {
-                            SectionHeader("Álbumes")
-                            Carousel(results.albums, key = { it.id }) { AlbumCard(it, onClick = { navigator.openAlbum(it.id) }) }
-                            Spacer(Modifier.height(12.dp))
+                    if ((all || filter == SearchFilter.ARTISTS) && results.artists.isNotEmpty()) {
+                        item(key = "artists") {
+                            Column {
+                                SectionHeader("Artistas")
+                                Carousel(results.artists, key = { it.id }) {
+                                    ArtistCard(it, onClick = {
+                                        keep(com.rubengb.kalena.data.search.RecentSearches.Item("artist", it.id, it.name, it.artwork?.itemId, it.artwork?.tag, it.artwork?.type ?: "Primary"))
+                                        navigator.openArtist(it.id)
+                                    }, width = 110.dp)
+                                }
+                                Spacer(Modifier.height(12.dp))
+                            }
                         }
                     }
-                }
-                if (results.playlists.isNotEmpty()) {
-                    item(key = "playlists") {
-                        Column {
-                            SectionHeader("Playlists")
-                            Carousel(results.playlists, key = { it.id }) { PlaylistCard(it, onClick = { navigator.openPlaylist(it.id) }) }
-                            Spacer(Modifier.height(12.dp))
+                    if ((all || filter == SearchFilter.SONGS) && results.songs.isNotEmpty()) {
+                        item(key = "songs_header") {
+                            SectionHeader("Canciones", onSeeAll = if (all) ({ navigator.openLibrary(results.query) }) else null)
+                        }
+                        itemsIndexed(results.songs, key = { _, s -> "s" + s.id }) { index, song ->
+                            val fav = favorites[song.id] ?: song.isFavorite
+                            SongRow(
+                                song = song,
+                                onClick = {
+                                    keep(com.rubengb.kalena.data.search.RecentSearches.Item("song", song.id, song.title, song.artwork?.itemId, song.artwork?.tag, albumId = song.albumId))
+                                    container.player.play(results.songs, index, PlaybackContext(ContextType.SEARCH, title = "Búsqueda: ${results.query}"))
+                                },
+                                onMore = { sheetSong = song },
+                                isCurrent = player.current?.id == song.id,
+                                isPlaying = player.isPlaying,
+                                isFavorite = fav,
+                                subtitle = listOfNotNull(song.artistLine, song.album).joinToString(" · "),
+                                onQueue = { container.player.addToQueue(listOf(song)) },
+                                onToggleFavorite = { toggleFavorite(song.id, fav) },
+                            )
+                        }
+                    }
+                    if ((all || filter == SearchFilter.ALBUMS) && results.albums.isNotEmpty()) {
+                        item(key = "albums") {
+                            Column {
+                                SectionHeader("Álbumes")
+                                Carousel(results.albums, key = { it.id }) {
+                                    AlbumCard(it, onClick = {
+                                        keep(com.rubengb.kalena.data.search.RecentSearches.Item("album", it.id, it.title, it.artwork?.itemId, it.artwork?.tag))
+                                        navigator.openAlbum(it.id)
+                                    })
+                                }
+                                Spacer(Modifier.height(12.dp))
+                            }
+                        }
+                    }
+                    if ((all || filter == SearchFilter.PLAYLISTS) && results.playlists.isNotEmpty()) {
+                        item(key = "playlists") {
+                            Column {
+                                SectionHeader("Playlists")
+                                Carousel(results.playlists, key = { it.id }) {
+                                    PlaylistCard(it, onClick = {
+                                        keep(com.rubengb.kalena.data.search.RecentSearches.Item("playlist", it.id, it.name, it.artwork?.itemId, it.artwork?.tag))
+                                        navigator.openPlaylist(it.id)
+                                    })
+                                }
+                                Spacer(Modifier.height(12.dp))
+                            }
                         }
                     }
                 }
             }
+        }
+    }
+}
+
+/** Galaxy's heading with a text action at its end («Borrar todo»). */
+@Composable
+private fun SectionHeaderAction(title: String, action: String, onAction: () -> Unit) {
+    androidx.compose.foundation.layout.Row(
+        Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 8.dp),
+        verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
+    ) {
+        Text(title, style = MaterialTheme.typography.titleLarge, color = Sonora.colors.textPrimary, modifier = Modifier.weight(1f))
+        Text(
+            action, style = MaterialTheme.typography.labelLarge, color = Sonora.colors.accent,
+            modifier = Modifier.clip(RoundedCornerShape(50)).clickable(role = Role.Button, onClick = onAction).padding(horizontal = 10.dp, vertical = 6.dp),
+        )
+    }
+}
+
+/** A recent search in Galaxy's look: a glass pill with its picture, its name and an «x». */
+@Composable
+private fun GalaxyRecentChip(item: com.rubengb.kalena.data.search.RecentSearches.Item, onClick: () -> Unit, onRemove: () -> Unit) {
+    androidx.compose.foundation.layout.Row(
+        Modifier.height(40.dp).glass(RoundedCornerShape(50)).clip(RoundedCornerShape(50)).clickable(role = Role.Button, onClick = onClick),
+        verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
+    ) {
+        Spacer(Modifier.width(5.dp))
+        com.rubengb.kalena.ui.components.Artwork(
+            item.artwork, contentDescription = null, modifier = Modifier.size(30.dp), size = com.rubengb.kalena.ui.components.ArtSize.SMALL,
+            shape = if (item.kind == "artist") CircleShape else RoundedCornerShape(8.dp), monogram = if (item.kind == "artist") item.title else null,
+        )
+        Text(item.title, style = MaterialTheme.typography.labelLarge, color = Sonora.colors.textPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(start = 8.dp).widthIn(max = 160.dp))
+        Box(Modifier.size(36.dp).clip(CircleShape).clickable(role = Role.Button, onClick = onRemove).semantics { contentDescription = "Quitar ${item.title}" }, contentAlignment = androidx.compose.ui.Alignment.Center) {
+            androidx.compose.material3.Icon(Icons.Rounded.Close, contentDescription = null, tint = Sonora.colors.textSecondary, modifier = Modifier.size(18.dp))
+        }
+    }
+}
+
+/** An identified song in Galaxy's look: yours (a tick, a touch plays it) or «No la tienes». */
+@Composable
+private fun GalaxyIdentifiedRow(item: com.rubengb.kalena.data.recognition.IdentifyHistory.Item, onPlay: (Song) -> Unit, onMissing: () -> Unit) {
+    val container = LocalAppContainer.current
+    val key = item.title + "|" + item.artist
+    val matches = com.rubengb.kalena.ui.material.libraryMatches
+    val found = matches[key]
+    androidx.compose.runtime.LaunchedEffect(key) {
+        if (key in matches) return@LaunchedEffect
+        val songs = runCatching { container.library.search(item.title).songs }.getOrNull() ?: return@LaunchedEffect
+        matches[key] = songs.firstOrNull { s ->
+            s.title.equals(item.title, ignoreCase = true) && s.artistLine.lowercase().contains(item.artist.lowercase().substringBefore(",").trim())
+        }
+    }
+    androidx.compose.foundation.layout.Row(
+        Modifier.fillMaxWidth().clickable(role = Role.Button) { found?.let(onPlay) ?: onMissing() }.padding(horizontal = 20.dp, vertical = 8.dp),
+        verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
+    ) {
+        coil3.compose.AsyncImage(
+            model = item.artworkUrl, contentDescription = null,
+            modifier = Modifier.size(52.dp).clip(com.rubengb.kalena.ui.theme.KalenaShapes.art).background(Sonora.colors.backgroundElevated),
+            contentScale = androidx.compose.ui.layout.ContentScale.Crop,
+        )
+        Column(Modifier.weight(1f).padding(horizontal = 14.dp)) {
+            Text(item.title, style = MaterialTheme.typography.titleMedium, color = Sonora.colors.textPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text("${item.artist} · ${com.rubengb.kalena.ui.material.whenIdentified(item.time)}", style = MaterialTheme.typography.bodySmall, color = Sonora.colors.textSecondary, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        }
+        when {
+            found != null -> androidx.compose.material3.Icon(Icons.Rounded.CheckCircle, contentDescription = "En tu biblioteca", tint = Sonora.colors.accent, modifier = Modifier.size(22.dp))
+            key in matches -> Text(
+                "No la tienes", style = MaterialTheme.typography.labelMedium, color = Sonora.colors.textSecondary,
+                modifier = Modifier.glass(RoundedCornerShape(50)).padding(horizontal = 10.dp, vertical = 4.dp),
+            )
+        }
+    }
+}
+
+/** The best match in Galaxy's look: a glass card with its picture, what it is and a play button. */
+@Composable
+private fun GalaxyTopHit(art: com.rubengb.kalena.domain.model.ArtworkRef?, kind: String, title: String, subtitle: String?, round: Boolean, onClick: () -> Unit) {
+    androidx.compose.foundation.layout.Row(
+        Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp).glass(com.rubengb.kalena.ui.theme.KalenaShapes.container)
+            .clip(com.rubengb.kalena.ui.theme.KalenaShapes.container).clickable(role = Role.Button, onClick = onClick).padding(14.dp),
+        verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
+    ) {
+        com.rubengb.kalena.ui.components.Artwork(
+            art, contentDescription = null, modifier = Modifier.size(76.dp), size = com.rubengb.kalena.ui.components.ArtSize.SMALL,
+            shape = if (round) CircleShape else com.rubengb.kalena.ui.theme.KalenaShapes.art, monogram = if (round) title else null,
+        )
+        Column(Modifier.weight(1f).padding(horizontal = 14.dp)) {
+            Text(kind, style = MaterialTheme.typography.labelMedium, color = Sonora.colors.accent)
+            Text(title, style = MaterialTheme.typography.titleLarge, color = Sonora.colors.textPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            if (subtitle != null) Text(subtitle, style = MaterialTheme.typography.bodyMedium, color = Sonora.colors.textSecondary, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        }
+        Box(Modifier.size(48.dp).clip(CircleShape).background(Sonora.colors.accent), contentAlignment = androidx.compose.ui.Alignment.Center) {
+            androidx.compose.material3.Icon(Icons.Rounded.PlayArrow, contentDescription = null, tint = Color.White)
         }
     }
 }

@@ -80,6 +80,17 @@ abstract class MaterialShots {
         }
     }
 
+    /** Style Galaxy (3.3.0, the shots for Jorge): its dark theme, its background. */
+    protected fun setGalaxy(content: @Composable () -> Unit) {
+        compose.setContent {
+            CompositionLocalProvider(LocalAppContainer provides container, com.rubengb.kalena.ui.navigation.LocalLayoutClass provides if (tablet) com.rubengb.kalena.ui.navigation.LayoutClass.EXPANDED else com.rubengb.kalena.ui.navigation.LayoutClass.COMPACT) {
+                SonoraTheme(visual = VisualPrefs(material = false)) {
+                    Box(Modifier.fillMaxSize().background(com.rubengb.kalena.ui.theme.Sonora.colors.background)) { content() }
+                }
+            }
+        }
+    }
+
     /** Puts [song] in the player as if it were playing (the real connection has no service here). */
     protected fun playing(song: com.rubengb.kalena.domain.model.Song, isPlaying: Boolean = true, durationMs: Long = 200_000) {
         val f = com.rubengb.kalena.player.PlayerConnection::class.java.getDeclaredField("_state").apply { isAccessible = true }

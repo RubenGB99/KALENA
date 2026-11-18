@@ -454,9 +454,9 @@ private fun IdentifiedRow(item: IdentifyHistory.Item, onPlay: (Song) -> Unit, on
 }
 
 /** Identified songs already looked up in the library (title|artist → the song, or null: not there). */
-private val libraryMatches = mutableStateMapOf<String, Song?>()
+internal val libraryMatches = mutableStateMapOf<String, Song?>()
 
-private fun whenIdentified(time: Long): String {
+internal fun whenIdentified(time: Long): String {
     val now = java.util.Calendar.getInstance()
     val then = java.util.Calendar.getInstance().apply { timeInMillis = time }
     val days = ((now.timeInMillis - time) / 86_400_000L).toInt()
