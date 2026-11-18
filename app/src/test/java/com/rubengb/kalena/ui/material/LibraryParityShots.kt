@@ -7,6 +7,9 @@ import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.unit.dp
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
@@ -82,4 +85,36 @@ open class LibraryParityShots : MaterialShots() {
 @org.robolectric.annotation.Config(qualifiers = "w1280dp-h800dp-land-xhdpi")
 class LibraryParityShotsTablet : LibraryParityShots() {
     override val tablet = true
+}
+
+/** «Personalizado»: the playlists placed by hand, dragged by their ☰ (3.3.0, Galaxy's order). */
+class ArrangePlaylistsShots : MaterialShots() {
+    @Test fun dragsAPlaylistToItsPlace() {
+        fakeServerCovers()
+        val lists = listOf("Verano 2025", "Para correr", "Noches tranquilas", "Clásicos españoles").mapIndexed { i, n ->
+            com.rubengb.kalena.domain.model.Playlist("pl$i", n, 10 + i, null, art("pl$i", 40f + 70f * i))
+        }
+        var done: List<String>? = null
+        var open by androidx.compose.runtime.mutableStateOf(true)
+        var dispatcher: androidx.activity.OnBackPressedDispatcher? = null
+        setMaterial(0xFF3060C0.toInt()) {
+            dispatcher = androidx.activity.compose.LocalOnBackPressedDispatcherOwner.current!!.onBackPressedDispatcher
+            if (open) MaterialArrangePlaylists(lists, onDone = { done = it }, onDismiss = { open = false })
+        }
+        repeat(10) { Thread.sleep(50); org.robolectric.shadows.ShadowLooper.idleMainLooper(); compose.mainClock.advanceTimeBy(100) }
+        shot("paridad_6_ordenar_a_mano")
+        // «Verano 2025» down two places.
+        compose.onNodeWithContentDescription("Mover Verano 2025").performTouchInput {
+            down(center); repeat(30) { moveBy(androidx.compose.ui.geometry.Offset(0f, 12f)); advanceEventTime(16) }
+        }
+        repeat(10) { Thread.sleep(30); org.robolectric.shadows.ShadowLooper.idleMainLooper(); compose.mainClock.advanceTimeBy(100) }
+        shot("paridad_7_arrastrando")
+        compose.onNodeWithContentDescription("Mover Verano 2025").performTouchInput { up() }
+        repeat(10) { Thread.sleep(30); org.robolectric.shadows.ShadowLooper.idleMainLooper(); compose.mainClock.advanceTimeBy(100) }
+        shot("paridad_8_soltado")
+        compose.onAllNodesWithText("Hecho").onFirst().performClick()
+        repeat(30) { Thread.sleep(30); org.robolectric.shadows.ShadowLooper.idleMainLooper(); compose.mainClock.advanceTimeBy(100); compose.waitForIdle() }
+        assertTrue("the sheet closed", !open)
+        assertTrue("order: $done", done != null && done!!.indexOf("pl0") > 0)
+    }
 }

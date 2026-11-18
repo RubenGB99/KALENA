@@ -228,6 +228,7 @@ fun MaterialLibraryScreen(
     var favoritesCount by remember { mutableStateOf<Int?>(null) }
     LaunchedEffect(Unit) { favoritesCount = runCatching { container.library.favoriteSongs(shuffle = false).size }.getOrNull() }
     var yearDialog by remember { mutableStateOf(false) }
+    var arranging by remember { mutableStateOf(false) }
     if (yearDialog) {
         var text by remember { mutableStateOf("") }
         MaterialDialog(
@@ -242,6 +243,13 @@ fun MaterialLibraryScreen(
                     modifier = Modifier.fillMaxWidth(),
                 )
             },
+        )
+    }
+    if (arranging) {
+        MaterialArrangePlaylists(
+            playlistOrder.apply(state.playlists.orEmpty()),
+            onDone = { ids -> container.playlistOrder.setCustom(ids) },
+            onDismiss = { arranging = false; if (playlistOrder.sort != com.rubengb.kalena.data.repository.PlaylistSort.CUSTOM) container.playlistOrder.setSort(com.rubengb.kalena.data.repository.PlaylistSort.CUSTOM) },
         )
     }
     if (newPlaylist) CreatePlaylistDialog(onDismiss = { newPlaylist = false }, onCreate = { name ->
@@ -510,7 +518,13 @@ fun MaterialLibraryScreen(
                 LibraryTab.SONGS -> SongSort.entries.map { o -> MenuEntry(sortIcon(o.name), o.label, checked = o == state.songSort) { vm.setSongSort(o) } }
                 LibraryTab.ALBUMS -> AlbumSort.entries.map { o -> MenuEntry(sortIcon(o.name), o.label, checked = o == state.albumSort) { vm.setAlbumSort(o) } }
                 LibraryTab.ARTISTS -> ArtistSort.entries.map { o -> MenuEntry(sortIcon(o.name), o.label, checked = o == state.artistSort) { vm.setArtistSort(o) } }
-                else -> com.rubengb.kalena.data.repository.PlaylistSort.entries.map { o -> MenuEntry(sortIcon(o.name), o.label, checked = o == playlistOrder.sort) { container.playlistOrder.setSort(o) } }
+                // «Personalizado» opens the list to place them by hand (Galaxy drags in its grid; here a
+                // long press is the playlist's menu, so the list in a sheet).
+                else -> com.rubengb.kalena.data.repository.PlaylistSort.entries.map { o ->
+                    MenuEntry(sortIcon(o.name), o.label, checked = o == playlistOrder.sort) {
+                        if (o == com.rubengb.kalena.data.repository.PlaylistSort.CUSTOM) arranging = true else container.playlistOrder.setSort(o)
+                    }
+                }
             }
             Row(Modifier.fillMaxWidth().padding(start = 8.dp, end = 8.dp, top = 12.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                 // More to the right: the row fades out at its edge (a chip cut there read as a fault).

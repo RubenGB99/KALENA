@@ -1,5 +1,7 @@
 package com.rubengb.kalena.ui.material
 
+import com.rubengb.kalena.ui.components.draggedRow
+import com.rubengb.kalena.ui.components.reorderHandle
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -17,10 +19,14 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.material.icons.automirrored.rounded.QueueMusic
@@ -104,5 +110,50 @@ fun MaterialSleepTimer(on: Boolean, onPick: (Int?) -> Unit, onDismiss: () -> Uni
         SleepTimer.MINUTES.forEach { m -> SheetRow("$m minutos", null, { onPick(m); close() }, lead = { SheetIcon("timer") }) }
         SheetRow("Al acabar la canción", null, { onPick(-1); close() }, lead = { SheetIcon("music_note") })
         if (on) SheetRow("Apagar el temporizador", null, { onPick(null); close() }, lead = { SheetIcon("timer_off") })
+    }
+}
+
+/**
+ * «Personalizado» (3.3.0, Galaxy's order of the playlists placed by hand): the playlists in a list,
+ * each dragged by its ☰; the new order is kept when the sheet closes (in Jellyfin, every device).
+ */
+@Composable
+fun MaterialArrangePlaylists(playlists: List<Playlist>, onDone: (List<String>) -> Unit, onDismiss: () -> Unit) {
+    val scheme = MaterialTheme.colorScheme
+    var shown: List<Playlist> by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(playlists) }
+    val list = androidx.compose.foundation.lazy.rememberLazyListState()
+    val reorder = com.rubengb.kalena.ui.components.rememberListReorder(
+        list,
+        onMove = { from, to ->
+            shown = shown.toMutableList().apply {
+                val a = indexOfFirst { it.id == from }
+                val b = indexOfFirst { it.id == to }
+                if (a >= 0 && b >= 0) add(b, removeAt(a))
+            }
+        },
+        onEnd = {},
+    )
+    MaterialSheet({ if (shown.map { it.id } != playlists.map { it.id }) onDone(shown.map { it.id }); onDismiss() }) { close ->
+        androidx.compose.foundation.layout.Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Text("Ordenar a mano", style = MaterialTheme.typography.headlineSmall, color = scheme.onSurface, modifier = Modifier.weight(1f))
+            TextButton("Hecho", scheme.primary) { close() }
+        }
+        Text("Arrastra cada playlist por ☰ hasta su sitio.", style = MaterialTheme.typography.bodyMedium, color = scheme.onSurfaceVariant, modifier = Modifier.padding(bottom = 12.dp))
+        LazyColumn(Modifier.heightIn(max = 460.dp), state = list) {
+            items(shown, key = { it.id }) { p ->
+                androidx.compose.foundation.layout.Row(
+                    Modifier.fillMaxWidth().then(Modifier.draggedRow(reorder, p.id)).background(scheme.surfaceContainerHigh).padding(vertical = 6.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Artwork(p.artwork, localPath = p.localCoverPath, contentDescription = null, modifier = Modifier.size(48.dp), size = ArtSize.SMALL, shape = RoundedCornerShape(12.dp), placeholderIcon = androidx.compose.material.icons.Icons.AutoMirrored.Rounded.QueueMusic)
+                    Text(p.name, style = MaterialTheme.typography.bodyLarge, color = scheme.onSurface, maxLines = 2, modifier = Modifier.weight(1f).padding(horizontal = 16.dp))
+                    Box(
+                        Modifier.size(48.dp).then(Modifier.reorderHandle(reorder, p.id, immediate = true))
+                            .semantics { contentDescription = "Mover ${p.name}" },
+                        contentAlignment = Alignment.Center,
+                    ) { MSym("drag_handle", tint = scheme.onSurfaceVariant) }
+                }
+            }
+        }
     }
 }
