@@ -1745,6 +1745,9 @@ private fun OutputPill(
     }
 }
 
+/** Where it sounds, in words (Galaxy's chip, and Material's line under its buttons). */
+internal fun outputLabel(kind: OutputKind?, name: String?): String = outputChip(kind, name).second
+
 private fun outputChip(kind: OutputKind?, name: String?): Pair<ImageVector, String> = when (kind) {
     OutputKind.BLUETOOTH -> Icons.Rounded.Bluetooth to (name ?: "Bluetooth")
     OutputKind.USB -> Icons.Rounded.Usb to (name ?: "USB")

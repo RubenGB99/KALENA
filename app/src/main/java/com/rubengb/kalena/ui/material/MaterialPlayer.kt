@@ -528,8 +528,10 @@ fun MaterialPlayerScreen(
                 if (radio) {
                     Row(Modifier.fillMaxWidth().padding(start = 24.dp, end = 24.dp, top = 14.dp), horizontalArrangement = Arrangement.Center) { LivePill() }
                 } else {
-                    Wave(state, Modifier.padding(start = 24.dp, end = 24.dp, top = 12.dp).fillMaxWidth().height(32.dp))
-                    Times(state, song, fileInfo, onQuality = { showQuality = true })
+                    // Ajustes → Reproductor, as in Galaxy (3.3.0): «Barra de progreso» and
+                    // «Información técnica» (the quality tag between the times).
+                    if (look.showProgressBar) Wave(state, Modifier.padding(start = 24.dp, end = 24.dp, top = 12.dp).fillMaxWidth().height(32.dp))
+                    if (look.showProgressBar || look.showTechInfo) Times(state, song, fileInfo, onQuality = { showQuality = true }, times = look.showProgressBar, tech = look.showTechInfo)
                 }
                 MaterialTransport(
                     state,
@@ -892,6 +894,7 @@ internal fun LiveDot() {
 /** Title (headline-m at 24/32) and artist (title-m): the old ones slide out −40 (220 ms) and the new in from 40 (420 ms, 70 later). */
 @Composable
 private fun SongTitle(state: PlayerUiState, song: Song, radio: Boolean) {
+    val favButton = LocalAppContainer.current.settings.settings.collectAsStateWithLifecycle().value.showFavoriteButton
     val scheme = MaterialTheme.colorScheme
     val container = LocalAppContainer.current
     val density = LocalDensity.current
@@ -944,8 +947,8 @@ private fun SongTitle(state: PlayerUiState, song: Song, radio: Boolean) {
                 if (pinned) { container.radio.remove(st.uuid); messenger.show("${st.shownName} quitada de tus emisoras") }
                 else { container.radio.add(st); messenger.show("${st.shownName} añadida a tus emisoras") }
             }
-        } else if (com.rubengb.kalena.ui.theme.Sonora.visual.favorites) {
-            // Favoritos off: no heart (as Galaxy).
+        } else if (com.rubengb.kalena.ui.theme.Sonora.visual.favorites && favButton) {
+            // Favoritos off, or «Botón de favorito» off in Ajustes → Reproductor: no heart (as Galaxy).
             IconButton48("favorite", if (fav) "Quitar de Me gusta" else "Me gusta", fill = fav, tint = if (fav) scheme.primary else scheme.onSurfaceVariant) { toggleFav(shown.id, fav) }
         }
     }
@@ -1107,16 +1110,16 @@ internal fun androidx.compose.ui.graphics.drawscope.DrawScope.drawSeekWave(fract
 
 /** Position and length (label-m, tabular, at least 40 wide) with the quality badge between them. */
 @Composable
-private fun Times(state: PlayerUiState, song: Song, file: FileAudioInfo?, onQuality: () -> Unit) {
+private fun Times(state: PlayerUiState, song: Song, file: FileAudioInfo?, onQuality: () -> Unit, times: Boolean = true, tech: Boolean = true) {
     val container = LocalAppContainer.current
     val scheme = MaterialTheme.colorScheme
     var pos by remember { mutableLongStateOf(container.player.currentPositionNow()) }
     LaunchedEffect(Unit) { while (true) { withFrameNanos { }; pos = container.player.currentPositionNow(); kotlinx.coroutines.delay(200) } }
     val style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight(500), fontFeatureSettings = "tnum")
     Row(Modifier.fillMaxWidth().padding(horizontal = 24.dp), verticalAlignment = Alignment.CenterVertically) {
-        Text(formatDuration(pos), style = style, color = scheme.onSurfaceVariant, modifier = Modifier.widthIn(min = 40.dp))
-        Box(Modifier.weight(1f), contentAlignment = Alignment.Center) { QualityBadge(file, state, onQuality) }
-        Text(formatDuration(state.durationMs.takeIf { it > 0 } ?: song.durationMs), style = style, color = scheme.onSurfaceVariant, textAlign = TextAlign.End, modifier = Modifier.widthIn(min = 40.dp))
+        if (times) Text(formatDuration(pos), style = style, color = scheme.onSurfaceVariant, modifier = Modifier.widthIn(min = 40.dp))
+        Box(Modifier.weight(1f), contentAlignment = Alignment.Center) { if (tech) QualityBadge(file, state, onQuality) }
+        if (times) Text(formatDuration(state.durationMs.takeIf { it > 0 } ?: song.durationMs), style = style, color = scheme.onSurfaceVariant, textAlign = TextAlign.End, modifier = Modifier.widthIn(min = 40.dp))
     }
 }
 
