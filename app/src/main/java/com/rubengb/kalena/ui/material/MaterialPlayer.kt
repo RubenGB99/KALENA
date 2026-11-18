@@ -548,6 +548,11 @@ fun MaterialPlayerScreen(
                         ExtraButton("speaker_group", "Kalena Connect", false) { showDevices = true }
                         // No «Compartir» since Jorge's list of 8-nov.
                     }
+                    // 3.3.0, as Galaxy's radio on a tablet: the stations added, in a row; one touch
+                    // and it sounds (the phone keeps its bigger logo, as Galaxy's).
+                    if (com.rubengb.kalena.ui.navigation.LocalLayoutClass.current != com.rubengb.kalena.ui.navigation.LayoutClass.COMPACT) {
+                        MaterialStationStrip(state, Modifier.padding(top = 16.dp))
+                    }
                 } else {
                     MaterialExtras(
                         state,
@@ -1159,5 +1164,41 @@ internal fun QualityBadge(file: FileAudioInfo?, state: PlayerUiState, onClick: (
             else -> Unit
         }
         if (!atmos) Text(label, style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight(500), letterSpacing = 0.2.sp, fontFeatureSettings = "tnum"), color = scheme.onSurfaceVariant, maxLines = 1)
+    }
+}
+
+/**
+ * The stations added (Ajustes → Radio), in a row under the radio player's buttons on a tablet
+ * (3.3.0, Galaxy's `StationRow` in Material's look): round logos of 56, the one sounding ringed in
+ * primary; one touch and it sounds. Not shown with fewer than two.
+ */
+@Composable
+private fun MaterialStationStrip(state: PlayerUiState, modifier: Modifier = Modifier) {
+    val container = LocalAppContainer.current
+    val stations by container.radio.stations.collectAsStateWithLifecycle()
+    if (stations.size < 2) return
+    val scheme = MaterialTheme.colorScheme
+    val here = stations.indexOfFirst { Radio.PREFIX + it.uuid == state.current?.id }
+    val list = androidx.compose.foundation.lazy.rememberLazyListState()
+    LaunchedEffect(here) { if (here >= 0) list.animateScrollToItem((here - 1).coerceAtLeast(0)) }
+    androidx.compose.foundation.lazy.LazyRow(
+        state = list,
+        modifier = modifier.fillMaxWidth(),
+        contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 24.dp),
+        horizontalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterHorizontally),
+    ) {
+        items(stations.size, key = { "strip" + stations[it].uuid }) { i ->
+            val s = stations[i]
+            val current = i == here
+            Box(
+                Modifier.size(64.dp).clip(CircleShape)
+                    .border(2.dp, if (current) scheme.primary else Color.Transparent, CircleShape)
+                    .clickable(role = Role.Button, onClickLabel = "Escuchar ${s.shownName}") { if (!current) container.player.playRadio(stations, i) }
+                    .padding(4.dp)
+                    .semantics { contentDescription = s.shownName + if (current) ", sonando" else "" },
+            ) {
+                Artwork(Radio.song(s).artwork, contentDescription = null, modifier = Modifier.fillMaxSize().graphicsLayer { alpha = if (current) 1f else 0.75f }, size = ArtSize.SMALL, shape = CircleShape, placeholderIcon = androidx.compose.material.icons.Icons.Rounded.Radio, iconBehind = false)
+            }
+        }
     }
 }
