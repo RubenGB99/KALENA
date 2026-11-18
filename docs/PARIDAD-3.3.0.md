@@ -1,0 +1,52 @@
+# 3.3.0 — Material con todas las funciones de Galaxy (Jorge, 18-nov)
+
+Jorge, 18-nov 09:08: «quiero que la única diferencia entre Galaxy y Material sea el Aspecto».
+Auditoría (18-nov) de lo que Galaxy hace y Material no. Rutas relativas a app/src/main/java/com/rubengb/kalena/.
+
+## Biblioteca (ui/material/MaterialLibrary.kt vs ui/library/LibraryScreen.kt)
+- [ ] Orden por pestaña con todas las opciones (canciones: título, artista, álbum, año, añadido, duración, más escuchadas, aleatorio; álbumes: título, artista, año, añadido, más escuchados, aleatorio; artistas: nombre, añadido, aleatorio) — LibraryScreen 410-436.
+- [ ] Filtro Favoritos (vm.toggleFavoritesOnly) y filtro por año (vm.setYear) — LibraryScreen 437-477.
+- [ ] Playlists con el orden sincronizado `container.playlistOrder` (A-Z, Z-A, última escuchada, creación, nº canciones, personalizado) — LibraryScreen 665-673; hoy la hoja Visualización→Orden no hace nada en Material.
+- [ ] Orden personalizado: mantener pulsado y arrastrar (store.setCustom) — LibraryScreen 677-726 (Material usa filas en LazyColumn).
+- [ ] Botón Descargas (navigator.openOffline()).
+- [ ] Pestaña Canciones: botón Reproducir además de Aleatorio.
+- [ ] Estados de carga / error con Reintentar / vacío en listas paginadas.
+- [ ] Filtro «Descargadas» de artistas mira solo lo cargado.
+- [ ] Página Favoritos (si es pestaña): canciones, álbumes y artistas como Galaxy (MainScaffold 1508).
+
+## Álbum (ui/album/AlbumScreen.kt vs MaterialPages 93-132 / MaterialDetail 216-429)
+- [ ] ⋮ Añadir a la cola / Reproducir a continuación / Editar álbum (admin).
+- [ ] Calidad (+ «Calidad mixta» → MixedQualitySheet), Atmos, marca de descargado.
+- [ ] «Disco N» y números de pista reales.
+- [ ] Información (descripción) y «Más de [artista]».
+- [ ] Deslizar abajo para actualizar; aviso «Mostrando datos guardados».
+- [ ] Varios artistas → selector (ArtistPickerSheet).
+- [ ] Aleatorio con modo aleatorio de verdad (shuffle = true).
+- [ ] Marcas de favorito/descargada en las filas.
+
+## Playlist (ui/playlist/PlaylistScreen.kt vs MaterialPages 134-213, 366-442)
+- [ ] Ordenar canciones dentro de la playlist (container.playlistSort; reproducir en ese orden).
+- [ ] Deslizar abajo para actualizar; marca de descargada; mensaje de playlist vacía.
+- [ ] Editor: acciones Subir/Bajar para lector de pantalla.
+- [ ] Aleatorio con shuffle = true.
+
+## Artista
+- [ ] Deslizar abajo para actualizar; línea «N álbumes · N singles y EPs».
+
+## Reproductor / mini
+- [ ] Tocar la portada abre el álbum (o la canción); «Reproduciendo desde» también para canción/mezcla.
+- [ ] Chip de salida con nombre del dispositivo («Este dispositivo», Bluetooth…) y «Sonando en X».
+- [ ] Letra abierta con barra de progreso y controles visibles, y ⋮.
+- [ ] Ajustes → Reproductor (favorito, información técnica, barra de progreso, aleatorio/repetir, tamaño de controles…) y Ajustes → Letras (tamaño, tipografía, resaltado, desplazamiento, posición) respetados en Material.
+- [ ] Temporizador con el tiempo que queda en el ⋮.
+- [ ] Mini: deslizar a la derecha reinicia si van >3 s (previous()); botón Anterior en la píldora.
+
+## Cola (ui/player/QueuePanel.kt vs MaterialQueue.kt)
+- [ ] Aleatorio / Repetir / Reproducción automática arriba; Historial (volver a poner, Borrar); Vaciar con confirmación; «De [contexto]» y sección automática; opciones de canción (pulsación larga / ⋮); deslizar para quitar; accesibilidad.
+
+## Inicio / Buscar / otros
+- [ ] Inicio: interruptores de secciones de Ajustes; secciones de Galaxy (Vuelve a escuchar, Hace tiempo que no suenan, Viaje en el tiempo, Artistas recientes, Lo que más escuchas, Tus favoritos, Tus playlists con Ver todo, Canciones recientes); ocultar «favoritas al azar» sin favoritos; entrada del Kalena Recap (1-dic a 15-ene).
+- [ ] Buscar: «Ver todo» en canciones.
+- [ ] Radio en tablet: fila de emisoras; temporizador con tiempo.
+- [ ] Perfil: insignia de admin, «Usuario de Jellyfin», punto de actualización nueva.
+- Tema claro/oscuro: Material siempre oscuro (decisión antigua) — preguntar.
