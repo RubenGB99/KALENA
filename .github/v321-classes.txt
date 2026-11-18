@@ -1,5 +1,2 @@
 ProposalTabletShots
-CardCoverTabletShots
-AppAuditTabletShots
 PageShotsTablet
-SUITE
