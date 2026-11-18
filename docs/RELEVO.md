@@ -1,4 +1,4 @@
-# Relevo — dónde se quedó el trabajo (18-nov, 14:00)
+# Relevo — dónde se quedó el trabajo (19-nov)
 
 > Para la sesión de Claude Code que siga (la de Rubén). Jorge se quedó sin uso y pidió dejarlo todo
 > preparado. Lee primero `CLAUDE.md` (manda) y luego esto. Quien hable con Jorge es «Leo», en
@@ -10,17 +10,16 @@
   de minimizar, Identificar con micro de verdad, las pestañas pegadas (las pruebas no tienen
   biblioteca) y la hipótesis de «la canción que cambia sola» (gesto lateral del mini).
 
-## 2. Lo siguiente: la 3.3.0 (paridad Galaxy ⇄ Material + tema claro)
+## 2. La 3.3.0: terminada, PR #353, sin publicar (19-nov)
 
-> **En marcha (18-nov, sesión de Rubén), rama `leo/v330`.** Hecho y probado (capturas móvil y
-> tablet; batería entera 681 en verde a mitad de camino): Biblioteca entera, Favoritos (sección),
-> álbum, playlist, artista, reproductor (portada → álbum, temporizador, ajustes de Reproductor y
-> Letras; Rubén eligió **ocultar en Material** las opciones de aspecto de Galaxy), mini (atrás pasados
-> 3 s reinicia), Buscar «Ver todo», Perfil. Lo que queda, marcado `[ ]` en `docs/PARIDAD-3.3.0.md`:
-> cola, Inicio (secciones e interruptores), letra a pantalla completa con controles, Radio en tablet,
-> marcas en filas del álbum; lo de Material → Galaxy (capturas a Jorge antes) y el tema claro.
-> Al terminar: versión 3.3.0 y docs, batería entera, auditorías de tablet, revisión independiente,
-> un PR. Antes de tocar la 3.3.0 desde otra sesión, partir de `leo/v330` y avisar aquí.
+> **Hecho todo** en la rama `leo/v330` (PR #353): las 39 líneas de `docs/PARIDAD-3.3.0.md` marcadas,
+> tema claro en Material, versión 3.3.0 y docs. Batería entera 736/0 (dos veces), auditorías de
+> animación de tablet y reproductor sin parpadeos, revisión independiente (17 puntos) arreglada.
+> **Falta antes de fusionar:** el OK de Jorge a lo que cambia en Galaxy (capturas ya enseñadas a
+> Rubén para él: Buscar, Biblioteca «Descargadas», Inicio) y su respuesta a si quiere «Me gusta» en
+> el menú de canción de Galaxy. Después, publicar con el OK de Leo (CLAUDE.md §4).
+
+### Historia (cómo se planteó)
 Jorge dio el OK a las tres partes. La lista completa, pantalla por pantalla, está en
 `docs/PARIDAD-3.3.0.md`.
 1. **Material recibe todas las funciones de Galaxy.** Se empieza por **Biblioteca** (dicho a Jorge
