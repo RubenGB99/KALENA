@@ -4,22 +4,23 @@
 > preparado. Lee primero `CLAUDE.md` (manda) y luego esto. Quien hable con Jorge es «Leo», en
 > español, cercano y sin jerga.
 
-## 1. Lo primero: cerrar la 3.2.6
-- PR #347 fusionado. La publicación se lanzó: run **44303569706** (`android.yml`, `publish_release=true`).
-  A las 14:00 seguía en marcha.
-- Comprobar:
-  `gh api repos/RubenGB99/KALENA/actions/runs/44303569706 --jq '.status+" "+(.conclusion//"")'`
-  y los pasos Unit tests / Refuse / Sign / Release notes / Publish release / Publish watch APK
-  (`.../runs/44303569706/jobs`).
-- Si salió bien: en `docs/CONTEXTO.md`, en la línea de la 3.2.6, añadir
-  «(18-nov, Leo, publicada con el OK de Leo, PR #347, run 44303569706)». Commit con `[skip ci]`,
-  rama → PR → merge por `gh api` (el push directo a `main` da 403) y cancelar cualquier run que salte.
-- Si falló: mirar el log del paso que falló antes de tocar nada.
-- Decírselo a Jorge. Lo que **no** se pudo comprobar en sus aparatos: el deslizar en las filas, la
-  animación de minimizar, Identificar con micro de verdad, las pestañas pegadas (las pruebas no
-  tienen biblioteca) y la hipótesis de «la canción que cambia sola» (gesto lateral del mini).
+## 1. La 3.2.6: publicada
+- Publicada bien (run 44303569706, todos los pasos en verde) y anotada en `docs/CONTEXTO.md`.
+- Lo que **no** se pudo comprobar en los aparatos de Jorge: el deslizar en las filas, la animación
+  de minimizar, Identificar con micro de verdad, las pestañas pegadas (las pruebas no tienen
+  biblioteca) y la hipótesis de «la canción que cambia sola» (gesto lateral del mini).
 
 ## 2. Lo siguiente: la 3.3.0 (paridad Galaxy ⇄ Material + tema claro)
+
+> **En marcha (18-nov, sesión de Rubén), rama `leo/v330`.** Hecho y probado (capturas móvil y
+> tablet; batería entera 681 en verde a mitad de camino): Biblioteca entera, Favoritos (sección),
+> álbum, playlist, artista, reproductor (portada → álbum, temporizador, ajustes de Reproductor y
+> Letras; Rubén eligió **ocultar en Material** las opciones de aspecto de Galaxy), mini (atrás pasados
+> 3 s reinicia), Buscar «Ver todo», Perfil. Lo que queda, marcado `[ ]` en `docs/PARIDAD-3.3.0.md`:
+> cola, Inicio (secciones e interruptores), letra a pantalla completa con controles, Radio en tablet,
+> marcas en filas del álbum; lo de Material → Galaxy (capturas a Jorge antes) y el tema claro.
+> Al terminar: versión 3.3.0 y docs, batería entera, auditorías de tablet, revisión independiente,
+> un PR. Antes de tocar la 3.3.0 desde otra sesión, partir de `leo/v330` y avisar aquí.
 Jorge dio el OK a las tres partes. La lista completa, pantalla por pantalla, está en
 `docs/PARIDAD-3.3.0.md`.
 1. **Material recibe todas las funciones de Galaxy.** Se empieza por **Biblioteca** (dicho a Jorge
