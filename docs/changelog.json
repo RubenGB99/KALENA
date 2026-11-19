@@ -1,6 +1,20 @@
 {
   "versions": [
     {
+      "version": "3.3.2",
+      "date": "2026-11-19",
+      "changes": [
+        {
+          "type": "cambio",
+          "text": "Material: en los accesos rápidos de arriba de Inicio, las fotos de los artistas salen redondas, como en Galaxy"
+        },
+        {
+          "type": "cambio",
+          "text": "Material: la foto de «Artista del día» vuelve a su forma de antes"
+        }
+      ]
+    },
+    {
       "version": "3.3.1",
       "date": "2026-11-19",
       "changes": [

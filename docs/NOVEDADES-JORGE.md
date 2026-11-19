@@ -6,6 +6,10 @@ versión y lo que cambia, sin detalles técnicos.
 
 ## Versiones nuevas
 
+### 3.3.2 — Artistas redondos arriba en Inicio (19-nov)
+- Material: en los accesos rápidos de arriba de Inicio, los artistas salen con la foto redonda, como en Galaxy.
+- Material: «Artista del día» vuelve a su forma de antes.
+
 ### 3.3.1 — Arreglos (19-nov)
 - Material: la foto de «Artista del día» en Inicio, redonda.
 - Material: con el orden «A mano», mantén pulsada una playlist y arrástrala para moverla, como en Galaxy.

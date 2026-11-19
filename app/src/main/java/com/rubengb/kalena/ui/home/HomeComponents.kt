@@ -312,7 +312,8 @@ private fun MaterialQuickTile(item: QuickItem, playing: Boolean, onClick: () -> 
             contentDescription = null,
             modifier = Modifier.size(44.dp),
             size = ArtSize.SMALL,
-            shape = androidx.compose.foundation.shape.RoundedCornerShape(8.dp),
+            // Artists round in the pills too, as Galaxy's (Rubén, 19-nov: «las que salen arriba al principio»).
+            shape = if (item.kind == ContextType.ARTIST) CircleShape else androidx.compose.foundation.shape.RoundedCornerShape(8.dp),
             placeholderIcon = when (item.kind) {
                 ContextType.ARTIST -> Icons.Rounded.Person
                 ContextType.PLAYLIST -> Icons.AutoMirrored.Rounded.QueueMusic
