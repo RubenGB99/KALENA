@@ -23,6 +23,9 @@ class ArtistWideFadeShots : MaterialShots() {
     override val tablet = true
 
     @Test fun wideFadesIn() {
+        // Pictures drawn and read back: with the shots only (in GitHub's runs the picture does not
+        // load, as for the other picture tests).
+        org.junit.Assume.assumeTrue(System.getProperty("shots") != null)
         fakeServerCovers()
         val photo = art("wide_photo", 200f)
         val wideFile = java.io.File(out, "wide_test.png")
