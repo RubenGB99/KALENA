@@ -101,7 +101,7 @@ private fun SearchCategoryCard(c: SearchCategory, modifier: Modifier, onClick: (
         )
         Text(
             // Two lines if it needs them (never cut with «…»: «Añadido recientemente» was, on a phone).
-            c.title, color = Color.White, maxLines = 2, overflow = TextOverflow.Ellipsis,
+            c.title, color = onCard(bg), maxLines = 2, overflow = TextOverflow.Ellipsis,
             style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight(600), lineHeight = 16.sp),
             modifier = Modifier.align(Alignment.BottomStart).padding(start = 12.dp, end = 48.dp, bottom = 7.dp),
         )

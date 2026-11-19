@@ -21,6 +21,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
@@ -106,12 +107,14 @@ fun MaterialLyricsCard(song: Song, onOpen: () -> Unit, modifier: Modifier = Modi
     val m3 = MaterialTheme.colorScheme
     // Galaxy's colours through the same names (the rest of the card reads `scheme`).
     // The new Material (16-nov): over the cover's colour, a veil of it (light through), not a dark slab.
-    val scheme = if (look == null) m3.copy(surfaceContainer = Color.White.copy(alpha = 0.10f)) else m3.copy(onSurface = look.fg, onSurfaceVariant = look.fgVariant, surfaceContainer = look.background)
+    val scheme = if (look == null) m3.copy(surfaceContainer = if (LocalMaterialDark.current) Color.White.copy(alpha = 0.10f) else Color.Black.copy(alpha = 0.05f)) else m3.copy(onSurface = look.fg, onSurfaceVariant = look.fgVariant, surfaceContainer = look.background)
     val family = if (look == null) GoogleSansFlex else look.family ?: androidx.compose.ui.text.font.FontFamily.Default
     val container = LocalAppContainer.current
     val lyrics = rememberLyricsState(song)
     val found = (lyrics.result as? LyricsResult.Found)?.lyrics?.takeIf { l -> l.lines.any { it.text.isNotBlank() } }
     val translate by container.translator.enabled.collectAsStateWithLifecycle()
+    // Ajustes → Letras, as in Galaxy (3.3.0): «Modo karaoke».
+    val karaoke = container.settings.settings.collectAsStateWithLifecycle().value.lyricsKaraoke
     var index by remember(song.id) { mutableIntStateOf(-2) }
     LaunchedEffect(found) {
         val l = found ?: return@LaunchedEffect
@@ -225,7 +228,7 @@ fun MaterialLyricsCard(song: Song, onOpen: () -> Unit, modifier: Modifier = Modi
                         val isTr = role == 1
                         // Timed by words: the line being sung fills word by word, as the lyrics whole.
                         // Galaxy's bar (a [look]): the whole line, as Spotify (Jorge, 10-nov).
-                        val words = if (isNow && l.sync == LyricsSync.WORD && look == null) remember(l, line) { l.karaokeWords(line) } else emptyList()
+                        val words = if (karaoke && isNow && l.sync == LyricsSync.WORD && look == null) remember(l, line) { l.karaokeWords(line) } else emptyList()
                         if (words.isNotEmpty()) com.rubengb.kalena.ui.player.KaraokeText(
                             text = text,
                             sungChars = { com.rubengb.kalena.domain.model.Lyrics.sungChars(words, text.length, voice.longValue) },
@@ -271,11 +274,33 @@ private data class CardLines(val songId: String, val lyrics: com.rubengb.kalena.
  * spring. Dragging the top down follows the finger; past 110 it closes.
  */
 @Composable
-fun MaterialLyricsFull(song: Song, from: () -> Rect?, onClosed: () -> Unit, shown: androidx.compose.runtime.MutableFloatState? = null) {
+fun MaterialLyricsFull(
+    song: Song,
+    from: () -> Rect?,
+    onClosed: () -> Unit,
+    shown: androidx.compose.runtime.MutableFloatState? = null,
+    /** What plays: with it, the seek bar and the controls stay under the lines (as Galaxy's, 3.3.0). */
+    state: com.rubengb.kalena.player.PlayerUiState? = null,
+    /** The song's ⋮ at the top (the player's own menu). */
+    menu: List<MenuEntry> = emptyList(),
+    showBar: Boolean = true,
+) {
     val container = LocalAppContainer.current
     val density = LocalDensity.current
     val scope = rememberCoroutineScope()
     val p = remember { Animatable(0f) }
+    // Always over black: light status-bar icons while it is open, even in the light theme (review
+    // of 3.3.0: dark on black, the clock and battery did not show).
+    val view = androidx.compose.ui.platform.LocalView.current
+    androidx.compose.runtime.DisposableEffect(Unit) {
+        var ctx = view.context
+        while (ctx is android.content.ContextWrapper && ctx !is android.app.Activity) ctx = ctx.baseContext
+        val window = (ctx as? android.app.Activity)?.window
+        val bars = window?.let { androidx.core.view.WindowCompat.getInsetsController(it, view) }
+        val before = bars?.isAppearanceLightStatusBars
+        bars?.isAppearanceLightStatusBars = false
+        onDispose { if (before != null) bars.isAppearanceLightStatusBars = before }
+    }
     var closing by remember { mutableStateOf(false) }
     val close: () -> Unit = {
         if (!closing) {
@@ -347,12 +372,41 @@ fun MaterialLyricsFull(song: Song, from: () -> Rect?, onClosed: () -> Unit, show
                     Text(song.artistLine, style = MaterialTheme.typography.bodyMedium, color = Color.White.copy(alpha = 0.75f), maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
                 }
                 // No «Traducir» since Jorge's list of 8-nov («Quitar las traducciones de las letras»).
+                if (menu.isNotEmpty()) Box {
+                    var open by remember { mutableStateOf(false) }
+                    IconButton48("more_vert", "Más opciones", tint = Color.White) { open = true }
+                    MaterialMenu(open, { open = false }, menu)
+                }
                 Box(
                     Modifier.size(48.dp).clip(CircleShape).clickable(role = Role.Button, onClickLabel = "Cerrar la letra", onClick = close),
                     contentAlignment = Alignment.Center,
                 ) { MSym("keyboard_arrow_down", tint = Color.White) }
             }
             LyricsLines(found, if (translateOn) lyrics.translation else null, translateOn, Modifier.weight(1f).graphicsLayer { alpha = ((p.value - 0.2f) / 0.5f).coerceIn(0f, 1f) })
+            // 3.3.0 (Jorge, 18-nov: the same functions as Galaxy, whose open lyrics keep the bar and
+            // the controls): the seek bar, the times and the button group, a little smaller, coming
+            // in with the top.
+            // Over the lyrics' black always, so in the dark scheme of the song's colours even in
+            // the light theme (3.3.0: light buttons over black did not belong).
+            val darkScheme = if (LocalMaterialDark.current) MaterialTheme.colorScheme
+                else MaterialTheme.colorScheme.primary.let { seed -> remember(seed) { CoverScheme.colorScheme(android.graphics.Color.argb(255, (seed.red * 255).toInt(), (seed.green * 255).toInt(), (seed.blue * 255).toInt()), dark = true) } }
+            if (state != null) MaterialTheme(colorScheme = darkScheme, typography = MaterialTheme.typography, shapes = MaterialTheme.shapes) { Column(
+                Modifier.fillMaxWidth().navigationBarsPadding().padding(bottom = 12.dp)
+                    .graphicsLayer { alpha = ((p.value - 0.5f) / 0.4f).coerceIn(0f, 1f) },
+            ) {
+                if (showBar) {
+                    Wave(state, Modifier.padding(horizontal = 24.dp).fillMaxWidth().height(32.dp))
+                    Times(state, song, null, onQuality = {}, tech = false)
+                }
+                MaterialTransport(
+                    state,
+                    onPrevious = container.player::previous,
+                    onPlayPause = container.player::togglePlayPause,
+                    onNext = container.player::next,
+                    modifier = Modifier.padding(top = 8.dp),
+                    scale = 0.72f,
+                )
+            } }
         }
     }
     @Suppress("UNUSED_VARIABLE") val unused = density
@@ -388,6 +442,10 @@ private fun LyricsLines(lyrics: com.rubengb.kalena.domain.model.Lyrics?, transla
     var now by remember(lyrics) { mutableIntStateOf(-1) }
     var height by remember { mutableIntStateOf(0) }
     val synced = lyrics != null && lyrics.sync != LyricsSync.NONE
+    // Ajustes → Letras, as in Galaxy (3.3.0): «Resaltar la línea actual», «Modo karaoke»,
+    // «Desplazamiento suave».
+    val prefs by container.settings.settings.collectAsStateWithLifecycle()
+    val smooth = prefs.lyricsSmoothScroll
     LaunchedEffect(lyrics) {
         val l = lyrics ?: return@LaunchedEffect
         if (!synced) return@LaunchedEffect
@@ -401,7 +459,7 @@ private fun LyricsLines(lyrics: com.rubengb.kalena.domain.model.Lyrics?, transla
                 if (i >= 0) launch {
                     val info = list.layoutInfo.visibleItemsInfo.firstOrNull { it.index == i }
                     val target = (height * 0.3f).toInt()
-                    if (info != null) {
+                    if (info != null && smooth) {
                         val delta = (info.offset - target).toFloat()
                         list.animateScrollBy(delta, MaterialSprings.spatialSlow())
                     } else list.scrollToItem(i, -target)
@@ -444,13 +502,13 @@ private fun LyricsLines(lyrics: com.rubengb.kalena.domain.model.Lyrics?, transla
             // Timed by words, the line being sung is whole at once and its words still to come keep
             // the grey of the lines to come (KaraokeText's dim): its fade-in under that dim made it
             // darker than them for 150 ms (measured in LyricsMotionShots).
-            val wordNow = synced && i == now && lyrics?.sync == LyricsSync.WORD
+            val wordNow = synced && i == now && lyrics?.sync == LyricsSync.WORD && prefs.lyricsKaraoke
             val alpha = androidx.compose.animation.core.animateFloatAsState(
-                when (state) { 1 -> 1f; 0 -> 0.5f; else -> 0.35f },
+                if (!prefs.lyricsHighlight) 1f else when (state) { 1 -> 1f; 0 -> 0.5f; else -> 0.35f },
                 if (wordNow) androidx.compose.animation.core.snap() else tween(if (state == 1) 150 else 300),
                 label = "lyA",
             )
-            val scale = androidx.compose.animation.core.animateFloatAsState(if (synced && i == now) 1.03f else 1f, tween(500, easing = CubicBezierEasing(0.34f, 1.3f, 0.64f, 1f)), label = "lyS")
+            val scale = androidx.compose.animation.core.animateFloatAsState(if (synced && i == now && prefs.lyricsHighlight) 1.03f else 1f, tween(500, easing = CubicBezierEasing(0.34f, 1.3f, 0.64f, 1f)), label = "lyS")
             Column(
                 Modifier
                     .fillMaxWidth()
@@ -475,7 +533,7 @@ private fun LyricsLines(lyrics: com.rubengb.kalena.domain.model.Lyrics?, transla
                 val lineStyle = TextStyle(fontFamily = GoogleSansFlex, fontWeight = FontWeight(750), fontSize = 30.sp, lineHeight = 38.sp, letterSpacing = (-0.3).sp)
                 // Timed by words or syllables: the line being sung fills word by word (no glow).
                 // Galaxy: the whole line, as Spotify (Jorge, 10/11-nov), also in the full lyrics.
-                val words = if (synced && i == now && lyrics?.sync == LyricsSync.WORD && !com.rubengb.kalena.ui.theme.Sonora.visual.galaxy) remember(lyrics, i) { lyrics.karaokeWords(i) } else emptyList()
+                val words = if (prefs.lyricsKaraoke && synced && i == now && lyrics?.sync == LyricsSync.WORD && !com.rubengb.kalena.ui.theme.Sonora.visual.galaxy) remember(lyrics, i) { lyrics.karaokeWords(i) } else emptyList()
                 // The voice's place, frame by frame, read only where the line is drawn (Jorge's video of
                 // 4-nov: the fill stuck on the first word and the line lit all at once at its end).
                 // The player's position is no state of its own: nothing redrew the line since #167

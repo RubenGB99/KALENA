@@ -552,13 +552,11 @@ private fun SettingsCategoryScreen(category: SettingsCategory, contentPadding: P
                 SettingsCategory.APPEARANCE -> {
                     SettingsGroup("Apariencia") {
                         PlayerStyleSetting(s) { t -> update(t) }
-                        // Material is always dark; since 4-nov it has a palette and a typeface of its
-                        // own (Jorge: «añádelo también en Material»). The theme is Galaxy's (and Coche's).
+                        // Since 4-nov Material has a palette and a typeface of its own (Jorge: «añádelo
+                        // también en Material»); since 3.3.0 the theme too (Jorge, 18-nov: claro y oscuro).
                         val materialStyle = s.playerStyle == com.rubengb.kalena.data.settings.PlayerStyle.IMMERSIVE
-                        if (!materialStyle) {
-                            Divider()
-                            SettingClick("Tema", s.theme.label, onClick = { dialog = Dialog.THEME }, subtitle = "Claro, oscuro o como el sistema.")
-                        }
+                        Divider()
+                        SettingClick("Tema", s.theme.label, onClick = { dialog = Dialog.THEME }, subtitle = "Claro, oscuro o como el sistema.")
                         Divider()
                         PaletteSetting(s, material = materialStyle) { t -> update(t) }
                         Divider()

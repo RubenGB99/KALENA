@@ -260,7 +260,8 @@ fun MaterialSearchScreen(contentPadding: PaddingValues) {
                 }
             }
             if ((all || filter == Filter.SONGS) && results.songs.isNotEmpty()) {
-                item(key = "songs_head") { Heading("Canciones") }
+                // «Ver todo»: every song that matches, in Biblioteca (as Galaxy's, 3.3.0).
+                item(key = "songs_head") { if (all) Heading("Canciones", action = "Ver todo") { navigator.openLibrary(results.query) } else Heading("Canciones") }
                 val songs = if (all) results.songs.take(5) else results.songs
                 itemsIndexed(songs, key = { _, s -> "s" + s.id }) { index, song ->
                     MaterialSongRow(
@@ -453,9 +454,9 @@ private fun IdentifiedRow(item: IdentifyHistory.Item, onPlay: (Song) -> Unit, on
 }
 
 /** Identified songs already looked up in the library (title|artist → the song, or null: not there). */
-private val libraryMatches = mutableStateMapOf<String, Song?>()
+internal val libraryMatches = mutableStateMapOf<String, Song?>()
 
-private fun whenIdentified(time: Long): String {
+internal fun whenIdentified(time: Long): String {
     val now = java.util.Calendar.getInstance()
     val then = java.util.Calendar.getInstance().apply { timeInMillis = time }
     val days = ((now.timeInMillis - time) / 86_400_000L).toInt()

@@ -1,5 +1,7 @@
 package com.rubengb.kalena.ui.material
 
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.animation.togetherWith
 import androidx.compose.ui.graphics.graphicsLayer
@@ -150,9 +152,18 @@ fun MaterialExtras(
     showShuffleRepeat: Boolean,
     modifier: Modifier = Modifier,
 ) {
-    Row(modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceAround, verticalAlignment = Alignment.CenterVertically) {
+    // «Salida de audio» (Ajustes → Reproductor), as Galaxy's chip (3.3.0): where it sounds under
+    // the buttons — «Este dispositivo», the headphones' name… — and, while it plays on another
+    // device (Kalena Connect), «Sonando en …» in the accent, always, and its button lit.
+    val container = com.rubengb.kalena.ui.navigation.LocalAppContainer.current
+    val settings by container.settings.settings.collectAsStateWithLifecycle()
+    val diagnostics by container.playerState.diagnostics.collectAsStateWithLifecycle()
+    val controlling by container.connect.controlling.collectAsStateWithLifecycle()
+    val outLabel = controlling?.name ?: com.rubengb.kalena.ui.player.outputLabel(diagnostics.device?.kind, diagnostics.device?.name)
+    androidx.compose.foundation.layout.Column(modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceAround, verticalAlignment = Alignment.CenterVertically) {
         if (showShuffleRepeat) ExtraButton("shuffle", if (state.shuffle) "Desactivar aleatorio" else "Aleatorio", state.shuffle, ExtraMotion.SHUFFLE, onShuffle)
-        ExtraButton("speaker_group", "Kalena Connect", false, onClick = onOutput)
+        ExtraButton("speaker_group", "Kalena Connect", controlling != null, onClick = onOutput)
         if (onQueue != null) ExtraButton("queue_music", "Cola", false, onClick = onQueue)
         if (showShuffleRepeat) ExtraButton(
             if (state.repeatMode == Player.REPEAT_MODE_ONE) "repeat_one" else "repeat",
@@ -161,6 +172,16 @@ fun MaterialExtras(
             ExtraMotion.REPEAT,
             onRepeat,
         )
+    }
+    if (settings.showOutputChip || controlling != null) {
+        val scheme = MaterialTheme.colorScheme
+        val text = if (controlling != null) "Sonando en $outLabel" else outLabel
+        androidx.compose.material3.Text(
+            text, style = MaterialTheme.typography.labelMedium, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+            color = if (controlling != null) scheme.primary else scheme.onSurfaceVariant,
+            modifier = Modifier.padding(top = 4.dp).clickable(role = androidx.compose.ui.semantics.Role.Button, onClickLabel = "Elegir dispositivo de salida", onClick = onOutput).padding(horizontal = 12.dp, vertical = 4.dp),
+        )
+    }
     }
 }
 

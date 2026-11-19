@@ -412,10 +412,12 @@ fun MaterialPlayerScreen(
     if (showDevices) DevicePickerSheet(onDismiss = { showDevices = false })
     if (showTimer) SleepTimerDialog(onDismiss = { showTimer = false })
     // 3.0.1: the ⋮ opens the prototype's menu (no more of the old sheet).
+    // The timer's entry says how long is left when it is set, as Galaxy's (3.3.0).
+    val sleep by container.sleepTimer.state.collectAsStateWithLifecycle()
     val songMenu = rememberSongMenu(
         song,
         extra = listOf(
-            MenuEntry("bedtime", "Temporizador") { showTimer = true },
+            MenuEntry("bedtime", com.rubengb.kalena.ui.player.sleepTimerLabel(sleep).replace("Temporizador de apagado", "Temporizador"), checked = sleep != null) { showTimer = true },
             MenuEntry("high_quality", "Calidad de audio") { showQuality = true },
         ),
     )
@@ -482,6 +484,8 @@ fun MaterialPlayerScreen(
                             ContextType.ALBUM -> navigator.openAlbum(id)
                             ContextType.ARTIST -> navigator.openArtist(id)
                             ContextType.PLAYLIST -> navigator.openPlaylist(id)
+                            // A song or a mix: its page, as Galaxy's (3.3.0).
+                            ContextType.SONG, ContextType.MIX -> navigator.openSong(id)
                             else -> Unit
                         }
                     },
@@ -507,7 +511,15 @@ fun MaterialPlayerScreen(
                 BoxWithConstraints(m.padding(horizontal = 24.dp, vertical = 8.dp), contentAlignment = Alignment.Center) {
                     val side = minOf(maxWidth, maxHeight, if (maxWidth > 500.dp) 560.dp else 360.dp)
                     if (radio) RadioStage(raw, state.liveTitle, side, hideArt, onArt)
-                    else CoverCarousel(state, side, hideArt, onArt)
+                    // Tapping the cover opens its album (or the song), as Galaxy's (3.3.0); the
+                    // tablet's side panel stays open beside the page.
+                    else CoverCarousel(state, side, hideArt, onArt, onCover = {
+                        val now = state.current
+                        if (now != null) {
+                            if (onToggleFull == null || isFull()) onCollapse()
+                            now.albumId?.let { navigator.openAlbum(it) } ?: navigator.openSong(now.id)
+                        }
+                    })
                 }
             }
             val controls: @Composable () -> Unit = {
@@ -516,8 +528,10 @@ fun MaterialPlayerScreen(
                 if (radio) {
                     Row(Modifier.fillMaxWidth().padding(start = 24.dp, end = 24.dp, top = 14.dp), horizontalArrangement = Arrangement.Center) { LivePill() }
                 } else {
-                    Wave(state, Modifier.padding(start = 24.dp, end = 24.dp, top = 12.dp).fillMaxWidth().height(32.dp))
-                    Times(state, song, fileInfo, onQuality = { showQuality = true })
+                    // Ajustes → Reproductor, as in Galaxy (3.3.0): «Barra de progreso» and
+                    // «Información técnica» (the quality tag between the times).
+                    if (look.showProgressBar) Wave(state, Modifier.padding(start = 24.dp, end = 24.dp, top = 12.dp).fillMaxWidth().height(32.dp))
+                    if (look.showProgressBar || look.showTechInfo) Times(state, song, fileInfo, onQuality = { showQuality = true }, times = look.showProgressBar, tech = look.showTechInfo)
                 }
                 MaterialTransport(
                     state,
@@ -530,9 +544,14 @@ fun MaterialPlayerScreen(
                 )
                 if (radio) {
                     Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 16.dp), horizontalArrangement = Arrangement.SpaceAround) {
-                        ExtraButton("bedtime", "Temporizador", false) { showTimer = true }
+                        ExtraButton("bedtime", com.rubengb.kalena.ui.player.sleepTimerLabel(sleep).replace("Temporizador de apagado", "Temporizador"), sleep != null) { showTimer = true }
                         ExtraButton("speaker_group", "Kalena Connect", false) { showDevices = true }
                         // No «Compartir» since Jorge's list of 8-nov.
+                    }
+                    // 3.3.0, as Galaxy's radio on a tablet: the stations added, in a row; one touch
+                    // and it sounds (the phone keeps its bigger logo, as Galaxy's).
+                    if (com.rubengb.kalena.ui.navigation.LocalLayoutClass.current != com.rubengb.kalena.ui.navigation.LayoutClass.COMPACT) {
+                        MaterialStationStrip(state, Modifier.padding(top = 16.dp))
                     }
                 } else {
                     MaterialExtras(
@@ -612,7 +631,11 @@ fun MaterialPlayerScreen(
                 }
             }
         }
-        if (lyricsOpen) MaterialLyricsFull(song, from = { cardRect }, onClosed = { lyricsOpen = false; lyricsShown.floatValue = 0f }, shown = lyricsShown)
+        if (lyricsOpen) MaterialLyricsFull(
+            song, from = { cardRect }, onClosed = { lyricsOpen = false; lyricsShown.floatValue = 0f }, shown = lyricsShown,
+            // 3.3.0, as Galaxy's open lyrics: the bar and the controls stay, and the song's ⋮.
+            state = state, menu = songMenu.entries, showBar = look.showProgressBar,
+        )
     }
     }
 }
@@ -633,7 +656,7 @@ private fun LayoutCoordinates.boundsInRoot(): Rect = Rect(positionInRoot(), andr
  * peeking in; let go past a quarter of it (or flicked), it changes song; else it springs back.
  */
 @Composable
-private fun CoverCarousel(state: PlayerUiState, side: androidx.compose.ui.unit.Dp, hideArt: () -> Boolean, onArt: (Rect) -> Unit) {
+private fun CoverCarousel(state: PlayerUiState, side: androidx.compose.ui.unit.Dp, hideArt: () -> Boolean, onArt: (Rect) -> Unit, onCover: () -> Unit = {}) {
     val container = LocalAppContainer.current
     val density = LocalDensity.current
     val scope = rememberCoroutineScope()
@@ -699,9 +722,14 @@ private fun CoverCarousel(state: PlayerUiState, side: androidx.compose.ui.unit.D
                 val vx = tracker.calculateVelocity().x / 1000f   // px per ms
                 val dx = drag
                 val allowed = if (dx < 0) hasNext else hasPrev
-                if (allowed && (abs(dx) > (w - 24.dp.toPx()) * 0.25f || (abs(vx) > 0.5f * density.density && kotlin.math.sign(vx) == kotlin.math.sign(dx)))) {
+                val far = abs(dx) > (w - 24.dp.toPx()) * 0.25f || (abs(vx) > 0.5f * density.density && kotlin.math.sign(vx) == kotlin.math.sign(dx))
+                // Back more than 3 s into the song: it starts again (Galaxy's), and the cover goes
+                // back to its place at once — the review of 15-nov: it stayed aside, the song the same.
+                val restart = far && dx > 0 && container.player.currentPositionNow() > 3_000L
+                if (restart) container.player.seekTo(0L)
+                if (!restart && allowed && far) {
                     fromDx = dx; fromV = vx * 1000f
-                    if (dx < 0) container.player.next() else container.player.previous()
+                    if (dx < 0) container.player.next() else container.player.previousSong()
                 } else {
                     val start = drag
                     // Back to its place: only the side it comes from shows, or the spring's
@@ -746,7 +774,10 @@ private fun CoverCarousel(state: PlayerUiState, side: androidx.compose.ui.unit.D
             }
             .padding(horizontal = gapDp, vertical = gapDp * 4),
     ) {
-    Box(Modifier.size(side).then(swipe)) {
+    Box(
+        Modifier.size(side).then(swipe)
+            .clickable(interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }, indication = null, role = Role.Button, onClickLabel = "Ir al álbum", onClick = onCover),
+    ) {
         // While changing: the old one leaves by −dir × w (from where the finger left it) and the new comes after it.
         val span = -dir * w - fromDx
         val xo: () -> Float = { if (leavingArt != null) fromDx + span * (if (starting) 0f else u.value) else drag }
@@ -872,6 +903,7 @@ internal fun LiveDot() {
 /** Title (headline-m at 24/32) and artist (title-m): the old ones slide out −40 (220 ms) and the new in from 40 (420 ms, 70 later). */
 @Composable
 private fun SongTitle(state: PlayerUiState, song: Song, radio: Boolean) {
+    val favButton = LocalAppContainer.current.settings.settings.collectAsStateWithLifecycle().value.showFavoriteButton
     val scheme = MaterialTheme.colorScheme
     val container = LocalAppContainer.current
     val density = LocalDensity.current
@@ -924,8 +956,8 @@ private fun SongTitle(state: PlayerUiState, song: Song, radio: Boolean) {
                 if (pinned) { container.radio.remove(st.uuid); messenger.show("${st.shownName} quitada de tus emisoras") }
                 else { container.radio.add(st); messenger.show("${st.shownName} añadida a tus emisoras") }
             }
-        } else if (com.rubengb.kalena.ui.theme.Sonora.visual.favorites) {
-            // Favoritos off: no heart (as Galaxy).
+        } else if (com.rubengb.kalena.ui.theme.Sonora.visual.favorites && favButton) {
+            // Favoritos off, or «Botón de favorito» off in Ajustes → Reproductor: no heart (as Galaxy).
             IconButton48("favorite", if (fav) "Quitar de Me gusta" else "Me gusta", fill = fav, tint = if (fav) scheme.primary else scheme.onSurfaceVariant) { toggleFav(shown.id, fav) }
         }
     }
@@ -963,7 +995,7 @@ private fun TitleTexts(song: Song, modifier: Modifier) {
  * the lyrics (the player's own jumps a little every few seconds).
  */
 @Composable
-private fun Wave(state: PlayerUiState, modifier: Modifier) {
+internal fun Wave(state: PlayerUiState, modifier: Modifier) {
     val container = LocalAppContainer.current
     val scheme = MaterialTheme.colorScheme
     val reduceMotion = com.rubengb.kalena.ui.theme.Sonora.visual.reduceMotion
@@ -1087,16 +1119,16 @@ internal fun androidx.compose.ui.graphics.drawscope.DrawScope.drawSeekWave(fract
 
 /** Position and length (label-m, tabular, at least 40 wide) with the quality badge between them. */
 @Composable
-private fun Times(state: PlayerUiState, song: Song, file: FileAudioInfo?, onQuality: () -> Unit) {
+internal fun Times(state: PlayerUiState, song: Song, file: FileAudioInfo?, onQuality: () -> Unit, times: Boolean = true, tech: Boolean = true) {
     val container = LocalAppContainer.current
     val scheme = MaterialTheme.colorScheme
     var pos by remember { mutableLongStateOf(container.player.currentPositionNow()) }
     LaunchedEffect(Unit) { while (true) { withFrameNanos { }; pos = container.player.currentPositionNow(); kotlinx.coroutines.delay(200) } }
     val style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight(500), fontFeatureSettings = "tnum")
     Row(Modifier.fillMaxWidth().padding(horizontal = 24.dp), verticalAlignment = Alignment.CenterVertically) {
-        Text(formatDuration(pos), style = style, color = scheme.onSurfaceVariant, modifier = Modifier.widthIn(min = 40.dp))
-        Box(Modifier.weight(1f), contentAlignment = Alignment.Center) { QualityBadge(file, state, onQuality) }
-        Text(formatDuration(state.durationMs.takeIf { it > 0 } ?: song.durationMs), style = style, color = scheme.onSurfaceVariant, textAlign = TextAlign.End, modifier = Modifier.widthIn(min = 40.dp))
+        if (times) Text(formatDuration(pos), style = style, color = scheme.onSurfaceVariant, modifier = Modifier.widthIn(min = 40.dp))
+        Box(Modifier.weight(1f), contentAlignment = Alignment.Center) { if (tech) QualityBadge(file, state, onQuality) }
+        if (times) Text(formatDuration(state.durationMs.takeIf { it > 0 } ?: song.durationMs), style = style, color = scheme.onSurfaceVariant, textAlign = TextAlign.End, modifier = Modifier.widthIn(min = 40.dp))
     }
 }
 
@@ -1132,5 +1164,41 @@ internal fun QualityBadge(file: FileAudioInfo?, state: PlayerUiState, onClick: (
             else -> Unit
         }
         if (!atmos) Text(label, style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight(500), letterSpacing = 0.2.sp, fontFeatureSettings = "tnum"), color = scheme.onSurfaceVariant, maxLines = 1)
+    }
+}
+
+/**
+ * The stations added (Ajustes → Radio), in a row under the radio player's buttons on a tablet
+ * (3.3.0, Galaxy's `StationRow` in Material's look): round logos of 56, the one sounding ringed in
+ * primary; one touch and it sounds. Not shown with fewer than two.
+ */
+@Composable
+private fun MaterialStationStrip(state: PlayerUiState, modifier: Modifier = Modifier) {
+    val container = LocalAppContainer.current
+    val stations by container.radio.stations.collectAsStateWithLifecycle()
+    if (stations.size < 2) return
+    val scheme = MaterialTheme.colorScheme
+    val here = stations.indexOfFirst { Radio.PREFIX + it.uuid == state.current?.id }
+    val list = androidx.compose.foundation.lazy.rememberLazyListState()
+    LaunchedEffect(here) { if (here >= 0) list.animateScrollToItem((here - 1).coerceAtLeast(0)) }
+    androidx.compose.foundation.lazy.LazyRow(
+        state = list,
+        modifier = modifier.fillMaxWidth(),
+        contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 24.dp),
+        horizontalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterHorizontally),
+    ) {
+        items(stations.size, key = { "strip" + stations[it].uuid }) { i ->
+            val s = stations[i]
+            val current = i == here
+            Box(
+                Modifier.size(64.dp).clip(CircleShape)
+                    .border(2.dp, if (current) scheme.primary else Color.Transparent, CircleShape)
+                    .clickable(role = Role.Button, onClickLabel = "Escuchar ${s.shownName}") { if (!current) container.player.playRadio(stations, i) }
+                    .padding(4.dp)
+                    .semantics { contentDescription = s.shownName + if (current) ", sonando" else "" },
+            ) {
+                Artwork(Radio.song(s).artwork, contentDescription = null, modifier = Modifier.fillMaxSize().graphicsLayer { alpha = if (current) 1f else 0.75f }, size = ArtSize.SMALL, shape = CircleShape, placeholderIcon = androidx.compose.material.icons.Icons.Rounded.Radio, iconBehind = false)
+            }
+        }
     }
 }

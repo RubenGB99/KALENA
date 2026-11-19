@@ -13,7 +13,7 @@ import org.junit.Assume.assumeTrue
 import org.junit.Test
 
 /** The full player of style Material, open. */
-class PlayerShots : MaterialShots() {
+open class PlayerShots : MaterialShots() {
     private fun render(name: String, isPlaying: Boolean, screen: Boolean = true) {
         assumeTrue(System.getProperty("shots") != null)
         playing(song("SUPERESTRELLA", "Aitana"), isPlaying = isPlaying)

@@ -187,7 +187,7 @@ fun MaterialDialog(
                 body?.invoke()
                 Row(Modifier.fillMaxWidth().padding(top = 20.dp), horizontalArrangement = Arrangement.spacedBy(4.dp, Alignment.End)) {
                     if (dismiss != null) TextButton(dismiss, scheme.primary) { close {} }
-                    TextButton(confirm, if (danger) Color(0xFFFFB4AB) else scheme.primary) { close(onConfirm) }
+                    TextButton(confirm, if (danger) scheme.error else scheme.primary) { close(onConfirm) }
                 }
             }
         }

@@ -1,6 +1,56 @@
 {
   "versions": [
     {
+      "version": "3.3.0",
+      "date": "2026-11-18",
+      "changes": [
+        {
+          "type": "novedad",
+          "text": "Material: tema claro, además del oscuro (Ajustes → Diseño → Tema: claro, oscuro o como el sistema), con los colores de la portada en tonos claros"
+        },
+        {
+          "type": "novedad",
+          "text": "Material: la cola hace lo mismo que la de Galaxy — aleatorio, repetir y reproducción automática arriba, historial con «Borrar», «De …», «Vaciar» (pregunta antes), la sección automática, pulsación larga para opciones y deslizar para quitar"
+        },
+        {
+          "type": "novedad",
+          "text": "Material: Inicio con las secciones de Galaxy (Vuelve a escuchar, Artistas recientes, Lo que más escuchas, Tus favoritos, Tus playlists con «Ver todo», Hace tiempo que no suenan, Viaje en el tiempo…), y los interruptores de Ajustes → Inicio ya funcionan"
+        },
+        {
+          "type": "novedad",
+          "text": "Material: entrada al Kalena Recap en Inicio (del 1 de diciembre al 15 de enero), debajo de las mezclas"
+        },
+        {
+          "type": "novedad",
+          "text": "Material: Biblioteca con orden por pestaña, filtros Favoritos, Año y Descargadas, «Favoritos» propia, orden a mano de las playlists y reintentar si falla"
+        },
+        {
+          "type": "mejora",
+          "text": "Material: el álbum con discos, tipo (álbum, single, EP), duración, calidad, Dolby Atmos, «Más de…», «Editar álbum» y tirar para recargar; marcas de favorita y descargada en las canciones"
+        },
+        {
+          "type": "mejora",
+          "text": "Material: la letra abierta conserva la barra, los controles y el ⋮; la radio en tablet, la fila de emisoras"
+        },
+        {
+          "type": "mejora",
+          "text": "Material: el reproductor lleva a lo que suena al tocar «Reproduciendo desde» o la portada, y «anterior» reinicia la canción pasados 3 s"
+        },
+        {
+          "type": "cambio",
+          "text": "Inicio: Tu semana, Un día como hoy, Artista del día y Tus emisoras se pueden quitar en Ajustes y también están en Galaxy"
+        },
+        {
+          "type": "cambio",
+          "text": "Galaxy: Buscar con recientes, identificadas, explorar, filtros y el mejor resultado; Biblioteca con «Descargadas», deslizar entre pestañas, menú en las tarjetas, «Favoritas» y «Nueva playlist»; «Fijar arriba» en álbum y playlist; mezcla del artista; «Calidad de audio» en el menú del reproductor y «Tus emisoras» en el de la radio"
+        },
+        {
+          "type": "cambio",
+          "text": "Material: los ajustes de aspecto que solo usa Galaxy (tamaño de portada y controles, letra) ya no aparecen en Material"
+        }
+      ]
+    },
+    {
       "version": "3.2.6",
       "date": "2026-11-18",
       "changes": [

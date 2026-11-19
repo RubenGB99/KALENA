@@ -139,8 +139,8 @@ fun LibItemView(item: LibItem, mode: ViewMode, modifier: Modifier = Modifier) {
     val tint = if (material && (mode == ViewMode.GRID_CARDS || mode == ViewMode.GRID_WIDE || mode == ViewMode.GRID_WIDE_ROUND))
         com.rubengb.kalena.ui.material.rememberCardTint(item.artwork, item.localPath, 0.70f) else null
     val card: Modifier = if (tint != null) Modifier.clip(KalenaShapes.tile).background(tint) else Modifier.glass(KalenaShapes.tile)
-    val cardText = if (tint != null) Color.White else colors.textPrimary
-    val cardText2 = if (tint != null) Color.White.copy(alpha = 0.78f) else colors.textSecondary
+    val cardText = if (tint != null) com.rubengb.kalena.ui.material.onCard(tint) else colors.textPrimary
+    val cardText2 = if (tint != null) com.rubengb.kalena.ui.material.onCard(tint, variant = true) else colors.textSecondary
     @Composable
     fun OfflineMark() {
         if (item.offline) Icon(Icons.Rounded.DownloadDone, contentDescription = "Disponible sin conexión", tint = cardText2, modifier = Modifier.size(14.dp))

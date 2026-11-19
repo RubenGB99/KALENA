@@ -53,28 +53,37 @@ private object RecapCover {
 }
 
 /**
- * The way into Kalena Recap from the top of Home (option D): a ring in the Recap's colours with
- * the cover of the year's song inside and the year under it. The cover stays blurred until the
- * Recap has been seen to the end. Only in its season and only with listening that year.
+ * The year whose Recap can be opened now: in its season ([RecapSeason]) and once that year has
+ * listening (its song's cover worked out); null otherwise. Shared by both styles' ways in.
  */
 @Composable
-fun RecapHomeIcon(today: LocalDate = LocalDate.now(), modifier: Modifier = Modifier) {
-    val year = RecapSeason.yearShown(today) ?: return
+fun rememberRecapYear(today: LocalDate = LocalDate.now()): Int? {
+    val year = RecapSeason.yearShown(today) ?: return null
     val container = LocalAppContainer.current
-    val context = LocalContext.current
-    val settings by container.settings.settings.collectAsStateWithLifecycle()
-    var art by remember { mutableStateOf(if (RecapCover.year == year) RecapCover.art else null) }
-    var ready by remember { mutableStateOf(RecapCover.year == year) }
+    var ready by remember(year) { mutableStateOf(RecapCover.year == year) }
     LaunchedEffect(year) {
         if (RecapCover.year == year) return@LaunchedEffect
         val stats = runCatching { RecapStats.compute(year, container.listeningLogSync.year(year)) }.getOrNull() ?: return@LaunchedEffect
         if (stats.isEmpty) return@LaunchedEffect
         RecapCover.year = year
         RecapCover.art = stats.topSongs.firstOrNull()?.art
-        art = RecapCover.art
         ready = true
     }
-    if (!ready) return
+    return if (ready) year else null
+}
+
+/**
+ * The way into Kalena Recap from the top of Home (option D): a ring in the Recap's colours with
+ * the cover of the year's song inside and the year under it. The cover stays blurred until the
+ * Recap has been seen to the end. Only in its season and only with listening that year.
+ */
+@Composable
+fun RecapHomeIcon(today: LocalDate = LocalDate.now(), modifier: Modifier = Modifier) {
+    val year = rememberRecapYear(today) ?: return
+    val container = LocalAppContainer.current
+    val context = LocalContext.current
+    val settings by container.settings.settings.collectAsStateWithLifecycle()
+    val art = if (RecapCover.year == year) RecapCover.art else null
     val seen = year in settings.recapSeen
     val p = Recap2026Palette
     Box(

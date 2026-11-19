@@ -6,6 +6,21 @@ versión y lo que cambia, sin detalles técnicos.
 
 ## Versiones nuevas
 
+### 3.3.0 — Galaxy y Material, las mismas cosas (18-nov)
+Lo que pediste: que la única diferencia sea el aspecto.
+- **En Material, lo que tenía Galaxy:** la cola completa (aleatorio, repetir, automática, historial, vaciar,
+  deslizar para quitar), Inicio con todas las secciones de Galaxy y sus interruptores de Ajustes, Biblioteca
+  con sus órdenes y filtros, el álbum con discos y su información, la letra abierta con los controles, la fila
+  de emisoras en la tablet, la entrada al Recap en diciembre…
+- **Tema claro en Material**, como Galaxy (Ajustes → Diseño → Tema).
+- **En Galaxy, lo que tenía Material** (necesita tu OK, cambia su aspecto; te enseño capturas):
+  Buscar con recientes, identificadas, «Explorar» y filtros; Biblioteca con «Descargadas», deslizar entre
+  pestañas, menú al mantener una tarjeta, «Favoritas» y «Nueva playlist»; Inicio con Tu semana, Un día como
+  hoy, Artista del día y Tus emisoras (se pueden quitar en Ajustes); «Fijar arriba» en el menú de álbum y
+  playlist; botón de mezcla en el artista; «Calidad de audio» en el menú del reproductor y «Tus emisoras»
+  en el de la radio.
+- Pregunta para ti: ¿quieres «Me gusta» también en el menú de las canciones de Galaxy?
+
 ### 3.2.6 — Lo de tu vídeo de la tablet (18-nov)
 - Al abrir un artista en la tablet, su foto ya vuela redonda hasta el círculo (antes llegaba cuadrada y saltaba).
 - «Borondo» y las demás píldoras que enseñan la foto de una canción ya abren con la animación de la tarjeta.

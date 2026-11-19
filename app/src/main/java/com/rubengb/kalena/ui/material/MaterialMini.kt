@@ -194,7 +194,15 @@ fun MaterialMiniPlayer(
                             // Only towards a song there is (Jorge, 3-nov: with no song before or after it
                             // stayed half-way, faded): else it springs back.
                             val can = if (dxDp < 0) latest.value.hasNext else latest.value.hasPrevious
-                            if (can && (abs(dxDp) > 70f || (abs(vx) > 0.4f && sign(vx) == sign(dxDp)))) {
+                            // Back more than 3 s into the song: it starts again, as Galaxy's mini
+                            // (3.3.0) — the mini goes back to its place at once (the same song stays).
+                            val restart = dxDp > 0 && !radio && container.player.currentPositionNow() > 3_000L &&
+                                (abs(dxDp) > 70f || (abs(vx) > 0.4f && sign(vx) == sign(dxDp)))
+                            if (restart) {
+                                container.player.seekTo(0L)
+                                val from = dragX
+                                scope.launch { Animatable(from).animateTo(0f, MaterialSprings.spatialFast()) { dragX = value } }
+                            } else if (can && (abs(dxDp) > 70f || (abs(vx) > 0.4f && sign(vx) == sign(dxDp)))) {
                                 // The new song's entrance plays from where it is (LaunchedEffect above).
                                 // Always the song before, never «the start of this one» (which kept
                                 // the same song, and the mini stuck to the side).

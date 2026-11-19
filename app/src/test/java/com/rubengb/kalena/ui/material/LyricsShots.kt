@@ -14,7 +14,7 @@ import org.junit.Assume.assumeTrue
 import org.junit.Test
 
 /** The lyrics' card and the lyrics whole in style Material (the prototype's `.lycard` and `.lyfull`). */
-class LyricsShots : MaterialShots() {
+open class LyricsShots : MaterialShots() {
     private var lines = listOf("City lights are fading out", "But I still hear your voice", "Every road I take tonight", "Leads me back to you", "Hold on, hold on", "Don't let the morning come too soon", "We were dancing on the edge")
 
     private fun inject(repo: LyricsRepository, id: String) {
@@ -25,7 +25,7 @@ class LyricsShots : MaterialShots() {
         @Suppress("UNCHECKED_CAST") (f.get(repo) as android.util.LruCache<String, Any>).put(id, entry)
     }
 
-    private fun render(name: String, full: Boolean) {
+    private fun render(name: String, full: Boolean, controls: Boolean = false) {
         assumeTrue(System.getProperty("shots") != null)
         val s = song("SUPERESTRELLA", "Aitana")
         playing(s)
@@ -34,7 +34,8 @@ class LyricsShots : MaterialShots() {
             val c = LocalAppContainer.current
             remember { inject(c.lyrics, s.id); 0 }
             Box(Modifier.fillMaxSize()) {
-                if (full) MaterialLyricsFull(s, from = { null }, onClosed = {})
+                if (full && controls) MaterialLyricsFull(s, from = { null }, onClosed = {}, state = c.player.state.value, menu = listOf(MenuEntry("share", "Compartir") {}))
+                else if (full) MaterialLyricsFull(s, from = { null }, onClosed = {})
                 else MaterialLyricsCard(s, onOpen = {})
             }
         }
@@ -50,4 +51,7 @@ class LyricsShots : MaterialShots() {
     }
 
     @Test fun full() = render("lyrics_full", true)
+
+    /** 3.3.0: as Galaxy's, the open lyrics keep the bar, the controls and the ⋮. */
+    @Test fun fullWithControls() = render("lyrics_full_controles", true, controls = true)
 }
