@@ -382,7 +382,9 @@ fun MaterialArtistScreen(artistId: String, contentPadding: PaddingValues) {
     val tablet = LocalLayoutClass.current != LayoutClass.COMPACT
     val settings by container.settings.settings.collectAsStateWithLifecycle()
     val wantsVideo = tablet || settings.artistVideoPhone
-    var look by androidx.compose.runtime.remember(ar.id) { androidx.compose.runtime.mutableStateOf<com.rubengb.kalena.data.artwork.ArtistLook?>(null) }
+    // What is already in memory, from the first frame (Rubén, 19-nov): the wide picture or the video
+    // start coming at once on a page seen before, not after the question to Apple.
+    var look by androidx.compose.runtime.remember(ar.id) { androidx.compose.runtime.mutableStateOf(container.appleLooks.peekArtist(ar.id)) }
     // Always, for the logo too (Rubén, 3-nov, «logos de artistas en todos los lados», and 4-nov,
     // «sigo sin los logos»): before, only when a video was wanted, so a phone never had one.
     // Administrators with «Mantener al día» (as Galaxy's page since 2.17.4): what Jellyfin lacks or
@@ -419,8 +421,10 @@ fun MaterialArtistScreen(artistId: String, contentPadding: PaddingValues) {
         // Jorge, 9-nov (screenshots, tablet): Apple's picture first, as Galaxy — the video's first
         // frame when there is one (the video fades in over the same picture, not over Jellyfin's
         // photo: «se nota el salto de foto a vídeo»), else its wide picture or its header, when wide.
-        wide = com.rubengb.kalena.ui.artist.heroVideo(look, tablet, settings.artistVideoPhone)?.preview?.url(2000)
-            ?: if (tablet) (look?.wide ?: look?.header)?.takeIf { it.width >= it.height * 1.5f }?.url(2000) else null,
+        wide = wideArt(look, tablet, settings.artistVideoPhone)?.url(2000),
+        // A small copy first (Rubén, 19-nov: about 2 seconds of the usual photo before the wide one):
+        // it comes in a fraction of the time, and the big one sharpens it when it is there.
+        widePreview = wideArt(look, tablet, settings.artistVideoPhone)?.url(640),
         name = ar.name,
         // The phone's header is tall: the photo (square) first; the tablet's is a wide band: the
         // background picture (wide) first (as Galaxy's heroJellyfinPicture).
@@ -559,3 +563,8 @@ private fun MaterialPlaylistEditor(songs: List<Song>, vm: PlaylistViewModel, con
 internal fun materialArtistLogo(look: com.rubengb.kalena.data.artwork.ArtistLook?, artist: com.rubengb.kalena.domain.model.Artist, jellyfinIsApples: Boolean): String? =
     look?.logo?.url(1200, png = true)
         ?: artist.logo?.takeIf { jellyfinIsApples }?.let { com.rubengb.kalena.data.jellyfin.JellyfinUrls.image(it.itemId, it.tag, 1200, it.type) }
+
+/** The wide picture of an artist's header: the video's first frame, else Apple's wide one (tablet). */
+private fun wideArt(look: com.rubengb.kalena.data.artwork.ArtistLook?, tablet: Boolean, phoneVideo: Boolean): com.rubengb.kalena.data.artwork.AppleArt? =
+    com.rubengb.kalena.ui.artist.heroVideo(look, tablet, phoneVideo)?.preview
+        ?: if (tablet) (look?.wide ?: look?.header)?.takeIf { it.width >= it.height * 1.5f } else null

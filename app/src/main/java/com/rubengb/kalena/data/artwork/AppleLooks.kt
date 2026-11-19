@@ -163,6 +163,13 @@ class AppleLooks(client: OkHttpClient, private val json: Json, private val store
     data class Known(val look: ArtistLook?)
 
     /**
+     * What is already in memory of the artist kept under [key], at once (no disk, no Apple): so a
+     * page opened again knows from its first frame that a wide picture or a video is coming
+     * (Rubén, 19-nov: the usual photo showed about 2 seconds and then the wide one, all at once).
+     */
+    fun peekArtist(key: String): ArtistLook? = memory["artist$MATCHING.$FIELDS:$key"] as? ArtistLook
+
+    /**
      * The album's moving cover in Apple Music (Jorge, 12-nov), when it has one: the square HLS
      * video of its page's header. Null: not in Apple Music, or no moving cover.
      */

@@ -52,6 +52,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.zIndex
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -367,6 +368,20 @@ fun MaterialLibraryScreen(
     }
     // (Galaxy's too: the order it shows, for «Personalizado» to start from.)
     LaunchedEffect(playlists, query) { if (query.isEmpty() && state.playlists != null) container.playlistOrder.shown(playlists.map { it.id }) }
+    // Rubén, 19-nov: with «A mano», hold a playlist and drag it, as in Galaxy (not while searching or
+    // with «Descargadas»: only part is listed). The order shown follows the finger until let go.
+    var dragOrder by remember(playlists) { mutableStateOf<List<String>?>(null) }
+    val playlistsShown = dragOrder?.let { ids -> val byId = playlists.associateBy { it.id }; ids.mapNotNull(byId::get) } ?: playlists
+    val playlistDrag = rememberMaterialRowDrag(
+        listState,
+        onMove = { from, to ->
+            val ids = (dragOrder ?: playlists.map { it.id }).toMutableList()
+            val a = ids.indexOf(from); val b = ids.indexOf(to)
+            if (a >= 0 && b >= 0) { ids.add(b, ids.removeAt(a)); dragOrder = ids }
+        },
+        onEnd = { dragOrder?.let { container.playlistOrder.setCustom(it) } },
+        canMoveOver = { k -> k != FAVORITES_ID },
+    )
     val downloadedArtists = remember(downloadedIds, onlyDown) {
         if (!onlyDown) emptyList() else container.offline.completedSongs().flatMap { it.artists }.filter { it.id != null }.distinctBy { it.id }
             .sortedBy { it.name.lowercase() }
@@ -435,7 +450,7 @@ fun MaterialLibraryScreen(
     var tabsH by remember { androidx.compose.runtime.mutableIntStateOf(0) }
     val tabsSide = if (tablet) 24.dp else 16.dp
     LazyColumn(
-        Modifier.fillMaxSize().statusBarsPadding()
+        Modifier.fillMaxSize().statusBarsPadding().materialDragArea(playlistDrag)
             .graphicsLayer { compositingStrategy = if (tabsStuck) androidx.compose.ui.graphics.CompositingStrategy.Offscreen else androidx.compose.ui.graphics.CompositingStrategy.Auto }
             .drawWithContent {
                 drawContent()
@@ -587,11 +602,16 @@ fun MaterialLibraryScreen(
             } else {
                 val favorites = PlaylistRow(FAVORITES_ID, "Favoritas", favoritesCount, null)
                 // Favoritos off (Ajustes → Reproducción): no «Favoritas», as Galaxy (Jorge, 10-nov).
-                val all = (if (favoritesShown) listOf(favorites) else emptyList()) + playlists.map { PlaylistRow(it.id, it.name, it.songCount, it) }
+                val all = (if (favoritesShown) listOf(favorites) else emptyList()) + playlistsShown.map { PlaylistRow(it.id, it.name, it.songCount, it) }
                 val shown = if (onlyDown) all.filter { it.id in downloadedCollections } else all
-                // Tablet: no «Nueva playlist» square (Jorge, 11-nov); the + at the top does it.
-                val cells: List<Any> = (if (onlyDown || tablet) emptyList<Any>() else listOf(NewPlaylistCell)) + shown
-                if (!native) gridRows("plv", shown, otherCols, side, bodyLayer, rowGap = rowGapOf(chosen)) { p ->
+                val canDrag = playlistOrder.sort == com.rubengb.kalena.data.repository.PlaylistSort.CUSTOM && !onlyDown && query.isEmpty()
+                val raised: (Any) -> Boolean = { c -> (c as? PlaylistRow)?.id == playlistDrag.dragging }
+                // No «Nueva playlist» square (Jorge, 11-nov, on a tablet; Rubén, 19-nov, also on the
+                // phone: «ya está también arriba a la derecha»): the + at the top does it.
+                val cells: List<Any> = shown
+                if (!native) gridRows("plv", shown, otherCols, side, bodyLayer, rowGap = rowGapOf(chosen), raised = raised) { p ->
+                    val draggable = canDrag && p.playlist != null
+                    Box(Modifier.materialDraggable(playlistDrag, p.id, draggable)) {
                     LibItemView(
                         LibItem(
                             title = p.name,
@@ -600,7 +620,7 @@ fun MaterialLibraryScreen(
                             localPath = p.playlist?.localCoverPath,
                             placeholder = if (p.playlist == null) androidx.compose.material.icons.Icons.Rounded.Favorite else androidx.compose.material.icons.Icons.AutoMirrored.Rounded.QueueMusic,
                             onClick = { if (p.id == FAVORITES_ID) navigator.openFavoriteSongs() else navigator.openPlaylist(p.id) },
-                            onLongClick = { longPin(pinOf("playlist", p.id, p.name, p.playlist?.artwork, p.playlist?.localCoverPath)) },
+                            onLongClick = if (canDrag) null else ({ longPin(pinOf("playlist", p.id, p.name, p.playlist?.artwork, p.playlist?.localCoverPath)) }),
                             offline = p.id in downloadedCollections,
                             // A playlist (not Favoritas): Kalena's frame and K, and its name where
                             // «Nombre de las playlists» says (Jorge, 10-nov), as in Galaxy.
@@ -608,7 +628,8 @@ fun MaterialLibraryScreen(
                         ),
                         chosen!!.mode,
                     )
-                } else gridRows("pl", cells, cols, side, bodyLayer, rowGap = 16.dp) { cell ->
+                    }
+                } else gridRows("pl", cells, cols, side, bodyLayer, rowGap = 16.dp, raised = raised) { cell ->
                     if (cell === NewPlaylistCell) NewPlaylistCard { newPlaylist = true }
                     else {
                         val p = cell as PlaylistRow
@@ -618,6 +639,7 @@ fun MaterialLibraryScreen(
                         // «Nombre de las playlists» (Jorge, 10-nov): what goes under the cover.
                         val names = com.rubengb.kalena.ui.theme.Sonora.visual.playlistNames
                         val isList = p.playlist != null
+                        Box(Modifier.materialDraggable(playlistDrag, p.id, canDrag && isList)) {
                         CoverCard(
                             title = if (!isList || names.nameBelow) p.name else "",
                             subtitle = if (!isList || names.countBelow) p.count?.let { "$it ${if (it == 1) "canción" else "canciones"}" } ?: "Playlist" else "",
@@ -625,8 +647,9 @@ fun MaterialLibraryScreen(
                             cover = { m -> if (p.playlist == null) FavoritesCover(m) else Artwork(p.playlist.artwork, contentDescription = null, modifier = m, size = ArtSize.MEDIUM, shape = RoundedCornerShape(20.dp), localPath = p.playlist.localCoverPath, placeholderIcon = androidx.compose.material.icons.Icons.AutoMirrored.Rounded.QueueMusic, mark = com.rubengb.kalena.ui.components.CoverMark(p.name)) },
                             onOpen = { if (p.id == FAVORITES_ID) navigator.openFavoriteSongs() else navigator.openPlaylist(p.id) },
                             // Jorge, 9-nov: no ⋮ on playlists (Kalena's K is in that corner); its menu
-                            // (with «Fijar arriba») opens on a long press.
-                            onLong = { menu = true },
+                            // (with «Fijar arriba») opens on a long press — with «A mano», the long
+                            // press moves it instead (19-nov), as Galaxy's.
+                            onLong = if (canDrag && isList) null else ({ menu = true }),
                             onMore = { menu = true },
                             more = false,
                             tint = if (p.playlist == null) FAVORITES_TINT else rememberCardTint(p.playlist.artwork, p.playlist.localCoverPath, 0.70f),
@@ -636,6 +659,7 @@ fun MaterialLibraryScreen(
                                 MenuEntry("play_arrow", "Reproducir") { playPlaylist(p.id, p.name) },
                                 if (p.id == FAVORITES_ID) null else MenuEntry(if (down) "delete" else "download", if (down) "Quitar descarga" else "Descargar") { toggleDownload(OfflineCollection.Type.PLAYLIST, p.id, p.name, null, p.playlist?.artwork) },
                             ))
+                        }
                         }
                     }
                 }
@@ -753,10 +777,12 @@ private fun pinOf(kind: String, id: String, title: String, art: ArtworkRef?, loc
     LibraryPins.Pin(kind, id, title, art?.itemId, art?.tag, art?.type ?: "Primary", local)
 
 /** [cells] in rows of [cols], [side] from the edges, 12 between columns, [rowGap] between rows. */
-private fun <T> LazyListScope.gridRows(key: String, cells: List<T>, cols: Int, side: Dp, layer: Modifier, rowGap: Dp, cell: @Composable (T) -> Unit) {
+private fun <T> LazyListScope.gridRows(key: String, cells: List<T>, cols: Int, side: Dp, layer: Modifier, rowGap: Dp, raised: (T) -> Boolean = { false }, cell: @Composable (T) -> Unit) {
     val rows = (cells.size + cols - 1) / cols
     items(rows, key = { "$key$it" }) { r ->
-        Row(Modifier.fillMaxWidth().padding(start = side, end = side, top = if (r == 0) 8.dp else 0.dp, bottom = rowGap).then(layer), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        // The row of a playlist being dragged over the others (19-nov) is drawn above the rest.
+        val up = (0 until cols).any { c -> cells.getOrNull(r * cols + c)?.let(raised) == true }
+        Row(Modifier.zIndex(if (up) 1f else 0f).fillMaxWidth().padding(start = side, end = side, top = if (r == 0) 8.dp else 0.dp, bottom = rowGap).then(layer), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             for (c in 0 until cols) {
                 Box(Modifier.weight(1f)) { cells.getOrNull(r * cols + c)?.let { cell(it) } }
             }
@@ -768,7 +794,7 @@ private fun <T> LazyListScope.gridRows(key: String, cells: List<T>, cols: Int, s
 private fun <T : Any> LazyListScope.pagedGridRows(key: String, paged: LazyPagingItems<T>, cols: Int, side: Dp, layer: Modifier, rowGap: Dp, filter: ((T) -> Boolean)? = null, cell: @Composable (T) -> Unit) {
     if (filter != null) {
         val list = paged.itemSnapshotList.items.filter(filter)
-        gridRows(key + "f", list, cols, side, layer, rowGap, cell)
+        gridRows(key + "f", list, cols, side, layer, rowGap, cell = cell)
         return
     }
     val rows = (paged.itemCount + cols - 1) / cols
@@ -996,7 +1022,7 @@ private fun FavoritesCover(modifier: Modifier) {
 internal fun CoverCard(
     title: String, subtitle: String, pinned: Boolean, downloaded: Boolean,
     cover: @Composable (Modifier) -> Unit,
-    onOpen: () -> Unit, onLong: () -> Unit, onMore: () -> Unit,
+    onOpen: () -> Unit, onLong: (() -> Unit)?, onMore: () -> Unit,
     more: Boolean = true,
     /** The new Material (16-nov): the card in its cover's colour ([rememberCardTint]), as on Inicio. */
     tint: Color? = null,
@@ -1009,7 +1035,7 @@ internal fun CoverCard(
     Column(
         Modifier.fillMaxWidth()
             .then(if (tint != null) Modifier.clip(RoundedCornerShape(TINTED_CORNER)).background(tint).padding(TINTED_PAD) else Modifier)
-            .combinedClickable(interactionSource = press, indication = null, role = Role.Button, onClick = onOpen, onLongClickLabel = if (pinned) "Desfijar" else "Fijar arriba", onLongClick = onLong),
+            .combinedClickable(interactionSource = press, indication = null, role = Role.Button, onClick = onOpen, onLongClickLabel = if (onLong == null) null else if (pinned) "Desfijar" else "Fijar arriba", onLongClick = onLong),
     ) {
         Box(Modifier.fillMaxWidth().aspectRatio(1f).clip(RoundedCornerShape(corner)).background(scheme.surfaceContainerHigh)) {
             cover(Modifier.fillMaxSize())

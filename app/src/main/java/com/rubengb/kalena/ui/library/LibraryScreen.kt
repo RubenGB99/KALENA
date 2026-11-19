@@ -772,14 +772,8 @@ private fun PlaylistsTab(
                 verticalArrangement = Arrangement.spacedBy(m.rowSpacing),
                 modifier = Modifier.fillMaxSize(),
             ) {
-                // 3.3.0 (as Material's): «Nueva playlist» first (phone; the tablet has its + at the
-                // top), then «Favoritas» as one more playlist (with Favoritos on).
-                if (!searching && !tablet) item(key = "new") {
-                    LibItemView(
-                        LibItem(title = "Nueva playlist", subtitle = null, artwork = null, placeholder = Icons.Rounded.Add, onClick = onNew),
-                        config.mode,
-                    )
-                }
+                // 3.3.0 (as Material's): «Favoritas» as one more playlist (with Favoritos on). No
+                // «Nueva playlist» square (Rubén, 19-nov): the + at the top does it.
                 if (!searching && favoritesOn) item(key = "favoritas") {
                     WithCardMenu(actions.favoritesMenu()) { open ->
                         LibItemView(

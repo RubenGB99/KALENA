@@ -229,7 +229,7 @@ fun MaterialArtistOfDay(artist: Artist, onOpen: () -> Unit) {
     ) {
         // With no picture in Jellyfin it still says where it is (its initials stand in), so the artist's
         // page opens out of it and goes back into it as the prototype's (`openArtist(spot)`).
-        Artwork(artist.artwork ?: com.rubengb.kalena.domain.model.ArtworkRef(artist.id, null), contentDescription = null, modifier = Modifier.size(112.dp), size = ArtSize.MEDIUM, shape = CookieShape, placeholderIcon = Icons.Rounded.Person, monogram = artist.name)
+        Artwork(artist.artwork ?: com.rubengb.kalena.domain.model.ArtworkRef(artist.id, null), contentDescription = null, modifier = Modifier.size(112.dp), size = ArtSize.MEDIUM, shape = CircleShape, placeholderIcon = Icons.Rounded.Person, monogram = artist.name)
         Text(artist.name, style = MaterialTheme.typography.headlineSmall.copy(fontWeight = androidx.compose.ui.text.font.FontWeight(750)), color = onCard(tint), maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
     }
 }
