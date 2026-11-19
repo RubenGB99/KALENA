@@ -1,6 +1,20 @@
 {
   "versions": [
     {
+      "version": "3.3.1",
+      "date": "2026-11-19",
+      "changes": [
+        {
+          "type": "cambio",
+          "text": "Material: la foto de «Artista del día» en Inicio, redonda como la de los demás artistas"
+        },
+        {
+          "type": "arreglo",
+          "text": "Material: al abrir un artista con foto ancha o vídeo, la foto ancha entra con un fundido en vez de aparecer de golpe, y llega antes (primero una copia pequeña; en un artista ya visitado, desde el primer momento)"
+        }
+      ]
+    },
+    {
       "version": "3.3.0",
       "date": "2026-11-18",
       "changes": [

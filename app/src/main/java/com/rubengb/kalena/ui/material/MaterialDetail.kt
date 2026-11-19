@@ -760,6 +760,8 @@ fun MaterialArtistPage(
      * video of 9-nov: «algunas imágenes anchas no se aplican y se ve el corte con ese difuminado»).
      */
     wide: String? = null,
+    /** A small copy of [wide], shown first while the big one comes (Rubén, 19-nov). */
+    widePreview: String? = null,
 ) {
     // Jorge's video of 9-nov (tablet): while the photo came, its initials («WK» on purple) showed in
     // the header. Only an artist with no photo has them; else the copy already seen (the card's,
@@ -834,8 +836,23 @@ fun MaterialArtistPage(
                 clip = true
             },
         ) {
+            // Rubén, 19-nov: «que no salga la foto estándar y de golpe salga el vídeo o la foto ancha»:
+            // the wide picture (its small copy first) now fades in over the photo (450 ms) instead
+            // of appearing at once; the photo underneath keeps its place until the fade is over, so
+            // it does not jump from whole-in-the-middle to filling the band during it. One already
+            // in memory is there from the first frame, as before.
             var wideShown by remember(wide) { mutableStateOf(false) }
-            val wholeOnTablet = tablet && aspect in 0.01f..1.5f && !wideShown
+            val wideFade = remember(wide) { androidx.compose.animation.core.Animatable(0f) }
+            val wideSince = remember(wide) { System.nanoTime() }
+            LaunchedEffect(wideShown) {
+                when {
+                    !wideShown -> wideFade.snapTo(0f)
+                    System.nanoTime() - wideSince < 80_000_000L -> wideFade.snapTo(1f)
+                    else -> wideFade.animateTo(1f, androidx.compose.animation.core.tween(450, easing = androidx.compose.animation.core.FastOutSlowInEasing))
+                }
+            }
+            val wideDone = wideFade.value >= 1f
+            val wholeOnTablet = tablet && aspect in 0.01f..1.5f && !wideDone
             // Jorge, 17-nov: an artist with no wide picture nor video (Halsey) «hay que darle una
             // vuelta»: the photo stood in the middle of the band with itself blurred at its sides.
             // Now the band in the photo's own colours (as the player and the albums) and the photo
@@ -893,21 +910,36 @@ fun MaterialArtistPage(
                 animate = true,
                 onPicture = readShape,
             )
-            // The wide picture over the Jellyfin one, once it is there (until then, that one as always).
-            if (wide != null) coil3.compose.AsyncImage(
-                model = coil3.request.ImageRequest.Builder(androidx.compose.ui.platform.LocalContext.current).data(wide).build(),
-                contentDescription = null,
-                contentScale = androidx.compose.ui.layout.ContentScale.Crop,
-                // As the video's (Apple's pictures have the face near the middle: keeping the top
-                // showed Ana Mena's sky and hair).
-                alignment = androidx.compose.ui.BiasAlignment(0f, APPLE_KEEP_TOP),
-                onSuccess = { wideShown = true },
-                modifier = Modifier.fillMaxSize().graphicsLayer {
-                    alpha = if (wideShown) 1f else 0f
+            // The wide picture over the Jellyfin one, once it is there (until then, that one as always):
+            // its small copy, then the big one over it (the same picture, sharper).
+            if (wide != null) Box(
+                Modifier.fillMaxSize().graphicsLayer {
+                    alpha = wideFade.value
                     val r = q() * 14f * this.density
                     renderEffect = if (r > 0.5f * this.density && android.os.Build.VERSION.SDK_INT >= 31) androidx.compose.ui.graphics.BlurEffect(r, r, androidx.compose.ui.graphics.TileMode.Clamp) else null
                 },
-            )
+            ) {
+                val context = androidx.compose.ui.platform.LocalContext.current
+                var bigShown by remember(wide) { mutableStateOf(false) }
+                if (widePreview != null && !bigShown) coil3.compose.AsyncImage(
+                    model = coil3.request.ImageRequest.Builder(context).data(widePreview).build(),
+                    contentDescription = null,
+                    contentScale = androidx.compose.ui.layout.ContentScale.Crop,
+                    alignment = androidx.compose.ui.BiasAlignment(0f, APPLE_KEEP_TOP),
+                    onSuccess = { wideShown = true },
+                    modifier = Modifier.fillMaxSize(),
+                )
+                coil3.compose.AsyncImage(
+                    model = coil3.request.ImageRequest.Builder(context).data(wide).build(),
+                    contentDescription = null,
+                    contentScale = androidx.compose.ui.layout.ContentScale.Crop,
+                    // As the video's (Apple's pictures have the face near the middle: keeping the top
+                    // showed Ana Mena's sky and hair).
+                    alignment = androidx.compose.ui.BiasAlignment(0f, APPLE_KEEP_TOP),
+                    onSuccess = { wideShown = true; bigShown = true },
+                    modifier = Modifier.fillMaxSize(),
+                )
+            }
             // Jorge, 4-nov: «si hay, en vez de la foto del artista que salga el vídeo banner», as
             // Galaxy's did: over the photo (its first frame shows meanwhile), still with «Reducir
             // movimiento» or the battery saver.

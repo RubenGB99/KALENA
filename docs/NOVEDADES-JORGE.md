@@ -6,6 +6,10 @@ versión y lo que cambia, sin detalles técnicos.
 
 ## Versiones nuevas
 
+### 3.3.1 — Arreglos (19-nov)
+- Material: la foto de «Artista del día» en Inicio, redonda.
+- Material: al abrir un artista con foto ancha o vídeo, ya no se ve la foto normal un rato y luego cambia de golpe: la ancha entra con un fundido y llega antes.
+
 ### 3.3.0 — Galaxy y Material, las mismas cosas (18-nov)
 Lo que pediste: que la única diferencia sea el aspecto.
 - **En Material, lo que tenía Galaxy:** la cola completa (aleatorio, repetir, automática, historial, vaciar,
