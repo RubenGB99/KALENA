@@ -10,7 +10,11 @@
   de minimizar, Identificar con micro de verdad, las pestañas pegadas (las pruebas no tienen
   biblioteca) y la hipótesis de «la canción que cambia sola» (gesto lateral del mini).
 
-## 2. La 3.3.0: publicada (19-nov, PR #353, run 44504668019)
+## 2. Lo último: 3.3.1 publicada (19-nov, PR #356 + #357, run 44600496126)
+
+Cambios de la 3.3.1 en `docs/CONTEXTO.md`. No queda nada pendiente.
+
+## 2b. La 3.3.0: publicada (19-nov, PR #353, run 44504668019)
 
 > **Hecho todo** en la rama `leo/v330` (PR #353): las 39 líneas de `docs/PARIDAD-3.3.0.md` marcadas,
 > tema claro en Material, versión 3.3.0 y docs. Batería entera 736/0 (dos veces), auditorías de
