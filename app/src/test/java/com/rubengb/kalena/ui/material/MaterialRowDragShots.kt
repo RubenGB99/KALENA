@@ -45,7 +45,7 @@ class MaterialRowDragShots : MaterialShots() {
                 onEnd = { saved = order },
                 canMoveOver = { true },
             )
-            LazyColumn(state = list) {
+            LazyColumn(Modifier.materialDragArea(drag), state = list) {
                 items(2, key = { "r$it" }) { r ->
                     val up = (0 until 3).any { c -> order[r * 3 + c] == drag.dragging }
                     Row(Modifier.zIndex(if (up) 1f else 0f).fillMaxWidth().padding(16.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {

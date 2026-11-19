@@ -450,7 +450,7 @@ fun MaterialLibraryScreen(
     var tabsH by remember { androidx.compose.runtime.mutableIntStateOf(0) }
     val tabsSide = if (tablet) 24.dp else 16.dp
     LazyColumn(
-        Modifier.fillMaxSize().statusBarsPadding()
+        Modifier.fillMaxSize().statusBarsPadding().materialDragArea(playlistDrag)
             .graphicsLayer { compositingStrategy = if (tabsStuck) androidx.compose.ui.graphics.CompositingStrategy.Offscreen else androidx.compose.ui.graphics.CompositingStrategy.Auto }
             .drawWithContent {
                 drawContent()
@@ -794,7 +794,7 @@ private fun <T> LazyListScope.gridRows(key: String, cells: List<T>, cols: Int, s
 private fun <T : Any> LazyListScope.pagedGridRows(key: String, paged: LazyPagingItems<T>, cols: Int, side: Dp, layer: Modifier, rowGap: Dp, filter: ((T) -> Boolean)? = null, cell: @Composable (T) -> Unit) {
     if (filter != null) {
         val list = paged.itemSnapshotList.items.filter(filter)
-        gridRows(key + "f", list, cols, side, layer, rowGap, cell)
+        gridRows(key + "f", list, cols, side, layer, rowGap, cell = cell)
         return
     }
     val rows = (paged.itemCount + cols - 1) / cols

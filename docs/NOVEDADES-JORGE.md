@@ -8,6 +8,7 @@ versión y lo que cambia, sin detalles técnicos.
 
 ### 3.3.1 — Arreglos (19-nov)
 - Material: la foto de «Artista del día» en Inicio, redonda.
+- Material: con el orden «A mano», mantén pulsada una playlist y arrástrala para moverla, como en Galaxy.
 - Playlists (los dos estilos): ya no sale el cuadro «Nueva playlist» en la lista; se crea con el «+» de arriba.
 - Material: al abrir un artista con foto ancha o vídeo, ya no se ve la foto normal un rato y luego cambia de golpe: la ancha entra con un fundido y llega antes.
 

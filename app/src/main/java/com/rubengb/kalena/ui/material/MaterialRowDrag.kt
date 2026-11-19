@@ -1,6 +1,9 @@
 package com.rubengb.kalena.ui.material
 
-import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.ui.input.pointer.PointerEventPass
+import kotlinx.coroutines.withTimeoutOrNull
 import androidx.compose.foundation.gestures.scrollBy
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.runtime.Composable
@@ -116,11 +119,18 @@ fun rememberMaterialRowDrag(
 
 private val Int.dp get() = androidx.compose.ui.unit.Dp(this.toFloat())
 
-/** A cell that can be dragged ([enabled]): its place kept, raised and following the finger while held. */
+/**
+ * A cell that can be dragged ([enabled]): its place kept, raised and following the finger while
+ * held. The hold and the drag are read by [materialDragArea] on the whole page, not here: a cell is
+ * rebuilt in another row as it passes (Material's rows are by position), which would end a drag
+ * held by the cell itself.
+ */
 @Composable
 fun Modifier.materialDraggable(drag: MaterialRowDrag, key: String, enabled: Boolean): Modifier {
+    androidx.compose.runtime.DisposableEffect(key, enabled) {
+        onDispose { if (drag.dragging != key) drag.places.remove(key) }
+    }
     if (!enabled) return this
-    val haptics = LocalHapticFeedback.current
     val held = drag.dragging == key
     return this
         .onGloballyPositioned { if (drag.dragging != key) drag.places[key] = it.boundsInRoot() }
@@ -134,15 +144,48 @@ fun Modifier.materialDraggable(drag: MaterialRowDrag, key: String, enabled: Bool
                 shadowElevation = 24f
             }
         }
-        .pointerInput(key) {
-            detectDragGesturesAfterLongPress(
-                onDragStart = { haptics.performHapticFeedback(HapticFeedbackType.LongPress); drag.start(key) },
-                onDrag = { change, amount ->
-                    change.consume()
-                    drag.drag(amount)
-                },
-                onDragEnd = { drag.end() },
-                onDragCancel = { drag.end() },
-            )
+}
+
+/**
+ * The page that holds [materialDraggable] cells: a long press on one of them (not moving) picks it
+ * up, and then the finger drags it — read before the page's own scroll, which does not move then.
+ */
+@Composable
+fun Modifier.materialDragArea(drag: MaterialRowDrag): Modifier {
+    val haptics = LocalHapticFeedback.current
+    var origin by remember { mutableStateOf(Offset.Zero) }
+    return this
+        .onGloballyPositioned { origin = it.boundsInRoot().topLeft }
+        .pointerInput(drag) {
+            awaitEachGesture {
+                val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
+                val at = down.position + origin
+                val key = drag.places.entries.firstOrNull { it.value.contains(at) }?.key ?: return@awaitEachGesture
+                val slop = viewConfiguration.touchSlop
+                // The hold: the finger still for the long-press time.
+                val held = withTimeoutOrNull(viewConfiguration.longPressTimeoutMillis) {
+                    while (true) {
+                        val e = awaitPointerEvent(PointerEventPass.Initial)
+                        val c = e.changes.firstOrNull { it.id == down.id } ?: return@withTimeoutOrNull false
+                        if (!c.pressed || (c.position - down.position).getDistance() > slop || c.isConsumed) return@withTimeoutOrNull false
+                    }
+                    @Suppress("UNREACHABLE_CODE") false
+                }
+                if (held != null) return@awaitEachGesture
+                haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                drag.start(key)
+                try {
+                    while (true) {
+                        val e = awaitPointerEvent(PointerEventPass.Initial)
+                        val c = e.changes.firstOrNull { it.id == down.id } ?: break
+                        if (!c.pressed) { c.consume(); break }
+                        val amount = c.position - c.previousPosition
+                        c.consume()
+                        if (amount != Offset.Zero) drag.drag(amount)
+                    }
+                } finally {
+                    drag.end()
+                }
+            }
         }
 }

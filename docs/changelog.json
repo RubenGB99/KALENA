@@ -15,6 +15,10 @@
         {
           "type": "cambio",
           "text": "Playlists: sin el cuadro «Nueva playlist» en la lista (Galaxy y Material); se crea con el «+» de arriba a la derecha"
+        },
+        {
+          "type": "novedad",
+          "text": "Material: con el orden «A mano», mantener pulsada una playlist y arrastrarla la mueve (las demás se apartan), como en Galaxy"
         }
       ]
     },

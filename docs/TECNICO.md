@@ -326,6 +326,10 @@ ver la lista de comprobación manual más abajo.
   de debajo no cambia de sitio hasta acabar el fundido. `AppleLooks.peekArtist` para saber desde el primer
   fotograma lo que ya está en memoria. Prueba `ArtistWideFadeShots` (fotograma a fotograma, sin saltos).
 - «Artista del día» de Material en círculo (antes `CookieShape`).
+- Mover playlists a mano en Material (MaterialRowDrag.kt): `materialDraggable` guarda el sitio de cada celda y la
+  dibuja levantada; `materialDragArea` (en la LazyColumn) lee la pulsación larga y el arrastre en el pase Initial,
+  porque las celdas van por posición en filas y se recrean al cambiar de fila. Prueba `MaterialRowDragShots`.
+- Sin el cuadro «Nueva playlist» en la lista (Galaxy y Material).
 
 ## 3.3.0 — Galaxy y Material con las mismas funciones; tema claro (Leo)
 Norma de Jorge (18-nov): solo cambia el aspecto. Lista y estado: `docs/PARIDAD-3.3.0.md`.

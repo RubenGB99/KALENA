@@ -45,15 +45,22 @@ class ArtistWideFadeShots : MaterialShots() {
             }
         }
         // How yellow the band is, frame by frame (16 ms): 0 the photo, 1 the wide picture.
+        // (Up to 10 s for the picture to load on a busy machine — the whole suite at once; then 60
+        // frames from the first one it shows in.)
         val trace = ArrayList<Float>()
-        repeat(120) { i ->
-            Thread.sleep(25)
+        var started = -1
+        var i = 0
+        while (i < 600 && (started < 0 || i - started < 60)) {
+            Thread.sleep(if (started < 0) 15 else 25)
             org.robolectric.shadows.ShadowLooper.idleMainLooper()
             compose.mainClock.advanceTimeBy(16)
             val px = compose.onRoot().captureToImage().toPixelMap()
             val c = px[px.width / 2, (px.height * 0.30f).toInt()]
-            trace += ((c.red + c.green) / 2f - c.blue).coerceIn(0f, 1f)
-            if (i in listOf(2, 10, 12, 14, 17, 22, 119)) shot("artista_ancha_$i")
+            val v = ((c.red + c.green) / 2f - c.blue).coerceIn(0f, 1f)
+            if (started < 0 && trace.isNotEmpty() && v - trace.first() > 0.01f) started = i
+            trace += v
+            if (started >= 0 && (i - started) in listOf(0, 2, 4, 7, 12, 59)) shot("artista_ancha_${i - started}")
+            i++
         }
         java.io.File(out, "artist_wide_fade.txt").writeText(trace.joinToString(",") { "%.2f".format(it) })
         val from = trace.first()
