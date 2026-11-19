@@ -10,14 +10,12 @@
   de minimizar, Identificar con micro de verdad, las pestañas pegadas (las pruebas no tienen
   biblioteca) y la hipótesis de «la canción que cambia sola» (gesto lateral del mini).
 
-## 2. La 3.3.0: terminada, PR #353, sin publicar (19-nov)
+## 2. La 3.3.0: publicada (19-nov, PR #353, run 44504668019)
 
 > **Hecho todo** en la rama `leo/v330` (PR #353): las 39 líneas de `docs/PARIDAD-3.3.0.md` marcadas,
 > tema claro en Material, versión 3.3.0 y docs. Batería entera 736/0 (dos veces), auditorías de
 > animación de tablet y reproductor sin parpadeos, revisión independiente (17 puntos) arreglada.
-> **Falta antes de fusionar:** el OK de Jorge a lo que cambia en Galaxy (capturas ya enseñadas a
-> Rubén para él: Buscar, Biblioteca «Descargadas», Inicio) y su respuesta a si quiere «Me gusta» en
-> el menú de canción de Galaxy. Después, publicar con el OK de Leo (CLAUDE.md §4).
+> Jorge dio el OK a lo de Galaxy y **no quiere «Me gusta» en el menú de canción de Galaxy**.
 
 ### Historia (cómo se planteó)
 Jorge dio el OK a las tres partes. La lista completa, pantalla por pantalla, está en
