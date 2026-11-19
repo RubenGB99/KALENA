@@ -279,7 +279,8 @@ private fun moodColors(mood: Mood): Pair<Color, Color> = when (mood) {
 /**
  * Style Material's «recientes» card, as the prototype's `.recent button`: 56 high, 14 corners,
  * on the scheme's container colour; the picture 44 × 44 with 8 corners, 6 from the left edge
- * (artists square too, Rubén 2-nov: «rectangulares y las imágenes cuadradas»), the name 10 after
+ * (artists round since 19-nov, as Galaxy's — Rubén: «las que salen arriba al principio»; before,
+ * 2-nov, square: «rectangulares y las imágenes cuadradas»), the name 10 after
  * it in label-l on up to two lines; what plays, its name in primary. Pressed, the card's corners
  * round to 22 (prototype: `border-radius .25s cubic-bezier(.2,0,0,1)`).
  */
