@@ -589,8 +589,9 @@ fun MaterialLibraryScreen(
                 // Favoritos off (Ajustes → Reproducción): no «Favoritas», as Galaxy (Jorge, 10-nov).
                 val all = (if (favoritesShown) listOf(favorites) else emptyList()) + playlists.map { PlaylistRow(it.id, it.name, it.songCount, it) }
                 val shown = if (onlyDown) all.filter { it.id in downloadedCollections } else all
-                // Tablet: no «Nueva playlist» square (Jorge, 11-nov); the + at the top does it.
-                val cells: List<Any> = (if (onlyDown || tablet) emptyList<Any>() else listOf(NewPlaylistCell)) + shown
+                // No «Nueva playlist» square (Jorge, 11-nov, on a tablet; Rubén, 19-nov, also on the
+                // phone: «ya está también arriba a la derecha»): the + at the top does it.
+                val cells: List<Any> = shown
                 if (!native) gridRows("plv", shown, otherCols, side, bodyLayer, rowGap = rowGapOf(chosen)) { p ->
                     LibItemView(
                         LibItem(

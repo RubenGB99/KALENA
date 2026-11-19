@@ -11,6 +11,10 @@
         {
           "type": "arreglo",
           "text": "Material: al abrir un artista con foto ancha o vídeo, la foto ancha entra con un fundido en vez de aparecer de golpe, y llega antes (primero una copia pequeña; en un artista ya visitado, desde el primer momento)"
+        },
+        {
+          "type": "cambio",
+          "text": "Playlists: sin el cuadro «Nueva playlist» en la lista (Galaxy y Material); se crea con el «+» de arriba a la derecha"
         }
       ]
     },
