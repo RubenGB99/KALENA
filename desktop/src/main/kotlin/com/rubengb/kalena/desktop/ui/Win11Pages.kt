@@ -203,7 +203,7 @@ private fun Group(title: String, options: List<Pair<String, String>>, selected: 
 fun Choice(label: String, selected: Boolean, onClick: () -> Unit) {
     Box(
         Modifier.height(30.dp).clip(RoundedCornerShape(4.dp))
-            .background(if (selected) Fluent.accent else Fluent.control)
+            .background(if (selected) LocalLook.current.highlight else Fluent.control)
             .then(if (selected) Modifier else Modifier.border(1.dp, Fluent.controlStroke, RoundedCornerShape(4.dp)))
             .clickable(onClickLabel = label, onClick = onClick).padding(horizontal = 12.dp),
         contentAlignment = Alignment.Center,
@@ -295,7 +295,7 @@ fun IconTextButton(icon: ImageVector, label: String, onClick: () -> Unit, accent
     val hovered by hover.collectIsHoveredAsState()
     Row(
         Modifier.height(32.dp).clip(RoundedCornerShape(4.dp))
-            .background(if (accent) Fluent.accent.copy(alpha = if (hovered) 0.9f else 1f) else if (hovered) Fluent.controlHover else Fluent.control)
+            .background(if (accent) LocalLook.current.highlight.copy(alpha = if (hovered) 0.9f else 1f) else if (hovered) Fluent.controlHover else Fluent.control)
             .then(if (accent) Modifier else Modifier.border(1.dp, Fluent.controlStroke, RoundedCornerShape(4.dp)))
             .hoverable(hover).clickable(onClickLabel = label, onClick = onClick).padding(horizontal = 14.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -335,7 +335,7 @@ fun SongTableRow(app: AppState, number: Int, song: Song, onPlay: () -> Unit) {
     val playing = LocalPlayerState.current.current?.id == song.id
     val hover = remember { MutableInteractionSource() }
     val hovered by hover.collectIsHoveredAsState()
-    val colour = if (playing) Fluent.accent else Fluent.text
+    val colour = if (playing) LocalLook.current.highlight else Fluent.text
     Row(
         Modifier.fillMaxWidth().height(52.dp).clip(RoundedCornerShape(4.dp))
             .background(if (playing || hovered) Color.White.copy(alpha = 0.06f) else Color.Transparent)
@@ -345,7 +345,7 @@ fun SongTableRow(app: AppState, number: Int, song: Song, onPlay: () -> Unit) {
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         Box(Modifier.width(40.dp)) {
-            if (playing) Icon(Icons.Rounded.GraphicEq, "Sonando", tint = Fluent.accent, modifier = Modifier.size(16.dp))
+            if (playing) Icon(Icons.Rounded.GraphicEq, "Sonando", tint = LocalLook.current.highlight, modifier = Modifier.size(16.dp))
             else Text(number.toString(), style = Fluent.style(13, color = Fluent.textSecondary))
         }
         Row(Modifier.weight(3f), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -371,7 +371,7 @@ fun ProfileScreen(app: AppState) {
     val name = p?.name ?: app.session?.userName.orEmpty()
     // Galaxy (review of Windows 1.4.0): centred, at most 1120 wide, in Galaxy's gold.
     val galaxy = LocalLook.current.galaxy
-    val accent = if (galaxy) GalaxyAccent else Fluent.accent
+    val accent = if (galaxy) GalaxyAccent else LocalLook.current.highlight
     // The «Inicio» of Ajustes (Jorge, 12-nov: Ajustes as Windows' own, «Inicio sería la pantalla de Perfil»).
     val centred: Modifier = Modifier.widthIn(max = 1100.dp)
     ScrollList(app, Modifier.fillMaxSize().padding(start = 8.dp, end = 32.dp, top = 8.dp)) {
@@ -574,7 +574,7 @@ private fun Radio(title: String, subtitle: String?, selected: Boolean, onClick: 
     ) {
         Box(
             Modifier.size(20.dp).clip(CircleShape)
-                .then(if (selected) Modifier.border(5.dp, Fluent.accent, CircleShape).background(Color.Black) else Modifier.border(1.dp, Color.White.copy(alpha = 0.6f), CircleShape)),
+                .then(if (selected) Modifier.border(5.dp, LocalLook.current.highlight, CircleShape).background(Color.Black) else Modifier.border(1.dp, Color.White.copy(alpha = 0.6f), CircleShape)),
         )
         Column {
             Text(title, style = Fluent.style(14))
@@ -590,7 +590,7 @@ fun Toggle(on: Boolean, onChange: (Boolean) -> Unit) {
         Text(if (on) "Activado" else "Desactivado", style = Fluent.style(14, color = Fluent.textSecondary))
         Box(
             Modifier.size(40.dp, 20.dp).clip(RoundedCornerShape(10.dp))
-                .background(if (on) Fluent.accent else Color.Transparent)
+                .background(if (on) LocalLook.current.highlight else Color.Transparent)
                 .then(if (on) Modifier else Modifier.border(1.dp, Color.White.copy(alpha = 0.6f), RoundedCornerShape(10.dp)))
                 .clickable(onClickLabel = if (on) "Desactivar" else "Activar") { onChange(!on) }
                 .padding(horizontal = 4.dp),

@@ -143,7 +143,7 @@ private fun NavRow(icon: ImageVector, tint: Color, label: String, selected: Bool
             .background(if (selected) Color.White.copy(alpha = 0.07f) else if (hovered) Color.White.copy(alpha = 0.04f) else Color.Transparent)
             .hoverable(hover).clickable(onClickLabel = label, onClick = onClick).pointerHoverIcon(PointerIcon.Hand),
     ) {
-        if (selected) Box(Modifier.align(Alignment.CenterStart).width(3.dp).height(16.dp).clip(RoundedCornerShape(2.dp)).background(Fluent.accent))
+        if (selected) Box(Modifier.align(Alignment.CenterStart).width(3.dp).height(16.dp).clip(RoundedCornerShape(2.dp)).background(LocalLook.current.highlight))
         Row(Modifier.fillMaxSize().padding(horizontal = 14.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
             Icon(icon, null, tint = tint, modifier = Modifier.size(20.dp))
             Text(label, style = Fluent.style(14))
