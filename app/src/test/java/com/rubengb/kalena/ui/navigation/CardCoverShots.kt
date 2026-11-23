@@ -337,19 +337,20 @@ open class CardCoverShots : MaterialShots() {
         var dispatcher: OnBackPressedDispatcher? = null
         scene { _, d -> dispatcher = d }
         open()
-        repeat(60) { compose.mainClock.advanceTimeBy(16) }
+        repeat(60) { compose.mainClock.advanceTimeBy(16); if (it % 5 == 0 && it < 40) shot("playlist_open_%02d".format(it)) }
         compose.runOnIdle { dispatcher!!.dispatchOnBackStarted(BackEventCompat(10f, 1000f, 0f, BackEventCompat.EDGE_LEFT)) }
         for (k in 0..47) {
             val p = (k * 0.02f).coerceAtMost(0.94f)
             compose.runOnIdle { dispatcher!!.dispatchOnBackProgressed(BackEventCompat(10f + 900f * p, 1000f, p, BackEventCompat.EDGE_LEFT)) }
             compose.mainClock.advanceTimeBy(16)
+            if (k % 6 == 0) shot("playlist_back_gesture_%02d".format(k))
         }
         // Held there a while, as in the video.
         repeat(40) { compose.mainClock.advanceTimeBy(16) }
         shot("playlist_back_held")
         val held = compose.onRoot().captureToImage().asAndroidBitmap()
         compose.runOnIdle { dispatcher!!.onBackPressed() }
-        repeat(60) { compose.mainClock.advanceTimeBy(16) }
+        repeat(60) { compose.mainClock.advanceTimeBy(16); if (it % 4 == 0 && it < 24) shot("playlist_back_release_%02d".format(it)) }
         shot("playlist_back_landed")
         val landed = compose.onRoot().captureToImage().asAndroidBitmap()
         // Around the card (the K's corner and the name's) the held frame is the landed one.
