@@ -9,6 +9,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -190,6 +191,8 @@ internal data class CardOrigin(
     val picture: coil3.Image? = null,
     /** The card's mark (a playlist's frame, K and name), drawn on the travelling picture (3.3.3). */
     val mark: com.rubengb.kalena.ui.components.CoverMark? = null,
+    /** The card's cover's shape, for that mark. */
+    val markShape: Shape? = null,
 )
 
 @Stable
@@ -292,7 +295,7 @@ class CardTransform {
             .filter { (_, r) -> visible(r) >= 0.6f * r.width * r.height }
             .maxByOrNull { (_, r) -> r.width * r.height }
             ?: return false
-        origins[leaving.id] = CardOrigin(back.id, item, rect, radiusOf(spot.shape, rect.size), spot.ref, spot.localPath, spot.size, spot.monogram, spot.picture?.current, spot.mark)
+        origins[leaving.id] = CardOrigin(back.id, item, rect, radiusOf(spot.shape, rect.size), spot.ref, spot.localPath, spot.size, spot.monogram, spot.picture?.current, spot.mark, spot.shape)
         // Open already: going back it closes into the card.
         opened += leaving.id
         return true
@@ -344,7 +347,7 @@ class CardTransform {
             ?: candidates.singleOrNull()?.takeIf { it.third <= reach * 3 }
             ?: return false
         val (spot, rect) = found
-        origins[target.id] = CardOrigin(initial.id, item, rect, radiusOf(spot.shape, rect.size), spot.ref, spot.localPath, spot.size, spot.monogram, spot.picture?.current, spot.mark)
+        origins[target.id] = CardOrigin(initial.id, item, rect, radiusOf(spot.shape, rect.size), spot.ref, spot.localPath, spot.size, spot.monogram, spot.picture?.current, spot.mark, spot.shape)
         return true
     }
 
@@ -990,11 +993,20 @@ private fun MaterialCardPage(
                         // A playlist's frame, K and name, as on its card (3.3.3, Jorge's video of
                         // 23-nov: they were missing on the way and popped in as it landed).
                         origin.mark?.let { mark ->
-                            com.rubengb.kalena.ui.material.MaterialPlaylistMark(
-                                // (The page's header cover's corner: COLLECTION's 28, as in topHero.)
-                                origin.ref, origin.localPath ?: com.rubengb.kalena.offline.OfflineArtwork.pathFor(origin.ref), RoundedCornerShape(28.dp),
-                                title = mark.title?.takeIf { mark.alwaysName || Sonora.visual.playlistNames.onCover },
-                            )
+                            // Drawn the card's size and scaled with the picture, so the K, the frame
+                            // and the name are the card's own all the way (at the header's size the
+                            // K's minimum made it smaller than on the card, and it grew on landing).
+                            val cw = with(density) { origin.rect.width.toDp() }
+                            val ch = with(density) { origin.rect.height.toDp() }
+                            androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxSize(), contentAlignment = androidx.compose.ui.Alignment.Center) {
+                                val k = if (cw.value > 0f) maxWidth / cw else 1f
+                                Box(Modifier.requiredSize(cw, ch).graphicsLayer { scaleX = k; scaleY = k }) {
+                                    com.rubengb.kalena.ui.material.MaterialPlaylistMark(
+                                        origin.ref, origin.localPath ?: com.rubengb.kalena.offline.OfflineArtwork.pathFor(origin.ref), origin.markShape ?: RoundedCornerShape(20.dp),
+                                        title = mark.title?.takeIf { mark.alwaysName || Sonora.visual.playlistNames.onCover },
+                                    )
+                                }
+                            }
                         }
                     } else androidx.compose.runtime.CompositionLocalProvider(LocalArtSpots provides null) {
                         Artwork(origin.ref.takeIf { it.tag != null || origin.localPath != null }, contentDescription = null, modifier = Modifier.fillMaxSize(), size = origin.size, shape = RectangleShape, localPath = origin.localPath, monogram = origin.monogram, mark = origin.mark, onPicture = { standReady = true })
