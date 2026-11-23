@@ -483,6 +483,75 @@ private fun SettingsCategoryScreen(category: SettingsCategory, contentPadding: P
                             { v -> update { it.copy(continueWithInstantMix = v) } },
                         )
                     }
+                    // Kalena Connect with Kalena closed (3.4.0, Jorge, 23-nov).
+                    SettingsGroup("Kalena Connect") {
+                        SettingSwitch(
+                            "Seguir con Kalena cerrada",
+                            "Lo que suene en tus otros dispositivos aparece aquí al momento, también con Kalena cerrada o la pantalla apagada, con sus botones en la pantalla de bloqueo. Deja una notificación fija de Kalena Connect.",
+                            s.connectInBackground,
+                            { v -> update { it.copy(connectInBackground = v) } },
+                        )
+                        if (s.connectInBackground) {
+                            val ctx = androidx.compose.ui.platform.LocalContext.current
+                            val power = ctx.getSystemService(android.os.PowerManager::class.java)
+                            var free by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(power?.isIgnoringBatteryOptimizations(ctx.packageName) == true) }
+                            // Checked again on coming back from Android's question.
+                            androidx.compose.runtime.LaunchedEffect(Unit) {
+                                while (true) { kotlinx.coroutines.delay(1_500); free = power?.isIgnoringBatteryOptimizations(ctx.packageName) == true }
+                            }
+                            // Without notifications (Android 13+) nothing of it shows: said here, with the way to allow them.
+                            var notify by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(true) }
+                            androidx.compose.runtime.LaunchedEffect(Unit) {
+                                while (true) {
+                                    notify = android.os.Build.VERSION.SDK_INT < 33 || androidx.core.content.ContextCompat.checkSelfPermission(ctx, android.Manifest.permission.POST_NOTIFICATIONS) == android.content.pm.PackageManager.PERMISSION_GRANTED
+                                    kotlinx.coroutines.delay(1_500)
+                                }
+                            }
+                            if (!notify) {
+                                Divider()
+                                SettingClick(
+                                    "Permitir las notificaciones",
+                                    null,
+                                    onClick = {
+                                        runCatching {
+                                            ctx.startActivity(android.content.Intent(android.provider.Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(android.provider.Settings.EXTRA_APP_PACKAGE, ctx.packageName))
+                                        }
+                                    },
+                                    subtitle = "Sin ellas no se ve la música de tus otros dispositivos ni sus botones en la pantalla de bloqueo.",
+                                )
+                            }
+                            Divider()
+                            SettingClick(
+                                "Que Android no la cierre",
+                                if (free) "Hecho" else null,
+                                onClick = {
+                                    if (!free) runCatching {
+                                        @android.annotation.SuppressLint("BatteryLife")
+                                        val ask = android.content.Intent(android.provider.Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, android.net.Uri.parse("package:" + ctx.packageName))
+                                        ctx.startActivity(ask)
+                                    }
+                                },
+                                subtitle = "Algunos móviles cierran las apps en segundo plano para ahorrar batería. Así Kalena Connect sigue funcionando.",
+                                enabled = !free,
+                            )
+                            Divider()
+                            // Jorge, 23-nov (as LeoHome): the notification can be hidden and it keeps working.
+                            SettingClick(
+                                "Ocultar la notificación",
+                                null,
+                                onClick = {
+                                    runCatching {
+                                        ctx.startActivity(
+                                            android.content.Intent(android.provider.Settings.ACTION_CHANNEL_NOTIFICATION_SETTINGS)
+                                                .putExtra(android.provider.Settings.EXTRA_APP_PACKAGE, ctx.packageName)
+                                                .putExtra(android.provider.Settings.EXTRA_CHANNEL_ID, com.rubengb.kalena.connect.ConnectPresenceService.IDLE_CHANNEL_ID),
+                                        )
+                                    }
+                                },
+                                subtitle = "Desactiva «Kalena Connect en espera» y no se verá; Kalena Connect sigue funcionando igual. La música de otros dispositivos sí se verá.",
+                            )
+                        }
+                    }
                     SettingsGroup("Auriculares") {
                         SettingSwitch(
                             "Reanudar al reconectar",

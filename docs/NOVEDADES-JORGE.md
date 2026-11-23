@@ -6,6 +6,15 @@ versión y lo que cambia, sin detalles técnicos.
 
 ## Versiones nuevas
 
+### 3.4.0 — Kalena Connect con Kalena cerrada (23-nov)
+- **Lo que suena en cualquier Kalena aparece en las demás al momento**, aunque estén bloqueadas, cerradas,
+  en segundo plano o con la pantalla apagada: como reproductor en la notificación y en la pantalla de
+  bloqueo, con carátula y botones que mandan en el otro dispositivo. El reloj también lo enseña.
+- En Ajustes → Reproducción → Kalena Connect: «Seguir con Kalena cerrada» (encendido de serie), «Que
+  Android no la cierre» (para los móviles que cierran apps para ahorrar batería) y «Ocultar la
+  notificación» (la de «en espera» se puede quitar y sigue funcionando, como en LeoHome).
+- Sale junto con Kalena para Windows 1.9.0 (las dos a la vez).
+
 ### 3.3.5 — Tus cambios del 23-nov (incluye la 3.3.2, que no salió)
 - **Canciones:** al pulsar una canción suena justo esa, y detrás las que ves debajo. Antes, con «Recientes»,
   «Más escuchadas» o títulos repetidos, a veces sonaba otra.
