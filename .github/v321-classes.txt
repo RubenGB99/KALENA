@@ -1,2 +1,3 @@
-CardCoverShots.gestureHeldOnAPlaylistCard
+CiderTrialPhoneShots
+BarShots
 SUITE
