@@ -34,6 +34,21 @@ open class PlayerShots : MaterialShots() {
 
     @Test fun playing() = render("player_playing", true)
 
+    @Test fun galaxyPlaying() {
+        assumeTrue(System.getProperty("shots") != null)
+        playing(song("SUPERESTRELLA", "Aitana"), isPlaying = true)
+        compose.mainClock.autoAdvance = false
+        setGalaxy {
+            val nav = rememberNavController()
+            val navigator = remember(nav) { AppNavigator(nav) {} }
+            val morph = remember { PlayerMorph() }
+            LaunchedEffect(Unit) { morph.progress.snapTo(1f) }
+            CompositionLocalProvider(LocalNavigator provides navigator, LocalPlayerMorph provides morph) { FullPlayer(onCollapse = {}) }
+        }
+        repeat(20) { compose.mainClock.advanceTimeBy(100) }
+        shot("player_galaxy_playing")
+    }
+
     @Test fun paused() = render("player_paused", false)
 
     @Test fun queue() {
