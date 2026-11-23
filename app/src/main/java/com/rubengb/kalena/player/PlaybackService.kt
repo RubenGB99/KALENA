@@ -153,6 +153,7 @@ class PlaybackService : MediaLibraryService() {
         observeSettings()
         observeEqualizerCapabilities()
         observeSession()
+        observeRemote()
         observeFavorites()
         restoreQueue()
         periodicSave()
@@ -160,6 +161,34 @@ class PlaybackService : MediaLibraryService() {
     }
 
     override fun onGetSession(controllerInfo: MediaSession.ControllerInfo): MediaLibrarySession = session
+
+    /**
+     * Kalena Connect (3.4.0): while this device controls another one and the local queue is
+     * stopped, the lock screen shows only the other device's card (ConnectPresenceService), not a
+     * second one with the paused local song.
+     */
+    private fun showingRemote(): Boolean =
+        container.connect.controlling.value != null && !player.playWhenReady
+
+    override fun onUpdateNotification(session: MediaSession, startInForegroundRequired: Boolean) {
+        if (showingRemote() && !startInForegroundRequired) {
+            // Not foreground while stopped; out of it in any case, and its card removed.
+            stopForeground(STOP_FOREGROUND_REMOVE)
+            getSystemService(android.app.NotificationManager::class.java)
+                ?.cancel(DefaultMediaNotificationProvider.DEFAULT_NOTIFICATION_ID)
+            return
+        }
+        super.onUpdateNotification(session, startInForegroundRequired)
+    }
+
+    private fun observeRemote() {
+        scope.launch {
+            container.connect.controlling
+                .map { it != null }
+                .distinctUntilChanged()
+                .collect { onUpdateNotification(session, false) }
+        }
+    }
 
     override fun onTaskRemoved(rootIntent: Intent?) {
         if (!player.playWhenReady || player.mediaItemCount == 0) {
