@@ -1,3 +1,2 @@
 CiderTrialPhoneShots
-BarShots
-SUITE
+PlayerShots
