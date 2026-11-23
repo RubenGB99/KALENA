@@ -321,6 +321,21 @@ ver la lista de comprobación manual más abajo.
 - Reproductor, controles y letras: campos de `AppSettings` leídos por `FullPlayer`, `PlayerControls`
   y `LyricsView`. Tema «Negro» (AMOLED) y color dinámico (Material You, Android 12+).; cabecera de artista (`HeroPhoto`): en móvil la cabecera toma la forma de la foto (`aspectRatio(shape.coerceIn(1/1,24, 1))`, la forma se lee al cargarla y hasta entonces se supone cuadrada), así la foto la llena entera y sin nada añadido; en tablet, si la foto mide menos de `WIDE_FIT_BELOW` 1,5 de ancho/alto (leído con `onPicture` de `Artwork` o `onSuccess` de Coil; hasta que carga se supone 16:9 para la ancha de Apple o el fondo de Jellyfin y 1 para la foto), se dibuja entera a todo el alto de la franja (`fillMaxHeight` + `aspectRatio`) con los lados fundidos (máscara `DstIn` en capa `Offscreen`), y a los lados `EdgeSides`: la foto leída a 200 px (`EDGE_SOURCE_PX`), y por cada fila el color medio de su 3 % exterior de cada lado (`EDGE_COLUMN`), promediado con 10 filas arriba y abajo (`EDGE_SMOOTH`; `edgeColours`, probado en `EdgeColoursTest`), pintado en rectángulos hasta el borde de la pantalla y bajo el borde fundido de la foto (`SIDE_FADE` 0,08 con curva de salida rápida); las anchas se recortan como antes (`WIDE_KEEP_TOP`); el degradado (`drawHeroFade`, en la capa propia de la cabecera): desde `SHADOW_FROM` 0,4 el color de la página con `BlendMode.Luminosity` (la foto baja a su luminosidad sin perder tono ni saturación) y desde `TINT_FROM` 0,75 el color de la página normal, ambos con smoothstep de `FADE_STEPS` 10 paradas (`smoothFrom`); sin `Luminosity` (antes de Android 10) solo el color de la página desde `FADE_FROM` 0,5
 
+## Windows 1.8.0 — una distribución para los dos estilos (Jorge, 23-nov)
+- `KalenaWindow` dibuja siempre `GalaxyWindow` (con `key(look.galaxy)`: al cambiar de estilo se rehace
+  entera); Material solo cambia el aspecto. `AppState`: Inicio es la primera página y las secciones
+  arrancan historial igual en los dos; `Main`: barra de título fundida y `GalaxyMini` en los dos.
+- Las opciones de Galaxy en los dos (`Screens.kt`, `RadioPages.kt`, `Win11Pages.kt`: sin ramas por estilo).
+- Aspecto: `GalaxyAccent`, `GalaxyText`, `GalaxyTextSecondary`, `GalaxyBlack`, `OnAccent` y
+  `galaxyGlass` leen `LocalLook` (Material: `primary`, `onSurface`, `onSurfaceVariant`, `surface`,
+  `onPrimary`, `surfaceContainerHigh`); `coverCorner(galaxy, material)` para las esquinas; `MaterialAura`
+  en lugar de `PageGlowLayer`/`FullPlayerAurora`; pestaña de la barra en píldora `secondaryContainer`;
+  play relleno; botones en píldora; `Fluent.override` = Google Sans Flex en Material; `Fluent.accent` →
+  `LocalLook.current.highlight` en Ajustes, mini y radio (Galaxy sigue con el color de Windows).
+- Las piezas viejas de Material (menú lateral, panel, su reproductor y su mini) quedan sin usar.
+- `ScreensRenderTest` dibuja Inicio, Álbumes, Playlists, Artista, Radio, Ajustes, álbum, reproductor y
+  mini en los dos estilos.
+
 ## 3.3.1 — Foto ancha del artista sin saltos (Rubén, 19-nov)
 - `MaterialArtistPage`: `widePreview` (copia de 640 px) y la grande encima; fundido de 450 ms (`wideFade`), la foto
   de debajo no cambia de sitio hasta acabar el fundido. `AppleLooks.peekArtist` para saber desde el primer

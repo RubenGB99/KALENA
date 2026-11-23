@@ -6,6 +6,18 @@ versión y lo que cambia, sin detalles técnicos.
 
 ## Versiones nuevas
 
+### Windows 1.8.0 — Galaxy y Material, la misma ventana (23-nov)
+Lo que pediste: en Windows, igual que en el móvil y la tablet, solo cambia el aspecto.
+- **Material usa la distribución de Galaxy:** la barra de arriba con las secciones y «Buscar», Inicio, el
+  reproductor flotando abajo y el reproductor completo con letra y cola. Ya no hay menú a la izquierda ni
+  panel a la derecha.
+- **Las mismas opciones en los dos:** «Visualización» (lista o cuadrícula y columnas), ordenar las playlists a
+  mano arrastrando, mover canciones dentro de una playlist, las páginas de álbum, artista y radio de Galaxy,
+  y elegir las secciones de la barra en Ajustes.
+- **Material con su aspecto:** el aura con el color de la canción (sin los brillos de Galaxy), la sección
+  elegida en una píldora, el play relleno de color, «Reproducir» y «Aleatorio» como píldoras, esquinas más
+  redondas, la letra de Google y Ajustes con el color de la carátula. Galaxy no cambia.
+
 ### 3.3.1 — Arreglos (19-nov)
 - Material: la foto de «Artista del día» en Inicio, redonda.
 - Material: con el orden «A mano», mantén pulsada una playlist y arrástrala para moverla, como en Galaxy.
