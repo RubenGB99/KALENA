@@ -53,8 +53,12 @@ data class ConnectDevice(
     val repeat: String = "RepeatNone",
     /** When [positionMs] was read. */
     val readAtMs: Long = System.currentTimeMillis(),
+    /** How long ago it last reported its playback to Jellyfin (null: unknown). */
+    val checkInAgeMs: Long? = null,
 ) {
     val playing: Boolean get() = nowPlayingId != null && !paused
+    /** Playing, as Jellyfin says, but silent for too long: gone (as the phone's isStale). */
+    val stale: Boolean get() = playing && (checkInAgeMs ?: 0L) > Connect.STALE_MS
 }
 
 /**
@@ -111,7 +115,9 @@ class Connect(private val app: AppState, private val jellyfin: Jellyfin, private
     // ---------------------------------------------------------- Following on its own (1.9.0)
 
     /** A ping of another Kalena: read the devices at once (see [followOthers]). */
-    private val wake = kotlinx.coroutines.flow.MutableSharedFlow<Unit>(extraBufferCapacity = 1)
+    private val wake = kotlinx.coroutines.channels.Channel<Unit>(kotlinx.coroutines.channels.Channel.CONFLATED)
+    /** Not following on its own until then: the music just moved (Jellyfin still shows the old device playing). */
+    private var followAfter = 0L
     private var follower: Job? = null
     /** A device whose music this computer stopped showing, and its song then (not followed again until it changes). */
     private var dismissed: Pair<String, String?>? = null
@@ -134,18 +140,18 @@ class Connect(private val app: AppState, private val jellyfin: Jellyfin, private
         follower = scope.launch {
             while (isActive) {
                 val local = app.player?.local?.value
-                if (controlled == null && local?.playing != true && jellyfin.session != null) {
+                if (controlled == null && local?.playing != true && jellyfin.session != null && System.currentTimeMillis() >= followAfter) {
                     val list = runCatching { devices() }.getOrNull()
                     if (list != null) {
                         dismissed?.let { (key, song) ->
                             val d = list.firstOrNull { (it.deviceId ?: it.sessionId) == key }
                             if (d == null || d.nowPlayingId != song) dismissed = null
                         }
-                        list.firstOrNull { it.client == "Kalena" && it.playing && (it.deviceId ?: it.sessionId) != dismissed?.first }
+                        list.firstOrNull { it.client == "Kalena" && it.playing && !it.stale && (it.deviceId ?: it.sessionId) != dismissed?.first }
                             ?.let { control(it.copy(queueIds = runCatching { queueOf(it) }.getOrDefault(it.queueIds))) }
                     }
                 }
-                if (kotlinx.coroutines.withTimeoutOrNull(FOLLOW_EVERY_MS) { wake.first() } != null) delay(PING_SETTLE_MS)
+                if (kotlinx.coroutines.withTimeoutOrNull(FOLLOW_EVERY_MS) { wake.receive() } != null) delay(PING_SETTLE_MS)
             }
         }
     }
@@ -188,6 +194,12 @@ class Connect(private val app: AppState, private val jellyfin: Jellyfin, private
                 .distinctUntilChanged()
                 // A moment's wait, so dragging the volume sends one report and not fifty.
                 .collectLatest { delay(400); report() }
+        }
+        // Music starting here while another device is followed: stop following it (one device plays).
+        scope.launch {
+            player.local.map { it.playing }.distinctUntilChanged().drop(1).collect { playing ->
+                if (playing && controlled != null) stopControlling()
+            }
         }
         // A new song, a play or a pause: the other Kalena are pinged (Windows 1.9.0).
         scope.launch {
@@ -262,7 +274,7 @@ class Connect(private val app: AppState, private val jellyfin: Jellyfin, private
                     }
                 }
                 // Another Kalena's music changed (Windows 1.9.0): read the devices now, nothing else.
-                "GeneralCommand" -> if (isPing(data)) { wake.tryEmit(Unit); return }
+                "GeneralCommand" -> if (isPing(data)) { wake.trySend(Unit); return }
             }
             when (type) {
                 // An order for this computer: it stops controlling another one first.
@@ -370,6 +382,9 @@ class Connect(private val app: AppState, private val jellyfin: Jellyfin, private
             volume = (state?.get("VolumeLevel") as? JsonPrimitive)?.intOrNull,
             shuffle = state?.str("PlaybackOrder").equals("Shuffle", ignoreCase = true),
             repeat = state?.str("RepeatMode") ?: "RepeatNone",
+            checkInAgeMs = (s.str("LastPlaybackCheckIn") ?: s.str("LastActivityDate"))?.let { at ->
+                runCatching { System.currentTimeMillis() - java.time.Instant.parse(at).toEpochMilli() }.getOrNull()
+            },
         )
     }
 
@@ -444,6 +459,7 @@ class Connect(private val app: AppState, private val jellyfin: Jellyfin, private
                 val index = list.indexOfFirst { it.id == playingId }.coerceAtLeast(0)
                 runCatching { jellyfin.playstateOn(fresh.sessionId, "Pause") }
                 val position = if (fresh.paused) fresh.positionMs else shown?.positionMs ?: fresh.positionNow()
+                followAfter = System.currentTimeMillis() + MOVE_SETTLE_MS
                 stopControlling()
                 app.player?.play(list, index, PlayContext(PlayContext.Kind.SEARCH, fresh.name), startMs = position)
                 app.say("Sonando en este equipo")
@@ -652,6 +668,10 @@ class Connect(private val app: AppState, private val jellyfin: Jellyfin, private
         private const val PING_SETTLE_MS = 600L
         /** With nothing to follow, the other devices are looked at this often (and at once on a ping). */
         private const val FOLLOW_EVERY_MS = 4_000L
+        /** After the music moves, how long before following on its own again. */
+        private const val MOVE_SETTLE_MS = 6_000L
+        /** A device playing that has not reported for this long is gone (closed, without connection): as the phone's. */
+        const val STALE_MS = 90_000L
         /** How often the controlled device is read (its second moves on in between). */
         private const val READ_EVERY_MS = 1_500L
         private const val HOLD_MS = 2_500L

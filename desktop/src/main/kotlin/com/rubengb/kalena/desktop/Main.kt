@@ -40,6 +40,13 @@ import androidx.compose.ui.window.Tray
 /** Kalena for Windows: the main window and, while minimised and playing, the small one on top. */
 fun main() {
     val store = Store()
+    // One Kalena at a time (Windows 1.9.0: with the tray, opening it again from Inicio is likely):
+    // a second one asks the first to come forward and goes.
+    val instance = SingleInstance(store.dir)
+    if (!instance.claim()) {
+        instance.askToShow()
+        return
+    }
     val prefs = store.prefs()
     val computer = runCatching { InetAddress.getLocalHost().hostName }.getOrNull()?.takeIf { it.isNotBlank() } ?: "Windows"
     val jellyfin = Jellyfin(prefs.deviceId, computer, BuildInfo.VERSION)
@@ -72,19 +79,27 @@ fun main() {
             app.saveWindow(windowState.placement == WindowPlacement.Maximized)
             inTray = true
         }
+        var mainWindow by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf<java.awt.Window?>(null) }
         fun bringBack() {
             inTray = false
+            app.miniShown = false
             windowState.isMinimized = false
+            mainWindow?.let { w -> java.awt.EventQueue.invokeLater { w.toFront(); w.requestFocus() } }
         }
-        Tray(
-            icon = icon,
-            tooltip = app.player?.state?.value?.current?.let { "Kalena · ${it.title}" } ?: "Kalena",
-            onAction = ::bringBack,
-            menu = {
-                Item("Abrir Kalena", onClick = ::bringBack)
-                Item("Salir de Kalena", onClick = ::close)
-            },
-        )
+        // Another Kalena opened from Inicio asks this one to come forward.
+        LaunchedEffect(Unit) { instance.listen { bringBack() } }
+        if (app.prefs.keepInTray) {
+            val playing by (app.player?.state ?: kotlinx.coroutines.flow.MutableStateFlow(com.rubengb.kalena.desktop.player.PlayerState())).collectAsState()
+            Tray(
+                icon = icon,
+                tooltip = playing.current?.let { "Kalena · ${it.title}" } ?: "Kalena",
+                onAction = ::bringBack,
+                menu = {
+                    Item("Abrir Kalena", onClick = ::bringBack)
+                    Item("Salir de Kalena", onClick = ::close)
+                },
+            )
+        }
         // Whether there is a newer Kalena: a while after opening, then twice a day while open.
         LaunchedEffect(Unit) {
             kotlinx.coroutines.delay(8_000)
@@ -114,6 +129,7 @@ fun main() {
             // Windows list 3, point 12: in Galaxy, Kalena's bar is the window's caption.
             var merged by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
             LaunchedEffect(Unit) {
+                mainWindow = window
                 window.minimumSize = java.awt.Dimension(1000, 640)
                 // Windows' own bar in Kalena's colours (dark, as the design's), so the window
                 // moves, snaps to half the screen, takes Win + arrows and resizes as any other.
