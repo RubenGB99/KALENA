@@ -117,6 +117,12 @@ fun MaterialMiniPlayer(
     cider: Boolean = false,
     collapse: () -> Float = { 0f },
     contentAlpha: () -> Float = { 1f },
+    /**
+     * The phone's bar folding as Galaxy's (3.3.3, Jorge, 23-nov): 0 → 1 as the mini narrows into
+     * the middle of the folded row; its play, «next» and progress go (play is the round button on
+     * the right of the row then).
+     */
+    narrow: () -> Float = { 0f },
 ) {
     val container = LocalAppContainer.current
     val navigator = LocalNavigator.current
@@ -331,6 +337,7 @@ fun MaterialMiniPlayer(
                         // The progress, a 3 line under the texts.
                         if (!radio && !ghost) Box(
                             Modifier
+                                .graphicsLayer { alpha = (1f - narrow().coerceIn(0f, 1f) * 2f).coerceIn(0f, 1f) }
                                 .padding(top = 6.dp)
                                 .fillMaxWidth()
                                 .height(3.dp)
@@ -343,9 +350,18 @@ fun MaterialMiniPlayer(
                                 },
                         )
                     }
-                    Spacer(Modifier.width(8.dp))
-                    CiderPlay(state.isPlaying, touchable = !ghost && controlsOn, onClick = container.player::togglePlayPause)
-                    MiniControl("skip_next", "Siguiente", touchable = !ghost && controlsOn && state.hasNext, dimmed = !state.hasNext, onClick = container.player::next)
+                    // Narrowing (the bar folding as Galaxy's): play and «next» close up and fade, as
+                    // the classic mini's «next» does (width 96 → 0, fading twice as fast).
+                    val n = narrow().coerceIn(0f, 1f)
+                    if (n < 1f) {
+                        Box(Modifier.width(lerpDp(104.dp, 0.dp, n)).clipToBounds().graphicsLayer { alpha = (1f - narrow().coerceIn(0f, 1f) * 2f).coerceIn(0f, 1f) }) {
+                            Row(Modifier.requiredWidth(104.dp), verticalAlignment = Alignment.CenterVertically) {
+                                Spacer(Modifier.width(8.dp))
+                                CiderPlay(state.isPlaying, touchable = !ghost && controlsOn && n < 0.5f, onClick = container.player::togglePlayPause)
+                                MiniControl("skip_next", "Siguiente", touchable = !ghost && controlsOn && state.hasNext && n < 0.5f, dimmed = !state.hasNext, onClick = container.player::next)
+                            }
+                        }
+                    } else Spacer(Modifier.width(8.dp))
                 }
             } else {
                 Spacer(Modifier.width(12.dp))
