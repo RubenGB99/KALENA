@@ -698,16 +698,21 @@ fun FluentSlider(fraction: Float, onChange: (Float) -> Unit, modifier: Modifier 
 fun PlayRing(playing: Boolean, enabled: Boolean, size: Dp, ring: Dp = 3.dp, onClick: () -> Unit) {
     val hover = remember { MutableInteractionSource() }
     val hovered by hover.collectIsHoveredAsState()
+    // Material (23-nov): a filled circle of its primary, no ring.
+    val scheme = LocalLook.current.scheme
     Box(
         Modifier.size(size).clip(CircleShape)
-            .background(Color.White.copy(alpha = if (hovered && enabled) 0.1f else 0.06f))
-            .border(ring, if (enabled) LocalLook.current.highlight else LocalLook.current.highlight.copy(alpha = 0.4f), CircleShape)
+            .then(
+                if (scheme != null) Modifier.background(if (enabled) scheme.primary else scheme.onSurface.copy(alpha = 0.12f))
+                else Modifier.background(Color.White.copy(alpha = if (hovered && enabled) 0.1f else 0.06f))
+                    .border(ring, if (enabled) LocalLook.current.highlight else LocalLook.current.highlight.copy(alpha = 0.4f), CircleShape),
+            )
             .hoverable(hover)
             .clickable(enabled = enabled, onClickLabel = if (playing) "Pausa" else "Reproducir", onClick = onClick)
             .semantics { contentDescription = if (playing) "Pausa" else "Reproducir" },
         contentAlignment = Alignment.Center,
     ) {
-        Icon(if (playing) Icons.Rounded.Pause else Icons.Rounded.PlayArrow, null, tint = Color.White.copy(alpha = if (enabled) 1f else 0.4f), modifier = Modifier.size(size * 0.42f))
+        Icon(if (playing) Icons.Rounded.Pause else Icons.Rounded.PlayArrow, null, tint = (scheme?.onPrimary ?: Color.White).copy(alpha = if (enabled) 1f else 0.4f), modifier = Modifier.size(size * 0.42f))
     }
 }
 

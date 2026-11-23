@@ -208,7 +208,7 @@ class ScreensRenderTest {
         val scene = ImageComposeScene(400, 132, Density(1f)) {
             val state = app.player!!.state.value
             KalenaTheme(app.look) {
-                androidx.compose.runtime.CompositionLocalProvider(LocalPlayerState provides state) { MiniPlayer(app, {}, {}) }
+                androidx.compose.runtime.CompositionLocalProvider(LocalPlayerState provides state) { com.rubengb.kalena.desktop.ui.GalaxyMini(app) {} }
             }
         }
         render(scene, file)

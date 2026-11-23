@@ -80,8 +80,8 @@ fun GalaxyFullPlayerContent(app: AppState, state: PlayerState, song: Song, tab: 
             Column(Modifier.width(cover * 1.2f).fillMaxHeight(), verticalArrangement = Arrangement.Center) {
                 Cover(
                     app.images, song.art, 900,
-                    Modifier.shadow(18.dp, RoundedCornerShape(10.dp), ambientColor = Color.Black.copy(alpha = 0.35f), spotColor = Color.Black.copy(alpha = 0.35f)).size(cover),
-                    shape = RoundedCornerShape(10.dp), description = "Carátula de ${song.album ?: song.title}",
+                    Modifier.shadow(18.dp, coverCorner(10.dp, 28.dp), ambientColor = Color.Black.copy(alpha = 0.35f), spotColor = Color.Black.copy(alpha = 0.35f)).size(cover),
+                    shape = coverCorner(10.dp, 28.dp), description = "Carátula de ${song.album ?: song.title}",
                 )
                 Text(
                     song.title, style = Fluent.style(48, FontWeight.SemiBold, Color.White).copy(lineHeight = 54.sp),
