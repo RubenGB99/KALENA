@@ -142,6 +142,12 @@ class KalenaConnect(
     /** The device whose playback the player shows and controls (null: this one). */
     val controlling: StateFlow<ConnectDevice?> = _controlling.asStateFlow()
 
+    /**
+     * True while ConnectPresenceService shows the other device's music card (3.4.0). The local
+     * player's card steps aside only then, so there is never two cards nor none.
+     */
+    val remoteCardShown = MutableStateFlow(false)
+
     private val _notices = MutableSharedFlow<String>(extraBufferCapacity = 4)
     /** Short messages for the user («Sonando en …», «… no respondió»), shown by the app. */
     val notices: SharedFlow<String> = _notices.asSharedFlow()

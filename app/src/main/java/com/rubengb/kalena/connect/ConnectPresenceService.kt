@@ -77,8 +77,9 @@ class ConnectPresenceService : Service() {
         container.connect.setBackgroundAwake(true)
         scope.launch {
             combine(container.connect.controlling, container.player.state, container.player.localState) { device, state, local ->
-                // Only the music of another device: what plays here has the player's own notification.
-                val remote = device != null && !local.isPlaying && state.current != null
+                // Only the music of another device: what plays (or is about to play) here has the
+                // player's own notification. Same rule as PlaybackService.showingRemote.
+                val remote = device != null && !local.playWhenReady && state.current != null
                 Shown(
                     device = if (remote) device?.name else null,
                     songId = if (remote) state.current?.id else null,
@@ -134,6 +135,7 @@ class ConnectPresenceService : Service() {
 
     override fun onDestroy() {
         (application as KalenaApp).container.connect.setBackgroundAwake(false)
+        (application as KalenaApp).container.connect.remoteCardShown.value = false
         session?.release()
         session = null
         scope.cancel()
@@ -154,6 +156,7 @@ class ConnectPresenceService : Service() {
             idleNotification()
         } else musicNotification(s)
         manager.notify(NOTIFICATION_ID, notification)
+        (application as KalenaApp).container.connect.remoteCardShown.value = s.songId != null
     }
 
     private fun goForeground(notification: Notification): Boolean = try {

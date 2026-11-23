@@ -49,6 +49,7 @@ import kotlinx.coroutines.MainScope
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.guava.future
@@ -113,7 +114,10 @@ class PlaybackService : MediaLibraryService() {
             .setSessionActivity(sessionActivity())
             .build()
         setMediaNotificationProvider(
-            DefaultMediaNotificationProvider.Builder(this).build().apply { setSmallIcon(R.drawable.ic_notification) }
+            RemoteAwareNotifications(
+                DefaultMediaNotificationProvider.Builder(this).build().apply { setSmallIcon(R.drawable.ic_notification) },
+                ::showingRemote,
+            )
         )
 
         reporter = PlaybackReporter(
@@ -163,30 +167,34 @@ class PlaybackService : MediaLibraryService() {
     override fun onGetSession(controllerInfo: MediaSession.ControllerInfo): MediaLibrarySession = session
 
     /**
-     * Kalena Connect (3.4.0): while this device controls another one and the local queue is
-     * stopped, the lock screen shows only the other device's card (ConnectPresenceService), not a
-     * second one with the paused local song.
+     * Kalena Connect (3.4.0): while ConnectPresenceService shows the other device's card (this one
+     * controls it and the local queue is stopped), the lock screen has only that card, not a second
+     * one with the paused local song. Gated on the card really shown, so it is never none either.
      */
     private fun showingRemote(): Boolean =
-        container.connect.controlling.value != null && !player.playWhenReady
+        container.connect.remoteCardShown.value && !player.playWhenReady
 
-    override fun onUpdateNotification(session: MediaSession, startInForegroundRequired: Boolean) {
-        if (showingRemote() && !startInForegroundRequired) {
-            // Not foreground while stopped; out of it in any case, and its card removed.
+    override fun onUpdateNotificationAsync(
+        session: MediaSession,
+        startInForegroundRequired: Boolean,
+    ): com.google.common.util.concurrent.ListenableFuture<Void?> {
+        // Android 12/12L asks for the foreground before playWhenReady changes: let it through.
+        val foregroundAsk = startInForegroundRequired && Build.VERSION.SDK_INT in 31..32
+        if (showingRemote() && !foregroundAsk) {
             stopForeground(STOP_FOREGROUND_REMOVE)
             getSystemService(android.app.NotificationManager::class.java)
                 ?.cancel(DefaultMediaNotificationProvider.DEFAULT_NOTIFICATION_ID)
-            return
+            return com.google.common.util.concurrent.Futures.immediateVoidFuture()
         }
-        super.onUpdateNotification(session, startInForegroundRequired)
+        return super.onUpdateNotificationAsync(session, startInForegroundRequired)
     }
 
     private fun observeRemote() {
         scope.launch {
-            container.connect.controlling
-                .map { it != null }
+            container.connect.remoteCardShown
                 .distinctUntilChanged()
-                .collect { onUpdateNotification(session, false) }
+                .drop(1)
+                .collect { triggerNotificationUpdate() }
         }
     }
 
@@ -1125,4 +1133,24 @@ class PlaybackService : MediaLibraryService() {
             PlaybackException.ERROR_CODE_PARSING_CONTAINER_UNSUPPORTED,
         )
     }
+}
+
+/**
+ * The player's notification provider, except that a card finished later (its cover loaded) is
+ * dropped while the other device's card is shown (Kalena Connect, 3.4.0): otherwise it would come
+ * back on the lock screen after being removed.
+ */
+@androidx.annotation.OptIn(androidx.media3.common.util.UnstableApi::class)
+private class RemoteAwareNotifications(
+    private val inner: androidx.media3.session.MediaNotification.Provider,
+    private val showingRemote: () -> Boolean,
+) : androidx.media3.session.MediaNotification.Provider by inner {
+    override fun createNotification(
+        mediaSession: MediaSession,
+        mediaButtonPreferences: com.google.common.collect.ImmutableList<CommandButton>,
+        actionFactory: androidx.media3.session.MediaNotification.ActionFactory,
+        onNotificationChangedCallback: androidx.media3.session.MediaNotification.Provider.Callback,
+    ): androidx.media3.session.MediaNotification = inner.createNotification(
+        mediaSession, mediaButtonPreferences, actionFactory,
+    ) { notification -> if (!showingRemote()) onNotificationChangedCallback.onNotificationChanged(notification) }
 }
