@@ -321,6 +321,24 @@ ver la lista de comprobación manual más abajo.
 - Reproductor, controles y letras: campos de `AppSettings` leídos por `FullPlayer`, `PlayerControls`
   y `LyricsView`. Tema «Negro» (AMOLED) y color dinámico (Material You, Android 12+).; cabecera de artista (`HeroPhoto`): en móvil la cabecera toma la forma de la foto (`aspectRatio(shape.coerceIn(1/1,24, 1))`, la forma se lee al cargarla y hasta entonces se supone cuadrada), así la foto la llena entera y sin nada añadido; en tablet, si la foto mide menos de `WIDE_FIT_BELOW` 1,5 de ancho/alto (leído con `onPicture` de `Artwork` o `onSuccess` de Coil; hasta que carga se supone 16:9 para la ancha de Apple o el fondo de Jellyfin y 1 para la foto), se dibuja entera a todo el alto de la franja (`fillMaxHeight` + `aspectRatio`) con los lados fundidos (máscara `DstIn` en capa `Offscreen`), y a los lados `EdgeSides`: la foto leída a 200 px (`EDGE_SOURCE_PX`), y por cada fila el color medio de su 3 % exterior de cada lado (`EDGE_COLUMN`), promediado con 10 filas arriba y abajo (`EDGE_SMOOTH`; `edgeColours`, probado en `EdgeColoursTest`), pintado en rectángulos hasta el borde de la pantalla y bajo el borde fundido de la foto (`SIDE_FADE` 0,08 con curva de salida rápida); las anchas se recortan como antes (`WIDE_KEEP_TOP`); el degradado (`drawHeroFade`, en la capa propia de la cabecera): desde `SHADOW_FROM` 0,4 el color de la página con `BlendMode.Luminosity` (la foto baja a su luminosidad sin perder tono ni saturación) y desde `TINT_FROM` 0,75 el color de la página normal, ambos con smoothstep de `FADE_STEPS` 10 paradas (`smoothFrom`); sin `Luminosity` (antes de Android 10) solo el color de la página desde `FADE_FROM` 0,5
 
+## 3.4.0 — Kalena Connect con Kalena cerrada (Jorge, 23-nov)
+- `ConnectPresenceService` (servicio en primer plano `connectedDevice`, permisos `FOREGROUND_SERVICE_CONNECTED_DEVICE`
+  + `CHANGE_NETWORK_STATE`): mantiene `KalenaConnect` despierto (`setBackgroundAwake`). Canal
+  `kalena_connect_idle` (IMPORTANCE_MIN, desactivable) en espera; al seguir a otro dispositivo, notificación
+  `MediaStyle` con `MediaSession` de plataforma (carátula por `ArtworkProvider`, posición cada 3 s), botones
+  solo si `controlling != null`; también `wearNowPlaying`. `START_NOT_STICKY`; si Android rechaza
+  `startForeground`, se para. Lo arranca `KalenaConnect` con Kalena en pantalla (`connectInBackground` y
+  sesión activa) y `ConnectBootReceiver` (BOOT_COMPLETED, MY_PACKAGE_REPLACED; lee el ajuste guardado con
+  `SettingsRepository.load()`).
+- Aviso entre Kalena: al cambiar la música local (canción o play/pausa, 600 ms después) se manda a las demás
+  sesiones Kalena un `DisplayMessage` con `Header = kalena-ping`; al recibirlo, `wake` (canal conflado) corta
+  la espera de `watch` y se lee al momento. En segundo plano las lecturas de respaldo son cada 10 s (siguiendo)
+  y 30 s (en espera).
+- Ajustes: «Seguir con Kalena cerrada», «Permitir las notificaciones» (si faltan), «Que Android no la cierre»
+  (`ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS`) y «Ocultar la notificación» (ajustes del canal).
+- No comprobado en aparatos reales: la pantalla apagada más de 10 min (reposo profundo), Samsung y su ahorro
+  de batería, y si Android sube el canal mínimo a bajo por ser de un servicio en primer plano.
+
 ## 3.3.5 — Lista de Jorge del 23-nov (Leo)
 - `LibraryViewModel.playSongsFrom(index, loaded)`: la cola empieza por lo que se ve (`shownFrom`, la lista
   con sus huecos `itemSnapshotList`) y sigue con lo del servidor sin repetir (`joinQueue`); antes se pedía

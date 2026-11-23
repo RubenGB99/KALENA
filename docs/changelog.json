@@ -1,6 +1,15 @@
 {
   "versions": [
     {
+      "version": "3.4.0",
+      "date": "2026-11-23",
+      "changes": [
+        { "type": "novedad", "text": "Kalena Connect con Kalena cerrada: lo que suena en tus otros dispositivos aparece aquí al momento, también con la pantalla apagada, con sus botones en la pantalla de bloqueo (Ajustes → Reproducción → Kalena Connect)" },
+        { "type": "mejora", "text": "Kalena Connect: cada Kalena avisa a las demás al cambiar de canción, poner play o pausa, así que se enteran al instante" },
+        { "type": "novedad", "text": "Kalena Connect: botones en Ajustes para que Android no cierre Kalena y para ocultar la notificación" }
+      ]
+    },
+    {
       "version": "3.3.5",
       "date": "2026-11-23",
       "changes": [
