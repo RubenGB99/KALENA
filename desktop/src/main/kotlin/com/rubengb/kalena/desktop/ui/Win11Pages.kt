@@ -554,6 +554,16 @@ fun GeneralSettings(app: AppState, part: GeneralPart) {
                 Toggle(app.prefs.miniOnTop) { on -> app.updatePrefs { it.copy(miniOnTop = on) } }
             }
         }
+        // Windows 1.9.0 (Jorge, 23-nov): Kalena Connect with the window closed.
+        SettingsCard {
+            Row(Modifier.fillMaxWidth().heightIn(min = 56.dp).padding(horizontal = 16.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text("Seguir en la bandeja al cerrar", style = Fluent.style(14))
+                    Text("Al cerrar la ventana, Kalena se queda junto al reloj de Windows y sigue mostrando lo que suena en tus otros dispositivos. «Salir» en su menú la cierra del todo.", style = Fluent.style(12, color = Fluent.textSecondary))
+                }
+                Toggle(app.prefs.keepInTray) { on -> app.updatePrefs { it.copy(keepInTray = on) } }
+            }
+        }
         }
     }
 }

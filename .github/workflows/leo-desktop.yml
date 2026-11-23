@@ -1,7 +1,7 @@
 name: Windows en Linux (rama de Leo)
 on:
   push:
-    branches: [ leo/win180 ]
+    branches: [ leo/win190 ]
     paths: [ .github/workflows/leo-desktop.yml, desktop/** ]
 permissions:
   contents: write

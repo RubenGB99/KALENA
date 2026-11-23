@@ -63,6 +63,27 @@ fun main() {
             exitApplication()
         }
         app.quit = ::close
+        // Windows 1.9.0 (Jorge, 23-nov): closing the window leaves Kalena in the tray (when chosen),
+        // so Kalena Connect keeps following the other devices; the tray brings it back or quits.
+        var inTray by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
+        fun closeWindow() {
+            if (!app.prefs.keepInTray) return close()
+            app.saveWindow(windowState.placement == WindowPlacement.Maximized)
+            inTray = true
+        }
+        fun bringBack() {
+            inTray = false
+            windowState.isMinimized = false
+        }
+        androidx.compose.ui.window.Tray(
+            icon = icon,
+            tooltip = app.player?.state?.value?.current?.let { "Kalena · ${it.title}" } ?: "Kalena",
+            onAction = ::bringBack,
+            menu = {
+                Item("Abrir Kalena", onClick = ::bringBack)
+                Item("Salir de Kalena", onClick = ::close)
+            },
+        )
         // Whether there is a newer Kalena: a while after opening, then twice a day while open.
         LaunchedEffect(Unit) {
             kotlinx.coroutines.delay(8_000)
@@ -72,9 +93,9 @@ fun main() {
             }
         }
         Window(
-            onCloseRequest = ::close,
+            onCloseRequest = ::closeWindow,
             state = windowState,
-            visible = !app.miniShown,
+            visible = !app.miniShown && !inTray,
             title = "Kalena",
             icon = icon,
             // After the text fields: a space typed in one (Buscar) is a space, not a pause.
@@ -149,7 +170,7 @@ fun main() {
                 WindowControls(
                     minimize = { windowState.isMinimized = true },
                     toggleMaximize = { toggleMaximize(windowState) },
-                    close = ::close,
+                    close = ::closeWindow,
                     ownTitleBar = false,
                     merged = merged,
                     maximized = windowState.placement == WindowPlacement.Maximized,
