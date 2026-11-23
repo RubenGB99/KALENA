@@ -7,6 +7,7 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
@@ -515,13 +516,16 @@ fun MaterialPlayerScreen(
             // prototype's `.tablet .player.full`; the side panel and the phone: one above the other.
             // The cover's side playing, for the lyrics' card under it to be as wide (3.3.3, Jorge,
             // 23-nov: «que la foto tenga el mismo ancho que la vista previa de la letra»).
-            var coverSide by remember { mutableStateOf(androidx.compose.ui.unit.Dp.Unspecified) }
+            // Remembered per layout across openings (CoverSideMemo), so the card doesn't come in at
+            // another width for a frame before the cover has been measured.
+            val sideKey = "m-${com.rubengb.kalena.ui.navigation.LocalLayoutClass.current}-${onToggleFull != null && isFull()}-${androidx.compose.ui.platform.LocalConfiguration.current.orientation}"
+            var coverSide by remember(sideKey) { mutableStateOf(com.rubengb.kalena.ui.player.CoverSideMemo[sideKey]) }
             val stageBox: @Composable (Modifier) -> Unit = { m ->
                 // The phone: as wide as the card (16 from the sides) and no cap but the room it has.
                 val phone = com.rubengb.kalena.ui.navigation.LocalLayoutClass.current == com.rubengb.kalena.ui.navigation.LayoutClass.COMPACT
                 BoxWithConstraints(m.padding(horizontal = if (phone) 16.dp else 24.dp, vertical = 8.dp), contentAlignment = Alignment.Center) {
                     val side = minOf(maxWidth, maxHeight, if (maxWidth > 500.dp) 560.dp else if (phone) maxWidth else 360.dp)
-                    androidx.compose.runtime.SideEffect { coverSide = side }
+                    androidx.compose.runtime.SideEffect { coverSide = side; com.rubengb.kalena.ui.player.CoverSideMemo[sideKey] = side }
                     if (radio) RadioStage(raw, state.liveTitle, side, hideArt, onArt)
                     // Tapping the cover opens its album (or the song), as Galaxy's (3.3.0); the
                     // tablet's side panel stays open beside the page.
@@ -599,7 +603,7 @@ fun MaterialPlayerScreen(
                 }
             }
             BoxWithConstraints(Modifier.weight(1f).fillMaxWidth()) {
-                if (maxWidth > maxHeight && maxWidth >= 640.dp && !radio && look.showLyrics && MaterialPlayerLayout.galaxyLike) {
+                if (maxWidth > maxHeight && maxWidth >= 640.dp && !radio && MaterialPlayerLayout.galaxyLike) {
                     // Jorge, 17-nov: «esta pantalla que tenga la misma distribución que Galaxy»: the
                     // cover and, under it, the song and its controls on one half; the lyrics, moving
                     // with the song, on the other (Galaxy's wide player: FullPlayer's controls + SidePanel).
@@ -620,7 +624,7 @@ fun MaterialPlayerScreen(
                         }
                         Spacer(Modifier.width(24.dp))
                         MaterialSidePane(
-                            state, song,
+                            state, song, lyrics = look.showLyrics,
                             Modifier.weight(1f).fillMaxHeight().padding(vertical = 8.dp).graphicsLayer {
                                 val a = ((unfold() - 0.65f) / 0.35f).coerceIn(0f, 1f)
                                 alpha = a
@@ -1224,17 +1228,19 @@ private fun MaterialStationStrip(state: PlayerUiState, modifier: Modifier = Modi
  * secondary-container pill; the lyrics or the queue under them.
  */
 @Composable
-private fun MaterialSidePane(state: PlayerUiState, song: com.rubengb.kalena.domain.model.Song, modifier: Modifier) {
-    var tab by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableIntStateOf(0) }
+private fun MaterialSidePane(state: PlayerUiState, song: com.rubengb.kalena.domain.model.Song, lyrics: Boolean, modifier: Modifier) {
+    var chosen by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableIntStateOf(0) }
+    // «Letra» off in Ajustes: only the queue, with no tabs (as Galaxy's QueuePanel).
+    val tab = if (lyrics) chosen else 1
     val scheme = MaterialTheme.colorScheme
     Column(modifier) {
-        Row(Modifier.fillMaxWidth().padding(bottom = 12.dp), horizontalArrangement = Arrangement.Center) {
+        if (lyrics) Row(Modifier.fillMaxWidth().padding(bottom = 12.dp), horizontalArrangement = Arrangement.Center) {
             listOf("Letra", "Cola").forEachIndexed { i, label ->
                 val sel = tab == i
                 val bg by androidx.compose.animation.animateColorAsState(if (sel) scheme.secondaryContainer else Color.Transparent, MaterialMotion.springColor(), label = "paneTab")
                 Box(
                     Modifier.padding(horizontal = 4.dp).clip(RoundedCornerShape(50)).background(bg)
-                        .clickable(role = Role.Tab, onClickLabel = label) { tab = i }
+                        .selectable(selected = sel, role = Role.Tab) { chosen = i }
                         .padding(horizontal = 22.dp, vertical = 10.dp),
                 ) {
                     Text(label, style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight(600)), color = if (sel) scheme.onSecondaryContainer else scheme.onSurfaceVariant)

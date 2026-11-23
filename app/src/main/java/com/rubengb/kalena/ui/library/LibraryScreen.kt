@@ -987,7 +987,7 @@ private fun DownloadedTab(tab: LibraryTab, contentPadding: PaddingValues, config
                 val song = songs[i]
                 SongRow(
                     song = song,
-                    onClick = { container.player.play(songs, i, PlaybackContext(ContextType.LIBRARY, title = "Descargadas")) },
+                    onClick = { container.player.play(songs, i, PlaybackContext(ContextType.LIBRARY, title = "Descargadas"), keepShuffle = true) },
                     onMore = { sheetSong = song },
                     isCurrent = player.current?.id == song.id,
                     isPlaying = player.isPlaying,

@@ -727,7 +727,7 @@ fun MaterialLibraryScreen(
                     val list = container.offline.completedSongs()
                     items(list.size, key = { "sd" + list[it].id }) { i ->
                         SongRow(list[i], downloaded = true, art = songArt(chosen), modifier = Modifier.padding(horizontal = side).then(bodyLayer)) {
-                            container.player.play(list, i, PlaybackContext(ContextType.LIBRARY, title = "Descargadas"))
+                            container.player.play(list, i, PlaybackContext(ContextType.LIBRARY, title = "Descargadas"), keepShuffle = true)
                         }
                     }
                 } else if (pagedState("s", songs, bodyLayer, "No hay canciones")) Unit
