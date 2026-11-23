@@ -130,7 +130,11 @@ fun MaterialLyricsCard(song: Song, onOpen: () -> Unit, modifier: Modifier = Modi
     // The voice's place, frame by frame, for the line filling word by word (read only in drawing).
     val voice = remember { androidx.compose.runtime.mutableLongStateOf(0L) }
     if (found?.sync == LyricsSync.WORD && look == null) LaunchedEffect(found) { while (true) androidx.compose.runtime.withFrameMillis { t -> voice.longValue = container.player.voicePosition(t) } }
-    val lineStyle = TextStyle(fontFamily = family, fontWeight = FontWeight(600), fontSize = 20.sp, lineHeight = 28.sp)
+    // Material's player (3.3.3, Jorge, 23-nov: «reduce la altura de la vista previa de la letra y
+    // amplía la foto»): two lines of 18 / 24 in 12 above and below (72 high, it was 90); the cover
+    // takes what it leaves.
+    val compact = look == null
+    val lineStyle = TextStyle(fontFamily = family, fontWeight = FontWeight(600), fontSize = if (compact) 18.sp else 20.sp, lineHeight = if (compact) 24.sp else 28.sp)
     Column(
         modifier
             .fillMaxWidth()
@@ -140,7 +144,7 @@ fun MaterialLyricsCard(song: Song, onOpen: () -> Unit, modifier: Modifier = Modi
             )
             .clickable(enabled = found != null, role = Role.Button, onClickLabel = "Ver la letra", onClick = onOpen)
             // Jorge, 9-nov: without «LETRA» and 90 high (56 of text and 17 above and below).
-            .padding(horizontal = 16.dp, vertical = look?.vertical ?: 17.dp),
+            .padding(horizontal = 16.dp, vertical = look?.vertical ?: 12.dp),
     ) {
         val l = found
         val i = index.coerceAtLeast(0)
@@ -149,7 +153,7 @@ fun MaterialLyricsCard(song: Song, onOpen: () -> Unit, modifier: Modifier = Modi
         // (Rubén, 12-nov, 23:04, the audit: they were cut to an empty card in one frame).
         val none = found == null && (lyrics.result is LyricsResult.NotFound || (lyrics.settled && song.hasLyrics == false))
         val card = CardLines(song.id, l?.takeIf { index >= -1 }, i, tr, none)
-        androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxWidth().height(if (translate) 76.dp else 56.dp)) {
+        androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxWidth().height(if (compact) (if (translate) 68.dp else 48.dp) else if (translate) 76.dp else 56.dp)) {
           androidx.compose.animation.AnimatedContent(
             targetState = card,
             contentKey = { Triple(it.songId, it.lyrics != null, it.none) },

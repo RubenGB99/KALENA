@@ -344,6 +344,27 @@ ver la lista de comprobación manual más abajo.
 - Las piezas viejas de Material (menú lateral, panel, su reproductor y su mini) quedan sin usar.
 - `ScreensRenderTest` dibuja Inicio, Álbumes, Playlists, Artista, Radio, Ajustes, álbum, reproductor y
   mini en los dos estilos.
+## 3.3.5 — Lista de Jorge del 23-nov (Leo)
+- `LibraryViewModel.playSongsFrom(index, loaded)`: la cola empieza por lo que se ve (`shownFrom`, la lista
+  con sus huecos `itemSnapshotList`) y sigue con lo del servidor sin repetir (`joinQueue`); antes se pedía
+  la lista otra vez desde `index` y con `RECENT`/`PLAYS`/títulos iguales ese puesto era otra canción
+  (`PlayFromTappedTest`).
+- `PlayerConnection.play`: con el aleatorio ya puesto se mantiene (`keepShuffle`), la pulsada primero.
+- `CardTransform`: `ArtSpot.mark`/`CardOrigin.mark` (la marca de la playlist dibujada en la foto que vuela,
+  al tamaño de la tarjeta y escalada); `cardShell()` graba la tarjeta de alrededor (`CoverCard`,
+  `MaterialAlbumCard`, cuadrículas con tinte) y `MaterialCardPage` la lleva pegada a la foto, fundiéndose
+  hasta el 35 % del viaje; sin sombra sobre la tarjeta (`CardCoverShots.gestureHeldOnAPlaylistCard`).
+- `CiderBottomArea` (móvil): el plegado de Galaxy (`CollapsingTabBar`): barra que sube tras el mini, mini
+  que baja y se estrecha (`MaterialMiniPlayer(narrow)`), `SectionPill` y `MaterialPlayPill` a los lados;
+  560 ms, CubicBezier(0.45, 0, 0.2, 1); también sin mini.
+- Reproductor: `MaterialLyricsCard` de Material 72 de alto (18/24, 12 arriba y abajo); la tarjeta (Material)
+  y la barra de letra (Galaxy) con el ancho de la carátula sonando (`coverSide`); en el móvil Material la
+  carátula sin tope de 360 y a 16 de los lados.
+
+## 3.3.2 — Artistas redondos en las píldoras de Inicio (Rubén, 19-nov)
+- `MaterialQuickTile` (Material, `HomeComponents.kt`): la carátula de un artista (`ContextType.ARTIST`) con `CircleShape`,
+  el resto sigue con 8 dp, como `QuickTile` de Galaxy. «Artista del día» (`MaterialArtistOfDay`) vuelve a
+  `CookieShape` (Rubén: «déjala como estaba, me refería a las que salen arriba al principio»).
 
 ## 3.3.1 — Foto ancha del artista sin saltos (Rubén, 19-nov)
 - `MaterialArtistPage`: `widePreview` (copia de 640 px) y la grande encima; fundido de 450 ms (`wideFade`), la foto

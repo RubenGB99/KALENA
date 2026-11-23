@@ -167,7 +167,7 @@ internal fun CollapsingTabBar(
                 }
             },
             { HidingBar(hide, collapsed, destination, navigator) },
-            { SectionPill(reveal, collapsed, destination, navigator, collapse) },
+            { SectionPill(reveal, collapsed, destination, navigator) },
             // Style Material (prototype): Perfil on the right; play / pause stays in the mini-player.
             { if (Sonora.visual.material) ProfilePill(reveal, collapsed, destination, navigator) else PlayPausePill(reveal, collapsed) },
         ),
@@ -232,7 +232,7 @@ private fun HidingBar(hide: () -> Float, collapsed: Boolean, destination: NavDes
  * unfolds the bar.
  */
 @Composable
-private fun SectionPill(reveal: () -> Float, collapsed: Boolean, destination: NavDestination?, navigator: AppNavigator, collapse: TabBarCollapse) {
+internal fun SectionPill(reveal: () -> Float, collapsed: Boolean, destination: NavDestination?, navigator: AppNavigator) {
     val topLevels = rememberTopLevels()
     val tabRoute = navigator.currentTabRoute()
     // «Interactivo» (Jorge's list of 8-nov): always the section chosen in Ajustes, a touch takes there.
@@ -249,7 +249,10 @@ private fun SectionPill(reveal: () -> Float, collapsed: Boolean, destination: Na
         navigator.openTab(section.route)
         ScrollToTop.request()
     })) { tint ->
-        Icon(section.selectedIcon, contentDescription = null, tint = tint, modifier = Modifier.size(28.dp))
+        // Material: its own symbol, as in its bar (3.3.3).
+        val sym = if (Sonora.visual.material) materialSymbolOf(section) else null
+        if (sym != null) com.rubengb.kalena.ui.material.MSym(sym, size = 28.dp, fill = true, weight = 500, tint = tint)
+        else Icon(section.selectedIcon, contentDescription = null, tint = tint, modifier = Modifier.size(28.dp))
     }
 }
 
@@ -325,7 +328,7 @@ fun ScrollToTopOnRequest(scrollToTop: suspend () -> Unit) {
 
 /** A round glass button that appears as it comes out from behind the mini-player ([reveal] 0 → 1). */
 @Composable
-private fun RoundPill(
+internal fun RoundPill(
     reveal: () -> Float,
     collapsed: Boolean,
     selected: Boolean,

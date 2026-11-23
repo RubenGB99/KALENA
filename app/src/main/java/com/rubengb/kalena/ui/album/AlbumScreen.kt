@@ -345,7 +345,7 @@ fun AlbumScreen(albumId: String, contentPadding: PaddingValues, showBack: Boolea
                             val fav = favorites[song.id] ?: song.isFavorite
                             SongRow(
                                 song = song,
-                                onClick = { container.player.play(detail.songs, index, context) },
+                                onClick = { container.player.play(detail.songs, index, context, keepShuffle = true) },
                                 onMore = { sheetSong = song },
                                 isCurrent = player.current?.id == song.id,
                                 isPlaying = player.isPlaying,

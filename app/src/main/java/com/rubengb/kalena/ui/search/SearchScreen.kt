@@ -299,7 +299,7 @@ fun SearchScreen(contentPadding: PaddingValues) {
                                 song = song,
                                 onClick = {
                                     keep(com.rubengb.kalena.data.search.RecentSearches.Item("song", song.id, song.title, song.artwork?.itemId, song.artwork?.tag, albumId = song.albumId))
-                                    container.player.play(results.songs, index, PlaybackContext(ContextType.SEARCH, title = "Búsqueda: ${results.query}"))
+                                    container.player.play(results.songs, index, PlaybackContext(ContextType.SEARCH, title = "Búsqueda: ${results.query}"), keepShuffle = true)
                                 },
                                 onMore = { sheetSong = song },
                                 isCurrent = player.current?.id == song.id,

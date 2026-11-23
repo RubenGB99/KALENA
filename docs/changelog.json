@@ -1,6 +1,32 @@
 {
   "versions": [
     {
+      "version": "3.3.5",
+      "date": "2026-11-23",
+      "changes": [
+        { "type": "arreglo", "text": "Canciones: al pulsar una canción suena esa, y detrás las que ves debajo (a veces sonaba otra)" },
+        { "type": "arreglo", "text": "Con el aleatorio puesto, pulsar una canción ya no lo apaga: suena esa y el resto sigue aleatorio (los botones «Reproducir» siguen en orden; también en Kalena Connect)" },
+        { "type": "arreglo", "text": "Tablet: a pantalla completa con la letra desactivada, Material enseña la cola como Galaxy" },
+        { "type": "mejora", "text": "Material: al abrir o cerrar un álbum o una playlist, la tarjeta entera viaja con su portada, con su K y su nombre, sin huecos ni saltos" },
+        { "type": "cambio", "text": "Material (móvil): la barra de abajo se contrae como la de Galaxy, con la sección a la izquierda y play/pausa a la derecha" },
+        { "type": "cambio", "text": "Reproductor: la vista previa de la letra es más baja y tan ancha como la carátula (Galaxy y Material); en Material la carátula crece" }
+      ]
+    },
+    {
+      "version": "3.3.2",
+      "date": "2026-11-19",
+      "changes": [
+        {
+          "type": "cambio",
+          "text": "Material: en los accesos rápidos de arriba de Inicio, las fotos de los artistas salen redondas, como en Galaxy"
+        },
+        {
+          "type": "cambio",
+          "text": "Material: la foto de «Artista del día» vuelve a su forma de antes"
+        }
+      ]
+    },
+    {
       "version": "3.3.1",
       "date": "2026-11-19",
       "changes": [

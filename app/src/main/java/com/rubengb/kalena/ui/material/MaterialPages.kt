@@ -152,7 +152,7 @@ fun MaterialAlbumScreen(albumId: String, contentPadding: PaddingValues) {
         ).joinToString(" · "),
         cover = a.artwork, localCover = null, songs = d.songs,
         onBack = navigator::back,
-        onPlay = { i -> container.player.play(d.songs, i, ctx) },
+        onPlay = { i -> container.player.play(d.songs, i, ctx, keepShuffle = true) },
         // Aleatorio with the shuffle on, as Galaxy's (3.3.0; it started at a random song in order).
         onShuffle = { container.player.play(d.songs, 0, ctx, shuffle = true) },
         onWho = openWho,
@@ -276,7 +276,7 @@ fun MaterialPlaylistScreen(playlistId: String, contentPadding: PaddingValues) {
         meta = collectionMeta(d.songs),
         cover = p.artwork, localCover = p.localCoverPath, songs = songs,
         onBack = navigator::back,
-        onPlay = { i -> container.player.play(songs, i, ctx) },
+        onPlay = { i -> container.player.play(songs, i, ctx, keepShuffle = true) },
         // Aleatorio with the shuffle on, as Galaxy's (3.3.0; it started at a random song in order).
         onShuffle = { container.player.play(songs, 0, ctx, shuffle = true) },
         tools = if (d.songs.size < 2) null else { {
@@ -333,7 +333,7 @@ fun MaterialFavoritesScreen(contentPadding: PaddingValues) {
         meta = collectionMeta(list),
         cover = null, localCover = null, songs = list,
         onBack = navigator::back,
-        onPlay = { i -> container.player.play(list, i, ctx) },
+        onPlay = { i -> container.player.play(list, i, ctx, keepShuffle = true) },
         onShuffle = { container.player.play(list, 0, ctx, shuffle = true) },
         onWho = null,
         menu = emptyList(),
@@ -455,7 +455,7 @@ fun MaterialArtistScreen(artistId: String, contentPadding: PaddingValues) {
                 }
             }
         },
-        onSong = { i -> container.player.play(allSongs, i, PlaybackContext(ContextType.ARTIST, ar.id, ar.name)) },
+        onSong = { i -> container.player.play(allSongs, i, PlaybackContext(ContextType.ARTIST, ar.id, ar.name), keepShuffle = true) },
         onAlbum = { navigator.openAlbum(it.id) },
         menu = menu,
         contentPadding = contentPadding,

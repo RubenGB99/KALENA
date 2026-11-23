@@ -176,7 +176,7 @@ fun HomeScreen(contentPadding: PaddingValues) {
                     if (material) {
                         materialHome(feed, extras, stations, compact,
                             sections = settings.homeSections, favorites = favoritesOn,
-                            onPlaySongs = { songs, i, ctx -> container.player.play(songs, i, ctx) },
+                            onPlaySongs = { songs, i, ctx -> container.player.play(songs, i, ctx, keepShuffle = true) },
                             onPlaylist = navigator::openPlaylist,
                             onSeeAllPlaylists = { navigator.openLibrary() },
                             onQuick = { q ->
@@ -188,7 +188,7 @@ fun HomeScreen(contentPadding: PaddingValues) {
                             },
                             playingContextId = player.currentContext?.id,
                             onPlayMix = playMix,
-                            onPlayWeek = { i -> container.player.play(extras.week, i, PlaybackContext(ContextType.QUEUE, title = "Tu semana")) },
+                            onPlayWeek = { i -> container.player.play(extras.week, i, PlaybackContext(ContextType.QUEUE, title = "Tu semana"), keepShuffle = true) },
                             onAlbum = navigator::openAlbum,
                             onArtist = navigator::openArtist,
                             onStation = { st -> container.player.playRadio(stations, stations.indexOfFirst { it.uuid == st.uuid }.coerceAtLeast(0)) },
@@ -198,7 +198,7 @@ fun HomeScreen(contentPadding: PaddingValues) {
                         when (section) {
                             HomeSection.WEEK, HomeSection.ON_THIS_DAY, HomeSection.ARTIST_OF_DAY, HomeSection.STATIONS -> {
                                 galaxyExtraSection(section, feed, extras, stations,
-                                    onPlayWeek = { i -> container.player.play(extras.week, i, PlaybackContext(ContextType.QUEUE, title = "Tu semana")) },
+                                    onPlayWeek = { i -> container.player.play(extras.week, i, PlaybackContext(ContextType.QUEUE, title = "Tu semana"), keepShuffle = true) },
                                     onSongMore = { sheetSong = it },
                                     onAlbum = navigator::openAlbum, onArtist = navigator::openArtist,
                                     onStation = { st -> container.player.playRadio(stations, stations.indexOfFirst { it.uuid == st.uuid }.coerceAtLeast(0)) },
@@ -208,7 +208,7 @@ fun HomeScreen(contentPadding: PaddingValues) {
                             else -> Unit
                         }
                         homeSection(section, feed, favorites = favoritesOn, onSongClick = { songs, index, ctx ->
-                            container.player.play(songs, index, ctx)
+                            container.player.play(songs, index, ctx, keepShuffle = true)
                         }, onSongMore = { sheetSong = it }, navigatorAlbum = navigator::openAlbum, navigatorArtist = navigator::openArtist,
                             navigatorPlaylist = navigator::openPlaylist,
                             onSeeAllPlaylists = { navigator.openLibrary() },
@@ -522,7 +522,13 @@ internal fun androidx.compose.foundation.lazy.LazyListScope.materialHome(
     if (on(HomeSection.SMART_MIXES) && mixes.isNotEmpty()) item(key = "mixes") {
         Column(Modifier.padding(bottom = 8.dp)) {
             com.rubengb.kalena.ui.material.MaterialShelfHead("Mezclas del día")
-            Carousel(mixes, key = { it.key }) { SmartMixCard(it, onClick = { onPlayMix(it) }) }
+            // The tablet (Jorge, 23-nov: two mixes left most of the row empty): wide cards, two
+            // across the row; more slide sideways.
+            if (!compact) androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxWidth()) {
+                val gap = 8.dp // Carousel caps Material spacing at 8
+                val cardW = (maxWidth - 32.dp - gap) / 2
+                Carousel(mixes, key = { it.key }, spacing = gap) { WideMixCard(it, cardW, onClick = { onPlayMix(it) }) }
+            } else Carousel(mixes, key = { it.key }) { SmartMixCard(it, onClick = { onPlayMix(it) }) }
         }
     }
     // Kalena Recap, in its season (Galaxy has it at the top; here under the mixes, never above the pills).

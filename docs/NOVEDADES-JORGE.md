@@ -26,6 +26,20 @@ Lo que pediste: en Windows, igual que en el móvil y la tablet, solo cambia el a
 - **Material con su aspecto:** el aura con el color de la canción (sin los brillos de Galaxy), la sección
   elegida en una píldora, el play relleno de color, «Reproducir» y «Aleatorio» como píldoras, esquinas más
   redondas, la letra de Google y Ajustes con el color de la carátula. Galaxy no cambia.
+### 3.3.5 — Tus cambios del 23-nov (incluye la 3.3.2, que no salió)
+- **Canciones:** al pulsar una canción suena justo esa, y detrás las que ves debajo. Antes, con «Recientes»,
+  «Más escuchadas» o títulos repetidos, a veces sonaba otra.
+- **Aleatorio:** si lo tienes puesto y tocas una canción, suena esa y el resto sigue aleatorio (antes se apagaba). Los botones «Reproducir» de un álbum o lista siguen tocando en orden.
+- **Material, abrir y cerrar álbumes y playlists:** la tarjeta entera (color, nombre, «61 canciones», la K)
+  viaja con la portada; nada aparece de golpe al final, también con el gesto de atrás sostenido.
+- **Material, barra de abajo del móvil:** al bajar por una lista se contrae como la de Galaxy: la barra se
+  esconde tras el mini, el mini baja y se estrecha, y salen la sección (izquierda) y play/pausa (derecha).
+- **Reproductor (Galaxy y Material):** la vista previa de la letra es más baja y tan ancha como la carátula
+  sonando; en Material la carátula es más grande.
+
+### 3.3.2 — Artistas redondos arriba en Inicio (19-nov)
+- Material: en los accesos rápidos de arriba de Inicio, los artistas salen con la foto redonda, como en Galaxy.
+- Material: «Artista del día» vuelve a su forma de antes.
 
 ### 3.3.1 — Arreglos (19-nov)
 - Material: la foto de «Artista del día» en Inicio, redonda.

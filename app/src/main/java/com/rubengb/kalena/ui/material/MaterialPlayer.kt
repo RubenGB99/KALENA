@@ -7,6 +7,7 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
@@ -28,6 +29,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -474,7 +476,12 @@ fun MaterialPlayerScreen(
         Column(Modifier.fillMaxSize().then(if (edgeInsets) Modifier.statusBarsPadding().navigationBarsPadding() else Modifier).padding(top = 8.dp, bottom = 16.dp)) {
             // The bar.
             Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-                IconButton48("keyboard_arrow_down", "Cerrar el reproductor", onClick = onCollapse)
+                // Not on the tablet's whole screen (Jorge, 23-nov: «quita V de pantalla completa»): from
+                // there the button beside it goes back to the side panel.
+                if (onToggleFull == null || !isFull()) IconButton48("keyboard_arrow_down", "Cerrar el reproductor", onClick = onCollapse)
+                // Tablet, as Galaxy's (3.3.5, Jorge, 23-nov): the side panel ⇄ the whole screen on the
+                // left, beside «minimise».
+                if (onToggleFull != null) IconButton48(if (isFull()) "side_navigation" else "open_in_full", if (isFull()) "Ver como panel lateral" else "Pantalla completa", onClick = onToggleFull)
                 val ctx = state.currentContext
                 Column(
                     Modifier.weight(1f).clickable(enabled = !radio && ctx?.id != null, role = Role.Button) {
@@ -498,8 +505,8 @@ fun MaterialPlayerScreen(
                         color = scheme.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis,
                     )
                 }
-                // Tablet (prototype `[data-mode]`): the side panel ⇄ the whole screen.
-                if (onToggleFull != null) IconButton48(if (isFull()) "close_fullscreen" else "open_in_full", if (isFull()) "Reducir" else "Pantalla completa", onClick = onToggleFull)
+                // (The title stays centred: as wide a room on the right as the toggle takes on the left.)
+                if (onToggleFull != null && !isFull()) Spacer(Modifier.width(48.dp))
                 Box {
                     IconButton48("more_vert", "Más opciones") { if (radio) showTimer = true else showActions = true }
                     if (!radio) MaterialMenu(showActions, { showActions = false }, songMenu.entries)
@@ -507,9 +514,18 @@ fun MaterialPlayerScreen(
             }
             // Tablet's whole screen (wide): the cover on the left, the rest beside it, as the
             // prototype's `.tablet .player.full`; the side panel and the phone: one above the other.
+            // The cover's side playing, for the lyrics' card under it to be as wide (3.3.3, Jorge,
+            // 23-nov: «que la foto tenga el mismo ancho que la vista previa de la letra»).
+            // Remembered per layout across openings (CoverSideMemo), so the card doesn't come in at
+            // another width for a frame before the cover has been measured.
+            val sideKey = "m-${com.rubengb.kalena.ui.navigation.LocalLayoutClass.current}-${onToggleFull != null && isFull()}-${androidx.compose.ui.platform.LocalConfiguration.current.orientation}"
+            var coverSide by remember(sideKey) { mutableStateOf(com.rubengb.kalena.ui.player.CoverSideMemo[sideKey]) }
             val stageBox: @Composable (Modifier) -> Unit = { m ->
-                BoxWithConstraints(m.padding(horizontal = 24.dp, vertical = 8.dp), contentAlignment = Alignment.Center) {
-                    val side = minOf(maxWidth, maxHeight, if (maxWidth > 500.dp) 560.dp else 360.dp)
+                // The phone: as wide as the card (16 from the sides) and no cap but the room it has.
+                val phone = com.rubengb.kalena.ui.navigation.LocalLayoutClass.current == com.rubengb.kalena.ui.navigation.LayoutClass.COMPACT
+                BoxWithConstraints(m.padding(horizontal = if (phone) 16.dp else 24.dp, vertical = 8.dp), contentAlignment = Alignment.Center) {
+                    val side = minOf(maxWidth, maxHeight, if (maxWidth > 500.dp) 560.dp else if (phone) maxWidth else 360.dp)
+                    androidx.compose.runtime.SideEffect { coverSide = side; com.rubengb.kalena.ui.player.CoverSideMemo[sideKey] = side }
                     if (radio) RadioStage(raw, state.liveTitle, side, hideArt, onArt)
                     // Tapping the cover opens its album (or the song), as Galaxy's (3.3.0); the
                     // tablet's side panel stays open beside the page.
@@ -580,12 +596,14 @@ fun MaterialPlayerScreen(
                         // into it: their window is see-through at first, and its lines and the
                         // card's showed one over the other (the audit, 13-nov, on the tablet).
                         modifier = Modifier.graphicsLayer { alpha = 1f - (lyricsShown.floatValue / 0.15f).coerceIn(0f, 1f) }
-                            .padding(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 8.dp).onGloballyPositioned { c -> rootHolder.coordinates?.takeIf { it.isAttached }?.let { cardRect = it.localBoundingBoxOf(c, clipBounds = false) } },
+                            .fillMaxWidth().wrapContentWidth(Alignment.CenterHorizontally)
+                            .then(if (coverSide != androidx.compose.ui.unit.Dp.Unspecified) Modifier.width(coverSide) else Modifier.padding(horizontal = 16.dp))
+                            .padding(top = 4.dp, bottom = 8.dp).onGloballyPositioned { c -> rootHolder.coordinates?.takeIf { it.isAttached }?.let { cardRect = it.localBoundingBoxOf(c, clipBounds = false) } },
                     )
                 }
             }
             BoxWithConstraints(Modifier.weight(1f).fillMaxWidth()) {
-                if (maxWidth > maxHeight && maxWidth >= 640.dp && !radio && look.showLyrics && MaterialPlayerLayout.galaxyLike) {
+                if (maxWidth > maxHeight && maxWidth >= 640.dp && !radio && MaterialPlayerLayout.galaxyLike) {
                     // Jorge, 17-nov: «esta pantalla que tenga la misma distribución que Galaxy»: the
                     // cover and, under it, the song and its controls on one half; the lyrics, moving
                     // with the song, on the other (Galaxy's wide player: FullPlayer's controls + SidePanel).
@@ -605,8 +623,8 @@ fun MaterialPlayerScreen(
                             controls()
                         }
                         Spacer(Modifier.width(24.dp))
-                        MaterialLyricsPane(
-                            song,
+                        MaterialSidePane(
+                            state, song, lyrics = look.showLyrics,
                             Modifier.weight(1f).fillMaxHeight().padding(vertical = 8.dp).graphicsLayer {
                                 val a = ((unfold() - 0.65f) / 0.35f).coerceIn(0f, 1f)
                                 alpha = a
@@ -1200,5 +1218,39 @@ private fun MaterialStationStrip(state: PlayerUiState, modifier: Modifier = Modi
                 Artwork(Radio.song(s).artwork, contentDescription = null, modifier = Modifier.fillMaxSize().graphicsLayer { alpha = if (current) 1f else 0.75f }, size = ArtSize.SMALL, shape = CircleShape, placeholderIcon = androidx.compose.material.icons.Icons.Rounded.Radio, iconBehind = false)
             }
         }
+    }
+}
+
+
+/**
+ * The tablet's whole screen, beside the cover (3.3.5, Jorge, 23-nov: «como Galaxy»): «Letra» and
+ * «Cola» on top, as Galaxy's (FullPlayer's SidePanel), in Material's look — the chosen one on a
+ * secondary-container pill; the lyrics or the queue under them.
+ */
+@Composable
+private fun MaterialSidePane(state: PlayerUiState, song: com.rubengb.kalena.domain.model.Song, lyrics: Boolean, modifier: Modifier) {
+    var chosen by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableIntStateOf(0) }
+    // «Letra» off in Ajustes: only the queue, with no tabs (as Galaxy's QueuePanel).
+    val tab = if (lyrics) chosen else 1
+    val scheme = MaterialTheme.colorScheme
+    Column(modifier) {
+        if (lyrics) Row(Modifier.fillMaxWidth().padding(bottom = 12.dp), horizontalArrangement = Arrangement.Center) {
+            listOf("Letra", "Cola").forEachIndexed { i, label ->
+                val sel = tab == i
+                val bg by androidx.compose.animation.animateColorAsState(if (sel) scheme.secondaryContainer else Color.Transparent, MaterialMotion.springColor(), label = "paneTab")
+                Box(
+                    Modifier.padding(horizontal = 4.dp).clip(RoundedCornerShape(50)).background(bg)
+                        .selectable(selected = sel, role = Role.Tab) { chosen = i }
+                        .padding(horizontal = 22.dp, vertical = 10.dp),
+                ) {
+                    Text(label, style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight(600)), color = if (sel) scheme.onSecondaryContainer else scheme.onSurfaceVariant)
+                }
+            }
+        }
+        if (tab == 0) MaterialLyricsPane(song, Modifier.weight(1f).fillMaxWidth())
+        else MaterialQueueSheet(
+            state, onDismiss = {},
+            inline = Modifier.weight(1f).fillMaxWidth().clip(RoundedCornerShape(28.dp)).background(Color.Black.copy(alpha = 0.32f)).padding(horizontal = 16.dp, vertical = 12.dp),
+        )
     }
 }

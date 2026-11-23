@@ -138,7 +138,8 @@ fun LibItemView(item: LibItem, mode: ViewMode, modifier: Modifier = Modifier) {
     val material = Sonora.visual.material
     val tint = if (material && (mode == ViewMode.GRID_CARDS || mode == ViewMode.GRID_WIDE || mode == ViewMode.GRID_WIDE_ROUND))
         com.rubengb.kalena.ui.material.rememberCardTint(item.artwork, item.localPath, 0.70f) else null
-    val card: Modifier = if (tint != null) Modifier.clip(KalenaShapes.tile).background(tint) else Modifier.glass(KalenaShapes.tile)
+    // (Material: the whole card travels with its cover when its page opens or goes back, 3.3.3.)
+    val card: Modifier = if (tint != null) com.rubengb.kalena.ui.navigation.cardShellOrNot().clip(KalenaShapes.tile).background(tint) else Modifier.glass(KalenaShapes.tile)
     val cardText = if (tint != null) com.rubengb.kalena.ui.material.onCard(tint) else colors.textPrimary
     val cardText2 = if (tint != null) com.rubengb.kalena.ui.material.onCard(tint, variant = true) else colors.textSecondary
     @Composable

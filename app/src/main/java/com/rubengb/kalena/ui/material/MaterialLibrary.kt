@@ -120,6 +120,7 @@ import com.rubengb.kalena.ui.navigation.LayoutClass
 import com.rubengb.kalena.ui.navigation.LocalAppContainer
 import com.rubengb.kalena.ui.navigation.LocalLayoutClass
 import com.rubengb.kalena.ui.navigation.LocalMessenger
+import com.rubengb.kalena.ui.navigation.cardShell
 import kotlinx.coroutines.launch
 import kotlin.math.abs
 
@@ -717,7 +718,7 @@ fun MaterialLibraryScreen(
                     Row(Modifier.padding(start = side, end = side, top = 8.dp, bottom = 8.dp).then(bodyLayer), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         MaterialButton("Reproducir", "play_arrow", filled = true, iconFill = true, onClick = {
                             if (onlyDown) container.offline.completedSongs().takeIf { it.isNotEmpty() }?.let { container.player.play(it, 0, PlaybackContext(ContextType.LIBRARY, title = "Descargadas")) }
-                            else vm.playSongsFrom(0, songs.itemSnapshotList.items) { messenger.show(it) }
+                            else vm.playSongsFrom(0, songs.itemSnapshotList) { messenger.show(it) }
                         })
                         MaterialButton("Aleatorio", "shuffle", filled = false, onClick = { vm.shuffleAll { messenger.show(it) } })
                     }
@@ -726,14 +727,14 @@ fun MaterialLibraryScreen(
                     val list = container.offline.completedSongs()
                     items(list.size, key = { "sd" + list[it].id }) { i ->
                         SongRow(list[i], downloaded = true, art = songArt(chosen), modifier = Modifier.padding(horizontal = side).then(bodyLayer)) {
-                            container.player.play(list, i, PlaybackContext(ContextType.LIBRARY, title = "Descargadas"))
+                            container.player.play(list, i, PlaybackContext(ContextType.LIBRARY, title = "Descargadas"), keepShuffle = true)
                         }
                     }
                 } else if (pagedState("s", songs, bodyLayer, "No hay canciones")) Unit
                 else items(songs.itemCount, key = { i -> songs.peek(i)?.id?.let { "s$it" } ?: "s#$i" }) { i ->
                     val s = songs[i] ?: return@items
                     SongRow(s, downloaded = s.id in downloadedIds, art = songArt(chosen), modifier = Modifier.padding(horizontal = side).then(bodyLayer)) {
-                        vm.playSongsFrom(i, songs.itemSnapshotList.items) { messenger.show(it) }
+                        vm.playSongsFrom(i, songs.itemSnapshotList) { messenger.show(it) }
                     }
                 }
             }
@@ -1033,7 +1034,8 @@ internal fun CoverCard(
     val pressed by press.collectIsPressedAsState()
     val corner by animateDpAsState(if (pressed) 32.dp else 20.dp, tween(300, easing = StandardEasing), label = "cardCorner")
     Column(
-        Modifier.fillMaxWidth()
+        // The whole card travels with its cover when its page opens or goes back (3.3.3).
+        Modifier.cardShell().fillMaxWidth()
             .then(if (tint != null) Modifier.clip(RoundedCornerShape(TINTED_CORNER)).background(tint).padding(TINTED_PAD) else Modifier)
             .combinedClickable(interactionSource = press, indication = null, role = Role.Button, onClick = onOpen, onLongClickLabel = if (onLong == null) null else if (pinned) "Desfijar" else "Fijar arriba", onLongClick = onLong),
     ) {

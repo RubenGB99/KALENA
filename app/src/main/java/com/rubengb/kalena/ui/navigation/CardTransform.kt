@@ -9,6 +9,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -36,6 +37,8 @@ import androidx.compose.foundation.layout.statusBars
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.graphics.drawscope.withTransform
+import androidx.compose.ui.graphics.layer.drawLayer
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.changedToDown
 import androidx.compose.ui.input.pointer.pointerInput
@@ -158,6 +161,8 @@ internal class ArtSpot(
      * opened with no animation, its picture being its song's, not its album's).
      */
     val itemId: String = ref.itemId,
+    /** A playlist's mark over it (Kalena's frame, K and name): the travelling picture carries it too. */
+    val mark: com.rubengb.kalena.ui.components.CoverMark? = null,
 ) {
     var coordinates: LayoutCoordinates? = null
 
@@ -184,6 +189,10 @@ internal data class CardOrigin(
     val monogram: String? = null,
     /** The picture the card was showing when tapped: the one that travels. */
     val picture: coil3.Image? = null,
+    /** The card's mark (a playlist's frame, K and name), drawn on the travelling picture (3.3.3). */
+    val mark: com.rubengb.kalena.ui.components.CoverMark? = null,
+    /** The card's cover's shape, for that mark. */
+    val markShape: Shape? = null,
 )
 
 @Stable
@@ -221,6 +230,30 @@ class CardTransform {
         .mapNotNull { s -> s.rect()?.let { s to it } }
         .minByOrNull { (_, r) -> distance(r, origin.rect.center) }
         ?.first
+
+    /** The cards round covers (Material's CoverCard): drawn by [cardShell], carried on the way (3.3.3). */
+    private val shells = LinkedHashMap<Any, CardShell>()
+
+    internal fun putShell(key: Any, shell: CardShell) { shells[key] = shell }
+    internal fun removeShell(key: Any) { shells.remove(key) }
+
+    /**
+     * The card round [origin]'s cover, if it has one: the one on its page holding the cover's live
+     * spot (Jorge, 23-nov: «la tarjeta de alrededor» stayed still while the picture flew).
+     */
+    internal fun shellOf(origin: CardOrigin): CardShell? {
+        val spot = liveSpot(origin)?.rect() ?: return null
+        return shells.values.firstOrNull { sh ->
+            sh.entryId == origin.fromEntry && sh.rect()?.let { it.contains(spot.center) && it.width >= spot.width - 1f } == true
+        }
+    }
+
+    /** Whether [shell] is the card the travelling page goes into or comes out of (read when drawing). */
+    internal fun hidesShell(shell: CardShell): Boolean {
+        val t = travelling ?: return false
+        if (t.fromEntry != shell.entryId) return false
+        return shellOf(t) === shell
+    }
 
     internal fun put(key: Any, spot: ArtSpot) {
         spots[key] = spot
@@ -262,7 +295,7 @@ class CardTransform {
             .filter { (_, r) -> visible(r) >= 0.6f * r.width * r.height }
             .maxByOrNull { (_, r) -> r.width * r.height }
             ?: return false
-        origins[leaving.id] = CardOrigin(back.id, item, rect, radiusOf(spot.shape, rect.size), spot.ref, spot.localPath, spot.size, spot.monogram, spot.picture?.current)
+        origins[leaving.id] = CardOrigin(back.id, item, rect, radiusOf(spot.shape, rect.size), spot.ref, spot.localPath, spot.size, spot.monogram, spot.picture?.current, spot.mark, spot.shape)
         // Open already: going back it closes into the card.
         opened += leaving.id
         return true
@@ -314,7 +347,7 @@ class CardTransform {
             ?: candidates.singleOrNull()?.takeIf { it.third <= reach * 3 }
             ?: return false
         val (spot, rect) = found
-        origins[target.id] = CardOrigin(initial.id, item, rect, radiusOf(spot.shape, rect.size), spot.ref, spot.localPath, spot.size, spot.monogram, spot.picture?.current)
+        origins[target.id] = CardOrigin(initial.id, item, rect, radiusOf(spot.shape, rect.size), spot.ref, spot.localPath, spot.size, spot.monogram, spot.picture?.current, spot.mark, spot.shape)
         return true
     }
 
@@ -404,8 +437,44 @@ class CardTransform {
 }
 
 /** A cover says where it is, for a page to open out of it (only while the transformation is on). */
+/** A card round a cover (Material's CoverCard): what it draws is kept to carry with the picture. */
+internal class CardShell(val entryId: String, val layer: androidx.compose.ui.graphics.layer.GraphicsLayer) {
+    var coordinates: LayoutCoordinates? = null
+    fun rect(): Rect? = coordinates?.takeIf { it.isAttached }
+        ?.let { Rect(it.positionInRoot(), Size(it.size.width.toFloat(), it.size.height.toFloat())) }
+        ?.takeIf { it.width > 0f && it.height > 0f }
+}
+
+/**
+ * The card round a cover that pages open out of (3.3.3, Jorge's video of 23-nov: the card stayed
+ * still and empty while its picture flew, «que no se mueven con la imagen»). What it draws is
+ * recorded every frame; while its page travels the card is not drawn here but carried with the
+ * picture ([MaterialCardPage]), so near the card the whole card moves, frame, name and all.
+ */
+/** [cardShell] as a Modifier of its own (to put in a chain built elsewhere). */
 @Composable
-internal fun Modifier.artSpot(ref: ArtworkRef?, localPath: String?, size: ArtSize, shape: Shape, monogram: String? = null, picture: ShownPicture? = null, spotId: String? = null): Modifier {
+internal fun cardShellOrNot(): Modifier = Modifier.cardShell()
+
+@Composable
+internal fun Modifier.cardShell(): Modifier {
+    val transform = LocalArtSpots.current ?: return this
+    val entry = LocalEntryId.current ?: return this
+    val layer = androidx.compose.ui.graphics.rememberGraphicsLayer()
+    val key = remember { Any() }
+    val shell = remember(entry, layer) { CardShell(entry, layer) }
+    DisposableEffect(transform, shell) {
+        transform.putShell(key, shell)
+        onDispose { transform.removeShell(key) }
+    }
+    return onGloballyPositioned { shell.coordinates = it }
+        .drawWithContent {
+            layer.record { this@drawWithContent.drawContent() }
+            if (!transform.hidesShell(shell)) drawLayer(layer)
+        }
+}
+
+@Composable
+internal fun Modifier.artSpot(ref: ArtworkRef?, localPath: String?, size: ArtSize, shape: Shape, monogram: String? = null, picture: ShownPicture? = null, spotId: String? = null, mark: com.rubengb.kalena.ui.components.CoverMark? = null): Modifier {
     val transform = LocalArtSpots.current ?: return this
     val entry = LocalEntryId.current ?: return this
     // With no picture, the item it stands for (no tag: nothing is ever asked of Jellyfin for it).
@@ -413,7 +482,7 @@ internal fun Modifier.artSpot(ref: ArtworkRef?, localPath: String?, size: ArtSiz
     val ref = ref ?: spotId?.let { ArtworkRef(it, null) } ?: return this
     val key = remember { Any() }
     val corner = LocalHeroCorner.current
-    val spot = remember(entry, ref, localPath, size, shape, monogram, corner, picture, spotId) { ArtSpot(entry, ref, localPath, size, shape, monogram, corner, picture, spotId ?: ref.itemId) }
+    val spot = remember(entry, ref, localPath, size, shape, monogram, corner, picture, spotId, mark) { ArtSpot(entry, ref, localPath, size, shape, monogram, corner, picture, spotId ?: ref.itemId, mark) }
     DisposableEffect(transform, spot) {
         transform.put(key, spot)
         onDispose { transform.remove(key) }
@@ -662,6 +731,11 @@ private class CoverMorph(
     val standRadius: Float,
     /** How much of the card's picture shows over the page's cover. */
     val standAlpha: Float,
+    /** How far the picture has gone from the card (0: on the card; 1: in the page's header). */
+    val travel: Float,
+    /** The card's picture (holder coordinates) and where the travelling one is now. */
+    val card: Rect,
+    val to: Rect,
 )
 
 /** A part of the way, on its own curve. */
@@ -812,6 +886,9 @@ private fun MaterialCardPage(
             // loading (a frame with no cover at all, measured). It gives way to the page's own as
             // the window opens; a page with no cover laid out yet keeps it until it has one.
             standAlpha = if (laidOut) 1f - ease01(open / 0.4f) else 1f,
+            travel = travel,
+            card = card,
+            to = to,
         )
     }
 
@@ -842,6 +919,25 @@ private fun MaterialCardPage(
         val ready = standReady && placed
         // The screen behind, dimmed a little while the window is big.
         if (active) Box(Modifier.fillMaxSize().drawBehind { if (coverWay) cover()?.let { drawRect(androidx.compose.ui.graphics.Color.Black.copy(alpha = 0.32f * it.open)) } })
+        // The card round the picture travels with it, the same size to it (3.3.3), fading as the
+        // page opens out of it; near the card, the card itself.
+        if (active) Box(Modifier.fillMaxSize().drawBehind {
+            if (!coverWay || !ready) return@drawBehind
+            val g = cover() ?: return@drawBehind
+            val o = origin ?: return@drawBehind
+            val shell = transform?.shellOf(o) ?: return@drawBehind
+            val sc = shell.coordinates?.takeIf { it.isAttached } ?: return@drawBehind
+            val outer = holder.coordinates?.takeIf { it.isAttached } ?: return@drawBehind
+            val sr = outer.localBoundingBoxOf(sc, clipBounds = false)
+            val k = g.to.width / g.card.width
+            val a = 1f - ease01(g.travel / SHELL_FADE_TO)
+            if (a <= 0f || !k.isFinite()) return@drawBehind
+            val left = g.to.left - (g.card.left - sr.left) * k
+            val top = g.to.top - (g.card.top - sr.top) * k
+            drawContext.canvas.saveLayer(Rect(left, top, left + sr.width * k, top + sr.height * k), androidx.compose.ui.graphics.Paint().apply { alpha = a })
+            withTransform({ translate(left, top); scale(k, k, Offset.Zero) }) { drawLayer(shell.layer) }
+            drawContext.canvas.restore()
+        })
         Box(
             Modifier
                 .fillMaxSize()
@@ -859,7 +955,9 @@ private fun MaterialCardPage(
                     shape = BoxShape(g.clip, g.radius)
                     clip = true
                     // Lifted as it travels on its own.
-                    shadowElevation = 12.dp.toPx() * (1f - g.open) * ((g.scaleX + g.scaleY) / 2f)
+                    // None on the card itself (3.3.3, Jorge's video of 23-nov: a dark halo round the
+                    // picture while the back gesture held it there, gone at once on landing).
+                    shadowElevation = 12.dp.toPx() * (1f - g.open) * ((g.scaleX + g.scaleY) / 2f) * (g.travel / 0.25f).coerceIn(0f, 1f)
                     ambientShadowColor = androidx.compose.ui.graphics.Color.Black.copy(alpha = 0.5f)
                     spotShadowColor = androidx.compose.ui.graphics.Color.Black.copy(alpha = 0.5f)
                 }
@@ -892,8 +990,26 @@ private fun MaterialCardPage(
                         val context = androidx.compose.ui.platform.LocalContext.current
                         val painter = remember(carried) { carried.asPainter(context) }
                         androidx.compose.foundation.Image(painter, contentDescription = null, modifier = Modifier.fillMaxSize(), contentScale = androidx.compose.ui.layout.ContentScale.Crop)
+                        // A playlist's frame, K and name, as on its card (3.3.3, Jorge's video of
+                        // 23-nov: they were missing on the way and popped in as it landed).
+                        origin.mark?.let { mark ->
+                            // Drawn the card's size and scaled with the picture, so the K, the frame
+                            // and the name are the card's own all the way (at the header's size the
+                            // K's minimum made it smaller than on the card, and it grew on landing).
+                            val cw = with(density) { origin.rect.width.toDp() }
+                            val ch = with(density) { origin.rect.height.toDp() }
+                            androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxSize(), contentAlignment = androidx.compose.ui.Alignment.Center) {
+                                val k = if (cw.value > 0f) maxWidth / cw else 1f
+                                Box(Modifier.requiredSize(cw, ch).graphicsLayer { scaleX = k; scaleY = k }) {
+                                    com.rubengb.kalena.ui.material.MaterialPlaylistMark(
+                                        origin.ref, origin.localPath ?: com.rubengb.kalena.offline.OfflineArtwork.pathFor(origin.ref), origin.markShape ?: RoundedCornerShape(20.dp),
+                                        title = mark.title?.takeIf { mark.alwaysName || Sonora.visual.playlistNames.onCover },
+                                    )
+                                }
+                            }
+                        }
                     } else androidx.compose.runtime.CompositionLocalProvider(LocalArtSpots provides null) {
-                        Artwork(origin.ref.takeIf { it.tag != null || origin.localPath != null }, contentDescription = null, modifier = Modifier.fillMaxSize(), size = origin.size, shape = RectangleShape, localPath = origin.localPath, monogram = origin.monogram, onPicture = { standReady = true })
+                        Artwork(origin.ref.takeIf { it.tag != null || origin.localPath != null }, contentDescription = null, modifier = Modifier.fillMaxSize(), size = origin.size, shape = RectangleShape, localPath = origin.localPath, monogram = origin.monogram, mark = origin.mark, onPicture = { standReady = true })
                     }
                 }
             }
@@ -902,6 +1018,8 @@ private fun MaterialCardPage(
 }
 
 private const val TRAVEL_TO = 0.6f
+/** By this part of the picture's way the card round it has faded (3.3.3). */
+private const val SHELL_FADE_TO = 0.35f
 /** How far what is shown may go in a frame (of the whole way), see CardPage. */
 private const val MAX_STEP_PER_16MS = 0.035f
 private const val WINDOW_FROM = 0.35f

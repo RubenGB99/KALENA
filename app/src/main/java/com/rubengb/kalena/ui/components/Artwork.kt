@@ -135,7 +135,7 @@ fun Artwork(
     // Album, artist and playlist pages open out of this cover (Inmersivo, CardTransform).
     // What it shows, for a page opening out of it to carry the same picture (CardTransform).
     val showing = remember(ref, monogram) { com.rubengb.kalena.ui.navigation.ShownPicture() }
-    val spot = Modifier.artSpot(ref, localPath, size, shape, monogram, showing, spotId)
+    val spot = Modifier.artSpot(ref, localPath, size, shape, monogram, showing, spotId, mark)
     @Suppress("NAME_SHADOWING")
     val ref = otherCard ?: ref
     val animatedUrl = if (animate && localPath == null) rememberAnimatedCoverUrl(ref) else null

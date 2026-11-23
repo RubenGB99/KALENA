@@ -320,7 +320,7 @@ fun ArtistScreen(artistId: String, contentPadding: PaddingValues, showBack: Bool
                                             SongRow(
                                                 song = song,
                                                 onClick = {
-                                                    container.player.play(songs, index, PlaybackContext(ContextType.ARTIST, artist.id, artist.name))
+                                                    container.player.play(songs, index, PlaybackContext(ContextType.ARTIST, artist.id, artist.name), keepShuffle = true)
                                                 },
                                                 onMore = { sheetSong = song },
                                                 isCurrent = player.current?.id == song.id,

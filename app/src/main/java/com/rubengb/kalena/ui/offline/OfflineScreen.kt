@@ -185,7 +185,7 @@ fun OfflineScreen(contentPadding: PaddingValues) {
                     items(completed, key = { it.id }) { song ->
                         SongRow(
                             song = song,
-                            onClick = { container.player.play(completed, completed.indexOf(song), context) },
+                            onClick = { container.player.play(completed, completed.indexOf(song), context, keepShuffle = true) },
                             onMore = { sheetSong = song },
                             isCurrent = player.current?.id == song.id,
                             isPlaying = player.isPlaying,
