@@ -16,6 +16,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.serialization.builtins.MapSerializer
 import kotlinx.serialization.builtins.serializer
@@ -34,6 +35,9 @@ class SettingsRepository(context: Context, scope: CoroutineScope, private val js
         .stateIn(scope, SharingStarted.Eagerly, AppSettings())
 
     val current: AppSettings get() = settings.value
+
+    /** The settings as saved (not the defaults while they are still being read: the phone just started). */
+    suspend fun load(): AppSettings = dataStore.data.first().toSettings()
 
     init {
         // Once: the new default palette (Kalena) replaces the old default (Atardecer) for anyone

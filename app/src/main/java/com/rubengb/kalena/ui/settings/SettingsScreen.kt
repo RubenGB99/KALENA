@@ -499,6 +499,27 @@ private fun SettingsCategoryScreen(category: SettingsCategory, contentPadding: P
                             androidx.compose.runtime.LaunchedEffect(Unit) {
                                 while (true) { kotlinx.coroutines.delay(1_500); free = power?.isIgnoringBatteryOptimizations(ctx.packageName) == true }
                             }
+                            // Without notifications (Android 13+) nothing of it shows: said here, with the way to allow them.
+                            var notify by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(true) }
+                            androidx.compose.runtime.LaunchedEffect(Unit) {
+                                while (true) {
+                                    notify = android.os.Build.VERSION.SDK_INT < 33 || androidx.core.content.ContextCompat.checkSelfPermission(ctx, android.Manifest.permission.POST_NOTIFICATIONS) == android.content.pm.PackageManager.PERMISSION_GRANTED
+                                    kotlinx.coroutines.delay(1_500)
+                                }
+                            }
+                            if (!notify) {
+                                Divider()
+                                SettingClick(
+                                    "Permitir las notificaciones",
+                                    null,
+                                    onClick = {
+                                        runCatching {
+                                            ctx.startActivity(android.content.Intent(android.provider.Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(android.provider.Settings.EXTRA_APP_PACKAGE, ctx.packageName))
+                                        }
+                                    },
+                                    subtitle = "Sin ellas no se ve la música de tus otros dispositivos ni sus botones en la pantalla de bloqueo.",
+                                )
+                            }
                             Divider()
                             SettingClick(
                                 "Que Android no la cierre",

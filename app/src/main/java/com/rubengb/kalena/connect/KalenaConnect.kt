@@ -174,7 +174,7 @@ class KalenaConnect(
      * instead of at the next turn of [watch] — the one way that is immediate also for users who
      * are not administrators (Jellyfin pushes the sessions only to them) and with the screen off.
      */
-    private val wake = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
+    private val wake = kotlinx.coroutines.channels.Channel<Unit>(kotlinx.coroutines.channels.Channel.CONFLATED)
 
     /** [ConnectPresenceService] running (or not): the other devices are watched with Kalena closed too. */
     fun setBackgroundAwake(on: Boolean) { background.value = on }
@@ -594,7 +594,7 @@ class KalenaConnect(
 
     /** Waits [ms], or less if another Kalena pings ([wake]); a ping is read after a moment (its report reaching Jellyfin). */
     private suspend fun nap(ms: Long) {
-        if (kotlinx.coroutines.withTimeoutOrNull(ms) { wake.first() } != null) delay(PING_SETTLE_MS)
+        if (kotlinx.coroutines.withTimeoutOrNull(ms) { wake.receive() } != null) delay(PING_SETTLE_MS)
     }
 
     /**
@@ -1052,7 +1052,7 @@ class KalenaConnect(
                     val command = json.decodeFromJsonElement(GeneralCommandDto.serializer(), data)
                     if (command.name == "DisplayMessage" && command.arguments["Header"] == HANDOFF_HEADER) followedTo(command.arguments["Text"])
                     // Another Kalena started, paused or changed its music (3.4.0): read the devices now.
-                    else if (command.name == "DisplayMessage" && command.arguments["Header"] == PING_HEADER) wake.tryEmit(Unit)
+                    else if (command.name == "DisplayMessage" && command.arguments["Header"] == PING_HEADER) wake.trySend(Unit)
                     else general(command)
                 }
             }
@@ -1191,8 +1191,9 @@ class KalenaConnect(
         /** How often the other devices are looked at while nothing plays here. */
         const val IDLE_POLL_MS = 3_000L
         /** The same, with Kalena closed (3.4.0): a few seconds, never every second. */
-        const val BACKGROUND_FOLLOW_POLL_MS = 3_000L
-        const val BACKGROUND_IDLE_POLL_MS = 4_000L
+        // (The other Kalena ping at once when their music changes: these are only a safety net.)
+        const val BACKGROUND_FOLLOW_POLL_MS = 10_000L
+        const val BACKGROUND_IDLE_POLL_MS = 30_000L
         /** Pushes newer than this make reading unnecessary. */
         const val PUSH_FRESH_MS = 4_000L
         /** Playing devices first, then by name (the same order on every reading). */

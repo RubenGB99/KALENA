@@ -19,7 +19,7 @@ import com.rubengb.kalena.KalenaApp
 import com.rubengb.kalena.MainActivity
 import com.rubengb.kalena.R
 import com.rubengb.kalena.player.ArtworkProvider
-import coil3.asDrawable
+import coil3.toBitmap
 import coil3.request.allowHardware
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -67,7 +67,12 @@ class ConnectPresenceService : Service() {
     override fun onCreate() {
         super.onCreate()
         channel(this)
-        goForeground(idleNotification())
+        // Android may refuse it (12+: started again by itself with Kalena in the background): then
+        // it simply stops; Kalena starts it again when it is on screen or the phone starts.
+        if (!goForeground(idleNotification())) {
+            stopSelf()
+            return
+        }
         val container = (application as KalenaApp).container
         container.connect.setBackgroundAwake(true)
         scope.launch {
@@ -98,16 +103,33 @@ class ConnectPresenceService : Service() {
                 show(s.copy(hasArt = art != null))
             }
         }
+        // The position on the lock screen follows the other device's (its jumps, its corrections).
+        scope.launch {
+            while (true) {
+                kotlinx.coroutines.delay(3_000)
+                val s = shown ?: continue
+                if (s.songId == null) continue
+                session?.setPlaybackState(playbackState(s.playing))
+            }
+        }
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         when (intent?.action) {
-            ACTION_PLAY_PAUSE -> (application as KalenaApp).container.player.togglePlayPause()
-            ACTION_NEXT -> (application as KalenaApp).container.player.next()
-            ACTION_PREVIOUS -> (application as KalenaApp).container.player.previous()
+            ACTION_PLAY_PAUSE -> remote { it.togglePlayPause() }
+            ACTION_NEXT -> remote { it.next() }
+            ACTION_PREVIOUS -> remote { it.previous() }
         }
-        // Kept running (and started again by Android after it has to stop it), as long as it is on.
-        return START_STICKY
+        // Not started again by Android on its own: from the background it may not let (12+);
+        // Kalena on screen and the phone starting do it.
+        return START_NOT_STICKY
+    }
+
+    /** A button acts only while another device is followed (never on this one's paused queue). */
+    private fun remote(act: (com.rubengb.kalena.player.PlayerConnection) -> Unit) {
+        val container = (application as KalenaApp).container
+        if (container.connect.controlling.value == null) return
+        act(container.player)
     }
 
     override fun onDestroy() {
@@ -134,12 +156,15 @@ class ConnectPresenceService : Service() {
         manager.notify(NOTIFICATION_ID, notification)
     }
 
-    private fun goForeground(notification: Notification) {
+    private fun goForeground(notification: Notification): Boolean = try {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
             startForeground(NOTIFICATION_ID, notification, ServiceInfo.FOREGROUND_SERVICE_TYPE_CONNECTED_DEVICE)
         } else {
             startForeground(NOTIFICATION_ID, notification)
         }
+        true
+    } catch (_: Exception) {
+        false
     }
 
     private fun openApp(): PendingIntent = PendingIntent.getActivity(
@@ -167,11 +192,12 @@ class ConnectPresenceService : Service() {
     private fun musicNotification(s: Shown): Notification {
         val ms = session ?: MediaSession(this, "KalenaConnect").also { created ->
             created.setCallback(object : MediaSession.Callback() {
-                override fun onPlay() { (application as KalenaApp).container.player.togglePlayPause() }
-                override fun onPause() { (application as KalenaApp).container.player.togglePlayPause() }
-                override fun onSkipToNext() { (application as KalenaApp).container.player.next() }
-                override fun onSkipToPrevious() { (application as KalenaApp).container.player.previous() }
-                override fun onSeekTo(pos: Long) { (application as KalenaApp).container.player.seekTo(pos) }
+                // «Play» and «pause» (a headset's) only when they change something.
+                override fun onPlay() { remote { p -> if (!p.state.value.isPlaying) p.togglePlayPause() } }
+                override fun onPause() { remote { p -> if (p.state.value.isPlaying) p.togglePlayPause() } }
+                override fun onSkipToNext() { remote { it.next() } }
+                override fun onSkipToPrevious() { remote { it.previous() } }
+                override fun onSeekTo(pos: Long) { remote { it.seekTo(pos) } }
             })
             created.setSessionActivity(openApp())
             session = created
@@ -184,13 +210,7 @@ class ConnectPresenceService : Service() {
                 .apply { art?.let { putBitmap(MediaMetadata.METADATA_KEY_ALBUM_ART, it) } }
                 .build(),
         )
-        val position = (application as KalenaApp).container.player.position.value
-        ms.setPlaybackState(
-            PlaybackState.Builder()
-                .setActions(PlaybackState.ACTION_PLAY_PAUSE or PlaybackState.ACTION_PLAY or PlaybackState.ACTION_PAUSE or PlaybackState.ACTION_SKIP_TO_NEXT or PlaybackState.ACTION_SKIP_TO_PREVIOUS or PlaybackState.ACTION_SEEK_TO)
-                .setState(if (s.playing) PlaybackState.STATE_PLAYING else PlaybackState.STATE_PAUSED, position, if (s.playing) 1f else 0f)
-                .build(),
-        )
+        ms.setPlaybackState(playbackState(s.playing))
         ms.isActive = true
         val playPause = if (s.playing) {
             Notification.Action.Builder(android.graphics.drawable.Icon.createWithResource(this, R.drawable.ic_widget_pause), "Pausa", action(ACTION_PLAY_PAUSE, 2)).build()
@@ -215,14 +235,16 @@ class ConnectPresenceService : Service() {
             .build()
     }
 
+    private fun playbackState(playing: Boolean): PlaybackState = PlaybackState.Builder()
+        .setActions(PlaybackState.ACTION_PLAY_PAUSE or PlaybackState.ACTION_PLAY or PlaybackState.ACTION_PAUSE or PlaybackState.ACTION_SKIP_TO_NEXT or PlaybackState.ACTION_SKIP_TO_PREVIOUS or PlaybackState.ACTION_SEEK_TO)
+        .setState(if (playing) PlaybackState.STATE_PLAYING else PlaybackState.STATE_PAUSED, (application as KalenaApp).container.player.position.value, if (playing) 1f else 0f)
+        .build()
+
     /** The cover (from Kalena's own artwork provider, as the player's notification) as a picture. */
     private suspend fun loadArt(uri: android.net.Uri): Bitmap? = runCatching {
         val loader = coil3.SingletonImageLoader.get(this)
         val request = coil3.request.ImageRequest.Builder(this).data(uri).size(512).allowHardware(false).build()
-        (loader.execute(request) as? coil3.request.SuccessResult)?.image?.let { img ->
-            val drawable = img.asDrawable(resources)
-            (drawable as? android.graphics.drawable.BitmapDrawable)?.bitmap
-        }
+        (loader.execute(request) as? coil3.request.SuccessResult)?.image?.toBitmap()
     }.getOrNull()
 
     companion object {
@@ -272,6 +294,14 @@ class ConnectBootReceiver : android.content.BroadcastReceiver() {
         val action = intent.action
         if (action != Intent.ACTION_BOOT_COMPLETED && action != Intent.ACTION_MY_PACKAGE_REPLACED) return
         val container = (context.applicationContext as? KalenaApp)?.container ?: return
-        if (container.settings.current.connectInBackground) ConnectPresenceService.start(context)
+        // The saved setting (not the default while it is still being read).
+        val done = goAsync()
+        container.appScope.launch {
+            try {
+                if (container.settings.load().connectInBackground) ConnectPresenceService.start(context)
+            } finally {
+                done.finish()
+            }
+        }
     }
 }
