@@ -1,0 +1,169 @@
+Starting a Gradle Daemon (subsequent builds will be faster)
+
+> Configure project :app
+w: file:///home/runner/work/KALENA/KALENA/app/build.gradle.kts:128:45: 'fun srcDir(srcDir: Any): Any' is deprecated. Use `directories` mutable set instead.
+w: file:///home/runner/work/KALENA/KALENA/app/build.gradle.kts:138:45: 'fun srcDir(srcDir: Any): Any' is deprecated. Use `directories` mutable set instead.
+w: file:///home/runner/work/KALENA/KALENA/app/build.gradle.kts:192:45: 'fun srcDir(srcDir: Any): Any' is deprecated. Use `directories` mutable set instead.
+w: file:///home/runner/work/KALENA/KALENA/app/build.gradle.kts:195:45: 'fun srcDir(srcDir: Any): Any' is deprecated. Use `directories` mutable set instead.
+WARNING: BuildType 'minified' is both debuggable and has 'isMinifyEnabled' set to true.
+All code optimizations and obfuscation are disabled for debuggable builds.
+Add android.sync.suppressAgpWarnings=DEBUGGABLE_AND_MINIFIED_ENABLED to the gradle.properties file to suppress this warning.
+
+> Task :app:bundleChangelog
+> Task :app:bundleRadioLogos
+> Task :app:generateLicenses
+> Task :app:preBuild
+> Task :app:preDebugBuild
+> Task :app:generateDebugBuildConfig
+> Task :app:generateDebugResources FROM-CACHE
+> Task :app:packageDebugResources
+> Task :app:processDebugNavigationResources
+> Task :app:parseDebugLocalResources FROM-CACHE
+> Task :app:generateDebugRFile FROM-CACHE
+> Task :app:javaPreCompileDebug FROM-CACHE
+> Task :app:checkDebugAarMetadata
+> Task :app:mapDebugSourceSetPaths
+> Task :app:compileDebugNavigationResources FROM-CACHE
+> Task :app:mergeDebugResources
+> Task :app:createDebugCompatibleScreenManifests
+> Task :app:extractDeepLinksDebug
+> Task :app:processDebugMainManifest
+> Task :app:processDebugManifest
+> Task :app:processDebugManifestForPackage
+> Task :app:processDebugResources
+> Task :app:preDebugUnitTestBuild
+> Task :app:compileDebugKotlin
+w: Class 'androidx.media3.common.util.UnstableApi' is not an opt-in requirement marker.
+w: file:///home/runner/work/KALENA/KALENA/app/src/main/java/com/rubengb/kalena/connect/ConnectPresenceService.kt:84:48 Unnecessary safe call on a non-null receiver of type 'ConnectDevice'.
+w: file:///home/runner/work/KALENA/KALENA/app/src/main/java/com/rubengb/kalena/connect/ConnectPresenceService.kt:85:55 Unnecessary safe call on a non-null receiver of type 'Song'.
+w: file:///home/runner/work/KALENA/KALENA/app/src/main/java/com/rubengb/kalena/connect/ConnectPresenceService.kt:86:54 Unnecessary safe call on a non-null receiver of type 'Song'.
+w: file:///home/runner/work/KALENA/KALENA/app/src/main/java/com/rubengb/kalena/connect/ConnectPresenceService.kt:87:55 Unnecessary safe call on a non-null receiver of type 'Song'.
+w: file:///home/runner/work/KALENA/KALENA/app/src/main/java/com/rubengb/kalena/connect/KalenaConnect.kt:656:25 Condition is always 'true'.
+w: file:///home/runner/work/KALENA/KALENA/app/src/main/java/com/rubengb/kalena/data/artwork/AnimatedCovers.kt:89:47 Unnecessary safe call on a non-null receiver of type 'ResponseBody'.
+w: file:///home/runner/work/KALENA/KALENA/app/src/main/java/com/rubengb/kalena/data/artwork/AppleLooks.kt:355:41 Unnecessary safe call on a non-null receiver of type 'ResponseBody'.
+w: file:///home/runner/work/KALENA/KALENA/app/src/main/java/com/rubengb/kalena/data/artwork/ArtistPhotos.kt:225:111 Unnecessary safe call on a non-null receiver of type 'ResponseBody'.
+w: file:///home/runner/work/KALENA/KALENA/app/src/main/java/com/rubengb/kalena/data/cache/JsonDiskCache.kt:61:9 Expression is unused.
+w: file:///home/runner/work/KALENA/KALENA/app/src/main/java/com/rubengb/kalena/data/cache/JsonDiskCache.kt:84:9 Expression is unused.
+w: file:///home/runner/work/KALENA/KALENA/app/src/main/java/com/rubengb/kalena/data/cache/JsonDiskCache.kt:90:9 Expression is unused.
+w: file:///home/runner/work/KALENA/KALENA/app/src/main/java/com/rubengb/kalena/data/edit/CoverImages.kt:18:59 'constructor(p0: String!, p1: String!): Locale' is deprecated. Deprecated in Java.
+w: file:///home/runner/work/KALENA/KALENA/app/src/main/java/com/rubengb/kalena/data/lyrics/LyricsTranslator.kt:275:89 Unnecessary safe call on a non-null receiver of type 'ResponseBody'.
+w: file:///home/runner/work/KALENA/KALENA/app/src/main/java/com/rubengb/kalena/data/lyrics/LyricsTranslator.kt:337:41 Unnecessary safe call on a non-null receiver of type 'ResponseBody'.
+w: file:///home/runner/work/KALENA/KALENA/app/src/main/java/com/rubengb/kalena/data/lyrics/LyricsTranslator.kt:350:39 Unnecessary safe call on a non-null receiver of type 'ResponseBody'.
+w: file:///home/runner/work/KALENA/KALENA/app/src/main/java/com/rubengb/kalena/data/network/EndpointProber.kt:56:41 Unnecessary safe call on a non-null receiver of type 'ResponseBody'.
+w: file:///home/runner/work/KALENA/KALENA/app/src/main/java/com/rubengb/kalena/data/radio/KalenaStations.kt:154:34 Unnecessary safe call on a non-null receiver of type 'ResponseBody'.
+w: file:///home/runner/work/KALENA/KALENA/app/src/main/java/com/rubengb/kalena/data/radio/LiveCover.kt:72:19 Unnecessary safe call on a non-null receiver of type 'ResponseBody'.
+w: file:///home/runner/work/KALENA/KALENA/app/src/main/java/com/rubengb/kalena/data/radio/Radio.kt:143:41 Unnecessary safe call on a non-null receiver of type 'ResponseBody'.
+w: file:///home/runner/work/KALENA/KALENA/app/src/main/java/com/rubengb/kalena/data/recap/ListeningStats.kt:226:26 'constructor(p0: String!, p1: String!): Locale' is deprecated. Deprecated in Java.
+w: file:///home/runner/work/KALENA/KALENA/app/src/main/java/com/rubengb/kalena/data/recognition/AuddRecognitionProvider.kt:124:23 Unnecessary safe call on a non-null receiver of type 'ResponseBody'.
+w: file:///home/runner/work/KALENA/KALENA/app/src/main/java/com/rubengb/kalena/data/recognition/ShazamRecognitionProvider.kt:98:36 Unnecessary safe call on a non-null receiver of type 'ResponseBody'.
+w: file:///home/runner/work/KALENA/KALENA/app/src/main/java/com/rubengb/kalena/data/repository/OnlineLyrics.kt:101:55 Unnecessary safe call on a non-null receiver of type 'ResponseBody'.
+w: file:///home/runner/work/KALENA/KALENA/app/src/main/java/com/rubengb/kalena/data/repository/PlaylistOrder.kt:48:65 'constructor(p0: String!, p1: String!): Locale' is deprecated. Deprecated in Java.
+w: file:///home/runner/work/KALENA/KALENA/app/src/main/java/com/rubengb/kalena/data/session/SessionManager.kt:238:37 Unnecessary safe call on a non-null receiver of type 'ResponseBody'.
+w: file:///home/runner/work/KALENA/KALENA/app/src/main/java/com/rubengb/kalena/data/settings/PlaylistSort.kt:26:41 'constructor(p0: String!, p1: String!): Locale' is deprecated. Deprecated in Java.
+w: file:///home/runner/work/KALENA/KALENA/app/src/main/java/com/rubengb/kalena/data/update/UpdateManager.kt:140:80 Unnecessary non-null assertion (!!) on a non-null receiver of type 'ResponseBody'.
+w: file:///home/runner/work/KALENA/KALENA/app/src/main/java/com/rubengb/kalena/data/update/UpdateManager.kt:258:90 Unnecessary non-null assertion (!!) on a non-null receiver of type 'ResponseBody'.
+w: file:///home/runner/work/KALENA/KALENA/app/src/main/java/com/rubengb/kalena/data/update/UpdateManager.kt:271:37 Unnecessary non-null assertion (!!) on a non-null receiver of type 'ResponseBody'.
+w: file:///home/runner/work/KALENA/KALENA/app/src/main/java/com/rubengb/kalena/offline/OfflineArtwork.kt:51:30 Unnecessary safe call on a non-null receiver of type 'ResponseBody'.
+w: file:///home/runner/work/KALENA/KALENA/app/src/main/java/com/rubengb/kalena/player/ArtworkProvider.kt:66:42 Elvis operator (?:) always returns the left operand of non-nullable type 'ResponseBody'.
+w: file:///home/runner/work/KALENA/KALENA/app/src/main/java/com/rubengb/kalena/player/PlaybackService.kt:423:36 'constructor(): CommandButton.Builder' is deprecated. Deprecated in Java.
+w: file:///home/runner/work/KALENA/KALENA/app/src/main/java/com/rubengb/kalena/player/PlaybackService.kt:425:14 'fun setIconResId(p0: Int): CommandButton.Builder' is deprecated. Deprecated in Java.
+w: file:///home/runner/work/KALENA/KALENA/app/src/main/java/com/rubengb/kalena/player/PlaybackService.kt:928:50 'constructor(p0: MediaSession): MediaSession.ConnectionResult.AcceptedResultBuilder' is deprecated. Deprecated in Java.
+w: file:///home/runner/work/KALENA/KALENA/app/src/main/java/com/rubengb/kalena/player/PlaybackService.kt:998:22 This declaration overrides a deprecated member but is not marked as deprecated itself. Add the '@Deprecated' annotation or suppress the diagnostic.
+w: file:///home/runner/work/KALENA/KALENA/app/src/main/java/com/rubengb/kalena/ui/album/AlbumScreen.kt:466:102 'constructor(p0: String!, p1: String!): Locale' is deprecated. Deprecated in Java.
+w: file:///home/runner/work/KALENA/KALENA/app/src/main/java/com/rubengb/kalena/ui/components/Artwork.kt:222:39 Condition is always 'true'.
+w: file:///home/runner/work/KALENA/KALENA/app/src/main/java/com/rubengb/kalena/ui/components/SongRow.kt:256:13 'fun rememberSwipeToDismissBoxState(initialValue: SwipeToDismissBoxValue = ..., confirmValueChange: (SwipeToDismissBoxValue) -> Boolean = ..., positionalThreshold: (Float) -> Float = ...): SwipeToDismissBoxState' is deprecated. confirmValueChange is deprecated without replacement. Rather than relying on a callback to veto state changes, the anchor set should not include disallowed anchors. See androidx.compose.foundation.samples.AnchoredDraggableDynamicAnchorsSample for an example of using dynamic anchors over confirmValueChange.
+w: file:///home/runner/work/KALENA/KALENA/app/src/main/java/com/rubengb/kalena/ui/home/HomeScreen.kt:166:100 Unnecessary non-null assertion (!!) on a non-null receiver of type 'AppError'.
+w: file:///home/runner/work/KALENA/KALENA/app/src/main/java/com/rubengb/kalena/ui/library/LibraryScreen.kt:254:17 'fun ScrollableTabRow(selectedTabIndex: Int, modifier: Modifier = ..., containerColor: Color = ..., contentColor: Color = ..., edgePadding: Dp = ..., indicator: ComposableFunction1<List<TabPosition>, Unit> = ..., divider: ComposableFunction0<Unit> = ..., tabs: ComposableFunction0<Unit>): Unit' is deprecated. Replaced with PrimaryScrollableTabRow and SecondaryScrollableTabRow tab variants.
+w: file:///home/runner/work/KALENA/KALENA/app/src/main/java/com/rubengb/kalena/ui/library/LibraryScreen.kt:263:53 'fun Modifier.tabIndicatorOffset(currentTabPosition: TabPosition): Modifier' is deprecated. Solely for use alongside deprecated TabRowDefaults.Indicator method. For recommended PrimaryIndicator and SecondaryIndicator methods, please use TabIndicatorScope.tabIndicatorOffset method.
+w: file:///home/runner/work/KALENA/KALENA/app/src/main/java/com/rubengb/kalena/ui/library/LibraryScreen.kt:1019:276 Unnecessary non-null assertion (!!) on a non-null receiver of type 'String'.
+w: file:///home/runner/work/KALENA/KALENA/app/src/main/java/com/rubengb/kalena/ui/material/MaterialLibrary.kt:630:31 Unnecessary non-null assertion (!!) on a non-null receiver of type 'ViewConfig'.
+w: file:///home/runner/work/KALENA/KALENA/app/src/main/java/com/rubengb/kalena/ui/material/MaterialLibrary.kt:674:132 Unnecessary non-null assertion (!!) on a non-null receiver of type 'ViewConfig'.
+w: file:///home/runner/work/KALENA/KALENA/app/src/main/java/com/rubengb/kalena/ui/material/MaterialLibrary.kt:680:147 Unnecessary non-null assertion (!!) on a non-null receiver of type 'ViewConfig'.
+w: file:///home/runner/work/KALENA/KALENA/app/src/main/java/com/rubengb/kalena/ui/material/MaterialLibrary.kt:692:82 Unnecessary non-null assertion (!!) on a non-null receiver of type 'ViewConfig'.
+w: file:///home/runner/work/KALENA/KALENA/app/src/main/java/com/rubengb/kalena/ui/material/MaterialLibrary.kt:692:365 Unnecessary non-null assertion (!!) on a non-null receiver of type 'ViewConfig'.
+w: file:///home/runner/work/KALENA/KALENA/app/src/main/java/com/rubengb/kalena/ui/material/MaterialLibrary.kt:701:50 Unnecessary non-null assertion (!!) on a non-null receiver of type 'ViewConfig'.
+w: file:///home/runner/work/KALENA/KALENA/app/src/main/java/com/rubengb/kalena/ui/material/MaterialLibrary.kt:709:31 Unnecessary non-null assertion (!!) on a non-null receiver of type 'ViewConfig'.
+w: file:///home/runner/work/KALENA/KALENA/app/src/main/java/com/rubengb/kalena/ui/material/MaterialLyricsCard.kt:151:74 Condition is always 'true'.
+w: file:///home/runner/work/KALENA/KALENA/app/src/main/java/com/rubengb/kalena/ui/material/MaterialLyricsCard.kt:332:48 The corresponding parameter in the supertype 'Shape' is named 'size'. This may cause problems when calling this function with named arguments.
+w: file:///home/runner/work/KALENA/KALENA/app/src/main/java/com/rubengb/kalena/ui/material/MaterialLyricsCard.kt:332:86 The corresponding parameter in the supertype 'Shape' is named 'layoutDirection'. This may cause problems when calling this function with named arguments.
+w: file:///home/runner/work/KALENA/KALENA/app/src/main/java/com/rubengb/kalena/ui/material/MaterialLyricsCard.kt:332:131 The corresponding parameter in the supertype 'Shape' is named 'density'. This may cause problems when calling this function with named arguments.
+w: file:///home/runner/work/KALENA/KALENA/app/src/main/java/com/rubengb/kalena/ui/material/MaterialLyricsCard.kt:509:55 Unnecessary safe call on a non-null receiver of type 'Lyrics'.
+w: file:///home/runner/work/KALENA/KALENA/app/src/main/java/com/rubengb/kalena/ui/material/MaterialLyricsCard.kt:540:84 Unnecessary safe call on a non-null receiver of type 'Lyrics'.
+w: file:///home/runner/work/KALENA/KALENA/app/src/main/java/com/rubengb/kalena/ui/material/MaterialLyricsCard.kt:547:65 Unnecessary safe call on a non-null receiver of type 'Lyrics'.
+w: file:///home/runner/work/KALENA/KALENA/app/src/main/java/com/rubengb/kalena/ui/material/MaterialQueue.kt:295:19 'fun rememberSwipeToDismissBoxState(initialValue: SwipeToDismissBoxValue = ..., confirmValueChange: (SwipeToDismissBoxValue) -> Boolean = ..., positionalThreshold: (Float) -> Float = ...): SwipeToDismissBoxState' is deprecated. confirmValueChange is deprecated without replacement. Rather than relying on a callback to veto state changes, the anchor set should not include disallowed anchors. See androidx.compose.foundation.samples.AnchoredDraggableDynamicAnchorsSample for an example of using dynamic anchors over confirmValueChange.
+w: file:///home/runner/work/KALENA/KALENA/app/src/main/java/com/rubengb/kalena/ui/material/MaterialUpdates.kt:322:67 'constructor(p0: String!, p1: String!): Locale' is deprecated. Deprecated in Java.
+w: file:///home/runner/work/KALENA/KALENA/app/src/main/java/com/rubengb/kalena/ui/navigation/CardTransform.kt:607:32 Condition is always 'false'.
+w: file:///home/runner/work/KALENA/KALENA/app/src/main/java/com/rubengb/kalena/ui/navigation/CardTransform.kt:607:53 Condition is always 'false'.
+w: file:///home/runner/work/KALENA/KALENA/app/src/main/java/com/rubengb/kalena/ui/navigation/CardTransform.kt:631:23 Condition is always 'true'.
+w: file:///home/runner/work/KALENA/KALENA/app/src/main/java/com/rubengb/kalena/ui/navigation/CardTransform.kt:631:44 Condition is always 'true'.
+w: file:///home/runner/work/KALENA/KALENA/app/src/main/java/com/rubengb/kalena/ui/navigation/CardTransform.kt:914:27 Condition is always 'true'.
+w: file:///home/runner/work/KALENA/KALENA/app/src/main/java/com/rubengb/kalena/ui/navigation/CardTransform.kt:914:48 Condition is always 'true'.
+w: file:///home/runner/work/KALENA/KALENA/app/src/main/java/com/rubengb/kalena/ui/offline/OfflineScreen.kt:135:13 'fun ScrollableTabRow(selectedTabIndex: Int, modifier: Modifier = ..., containerColor: Color = ..., contentColor: Color = ..., edgePadding: Dp = ..., indicator: ComposableFunction1<List<TabPosition>, Unit> = ..., divider: ComposableFunction0<Unit> = ..., tabs: ComposableFunction0<Unit>): Unit' is deprecated. Replaced with PrimaryScrollableTabRow and SecondaryScrollableTabRow tab variants.
+w: file:///home/runner/work/KALENA/KALENA/app/src/main/java/com/rubengb/kalena/ui/offline/OfflineScreen.kt:143:66 'fun Modifier.tabIndicatorOffset(currentTabPosition: TabPosition): Modifier' is deprecated. Solely for use alongside deprecated TabRowDefaults.Indicator method. For recommended PrimaryIndicator and SecondaryIndicator methods, please use TabIndicatorScope.tabIndicatorOffset method.
+w: file:///home/runner/work/KALENA/KALENA/app/src/main/java/com/rubengb/kalena/ui/offline/OfflineScreen.kt:262:51 'constructor(p0: String!, p1: String!): Locale' is deprecated. Deprecated in Java.
+w: file:///home/runner/work/KALENA/KALENA/app/src/main/java/com/rubengb/kalena/ui/player/DevicePicker.kt:280:36 'val Icons.Rounded.BluetoothSearching: ImageVector' is deprecated. Use the AutoMirrored version at Icons.AutoMirrored.Rounded.BluetoothSearching.
+w: file:///home/runner/work/KALENA/KALENA/app/src/main/java/com/rubengb/kalena/ui/player/FullPlayer.kt:838:48 'val Icons.Rounded.ViewSidebar: ImageVector' is deprecated. Use the AutoMirrored version at Icons.AutoMirrored.Rounded.ViewSidebar.
+w: file:///home/runner/work/KALENA/KALENA/app/src/main/java/com/rubengb/kalena/ui/player/FullPlayer.kt:1791:9 'fun TabRow(selectedTabIndex: Int, modifier: Modifier = ..., containerColor: Color = ..., contentColor: Color = ..., indicator: ComposableFunction1<List<TabPosition>, Unit> = ..., divider: ComposableFunction0<Unit> = ..., tabs: ComposableFunction0<Unit>): Unit' is deprecated. Replaced with PrimaryTabRow and SecondaryTabRow.
+w: file:///home/runner/work/KALENA/KALENA/app/src/main/java/com/rubengb/kalena/ui/player/FullPlayer.kt:1809:62 'fun Modifier.tabIndicatorOffset(currentTabPosition: TabPosition): Modifier' is deprecated. Solely for use alongside deprecated TabRowDefaults.Indicator method. For recommended PrimaryIndicator and SecondaryIndicator methods, please use TabIndicatorScope.tabIndicatorOffset method.
+w: file:///home/runner/work/KALENA/KALENA/app/src/main/java/com/rubengb/kalena/ui/player/KaraokeText.kt:162:54 Redundant call of conversion method.
+w: file:///home/runner/work/KALENA/KALENA/app/src/main/java/com/rubengb/kalena/ui/player/KaraokeText.kt:200:38 Unnecessary non-null assertion (!!) on a non-null receiver of type 'KaraokeWord'.
+w: file:///home/runner/work/KALENA/KALENA/app/src/main/java/com/rubengb/kalena/ui/player/QueuePanel.kt:448:19 'fun rememberSwipeToDismissBoxState(initialValue: SwipeToDismissBoxValue = ..., confirmValueChange: (SwipeToDismissBoxValue) -> Boolean = ..., positionalThreshold: (Float) -> Float = ...): SwipeToDismissBoxState' is deprecated. confirmValueChange is deprecated without replacement. Rather than relying on a callback to veto state changes, the anchor set should not include disallowed anchors. See androidx.compose.foundation.samples.AnchoredDraggableDynamicAnchorsSample for an example of using dynamic anchors over confirmValueChange.
+w: file:///home/runner/work/KALENA/KALENA/app/src/main/java/com/rubengb/kalena/ui/player/RadioPlayer.kt:177:48 'val Icons.Rounded.ViewSidebar: ImageVector' is deprecated. Use the AutoMirrored version at Icons.AutoMirrored.Rounded.ViewSidebar.
+w: file:///home/runner/work/KALENA/KALENA/app/src/main/java/com/rubengb/kalena/ui/recap/Recap2026.kt:130:18 'constructor(p0: String!, p1: String!): Locale' is deprecated. Deprecated in Java.
+w: file:///home/runner/work/KALENA/KALENA/app/src/main/java/com/rubengb/kalena/ui/recap/Recap2026.kt:939:115 Redundant call of conversion method.
+w: file:///home/runner/work/KALENA/KALENA/app/src/main/java/com/rubengb/kalena/ui/recap/Recap2026.kt:949:119 Redundant call of conversion method.
+w: file:///home/runner/work/KALENA/KALENA/app/src/main/java/com/rubengb/kalena/ui/recap/RecapTestSheet.kt:91:14 'constructor(p0: String!, p1: String!): Locale' is deprecated. Deprecated in Java.
+w: file:///home/runner/work/KALENA/KALENA/app/src/main/java/com/rubengb/kalena/ui/settings/AboutSheets.kt:75:21 Redundant creation of Json format. Creating instances for each use can be slow.
+w: file:///home/runner/work/KALENA/KALENA/app/src/main/java/com/rubengb/kalena/ui/settings/SettingsScreen.kt:972:78 'constructor(p0: String!, p1: String!): Locale' is deprecated. Deprecated in Java.
+w: file:///home/runner/work/KALENA/KALENA/app/src/main/java/com/rubengb/kalena/ui/update/UpdateDialog.kt:339:53 'constructor(p0: String!, p1: String!): Locale' is deprecated. Deprecated in Java.
+w: file:///home/runner/work/KALENA/KALENA/app/src/main/java/com/rubengb/kalena/ui/update/UpdateScreen.kt:292:58 'constructor(p0: String!, p1: String!): Locale' is deprecated. Deprecated in Java.
+w: file:///home/runner/work/KALENA/KALENA/app/src/main/java/com/rubengb/kalena/ui/update/UpdateScreen.kt:602:71 'constructor(p0: String!, p1: String!): Locale' is deprecated. Deprecated in Java.
+w: file:///home/runner/work/KALENA/KALENA/app/src/main/java/com/rubengb/kalena/widget/MaterialWidget.kt:114:52 Unnecessary non-null assertion (!!) on a non-null receiver of type 'WidgetStore.Song'.
+w: file:///home/runner/work/KALENA/KALENA/app/src/main/java/com/rubengb/kalena/widget/WidgetUpdater.kt:127:31 Unnecessary safe call on a non-null receiver of type 'WidgetStore.Song'.
+w: file:///home/runner/work/KALENA/KALENA/app/src/main/java/com/rubengb/kalena/widget/WidgetUpdater.kt:127:59 Unnecessary non-null assertion (!!) on a non-null receiver of type 'WidgetStore.Song'.
+
+> Task :app:compileDebugJavaWithJavac
+> Task :app:bundleDebugClassesToCompileJar
+
+> Task :app:compileDebugUnitTestKotlin
+w: Class 'androidx.media3.common.util.UnstableApi' is not an opt-in requirement marker.
+w: file:///home/runner/work/KALENA/KALENA/app/src/test/java/com/rubengb/kalena/data/lyrics/LyricsUpgradeTest.kt:126:38 This is a delicate API and its use requires care. Make sure you fully read and understand documentation of the declaration that is marked as a delicate API.
+w: file:///home/runner/work/KALENA/KALENA/app/src/test/java/com/rubengb/kalena/data/radio/KalenaStationsTest.kt:116:61 Java type mismatch: inferred type is 'String?', but 'String' was expected.
+w: file:///home/runner/work/KALENA/KALENA/app/src/test/java/com/rubengb/kalena/domain/MappersAndAudioTest.kt:38:44 Unnecessary non-null assertion (!!) on a non-null receiver of type 'ArtworkRef'.
+w: file:///home/runner/work/KALENA/KALENA/app/src/test/java/com/rubengb/kalena/live/LiveArtistDiagTest.kt:52:64 Unnecessary non-null assertion (!!) on a non-null receiver of type 'ResponseBody'.
+w: file:///home/runner/work/KALENA/KALENA/app/src/test/java/com/rubengb/kalena/recognition/IdentifyHistoryTest.kt:96:9 Only safe (?.) or non-null asserted (!!.) calls are allowed on a nullable receiver of type 'File?'.
+w: file:///home/runner/work/KALENA/KALENA/app/src/test/java/com/rubengb/kalena/ui/material/AnimatedHeaderShots.kt:40:36 This declaration needs opt-in. Its usage should be marked with '@coil3.annotation.DelicateCoilApi' or '@OptIn(coil3.annotation.DelicateCoilApi::class)'
+w: file:///home/runner/work/KALENA/KALENA/app/src/test/java/com/rubengb/kalena/ui/material/ArtistInitialsShots.kt:30:36 This declaration needs opt-in. Its usage should be marked with '@coil3.annotation.DelicateCoilApi' or '@OptIn(coil3.annotation.DelicateCoilApi::class)'
+w: file:///home/runner/work/KALENA/KALENA/app/src/test/java/com/rubengb/kalena/ui/material/ArtistInitialsShots.kt:115:9 Wrapping the left-hand side of assignments in parentheses, labels or annotations is not allowed. This will become an error in a future release. See https://youtrack.jetbrains.com/issue/KT-70507.
+w: file:///home/runner/work/KALENA/KALENA/app/src/test/java/com/rubengb/kalena/ui/material/ArtistInitialsShots.kt:124:36 This declaration needs opt-in. Its usage should be marked with '@coil3.annotation.DelicateCoilApi' or '@OptIn(coil3.annotation.DelicateCoilApi::class)'
+w: file:///home/runner/work/KALENA/KALENA/app/src/test/java/com/rubengb/kalena/ui/material/ArtistInitialsShots.kt:163:9 Wrapping the left-hand side of assignments in parentheses, labels or annotations is not allowed. This will become an error in a future release. See https://youtrack.jetbrains.com/issue/KT-70507.
+w: file:///home/runner/work/KALENA/KALENA/app/src/test/java/com/rubengb/kalena/ui/material/ArtistInitialsShots.kt:166:36 This declaration needs opt-in. Its usage should be marked with '@coil3.annotation.DelicateCoilApi' or '@OptIn(coil3.annotation.DelicateCoilApi::class)'
+w: file:///home/runner/work/KALENA/KALENA/app/src/test/java/com/rubengb/kalena/ui/material/CoverSchemeTest.kt:49:54 Redundant call of conversion method.
+w: file:///home/runner/work/KALENA/KALENA/app/src/test/java/com/rubengb/kalena/ui/material/HomePillsLoadShots.kt:133:36 This declaration needs opt-in. Its usage should be marked with '@coil3.annotation.DelicateCoilApi' or '@OptIn(coil3.annotation.DelicateCoilApi::class)'
+w: file:///home/runner/work/KALENA/KALENA/app/src/test/java/com/rubengb/kalena/ui/material/HomePillsLoadShots.kt:150:36 This declaration needs opt-in. Its usage should be marked with '@coil3.annotation.DelicateCoilApi' or '@OptIn(coil3.annotation.DelicateCoilApi::class)'
+w: file:///home/runner/work/KALENA/KALENA/app/src/test/java/com/rubengb/kalena/ui/material/HomePillsLoadShots.kt:161:36 This declaration needs opt-in. Its usage should be marked with '@coil3.annotation.DelicateCoilApi' or '@OptIn(coil3.annotation.DelicateCoilApi::class)'
+w: file:///home/runner/work/KALENA/KALENA/app/src/test/java/com/rubengb/kalena/ui/material/LibraryParityShots.kt:118:56 Unnecessary non-null assertion (!!) on a non-null receiver of type 'List<String>'.
+w: file:///home/runner/work/KALENA/KALENA/app/src/test/java/com/rubengb/kalena/ui/material/LyricsMotionShots.kt:52:9 Wrapping the left-hand side of assignments in parentheses, labels or annotations is not allowed. This will become an error in a future release. See https://youtrack.jetbrains.com/issue/KT-70507.
+w: file:///home/runner/work/KALENA/KALENA/app/src/test/java/com/rubengb/kalena/ui/material/LyricsMotionShots.kt:52:9 Annotations on block-level expressions are parsed differently depending on the presence of a new line. Add a new line after the annotations to annotate the entire expression.
+w: file:///home/runner/work/KALENA/KALENA/app/src/test/java/com/rubengb/kalena/ui/material/LyricsMotionShots.kt:175:102 Unnecessary non-null assertion (!!) on a non-null receiver of type 'Long'.
+w: file:///home/runner/work/KALENA/KALENA/app/src/test/java/com/rubengb/kalena/ui/material/LyricsMotionShots.kt:175:123 Unnecessary non-null assertion (!!) on a non-null receiver of type 'Long'.
+w: file:///home/runner/work/KALENA/KALENA/app/src/test/java/com/rubengb/kalena/ui/material/LyricsMotionShots.kt:175:161 Unnecessary non-null assertion (!!) on a non-null receiver of type 'Long'.
+w: file:///home/runner/work/KALENA/KALENA/app/src/test/java/com/rubengb/kalena/ui/material/LyricsMotionShots.kt:175:182 Unnecessary non-null assertion (!!) on a non-null receiver of type 'Long'.
+w: file:///home/runner/work/KALENA/KALENA/app/src/test/java/com/rubengb/kalena/ui/material/MaterialShots.kt:40:29 'fun createComposeRule(effectContext: CoroutineContext = ...): ComposeContentTestRule' is deprecated. Use `androidx.compose.ui.test.junit4.v2.createComposeRule` instead. The v2 APIs use StandardTestDispatcher instead of UnconfinedTestDispatcher, which aligns with standard coroutine behavior by queuing tasks rather than executing them immediately. Tests relying on immediate execution may require explicit synchronization. Please refer to the migration guide for more details.
+w: file:///home/runner/work/KALENA/KALENA/app/src/test/java/com/rubengb/kalena/ui/material/MaterialShots.kt:148:36 This declaration needs opt-in. Its usage should be marked with '@coil3.annotation.DelicateCoilApi' or '@OptIn(coil3.annotation.DelicateCoilApi::class)'
+w: file:///home/runner/work/KALENA/KALENA/app/src/test/java/com/rubengb/kalena/ui/material/StatsShots.kt:180:119 'constructor(p0: String!, p1: String!): Locale' is deprecated. Deprecated in Java.
+w: file:///home/runner/work/KALENA/KALENA/app/src/test/java/com/rubengb/kalena/ui/material/StatsShots.kt:188:117 'constructor(p0: String!, p1: String!): Locale' is deprecated. Deprecated in Java.
+w: file:///home/runner/work/KALENA/KALENA/app/src/test/java/com/rubengb/kalena/ui/navigation/CardCoverShots.kt:485:36 This declaration needs opt-in. Its usage should be marked with '@coil3.annotation.DelicateCoilApi' or '@OptIn(coil3.annotation.DelicateCoilApi::class)'
+gradle/actions: Writing build results to /home/runner/work/_temp/.gradle-actions/build-results/__run-1795468124883.json
+
+[Incubating] Problems report is available at: file:///home/runner/work/KALENA/KALENA/build/reports/problems/problems-report.html
+
+Deprecated Gradle features were used in this build, making it incompatible with Gradle 10.
+
+You can use '--warning-mode all' to show the individual deprecation warnings and determine if they come from your own scripts or plugins.
+
+For more on this, please refer to https://docs.gradle.org/9.8.2/userguide/command_line_interface.html#sec:command_line_warnings in the Gradle documentation.
+
+BUILD SUCCESSFUL in 2m 54s
+24 actionable tasks: 19 executed, 5 from cache
+Consider enabling configuration cache to speed up this build: https://docs.gradle.org/9.8.2/userguide/configuration_cache_enabling.html
