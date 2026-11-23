@@ -486,8 +486,7 @@ fun GeneralSettings(app: AppState, part: GeneralPart) {
         // Jorge's list of 8-nov: Galaxy's sections at the top can be chosen again (four places), and
         // the rows of its «Biblioteca», as the phone's «Apartados».
         if (part == GeneralPart.BAR) {
-            if (!LocalLook.current.galaxy) Text("La barra de arriba es la del estilo Galaxy.", style = Fluent.style(14, color = Fluent.textSecondary))
-            else SettingsCard {
+            SettingsCard {
                 Column(Modifier.padding(horizontal = 16.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text("Las secciones de la barra de arriba, de izquierda a derecha. Con «Nada» ese sitio queda libre.", style = Fluent.style(12, color = Fluent.textSecondary))
                     val places = app.prefs.galaxyTabs
@@ -508,7 +507,7 @@ fun GeneralSettings(app: AppState, part: GeneralPart) {
                 }
             }
         }
-        if (part == GeneralPart.LIBRARY && LocalLook.current.galaxy) {
+        if (part == GeneralPart.LIBRARY) {
             Text("Apartados", style = Fluent.style(14, FontWeight.SemiBold), modifier = Modifier.padding(bottom = 4.dp))
             com.rubengb.kalena.desktop.data.LibraryRow.entries.forEach { row ->
                 SettingsCard {

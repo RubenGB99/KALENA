@@ -295,7 +295,7 @@ fun GalaxyAlbumPage(app: AppState, a: Album, list: List<Song>, favorite: Boolean
 /** A list's title in ZunekiKalena 24 («Canciones», «Canciones populares», «Álbumes»). */
 @Composable
 private fun ListTitle(text: String, modifier: Modifier = Modifier) {
-    Text(text, style = TextStyle(fontFamily = KalenaFont, fontWeight = FontWeight.Normal, fontSize = 24.sp, color = GalaxyText), modifier = modifier)
+    Text(text, style = TextStyle(fontFamily = LocalLook.current.display, fontWeight = FontWeight.Normal, fontSize = 24.sp, color = GalaxyText), modifier = modifier)
 }
 
 /**
@@ -403,7 +403,9 @@ private fun CircleButton(icon: ImageVector, label: String, filled: Boolean, size
 }
 
 /** The text on Galaxy's accent (the design's). */
-private val OnAccent = Color(0xFF1E1B1A)
+private val OnAccent: Color
+    @Composable @androidx.compose.runtime.ReadOnlyComposable
+    get() = LocalLook.current.scheme?.onPrimary ?: Color(0xFF1E1B1A)
 
 // ------------------------------------------------------------------------------- Aurora
 

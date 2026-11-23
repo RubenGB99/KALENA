@@ -138,20 +138,24 @@ fun PlayerBar(app: AppState, full: Boolean = false, onLyrics: () -> Unit = {}, o
     val song = state.current?.let { com.rubengb.kalena.desktop.data.Radio.shown(it, state.liveTitle) }
     val radio = com.rubengb.kalena.desktop.data.Radio.isRadio(song?.id)
     val p = app.player
-    val tone = barTone(coverColour(app.images, song?.art))
+    // Material (one distribution for both, 23-nov): its primary for the time, its container for the glass.
+    val scheme = LocalLook.current.scheme
+    val tone = scheme?.primary ?: barTone(coverColour(app.images, song?.art))
     val barColour by animateColorAsState(tone, tween(800), label = "barColour")
+    val black = GalaxyBlack
+    val glassTint = scheme?.surfaceContainerHigh ?: Color(0xFF141414)
     val glass = LocalBarHaze.current?.let { haze ->
         Modifier.hazeBlur(
             dev.chrisbanes.haze.HazeInput.Sources(haze),
             style = dev.chrisbanes.haze.blur.HazeBlurStyle {
-                backgroundColor(GalaxyBlack)
-                colorEffects(listOf(dev.chrisbanes.haze.blur.HazeColorEffect.tint(Color(0xFF141414).copy(alpha = GLASS_TINT))))
+                backgroundColor(black)
+                colorEffects(listOf(dev.chrisbanes.haze.blur.HazeColorEffect.tint(glassTint.copy(alpha = if (scheme != null) 0.82f else GLASS_TINT))))
                 blurRadius(GLASS_BLUR)
                 noiseFactor(0.04f)
-                fallbackColorEffect(dev.chrisbanes.haze.blur.HazeColorEffect.tint(Color(0xFF141414).copy(alpha = 0.9f)))
+                fallbackColorEffect(dev.chrisbanes.haze.blur.HazeColorEffect.tint(glassTint.copy(alpha = 0.9f)))
             },
         )
-    } ?: Modifier.background(Color(0xFF141414).copy(alpha = 0.75f))
+    } ?: Modifier.background(glassTint.copy(alpha = 0.75f))
     Column(
         modifier.fillMaxWidth().height(PLAYER_BAR)
             .drawBehind {
@@ -172,7 +176,7 @@ fun PlayerBar(app: AppState, full: Boolean = false, onLyrics: () -> Unit = {}, o
             if (radio) {
                 Box(Modifier.weight(1f), contentAlignment = Alignment.Center) { LiveChip() }
             } else {
-                val time = Fluent.style(13, color = Color(0xFFD8D2CC))
+                val time = Fluent.style(13, color = scheme?.onSurfaceVariant ?: Color(0xFFD8D2CC))
                 Text(clock(state.positionMs), style = time, modifier = Modifier.width(40.dp))
                 val f = if (state.durationMs > 0) state.positionMs.toFloat() / state.durationMs else 0f
                 TimeBar(f, barColour, { x -> if (state.durationMs > 0) p?.seek((x * state.durationMs).toLong()) }, Modifier.weight(1f))

@@ -124,7 +124,7 @@ fun main() {
             }
             LaunchedEffect(app.look.galaxy) {
                 WindowsBar.paint(window, app.look.chrome)
-                merged = mergeBar(window, app.look.galaxy)
+                merged = mergeBar(window, true)
                 // Windows list 3, point 8: ⏮ ⏯ ⏭ under the taskbar's thumbnail.
                 WindowsTaskbar.onButton = { id ->
                     when (id) {
@@ -158,7 +158,7 @@ fun main() {
         }
         if (app.miniShown) {
             val galaxy = app.look.galaxy
-            val size = if (galaxy) DpSize(400.dp, 148.dp) else DpSize(400.dp, 132.dp)
+            val size = DpSize(400.dp, 148.dp)
             val place = remember { miniPlace(app, size) }
             val mini = rememberWindowState(size = size, position = WindowPosition(place.x.dp, place.y.dp))
             fun leave() {
@@ -186,8 +186,7 @@ fun main() {
                 KalenaTheme(app.look, app.images, state.current?.art) {
                     androidx.compose.runtime.CompositionLocalProvider(LocalPlayerState provides state) {
                         WindowDraggableArea {
-                            if (galaxy) com.rubengb.kalena.desktop.ui.GalaxyMini(app, onExit = ::leave)
-                            else MiniPlayer(app, onOpen = ::leave, onClose = ::leave)
+                            com.rubengb.kalena.desktop.ui.GalaxyMini(app, onExit = ::leave)
                         }
                     }
                 }

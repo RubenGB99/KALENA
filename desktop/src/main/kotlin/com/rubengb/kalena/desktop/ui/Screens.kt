@@ -111,7 +111,7 @@ private fun Problem(text: String, onRetry: (() -> Unit)? = null) = Column(Modifi
 @Composable
 private fun Card(app: AppState, art: Art?, title: String, subtitle: String?, round: Boolean = false, onClick: () -> Unit) {
     Column(Modifier.clip(RoundedCornerShape(12.dp)).clickable(onClick = onClick).pointerHoverIcon(PointerIcon.Hand).padding(6.dp)) {
-        Cover(app.images, art, 400, Modifier.fillMaxWidth().aspectRatio(1f), shape = if (round) CircleShape else RoundedCornerShape(if (LocalLook.current.galaxy) 12.dp else 16.dp))
+        Cover(app.images, art, 400, Modifier.fillMaxWidth().aspectRatio(1f), shape = if (round) CircleShape else RoundedCornerShape(if (true) 12.dp else 16.dp))
         Spacer(Modifier.height(8.dp))
         Text(title, color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
         if (subtitle != null) Text(subtitle, color = LocalLook.current.textSecondary, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -164,9 +164,9 @@ fun LibraryScreen(app: AppState, tab: LibraryTab) {
     // Galaxy (Windows list 2, G3/G6): the section's name only in the bar of sections, and the
     // look of each section in «Visualización».
     val view = app.view(tab.name)
-    val showGrid = if (look.galaxy) view.mode == "GRID" else grid
-    Column(Modifier.fillMaxSize().padding(start = if (look.galaxy) 48.dp else 32.dp, end = if (look.galaxy) 48.dp else 32.dp, top = if (look.galaxy) 16.dp else 24.dp)) {
-        if (!look.galaxy) Row(verticalAlignment = Alignment.CenterVertically) {
+    val showGrid = if (true) view.mode == "GRID" else grid
+    Column(Modifier.fillMaxSize().padding(start = if (true) 48.dp else 32.dp, end = if (true) 48.dp else 32.dp, top = if (true) 16.dp else 24.dp)) {
+        if (!true) Row(verticalAlignment = Alignment.CenterVertically) {
             ScreenTitle("Biblioteca", Modifier.weight(1f))
             RoundButton(Icons.Rounded.Search, "Buscar en la biblioteca", { app.go(Route.Search) }, iconSize = 18.dp, background = Color.White.copy(alpha = 0.08f))
             Spacer(Modifier.width(8.dp))
@@ -175,7 +175,7 @@ fun LibraryScreen(app: AppState, tab: LibraryTab) {
         }
         // Galaxy (Windows list 3, point 2): each section shows only its own things; which section
         // is open is in the bar at the top, not repeated here.
-        if (!look.galaxy) Row(Modifier.fillMaxWidth().padding(top = 12.dp), horizontalArrangement = Arrangement.spacedBy(28.dp), verticalAlignment = Alignment.CenterVertically) {
+        if (!true) Row(Modifier.fillMaxWidth().padding(top = 12.dp), horizontalArrangement = Arrangement.spacedBy(28.dp), verticalAlignment = Alignment.CenterVertically) {
             LibraryTab.entries.forEach { t ->
                 Column(Modifier.clickable { app.go(Route.Library(t)) }.pointerHoverIcon(PointerIcon.Hand)) {
                     Text(t.label, color = if (t == tab) Color.White else Color.White.copy(alpha = 0.65f), fontSize = 15.sp,
@@ -185,16 +185,16 @@ fun LibraryScreen(app: AppState, tab: LibraryTab) {
             }
         }
         // Galaxy: «Visualización» at the right of the section's own row (with the chips, if it has them).
-        if (look.galaxy && tab != LibraryTab.SONGS && tab != LibraryTab.ALBUMS) {
+        if (true && tab != LibraryTab.SONGS && tab != LibraryTab.ALBUMS) {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) { ViewButton(app, tab.name, tab.label, orders = false) }
         }
         if (tab == LibraryTab.SONGS || tab == LibraryTab.ALBUMS) {
-            Row(Modifier.fillMaxWidth().padding(top = if (look.galaxy) 0.dp else 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+            Row(Modifier.fillMaxWidth().padding(top = if (true) 0.dp else 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                 Chip("Título", sort == LibrarySort.TITLE) { sort = LibrarySort.TITLE }
                 Chip("Favoritos", sort == LibrarySort.FAVORITES) { sort = LibrarySort.FAVORITES }
                 Chip("Año", sort == LibrarySort.YEAR) { sort = LibrarySort.YEAR }
                 Spacer(Modifier.weight(1f))
-                if (look.galaxy && tab == LibraryTab.ALBUMS) ViewButton(app, tab.name, tab.label, orders = false)
+                if (true && tab == LibraryTab.ALBUMS) ViewButton(app, tab.name, tab.label, orders = false)
                 if (tab == LibraryTab.SONGS) {
                     val ctx = PlayContext(PlayContext.Kind.LIBRARY, "Tu biblioteca")
                     PillButton("Reproducir", Icons.Rounded.PlayArrow, { app.player?.play(songs.toList(), 0, ctx) }, primary = true)
@@ -231,10 +231,10 @@ fun LibraryScreen(app: AppState, tab: LibraryTab) {
                 }
                 val cells = when {
                     !showGrid -> GridCells.Adaptive(1000.dp)
-                    look.galaxy && view.columns > 0 -> GridCells.Fixed(view.columns)
+                    true && view.columns > 0 -> GridCells.Fixed(view.columns)
                     else -> GridCells.Adaptive(180.dp)
                 }
-                ScrollGrid(app, cells, Modifier.fillMaxSize(), state = state, spacing = if (look.galaxy) view.gap() else 12.dp) {
+                ScrollGrid(app, cells, Modifier.fillMaxSize(), state = state, spacing = if (true) view.gap() else 12.dp) {
                     when (tab) {
                         LibraryTab.ALBUMS -> items(albums, key = { it.id }) { a ->
                             if (showGrid) Card(app, a.art, a.title, listOfNotNull(a.artist.ifBlank { null }, a.year?.toString()).joinToString(" · ")) { app.go(Route.Album(a.id)) }
@@ -245,7 +245,7 @@ fun LibraryScreen(app: AppState, tab: LibraryTab) {
                             else ListItem(app, a.art, a.name, null, round = true) { app.go(Route.Artist(a.id, a.name)) }
                         }
                         else -> items(playlists, key = { it.id }) { p ->
-                            if (showGrid && look.galaxy) PlaylistCard(app, p) { app.go(Route.Playlist(p.id, p.name)) }
+                            if (showGrid && true) PlaylistCard(app, p) { app.go(Route.Playlist(p.id, p.name)) }
                             else if (showGrid) Card(app, p.art, p.name, p.songCount?.let(::songsText)) { app.go(Route.Playlist(p.id, p.name)) }
                             else ListItem(app, p.art, p.name, p.songCount?.let(::songsText), round = false) { app.go(Route.Playlist(p.id, p.name)) }
                         }
@@ -292,7 +292,7 @@ private fun CollectionHeader(
     showCover: Boolean = true,
 ) {
     val look = LocalLook.current
-    if (look.galaxy) {
+    if (true) {
         GalaxyCollectionHeader(app, art, kind.lowercase().replaceFirstChar { it.uppercase() }, title, artist, meta, playlist = kind == "PLAYLIST",
             favorite = favorite, onFavorite = onFavorite, onArtist = onArtist, onPlay = onPlay, onShuffle = onShuffle, showCover = showCover)
         return
@@ -300,7 +300,7 @@ private fun CollectionHeader(
     val colour = coverColour(app.images, art)
     val accent = look.accent(colour)
     Box(Modifier.fillMaxWidth().height(380.dp)) {
-        if (look.galaxy) {
+        if (true) {
             Glows(accent, Glow(0.12f, 0.1f, 1.1f, 0.55f), Glow(0.55f, 0.15f, 0.9f, 0.22f))
         } else {
             val c = colour ?: Color(0xFF5A2316)
@@ -311,13 +311,13 @@ private fun CollectionHeader(
             if (app.canGoBack) RoundButton(Icons.AutoMirrored.Rounded.ArrowBack, "Atrás", app::back)
             Spacer(Modifier.weight(1f))
             if (favorite != null) RoundButton(if (favorite) Icons.Rounded.Favorite else Icons.Rounded.FavoriteBorder, if (favorite) "Quitar de favoritos" else "Añadir a favoritos", onFavorite,
-                tint = if (favorite && look.galaxy) accent else Color.White)
+                tint = if (favorite && true) accent else Color.White)
         }
         Cover(app.images, art, 600, Modifier.offset(40.dp, 84.dp).size(240.dp).shadow(24.dp, RoundedCornerShape(18.dp)), shape = RoundedCornerShape(18.dp))
         Column(Modifier.offset(316.dp, 104.dp).padding(end = 340.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Text(kind, color = Color.White.copy(alpha = 0.75f), fontSize = 12.sp, letterSpacing = 1.sp)
             Text(title, color = Color.White, fontSize = 52.sp, fontWeight = FontWeight.Bold, fontFamily = look.display, lineHeight = 60.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
-            if (artist != null) Text(artist, color = if (look.galaxy) Look.lighter(accent, 0.25f) else Color.White.copy(alpha = 0.85f), fontSize = 18.sp, fontWeight = FontWeight.SemiBold,
+            if (artist != null) Text(artist, color = if (true) Look.lighter(accent, 0.25f) else Color.White.copy(alpha = 0.85f), fontSize = 18.sp, fontWeight = FontWeight.SemiBold,
                 modifier = if (onArtist != null) Modifier.clickable(onClick = onArtist).pointerHoverIcon(PointerIcon.Hand) else Modifier)
             Text(meta, color = Color.White.copy(alpha = 0.75f), fontSize = 13.sp)
         }
@@ -352,7 +352,7 @@ fun AlbumScreen(app: AppState, id: String) {
     val ctx = PlayContext(PlayContext.Kind.ALBUM, a.title)
     val accent = LocalLook.current.accent(coverColour(app.images, a.art))
     // Galaxy (review of Windows 1.4.0): its cover at the left of its name, the list all across.
-    if (LocalLook.current.galaxy) GalaxyAlbumPage(app, a, list, favorite, { favorite = it }, ctx)
+    if (true) GalaxyAlbumPage(app, a, list, favorite, { favorite = it }, ctx)
     else AlbumList(app, a, list, favorite, { favorite = it }, ctx, accent, showCover = true)
 }
 
@@ -399,7 +399,7 @@ fun PlaylistScreen(app: AppState, id: String, name: String) {
     }
     val list = songs ?: run { if (problem != null) Problem(problem!!) { problem = null; attempt++ } else Loading(); return }
     val ctx = PlayContext(PlayContext.Kind.PLAYLIST, name)
-    val galaxy = LocalLook.current.galaxy
+    val galaxy = true
     val art = artOf ?: list.firstOrNull { it.art != null }?.art
     // Played from here: «Última escuchada» (Windows list 3, point 10, as on the phone).
     fun play(i: Int, shuffle: Boolean = false) {
@@ -469,7 +469,7 @@ fun ArtistScreen(app: AppState, id: String, name: String) {
     val art = list.firstOrNull()?.art
     val accent = look.accent(coverColour(app.images, art))
     // Galaxy (review of Windows 1.4.0): the songs and the albums at the left, the photo and the name at the right.
-    if (look.galaxy) {
+    if (true) {
         GalaxyArtistPage(app, name, photo ?: art, top, list, ctx)
         return
     }
@@ -477,7 +477,7 @@ fun ArtistScreen(app: AppState, id: String, name: String) {
         item(span = { GridItemSpan(maxLineSpan) }) {
             Box(Modifier.fillMaxWidth().height(260.dp)) {
                 // Galaxy on Windows: no glows (Windows list 2, G1); back is in the bar of sections.
-                if (!look.galaxy) Row(Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 16.dp)) {
+                if (!true) Row(Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 16.dp)) {
                     if (app.canGoBack) RoundButton(Icons.AutoMirrored.Rounded.ArrowBack, "Atrás", app::back)
                 }
                 Column(Modifier.align(Alignment.BottomStart).padding(start = 40.dp, bottom = 24.dp)) {
@@ -524,10 +524,10 @@ fun PlaylistsScreen(app: AppState) {
             problem = failureText(e, "No se han podido cargar las playlists.") ?: throw e
         }
     }
-    Column(Modifier.fillMaxSize().padding(start = if (look.galaxy) 48.dp else 32.dp, end = if (look.galaxy) 48.dp else 32.dp, top = if (look.galaxy) 16.dp else 24.dp)) {
+    Column(Modifier.fillMaxSize().padding(start = if (true) 48.dp else 32.dp, end = if (true) 48.dp else 32.dp, top = if (true) 16.dp else 24.dp)) {
         // Galaxy (Windows list 2): the name of the section only in its bar; «Visualización» here.
         val view = app.view("PLAYLISTS")
-        if (look.galaxy) {
+        if (true) {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
                 ViewButton(app, "PLAYLISTS", "Playlists", orders = true, shown = { lists?.let { app.playlistOrder.apply(it) }.orEmpty().map { it.id } })
             }
@@ -544,9 +544,9 @@ fun PlaylistsScreen(app: AppState) {
         val drag = remember { DragOrder(ordered.map { it.id }) }
         LaunchedEffect(ordered) { drag.reset(ordered.map { it.id }) }
         val l = drag.items.mapNotNull(byId::get)
-        val canDrag = look.galaxy && app.playlistOrder.sort == com.rubengb.kalena.desktop.data.PlaylistSort.CUSTOM
+        val canDrag = true && app.playlistOrder.sort == com.rubengb.kalena.desktop.data.PlaylistSort.CUSTOM
         val dropped: (List<String>) -> Unit = { ids -> app.setPlaylistCustom(ids) }
-        if (look.galaxy && view.mode == "LIST") {
+        if (true && view.mode == "LIST") {
             ScrollList(app, Modifier.fillMaxSize()) {
                 items(l, key = { it.id }) { p ->
                     Box(Modifier.dragToOrder(drag, p.id, canDrag, dropped)) {
@@ -556,10 +556,10 @@ fun PlaylistsScreen(app: AppState) {
             }
             return@Column
         }
-        val cells = if (look.galaxy && view.columns > 0) GridCells.Fixed(view.columns) else GridCells.Adaptive(180.dp)
-        ScrollGrid(app, cells, Modifier.fillMaxSize(), spacing = if (look.galaxy) view.gap() else 12.dp) {
+        val cells = if (true && view.columns > 0) GridCells.Fixed(view.columns) else GridCells.Adaptive(180.dp)
+        ScrollGrid(app, cells, Modifier.fillMaxSize(), spacing = if (true) view.gap() else 12.dp) {
             items(l, key = { it.id }) { p ->
-                if (look.galaxy) Box(Modifier.dragToOrder(drag, p.id, canDrag, dropped)) { PlaylistCard(app, p) { app.go(Route.Playlist(p.id, p.name)) } }
+                if (true) Box(Modifier.dragToOrder(drag, p.id, canDrag, dropped)) { PlaylistCard(app, p) { app.go(Route.Playlist(p.id, p.name)) } }
                 else Card(app, p.art, p.name, p.songCount?.let(::songsText)) { app.go(Route.Playlist(p.id, p.name)) }
             }
         }
@@ -584,7 +584,7 @@ fun PlaylistCard(app: AppState, p: Playlist, onClick: () -> Unit) {
 @Composable
 fun SearchScreen(app: AppState) {
     // Galaxy (Windows list 2, G3): what is typed in the bar's «Buscar».
-    val galaxy = LocalLook.current.galaxy
+    val galaxy = true
     var own by remember { mutableStateOf("") }
     val term = if (galaxy) app.searchTerm else own
     var results by remember { mutableStateOf(SearchResults()) }

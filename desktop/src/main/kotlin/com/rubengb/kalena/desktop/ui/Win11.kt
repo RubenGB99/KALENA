@@ -279,8 +279,15 @@ fun GalaxyTopBar(app: AppState, controls: WindowControls) {
     }
 }
 
-/** Galaxy's accent on Windows (the design's, Kalena's gold): the open section, «Ver todos ›»… */
-val GalaxyAccent = Color(0xFFE8B27A)
+/**
+ * Galaxy's accent on Windows (the design's, Kalena's gold): the open section, «Ver todos ›»…
+ * Material (one distribution for both, 23-nov): its primary, from the cover that plays.
+ */
+val GalaxyAccent: Color
+    @androidx.compose.runtime.Composable @androidx.compose.runtime.ReadOnlyComposable
+    get() = LocalLook.current.scheme?.primary ?: GALAXY_GOLD
+
+internal val GALAXY_GOLD = Color(0xFFE8B27A)
 
 /** «Kalena» in the middle of the bar, its K the official logo (32, the logo 34, 6 over the line); only the logo when it does not fit. */
 @Composable
@@ -301,8 +308,12 @@ private fun KalenaWordmark(withName: Boolean) {
 }
 
 /** Galaxy's text white and its grey (the design's). */
-internal val GalaxyText = Color(0xFFF4F1EE)
-internal val GalaxyTextSecondary = Color(0xFFB9B2AC)
+internal val GalaxyText: Color
+    @androidx.compose.runtime.Composable @androidx.compose.runtime.ReadOnlyComposable
+    get() = LocalLook.current.scheme?.onSurface ?: Color(0xFFF4F1EE)
+internal val GalaxyTextSecondary: Color
+    @androidx.compose.runtime.Composable @androidx.compose.runtime.ReadOnlyComposable
+    get() = LocalLook.current.scheme?.onSurfaceVariant ?: Color(0xFFB9B2AC)
 
 /**
  * Galaxy's back button (as the phone's): a round glass, the rounded arrow coming in from the right
@@ -360,7 +371,15 @@ private fun GalaxyBackButton(enabled: Boolean, key: Any, onClick: () -> Unit, mo
  * Galaxy's frosted glass on Windows (review of 1.4.0: the bar at the bottom and «Buscar»): a dark
  * tint (#141414 at 75 %), lighter at the top, with a thin light edge.
  */
-internal fun Modifier.galaxyGlass(shape: androidx.compose.ui.graphics.Shape): Modifier = this
+@androidx.compose.runtime.Composable
+internal fun Modifier.galaxyGlass(shape: androidx.compose.ui.graphics.Shape): Modifier {
+    // Material (23-nov): its own surface, a container of the cover's colours, no light edge.
+    val scheme = LocalLook.current.scheme
+    if (scheme != null) return this.background(scheme.surfaceContainerHigh.copy(alpha = 0.94f), shape)
+    return galaxyGlassOnly(shape)
+}
+
+private fun Modifier.galaxyGlassOnly(shape: androidx.compose.ui.graphics.Shape): Modifier = this
     .background(Color(0xFF141414).copy(alpha = 0.75f), shape)
     .background(androidx.compose.ui.graphics.Brush.verticalGradient(0f to Color.White.copy(alpha = 0.05f), 0.45f to Color.Transparent), shape)
     .border(1.dp, androidx.compose.ui.graphics.Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.12f), Color.White.copy(alpha = 0.04f))), shape)
@@ -399,7 +418,7 @@ private fun SectionTab(icon: com.rubengb.kalena.desktop.data.GalaxyTab, label: S
                 com.rubengb.kalena.desktop.data.GalaxyTab.CANCIONES -> Icon(Icons.Rounded.MusicNote, null, tint = colour, modifier = Modifier.size(26.dp))
                 else -> LibraryIcon(filled = selected, tint = colour, modifier = Modifier.size(26.dp))
             }
-            Text(label, style = androidx.compose.ui.text.TextStyle(fontFamily = KalenaFont, fontWeight = FontWeight.Normal, fontSize = 21.sp, color = colour))
+            Text(label, style = androidx.compose.ui.text.TextStyle(fontFamily = LocalLook.current.display, fontWeight = FontWeight.Normal, fontSize = 21.sp, color = colour))
         }
         if (selected) Box(Modifier.align(Alignment.BottomCenter).padding(bottom = 5.dp).size(36.dp, 4.dp).clip(RoundedCornerShape(2.dp)).background(bar))
     }
@@ -657,13 +676,13 @@ fun FluentSlider(fraction: Float, onChange: (Float) -> Unit, modifier: Modifier 
     ) {
         val w = maxWidth
         Box(Modifier.fillMaxWidth().height(4.dp).clip(RoundedCornerShape(2.dp)).background(Fluent.track))
-        Box(Modifier.width(w * shown).height(4.dp).clip(RoundedCornerShape(2.dp)).background(Fluent.accent))
+        Box(Modifier.width(w * shown).height(4.dp).clip(RoundedCornerShape(2.dp)).background(LocalLook.current.highlight))
         Box(
             Modifier.offset(x = (w * shown - 10.dp).coerceIn(0.dp, (w - 20.dp).coerceAtLeast(0.dp))).size(20.dp).clip(CircleShape)
                 .background(Color(0xFF454545)).border(1.dp, Color(0x17FFFFFF), CircleShape),
             contentAlignment = Alignment.Center,
         ) {
-            Box(Modifier.size(if (dragging != null) 14.dp else 12.dp).clip(CircleShape).background(Fluent.accent))
+            Box(Modifier.size(if (dragging != null) 14.dp else 12.dp).clip(CircleShape).background(LocalLook.current.highlight))
         }
     }
 }
@@ -678,7 +697,7 @@ fun PlayRing(playing: Boolean, enabled: Boolean, size: Dp, ring: Dp = 3.dp, onCl
     Box(
         Modifier.size(size).clip(CircleShape)
             .background(Color.White.copy(alpha = if (hovered && enabled) 0.1f else 0.06f))
-            .border(ring, if (enabled) Fluent.accent else Fluent.accent.copy(alpha = 0.4f), CircleShape)
+            .border(ring, if (enabled) LocalLook.current.highlight else LocalLook.current.highlight.copy(alpha = 0.4f), CircleShape)
             .hoverable(hover)
             .clickable(enabled = enabled, onClickLabel = if (playing) "Pausa" else "Reproducir", onClick = onClick)
             .semantics { contentDescription = if (playing) "Pausa" else "Reproducir" },
@@ -726,7 +745,7 @@ private fun ToggleChip(label: String, selected: Boolean, onClick: () -> Unit) {
         contentAlignment = Alignment.Center,
     ) {
         Text(label, style = Fluent.style(14, if (selected) FontWeight.SemiBold else FontWeight.Normal, if (selected) Fluent.text else Fluent.textSecondary))
-        if (selected) Box(Modifier.align(Alignment.BottomCenter).size(16.dp, 3.dp).clip(RoundedCornerShape(2.dp)).background(Fluent.accent))
+        if (selected) Box(Modifier.align(Alignment.BottomCenter).size(16.dp, 3.dp).clip(RoundedCornerShape(2.dp)).background(LocalLook.current.highlight))
     }
 }
 
@@ -747,7 +766,7 @@ fun GalaxyMini(app: AppState, onExit: () -> Unit) {
         Row(Modifier.align(Alignment.TopEnd).padding(4.dp), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
             val onTop = app.prefs.miniOnTop
             SubtleButton(Icons.Rounded.PushPin, if (onTop) "Siempre encima: activado" else "Siempre encima: desactivado",
-                { app.updatePrefs { it.copy(miniOnTop = !onTop) } }, size = 32.dp, iconSize = 14.dp, tint = if (onTop) Fluent.accent else Fluent.textSecondary)
+                { app.updatePrefs { it.copy(miniOnTop = !onTop) } }, size = 32.dp, iconSize = 14.dp, tint = if (onTop) LocalLook.current.highlight else Fluent.textSecondary)
             SubtleButton(Icons.Rounded.OpenInFull, "Salir del minirreproductor", onExit, size = 32.dp, iconSize = 14.dp, tint = Fluent.textSecondary)
         }
         if (song == null) {

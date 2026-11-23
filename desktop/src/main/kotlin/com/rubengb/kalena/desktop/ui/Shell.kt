@@ -96,7 +96,9 @@ fun KalenaWindow(app: AppState, controls: WindowControls) {
     KalenaTheme(look, app.images, state.current?.art, onChrome = { app.materialChrome = it }) {
         CompositionLocalProvider(LocalPlayerState provides state) {
             // Galaxy speaks Windows 11 (Jorge's Windows list 2): its own window, below.
-            if (look.galaxy) {
+            // One distribution for both styles (Jorge, 23-nov): Galaxy's window; Material only
+            // changes how it looks (its colours, letters and shapes).
+            if (true) {
                 GalaxyWindow(app, controls)
                 return@CompositionLocalProvider
             }
@@ -358,4 +360,6 @@ private fun GalaxyWindow(app: AppState, controls: WindowControls) {
 }
 
 /** Galaxy's black (the phone's), behind the whole window. */
-val GalaxyBlack = Color(0xFF0B0C0F)
+val GalaxyBlack: Color
+    @Composable @androidx.compose.runtime.ReadOnlyComposable
+    get() = LocalLook.current.scheme?.surface ?: Color(0xFF0B0C0F)
