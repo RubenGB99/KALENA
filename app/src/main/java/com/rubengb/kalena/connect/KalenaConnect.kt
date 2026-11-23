@@ -52,6 +52,8 @@ import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.guava.await
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
@@ -162,8 +164,20 @@ class KalenaConnect(
     private val watchActive = MutableStateFlow(false)
     private var watchUntil = 0L
     private var watchTimer: kotlinx.coroutines.Job? = null
-    /** Kalena on screen, or the watch using it. */
-    private val awake = combine(foreground, watchActive) { a, b -> a || b }.distinctUntilChanged()
+    /** Kalena Connect kept awake with Kalena closed (3.4.0, [ConnectPresenceService]). */
+    private val background = MutableStateFlow(false)
+    /** Kalena on screen, the watch using it, or Kalena Connect kept awake in the background. */
+    private val awake = combine(foreground, watchActive, background) { a, b, c -> a || b || c }.distinctUntilChanged()
+
+    /**
+     * A ping from another Kalena (3.4.0): its music changed, so the devices are read at once
+     * instead of at the next turn of [watch] — the one way that is immediate also for users who
+     * are not administrators (Jellyfin pushes the sessions only to them) and with the screen off.
+     */
+    private val wake = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
+
+    /** [ConnectPresenceService] running (or not): the other devices are watched with Kalena closed too. */
+    fun setBackgroundAwake(on: Boolean) { background.value = on }
     /** Last raw reading of each device, to know when a report is new. */
     private val lastSeen = HashMap<String, ConnectDevice>()
     /** When each device last appeared in a reading (it stays listed for a moment after). */
@@ -211,6 +225,16 @@ class KalenaConnect(
             }
         }
         scope.launch { watch() }
+        // Kalena Connect with Kalena closed (3.4.0): started while Kalena is on screen (Android lets
+        // a foreground service start only then, or as the phone starts), stopped when turned off.
+        scope.launch {
+            combine(foreground, settings.settings.map { it.connectInBackground }, session.state.map { when (it) { is com.rubengb.kalena.data.session.SessionState.Active -> true; com.rubengb.kalena.data.session.SessionState.Loading -> null; else -> false } }.filterNotNull()) { visible, on, signed -> Triple(visible, on, signed) }
+                .distinctUntilChanged()
+                .collect { (visible, on, signed) ->
+                    if (!on || !signed) ConnectPresenceService.stop(context)
+                    else if (visible) ConnectPresenceService.start(context)
+                }
+        }
         // Music starting here while another device was followed: that one stops (one device plays).
         scope.launch {
             player.localState.map { it.isPlaying }.distinctUntilChanged().drop(1).collect { playing ->
@@ -219,6 +243,13 @@ class KalenaConnect(
         }
         watchHeadphones()
         publishQueue()
+        // Tell the others when the music here changes (3.4.0), a moment after (its report first).
+        @OptIn(kotlinx.coroutines.FlowPreview::class)
+        scope.launch {
+            player.localState.map { it.current?.id to it.isPlaying }.distinctUntilChanged().drop(1)
+                .debounce(PING_SETTLE_MS)
+                .collect { (id, _) -> if (id != null) announce() }
+        }
     }
 
     // ------------------------------------------------------------------- The queue, for the others
@@ -547,14 +578,41 @@ class KalenaConnect(
                 }
                 while (isActive) {
                     val pushed = System.currentTimeMillis() - lastPushAt < PUSH_FRESH_MS
+                    // With Kalena closed (only the background service awake) less often, to spare the battery.
+                    val closed = !foreground.value && !watchActive.value
                     if (_controlling.value != null) {
                         if (!pushed) read()?.let { list -> applyReading(list) }
-                        delay(FOLLOW_POLL_MS)
+                        nap(if (closed) BACKGROUND_FOLLOW_POLL_MS else FOLLOW_POLL_MS)
                     } else {
                         if (!pushed && !localBusy()) read()?.let { list -> autoFollow(list) }
-                        delay(IDLE_POLL_MS)
+                        nap(if (closed) BACKGROUND_IDLE_POLL_MS else IDLE_POLL_MS)
                     }
                 }
+            }
+        }
+    }
+
+    /** Waits [ms], or less if another Kalena pings ([wake]); a ping is read after a moment (its report reaching Jellyfin). */
+    private suspend fun nap(ms: Long) {
+        if (kotlinx.coroutines.withTimeoutOrNull(ms) { wake.first() } != null) delay(PING_SETTLE_MS)
+    }
+
+    /**
+     * This device's music changed (a song, play or pause): the user's other Kalena are told at
+     * once (3.4.0), so they show it without waiting for their next reading.
+     */
+    private fun announce() {
+        scope.launch {
+            val userId = session.activeSession()?.userId ?: return@launch
+            val others = try {
+                api.sessions(userId)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                return@launch
+            }.filter { it.client.equals("Kalena", ignoreCase = true) && it.deviceId != identity.deviceId }
+            others.forEach { s ->
+                attempt { api.sessionCommand(s.id, GeneralCommandDto("DisplayMessage", mapOf("Header" to PING_HEADER, "Text" to identity.deviceId, "TimeoutMs" to "1000"))) }
             }
         }
     }
@@ -993,6 +1051,8 @@ class KalenaConnect(
                 "GeneralCommand" -> {
                     val command = json.decodeFromJsonElement(GeneralCommandDto.serializer(), data)
                     if (command.name == "DisplayMessage" && command.arguments["Header"] == HANDOFF_HEADER) followedTo(command.arguments["Text"])
+                    // Another Kalena started, paused or changed its music (3.4.0): read the devices now.
+                    else if (command.name == "DisplayMessage" && command.arguments["Header"] == PING_HEADER) wake.tryEmit(Unit)
                     else general(command)
                 }
             }
@@ -1130,6 +1190,9 @@ class KalenaConnect(
         const val FOLLOW_POLL_MS = 1_000L
         /** How often the other devices are looked at while nothing plays here. */
         const val IDLE_POLL_MS = 3_000L
+        /** The same, with Kalena closed (3.4.0): a few seconds, never every second. */
+        const val BACKGROUND_FOLLOW_POLL_MS = 3_000L
+        const val BACKGROUND_IDLE_POLL_MS = 4_000L
         /** Pushes newer than this make reading unnecessary. */
         const val PUSH_FRESH_MS = 4_000L
         /** Playing devices first, then by name (the same order on every reading). */
@@ -1155,6 +1218,10 @@ class KalenaConnect(
         const val QUEUE_NOTE_DELAY_MS = 1_500L
         const val CLIENT = "kalena"
         const val HANDOFF_HEADER = "kalena-handoff"
+        /** Another Kalena's music changed (3.4.0): read the devices now. */
+        const val PING_HEADER = "kalena-ping"
+        /** How long after a change its report is in Jellyfin (the ping and its reading wait so much). */
+        const val PING_SETTLE_MS = 600L
         /** How long after the headphones left another device its music may still follow them. */
         const val HANDOFF_WINDOW_MS = 20_000L
 
