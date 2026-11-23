@@ -26,6 +26,7 @@ Lo que pediste: en Windows, igual que en el móvil y la tablet, solo cambia el a
 - **Material con su aspecto:** el aura con el color de la canción (sin los brillos de Galaxy), la sección
   elegida en una píldora, el play relleno de color, «Reproducir» y «Aleatorio» como píldoras, esquinas más
   redondas, la letra de Google y Ajustes con el color de la carátula. Galaxy no cambia.
+
 ### 3.3.5 — Tus cambios del 23-nov (incluye la 3.3.2, que no salió)
 - **Canciones:** al pulsar una canción suena justo esa, y detrás las que ves debajo. Antes, con «Recientes»,
   «Más escuchadas» o títulos repetidos, a veces sonaba otra.

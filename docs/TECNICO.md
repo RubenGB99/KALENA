@@ -344,6 +344,7 @@ ver la lista de comprobación manual más abajo.
 - Las piezas viejas de Material (menú lateral, panel, su reproductor y su mini) quedan sin usar.
 - `ScreensRenderTest` dibuja Inicio, Álbumes, Playlists, Artista, Radio, Ajustes, álbum, reproductor y
   mini en los dos estilos.
+
 ## 3.3.5 — Lista de Jorge del 23-nov (Leo)
 - `LibraryViewModel.playSongsFrom(index, loaded)`: la cola empieza por lo que se ve (`shownFrom`, la lista
   con sus huecos `itemSnapshotList`) y sigue con lo del servidor sin repetir (`joinQueue`); antes se pedía
