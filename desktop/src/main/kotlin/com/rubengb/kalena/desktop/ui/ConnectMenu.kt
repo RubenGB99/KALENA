@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Check
+import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.DesktopWindows
 import androidx.compose.material.icons.rounded.Devices
 import androidx.compose.material.icons.rounded.GraphicEq
@@ -46,6 +47,13 @@ fun ConnectItems(app: AppState, accent: androidx.compose.ui.graphics.Color, clos
         leadingIcon = { Icon(Icons.Rounded.DesktopWindows, null, tint = Fluent.text) },
         trailingIcon = if (controlled == null) ({ Icon(Icons.Rounded.Check, null, tint = accent) }) else null,
         onClick = { close(); if (controlled != null) app.connect.bringHere() },
+    )
+    // Windows 1.9.0: stop showing the other device's music without moving it (not followed again
+    // on its own until it plays something else).
+    if (controlled != null) DropdownMenuItem(
+        text = { Text("Desconectar de «${controlled.name}»", style = Fluent.style(14), maxLines = 1, overflow = TextOverflow.Ellipsis) },
+        leadingIcon = { Icon(Icons.Rounded.Close, null, tint = Fluent.text) },
+        onClick = { close(); app.connect.disconnect() },
     )
     when (val list = devices) {
         null -> DropdownMenuItem(

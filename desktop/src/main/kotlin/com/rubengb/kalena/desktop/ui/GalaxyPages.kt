@@ -8,6 +8,7 @@ import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.HorizontalScrollbar
 import androidx.compose.foundation.ScrollbarStyle
@@ -207,7 +208,7 @@ private fun ArtistAlbums(app: AppState, albums: List<Album>) {
         LazyRow(state = state, horizontalArrangement = Arrangement.spacedBy(20.dp), contentPadding = PaddingValues(start = 2.dp, end = 2.dp, top = 4.dp, bottom = 10.dp)) {
             items(albums, key = { it.id }) { a ->
                 Column(Modifier.width(150.dp).clickable(onClickLabel = a.title) { app.go(Route.Album(a.id)) }.pointerHoverIcon(PointerIcon.Hand)) {
-                    Cover(app.images, a.art, 400, Modifier.size(150.dp), shape = RoundedCornerShape(10.dp), description = "Carátula de ${a.title}")
+                    Cover(app.images, a.art, 400, Modifier.size(150.dp), shape = coverCorner(10.dp, 20.dp), description = "Carátula de ${a.title}")
                     Text(a.title, style = Fluent.style(14, FontWeight.SemiBold, GalaxyText), maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 8.dp))
                 }
             }
@@ -246,10 +247,10 @@ fun GalaxyAlbumPage(app: AppState, a: Album, list: List<Song>, favorite: Boolean
             Row(Modifier.fillMaxWidth().padding(start = 40.dp, end = 40.dp, top = 28.dp), verticalAlignment = Alignment.Bottom) {
                 Cover(
                     app.images, a.art, 600,
-                    Modifier.padding(bottom = 26.dp).glowSource(app, a.art, towards = 1f).size(210.dp).clip(RoundedCornerShape(10.dp))
+                    Modifier.padding(bottom = 26.dp).glowSource(app, a.art, towards = 1f).size(210.dp).clip(coverCorner(10.dp, 28.dp))
                         .clickable(onClickLabel = "Ver la carátula en grande") { app.zoomed = ZoomedPicture(a.art, "Carátula de ${a.title}") }
                         .pointerHoverIcon(PointerIcon.Hand),
-                    shape = RoundedCornerShape(10.dp), description = "Carátula de ${a.title}",
+                    shape = coverCorner(10.dp, 28.dp), description = "Carátula de ${a.title}",
                 )
                 Spacer(Modifier.width(32.dp))
                 Column(Modifier.weight(1f)) {
@@ -295,7 +296,7 @@ fun GalaxyAlbumPage(app: AppState, a: Album, list: List<Song>, favorite: Boolean
 /** A list's title in ZunekiKalena 24 («Canciones», «Canciones populares», «Álbumes»). */
 @Composable
 private fun ListTitle(text: String, modifier: Modifier = Modifier) {
-    Text(text, style = TextStyle(fontFamily = KalenaFont, fontWeight = FontWeight.Normal, fontSize = 24.sp, color = GalaxyText), modifier = modifier)
+    Text(text, style = TextStyle(fontFamily = LocalLook.current.display, fontWeight = FontWeight.Normal, fontSize = 24.sp, color = GalaxyText), modifier = modifier)
 }
 
 /**
@@ -323,7 +324,7 @@ fun GalaxySongRow(app: AppState, number: Int, song: Song, subtitle: String, onPl
             if (playing) Text("♪", style = TextStyle(fontSize = 24.sp, color = GalaxyAccent, lineHeight = 24.sp), modifier = Modifier.semantics { contentDescription = "Sonando" })
             else Text(number.toString(), style = TextStyle(fontFamily = Fluent.font, fontSize = 16.sp, color = GalaxyTextSecondary, lineHeight = 16.sp), textAlign = TextAlign.End)
         }
-        Cover(app.images, song.art, 96, Modifier.size(54.dp), shape = RoundedCornerShape(5.dp))
+        Cover(app.images, song.art, 96, Modifier.size(54.dp), shape = coverCorner(5.dp, 12.dp))
         Column(Modifier.weight(1f)) {
             Text(song.title, style = Fluent.style(17, FontWeight.SemiBold, if (playing) GalaxyAccent else GalaxyText), maxLines = 1, overflow = TextOverflow.Ellipsis)
             if (subtitle.isNotBlank()) Text(subtitle, style = Fluent.style(15, color = GalaxyTextSecondary), maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 2.dp))
@@ -351,7 +352,7 @@ internal fun Modifier.pressBounce(source: MutableInteractionSource): Modifier {
 private fun AccentButton(label: String, icon: ImageVector, onClick: () -> Unit, modifier: Modifier = Modifier) {
     val press = remember { MutableInteractionSource() }
     Row(
-        modifier.pressBounce(press).height(38.dp).clip(RoundedCornerShape(6.dp)).background(GalaxyAccent)
+        modifier.pressBounce(press).height(if (LocalLook.current.scheme != null) 44.dp else 38.dp).clip(if (LocalLook.current.scheme != null) RoundedCornerShape(50) else RoundedCornerShape(6.dp)).background(GalaxyAccent)
             .clickable(interactionSource = press, indication = null, onClickLabel = label, onClick = onClick).pointerHoverIcon(PointerIcon.Hand)
             .padding(horizontal = 18.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -368,18 +369,21 @@ private fun OutlineButton(label: String, icon: ImageVector, onClick: () -> Unit,
     val press = remember { MutableInteractionSource() }
     val hover = remember { MutableInteractionSource() }
     val hovered by hover.collectIsHoveredAsState()
+    val scheme = LocalLook.current.scheme
     Row(
-        modifier.pressBounce(press).height(38.dp).clip(RoundedCornerShape(6.dp))
+        // Material (23-nov): a tonal pill (secondary-container), no edge.
+        (if (scheme != null) modifier.pressBounce(press).height(44.dp).clip(RoundedCornerShape(50)).background(if (hovered) scheme.secondaryContainer.copy(alpha = 0.85f) else scheme.secondaryContainer)
+        else modifier.pressBounce(press).height(38.dp).clip(RoundedCornerShape(6.dp))
             .background(if (hovered) Color.White.copy(alpha = 0.06f) else Color.Transparent)
-            .border(1.dp, Color.White.copy(alpha = 0.18f), RoundedCornerShape(6.dp))
+            .border(1.dp, Color.White.copy(alpha = 0.18f), RoundedCornerShape(6.dp)))
             .hoverable(hover)
             .clickable(interactionSource = press, indication = null, onClickLabel = label, onClick = onClick).pointerHoverIcon(PointerIcon.Hand)
             .padding(horizontal = 16.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
     ) {
-        Icon(icon, null, tint = GalaxyText, modifier = Modifier.size(16.dp))
-        Text(label, style = Fluent.style(15, color = GalaxyText))
+        Icon(icon, null, tint = scheme?.onSecondaryContainer ?: GalaxyText, modifier = Modifier.size(16.dp))
+        Text(label, style = Fluent.style(15, color = scheme?.onSecondaryContainer ?: GalaxyText))
     }
 }
 
@@ -403,7 +407,9 @@ private fun CircleButton(icon: ImageVector, label: String, filled: Boolean, size
 }
 
 /** The text on Galaxy's accent (the design's). */
-private val OnAccent = Color(0xFF1E1B1A)
+private val OnAccent: Color
+    @Composable @androidx.compose.runtime.ReadOnlyComposable
+    get() = LocalLook.current.scheme?.onPrimary ?: Color(0xFF1E1B1A)
 
 // ------------------------------------------------------------------------------- Aurora
 
@@ -438,6 +444,8 @@ private val SWAY = CubicBezierEasing(0.42f, 0f, 0.58f, 1f)
 /** Behind the whole window (the bar at the top too): the page's aurora, if it has one. */
 @Composable
 fun PageGlowLayer(app: AppState) {
+    // Material (23-nov): no glows; its aura, the colour of what plays fading down from the top.
+    LocalLook.current.scheme?.let { s -> MaterialAura(s); return }
     val g = app.pageGlow ?: return
     val tones = remember(g.colour) { glowTones(g.colour) }
     val reduce = LocalLook.current.reduceMotion
@@ -525,4 +533,19 @@ internal fun galaxyTone(c: Color, shift: Float, k: Float): Color {
         else -> Triple(cc, 0f, x)
     }
     return Color(r1 + m, g1 + m, b1 + m)
+}
+
+
+/**
+ * Material's aura on Windows (as the phone's): the cover's primary container fading from the top
+ * of the window into its surface; [strength] how much of it at the top.
+ */
+@Composable
+internal fun MaterialAura(scheme: androidx.compose.material3.ColorScheme, strength: Float = 0.45f) {
+    val top by animateColorAsState(scheme.primaryContainer.copy(alpha = strength), tween(900), label = "auraTop")
+    val base by animateColorAsState(scheme.surface, tween(900), label = "auraBase")
+    Canvas(Modifier.fillMaxSize()) {
+        drawRect(base)
+        drawRect(Brush.verticalGradient(0f to top, 0.55f to top.copy(alpha = top.alpha * 0.25f), 1f to Color.Transparent))
+    }
 }

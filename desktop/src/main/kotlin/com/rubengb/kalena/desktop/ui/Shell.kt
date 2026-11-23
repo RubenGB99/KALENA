@@ -96,23 +96,10 @@ fun KalenaWindow(app: AppState, controls: WindowControls) {
     KalenaTheme(look, app.images, state.current?.art, onChrome = { app.materialChrome = it }) {
         CompositionLocalProvider(LocalPlayerState provides state) {
             // Galaxy speaks Windows 11 (Jorge's Windows list 2): its own window, below.
-            if (look.galaxy) {
-                GalaxyWindow(app, controls)
-                return@CompositionLocalProvider
-            }
-            Column(Modifier.fillMaxSize().background(LocalLook.current.background)) {
-                // Windows draws the window's bar (in Kalena's colour), so it moves, snaps and resizes
-                // as any window; Kalena's own bar only where there is no system one (the tests).
-                if (controls.ownTitleBar) TitleBar(controls, translucent = app.fullPlayer)
-                // A newer Kalena: Windows' InfoBar at the top (Ajustes has its own page for it).
-                if (app.session != null && !app.fullPlayer && !app.onUpdatesPage) {
-                    UpdateInfoBar(app, Modifier.padding(start = 12.dp, end = 12.dp, top = 8.dp, bottom = 4.dp))
-                }
-                Box(Modifier.weight(1f).fillMaxWidth()) {
-                    if (app.session == null) LoginScreen(app) else MainArea(app)
-                    Toast(app)
-                }
-            }
+            // One distribution for both styles (Jorge, 23-nov): Galaxy's window; Material only
+            // changes how it looks (its colours, letters and shapes).
+            // (A new style: LocalLook is static, so the whole window draws again with its letters.)
+            GalaxyWindow(app, controls)
         }
     }
 }
@@ -358,4 +345,6 @@ private fun GalaxyWindow(app: AppState, controls: WindowControls) {
 }
 
 /** Galaxy's black (the phone's), behind the whole window. */
-val GalaxyBlack = Color(0xFF0B0C0F)
+val GalaxyBlack: Color
+    @Composable @androidx.compose.runtime.ReadOnlyComposable
+    get() = LocalLook.current.scheme?.surface ?: Color(0xFF0B0C0F)

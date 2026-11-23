@@ -138,20 +138,24 @@ fun PlayerBar(app: AppState, full: Boolean = false, onLyrics: () -> Unit = {}, o
     val song = state.current?.let { com.rubengb.kalena.desktop.data.Radio.shown(it, state.liveTitle) }
     val radio = com.rubengb.kalena.desktop.data.Radio.isRadio(song?.id)
     val p = app.player
-    val tone = barTone(coverColour(app.images, song?.art))
+    // Material (one distribution for both, 23-nov): its primary for the time, its container for the glass.
+    val scheme = LocalLook.current.scheme
+    val tone = scheme?.primary ?: barTone(coverColour(app.images, song?.art))
     val barColour by animateColorAsState(tone, tween(800), label = "barColour")
+    val black = GalaxyBlack
+    val glassTint = scheme?.surfaceContainerHigh ?: Color(0xFF141414)
     val glass = LocalBarHaze.current?.let { haze ->
         Modifier.hazeBlur(
             dev.chrisbanes.haze.HazeInput.Sources(haze),
             style = dev.chrisbanes.haze.blur.HazeBlurStyle {
-                backgroundColor(GalaxyBlack)
-                colorEffects(listOf(dev.chrisbanes.haze.blur.HazeColorEffect.tint(Color(0xFF141414).copy(alpha = GLASS_TINT))))
+                backgroundColor(black)
+                colorEffects(listOf(dev.chrisbanes.haze.blur.HazeColorEffect.tint(glassTint.copy(alpha = if (scheme != null) 0.82f else GLASS_TINT))))
                 blurRadius(GLASS_BLUR)
                 noiseFactor(0.04f)
-                fallbackColorEffect(dev.chrisbanes.haze.blur.HazeColorEffect.tint(Color(0xFF141414).copy(alpha = 0.9f)))
+                fallbackColorEffect(dev.chrisbanes.haze.blur.HazeColorEffect.tint(glassTint.copy(alpha = 0.9f)))
             },
         )
-    } ?: Modifier.background(Color(0xFF141414).copy(alpha = 0.75f))
+    } ?: Modifier.background(glassTint.copy(alpha = 0.75f))
     Column(
         modifier.fillMaxWidth().height(PLAYER_BAR)
             .drawBehind {
@@ -160,10 +164,11 @@ fun PlayerBar(app: AppState, full: Boolean = false, onLyrics: () -> Unit = {}, o
             }
             // Floating over the pages (Jorge's list of 8-nov): a little shorter and higher, its
             // corners slightly round.
-            .then(if (floating) Modifier.clip(RoundedCornerShape(FLOATING_BAR_CORNER)) else Modifier)
+            .then(if (floating) Modifier.clip(RoundedCornerShape(if (scheme != null) 28.dp else FLOATING_BAR_CORNER)) else Modifier)
             .then(glass)
-            .background(Brush.verticalGradient(0f to Color.White.copy(alpha = 0.04f), 0.45f to Color.Transparent))
-            .drawBehind { drawRect(Color.White.copy(alpha = 0.1f), size = Size(size.width, 1.dp.toPx())) }
+            // Galaxy's glass light on top (Material's surface has none).
+            .then(if (scheme != null) Modifier else Modifier.background(Brush.verticalGradient(0f to Color.White.copy(alpha = 0.04f), 0.45f to Color.Transparent))
+                .drawBehind { drawRect(Color.White.copy(alpha = 0.1f), size = Size(size.width, 1.dp.toPx())) })
             // A click on the glass does not fall through to the page under it.
             .pointerInput(Unit) { detectTapGestures { } }
             .padding(start = 28.dp, end = 28.dp, bottom = 6.dp),
@@ -172,7 +177,7 @@ fun PlayerBar(app: AppState, full: Boolean = false, onLyrics: () -> Unit = {}, o
             if (radio) {
                 Box(Modifier.weight(1f), contentAlignment = Alignment.Center) { LiveChip() }
             } else {
-                val time = Fluent.style(13, color = Color(0xFFD8D2CC))
+                val time = Fluent.style(13, color = scheme?.onSurfaceVariant ?: Color(0xFFD8D2CC))
                 Text(clock(state.positionMs), style = time, modifier = Modifier.width(40.dp))
                 val f = if (state.durationMs > 0) state.positionMs.toFloat() / state.durationMs else 0f
                 TimeBar(f, barColour, { x -> if (state.durationMs > 0) p?.seek((x * state.durationMs).toLong()) }, Modifier.weight(1f))
@@ -186,12 +191,12 @@ fun PlayerBar(app: AppState, full: Boolean = false, onLyrics: () -> Unit = {}, o
                     // player opens with its button at the right. A station's goes to Radio.
                     Cover(
                         app.images, song.art, 160,
-                        Modifier.size(72.dp).clip(RoundedCornerShape(6.dp))
+                        Modifier.size(72.dp).clip(coverCorner(6.dp, 14.dp))
                             .clickable(onClickLabel = if (radio) "Ir a Radio" else "Ver la carátula en grande") {
                                 if (radio) app.go(Route.Radio) else app.zoomed = ZoomedPicture(song.art, "Carátula de ${song.album ?: song.title}")
                             }
                             .pointerHoverIcon(PointerIcon.Hand),
-                        shape = RoundedCornerShape(6.dp), description = "Carátula de ${song.album ?: song.title}",
+                        shape = coverCorner(6.dp, 14.dp), description = "Carátula de ${song.album ?: song.title}",
                     )
                     Column(Modifier.weight(1f)) {
                         Text(song.title, style = Fluent.style(18, FontWeight.SemiBold, GalaxyText), maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -460,7 +465,8 @@ private fun PlayButton(playing: Boolean, radio: Boolean, enabled: Boolean, onCli
         else -> "Pausa"
     }
     Box(
-        Modifier.pressBounce(press).size(66.dp).clip(CircleShape).background(Color.White.copy(alpha = 0.16f))
+        Modifier.pressBounce(press).size(66.dp).clip(if (LocalLook.current.scheme != null) RoundedCornerShape(22.dp) else CircleShape)
+            .background(LocalLook.current.scheme?.let { if (enabled) it.primary else it.onSurface.copy(alpha = 0.12f) } ?: Color.White.copy(alpha = 0.16f))
             .clickable(interactionSource = press, indication = null, enabled = enabled, onClickLabel = label, onClick = onClick)
             .pointerHoverIcon(if (enabled) PointerIcon.Hand else PointerIcon.Default)
             .semantics { contentDescription = label },
@@ -476,7 +482,8 @@ private fun PlayButton(playing: Boolean, radio: Boolean, enabled: Boolean, onCli
             },
             label = "playIcon",
         ) { shown ->
-            Icon(shown, null, tint = if (enabled) GalaxyText else GalaxyText.copy(alpha = 0.36f), modifier = Modifier.size(32.dp))
+            val on = LocalLook.current.scheme?.onPrimary ?: GalaxyText
+            Icon(shown, null, tint = if (enabled) on else GalaxyText.copy(alpha = 0.36f), modifier = Modifier.size(32.dp))
         }
     }
 }

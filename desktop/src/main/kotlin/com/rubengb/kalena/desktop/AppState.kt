@@ -91,8 +91,10 @@ class AppState(
 
     private val stack = mutableStateListOf<Route>(startRoute())
 
-    /** Where Kalena opens: Galaxy's «Biblioteca», or the library's songs in Material. */
-    private fun startRoute(): Route = if (prefs.galaxy) Route.Home else Route.Library()
+    /** Where Kalena opens: Inicio, in both styles. */
+    // One distribution for both styles (Jorge, 23-nov: «Material y Galaxy tengan la misma distribución
+    // y opciones y solo cambien el aspecto»): Galaxy's, so Inicio first.
+    private fun startRoute(): Route = Route.Home
 
     /** The section the page shown belongs to (where its history starts). */
     val section: Route get() = stack.first()
@@ -221,10 +223,8 @@ class AppState(
         // Galaxy (review of Windows 1.4.0): only Biblioteca, Radio and the profile start one; the
         // rest (an artist, «Ver todos», Buscar…) open over the page they came from, back goes there.
         // Galaxy (Jorge, 4-nov: «en perfil el botón de atrás está deshabilitado»): the profile opens
-        // over the page it came from too, so back takes there; Material keeps it as a section.
-        val root = r == Route.Home || r == Route.Radio ||
-            (r == Route.Profile && !prefs.galaxy) ||
-            (!prefs.galaxy && (r is Route.Library || r == Route.Playlists || r == Route.Search))
+        // over the page it came from too, so back takes there (both styles since 23-nov).
+        val root = r == Route.Home || r == Route.Radio
         if (root) stack.clear()
         if (r == Route.Profile && route == Route.Profile) return
         if (r is Route.Library && route == r) return
@@ -256,9 +256,6 @@ class AppState(
     fun setStyle(galaxy: Boolean) {
         val here = route
         prefs = store.update { it.copy(galaxy = galaxy) }
-        // Each style has its own first page (Galaxy's «Biblioteca» does not exist in Material).
-        if (galaxy && stack.firstOrNull() is Route.Library) { stack.clear(); stack.add(Route.Home) }
-        if (!galaxy && stack.any { it == Route.Home }) { stack.clear(); stack.add(Route.Library()) }
         // Chosen in Ajustes: Ajustes stays open.
         if ((here == Route.Settings || here == Route.Profile || here == Route.Updates) && route != here) stack.add(here)
     }

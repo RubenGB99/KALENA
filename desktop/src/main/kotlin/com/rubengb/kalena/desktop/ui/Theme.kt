@@ -105,6 +105,7 @@ val KalenaFont = FontFamily(
 @Composable
 fun KalenaTheme(look: Look, images: com.rubengb.kalena.desktop.data.Images? = null, art: com.rubengb.kalena.desktop.data.Art? = null,
                 onChrome: (Color) -> Unit = {}, content: @Composable () -> Unit) {
+    Fluent.override = if (look.galaxy) null else GoogleSansFlex
     if (!look.galaxy) {
         val scheme = rememberCoverScheme(images, art)
         val material = look.withScheme(scheme)

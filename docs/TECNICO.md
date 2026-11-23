@@ -339,6 +339,30 @@ ver la lista de comprobación manual más abajo.
 - No comprobado en aparatos reales: la pantalla apagada más de 10 min (reposo profundo), Samsung y su ahorro
   de batería, y si Android sube el canal mínimo a bajo por ser de un servicio en primer plano.
 
+## Windows 1.9.0 — Kalena Connect con la ventana cerrada (Jorge, 23-nov)
+- `Main.kt`: `Tray` (si `keepInTray`, por defecto activo); cerrar la ventana (también desde la barra propia)
+  la oculta; `bringBack` la trae al frente. `SingleInstance`: bloqueo de `kalena.lock` en la carpeta de Kalena;
+  una segunda Kalena deja `kalena.show` y se cierra, la primera la mira cada 0,5 s.
+- `Connect.kt`: `followOthers` (con nada sonando aquí, sigue al Kalena que suena; 4 s o al momento con un
+  aviso; no a los «fantasma», `stale` con `LastPlaybackCheckIn` > 90 s; espera 6 s tras traer la música),
+  `disconnect` («Desconectar» en `ConnectItems`), avisos `kalena-ping` al cambiar la música local, y la música
+  local que empieza deja de seguir. Los avisos y `kalena-handoff` ya no hacen dejar de seguir.
+
+## Windows 1.8.0 — una distribución para los dos estilos (Jorge, 23-nov)
+- `KalenaWindow` dibuja siempre `GalaxyWindow` (con `key(look.galaxy)`: al cambiar de estilo se rehace
+  entera); Material solo cambia el aspecto. `AppState`: Inicio es la primera página y las secciones
+  arrancan historial igual en los dos; `Main`: barra de título fundida y `GalaxyMini` en los dos.
+- Las opciones de Galaxy en los dos (`Screens.kt`, `RadioPages.kt`, `Win11Pages.kt`: sin ramas por estilo).
+- Aspecto: `GalaxyAccent`, `GalaxyText`, `GalaxyTextSecondary`, `GalaxyBlack`, `OnAccent` y
+  `galaxyGlass` leen `LocalLook` (Material: `primary`, `onSurface`, `onSurfaceVariant`, `surface`,
+  `onPrimary`, `surfaceContainerHigh`); `coverCorner(galaxy, material)` para las esquinas; `MaterialAura`
+  en lugar de `PageGlowLayer`/`FullPlayerAurora`; pestaña de la barra en píldora `secondaryContainer`;
+  play relleno; botones en píldora; `Fluent.override` = Google Sans Flex en Material; `Fluent.accent` →
+  `LocalLook.current.highlight` en Ajustes, mini y radio (Galaxy sigue con el color de Windows).
+- Las piezas viejas de Material (menú lateral, panel, su reproductor y su mini) quedan sin usar.
+- `ScreensRenderTest` dibuja Inicio, Álbumes, Playlists, Artista, Radio, Ajustes, álbum, reproductor y
+  mini en los dos estilos.
+
 ## 3.3.5 — Lista de Jorge del 23-nov (Leo)
 - `LibraryViewModel.playSongsFrom(index, loaded)`: la cola empieza por lo que se ve (`shownFrom`, la lista
   con sus huecos `itemSnapshotList`) y sigue con lo del servidor sin repetir (`joinQueue`); antes se pedía

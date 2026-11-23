@@ -203,7 +203,7 @@ private fun Group(title: String, options: List<Pair<String, String>>, selected: 
 fun Choice(label: String, selected: Boolean, onClick: () -> Unit) {
     Box(
         Modifier.height(30.dp).clip(RoundedCornerShape(4.dp))
-            .background(if (selected) Fluent.accent else Fluent.control)
+            .background(if (selected) LocalLook.current.highlight else Fluent.control)
             .then(if (selected) Modifier else Modifier.border(1.dp, Fluent.controlStroke, RoundedCornerShape(4.dp)))
             .clickable(onClickLabel = label, onClick = onClick).padding(horizontal = 12.dp),
         contentAlignment = Alignment.Center,
@@ -295,7 +295,7 @@ fun IconTextButton(icon: ImageVector, label: String, onClick: () -> Unit, accent
     val hovered by hover.collectIsHoveredAsState()
     Row(
         Modifier.height(32.dp).clip(RoundedCornerShape(4.dp))
-            .background(if (accent) Fluent.accent.copy(alpha = if (hovered) 0.9f else 1f) else if (hovered) Fluent.controlHover else Fluent.control)
+            .background(if (accent) LocalLook.current.highlight.copy(alpha = if (hovered) 0.9f else 1f) else if (hovered) Fluent.controlHover else Fluent.control)
             .then(if (accent) Modifier else Modifier.border(1.dp, Fluent.controlStroke, RoundedCornerShape(4.dp)))
             .hoverable(hover).clickable(onClickLabel = label, onClick = onClick).padding(horizontal = 14.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -335,7 +335,7 @@ fun SongTableRow(app: AppState, number: Int, song: Song, onPlay: () -> Unit) {
     val playing = LocalPlayerState.current.current?.id == song.id
     val hover = remember { MutableInteractionSource() }
     val hovered by hover.collectIsHoveredAsState()
-    val colour = if (playing) Fluent.accent else Fluent.text
+    val colour = if (playing) LocalLook.current.highlight else Fluent.text
     Row(
         Modifier.fillMaxWidth().height(52.dp).clip(RoundedCornerShape(4.dp))
             .background(if (playing || hovered) Color.White.copy(alpha = 0.06f) else Color.Transparent)
@@ -345,7 +345,7 @@ fun SongTableRow(app: AppState, number: Int, song: Song, onPlay: () -> Unit) {
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         Box(Modifier.width(40.dp)) {
-            if (playing) Icon(Icons.Rounded.GraphicEq, "Sonando", tint = Fluent.accent, modifier = Modifier.size(16.dp))
+            if (playing) Icon(Icons.Rounded.GraphicEq, "Sonando", tint = LocalLook.current.highlight, modifier = Modifier.size(16.dp))
             else Text(number.toString(), style = Fluent.style(13, color = Fluent.textSecondary))
         }
         Row(Modifier.weight(3f), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -371,7 +371,7 @@ fun ProfileScreen(app: AppState) {
     val name = p?.name ?: app.session?.userName.orEmpty()
     // Galaxy (review of Windows 1.4.0): centred, at most 1120 wide, in Galaxy's gold.
     val galaxy = LocalLook.current.galaxy
-    val accent = if (galaxy) GalaxyAccent else Fluent.accent
+    val accent = if (galaxy) GalaxyAccent else LocalLook.current.highlight
     // The «Inicio» of Ajustes (Jorge, 12-nov: Ajustes as Windows' own, «Inicio sería la pantalla de Perfil»).
     val centred: Modifier = Modifier.widthIn(max = 1100.dp)
     ScrollList(app, Modifier.fillMaxSize().padding(start = 8.dp, end = 32.dp, top = 8.dp)) {
@@ -381,7 +381,7 @@ fun ProfileScreen(app: AppState) {
                     ProfilePicture(app, 112.dp)
                     // Changing the picture is done in Jellyfin for now (Windows cannot pick it here yet).
                     Box(
-                        Modifier.align(Alignment.BottomEnd).size(36.dp).clip(CircleShape).background(accent).border(2.dp, if (galaxy) GalaxyBlack else Color(0xFF2B2B2B), CircleShape),
+                        Modifier.align(Alignment.BottomEnd).size(36.dp).clip(CircleShape).background(accent).border(2.dp, GalaxyBlack, CircleShape),
                         contentAlignment = Alignment.Center,
                     ) { Icon(Icons.Rounded.CameraAlt, "Cambiar foto de perfil", tint = Fluent.onAccent, modifier = Modifier.size(16.dp)) }
                 }
@@ -401,7 +401,7 @@ fun ProfileScreen(app: AppState) {
             }
         }
         item {
-            Row(centred.fillMaxWidth().padding(top = if (galaxy) 30.dp else 28.dp, bottom = 32.dp), horizontalArrangement = Arrangement.spacedBy(32.dp)) {
+            Row(centred.fillMaxWidth().padding(top = 30.dp, bottom = 32.dp), horizontalArrangement = Arrangement.spacedBy(32.dp)) {
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     Text("Servidor", style = Fluent.style(14, FontWeight.SemiBold), modifier = Modifier.padding(bottom = 4.dp))
                     SettingsCard {
@@ -446,9 +446,10 @@ private fun InfoLine(key: String, value: String) {
 @Composable
 fun SettingsCard(modifier: Modifier = Modifier, content: @Composable () -> Unit) {
     // Galaxy (review of Windows 1.4.0): rounder, with a faint light edge, as the design.
-    val galaxy = LocalLook.current.galaxy
-    val shape = RoundedCornerShape(if (galaxy) 8.dp else 4.dp)
-    Box(modifier.fillMaxWidth().clip(shape).background(Color.White.copy(alpha = 0.05f)).border(1.dp, if (galaxy) Color.White.copy(alpha = 0.06f) else Color.Black.copy(alpha = 0.1f), shape)) { content() }
+    // Material (23-nov): rounder still, on its container, with its outline.
+    val scheme = LocalLook.current.scheme
+    val shape = RoundedCornerShape(if (scheme != null) 16.dp else 8.dp)
+    Box(modifier.fillMaxWidth().clip(shape).background(scheme?.surfaceContainer ?: Color.White.copy(alpha = 0.05f)).border(1.dp, scheme?.outlineVariant?.copy(alpha = 0.6f) ?: Color.White.copy(alpha = 0.06f), shape)) { content() }
 }
 
 @Composable
@@ -465,8 +466,8 @@ private fun ActionRow(icon: ImageVector, title: String, subtitle: String?, dange
                 Text(title, style = Fluent.style(14, color = colour))
                 if (subtitle != null) Text(subtitle, style = Fluent.style(12, color = Fluent.textSecondary))
             }
-            // Galaxy: the «›» of the design, it opens something.
-            if (LocalLook.current.galaxy) Text("›", style = Fluent.style(18, color = Color(0xFF8E8E93)))
+            // The «›» of the design: it opens something (both styles, 23-nov).
+            Text("›", style = Fluent.style(18, color = Color(0xFF8E8E93)))
         }
     }
 }
@@ -486,8 +487,7 @@ fun GeneralSettings(app: AppState, part: GeneralPart) {
         // Jorge's list of 8-nov: Galaxy's sections at the top can be chosen again (four places), and
         // the rows of its «Biblioteca», as the phone's «Apartados».
         if (part == GeneralPart.BAR) {
-            if (!LocalLook.current.galaxy) Text("La barra de arriba es la del estilo Galaxy.", style = Fluent.style(14, color = Fluent.textSecondary))
-            else SettingsCard {
+            SettingsCard {
                 Column(Modifier.padding(horizontal = 16.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text("Las secciones de la barra de arriba, de izquierda a derecha. Con «Nada» ese sitio queda libre.", style = Fluent.style(12, color = Fluent.textSecondary))
                     val places = app.prefs.galaxyTabs
@@ -508,7 +508,7 @@ fun GeneralSettings(app: AppState, part: GeneralPart) {
                 }
             }
         }
-        if (part == GeneralPart.LIBRARY && LocalLook.current.galaxy) {
+        if (part == GeneralPart.LIBRARY) {
             Text("Apartados", style = Fluent.style(14, FontWeight.SemiBold), modifier = Modifier.padding(bottom = 4.dp))
             com.rubengb.kalena.desktop.data.LibraryRow.entries.forEach { row ->
                 SettingsCard {
@@ -554,6 +554,16 @@ fun GeneralSettings(app: AppState, part: GeneralPart) {
                 Toggle(app.prefs.miniOnTop) { on -> app.updatePrefs { it.copy(miniOnTop = on) } }
             }
         }
+        // Windows 1.9.0 (Jorge, 23-nov): Kalena Connect with the window closed.
+        SettingsCard {
+            Row(Modifier.fillMaxWidth().heightIn(min = 56.dp).padding(horizontal = 16.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text("Seguir en la bandeja al cerrar", style = Fluent.style(14))
+                    Text("Al cerrar la ventana, Kalena se queda junto al reloj de Windows y sigue mostrando lo que suena en tus otros dispositivos. «Salir» en su menú la cierra del todo.", style = Fluent.style(12, color = Fluent.textSecondary))
+                }
+                Toggle(app.prefs.keepInTray) { on -> app.updatePrefs { it.copy(keepInTray = on) } }
+            }
+        }
         }
     }
 }
@@ -575,7 +585,7 @@ private fun Radio(title: String, subtitle: String?, selected: Boolean, onClick: 
     ) {
         Box(
             Modifier.size(20.dp).clip(CircleShape)
-                .then(if (selected) Modifier.border(5.dp, Fluent.accent, CircleShape).background(Color.Black) else Modifier.border(1.dp, Color.White.copy(alpha = 0.6f), CircleShape)),
+                .then(if (selected) Modifier.border(5.dp, LocalLook.current.highlight, CircleShape).background(Color.Black) else Modifier.border(1.dp, Color.White.copy(alpha = 0.6f), CircleShape)),
         )
         Column {
             Text(title, style = Fluent.style(14))
@@ -591,7 +601,7 @@ fun Toggle(on: Boolean, onChange: (Boolean) -> Unit) {
         Text(if (on) "Activado" else "Desactivado", style = Fluent.style(14, color = Fluent.textSecondary))
         Box(
             Modifier.size(40.dp, 20.dp).clip(RoundedCornerShape(10.dp))
-                .background(if (on) Fluent.accent else Color.Transparent)
+                .background(if (on) LocalLook.current.highlight else Color.Transparent)
                 .then(if (on) Modifier else Modifier.border(1.dp, Color.White.copy(alpha = 0.6f), RoundedCornerShape(10.dp)))
                 .clickable(onClickLabel = if (on) "Desactivar" else "Activar") { onChange(!on) }
                 .padding(horizontal = 4.dp),

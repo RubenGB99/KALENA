@@ -105,7 +105,7 @@ private fun LibraryTabTitle(label: String, selected: Boolean, onClick: () -> Uni
     ) {
         Text(
             label,
-            style = TextStyle(fontFamily = KalenaFont, fontWeight = FontWeight.Normal, fontSize = 24.sp,
+            style = TextStyle(fontFamily = LocalLook.current.display, fontWeight = FontWeight.Normal, fontSize = 24.sp,
                 color = if (selected) GalaxyText else if (hovered) GalaxyText.copy(alpha = 0.8f) else GalaxyTextSecondary),
             modifier = Modifier.padding(vertical = 8.dp),
         )
@@ -118,7 +118,7 @@ private fun LibraryTabTitle(label: String, selected: Boolean, onClick: () -> Uni
 private fun HomeRow(title: String, more: (() -> Unit)?, content: @Composable () -> Unit) {
     Column(Modifier.fillMaxWidth().padding(start = 40.dp, end = 40.dp, bottom = 26.dp)) {
         Row(Modifier.fillMaxWidth().padding(bottom = 14.dp), verticalAlignment = Alignment.Bottom) {
-            Text(title, style = TextStyle(fontFamily = KalenaFont, fontWeight = FontWeight.Normal, fontSize = 28.sp, color = GalaxyText), modifier = Modifier.weight(1f))
+            Text(title, style = TextStyle(fontFamily = LocalLook.current.display, fontWeight = FontWeight.Normal, fontSize = 28.sp, color = GalaxyText), modifier = Modifier.weight(1f))
             if (more != null) {
                 Text(
                     "Ver todos ›",
@@ -204,7 +204,7 @@ private fun FirstAlbums(app: AppState, albums: List<Album>?) {
         albums.forEach { a ->
             Lifted {
                 Column(Modifier.width(HOME_COVER).clickable(onClickLabel = a.title) { app.go(Route.Album(a.id)) }.pointerHoverIcon(PointerIcon.Hand)) {
-                    Cover(app.images, a.art, 400, Modifier.size(HOME_COVER), shape = RoundedCornerShape(10.dp), description = "Carátula de ${a.title}")
+                    Cover(app.images, a.art, 400, Modifier.size(HOME_COVER), shape = coverCorner(10.dp, 24.dp), description = "Carátula de ${a.title}")
                     Text(a.title, style = Fluent.style(14, FontWeight.SemiBold, GalaxyText), maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 10.dp))
                     if (a.artist.isNotBlank()) Text(a.artist, style = Fluent.style(12, color = GalaxyTextSecondary), maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 2.dp))
                 }

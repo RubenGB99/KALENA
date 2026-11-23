@@ -432,3 +432,9 @@ fun failureText(e: Throwable, fallback: String): String? = when (e) {
     is java.io.IOException -> "No se puede conectar con el servidor. Revisa la conexión."
     else -> fallback
 }
+
+/** A cover's corner: Galaxy's [galaxy], Material's rounder [material] (one distribution for both, 23-nov). */
+@Composable
+@androidx.compose.runtime.ReadOnlyComposable
+internal fun coverCorner(galaxy: androidx.compose.ui.unit.Dp, material: androidx.compose.ui.unit.Dp): Shape =
+    RoundedCornerShape(if (LocalLook.current.scheme != null) material else galaxy)

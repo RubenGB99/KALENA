@@ -87,12 +87,12 @@ fun RadioScreen(app: AppState) {
     }
     val playing = LocalPlayerState.current
     // Galaxy: the tablet's Radio (Jorge's list of 8-nov, «misma distribución que en Tablet»).
-    if (LocalLook.current.galaxy && stations.isNotEmpty()) { GalaxyRadio(app); return }
+    if (true && stations.isNotEmpty()) { GalaxyRadio(app); return }
     Column(Modifier.fillMaxSize().padding(start = 48.dp, end = 48.dp, top = 16.dp)) {
-        if (!LocalLook.current.galaxy) ScreenTitle("Radio", Modifier.padding(bottom = 12.dp))
+        if (!true) ScreenTitle("Radio", Modifier.padding(bottom = 12.dp))
         when {
             stations.isEmpty() && seeding -> Box(Modifier.fillMaxWidth().padding(48.dp), contentAlignment = Alignment.Center) {
-                CircularProgressIndicator(color = Fluent.accent, strokeWidth = 2.dp, modifier = Modifier.size(28.dp))
+                CircularProgressIndicator(color = LocalLook.current.highlight, strokeWidth = 2.dp, modifier = Modifier.size(28.dp))
             }
             stations.isEmpty() -> Column(Modifier.fillMaxWidth().padding(top = 64.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                 Icon(Icons.Rounded.Radio, null, tint = Fluent.textSecondary, modifier = Modifier.size(48.dp))
@@ -243,11 +243,11 @@ private fun StationCard(app: AppState, station: RadioStation, current: Boolean, 
     Column(Modifier.clip(RoundedCornerShape(12.dp)).clickable(onClickLabel = "Escuchar ${station.name}", onClick = onClick).pointerHoverIcon(PointerIcon.Hand).padding(6.dp)) {
         Box {
             StationLogo(app, station, Modifier.fillMaxWidth().aspectRatio(1f)
-                .then(if (current) Modifier.border(3.dp, Fluent.accent, RoundedCornerShape(12.dp)) else Modifier))
-            if (sounding) Icon(Icons.Rounded.GraphicEq, "Sonando", tint = Fluent.accent, modifier = Modifier.align(Alignment.BottomEnd).padding(10.dp).size(24.dp))
+                .then(if (current) Modifier.border(3.dp, LocalLook.current.highlight, RoundedCornerShape(12.dp)) else Modifier))
+            if (sounding) Icon(Icons.Rounded.GraphicEq, "Sonando", tint = LocalLook.current.highlight, modifier = Modifier.align(Alignment.BottomEnd).padding(10.dp).size(24.dp))
         }
         Spacer(Modifier.height(8.dp))
-        Text(station.name, style = Fluent.style(14, FontWeight.SemiBold, if (current) Fluent.accent else Fluent.text), maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Text(station.name, style = Fluent.style(14, FontWeight.SemiBold, if (current) LocalLook.current.highlight else Fluent.text), maxLines = 1, overflow = TextOverflow.Ellipsis)
         if (current) Text(Radio.LIVE, style = Fluent.style(12, color = Fluent.textSecondary), maxLines = 1)
     }
 }
@@ -310,7 +310,7 @@ fun RadioSettings(app: AppState) {
                         if (added) Icons.Rounded.Check else Icons.Rounded.Add,
                         if (added) "Ya está en Radio" else "Añadir ${s.name}",
                         { app.addStation(s); app.say("«${s.name}» añadida a Radio") },
-                        enabled = !added, size = 36.dp, iconSize = 18.dp, tint = if (added) Fluent.accent else Fluent.text,
+                        enabled = !added, size = 36.dp, iconSize = 18.dp, tint = if (added) LocalLook.current.highlight else Fluent.text,
                     )
                 }
             }

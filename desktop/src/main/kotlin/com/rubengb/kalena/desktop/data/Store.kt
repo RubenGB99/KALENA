@@ -41,6 +41,11 @@ data class Prefs(
     val miniCorner: String = "BOTTOM_RIGHT",
     /** «Siempre encima» of the mini player (point 3). */
     val miniOnTop: Boolean = true,
+    /**
+     * Closing the window leaves Kalena in the system tray (Windows 1.9.0, Jorge, 23-nov): Kalena
+     * Connect keeps following the other devices; «Salir» in the tray's menu closes it for real.
+     */
+    val keepInTray: Boolean = true,
     /** Where the mini player was left (screen pixels), for «Donde lo dejé». */
     val miniPlace: WindowBounds? = null,
     /** Galaxy's «Visualización» of each section (Windows list 2, G6), by the section's name. */

@@ -83,7 +83,7 @@ fun SongRow(
                 Cover(app.images, song.art, 96, Modifier.size(46.dp))
             }
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Text(song.title, color = if (playing && look.galaxy) accent else Color.White, fontSize = 15.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(song.title, color = if (playing) accent else Color.White, fontSize = 15.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 Text(subtitle, color = look.textSecondary, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
             Text(clock(song.durationMs), color = look.textSecondary, fontSize = 13.sp, modifier = Modifier.width(48.dp), textAlign = TextAlign.End)

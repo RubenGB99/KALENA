@@ -105,8 +105,15 @@ object Fluent {
 
     private fun hasFamily(name: String) = runCatching { org.jetbrains.skia.FontMgr.default.matchFamily(name).count() > 0 }.getOrDefault(false)
 
+    /**
+     * The letters of what is drawn now: Material's (Google Sans Flex) in Material, Windows' in Galaxy
+     * (one distribution for both, 23-nov). Set by [KalenaTheme] as it draws; the window starts over
+     * when the style changes, so every text takes the new one.
+     */
+    @Volatile internal var override: FontFamily? = null
+
     fun style(size: Int, weight: FontWeight = FontWeight.Normal, color: Color = text) =
-        TextStyle(fontFamily = font, fontSize = size.sp, fontWeight = weight, color = color, lineHeight = (size * 1.4f).sp)
+        TextStyle(fontFamily = override ?: font, fontSize = size.sp, fontWeight = weight, color = color, lineHeight = (size * 1.4f).sp)
 
     // Segoe Fluent Icons' glyphs.
     const val SYNC = ""
@@ -151,7 +158,7 @@ fun FluentButton(label: String, onClick: () -> Unit, accent: Boolean = false, en
     val pressed by source.collectIsPressedAsState()
     val fill = when {
         !enabled -> if (accent) Color(0x29FFFFFF) else Color(0x0AFFFFFF)
-        accent -> Fluent.accent.copy(alpha = if (pressed) 0.8f else if (hovered) 0.9f else 1f)
+        accent -> LocalLook.current.highlight.copy(alpha = if (pressed) 0.8f else if (hovered) 0.9f else 1f)
         pressed -> Fluent.controlPressed
         hovered -> Fluent.controlHover
         else -> Fluent.control

@@ -35,10 +35,18 @@ import java.awt.Rectangle
 import java.awt.event.ComponentAdapter
 import java.awt.event.ComponentEvent
 import java.net.InetAddress
+import androidx.compose.ui.window.Tray
 
 /** Kalena for Windows: the main window and, while minimised and playing, the small one on top. */
 fun main() {
     val store = Store()
+    // One Kalena at a time (Windows 1.9.0: with the tray, opening it again from Inicio is likely):
+    // a second one asks the first to come forward and goes.
+    val instance = SingleInstance(store.dir)
+    if (!instance.claim()) {
+        instance.askToShow()
+        return
+    }
     val prefs = store.prefs()
     val computer = runCatching { InetAddress.getLocalHost().hostName }.getOrNull()?.takeIf { it.isNotBlank() } ?: "Windows"
     val jellyfin = Jellyfin(prefs.deviceId, computer, BuildInfo.VERSION)
@@ -63,6 +71,35 @@ fun main() {
             exitApplication()
         }
         app.quit = ::close
+        // Windows 1.9.0 (Jorge, 23-nov): closing the window leaves Kalena in the tray (when chosen),
+        // so Kalena Connect keeps following the other devices; the tray brings it back or quits.
+        var inTray by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
+        fun closeWindow() {
+            if (!app.prefs.keepInTray) return close()
+            app.saveWindow(windowState.placement == WindowPlacement.Maximized)
+            inTray = true
+        }
+        var mainWindow by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf<java.awt.Window?>(null) }
+        fun bringBack() {
+            inTray = false
+            app.miniShown = false
+            windowState.isMinimized = false
+            mainWindow?.let { w -> java.awt.EventQueue.invokeLater { w.toFront(); w.requestFocus() } }
+        }
+        // Another Kalena opened from Inicio asks this one to come forward.
+        LaunchedEffect(Unit) { instance.listen { bringBack() } }
+        if (app.prefs.keepInTray) {
+            val playing by (app.player?.state ?: kotlinx.coroutines.flow.MutableStateFlow(com.rubengb.kalena.desktop.player.PlayerState())).collectAsState()
+            Tray(
+                icon = icon,
+                tooltip = playing.current?.let { "Kalena · ${it.title}" } ?: "Kalena",
+                onAction = ::bringBack,
+                menu = {
+                    Item("Abrir Kalena", onClick = ::bringBack)
+                    Item("Salir de Kalena", onClick = ::close)
+                },
+            )
+        }
         // Whether there is a newer Kalena: a while after opening, then twice a day while open.
         LaunchedEffect(Unit) {
             kotlinx.coroutines.delay(8_000)
@@ -72,9 +109,9 @@ fun main() {
             }
         }
         Window(
-            onCloseRequest = ::close,
+            onCloseRequest = ::closeWindow,
             state = windowState,
-            visible = !app.miniShown,
+            visible = !app.miniShown && !inTray,
             title = "Kalena",
             icon = icon,
             // After the text fields: a space typed in one (Buscar) is a space, not a pause.
@@ -92,10 +129,11 @@ fun main() {
             // Windows list 3, point 12: in Galaxy, Kalena's bar is the window's caption.
             var merged by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
             LaunchedEffect(Unit) {
+                mainWindow = window
                 window.minimumSize = java.awt.Dimension(1000, 640)
                 // Windows' own bar in Kalena's colours (dark, as the design's), so the window
                 // moves, snaps to half the screen, takes Win + arrows and resizes as any other.
-                WindowsBar.paint(window, app.look.chrome)
+                WindowsBar.paint(window, if (app.look.galaxy) app.look.chrome else (app.materialChrome ?: app.look.chrome))
                 // Where it is, when not maximised (screen pixels), for next time.
                 window.addComponentListener(object : ComponentAdapter() {
                     override fun componentMoved(e: ComponentEvent) = remember()
@@ -124,7 +162,7 @@ fun main() {
             }
             LaunchedEffect(app.look.galaxy) {
                 WindowsBar.paint(window, app.look.chrome)
-                merged = mergeBar(window, app.look.galaxy)
+                merged = mergeBar(window, true)
                 // Windows list 3, point 8: ⏮ ⏯ ⏭ under the taskbar's thumbnail.
                 WindowsTaskbar.onButton = { id ->
                     when (id) {
@@ -149,7 +187,7 @@ fun main() {
                 WindowControls(
                     minimize = { windowState.isMinimized = true },
                     toggleMaximize = { toggleMaximize(windowState) },
-                    close = ::close,
+                    close = ::closeWindow,
                     ownTitleBar = false,
                     merged = merged,
                     maximized = windowState.placement == WindowPlacement.Maximized,
@@ -157,8 +195,7 @@ fun main() {
             )
         }
         if (app.miniShown) {
-            val galaxy = app.look.galaxy
-            val size = if (galaxy) DpSize(400.dp, 148.dp) else DpSize(400.dp, 132.dp)
+            val size = DpSize(400.dp, 148.dp)
             val place = remember { miniPlace(app, size) }
             val mini = rememberWindowState(size = size, position = WindowPosition(place.x.dp, place.y.dp))
             fun leave() {
@@ -186,8 +223,7 @@ fun main() {
                 KalenaTheme(app.look, app.images, state.current?.art) {
                     androidx.compose.runtime.CompositionLocalProvider(LocalPlayerState provides state) {
                         WindowDraggableArea {
-                            if (galaxy) com.rubengb.kalena.desktop.ui.GalaxyMini(app, onExit = ::leave)
-                            else MiniPlayer(app, onOpen = ::leave, onClose = ::leave)
+                            com.rubengb.kalena.desktop.ui.GalaxyMini(app, onExit = ::leave)
                         }
                     }
                 }
