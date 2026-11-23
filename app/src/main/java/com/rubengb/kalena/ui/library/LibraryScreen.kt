@@ -574,7 +574,7 @@ private fun SongsTab(vm: LibraryViewModel, contentPadding: PaddingValues, config
     LazyColumn(Modifier.fillMaxSize(), contentPadding = contentPadding) {
         item(key = "actions") {
             Row(Modifier.padding(horizontal = 20.dp, vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                FilledTonalButton(onClick = { vm.playSongsFrom(0, paged.itemSnapshotList.items, onError) }) {
+                FilledTonalButton(onClick = { vm.playSongsFrom(0, paged.itemSnapshotList, onError) }) {
                     Icon(Icons.Rounded.PlayArrow, contentDescription = null)
                     Spacer(Modifier.width(6.dp))
                     Text("Reproducir")
@@ -591,7 +591,7 @@ private fun SongsTab(vm: LibraryViewModel, contentPadding: PaddingValues, config
             val fav = favorites[song.id] ?: song.isFavorite
             SongRow(
                 song = song,
-                onClick = { vm.playSongsFrom(index, paged.itemSnapshotList.items, onError) },
+                onClick = { vm.playSongsFrom(index, paged.itemSnapshotList, onError) },
                 onMore = { sheetSong = song },
                 isCurrent = player.current?.id == song.id,
                 isPlaying = player.isPlaying,

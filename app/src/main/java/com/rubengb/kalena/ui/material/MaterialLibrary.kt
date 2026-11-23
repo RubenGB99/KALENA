@@ -717,7 +717,7 @@ fun MaterialLibraryScreen(
                     Row(Modifier.padding(start = side, end = side, top = 8.dp, bottom = 8.dp).then(bodyLayer), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         MaterialButton("Reproducir", "play_arrow", filled = true, iconFill = true, onClick = {
                             if (onlyDown) container.offline.completedSongs().takeIf { it.isNotEmpty() }?.let { container.player.play(it, 0, PlaybackContext(ContextType.LIBRARY, title = "Descargadas")) }
-                            else vm.playSongsFrom(0, songs.itemSnapshotList.items) { messenger.show(it) }
+                            else vm.playSongsFrom(0, songs.itemSnapshotList) { messenger.show(it) }
                         })
                         MaterialButton("Aleatorio", "shuffle", filled = false, onClick = { vm.shuffleAll { messenger.show(it) } })
                     }
@@ -733,7 +733,7 @@ fun MaterialLibraryScreen(
                 else items(songs.itemCount, key = { i -> songs.peek(i)?.id?.let { "s$it" } ?: "s#$i" }) { i ->
                     val s = songs[i] ?: return@items
                     SongRow(s, downloaded = s.id in downloadedIds, art = songArt(chosen), modifier = Modifier.padding(horizontal = side).then(bodyLayer)) {
-                        vm.playSongsFrom(i, songs.itemSnapshotList.items) { messenger.show(it) }
+                        vm.playSongsFrom(i, songs.itemSnapshotList) { messenger.show(it) }
                     }
                 }
             }
