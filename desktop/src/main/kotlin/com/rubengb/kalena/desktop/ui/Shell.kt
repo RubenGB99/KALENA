@@ -98,10 +98,9 @@ fun KalenaWindow(app: AppState, controls: WindowControls) {
             // Galaxy speaks Windows 11 (Jorge's Windows list 2): its own window, below.
             // One distribution for both styles (Jorge, 23-nov): Galaxy's window; Material only
             // changes how it looks (its colours, letters and shapes).
-            if (true) {
-                GalaxyWindow(app, controls)
-                return@CompositionLocalProvider
-            }
+            // (Started over when the style changes: every text takes its letters, Fluent.override.)
+            androidx.compose.runtime.key(look.galaxy) { GalaxyWindow(app, controls) }
+            return@CompositionLocalProvider
             Column(Modifier.fillMaxSize().background(LocalLook.current.background)) {
                 // Windows draws the window's bar (in Kalena's colour), so it moves, snaps and resizes
                 // as any window; Kalena's own bar only where there is no system one (the tests).
