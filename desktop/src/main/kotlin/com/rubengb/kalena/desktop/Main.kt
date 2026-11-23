@@ -35,6 +35,7 @@ import java.awt.Rectangle
 import java.awt.event.ComponentAdapter
 import java.awt.event.ComponentEvent
 import java.net.InetAddress
+import androidx.compose.ui.window.Tray
 
 /** Kalena for Windows: the main window and, while minimised and playing, the small one on top. */
 fun main() {
@@ -75,7 +76,7 @@ fun main() {
             inTray = false
             windowState.isMinimized = false
         }
-        androidx.compose.ui.window.Tray(
+        Tray(
             icon = icon,
             tooltip = app.player?.state?.value?.current?.let { "Kalena · ${it.title}" } ?: "Kalena",
             onAction = ::bringBack,
