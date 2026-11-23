@@ -400,10 +400,14 @@ private fun com.rubengb.kalena.desktop.data.GalaxyTab.route(): Route = when (thi
  */
 @Composable
 private fun SectionTab(icon: com.rubengb.kalena.desktop.data.GalaxyTab, label: String, selected: Boolean, barColour: Color, modifier: Modifier, onClick: () -> Unit) {
-    val colour = if (selected) GalaxyText else GalaxyTextSecondary
+    val scheme = LocalLook.current.scheme
+    val colour = if (scheme != null) (if (selected) scheme.onSecondaryContainer else scheme.onSurfaceVariant) else if (selected) GalaxyText else GalaxyTextSecondary
     val bar by androidx.compose.animation.animateColorAsState(barColour, androidx.compose.animation.core.tween(600), label = "tabBar")
+    // Material (23-nov): the chosen section on a pill of secondary-container, no bar under it.
+    val pill by androidx.compose.animation.animateColorAsState(if (scheme != null && selected) scheme.secondaryContainer else Color.Transparent, androidx.compose.animation.core.tween(220), label = "tabPill")
     Box(
         modifier.fillMaxHeight()
+            .then(if (scheme != null) Modifier.padding(vertical = 10.dp).clip(RoundedCornerShape(50)).background(pill) else Modifier)
             .clickable(onClickLabel = label, onClick = onClick).pointerHoverIcon(PointerIcon.Hand)
             .semantics { contentDescription = label }
             .padding(horizontal = 16.dp),
@@ -418,9 +422,9 @@ private fun SectionTab(icon: com.rubengb.kalena.desktop.data.GalaxyTab, label: S
                 com.rubengb.kalena.desktop.data.GalaxyTab.CANCIONES -> Icon(Icons.Rounded.MusicNote, null, tint = colour, modifier = Modifier.size(26.dp))
                 else -> LibraryIcon(filled = selected, tint = colour, modifier = Modifier.size(26.dp))
             }
-            Text(label, style = androidx.compose.ui.text.TextStyle(fontFamily = LocalLook.current.display, fontWeight = FontWeight.Normal, fontSize = 21.sp, color = colour))
+            Text(label, style = androidx.compose.ui.text.TextStyle(fontFamily = LocalLook.current.display, fontWeight = if (scheme != null) FontWeight.Medium else FontWeight.Normal, fontSize = if (scheme != null) 17.sp else 21.sp, color = colour))
         }
-        if (selected) Box(Modifier.align(Alignment.BottomCenter).padding(bottom = 5.dp).size(36.dp, 4.dp).clip(RoundedCornerShape(2.dp)).background(bar))
+        if (selected && scheme == null) Box(Modifier.align(Alignment.BottomCenter).padding(bottom = 5.dp).size(36.dp, 4.dp).clip(RoundedCornerShape(2.dp)).background(bar))
     }
 }
 

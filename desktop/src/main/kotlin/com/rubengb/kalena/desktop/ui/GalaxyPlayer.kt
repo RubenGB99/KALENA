@@ -201,6 +201,8 @@ private class Wanderer(x: Float, y: Float) {
  */
 @Composable
 fun FullPlayerAurora(app: AppState, song: Song?) {
+    // Material (23-nov): its aura, stronger, instead of Galaxy's wandering glows.
+    LocalLook.current.scheme?.let { s -> MaterialAura(s, strength = 0.75f); return }
     val colour = coverColour(app.images, song?.art) ?: Color(0xFF555555)
     val target = remember(colour) { Triple(galaxyTone(colour, 0f, 1f), galaxyTone(colour, 14f, 0.9f), galaxyTone(colour, -12f, 1.08f)) }
     val c1 by animateColorAsState(target.first, tween(1200), label = "aurora1")

@@ -204,7 +204,7 @@ private fun FirstAlbums(app: AppState, albums: List<Album>?) {
         albums.forEach { a ->
             Lifted {
                 Column(Modifier.width(HOME_COVER).clickable(onClickLabel = a.title) { app.go(Route.Album(a.id)) }.pointerHoverIcon(PointerIcon.Hand)) {
-                    Cover(app.images, a.art, 400, Modifier.size(HOME_COVER), shape = RoundedCornerShape(10.dp), description = "Carátula de ${a.title}")
+                    Cover(app.images, a.art, 400, Modifier.size(HOME_COVER), shape = coverCorner(10.dp, 24.dp), description = "Carátula de ${a.title}")
                     Text(a.title, style = Fluent.style(14, FontWeight.SemiBold, GalaxyText), maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 10.dp))
                     if (a.artist.isNotBlank()) Text(a.artist, style = Fluent.style(12, color = GalaxyTextSecondary), maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 2.dp))
                 }

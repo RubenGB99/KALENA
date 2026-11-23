@@ -111,7 +111,7 @@ private fun Problem(text: String, onRetry: (() -> Unit)? = null) = Column(Modifi
 @Composable
 private fun Card(app: AppState, art: Art?, title: String, subtitle: String?, round: Boolean = false, onClick: () -> Unit) {
     Column(Modifier.clip(RoundedCornerShape(12.dp)).clickable(onClick = onClick).pointerHoverIcon(PointerIcon.Hand).padding(6.dp)) {
-        Cover(app.images, art, 400, Modifier.fillMaxWidth().aspectRatio(1f), shape = if (round) CircleShape else RoundedCornerShape(if (true) 12.dp else 16.dp))
+        Cover(app.images, art, 400, Modifier.fillMaxWidth().aspectRatio(1f), shape = if (round) CircleShape else coverCorner(12.dp, 20.dp))
         Spacer(Modifier.height(8.dp))
         Text(title, color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
         if (subtitle != null) Text(subtitle, color = LocalLook.current.textSecondary, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)

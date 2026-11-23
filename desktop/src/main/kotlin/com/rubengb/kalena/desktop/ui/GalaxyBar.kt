@@ -164,10 +164,11 @@ fun PlayerBar(app: AppState, full: Boolean = false, onLyrics: () -> Unit = {}, o
             }
             // Floating over the pages (Jorge's list of 8-nov): a little shorter and higher, its
             // corners slightly round.
-            .then(if (floating) Modifier.clip(RoundedCornerShape(FLOATING_BAR_CORNER)) else Modifier)
+            .then(if (floating) Modifier.clip(RoundedCornerShape(if (scheme != null) 28.dp else FLOATING_BAR_CORNER)) else Modifier)
             .then(glass)
-            .background(Brush.verticalGradient(0f to Color.White.copy(alpha = 0.04f), 0.45f to Color.Transparent))
-            .drawBehind { drawRect(Color.White.copy(alpha = 0.1f), size = Size(size.width, 1.dp.toPx())) }
+            // Galaxy's glass light on top (Material's surface has none).
+            .then(if (scheme != null) Modifier else Modifier.background(Brush.verticalGradient(0f to Color.White.copy(alpha = 0.04f), 0.45f to Color.Transparent))
+                .drawBehind { drawRect(Color.White.copy(alpha = 0.1f), size = Size(size.width, 1.dp.toPx())) })
             // A click on the glass does not fall through to the page under it.
             .pointerInput(Unit) { detectTapGestures { } }
             .padding(start = 28.dp, end = 28.dp, bottom = 6.dp),
@@ -190,12 +191,12 @@ fun PlayerBar(app: AppState, full: Boolean = false, onLyrics: () -> Unit = {}, o
                     // player opens with its button at the right. A station's goes to Radio.
                     Cover(
                         app.images, song.art, 160,
-                        Modifier.size(72.dp).clip(RoundedCornerShape(6.dp))
+                        Modifier.size(72.dp).clip(coverCorner(6.dp, 14.dp))
                             .clickable(onClickLabel = if (radio) "Ir a Radio" else "Ver la carátula en grande") {
                                 if (radio) app.go(Route.Radio) else app.zoomed = ZoomedPicture(song.art, "Carátula de ${song.album ?: song.title}")
                             }
                             .pointerHoverIcon(PointerIcon.Hand),
-                        shape = RoundedCornerShape(6.dp), description = "Carátula de ${song.album ?: song.title}",
+                        shape = coverCorner(6.dp, 14.dp), description = "Carátula de ${song.album ?: song.title}",
                     )
                     Column(Modifier.weight(1f)) {
                         Text(song.title, style = Fluent.style(18, FontWeight.SemiBold, GalaxyText), maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -464,7 +465,8 @@ private fun PlayButton(playing: Boolean, radio: Boolean, enabled: Boolean, onCli
         else -> "Pausa"
     }
     Box(
-        Modifier.pressBounce(press).size(66.dp).clip(CircleShape).background(Color.White.copy(alpha = 0.16f))
+        Modifier.pressBounce(press).size(66.dp).clip(if (LocalLook.current.scheme != null) RoundedCornerShape(22.dp) else CircleShape)
+            .background(LocalLook.current.scheme?.let { if (enabled) it.primary else it.onSurface.copy(alpha = 0.12f) } ?: Color.White.copy(alpha = 0.16f))
             .clickable(interactionSource = press, indication = null, enabled = enabled, onClickLabel = label, onClick = onClick)
             .pointerHoverIcon(if (enabled) PointerIcon.Hand else PointerIcon.Default)
             .semantics { contentDescription = label },
@@ -480,7 +482,8 @@ private fun PlayButton(playing: Boolean, radio: Boolean, enabled: Boolean, onCli
             },
             label = "playIcon",
         ) { shown ->
-            Icon(shown, null, tint = if (enabled) GalaxyText else GalaxyText.copy(alpha = 0.36f), modifier = Modifier.size(32.dp))
+            val on = LocalLook.current.scheme?.onPrimary ?: GalaxyText
+            Icon(shown, null, tint = if (enabled) on else GalaxyText.copy(alpha = 0.36f), modifier = Modifier.size(32.dp))
         }
     }
 }
