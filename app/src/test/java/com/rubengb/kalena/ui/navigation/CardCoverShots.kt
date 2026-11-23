@@ -189,7 +189,14 @@ open class CardCoverShots : MaterialShots() {
                                 if (tileShown)
                                 // A tile of «accesos rápidos»: a 56 cover with 8 corners.
                                 if (artist) Artwork(green, contentDescription = null, modifier = Modifier.offset(232.dp, 420.dp).size(56.dp).clickable { nav.navigate(ArtistRoute("zz_green")) }, size = ArtSize.SMALL, shape = androidx.compose.foundation.shape.CircleShape)
-                                else if (marked) Artwork(green, contentDescription = null, modifier = Modifier.offset(200.dp, 420.dp).size(160.dp).clickable { nav.navigate(AlbumRoute("zz_green")) }, size = ArtSize.MEDIUM, shape = RoundedCornerShape(20.dp), mark = com.rubengb.kalena.ui.components.CoverMark("RadioFest", alwaysName = true))
+                                else if (marked) Box(Modifier.offset(200.dp, 420.dp).size(160.dp, 220.dp)) {
+                                    com.rubengb.kalena.ui.material.CoverCard(
+                                        title = "", subtitle = "61 canciones", pinned = false, downloaded = false,
+                                        cover = { m -> Artwork(green, contentDescription = null, modifier = m, size = ArtSize.MEDIUM, shape = RoundedCornerShape(20.dp), mark = com.rubengb.kalena.ui.components.CoverMark("RadioFest", alwaysName = true)) },
+                                        onOpen = { nav.navigate(AlbumRoute("zz_green")) }, onLong = null, onMore = {}, more = false,
+                                        tint = Color(0xFF6B6440),
+                                    ) {}
+                                }
                                 else Artwork(green, contentDescription = null, modifier = Modifier.offset(232.dp, 420.dp).size(56.dp).clickable { nav.navigate(AlbumRoute("zz_green")) }, size = ArtSize.SMALL, shape = RoundedCornerShape(8.dp))
                                 // Its name, to the right of the cover (110 wide), opens it too.
                                 if (named) Box(Modifier.offset(288.dp, 420.dp).size(110.dp, 56.dp).clickable { nav.navigate(AlbumRoute("zz_green")) })

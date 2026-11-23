@@ -36,6 +36,8 @@ import androidx.compose.foundation.layout.statusBars
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.graphics.drawscope.withTransform
+import androidx.compose.ui.graphics.layer.drawLayer
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.changedToDown
 import androidx.compose.ui.input.pointer.pointerInput
@@ -226,6 +228,30 @@ class CardTransform {
         .minByOrNull { (_, r) -> distance(r, origin.rect.center) }
         ?.first
 
+    /** The cards round covers (Material's CoverCard): drawn by [cardShell], carried on the way (3.3.3). */
+    private val shells = LinkedHashMap<Any, CardShell>()
+
+    internal fun putShell(key: Any, shell: CardShell) { shells[key] = shell }
+    internal fun removeShell(key: Any) { shells.remove(key) }
+
+    /**
+     * The card round [origin]'s cover, if it has one: the one on its page holding the cover's live
+     * spot (Jorge, 23-nov: «la tarjeta de alrededor» stayed still while the picture flew).
+     */
+    internal fun shellOf(origin: CardOrigin): CardShell? {
+        val spot = liveSpot(origin)?.rect() ?: return null
+        return shells.values.firstOrNull { sh ->
+            sh.entryId == origin.fromEntry && sh.rect()?.let { it.contains(spot.center) && it.width >= spot.width - 1f } == true
+        }
+    }
+
+    /** Whether [shell] is the card the travelling page goes into or comes out of (read when drawing). */
+    internal fun hidesShell(shell: CardShell): Boolean {
+        val t = travelling ?: return false
+        if (t.fromEntry != shell.entryId) return false
+        return shellOf(t) === shell
+    }
+
     internal fun put(key: Any, spot: ArtSpot) {
         spots[key] = spot
         // Its page is on screen again: its covers are live, the ones kept from before are not needed.
@@ -408,6 +434,38 @@ class CardTransform {
 }
 
 /** A cover says where it is, for a page to open out of it (only while the transformation is on). */
+/** A card round a cover (Material's CoverCard): what it draws is kept to carry with the picture. */
+internal class CardShell(val entryId: String, val layer: androidx.compose.ui.graphics.layer.GraphicsLayer) {
+    var coordinates: LayoutCoordinates? = null
+    fun rect(): Rect? = coordinates?.takeIf { it.isAttached }
+        ?.let { Rect(it.positionInRoot(), Size(it.size.width.toFloat(), it.size.height.toFloat())) }
+        ?.takeIf { it.width > 0f && it.height > 0f }
+}
+
+/**
+ * The card round a cover that pages open out of (3.3.3, Jorge's video of 23-nov: the card stayed
+ * still and empty while its picture flew, «que no se mueven con la imagen»). What it draws is
+ * recorded every frame; while its page travels the card is not drawn here but carried with the
+ * picture ([MaterialCardPage]), so near the card the whole card moves, frame, name and all.
+ */
+@Composable
+internal fun Modifier.cardShell(): Modifier {
+    val transform = LocalArtSpots.current ?: return this
+    val entry = LocalEntryId.current ?: return this
+    val layer = androidx.compose.ui.graphics.rememberGraphicsLayer()
+    val key = remember { Any() }
+    val shell = remember(entry, layer) { CardShell(entry, layer) }
+    DisposableEffect(transform, shell) {
+        transform.putShell(key, shell)
+        onDispose { transform.removeShell(key) }
+    }
+    return onGloballyPositioned { shell.coordinates = it }
+        .drawWithContent {
+            layer.record { this@drawWithContent.drawContent() }
+            if (!transform.hidesShell(shell)) drawLayer(layer)
+        }
+}
+
 @Composable
 internal fun Modifier.artSpot(ref: ArtworkRef?, localPath: String?, size: ArtSize, shape: Shape, monogram: String? = null, picture: ShownPicture? = null, spotId: String? = null, mark: com.rubengb.kalena.ui.components.CoverMark? = null): Modifier {
     val transform = LocalArtSpots.current ?: return this
@@ -668,6 +726,9 @@ private class CoverMorph(
     val standAlpha: Float,
     /** How far the picture has gone from the card (0: on the card; 1: in the page's header). */
     val travel: Float,
+    /** The card's picture (holder coordinates) and where the travelling one is now. */
+    val card: Rect,
+    val to: Rect,
 )
 
 /** A part of the way, on its own curve. */
@@ -819,6 +880,8 @@ private fun MaterialCardPage(
             // the window opens; a page with no cover laid out yet keeps it until it has one.
             standAlpha = if (laidOut) 1f - ease01(open / 0.4f) else 1f,
             travel = travel,
+            card = card,
+            to = to,
         )
     }
 
@@ -849,6 +912,25 @@ private fun MaterialCardPage(
         val ready = standReady && placed
         // The screen behind, dimmed a little while the window is big.
         if (active) Box(Modifier.fillMaxSize().drawBehind { if (coverWay) cover()?.let { drawRect(androidx.compose.ui.graphics.Color.Black.copy(alpha = 0.32f * it.open)) } })
+        // The card round the picture travels with it, the same size to it (3.3.3), fading as the
+        // page opens out of it; near the card, the card itself.
+        if (active) Box(Modifier.fillMaxSize().drawBehind {
+            if (!coverWay || !ready) return@drawBehind
+            val g = cover() ?: return@drawBehind
+            val o = origin ?: return@drawBehind
+            val shell = transform?.shellOf(o) ?: return@drawBehind
+            val sc = shell.coordinates?.takeIf { it.isAttached } ?: return@drawBehind
+            val outer = holder.coordinates?.takeIf { it.isAttached } ?: return@drawBehind
+            val sr = outer.localBoundingBoxOf(sc, clipBounds = false)
+            val k = g.to.width / g.card.width
+            val a = 1f - ease01(g.travel / SHELL_FADE_TO)
+            if (a <= 0f || !k.isFinite()) return@drawBehind
+            val left = g.to.left - (g.card.left - sr.left) * k
+            val top = g.to.top - (g.card.top - sr.top) * k
+            drawContext.canvas.saveLayer(Rect(left, top, left + sr.width * k, top + sr.height * k), androidx.compose.ui.graphics.Paint().apply { alpha = a })
+            withTransform({ translate(left, top); scale(k, k, Offset.Zero) }) { drawLayer(shell.layer) }
+            drawContext.canvas.restore()
+        })
         Box(
             Modifier
                 .fillMaxSize()
@@ -920,6 +1002,8 @@ private fun MaterialCardPage(
 }
 
 private const val TRAVEL_TO = 0.6f
+/** By this part of the picture's way the card round it has faded (3.3.3). */
+private const val SHELL_FADE_TO = 0.35f
 /** How far what is shown may go in a frame (of the whole way), see CardPage. */
 private const val MAX_STEP_PER_16MS = 0.035f
 private const val WINDOW_FROM = 0.35f
