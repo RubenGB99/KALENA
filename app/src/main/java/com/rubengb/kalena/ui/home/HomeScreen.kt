@@ -522,7 +522,13 @@ internal fun androidx.compose.foundation.lazy.LazyListScope.materialHome(
     if (on(HomeSection.SMART_MIXES) && mixes.isNotEmpty()) item(key = "mixes") {
         Column(Modifier.padding(bottom = 8.dp)) {
             com.rubengb.kalena.ui.material.MaterialShelfHead("Mezclas del día")
-            Carousel(mixes, key = { it.key }) { SmartMixCard(it, onClick = { onPlayMix(it) }) }
+            // The tablet (Jorge, 23-nov: two mixes left most of the row empty): wide cards, two
+            // across the row; more slide sideways.
+            if (!compact) androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxWidth()) {
+                val gap = 12.dp
+                val cardW = (maxWidth - 32.dp - gap) / 2
+                Carousel(mixes, key = { it.key }, spacing = gap) { WideMixCard(it, cardW, onClick = { onPlayMix(it) }) }
+            } else Carousel(mixes, key = { it.key }) { SmartMixCard(it, onClick = { onPlayMix(it) }) }
         }
     }
     // Kalena Recap, in its season (Galaxy has it at the top; here under the mixes, never above the pills).
