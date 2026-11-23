@@ -153,7 +153,7 @@ class ConnectPresenceService : Service() {
     )
 
     /** Nothing plays elsewhere: a quiet line, «Kalena Connect conectado». */
-    private fun idleNotification(): Notification = Notification.Builder(this, CHANNEL_ID)
+    private fun idleNotification(): Notification = Notification.Builder(this, IDLE_CHANNEL_ID)
         .setSmallIcon(R.drawable.ic_notification)
         .setContentTitle("Kalena Connect conectado")
         .setContentText("Lo que suene en tus otros dispositivos aparecerá aquí")
@@ -227,6 +227,12 @@ class ConnectPresenceService : Service() {
 
     companion object {
         private const val CHANNEL_ID = "kalena_connect"
+        /**
+         * The quiet line while nothing plays elsewhere (Jorge, 23-nov: «sin notificación, como en
+         * Spotify»): the lowest importance — no icon up in the bar, no sound, folded at the very
+         * bottom of the list; Android lets turn it off too, and Kalena Connect keeps working.
+         */
+        private const val IDLE_CHANNEL_ID = "kalena_connect_idle"
         private const val NOTIFICATION_ID = 4711
         private const val ACTION_PLAY_PAUSE = "com.rubengb.kalena.connect.PLAY_PAUSE"
         private const val ACTION_NEXT = "com.rubengb.kalena.connect.NEXT"
@@ -234,6 +240,12 @@ class ConnectPresenceService : Service() {
 
         private fun channel(context: Context) {
             val manager = context.getSystemService(NotificationManager::class.java) ?: return
+            if (manager.getNotificationChannel(IDLE_CHANNEL_ID) == null) manager.createNotificationChannel(
+                NotificationChannel(IDLE_CHANNEL_ID, "Kalena Connect en espera", NotificationManager.IMPORTANCE_MIN).apply {
+                    description = "Kalena Connect atento con Kalena cerrada (se puede desactivar: sigue funcionando)"
+                    setShowBadge(false)
+                },
+            )
             if (manager.getNotificationChannel(CHANNEL_ID) != null) return
             manager.createNotificationChannel(
                 NotificationChannel(CHANNEL_ID, "Kalena Connect", NotificationManager.IMPORTANCE_LOW).apply {
