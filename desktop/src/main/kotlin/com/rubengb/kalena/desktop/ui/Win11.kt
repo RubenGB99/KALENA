@@ -407,9 +407,9 @@ private fun SectionTab(icon: com.rubengb.kalena.desktop.data.GalaxyTab, label: S
     val pill by androidx.compose.animation.animateColorAsState(if (scheme != null && selected) scheme.secondaryContainer else Color.Transparent, androidx.compose.animation.core.tween(220), label = "tabPill")
     Box(
         modifier.fillMaxHeight()
-            .then(if (scheme != null) Modifier.padding(vertical = 10.dp).clip(RoundedCornerShape(50)).background(pill) else Modifier)
             .clickable(onClickLabel = label, onClick = onClick).pointerHoverIcon(PointerIcon.Hand)
             .semantics { contentDescription = label }
+            .then(if (scheme != null) Modifier.padding(vertical = 10.dp).clip(RoundedCornerShape(50)).background(pill) else Modifier)
             .padding(horizontal = 16.dp),
         contentAlignment = Alignment.Center,
     ) {
@@ -771,7 +771,10 @@ fun GalaxyMini(app: AppState, onExit: () -> Unit) {
     val state = LocalPlayerState.current
     val song = state.current?.let { com.rubengb.kalena.desktop.data.Radio.shown(it, state.liveTitle) }
     val p = app.player
-    Box(Modifier.fillMaxSize().clip(RoundedCornerShape(8.dp)).background(GlassSolid).border(1.dp, Color.White.copy(alpha = 0.12f), RoundedCornerShape(8.dp))) {
+    // Material (23-nov): its container and rounder corners.
+    val scheme = LocalLook.current.scheme
+    val miniShape = RoundedCornerShape(if (scheme != null) 20.dp else 8.dp)
+    Box(Modifier.fillMaxSize().clip(miniShape).background(scheme?.surfaceContainerHigh ?: GlassSolid).border(1.dp, scheme?.outlineVariant?.copy(alpha = 0.5f) ?: Color.White.copy(alpha = 0.12f), miniShape)) {
         Row(Modifier.align(Alignment.TopEnd).padding(4.dp), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
             val onTop = app.prefs.miniOnTop
             SubtleButton(Icons.Rounded.PushPin, if (onTop) "Siempre encima: activado" else "Siempre encima: desactivado",

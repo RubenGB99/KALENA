@@ -158,7 +158,7 @@ fun FluentButton(label: String, onClick: () -> Unit, accent: Boolean = false, en
     val pressed by source.collectIsPressedAsState()
     val fill = when {
         !enabled -> if (accent) Color(0x29FFFFFF) else Color(0x0AFFFFFF)
-        accent -> Fluent.accent.copy(alpha = if (pressed) 0.8f else if (hovered) 0.9f else 1f)
+        accent -> LocalLook.current.highlight.copy(alpha = if (pressed) 0.8f else if (hovered) 0.9f else 1f)
         pressed -> Fluent.controlPressed
         hovered -> Fluent.controlHover
         else -> Fluent.control

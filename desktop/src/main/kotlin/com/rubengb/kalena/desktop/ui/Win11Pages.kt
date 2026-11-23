@@ -381,7 +381,7 @@ fun ProfileScreen(app: AppState) {
                     ProfilePicture(app, 112.dp)
                     // Changing the picture is done in Jellyfin for now (Windows cannot pick it here yet).
                     Box(
-                        Modifier.align(Alignment.BottomEnd).size(36.dp).clip(CircleShape).background(accent).border(2.dp, if (galaxy) GalaxyBlack else Color(0xFF2B2B2B), CircleShape),
+                        Modifier.align(Alignment.BottomEnd).size(36.dp).clip(CircleShape).background(accent).border(2.dp, GalaxyBlack, CircleShape),
                         contentAlignment = Alignment.Center,
                     ) { Icon(Icons.Rounded.CameraAlt, "Cambiar foto de perfil", tint = Fluent.onAccent, modifier = Modifier.size(16.dp)) }
                 }
@@ -401,7 +401,7 @@ fun ProfileScreen(app: AppState) {
             }
         }
         item {
-            Row(centred.fillMaxWidth().padding(top = if (galaxy) 30.dp else 28.dp, bottom = 32.dp), horizontalArrangement = Arrangement.spacedBy(32.dp)) {
+            Row(centred.fillMaxWidth().padding(top = 30.dp, bottom = 32.dp), horizontalArrangement = Arrangement.spacedBy(32.dp)) {
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     Text("Servidor", style = Fluent.style(14, FontWeight.SemiBold), modifier = Modifier.padding(bottom = 4.dp))
                     SettingsCard {
@@ -446,9 +446,10 @@ private fun InfoLine(key: String, value: String) {
 @Composable
 fun SettingsCard(modifier: Modifier = Modifier, content: @Composable () -> Unit) {
     // Galaxy (review of Windows 1.4.0): rounder, with a faint light edge, as the design.
-    val galaxy = LocalLook.current.galaxy
-    val shape = RoundedCornerShape(if (galaxy) 8.dp else 4.dp)
-    Box(modifier.fillMaxWidth().clip(shape).background(Color.White.copy(alpha = 0.05f)).border(1.dp, if (galaxy) Color.White.copy(alpha = 0.06f) else Color.Black.copy(alpha = 0.1f), shape)) { content() }
+    // Material (23-nov): rounder still, on its container, with its outline.
+    val scheme = LocalLook.current.scheme
+    val shape = RoundedCornerShape(if (scheme != null) 16.dp else 8.dp)
+    Box(modifier.fillMaxWidth().clip(shape).background(scheme?.surfaceContainer ?: Color.White.copy(alpha = 0.05f)).border(1.dp, scheme?.outlineVariant?.copy(alpha = 0.6f) ?: Color.White.copy(alpha = 0.06f), shape)) { content() }
 }
 
 @Composable
@@ -465,8 +466,8 @@ private fun ActionRow(icon: ImageVector, title: String, subtitle: String?, dange
                 Text(title, style = Fluent.style(14, color = colour))
                 if (subtitle != null) Text(subtitle, style = Fluent.style(12, color = Fluent.textSecondary))
             }
-            // Galaxy: the «›» of the design, it opens something.
-            if (LocalLook.current.galaxy) Text("›", style = Fluent.style(18, color = Color(0xFF8E8E93)))
+            // The «›» of the design: it opens something (both styles, 23-nov).
+            Text("›", style = Fluent.style(18, color = Color(0xFF8E8E93)))
         }
     }
 }

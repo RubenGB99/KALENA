@@ -95,7 +95,7 @@ fun main() {
                 window.minimumSize = java.awt.Dimension(1000, 640)
                 // Windows' own bar in Kalena's colours (dark, as the design's), so the window
                 // moves, snaps to half the screen, takes Win + arrows and resizes as any other.
-                WindowsBar.paint(window, app.look.chrome)
+                WindowsBar.paint(window, if (app.look.galaxy) app.look.chrome else (app.materialChrome ?: app.look.chrome))
                 // Where it is, when not maximised (screen pixels), for next time.
                 window.addComponentListener(object : ComponentAdapter() {
                     override fun componentMoved(e: ComponentEvent) = remember()
@@ -157,7 +157,6 @@ fun main() {
             )
         }
         if (app.miniShown) {
-            val galaxy = app.look.galaxy
             val size = DpSize(400.dp, 148.dp)
             val place = remember { miniPlace(app, size) }
             val mini = rememberWindowState(size = size, position = WindowPosition(place.x.dp, place.y.dp))

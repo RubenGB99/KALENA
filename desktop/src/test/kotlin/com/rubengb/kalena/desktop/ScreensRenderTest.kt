@@ -10,7 +10,6 @@ import com.rubengb.kalena.desktop.player.Engine
 import com.rubengb.kalena.desktop.ui.KalenaTheme
 import com.rubengb.kalena.desktop.ui.KalenaWindow
 import com.rubengb.kalena.desktop.ui.LocalPlayerState
-import com.rubengb.kalena.desktop.ui.MiniPlayer
 import com.rubengb.kalena.desktop.ui.WindowControls
 import okhttp3.mockwebserver.Dispatcher
 import okhttp3.mockwebserver.MockResponse
@@ -217,7 +216,7 @@ class ScreensRenderTest {
     }
 
     private fun mini(app: AppState, file: File) {
-        val scene = ImageComposeScene(400, 132, Density(1f)) {
+        val scene = ImageComposeScene(400, 148, Density(1f)) {
             val state = app.player!!.state.value
             KalenaTheme(app.look) {
                 androidx.compose.runtime.CompositionLocalProvider(LocalPlayerState provides state) { com.rubengb.kalena.desktop.ui.GalaxyMini(app) {} }
