@@ -28,6 +28,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -507,9 +508,15 @@ fun MaterialPlayerScreen(
             }
             // Tablet's whole screen (wide): the cover on the left, the rest beside it, as the
             // prototype's `.tablet .player.full`; the side panel and the phone: one above the other.
+            // The cover's side playing, for the lyrics' card under it to be as wide (3.3.3, Jorge,
+            // 23-nov: «que la foto tenga el mismo ancho que la vista previa de la letra»).
+            var coverSide by remember { mutableStateOf(androidx.compose.ui.unit.Dp.Unspecified) }
             val stageBox: @Composable (Modifier) -> Unit = { m ->
-                BoxWithConstraints(m.padding(horizontal = 24.dp, vertical = 8.dp), contentAlignment = Alignment.Center) {
-                    val side = minOf(maxWidth, maxHeight, if (maxWidth > 500.dp) 560.dp else 360.dp)
+                // The phone: as wide as the card (16 from the sides) and no cap but the room it has.
+                val phone = com.rubengb.kalena.ui.navigation.LocalLayoutClass.current == com.rubengb.kalena.ui.navigation.LayoutClass.COMPACT
+                BoxWithConstraints(m.padding(horizontal = if (phone) 16.dp else 24.dp, vertical = 8.dp), contentAlignment = Alignment.Center) {
+                    val side = minOf(maxWidth, maxHeight, if (maxWidth > 500.dp) 560.dp else if (phone) maxWidth else 360.dp)
+                    androidx.compose.runtime.SideEffect { coverSide = side }
                     if (radio) RadioStage(raw, state.liveTitle, side, hideArt, onArt)
                     // Tapping the cover opens its album (or the song), as Galaxy's (3.3.0); the
                     // tablet's side panel stays open beside the page.
@@ -580,7 +587,9 @@ fun MaterialPlayerScreen(
                         // into it: their window is see-through at first, and its lines and the
                         // card's showed one over the other (the audit, 13-nov, on the tablet).
                         modifier = Modifier.graphicsLayer { alpha = 1f - (lyricsShown.floatValue / 0.15f).coerceIn(0f, 1f) }
-                            .padding(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 8.dp).onGloballyPositioned { c -> rootHolder.coordinates?.takeIf { it.isAttached }?.let { cardRect = it.localBoundingBoxOf(c, clipBounds = false) } },
+                            .fillMaxWidth().wrapContentWidth(Alignment.CenterHorizontally)
+                            .then(if (coverSide != androidx.compose.ui.unit.Dp.Unspecified) Modifier.width(coverSide) else Modifier.padding(horizontal = 16.dp))
+                            .padding(top = 4.dp, bottom = 8.dp).onGloballyPositioned { c -> rootHolder.coordinates?.takeIf { it.isAttached }?.let { cardRect = it.localBoundingBoxOf(c, clipBounds = false) } },
                     )
                 }
             }

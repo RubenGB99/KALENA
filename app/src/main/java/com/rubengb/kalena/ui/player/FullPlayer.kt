@@ -193,6 +193,8 @@ fun FullPlayer(
     val colors = rememberArtworkColors(song.artwork)
     val look by container.settings.settings.collectAsStateWithLifecycle()
     var panel by rememberSaveable { mutableStateOf(PlayerPanel.NONE) }
+    // The cover's side playing (Galaxy's phone), for the lyrics' bar under it to be as wide (3.3.3).
+    var coverSide by remember { mutableStateOf(androidx.compose.ui.unit.Dp.Unspecified) }
     if (!look.showLyrics && panel == PlayerPanel.LYRICS) panel = PlayerPanel.NONE
     // Lyrics shown under the cover (kept while the next song's ones load).
     val previewLyrics = if (look.showLyrics) rememberPreviewLyrics(song) else null
@@ -566,6 +568,8 @@ fun FullPlayer(
                                 // Full size whenever it fits; only on very short screens it leaves the
                                 // lyrics line its room.
                                 val side = minOf(maxWidth, (maxHeight - margin * 2 - (previewSlot + 14.dp) * withPreview).coerceAtLeast(0.dp), 460.dp) * look.artworkSize.factor
+                                // The lyrics' bar under it as wide (3.3.3, Jorge, 23-nov).
+                                androidx.compose.runtime.SideEffect { coverSide = side }
                                 // Cover and lyrics line form one compact block, centred in the free
                                 // space (no big empty gaps between the cover, the line and the title).
                                 Column(
@@ -659,7 +663,10 @@ fun FullPlayer(
                                     song,
                                     onOpen = { panel = PlayerPanel.LYRICS },
                                     // A little lower, phone and tablet (Jorge, 10-nov): the cover gives the room.
-                                    modifier = Modifier.padding(top = 10.dp, bottom = 4.dp),
+                                    // As wide as the cover playing (3.3.3, Jorge, 23-nov).
+                                    modifier = Modifier.fillMaxWidth().wrapContentWidth(Alignment.CenterHorizontally)
+                                        .then(if (coverSide != androidx.compose.ui.unit.Dp.Unspecified) Modifier.width(coverSide) else Modifier)
+                                        .padding(top = 10.dp, bottom = 4.dp),
                                     look = com.rubengb.kalena.ui.material.GalaxyLyricsCardLook,
                                 )
                             }
