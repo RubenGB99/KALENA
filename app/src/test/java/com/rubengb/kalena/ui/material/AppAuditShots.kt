@@ -412,10 +412,10 @@ open class AppAuditShots : MaterialShots() {
 @org.robolectric.annotation.Config(qualifiers = "w1280dp-h800dp-land-xhdpi")
 class AppAuditTabletShots : AppAuditShots() {
     /**
-     * Jorge, 23-nov: from the whole screen «minimise» goes to the mini (it could not), as Galaxy's
-     * ∨; «Letra» and «Cola» beside the cover.
+     * Jorge, 23-nov: the whole screen as Galaxy's — «Letra» and «Cola» beside the cover, no ∨ (its
+     * own button goes back to the side panel).
      */
-    @Test fun fullScreenToMini() {
+    @Test fun fullScreenTabsNoMinimise() {
         fakeServerCovers()
         playing(song("Prueba Azul", "Kalena Pruebas").copy(artwork = art("audit_now_blue", 215f)), isPlaying = false)
         val open = MutableStateFlow(0)
@@ -427,17 +427,16 @@ class AppAuditTabletShots : AppAuditShots() {
         compose.onNodeWithContentDescription("Pantalla completa").performClick()
         repeat(20) { compose.mainClock.advanceTimeBy(100) }
         if (System.getProperty("shots") != null) shot("app_full_tabs")
+        assertTrue("a ∨ on the whole screen", compose.onAllNodesWithContentDescription("Cerrar el reproductor").fetchSemanticsNodes().isEmpty())
         compose.onAllNodesWithText("Cola").onFirst().performClick()
         repeat(10) { compose.mainClock.advanceTimeBy(100) }
         if (System.getProperty("shots") != null) shot("app_full_queue")
-        val closing = FrameAudit(24)
-        compose.onAllNodesWithContentDescription("Cerrar el reproductor").onFirst().performClick()
-        val c = record("app_full_to_mini", 50, closing)
-        check("full screen to mini", c, closing)
+        val back = FrameAudit(24)
+        compose.onNodeWithContentDescription("Ver como panel lateral").performClick()
+        val c = record("app_full_to_panel", 50, back)
+        check("full screen to panel", c, back)
         repeat(20) { compose.mainClock.advanceTimeBy(100) }
-        if (System.getProperty("shots") != null) shot("app_full_to_mini_end")
-        // The player is shut (no «minimise» left), not back in the side panel.
-        assertTrue("still open after minimising from the whole screen", compose.onAllNodesWithContentDescription("Cerrar el reproductor").fetchSemanticsNodes().isEmpty())
+        assertTrue("not back in the side panel", compose.onAllNodesWithContentDescription("Cerrar el reproductor").fetchSemanticsNodes().isNotEmpty())
     }
 
     override val layoutClass = LayoutClass.EXPANDED

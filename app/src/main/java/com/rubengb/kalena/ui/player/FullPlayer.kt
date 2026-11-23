@@ -822,7 +822,10 @@ private fun TopBar(
     val ink = if (material) MaterialTheme.colorScheme.onSurface else Color.White
     val inkSoft = if (material) MaterialTheme.colorScheme.onSurfaceVariant else Color.White.copy(alpha = 0.6f)
     Row(modifier.fillMaxWidth().padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-        IconButton(onClick = onCollapse) {
+        // The tablet's whole screen has no ∨ (Jorge, 23-nov: «quita V de pantalla completa»): it goes
+        // back to the side panel with its own button; its room is kept so nothing else moves.
+        if (toPanel && onToggleView != null) Spacer(Modifier.size(48.dp))
+        else IconButton(onClick = onCollapse) {
             Icon(Icons.Rounded.KeyboardArrowDown, contentDescription = "Minimizar reproductor", tint = ink, modifier = Modifier.size(32.dp))
         }
         if (onToggleView != null) {

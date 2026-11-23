@@ -475,9 +475,11 @@ fun MaterialPlayerScreen(
         Column(Modifier.fillMaxSize().then(if (edgeInsets) Modifier.statusBarsPadding().navigationBarsPadding() else Modifier).padding(top = 8.dp, bottom = 16.dp)) {
             // The bar.
             Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-                IconButton48("keyboard_arrow_down", "Cerrar el reproductor", onClick = onCollapse)
+                // Not on the tablet's whole screen (Jorge, 23-nov: «quita V de pantalla completa»): from
+                // there the button beside it goes back to the side panel.
+                if (onToggleFull == null || !isFull()) IconButton48("keyboard_arrow_down", "Cerrar el reproductor", onClick = onCollapse)
                 // Tablet, as Galaxy's (3.3.5, Jorge, 23-nov): the side panel ⇄ the whole screen on the
-                // left, beside «minimise» (which goes to the mini from both).
+                // left, beside «minimise».
                 if (onToggleFull != null) IconButton48(if (isFull()) "side_navigation" else "open_in_full", if (isFull()) "Ver como panel lateral" else "Pantalla completa", onClick = onToggleFull)
                 val ctx = state.currentContext
                 Column(
@@ -503,7 +505,7 @@ fun MaterialPlayerScreen(
                     )
                 }
                 // (The title stays centred: as wide a room on the right as the toggle takes on the left.)
-                if (onToggleFull != null) Spacer(Modifier.width(48.dp))
+                if (onToggleFull != null && !isFull()) Spacer(Modifier.width(48.dp))
                 Box {
                     IconButton48("more_vert", "Más opciones") { if (radio) showTimer = true else showActions = true }
                     if (!radio) MaterialMenu(showActions, { showActions = false }, songMenu.entries)
