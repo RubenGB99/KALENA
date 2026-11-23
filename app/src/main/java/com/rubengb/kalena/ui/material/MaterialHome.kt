@@ -124,7 +124,8 @@ fun MaterialAlbumCard(title: String, subtitle: String?, art: ArtworkRef?, onClic
     // The new Material (Rubén, 16-nov): the cover inside a card of its own colour, its name under it.
     val tint = rememberCardTint(art, amount = 0.70f)
     Column(
-        Modifier.width(164.dp).clip(RoundedCornerShape(24.dp)).background(tint)
+        // The whole card travels with its cover when its page opens or goes back (3.3.3).
+        Modifier.then(com.rubengb.kalena.ui.navigation.cardShellOrNot()).width(164.dp).clip(RoundedCornerShape(24.dp)).background(tint)
             .clickable(role = Role.Button, onClick = onClick).padding(8.dp).semantics(mergeDescendants = true) {},
     ) {
         Artwork(art, contentDescription = null, modifier = Modifier.size(148.dp), size = ArtSize.MEDIUM, shape = RoundedCornerShape(18.dp), placeholderIcon = Icons.Rounded.Album)
@@ -297,7 +298,8 @@ private fun MaterialSongCard(s: Song, onPlay: () -> Unit) {
     menu.dialogs()
     Box {
         Column(
-            Modifier.width(164.dp).clip(RoundedCornerShape(24.dp)).background(tint)
+            // The whole card travels with its cover when its page opens or goes back (3.3.3).
+        Modifier.then(com.rubengb.kalena.ui.navigation.cardShellOrNot()).width(164.dp).clip(RoundedCornerShape(24.dp)).background(tint)
                 .songRowClicks(onPlay = onPlay, onMenu = { open = true }).padding(8.dp),
         ) {
             Artwork(s.artwork, contentDescription = null, modifier = Modifier.size(148.dp), size = ArtSize.MEDIUM, shape = RoundedCornerShape(18.dp))

@@ -448,6 +448,10 @@ internal class CardShell(val entryId: String, val layer: androidx.compose.ui.gra
  * recorded every frame; while its page travels the card is not drawn here but carried with the
  * picture ([MaterialCardPage]), so near the card the whole card moves, frame, name and all.
  */
+/** [cardShell] as a Modifier of its own (to put in a chain built elsewhere). */
+@Composable
+internal fun cardShellOrNot(): Modifier = Modifier.cardShell()
+
 @Composable
 internal fun Modifier.cardShell(): Modifier {
     val transform = LocalArtSpots.current ?: return this
