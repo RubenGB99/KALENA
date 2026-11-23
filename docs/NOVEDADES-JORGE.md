@@ -6,6 +6,15 @@ versión y lo que cambia, sin detalles técnicos.
 
 ## Versiones nuevas
 
+### Windows 1.9.0 — Kalena Connect también con la ventana cerrada (23-nov)
+- **Al cerrar la ventana, Kalena se queda en la bandeja** (junto al reloj de Windows): «Abrir Kalena» y «Salir
+  de Kalena» en su menú. Se puede desactivar en Ajustes → Minirreproductor.
+- **Sigue sola la música de otro Kalena** cuando en el PC no suena nada (antes había que elegirlo a mano), y
+  avisa a los demás al momento cuando cambia la suya.
+- «Desconectar» en «Reproducir en», para dejar de seguir a otro dispositivo sin traer la música.
+- Si abres Kalena otra vez desde Inicio, sale al frente la que ya estaba en la bandeja (nunca dos a la vez).
+- Sale junto con la 3.4.0 del móvil.
+
 ### Windows 1.8.0 — Galaxy y Material, la misma ventana (23-nov)
 Lo que pediste: en Windows, igual que en el móvil y la tablet, solo cambia el aspecto.
 - **Material usa la distribución de Galaxy:** la barra de arriba con las secciones y «Buscar», Inicio, el
