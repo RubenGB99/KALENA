@@ -332,7 +332,8 @@ class PlayerConnection(
 
     /**
      * Plays [songs] starting at [startIndex]. With [shuffle], a random song starts and shuffle
-     * mode is enabled (the service puts the starting song first in the shuffle order).
+     * mode is enabled (the service puts the starting song first in the shuffle order). If shuffle
+     * was already on it stays on, with the chosen song first (3.3.3).
      */
     /** Told when something starts playing from a context (a playlist, an album…). */
     var onPlayContext: ((PlaybackContext) -> Unit)? = null
@@ -344,11 +345,14 @@ class PlayerConnection(
         withController { c ->
             val items = songs.map { MediaItems.fromSong(it, context) }
             val start = if (shuffle) songs.indices.random() else startIndex.coerceIn(0, songs.size - 1)
+            // Jorge, 23-nov: with shuffle already on, tapping a song plays that one and the rest
+            // stay shuffled (it used to switch shuffle off without a word).
+            val keepShuffle = shuffle || c.shuffleModeEnabled
             // Shuffle is switched on *after* setting the queue so the service places the first
             // song at the start of the shuffle order.
             c.shuffleModeEnabled = false
             c.setMediaItems(items, start, startPositionMs.coerceAtLeast(0))
-            if (shuffle) c.shuffleModeEnabled = true
+            if (keepShuffle) c.shuffleModeEnabled = true
             c.prepare()
             c.play()
         }
