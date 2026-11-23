@@ -1,8 +1,24 @@
-# Relevo — dónde se quedó el trabajo (19-nov)
+# Relevo — dónde se quedó el trabajo (20-nov)
 
-> Para la sesión de Claude Code que siga (la de Rubén). Jorge se quedó sin uso y pidió dejarlo todo
-> preparado. Lee primero `CLAUDE.md` (manda) y luego esto. Quien hable con Jorge es «Leo», en
-> español, cercano y sin jerga.
+> Para la sesión de Claude Code que siga, que continúa **Leo** (decide sobre todo Kalena, ver
+> `CLAUDE.md` §0). Lee primero `CLAUDE.md` (manda) y luego esto. Siempre en español, sin jerga.
+
+## 0. Ahora: 3.3.2 lista, SIN publicar — falta el OK de Leo (PR #359, rama `leo/v332`)
+- Qué trae (pedido por Rubén el 19-nov):
+  - Material, Inicio: en las píldoras de acceso rápido de arriba, las fotos de **artista** salen
+    **redondas**, como en Galaxy (`MaterialQuickTile`, `ui/home/HomeComponents.kt`; álbumes,
+    playlists y emisoras siguen con esquinas de 8 dp).
+  - «Artista del día» vuelve a `CookieShape` (la 3.3.1 la había hecho redonda por error; Rubén:
+    «déjala como estaba, me refería a las que salen arriba al principio»).
+- Comprobado: batería entera 738 pruebas / 0 fallos (con `-Xmx2g`; con `-Xmx3g` el contenedor la
+  mató por memoria a la 669), capturas antes/después en móvil, tablet y tema claro
+  (`HomeShots`/`HomeShotsTablet`/`HomeLightShots.recents`), revisión independiente (solo un
+  comentario desfasado, ya corregido). Versión 3.3.2 y los cuatro documentos ya hechos en la rama.
+- Rubén, a «¿la publico?», respondió **«Todavía no»** (20-nov) y pidió dejarlo para Leo.
+  **No publicar sin el OK expreso de Leo.** Con el OK: pasos de `CLAUDE.md` §4 (fusionar #359,
+  cancelar el run del push, lanzar la publicación, vigilar, anotar en `docs/CONTEXTO.md` con
+  `[skip ci]`).
+- No comprobado: verlo en el móvil o la tablet de verdad (solo capturas).
 
 ## 1. La 3.2.6: publicada
 - Publicada bien (run 44303569706, todos los pasos en verde) y anotada en `docs/CONTEXTO.md`.
