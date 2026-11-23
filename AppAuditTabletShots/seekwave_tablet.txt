@@ -1,0 +1,1 @@
+tablet: thickness before 5.7 dp, now 4.2 dp; middle before 89 %, now 49 % of the bar's height; last column of the played line before 5 %, now 14 % of its thickness
