@@ -19,6 +19,7 @@ import com.rubengb.kalena.KalenaApp
 import com.rubengb.kalena.MainActivity
 import com.rubengb.kalena.R
 import com.rubengb.kalena.player.ArtworkProvider
+import coil3.asDrawable
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
