@@ -1,1 +1,1 @@
-PlayFromTappedTest
+SUITE

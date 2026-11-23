@@ -196,7 +196,7 @@ class LibraryViewModel(
         else PlaybackContext(ContextType.LIBRARY, title = "Canciones")
         val head = shownFrom(index, loaded)
         if (s.songSort == SongSort.RANDOM && head.isNotEmpty()) {
-            player.play(head, 0, context)
+            player.play(head, 0, context, keepShuffle = true)
             return
         }
         viewModelScope.launch {
@@ -205,8 +205,8 @@ class LibraryViewModel(
                 if (head.size >= LibraryRepository.MAX_QUEUE) emptyList()
                 else library.librarySongs(s.songSort, s.filter, index + head.size, shuffle = false)
             }) {
-                is Outcome.Success -> player.play(joinQueue(head, r.value), 0, context)
-                is Outcome.Failure -> if (head.isNotEmpty()) player.play(head, 0, context) else onError(r.error.message)
+                is Outcome.Success -> player.play(joinQueue(head, r.value), 0, context, keepShuffle = true)
+                is Outcome.Failure -> if (head.isNotEmpty()) player.play(head, 0, context, keepShuffle = true) else onError(r.error.message)
             }
             _state.update { it.copy(busy = false) }
         }

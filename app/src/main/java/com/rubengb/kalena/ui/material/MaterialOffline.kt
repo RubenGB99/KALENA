@@ -137,7 +137,7 @@ fun MaterialOfflineScreen(contentPadding: PaddingValues) {
                     MaterialSongRow(
                         song, listOfNotNull(song.artistLine.ifBlank { null }, song.album).joinToString(" · "),
                         current = player.current?.id == song.id,
-                        onPlay = { container.player.play(completed, completed.indexOf(song), context) },
+                        onPlay = { container.player.play(completed, completed.indexOf(song), context, keepShuffle = true) },
                         modifier = Modifier.padding(horizontal = side - 4.dp),
                     ) {
                         if (song.durationMs > 0) Text(formatDuration(song.durationMs), style = MaterialTheme.typography.bodyMedium.copy(fontFeatureSettings = "tnum"), color = scheme.onSurfaceVariant)

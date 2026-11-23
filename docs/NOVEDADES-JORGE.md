@@ -18,7 +18,7 @@ versión y lo que cambia, sin detalles técnicos.
 ### 3.3.5 — Tus cambios del 23-nov (incluye la 3.3.2, que no salió)
 - **Canciones:** al pulsar una canción suena justo esa, y detrás las que ves debajo. Antes, con «Recientes»,
   «Más escuchadas» o títulos repetidos, a veces sonaba otra.
-- **Aleatorio:** si lo tienes puesto y tocas una canción, suena esa y el resto sigue aleatorio (antes se apagaba).
+- **Aleatorio:** si lo tienes puesto y tocas una canción, suena esa y el resto sigue aleatorio (antes se apagaba). Los botones «Reproducir» de un álbum o lista siguen tocando en orden.
 - **Material, abrir y cerrar álbumes y playlists:** la tarjeta entera (color, nombre, «61 canciones», la K)
   viaja con la portada; nada aparece de golpe al final, también con el gesto de atrás sostenido.
 - **Material, barra de abajo del móvil:** al bajar por una lista se contrae como la de Galaxy: la barra se

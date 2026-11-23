@@ -332,27 +332,37 @@ class PlayerConnection(
 
     /**
      * Plays [songs] starting at [startIndex]. With [shuffle], a random song starts and shuffle
-     * mode is enabled (the service puts the starting song first in the shuffle order). If shuffle
-     * was already on it stays on, with the chosen song first (3.3.3).
+     * mode is enabled (the service puts the starting song first in the shuffle order). With
+     * [keepShuffle] (tapping one song of a list, 3.3.5) shuffle stays as it was: if it was on, the
+     * tapped song plays and the rest stay shuffled. «Reproducir» buttons don't pass it, so an album
+     * still plays in order.
      */
     /** Told when something starts playing from a context (a playlist, an album…). */
     var onPlayContext: ((PlaybackContext) -> Unit)? = null
 
-    fun play(songs: List<Song>, startIndex: Int = 0, context: PlaybackContext, shuffle: Boolean = false, startPositionMs: Long = 0L) {
+    fun play(songs: List<Song>, startIndex: Int = 0, context: PlaybackContext, shuffle: Boolean = false, startPositionMs: Long = 0L, keepShuffle: Boolean = false) {
         if (songs.isEmpty()) return
         onPlayContext?.invoke(context)
-        remoteOrNull()?.let { it.play(songs, startIndex, shuffle, startPositionMs); return }
+        remoteOrNull()?.let { r ->
+            // On another device (Kalena Connect) with shuffle on: the tapped song, then the rest
+            // shuffled, sent in that order (Connect sends its queue already ordered).
+            if (keepShuffle && !shuffle && remoteState.value?.shuffle == true) {
+                val at = startIndex.coerceIn(0, songs.size - 1)
+                r.play(listOf(songs[at]) + songs.filterIndexed { i, _ -> i != at }.shuffled(), 0, false, startPositionMs)
+            } else r.play(songs, startIndex, shuffle, startPositionMs)
+            return
+        }
         withController { c ->
             val items = songs.map { MediaItems.fromSong(it, context) }
             val start = if (shuffle) songs.indices.random() else startIndex.coerceIn(0, songs.size - 1)
             // Jorge, 23-nov: with shuffle already on, tapping a song plays that one and the rest
             // stay shuffled (it used to switch shuffle off without a word).
-            val keepShuffle = shuffle || c.shuffleModeEnabled
+            val shuffleAfter = shuffle || (keepShuffle && c.shuffleModeEnabled)
             // Shuffle is switched on *after* setting the queue so the service places the first
             // song at the start of the shuffle order.
             c.shuffleModeEnabled = false
             c.setMediaItems(items, start, startPositionMs.coerceAtLeast(0))
-            if (keepShuffle) c.shuffleModeEnabled = true
+            if (shuffleAfter) c.shuffleModeEnabled = true
             c.prepare()
             c.play()
         }

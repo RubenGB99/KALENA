@@ -95,7 +95,7 @@ open class HomeShots : MaterialShots() {
             androidx.compose.foundation.lazy.LazyColumn(state = st) {
                 item { androidx.compose.foundation.layout.Box(Modifier.fillMaxWidth().height(64.dp), contentAlignment = androidx.compose.ui.Alignment.Center) { com.rubengb.kalena.ui.components.ThemedKalenaLogo(size = 31.dp) } }
                 run {
-                    materialHome(feed, extras, stations, compact = true, onQuick = {}, playingContextId = null, onPlayMix = {}, onPlayWeek = {}, onAlbum = {}, onArtist = {}, onStation = {})
+                    materialHome(feed, extras, stations, compact = !tablet, onQuick = {}, playingContextId = null, onPlayMix = {}, onPlayWeek = {}, onAlbum = {}, onArtist = {}, onStation = {})
                 }
             }
             }

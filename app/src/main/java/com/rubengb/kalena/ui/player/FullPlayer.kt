@@ -194,7 +194,9 @@ fun FullPlayer(
     val look by container.settings.settings.collectAsStateWithLifecycle()
     var panel by rememberSaveable { mutableStateOf(PlayerPanel.NONE) }
     // The cover's side playing (Galaxy's phone), for the lyrics' bar under it to be as wide (3.3.3).
-    var coverSide by remember { mutableStateOf(androidx.compose.ui.unit.Dp.Unspecified) }
+    // Remembered per layout across openings (CoverSideMemo): no frame of the lyrics bar at another width.
+    val sideKey = "g-${androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp}x${androidx.compose.ui.platform.LocalConfiguration.current.screenHeightDp}"
+    var coverSide by remember(sideKey) { mutableStateOf(CoverSideMemo[sideKey]) }
     if (!look.showLyrics && panel == PlayerPanel.LYRICS) panel = PlayerPanel.NONE
     // Lyrics shown under the cover (kept while the next song's ones load).
     val previewLyrics = if (look.showLyrics) rememberPreviewLyrics(song) else null
@@ -569,7 +571,7 @@ fun FullPlayer(
                                 // lyrics line its room.
                                 val side = minOf(maxWidth, (maxHeight - margin * 2 - (previewSlot + 14.dp) * withPreview).coerceAtLeast(0.dp), 460.dp) * look.artworkSize.factor
                                 // The lyrics' bar under it as wide (3.3.3, Jorge, 23-nov).
-                                androidx.compose.runtime.SideEffect { coverSide = side }
+                                androidx.compose.runtime.SideEffect { coverSide = side; CoverSideMemo[sideKey] = side }
                                 // Cover and lyrics line form one compact block, centred in the free
                                 // space (no big empty gaps between the cover, the line and the title).
                                 Column(
@@ -1956,4 +1958,14 @@ private fun RadioActionsSheet(song: Song, onDismiss: () -> Unit, onTimer: () -> 
             }
         }
     }
+}
+
+/**
+ * The playing cover's side last measured for each player layout (3.3.5): the lyrics' card under
+ * it takes that width from its first frame instead of jumping when the cover is measured.
+ */
+internal object CoverSideMemo {
+    private val sides = HashMap<String, androidx.compose.ui.unit.Dp>()
+    operator fun get(key: String): androidx.compose.ui.unit.Dp = sides[key] ?: androidx.compose.ui.unit.Dp.Unspecified
+    operator fun set(key: String, side: androidx.compose.ui.unit.Dp) { sides[key] = side }
 }

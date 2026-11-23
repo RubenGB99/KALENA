@@ -1,8 +1,20 @@
-# Relevo — dónde se quedó el trabajo (19-nov)
+# Relevo — dónde se quedó el trabajo (23-nov)
 
-> Para la sesión de Claude Code que siga (la de Rubén). Jorge se quedó sin uso y pidió dejarlo todo
-> preparado. Lee primero `CLAUDE.md` (manda) y luego esto. Quien hable con Jorge es «Leo», en
-> español, cercano y sin jerga.
+> Para la sesión de Claude Code que siga, que continúa **Leo** (decide sobre todo Kalena, ver
+> `CLAUDE.md` §0). Lee primero `CLAUDE.md` (manda) y luego esto. Siempre en español, sin jerga.
+
+## 0. Ahora (23-nov)
+- **3.3.5** (rama `leo/v333`, incluye la 3.3.2 de Rubén; el PR #359 queda sustituido): publicada
+  por Leo. Qué trae: `docs/CONTEXTO.md` y `docs/changelog.json`.
+- **Siguiente: Android 3.4.0 + Windows 1.9.0, juntas** (Kalena Connect en segundo plano: lo que
+  suena en un aparato sale en los demás con la app cerrada o la pantalla apagada). Ramas
+  `leo/v340` (sale de `leo/v333`) y `leo/win190` (incluye la Windows 1.8.0, sin publicar: Material
+  y Galaxy con la misma distribución). Falta: traer `main` a `leo/v340`, batería entera, quitar los
+  flujos de rama (`v321-shots.yml` + `.txt` en Android, `leo-desktop.yml` en Windows), PR y publicar
+  las dos a la vez. Pendiente de la revisión de Connect: doble tarjeta en la pantalla de bloqueo
+  cuando la cola local está en pausa.
+- No comprobado en aparatos de verdad: el plegado de la barra Material, Connect entre aparatos
+  reales (pantalla apagada, batería de Samsung), si el canal de notificación mínimo enseña icono.
 
 ## 1. La 3.2.6: publicada
 - Publicada bien (run 44303569706, todos los pasos en verde) y anotada en `docs/CONTEXTO.md`.
