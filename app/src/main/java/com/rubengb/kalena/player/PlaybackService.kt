@@ -192,7 +192,6 @@ class PlaybackService : MediaLibraryService() {
     private fun observeRemote() {
         scope.launch {
             container.connect.remoteCardShown
-                .distinctUntilChanged()
                 .drop(1)
                 .collect { triggerNotificationUpdate() }
         }
