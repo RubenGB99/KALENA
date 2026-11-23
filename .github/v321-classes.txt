@@ -1,1 +1,2 @@
+com.rubengb.kalena.ui.navigation.CardCoverShots
 SUITE

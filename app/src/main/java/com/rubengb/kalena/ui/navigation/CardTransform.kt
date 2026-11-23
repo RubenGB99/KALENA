@@ -158,6 +158,8 @@ internal class ArtSpot(
      * opened with no animation, its picture being its song's, not its album's).
      */
     val itemId: String = ref.itemId,
+    /** A playlist's mark over it (Kalena's frame, K and name): the travelling picture carries it too. */
+    val mark: com.rubengb.kalena.ui.components.CoverMark? = null,
 ) {
     var coordinates: LayoutCoordinates? = null
 
@@ -184,6 +186,8 @@ internal data class CardOrigin(
     val monogram: String? = null,
     /** The picture the card was showing when tapped: the one that travels. */
     val picture: coil3.Image? = null,
+    /** The card's mark (a playlist's frame, K and name), drawn on the travelling picture (3.3.3). */
+    val mark: com.rubengb.kalena.ui.components.CoverMark? = null,
 )
 
 @Stable
@@ -262,7 +266,7 @@ class CardTransform {
             .filter { (_, r) -> visible(r) >= 0.6f * r.width * r.height }
             .maxByOrNull { (_, r) -> r.width * r.height }
             ?: return false
-        origins[leaving.id] = CardOrigin(back.id, item, rect, radiusOf(spot.shape, rect.size), spot.ref, spot.localPath, spot.size, spot.monogram, spot.picture?.current)
+        origins[leaving.id] = CardOrigin(back.id, item, rect, radiusOf(spot.shape, rect.size), spot.ref, spot.localPath, spot.size, spot.monogram, spot.picture?.current, spot.mark)
         // Open already: going back it closes into the card.
         opened += leaving.id
         return true
@@ -314,7 +318,7 @@ class CardTransform {
             ?: candidates.singleOrNull()?.takeIf { it.third <= reach * 3 }
             ?: return false
         val (spot, rect) = found
-        origins[target.id] = CardOrigin(initial.id, item, rect, radiusOf(spot.shape, rect.size), spot.ref, spot.localPath, spot.size, spot.monogram, spot.picture?.current)
+        origins[target.id] = CardOrigin(initial.id, item, rect, radiusOf(spot.shape, rect.size), spot.ref, spot.localPath, spot.size, spot.monogram, spot.picture?.current, spot.mark)
         return true
     }
 
@@ -405,7 +409,7 @@ class CardTransform {
 
 /** A cover says where it is, for a page to open out of it (only while the transformation is on). */
 @Composable
-internal fun Modifier.artSpot(ref: ArtworkRef?, localPath: String?, size: ArtSize, shape: Shape, monogram: String? = null, picture: ShownPicture? = null, spotId: String? = null): Modifier {
+internal fun Modifier.artSpot(ref: ArtworkRef?, localPath: String?, size: ArtSize, shape: Shape, monogram: String? = null, picture: ShownPicture? = null, spotId: String? = null, mark: com.rubengb.kalena.ui.components.CoverMark? = null): Modifier {
     val transform = LocalArtSpots.current ?: return this
     val entry = LocalEntryId.current ?: return this
     // With no picture, the item it stands for (no tag: nothing is ever asked of Jellyfin for it).
@@ -413,7 +417,7 @@ internal fun Modifier.artSpot(ref: ArtworkRef?, localPath: String?, size: ArtSiz
     val ref = ref ?: spotId?.let { ArtworkRef(it, null) } ?: return this
     val key = remember { Any() }
     val corner = LocalHeroCorner.current
-    val spot = remember(entry, ref, localPath, size, shape, monogram, corner, picture, spotId) { ArtSpot(entry, ref, localPath, size, shape, monogram, corner, picture, spotId ?: ref.itemId) }
+    val spot = remember(entry, ref, localPath, size, shape, monogram, corner, picture, spotId, mark) { ArtSpot(entry, ref, localPath, size, shape, monogram, corner, picture, spotId ?: ref.itemId, mark) }
     DisposableEffect(transform, spot) {
         transform.put(key, spot)
         onDispose { transform.remove(key) }
@@ -662,6 +666,8 @@ private class CoverMorph(
     val standRadius: Float,
     /** How much of the card's picture shows over the page's cover. */
     val standAlpha: Float,
+    /** How far the picture has gone from the card (0: on the card; 1: in the page's header). */
+    val travel: Float,
 )
 
 /** A part of the way, on its own curve. */
@@ -812,6 +818,7 @@ private fun MaterialCardPage(
             // loading (a frame with no cover at all, measured). It gives way to the page's own as
             // the window opens; a page with no cover laid out yet keeps it until it has one.
             standAlpha = if (laidOut) 1f - ease01(open / 0.4f) else 1f,
+            travel = travel,
         )
     }
 
@@ -859,7 +866,9 @@ private fun MaterialCardPage(
                     shape = BoxShape(g.clip, g.radius)
                     clip = true
                     // Lifted as it travels on its own.
-                    shadowElevation = 12.dp.toPx() * (1f - g.open) * ((g.scaleX + g.scaleY) / 2f)
+                    // None on the card itself (3.3.3, Jorge's video of 23-nov: a dark halo round the
+                    // picture while the back gesture held it there, gone at once on landing).
+                    shadowElevation = 12.dp.toPx() * (1f - g.open) * ((g.scaleX + g.scaleY) / 2f) * (g.travel / 0.25f).coerceIn(0f, 1f)
                     ambientShadowColor = androidx.compose.ui.graphics.Color.Black.copy(alpha = 0.5f)
                     spotShadowColor = androidx.compose.ui.graphics.Color.Black.copy(alpha = 0.5f)
                 }
@@ -892,8 +901,17 @@ private fun MaterialCardPage(
                         val context = androidx.compose.ui.platform.LocalContext.current
                         val painter = remember(carried) { carried.asPainter(context) }
                         androidx.compose.foundation.Image(painter, contentDescription = null, modifier = Modifier.fillMaxSize(), contentScale = androidx.compose.ui.layout.ContentScale.Crop)
+                        // A playlist's frame, K and name, as on its card (3.3.3, Jorge's video of
+                        // 23-nov: they were missing on the way and popped in as it landed).
+                        origin.mark?.let { mark ->
+                            com.rubengb.kalena.ui.material.MaterialPlaylistMark(
+                                // (The page's header cover's corner: COLLECTION's 28, as in topHero.)
+                                origin.ref, origin.localPath ?: com.rubengb.kalena.offline.OfflineArtwork.pathFor(origin.ref), RoundedCornerShape(28.dp),
+                                title = mark.title?.takeIf { mark.alwaysName || Sonora.visual.playlistNames.onCover },
+                            )
+                        }
                     } else androidx.compose.runtime.CompositionLocalProvider(LocalArtSpots provides null) {
-                        Artwork(origin.ref.takeIf { it.tag != null || origin.localPath != null }, contentDescription = null, modifier = Modifier.fillMaxSize(), size = origin.size, shape = RectangleShape, localPath = origin.localPath, monogram = origin.monogram, onPicture = { standReady = true })
+                        Artwork(origin.ref.takeIf { it.tag != null || origin.localPath != null }, contentDescription = null, modifier = Modifier.fillMaxSize(), size = origin.size, shape = RectangleShape, localPath = origin.localPath, monogram = origin.monogram, mark = origin.mark, onPicture = { standReady = true })
                     }
                 }
             }
