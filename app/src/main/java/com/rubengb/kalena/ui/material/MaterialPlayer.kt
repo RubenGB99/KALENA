@@ -476,6 +476,9 @@ fun MaterialPlayerScreen(
             // The bar.
             Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                 IconButton48("keyboard_arrow_down", "Cerrar el reproductor", onClick = onCollapse)
+                // Tablet, as Galaxy's (3.3.5, Jorge, 23-nov): the side panel ⇄ the whole screen on the
+                // left, beside «minimise» (which goes to the mini from both).
+                if (onToggleFull != null) IconButton48(if (isFull()) "side_navigation" else "open_in_full", if (isFull()) "Ver como panel lateral" else "Pantalla completa", onClick = onToggleFull)
                 val ctx = state.currentContext
                 Column(
                     Modifier.weight(1f).clickable(enabled = !radio && ctx?.id != null, role = Role.Button) {
@@ -499,8 +502,8 @@ fun MaterialPlayerScreen(
                         color = scheme.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis,
                     )
                 }
-                // Tablet (prototype `[data-mode]`): the side panel ⇄ the whole screen.
-                if (onToggleFull != null) IconButton48(if (isFull()) "close_fullscreen" else "open_in_full", if (isFull()) "Reducir" else "Pantalla completa", onClick = onToggleFull)
+                // (The title stays centred: as wide a room on the right as the toggle takes on the left.)
+                if (onToggleFull != null) Spacer(Modifier.width(48.dp))
                 Box {
                     IconButton48("more_vert", "Más opciones") { if (radio) showTimer = true else showActions = true }
                     if (!radio) MaterialMenu(showActions, { showActions = false }, songMenu.entries)
@@ -614,8 +617,8 @@ fun MaterialPlayerScreen(
                             controls()
                         }
                         Spacer(Modifier.width(24.dp))
-                        MaterialLyricsPane(
-                            song,
+                        MaterialSidePane(
+                            state, song,
                             Modifier.weight(1f).fillMaxHeight().padding(vertical = 8.dp).graphicsLayer {
                                 val a = ((unfold() - 0.65f) / 0.35f).coerceIn(0f, 1f)
                                 alpha = a
@@ -1209,5 +1212,37 @@ private fun MaterialStationStrip(state: PlayerUiState, modifier: Modifier = Modi
                 Artwork(Radio.song(s).artwork, contentDescription = null, modifier = Modifier.fillMaxSize().graphicsLayer { alpha = if (current) 1f else 0.75f }, size = ArtSize.SMALL, shape = CircleShape, placeholderIcon = androidx.compose.material.icons.Icons.Rounded.Radio, iconBehind = false)
             }
         }
+    }
+}
+
+
+/**
+ * The tablet's whole screen, beside the cover (3.3.5, Jorge, 23-nov: «como Galaxy»): «Letra» and
+ * «Cola» on top, as Galaxy's (FullPlayer's SidePanel), in Material's look — the chosen one on a
+ * secondary-container pill; the lyrics or the queue under them.
+ */
+@Composable
+private fun MaterialSidePane(state: PlayerUiState, song: com.rubengb.kalena.domain.model.Song, modifier: Modifier) {
+    var tab by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableIntStateOf(0) }
+    val scheme = MaterialTheme.colorScheme
+    Column(modifier) {
+        Row(Modifier.fillMaxWidth().padding(bottom = 12.dp), horizontalArrangement = Arrangement.Center) {
+            listOf("Letra", "Cola").forEachIndexed { i, label ->
+                val sel = tab == i
+                val bg by androidx.compose.animation.animateColorAsState(if (sel) scheme.secondaryContainer else Color.Transparent, MaterialMotion.springColor(), label = "paneTab")
+                Box(
+                    Modifier.padding(horizontal = 4.dp).clip(RoundedCornerShape(50)).background(bg)
+                        .clickable(role = Role.Tab, onClickLabel = label) { tab = i }
+                        .padding(horizontal = 22.dp, vertical = 10.dp),
+                ) {
+                    Text(label, style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight(600)), color = if (sel) scheme.onSecondaryContainer else scheme.onSurfaceVariant)
+                }
+            }
+        }
+        if (tab == 0) MaterialLyricsPane(song, Modifier.weight(1f).fillMaxWidth())
+        else MaterialQueueSheet(
+            state, onDismiss = {},
+            inline = Modifier.weight(1f).fillMaxWidth().clip(RoundedCornerShape(28.dp)).background(Color.Black.copy(alpha = 0.32f)).padding(horizontal = 16.dp, vertical = 12.dp),
+        )
     }
 }

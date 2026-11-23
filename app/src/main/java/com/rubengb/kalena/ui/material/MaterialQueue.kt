@@ -71,7 +71,12 @@ import kotlinx.coroutines.launch
  * cola» for a screen reader.
  */
 @Composable
-fun MaterialQueueSheet(state: PlayerUiState, onDismiss: () -> Unit) {
+fun MaterialQueueSheet(
+    state: PlayerUiState,
+    onDismiss: () -> Unit,
+    /** Shown in place, not as a sheet (the tablet's whole screen, «Cola» beside «Letra»: 3.3.5). */
+    inline: Modifier? = null,
+) {
     val container = LocalAppContainer.current
     val player = container.player
     val settings by container.settings.settings.collectAsStateWithLifecycle()
@@ -138,8 +143,8 @@ fun MaterialQueueSheet(state: PlayerUiState, onDismiss: () -> Unit) {
         )
     }
 
-    MaterialSheet(onDismiss) { close ->
-        Text("Cola", style = MaterialTheme.typography.headlineSmall, color = scheme.onSurface, modifier = Modifier.padding(bottom = 12.dp))
+    val body: @Composable androidx.compose.foundation.layout.ColumnScope.(() -> Unit) -> Unit = { close ->
+        if (inline == null) Text("Cola", style = MaterialTheme.typography.headlineSmall, color = scheme.onSurface, modifier = Modifier.padding(bottom = 12.dp))
         Row(Modifier.fillMaxWidth().padding(bottom = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             ModeToggle("shuffle", "Aleatorio", on = state.shuffle) { player.setShuffle(!state.shuffle) }
             ModeToggle(
@@ -155,7 +160,7 @@ fun MaterialQueueSheet(state: PlayerUiState, onDismiss: () -> Unit) {
                 scope.launch { container.settings.update { it.copy(continueWithInstantMix = !it.continueWithInstantMix) } }
             }
         }
-        LazyColumn(Modifier.fillMaxWidth().heightIn(max = 460.dp), state = listState) {
+        LazyColumn(Modifier.fillMaxWidth().then(if (inline != null) Modifier.weight(1f) else Modifier.heightIn(max = 460.dp)), state = listState) {
             if (history.isNotEmpty()) {
                 item(key = "h:title") { QueueHeading("Historial", action = "Borrar", onAction = { player.clearPlayed() }) }
                 items(history, key = ::queueKey) { e ->
@@ -192,6 +197,7 @@ fun MaterialQueueSheet(state: PlayerUiState, onDismiss: () -> Unit) {
             }
         }
     }
+    if (inline != null) androidx.compose.foundation.layout.Column(inline) { body {} } else MaterialSheet(onDismiss) { close -> body(close) }
 }
 
 private fun queueKey(e: QueueEntry): String = "q:${e.index}_${e.song.id}"
