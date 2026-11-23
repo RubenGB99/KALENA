@@ -184,20 +184,29 @@ class LibraryViewModel(
 
     private var playlistsJob: kotlinx.coroutines.Job? = null
 
-    /** Plays the library list from [index] in the current order (up to 500 songs ahead). */
-    fun playSongsFrom(index: Int, visible: List<Song>, onError: (String) -> Unit) {
+    /**
+     * Plays the library list from [index] in the order on screen (up to 500 songs ahead). [loaded]
+     * is the list as shown, with nulls where a page is not loaded yet. The tapped song always plays
+     * first (3.3.3): the list used to be asked again from [index], and with «Recientes» or «Más
+     * escuchadas» (which move as you listen) or equal titles, that place held another song.
+     */
+    fun playSongsFrom(index: Int, loaded: List<Song?>, onError: (String) -> Unit) {
         val s = _state.value
         val context = if (lockFavorites) PlaybackContext(ContextType.FAVORITES, title = "Favoritos")
         else PlaybackContext(ContextType.LIBRARY, title = "Canciones")
-        if (s.songSort == SongSort.RANDOM) {
-            player.play(visible.drop(index), 0, context)
+        val head = shownFrom(index, loaded)
+        if (s.songSort == SongSort.RANDOM && head.isNotEmpty()) {
+            player.play(head, 0, context, keepShuffle = true)
             return
         }
         viewModelScope.launch {
             _state.update { it.copy(busy = true) }
-            when (val r = outcome { library.librarySongs(s.songSort, s.filter, index, shuffle = false) }) {
-                is Outcome.Success -> player.play(r.value, 0, context)
-                is Outcome.Failure -> onError(r.error.message)
+            when (val r = outcome {
+                if (head.size >= LibraryRepository.MAX_QUEUE) emptyList()
+                else library.librarySongs(s.songSort, s.filter, index + head.size, shuffle = false)
+            }) {
+                is Outcome.Success -> player.play(joinQueue(head, r.value), 0, context, keepShuffle = true)
+                is Outcome.Failure -> if (head.isNotEmpty()) player.play(head, 0, context, keepShuffle = true) else onError(r.error.message)
             }
             _state.update { it.copy(busy = false) }
         }
@@ -255,4 +264,14 @@ internal object LibraryReload {
 
     /** Jellyfin writes ids with and without dashes, in either case. */
     private fun plain(id: String) = id.replace("-", "").lowercase()
+}
+
+/** The songs shown from [index] on, up to the first one not loaded yet (and at most 500). */
+internal fun shownFrom(index: Int, loaded: List<Song?>): List<Song> =
+    loaded.drop(index).takeWhile { it != null }.filterNotNull().take(LibraryRepository.MAX_QUEUE)
+
+/** [head] (what is on screen) and then the server's [rest], without repeating a song, at most 500. */
+internal fun joinQueue(head: List<Song>, rest: List<Song>): List<Song> {
+    val seen = head.mapTo(HashSet()) { it.id }
+    return (head + rest.filter { seen.add(it.id) }).take(LibraryRepository.MAX_QUEUE)
 }

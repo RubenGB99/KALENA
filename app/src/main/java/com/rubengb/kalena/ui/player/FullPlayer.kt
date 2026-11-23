@@ -193,6 +193,10 @@ fun FullPlayer(
     val colors = rememberArtworkColors(song.artwork)
     val look by container.settings.settings.collectAsStateWithLifecycle()
     var panel by rememberSaveable { mutableStateOf(PlayerPanel.NONE) }
+    // The cover's side playing (Galaxy's phone), for the lyrics' bar under it to be as wide (3.3.3).
+    // Remembered per layout across openings (CoverSideMemo): no frame of the lyrics bar at another width.
+    val sideKey = "g-${androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp}x${androidx.compose.ui.platform.LocalConfiguration.current.screenHeightDp}"
+    var coverSide by remember(sideKey) { mutableStateOf(CoverSideMemo[sideKey]) }
     if (!look.showLyrics && panel == PlayerPanel.LYRICS) panel = PlayerPanel.NONE
     // Lyrics shown under the cover (kept while the next song's ones load).
     val previewLyrics = if (look.showLyrics) rememberPreviewLyrics(song) else null
@@ -566,6 +570,8 @@ fun FullPlayer(
                                 // Full size whenever it fits; only on very short screens it leaves the
                                 // lyrics line its room.
                                 val side = minOf(maxWidth, (maxHeight - margin * 2 - (previewSlot + 14.dp) * withPreview).coerceAtLeast(0.dp), 460.dp) * look.artworkSize.factor
+                                // The lyrics' bar under it as wide (3.3.3, Jorge, 23-nov).
+                                androidx.compose.runtime.SideEffect { coverSide = side; CoverSideMemo[sideKey] = side }
                                 // Cover and lyrics line form one compact block, centred in the free
                                 // space (no big empty gaps between the cover, the line and the title).
                                 Column(
@@ -659,7 +665,10 @@ fun FullPlayer(
                                     song,
                                     onOpen = { panel = PlayerPanel.LYRICS },
                                     // A little lower, phone and tablet (Jorge, 10-nov): the cover gives the room.
-                                    modifier = Modifier.padding(top = 10.dp, bottom = 4.dp),
+                                    // As wide as the cover playing (3.3.3, Jorge, 23-nov).
+                                    modifier = Modifier.fillMaxWidth().wrapContentWidth(Alignment.CenterHorizontally)
+                                        .then(if (coverSide != androidx.compose.ui.unit.Dp.Unspecified) Modifier.width(coverSide) else Modifier)
+                                        .padding(top = 10.dp, bottom = 4.dp),
                                     look = com.rubengb.kalena.ui.material.GalaxyLyricsCardLook,
                                 )
                             }
@@ -815,7 +824,10 @@ private fun TopBar(
     val ink = if (material) MaterialTheme.colorScheme.onSurface else Color.White
     val inkSoft = if (material) MaterialTheme.colorScheme.onSurfaceVariant else Color.White.copy(alpha = 0.6f)
     Row(modifier.fillMaxWidth().padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-        IconButton(onClick = onCollapse) {
+        // The tablet's whole screen has no ∨ (Jorge, 23-nov: «quita V de pantalla completa»): it goes
+        // back to the side panel with its own button; its room is kept so nothing else moves.
+        if (toPanel && onToggleView != null) Spacer(Modifier.size(48.dp))
+        else IconButton(onClick = onCollapse) {
             Icon(Icons.Rounded.KeyboardArrowDown, contentDescription = "Minimizar reproductor", tint = ink, modifier = Modifier.size(32.dp))
         }
         if (onToggleView != null) {
@@ -1946,4 +1958,14 @@ private fun RadioActionsSheet(song: Song, onDismiss: () -> Unit, onTimer: () -> 
             }
         }
     }
+}
+
+/**
+ * The playing cover's side last measured for each player layout (3.3.5): the lyrics' card under
+ * it takes that width from its first frame instead of jumping when the cover is measured.
+ */
+internal object CoverSideMemo {
+    private val sides = HashMap<String, androidx.compose.ui.unit.Dp>()
+    operator fun get(key: String): androidx.compose.ui.unit.Dp = sides[key] ?: androidx.compose.ui.unit.Dp.Unspecified
+    operator fun set(key: String, side: androidx.compose.ui.unit.Dp) { sides[key] = side }
 }

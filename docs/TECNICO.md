@@ -321,6 +321,28 @@ ver la lista de comprobación manual más abajo.
 - Reproductor, controles y letras: campos de `AppSettings` leídos por `FullPlayer`, `PlayerControls`
   y `LyricsView`. Tema «Negro» (AMOLED) y color dinámico (Material You, Android 12+).; cabecera de artista (`HeroPhoto`): en móvil la cabecera toma la forma de la foto (`aspectRatio(shape.coerceIn(1/1,24, 1))`, la forma se lee al cargarla y hasta entonces se supone cuadrada), así la foto la llena entera y sin nada añadido; en tablet, si la foto mide menos de `WIDE_FIT_BELOW` 1,5 de ancho/alto (leído con `onPicture` de `Artwork` o `onSuccess` de Coil; hasta que carga se supone 16:9 para la ancha de Apple o el fondo de Jellyfin y 1 para la foto), se dibuja entera a todo el alto de la franja (`fillMaxHeight` + `aspectRatio`) con los lados fundidos (máscara `DstIn` en capa `Offscreen`), y a los lados `EdgeSides`: la foto leída a 200 px (`EDGE_SOURCE_PX`), y por cada fila el color medio de su 3 % exterior de cada lado (`EDGE_COLUMN`), promediado con 10 filas arriba y abajo (`EDGE_SMOOTH`; `edgeColours`, probado en `EdgeColoursTest`), pintado en rectángulos hasta el borde de la pantalla y bajo el borde fundido de la foto (`SIDE_FADE` 0,08 con curva de salida rápida); las anchas se recortan como antes (`WIDE_KEEP_TOP`); el degradado (`drawHeroFade`, en la capa propia de la cabecera): desde `SHADOW_FROM` 0,4 el color de la página con `BlendMode.Luminosity` (la foto baja a su luminosidad sin perder tono ni saturación) y desde `TINT_FROM` 0,75 el color de la página normal, ambos con smoothstep de `FADE_STEPS` 10 paradas (`smoothFrom`); sin `Luminosity` (antes de Android 10) solo el color de la página desde `FADE_FROM` 0,5
 
+## 3.3.5 — Lista de Jorge del 23-nov (Leo)
+- `LibraryViewModel.playSongsFrom(index, loaded)`: la cola empieza por lo que se ve (`shownFrom`, la lista
+  con sus huecos `itemSnapshotList`) y sigue con lo del servidor sin repetir (`joinQueue`); antes se pedía
+  la lista otra vez desde `index` y con `RECENT`/`PLAYS`/títulos iguales ese puesto era otra canción
+  (`PlayFromTappedTest`).
+- `PlayerConnection.play`: con el aleatorio ya puesto se mantiene (`keepShuffle`), la pulsada primero.
+- `CardTransform`: `ArtSpot.mark`/`CardOrigin.mark` (la marca de la playlist dibujada en la foto que vuela,
+  al tamaño de la tarjeta y escalada); `cardShell()` graba la tarjeta de alrededor (`CoverCard`,
+  `MaterialAlbumCard`, cuadrículas con tinte) y `MaterialCardPage` la lleva pegada a la foto, fundiéndose
+  hasta el 35 % del viaje; sin sombra sobre la tarjeta (`CardCoverShots.gestureHeldOnAPlaylistCard`).
+- `CiderBottomArea` (móvil): el plegado de Galaxy (`CollapsingTabBar`): barra que sube tras el mini, mini
+  que baja y se estrecha (`MaterialMiniPlayer(narrow)`), `SectionPill` y `MaterialPlayPill` a los lados;
+  560 ms, CubicBezier(0.45, 0, 0.2, 1); también sin mini.
+- Reproductor: `MaterialLyricsCard` de Material 72 de alto (18/24, 12 arriba y abajo); la tarjeta (Material)
+  y la barra de letra (Galaxy) con el ancho de la carátula sonando (`coverSide`); en el móvil Material la
+  carátula sin tope de 360 y a 16 de los lados.
+
+## 3.3.2 — Artistas redondos en las píldoras de Inicio (Rubén, 19-nov)
+- `MaterialQuickTile` (Material, `HomeComponents.kt`): la carátula de un artista (`ContextType.ARTIST`) con `CircleShape`,
+  el resto sigue con 8 dp, como `QuickTile` de Galaxy. «Artista del día» (`MaterialArtistOfDay`) vuelve a
+  `CookieShape` (Rubén: «déjala como estaba, me refería a las que salen arriba al principio»).
+
 ## 3.3.1 — Foto ancha del artista sin saltos (Rubén, 19-nov)
 - `MaterialArtistPage`: `widePreview` (copia de 640 px) y la grande encima; fundido de 450 ms (`wideFade`), la foto
   de debajo no cambia de sitio hasta acabar el fundido. `AppleLooks.peekArtist` para saber desde el primer

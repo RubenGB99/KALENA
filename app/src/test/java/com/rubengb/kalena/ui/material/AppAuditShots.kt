@@ -56,7 +56,7 @@ open class AppAuditShots : MaterialShots() {
     /** Captures thrown away before each kept one (Robolectric: the first can miss what was just drawn). */
     private var discard = 1
 
-    private fun record(name: String, n: Int, audit: FrameAudit): List<android.graphics.Rect?> {
+    protected fun record(name: String, n: Int, audit: FrameAudit): List<android.graphics.Rect?> {
         val out = ArrayList<android.graphics.Rect?>()
         light.clear()
         homeX.clear()
@@ -75,7 +75,7 @@ open class AppAuditShots : MaterialShots() {
         return out
     }
 
-    private fun check(name: String, boxes: List<android.graphics.Rect?>, audit: FrameAudit) {
+    protected fun check(name: String, boxes: List<android.graphics.Rect?>, audit: FrameAudit) {
         val blinks = audit.blinks()
         java.io.File(out, "${name}_${layoutClass}_blinks.txt").writeText(blinks.joinToString("\n"))
         java.io.File(out, "${name}_${layoutClass}.txt").writeText(boxes.withIndex().joinToString("\n") { (i, b) -> "$i ${b?.flattenToString()}" })
@@ -397,7 +397,7 @@ open class AppAuditShots : MaterialShots() {
             check("panel to full screen", f, toFull)
             repeat(10) { compose.mainClock.advanceTimeBy(100) }
             val toPanel = FrameAudit(24)
-            compose.onNodeWithContentDescription("Reducir").performClick()
+            compose.onNodeWithContentDescription("Ver como panel lateral").performClick()
             val b = record("app_player_panel", 50, toPanel)
             check("full screen to panel", b, toPanel)
             repeat(10) { compose.mainClock.advanceTimeBy(100) }
@@ -411,6 +411,34 @@ open class AppAuditShots : MaterialShots() {
 
 @org.robolectric.annotation.Config(qualifiers = "w1280dp-h800dp-land-xhdpi")
 class AppAuditTabletShots : AppAuditShots() {
+    /**
+     * Jorge, 23-nov: the whole screen as Galaxy's — «Letra» and «Cola» beside the cover, no ∨ (its
+     * own button goes back to the side panel).
+     */
+    @Test fun fullScreenTabsNoMinimise() {
+        fakeServerCovers()
+        playing(song("Prueba Azul", "Kalena Pruebas").copy(artwork = art("audit_now_blue", 215f)), isPlaying = false)
+        val open = MutableStateFlow(0)
+        compose.mainClock.autoAdvance = false
+        setMaterial(0xFFE91E63.toInt()) { MainScaffold(layoutClass, open, mode) }
+        repeat(30) { Thread.sleep(20); org.robolectric.shadows.ShadowLooper.idleMainLooper(); compose.mainClock.advanceTimeBy(100) }
+        compose.runOnIdle { open.value = 1 }
+        repeat(20) { compose.mainClock.advanceTimeBy(100) }
+        compose.onNodeWithContentDescription("Pantalla completa").performClick()
+        repeat(20) { compose.mainClock.advanceTimeBy(100) }
+        if (System.getProperty("shots") != null) shot("app_full_tabs")
+        assertTrue("a ∨ on the whole screen", compose.onAllNodesWithContentDescription("Cerrar el reproductor").fetchSemanticsNodes().isEmpty())
+        compose.onAllNodesWithText("Cola").onFirst().performClick()
+        repeat(10) { compose.mainClock.advanceTimeBy(100) }
+        if (System.getProperty("shots") != null) shot("app_full_queue")
+        val back = FrameAudit(24)
+        compose.onNodeWithContentDescription("Ver como panel lateral").performClick()
+        val c = record("app_full_to_panel", 50, back)
+        check("full screen to panel", c, back)
+        repeat(20) { compose.mainClock.advanceTimeBy(100) }
+        assertTrue("not back in the side panel", compose.onAllNodesWithContentDescription("Cerrar el reproductor").fetchSemanticsNodes().isNotEmpty())
+    }
+
     override val layoutClass = LayoutClass.EXPANDED
     override val mode = com.rubengb.kalena.data.settings.ScreenMode.TABLET
 }

@@ -279,7 +279,8 @@ private fun moodColors(mood: Mood): Pair<Color, Color> = when (mood) {
 /**
  * Style Material's «recientes» card, as the prototype's `.recent button`: 56 high, 14 corners,
  * on the scheme's container colour; the picture 44 × 44 with 8 corners, 6 from the left edge
- * (artists square too, Rubén 2-nov: «rectangulares y las imágenes cuadradas»), the name 10 after
+ * (artists round since 19-nov, as Galaxy's — Rubén: «las que salen arriba al principio»; before,
+ * 2-nov, square: «rectangulares y las imágenes cuadradas»), the name 10 after
  * it in label-l on up to two lines; what plays, its name in primary. Pressed, the card's corners
  * round to 22 (prototype: `border-radius .25s cubic-bezier(.2,0,0,1)`).
  */
@@ -312,7 +313,8 @@ private fun MaterialQuickTile(item: QuickItem, playing: Boolean, onClick: () -> 
             contentDescription = null,
             modifier = Modifier.size(44.dp),
             size = ArtSize.SMALL,
-            shape = androidx.compose.foundation.shape.RoundedCornerShape(8.dp),
+            // Artists round in the pills too, as Galaxy's (Rubén, 19-nov: «las que salen arriba al principio»).
+            shape = if (item.kind == ContextType.ARTIST) CircleShape else androidx.compose.foundation.shape.RoundedCornerShape(8.dp),
             placeholderIcon = when (item.kind) {
                 ContextType.ARTIST -> Icons.Rounded.Person
                 ContextType.PLAYLIST -> Icons.AutoMirrored.Rounded.QueueMusic
@@ -334,6 +336,68 @@ private fun MaterialQuickTile(item: QuickItem, playing: Boolean, onClick: () -> 
         )
     }
 }
+
+/**
+ * Style Material's mix on a tablet (Jorge, 23-nov): the same card laid wide, [width] across — the
+ * four covers on the left, its name, what it holds and the play button on the right.
+ */
+@Composable
+fun WideMixCard(mix: SmartMix, width: androidx.compose.ui.unit.Dp, onClick: () -> Unit) {
+    val tint = com.rubengb.kalena.ui.material.rememberCoverLights(mix.covers.firstOrNull())?.let { com.rubengb.kalena.ui.material.stageTone(it[0], 0.42f) }
+        ?: MaterialTheme.colorScheme.surfaceContainerHigh
+    val shownTint by androidx.compose.animation.animateColorAsState(tint, androidx.compose.animation.core.tween(400), label = "wideMixTint")
+    val press = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
+    val pressed by press.collectIsPressedAsState()
+    val scale by androidx.compose.animation.core.animateFloatAsState(if (pressed) 0.98f else 1f, androidx.compose.animation.core.spring(dampingRatio = 0.55f, stiffness = 700f), label = "wideMixScale")
+    Row(
+        Modifier
+            .width(width)
+            .height(WIDE_MIX_H)
+            .graphicsLayer { scaleX = scale; scaleY = scale }
+            .clip(androidx.compose.foundation.shape.RoundedCornerShape(28.dp))
+            .background(shownTint)
+            .clickable(interactionSource = press, indication = null, role = Role.Button, onClickLabel = "Reproducir mezcla", onClick = onClick)
+            .padding(10.dp)
+            .semantics(mergeDescendants = true) { contentDescription = "${mix.title}. ${mix.subtitle}" },
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        val tile = androidx.compose.ui.graphics.RectangleShape
+        Box(Modifier.fillMaxHeight().aspectRatio(1f).clip(androidx.compose.foundation.shape.RoundedCornerShape(20.dp))) {
+            val covers = mix.covers
+            if (covers.size >= 4) {
+                Column(Modifier.fillMaxSize()) {
+                    for (r in 0 until 2) {
+                        Row(Modifier.weight(1f)) {
+                            for (c in 0 until 2) Artwork(covers[r * 2 + c], contentDescription = null, modifier = Modifier.weight(1f).fillMaxHeight(), size = ArtSize.SMALL, shape = tile)
+                        }
+                    }
+                }
+            } else Artwork(covers.firstOrNull(), contentDescription = null, modifier = Modifier.fillMaxSize(), size = ArtSize.MEDIUM, shape = tile, placeholderIcon = Icons.Rounded.AutoAwesome)
+        }
+        Column(Modifier.weight(1f).fillMaxHeight().padding(start = 18.dp, end = 8.dp, top = 8.dp, bottom = 4.dp)) {
+            Text(
+                mix.title,
+                style = MaterialTheme.typography.titleLarge.copy(fontWeight = androidx.compose.ui.text.font.FontWeight(750), fontSize = 24.sp, lineHeight = 28.sp),
+                color = com.rubengb.kalena.ui.material.onCard(shownTint), maxLines = 2, overflow = TextOverflow.Ellipsis,
+            )
+            Text(
+                mix.subtitle, style = MaterialTheme.typography.bodyLarge, color = com.rubengb.kalena.ui.material.onCard(shownTint, variant = true), maxLines = 2, overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.padding(top = 4.dp),
+            )
+            Box(Modifier.weight(1f))
+            val corner by androidx.compose.animation.core.animateDpAsState(if (pressed) 14.dp else 26.dp, androidx.compose.animation.core.spring(dampingRatio = 0.6f, stiffness = 900f), label = "wideMixPlay")
+            Box(
+                Modifier.align(Alignment.End).size(52.dp)
+                    .clip(androidx.compose.foundation.shape.RoundedCornerShape(corner))
+                    .background(MaterialTheme.colorScheme.primaryContainer),
+                contentAlignment = Alignment.Center,
+            ) { Icon(Icons.Rounded.PlayArrow, contentDescription = null, tint = MaterialTheme.colorScheme.onPrimaryContainer, modifier = Modifier.size(28.dp)) }
+        }
+    }
+}
+
+/** How tall a wide mix is: its block of covers 180 (the phone's card's block is 192). */
+private val WIDE_MIX_H = 200.dp
 
 /** Outer corners of a mix's block of four covers (Rubén, 3-nov: sharper than Expressive's 28). */
 private val MIX_CORNER = 12.dp

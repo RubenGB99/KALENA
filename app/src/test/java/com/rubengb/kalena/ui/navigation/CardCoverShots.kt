@@ -138,6 +138,10 @@ open class CardCoverShots : MaterialShots() {
     /** The tile has its name to the right of the cover, tappable too (a row of «Buscar»). */
     private var named = false
 
+    /** The tile is a playlist's big card: Kalena's frame, K and name over it (Jorge's video of 23-nov). */
+    private var marked = false
+    private val tileDp get() = if (marked) 160 else 56
+
     /** The pages' [CardTransform], to see where a page opened from. */
     private var shownTransform: CardTransform? = null
 
@@ -185,6 +189,14 @@ open class CardCoverShots : MaterialShots() {
                                 if (tileShown)
                                 // A tile of «accesos rápidos»: a 56 cover with 8 corners.
                                 if (artist) Artwork(green, contentDescription = null, modifier = Modifier.offset(232.dp, 420.dp).size(56.dp).clickable { nav.navigate(ArtistRoute("zz_green")) }, size = ArtSize.SMALL, shape = androidx.compose.foundation.shape.CircleShape)
+                                else if (marked) Box(Modifier.offset(200.dp, 420.dp).size(160.dp, 220.dp)) {
+                                    com.rubengb.kalena.ui.material.CoverCard(
+                                        title = "", subtitle = "61 canciones", pinned = false, downloaded = false,
+                                        cover = { m -> Artwork(green, contentDescription = null, modifier = m, size = ArtSize.MEDIUM, shape = RoundedCornerShape(20.dp), mark = com.rubengb.kalena.ui.components.CoverMark("RadioFest", alwaysName = true)) },
+                                        onOpen = { nav.navigate(AlbumRoute("zz_green")) }, onLong = null, onMore = {}, more = false,
+                                        tint = Color(0xFF6B6440),
+                                    ) {}
+                                }
                                 else Artwork(green, contentDescription = null, modifier = Modifier.offset(232.dp, 420.dp).size(56.dp).clickable { nav.navigate(AlbumRoute("zz_green")) }, size = ArtSize.SMALL, shape = RoundedCornerShape(8.dp))
                                 // Its name, to the right of the cover (110 wide), opens it too.
                                 if (named) Box(Modifier.offset(288.dp, 420.dp).size(110.dp, 56.dp).clickable { nav.navigate(AlbumRoute("zz_green")) })
@@ -221,7 +233,9 @@ open class CardCoverShots : MaterialShots() {
 
     private fun open() {
         // The finger on the tile's cover, as in the app (its spot records where it went down).
-        compose.onRoot().performTouchInput { down(androidx.compose.ui.geometry.Offset((232 + 28).dp.toPx(), (420 + 28).dp.toPx())); up() }
+        val x = if (marked) 200 + 80 else 232 + 28
+        val y = 420 + tileDp / 2
+        compose.onRoot().performTouchInput { down(androidx.compose.ui.geometry.Offset(x.dp.toPx(), y.dp.toPx())); up() }
     }
 
     private fun record(name: String, frames: Int): List<Frame> {
@@ -311,6 +325,53 @@ open class CardCoverShots : MaterialShots() {
         // Let go, it opens again on Kalena's own way, as smoothly as the rest.
         checkJourney("cancelled", back)
         assertTrue("cancelled: whole page again", back.last().window > 0.9f)
+    }
+
+    /**
+     * Jorge's video of 23-nov: a playlist's card, the back gesture held almost all the way: the
+     * picture sat on the card without Kalena's K and name (and a dark halo round it), and they
+     * popped in as it landed. Now it carries them: the held frame and the landed one alike.
+     */
+    @Test fun gestureHeldOnAPlaylistCard() {
+        marked = true
+        var dispatcher: OnBackPressedDispatcher? = null
+        scene { _, d -> dispatcher = d }
+        open()
+        repeat(60) { compose.mainClock.advanceTimeBy(16); if (it % 5 == 0 && it < 40) shot("playlist_open_%02d".format(it)) }
+        compose.runOnIdle { dispatcher!!.dispatchOnBackStarted(BackEventCompat(10f, 1000f, 0f, BackEventCompat.EDGE_LEFT)) }
+        for (k in 0..47) {
+            val p = (k * 0.02f).coerceAtMost(0.94f)
+            compose.runOnIdle { dispatcher!!.dispatchOnBackProgressed(BackEventCompat(10f + 900f * p, 1000f, p, BackEventCompat.EDGE_LEFT)) }
+            compose.mainClock.advanceTimeBy(16)
+            if (k % 6 == 0) shot("playlist_back_gesture_%02d".format(k))
+        }
+        // Held there a while, as in the video.
+        repeat(40) { compose.mainClock.advanceTimeBy(16) }
+        shot("playlist_back_held")
+        val held = compose.onRoot().captureToImage().asAndroidBitmap()
+        compose.runOnIdle { dispatcher!!.onBackPressed() }
+        repeat(60) { compose.mainClock.advanceTimeBy(16); if (it % 4 == 0 && it < 24) shot("playlist_back_release_%02d".format(it)) }
+        shot("playlist_back_landed")
+        val landed = compose.onRoot().captureToImage().asAndroidBitmap()
+        // The card round the picture moves with it: held, the picture sits in the card as it
+        // does landed (the same margins, as parts of the card's width). Before, the card stood
+        // still and the picture, a little smaller, left an empty grey ring in it.
+        fun box(bmp: android.graphics.Bitmap, match: (Int) -> Boolean): android.graphics.Rect? {
+            var x0 = Int.MAX_VALUE; var y0 = Int.MAX_VALUE; var x1 = -1; var y1 = -1
+            for (y in 0 until bmp.height step 2) for (x in 0 until bmp.width step 2) if (match(bmp.getPixel(x, y))) {
+                x0 = minOf(x0, x); y0 = minOf(y0, y); x1 = maxOf(x1, x); y1 = maxOf(y1, y)
+            }
+            return if (x1 < 0) null else android.graphics.Rect(x0, y0, x1, y1)
+        }
+        val tint = { c: Int -> kotlin.math.abs(((c shr 16) and 0xFF) - 0x6B) + kotlin.math.abs(((c shr 8) and 0xFF) - 0x64) + kotlin.math.abs((c and 0xFF) - 0x40) < 30 }
+        fun margins(bmp: android.graphics.Bitmap): List<Float> {
+            val card = box(bmp, tint)!!; val pic = box(bmp, ::isGreen)!!
+            val w = card.width().toFloat()
+            return listOf((pic.left - card.left) / w, (card.right - pic.right) / w, (pic.top - card.top) / w)
+        }
+        val mh = margins(held); val ml = margins(landed)
+        java.io.File(out, "playlist_back_held.txt").writeText("held=$mh landed=$ml")
+        for (i in mh.indices) assertTrue("held, the picture sits in its card as landed: $mh vs $ml", kotlin.math.abs(mh[i] - ml[i]) < 0.025f)
     }
 
     /**

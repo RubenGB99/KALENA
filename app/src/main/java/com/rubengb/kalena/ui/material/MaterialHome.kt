@@ -124,7 +124,8 @@ fun MaterialAlbumCard(title: String, subtitle: String?, art: ArtworkRef?, onClic
     // The new Material (Rubén, 16-nov): the cover inside a card of its own colour, its name under it.
     val tint = rememberCardTint(art, amount = 0.70f)
     Column(
-        Modifier.width(164.dp).clip(RoundedCornerShape(24.dp)).background(tint)
+        // The whole card travels with its cover when its page opens or goes back (3.3.3).
+        Modifier.then(com.rubengb.kalena.ui.navigation.cardShellOrNot()).width(164.dp).clip(RoundedCornerShape(24.dp)).background(tint)
             .clickable(role = Role.Button, onClick = onClick).padding(8.dp).semantics(mergeDescendants = true) {},
     ) {
         Artwork(art, contentDescription = null, modifier = Modifier.size(148.dp), size = ArtSize.MEDIUM, shape = RoundedCornerShape(18.dp), placeholderIcon = Icons.Rounded.Album)
@@ -229,7 +230,7 @@ fun MaterialArtistOfDay(artist: Artist, onOpen: () -> Unit) {
     ) {
         // With no picture in Jellyfin it still says where it is (its initials stand in), so the artist's
         // page opens out of it and goes back into it as the prototype's (`openArtist(spot)`).
-        Artwork(artist.artwork ?: com.rubengb.kalena.domain.model.ArtworkRef(artist.id, null), contentDescription = null, modifier = Modifier.size(112.dp), size = ArtSize.MEDIUM, shape = CircleShape, placeholderIcon = Icons.Rounded.Person, monogram = artist.name)
+        Artwork(artist.artwork ?: com.rubengb.kalena.domain.model.ArtworkRef(artist.id, null), contentDescription = null, modifier = Modifier.size(112.dp), size = ArtSize.MEDIUM, shape = CookieShape, placeholderIcon = Icons.Rounded.Person, monogram = artist.name)
         Text(artist.name, style = MaterialTheme.typography.headlineSmall.copy(fontWeight = androidx.compose.ui.text.font.FontWeight(750)), color = onCard(tint), maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
     }
 }
@@ -297,7 +298,8 @@ private fun MaterialSongCard(s: Song, onPlay: () -> Unit) {
     menu.dialogs()
     Box {
         Column(
-            Modifier.width(164.dp).clip(RoundedCornerShape(24.dp)).background(tint)
+            // The whole card travels with its cover when its page opens or goes back (3.3.3).
+        Modifier.then(com.rubengb.kalena.ui.navigation.cardShellOrNot()).width(164.dp).clip(RoundedCornerShape(24.dp)).background(tint)
                 .songRowClicks(onPlay = onPlay, onMenu = { open = true }).padding(8.dp),
         ) {
             Artwork(s.artwork, contentDescription = null, modifier = Modifier.size(148.dp), size = ArtSize.MEDIUM, shape = RoundedCornerShape(18.dp))

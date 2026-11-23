@@ -39,6 +39,9 @@ import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.foundation.clickable
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -267,8 +270,24 @@ internal fun CiderBottomArea(
     var miniComposed by remember { mutableStateOf(showMini) }
     // Folded only with a mini; and kept as it is while the mini goes (the player opening on the
     // side): unfolding then, it slid off its place under the opening player (review of 15-nov).
-    val folded = !sideBySide && (showMini || miniComposed) && fold.folded
-    val k = rememberCiderFold(folded, reduceMotion)
+    // The phone folds as Galaxy's (3.3.3, Jorge, 23-nov: «que al contraer sea igual que en Galaxy
+    // pero manteniendo el estilo Material»), with or without a mini, on Galaxy's clock: the bar goes
+    // up behind the mini and fades, the mini comes down into the row and narrows, and the section
+    // and play / pause come out from behind it to the sides (CollapsingTabBar's three steps).
+    val folded = !sideBySide && fold.folded
+    val g = remember { Animatable(if (folded) 1f else 0f) }
+    LaunchedEffect(folded, reduceMotion) {
+        val to = if (folded) 1f else 0f
+        if (reduceMotion) g.snapTo(to) else g.animateTo(to, tween(GALAXY_FOLD_MS, easing = androidx.compose.animation.core.CubicBezierEasing(0.45f, 0f, 0.2f, 1f)))
+    }
+    val shownG: () -> Float = { g.value.let { if (reduceMotion) (if (it >= 0.5f) 1f else 0f) else it } }
+    val hideK: () -> Float = { com.rubengb.kalena.ui.theme.KalenaMotion.Standard.transform(((shownG() - 0f) / GALAXY_HIDE_END).coerceIn(0f, 1f)) }
+    val narrowK: () -> Float = { com.rubengb.kalena.ui.theme.KalenaMotion.Standard.transform(shownG().coerceIn(0f, 1f)) }
+    // With nothing playing (no mini to hide behind) the round buttons only come once the bar has gone.
+    val revealFrom = if (showMini) GALAXY_REVEAL_START else GALAXY_HIDE_END
+    val revealRaw: () -> Float = { ((shownG() - revealFrom) / (1f - revealFrom)).coerceIn(0f, 1f) }
+    val revealK: () -> Float = { com.rubengb.kalena.ui.theme.KalenaMotion.Decelerate.transform(revealRaw()) }
+    val collapsedG by androidx.compose.runtime.remember { androidx.compose.runtime.derivedStateOf { g.value >= 0.5f } }
     LaunchedEffect(showMini) {
         if (showMini) { miniComposed = true; miniIn.animateTo(1f, com.rubengb.kalena.ui.material.MaterialSprings.spatial()) }
         else { miniIn.animateTo(0f, com.rubengb.kalena.ui.material.MaterialSprings.spatial()); miniComposed = false }
@@ -280,8 +299,9 @@ internal fun CiderBottomArea(
                     Modifier
                         .fillMaxSize()
                         .materialGlass(RoundedCornerShape(50), GlassKind.BAR)
+                        .then(if (collapsedG) Modifier.clearAndSetSemantics {} else Modifier)
                         .then(
-                            if (pages.size > 1) Modifier.pointerInput(pages.size, page) {
+                            if (pages.size > 1 && !collapsedG) Modifier.pointerInput(pages.size, page) {
                                 var dx = 0f
                                 detectHorizontalDragGestures(
                                     onDragStart = { dx = 0f },
@@ -291,7 +311,7 @@ internal fun CiderBottomArea(
                         )
                         .padding(horizontal = 7.dp),
                 ) {
-                    CiderTabs(
+                    if (!collapsedG) CiderTabs(
                         tabs, ::selected, navigator,
                         Modifier.fillMaxSize().graphicsLayer {
                             alpha = (1f - kotlin.math.abs(slide.value)).coerceIn(0f, 1f)
@@ -305,13 +325,14 @@ internal fun CiderBottomArea(
                     onExpand = onExpandPlayer,
                     modifier = Modifier.fillMaxSize(),
                     cider = true,
-                    collapse = { k.cover.value },
-                    contentAlpha = { k.text.value },
+                    narrow = narrowK,
                 )
             },
+            { if (!sideBySide && showBar) SectionPill(revealK, collapsedG, destination, navigator) },
+            { if (!sideBySide && showBar) MaterialPlayPill(revealK, collapsedG) },
         ),
         modifier = modifier,
-    ) { (barM, miniM), c ->
+    ) { (barM, miniM, sectionM, playM), c ->
         val d = density
         fun px(v: Float) = v * d
         val W = c.maxWidth.toFloat()
@@ -358,29 +379,38 @@ internal fun CiderBottomArea(
         // (The mini, 16 wider, at most [maxWidth]: the bar 16 narrower.)
         val group = minOf(W - px(2 * CIDER_BAR_SIDE), limit - px(2 * (CIDER_BAR_SIDE - CIDER_MINI_SIDE)))
         val barLeft = (W - group) / 2f
-        val barW = group - px(CIDER_FOLD_NARROW) * k.bar.value
         val height = px(CIDER_BOTTOM + CIDER_BAR_H + CIDER_GAP + CIDER_MINI_H).roundToInt()
         val barTop = height - px(CIDER_BOTTOM + CIDER_BAR_H)
-        val barP = barM.firstOrNull()?.measure(Constraints.fixed(barW.roundToInt(), px(CIDER_BAR_H).roundToInt()))
-        // The mini: whole, 8 wider than the bar each side; folded, the 48 cover at the bar's
-        // height, its right edge on the bar's whole right edge.
-        val wholeL = barLeft - px(CIDER_BAR_SIDE - CIDER_MINI_SIDE)
-        val wholeR = barLeft + group + px(CIDER_BAR_SIDE - CIDER_MINI_SIDE)
+        val a = hideK(); val b = narrowK(); val cR = revealK()
+        val barP = barM.firstOrNull()?.measure(Constraints.fixed(group.roundToInt(), px(CIDER_BAR_H).roundToInt()))
+        // The row folded: the mini's whole width, at the bar's height; the round buttons at its ends.
+        val rowL = barLeft - px(CIDER_BAR_SIDE - CIDER_MINI_SIDE)
+        val rowR = barLeft + group + px(CIDER_BAR_SIDE - CIDER_MINI_SIDE)
+        val rowMid = barTop + px(CIDER_BAR_H) / 2f
+        val pill = px(GALAXY_PILL)
+        val gap = px(CIDER_GAP)
         val wholeT = barTop - px(CIDER_GAP + CIDER_MINI_H)
-        val coverR = barLeft + group
-        val coverT = barTop + px((CIDER_BAR_H - CIDER_FOLDED_COVER) / 2f)
-        // Across first, at the mini's height, then down into the room the bar leaves: going
-        // straight, the cover crossed over the bar's tabs (measured on the phone, 15-nov).
-        val ck = k.cover.value
-        val h = (ck / 0.92f).coerceAtMost(1f)
-        val v = smoothstep((ck - 0.85f) / 0.15f)
-        val mL = lerp(wholeL, coverR - px(CIDER_FOLDED_COVER), h)
-        val mR = lerp(wholeR, coverR, h)
-        val mT = lerp(wholeT, coverT, v)
-        val mH = lerp(px(CIDER_MINI_H), px(CIDER_FOLDED_COVER), h)
-        val miniP = miniM.firstOrNull()?.measure(Constraints.fixed((mR - mL).roundToInt().coerceAtLeast(1), mH.roundToInt()))
+        val foldW = (rowR - rowL) - 2 * (pill + gap)
+        val mL = lerp(rowL, rowL + pill + gap, b)
+        val mW = lerp(rowR - rowL, foldW, b)
+        val mT = lerp(wholeT, rowMid - px(CIDER_MINI_H) / 2f, b)
+        val miniP = miniM.firstOrNull()?.measure(Constraints.fixed(mW.roundToInt().coerceAtLeast(1), px(CIDER_MINI_H).roundToInt()))
+        val pc = Constraints.fixed(pill.roundToInt(), pill.roundToInt())
+        val secP = sectionM.firstOrNull()?.measure(pc)
+        val playP = playM.firstOrNull()?.measure(pc)
         layout(c.maxWidth, height) {
-            barP?.placeWithLayer(barLeft.roundToInt(), barTop.roundToInt()) {}
+            // Drawn first, so they pass behind the mini.
+            // 1. The bar goes up behind the mini (to where it sits) and fades there.
+            val lift = if (miniComposed) (px(CIDER_BAR_H) + gap) * a else px(CIDER_BAR_H) * 0.5f * a
+            if (a < 1f) barP?.placeWithLayer(barLeft.roundToInt(), (barTop - lift).roundToInt()) { alpha = 1f - a }
+            // 3. The section and play / pause come out from behind the mini, to the sides.
+            if (cR > 0f) {
+                val middle = (rowL + rowR) / 2f - pill / 2f
+                val y = (rowMid - pill / 2f).roundToInt()
+                secP?.place(lerp(middle, rowL, cR).roundToInt(), y)
+                playP?.place(lerp(middle, rowR - pill, cR).roundToInt(), y)
+            }
+            // 2. The mini comes down into the row, narrowing.
             miniP?.placeWithLayer(mL.roundToInt(), mT.roundToInt()) {
                 val m = miniIn.value
                 alpha = (m * 1.6f).coerceIn(0f, 1f)
@@ -389,6 +419,41 @@ internal fun CiderBottomArea(
         }
     }
 }
+
+/** The folded row's play / pause (3.3.3), as Galaxy's but Material's: its accent circle on glass; still with nothing loaded. */
+@Composable
+internal fun MaterialPlayPill(reveal: () -> Float, collapsed: Boolean) {
+    val container = LocalAppContainer.current
+    val state = com.rubengb.kalena.ui.components.heldDuringIntro(container.player.state.collectAsStateWithLifecycle().value)
+    val enabled = state.current != null
+    val scheme = MaterialTheme.colorScheme
+    val label = if (state.isPlaying) "Pausar" else "Reproducir"
+    Box(
+        Modifier
+            .fillMaxSize()
+            .graphicsLayer { alpha = (reveal() / 0.35f).coerceIn(0f, 1f) }
+            .materialGlass(CircleShape)
+            .clip(CircleShape)
+            .then(
+                if (collapsed) Modifier.clickable(enabled = enabled, role = Role.Button, onClickLabel = label, onClick = container.player::togglePlayPause).semantics { contentDescription = label }
+                else Modifier.clearAndSetSemantics {},
+            ),
+        contentAlignment = Alignment.Center,
+    ) {
+        Box(
+            Modifier.size(44.dp).clip(CircleShape).background(if (enabled) scheme.primary else scheme.onSurface.copy(alpha = 0.12f)),
+            contentAlignment = Alignment.Center,
+        ) {
+            com.rubengb.kalena.ui.material.MSym(if (state.isPlaying) "pause" else "play_arrow", fill = true, tint = if (enabled) scheme.onPrimary else scheme.onSurface.copy(alpha = 0.38f))
+        }
+    }
+}
+
+/** Galaxy's folding (CollapsingTabBar): its clock, its steps and its round buttons' size. */
+private const val GALAXY_FOLD_MS = 560
+private const val GALAXY_HIDE_END = 0.7f
+private const val GALAXY_REVEAL_START = 0.3f
+private const val GALAXY_PILL = 56f
 
 /**
  * The tablet's A (brief, section 7): the rail on the left, always narrow (64, icons only), the

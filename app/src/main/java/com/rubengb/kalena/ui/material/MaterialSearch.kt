@@ -269,7 +269,7 @@ fun MaterialSearchScreen(contentPadding: PaddingValues) {
                         current = player.current?.id == song.id,
                         onPlay = {
                             remember(RecentSearches.Item("song", song.id, song.title, song.artwork?.itemId, song.artwork?.tag, albumId = song.albumId))
-                            container.player.play(results.songs, index, PlaybackContext(ContextType.SEARCH, title = "Búsqueda: ${results.query}"))
+                            container.player.play(results.songs, index, PlaybackContext(ContextType.SEARCH, title = "Búsqueda: ${results.query}"), keepShuffle = true)
                         },
                         modifier = Modifier.padding(horizontal = 12.dp),
                     )
