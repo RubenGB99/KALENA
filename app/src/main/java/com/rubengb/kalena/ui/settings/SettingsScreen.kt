@@ -513,6 +513,22 @@ private fun SettingsCategoryScreen(category: SettingsCategory, contentPadding: P
                                 subtitle = "Algunos móviles cierran las apps en segundo plano para ahorrar batería. Así Kalena Connect sigue funcionando.",
                                 enabled = !free,
                             )
+                            Divider()
+                            // Jorge, 23-nov (as LeoHome): the notification can be hidden and it keeps working.
+                            SettingClick(
+                                "Ocultar la notificación",
+                                null,
+                                onClick = {
+                                    runCatching {
+                                        ctx.startActivity(
+                                            android.content.Intent(android.provider.Settings.ACTION_CHANNEL_NOTIFICATION_SETTINGS)
+                                                .putExtra(android.provider.Settings.EXTRA_APP_PACKAGE, ctx.packageName)
+                                                .putExtra(android.provider.Settings.EXTRA_CHANNEL_ID, com.rubengb.kalena.connect.ConnectPresenceService.IDLE_CHANNEL_ID),
+                                        )
+                                    }
+                                },
+                                subtitle = "Desactiva «Kalena Connect en espera» y no se verá; Kalena Connect sigue funcionando igual. La música de otros dispositivos sí se verá.",
+                            )
                         }
                     }
                     SettingsGroup("Auriculares") {

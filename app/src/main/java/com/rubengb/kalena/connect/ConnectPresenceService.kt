@@ -232,7 +232,7 @@ class ConnectPresenceService : Service() {
          * Spotify»): the lowest importance — no icon up in the bar, no sound, folded at the very
          * bottom of the list; Android lets turn it off too, and Kalena Connect keeps working.
          */
-        private const val IDLE_CHANNEL_ID = "kalena_connect_idle"
+        const val IDLE_CHANNEL_ID = "kalena_connect_idle"
         private const val NOTIFICATION_ID = 4711
         private const val ACTION_PLAY_PAUSE = "com.rubengb.kalena.connect.PLAY_PAUSE"
         private const val ACTION_NEXT = "com.rubengb.kalena.connect.NEXT"
