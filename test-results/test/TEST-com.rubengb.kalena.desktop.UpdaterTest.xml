@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.rubengb.kalena.desktop.UpdaterTest" tests="9" skipped="0" failures="0" errors="0" timestamp="2026-11-23T15:33:43.473Z" hostname="runnervm0hi8g" time="0.138">
+  <properties/>
+  <testcase name="aWrongInstallerIsThrownAway" classname="com.rubengb.kalena.desktop.UpdaterTest" time="0.026"/>
+  <testcase name="versions" classname="com.rubengb.kalena.desktop.UpdaterTest" time="0.003"/>
+  <testcase name="onlyAnInstallerOfKalena" classname="com.rubengb.kalena.desktop.UpdaterTest" time="0.016"/>
+  <testcase name="msiexecGetsEachPathAsOneArgument" classname="com.rubengb.kalena.desktop.UpdaterTest" time="0.006"/>
+  <testcase name="aQuoteInAPathIsDoubled" classname="com.rubengb.kalena.desktop.UpdaterTest" time="0.012"/>
+  <testcase name="downloadsAndChecksTheInstaller" classname="com.rubengb.kalena.desktop.UpdaterTest" time="0.014"/>
+  <testcase name="offersOnlyANewerOne" classname="com.rubengb.kalena.desktop.UpdaterTest" time="0.051"/>
+  <testcase name="aFailedInstallationIsToldOnce" classname="com.rubengb.kalena.desktop.UpdaterTest" time="0.004"/>
+  <testcase name="installMessages" classname="com.rubengb.kalena.desktop.UpdaterTest" time="0.003"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>
