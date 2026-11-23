@@ -20,6 +20,7 @@ import com.rubengb.kalena.MainActivity
 import com.rubengb.kalena.R
 import com.rubengb.kalena.player.ArtworkProvider
 import coil3.asDrawable
+import coil3.request.allowHardware
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -217,7 +218,7 @@ class ConnectPresenceService : Service() {
     /** The cover (from Kalena's own artwork provider, as the player's notification) as a picture. */
     private suspend fun loadArt(uri: android.net.Uri): Bitmap? = runCatching {
         val loader = coil3.SingletonImageLoader.get(this)
-        val request = coil3.request.ImageRequest.Builder(this).data(uri).size(512).build()
+        val request = coil3.request.ImageRequest.Builder(this).data(uri).size(512).allowHardware(false).build()
         (loader.execute(request) as? coil3.request.SuccessResult)?.image?.let { img ->
             val drawable = img.asDrawable(resources)
             (drawable as? android.graphics.drawable.BitmapDrawable)?.bitmap
