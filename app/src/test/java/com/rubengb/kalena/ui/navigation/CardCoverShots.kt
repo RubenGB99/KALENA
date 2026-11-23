@@ -353,17 +353,25 @@ open class CardCoverShots : MaterialShots() {
         repeat(60) { compose.mainClock.advanceTimeBy(16); if (it % 4 == 0 && it < 24) shot("playlist_back_release_%02d".format(it)) }
         shot("playlist_back_landed")
         val landed = compose.onRoot().captureToImage().asAndroidBitmap()
-        // Around the card (the K's corner and the name's) the held frame is the landed one.
-        val d = compose.density.density
-        fun px(dp: Int) = (dp * d).toInt()
-        var differ = 0; var all = 0
-        for (y in px(424) until px(576) step 2) for (x in px(204) until px(356) step 2) {
-            val a = held.getPixel(x, y); val b = landed.getPixel(x, y)
-            val diff = kotlin.math.abs(((a shr 16) and 0xFF) - ((b shr 16) and 0xFF)) + kotlin.math.abs(((a shr 8) and 0xFF) - ((b shr 8) and 0xFF)) + kotlin.math.abs((a and 0xFF) - (b and 0xFF))
-            all++; if (diff > 60) differ++
+        // The card round the picture moves with it: held, the picture sits in the card as it
+        // does landed (the same margins, as parts of the card's width). Before, the card stood
+        // still and the picture, a little smaller, left an empty grey ring in it.
+        fun box(bmp: android.graphics.Bitmap, match: (Int) -> Boolean): android.graphics.Rect? {
+            var x0 = Int.MAX_VALUE; var y0 = Int.MAX_VALUE; var x1 = -1; var y1 = -1
+            for (y in 0 until bmp.height step 2) for (x in 0 until bmp.width step 2) if (match(bmp.getPixel(x, y))) {
+                x0 = minOf(x0, x); y0 = minOf(y0, y); x1 = maxOf(x1, x); y1 = maxOf(y1, y)
+            }
+            return if (x1 < 0) null else android.graphics.Rect(x0, y0, x1, y1)
         }
-        java.io.File(out, "playlist_back_held.txt").writeText("differ=$differ of $all")
-        assertTrue("held on the card it looks like the card (differ $differ of $all)", differ < all * 0.25f)
+        val tint = { c: Int -> kotlin.math.abs(((c shr 16) and 0xFF) - 0x6B) + kotlin.math.abs(((c shr 8) and 0xFF) - 0x64) + kotlin.math.abs((c and 0xFF) - 0x40) < 30 }
+        fun margins(bmp: android.graphics.Bitmap): List<Float> {
+            val card = box(bmp, tint)!!; val pic = box(bmp, ::isGreen)!!
+            val w = card.width().toFloat()
+            return listOf((pic.left - card.left) / w, (card.right - pic.right) / w, (pic.top - card.top) / w)
+        }
+        val mh = margins(held); val ml = margins(landed)
+        java.io.File(out, "playlist_back_held.txt").writeText("held=$mh landed=$ml")
+        for (i in mh.indices) assertTrue("held, the picture sits in its card as landed: $mh vs $ml", kotlin.math.abs(mh[i] - ml[i]) < 0.025f)
     }
 
     /**
