@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.rubengb.kalena.desktop.ScreensRenderTest" tests="5" skipped="0" failures="0" errors="0" timestamp="2026-11-23T13:52:06.811Z" hostname="runnervm0hi8g" time="96.717">
+  <properties/>
+  <testcase name="theKeysScrollTheList" classname="com.rubengb.kalena.desktop.ScreensRenderTest" time="5.168"/>
+  <testcase name="galaxyProfileGoesBack" classname="com.rubengb.kalena.desktop.ScreensRenderTest" time="0.018"/>
+  <testcase name="theWheelScrollsTheList" classname="com.rubengb.kalena.desktop.ScreensRenderTest" time="2.642"/>
+  <testcase name="drawsTheDesignScreens" classname="com.rubengb.kalena.desktop.ScreensRenderTest" time="71.195"/>
+  <testcase name="drawsTheUpdater" classname="com.rubengb.kalena.desktop.ScreensRenderTest" time="17.694"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>
