@@ -1,20 +1,16 @@
-# Relevo — dónde se quedó el trabajo (23-nov)
+# Relevo — dónde se quedó el trabajo (24-nov)
 
 > Para la sesión de Claude Code que siga, que continúa **Leo** (decide sobre todo Kalena, ver
 > `CLAUDE.md` §0). Lee primero `CLAUDE.md` (manda) y luego esto. Siempre en español, sin jerga.
 
-## 0. Ahora (23-nov)
-- **3.3.5** (rama `leo/v333`, incluye la 3.3.2 de Rubén; el PR #359 queda sustituido): publicada
-  por Leo. Qué trae: `docs/CONTEXTO.md` y `docs/changelog.json`.
-- **Siguiente: Android 3.4.0 + Windows 1.9.0, juntas** (Kalena Connect en segundo plano: lo que
-  suena en un aparato sale en los demás con la app cerrada o la pantalla apagada). Ramas
-  `leo/v340` (sale de `leo/v333`) y `leo/win190` (incluye la Windows 1.8.0, sin publicar: Material
-  y Galaxy con la misma distribución). Falta: traer `main` a `leo/v340`, batería entera, quitar los
-  flujos de rama (`v321-shots.yml` + `.txt` en Android, `leo-desktop.yml` en Windows), PR y publicar
-  las dos a la vez. Pendiente de la revisión de Connect: doble tarjeta en la pantalla de bloqueo
-  cuando la cola local está en pausa.
-- No comprobado en aparatos de verdad: el plegado de la barra Material, Connect entre aparatos
-  reales (pantalla apagada, batería de Samsung), si el canal de notificación mínimo enseña icono.
+## 0. Ahora (24-nov)
+- **3.3.5** (PR #361, run 45247704028), **Android 3.4.0** (PR #362, run 45274001386) y
+  **Windows 1.9.0** con la 1.8.0 dentro (PR #363, run 45274230395): publicadas por Leo, todos los
+  pasos en verde. Qué trae cada una: `docs/CONTEXTO.md` y `docs/changelog.json`.
+- No queda nada pendiente de código. Solo comprobar en aparatos de verdad: el plegado de la barra
+  Material, Connect entre aparatos reales (pantalla apagada, batería de Samsung, reposo profundo),
+  que en la pantalla de bloqueo salga una sola tarjeta, si el canal de notificación mínimo enseña
+  icono, y el ancho de la letra la primera vez que se abre el reproductor tras arrancar la app.
 
 ## 1. La 3.2.6: publicada
 - Publicada bien (run 44303569706, todos los pasos en verde) y anotada en `docs/CONTEXTO.md`.
