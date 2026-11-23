@@ -1,0 +1,3 @@
+PlayerShots: PlayerShots > classMethod FAILED
+PlayerShots: > Task :app:testDebugUnitTest FAILED
+PlayerShots: BUILD FAILED in 12s
