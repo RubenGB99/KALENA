@@ -113,15 +113,11 @@ class Connect(private val app: AppState, private val jellyfin: Jellyfin, private
         followOthers()
     }
 
-    // ---------------------------------------------------------- Following on its own (1.9.0)
+    // ------------------------------------------------- The last song, everywhere (1.10.0)
 
-    /** A ping of another Kalena: read the devices at once (see [followOthers]). */
+    /** A ping of another Kalena: its note is read at once (see [followOthers]). */
     private val wake = kotlinx.coroutines.channels.Channel<Unit>(kotlinx.coroutines.channels.Channel.CONFLATED)
-    /** Not following on its own until then: the music just moved (Jellyfin still shows the old device playing). */
-    private var followAfter = 0L
     private var follower: Job? = null
-    /** A device whose music this computer stopped showing, and its song then (not followed again until it changes). */
-    private var dismissed: Pair<String, String?>? = null
 
     private fun isPing(data: kotlinx.serialization.json.JsonElement?): Boolean {
         val d = data as? JsonObject ?: return false
@@ -150,11 +146,10 @@ class Connect(private val app: AppState, private val jellyfin: Jellyfin, private
         }
     }
 
-    /** When this computer last noted its own music, and the last note brought here. */
-    @Volatile private var ownAt = 0L
+    /** The last note brought here (its time). */
     @Volatile private var takenAt = 0L
-    /** The device whose music was brought here last: it stops when it plays here. */
-    @Volatile private var resumedFrom: String? = null
+    /** The device and song brought here last: that device stops when the song plays here. */
+    @Volatile private var resumedFrom: Pair<String, String>? = null
     private val resumeLock = kotlinx.coroutines.sync.Mutex()
 
     /** Brings here, paused at its second, the last song that sounded on another device (see [followOthers]). */
@@ -162,7 +157,11 @@ class Connect(private val app: AppState, private val jellyfin: Jellyfin, private
         val player = app.player ?: return@withLock
         if (jellyfin.session == null || controlled != null || player.local.value.playing) return@withLock
         val note = jellyfin.lastPlayed() ?: return@withLock
-        if (note.device == jellyfin.deviceId || note.at <= ownAt || note.at == takenAt) return@withLock
+        // The note is one for all devices: someone else's is always newer than this computer's last
+        // one (no clocks compared). This computer's own: only with nothing here (Windows keeps no
+        // queue when closed), so what sounded here last is back on opening.
+        val own = note.device == jellyfin.deviceId
+        if (note.at == takenAt || (own && player.local.value.current != null)) return@withLock
         val list = runCatching { songsFor(note.ids.ifEmpty { listOf(note.current) }) }.getOrNull() ?: return@withLock
         val index = list.indexOfFirst { same(it.id, note.current) }
         if (index < 0) return@withLock
@@ -174,8 +173,8 @@ class Connect(private val app: AppState, private val jellyfin: Jellyfin, private
         if (controlled != null || player.local.value.playing) return@withLock
         player.load(list, index, PlayContext(PlayContext.Kind.LIBRARY, note.from ?: note.name), position)
         takenAt = note.at
-        resumedFrom = note.device
-        if (notice) app.say("Sigue donde lo dejaste en «${note.name}»")
+        if (!own) resumedFrom = note.device to note.current
+        if (notice && !own) app.say("Sigue donde lo dejaste en «${note.name}»")
     }
 
     /** This computer's music, noted for the others ([followOthers]). */
@@ -188,14 +187,16 @@ class Connect(private val app: AppState, private val jellyfin: Jellyfin, private
             .filterNot { Radio.isRadio(it) }
             .ifEmpty { listOf(current.id) }
         val at = System.currentTimeMillis()
-        ownAt = at
-        jellyfin.writeLastPlayed(current.id, ids, s.positionMs, at, s.context?.title)
+        // The queue ended at the end of its last song: going on from there would end at once.
+        val position = if (current.durationMs > 0 && s.positionMs >= current.durationMs - 1_500) 0L else s.positionMs
+        jellyfin.writeLastPlayed(current.id, ids, position, at, s.context?.title)
     }
 
     /** Stops showing the device followed, and does not follow it again until it plays something else. */
     fun disconnect() {
-        controlled?.let { dismissed = (it.deviceId ?: it.sessionId) to it.nowPlayingId }
         stopControlling()
+        // Back to this computer's player: the last song of any device, if newer (1.10.0).
+        scope.launch { resumeLast(notice = false) }
     }
 
     /** This computer's music changed: the user's other Kalena are told at once (they show it without waiting). */
@@ -237,11 +238,15 @@ class Connect(private val app: AppState, private val jellyfin: Jellyfin, private
             player.local.map { it.playing }.distinctUntilChanged().drop(1).collect { playing ->
                 if (!playing) return@collect
                 if (controlled != null) stopControlling()
-                resumedFrom?.let { from ->
+                // Only while the song brought is the one starting, and only if it still plays that
+                // song there: then also from its second there, not the one brought.
+                resumedFrom?.let { (from, song) ->
                     resumedFrom = null
-                    runCatching { devices() }.getOrNull()?.filter { it.deviceId == from && it.playing }?.forEach { d ->
-                        runCatching { jellyfin.playstateOn(d.sessionId, "Pause") }
-                    }
+                    if (player.local.value.current?.id?.let { same(it, song) } != true) return@let
+                    val there = runCatching { devices() }.getOrNull()
+                        ?.firstOrNull { it.deviceId == from && it.playing && it.nowPlayingId?.let { p -> same(p, song) } == true } ?: return@let
+                    if (controlled == null && player.local.value.current?.id?.let { same(it, song) } == true) player.seek(there.positionNow())
+                    runCatching { jellyfin.playstateOn(there.sessionId, "Pause") }
                 }
             }
         }
@@ -271,10 +276,14 @@ class Connect(private val app: AppState, private val jellyfin: Jellyfin, private
                                 writeLast()
                             }
                         }
+                        // Paused here: noted only if the note is still this computer's (paused because
+                        // the music went on elsewhere, that device's note must stay).
                         was -> {
                             delay(LAST_SETTLE_MS)
-                            writeLast()
-                            announce()
+                            if (jellyfin.lastPlayed()?.device?.let { it == jellyfin.deviceId } != false) {
+                                writeLast()
+                                announce()
+                            }
                         }
                     }
                 }
@@ -529,7 +538,6 @@ class Connect(private val app: AppState, private val jellyfin: Jellyfin, private
                 val index = list.indexOfFirst { it.id == playingId }.coerceAtLeast(0)
                 runCatching { jellyfin.playstateOn(fresh.sessionId, "Pause") }
                 val position = if (fresh.paused) fresh.positionMs else shown?.positionMs ?: fresh.positionNow()
-                followAfter = System.currentTimeMillis() + MOVE_SETTLE_MS
                 stopControlling()
                 app.player?.play(list, index, PlayContext(PlayContext.Kind.SEARCH, fresh.name), startMs = position)
                 app.say("Sonando en este equipo")
@@ -740,10 +748,6 @@ class Connect(private val app: AppState, private val jellyfin: Jellyfin, private
         private const val HANDOFF_HEADER = "kalena-handoff"
         /** How long after a change its report is in Jellyfin (the ping and its reading wait so much). */
         private const val PING_SETTLE_MS = 600L
-        /** With nothing to follow, the other devices are looked at this often (and at once on a ping). */
-        private const val FOLLOW_EVERY_MS = 4_000L
-        /** After the music moves, how long before following on its own again. */
-        private const val MOVE_SETTLE_MS = 6_000L
         /** A device playing that has not reported for this long is gone (closed, without connection): as the phone's. */
         const val STALE_MS = 90_000L
         /** How often the controlled device is read (its second moves on in between). */
