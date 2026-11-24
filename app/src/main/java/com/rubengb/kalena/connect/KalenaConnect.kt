@@ -142,12 +142,6 @@ class KalenaConnect(
     /** The device whose playback the player shows and controls (null: this one). */
     val controlling: StateFlow<ConnectDevice?> = _controlling.asStateFlow()
 
-    /**
-     * True while ConnectPresenceService shows the other device's music card (3.4.0). The local
-     * player's card steps aside only then, so there is never two cards nor none.
-     */
-    val remoteCardShown = MutableStateFlow(false)
-
     private val _notices = MutableSharedFlow<String>(extraBufferCapacity = 4)
     /** Short messages for the user («Sonando en …», «… no respondió»), shown by the app. */
     val notices: SharedFlow<String> = _notices.asSharedFlow()
@@ -170,10 +164,14 @@ class KalenaConnect(
     private val watchActive = MutableStateFlow(false)
     private var watchUntil = 0L
     private var watchTimer: kotlinx.coroutines.Job? = null
-    /** Kalena Connect kept awake with Kalena closed (3.4.0, [ConnectPresenceService]). */
-    private val background = MutableStateFlow(false)
-    /** Kalena on screen, the watch using it, or Kalena Connect kept awake in the background. */
-    private val awake = combine(foreground, watchActive, background) { a, b, c -> a || b || c }.distinctUntilChanged()
+    /** Kalena on screen or the watch using it. */
+    private val awake = combine(foreground, watchActive) { a, b -> a || b }.distinctUntilChanged()
+    /**
+     * The device followed was taken on its own, only for the watch (Kalena closed). Since 3.5.0
+     * Kalena never follows another device on its own on screen (Jorge, 24-nov: «no que ponga una
+     * canción y se reproduzca en todos lados»): on opening Kalena it lets go of it.
+     */
+    private var autoFollowed = false
 
     /**
      * A ping from another Kalena (3.4.0): its music changed, so the devices are read at once
@@ -182,8 +180,6 @@ class KalenaConnect(
      */
     private val wake = kotlinx.coroutines.channels.Channel<Unit>(kotlinx.coroutines.channels.Channel.CONFLATED)
 
-    /** [ConnectPresenceService] running (or not): the other devices are watched with Kalena closed too. */
-    fun setBackgroundAwake(on: Boolean) { background.value = on }
     /** Last raw reading of each device, to know when a report is new. */
     private val lastSeen = HashMap<String, ConnectDevice>()
     /** When each device last appeared in a reading (it stays listed for a moment after). */
@@ -231,14 +227,19 @@ class KalenaConnect(
             }
         }
         scope.launch { watch() }
-        // Kalena Connect with Kalena closed (3.4.0): started while Kalena is on screen (Android lets
-        // a foreground service start only then, or as the phone starts), stopped when turned off.
+        // 3.5.0: nothing of Kalena Connect stays awake with Kalena closed (Jorge, 24-nov): the
+        // channels of 3.4.0's notification go, so they do not linger in Android's settings.
+        context.getSystemService(android.app.NotificationManager::class.java)?.let { nm ->
+            OLD_CHANNELS.forEach { runCatching { nm.deleteNotificationChannel(it) } }
+        }
+        // Opening Kalena: what sounded last, on whichever device, is here paused at its second (3.5.0).
         scope.launch {
-            combine(foreground, settings.settings.map { it.connectInBackground }, session.state.map { when (it) { is com.rubengb.kalena.data.session.SessionState.Active -> true; com.rubengb.kalena.data.session.SessionState.Loading -> null; else -> false } }.filterNotNull()) { visible, on, signed -> Triple(visible, on, signed) }
+            combine(foreground, session.state.map { it is com.rubengb.kalena.data.session.SessionState.Active }) { visible, signed -> visible && signed }
                 .distinctUntilChanged()
-                .collect { (visible, on, signed) ->
-                    if (!on || !signed) ConnectPresenceService.stop(context)
-                    else if (visible) ConnectPresenceService.start(context)
+                .collect { open ->
+                    if (!open) return@collect
+                    if (autoFollowed && _controlling.value != null) stopControlling()
+                    resumeLast(notice = true)
                 }
         }
         // Music starting here while another device was followed: that one stops (one device plays).
@@ -249,13 +250,7 @@ class KalenaConnect(
         }
         watchHeadphones()
         publishQueue()
-        // Tell the others when the music here changes (3.4.0), a moment after (its report first).
-        @OptIn(kotlinx.coroutines.FlowPreview::class)
-        scope.launch {
-            player.localState.map { it.current?.id to it.isPlaying }.distinctUntilChanged().drop(1)
-                .debounce(PING_SETTLE_MS)
-                .collect { (id, _) -> if (id != null) announce() }
-        }
+        publishLast()
     }
 
     // ------------------------------------------------------------------- The queue, for the others
@@ -341,6 +336,170 @@ class KalenaConnect(
             _controlling.value = updated
             publish(updated)
         }
+    }
+
+    // ------------------------------------------------------------ The last song, everywhere
+
+    /**
+     * 3.5.0 (Jorge, 24-nov: «si estoy escuchando en la tablet o en el PC Morenito de Inna y tengo
+     * que apagarlo… que cuando abra Kalena en el móvil salga en el reproductor la canción que estaba
+     * escuchando en otro dispositivo y en el mismo progreso» and «que en todos los dispositivos
+     * salga siempre la última canción independiente del dispositivo»). Whichever Kalena plays notes
+     * in the user's Jellyfin what plays, its queue and its second: on a new song, a play or a
+     * pause, and every [LAST_NOTE_EVERY_MS] while it plays (so a computer switched off or a tablet
+     * out of battery leaves it almost exact). Any other Kalena opened shows it, paused, at that
+     * second ([resumeLast]); playing it there stops it on the device it came from.
+     */
+    private class LastPlayed(
+        val device: String,
+        val name: String,
+        val current: String,
+        val ids: List<String>,
+        val positionMs: Long,
+        val at: Long,
+        val from: String?,
+    )
+
+    private val notes by lazy { context.getSharedPreferences("kalena_connect", Context.MODE_PRIVATE) }
+    /** The device whose music was brought here last: it stops when it plays here ([onLocalStarted]). */
+    @Volatile private var resumedFrom: Pair<String, String>? = null
+    private val resumeLock = Mutex()
+
+    private fun publishLast() {
+        scope.launch {
+            var wasPlaying = false
+            player.localState
+                // Playing or about to (a stall to buffer is not a pause: no note nor ping for it).
+                .map { s -> s.current?.id to (s.isPlaying || (s.playWhenReady && s.isBuffering)) }
+                .distinctUntilChanged()
+                .collectLatest { (id, playing) ->
+                    val was = wasPlaying
+                    wasPlaying = playing
+                    if (id == null) return@collectLatest
+                    // A radio station is not noted (it has no second to go on from), only told.
+                    if (com.rubengb.kalena.data.radio.Radio.isRadio(id)) {
+                        delay(PING_SETTLE_MS)
+                        announce()
+                        return@collectLatest
+                    }
+                    when {
+                        playing -> {
+                            delay(LAST_NOTE_SETTLE_MS)
+                            writeLast()
+                            announce()
+                            // Until the song changes or it pauses (collectLatest cancels this then).
+                            while (true) {
+                                delay(LAST_NOTE_EVERY_MS)
+                                writeLast()
+                            }
+                        }
+                        // Paused here (not a queue restored on starting, never played): noted where it
+                        // stopped, only if the note is still this device's. Paused because the music
+                        // went on elsewhere (an order from there), that device's note must stay.
+                        was -> {
+                            delay(LAST_NOTE_SETTLE_MS)
+                            if (readLast()?.device?.let { it == identity.deviceId } != false) {
+                                writeLast()
+                                announce()
+                            }
+                        }
+                    }
+                }
+        }
+    }
+
+    private suspend fun writeLast() {
+        val state = player.localState.value
+        val current = state.current ?: return
+        if (com.rubengb.kalena.data.radio.Radio.isRadio(current.id) || _controlling.value != null) return
+        val userId = session.activeSession()?.userId ?: return
+        val position = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Main.immediate) { player.localPositionNow() }
+        val ids = windowAround(state.queue.map { it.song.id }, state.queue.indexOfFirst { it.index == state.currentIndex })
+            .filterNot { com.rubengb.kalena.data.radio.Radio.isRadio(it) }
+            .ifEmpty { listOf(current.id) }
+        val at = System.currentTimeMillis()
+        val name = identity.deviceName.ifBlank { if (isTablet) "tu tablet" else "tu móvil" }
+        // The queue ended at the end of its last song: going on from there would end at once.
+        val noted = if (current.durationMs > 0 && position >= current.durationMs - 1_500) 0L else position
+        val fields = buildMap {
+            put("device", identity.deviceId)
+            put("name", name)
+            put("current", current.id)
+            put("ids", ids.joinToString(","))
+            put("pos", noted.coerceAtLeast(0).toString())
+            put("at", at.toString())
+            state.currentContext?.title?.takeIf { it.isNotBlank() && !(state.currentContext?.isAutoplay ?: false) }?.let { put("from", it) }
+        }
+        attempt {
+            val prefs = api.displayPreferences(LAST_ID, userId, CLIENT)
+            val custom = kotlinx.serialization.json.JsonObject(fields.mapValues { kotlinx.serialization.json.JsonPrimitive(it.value) })
+            api.updateDisplayPreferences(LAST_ID, userId, CLIENT, kotlinx.serialization.json.JsonObject(prefs + ("CustomPrefs" to custom)))
+        }
+    }
+
+    private suspend fun readLast(): LastPlayed? {
+        val userId = session.activeSession()?.userId ?: return null
+        return try {
+            val custom = api.displayPreferences(LAST_ID, userId, CLIENT)["CustomPrefs"] as? kotlinx.serialization.json.JsonObject ?: return null
+            fun text(key: String) = (custom[key] as? kotlinx.serialization.json.JsonPrimitive)?.content?.takeIf { it.isNotBlank() }
+            LastPlayed(
+                device = text("device") ?: return null,
+                name = text("name") ?: "otro dispositivo",
+                current = text("current") ?: return null,
+                ids = text("ids")?.split(",")?.filter { it.isNotBlank() }.orEmpty(),
+                positionMs = text("pos")?.toLongOrNull() ?: 0L,
+                at = text("at")?.toLongOrNull() ?: return null,
+                from = text("from"),
+            )
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Exception) {
+            null
+        }
+    }
+
+    /**
+     * Brings here, paused at its second, the last song that sounded on another device, if it is
+     * newer than what last played here and was not brought already. Nothing happens while this
+     * device plays or controls another one. [notice]: says where it comes from (on opening Kalena).
+     */
+    private suspend fun resumeLast(notice: Boolean) = resumeLock.withLock {
+        if (_controlling.value != null || localBusy() || moveLock.isLocked) return@withLock
+        val note = readLast() ?: return@withLock
+        // The note is one for all devices: someone else's is always newer than this device's last
+        // one (no clocks compared). Brought already: not again (what was done here since stays).
+        if (note.device == identity.deviceId || note.at == notes.getLong(TAKEN_AT, 0L)) return@withLock
+        val ids = note.ids.ifEmpty { listOf(note.current) }
+        val list = try {
+            library.songsByIds(ids).also { fetched -> fetched.forEach { songs[it.id] = it } }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Exception) {
+            return@withLock
+        }
+        val index = list.indexOfFirst { sameId(it.id, note.current) }
+        if (index < 0) return@withLock
+        // Still playing there: its second now; else where it was noted (never guessed further:
+        // a device switched off stopped somewhere in the last few seconds noted).
+        val live = read()?.firstOrNull { it.deviceId == note.device && it.isPlaying && !it.isStale && it.nowPlayingId?.let { p -> sameId(p, note.current) } == true }
+        val duration = list[index].durationMs
+        val position = (live?.positionNow() ?: note.positionMs).let { if (duration > 0) it.coerceAtMost(duration - 1_000) else it }.coerceAtLeast(0L)
+        if (localBusy() || _controlling.value != null) return@withLock
+        var loaded = false
+        withService { c ->
+            // Free also when the queue ended or failed (Media3 leaves playWhenReady on then).
+            if (c.isPlaying || (c.playWhenReady && c.playbackState == Player.STATE_BUFFERING)) return@withService
+            val context = PlaybackContext(ContextType.QUEUE, null, note.from ?: note.name)
+            c.shuffleModeEnabled = false
+            c.playWhenReady = false
+            c.setMediaItems(list.map { MediaItems.fromSong(it, context) }, index, position)
+            c.prepare()
+            loaded = true
+        }
+        if (!loaded) return@withLock
+        notes.edit().putLong(TAKEN_AT, note.at).apply()
+        resumedFrom = note.device to note.current
+        if (notice) _notices.tryEmit("Sigue donde lo dejaste en «${note.name}»")
     }
 
     // ------------------------------------------------------------- Following the headphones
@@ -511,7 +670,7 @@ class KalenaConnect(
         }.filter { s -> s.userId?.let { sameId(it, userId) } == true }
         lastPushAt = System.currentTimeMillis()
         val list = ingest(sessions)
-        if (_controlling.value != null) applyReading(list) else if (!localBusy()) autoFollow(list)
+        if (_controlling.value != null) applyReading(list) else if (!localBusy() && forWatchOnly()) autoFollow(list)
     }
 
     private fun sameId(a: String, b: String) = a.replace("-", "").equals(b.replace("-", ""), ignoreCase = true)
@@ -584,14 +743,12 @@ class KalenaConnect(
                 }
                 while (isActive) {
                     val pushed = System.currentTimeMillis() - lastPushAt < PUSH_FRESH_MS
-                    // With Kalena closed (only the background service awake) less often, to spare the battery.
-                    val closed = !foreground.value && !watchActive.value
                     if (_controlling.value != null) {
                         if (!pushed) read()?.let { list -> applyReading(list) }
-                        nap(if (closed) BACKGROUND_FOLLOW_POLL_MS else FOLLOW_POLL_MS)
+                        nap(FOLLOW_POLL_MS)
                     } else {
-                        if (!pushed && !localBusy()) read()?.let { list -> autoFollow(list) }
-                        nap(if (closed) BACKGROUND_IDLE_POLL_MS else IDLE_POLL_MS)
+                        if (!pushed && !localBusy() && forWatchOnly()) read()?.let { list -> autoFollow(list) }
+                        nap(IDLE_POLL_MS)
                     }
                 }
             }
@@ -665,8 +822,15 @@ class KalenaConnect(
         return local.isPlaying || (local.playWhenReady && local.isBuffering)
     }
 
+    /**
+     * Following another device on its own is only for the watch, with Kalena closed (it shows the
+     * tablet's music, Jorge, 11-nov). On screen, never since 3.5.0: what sounded last elsewhere is
+     * brought here paused instead ([resumeLast]).
+     */
+    private fun forWatchOnly(): Boolean = watchActive.value && !foreground.value
+
     private fun autoFollow(list: List<ConnectDevice>) {
-        if (_controlling.value != null || localBusy() || moveLock.isLocked) return
+        if (_controlling.value != null || localBusy() || moveLock.isLocked || !forWatchOnly()) return
         dismissed?.let { (key, song) ->
             val device = list.firstOrNull { it.key == key }
             if (device == null || device.nowPlayingId != song) dismissed = null
@@ -675,10 +839,26 @@ class KalenaConnect(
             d.isKalena && d.isPlaying && !d.isStale && dismissed?.first != d.key
         } ?: return
         control(playing)
+        autoFollowed = true
     }
 
     private fun onLocalStarted() {
         dismissed = null
+        // The music brought here from another device goes on here: there it stops (Jorge, 24-nov).
+        // Only while the song brought is the one starting (not some other music played later), and
+        // only if it still plays that song there: then also from its second there, not the old one.
+        resumedFrom?.let { (from, song) ->
+            resumedFrom = null
+            val here = player.localState.value.current?.id ?: return@let
+            if (!sameId(here, song)) return@let
+            scope.launch {
+                val there = read()?.firstOrNull { it.deviceId == from && it.isPlaying && it.nowPlayingId?.let { p -> sameId(p, song) } == true } ?: return@launch
+                if (_controlling.value == null && player.localState.value.current?.id?.let { sameId(it, song) } == true) {
+                    kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Main.immediate) { player.seekTo(there.positionNow()) }
+                }
+                attempt { api.sessionPlaystate(there.sessionId, "Pause") }
+            }
+        }
         val followed = _controlling.value ?: return
         stopControlling()
         if (followed.isPlaying) scope.launch { attempt { api.sessionPlaystate(followed.sessionId, "Pause") } }
@@ -728,6 +908,7 @@ class KalenaConnect(
     /** Controls [device] from here: the player shows what plays there. */
     fun control(device: ConnectDevice) {
         missing = 0
+        autoFollowed = false
         _controlling.value = device
         retime(device, jump = true)
         publish(device)
@@ -737,6 +918,7 @@ class KalenaConnect(
     /** Back to showing and controlling this device (what plays elsewhere keeps playing). */
     fun stopControlling() {
         missing = 0
+        autoFollowed = false
         pending = null
         _controlling.value = null
         player.clearRemote()
@@ -749,6 +931,8 @@ class KalenaConnect(
     fun disconnect() {
         _controlling.value?.let { dismissed = it.key to it.nowPlayingId }
         stopControlling()
+        // Back to this device's player: the last song of any device, if newer than what it had (3.5.0).
+        scope.launch { resumeLast(notice = false) }
     }
 
     /** The music goes to [device] (from here or from the followed device), in Kalena Connect's own scope. */
@@ -1058,7 +1242,11 @@ class KalenaConnect(
                     val command = json.decodeFromJsonElement(GeneralCommandDto.serializer(), data)
                     if (command.name == "DisplayMessage" && command.arguments["Header"] == HANDOFF_HEADER) followedTo(command.arguments["Text"])
                     // Another Kalena started, paused or changed its music (3.4.0): read the devices now.
-                    else if (command.name == "DisplayMessage" && command.arguments["Header"] == PING_HEADER) wake.trySend(Unit)
+                    else if (command.name == "DisplayMessage" && command.arguments["Header"] == PING_HEADER) {
+                        wake.trySend(Unit)
+                        // Kalena open and quiet here: what now sounded last elsewhere is shown, paused (3.5.0).
+                        if (foreground.value) scope.launch { resumeLast(notice = false) }
+                    }
                     else general(command)
                 }
             }
@@ -1079,7 +1267,9 @@ class KalenaConnect(
     private suspend fun play(request: PlayRequestDto) {
         val list = library.songsByIds(request.itemIds)
         if (list.isEmpty()) return
-        val context = PlaybackContext(ContextType.QUEUE, null, "Kalena Connect")
+        // «Cola de reproducción», as the device that sent it shows it (Jorge's captures of 24-nov:
+        // the phone said «Cola de reproducción» and the tablet «Kalena Connect» for the same music).
+        val context = PlaybackContext(ContextType.QUEUE, null, null)
         withService { c ->
             when (request.playCommand) {
                 "PlayNext", "PlayLast" -> {
@@ -1196,10 +1386,6 @@ class KalenaConnect(
         const val FOLLOW_POLL_MS = 1_000L
         /** How often the other devices are looked at while nothing plays here. */
         const val IDLE_POLL_MS = 3_000L
-        /** The same, with Kalena closed (3.4.0): a few seconds, never every second. */
-        // (The other Kalena ping at once when their music changes: these are only a safety net.)
-        const val BACKGROUND_FOLLOW_POLL_MS = 10_000L
-        const val BACKGROUND_IDLE_POLL_MS = 30_000L
         /** Pushes newer than this make reading unnecessary. */
         const val PUSH_FRESH_MS = 4_000L
         /** Playing devices first, then by name (the same order on every reading). */
@@ -1231,6 +1417,17 @@ class KalenaConnect(
         const val PING_SETTLE_MS = 600L
         /** How long after the headphones left another device its music may still follow them. */
         const val HANDOFF_WINDOW_MS = 20_000L
+
+        /** Where the last song that sounded, on any of the user's devices, is noted (3.5.0). */
+        const val LAST_ID = "kalena-last"
+        /** Local note: the last note brought here (its time). */
+        const val TAKEN_AT = "taken_at"
+        /** While a song plays here, its second is noted this often (a device switched off loses at most this). */
+        const val LAST_NOTE_EVERY_MS = 10_000L
+        /** A play, a pause or a new song is noted this long after (the player settles first). */
+        const val LAST_NOTE_SETTLE_MS = 700L
+        /** 3.4.0's notification channels, removed (3.5.0). */
+        val OLD_CHANNELS = listOf("kalena_connect", "kalena_connect_idle")
 
         val HEADPHONES = setOf(
             android.media.AudioDeviceInfo.TYPE_BLUETOOTH_A2DP,

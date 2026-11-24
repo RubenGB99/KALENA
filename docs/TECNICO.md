@@ -321,6 +321,59 @@ ver la lista de comprobación manual más abajo.
 - Reproductor, controles y letras: campos de `AppSettings` leídos por `FullPlayer`, `PlayerControls`
   y `LyricsView`. Tema «Negro» (AMOLED) y color dinámico (Material You, Android 12+).; cabecera de artista (`HeroPhoto`): en móvil la cabecera toma la forma de la foto (`aspectRatio(shape.coerceIn(1/1,24, 1))`, la forma se lee al cargarla y hasta entonces se supone cuadrada), así la foto la llena entera y sin nada añadido; en tablet, si la foto mide menos de `WIDE_FIT_BELOW` 1,5 de ancho/alto (leído con `onPicture` de `Artwork` o `onSuccess` de Coil; hasta que carga se supone 16:9 para la ancha de Apple o el fondo de Jellyfin y 1 para la foto), se dibuja entera a todo el alto de la franja (`fillMaxHeight` + `aspectRatio`) con los lados fundidos (máscara `DstIn` en capa `Offscreen`), y a los lados `EdgeSides`: la foto leída a 200 px (`EDGE_SOURCE_PX`), y por cada fila el color medio de su 3 % exterior de cada lado (`EDGE_COLUMN`), promediado con 10 filas arriba y abajo (`EDGE_SMOOTH`; `edgeColours`, probado en `EdgeColoursTest`), pintado en rectángulos hasta el borde de la pantalla y bajo el borde fundido de la foto (`SIDE_FADE` 0,08 con curva de salida rápida); las anchas se recortan como antes (`WIDE_KEEP_TOP`); el degradado (`drawHeroFade`, en la capa propia de la cabecera): desde `SHADOW_FROM` 0,4 el color de la página con `BlendMode.Luminosity` (la foto baja a su luminosidad sin perder tono ni saturación) y desde `TINT_FROM` 0,75 el color de la página normal, ambos con smoothstep de `FADE_STEPS` 10 paradas (`smoothFrom`); sin `Luminosity` (antes de Android 10) solo el color de la página desde `FADE_FROM` 0,5
 
+## 3.5.0 y Windows 1.10.0 — Kalena Connect retoma en vez de seguir solo (Jorge, 24-nov)
+Jorge, con vídeos de la 3.4.0: «no que ponga una canción y se reproduzca en todos lados»; lo que quiere es
+que «cuando abra Kalena salga en el reproductor la canción que estaba escuchando en otro dispositivo y en el
+mismo progreso» y «que en todos los dispositivos salga siempre la última canción». Eligió: el otro se calla
+al darle al play, quitar todo lo de la app cerrada, y el mando (botón del altavoz) solo a mano.
+- **Nota común** `DisplayPreferences/kalena-last` (cliente `kalena`, `CustomPrefs`): `device`, `name`,
+  `current`, `ids` (hasta 100 alrededor de la actual), `pos` (ms), `at` (epoch ms del que escribe) y `from`
+  (título del contexto, para «Reproduciendo desde»). La escribe el Kalena que suena: 0,7 s tras una canción
+  nueva o play, cada 10 s mientras suena y al pausar (no al recuperar la cola al arrancar ni con radio).
+  Después avisa a los demás (`kalena-ping`), así que el aviso llega con la nota ya escrita.
+- **Retomar** (`KalenaConnect.resumeLast`, Windows `Connect.resumeLast`): al abrir Kalena (Android: proceso
+  en primer plano con sesión; Windows: al arrancar y al sacarla de la bandeja) y con un aviso si Kalena está
+  abierta, y al «Desconectar», siempre que aquí no suene nada ni se maneje otro aparato (la cola acabada o
+  con error cuenta como libre). Se trae si es de otro aparato y no traída ya (`taken_at`); como la nota es
+  una sola, la de otro siempre es más nueva que la propia (no se comparan relojes). Windows, que no guarda
+  su cola al cerrar, trae también la suya si el reproductor está vacío. Segundo: el del otro aparato si sigue
+  sonando (su sesión); si no, el apuntado, sin adivinar más (un PC apagado paró en los últimos 10 s). Al
+  final de la cola se apunta 0. Una parada para cargar no cuenta como pausa.
+  Android carga la cola en pausa (`setMediaItems` + `prepare`, `playWhenReady = false`); Windows
+  `Player.load` (estado «en frío»: el play arranca mpv en ese segundo, `seek` solo mueve la barra).
+  `restoreQueue` del servicio no pisa una cola traída mientras resolvía la guardada.
+- **El otro se calla:** al empezar a sonar aquí la canción traída (`resumedFrom`: aparato y canción), si allí
+  sigue sonando esa misma, aquí salta a su segundo de allí y allí recibe `Pause`. Una pausa que llega así
+  no reescribe la nota (al pausar solo se apunta si la nota sigue siendo de este aparato), para que no pise
+  la del que suena ahora. `validateRestoredQueue` no toca una cola que cambió mientras consultaba Jellyfin.
+- **Fuera:** `ConnectPresenceService`, `ConnectBootReceiver`, el ajuste `connectInBackground`, sus permisos
+  (servicio de dispositivo conectado, arranque, batería, red) y la tarjeta remota de `PlaybackService`
+  (vuelve a ser el de antes de la 3.4.0). Los canales `kalena_connect` y `kalena_connect_idle` se borran al
+  arrancar. `autoFollow` solo queda para el reloj con Kalena cerrada (`forWatchOnly`); al abrir Kalena se
+  suelta (`autoFollowed`). Windows: `followOthers` ya no sigue a nadie, solo retoma; la bandeja se queda
+  (la música sigue y los demás pueden mandarle música), con su texto de Ajustes al día.
+
+### En la misma 3.5.0: fotos de artistas (vídeos de Jorge del 24-nov, tablet, Material)
+- `CardTransform.MaterialCardPage.cover`: con página de artista y tarjeta redonda (`roundArtist`), la
+  foto viaja redonda hasta el final aunque la cabecera sea la foto ancha (antes iba a la esquina de la
+  cabecera, 0, y se volvía cuadrada); la ventana se abre desde el círculo y la foto de reserva
+  (`standRadius`) se redondea igual.
+- `MaterialPages` (página de artista): `look` con `forArtist(id)`, como la de Galaxy: una foto cambiada a
+  mano no la tapan las de Apple (Omega salía con la foto ancha de otro Omega). `ArtistPhotos.sync`: la
+  foto a mano tampoco se reemplaza en Material (antes «en Material prevalece Apple», 11-nov; la norma del
+  18-nov la deja igual en los dos estilos).
+- Tarjeta alrededor de la portada (`cardShell`, 3.3.3): se desvanece con lo abierta que está la página
+  (`open / SHELL_FADE_TO`, 0,25: no asoma bajo la página que se cierra), no con el viaje: con el gesto atrás sostenido a medio camino iba medio
+  borrada (fantasma del marco y de «74 canciones») o no estaba.
+- Letras (capturas de Jorge, 24-nov: el móvil con la de lrc.red palabra a palabra y la tablet con otra por
+  frases cortas): `ONLINE_FORMAT` 9 (todas se vuelven a buscar una vez) y lo que no es por sílabas se
+  vuelve a buscar a las 12 h, no a los 3 días (`NOT_FOUND_KEEP_MS`). Cada aparato guarda su propia
+  respuesta de internet; si la de Jellyfin no se puede guardar (permiso de letras) o la suya era vieja,
+  se quedaban distintas.
+- Connect: lo que llega con una orden «Play» va con el contexto «Cola de reproducción» (título nulo),
+  como lo enseña el que lo manda, no «Kalena Connect».
+- Pendiente de saber: C.C. Catch sale con iniciales en la lista y con foto en su página.
+
 ## 3.4.0 — Kalena Connect con Kalena cerrada (Jorge, 23-nov)
 - `ConnectPresenceService` (servicio en primer plano `connectedDevice`, permisos `FOREGROUND_SERVICE_CONNECTED_DEVICE`
   + `CHANGE_NETWORK_STATE`): mantiene `KalenaConnect` despierto (`setBackgroundAwake`). Canal

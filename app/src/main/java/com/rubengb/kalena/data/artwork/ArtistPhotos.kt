@@ -180,9 +180,11 @@ class ArtistPhotos(
 
     /** Saves in Jellyfin each of Apple's pictures of [artist] that is missing there or changed. */
     private suspend fun sync(artist: Artist, look: ArtistLook, allKinds: Set<com.rubengb.kalena.data.settings.ApplePicture>): Sent = lock.withLock {
-        // Galaxy: a photo changed by hand (Jorge, 10-nov) is not replaced by Apple's (nor its wide
-        // one); in Material Apple's prevails (11-nov).
-        val kinds = if (galaxy() && com.rubengb.kalena.data.edit.CustomArtistPhotos.has(artist.id)) {
+        // A photo changed by hand (Jorge, 10-nov) is not replaced by Apple's (nor its wide one). In
+        // both styles since 3.5.0 (Jorge, 18-nov: «la única diferencia entre Galaxy y Material sea el
+        // aspecto»; 24-nov, Omega: Material's page showed Apple's picture of another artist of the
+        // same name over the one he had chosen, while the list showed his).
+        val kinds = if (com.rubengb.kalena.data.edit.CustomArtistPhotos.has(artist.id)) {
             allKinds - com.rubengb.kalena.data.settings.ApplePicture.PHOTO - com.rubengb.kalena.data.settings.ApplePicture.WIDE
         } else allKinds
         val wanted = listOfNotNull(

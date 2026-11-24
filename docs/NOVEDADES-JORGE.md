@@ -6,6 +6,24 @@ versión y lo que cambia, sin detalles técnicos.
 
 ## Versiones nuevas
 
+### 3.5.0 y Windows 1.10.0 — Kalena Connect: seguir donde lo dejaste (24-nov)
+- **Al abrir Kalena sale la última canción que escuchaste**, da igual en qué aparato (móvil, tablet o PC):
+  en pausa y en el mismo segundo. Le das al play y sigue en ese aparato. Si el PC se apaga o la tablet se
+  queda sin batería, se pierden como mucho unos segundos.
+- **El otro se calla:** si aún sonaba en otro aparato, al darle al play aquí ese se pausa solo.
+- **Si tienes Kalena abierta y en pausa** y pones música en otro aparato, se pone al día sola (sin sonar).
+- **Ya no sale nada con Kalena cerrada**: fuera la tarjeta y la pastilla de la música de otro aparato, y el
+  apartado Kalena Connect de Ajustes.
+- **El botón del altavoz sigue igual**: para mandar la música a otro aparato o manejarlo, solo cuando lo eliges.
+- En Windows, la bandeja al cerrar se queda: la música sigue sonando y le puedes mandar música desde el móvil.
+- **Fotos de artistas (Material, tablet):** al abrir o cerrar un artista su foto viaja redonda, sin volverse
+  cuadrada. Y si cambiaste a mano la foto de un artista, su página ya no enseña la de Apple Music de otro
+  artista con el mismo nombre (pasaba con Omega).
+- **Playlists (Material):** con el gesto de atrás sostenido, la tarjeta entera sigue al dedo, sin fantasmas.
+- **Letras:** todos tus aparatos acaban con la misma letra, la buena (la del móvil, palabra a palabra); la tablet
+  ya no se queda con una versión vieja por frases cortas.
+- **Kalena Connect:** la música que mandas a otro aparato pone en los dos «Reproduciendo desde Cola de reproducción».
+
 ### 3.4.0 — Kalena Connect con Kalena cerrada (23-nov)
 - **Lo que suena en cualquier Kalena aparece en las demás al momento**, aunque estén bloqueadas, cerradas,
   en segundo plano o con la pantalla apagada: como reproductor en la notificación y en la pantalla de

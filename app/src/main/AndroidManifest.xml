@@ -8,12 +8,6 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC" />
-    <!-- Kalena Connect with Kalena closed (3.4.0): the connection with the user's other devices. -->
-    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_CONNECTED_DEVICE" />
-    <uses-permission android:name="android.permission.CHANGE_NETWORK_STATE" />
-    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
-    <!-- Only to ask (Ajustes → Kalena Connect) that Android does not stop it to save battery. -->
-    <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />
     <!-- Only to list paired Bluetooth audio devices in the device picker (asked when used). -->
     <uses-permission android:name="android.permission.BLUETOOTH_CONNECT" />
     <!-- Only for "Identificar canción" (asked when used): about 10 s kept in memory, never stored. -->
@@ -97,19 +91,6 @@
             </intent-filter>
         </service>
 
-        <!-- Kalena Connect with Kalena closed (3.4.0): what plays on the other devices, at once. -->
-        <service
-            android:name=".connect.ConnectPresenceService"
-            android:exported="false"
-            android:foregroundServiceType="connectedDevice" />
-        <receiver
-            android:name=".connect.ConnectBootReceiver"
-            android:exported="true">
-            <intent-filter>
-                <action android:name="android.intent.action.BOOT_COMPLETED" />
-                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
-            </intent-filter>
-        </receiver>
 
         <!-- Result of installing an update (only Android's installer reaches it). -->
         <receiver

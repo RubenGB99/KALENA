@@ -871,7 +871,12 @@ private fun MaterialCardPage(
         val sx = to.width / from.width
         val sy = to.height / from.height
         // Its corner, as a part of its size: a circle stays round until it starts growing.
-        val corner = origin.radiusPx / card.width + (heroRadius / crop.width - origin.radiusPx / card.width) * travel
+        // An artist's round photo stays round all the way, also into a wide header (Jorge, 24-nov:
+        // «algunas fotos en la transición se ponen cuadradas»: Omega, Keyshia Cole on the tablet);
+        // the window then opens out of the circle.
+        val roundArtist = kind == PageKind.ARTIST && origin.radiusPx >= card.width / 2f - 1f
+        val heroCorner = if (roundArtist) 0.5f else heroRadius / crop.width
+        val corner = origin.radiusPx / card.width + (heroCorner - origin.radiusPx / card.width) * travel
         val coverRadius = corner * from.width
         return CoverMorph(
             clip = lerpRect(from, Rect(Offset.Zero, Size(page.size.width.toFloat(), page.size.height.toFloat())), open),
@@ -881,7 +886,8 @@ private fun MaterialCardPage(
             translationY = to.top - from.top * sy,
             open = open,
             stand = crop,
-            standRadius = heroRadius,
+            // (A round artist's photo standing in for a header still loading: round, opening with the window.)
+            standRadius = if (roundArtist) crop.width / 2f * (1f - open) + heroRadius * open else heroRadius,
             // The card's picture (already loaded) travels: the page's own cover may still be
             // loading (a frame with no cover at all, measured). It gives way to the page's own as
             // the window opens; a page with no cover laid out yet keeps it until it has one.
@@ -930,7 +936,11 @@ private fun MaterialCardPage(
             val outer = holder.coordinates?.takeIf { it.isAttached } ?: return@drawBehind
             val sr = outer.localBoundingBoxOf(sc, clipBounds = false)
             val k = g.to.width / g.card.width
-            val a = 1f - ease01(g.travel / SHELL_FADE_TO)
+            // Whole while the page is closed round it, fading only as the page opens out of it
+            // (Jorge's video of 24-nov, tablet: holding the back gesture, the picture floated with
+            // its card half faded, a ghost of its frame and «74 canciones» under it, or none at
+            // all; before, it faded with the journey, gone at a third of it).
+            val a = 1f - ease01(g.open / SHELL_FADE_TO)
             if (a <= 0f || !k.isFinite()) return@drawBehind
             val left = g.to.left - (g.card.left - sr.left) * k
             val top = g.to.top - (g.card.top - sr.top) * k
@@ -1018,8 +1028,8 @@ private fun MaterialCardPage(
 }
 
 private const val TRAVEL_TO = 0.6f
-/** By this part of the picture's way the card round it has faded (3.3.3). */
-private const val SHELL_FADE_TO = 0.35f
+/** The card round the picture is gone once the page is this open. */
+private const val SHELL_FADE_TO = 0.25f
 /** How far what is shown may go in a frame (of the whole way), see CardPage. */
 private const val MAX_STEP_PER_16MS = 0.035f
 private const val WINDOW_FROM = 0.35f

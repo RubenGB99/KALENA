@@ -387,11 +387,6 @@ data class AppSettings(
     val resumeOnHeadsetReconnect: Boolean = true,
     /** Kalena Connect: headphones moved to this device from another one bring its music along. */
     val followHeadphones: Boolean = true,
-    /**
-     * Kalena Connect with Kalena closed (3.4.0, Jorge, 23-nov): a notification keeps it listening
-     * so the music of the other devices shows here at once, also on the lock screen.
-     */
-    val connectInBackground: Boolean = true,
     val localDisplayName: String? = null,
     val localAvatarPath: String? = null,
     val localPlaylistCovers: Map<String, String> = emptyMap(),

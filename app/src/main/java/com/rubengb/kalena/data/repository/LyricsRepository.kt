@@ -313,7 +313,7 @@ class LyricsRepository(
         // Kept from before lrc.red came first (format 6): looked for again, unless already lrc.red's.
         val finest = (known?.lyrics?.level ?: -1) >= Lyrics.SYLLABLE_LEVEL
         val upToDate = known != null && (known.format >= ONLINE_FORMAT || (known.lyrics?.source == OnlineLyrics.LRC_RED && finest))
-        // By syllables: kept 30 days. Less (by word, by line) or nothing: asked again after 3, so
+        // By syllables: kept 30 days. Less (by word, by line) or nothing: asked again after 12 hours, so
         // a song with lyrics by line gets them by syllables as soon as they appear somewhere.
         if (known != null && upToDate &&
             now - known.at < (if (finest) FOUND_KEEP_MS else NOT_FOUND_KEEP_MS)
@@ -713,16 +713,19 @@ class LyricsRepository(
          * 6 (3.1.2): lrc.red first; older answers are looked for again. 7 (3.1.10): by line too
          * when nothing is by syllables or by word; what was not by syllables is looked for again.
          * 8 (3.1.12): lrc.red searched without what comes in brackets; what it had not found is
-         * looked for again.
+         * looked for again. 9 (3.5.0, Jorge, 24-nov: the phone showed lrc.red's word by word and
+         * the tablet another version by short lines, kept from an earlier answer): all looked for
+         * again once, and what is not by syllables again after 12 hours, not 3 days, so every
+         * device comes to the same, best one soon.
          */
-        const val ONLINE_FORMAT = 8
+        const val ONLINE_FORMAT = 9
 
         /** Lyrics shown in the last two minutes are not asked again (changing songs back and forth). */
         private const val FRESH_MS = 2 * 60_000L
 
         /** Lyrics found on the internet are looked for again after 30 days; «nothing found», after 3. */
         private const val FOUND_KEEP_MS = 30L * 24 * 3_600_000
-        private const val NOT_FOUND_KEEP_MS = 3L * 24 * 3_600_000
+        private const val NOT_FOUND_KEEP_MS = 12L * 3_600_000
     }
 
     /** Forgets the saved lyrics but keeps those of downloaded songs. */

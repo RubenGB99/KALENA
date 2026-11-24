@@ -1,5 +1,6 @@
 package com.rubengb.kalena.ui.material
 
+import com.rubengb.kalena.data.artwork.forArtist
 import com.rubengb.kalena.domain.mapper.releaseKind
 import androidx.compose.material.icons.rounded.Layers
 import androidx.compose.material.icons.Icons
@@ -384,7 +385,9 @@ fun MaterialArtistScreen(artistId: String, contentPadding: PaddingValues) {
     val wantsVideo = tablet || settings.artistVideoPhone
     // What is already in memory, from the first frame (Rubén, 19-nov): the wide picture or the video
     // start coming at once on a page seen before, not after the question to Apple.
-    var look by androidx.compose.runtime.remember(ar.id) { androidx.compose.runtime.mutableStateOf(container.appleLooks.peekArtist(ar.id)) }
+    // A photo changed by hand (Jorge, 10-nov) is never covered by Apple's pictures, as in Galaxy's
+    // page (Jorge, 24-nov: Omega's page showed Apple's wide picture of another Omega, a rock band).
+    var look by androidx.compose.runtime.remember(ar.id) { androidx.compose.runtime.mutableStateOf(container.appleLooks.peekArtist(ar.id)?.forArtist(ar.id)) }
     // Always, for the logo too (Rubén, 3-nov, «logos de artistas en todos los lados», and 4-nov,
     // «sigo sin los logos»): before, only when a video was wanted, so a phone never had one.
     // Administrators with «Mantener al día» (as Galaxy's page since 2.17.4): what Jellyfin lacks or
@@ -396,7 +399,7 @@ fun MaterialArtistScreen(artistId: String, contentPadding: PaddingValues) {
         val found = runCatching {
             container.appleLooks.artist(ar.id, ar.name, (d.albums + d.singlesAndEps).map { it.title }, songs = d.topSongs.map { it.title })
         }.getOrNull()
-        look = found
+        look = found?.forArtist(ar.id)
         if (found != null && keepUpToDate) container.artistPhotos.syncOne(ar, found)
     }
     val jellyfinLogoIsApples by androidx.compose.runtime.produceState(false, ar.id, ar.logo?.tag) {

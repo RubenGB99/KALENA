@@ -1,6 +1,21 @@
 {
   "versions": [
     {
+      "version": "3.5.0",
+      "date": "2026-11-24",
+      "changes": [
+        { "type": "cambio", "text": "Kalena Connect: al abrir Kalena sale la última canción que escuchaste, en cualquier dispositivo (móvil, tablet o Windows), en pausa y en el mismo segundo; dale al play y sigue aquí" },
+        { "type": "cambio", "text": "Kalena Connect: al seguir aquí la música de otro dispositivo, el otro se calla solo" },
+        { "type": "cambio", "text": "Kalena Connect ya no se pone sola a enseñar lo que suena en otro dispositivo: para manejar otro aparato, elígelo en el botón del altavoz" },
+        { "type": "cambio", "text": "Fuera la notificación de Kalena Connect con Kalena cerrada y su apartado de Ajustes (3.4.0)" },
+        { "type": "arreglo", "text": "Letras: todos los dispositivos acaban con la misma letra, la mejor (la tablet se quedaba con una versión antigua por frases cortas mientras el móvil tenía la de lrc.red palabra a palabra)" },
+        { "type": "arreglo", "text": "Kalena Connect: la música mandada desde otro dispositivo pone «Reproduciendo desde Cola de reproducción» en los dos, no «Kalena Connect» en uno" },
+        { "type": "arreglo", "text": "Material (tablet): al abrir o cerrar un artista su foto viaja redonda todo el camino; ya no se vuelve cuadrada" },
+        { "type": "arreglo", "text": "Material: con el gesto atrás sostenido, la tarjeta entera de la playlist sigue al dedo con su portada (antes salía medio borrada, con un fantasma de su marco y del número de canciones, o sin ella)" },
+        { "type": "arreglo", "text": "Una foto de artista cambiada a mano ya no la tapa la de Apple Music en la página del artista de Material (salía otro artista con el mismo nombre, como Omega); igual que en Galaxy" }
+      ]
+    },
+    {
       "version": "3.4.0",
       "date": "2026-11-23",
       "changes": [
