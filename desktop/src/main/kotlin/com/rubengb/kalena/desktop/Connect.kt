@@ -753,6 +753,6 @@ class Connect(private val app: AppState, private val jellyfin: Jellyfin, private
         /** How often the controlled device is read (its second moves on in between). */
         private const val READ_EVERY_MS = 1_500L
         private const val HOLD_MS = 2_500L
-        private val CONTEXT = PlayContext(PlayContext.Kind.SEARCH, "Kalena Connect")
+        private val CONTEXT = PlayContext(PlayContext.Kind.SEARCH, "Cola de reproducción")
     }
 }
