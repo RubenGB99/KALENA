@@ -4,13 +4,21 @@
 > `CLAUDE.md` §0). Lee primero `CLAUDE.md` (manda) y luego esto. Siempre en español, sin jerga.
 
 ## 0. Ahora (24-nov)
-- **3.3.5** (PR #361, run 45247704028), **Android 3.4.0** (PR #362, run 45274001386) y
-  **Windows 1.9.0** con la 1.8.0 dentro (PR #363, run 45274230395): publicadas por Leo, todos los
-  pasos en verde. Qué trae cada una: `docs/CONTEXTO.md` y `docs/changelog.json`.
-- No queda nada pendiente de código. Solo comprobar en aparatos de verdad: el plegado de la barra
-  Material, Connect entre aparatos reales (pantalla apagada, batería de Samsung, reposo profundo),
-  que en la pantalla de bloqueo salga una sola tarjeta, si el canal de notificación mínimo enseña
-  icono, y el ancho de la letra la primera vez que se abre el reproductor tras arrancar la app.
+- **3.5.0 + Windows 1.10.0** publicadas (PR #364 y #365): Kalena Connect retoma la última canción en vez
+  de seguir solo; fotos de artistas, gesto atrás, letras. Ver `docs/CONTEXTO.md` y `docs/TECNICO.md`.
+- **Siguiente, 3.5.1** (vídeos de Jorge del 24-nov, tablet Material):
+  1. Mini → panel de la derecha: la carátula que vuela tapa el título («ast Emotion»), la caja crece
+     oscura con la portadita y el contenido llega tarde, y asoma el mini viejo junto a la barra
+     (`MaterialPlayerOverlay`, ghost y `PANEL_HANDOFF` en `MainScaffold`). Medir con las auditorías.
+  2. Foto de artista que falla una vez y se queda en iniciales hasta reiniciar (C.C. Catch): en
+     `Artwork`, con `missing && tries >= 1` deja de reintentar.
+- **Después, 3.6.0**: portadas animadas automáticas «como Jorge a mano» (eligió la opción 1): Apple
+  Music → misma foto (`sameCover`) → fotogramas con `media3-inspector-frame` (FrameExtractor, HLS) →
+  WebP animado montado a mano (cada fotograma `Bitmap.compress(WEBP)` en chunks ANMF) → subir a
+  Jellyfin como Primary, la quieta como «Miniatura»; una vez por álbum, en segundo plano con wifi.
+  Enseñar a Jorge uno antes de soltarlo. Las dependencias se bajan en GitHub (allí hay red).
+- No comprobado en aparatos: retomar entre aparatos reales, vuelo redondo con foto ancha, Omega con
+  foto a mano, letra buena en la tablet.
 
 ## 1. La 3.2.6: publicada
 - Publicada bien (run 44303569706, todos los pasos en verde) y anotada en `docs/CONTEXTO.md`.
