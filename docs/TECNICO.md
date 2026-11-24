@@ -321,6 +321,18 @@ ver la lista de comprobación manual más abajo.
 - Reproductor, controles y letras: campos de `AppSettings` leídos por `FullPlayer`, `PlayerControls`
   y `LyricsView`. Tema «Negro» (AMOLED) y color dinámico (Material You, Android 12+).; cabecera de artista (`HeroPhoto`): en móvil la cabecera toma la forma de la foto (`aspectRatio(shape.coerceIn(1/1,24, 1))`, la forma se lee al cargarla y hasta entonces se supone cuadrada), así la foto la llena entera y sin nada añadido; en tablet, si la foto mide menos de `WIDE_FIT_BELOW` 1,5 de ancho/alto (leído con `onPicture` de `Artwork` o `onSuccess` de Coil; hasta que carga se supone 16:9 para la ancha de Apple o el fondo de Jellyfin y 1 para la foto), se dibuja entera a todo el alto de la franja (`fillMaxHeight` + `aspectRatio`) con los lados fundidos (máscara `DstIn` en capa `Offscreen`), y a los lados `EdgeSides`: la foto leída a 200 px (`EDGE_SOURCE_PX`), y por cada fila el color medio de su 3 % exterior de cada lado (`EDGE_COLUMN`), promediado con 10 filas arriba y abajo (`EDGE_SMOOTH`; `edgeColours`, probado en `EdgeColoursTest`), pintado en rectángulos hasta el borde de la pantalla y bajo el borde fundido de la foto (`SIDE_FADE` 0,08 con curva de salida rápida); las anchas se recortan como antes (`WIDE_KEEP_TOP`); el degradado (`drawHeroFade`, en la capa propia de la cabecera): desde `SHADOW_FROM` 0,4 el color de la página con `BlendMode.Luminosity` (la foto baja a su luminosidad sin perder tono ni saturación) y desde `TINT_FROM` 0,75 el color de la página normal, ambos con smoothstep de `FADE_STEPS` 10 paradas (`smoothFrom`); sin `Luminosity` (antes de Android 10) solo el color de la página desde `FADE_FROM` 0,5
 
+## 3.5.1 — Pulido de la 3.5.0 (vídeos de Jorge del 24-nov, tablet Material)
+- `MaterialDetail` (artista): el nombre se va en la primera mitad y el logo entra en la segunda
+  (`nameOut` / `logoUp`, `LOGO_SWAP_MS` 360); antes se cruzaban y se leían los dos.
+- `ArtistPhotos.freshPhotos`: id → etiqueta de la foto principal recién subida; `Artwork` (con
+  iniciales) la usa en vez de la de la lista leída antes (C.C. Catch en «CC» hasta reabrir).
+- `AppleLooks.artist`: con varios homónimos, el que más álbumes y canciones comparte (`sharedCount`),
+  no el primero con alguno; `MATCHING` 3 (se vuelven a emparejar todos poco a poco).
+  `ArtistLook.namesakes`; «Revisar la biblioteca» los lista (salvo foto a mano) y sale en los dos estilos.
+- Mini → reproductor (Material): el mini de verdad se aparta mientras `morph.progress > 0` (asomaba
+  junto a la barra en la tablet); la copia del mini dentro de la caja se va al 12 % (`GHOST_GONE`,
+  antes 25 %, la carátula que vuela la cruzaba) y el reproductor entra del 8 % al 45 % (antes 20–60 %).
+
 ## 3.5.0 y Windows 1.10.0 — Kalena Connect retoma en vez de seguir solo (Jorge, 24-nov)
 Jorge, con vídeos de la 3.4.0: «no que ponga una canción y se reproduzca en todos lados»; lo que quiere es
 que «cuando abra Kalena salga en el reproductor la canción que estaba escuchando en otro dispositivo y en el

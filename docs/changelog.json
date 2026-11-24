@@ -1,6 +1,17 @@
 {
   "versions": [
     {
+      "version": "3.5.1",
+      "date": "2026-11-24",
+      "changes": [
+        { "type": "arreglo", "text": "Artista: el nombre escrito se va y luego entra el logo de Apple Music; ya no se leen los dos a la vez" },
+        { "type": "arreglo", "text": "La foto de artista que Kalena acaba de subir a Jellyfin sale al momento en las listas (antes se quedaban las iniciales hasta reabrir Kalena)" },
+        { "type": "mejora", "text": "Entre varios artistas con el mismo nombre en Apple Music, Kalena elige el que comparte más discos y canciones contigo (Omega ya no sale con la foto de otro Omega)" },
+        { "type": "mejora", "text": "«Revisar la biblioteca» lista los artistas con otros del mismo nombre en Apple Music, para mirar solo esos; y sale también en Galaxy" },
+        { "type": "arreglo", "text": "Tablet (Material): al abrir el reproductor desde el mini ya no asoma el mini viejo junto a la barra, sus textos se van antes de que la carátula los cruce y el reproductor entra antes" }
+      ]
+    },
+    {
       "version": "3.5.0",
       "date": "2026-11-24",
       "changes": [
