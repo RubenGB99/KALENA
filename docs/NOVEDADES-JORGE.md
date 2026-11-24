@@ -19,6 +19,7 @@ versión y lo que cambia, sin detalles técnicos.
 - **Fotos de artistas (Material, tablet):** al abrir o cerrar un artista su foto viaja redonda, sin volverse
   cuadrada. Y si cambiaste a mano la foto de un artista, su página ya no enseña la de Apple Music de otro
   artista con el mismo nombre (pasaba con Omega).
+- **Playlists (Material):** con el gesto de atrás sostenido, la tarjeta entera sigue al dedo, sin fantasmas.
 
 ### 3.4.0 — Kalena Connect con Kalena cerrada (23-nov)
 - **Lo que suena en cualquier Kalena aparece en las demás al momento**, aunque estén bloqueadas, cerradas,

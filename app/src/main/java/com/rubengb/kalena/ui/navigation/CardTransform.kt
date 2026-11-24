@@ -936,7 +936,11 @@ private fun MaterialCardPage(
             val outer = holder.coordinates?.takeIf { it.isAttached } ?: return@drawBehind
             val sr = outer.localBoundingBoxOf(sc, clipBounds = false)
             val k = g.to.width / g.card.width
-            val a = 1f - ease01(g.travel / SHELL_FADE_TO)
+            // Whole while the page is closed round it, fading only as the page opens out of it
+            // (Jorge's video of 24-nov, tablet: holding the back gesture, the picture floated with
+            // its card half faded, a ghost of its frame and «74 canciones» under it, or none at
+            // all; before, it faded with the journey, gone at a third of it).
+            val a = 1f - ease01(g.open / SHELL_FADE_TO)
             if (a <= 0f || !k.isFinite()) return@drawBehind
             val left = g.to.left - (g.card.left - sr.left) * k
             val top = g.to.top - (g.card.top - sr.top) * k
@@ -1024,8 +1028,8 @@ private fun MaterialCardPage(
 }
 
 private const val TRAVEL_TO = 0.6f
-/** By this part of the picture's way the card round it has faded (3.3.3). */
-private const val SHELL_FADE_TO = 0.35f
+/** The card round the picture is gone once the page is this open. */
+private const val SHELL_FADE_TO = 0.5f
 /** How far what is shown may go in a frame (of the whole way), see CardPage. */
 private const val MAX_STEP_PER_16MS = 0.035f
 private const val WINDOW_FROM = 0.35f

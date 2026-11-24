@@ -362,6 +362,9 @@ al darle al play, quitar todo lo de la app cerrada, y el mando (botón del altav
   mano no la tapan las de Apple (Omega salía con la foto ancha de otro Omega). `ArtistPhotos.sync`: la
   foto a mano tampoco se reemplaza en Material (antes «en Material prevalece Apple», 11-nov; la norma del
   18-nov la deja igual en los dos estilos).
+- Tarjeta alrededor de la portada (`cardShell`, 3.3.3): se desvanece con lo abierta que está la página
+  (`open / SHELL_FADE_TO`, 0,5), no con el viaje: con el gesto atrás sostenido a medio camino iba medio
+  borrada (fantasma del marco y de «74 canciones») o no estaba.
 - Pendiente de saber: C.C. Catch sale con iniciales en la lista y con foto en su página.
 
 ## 3.4.0 — Kalena Connect con Kalena cerrada (Jorge, 23-nov)
