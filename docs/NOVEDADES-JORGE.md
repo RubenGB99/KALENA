@@ -20,6 +20,9 @@ versión y lo que cambia, sin detalles técnicos.
   cuadrada. Y si cambiaste a mano la foto de un artista, su página ya no enseña la de Apple Music de otro
   artista con el mismo nombre (pasaba con Omega).
 - **Playlists (Material):** con el gesto de atrás sostenido, la tarjeta entera sigue al dedo, sin fantasmas.
+- **Letras:** todos tus aparatos acaban con la misma letra, la buena (la del móvil, palabra a palabra); la tablet
+  ya no se queda con una versión vieja por frases cortas.
+- **Kalena Connect:** la música que mandas a otro aparato pone en los dos «Reproduciendo desde Cola de reproducción».
 
 ### 3.4.0 — Kalena Connect con Kalena cerrada (23-nov)
 - **Lo que suena en cualquier Kalena aparece en las demás al momento**, aunque estén bloqueadas, cerradas,

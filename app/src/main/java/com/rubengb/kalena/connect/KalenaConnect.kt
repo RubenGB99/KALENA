@@ -1267,7 +1267,9 @@ class KalenaConnect(
     private suspend fun play(request: PlayRequestDto) {
         val list = library.songsByIds(request.itemIds)
         if (list.isEmpty()) return
-        val context = PlaybackContext(ContextType.QUEUE, null, "Kalena Connect")
+        // «Cola de reproducción», as the device that sent it shows it (Jorge's captures of 24-nov:
+        // the phone said «Cola de reproducción» and the tablet «Kalena Connect» for the same music).
+        val context = PlaybackContext(ContextType.QUEUE, null, null)
         withService { c ->
             when (request.playCommand) {
                 "PlayNext", "PlayLast" -> {
