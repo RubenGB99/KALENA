@@ -321,6 +321,32 @@ ver la lista de comprobación manual más abajo.
 - Reproductor, controles y letras: campos de `AppSettings` leídos por `FullPlayer`, `PlayerControls`
   y `LyricsView`. Tema «Negro» (AMOLED) y color dinámico (Material You, Android 12+).; cabecera de artista (`HeroPhoto`): en móvil la cabecera toma la forma de la foto (`aspectRatio(shape.coerceIn(1/1,24, 1))`, la forma se lee al cargarla y hasta entonces se supone cuadrada), así la foto la llena entera y sin nada añadido; en tablet, si la foto mide menos de `WIDE_FIT_BELOW` 1,5 de ancho/alto (leído con `onPicture` de `Artwork` o `onSuccess` de Coil; hasta que carga se supone 16:9 para la ancha de Apple o el fondo de Jellyfin y 1 para la foto), se dibuja entera a todo el alto de la franja (`fillMaxHeight` + `aspectRatio`) con los lados fundidos (máscara `DstIn` en capa `Offscreen`), y a los lados `EdgeSides`: la foto leída a 200 px (`EDGE_SOURCE_PX`), y por cada fila el color medio de su 3 % exterior de cada lado (`EDGE_COLUMN`), promediado con 10 filas arriba y abajo (`EDGE_SMOOTH`; `edgeColours`, probado en `EdgeColoursTest`), pintado en rectángulos hasta el borde de la pantalla y bajo el borde fundido de la foto (`SIDE_FADE` 0,08 con curva de salida rápida); las anchas se recortan como antes (`WIDE_KEEP_TOP`); el degradado (`drawHeroFade`, en la capa propia de la cabecera): desde `SHADOW_FROM` 0,4 el color de la página con `BlendMode.Luminosity` (la foto baja a su luminosidad sin perder tono ni saturación) y desde `TINT_FROM` 0,75 el color de la página normal, ambos con smoothstep de `FADE_STEPS` 10 paradas (`smoothFrom`); sin `Luminosity` (antes de Android 10) solo el color de la página desde `FADE_FROM` 0,5
 
+## 3.5.0 y Windows 1.10.0 — Kalena Connect retoma en vez de seguir solo (Jorge, 24-nov)
+Jorge, con vídeos de la 3.4.0: «no que ponga una canción y se reproduzca en todos lados»; lo que quiere es
+que «cuando abra Kalena salga en el reproductor la canción que estaba escuchando en otro dispositivo y en el
+mismo progreso» y «que en todos los dispositivos salga siempre la última canción». Eligió: el otro se calla
+al darle al play, quitar todo lo de la app cerrada, y el mando (botón del altavoz) solo a mano.
+- **Nota común** `DisplayPreferences/kalena-last` (cliente `kalena`, `CustomPrefs`): `device`, `name`,
+  `current`, `ids` (hasta 100 alrededor de la actual), `pos` (ms), `at` (epoch ms del que escribe) y `from`
+  (título del contexto, para «Reproduciendo desde»). La escribe el Kalena que suena: 0,7 s tras una canción
+  nueva o play, cada 10 s mientras suena y al pausar (no al recuperar la cola al arrancar ni con radio).
+  Después avisa a los demás (`kalena-ping`), así que el aviso llega con la nota ya escrita.
+- **Retomar** (`KalenaConnect.resumeLast`, Windows `Connect.resumeLast`): al abrir Kalena (Android: proceso
+  en primer plano con sesión; Windows: al arrancar y al sacarla de la bandeja) y con un aviso si Kalena está
+  abierta, siempre que aquí no suene nada ni se maneje otro aparato. Se trae si es de otro aparato, más nueva
+  que la última nota propia (`own_at`) y no traída ya (`taken_at`). Segundo: el del otro aparato si sigue
+  sonando (su sesión); si no, el apuntado, sin adivinar más (un PC apagado paró en los últimos 10 s).
+  Android carga la cola en pausa (`setMediaItems` + `prepare`, `playWhenReady = false`); Windows
+  `Player.load` (estado «en frío»: el play arranca mpv en ese segundo, `seek` solo mueve la barra).
+  `restoreQueue` del servicio no pisa una cola traída mientras resolvía la guardada.
+- **El otro se calla:** al empezar a sonar aquí, el aparato del que se trajo (`resumedFrom`) recibe `Pause`.
+- **Fuera:** `ConnectPresenceService`, `ConnectBootReceiver`, el ajuste `connectInBackground`, sus permisos
+  (servicio de dispositivo conectado, arranque, batería, red) y la tarjeta remota de `PlaybackService`
+  (vuelve a ser el de antes de la 3.4.0). Los canales `kalena_connect` y `kalena_connect_idle` se borran al
+  arrancar. `autoFollow` solo queda para el reloj con Kalena cerrada (`forWatchOnly`); al abrir Kalena se
+  suelta (`autoFollowed`). Windows: `followOthers` ya no sigue a nadie, solo retoma; la bandeja se queda
+  (la música sigue y los demás pueden mandarle música), con su texto de Ajustes al día.
+
 ## 3.4.0 — Kalena Connect con Kalena cerrada (Jorge, 23-nov)
 - `ConnectPresenceService` (servicio en primer plano `connectedDevice`, permisos `FOREGROUND_SERVICE_CONNECTED_DEVICE`
   + `CHANGE_NETWORK_STATE`): mantiene `KalenaConnect` despierto (`setBackgroundAwake`). Canal

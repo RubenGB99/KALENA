@@ -1,6 +1,16 @@
 {
   "versions": [
     {
+      "version": "3.5.0",
+      "date": "2026-11-24",
+      "changes": [
+        { "type": "cambio", "text": "Kalena Connect: al abrir Kalena sale la última canción que escuchaste, en cualquier dispositivo (móvil, tablet o Windows), en pausa y en el mismo segundo; dale al play y sigue aquí" },
+        { "type": "cambio", "text": "Kalena Connect: al seguir aquí la música de otro dispositivo, el otro se calla solo" },
+        { "type": "cambio", "text": "Kalena Connect ya no se pone sola a enseñar lo que suena en otro dispositivo: para manejar otro aparato, elígelo en el botón del altavoz" },
+        { "type": "cambio", "text": "Fuera la notificación de Kalena Connect con Kalena cerrada y su apartado de Ajustes (3.4.0)" }
+      ]
+    },
+    {
       "version": "3.4.0",
       "date": "2026-11-23",
       "changes": [
