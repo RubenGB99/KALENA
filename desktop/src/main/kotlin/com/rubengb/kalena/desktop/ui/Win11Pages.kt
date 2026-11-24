@@ -559,7 +559,7 @@ fun GeneralSettings(app: AppState, part: GeneralPart) {
             Row(Modifier.fillMaxWidth().heightIn(min = 56.dp).padding(horizontal = 16.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
                     Text("Seguir en la bandeja al cerrar", style = Fluent.style(14))
-                    Text("Al cerrar la ventana, Kalena se queda junto al reloj de Windows y sigue mostrando lo que suena en tus otros dispositivos. «Salir» en su menú la cierra del todo.", style = Fluent.style(12, color = Fluent.textSecondary))
+                    Text("Al cerrar la ventana, Kalena se queda junto al reloj de Windows: la música sigue sonando y tus otros dispositivos pueden mandarle música. «Salir» en su menú la cierra del todo.", style = Fluent.style(12, color = Fluent.textSecondary))
                 }
                 Toggle(app.prefs.keepInTray) { on -> app.updatePrefs { it.copy(keepInTray = on) } }
             }

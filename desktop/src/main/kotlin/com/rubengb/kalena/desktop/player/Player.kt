@@ -134,10 +134,33 @@ class Player(
         startCurrent(startMs)
     }
 
+    /**
+     * Kalena Connect (Windows 1.10.0, Jorge, 24-nov): the last song that sounded on another device,
+     * ready here and paused at [startMs]; it only sounds (from that second) on play.
+     */
+    private var cold = false
+
+    fun load(songs: List<Song>, start: Int, context: PlayContext?, startMs: Long) {
+        if (remote != null || songs.isEmpty() || _state.value.playing) return
+        stopReport()
+        radioJob?.cancel()
+        original = songs
+        val index = start.coerceIn(0, songs.lastIndex)
+        _state.update { it.copy(queue = songs, index = index, context = context, shuffle = false, playing = false, positionMs = startMs.coerceAtLeast(0), durationMs = songs[index].durationMs, liveTitle = null, error = null) }
+        engine.stop()
+        preparedNext = null
+        cold = true
+    }
+
     fun togglePause() {
         remote?.let { it.togglePause(); return }
         val s = _state.value
         if (s.current == null) return
+        // Brought from another device and not started yet: it starts at its second.
+        if (cold) {
+            startCurrent(s.positionMs)
+            return
+        }
         // A station's button is Stop (review of Windows 1.4.0): it closes, using no data while
         // stopped (marked stopped first, so the closing is not taken for a cut to reconnect).
         if (s.current?.isRadio == true && s.playing) {
@@ -191,6 +214,10 @@ class Player(
     fun seek(ms: Long) {
         remote?.let { it.seek(ms); return }
         if (_state.value.current?.isRadio != false) return
+        if (cold) {
+            _state.update { it.copy(positionMs = ms.coerceAtLeast(0)) }
+            return
+        }
         engine.seek(ms / 1000.0)
         _state.update { it.copy(positionMs = ms) }
     }
@@ -253,6 +280,7 @@ class Player(
 
     /** Stops and empties the queue (signing out). */
     fun stop() {
+        cold = false
         stopReport()
         engine.stop()
         preparedNext = null
@@ -271,6 +299,7 @@ class Player(
     private fun startCurrent(startMs: Long = 0) {
         val s = _state.value
         val song = s.current ?: return
+        cold = false
         radioJob?.cancel()
         if (song.isRadio) radioRetries = 0
         when {
@@ -298,7 +327,8 @@ class Player(
 
     /** The queue changed: the song waiting behind the current one is replaced. */
     private fun refreshNext() {
-        if (_state.value.current == null) return
+        // Brought from another device and not started: nothing is in the engine yet.
+        if (_state.value.current == null || cold) return
         if (preparedNext != null && engine.playlistCount() > 1) engine.removeFromPlaylist(1)
         preparedNext = null
         prepareNext()

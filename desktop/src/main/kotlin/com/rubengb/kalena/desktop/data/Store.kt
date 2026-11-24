@@ -42,8 +42,8 @@ data class Prefs(
     /** «Siempre encima» of the mini player (point 3). */
     val miniOnTop: Boolean = true,
     /**
-     * Closing the window leaves Kalena in the system tray (Windows 1.9.0, Jorge, 23-nov): Kalena
-     * Connect keeps following the other devices; «Salir» in the tray's menu closes it for real.
+     * Closing the window leaves Kalena in the system tray (Windows 1.9.0, Jorge, 23-nov): the music
+     * goes on and the other devices can send it here; «Salir» in the tray's menu closes it for real.
      */
     val keepInTray: Boolean = true,
     /** Where the mini player was left (screen pixels), for «Donde lo dejé». */

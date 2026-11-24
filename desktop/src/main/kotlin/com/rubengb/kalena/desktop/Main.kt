@@ -71,8 +71,8 @@ fun main() {
             exitApplication()
         }
         app.quit = ::close
-        // Windows 1.9.0 (Jorge, 23-nov): closing the window leaves Kalena in the tray (when chosen),
-        // so Kalena Connect keeps following the other devices; the tray brings it back or quits.
+        // Windows 1.9.0 (Jorge, 23-nov): closing the window leaves Kalena in the tray (when chosen):
+        // the music goes on and the other devices can send it here; the tray brings it back or quits.
         var inTray by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
         fun closeWindow() {
             if (!app.prefs.keepInTray) return close()
@@ -81,7 +81,9 @@ fun main() {
         }
         var mainWindow by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf<java.awt.Window?>(null) }
         fun bringBack() {
+            val wasHidden = inTray
             inTray = false
+            if (wasHidden) app.cameBack()
             app.miniShown = false
             windowState.isMinimized = false
             mainWindow?.let { w -> java.awt.EventQueue.invokeLater { w.toFront(); w.requestFocus() } }
