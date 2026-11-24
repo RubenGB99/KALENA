@@ -16,6 +16,8 @@ import androidx.compose.material.icons.rounded.MusicNote
 import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -116,10 +118,13 @@ fun Artwork(
     val container = com.rubengb.kalena.ui.navigation.LocalAppContainer.current
     // An artist whose photo Kalena has just put in Jellyfin: that one, not the one the list read
     // before (3.5.1, Jorge: C.C. Catch stayed as initials until Kalena was opened again).
-    val fresh = if (monogram != null && ref != null && ref.type == "Primary") {
-        container.artistPhotos.freshPhotos.collectAsState().value[ref.itemId]
+    // (Only for a card read without one: a newer photo, put by hand or sent again, is never covered.)
+    val fresh = if (monogram != null && ref != null && ref.tag == null && ref.type == "Primary") {
+        val id = ref.itemId
+        val flow = container.artistPhotos.freshPhotos
+        remember(id) { flow.map { it[id] }.distinctUntilChanged() }.collectAsState(flow.value[id]).value
     } else null
-    val card = if (fresh != null && ref != null && ref.tag != fresh) ref.copy(tag = fresh) else ref
+    val card = if (fresh != null && ref != null) ref.copy(tag = fresh) else ref
     // An artist with no photo on this card (or one that does not load): the photo of another card
     // of theirs, if Jellyfin has one (Rubén's note of 19-oct).
     var byName by remember(card, monogram) { mutableStateOf(monogram != null && card?.tag == null) }

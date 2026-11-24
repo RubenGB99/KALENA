@@ -325,10 +325,13 @@ ver la lista de comprobación manual más abajo.
 - `MaterialDetail` (artista): el nombre se va en la primera mitad y el logo entra en la segunda
   (`nameOut` / `logoUp`, `LOGO_SWAP_MS` 360); antes se cruzaban y se leían los dos.
 - `ArtistPhotos.freshPhotos`: id → etiqueta de la foto principal recién subida; `Artwork` (con
-  iniciales) la usa en vez de la de la lista leída antes (C.C. Catch en «CC» hasta reabrir).
+  iniciales y leída sin foto) la usa (C.C. Catch en «CC» hasta reabrir); si la lista ya trae foto, manda la suya.
 - `AppleLooks.artist`: con varios homónimos, el que más álbumes y canciones comparte (`sharedCount`),
-  no el primero con alguno; `MATCHING` 3 (se vuelven a emparejar todos poco a poco).
-  `ArtistLook.namesakes`; «Revisar la biblioteca» los lista (salvo foto a mano) y sale en los dos estilos.
+  no el primero con alguno (`bestOf`: primero por álbumes, una consulta por candidato; canciones solo si
+  empatan); sin álbumes ni canciones y con varios homónimos, ninguno. `MATCHING` 3 (se vuelven a
+  emparejar todos poco a poco). Pendiente: si el homónimo equivocado dejó logo o foto ancha en Jellyfin
+  y el bueno no tiene, eso se queda (no se borra).
+  `ArtistLook.namesakes` (ids distintos); «Revisar la biblioteca» los lista (salvo foto a mano) y sale en Galaxy y Material.
 - Mini → reproductor (Material): el mini de verdad se aparta mientras `morph.progress > 0` (asomaba
   junto a la barra en la tablet); la copia del mini dentro de la caja se va al 12 % (`GHOST_GONE`,
   antes 25 %, la carátula que vuela la cruzaba) y el reproductor entra del 8 % al 45 % (antes 20–60 %).

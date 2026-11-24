@@ -679,8 +679,8 @@ private fun SettingsCategoryScreen(category: SettingsCategory, contentPadding: P
                         }
                     }
                     // «Revisar la biblioteca» (Material, Rubén 13-nov, 22:21: «quiero que lo mires todo»);
-                    // in both styles since 3.5.1 (Jorge, 18-nov: only the look differs between them).
-                    SettingsGroup("Revisar") {
+                    // in Galaxy too since 3.5.1 (Jorge, 18-nov: only the look differs between them).
+                    if (s.playerStyle == com.rubengb.kalena.data.settings.PlayerStyle.IMMERSIVE || s.playerStyle == com.rubengb.kalena.data.settings.PlayerStyle.GALAXY) SettingsGroup("Revisar") {
                         LibraryReportRow()
                     }
                     // Jorge's list of 8-nov: Apple Music's pictures and the collaborations, here (they

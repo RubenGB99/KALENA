@@ -132,10 +132,11 @@ class AppleLooks(client: OkHttpClient, private val json: Json, private val store
         // Several with that name (3.5.1, Jorge, 24-nov: Omega, the merengue singer, got the photo of
         // Omega, a Hungarian rock band, which shared one album name): the one with the most of the
         // user's albums and songs, not the first one with any.
+        // Without albums or songs to tell them apart, none of several namesakes is taken (it would
+        // be the first, any of them).
+        if (!verify && candidates.distinctBy { it.str("artistId") }.size > 1) return@cached null
         val id = (if (verify && candidates.size > 1) {
-            candidates.map { c -> c to sharedCount(c.str("artistId"), albums, songs) }
-                .filter { it.second > 0 }
-                .maxByOrNull { it.second }?.first
+            bestOf(candidates.distinctBy { it.str("artistId") }, albums, songs)
         } else candidates.firstOrNull { c ->
             !verify || sharesAnAlbum(c.str("artistId"), albums) || sharesASong(c.str("artistId"), songs)
         })?.str("artistId")
@@ -150,7 +151,7 @@ class AppleLooks(client: OkHttpClient, private val json: Json, private val store
             keyColor = header.str("keyColor"),
             wideVideo = header.video("wideVideoArtwork", "motionArtistWide16x9", "motionArtistFullscreen16x9"),
             squareVideo = header.video("videoArtwork", "motionArtistSquare1x1"),
-            namesakes = (candidates.size - 1).coerceAtLeast(0),
+            namesakes = (candidates.mapNotNull { it.str("artistId") }.distinct().size - 1).coerceAtLeast(0),
         )
     }
 
@@ -329,19 +330,34 @@ class AppleLooks(client: OkHttpClient, private val json: Json, private val store
         return (json.parseToJsonElement(body).jsonObject["results"] as? JsonArray).orEmpty().mapNotNull { it as? JsonObject }
     }
 
-    /** How many of [albums] and [songs] are among those of the artist [appleId] in Apple Music. */
-    private suspend fun sharedCount(appleId: String?, albums: List<String>, songs: List<String>): Int {
-        if (appleId == null) return 0
-        fun names(field: String, body: String?) = (body?.let { json.parseToJsonElement(it).jsonObject["results"] as? JsonArray }).orEmpty()
-            .mapNotNull { (it as? JsonObject)?.str(field)?.withoutExtras() }
-        fun lookup(entity: String) = "https://itunes.apple.com/lookup".toHttpUrl().newBuilder()
+    /**
+     * Among namesakes, the one sharing the most of [albums] (one question each); only on a tie
+     * (or none sharing any) the songs too, for those tied. Null when none shares anything.
+     */
+    private suspend fun bestOf(candidates: List<JsonObject>, albums: List<String>, songs: List<String>): JsonObject? {
+        fun counted(by: List<Pair<JsonObject, Int>>): List<JsonObject>? {
+            val top = by.maxOfOrNull { it.second } ?: return null
+            return if (top > 0) by.filter { it.second == top }.map { it.first } else null
+        }
+        val byAlbums = if (albums.isEmpty()) emptyList() else candidates.map { c -> c to sharedNames(c.str("artistId"), "album", "collectionName", albums) }
+        val tied = counted(byAlbums)
+        if (tied != null && tied.size == 1) return tied.single()
+        if (songs.isEmpty()) return tied?.firstOrNull()
+        val bySongs = (tied ?: candidates).map { c -> c to sharedNames(c.str("artistId"), "song", "trackName", songs) }
+        return counted(bySongs)?.firstOrNull() ?: tied?.firstOrNull()
+    }
+
+    /** How many of [mine] are among the [entity] names of the artist [appleId] in Apple Music. */
+    private suspend fun sharedNames(appleId: String?, entity: String, field: String, mine: List<String>): Int {
+        if (appleId == null || mine.isEmpty()) return 0
+        val url = "https://itunes.apple.com/lookup".toHttpUrl().newBuilder()
             .addQueryParameter("id", appleId).addQueryParameter("entity", entity)
             .addQueryParameter("limit", "200").addQueryParameter("country", country)
-            .build().toString()
-        val theirAlbums = if (albums.isNotEmpty()) names("collectionName", get(lookup("album"))) else emptyList()
-        val theirSongs = if (songs.isNotEmpty()) names("trackName", get(lookup("song"))) else emptyList()
-        return albums.count { mine -> theirAlbums.any { same(it, mine.withoutExtras(), loose = true) } } +
-            songs.count { mine -> theirSongs.any { same(it, mine.withoutExtras(), loose = true) } }
+            .build()
+        val body = get(url.toString()) ?: return 0
+        val theirs = (json.parseToJsonElement(body).jsonObject["results"] as? JsonArray).orEmpty()
+            .mapNotNull { (it as? JsonObject)?.str(field)?.withoutExtras() }
+        return mine.count { m -> theirs.any { same(it, m.withoutExtras(), loose = true) } }
     }
 
     /** Whether one of [songs] is among the Apple Music songs of the artist [appleId]. */

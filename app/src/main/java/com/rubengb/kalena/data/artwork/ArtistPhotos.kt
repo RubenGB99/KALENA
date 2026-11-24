@@ -112,7 +112,6 @@ class ArtistPhotos(
         return known.look?.logo == null
     }
 
-    /** One artist, when its page opens with Apple's [look] at hand: only what is missing or changed. */
     /**
      * Artists whose photo Kalena has just put in Jellyfin, with its new tag (3.5.1). The lists
      * already shown keep the artist as they read it, without a photo: they take it from here at
@@ -121,6 +120,7 @@ class ArtistPhotos(
      */
     val freshPhotos = kotlinx.coroutines.flow.MutableStateFlow<Map<String, String>>(emptyMap())
 
+    /** One artist, when its page opens with Apple's [look] at hand: only what is missing or changed. */
     fun syncOne(artist: Artist, look: ArtistLook) {
         scope.launch {
             try {
