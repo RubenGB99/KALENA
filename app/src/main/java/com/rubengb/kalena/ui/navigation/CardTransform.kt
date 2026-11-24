@@ -1029,7 +1029,7 @@ private fun MaterialCardPage(
 
 private const val TRAVEL_TO = 0.6f
 /** The card round the picture is gone once the page is this open. */
-private const val SHELL_FADE_TO = 0.5f
+private const val SHELL_FADE_TO = 0.25f
 /** How far what is shown may go in a frame (of the whole way), see CardPage. */
 private const val MAX_STEP_PER_16MS = 0.035f
 private const val WINDOW_FROM = 0.35f

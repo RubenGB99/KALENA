@@ -363,7 +363,7 @@ al darle al play, quitar todo lo de la app cerrada, y el mando (botón del altav
   foto a mano tampoco se reemplaza en Material (antes «en Material prevalece Apple», 11-nov; la norma del
   18-nov la deja igual en los dos estilos).
 - Tarjeta alrededor de la portada (`cardShell`, 3.3.3): se desvanece con lo abierta que está la página
-  (`open / SHELL_FADE_TO`, 0,5), no con el viaje: con el gesto atrás sostenido a medio camino iba medio
+  (`open / SHELL_FADE_TO`, 0,25: no asoma bajo la página que se cierra), no con el viaje: con el gesto atrás sostenido a medio camino iba medio
   borrada (fantasma del marco y de «74 canciones») o no estaba.
 - Letras (capturas de Jorge, 24-nov: el móvil con la de lrc.red palabra a palabra y la tablet con otra por
   frases cortas): `ONLINE_FORMAT` 9 (todas se vuelven a buscar una vez) y lo que no es por sílabas se
