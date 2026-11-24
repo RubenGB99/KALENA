@@ -191,6 +191,11 @@ class AppState(
         store.session()?.let { signedIn(it) }
     }
 
+    /** The window is back (from the tray or another Kalena opened): the last song of the other devices, if newer (1.10.0). */
+    fun cameBack() {
+        scope.launch { connect.resumeLast(notice = true) }
+    }
+
     fun signedIn(s: Session) {
         jellyfin.session = s
         engineHeaders()

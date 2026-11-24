@@ -246,6 +246,49 @@ class Jellyfin(
         (custom?.get("ids") as? JsonPrimitive)?.contentOrNull?.split(",")?.filter { it.isNotBlank() }?.takeIf { it.isNotEmpty() }
     }.getOrNull()
 
+    /** This computer's name as the other devices see it. */
+    val name: String get() = deviceName
+
+    /**
+     * Kalena Connect (Windows 1.10.0, as Android 3.5.0): the last song that sounded on any of the
+     * user's devices, its queue and its second, in one note all of them read and write.
+     */
+    class LastPlayed(val device: String, val name: String, val current: String, val ids: List<String>, val positionMs: Long, val at: Long, val from: String?)
+
+    suspend fun lastPlayed(): LastPlayed? = runCatching {
+        val prefs = get("DisplayPreferences/$LAST_ID", mapOf("userId" to uid(), "client" to "kalena")) as? JsonObject
+        val custom = prefs?.get("CustomPrefs") as? JsonObject ?: return@runCatching null
+        fun text(key: String) = (custom[key] as? JsonPrimitive)?.contentOrNull?.takeIf { it.isNotBlank() }
+        LastPlayed(
+            device = text("device") ?: return@runCatching null,
+            name = text("name") ?: "otro dispositivo",
+            current = text("current") ?: return@runCatching null,
+            ids = text("ids")?.split(",")?.filter { it.isNotBlank() }.orEmpty(),
+            positionMs = text("pos")?.toLongOrNull() ?: 0L,
+            at = text("at")?.toLongOrNull() ?: return@runCatching null,
+            from = text("from"),
+        )
+    }.getOrNull()
+
+    suspend fun writeLastPlayed(current: String, ids: List<String>, positionMs: Long, at: Long, from: String?) {
+        val s = session ?: return
+        runCatching {
+            val path = "DisplayPreferences/$LAST_ID"
+            val q = mapOf("userId" to uid(), "client" to "kalena")
+            val prefs = (get(path, q) as? JsonObject) ?: JsonObject(emptyMap())
+            val custom = buildJsonObject {
+                put("device", deviceId)
+                put("name", deviceName)
+                put("current", current)
+                put("ids", ids.joinToString(","))
+                put("pos", positionMs.coerceAtLeast(0).toString())
+                put("at", at.toString())
+                if (!from.isNullOrBlank()) put("from", from)
+            }
+            call(s.server.toHttpUrlOrNull()!!, path, post = JsonObject(prefs + ("CustomPrefs" to custom)), query = q)
+        }
+    }
+
     /** Notes this computer's queue ([current] playing) for the other devices. */
     suspend fun writeQueueNote(current: String, ids: List<String>) {
         val s = session ?: return
@@ -398,6 +441,8 @@ class Jellyfin(
     companion object {
         /** Where each device notes its queue (Kalena Connect; the same as Android's). */
         const val QUEUE_ID_PREFIX = "kalena-queue-"
+        /** Where the last song that sounded on any device is noted (the same as Android's). */
+        const val LAST_ID = "kalena-last"
 
         /** The orders this computer obeys (Kalena Connect). */
         val CONNECT_COMMANDS = listOf("SetVolume", "VolumeUp", "VolumeDown", "ToggleMute", "Mute", "Unmute", "SetRepeatMode", "SetShuffleQueue", "DisplayMessage")
