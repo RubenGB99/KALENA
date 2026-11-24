@@ -678,8 +678,9 @@ private fun SettingsCategoryScreen(category: SettingsCategory, contentPadding: P
                             )
                         }
                     }
-                    // «Revisar la biblioteca» (Material, Rubén 13-nov, 22:21: «quiero que lo mires todo»).
-                    if (s.playerStyle == com.rubengb.kalena.data.settings.PlayerStyle.IMMERSIVE) SettingsGroup("Revisar") {
+                    // «Revisar la biblioteca» (Material, Rubén 13-nov, 22:21: «quiero que lo mires todo»);
+                    // in both styles since 3.5.1 (Jorge, 18-nov: only the look differs between them).
+                    SettingsGroup("Revisar") {
                         LibraryReportRow()
                     }
                     // Jorge's list of 8-nov: Apple Music's pictures and the collaborations, here (they

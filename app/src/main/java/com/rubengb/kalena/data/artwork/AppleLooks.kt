@@ -70,6 +70,11 @@ data class ArtistLook(
     val wideVideo: AppleVideo? = null,
     /** Phones, when asked for («Vídeo del artista en el móvil»): the square one (1:1). */
     val squareVideo: AppleVideo? = null,
+    /**
+     * Other artists with the very same name in Apple Music (3.5.1): the one taken is the one with
+     * the most of the user's albums and songs, but «Revisar la biblioteca» lists these to check.
+     */
+    val namesakes: Int = 0,
 )
 
 /** An album found in Apple Music: its name there and its id. */
@@ -124,9 +129,16 @@ class AppleLooks(client: OkHttpClient, private val json: Json, private val store
     ): ArtistLook? = cached("artist$MATCHING.$FIELDS:$key", ArtistLook.serializer(), maxAgeMs) {
         val candidates = searchAll(name, "musicArtist").filter { same(it.str("artistName"), name) }
         val verify = albums.isNotEmpty() || songs.isNotEmpty()
-        val id = candidates.firstOrNull { c ->
+        // Several with that name (3.5.1, Jorge, 24-nov: Omega, the merengue singer, got the photo of
+        // Omega, a Hungarian rock band, which shared one album name): the one with the most of the
+        // user's albums and songs, not the first one with any.
+        val id = (if (verify && candidates.size > 1) {
+            candidates.map { c -> c to sharedCount(c.str("artistId"), albums, songs) }
+                .filter { it.second > 0 }
+                .maxByOrNull { it.second }?.first
+        } else candidates.firstOrNull { c ->
             !verify || sharesAnAlbum(c.str("artistId"), albums) || sharesASong(c.str("artistId"), songs)
-        }?.str("artistId")
+        })?.str("artistId")
             ?: candidates.singleOrNull()?.takeIf { albums.isEmpty() && uniqueEnough(name) }?.str("artistId")
             ?: return@cached null
         val header = headerItem("artist/$id", "artistDetailHeader") ?: return@cached null
@@ -138,6 +150,7 @@ class AppleLooks(client: OkHttpClient, private val json: Json, private val store
             keyColor = header.str("keyColor"),
             wideVideo = header.video("wideVideoArtwork", "motionArtistWide16x9", "motionArtistFullscreen16x9"),
             squareVideo = header.video("videoArtwork", "motionArtistSquare1x1"),
+            namesakes = (candidates.size - 1).coerceAtLeast(0),
         )
     }
 
@@ -316,6 +329,21 @@ class AppleLooks(client: OkHttpClient, private val json: Json, private val store
         return (json.parseToJsonElement(body).jsonObject["results"] as? JsonArray).orEmpty().mapNotNull { it as? JsonObject }
     }
 
+    /** How many of [albums] and [songs] are among those of the artist [appleId] in Apple Music. */
+    private suspend fun sharedCount(appleId: String?, albums: List<String>, songs: List<String>): Int {
+        if (appleId == null) return 0
+        fun names(field: String, body: String?) = (body?.let { json.parseToJsonElement(it).jsonObject["results"] as? JsonArray }).orEmpty()
+            .mapNotNull { (it as? JsonObject)?.str(field)?.withoutExtras() }
+        fun lookup(entity: String) = "https://itunes.apple.com/lookup".toHttpUrl().newBuilder()
+            .addQueryParameter("id", appleId).addQueryParameter("entity", entity)
+            .addQueryParameter("limit", "200").addQueryParameter("country", country)
+            .build().toString()
+        val theirAlbums = if (albums.isNotEmpty()) names("collectionName", get(lookup("album"))) else emptyList()
+        val theirSongs = if (songs.isNotEmpty()) names("trackName", get(lookup("song"))) else emptyList()
+        return albums.count { mine -> theirAlbums.any { same(it, mine.withoutExtras(), loose = true) } } +
+            songs.count { mine -> theirSongs.any { same(it, mine.withoutExtras(), loose = true) } }
+    }
+
     /** Whether one of [songs] is among the Apple Music songs of the artist [appleId]. */
     private suspend fun sharesASong(appleId: String?, songs: List<String>): Boolean {
         if (appleId == null || songs.isEmpty()) return false
@@ -368,9 +396,10 @@ class AppleLooks(client: OkHttpClient, private val json: Json, private val store
         /**
          * How artists are recognised, in the keys of what is kept: when it changes, what an older
          * way did not find is looked for again (2.17.5: artists who only sing on others' songs,
-         * Rubén: «Young Thug sí tiene imagen y logo en Apple Music y no carga»).
+         * Rubén: «Young Thug sí tiene imagen y logo en Apple Music y no carga»; 3, 3.5.1: among
+         * namesakes the one sharing the most, Omega).
          */
-        private const val MATCHING = 2
+        private const val MATCHING = 3
         /** What is read of an artist, in the keys of what is kept: 2 added the moving picture (2.31.2). */
         private const val FIELDS = 2
         private const val BROWSER = "Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0 Mobile Safari/537.36"

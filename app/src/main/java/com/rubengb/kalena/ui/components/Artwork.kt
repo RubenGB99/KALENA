@@ -113,10 +113,17 @@ fun Artwork(
     val iconBehind = iconBehind && ref?.type != com.rubengb.kalena.data.radio.Radio.URL_PICTURE
     val context = LocalContext.current
     val reduceMotion = Sonora.visual.reduceMotion
+    val container = com.rubengb.kalena.ui.navigation.LocalAppContainer.current
+    // An artist whose photo Kalena has just put in Jellyfin: that one, not the one the list read
+    // before (3.5.1, Jorge: C.C. Catch stayed as initials until Kalena was opened again).
+    val fresh = if (monogram != null && ref != null && ref.type == "Primary") {
+        container.artistPhotos.freshPhotos.collectAsState().value[ref.itemId]
+    } else null
+    @Suppress("NAME_SHADOWING")
+    val ref = if (fresh != null && ref != null && ref.tag != fresh) ref.copy(tag = fresh) else ref
     // An artist with no photo on this card (or one that does not load): the photo of another card
     // of theirs, if Jellyfin has one (Rubén's note of 19-oct).
     var byName by remember(ref, monogram) { mutableStateOf(monogram != null && ref?.tag == null) }
-    val container = com.rubengb.kalena.ui.navigation.LocalAppContainer.current
     // Each new try after a failure (no connection, a timeout) asks again for what failed.
     var round by remember(ref, monogram) { mutableStateOf(0) }
     // Whether the question by name has an answer yet: until then no initials (Rubén, 10-nov:
