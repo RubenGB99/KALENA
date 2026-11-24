@@ -281,7 +281,8 @@ class PlaybackService : MediaLibraryService() {
         // removed the whole radio queue on every start (Jorge, 4-nov: «6 canciones de tu cola ya no
         // existen» with his 6 stations).
         fun checked(id: String) = !com.rubengb.kalena.data.radio.Radio.isRadio(id)
-        val ids = (0 until player.mediaItemCount).map { player.getMediaItemAt(it).mediaId }.filter(::checked)
+        val before = (0 until player.mediaItemCount).map { player.getMediaItemAt(it).mediaId }
+        val ids = before.filter(::checked)
         if (ids.isEmpty()) return
         val existing = try {
             container.library.songsByIds(ids).map { it.id }.toSet()
@@ -289,6 +290,8 @@ class PlaybackService : MediaLibraryService() {
             if (e is kotlinx.coroutines.CancellationException) throw e
             return
         }
+        // The queue changed meanwhile (Kalena Connect brought another device's, 3.5.0): not this one's to check.
+        if ((0 until player.mediaItemCount).map { player.getMediaItemAt(it).mediaId } != before) return
         val missing = (0 until player.mediaItemCount).filter { player.getMediaItemAt(it).mediaId.let { id -> checked(id) && id !in existing } }
         if (missing.isEmpty()) return
         missing.sortedDescending().forEach { player.removeMediaItem(it) }
