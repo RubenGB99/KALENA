@@ -107,7 +107,7 @@ enum class SettingsCategory(val title: String, val icon: ImageVector, val symbol
     }
 }
 
-private enum class Dialog { NONE, SWIPE_RIGHT, SWIPE_LEFT, ENDPOINTS, MODE, WIFI_Q, MOBILE_Q, NORMALIZATION, THEME, HOME_HEADER, SCREEN_MODE, PLAYLIST_NAMES, APPLE_PHOTOS, PLAYS_RESET, COLLABORATIONS, GEMINI_KEY, CONNECTION_LOG }
+private enum class Dialog { NONE, SWIPE_RIGHT, SWIPE_LEFT, ENDPOINTS, MODE, WIFI_Q, MOBILE_Q, NORMALIZATION, THEME, HOME_HEADER, SCREEN_MODE, PLAYLIST_NAMES, APPLE_PHOTOS, MOTION_COVERS, PLAYS_RESET, COLLABORATIONS, GEMINI_KEY, CONNECTION_LOG }
 
 @Composable
 fun SettingsScreen(contentPadding: PaddingValues, category: String? = null) {
@@ -281,6 +281,32 @@ private fun SettingsCategoryScreen(category: SettingsCategory, contentPadding: P
 
     when (dialog) {
         Dialog.CONNECTION_LOG -> ConnectionLogDialog(container.endpoints.log, onDismiss = { dialog = Dialog.NONE })
+        // «Portadas animadas de Apple Music» (3.6.0, Jorge, 24-nov): one to see first, or all.
+        Dialog.MOTION_COVERS -> androidx.compose.material3.AlertDialog(
+            onDismissRequest = { dialog = Dialog.NONE },
+            title = { Text("Portadas animadas de Apple Music") },
+            text = {
+                Text(
+                    "Kalena pone como portada de cada álbum de Jellyfin su portada animada de Apple Music (los primeros 8 segundos) " +
+                        "y su primer fotograma como «Miniatura», como cuando se ponen a mano. Solo en los álbumes cuya portada es la misma imagen " +
+                        "que la de Apple Music y no se mueve ya. Cada álbum tarda un poco: mejor con Wi-Fi y cargando.\n\n" +
+                        "«Probar con uno» pone solo la primera que encuentre, para verla antes de hacer las demás.",
+                )
+            },
+            confirmButton = {
+                Row {
+                    androidx.compose.material3.TextButton(onClick = {
+                        dialog = Dialog.NONE
+                        container.motionCovers.start(trial = true)
+                    }) { Text("Probar con uno") }
+                    androidx.compose.material3.TextButton(onClick = {
+                        dialog = Dialog.NONE
+                        container.motionCovers.start(trial = false)
+                    }) { Text("Todos") }
+                }
+            },
+            dismissButton = { androidx.compose.material3.TextButton(onClick = { dialog = Dialog.NONE }) { Text("Cancelar") } },
+        )
         Dialog.PLAYS_RESET -> androidx.compose.material3.AlertDialog(
             onDismissRequest = { dialog = Dialog.NONE },
             title = { Text("¿Reiniciar todas las reproducciones?") },
@@ -705,6 +731,15 @@ private fun SettingsCategoryScreen(category: SettingsCategory, contentPadding: P
                                 },
                             )
                             Divider()
+                            val motion by container.motionCovers.progress.collectAsStateWithLifecycle()
+                            val m = motion
+                            SettingClick(
+                                "Portadas animadas de Apple Music",
+                                if (m?.running == true && m.total > 0) "${m.done}/${m.total}" else null,
+                                onClick = { if (m?.running == true) container.motionCovers.stop() else dialog = Dialog.MOTION_COVERS },
+                                subtitle = motionCoversSubtitle(m),
+                            )
+                            Divider()
                             SettingSwitch(
                                 "Mantener al día con Apple Music",
                                 "Cada semana, con Wi-Fi, pone lo que falte o haya cambiado en Apple Music.",
@@ -1014,5 +1049,22 @@ private fun shareReport(context: android.content.Context, file: java.io.File) {
             addFlags(android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION)
         }
         context.startActivity(android.content.Intent.createChooser(send, "Enviar informe").addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK))
+    }
+}
+
+/** What «Portadas animadas de Apple Music» says under its name (3.6.0). */
+private fun motionCoversSubtitle(m: com.rubengb.kalena.data.artwork.MotionCovers.Progress?): String {
+    val now = m?.album?.let { " · «$it»" }.orEmpty()
+    return when {
+        m == null -> "Pone en Jellyfin la portada animada de Apple Music de tus álbumes, como cuando las pones a mano."
+        m.error != null -> m.error
+        m.running && m.total == 0 -> "Leyendo tus álbumes…"
+        m.running && m.trial -> "Buscando un álbum con portada animada…$now Toca para parar."
+        m.running -> "Poniendo… ${pluralEs(m.made, "puesta", "puestas")} hasta ahora$now. Toca para parar."
+        m.trial && m.made > 0 -> "Puesta en «${m.album}». Mírala y, si te gusta, toca para poner las demás."
+        m.trial && m.done < m.total -> "Parado. Toca para volver a empezar."
+        m.trial -> "Ningún álbum tiene una portada animada de Apple Music que sea su misma portada."
+        m.done < m.total -> "Parado en ${m.done} de ${m.total}: ${pluralEs(m.made, "puesta", "puestas")}. Toca para seguir."
+        else -> "Hecho: ${pluralEs(m.made, "portada animada puesta", "portadas animadas puestas")}. Las de los álbumes nuevos se ponen solas con «Mantener al día»."
     }
 }

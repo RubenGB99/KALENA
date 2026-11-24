@@ -17,7 +17,8 @@ import java.util.concurrent.TimeUnit
 /**
  * «Mantener al día con Apple Music» (2.17.4): once a week, on Wi-Fi and with battery, the
  * artists' photos, backgrounds and logos that Jellyfin lacks or Apple Music changed are saved in
- * Jellyfin ([ArtistPhotos.runWeekly]). Only on an administrator's device; nothing when it is off.
+ * Jellyfin ([ArtistPhotos.runWeekly]), and the moving covers of the albums added since
+ * ([MotionCovers.runWeekly]). Only on an administrator's device; nothing when it is off.
  */
 class ArtistPhotosWorker(context: Context, params: WorkerParameters) : CoroutineWorker(context, params) {
 
@@ -34,6 +35,8 @@ class ArtistPhotosWorker(context: Context, params: WorkerParameters) : Coroutine
         }
         if (!admin) return Result.success()
         container.artistPhotos.runWeekly()
+        // The albums added since, once «Portadas animadas de Apple Music» went through the library (3.6.0).
+        container.motionCovers.runWeekly()
         return Result.success()
     }
 

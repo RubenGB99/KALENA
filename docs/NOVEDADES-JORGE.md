@@ -6,6 +6,14 @@ versión y lo que cambia, sin detalles técnicos.
 
 ## Versiones nuevas
 
+### 3.6.0 — Portadas animadas automáticas (25-nov)
+- **Ajustes › Apple Music y colaboraciones › «Portadas animadas de Apple Music».** Kalena hace lo que tú
+  haces a mano: coge la portada animada de Apple Music (los primeros 8 segundos), la pone en Jellyfin como
+  portada del álbum y pone su primer fotograma como «Miniatura». Solo en álbumes cuya portada es la misma
+  imagen que la de Apple y que no se mueven ya (las que pusiste tú no se tocan).
+- **«Probar con uno»** pone solo la primera que encuentre, para que la veas antes. Si te gusta, «Todos».
+- Después, con «Mantener al día con Apple Music», las de los álbumes nuevos se ponen solas cada semana.
+
 ### 3.5.1 — Detalles de la 3.5.0 (24-nov)
 - **Artistas con logo:** el nombre se va y luego entra el logo; ya no se ven dos títulos a la vez.
 - **Fotos de artistas:** la que Kalena sube a Jellyfin sale al momento en las listas (adiós a las «CC» de

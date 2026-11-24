@@ -220,6 +220,15 @@ class AppContainer(private val app: Application) {
         appScope.launch(Dispatchers.IO) { runCatching { covers.warmUp() } }
     }
 
+    /** «Portadas animadas de Apple Music» saved in Jellyfin as animated WebP (3.6.0). */
+    val motionCovers = com.rubengb.kalena.data.artwork.MotionCovers(
+        api, library, appleLooks, animatedCovers,
+        JsonDiskCache(File(app.filesDir, "apple-motion-uploads"), json),
+        appScope,
+        sameCover = { art, ref -> com.rubengb.kalena.ui.components.sameCover(app, art, ref) },
+        frames = { url, side, fps, seconds, each -> com.rubengb.kalena.data.artwork.MotionFrames.extract(app, bareClient, url, side, fps, seconds, each) },
+    )
+
     // ---- Playback
     val playerState = PlayerSharedState()
 

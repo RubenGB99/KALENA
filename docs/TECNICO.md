@@ -321,6 +321,32 @@ ver la lista de comprobación manual más abajo.
 - Reproductor, controles y letras: campos de `AppSettings` leídos por `FullPlayer`, `PlayerControls`
   y `LyricsView`. Tema «Negro» (AMOLED) y color dinámico (Material You, Android 12+).; cabecera de artista (`HeroPhoto`): en móvil la cabecera toma la forma de la foto (`aspectRatio(shape.coerceIn(1/1,24, 1))`, la forma se lee al cargarla y hasta entonces se supone cuadrada), así la foto la llena entera y sin nada añadido; en tablet, si la foto mide menos de `WIDE_FIT_BELOW` 1,5 de ancho/alto (leído con `onPicture` de `Artwork` o `onSuccess` de Coil; hasta que carga se supone 16:9 para la ancha de Apple o el fondo de Jellyfin y 1 para la foto), se dibuja entera a todo el alto de la franja (`fillMaxHeight` + `aspectRatio`) con los lados fundidos (máscara `DstIn` en capa `Offscreen`), y a los lados `EdgeSides`: la foto leída a 200 px (`EDGE_SOURCE_PX`), y por cada fila el color medio de su 3 % exterior de cada lado (`EDGE_COLUMN`), promediado con 10 filas arriba y abajo (`EDGE_SMOOTH`; `edgeColours`, probado en `EdgeColoursTest`), pintado en rectángulos hasta el borde de la pantalla y bajo el borde fundido de la foto (`SIDE_FADE` 0,08 con curva de salida rápida); las anchas se recortan como antes (`WIDE_KEEP_TOP`); el degradado (`drawHeroFade`, en la capa propia de la cabecera): desde `SHADOW_FROM` 0,4 el color de la página con `BlendMode.Luminosity` (la foto baja a su luminosidad sin perder tono ni saturación) y desde `TINT_FROM` 0,75 el color de la página normal, ambos con smoothstep de `FADE_STEPS` 10 paradas (`smoothFrom`); sin `Luminosity` (antes de Android 10) solo el color de la página desde `FADE_FROM` 0,5
 
+## 3.6.0 — Portadas animadas de Apple Music en Jellyfin (Jorge, 24-nov)
+- Jorge: «me refiero a lo de que se busque y se ponga automáticamente», «la puse a mano, y es el mejor
+  método»; eligió la opción 1 (como a mano) y «Recortadas a ~8 s» (se acepta el salto al volver a empezar).
+- `MotionCovers` (Ajustes › Apple Music y colaboraciones, solo administradores; los dos estilos, es la
+  misma pantalla): por álbum, si su portada no es ya animada (`AnimatedCovers.animatedUrl`), Apple tiene
+  vídeo (`AppleLooks.albumVideo`), es cuadrado (`isSquare`, 2 %) y su primer fotograma es la misma imagen
+  que la portada (`sameCover`/`CoverMatch`, como el reproductor): saca 8 s a 24 fps (`MotionFrames`),
+  monta un WebP animado de 800 px (`AnimatedWebp`) con calidad 80 → 70 → 60 y luego 600 px hasta caber en
+  4,8 MB (se calcula con los primeros 24 fotogramas y se corta antes), y lo sube como «Primary»
+  (`uploadItemImage`, `image/webp`) con el fotograma 0 en JPEG como «Thumb» (Miniatura). Sin bloquear el
+  álbum (como a mano). Lo hecho se guarda en `filesDir/apple-motion-uploads` (`Done`): hecho, ya animada,
+  otra imagen o sin portada no se repiten; «sin vídeo», al mes; los fallos, la próxima vez.
+- «Probar con uno» (`start(trial = true)`): de los más nuevos a los más viejos hasta poner una, y para.
+  «Todos»: la biblioteca entera; al terminar guarda `all-done` y desde entonces `ArtistPhotosWorker`
+  (semanal, Wi-Fi y batería) hace los álbumes nuevos (`runWeekly`).
+- `MotionFrames`: lee la lista maestra HLS de Apple y elige la versión H.264 SDR más pequeña de al menos
+  800 px (`variants`/`pick`; nada de HEVC ni HDR, para que cualquier móvil la descodifique y los colores
+  salgan como en la portada); `FrameExtractor` de `media3-inspector-frame` 1.11.1 (nueva dependencia)
+  con `Presentation` cuadrada recortada, búsqueda exacta, todo en un hilo propio.
+- `AnimatedWebp`: cada fotograma se comprime como WebP quieto (`Bitmap.compress`, opaco) y su «VP8 »
+  va dentro de un «ANMF» (sin mezclar con el anterior); VP8X con la marca de animación, ANIM con bucle
+  infinito; duraciones en ms enteros que suman 8000 (41/42).
+- Pruebas: `MotionCoversTest` (archivo animado que `AnimatedCovers` reconoce, trozos, duraciones,
+  versión elegida, qué se repite). No probado en un móvil: la extracción real de fotogramas del vídeo de
+  Apple (Robolectric no descodifica vídeo), el tiempo por álbum y el peso final.
+
 ## 3.5.1 — Pulido de la 3.5.0 (vídeos de Jorge del 24-nov, tablet Material)
 - `MaterialDetail` (artista): el nombre se va en la primera mitad y el logo entra en la segunda
   (`nameOut` / `logoUp`, `LOGO_SWAP_MS` 360); antes se cruzaban y se leían los dos.
