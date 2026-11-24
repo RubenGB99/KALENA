@@ -333,13 +333,19 @@ al darle al play, quitar todo lo de la app cerrada, y el mando (botón del altav
   Después avisa a los demás (`kalena-ping`), así que el aviso llega con la nota ya escrita.
 - **Retomar** (`KalenaConnect.resumeLast`, Windows `Connect.resumeLast`): al abrir Kalena (Android: proceso
   en primer plano con sesión; Windows: al arrancar y al sacarla de la bandeja) y con un aviso si Kalena está
-  abierta, siempre que aquí no suene nada ni se maneje otro aparato. Se trae si es de otro aparato, más nueva
-  que la última nota propia (`own_at`) y no traída ya (`taken_at`). Segundo: el del otro aparato si sigue
-  sonando (su sesión); si no, el apuntado, sin adivinar más (un PC apagado paró en los últimos 10 s).
+  abierta, y al «Desconectar», siempre que aquí no suene nada ni se maneje otro aparato (la cola acabada o
+  con error cuenta como libre). Se trae si es de otro aparato y no traída ya (`taken_at`); como la nota es
+  una sola, la de otro siempre es más nueva que la propia (no se comparan relojes). Windows, que no guarda
+  su cola al cerrar, trae también la suya si el reproductor está vacío. Segundo: el del otro aparato si sigue
+  sonando (su sesión); si no, el apuntado, sin adivinar más (un PC apagado paró en los últimos 10 s). Al
+  final de la cola se apunta 0. Una parada para cargar no cuenta como pausa.
   Android carga la cola en pausa (`setMediaItems` + `prepare`, `playWhenReady = false`); Windows
   `Player.load` (estado «en frío»: el play arranca mpv en ese segundo, `seek` solo mueve la barra).
   `restoreQueue` del servicio no pisa una cola traída mientras resolvía la guardada.
-- **El otro se calla:** al empezar a sonar aquí, el aparato del que se trajo (`resumedFrom`) recibe `Pause`.
+- **El otro se calla:** al empezar a sonar aquí la canción traída (`resumedFrom`: aparato y canción), si allí
+  sigue sonando esa misma, aquí salta a su segundo de allí y allí recibe `Pause`. Una pausa que llega así
+  no reescribe la nota (al pausar solo se apunta si la nota sigue siendo de este aparato), para que no pise
+  la del que suena ahora. `validateRestoredQueue` no toca una cola que cambió mientras consultaba Jellyfin.
 - **Fuera:** `ConnectPresenceService`, `ConnectBootReceiver`, el ajuste `connectInBackground`, sus permisos
   (servicio de dispositivo conectado, arranque, batería, red) y la tarjeta remota de `PlaybackService`
   (vuelve a ser el de antes de la 3.4.0). Los canales `kalena_connect` y `kalena_connect_idle` se borran al
