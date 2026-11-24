@@ -777,10 +777,14 @@ fun MaterialArtistPage(
         when {
             !logoShown -> logoFade.snapTo(0f)
             System.nanoTime() - logoSince < 80_000_000L -> logoFade.snapTo(1f)
-            else -> logoFade.animateTo(1f, androidx.compose.animation.core.tween(220))
+            else -> logoFade.animateTo(1f, androidx.compose.animation.core.tween(LOGO_SWAP_MS))
         }
     }
     val logoIn: () -> Float = { logoFade.value }
+    // One after the other, never both (Jorge's video of 24-nov, CA7RIEL & Paco Amoroso on the
+    // tablet: halfway the written name and the logo showed one over the other, two titles at once).
+    val nameOut: () -> Float = { clamp01(logoFade.value * 2f) }
+    val logoUp: () -> Float = { clamp01(logoFade.value * 2f - 1f) }
     val density = LocalDensity.current
     val tablet = LocalLayoutClass.current != LayoutClass.COMPACT
     val list = listState ?: rememberLazyListState()
@@ -1012,7 +1016,7 @@ fun MaterialArtistPage(
                 Text(
                     name, maxLines = 1, overflow = TextOverflow.Ellipsis,
                     // With the logo shown, the name comes in as the header folds (and the logo goes).
-                    modifier = Modifier.semantics { heading() }.graphicsLayer { alpha = 1f - logoIn() * (1f - clamp01((q() - 0.25f) / 0.35f)) },
+                    modifier = Modifier.semantics { heading() }.graphicsLayer { alpha = 1f - nameOut() * (1f - clamp01((q() - 0.25f) / 0.35f)) },
                     style = TextStyle(
                         fontFamily = materialFamily, fontSize = lerpF(big, 16f, pc).sp, lineHeight = lerpF(big + 4f, 22f, pc).sp,
                         fontWeight = FontWeight(lerpF(650f, 500f, pc).roundToInt()), letterSpacing = lerpF(-0.5f, 0f, pc).sp, color = Color.White.copy(alpha = 1f).let { lerp(it, scheme.onSurface, pc) },
@@ -1052,7 +1056,7 @@ fun MaterialArtistPage(
             val logoP = ms.getOrNull(2)?.measure(Constraints.fixed(logoW, logoH))
             layout(c.maxWidth, c.maxHeight) {
                 logoP?.placeWithLayer(((cw - logoW) / 2).roundToInt(), (startY + nameP.height - logoH).roundToInt()) {
-                    alpha = logoIn() * (1f - clamp01(p / 0.35f))
+                    alpha = logoUp() * (1f - clamp01(p / 0.35f))
                 }
                 nameP.place(nx.roundToInt(), ny.roundToInt())
                 faceP.placeWithLayer(gx.roundToInt(), (barMid - 16.dp.toPx()).roundToInt()) { alpha = f; val s = lerpF(0.6f, 1f, f); scaleX = s; scaleY = s }
@@ -1060,6 +1064,9 @@ fun MaterialArtistPage(
         }
     }
 }
+
+/** The written name goes, then the logo comes (half each). */
+private const val LOGO_SWAP_MS = 360
 
 /** `.round-btn`: 56 round in secondary-container; pressed its corners go to 16 and it shrinks to 94 %. */
 @Composable
