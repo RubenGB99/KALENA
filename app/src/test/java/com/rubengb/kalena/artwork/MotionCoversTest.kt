@@ -85,7 +85,11 @@ class MotionCoversTest {
         val s = still(Color.MAGENTA, 32)
         val chunks = AnimatedWebp.pictureChunks(s)
         assertTrue(String(chunks, 0, 4, Charsets.US_ASCII) in setOf("VP8 ", "VP8L"))
-        assertEquals(s.size - 12, chunks.size)
+        // Only the picture: not the VP8X header nor the colour profile Android may write (Robolectric
+        // writes one: 632 bytes in all, 70 of picture).
+        assertTrue(chunks.size <= s.size - 12)
+        val length = (chunks[4].toInt() and 0xFF) or ((chunks[5].toInt() and 0xFF) shl 8) or ((chunks[6].toInt() and 0xFF) shl 16)
+        assertEquals(8 + length + (length and 1), chunks.size)
     }
 
     @Test fun theVersionOfApplesVideoTaken() {
