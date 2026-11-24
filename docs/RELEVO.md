@@ -6,13 +6,11 @@
 ## 0. Ahora (24-nov)
 - **3.5.0 + Windows 1.10.0** publicadas (PR #364 y #365): Kalena Connect retoma la última canción en vez
   de seguir solo; fotos de artistas, gesto atrás, letras. Ver `docs/CONTEXTO.md` y `docs/TECNICO.md`.
-- **Siguiente, 3.5.1** (vídeos de Jorge del 24-nov, tablet Material):
-  1. Mini → panel de la derecha: la carátula que vuela tapa el título («ast Emotion»), la caja crece
-     oscura con la portadita y el contenido llega tarde, y asoma el mini viejo junto a la barra
-     (`MaterialPlayerOverlay`, ghost y `PANEL_HANDOFF` en `MainScaffold`). Medir con las auditorías.
-  2. Foto de artista que falla una vez y se queda en iniciales hasta reiniciar (C.C. Catch): en
-     `Artwork`, con `missing && tries >= 1` deja de reintentar.
-- **Después, 3.6.0**: portadas animadas automáticas «como Jorge a mano» (eligió la opción 1): Apple
+- **3.5.1** publicada (PR #366, run 45489021036): nombre/logo sin pisarse, foto recién subida al
+  momento (C.C. Catch), homónimos de Apple Music (lista en «Revisar la biblioteca»), mini → panel de
+  la tablet sin el mini viejo. Pendiente: el logo o la foto ancha de un homónimo equivocado subidos
+  antes se quedan en Jellyfin (Kalena no los borra).
+- **Siguiente, 3.6.0**: portadas animadas automáticas «como Jorge a mano» (eligió la opción 1): Apple
   Music → misma foto (`sameCover`) → fotogramas con `media3-inspector-frame` (FrameExtractor, HLS) →
   WebP animado montado a mano (cada fotograma `Bitmap.compress(WEBP)` en chunks ANMF) → subir a
   Jellyfin como Primary, la quieta como «Miniatura»; una vez por álbum, en segundo plano con wifi.
