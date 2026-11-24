@@ -321,6 +321,46 @@ ver la lista de comprobación manual más abajo.
 - Reproductor, controles y letras: campos de `AppSettings` leídos por `FullPlayer`, `PlayerControls`
   y `LyricsView`. Tema «Negro» (AMOLED) y color dinámico (Material You, Android 12+).; cabecera de artista (`HeroPhoto`): en móvil la cabecera toma la forma de la foto (`aspectRatio(shape.coerceIn(1/1,24, 1))`, la forma se lee al cargarla y hasta entonces se supone cuadrada), así la foto la llena entera y sin nada añadido; en tablet, si la foto mide menos de `WIDE_FIT_BELOW` 1,5 de ancho/alto (leído con `onPicture` de `Artwork` o `onSuccess` de Coil; hasta que carga se supone 16:9 para la ancha de Apple o el fondo de Jellyfin y 1 para la foto), se dibuja entera a todo el alto de la franja (`fillMaxHeight` + `aspectRatio`) con los lados fundidos (máscara `DstIn` en capa `Offscreen`), y a los lados `EdgeSides`: la foto leída a 200 px (`EDGE_SOURCE_PX`), y por cada fila el color medio de su 3 % exterior de cada lado (`EDGE_COLUMN`), promediado con 10 filas arriba y abajo (`EDGE_SMOOTH`; `edgeColours`, probado en `EdgeColoursTest`), pintado en rectángulos hasta el borde de la pantalla y bajo el borde fundido de la foto (`SIDE_FADE` 0,08 con curva de salida rápida); las anchas se recortan como antes (`WIDE_KEEP_TOP`); el degradado (`drawHeroFade`, en la capa propia de la cabecera): desde `SHADOW_FROM` 0,4 el color de la página con `BlendMode.Luminosity` (la foto baja a su luminosidad sin perder tono ni saturación) y desde `TINT_FROM` 0,75 el color de la página normal, ambos con smoothstep de `FADE_STEPS` 10 paradas (`smoothFrom`); sin `Luminosity` (antes de Android 10) solo el color de la página desde `FADE_FROM` 0,5
 
+## 3.6.0 — Portadas animadas de Apple Music en Jellyfin (Jorge, 24-nov)
+- Jorge: «me refiero a lo de que se busque y se ponga automáticamente», «la puse a mano, y es el mejor
+  método»; eligió la opción 1 (como a mano) y «Recortadas a ~8 s» (se acepta el salto al volver a empezar).
+- `MotionCovers` (Ajustes › Apple Music y colaboraciones, solo administradores; los dos estilos, es la
+  misma pantalla). Por álbum, solo si:
+  - se sabe seguro que su portada es quieta (`AnimatedCovers.checkAnimated`: `null` si Jellyfin no
+    contesta, y entonces no se toca: nunca se pisa una animada puesta a mano);
+  - Apple tiene vídeo (`AppleLooks.albumVideo` con `failed`: sin respuesta de Apple no es «sin vídeo»);
+  - el vídeo es cuadrado (`isSquare`, 2 %);
+  - su primer fotograma es la misma imagen que la portada (`sameCover`/`CoverMatch`, como el reproductor).
+- Una sola lectura del vídeo (`encode`): 8 s a 24 fps (`MotionFrames`); los 24 primeros fotogramas se
+  escriben de las cinco maneras de `WAYS` (800 px a calidad 80/70/60, 600 px a 70/60) y sigue solo la
+  mejor que cabría entera en el 90 % de 4,8 MB. Menos de 3 s de vídeo: `TOO_SHORT`; nada cabe: `TOO_BIG`.
+- Se sube primero el fotograma 0 en JPEG como «Thumb» (Miniatura) y luego el WebP como «Primary»
+  (`uploadItemImage`; el base64 se escribe directo en la petición, `Base64Body`); si falla cualquiera, el
+  álbum queda para otra vez. Sin bloquear el álbum (como a mano).
+- Lo hecho se guarda por servidor en `filesDir/apple-motion-uploads` (`Done`, con la etiqueta de la
+  portada): hecho no se repite; ya animada, otra imagen, sin portada, corto o grande, solo si cambia la
+  portada; «sin vídeo», al mes o si cambia la portada; los fallos, la próxima vez. La pausa con Apple
+  solo cuando se le preguntó; el recuento y «Probar con uno» solo cuentan lo puesto en esa pasada.
+- «Probar con uno» (`start(trial = true)`): de los más nuevos a los más viejos hasta poner una, y para.
+  «Todos»: la biblioteca entera; al terminar guarda `all-done` y desde entonces `MotionCoversWorker`
+  (diario, Wi-Fi y cargando, si «Mantener al día» está encendido) hace los nuevos y los que fallaron
+  (`runNew`); si el sistema lo corta, sigue al día siguiente. Una pasada cada vez (`Mutex`).
+- `MotionFrames`: lee la lista maestra HLS de Apple y elige la versión H.264 SDR más pequeña de al menos
+  800 px (`variants`/`pick`; nada de HEVC ni HDR); `FrameExtractor` de `media3-inspector-frame` 1.11.1
+  (nueva dependencia) con descodificador del móvil (`MediaCodecSelector.DEFAULT`: colores bien con
+  BT.709), `Presentation` cuadrada recortada, búsqueda exacta, los trozos por la caché de vídeos de
+  portada (`motionCache`) y todo en un hilo propio; si un fotograma tarda más de 30 s se cancela; un
+  vídeo más corto acaba donde acaba.
+- `AnimatedWebp`: cada fotograma se comprime como WebP quieto (`Bitmap.compress`, opaco) y su «VP8 »
+  va dentro de un «ANMF» (sin mezclar con el anterior); VP8X con la marca de animación, ANIM con bucle
+  infinito; duraciones en ms enteros que suman 8000 (41/42).
+- Revisión independiente hecha y arreglada (portada animada a mano pisada si Jellyfin no contestaba,
+  fallos de Apple tomados como «sin vídeo», vídeos cortos, seis lecturas del vídeo por álbum, Miniatura
+  sin comprobar, recuentos, pasadas a la vez, memoria, servidores).
+- Pruebas: `MotionCoversTest` (archivo animado que `AnimatedCovers` reconoce, trozos, duraciones,
+  versión elegida, qué se repite). No probado en un móvil: la extracción real de fotogramas del vídeo de
+  Apple (Robolectric no descodifica vídeo), el tiempo por álbum y el peso final.
+
 ## 3.5.1 — Pulido de la 3.5.0 (vídeos de Jorge del 24-nov, tablet Material)
 - `MaterialDetail` (artista): el nombre se va en la primera mitad y el logo entra en la segunda
   (`nameOut` / `logoUp`, `LOGO_SWAP_MS` 360); antes se cruzaban y se leían los dos.

@@ -187,7 +187,13 @@ class AppleLooks(client: OkHttpClient, private val json: Json, private val store
      * The album's moving cover in Apple Music (Jorge, 12-nov), when it has one: the square HLS
      * video of its page's header. Null: not in Apple Music, or no moving cover.
      */
-    suspend fun albumVideo(key: String, title: String, artist: String): AppleVideo? = cached("albumvideo3:$key", AppleVideo.serializer()) {
+    suspend fun albumVideo(
+        key: String,
+        title: String,
+        artist: String,
+        /** Told when Apple could not be asked (3.6.0: not «no moving cover» for a month). */
+        failed: (() -> Unit)? = null,
+    ): AppleVideo? = cached("albumvideo3:$key", AppleVideo.serializer(), failed = failed) {
         // The same edition first: «Short n' Sweet (Deluxe)» took the first «Short n' Sweet», the
         // normal one, and its moving cover, another picture (Rubén, 13-nov). Whether it is the
         // same picture is still looked at before showing it (AppleMotionCover, CoverMatch).

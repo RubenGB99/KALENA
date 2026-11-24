@@ -33,6 +33,7 @@ class KalenaApp : Application(), SingletonImageLoader.Factory {
         }
         com.rubengb.kalena.data.update.UpdateCheckWorker.schedule(this)
         com.rubengb.kalena.data.artwork.ArtistPhotosWorker.schedule(this)
+        com.rubengb.kalena.data.artwork.MotionCoversWorker.schedule(this)
         removeLyricsAi()
         // «Mejorar todas las letras» going on and waiting for its turn: Kalena on screen starts it now (3.1.4).
         container.appScope.launch(kotlinx.coroutines.Dispatchers.Main) {
