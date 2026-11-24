@@ -1,5 +1,1 @@
-KEEP AppAuditTabletShots.playerOpensAndCloses real_superestrella.png
-SUITE
-PlayerAuditTabletShots
-AppAuditTabletShots
-AppAuditShots
+ArtistInitialsShots
