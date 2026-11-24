@@ -53,19 +53,22 @@ object MotionFrames {
     }
 
     /**
-     * Each picture of the first [seconds] of the video at [masterUrl], at [fps] a second, cut to a
+     * Each picture of the first [seconds] of the video at [masterUrl], at [fps] a second, as a
      * square of [side] px, given to [onFrame] in order (it may stop early by returning false). The
-     * bitmap is only good during the call.
+     * bitmap is only good during the call. Returns how many were given: fewer when the video is
+     * shorter. The pieces of the video are read through [sources] (kept on the phone), so the exact
+     * seek of each picture does not download them again.
      */
     suspend fun extract(
         context: Context,
         client: OkHttpClient,
+        sources: androidx.media3.datasource.DataSource.Factory,
         masterUrl: String,
         side: Int,
         fps: Int,
         seconds: Int,
         onFrame: suspend (index: Int, bitmap: Bitmap) -> Boolean,
-    ) {
+    ): Int {
         val master = withContext(kotlinx.coroutines.Dispatchers.IO) {
             client.newCall(Request.Builder().url(masterUrl).build()).execute().use { r ->
                 if (!r.isSuccessful) error("HTTP ${r.code}")
@@ -76,21 +79,40 @@ object MotionFrames {
         val url = if (master.contains("#EXT-X-STREAM-INF")) pick(variants(master, masterUrl), side)?.url ?: error("no version") else masterUrl
         // FrameExtractor wants every call from the same thread.
         val executor = Executors.newSingleThreadExecutor()
+        var given = 0
         try {
             withContext(executor.asCoroutineDispatcher()) {
                 val item = MediaItem.Builder().setUri(url).setMimeType(MimeTypes.APPLICATION_M3U8).build()
                 FrameExtractor.Builder(context, item)
+                    .setMediaSourceFactory(androidx.media3.exoplayer.source.DefaultMediaSourceFactory(sources))
+                    // The phone's own decoder: faster, and right colours for Apple's BT.709 videos
+                    // (FrameExtractor's notes; its software default can wash them out).
+                    .setMediaCodecSelector(androidx.media3.exoplayer.mediacodec.MediaCodecSelector.DEFAULT)
                     .setEffects(listOf(Presentation.createForWidthAndHeight(side, side, Presentation.LAYOUT_SCALE_TO_FIT_WITH_CROP)))
                     .build().use { extractor ->
-                        val count = fps * seconds
-                        for (i in 0 until count) {
+                        for (i in 0 until fps * seconds) {
                             val atMs = Math.round(i * 1000.0 / fps)
-                            val frame = extractor.getFrame(atMs).get(FRAME_TIMEOUT_S, TimeUnit.SECONDS)
+                            val future = extractor.getFrame(atMs)
+                            val frame = try {
+                                future.get(FRAME_TIMEOUT_S, TimeUnit.SECONDS)
+                            } catch (e: java.util.concurrent.TimeoutException) {
+                                // Let go, or every album after this one would wait behind it.
+                                future.cancel(true)
+                                throw e
+                            } catch (e: java.util.concurrent.ExecutionException) {
+                                // Past the end of a shorter video: what there is.
+                                if (i > 0) break else throw e
+                            }
+                            // Exactly [side] × [side] (each frame of the file must have the file's size).
+                            val picture = if (frame.bitmap.width == side && frame.bitmap.height == side) frame.bitmap
+                            else Bitmap.createScaledBitmap(frame.bitmap, side, side, true)
                             val keepOn = try {
-                                onFrame(i, frame.bitmap)
+                                onFrame(i, picture)
                             } finally {
+                                if (picture !== frame.bitmap) picture.recycle()
                                 frame.bitmap.recycle()
                             }
+                            given = i + 1
                             if (!keepOn) break
                         }
                     }
@@ -98,6 +120,7 @@ object MotionFrames {
         } finally {
             executor.shutdown()
         }
+        return given
     }
 
     private const val FRAME_TIMEOUT_S = 30L

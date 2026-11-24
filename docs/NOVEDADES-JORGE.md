@@ -12,7 +12,8 @@ versión y lo que cambia, sin detalles técnicos.
   portada del álbum y pone su primer fotograma como «Miniatura». Solo en álbumes cuya portada es la misma
   imagen que la de Apple y que no se mueven ya (las que pusiste tú no se tocan).
 - **«Probar con uno»** pone solo la primera que encuentre, para que la veas antes. Si te gusta, «Todos».
-- Después, con «Mantener al día con Apple Music», las de los álbumes nuevos se ponen solas cada semana.
+- Después, con «Mantener al día con Apple Music», las de los álbumes nuevos se ponen solas (un rato cada
+  día, con Wi-Fi y el móvil cargando).
 
 ### 3.5.1 — Detalles de la 3.5.0 (24-nov)
 - **Artistas con logo:** el nombre se va y luego entra el logo; ya no se ven dos títulos a la vez.

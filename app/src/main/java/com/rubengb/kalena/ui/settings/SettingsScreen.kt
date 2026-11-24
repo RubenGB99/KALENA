@@ -737,7 +737,7 @@ private fun SettingsCategoryScreen(category: SettingsCategory, contentPadding: P
                                 "Portadas animadas de Apple Music",
                                 if (m?.running == true && m.total > 0) "${m.done}/${m.total}" else null,
                                 onClick = { if (m?.running == true) container.motionCovers.stop() else dialog = Dialog.MOTION_COVERS },
-                                subtitle = motionCoversSubtitle(m),
+                                subtitle = motionCoversSubtitle(m, s.appleSync),
                             )
                             Divider()
                             SettingSwitch(
@@ -1053,18 +1053,20 @@ private fun shareReport(context: android.content.Context, file: java.io.File) {
 }
 
 /** What «Portadas animadas de Apple Music» says under its name (3.6.0). */
-private fun motionCoversSubtitle(m: com.rubengb.kalena.data.artwork.MotionCovers.Progress?): String {
+private fun motionCoversSubtitle(m: com.rubengb.kalena.data.artwork.MotionCovers.Progress?, keepUp: Boolean): String {
     val now = m?.album?.let { " · «$it»" }.orEmpty()
+    val unchecked = if (m != null && m.failed > 0) " ${pluralEs(m.failed, "álbum no se pudo comprobar", "álbumes no se pudieron comprobar")} (sin respuesta de Apple o de Jellyfin)." else ""
     return when {
         m == null -> "Pone en Jellyfin la portada animada de Apple Music de tus álbumes, como cuando las pones a mano."
         m.error != null -> m.error
         m.running && m.total == 0 -> "Leyendo tus álbumes…"
-        m.running && m.trial -> "Buscando un álbum con portada animada…$now Toca para parar."
+        m.running && m.trial -> "Buscando un álbum con portada animada… (${m.done}/${m.total})$now. Toca para parar."
         m.running -> "Poniendo… ${pluralEs(m.made, "puesta", "puestas")} hasta ahora$now. Toca para parar."
         m.trial && m.made > 0 -> "Puesta en «${m.album}». Mírala y, si te gusta, toca para poner las demás."
         m.trial && m.done < m.total -> "Parado. Toca para volver a empezar."
-        m.trial -> "Ningún álbum tiene una portada animada de Apple Music que sea su misma portada."
+        m.trial -> "No se encontró ningún álbum nuevo para poner.$unchecked"
         m.done < m.total -> "Parado en ${m.done} de ${m.total}: ${pluralEs(m.made, "puesta", "puestas")}. Toca para seguir."
-        else -> "Hecho: ${pluralEs(m.made, "portada animada puesta", "portadas animadas puestas")}. Las de los álbumes nuevos se ponen solas con «Mantener al día»."
+        else -> "Hecho: ${pluralEs(m.made, "portada animada puesta", "portadas animadas puestas")}.$unchecked" +
+            if (keepUp) " Las de los álbumes nuevos se ponen solas con «Mantener al día»." else ""
     }
 }

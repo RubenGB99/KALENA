@@ -76,11 +76,18 @@ class AnimatedCovers(
         if (loaded && known["${ref.itemId}:${ref.tag}:${ref.type}"] == true) JellyfinUrls.originalImage(ref.itemId, ref.tag, ref.type) else null
 
     /** The original file of [ref] if it is animated, null otherwise (or if it cannot be read). */
-    suspend fun animatedUrl(ref: ArtworkRef): String? {
+    suspend fun animatedUrl(ref: ArtworkRef): String? =
+        if (checkAnimated(ref) == true) JellyfinUrls.originalImage(ref.itemId, ref.tag, ref.type) else null
+
+    /**
+     * Whether [ref] is an animated file: null when it could not be read (3.6.0: «not known» is not
+     * «still», so a moving cover put by hand is never replaced because Jellyfin did not answer).
+     */
+    suspend fun checkAnimated(ref: ArtworkRef): Boolean? {
         val key = "${ref.itemId}:${ref.tag}:${ref.type}"
         val url = JellyfinUrls.originalImage(ref.itemId, ref.tag, ref.type)
         if (!loaded) withContext(Dispatchers.IO) { load() }
-        known[key]?.let { return if (it) url else null }
+        known[key]?.let { return it }
         val animated = withContext(Dispatchers.IO) {
             try {
                 val request = Request.Builder().url(url).header("Range", "bytes=0-$HEADER_BYTES").build()
@@ -100,7 +107,7 @@ class AnimatedCovers(
         } ?: return null
         known[key] = animated
         withContext(Dispatchers.IO) { keep(key, animated) }
-        return if (animated) url else null
+        return animated
     }
 
     /** Everything known forgotten (asked again as covers show). */

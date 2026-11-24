@@ -5,7 +5,7 @@
       "date": "2026-11-25",
       "changes": [
         { "type": "novedad", "text": "Ajustes › Apple Music: «Portadas animadas de Apple Music» pone en Jellyfin la portada animada de tus álbumes (8 segundos) y su primer fotograma como «Miniatura», como cuando las pones a mano. «Probar con uno» hace solo la primera para verla antes" },
-        { "type": "novedad", "text": "Con «Mantener al día con Apple Music», las portadas animadas de los álbumes nuevos se ponen solas cada semana (una vez hecha toda la biblioteca)" }
+        { "type": "novedad", "text": "Con «Mantener al día con Apple Music», las portadas animadas de los álbumes nuevos se ponen solas, con Wi-Fi y cargando (una vez hecha toda la biblioteca)" }
       ]
     },
     {

@@ -113,12 +113,18 @@ class MotionCoversTest {
 
     @Test fun whichAlbumsAreLookedAtAgain() {
         val now = 100L * 24 * 60 * 60 * 1000
-        fun done(r: MotionCovers.Result, daysAgo: Int) = MotionCovers.Done(r.name, now - daysAgo * 24L * 60 * 60 * 1000)
-        val retry = { d: MotionCovers.Done -> MotionCovers.shouldRetry(d, now) }
+        fun done(r: MotionCovers.Result, daysAgo: Int, tag: String? = "t1") = MotionCovers.Done(r.name, now - daysAgo * 24L * 60 * 60 * 1000, tag)
+        val retry = { d: MotionCovers.Done -> MotionCovers.shouldRetry(d, "t1", now) }
         assertFalse(retry(done(MotionCovers.Result.MADE, 400)))
+        assertFalse("made: not again even with another cover", retry(done(MotionCovers.Result.MADE, 1, tag = "t0")))
         assertFalse(retry(done(MotionCovers.Result.OTHER_PICTURE, 400)))
+        assertTrue("its cover changed since: looked at again", retry(done(MotionCovers.Result.OTHER_PICTURE, 1, tag = "t0")))
+        assertFalse(retry(done(MotionCovers.Result.ALREADY_ANIMATED, 400)))
+        assertFalse(retry(done(MotionCovers.Result.TOO_SHORT, 400)))
         assertFalse(retry(done(MotionCovers.Result.NO_VIDEO, 10)))
         assertTrue(retry(done(MotionCovers.Result.NO_VIDEO, 40)))
         assertTrue(retry(done(MotionCovers.Result.FAILED, 0)))
+        assertTrue(MotionCovers.isSquare(1000, 1000))
+        assertFalse(MotionCovers.isSquare(1000, 1333))
     }
 }

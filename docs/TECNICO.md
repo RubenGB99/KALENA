@@ -325,24 +325,38 @@ ver la lista de comprobación manual más abajo.
 - Jorge: «me refiero a lo de que se busque y se ponga automáticamente», «la puse a mano, y es el mejor
   método»; eligió la opción 1 (como a mano) y «Recortadas a ~8 s» (se acepta el salto al volver a empezar).
 - `MotionCovers` (Ajustes › Apple Music y colaboraciones, solo administradores; los dos estilos, es la
-  misma pantalla): por álbum, si su portada no es ya animada (`AnimatedCovers.animatedUrl`), Apple tiene
-  vídeo (`AppleLooks.albumVideo`), es cuadrado (`isSquare`, 2 %) y su primer fotograma es la misma imagen
-  que la portada (`sameCover`/`CoverMatch`, como el reproductor): saca 8 s a 24 fps (`MotionFrames`),
-  monta un WebP animado de 800 px (`AnimatedWebp`) con calidad 80 → 70 → 60 y luego 600 px hasta caber en
-  4,8 MB (se calcula con los primeros 24 fotogramas y se corta antes), y lo sube como «Primary»
-  (`uploadItemImage`, `image/webp`) con el fotograma 0 en JPEG como «Thumb» (Miniatura). Sin bloquear el
-  álbum (como a mano). Lo hecho se guarda en `filesDir/apple-motion-uploads` (`Done`): hecho, ya animada,
-  otra imagen o sin portada no se repiten; «sin vídeo», al mes; los fallos, la próxima vez.
+  misma pantalla). Por álbum, solo si:
+  - se sabe seguro que su portada es quieta (`AnimatedCovers.checkAnimated`: `null` si Jellyfin no
+    contesta, y entonces no se toca: nunca se pisa una animada puesta a mano);
+  - Apple tiene vídeo (`AppleLooks.albumVideo` con `failed`: sin respuesta de Apple no es «sin vídeo»);
+  - el vídeo es cuadrado (`isSquare`, 2 %);
+  - su primer fotograma es la misma imagen que la portada (`sameCover`/`CoverMatch`, como el reproductor).
+- Una sola lectura del vídeo (`encode`): 8 s a 24 fps (`MotionFrames`); los 24 primeros fotogramas se
+  escriben de las cinco maneras de `WAYS` (800 px a calidad 80/70/60, 600 px a 70/60) y sigue solo la
+  mejor que cabría entera en el 90 % de 4,8 MB. Menos de 3 s de vídeo: `TOO_SHORT`; nada cabe: `TOO_BIG`.
+- Se sube primero el fotograma 0 en JPEG como «Thumb» (Miniatura) y luego el WebP como «Primary»
+  (`uploadItemImage`; el base64 se escribe directo en la petición, `Base64Body`); si falla cualquiera, el
+  álbum queda para otra vez. Sin bloquear el álbum (como a mano).
+- Lo hecho se guarda por servidor en `filesDir/apple-motion-uploads` (`Done`, con la etiqueta de la
+  portada): hecho no se repite; ya animada, otra imagen, sin portada, corto o grande, solo si cambia la
+  portada; «sin vídeo», al mes o si cambia la portada; los fallos, la próxima vez. La pausa con Apple
+  solo cuando se le preguntó; el recuento y «Probar con uno» solo cuentan lo puesto en esa pasada.
 - «Probar con uno» (`start(trial = true)`): de los más nuevos a los más viejos hasta poner una, y para.
-  «Todos»: la biblioteca entera; al terminar guarda `all-done` y desde entonces `ArtistPhotosWorker`
-  (semanal, Wi-Fi y batería) hace los álbumes nuevos (`runWeekly`).
+  «Todos»: la biblioteca entera; al terminar guarda `all-done` y desde entonces `MotionCoversWorker`
+  (diario, Wi-Fi y cargando, si «Mantener al día» está encendido) hace los nuevos y los que fallaron
+  (`runNew`); si el sistema lo corta, sigue al día siguiente. Una pasada cada vez (`Mutex`).
 - `MotionFrames`: lee la lista maestra HLS de Apple y elige la versión H.264 SDR más pequeña de al menos
-  800 px (`variants`/`pick`; nada de HEVC ni HDR, para que cualquier móvil la descodifique y los colores
-  salgan como en la portada); `FrameExtractor` de `media3-inspector-frame` 1.11.1 (nueva dependencia)
-  con `Presentation` cuadrada recortada, búsqueda exacta, todo en un hilo propio.
+  800 px (`variants`/`pick`; nada de HEVC ni HDR); `FrameExtractor` de `media3-inspector-frame` 1.11.1
+  (nueva dependencia) con descodificador del móvil (`MediaCodecSelector.DEFAULT`: colores bien con
+  BT.709), `Presentation` cuadrada recortada, búsqueda exacta, los trozos por la caché de vídeos de
+  portada (`motionCache`) y todo en un hilo propio; si un fotograma tarda más de 30 s se cancela; un
+  vídeo más corto acaba donde acaba.
 - `AnimatedWebp`: cada fotograma se comprime como WebP quieto (`Bitmap.compress`, opaco) y su «VP8 »
   va dentro de un «ANMF» (sin mezclar con el anterior); VP8X con la marca de animación, ANIM con bucle
   infinito; duraciones en ms enteros que suman 8000 (41/42).
+- Revisión independiente hecha y arreglada (portada animada a mano pisada si Jellyfin no contestaba,
+  fallos de Apple tomados como «sin vídeo», vídeos cortos, seis lecturas del vídeo por álbum, Miniatura
+  sin comprobar, recuentos, pasadas a la vez, memoria, servidores).
 - Pruebas: `MotionCoversTest` (archivo animado que `AnimatedCovers` reconoce, trozos, duraciones,
   versión elegida, qué se repite). No probado en un móvil: la extracción real de fotogramas del vídeo de
   Apple (Robolectric no descodifica vídeo), el tiempo por álbum y el peso final.
