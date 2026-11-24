@@ -871,7 +871,12 @@ private fun MaterialCardPage(
         val sx = to.width / from.width
         val sy = to.height / from.height
         // Its corner, as a part of its size: a circle stays round until it starts growing.
-        val corner = origin.radiusPx / card.width + (heroRadius / crop.width - origin.radiusPx / card.width) * travel
+        // An artist's round photo stays round all the way, also into a wide header (Jorge, 24-nov:
+        // «algunas fotos en la transición se ponen cuadradas»: Omega, Keyshia Cole on the tablet);
+        // the window then opens out of the circle.
+        val roundArtist = kind == PageKind.ARTIST && origin.radiusPx >= card.width / 2f - 1f
+        val heroCorner = if (roundArtist) 0.5f else heroRadius / crop.width
+        val corner = origin.radiusPx / card.width + (heroCorner - origin.radiusPx / card.width) * travel
         val coverRadius = corner * from.width
         return CoverMorph(
             clip = lerpRect(from, Rect(Offset.Zero, Size(page.size.width.toFloat(), page.size.height.toFloat())), open),
@@ -881,7 +886,8 @@ private fun MaterialCardPage(
             translationY = to.top - from.top * sy,
             open = open,
             stand = crop,
-            standRadius = heroRadius,
+            // (A round artist's photo standing in for a header still loading: round, opening with the window.)
+            standRadius = if (roundArtist) crop.width / 2f * (1f - open) + heroRadius * open else heroRadius,
             // The card's picture (already loaded) travels: the page's own cover may still be
             // loading (a frame with no cover at all, measured). It gives way to the page's own as
             // the window opens; a page with no cover laid out yet keeps it until it has one.

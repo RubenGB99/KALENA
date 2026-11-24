@@ -353,6 +353,17 @@ al darle al play, quitar todo lo de la app cerrada, y el mando (botón del altav
   suelta (`autoFollowed`). Windows: `followOthers` ya no sigue a nadie, solo retoma; la bandeja se queda
   (la música sigue y los demás pueden mandarle música), con su texto de Ajustes al día.
 
+### En la misma 3.5.0: fotos de artistas (vídeos de Jorge del 24-nov, tablet, Material)
+- `CardTransform.MaterialCardPage.cover`: con página de artista y tarjeta redonda (`roundArtist`), la
+  foto viaja redonda hasta el final aunque la cabecera sea la foto ancha (antes iba a la esquina de la
+  cabecera, 0, y se volvía cuadrada); la ventana se abre desde el círculo y la foto de reserva
+  (`standRadius`) se redondea igual.
+- `MaterialPages` (página de artista): `look` con `forArtist(id)`, como la de Galaxy: una foto cambiada a
+  mano no la tapan las de Apple (Omega salía con la foto ancha de otro Omega). `ArtistPhotos.sync`: la
+  foto a mano tampoco se reemplaza en Material (antes «en Material prevalece Apple», 11-nov; la norma del
+  18-nov la deja igual en los dos estilos).
+- Pendiente de saber: C.C. Catch sale con iniciales en la lista y con foto en su página.
+
 ## 3.4.0 — Kalena Connect con Kalena cerrada (Jorge, 23-nov)
 - `ConnectPresenceService` (servicio en primer plano `connectedDevice`, permisos `FOREGROUND_SERVICE_CONNECTED_DEVICE`
   + `CHANGE_NETWORK_STATE`): mantiene `KalenaConnect` despierto (`setBackgroundAwake`). Canal
