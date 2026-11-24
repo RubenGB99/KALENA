@@ -1,5 +1,6 @@
 name: Capturas 3.2.1 (rama de Leo)
 on:
+  workflow_dispatch:
   push:
     branches: [ leo/v350 ]
     paths: [ .github/workflows/v321-shots.yml, .github/v321-classes.txt, app/** ]
