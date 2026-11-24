@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.rubengb.kalena.desktop.PlayerTest" tests="10" skipped="0" failures="0" errors="0" timestamp="2026-11-24T13:36:29.987Z" hostname="runnervm0hi8g" time="0.445">
+  <properties/>
+  <testcase name="theNextSongWaitsBehindTheCurrentOne" classname="com.rubengb.kalena.desktop.PlayerTest" time="0.097"/>
+  <testcase name="previousRestartsASongAlreadyGoing" classname="com.rubengb.kalena.desktop.PlayerTest" time="0.006"/>
+  <testcase name="movingASongChangesWhatFollows" classname="com.rubengb.kalena.desktop.PlayerTest" time="0.008"/>
+  <testcase name="theTokenNeverGoesInTheSongsAddress" classname="com.rubengb.kalena.desktop.PlayerTest" time="0.246"/>
+  <testcase name="theLastSongEndsTheQueueUnlessRepeating" classname="com.rubengb.kalena.desktop.PlayerTest" time="0.008"/>
+  <testcase name="aStationStopsAndComesBackLive" classname="com.rubengb.kalena.desktop.PlayerTest" time="0.007"/>
+  <testcase name="onlySafeServers" classname="com.rubengb.kalena.desktop.PlayerTest" time="0.031"/>
+  <testcase name="shuffleKeepsTheSongPlayingAndGoesBackToTheOrder" classname="com.rubengb.kalena.desktop.PlayerTest" time="0.007"/>
+  <testcase name="radioStationsPlayAlone" classname="com.rubengb.kalena.desktop.PlayerTest" time="0.014"/>
+  <testcase name="theEndOfTheQueueStops" classname="com.rubengb.kalena.desktop.PlayerTest" time="0.006"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>
