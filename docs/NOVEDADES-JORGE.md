@@ -6,6 +6,16 @@ versión y lo que cambia, sin detalles técnicos.
 
 ## Versiones nuevas
 
+### 3.5.1 — Detalles de la 3.5.0 (24-nov)
+- **Artistas con logo:** el nombre se va y luego entra el logo; ya no se ven dos títulos a la vez.
+- **Fotos de artistas:** la que Kalena sube a Jellyfin sale al momento en las listas (adiós a las «CC» de
+  C.C. Catch hasta reabrir). Y entre artistas con el mismo nombre en Apple Music, coge el que comparte más
+  discos contigo.
+- **«Revisar la biblioteca»** (Ajustes, ahora también en Galaxy) te lista los artistas con otros del mismo
+  nombre en Apple Music: solo tienes que mirar esos.
+- **Tablet:** al abrir el reproductor desde el mini ya no asoma el mini viejo, el título no se ve cortado y
+  el reproductor aparece antes.
+
 ### 3.5.0 y Windows 1.10.0 — Kalena Connect: seguir donde lo dejaste (24-nov)
 - **Al abrir Kalena sale la última canción que escuchaste**, da igual en qué aparato (móvil, tablet o PC):
   en pausa y en el mismo segundo. Le das al play y sigue en ese aparato. Si el PC se apaga o la tablet se

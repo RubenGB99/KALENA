@@ -285,7 +285,17 @@ fun MaterialMiniPlayer(
         val shown = if (playingNow) frameFraction else androidx.compose.runtime.rememberUpdatedState(fraction)
         val track = scheme.onSurface.copy(alpha = 0.14f)
         val fill = scheme.primary
-    Box(modifier.fillMaxWidth().then(interactive)) {
+    // (Read once a change, not every frame of the way.)
+    val underBox by remember { androidx.compose.runtime.derivedStateOf { morph.material && morph.progress.value > 0f } }
+    Box(
+        modifier.fillMaxWidth()
+            // While the player opens or closes, the mini is the growing box (with its ghost): this
+            // one steps aside, so no part of it shows beside the box (Jorge's video of 24-nov,
+            // tablet: «Fast…» peeked out next to the bar under the panel coming up).
+            .then(if (ghost) Modifier else Modifier.graphicsLayer { alpha = if (morph.material && morph.progress.value > 0f) 0f else 1f })
+            .then(if (!ghost && underBox) Modifier.clearAndSetSemantics { } else Modifier)
+            .then(interactive),
+    ) {
         // (The pill's surface on its own layer, fading as it becomes the folded cover.)
         if (cider && !ghost) Box(Modifier.matchParentSize().graphicsLayer { alpha = 1f - collapse().coerceIn(0f, 1f) }.materialGlass(shape, GlassKind.MINI))
         Row(

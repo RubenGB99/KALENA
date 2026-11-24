@@ -112,7 +112,7 @@ class ArtistInitialsShots : MaterialShots() {
         }
         val looks = container.appleLooks
         val memory = looks.javaClass.getDeclaredField("memory").apply { isAccessible = true }
-        @Suppress("UNCHECKED_CAST") (memory.get(looks) as MutableMap<String, Any?>)["artist2.2:name:camila cabello"] =
+        @Suppress("UNCHECKED_CAST") (memory.get(looks) as MutableMap<String, Any?>)["artist3.2:name:camila cabello"] =
             com.rubengb.kalena.data.artwork.ArtistLook(photo = com.rubengb.kalena.data.artwork.AppleArt(redFile.absolutePath, 120, 120))
         val ctx = androidx.test.core.app.ApplicationProvider.getApplicationContext<android.app.Application>()
         // Jellyfin's pictures (a green one) fail or load; files (Apple's, here) load.
@@ -160,7 +160,7 @@ class ArtistInitialsShots : MaterialShots() {
         }
         val looks = container.appleLooks
         val memory = looks.javaClass.getDeclaredField("memory").apply { isAccessible = true }
-        @Suppress("UNCHECKED_CAST") (memory.get(looks) as MutableMap<String, Any?>)["artist2.2:ar-aitana"] =
+        @Suppress("UNCHECKED_CAST") (memory.get(looks) as MutableMap<String, Any?>)["artist3.2:ar-aitana"] =
             com.rubengb.kalena.data.artwork.ArtistLook(photo = com.rubengb.kalena.data.artwork.AppleArt(blue.absolutePath, 120, 120))
         val ctx = androidx.test.core.app.ApplicationProvider.getApplicationContext<android.app.Application>()
         coil3.SingletonImageLoader.setUnsafe(

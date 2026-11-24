@@ -118,6 +118,8 @@ class LibraryReport(
         val noPhoto = ArrayList<String>()
         val logoNotApples = ArrayList<String>()
         val noLogoInApple = ArrayList<String>()
+        // 3.5.1 (Jorge, 24-nov: «no tendré que ir artista por artista…»): what to look at.
+        val namesakes = ArrayList<String>()
         var artistFound = 0
         artists.forEachIndexed { i, m ->
             _state.value = State.Running("Artistas en Apple Music", i, artists.size)
@@ -125,6 +127,9 @@ class LibraryReport(
             if (look == null) { artistMissing += m.artist.name + if (m.albums.isEmpty()) " (sin álbumes propios)" else ""; return@forEachIndexed }
             artistFound++
             if (m.artist.artwork == null) noPhoto += m.artist.name + if (look.photo != null) " (Apple sí tiene foto)" else ""
+            if (look.namesakes > 0 && !com.rubengb.kalena.data.edit.CustomArtistPhotos.has(m.artist.id)) {
+                namesakes += m.artist.name + " (${look.namesakes + 1} con ese nombre en Apple Music)"
+            }
             if (look.logo == null) noLogoInApple += m.artist.name
             else if (guard { photos.isApplesLogo(m.artist) } != true) logoNotApples += m.artist.name
         }
@@ -132,6 +137,7 @@ class LibraryReport(
         out.appendLine("ARTISTAS: ${artists.size} · encontrados en Apple Music $artistFound")
         section(out, "Artistas que no se encuentran en Apple Music", artistMissing)
         section(out, "Artistas sin foto en Jellyfin", noPhoto)
+        section(out, "Artistas con otros del mismo nombre en Apple Music (mirar que la foto sea la suya; si no, cambiarla a mano)", namesakes)
         section(out, "Artistas con logo en Apple Music que no tienen el de Apple en Jellyfin", logoNotApples)
         section(out, "Artistas sin logo en Apple Music (sale su nombre)", noLogoInApple)
 

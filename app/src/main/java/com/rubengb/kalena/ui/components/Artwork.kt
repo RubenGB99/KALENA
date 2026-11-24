@@ -16,6 +16,8 @@ import androidx.compose.material.icons.rounded.MusicNote
 import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -113,15 +115,24 @@ fun Artwork(
     val iconBehind = iconBehind && ref?.type != com.rubengb.kalena.data.radio.Radio.URL_PICTURE
     val context = LocalContext.current
     val reduceMotion = Sonora.visual.reduceMotion
+    val container = com.rubengb.kalena.ui.navigation.LocalAppContainer.current
+    // An artist whose photo Kalena has just put in Jellyfin: that one, not the one the list read
+    // before (3.5.1, Jorge: C.C. Catch stayed as initials until Kalena was opened again).
+    // (Only for a card read without one: a newer photo, put by hand or sent again, is never covered.)
+    val fresh = if (monogram != null && ref != null && ref.tag == null && ref.type == "Primary") {
+        val id = ref.itemId
+        val flow = container.artistPhotos.freshPhotos
+        remember(id) { flow.map { it[id] }.distinctUntilChanged() }.collectAsState(flow.value[id]).value
+    } else null
+    val card = if (fresh != null && ref != null) ref.copy(tag = fresh) else ref
     // An artist with no photo on this card (or one that does not load): the photo of another card
     // of theirs, if Jellyfin has one (Rubén's note of 19-oct).
-    var byName by remember(ref, monogram) { mutableStateOf(monogram != null && ref?.tag == null) }
-    val container = com.rubengb.kalena.ui.navigation.LocalAppContainer.current
+    var byName by remember(card, monogram) { mutableStateOf(monogram != null && card?.tag == null) }
     // Each new try after a failure (no connection, a timeout) asks again for what failed.
-    var round by remember(ref, monogram) { mutableStateOf(0) }
+    var round by remember(card, monogram) { mutableStateOf(0) }
     // Whether the question by name has an answer yet: until then no initials (Rubén, 10-nov:
     // they showed for a moment, or for good, on artists whose photo was coming).
-    var asked by remember(ref, monogram) { mutableStateOf(false) }
+    var asked by remember(card, monogram) { mutableStateOf(false) }
     val backdropLookup = Sonora.visual.material
     val otherCard = if (byName && monogram != null) {
         run {
@@ -134,10 +145,10 @@ fun Artwork(
     } else null
     // Album, artist and playlist pages open out of this cover (Inmersivo, CardTransform).
     // What it shows, for a page opening out of it to carry the same picture (CardTransform).
-    val showing = remember(ref, monogram) { com.rubengb.kalena.ui.navigation.ShownPicture() }
-    val spot = Modifier.artSpot(ref, localPath, size, shape, monogram, showing, spotId, mark)
+    val showing = remember(card, monogram) { com.rubengb.kalena.ui.navigation.ShownPicture() }
+    val spot = Modifier.artSpot(card, localPath, size, shape, monogram, showing, spotId, mark)
     @Suppress("NAME_SHADOWING")
-    val ref = otherCard ?: ref
+    val ref = otherCard ?: card
     val animatedUrl = if (animate && localPath == null) rememberAnimatedCoverUrl(ref) else null
     // Standing still, the album's «Miniatura» if it has one (else the first frame of the cover).
     val still = ref?.still()

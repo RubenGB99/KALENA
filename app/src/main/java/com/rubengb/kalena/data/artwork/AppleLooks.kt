@@ -70,6 +70,11 @@ data class ArtistLook(
     val wideVideo: AppleVideo? = null,
     /** Phones, when asked for («Vídeo del artista en el móvil»): the square one (1:1). */
     val squareVideo: AppleVideo? = null,
+    /**
+     * Other artists with the very same name in Apple Music (3.5.1): the one taken is the one with
+     * the most of the user's albums and songs, but «Revisar la biblioteca» lists these to check.
+     */
+    val namesakes: Int = 0,
 )
 
 /** An album found in Apple Music: its name there and its id. */
@@ -124,9 +129,17 @@ class AppleLooks(client: OkHttpClient, private val json: Json, private val store
     ): ArtistLook? = cached("artist$MATCHING.$FIELDS:$key", ArtistLook.serializer(), maxAgeMs) {
         val candidates = searchAll(name, "musicArtist").filter { same(it.str("artistName"), name) }
         val verify = albums.isNotEmpty() || songs.isNotEmpty()
-        val id = candidates.firstOrNull { c ->
+        // Several with that name (3.5.1, Jorge, 24-nov: Omega, the merengue singer, got the photo of
+        // Omega, a Hungarian rock band, which shared one album name): the one with the most of the
+        // user's albums and songs, not the first one with any.
+        // Without albums or songs to tell them apart, none of several namesakes is taken (it would
+        // be the first, any of them).
+        if (!verify && candidates.distinctBy { it.str("artistId") }.size > 1) return@cached null
+        val id = (if (verify && candidates.size > 1) {
+            bestOf(candidates.distinctBy { it.str("artistId") }, albums, songs)
+        } else candidates.firstOrNull { c ->
             !verify || sharesAnAlbum(c.str("artistId"), albums) || sharesASong(c.str("artistId"), songs)
-        }?.str("artistId")
+        })?.str("artistId")
             ?: candidates.singleOrNull()?.takeIf { albums.isEmpty() && uniqueEnough(name) }?.str("artistId")
             ?: return@cached null
         val header = headerItem("artist/$id", "artistDetailHeader") ?: return@cached null
@@ -138,6 +151,7 @@ class AppleLooks(client: OkHttpClient, private val json: Json, private val store
             keyColor = header.str("keyColor"),
             wideVideo = header.video("wideVideoArtwork", "motionArtistWide16x9", "motionArtistFullscreen16x9"),
             squareVideo = header.video("videoArtwork", "motionArtistSquare1x1"),
+            namesakes = (candidates.mapNotNull { it.str("artistId") }.distinct().size - 1).coerceAtLeast(0),
         )
     }
 
@@ -316,6 +330,36 @@ class AppleLooks(client: OkHttpClient, private val json: Json, private val store
         return (json.parseToJsonElement(body).jsonObject["results"] as? JsonArray).orEmpty().mapNotNull { it as? JsonObject }
     }
 
+    /**
+     * Among namesakes, the one sharing the most of [albums] (one question each); only on a tie
+     * (or none sharing any) the songs too, for those tied. Null when none shares anything.
+     */
+    private suspend fun bestOf(candidates: List<JsonObject>, albums: List<String>, songs: List<String>): JsonObject? {
+        fun counted(by: List<Pair<JsonObject, Int>>): List<JsonObject>? {
+            val top = by.maxOfOrNull { it.second } ?: return null
+            return if (top > 0) by.filter { it.second == top }.map { it.first } else null
+        }
+        val byAlbums = if (albums.isEmpty()) emptyList() else candidates.map { c -> c to sharedNames(c.str("artistId"), "album", "collectionName", albums) }
+        val tied = counted(byAlbums)
+        if (tied != null && tied.size == 1) return tied.single()
+        if (songs.isEmpty()) return tied?.firstOrNull()
+        val bySongs = (tied ?: candidates).map { c -> c to sharedNames(c.str("artistId"), "song", "trackName", songs) }
+        return counted(bySongs)?.firstOrNull() ?: tied?.firstOrNull()
+    }
+
+    /** How many of [mine] are among the [entity] names of the artist [appleId] in Apple Music. */
+    private suspend fun sharedNames(appleId: String?, entity: String, field: String, mine: List<String>): Int {
+        if (appleId == null || mine.isEmpty()) return 0
+        val url = "https://itunes.apple.com/lookup".toHttpUrl().newBuilder()
+            .addQueryParameter("id", appleId).addQueryParameter("entity", entity)
+            .addQueryParameter("limit", "200").addQueryParameter("country", country)
+            .build()
+        val body = get(url.toString()) ?: return 0
+        val theirs = (json.parseToJsonElement(body).jsonObject["results"] as? JsonArray).orEmpty()
+            .mapNotNull { (it as? JsonObject)?.str(field)?.withoutExtras() }
+        return mine.count { m -> theirs.any { same(it, m.withoutExtras(), loose = true) } }
+    }
+
     /** Whether one of [songs] is among the Apple Music songs of the artist [appleId]. */
     private suspend fun sharesASong(appleId: String?, songs: List<String>): Boolean {
         if (appleId == null || songs.isEmpty()) return false
@@ -368,9 +412,10 @@ class AppleLooks(client: OkHttpClient, private val json: Json, private val store
         /**
          * How artists are recognised, in the keys of what is kept: when it changes, what an older
          * way did not find is looked for again (2.17.5: artists who only sing on others' songs,
-         * Rubén: «Young Thug sí tiene imagen y logo en Apple Music y no carga»).
+         * Rubén: «Young Thug sí tiene imagen y logo en Apple Music y no carga»; 3, 3.5.1: among
+         * namesakes the one sharing the most, Omega).
          */
-        private const val MATCHING = 2
+        private const val MATCHING = 3
         /** What is read of an artist, in the keys of what is kept: 2 added the moving picture (2.31.2). */
         private const val FIELDS = 2
         private const val BROWSER = "Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0 Mobile Safari/537.36"

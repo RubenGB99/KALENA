@@ -240,7 +240,9 @@ fun MaterialPlayerOverlay(
                 // Nothing behind reacts while it is open.
                 .pointerInput(Unit) { detectTapGestures { } },
         ) {
-            Box(Modifier.fillMaxSize().graphicsLayer { alpha = ((morph.progress.value - 0.2f) / 0.4f).coerceIn(0f, 1f) }) {
+            // The player comes in from 8 % to 45 % (it was 20 % to 60 %: a dark box with only the
+            // small cover in it for a while, Jorge's video of 24-nov, tablet).
+            Box(Modifier.fillMaxSize().graphicsLayer { alpha = ((morph.progress.value - PLAYER_IN_FROM) / (PLAYER_IN_TO - PLAYER_IN_FROM)).coerceIn(0f, 1f) }) {
                 val showPanel by remember(panel) { androidx.compose.runtime.derivedStateOf { panel != null && full() < 1f } }
                 val showFull by remember(panel) { androidx.compose.runtime.derivedStateOf { panel == null || full() > 0f } }
                 // The side panel's layout, where the panel is.
@@ -286,7 +288,9 @@ fun MaterialPlayerOverlay(
         // (and, closing, in from 25 %): Jorge's video of 9-nov (tablet) — the box was empty but for
         // the cover half way, and the mini popped in at the end.
         val mb = morph.miniBounds
-        val ghostShown by remember { androidx.compose.runtime.derivedStateOf { morph.progress.value < 0.25f } }
+        // 3.5.1 (Jorge's video of 24-nov, tablet): by 12 %, before the flying cover crosses the title
+        // («ast Emotion» peeked out beside it), the player coming in from 8 % meanwhile.
+        val ghostShown by remember { androidx.compose.runtime.derivedStateOf { morph.progress.value < GHOST_GONE } }
         if (mb != null && size.width > 0f && ghostShown) {
             Box(
                 Modifier
@@ -296,7 +300,7 @@ fun MaterialPlayerOverlay(
                         val r = box()
                         translationX = r.left
                         translationY = r.top
-                        alpha = (1f - p / 0.25f).coerceIn(0f, 1f)
+                        alpha = (1f - p / GHOST_GONE).coerceIn(0f, 1f)
                     },
             ) {
                 MaterialMiniPlayer(
@@ -1254,3 +1258,9 @@ private fun MaterialSidePane(state: PlayerUiState, song: com.rubengb.kalena.doma
         )
     }
 }
+
+/** The mini's texts in the growing box are gone by this much of the way (3.5.1). */
+private const val GHOST_GONE = 0.12f
+/** The player's content comes in over the growing box between these (3.5.1). */
+private const val PLAYER_IN_FROM = 0.08f
+private const val PLAYER_IN_TO = 0.45f
