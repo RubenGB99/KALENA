@@ -22,12 +22,28 @@ jobs:
         run: |
           ./gradlew :app:compileDebugUnitTestKotlin 2>&1 | tee compile.log | grep -E "^e: |BUILD" || true
           grep -q "BUILD SUCCESSFUL" compile.log
+      - name: Before (3.6.6's CardTransform)
+        continue-on-error: true
+        run: |
+          mkdir -p out/antes out/tests
+          F=app/src/main/java/com/rubengb/kalena/ui/navigation/CardTransform.kt
+          cp $F /tmp/new.kt
+          T=app/src/test/java/com/rubengb/kalena/ui/navigation/TravelCornerTest.kt; mv $T /tmp/tc.kt
+          git show origin/main:$F > $F 2>/dev/null || (git fetch -q origin main && git show FETCH_HEAD:$F > $F)
+          ./gradlew :app:testDebugUnitTest -Pshots --tests "*.CardCoverShots.aBigPlaylistCardKeepsItsFramesCorners" < /dev/null 2>&1 | grep -E "FAILED|tests completed|BUILD|corner is cut" | sed "s/^/ANTES: /" >> tests.log
+          find app/build/material-shots -maxdepth 1 \( -name '*.png' -o -name '*.txt' \) -exec mv {} out/antes/ \;
+          cp /tmp/new.kt $F; mv /tmp/tc.kt $T
       - name: After
         continue-on-error: true
         run: |
-          mkdir -p out/despues out/tests
-          ./gradlew :app:testDebugUnitTest -Pshots --tests "*.CardCover*Shots.aBigPlaylistCardKeepsItsFramesCorners" < /dev/null 2>&1 | grep -E "FAILED|tests completed|BUILD" | sed "s/^/DESPUES: /" >> tests.log
+          mkdir -p out/despues
+          ./gradlew :app:testDebugUnitTest -Pshots --tests "*.CardCoverShots" --tests "*.TravelCornerTest" --tests "*.WindowCornerTest" --tests "*.CardBackShots" < /dev/null 2>&1 | grep -E "FAILED|tests completed|BUILD" | sed "s/^/DESPUES: /" >> tests.log
           find app/build/material-shots -maxdepth 1 \( -name 'playlist_*' -o -name '*.txt' \) -exec mv {} out/despues/ \;
+          cp app/build/test-results/testDebugUnitTest/*.xml out/tests/ 2>/dev/null || true
+      - name: Suite
+        continue-on-error: true
+        run: |
+          ./gradlew :app:testDebugUnitTest < /dev/null 2>&1 | grep -E "FAILED|tests completed|BUILD" | sed "s/^/SUITE: /" >> tests.log
           cp app/build/test-results/testDebugUnitTest/*.xml out/tests/ 2>/dev/null || true
       - name: Push pictures to a branch
         if: always()

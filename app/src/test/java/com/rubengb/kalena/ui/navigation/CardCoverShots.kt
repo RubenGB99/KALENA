@@ -424,7 +424,9 @@ open class CardCoverShots : MaterialShots() {
             for (d in 0 until minOf(200, w - x0, h - y0)) {
                 val c = px[(y0 + d) * w + x0 + d]
                 if (pale(c)) { met = "frame"; break }
-                if (isGreen(c)) { met = "picture"; break }
+                // The picture itself (bright), not the edge where the page's dark green behind
+                // blends into the frame (34b36d on the tablet: measured 25-nov, the frame intact).
+                if (isGreen(c) && ((c shr 8) and 0xFF) > 205) { met = "picture"; break }
                 if (hole(c)) dark++
             }
             val trail = (0 until minOf(14, w - x0, h - y0)).joinToString(" ") { d -> "%06x".format(px[(y0 + d) * w + x0 + d] and 0xFFFFFF) }
