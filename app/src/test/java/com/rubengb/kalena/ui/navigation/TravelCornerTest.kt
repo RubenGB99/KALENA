@@ -16,4 +16,13 @@ class TravelCornerTest {
         assertEquals(70f, standCorner(30f, 70f, 1f), 0.001f)
         assertEquals(50f, standCorner(30f, 70f, 0.5f), 0.001f)
     }
+
+    @Test fun inItsCardItKeepsTheCardsCornerUntilTheCardHasFaded() {
+        // The card's corner all the way while the window is closed (the card round it whole).
+        assertEquals(0f, cornerShare(travel = 0.8f, open = 0f, inItsCard = true), 0f)
+        // The header's once the card round it is gone.
+        assertEquals(1f, cornerShare(travel = 1f, open = 0.25f, inItsCard = true), 0.001f)
+        // Without a card round it, by the journey (as before).
+        assertEquals(0.8f, cornerShare(travel = 0.8f, open = 0f, inItsCard = false), 0f)
+    }
 }

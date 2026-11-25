@@ -338,6 +338,12 @@ ver la lista de comprobación manual más abajo.
   el camino. `TravelCornerTest`; `CardCoverShots.aBigPlaylistCardKeepsItsFramesCorners` (tarjeta de 360:
   entrando en diagonal desde la esquina del marco, lo primero es el marco, en cada paso del gesto; exige
   haber encontrado el marco en 8 pasos al menos).
+- Primera pasada de pruebas (antes/después con la tarjeta de 360): antes, el marco sin esquinas en todos los
+  pasos; después, con marco, pero aún una media luna oscura (el hueco de la tarjeta, su color de espera)
+  cerca de la tarjeta: la esquina iba de la de la tarjeta a la de la cabecera según el viaje, y la tarjeta
+  viaja alrededor de la imagen hasta que se abre la ventana. Ahora (`cornerShare`), con la tarjeta
+  alrededor, la esquina es la de la tarjeta hasta que esta se ha ido (`SHELL_FADE_TO` de la ventana); sin
+  ella, por el viaje como antes. La prueba mira también que no haya ese oscuro entre la tarjeta y el marco.
 - Revisión independiente: la primera versión dejaba la esquina de la tarjeta a las playlists con marco
   todo el camino; con tarjetas pequeñas (píldoras de Inicio, filas) llegaban a la cabecera con 37–47 dp
   sobre sus 28 y se veía doble marco en las esquinas al cruzarse. Cambiado por el marco que sigue al

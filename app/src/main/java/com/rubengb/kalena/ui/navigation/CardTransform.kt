@@ -880,7 +880,11 @@ private fun MaterialCardPage(
         // the window then opens out of the circle.
         val roundArtist = kind == PageKind.ARTIST && origin.radiusPx >= card.width / 2f - 1f
         val heroCorner = if (roundArtist) 0.5f else heroRadius / crop.width
-        val corner = origin.radiusPx / card.width + (heroCorner - origin.radiusPx / card.width) * travel
+        // In its card (a card that travels with it, 3.3.3) it keeps the card's corner until the card
+        // round it has faded, as the window opens: going by the journey, it was rounder than the
+        // card's hole on the way and the hole's dark showed at its corners (3.6.7, measured).
+        val shelled = transform.shellOf(origin) != null
+        val corner = origin.radiusPx / card.width + (heroCorner - origin.radiusPx / card.width) * cornerShare(travel, open, shelled)
         val coverRadius = corner * from.width
         return CoverMorph(
             clip = lerpRect(from, Rect(Offset.Zero, Size(page.size.width.toFloat(), page.size.height.toFloat())), open),
@@ -1092,6 +1096,10 @@ private class LiveCornerShape(private val radius: () -> Float) : androidx.compos
         return androidx.compose.ui.graphics.Outline.Rounded(androidx.compose.ui.geometry.RoundRect(Rect(Offset.Zero, size), androidx.compose.ui.geometry.CornerRadius(r)))
     }
 }
+
+/** How far the travelling picture's corner has gone from the card's to the header's. */
+internal fun cornerShare(travel: Float, open: Float, inItsCard: Boolean): Float =
+    if (inItsCard) ease01(open / SHELL_FADE_TO) else travel
 
 /** The picture standing in for the header: the window's corner while closed round it, the header's once open. */
 internal fun standCorner(windowCorner: Float, heroRadius: Float, open: Float): Float {
