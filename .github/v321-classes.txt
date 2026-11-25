@@ -1,2 +1,1 @@
-PinnedCardShots
-PinnedCardShotsTablet
+KEEP CardCoverShots.gestureIntoTheCard
