@@ -1,20 +1,21 @@
-# Relevo — dónde se quedó el trabajo (24-nov)
+# Relevo — dónde se quedó el trabajo (25-nov)
 
 > Para la sesión de Claude Code que siga, que continúa **Leo** (decide sobre todo Kalena, ver
 > `CLAUDE.md` §0). Lee primero `CLAUDE.md` (manda) y luego esto. Siempre en español, sin jerga.
 
-## 0. Ahora (24-nov)
+## 0. Ahora (25-nov)
 - **3.5.0 + Windows 1.10.0** publicadas (PR #364 y #365): Kalena Connect retoma la última canción en vez
   de seguir solo; fotos de artistas, gesto atrás, letras. Ver `docs/CONTEXTO.md` y `docs/TECNICO.md`.
 - **3.5.1** publicada (PR #366, run 45489021036): nombre/logo sin pisarse, foto recién subida al
   momento (C.C. Catch), homónimos de Apple Music (lista en «Revisar la biblioteca»), mini → panel de
   la tablet sin el mini viejo. Pendiente: el logo o la foto ancha de un homónimo equivocado subidos
   antes se quedan en Jellyfin (Kalena no los borra).
-- **Siguiente, 3.6.0**: portadas animadas automáticas «como Jorge a mano» (eligió la opción 1): Apple
-  Music → misma foto (`sameCover`) → fotogramas con `media3-inspector-frame` (FrameExtractor, HLS) →
-  WebP animado montado a mano (cada fotograma `Bitmap.compress(WEBP)` en chunks ANMF) → subir a
-  Jellyfin como Primary, la quieta como «Miniatura»; una vez por álbum, en segundo plano con wifi.
-  Enseñar a Jorge uno antes de soltarlo. Las dependencias se bajan en GitHub (allí hay red).
+- **3.6.0** publicada (PR #367, run 45516772991; los dos primeros intentos los cortó GitHub
+  apagando la máquina a mitad de las pruebas, sin fallos): portadas animadas de Apple Music subidas
+  a Jellyfin solas (WebP animado de 8 s como Primaria, primer fotograma como Miniatura), «Probar con
+  uno» / «Todos» en Ajustes › Apple Music y colaboraciones, y los álbumes nuevos cada día con wifi y
+  cargando. **Siguiente:** que Jorge pruebe «Probar con uno» y diga si se mueve, los colores y la
+  Miniatura. Sin comprobar: la lectura real del vídeo de Apple, el tiempo por álbum y el tamaño.
 - No comprobado en aparatos: retomar entre aparatos reales, vuelo redondo con foto ancha, Omega con
   foto a mano, letra buena en la tablet.
 
