@@ -53,7 +53,7 @@ object MotionFrames {
     }
 
     /**
-     * Each picture of the first [seconds] of the video at [masterUrl], at [fps] a second, as a
+     * The first [count] pictures of the video at [masterUrl], at [fps] a second, as a
      * square of [side] px, given to [onFrame] in order (it may stop early by returning false). The
      * bitmap is only good during the call. Returns how many were given: fewer when the video is
      * shorter. The pieces of the video are read through [sources] (kept on the phone), so the exact
@@ -66,7 +66,7 @@ object MotionFrames {
         masterUrl: String,
         side: Int,
         fps: Int,
-        seconds: Int,
+        count: Int,
         onFrame: suspend (index: Int, bitmap: Bitmap) -> Boolean,
     ): Int {
         val master = withContext(kotlinx.coroutines.Dispatchers.IO) {
@@ -90,7 +90,7 @@ object MotionFrames {
                     .setMediaCodecSelector(androidx.media3.exoplayer.mediacodec.MediaCodecSelector.DEFAULT)
                     .setEffects(listOf(Presentation.createForWidthAndHeight(side, side, Presentation.LAYOUT_SCALE_TO_FIT_WITH_CROP)))
                     .build().use { extractor ->
-                        for (i in 0 until fps * seconds) {
+                        for (i in 0 until count) {
                             val atMs = Math.round(i * 1000.0 / fps)
                             val future = extractor.getFrame(atMs)
                             val frame = try {

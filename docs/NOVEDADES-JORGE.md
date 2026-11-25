@@ -6,6 +6,13 @@ versión y lo que cambia, sin detalles técnicos.
 
 ## Versiones nuevas
 
+### 3.6.1 — Portadas animadas sin salto y nítidas (25-nov)
+- **Ya no saltan al volver a empezar.** Kalena busca entre los segundos 6 y 10 el momento en que el vídeo
+  mejor encaja con su principio, corta ahí y funde el empalme medio segundo. Si el vídeo de Apple es corto,
+  lo pone entero (esos ya se repiten sin costura).
+- **Más nítidas**, como elegiste: 1000 px y menos comprimidas (hasta 10 MB por álbum en el servidor).
+- Las que hizo la 3.6.0 (El Mal Querer) se rehacen solas una vez con «Probar con uno» o «Todos».
+
 ### 3.6.0 — Portadas animadas automáticas (25-nov)
 - **Ajustes › Apple Music y colaboraciones › «Portadas animadas de Apple Music».** Kalena hace lo que tú
   haces a mano: coge la portada animada de Apple Music (los primeros 8 segundos), la pone en Jellyfin como

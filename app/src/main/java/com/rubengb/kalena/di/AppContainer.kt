@@ -227,13 +227,13 @@ class AppContainer(private val app: Application) {
         appScope,
         server = { sessionManager.activeSession()?.serverId },
         sameCover = { art, ref -> com.rubengb.kalena.ui.components.sameCover(app, art, ref) },
-        frames = { url, side, fps, seconds, each ->
+        frames = { url, side, fps, count, each ->
             // The video's pieces kept on the phone, as the moving covers shown (MediaCaches.motionCache).
             val sources = androidx.media3.datasource.cache.CacheDataSource.Factory()
                 .setCache(mediaCaches.motionCache)
                 .setUpstreamDataSourceFactory(androidx.media3.datasource.DefaultDataSource.Factory(app))
                 .setFlags(androidx.media3.datasource.cache.CacheDataSource.FLAG_IGNORE_CACHE_ON_ERROR)
-            com.rubengb.kalena.data.artwork.MotionFrames.extract(app, bareClient, sources, url, side, fps, seconds, each)
+            com.rubengb.kalena.data.artwork.MotionFrames.extract(app, bareClient, sources, url, side, fps, count, each)
         },
     )
 

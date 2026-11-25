@@ -287,9 +287,9 @@ private fun SettingsCategoryScreen(category: SettingsCategory, contentPadding: P
             title = { Text("Portadas animadas de Apple Music") },
             text = {
                 Text(
-                    "Kalena pone como portada de cada álbum de Jellyfin su portada animada de Apple Music (los primeros 8 segundos) " +
+                    "Kalena pone como portada de cada álbum de Jellyfin su portada animada de Apple Music (unos 8 segundos que se repiten sin saltos) " +
                         "y su primer fotograma como «Miniatura», como cuando se ponen a mano. Solo en los álbumes cuya portada es la misma imagen " +
-                        "que la de Apple Music y no se mueve ya. Cada álbum tarda un poco: mejor con Wi-Fi y cargando.\n\n" +
+                        "que la de Apple Music y no se mueve ya. Cada álbum tarda un poco y ocupa hasta 10 MB en el servidor: mejor con Wi-Fi y cargando.\n\n" +
                         "«Probar con uno» pone solo la primera que encuentre, para verla antes de hacer las demás.",
                 )
             },

@@ -117,7 +117,7 @@ class MotionCoversTest {
 
     @Test fun whichAlbumsAreLookedAtAgain() {
         val now = 100L * 24 * 60 * 60 * 1000
-        fun done(r: MotionCovers.Result, daysAgo: Int, tag: String? = "t1") = MotionCovers.Done(r.name, now - daysAgo * 24L * 60 * 60 * 1000, tag)
+        fun done(r: MotionCovers.Result, daysAgo: Int, tag: String? = "t1", v: Int? = MotionCovers.VERSION) = MotionCovers.Done(r.name, now - daysAgo * 24L * 60 * 60 * 1000, tag, v)
         val retry = { d: MotionCovers.Done -> MotionCovers.shouldRetry(d, "t1", now) }
         assertFalse(retry(done(MotionCovers.Result.MADE, 400)))
         assertFalse("made: not again even with another cover", retry(done(MotionCovers.Result.MADE, 1, tag = "t0")))
@@ -128,7 +128,86 @@ class MotionCoversTest {
         assertFalse(retry(done(MotionCovers.Result.NO_VIDEO, 10)))
         assertTrue(retry(done(MotionCovers.Result.NO_VIDEO, 40)))
         assertTrue(retry(done(MotionCovers.Result.FAILED, 0)))
+        // 3.6.1: what 3.6.0 made (800 px, with a jump) is made again once; what did not fit its 5 MB, tried again.
+        assertTrue(retry(done(MotionCovers.Result.MADE, 1, v = null)))
+        assertTrue(MotionCovers.madeBefore(done(MotionCovers.Result.MADE, 1, v = null)))
+        assertFalse(MotionCovers.madeBefore(done(MotionCovers.Result.MADE, 1)))
+        assertFalse(MotionCovers.madeBefore(null))
+        assertTrue(retry(done(MotionCovers.Result.TOO_BIG, 1, v = null)))
+        assertFalse(retry(done(MotionCovers.Result.TOO_BIG, 1)))
         assertTrue(MotionCovers.isSquare(1000, 1000))
         assertFalse(MotionCovers.isSquare(1000, 1333))
+    }
+
+    // ---- 3.6.1: the loop with no jump (Jorge, 25-nov, El Mal Querer «Kalena vs Original»).
+
+    /** A picture of a moment of a movement: a dot going round, [period] pictures a turn. */
+    private fun moment(i: Int, period: Int, side: Int): Bitmap {
+        val b = Bitmap.createBitmap(side, side, Bitmap.Config.ARGB_8888)
+        b.eraseColor(Color.rgb(40, 60, 90))
+        val c = android.graphics.Canvas(b)
+        val a = 2 * Math.PI * i / period
+        val paint = android.graphics.Paint().apply { color = Color.rgb(230, 200, 80); isAntiAlias = true }
+        c.drawCircle((side / 2 + side * 0.3 * Math.cos(a)).toFloat(), (side / 2 + side * 0.3 * Math.sin(a)).toFloat(), side * 0.12f, paint)
+        return b
+    }
+
+    private fun signs(count: Int, period: Int) = (0 until count).map { i ->
+        val b = moment(i, period, 96)
+        MotionCovers.signature(b).also { b.recycle() }
+    }
+
+    @Test fun aShortVideoIsTakenWholeAsApplesLoop() {
+        val (n, k) = MotionCovers.loopCut(signs(200, 200), 24)
+        assertEquals(200, n)
+        assertEquals(0, k)
+    }
+
+    @Test fun aLongVideoIsCutWhereItMeetsItsBeginning() {
+        // It turns once every 7.5 s (180 pictures): cut there, at the same moment as the start.
+        val all = signs(MotionCovers.FPS * MotionCovers.MAX_LOOP_SECONDS + MotionCovers.BLEND, 180)
+        val (n, k) = MotionCovers.loopCut(all, 24)
+        assertEquals(180, n)
+        assertEquals(MotionCovers.BLEND, k)
+        // A movement that never comes back (one turn in 40 s): cut within 6–10 s, faded.
+        val (n2, k2) = MotionCovers.loopCut(signs(all.size, 960), 24)
+        assertTrue("cut at $n2", n2 in 6 * 24..10 * 24)
+        assertEquals(MotionCovers.BLEND, k2)
+    }
+
+    @Test fun theCoverIsMadeAsALoopOfTheVideo() = kotlinx.coroutines.runBlocking {
+        val made = MotionCovers.encodeCover("video") { _, side, _, most, each ->
+            var given = 0
+            for (i in 0 until most) {
+                val b = moment(i, 180, side)
+                val go = each(i, b)
+                b.recycle()
+                given = i + 1
+                if (!go) break
+            }
+            given
+        }
+        assertEquals(MotionCovers.Result.MADE, made.result)
+        val file = made.file!!
+        assertTrue(file.size <= MotionCovers.MAX_BYTES)
+        assertEquals(MotionCovers.SIDE to MotionCovers.SIDE, AnimatedCovers.sizeOf(file.copyOf(32)))
+        // 180 pictures (7.5 s): the turn, so the end meets the start.
+        var at = 12
+        var frames = 0
+        var ms = 0
+        while (at + 8 <= file.size) {
+            val name = String(file, at, 4, Charsets.US_ASCII)
+            val length = u32(file, at + 4)
+            if (name == "ANMF") {
+                frames++
+                ms += u24(file, at + 8 + 12)
+            }
+            at += 8 + length + (length and 1)
+        }
+        assertEquals(180, frames)
+        assertEquals(7500, ms)
+        // The «Miniatura»: the video's very first picture, as a JPEG.
+        val first = android.graphics.BitmapFactory.decodeByteArray(made.first!!, 0, made.first!!.size)
+        assertEquals(MotionCovers.SIDE, first.width)
     }
 }

@@ -33,7 +33,7 @@ import java.io.ByteArrayOutputStream
  *
  * For each album whose cover in Jellyfin is known to be still and is the same picture as Apple
  * Music's moving cover (its first picture, [CoverMatch], as the player checks it), Kalena takes the
- * first [SECONDS] seconds of Apple's video, makes an animated WebP of [SIDE] px at [FPS] pictures a
+ * video (a loop of [MIN_LOOP_SECONDS]–[MAX_LOOP_SECONDS] s with no jump, [encode]), makes an animated WebP of [SIDE] px at [FPS] pictures a
  * second under [MAX_BYTES] ([AnimatedWebp]) and saves it as the album's cover («Primaria»), with its
  * first picture as the still one («Miniatura»), as the recommended way of putting them by hand
  * (`docs/CONTEXTO.md`, «Portadas animadas»). Once per album and cover: what was done is
@@ -51,7 +51,7 @@ class MotionCovers(
     private val server: () -> String?,
     /** Whether Apple's moving cover (by its first picture) is the same picture as the album's cover. */
     private val sameCover: suspend (AppleArt, ArtworkRef?) -> Boolean?,
-    /** The video's pictures ([MotionFrames.extract]): url, side, fps, seconds, each picture → how many. */
+    /** The video's pictures ([MotionFrames.extract]): url, side, fps, most pictures, each picture → how many. */
     private val frames: suspend (String, Int, Int, Int, suspend (Int, Bitmap) -> Boolean) -> Int,
 ) {
     /** What happened with one album. */
@@ -74,7 +74,7 @@ class MotionCovers(
 
     /** What was done with an album, and with which of its covers ([tag]). */
     @Serializable
-    internal data class Done(val result: String, val at: Long, val tag: String? = null)
+    internal data class Done(val result: String, val at: Long, val tag: String? = null, val v: Int? = null)
 
     private val _progress = MutableStateFlow<Progress?>(null)
     val progress: StateFlow<Progress?> = _progress.asStateFlow()
@@ -167,18 +167,20 @@ class MotionCovers(
         if (before != null && !shouldRetry(before, tag, System.currentTimeMillis())) {
             return (runCatching { Result.valueOf(before.result) }.getOrDefault(Result.FAILED)) to false
         }
-        val result = make(album, making)
-        if (result != Result.FAILED) store?.put(key, Done.serializer(), Done(result.name, System.currentTimeMillis(), tag))
+        val result = make(album, making, remake = madeBefore(before))
+        if (result != Result.FAILED) store?.put(key, Done.serializer(), Done(result.name, System.currentTimeMillis(), tag, VERSION))
         return result to true
     }
 
-    private suspend fun make(album: Album, making: (String) -> Unit): Result {
+    /** [remake]: Kalena made this album's cover with 3.6.0; made again if it is still that one. */
+    private suspend fun make(album: Album, making: (String) -> Unit, remake: Boolean = false): Result {
         val cover = album.artwork ?: return Result.NO_COVER
         val artist = album.artists.firstOrNull()?.name?.takeIf { it.isNotBlank() } ?: return Result.NO_VIDEO
-        // Known for sure to be still: a moving one (put by hand) is never replaced.
+        // Known for sure to be still: a moving one (put by hand) is never replaced; only the one
+        // 3.6.0 made (its size, 800 × 800, and this album remembered as made by Kalena).
         when (animated.checkAnimated(cover)) {
             false -> Unit
-            true -> return Result.ALREADY_ANIMATED
+            true -> if (!remake || animated.animatedSize(cover) != OLD_SIDE to OLD_SIDE) return Result.ALREADY_ANIMATED
             null -> return Result.FAILED
         }
         var appleFailed = false
@@ -202,51 +204,15 @@ class MotionCovers(
         return Result.MADE
     }
 
-    private class Made(val result: Result, val file: ByteArray? = null, val first: ByteArray? = null)
+    private suspend fun encode(url: String): Made = encodeCover(url, frames)
 
-    /** One way of writing the file being tried: its side and quality. */
+    internal class Made(val result: Result, val file: ByteArray? = null, val first: ByteArray? = null)
+
+    /** One way of writing the file being tried: its side, quality and every picture written. */
     private class Way(val side: Int, val quality: Int) {
-        val webp = AnimatedWebp(side, side)
+        val stills = ArrayList<ByteArray>()
+        var bytes = 0L
         var first: ByteArray? = null
-    }
-
-    /**
-     * The animated WebP and the first picture as JPEG, from one reading of the video. The first
-     * [PROBE_FRAMES] pictures are written in every way ([WAYS], best first); then only the best one
-     * whose whole file would fit [MAX_BYTES] goes on.
-     */
-    private suspend fun encode(url: String): Made {
-        val total = FPS * SECONDS
-        val durations = AnimatedWebp.durations(total, FPS)
-        var ways = WAYS.map { (side, quality) -> Way(side, quality) }
-        val count = frames(url, SIDE, FPS, SECONDS) { i, bitmap ->
-            withContext(Dispatchers.Default) {
-                bitmap.setHasAlpha(false) // Opaque: no transparency layer (a cover has none).
-                var small: Bitmap? = null
-                for (way in ways) {
-                    val picture = if (way.side == bitmap.width) bitmap
-                    else small?.takeIf { it.width == way.side } ?: Bitmap.createScaledBitmap(bitmap, way.side, way.side, true).also { it.setHasAlpha(false); small?.recycle(); small = it }
-                    way.webp.add(picture.compressed(webpFormat(), way.quality), durations[i])
-                    if (i == 0) way.first = picture.compressed(Bitmap.CompressFormat.JPEG, 92)
-                }
-                small?.recycle()
-            }
-            if (i + 1 == PROBE_FRAMES && ways.size > 1) {
-                // The best way whose whole file would fit, with some room.
-                val fits = ways.firstOrNull { it.webp.size.toLong() * total / (i + 1) <= MAX_BYTES * 9 / 10 }
-                ways = listOfNotNull(fits)
-            }
-            ways.isNotEmpty()
-        }
-        val way = ways.singleOrNull() ?: ways.firstOrNull()
-        return when {
-            way == null -> Made(Result.TOO_BIG)
-            count < FPS * MIN_SECONDS -> Made(Result.TOO_SHORT)
-            else -> {
-                val file = way.webp.finish()
-                if (file.size > MAX_BYTES) Made(Result.TOO_BIG) else Made(Result.MADE, file, way.first)
-            }
-        }
     }
 
     /** The image sent as base64, as Jellyfin wants it, written straight into the request (no big copies). */
@@ -264,16 +230,91 @@ class MotionCovers(
     }
 
     companion object {
-        const val SIDE = 800
+        /**
+         * The animated WebP and the first picture as JPEG, from one reading of the video (3.6.1). The
+         * first [PROBE_FRAMES] pictures are written in every way ([WAYS], best first); then only the best
+         * one whose whole file would fit [MAX_BYTES] goes on. The loop: Apple's whole video when it is
+         * short enough (it already loops with no seam); else cut where it best meets its beginning
+         * ([loopCut]) and its first [BLEND] pictures faded from the ones after the cut, so it does not
+         * jump when it starts again (Jorge, 25-nov, El Mal Querer: «Kalena vs Original»).
+         */
+        internal suspend fun encodeCover(url: String, frames: suspend (String, Int, Int, Int, suspend (Int, Bitmap) -> Boolean) -> Int): Made {
+            val most = FPS * MAX_LOOP_SECONDS + BLEND
+            var ways = WAYS.map { (side, quality) -> Way(side, quality) }
+            val signs = ArrayList<IntArray>(most)
+            val count = frames(url, SIDE, FPS, most) { i, bitmap ->
+                withContext(Dispatchers.Default) {
+                    bitmap.setHasAlpha(false) // Opaque: no transparency layer (a cover has none).
+                    signs += signature(bitmap)
+                    var small: Bitmap? = null
+                    for (way in ways) {
+                        val picture = if (way.side == bitmap.width) bitmap
+                        else small?.takeIf { it.width == way.side } ?: Bitmap.createScaledBitmap(bitmap, way.side, way.side, true).also { it.setHasAlpha(false); small?.recycle(); small = it }
+                        val still = picture.compressed(webpFormat(), way.quality)
+                        way.stills += still
+                        way.bytes += still.size
+                        if (i == 0) way.first = picture.compressed(Bitmap.CompressFormat.JPEG, 92)
+                    }
+                    small?.recycle()
+                }
+                if (i + 1 == PROBE_FRAMES && ways.size > 1) {
+                    // The best way whose whole file would fit, with some room.
+                    val fits = ways.firstOrNull { it.bytes * (FPS * MAX_LOOP_SECONDS) / (i + 1) <= MAX_BYTES * 9 / 10 }
+                    ways = listOfNotNull(fits)
+                }
+                ways.isNotEmpty()
+            }
+            val way = ways.firstOrNull() ?: return Made(Result.TOO_BIG)
+            if (count < FPS * MIN_SECONDS) return Made(Result.TOO_SHORT)
+            val (n, k) = loopCut(signs.take(count), FPS)
+            val file = withContext(Dispatchers.Default) {
+                val durations = AnimatedWebp.durations(n, FPS)
+                val webp = AnimatedWebp(way.side, way.side)
+                for (j in 0 until n) {
+                    val still = if (j < k) faded(way, after = way.stills[n + j], start = way.stills[j], (j + 1f) / (k + 1)) else way.stills[j]
+                    webp.add(still, durations[j])
+                }
+                way.stills.clear()
+                webp.finish()
+            }
+            return if (file.size > MAX_BYTES) Made(Result.TOO_BIG) else Made(Result.MADE, file, way.first)
+        }
+
+        /** [after] with [start] over it at [amount] (0–1), written as the others of [way]. */
+        private fun faded(way: Way, after: ByteArray, start: ByteArray, amount: Float): ByteArray {
+            val read = android.graphics.BitmapFactory.decodeByteArray(after, 0, after.size) ?: error("picture not read")
+            val base = if (read.isMutable && read.config == Bitmap.Config.ARGB_8888) read
+            else read.copy(Bitmap.Config.ARGB_8888, true).also { read.recycle() }
+            val top = android.graphics.BitmapFactory.decodeByteArray(start, 0, start.size) ?: error("picture not read")
+            try {
+                android.graphics.Canvas(base).drawBitmap(top, 0f, 0f, android.graphics.Paint().apply { alpha = Math.round(255 * amount).coerceIn(0, 255) })
+                base.setHasAlpha(false)
+                return base.compressed(webpFormat(), way.quality)
+            } finally {
+                base.recycle()
+                top.recycle()
+            }
+        }
+
+        /** 3.6.1: sharper than the 800 px of 3.6.0 (Jorge, 25-nov: «Nítida», even if it weighs double). */
+        const val SIDE = 1000
         const val FPS = 24
-        const val SECONDS = 8
+        /** The loop is cut between these seconds where the video best meets its beginning ([loopCut]). */
+        const val MIN_LOOP_SECONDS = 6
+        const val MAX_LOOP_SECONDS = 10
+        /** Pictures faded at the start of the loop (half a second), so it does not jump. */
+        const val BLEND = 12
         /** A video shorter than this is not made into a cover (too short a loop). */
         private const val MIN_SECONDS = 3
-        /** Under 5 MB, the most recommended (CONTEXTO, «Portadas animadas»). */
-        const val MAX_BYTES = 4_800_000L
+        /** 3.6.1: up to 10 MB (Jorge chose sharp over light; 3.6.0 kept them under 5). */
+        const val MAX_BYTES = 10_000_000L
         /** The ways tried, best first: side and quality. */
-        private val WAYS = listOf(800 to 80, 800 to 70, 800 to 60, 600 to 70, 600 to 60)
+        private val WAYS = listOf(1000 to 85, 1000 to 78, 1000 to 70, 800 to 80, 800 to 70)
         private const val PROBE_FRAMES = 24
+        /** Covers made by 3.6.0 (800 px, cut at 8 s with a jump): made again once, if still there. */
+        private const val OLD_SIDE = 800
+        /** The way covers are made now, kept with each album ([Done.v]). */
+        const val VERSION = 2
         private const val ALL_DONE = "all-done"
         private val JPEG = "image/jpeg".toMediaType()
         private val WEBP = "image/webp".toMediaType()
@@ -282,7 +323,10 @@ class MotionCovers(
 
         /** Whether an album done before ([done]) is looked at again, its cover now being [tagNow]. */
         internal fun shouldRetry(done: Done, tagNow: String?, now: Long): Boolean = when {
-            done.result == Result.MADE.name -> false
+            // Made by 3.6.0: made again, the new way ([madeBefore]).
+            done.result == Result.MADE.name -> done.v == null
+            // Too big for 3.6.0's 5 MB: may fit now.
+            done.result == Result.TOO_BIG.name && done.v == null -> true
             // Its cover changed since (put by hand, maybe now Apple's): looked at again.
             done.tag != tagNow -> true
             done.result == Result.NO_VIDEO.name -> now - done.at > RETRY_NO_VIDEO_MS
@@ -291,6 +335,54 @@ class MotionCovers(
         }
 
         private val FINAL = setOf(Result.ALREADY_ANIMATED, Result.OTHER_PICTURE, Result.NO_COVER, Result.TOO_SHORT, Result.TOO_BIG).map { it.name }.toSet()
+
+        /** Whether [done] is a cover made by 3.6.0, to be made again ([OLD_SIDE], cut with a jump). */
+        internal fun madeBefore(done: Done?): Boolean = done?.result == Result.MADE.name && done.v == null
+
+        /**
+         * Where the loop is cut, from each picture's [signature]: how many pictures it has and how many
+         * of its first ones are faded from those after the cut. The whole video, unfaded, when it ends
+         * before [MAX_LOOP_SECONDS] + [BLEND] (Apple's videos loop with no seam); else the cut between
+         * [MIN_LOOP_SECONDS] and [MAX_LOOP_SECONDS] whose next [BLEND] pictures look most like the
+         * first ones (the same moment of the movement, so the fade is not seen).
+         */
+        internal fun loopCut(signs: List<IntArray>, fps: Int): Pair<Int, Int> {
+            val count = signs.size
+            if (count < fps * MAX_LOOP_SECONDS + BLEND) return count to 0
+            var best = fps * MAX_LOOP_SECONDS
+            var bestScore = Long.MAX_VALUE
+            for (n in fps * MIN_LOOP_SECONDS..fps * MAX_LOOP_SECONDS) {
+                if (n + BLEND > count) break
+                var score = 0L
+                for (j in 0 until BLEND) score += distance(signs[n + j], signs[j])
+                if (score < bestScore) {
+                    bestScore = score
+                    best = n
+                }
+            }
+            return best to BLEND
+        }
+
+        private fun distance(a: IntArray, b: IntArray): Long {
+            var d = 0L
+            for (i in a.indices) {
+                val x = a[i]
+                val y = b[i]
+                d += kotlin.math.abs((x shr 16 and 0xFF) - (y shr 16 and 0xFF)) + kotlin.math.abs((x shr 8 and 0xFF) - (y shr 8 and 0xFF)) + kotlin.math.abs((x and 0xFF) - (y and 0xFF))
+            }
+            return d
+        }
+
+        /** A tiny copy of a picture (its colours on a 24 × 24 grid), to compare moments of the video. */
+        internal fun signature(bitmap: Bitmap): IntArray {
+            val tiny = Bitmap.createScaledBitmap(bitmap, SIGN, SIGN, true)
+            val out = IntArray(SIGN * SIGN)
+            tiny.getPixels(out, 0, SIGN, 0, 0, SIGN, SIGN)
+            if (tiny !== bitmap) tiny.recycle()
+            return out
+        }
+
+        private const val SIGN = 24
 
         internal fun isSquare(w: Int, h: Int): Boolean = w > 0 && h > 0 && kotlin.math.abs(w - h) <= maxOf(w, h) / 50
 
