@@ -1,6 +1,13 @@
 {
   "versions": [
     {
+      "version": "3.6.7",
+      "date": "2026-11-25",
+      "changes": [
+        { "type": "arreglo", "text": "Material: al volver con el gesto desde una playlist a su tarjeta grande, la portada que vuelve volando conserva las esquinas de su marco, sin una media luna de la página en ellas" }
+      ]
+    },
+    {
       "version": "3.6.6",
       "date": "2026-11-25",
       "changes": [

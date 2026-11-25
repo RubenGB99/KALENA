@@ -880,7 +880,11 @@ private fun MaterialCardPage(
         // the window then opens out of the circle.
         val roundArtist = kind == PageKind.ARTIST && origin.radiusPx >= card.width / 2f - 1f
         val heroCorner = if (roundArtist) 0.5f else heroRadius / crop.width
-        val corner = origin.radiusPx / card.width + (heroCorner - origin.radiusPx / card.width) * travel
+        // In its card (a card that travels with it, 3.3.3) it keeps the card's corner until the card
+        // round it has faded, as the window opens: going by the journey, it was rounder than the
+        // card's hole on the way and the hole's dark showed at its corners (3.6.7, measured).
+        val shelled = transform.shellOf(origin) != null
+        val corner = origin.radiusPx / card.width + (heroCorner - origin.radiusPx / card.width) * cornerShare(travel, open, shelled)
         val coverRadius = corner * from.width
         return CoverMorph(
             clip = lerpRect(from, Rect(Offset.Zero, Size(page.size.width.toFloat(), page.size.height.toFloat())), open),
@@ -892,7 +896,11 @@ private fun MaterialCardPage(
             open = open,
             stand = crop,
             // (A round artist's photo standing in for a header still loading: round, opening with the window.)
-            standRadius = if (roundArtist) crop.width / 2f * (1f - open) + heroRadius * open else heroRadius,
+            // Otherwise the window's corner while it is closed round the picture, the header's as it
+            // opens (Jorge's video of 25-nov, «las esquinas siguen mal»: before, the header's 28 dp
+            // all the way; with a card bigger than the header, rounder than the window: the page
+            // showed in a crescent at its corners and a playlist's frame lost them).
+            standRadius = if (roundArtist) crop.width / 2f * (1f - open) + heroRadius * open else standCorner(coverRadius, heroRadius, open),
             // The card's picture (already loaded) travels: the page's own cover may still be
             // loading (a frame with no cover at all, measured). It gives way to the page's own as
             // the window opens; a page with no cover laid out yet keeps it until it has one.
@@ -1004,6 +1012,15 @@ private fun MaterialCardPage(
                     if (carried != null) {
                         val context = androidx.compose.ui.platform.LocalContext.current
                         val painter = remember(carried) { carried.asPainter(context) }
+                        // The frame's corner follows the picture's clip all the way (3.6.7): drawn
+                        // the card's size and scaled, its corner is the clip's over that scale.
+                        val frameShape = remember(origin) {
+                            LiveCornerShape {
+                                val g = if (coverWay && placed) cover() else null
+                                if (g == null || g.stand.width < 1f) origin.radiusPx
+                                else g.standRadius * origin.rect.width / g.stand.width
+                            }
+                        }
                         androidx.compose.foundation.Image(painter, contentDescription = null, modifier = Modifier.fillMaxSize(), contentScale = androidx.compose.ui.layout.ContentScale.Crop)
                         // A playlist's frame, K and name, as on its card (3.3.3, Jorge's video of
                         // 23-nov: they were missing on the way and popped in as it landed).
@@ -1017,7 +1034,7 @@ private fun MaterialCardPage(
                                 val k = if (cw.value > 0f) maxWidth / cw else 1f
                                 Box(Modifier.requiredSize(cw, ch).graphicsLayer { scaleX = k; scaleY = k }) {
                                     com.rubengb.kalena.ui.material.MaterialPlaylistMark(
-                                        origin.ref, origin.localPath ?: com.rubengb.kalena.offline.OfflineArtwork.pathFor(origin.ref), origin.markShape ?: RoundedCornerShape(20.dp),
+                                        origin.ref, origin.localPath ?: com.rubengb.kalena.offline.OfflineArtwork.pathFor(origin.ref), frameShape,
                                         title = mark.title?.takeIf { mark.alwaysName || Sonora.visual.playlistNames.onCover },
                                     )
                                 }
@@ -1067,6 +1084,27 @@ internal fun windowRadius(fromRadius: Float, screenCorner: Float, open: Float): 
     val o = open.coerceIn(0f, 1f)
     val r = fromRadius + (screenCorner - fromRadius) * o
     return r * (1f - ((o - WINDOW_SQUARE_FROM) / (1f - WINDOW_SQUARE_FROM)).coerceIn(0f, 1f))
+}
+
+/**
+ * A rounded rectangle whose corner (px) is read when its outline is made, so a frame drawn on it
+ * (drawn with a cache that is made again when what it reads changes) follows a moving corner.
+ */
+private class LiveCornerShape(private val radius: () -> Float) : androidx.compose.ui.graphics.Shape {
+    override fun createOutline(size: Size, layoutDirection: androidx.compose.ui.unit.LayoutDirection, density: Density): androidx.compose.ui.graphics.Outline {
+        val r = radius().coerceIn(0f, minOf(size.width, size.height) / 2f)
+        return androidx.compose.ui.graphics.Outline.Rounded(androidx.compose.ui.geometry.RoundRect(Rect(Offset.Zero, size), androidx.compose.ui.geometry.CornerRadius(r)))
+    }
+}
+
+/** How far the travelling picture's corner has gone from the card's to the header's. */
+internal fun cornerShare(travel: Float, open: Float, inItsCard: Boolean): Float =
+    if (inItsCard) ease01(open / SHELL_FADE_TO) else travel
+
+/** The picture standing in for the header: the window's corner while closed round it, the header's once open. */
+internal fun standCorner(windowCorner: Float, heroRadius: Float, open: Float): Float {
+    val o = open.coerceIn(0f, 1f)
+    return windowCorner + (heroRadius - windowCorner) * o
 }
 
 /** The window is the page itself (straight corners) only past this much of the way. */

@@ -321,6 +321,36 @@ ver la lista de comprobación manual más abajo.
 - Reproductor, controles y letras: campos de `AppSettings` leídos por `FullPlayer`, `PlayerControls`
   y `LyricsView`. Tema «Negro» (AMOLED) y color dinámico (Material You, Android 12+).; cabecera de artista (`HeroPhoto`): en móvil la cabecera toma la forma de la foto (`aspectRatio(shape.coerceIn(1/1,24, 1))`, la forma se lee al cargarla y hasta entonces se supone cuadrada), así la foto la llena entera y sin nada añadido; en tablet, si la foto mide menos de `WIDE_FIT_BELOW` 1,5 de ancho/alto (leído con `onPicture` de `Artwork` o `onSuccess` de Coil; hasta que carga se supone 16:9 para la ancha de Apple o el fondo de Jellyfin y 1 para la foto), se dibuja entera a todo el alto de la franja (`fillMaxHeight` + `aspectRatio`) con los lados fundidos (máscara `DstIn` en capa `Offscreen`), y a los lados `EdgeSides`: la foto leída a 200 px (`EDGE_SOURCE_PX`), y por cada fila el color medio de su 3 % exterior de cada lado (`EDGE_COLUMN`), promediado con 10 filas arriba y abajo (`EDGE_SMOOTH`; `edgeColours`, probado en `EdgeColoursTest`), pintado en rectángulos hasta el borde de la pantalla y bajo el borde fundido de la foto (`SIDE_FADE` 0,08 con curva de salida rápida); las anchas se recortan como antes (`WIDE_KEEP_TOP`); el degradado (`drawHeroFade`, en la capa propia de la cabecera): desde `SHADOW_FROM` 0,4 el color de la página con `BlendMode.Luminosity` (la foto baja a su luminosidad sin perder tono ni saturación) y desde `TINT_FROM` 0,75 el color de la página normal, ambos con smoothstep de `FADE_STEPS` 10 paradas (`smoothFrom`); sin `Luminosity` (antes de Android 10) solo el color de la página desde `FADE_FROM` 0,5
 
+## 3.6.7 — Las esquinas de la portada que vuelve a su tarjeta (Jorge, 25-nov)
+- Jorge, «Las esquinas siguen mal», capturas y vídeo (Material, móvil, Playlists de una tarjeta por fila,
+  RadioFest y ClassicFest, gesto de volver sujeto a mitad). Fotograma a fotograma: en la esquina de la
+  portada que vuela, el marco dorado se cortaba y entre la imagen y su tarjeta se veía una media luna de
+  la página (su fondo).
+- Causa (`MaterialCardPage.cover`): la imagen que viaja (`stand`) se recortaba siempre con la esquina de
+  la portada de la página (`heroRadius`, 28 dp en coordenadas de la página), y la ventana con la de la
+  tarjeta pasando a la de la portada (`coverRadius`). Con la tarjeta más grande que la portada de la
+  página (el móvil: 360 frente a 260), la página va ampliada y esos 28 dp se ven más redondos que la
+  ventana y que el marco (dibujado del tamaño de la tarjeta y escalado): el marco perdía la esquina y la
+  ventana dejaba ver la página. Con tarjetas pequeñas (las pruebas, 160) era al revés y no se notaba.
+- Ahora `standCorner`: la imagen lleva la esquina de la ventana mientras esta está cerrada sobre ella y la
+  de la cabecera al abrirse; y el marco de la playlist que viaja se dibuja con `LiveCornerShape`, una
+  esquina que se lee al dibujar (la del recorte entre la escala del marco), así que sigue al recorte todo
+  el camino. `TravelCornerTest`; `CardCoverShots.aBigPlaylistCardKeepsItsFramesCorners` (tarjeta de 360:
+  entrando en diagonal desde la esquina del marco, lo primero es el marco, en cada paso del gesto; exige
+  haber encontrado el marco en 8 pasos al menos).
+- Primera pasada de pruebas (antes/después con la tarjeta de 360): antes, el marco sin esquinas en todos los
+  pasos; después, con marco, pero aún una media luna oscura (el hueco de la tarjeta, su color de espera)
+  cerca de la tarjeta: la esquina iba de la de la tarjeta a la de la cabecera según el viaje, y la tarjeta
+  viaja alrededor de la imagen hasta que se abre la ventana. Ahora (`cornerShare`), con la tarjeta
+  alrededor, la esquina es la de la tarjeta hasta que esta se ha ido (`SHELL_FADE_TO` de la ventana); sin
+  ella, por el viaje como antes. La prueba mira también que no haya ese oscuro entre la tarjeta y el marco.
+- Revisión independiente: la primera versión dejaba la esquina de la tarjeta a las playlists con marco
+  todo el camino; con tarjetas pequeñas (píldoras de Inicio, filas) llegaban a la cabecera con 37–47 dp
+  sobre sus 28 y se veía doble marco en las esquinas al cruzarse. Cambiado por el marco que sigue al
+  recorte. También: la prueba podía pasar sin encontrar el marco (ahora lo exige) y buscaba en toda la
+  pantalla (ahora junto a la imagen).
+- Solo Material (`MaterialCardPage`); Galaxy no usa este camino.
+
 ## 3.6.6 — Justice: muchos del mismo nombre y una sola canción (25-nov)
 - Captura de Jorge: Justice con el círculo vacío en Artistas y su página sin foto. En la biblioteca solo
   tiene «Flower In A Hurricane» (GTA VI, con SZA, Tame Impala…), ningún álbum propio. Apple Music tiene
