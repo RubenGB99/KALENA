@@ -333,10 +333,16 @@ ver la lista de comprobación manual más abajo.
   ventana y que el marco (dibujado del tamaño de la tarjeta y escalado): el marco perdía la esquina y la
   ventana dejaba ver la página. Con tarjetas pequeñas (las pruebas, 160) era al revés y no se notaba.
 - Ahora `standCorner`: la imagen lleva la esquina de la ventana mientras esta está cerrada sobre ella y la
-  de la cabecera al abrirse; y `travelCorner`: con marco de playlist (`origin.mark`), la esquina de la
-  tarjeta todo el camino (el marco es el de la tarjeta), sin marco la de la cabecera, un artista redondo
-  redondo. `TravelCornerTest`; `CardCoverShots.aBigPlaylistCardKeepsItsFramesCorners` (tarjeta de 360:
-  entrando en diagonal desde la esquina del marco, lo primero es el marco, en cada paso del gesto).
+  de la cabecera al abrirse; y el marco de la playlist que viaja se dibuja con `LiveCornerShape`, una
+  esquina que se lee al dibujar (la del recorte entre la escala del marco), así que sigue al recorte todo
+  el camino. `TravelCornerTest`; `CardCoverShots.aBigPlaylistCardKeepsItsFramesCorners` (tarjeta de 360:
+  entrando en diagonal desde la esquina del marco, lo primero es el marco, en cada paso del gesto; exige
+  haber encontrado el marco en 8 pasos al menos).
+- Revisión independiente: la primera versión dejaba la esquina de la tarjeta a las playlists con marco
+  todo el camino; con tarjetas pequeñas (píldoras de Inicio, filas) llegaban a la cabecera con 37–47 dp
+  sobre sus 28 y se veía doble marco en las esquinas al cruzarse. Cambiado por el marco que sigue al
+  recorte. También: la prueba podía pasar sin encontrar el marco (ahora lo exige) y buscaba en toda la
+  pantalla (ahora junto a la imagen).
 - Solo Material (`MaterialCardPage`); Galaxy no usa este camino.
 
 ## 3.6.6 — Justice: muchos del mismo nombre y una sola canción (25-nov)

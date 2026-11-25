@@ -392,9 +392,11 @@ open class CardCoverShots : MaterialShots() {
         open()
         repeat(60) { compose.mainClock.advanceTimeBy(16) }
         compose.runOnIdle { dispatcher!!.dispatchOnBackStarted(BackEventCompat(10f, 1000f, 0f, BackEventCompat.EDGE_LEFT)) }
-        val pale = { c: Int -> ((c shr 16) and 0xFF) > 140 && ((c shr 8) and 0xFF) > 170 && (c and 0xFF) > 120 }
+        // The frame's colour (light, of the picture's hue, over it): never the green picture (red 0).
+        val pale = { c: Int -> ((c shr 16) and 0xFF) > 90 && ((c shr 8) and 0xFF) > 170 && (c and 0xFF) > 110 }
         val report = StringBuilder()
         val bad = ArrayList<String>()
+        var checked = 0
         for (k in 0..47) {
             val p = (k * 0.02f).coerceAtMost(0.94f)
             compose.runOnIdle { dispatcher!!.dispatchOnBackProgressed(BackEventCompat(10f + 900f * p, 1000f, p, BackEventCompat.EDGE_LEFT)) }
@@ -402,22 +404,30 @@ open class CardCoverShots : MaterialShots() {
             if (k % 3 != 0) continue
             if (System.getProperty("shots") != null) shot("playlist_big_gesture_%02d".format(k))
             val bmp = compose.onRoot().captureToImage().asAndroidBitmap()
-            // The frame's box (its top-left corner: the K is top-right, the name bottom-left).
+            val w = bmp.width; val h = bmp.height
+            val px = IntArray(w * h).also { bmp.getPixels(it, 0, w, 0, 0, w, h) }
+            bmp.recycle()
+            // The picture's box, then the frame's top-left corner near it (the K is top-right, the
+            // name bottom-left): only around the picture, not the page's bar or title.
+            var gx0 = w; var gy0 = h; var gx1 = -1; var gy1 = -1
+            for (y in 0 until h step 2) for (x in 0 until w step 2) if (isGreen(px[y * w + x])) { gx0 = minOf(gx0, x); gy0 = minOf(gy0, y); gx1 = maxOf(gx1, x); gy1 = maxOf(gy1, y) }
+            if (gx1 < 0) { report.append("k=$k no picture\n"); continue }
             var x0 = Int.MAX_VALUE; var y0 = Int.MAX_VALUE
-            for (y in 0 until bmp.height) for (x in 0 until bmp.width) if (pale(bmp.getPixel(x, y))) { if (y < y0) y0 = y; if (x < x0 && y < bmp.height / 2) x0 = x }
-            if (x0 == Int.MAX_VALUE) continue
-            // Walk in from the frame's box corner on the diagonal.
+            for (y in maxOf(0, gy0 - 24)..minOf(h - 1, (gy0 + gy1) / 2)) for (x in maxOf(0, gx0 - 24)..minOf(w - 1, (gx0 + gx1) / 2)) if (pale(px[y * w + x])) { x0 = minOf(x0, x); y0 = minOf(y0, y) }
+            if (x0 == Int.MAX_VALUE) { report.append("k=$k no frame (picture $gx0,$gy0)\n"); continue }
+            // Walk in from the frame's box corner on the diagonal: the frame first, then the picture.
             var met = "nothing"
-            for (d in 0 until minOf(200, bmp.width - x0, bmp.height - y0)) {
-                val c = bmp.getPixel(x0 + d, y0 + d)
+            for (d in 0 until minOf(200, w - x0, h - y0)) {
+                val c = px[(y0 + d) * w + x0 + d]
                 if (pale(c)) { met = "frame"; break }
                 if (isGreen(c)) { met = "picture"; break }
             }
-            report.append("k=$k corner=($x0,$y0) met=$met\n")
-            if (met == "picture") bad += "k=$k"
-            bmp.recycle()
+            checked++
+            report.append("k=$k corner=($x0,$y0) picture=($gx0,$gy0) met=$met\n")
+            if (met != "frame") bad += "k=$k"
         }
         java.io.File(out, "playlist_big_corners.txt").writeText(report.toString())
+        assertTrue("the frame was found in too few frames ($checked)\n$report", checked >= 8)
         assertTrue("the frame's corner is cut off at $bad\n$report", bad.isEmpty())
     }
 

@@ -9,12 +9,6 @@ import org.junit.Test
  * crescent at its corners and the playlist's frame lost its corners.
  */
 class TravelCornerTest {
-    @Test fun aFramedPlaylistKeepsTheCardsCorner() = assertEquals(0.06f, travelCorner(0.06f, 0.11f, roundArtist = false, framed = true), 0f)
-
-    @Test fun anAlbumGoesToTheHeaders() = assertEquals(0.11f, travelCorner(0.06f, 0.11f, roundArtist = false, framed = false), 0f)
-
-    @Test fun aRoundArtistStaysRound() = assertEquals(0.5f, travelCorner(0.5f, 0f, roundArtist = true, framed = false), 0f)
-
     @Test fun thePictureHasTheWindowsCornerWhileClosed() {
         // Closed round it: the same corner as the window, so nothing of the page shows at its corners.
         assertEquals(30f, standCorner(30f, 70f, 0f), 0.001f)
