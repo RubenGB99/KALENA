@@ -879,7 +879,11 @@ private fun MaterialCardPage(
         // «algunas fotos en la transición se ponen cuadradas»: Omega, Keyshia Cole on the tablet);
         // the window then opens out of the circle.
         val roundArtist = kind == PageKind.ARTIST && origin.radiusPx >= card.width / 2f - 1f
-        val heroCorner = if (roundArtist) 0.5f else heroRadius / crop.width
+        // A playlist's frame (drawn the card's size, scaled with the picture) keeps the card's
+        // corner all the way, and so does what clips it (Jorge's video of 25-nov, «las esquinas
+        // siguen mal»: the frame's corners cut off, a crescent of the page between the picture and
+        // its card, measured frame by frame).
+        val heroCorner = travelCorner(origin.radiusPx / card.width, heroRadius / crop.width, roundArtist, origin.mark != null)
         val corner = origin.radiusPx / card.width + (heroCorner - origin.radiusPx / card.width) * travel
         val coverRadius = corner * from.width
         return CoverMorph(
@@ -892,7 +896,10 @@ private fun MaterialCardPage(
             open = open,
             stand = crop,
             // (A round artist's photo standing in for a header still loading: round, opening with the window.)
-            standRadius = if (roundArtist) crop.width / 2f * (1f - open) + heroRadius * open else heroRadius,
+            // Otherwise the window's corner while it is closed round the picture (before, the
+            // header's 28 dp all the way: rounder than the window near the card, so the page showed
+            // at its corners and a playlist's frame lost them), the header's as it opens.
+            standRadius = if (roundArtist) crop.width / 2f * (1f - open) + heroRadius * open else standCorner(coverRadius, heroRadius, open),
             // The card's picture (already loaded) travels: the page's own cover may still be
             // loading (a frame with no cover at all, measured). It gives way to the page's own as
             // the window opens; a page with no cover laid out yet keeps it until it has one.
@@ -1067,6 +1074,23 @@ internal fun windowRadius(fromRadius: Float, screenCorner: Float, open: Float): 
     val o = open.coerceIn(0f, 1f)
     val r = fromRadius + (screenCorner - fromRadius) * o
     return r * (1f - ((o - WINDOW_SQUARE_FROM) / (1f - WINDOW_SQUARE_FROM)).coerceIn(0f, 1f))
+}
+
+/**
+ * The travelling picture's corner at the page's end, as a share of its width: a round artist's
+ * stays round, a playlist with its frame keeps the card's (the frame is the card's, scaled), the
+ * rest goes to the header's.
+ */
+internal fun travelCorner(cardCorner: Float, heroCorner: Float, roundArtist: Boolean, framed: Boolean): Float = when {
+    roundArtist -> 0.5f
+    framed -> cardCorner
+    else -> heroCorner
+}
+
+/** The picture standing in for the header: the window's corner while closed round it, the header's once open. */
+internal fun standCorner(windowCorner: Float, heroRadius: Float, open: Float): Float {
+    val o = open.coerceIn(0f, 1f)
+    return windowCorner + (heroRadius - windowCorner) * o
 }
 
 /** The window is the page itself (straight corners) only past this much of the way. */

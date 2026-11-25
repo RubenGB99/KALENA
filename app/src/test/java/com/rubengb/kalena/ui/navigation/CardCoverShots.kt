@@ -140,7 +140,12 @@ open class CardCoverShots : MaterialShots() {
 
     /** The tile is a playlist's big card: Kalena's frame, K and name over it (Jorge's video of 23-nov). */
     private var marked = false
-    private val tileDp get() = if (marked) 160 else 56
+    /** That card bigger than the page's header cover (a phone's one-column Playlists, Jorge's video of 25-nov). */
+    private var bigCard = false
+    private val cardX get() = if (bigCard) 24 else 200
+    private val cardY get() = if (bigCard) 120 else 420
+    private val cardW get() = if (bigCard) 360 else 160
+    private val tileDp get() = if (marked) cardW else 56
 
     /** The pages' [CardTransform], to see where a page opened from. */
     private var shownTransform: CardTransform? = null
@@ -189,7 +194,7 @@ open class CardCoverShots : MaterialShots() {
                                 if (tileShown)
                                 // A tile of «accesos rápidos»: a 56 cover with 8 corners.
                                 if (artist) Artwork(green, contentDescription = null, modifier = Modifier.offset(232.dp, 420.dp).size(56.dp).clickable { nav.navigate(ArtistRoute("zz_green")) }, size = ArtSize.SMALL, shape = androidx.compose.foundation.shape.CircleShape)
-                                else if (marked) Box(Modifier.offset(200.dp, 420.dp).size(160.dp, 220.dp)) {
+                                else if (marked) Box(Modifier.offset(cardX.dp, cardY.dp).size(cardW.dp, (cardW + 60).dp)) {
                                     com.rubengb.kalena.ui.material.CoverCard(
                                         title = "", subtitle = "61 canciones", pinned = false, downloaded = false,
                                         cover = { m -> Artwork(green, contentDescription = null, modifier = m, size = ArtSize.MEDIUM, shape = RoundedCornerShape(20.dp), mark = com.rubengb.kalena.ui.components.CoverMark("RadioFest", alwaysName = true)) },
@@ -233,8 +238,8 @@ open class CardCoverShots : MaterialShots() {
 
     private fun open() {
         // The finger on the tile's cover, as in the app (its spot records where it went down).
-        val x = if (marked) 200 + 80 else 232 + 28
-        val y = 420 + tileDp / 2
+        val x = if (marked) cardX + cardW / 2 else 232 + 28
+        val y = (if (marked) cardY else 420) + tileDp / 2
         compose.onRoot().performTouchInput { down(androidx.compose.ui.geometry.Offset(x.dp.toPx(), y.dp.toPx())); up() }
     }
 
@@ -372,6 +377,48 @@ open class CardCoverShots : MaterialShots() {
         val mh = margins(held); val ml = margins(landed)
         java.io.File(out, "playlist_back_held.txt").writeText("held=$mh landed=$ml")
         for (i in mh.indices) assertTrue("held, the picture sits in its card as landed: $mh vs $ml", kotlin.math.abs(mh[i] - ml[i]) < 0.025f)
+    }
+
+    /**
+     * Jorge's video of 25-nov («las esquinas siguen mal»): a phone's Playlists, one card a row,
+     * bigger than the page's header cover. Going back with the gesture, the picture was clipped
+     * rounder than its frame: the frame lost its corners and the page showed in a crescent there.
+     * Now, all the way, walking in from the frame's corner the first thing met is the frame.
+     */
+    @Test fun aBigPlaylistCardKeepsItsFramesCorners() {
+        marked = true; bigCard = true
+        var dispatcher: OnBackPressedDispatcher? = null
+        scene { _, d -> dispatcher = d }
+        open()
+        repeat(60) { compose.mainClock.advanceTimeBy(16) }
+        compose.runOnIdle { dispatcher!!.dispatchOnBackStarted(BackEventCompat(10f, 1000f, 0f, BackEventCompat.EDGE_LEFT)) }
+        val pale = { c: Int -> ((c shr 16) and 0xFF) > 140 && ((c shr 8) and 0xFF) > 170 && (c and 0xFF) > 120 }
+        val report = StringBuilder()
+        val bad = ArrayList<String>()
+        for (k in 0..47) {
+            val p = (k * 0.02f).coerceAtMost(0.94f)
+            compose.runOnIdle { dispatcher!!.dispatchOnBackProgressed(BackEventCompat(10f + 900f * p, 1000f, p, BackEventCompat.EDGE_LEFT)) }
+            compose.mainClock.advanceTimeBy(16)
+            if (k % 3 != 0) continue
+            if (System.getProperty("shots") != null) shot("playlist_big_gesture_%02d".format(k))
+            val bmp = compose.onRoot().captureToImage().asAndroidBitmap()
+            // The frame's box (its top-left corner: the K is top-right, the name bottom-left).
+            var x0 = Int.MAX_VALUE; var y0 = Int.MAX_VALUE
+            for (y in 0 until bmp.height) for (x in 0 until bmp.width) if (pale(bmp.getPixel(x, y))) { if (y < y0) y0 = y; if (x < x0 && y < bmp.height / 2) x0 = x }
+            if (x0 == Int.MAX_VALUE) continue
+            // Walk in from the frame's box corner on the diagonal.
+            var met = "nothing"
+            for (d in 0 until minOf(200, bmp.width - x0, bmp.height - y0)) {
+                val c = bmp.getPixel(x0 + d, y0 + d)
+                if (pale(c)) { met = "frame"; break }
+                if (isGreen(c)) { met = "picture"; break }
+            }
+            report.append("k=$k corner=($x0,$y0) met=$met\n")
+            if (met == "picture") bad += "k=$k"
+            bmp.recycle()
+        }
+        java.io.File(out, "playlist_big_corners.txt").writeText(report.toString())
+        assertTrue("the frame's corner is cut off at $bad\n$report", bad.isEmpty())
     }
 
     /**
