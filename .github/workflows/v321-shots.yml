@@ -34,12 +34,6 @@ jobs:
           get cxoxo "camila+cabello+c+xoxo"; get superestrella "aitana+superestrella"; get shawn "shawn+mendes+shawn"
           get ma "one+direction+made+in+the+a.m."; get tidal "capital+cities+in+a+tidal+wave+of+mystery"; get smoke "imagine+dragons+smoke+mirrors"
           get mm "one+direction+midnight+memories"
-      - name: Justice in Apple Music
-        continue-on-error: true
-        run: |
-          mkdir -p out
-          for c in es us; do echo "== $c"; curl -sfL "https://itunes.apple.com/search?term=Justice&entity=musicArtist&limit=50&country=$c" | python3 -c "import json,sys;r=json.load(sys.stdin)['results'];[print(x.get('artistId'),repr(x.get('artistName')),x.get('primaryGenreName')) for x in r if x.get('artistName','').strip().lower()=='justice']"; done | tee out/justice.txt
-          curl -sfL "https://itunes.apple.com/search?term=Flower+In+A+Hurricane&entity=song&limit=10&country=es" | python3 -c "import json,sys;[print(x.get('artistId'),x.get('artistName'),'|',x.get('trackName'),'|',x.get('collectionName')) for x in json.load(sys.stdin)['results']]" | tee -a out/justice.txt
       - name: Shots and tests (classes in .github/v321-classes.txt)
         continue-on-error: true
         run: |

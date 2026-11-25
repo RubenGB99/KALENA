@@ -137,6 +137,10 @@ class AppleLooks(client: OkHttpClient, private val json: Json, private val store
         if (!verify && candidates.distinctBy { it.str("artistId") }.size > 1) return@cached null
         val id = (if (verify && candidates.size > 1) {
             bestOf(candidates.distinctBy { it.str("artistId") }, albums, songs)
+                // 3.6.6, Justice (22 artists of that name in Apple; in Jorge's library only one song
+                // sung with others): the songs of the real one did not come among the 200 Apple
+                // lists for it. The song searched with the name says whose it is.
+                ?: bySongSearch(candidates, name, songs)
         } else candidates.firstOrNull { c ->
             !verify || sharesAnAlbum(c.str("artistId"), albums) || sharesASong(c.str("artistId"), songs)
         })?.str("artistId")
@@ -353,6 +357,22 @@ class AppleLooks(client: OkHttpClient, private val json: Json, private val store
         return counted(bySongs)?.firstOrNull() ?: tied?.firstOrNull()
     }
 
+    /**
+     * The one of [candidates] that sings one of [songs] (the first three), searched as «song name»
+     * in Apple Music: the artist of a result with that song's name and [name] among its artists.
+     */
+    private suspend fun bySongSearch(candidates: List<JsonObject>, name: String, songs: List<String>): JsonObject? {
+        val ids = candidates.mapNotNull { it.str("artistId") }.toSet()
+        for (song in songs.distinct().take(3)) {
+            val found = searchAll("${song.withoutExtras()} $name", "song", 25)
+            val id = found.firstOrNull { r ->
+                r.str("artistId") in ids && same(r.str("trackName")?.withoutExtras(), song.withoutExtras(), loose = true)
+            }?.str("artistId") ?: continue
+            return candidates.first { it.str("artistId") == id }
+        }
+        return null
+    }
+
     /** How many of [mine] are among the [entity] names of the artist [appleId] in Apple Music. */
     private suspend fun sharedNames(appleId: String?, entity: String, field: String, mine: List<String>): Int {
         if (appleId == null || mine.isEmpty()) return 0
@@ -419,9 +439,10 @@ class AppleLooks(client: OkHttpClient, private val json: Json, private val store
          * How artists are recognised, in the keys of what is kept: when it changes, what an older
          * way did not find is looked for again (2.17.5: artists who only sing on others' songs,
          * Rubén: «Young Thug sí tiene imagen y logo en Apple Music y no carga»; 3, 3.5.1: among
-         * namesakes the one sharing the most, Omega).
+         * namesakes the one sharing the most, Omega; 4, 3.6.6: by a song searched with the name, and
+         * the lists with the songs of an artist without albums, Justice).
          */
-        private const val MATCHING = 3
+        private const val MATCHING = 4
         /** What is read of an artist, in the keys of what is kept: 2 added the moving picture (2.31.2). */
         private const val FIELDS = 2
         private const val BROWSER = "Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0 Mobile Safari/537.36"
