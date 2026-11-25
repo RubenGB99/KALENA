@@ -1,6 +1,14 @@
 {
   "versions": [
     {
+      "version": "3.6.1",
+      "date": "2026-11-25",
+      "changes": [
+        { "type": "arreglo", "text": "Portadas animadas de Apple Music: ya no dan un salto al volver a empezar. Kalena corta el vídeo donde mejor encaja con su principio y funde el empalme (o usa el vídeo entero si es corto)" },
+        { "type": "mejora", "text": "Portadas animadas de Apple Music más nítidas: 1000 px y menos comprimidas (hasta 10 MB por álbum). Las que hizo la 3.6.0 se rehacen solas una vez" }
+      ]
+    },
+    {
       "version": "3.6.0",
       "date": "2026-11-25",
       "changes": [

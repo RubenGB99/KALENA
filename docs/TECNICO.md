@@ -321,6 +321,32 @@ ver la lista de comprobación manual más abajo.
 - Reproductor, controles y letras: campos de `AppSettings` leídos por `FullPlayer`, `PlayerControls`
   y `LyricsView`. Tema «Negro» (AMOLED) y color dinámico (Material You, Android 12+).; cabecera de artista (`HeroPhoto`): en móvil la cabecera toma la forma de la foto (`aspectRatio(shape.coerceIn(1/1,24, 1))`, la forma se lee al cargarla y hasta entonces se supone cuadrada), así la foto la llena entera y sin nada añadido; en tablet, si la foto mide menos de `WIDE_FIT_BELOW` 1,5 de ancho/alto (leído con `onPicture` de `Artwork` o `onSuccess` de Coil; hasta que carga se supone 16:9 para la ancha de Apple o el fondo de Jellyfin y 1 para la foto), se dibuja entera a todo el alto de la franja (`fillMaxHeight` + `aspectRatio`) con los lados fundidos (máscara `DstIn` en capa `Offscreen`), y a los lados `EdgeSides`: la foto leída a 200 px (`EDGE_SOURCE_PX`), y por cada fila el color medio de su 3 % exterior de cada lado (`EDGE_COLUMN`), promediado con 10 filas arriba y abajo (`EDGE_SMOOTH`; `edgeColours`, probado en `EdgeColoursTest`), pintado en rectángulos hasta el borde de la pantalla y bajo el borde fundido de la foto (`SIDE_FADE` 0,08 con curva de salida rápida); las anchas se recortan como antes (`WIDE_KEEP_TOP`); el degradado (`drawHeroFade`, en la capa propia de la cabecera): desde `SHADOW_FROM` 0,4 el color de la página con `BlendMode.Luminosity` (la foto baja a su luminosidad sin perder tono ni saturación) y desde `TINT_FROM` 0,75 el color de la página normal, ambos con smoothstep de `FADE_STEPS` 10 paradas (`smoothFrom`); sin `Luminosity` (antes de Android 10) solo el color de la página desde `FADE_FROM` 0,5
 
+## 3.6.1 — Portadas animadas sin salto y más nítidas (Jorge, 25-nov)
+- Jorge mandó «Kalena vs Original» (El Mal Querer): medido fotograma a fotograma, la de Kalena saltaba
+  cada 8 s (el corte a ciegas en 8 s no casa con el principio) y se veía más blanda (800 px, calidad baja
+  para caber en 4,8 MB). Eligió «Nítida» aunque pese el doble.
+- `MotionCovers.encodeCover` (en el companion, probado con un vídeo de prueba): lee hasta
+  `MAX_LOOP_SECONDS` 10 s + `BLEND` 12 fotogramas (`MotionFrames.extract` ahora recibe cuántos
+  fotogramas, no segundos). Guarda cada fotograma ya comprimido (`Way.stills`) y su firma
+  (`signature`, 24×24). `loopCut`: si el vídeo acaba antes, entero y sin fundido (los de Apple ya hacen
+  bucle sin costura); si no, el corte `n` entre 6 y 10 s cuyos 12 fotogramas siguientes más se parecen a
+  los 12 primeros, y los 12 primeros de la portada son `f[n+j]` con `f[j]` encima al (j+1)/13 (`faded`):
+  el último fotograma (`f[n-1]`) pasa a `f[n]` sin salto. La «Miniatura» sigue siendo `f[0]` exacto.
+- `SIDE` 1000 (variante 1080 de Apple), `WAYS` 1000/85, 1000/78, 1000/70, 800/80, 800/70, `MAX_BYTES`
+  10 MB (base64 ~13,3 MB al subir).
+- `Done.v` (`VERSION` 2): lo hecho por la 3.6.0 (`v` nulo, `madeBefore`) se rehace una vez, solo si la
+  portada sigue siendo el archivo que escribe Kalena (`madeByKalena`: los primeros 68 bytes, leídos con
+  `AnimatedCovers.head`, con VP8X solo «animado», fondo negro en bucle y primer fotograma entero, cuadrado,
+  41–42 ms y sin mezclar; otras herramientas escriben otro fondo u otros indicadores), así una puesta a
+  mano después no se toca; sin poder leerlo, FAILED (se reintenta). Los `TOO_BIG` de la 3.6.0 se reintentan.
+- Un 413 al subir (un proxy delante de Jellyfin con límite menor) se guarda como `TOO_BIG`, no se repite
+  cada día.
+- `MotionFrames.extract`: pasado el final `FrameExtractor` devuelve otra vez el último fotograma (sus
+  pruebas: 200 s pedidos, 17,029 s dados); si el dado queda más de `END_GAP_MS` 70 ms antes del pedido, el
+  vídeo terminó. Firmas (`signature`) reducidas a pasos de la mitad para que sean la media y no píxeles sueltos.
+- Revisión independiente: encontró lo de la portada a mano de 800 px (se reconocía solo por el tamaño), las de
+  600 px de la 3.6.0, el 413 y el final del vídeo; arreglados.
+
 ## 3.6.0 — Portadas animadas de Apple Music en Jellyfin (Jorge, 24-nov)
 - Jorge: «me refiero a lo de que se busque y se ponga automáticamente», «la puse a mano, y es el mejor
   método»; eligió la opción 1 (como a mano) y «Recortadas a ~8 s» (se acepta el salto al volver a empezar).

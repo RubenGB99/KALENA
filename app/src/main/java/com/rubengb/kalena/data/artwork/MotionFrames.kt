@@ -53,7 +53,7 @@ object MotionFrames {
     }
 
     /**
-     * Each picture of the first [seconds] of the video at [masterUrl], at [fps] a second, as a
+     * The first [count] pictures of the video at [masterUrl], at [fps] a second, as a
      * square of [side] px, given to [onFrame] in order (it may stop early by returning false). The
      * bitmap is only good during the call. Returns how many were given: fewer when the video is
      * shorter. The pieces of the video are read through [sources] (kept on the phone), so the exact
@@ -66,7 +66,7 @@ object MotionFrames {
         masterUrl: String,
         side: Int,
         fps: Int,
-        seconds: Int,
+        count: Int,
         onFrame: suspend (index: Int, bitmap: Bitmap) -> Boolean,
     ): Int {
         val master = withContext(kotlinx.coroutines.Dispatchers.IO) {
@@ -90,7 +90,7 @@ object MotionFrames {
                     .setMediaCodecSelector(androidx.media3.exoplayer.mediacodec.MediaCodecSelector.DEFAULT)
                     .setEffects(listOf(Presentation.createForWidthAndHeight(side, side, Presentation.LAYOUT_SCALE_TO_FIT_WITH_CROP)))
                     .build().use { extractor ->
-                        for (i in 0 until fps * seconds) {
+                        for (i in 0 until count) {
                             val atMs = Math.round(i * 1000.0 / fps)
                             val future = extractor.getFrame(atMs)
                             val frame = try {
@@ -102,6 +102,12 @@ object MotionFrames {
                             } catch (e: java.util.concurrent.ExecutionException) {
                                 // Past the end of a shorter video: what there is.
                                 if (i > 0) break else throw e
+                            }
+                            // Past the end FrameExtractor gives the last picture again (Media3's tests:
+                            // 200 s asked, 17.029 s given): the video ended, not more of the same picture.
+                            if (i > 0 && atMs - frame.presentationTimeMs > END_GAP_MS) {
+                                frame.bitmap.recycle()
+                                break
                             }
                             // Exactly [side] × [side] (each frame of the file must have the file's size).
                             val picture = if (frame.bitmap.width == side && frame.bitmap.height == side) frame.bitmap
@@ -124,6 +130,8 @@ object MotionFrames {
     }
 
     private const val FRAME_TIMEOUT_S = 30L
+    /** More than a picture of a 15 fps video between the time asked and the one given: the end. */
+    private const val END_GAP_MS = 70L
 
     /** «A=1,B="x,y",C=z» → map (quoted values keep their commas). */
     private fun attributes(text: String): Map<String, String> {
