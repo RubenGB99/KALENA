@@ -9,6 +9,8 @@ versión y lo que cambia, sin detalles técnicos.
 ### 3.6.2 — Esquinas al volver atrás (25-nov)
 - En Material, al volver con el gesto desde un álbum o una playlist abiertos desde su tarjeta, la página
   se encoge con las esquinas redondeadas como las de la pantalla, y no rectas como antes.
+- En Playlists (Material), la chincheta de las fijadas está a la derecha de «N canciones», y si el nombre
+  va sobre la portada, la tarjeta ya no deja un hueco vacío debajo.
 
 ### 3.6.1 — Portadas animadas sin salto y nítidas (25-nov)
 - **Ya no saltan al volver a empezar.** Kalena busca entre los segundos 6 y 10 el momento en que el vídeo

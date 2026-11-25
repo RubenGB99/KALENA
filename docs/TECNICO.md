@@ -329,6 +329,12 @@ ver la lista de comprobación manual más abajo.
   (`screenCornerPx`: `WindowInsets.getRoundedCorner` en Android 12+, si no 28 dp), recta solo en el último
   3 % (`WINDOW_SQUARE_FROM`), donde ya es la página. También en `boxOf` (tarjeta fuera de la pantalla).
   Solo Material (`CardPage` de Kalena/Inmersivo no cambia). `WindowCornerTest`.
+- Captura de Jorge (Playlists, ClassicFest fijada): «Pon la chincheta en la parte derecha a la altura del
+  texto y que ese espacio se ajuste el tamaño dependiendo del contenido». `CoverCard` con `tint` (las
+  tarjetas de color): el nombre solo si va debajo de la portada (antes una línea « » siempre, también con
+  el nombre sobre la portada, para la chincheta), y una fila «N canciones» con la chincheta y «descargada»
+  a la derecha (`primary`, 16). Las tarjetas de una fila siguen igual de altas: el nombre va sobre o bajo
+  la portada en todas a la vez. Sin `tint` (el Material anterior) no cambia. `PinnedCardShots`.
 
 ## 3.6.1 — Portadas animadas sin salto y más nítidas (Jorge, 25-nov)
 - Jorge mandó «Kalena vs Original» (El Mal Querer): medido fotograma a fotograma, la de Kalena saltaba

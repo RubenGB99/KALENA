@@ -4,7 +4,8 @@
       "version": "3.6.2",
       "date": "2026-11-25",
       "changes": [
-        { "type": "arreglo", "text": "Material: al volver atrás con el gesto desde un álbum o una playlist abiertos desde su tarjeta, la página se encoge con las esquinas redondeadas como la pantalla, no rectas" }
+        { "type": "arreglo", "text": "Material: al volver atrás con el gesto desde un álbum o una playlist abiertos desde su tarjeta, la página se encoge con las esquinas redondeadas como la pantalla, no rectas" },
+        { "type": "cambio", "text": "Material, Playlists: la chincheta de las fijadas va a la derecha de «N canciones», y las tarjetas con el nombre sobre la portada ya no guardan una línea vacía debajo" }
       ]
     },
     {
