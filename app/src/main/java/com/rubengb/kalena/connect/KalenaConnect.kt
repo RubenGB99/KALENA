@@ -386,6 +386,7 @@ class KalenaConnect(
                     }
                     when {
                         playing -> {
+                            pausedByOrderAt = 0L
                             delay(LAST_NOTE_SETTLE_MS)
                             writeLast()
                             announce()
@@ -406,14 +407,16 @@ class KalenaConnect(
                             // came after that device's ping, ignored while this one still played, and
                             // the phone went on from its own old second, 0:27 instead of 0:54).
                             val byOrder = System.currentTimeMillis() - pausedByOrderAt < BY_ORDER_MS
-                            val note = if (byOrder) null else readLast()
-                            if (!byOrder && note?.device?.let { it == identity.deviceId } != false) {
-                                writeLast()
-                                announce()
-                            } else {
+                            pausedByOrderAt = 0L
+                            if (byOrder) {
                                 // Outside this collector: bringing the other song changes [id] and
                                 // would cancel it halfway.
                                 scope.launch { bringWhatGoesOnElsewhere() }
+                            } else if (readLast()?.device?.let { it == identity.deviceId } != false) {
+                                // Paused by hand: as before (a note of another device that is not
+                                // playing is left alone, and nothing is brought over what is here).
+                                writeLast()
+                                announce()
                             }
                         }
                     }
@@ -428,13 +431,22 @@ class KalenaConnect(
     private suspend fun bringWhatGoesOnElsewhere() {
         repeat(BRING_TRIES) { i ->
             if (i > 0) delay(BRING_EVERY_MS)
+            if (localBusy() || _controlling.value != null) return
             // On screen only, as the rest of [resumeLast]'s triggers: opening Kalena brings it anyway.
-            if (!foreground.value || localBusy() || _controlling.value != null) return
+            if (!foreground.value) return@repeat
             val note = readLast() ?: return@repeat
             if (note.device != identity.deviceId) {
                 resumeLast(notice = false)
                 return
             }
+        }
+        // Still this device's: the pause came from someone handling this device (the speaker
+        // button elsewhere, Jellyfin's web), not from music going on elsewhere. Noted as a pause by
+        // hand would be, so its second and the others are right.
+        if (localBusy() || _controlling.value != null) return
+        if (readLast()?.device?.let { it == identity.deviceId } != false) {
+            writeLast()
+            announce()
         }
     }
 

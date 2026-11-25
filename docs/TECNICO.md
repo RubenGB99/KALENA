@@ -344,12 +344,18 @@ ver la lista de comprobación manual más abajo.
   nada); la tablet no vuelve a avisar hasta que pausa, así que el móvil se quedaba con su cola y sin
   `resumedFrom`. (Al pausar la tablet su aviso sí trae su nota, pero solo si llega y el móvil sigue en
   pantalla; el vídeo muestra que no bastó.)
-- `pausedByOrderAt` (un `Pause`/`Stop`/`PlayPause` que pausa) y, en la rama «pausado» de `publishLast`,
-  si la pausa es de una orden (`BY_ORDER_MS` 5 s) o la nota ya es de otro aparato: no se escribe la nota y
+- `pausedByOrderAt` (un `Pause`/`Stop`/`PlayPause` que pausa; se pone a 0 al sonar y al usarlo) y, en la
+  rama «pausado» de `publishLast`, si la pausa es de una orden (`BY_ORDER_MS` 5 s): no se escribe la nota y
   se trae la del otro (`bringWhatGoesOnElsewhere`: hasta `BRING_TRIES` 4 lecturas cada 1,5 s hasta que la
   nota sea de otro, solo en pantalla y sin sonar ni manejar otro aparato; fuera del colector, porque traer
   la cola cambia la canción y lo cancelaría). Así `resumedFrom` queda puesto y el play de aquí salta al
-  segundo de allí (o al de su última nota) y calla al otro.
+  segundo de allí (o al de su última nota) y calla al otro. Si tras los intentos la nota sigue siendo de
+  aquí (la pausa la dio quien maneja este aparato desde otro, o la web de Jellyfin), se apunta como una
+  pausa a mano (`writeLast` + aviso). Una pausa a mano con la nota de otro aparato no trae nada (como antes:
+  no se pisa la cola recién puesta).
+- Revisión independiente: encontró que la primera versión traía la música del otro también al pausar a
+  mano (pisaba la cola recién puesta) y que una pausa ordenada desde el mando no apuntaba el segundo;
+  arreglados. Esquinas: el radio de la pantalla se divide por la escala de la página mientras viaja.
 - Windows tiene la misma lógica y no se toca (CLAUDE.md §2); queda anotado por si Rubén lo pide.
 
 ## 3.6.1 — Portadas animadas sin salto y más nítidas (Jorge, 25-nov)

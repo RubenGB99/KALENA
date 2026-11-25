@@ -884,7 +884,8 @@ private fun MaterialCardPage(
         val coverRadius = corner * from.width
         return CoverMorph(
             clip = lerpRect(from, Rect(Offset.Zero, Size(page.size.width.toFloat(), page.size.height.toFloat())), open),
-            radius = windowRadius(coverRadius, windowCorner, open),
+            // (The page is drawn scaled by about sx: the screen's corner on screen, not sx of it.)
+            radius = windowRadius(coverRadius, windowCorner / ((sx + sy) / 2f).coerceAtLeast(0.05f), open),
             scaleX = sx, scaleY = sy,
             translationX = to.left - from.left * sx,
             translationY = to.top - from.top * sy,
