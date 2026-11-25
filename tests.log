@@ -1,0 +1,5 @@
+ANTES: CardCoverShots > aBigPlaylistCardKeepsItsFramesCorners FAILED
+ANTES: > Task :app:testDebugUnitTest FAILED
+ANTES: BUILD FAILED in 51s
+DESPUES: BUILD SUCCESSFUL in 6m 20s
+SUITE: BUILD SUCCESSFUL in 53m 7s

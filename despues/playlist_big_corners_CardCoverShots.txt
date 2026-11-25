@@ -1,0 +1,16 @@
+k=0 no frame (picture 210,180)
+k=3 no frame (picture 210,180)
+k=6 no frame (picture 210,180)
+k=9 no frame (picture 210,180)
+k=12 no frame (picture 210,180)
+k=15 no frame (picture 210,180)
+k=18 no frame (picture 210,180)
+k=21 no frame (picture 210,180)
+k=24 no frame (picture 204,196)
+k=27 corner=(194,215) picture=(194,216) met=frame
+k=30 corner=(183,238) picture=(184,238) met=frame
+k=33 corner=(171,262) picture=(172,262) met=frame
+k=36 corner=(158,287) picture=(158,288) met=frame
+k=39 corner=(144,311) picture=(144,312) met=frame
+k=42 corner=(130,333) picture=(130,334) met=frame
+k=45 corner=(117,354) picture=(118,354) met=frame
