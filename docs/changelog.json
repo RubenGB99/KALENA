@@ -1,6 +1,13 @@
 {
   "versions": [
     {
+      "version": "3.6.2",
+      "date": "2026-11-25",
+      "changes": [
+        { "type": "arreglo", "text": "Material: al volver atrás con el gesto desde un álbum o una playlist abiertos desde su tarjeta, la página se encoge con las esquinas redondeadas como la pantalla, no rectas" }
+      ]
+    },
+    {
       "version": "3.6.1",
       "date": "2026-11-25",
       "changes": [
