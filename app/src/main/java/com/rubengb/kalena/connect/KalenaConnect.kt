@@ -167,11 +167,13 @@ class KalenaConnect(
     /** Kalena on screen or the watch using it. */
     private val awake = combine(foreground, watchActive) { a, b -> a || b }.distinctUntilChanged()
     /**
-     * The device followed was taken on its own, only for the watch (Kalena closed). Since 3.5.0
-     * Kalena never follows another device on its own on screen (Jorge, 24-nov: «no que ponga una
-     * canción y se reproduzca en todos lados»): on opening Kalena it lets go of it.
+     * The device followed was taken on its own: for the watch (Kalena closed) and, since 3.6.5, on
+     * screen while nothing sounds here (Jorge, 25-nov: «que en el que no está sonando se viera que se
+     * está reproduciendo»), where its play button brings the music here.
      */
     private var autoFollowed = false
+    /** Not followed on its own again until then: the music was just brought here (3.6.5). */
+    private var followAgainAt = 0L
 
     /**
      * A ping from another Kalena (3.4.0): its music changed, so the devices are read at once
@@ -211,7 +213,7 @@ class KalenaConnect(
                 override fun onStart(owner: LifecycleOwner) { foreground.value = true }
                 override fun onStop(owner: LifecycleOwner) {
                     foreground.value = false
-                    // Shown here on its own only while on screen (3.6.2): off screen, unless the watch
+                    // Shown here on its own only while on screen (3.6.5): off screen, unless the watch
                     // wants it, the player goes back to this device's, with what sounded last paused.
                     if (autoFollowed && _controlling.value != null && !watchActive.value) {
                         stopControlling()
@@ -550,7 +552,8 @@ class KalenaConnect(
         if (!loaded) return@withLock
         notes.edit().putLong(TAKEN_AT, note.at).apply()
         resumedFrom = note.device to note.current
-        if (notice) _notices.tryEmit("Sigue donde lo dejaste en «${note.name}»")
+        // (Not while it still sounds there: it is shown sounding, 3.6.5.)
+        if (notice && live == null) _notices.tryEmit("Sigue donde lo dejaste en «${note.name}»")
     }
 
     // ------------------------------------------------------------- Following the headphones
@@ -882,20 +885,24 @@ class KalenaConnect(
     }
 
     /**
-     * Following another device on its own is only for the watch, with Kalena closed (it shows the
-     * tablet's music, Jorge, 11-nov). On screen, never since 3.5.0: what sounded last elsewhere is
-     * brought here paused instead ([resumeLast]).
+     * Following another device on its own: for the watch, with Kalena closed (it shows the tablet's
+     * music, Jorge, 11-nov), and on screen (3.6.5, Jorge, 25-nov; 3.5.0 had taken it away, and
+     * he confirmed he wants it back). What sounded last elsewhere is also brought here paused
+     * ([resumeLast]), for when it no longer sounds.
      */
     private fun forWatchOnly(): Boolean = watchActive.value || foreground.value
 
     private fun autoFollow(list: List<ConnectDevice>) {
-        // A device followed on its own that paused gives way to another one that plays (3.6.2).
+        // A device followed on its own that paused gives way to another one that plays (3.6.5).
         val followed = _controlling.value
         val switching = followed != null && autoFollowed && followed.isPaused
         if ((followed != null && !switching) || localBusy() || moveLock.isLocked || !forWatchOnly()) return
-        dismissed?.let { (key, song) ->
+        if (System.currentTimeMillis() < followAgainAt) return
+        // «Desconectar» holds while that device keeps playing (not only that song: 3.6.5, on screen
+        // it came back with the next song).
+        dismissed?.let { (key, _) ->
             val device = list.firstOrNull { it.key == key }
-            if (device == null || device.nowPlayingId != song) dismissed = null
+            if (device == null || !device.isPlaying) dismissed = null
         }
         val playing = list.firstOrNull { d ->
             d.isKalena && d.isPlaying && !d.isStale && dismissed?.first != d.key && (followed == null || !d.sameDevice(followed))
@@ -970,6 +977,8 @@ class KalenaConnect(
     /** Controls [device] from here: the player shows what plays there. */
     fun control(device: ConnectDevice) {
         missing = 0
+        // (An order still waiting for the device followed before is not this one's.)
+        pending = null
         autoFollowed = false
         _controlling.value = device
         retime(device, jump = true)
@@ -1120,6 +1129,11 @@ class KalenaConnect(
         if (list.isEmpty()) return false
         val index = list.indexOfFirst { it.id == playingId }.coerceAtLeast(0)
         attempt { api.sessionPlaystate(fresh.sessionId, "Pause") }
+        // Not followed on its own again while its pause reaches Jellyfin (a reading still saying it
+        // plays followed it again for a moment: remote, here, remote, here), and the second is the
+        // one shown, not a guess of [onLocalStarted] from what was brought earlier.
+        followAgainAt = System.currentTimeMillis() + FOLLOW_AGAIN_MS
+        resumedFrom = null
         // The second where it stopped there.
         val position = if (_controlling.value?.sameDevice(fresh) == true) shownPosition() else fresh.positionNow()
         stopControlling()
@@ -1138,16 +1152,20 @@ class KalenaConnect(
     private val remoteControl = object : PlayerConnection.RemoteControl {
         override fun positionNow(): Long = shownPosition()
 
+        override val mirror: Boolean get() = autoFollowed && foreground.value
+
         override fun playPause() {
-            // Shown here on its own while it sounds elsewhere (3.6.2): the button brings the music
+            // Shown here on its own while it sounds elsewhere (3.6.5): the button brings the music
             // here, the other one stops (Jorge, 25-nov: «Pasa a sonar aquí»). With Kalena closed
             // (the watch), the button still works the device where it sounds.
-            if (autoFollowed && foreground.value) {
-                bringHere(null)
+            if (mirror) {
+                if (!moveLock.isLocked) bringHere(null)
                 return
             }
             remotePlayPause()
         }
+
+        override fun playPauseThere() = remotePlayPause()
 
         private fun remotePlayPause() = command { d ->
             val pause = !d.isPaused
@@ -1502,6 +1520,8 @@ class KalenaConnect(
         const val LAST_NOTE_EVERY_MS = 10_000L
         /** A play, a pause or a new song is noted this long after (the player settles first). */
         const val LAST_NOTE_SETTLE_MS = 700L
+        /** After bringing the music here, not following the other device on its own for this long. */
+        const val FOLLOW_AGAIN_MS = 6_000L
         /** A pause this soon after a «Pause» order is that order's. */
         const val BY_ORDER_MS = 5_000L
         /** Looking for the note of the device the music went on in: tries, and the wait between them. */

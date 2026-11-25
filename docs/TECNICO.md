@@ -383,6 +383,16 @@ ver la lista de comprobación manual más abajo.
   Siguiente/anterior, mover la barra y el volumen siguen mandando en el que suena.
 - Al salir de la pantalla (`onStop`) sin reloj: se deja de seguir y se trae lo último en pausa
   (`resumeLast`); al abrir ya no se deja de seguir. Si el seguido desaparece (4 lecturas), igual.
+- `RemoteControl.mirror` (seguido solo y en pantalla): una canción elegida aquí suena aquí
+  (`PlayerConnection.play` no la manda allí; `onLocalStarted` deja de seguir y pausa el otro). Añadir a la
+  cola y tocar una de la cola siguen yendo al que suena (es la cola que se ve). El reloj usa
+  `togglePlayPauseThere` (`playPauseThere`): su botón pausa donde suena, no trae la música.
+- Revisión independiente (8 puntos), arreglados: elegir canción en el espejo sonaba en el otro; el botón del
+  reloj traía la música; «Desconectar» duraba solo hasta la siguiente canción (ahora mientras ese aparato
+  siga sonando); doble toque con aviso falso (`moveLock`); el espejo volvía un instante tras traer la música
+  (`followAgainAt`, `FOLLOW_AGAIN_MS` 6 s); `resumedFrom` se borra en `transferHere`; `control` borra
+  `pending`; sin «Sigue donde lo dejaste» si allí aún suena. Queda como decisión: con un mismo usuario en dos
+  sitios (dos personas), el play del espejo le quita la música a la otra.
 
 ## 3.6.1 — Portadas animadas sin salto y más nítidas (Jorge, 25-nov)
 - Jorge mandó «Kalena vs Original» (El Mal Querer): medido fotograma a fotograma, la de Kalena saltaba
