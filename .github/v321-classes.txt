@@ -1,0 +1,3 @@
+WindowCornerTest
+KEEP CardCoverShots.gestureHeldOnAPlaylistCard
+KEEP CardCoverShots.gestureIntoTheCard

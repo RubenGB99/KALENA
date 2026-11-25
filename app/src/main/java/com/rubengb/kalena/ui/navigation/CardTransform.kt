@@ -781,6 +781,10 @@ private fun MaterialCardPage(
     val statusTop = pageStatusTop(density)
     val tablet = LocalLayoutClass.current != LayoutClass.COMPACT
     val inside = remember { PageBounds() }
+    val view = androidx.compose.ui.platform.LocalView.current
+    // The window's corner while it is smaller than the page (Jorge's video of 25-nov, the back
+    // gesture: the page shrank with square corners, round only near the card): the screen's own.
+    val windowCorner = remember(view, density) { screenCornerPx(view, density) }
     val splitTrial = LocalCiderTrial.current.album == CiderAlbumTablet.SPLIT &&
         com.rubengb.kalena.ui.material.splitScreen(androidx.compose.ui.platform.LocalConfiguration.current)
 
@@ -880,7 +884,7 @@ private fun MaterialCardPage(
         val coverRadius = corner * from.width
         return CoverMorph(
             clip = lerpRect(from, Rect(Offset.Zero, Size(page.size.width.toFloat(), page.size.height.toFloat())), open),
-            radius = coverRadius * (1f - open),
+            radius = windowRadius(coverRadius, windowCorner, open),
             scaleX = sx, scaleY = sy,
             translationX = to.left - from.left * sx,
             translationY = to.top - from.top * sy,
@@ -953,7 +957,7 @@ private fun MaterialCardPage(
                 .fillMaxSize()
                 .graphicsLayer {
                     val g = if (coverWay) cover() else null
-                    if (g == null) { boxMorph(active, transform, origin, holder, progress); return@graphicsLayer }
+                    if (g == null) { boxMorph(active, transform, origin, holder, progress, windowCorner); return@graphicsLayer }
                     // Not before the travelling picture is there and the page knows where it is (the
                     // card's own shows meanwhile).
                     alpha = if (ready) 1f else 0f
@@ -1042,17 +1046,45 @@ internal const val COLLECTION_COVER_TOP_DP = 60
  * The earlier way (the prototype's `makeMorph`), now only when the card is not on screen: a box
  * grows from the card's picture to the whole page and the page is scaled into it.
  */
-private fun boxOf(active: Boolean, transform: CardTransform?, origin: CardOrigin?, holder: PageBounds, progress: () -> Float): Pair<Rect, Float>? {
+private fun boxOf(active: Boolean, transform: CardTransform?, origin: CardOrigin?, holder: PageBounds, progress: () -> Float, windowCorner: Float): Pair<Rect, Float>? {
     if (!active || transform == null || origin == null) return null
     val coords = holder.coordinates?.takeIf { it.isAttached } ?: return null
     val full = Rect(Offset.Zero, Size(coords.size.width.toFloat(), coords.size.height.toFloat()))
     val from = transform.returnRectIn(origin, coords)?.takeIf { it.overlaps(full) } ?: return null
     val q = progress().coerceIn(0f, 1.03f)
-    return lerpRect(from, full, q) to origin.radiusPx * (1f - progress().coerceIn(0f, 1f))
+    return lerpRect(from, full, q) to windowRadius(origin.radiusPx, windowCorner, progress().coerceIn(0f, 1f))
 }
 
-private fun androidx.compose.ui.graphics.GraphicsLayerScope.boxMorph(active: Boolean, transform: CardTransform?, origin: CardOrigin?, holder: PageBounds, progress: () -> Float) {
-    val b = boxOf(active, transform, origin, holder, progress)
+/**
+ * The corner of the window the page opens in or goes back through, [open] of the way from the
+ * card's cover ([fromRadius]) to the whole page: from the cover's corner to the screen's
+ * ([screenCorner]), straight only right at the end, where it is the page itself (Jorge's video of
+ * 25-nov, «Las esquinas del gesto de volver»: it went from the cover's corner to straight all the
+ * way, so the page shrinking under the finger had square corners, round only near the card).
+ */
+internal fun windowRadius(fromRadius: Float, screenCorner: Float, open: Float): Float {
+    val o = open.coerceIn(0f, 1f)
+    val r = fromRadius + (screenCorner - fromRadius) * o
+    return r * (1f - ((o - WINDOW_SQUARE_FROM) / (1f - WINDOW_SQUARE_FROM)).coerceIn(0f, 1f))
+}
+
+/** The window is the page itself (straight corners) only past this much of the way. */
+private const val WINDOW_SQUARE_FROM = 0.97f
+
+/**
+ * The screen's corner (px): the display's own rounding where Android says it (12+), else 28 dp
+ * (Material's large shape), as Android's own back gesture rounds a shrinking page.
+ */
+internal fun screenCornerPx(view: android.view.View, density: Density): Float {
+    if (android.os.Build.VERSION.SDK_INT >= 31) {
+        val r = view.rootWindowInsets?.getRoundedCorner(android.view.RoundedCorner.POSITION_TOP_LEFT)?.radius
+        if (r != null && r > 0) return r.toFloat()
+    }
+    return with(density) { 28.dp.toPx() }
+}
+
+private fun androidx.compose.ui.graphics.GraphicsLayerScope.boxMorph(active: Boolean, transform: CardTransform?, origin: CardOrigin?, holder: PageBounds, progress: () -> Float, windowCorner: Float) {
+    val b = boxOf(active, transform, origin, holder, progress, windowCorner)
     if (b == null) {
         // No card on screen (scrolled away): a soft fade towards the middle.
         // Its fade is short (in the middle of the way): faded evenly over the whole way, the page
