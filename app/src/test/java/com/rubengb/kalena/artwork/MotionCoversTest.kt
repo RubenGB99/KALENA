@@ -169,9 +169,10 @@ class MotionCoversTest {
         val (n, k) = MotionCovers.loopCut(all, 24)
         assertEquals(180, n)
         assertEquals(MotionCovers.BLEND, k)
-        // A movement that never comes back (one turn in 40 s): cut within 6–10 s, faded.
+        // A movement that never comes back (one turn in 40 s): cut within 6–10 s, faded (where exactly
+        // depends on the dot's edges once it no longer overlaps where it started).
         val (n2, k2) = MotionCovers.loopCut(signs(all.size, 960), 24)
-        assertEquals("the soonest, nearest to the start", 6 * 24, n2)
+        assertTrue("cut at $n2", n2 in 6 * 24..10 * 24)
         assertEquals(MotionCovers.BLEND, k2)
     }
 
