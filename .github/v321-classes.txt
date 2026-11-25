@@ -1,4 +1,1 @@
-AppleAlbumSearchTest
-AppleLooksTest
-ArtistPhotosTest
 SUITE
