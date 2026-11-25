@@ -6,6 +6,10 @@ versión y lo que cambia, sin detalles técnicos.
 
 ## Versiones nuevas
 
+### 3.6.7 — Las esquinas al volver a la tarjeta (25-nov)
+- En Material, al volver con el gesto desde una playlist a su tarjeta, la portada que vuelve volando ya
+  no pierde las esquinas de su marco ni deja ver un trozo oscuro en ellas.
+
 ### 3.6.6 — La foto de Justice (25-nov)
 - Los artistas que en Apple Music comparten nombre con muchos otros y que en tu biblioteca solo tienen
   canciones con otros (como Justice, con la de GTA) ya salen con su foto en la lista y en su página.
