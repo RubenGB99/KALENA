@@ -100,6 +100,13 @@ class PlayerConnection(
         fun enqueue(songs: List<Song>, next: Boolean)
         fun setShuffle(enabled: Boolean)
         fun cycleRepeat()
+        /**
+         * Only shown here while it sounds elsewhere (3.6.5, Kalena on screen on two devices): music
+         * chosen here plays here, not there.
+         */
+        val mirror: Boolean get() = false
+        /** Play/pause where it sounds, whatever [playPause] does here (the watch's button). */
+        fun playPauseThere() = playPause()
     }
 
     private var remote: RemoteControl? = null
@@ -343,7 +350,7 @@ class PlayerConnection(
     fun play(songs: List<Song>, startIndex: Int = 0, context: PlaybackContext, shuffle: Boolean = false, startPositionMs: Long = 0L, keepShuffle: Boolean = false) {
         if (songs.isEmpty()) return
         onPlayContext?.invoke(context)
-        remoteOrNull()?.let { r ->
+        remoteOrNull()?.takeIf { !it.mirror }?.let { r ->
             // On another device (Kalena Connect) with shuffle on: the tapped song, then the rest
             // shuffled, sent in that order (Connect sends its queue already ordered).
             if (keepShuffle && !shuffle && remoteState.value?.shuffle == true) {
@@ -411,6 +418,12 @@ class PlayerConnection(
 
     /** Pauses this device's own playback (the music went to another device). */
     fun pauseLocal() = withController { it.pause() }
+
+    /** Play/pause of the device the music sounds on (the watch: never brings it here). */
+    fun togglePlayPauseThere() {
+        remoteOrNull()?.let { it.playPauseThere(); return }
+        togglePlayPause()
+    }
 
     fun togglePlayPause() {
         remoteOrNull()?.let { it.playPause(); return }

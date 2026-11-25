@@ -448,7 +448,7 @@ class WearBridgeService : WearableListenerService() {
             return null
         }
         when (control.action) {
-            WearAction.TOGGLE -> if (player.ensureConnected()) player.togglePlayPause()
+            WearAction.TOGGLE -> if (player.ensureConnected()) player.togglePlayPauseThere()
             WearAction.NEXT -> player.next()
             WearAction.PREVIOUS -> player.previous()
             WearAction.SHUFFLE -> player.setShuffle(!player.state.value.shuffle)
@@ -487,7 +487,7 @@ class WearBridgeService : WearableListenerService() {
                 ?: return if (container.queuePersistence.load() == null) "No hay nada que retomar." else "Abre Kalena en el móvil."
         }
         if (container.endpoints.awaitConnected(SERVER_WAIT_MS) == null) return "El servidor no está disponible ahora."
-        if (!player.state.value.isPlaying) player.togglePlayPause()
+        if (!player.state.value.isPlaying) player.togglePlayPauseThere()
         // It really started? (Android can stop a closed app from playing from the background.)
         val started = withTimeoutOrNull(START_WAIT_MS) { player.state.first { it.isPlaying || (it.playWhenReady && it.isBuffering) } }
         return if (started == null) "Abre Kalena en el móvil." else null
@@ -543,7 +543,7 @@ class WearBridgeService : WearableListenerService() {
         if (!player.ensureConnected()) return "Abre Kalena en el móvil."
         if (queueIndex != null && queueIndex != player.state.value.currentIndex) player.skipTo(queueIndex)
         player.seekTo(positionMs.coerceAtLeast(0))
-        if (!player.state.value.isPlaying) player.togglePlayPause()
+        if (!player.state.value.isPlaying) player.togglePlayPauseThere()
         return null
     }
 

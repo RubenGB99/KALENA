@@ -785,7 +785,10 @@ private fun <T> LazyListScope.gridRows(key: String, cells: List<T>, cols: Int, s
         val up = (0 until cols).any { c -> cells.getOrNull(r * cols + c)?.let(raised) == true }
         Row(Modifier.zIndex(if (up) 1f else 0f).fillMaxWidth().padding(start = side, end = side, top = if (r == 0) 8.dp else 0.dp, bottom = rowGap).then(layer), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             for (c in 0 until cols) {
-                Box(Modifier.weight(1f)) { cells.getOrNull(r * cols + c)?.let { cell(it) } }
+                // Keyed by the item: a row that now holds another one (the order changed) starts it
+                // afresh, not with what the one before had loaded (Jorge's video of 25-nov, Artistas
+                // by «Recientes»: Justice with Aitana's photo, then its initials, then nothing).
+                Box(Modifier.weight(1f)) { cells.getOrNull(r * cols + c)?.let { androidx.compose.runtime.key(it) { cell(it) } } }
             }
         }
     }
@@ -803,7 +806,7 @@ private fun <T : Any> LazyListScope.pagedGridRows(key: String, paged: LazyPaging
         Row(Modifier.fillMaxWidth().padding(start = side, end = side, top = if (r == 0) 8.dp else 0.dp, bottom = rowGap).then(layer), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             for (c in 0 until cols) {
                 val i = r * cols + c
-                Box(Modifier.weight(1f)) { if (i < paged.itemCount) paged[i]?.let { cell(it) } }
+                Box(Modifier.weight(1f)) { if (i < paged.itemCount) paged[i]?.let { androidx.compose.runtime.key(it) { cell(it) } } }
             }
         }
     }
@@ -1067,15 +1070,30 @@ internal fun CoverCard(
                 menu()
             }
         }
+        if (tint != null) {
+            // The new Material's tinted card (Jorge, 25-nov: «Pon la chincheta en la parte derecha a la
+            // altura del texto y que ese espacio se ajuste el tamaño dependiendo del contenido»): the
+            // name only when it goes under the cover (not an empty line kept for it, nor for the pin),
+            // and the pin and the downloaded mark at the right of what it holds. (The cards of a row
+            // stay level: the name goes on the cover or under it for every playlist alike.)
+            if (title.isNotEmpty()) Text(title, style = MaterialTheme.typography.titleMedium.copy(fontSize = 15.sp), color = onCard(tint), maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(start = 4.dp, end = 4.dp, top = 8.dp))
+            Row(
+                Modifier.fillMaxWidth().padding(start = 4.dp, end = 4.dp, bottom = 4.dp, top = if (title.isEmpty()) 8.dp else 0.dp),
+                verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp),
+            ) {
+                Text(subtitle.ifEmpty { " " }, style = MaterialTheme.typography.bodyMedium, color = onCard(tint, variant = true), maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+                if (pinned) MSym("push_pin", size = 16.dp, fill = true, tint = scheme.primary)
+                if (downloaded) MSym("download_done", size = 16.dp, tint = scheme.primary)
+            }
+            return@Column
+        }
         // A playlist whose name is not wanted under it (Ajustes → «Nombre de las playlists»).
-        // (Tinted, always both lines: the coloured cards of a row the same height, with or without the
-        // playlist's name under it, «Nombre de las playlists»; review of 16-nov.)
-        if (tint != null || title.isNotEmpty() || pinned || downloaded) Row(Modifier.padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-            Text(if (tint != null) title.ifEmpty { " " } else title, style = MaterialTheme.typography.titleMedium.copy(fontSize = 15.sp), color = if (tint != null) onCard(tint) else scheme.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false).then(if (tint != null) Modifier.padding(start = 4.dp) else Modifier))
+        if (title.isNotEmpty() || pinned || downloaded) Row(Modifier.padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+            Text(title, style = MaterialTheme.typography.titleMedium.copy(fontSize = 15.sp), color = scheme.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
             if (pinned) MSym("push_pin", size = 16.dp, fill = true, tint = scheme.primary)
             if (downloaded) MSym("download_done", size = 16.dp, tint = scheme.primary)
         }
-        if (tint != null || subtitle.isNotEmpty() || title.isNotEmpty()) Text(subtitle.ifEmpty { " " }, style = MaterialTheme.typography.bodyMedium, color = if (tint != null) onCard(tint, variant = true) else scheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = (if (title.isEmpty() && tint == null) Modifier.padding(top = 8.dp) else Modifier).then(if (tint != null) Modifier.padding(start = 4.dp, bottom = 4.dp) else Modifier))
+        if (subtitle.isNotEmpty() || title.isNotEmpty()) Text(subtitle.ifEmpty { " " }, style = MaterialTheme.typography.bodyMedium, color = scheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = if (title.isEmpty()) Modifier.padding(top = 8.dp) else Modifier)
     }
 }
 

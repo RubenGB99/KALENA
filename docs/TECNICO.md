@@ -321,6 +321,79 @@ ver la lista de comprobación manual más abajo.
 - Reproductor, controles y letras: campos de `AppSettings` leídos por `FullPlayer`, `PlayerControls`
   y `LyricsView`. Tema «Negro» (AMOLED) y color dinámico (Material You, Android 12+).; cabecera de artista (`HeroPhoto`): en móvil la cabecera toma la forma de la foto (`aspectRatio(shape.coerceIn(1/1,24, 1))`, la forma se lee al cargarla y hasta entonces se supone cuadrada), así la foto la llena entera y sin nada añadido; en tablet, si la foto mide menos de `WIDE_FIT_BELOW` 1,5 de ancho/alto (leído con `onPicture` de `Artwork` o `onSuccess` de Coil; hasta que carga se supone 16:9 para la ancha de Apple o el fondo de Jellyfin y 1 para la foto), se dibuja entera a todo el alto de la franja (`fillMaxHeight` + `aspectRatio`) con los lados fundidos (máscara `DstIn` en capa `Offscreen`), y a los lados `EdgeSides`: la foto leída a 200 px (`EDGE_SOURCE_PX`), y por cada fila el color medio de su 3 % exterior de cada lado (`EDGE_COLUMN`), promediado con 10 filas arriba y abajo (`EDGE_SMOOTH`; `edgeColours`, probado en `EdgeColoursTest`), pintado en rectángulos hasta el borde de la pantalla y bajo el borde fundido de la foto (`SIDE_FADE` 0,08 con curva de salida rápida); las anchas se recortan como antes (`WIDE_KEEP_TOP`); el degradado (`drawHeroFade`, en la capa propia de la cabecera): desde `SHADOW_FROM` 0,4 el color de la página con `BlendMode.Luminosity` (la foto baja a su luminosidad sin perder tono ni saturación) y desde `TINT_FROM` 0,75 el color de la página normal, ambos con smoothstep de `FADE_STEPS` 10 paradas (`smoothFrom`); sin `Luminosity` (antes de Android 10) solo el color de la página desde `FADE_FROM` 0,5
 
+## 3.6.5 — Esquinas del gesto de volver, chincheta y Kalena Connect (Jorge, 25-nov)
+- Vídeo de Jorge (RadioFest, Material, «Las esquinas», aclarado: «las del gesto de volver»): la ventana de
+  `MaterialCardPage` redondeaba `coverRadius × (1 − open)`, así que al empezar el gesto (open 0,9–1) la
+  página encogida tenía 0–4 px de esquina: recta a la vista; solo cerca de la tarjeta se redondeaba.
+- `windowRadius(from, screenCorner, open)`: de la esquina de la portada (open 0) a la de la pantalla
+  (`screenCornerPx`: `WindowInsets.getRoundedCorner` en Android 12+, si no 28 dp), recta solo en el último
+  3 % (`WINDOW_SQUARE_FROM`), donde ya es la página. También en `boxOf` (tarjeta fuera de la pantalla).
+  Solo Material (`CardPage` de Kalena/Inmersivo no cambia). `WindowCornerTest`.
+- Captura de Jorge (Playlists, ClassicFest fijada): «Pon la chincheta en la parte derecha a la altura del
+  texto y que ese espacio se ajuste el tamaño dependiendo del contenido». `CoverCard` con `tint` (las
+  tarjetas de color): el nombre solo si va debajo de la portada (antes una línea « » siempre, también con
+  el nombre sobre la portada, para la chincheta), y una fila «N canciones» con la chincheta y «descargada»
+  a la derecha (`primary`, 16). Las tarjetas de una fila siguen igual de altas: el nombre va sobre o bajo
+  la portada en todas a la vez. Sin `tint` (el Material anterior) no cambia. `PinnedCardShots`.
+
+### En la misma 3.6.5: Kalena Connect, el que se calla trae lo del otro
+- Vídeos de Jorge (móvil y tablet a la vez, «Fast Emotion»; línea de tiempo leída fotograma a fotograma):
+  la tablet le quita la música al móvil (bien, 0:26), Jorge pausa la tablet en 0:54 y le da al play en el
+  móvil, que sigue en 0:27, su segundo antiguo. Causa: el `Pause` de la tablet llega al móvil después de su
+  aviso (`kalena-ping`), y el aviso se ignora mientras el móvil aún suena (`resumeLast` exige que no suene
+  nada); la tablet no vuelve a avisar hasta que pausa, así que el móvil se quedaba con su cola y sin
+  `resumedFrom`. (Al pausar la tablet su aviso sí trae su nota, pero solo si llega y el móvil sigue en
+  pantalla; el vídeo muestra que no bastó.)
+- `pausedByOrderAt` (un `Pause`/`Stop`/`PlayPause` que pausa; se pone a 0 al sonar y al usarlo) y, en la
+  rama «pausado» de `publishLast`, si la pausa es de una orden (`BY_ORDER_MS` 5 s): no se escribe la nota y
+  se trae la del otro (`bringWhatGoesOnElsewhere`: hasta `BRING_TRIES` 4 lecturas cada 1,5 s hasta que la
+  nota sea de otro, solo en pantalla y sin sonar ni manejar otro aparato; fuera del colector, porque traer
+  la cola cambia la canción y lo cancelaría). Así `resumedFrom` queda puesto y el play de aquí salta al
+  segundo de allí (o al de su última nota) y calla al otro. Si tras los intentos la nota sigue siendo de
+  aquí (la pausa la dio quien maneja este aparato desde otro, o la web de Jellyfin), se apunta como una
+  pausa a mano (`writeLast` + aviso). Una pausa a mano con la nota de otro aparato no trae nada (como antes:
+  no se pisa la cola recién puesta).
+- Revisión independiente: encontró que la primera versión traía la música del otro también al pausar a
+  mano (pisaba la cola recién puesta) y que una pausa ordenada desde el mando no apuntaba el segundo;
+  arreglados. Esquinas: el radio de la pantalla se divide por la escala de la página mientras viaja.
+- Windows tiene la misma lógica y no se toca (CLAUDE.md §2); queda anotado por si Rubén lo pide.
+
+### En la misma 3.6.5: fotos de otro artista al cambiar el orden
+- Vídeo de Jorge (Material, Biblioteca › Artistas, orden «Recientes»): Justice salía con la foto de Aitana
+  (la que estaba antes en ese hueco), luego «J» y luego un círculo vacío; Tame Impala, «TI» un momento.
+- `gridRows` / `pagedGridRows` (MaterialLibrary) tienen claves por fila («ar0», «ar1»…): al cambiar el orden la
+  fila se queda y la celda cambia de artista con el estado de `Artwork` del anterior. Ahora cada celda va en
+  `key(item)`. En `Artwork`, `produceState` de la foto por nombre y de la de Apple Music conservaba su último
+  valor mientras volvía a preguntar (las claves solo reinician el productor): ahora van dentro de
+  `key(monogram, …)`, así que empiezan en null para cada artista (vale para todos los estilos).
+- Sin comprobar: el círculo vacío final de Justice. Su foto de Apple Music es un PNG (`…_cropped.png`) que
+  no se ha podido ver desde aquí; si es transparente u oscura lisa, tapa la «J». Preguntado a Jorge.
+
+### En la misma 3.6.5: el que no suena enseña lo que suena en el otro
+- Jorge, 16:00: «cuando está Kalena abierta en dos dispositivos a la vez me gustaría que en el que no está
+  sonando se viera que se está Reproduciendo, que la letra siga avanzando y lo mismo con la barra de
+  progreso». Avisado de que es lo que quitó la 3.5.0 («no que … se "reproduzca" en todos lados»), confirmó
+  «Sí, así», y el botón: «Pasa a sonar aquí».
+- `forWatchOnly()` (nombre antiguo) es ahora `watchActive || foreground`: en pantalla y sin sonar nada aquí
+  se sigue solo (`autoFollow` → `control`, `autoFollowed`) al Kalena que suena: el reproductor muestra el
+  suyo (pausa, reloj de posición, letra, «Sonando en …»). Un seguido solo que se pausa cede ante otro que
+  suene (`autoFollow` también con `_controlling` en pausa y `autoFollowed`; se llama tras cada lectura).
+- `remoteControl.playPause`: siguiendo solo y en pantalla, `bringHere(null)` (la música pasa aquí en su
+  segundo y el otro se pausa: `transferHere`); con Kalena cerrada (reloj), manda en el otro como antes.
+  Siguiente/anterior, mover la barra y el volumen siguen mandando en el que suena.
+- Al salir de la pantalla (`onStop`) sin reloj: se deja de seguir y se trae lo último en pausa
+  (`resumeLast`); al abrir ya no se deja de seguir. Si el seguido desaparece (4 lecturas), igual.
+- `RemoteControl.mirror` (seguido solo y en pantalla): una canción elegida aquí suena aquí
+  (`PlayerConnection.play` no la manda allí; `onLocalStarted` deja de seguir y pausa el otro). Añadir a la
+  cola y tocar una de la cola siguen yendo al que suena (es la cola que se ve). El reloj usa
+  `togglePlayPauseThere` (`playPauseThere`): su botón pausa donde suena, no trae la música.
+- Revisión independiente (8 puntos), arreglados: elegir canción en el espejo sonaba en el otro; el botón del
+  reloj traía la música; «Desconectar» duraba solo hasta la siguiente canción (ahora mientras ese aparato
+  siga sonando); doble toque con aviso falso (`moveLock`); el espejo volvía un instante tras traer la música
+  (`followAgainAt`, `FOLLOW_AGAIN_MS` 6 s); `resumedFrom` se borra en `transferHere`; `control` borra
+  `pending`; sin «Sigue donde lo dejaste» si allí aún suena. Queda como decisión: con un mismo usuario en dos
+  sitios (dos personas), el play del espejo le quita la música a la otra.
+
 ## 3.6.1 — Portadas animadas sin salto y más nítidas (Jorge, 25-nov)
 - Jorge mandó «Kalena vs Original» (El Mal Querer): medido fotograma a fotograma, la de Kalena saltaba
   cada 8 s (el corte a ciegas en 8 s no casa con el principio) y se veía más blanda (800 px, calidad baja
