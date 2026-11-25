@@ -1,4 +1,1 @@
-PinnedCardShots
-PinnedCardShotsTablet
-KEEP CardCoverShots.gestureHeldOnAPlaylistCard
-KEEP CardCoverShots.gestureIntoTheCard
+SUITE

@@ -336,6 +336,22 @@ ver la lista de comprobación manual más abajo.
   a la derecha (`primary`, 16). Las tarjetas de una fila siguen igual de altas: el nombre va sobre o bajo
   la portada en todas a la vez. Sin `tint` (el Material anterior) no cambia. `PinnedCardShots`.
 
+### En la misma 3.6.2: Kalena Connect, el que se calla trae lo del otro
+- Vídeos de Jorge (móvil y tablet a la vez, «Fast Emotion»; línea de tiempo leída fotograma a fotograma):
+  la tablet le quita la música al móvil (bien, 0:26), Jorge pausa la tablet en 0:54 y le da al play en el
+  móvil, que sigue en 0:27, su segundo antiguo. Causa: el `Pause` de la tablet llega al móvil después de su
+  aviso (`kalena-ping`), y el aviso se ignora mientras el móvil aún suena (`resumeLast` exige que no suene
+  nada); la tablet no vuelve a avisar hasta que pausa, así que el móvil se quedaba con su cola y sin
+  `resumedFrom`. (Al pausar la tablet su aviso sí trae su nota, pero solo si llega y el móvil sigue en
+  pantalla; el vídeo muestra que no bastó.)
+- `pausedByOrderAt` (un `Pause`/`Stop`/`PlayPause` que pausa) y, en la rama «pausado» de `publishLast`,
+  si la pausa es de una orden (`BY_ORDER_MS` 5 s) o la nota ya es de otro aparato: no se escribe la nota y
+  se trae la del otro (`bringWhatGoesOnElsewhere`: hasta `BRING_TRIES` 4 lecturas cada 1,5 s hasta que la
+  nota sea de otro, solo en pantalla y sin sonar ni manejar otro aparato; fuera del colector, porque traer
+  la cola cambia la canción y lo cancelaría). Así `resumedFrom` queda puesto y el play de aquí salta al
+  segundo de allí (o al de su última nota) y calla al otro.
+- Windows tiene la misma lógica y no se toca (CLAUDE.md §2); queda anotado por si Rubén lo pide.
+
 ## 3.6.1 — Portadas animadas sin salto y más nítidas (Jorge, 25-nov)
 - Jorge mandó «Kalena vs Original» (El Mal Querer): medido fotograma a fotograma, la de Kalena saltaba
   cada 8 s (el corte a ciegas en 8 s no casa con el principio) y se veía más blanda (800 px, calidad baja

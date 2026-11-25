@@ -9,6 +9,9 @@ versión y lo que cambia, sin detalles técnicos.
 ### 3.6.2 — Esquinas al volver atrás (25-nov)
 - En Material, al volver con el gesto desde un álbum o una playlist abiertos desde su tarjeta, la página
   se encoge con las esquinas redondeadas como las de la pantalla, y no rectas como antes.
+- Kalena Connect: cuando un dispositivo le quita la música a otro, el que se calla se queda con la canción
+  y el segundo del que suena. Así, si luego le das al play en él, sigue por donde iba el otro y no desde
+  donde se había quedado él (lo de tu vídeo con el móvil y la tablet).
 - En Playlists (Material), la chincheta de las fijadas está a la derecha de «N canciones», y si el nombre
   va sobre la portada, la tarjeta ya no deja un hueco vacío debajo.
 

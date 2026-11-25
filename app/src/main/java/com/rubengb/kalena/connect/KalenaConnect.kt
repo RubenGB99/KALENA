@@ -364,6 +364,8 @@ class KalenaConnect(
     /** The device whose music was brought here last: it stops when it plays here ([onLocalStarted]). */
     @Volatile private var resumedFrom: Pair<String, String>? = null
     private val resumeLock = Mutex()
+    /** When a «Pause» (or «Stop») order from another device last arrived here. */
+    @Volatile private var pausedByOrderAt = 0L
 
     private fun publishLast() {
         scope.launch {
@@ -398,13 +400,41 @@ class KalenaConnect(
                         // went on elsewhere (an order from there), that device's note must stay.
                         was -> {
                             delay(LAST_NOTE_SETTLE_MS)
-                            if (readLast()?.device?.let { it == identity.deviceId } != false) {
+                            // Paused by the device where it now goes on (its «Pause» order): its note
+                            // stays, and it is brought here, paused at its second, so playing here again
+                            // goes on from there (Jorge's videos of 25-nov, phone and tablet: the order
+                            // came after that device's ping, ignored while this one still played, and
+                            // the phone went on from its own old second, 0:27 instead of 0:54).
+                            val byOrder = System.currentTimeMillis() - pausedByOrderAt < BY_ORDER_MS
+                            val note = if (byOrder) null else readLast()
+                            if (!byOrder && note?.device?.let { it == identity.deviceId } != false) {
                                 writeLast()
                                 announce()
+                            } else {
+                                // Outside this collector: bringing the other song changes [id] and
+                                // would cancel it halfway.
+                                scope.launch { bringWhatGoesOnElsewhere() }
                             }
                         }
                     }
                 }
+        }
+    }
+
+    /**
+     * This device was paused because the music went on in another one: that one's note, once it is
+     * written (it may take a moment), is brought here ([resumeLast]), only while nothing plays here.
+     */
+    private suspend fun bringWhatGoesOnElsewhere() {
+        repeat(BRING_TRIES) { i ->
+            if (i > 0) delay(BRING_EVERY_MS)
+            // On screen only, as the rest of [resumeLast]'s triggers: opening Kalena brings it anyway.
+            if (!foreground.value || localBusy() || _controlling.value != null) return
+            val note = readLast() ?: return@repeat
+            if (note.device != identity.deviceId) {
+                resumeLast(notice = false)
+                return
+            }
         }
     }
 
@@ -1300,12 +1330,15 @@ class KalenaConnect(
 
     private suspend fun playstate(request: PlaystateRequestDto) = withService { c ->
         when (request.command) {
-            "Stop", "Pause" -> c.pause()
+            "Stop", "Pause" -> {
+                if (c.isPlaying || c.playWhenReady) pausedByOrderAt = System.currentTimeMillis()
+                c.pause()
+            }
             "Unpause" -> {
                 if (c.playbackState == Player.STATE_IDLE) c.prepare()
                 c.play()
             }
-            "PlayPause" -> if (c.isPlaying) c.pause() else {
+            "PlayPause" -> if (c.isPlaying) { pausedByOrderAt = System.currentTimeMillis(); c.pause() } else {
                 if (c.playbackState == Player.STATE_IDLE) c.prepare()
                 c.play()
             }
@@ -1426,6 +1459,11 @@ class KalenaConnect(
         const val LAST_NOTE_EVERY_MS = 10_000L
         /** A play, a pause or a new song is noted this long after (the player settles first). */
         const val LAST_NOTE_SETTLE_MS = 700L
+        /** A pause this soon after a «Pause» order is that order's. */
+        const val BY_ORDER_MS = 5_000L
+        /** Looking for the note of the device the music went on in: tries, and the wait between them. */
+        const val BRING_TRIES = 4
+        const val BRING_EVERY_MS = 1_500L
         /** 3.4.0's notification channels, removed (3.5.0). */
         val OLD_CHANNELS = listOf("kalena_connect", "kalena_connect_idle")
 
