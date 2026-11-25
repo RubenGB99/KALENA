@@ -43,14 +43,14 @@ jobs:
             case "$c" in \#*) continue;; esac
             if [ "${c%% *}" = "KEEP" ]; then
               set -- $c; k="$2"; ph=""; [ -n "$3" ] && ph="-Pphoto=$PWD/app/build/material-shots/covers/$3"
-              ./gradlew :app:testDebugUnitTest -Pshots $ph --tests "*.$k" 2>&1 | grep -E "FAILED|tests completed|BUILD" | sed "s/^/$k: /" >> tests.log
+              ./gradlew :app:testDebugUnitTest -Pshots $ph --tests "*.$k" < /dev/null 2>&1 | grep -E "FAILED|tests completed|BUILD" | sed "s/^/$k: /" >> tests.log
               mkdir -p "out/$k"
               find app/build/material-shots -maxdepth 1 -name '*.png' -exec mv {} "out/$k/" \;
               find app/build/material-shots -maxdepth 1 -name '*.txt' -exec mv {} "out/$k/" \;
             elif [ "$c" = "SUITE" ]; then
-              ./gradlew :app:testDebugUnitTest 2>&1 | grep -E "FAILED|tests completed|BUILD" | sed "s/^/SUITE: /" >> tests.log
+              ./gradlew :app:testDebugUnitTest < /dev/null 2>&1 | grep -E "FAILED|tests completed|BUILD" | sed "s/^/SUITE: /" >> tests.log
             else
-              ./gradlew :app:testDebugUnitTest -Pshots --tests "*.$c" 2>&1 | grep -E "FAILED|tests completed|BUILD" | sed "s/^/$c: /" >> tests.log
+              ./gradlew :app:testDebugUnitTest -Pshots --tests "*.$c" < /dev/null 2>&1 | grep -E "FAILED|tests completed|BUILD" | sed "s/^/$c: /" >> tests.log
               mkdir -p "out/$c"
               case "$c" in *Audit*) find app/build/material-shots -maxdepth 1 -name '*.png' -delete;; *) find app/build/material-shots -maxdepth 1 -name '*.png' -exec mv {} "out/$c/" \; ;; esac
               find app/build/material-shots -maxdepth 1 -name '*.txt' -exec mv {} "out/$c/" \;
