@@ -568,7 +568,10 @@ internal suspend fun appleArtistPhoto(container: com.rubengb.kalena.di.AppContai
     looks.knownArtist(byName)?.look?.photo?.let { return it.url(px) }
     if (artistId != null && looks.knownArtist(artistId) == null) {
         val albums = runCatching { container.library.artistAlbumsForBrowse(artistId).map { it.title } }.getOrDefault(emptyList())
-        looks.artist(artistId, name, albums)?.photo?.let { return it.url(px) }
+        // Without albums of their own, not asked here with their id (3.6.6, Justice: one of 22 of
+        // that name; asked without anything to tell them apart, none was taken, and that answer,
+        // kept under their id, was the one their page read). Their page asks with their songs.
+        if (albums.isNotEmpty()) looks.artist(artistId, name, albums)?.photo?.let { return it.url(px) }
     }
     return looks.artist(byName, name)?.photo?.url(px)
 }

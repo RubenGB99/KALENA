@@ -131,4 +131,33 @@ class AppleAlbumSearchTest {
         assertNull(apple.albumMatch("d1", "Greatest Hits", ""))
         assertEquals(0, asked.size)
     }
+
+    // 3.6.6, Justice: 22 artists of that name in Apple Music, and in Jorge's library only one song
+    // of theirs, sung with others, not among the 200 Apple lists for the real one. The song searched
+    // with the name says whose it is.
+    @Test fun aNamesakeIsToldBySearchingTheirSong() = runBlocking {
+        fun artist(id: Long) = """{"wrapperType":"artist","artistType":"Artist","artistId":$id,"artistName":"Justice"}"""
+        val header = """
+            <html><script type="application/json" id="serialized-server-data">
+            {"data":[{"data":{"sections":[{"itemKind":"artistDetailHeader","items":[{
+              "artwork":{"dictionary":{"url":"https://example.com/justice/{w}x{h}{c}.{f}","width":1000,"height":1000}}
+            }]}]}}]}
+            </script></html>
+        """.trimIndent()
+        val apple = looks { url ->
+            when {
+                "entity=musicArtist" in url -> """{"results":[${artist(145072812)},${artist(1727741097)},${artist(280767412)}]}"""
+                "entity=song" in url && "search" in url && "Flower" in url -> """{"results":[
+                    {"wrapperType":"track","artistId":1862725363,"artistName":"Workout Nation","trackName":"Flower In A Hurricane (Gaming Workout)"},
+                    {"wrapperType":"track","artistId":145072812,"artistName":"Justice, SZA & Tame Impala","trackName":"Flower In A Hurricane"}]}"""
+                "lookup" in url -> """{"results":[]}"""
+                "artist/145072812" in url -> header
+                else -> null
+            }
+        }
+        val look = apple.artist("j1", "Justice", songs = listOf("Flower In A Hurricane"))
+        assertEquals("https://example.com/justice/{w}x{h}{c}.{f}", look?.photo?.template)
+        // Without songs, none of the namesakes is taken.
+        assertNull(apple.artist("j2", "Justice"))
+    }
 }

@@ -6,6 +6,10 @@ versión y lo que cambia, sin detalles técnicos.
 
 ## Versiones nuevas
 
+### 3.6.6 — La foto de Justice (25-nov)
+- Los artistas que en Apple Music comparten nombre con muchos otros y que en tu biblioteca solo tienen
+  canciones con otros (como Justice, con la de GTA) ya salen con su foto en la lista y en su página.
+
 ### 3.6.5 — Esquinas, chincheta y Kalena Connect (25-nov)
 - En Material, al volver con el gesto desde un álbum o una playlist abiertos desde su tarjeta, la página
   se encoge con las esquinas redondeadas como las de la pantalla, y no rectas como antes.

@@ -321,6 +321,27 @@ ver la lista de comprobación manual más abajo.
 - Reproductor, controles y letras: campos de `AppSettings` leídos por `FullPlayer`, `PlayerControls`
   y `LyricsView`. Tema «Negro» (AMOLED) y color dinámico (Material You, Android 12+).; cabecera de artista (`HeroPhoto`): en móvil la cabecera toma la forma de la foto (`aspectRatio(shape.coerceIn(1/1,24, 1))`, la forma se lee al cargarla y hasta entonces se supone cuadrada), así la foto la llena entera y sin nada añadido; en tablet, si la foto mide menos de `WIDE_FIT_BELOW` 1,5 de ancho/alto (leído con `onPicture` de `Artwork` o `onSuccess` de Coil; hasta que carga se supone 16:9 para la ancha de Apple o el fondo de Jellyfin y 1 para la foto), se dibuja entera a todo el alto de la franja (`fillMaxHeight` + `aspectRatio`) con los lados fundidos (máscara `DstIn` en capa `Offscreen`), y a los lados `EdgeSides`: la foto leída a 200 px (`EDGE_SOURCE_PX`), y por cada fila el color medio de su 3 % exterior de cada lado (`EDGE_COLUMN`), promediado con 10 filas arriba y abajo (`EDGE_SMOOTH`; `edgeColours`, probado en `EdgeColoursTest`), pintado en rectángulos hasta el borde de la pantalla y bajo el borde fundido de la foto (`SIDE_FADE` 0,08 con curva de salida rápida); las anchas se recortan como antes (`WIDE_KEEP_TOP`); el degradado (`drawHeroFade`, en la capa propia de la cabecera): desde `SHADOW_FROM` 0,4 el color de la página con `BlendMode.Luminosity` (la foto baja a su luminosidad sin perder tono ni saturación) y desde `TINT_FROM` 0,75 el color de la página normal, ambos con smoothstep de `FADE_STEPS` 10 paradas (`smoothFrom`); sin `Luminosity` (antes de Android 10) solo el color de la página desde `FADE_FROM` 0,5
 
+## 3.6.6 — Justice: muchos del mismo nombre y una sola canción (25-nov)
+- Captura de Jorge: Justice con el círculo vacío en Artistas y su página sin foto. En la biblioteca solo
+  tiene «Flower In A Hurricane» (GTA VI, con SZA, Tame Impala…), ningún álbum propio. Apple Music tiene
+  22 artistas llamados «Justice» (búsqueda en es y us, desde las pruebas de GitHub); su foto es normal
+  (se descargó y se miró: primero se sospechó una imagen transparente y no lo era).
+- Dos fallos: (1) la lista (`appleArtistPhoto`) preguntaba solo con los álbumes (ninguno): sin con qué
+  distinguir a los 22, nada, y esa respuesta, guardada 2 días con la clave del artista, era la que leía
+  su página; (2) la página sí mandaba las canciones, pero `bestOf` las busca entre las 200 que Apple
+  lista de cada uno (`lookup`), y la de GTA no estaba entre las del Justice de verdad.
+- `AppleLooks.bySongSearch`: si `bestOf` no da ninguno (o, con un solo candidato, no comparte nada),
+  se busca cada canción (hasta 3) con el nombre («Flower In A Hurricane Justice», `entity=song`, 25) y
+  se toma el candidato cuyo `artistId` sale con una canción de exactamente ese nombre (sin lo de entre
+  paréntesis). `appleArtistPhoto` (las tarjetas): sin álbumes propios ya no pregunta con la clave del
+  artista (solo por nombre, como antes), así su respuesta vacía no tapa la de su página, que pregunta con
+  sus canciones; la tarjeta toma lo que encuentre la página (`knownArtist`).
+- Revisión independiente: se descartó pedir las canciones desde cada tarjeta (hasta 500 a Jellyfin y 15
+  preguntas a Apple por artista) y cambiar `MATCHING` (volvía a preguntar toda la biblioteca de golpe).
+  Por eso lo guardado vacío de Justice caduca solo, en 2 días como mucho (`MISSING_KEEP_MS`).
+- Prueba: `AppleAlbumSearchTest.aNamesakeIsToldBySearchingTheirSong` (tres Justice; la canción de un
+  remix de otro artista no cuenta; sin canciones, ninguno).
+
 ## 3.6.5 — Esquinas del gesto de volver, chincheta y Kalena Connect (Jorge, 25-nov)
 - Vídeo de Jorge (RadioFest, Material, «Las esquinas», aclarado: «las del gesto de volver»): la ventana de
   `MaterialCardPage` redondeaba `coverRadius × (1 − open)`, así que al empezar el gesto (open 0,9–1) la

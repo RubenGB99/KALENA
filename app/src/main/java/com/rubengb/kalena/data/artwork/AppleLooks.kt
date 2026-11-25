@@ -137,9 +137,13 @@ class AppleLooks(client: OkHttpClient, private val json: Json, private val store
         if (!verify && candidates.distinctBy { it.str("artistId") }.size > 1) return@cached null
         val id = (if (verify && candidates.size > 1) {
             bestOf(candidates.distinctBy { it.str("artistId") }, albums, songs)
+                // 3.6.6, Justice (22 artists of that name in Apple; in Jorge's library only one song
+                // sung with others): the songs of the real one did not come among the 200 Apple
+                // lists for it. The song searched with the name says whose it is.
+                ?: bySongSearch(candidates, name, songs)
         } else candidates.firstOrNull { c ->
             !verify || sharesAnAlbum(c.str("artistId"), albums) || sharesASong(c.str("artistId"), songs)
-        })?.str("artistId")
+        } ?: candidates.takeIf { verify }?.let { bySongSearch(it, name, songs) })?.str("artistId")
             ?: candidates.singleOrNull()?.takeIf { albums.isEmpty() && uniqueEnough(name) }?.str("artistId")
             ?: return@cached null
         val header = headerItem("artist/$id", "artistDetailHeader") ?: return@cached null
@@ -351,6 +355,22 @@ class AppleLooks(client: OkHttpClient, private val json: Json, private val store
         if (songs.isEmpty()) return tied?.firstOrNull()
         val bySongs = (tied ?: candidates).map { c -> c to sharedNames(c.str("artistId"), "song", "trackName", songs) }
         return counted(bySongs)?.firstOrNull() ?: tied?.firstOrNull()
+    }
+
+    /**
+     * The one of [candidates] that sings one of [songs] (the first three), searched as «song name»
+     * in Apple Music: the artist of a result with that song's name and [name] among its artists.
+     */
+    private suspend fun bySongSearch(candidates: List<JsonObject>, name: String, songs: List<String>): JsonObject? {
+        val ids = candidates.mapNotNull { it.str("artistId") }.toSet()
+        for (song in songs.distinct().take(3)) {
+            val found = searchAll("${song.withoutExtras()} $name", "song", 25)
+            val id = found.firstOrNull { r ->
+                r.str("artistId") in ids && same(r.str("trackName")?.withoutExtras(), song.withoutExtras())
+            }?.str("artistId") ?: continue
+            return candidates.first { it.str("artistId") == id }
+        }
+        return null
     }
 
     /** How many of [mine] are among the [entity] names of the artist [appleId] in Apple Music. */
