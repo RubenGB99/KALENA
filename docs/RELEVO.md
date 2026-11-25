@@ -4,6 +4,13 @@
 > `CLAUDE.md` §0). Lee primero `CLAUDE.md` (manda) y luego esto. Siempre en español, sin jerga.
 
 ## 0. Ahora (25-nov)
+- **3.6.5** publicada (PR #368 + #369, run 45650767696; incluye la 3.6.1): portadas animadas más
+  nítidas y sin salto al repetirse, esquinas redondeadas en el gesto de volver, chincheta a la
+  derecha en Playlists, fotos de artistas que no se cruzan al reordenar y Kalena Connect en modo
+  espejo (el que no suena enseña lo del otro y su botón trae la música). **Siguiente:** que Jorge lo
+  pruebe en dos aparatos y rehaga El Mal Querer con «Probar con uno». Pregunta abierta: el círculo
+  vacío de Justice (¿también vacío en su página?). Sin comprobar en aparatos reales: Connect/espejo,
+  la extracción real del vídeo de Apple y el tamaño. Windows tiene la misma carrera de Connect, sin tocar.
 - **3.5.0 + Windows 1.10.0** publicadas (PR #364 y #365): Kalena Connect retoma la última canción en vez
   de seguir solo; fotos de artistas, gesto atrás, letras. Ver `docs/CONTEXTO.md` y `docs/TECNICO.md`.
 - **3.5.1** publicada (PR #366, run 45489021036): nombre/logo sin pisarse, foto recién subida al
