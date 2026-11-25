@@ -335,8 +335,17 @@ ver la lista de comprobación manual más abajo.
 - `SIDE` 1000 (variante 1080 de Apple), `WAYS` 1000/85, 1000/78, 1000/70, 800/80, 800/70, `MAX_BYTES`
   10 MB (base64 ~13,3 MB al subir).
 - `Done.v` (`VERSION` 2): lo hecho por la 3.6.0 (`v` nulo, `madeBefore`) se rehace una vez, solo si la
-  portada sigue siendo animada de 800×800 (la de la 3.6.0; una puesta a mano después no se toca); los
-  `TOO_BIG` de la 3.6.0 se reintentan.
+  portada sigue siendo el archivo que escribe Kalena (`madeByKalena`: los primeros 68 bytes, leídos con
+  `AnimatedCovers.head`, con VP8X solo «animado», fondo negro en bucle y primer fotograma entero, cuadrado,
+  41–42 ms y sin mezclar; otras herramientas escriben otro fondo u otros indicadores), así una puesta a
+  mano después no se toca; sin poder leerlo, FAILED (se reintenta). Los `TOO_BIG` de la 3.6.0 se reintentan.
+- Un 413 al subir (un proxy delante de Jellyfin con límite menor) se guarda como `TOO_BIG`, no se repite
+  cada día.
+- `MotionFrames.extract`: pasado el final `FrameExtractor` devuelve otra vez el último fotograma (sus
+  pruebas: 200 s pedidos, 17,029 s dados); si el dado queda más de `END_GAP_MS` 70 ms antes del pedido, el
+  vídeo terminó. Firmas (`signature`) reducidas a pasos de la mitad para que sean la media y no píxeles sueltos.
+- Revisión independiente: encontró lo de la portada a mano de 800 px (se reconocía solo por el tamaño), las de
+  600 px de la 3.6.0, el 413 y el final del vídeo; arreglados.
 
 ## 3.6.0 — Portadas animadas de Apple Music en Jellyfin (Jorge, 24-nov)
 - Jorge: «me refiero a lo de que se busque y se ponga automáticamente», «la puse a mano, y es el mejor

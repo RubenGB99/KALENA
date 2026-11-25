@@ -171,22 +171,73 @@ class MotionCoversTest {
         assertEquals(MotionCovers.BLEND, k)
         // A movement that never comes back (one turn in 40 s): cut within 6–10 s, faded.
         val (n2, k2) = MotionCovers.loopCut(signs(all.size, 960), 24)
-        assertTrue("cut at $n2", n2 in 6 * 24..10 * 24)
+        assertEquals("the soonest, nearest to the start", 6 * 24, n2)
         assertEquals(MotionCovers.BLEND, k2)
     }
 
-    @Test fun theCoverIsMadeAsALoopOfTheVideo() = kotlinx.coroutines.runBlocking {
-        val made = MotionCovers.encodeCover("video") { _, side, _, most, each ->
-            var given = 0
-            for (i in 0 until most) {
-                val b = moment(i, 180, side)
-                val go = each(i, b)
-                b.recycle()
-                given = i + 1
-                if (!go) break
-            }
-            given
+    private fun video(period: Int): suspend (String, Int, Int, Int, suspend (Int, Bitmap) -> Boolean) -> Int = { _, side, _, most, each ->
+        var given = 0
+        for (i in 0 until most) {
+            val b = moment(i, period, side)
+            val go = each(i, b)
+            b.recycle()
+            given = i + 1
+            if (!go) break
         }
+        given
+    }
+
+    /** The [index]th picture of an animated WebP, read as a still one. */
+    private fun picture(file: ByteArray, index: Int): Bitmap {
+        var at = 12
+        var n = 0
+        while (at + 8 <= file.size) {
+            val name = String(file, at, 4, Charsets.US_ASCII)
+            val length = u32(file, at + 4)
+            if (name == "ANMF" && n++ == index) {
+                val data = file.copyOfRange(at + 8 + 16, at + 8 + length)
+                val out = ByteArrayOutputStream()
+                out.write("RIFF".toByteArray()); val size = 4 + data.size
+                out.write(byteArrayOf(size.toByte(), (size shr 8).toByte(), (size shr 16).toByte(), (size shr 24).toByte()))
+                out.write("WEBP".toByteArray()); out.write(data)
+                val bytes = out.toByteArray()
+                return android.graphics.BitmapFactory.decodeByteArray(bytes, 0, bytes.size)!!
+            }
+            at += 8 + length + (length and 1)
+        }
+        error("no picture $index")
+    }
+
+    private fun far(a: Bitmap, b: Bitmap): Long {
+        val x = MotionCovers.signature(a)
+        val y = MotionCovers.signature(b)
+        return x.indices.sumOf { kotlin.math.abs((x[it] shr 8 and 0xFF) - (y[it] shr 8 and 0xFF)).toLong() }
+    }
+
+    @Test fun theLoopStartsFadedFromAfterTheCut() = kotlinx.coroutines.runBlocking {
+        // A movement that never comes back: cut at 6 s (144), and the first picture is mostly the
+        // 145th of the video (what follows the last one), not the video's first.
+        val made = MotionCovers.encodeCover("video", video(960))
+        assertEquals(MotionCovers.Result.MADE, made.result)
+        val file = made.file!!
+        val first = picture(file, 0)
+        val last = picture(file, 143)
+        val side = MotionCovers.SIDE
+        val after = moment(144, 960, side)
+        val start = moment(0, 960, side)
+        assertTrue("first like what follows the last", far(first, after) < far(first, start))
+        // And the 13th, past the fade, is the video's own 13th.
+        assertTrue(far(picture(file, 12), moment(12, 960, side)) < far(picture(file, 12), moment(156, 960, side)))
+        assertTrue(far(last, moment(143, 960, side)) < far(last, start))
+        // Kalena's own file, known as such to be made again by a later version; another is not.
+        assertEquals(true, MotionCovers.madeByKalena(file.copyOf(MotionCovers.HEAD_BYTES)))
+        val other = file.copyOf(MotionCovers.HEAD_BYTES).also { it[38] = 0xFF.toByte() } // White background (libwebp's).
+        assertEquals(false, MotionCovers.madeByKalena(other))
+        assertEquals(null, MotionCovers.madeByKalena(null))
+    }
+
+    @Test fun theCoverIsMadeAsALoopOfTheVideo() = kotlinx.coroutines.runBlocking {
+        val made = MotionCovers.encodeCover("video", video(180))
         assertEquals(MotionCovers.Result.MADE, made.result)
         val file = made.file!!
         assertTrue(file.size <= MotionCovers.MAX_BYTES)

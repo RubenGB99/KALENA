@@ -110,6 +110,23 @@ class AnimatedCovers(
         return animated
     }
 
+    /** The first [count] bytes of [ref]'s original file, or null when they cannot be read (3.6.1). */
+    suspend fun head(ref: ArtworkRef, count: Int): ByteArray? = withContext(Dispatchers.IO) {
+        try {
+            val url = JellyfinUrls.originalImage(ref.itemId, ref.tag, ref.type)
+            client.newCall(Request.Builder().url(url).header("Range", "bytes=0-${count - 1}").build()).execute().use { response ->
+                if (!response.isSuccessful) return@use null
+                val source = response.body?.source() ?: return@use null
+                source.request(count.toLong())
+                source.buffer.snapshot().toByteArray().takeIf { it.size >= count }?.copyOf(count)
+            }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            null
+        }
+    }
+
     /** Everything known forgotten (asked again as covers show). */
     fun forget() {
         known.clear()

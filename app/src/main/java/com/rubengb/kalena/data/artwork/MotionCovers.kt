@@ -177,10 +177,14 @@ class MotionCovers(
         val cover = album.artwork ?: return Result.NO_COVER
         val artist = album.artists.firstOrNull()?.name?.takeIf { it.isNotBlank() } ?: return Result.NO_VIDEO
         // Known for sure to be still: a moving one (put by hand) is never replaced; only the one
-        // 3.6.0 made (its size, 800 × 800, and this album remembered as made by Kalena).
+        // 3.6.0 made (this album remembered as made by Kalena, and the file as Kalena writes it).
         when (animated.checkAnimated(cover)) {
             false -> Unit
-            true -> if (!remake || animated.animatedSize(cover) != OLD_SIDE to OLD_SIDE) return Result.ALREADY_ANIMATED
+            true -> if (!remake) return Result.ALREADY_ANIMATED else when (madeByKalena(animated.head(cover, HEAD_BYTES))) {
+                true -> Unit
+                false -> return Result.ALREADY_ANIMATED
+                null -> return Result.FAILED
+            }
             null -> return Result.FAILED
         }
         var appleFailed = false
@@ -200,7 +204,10 @@ class MotionCovers(
         // The still one first (the same picture as the cover, so it does no harm alone), then the
         // moving one; both or the album is tried again (the old «Miniatura» is often another picture).
         if (!api.uploadItemImage(album.id, ArtworkRef.THUMB, 0, Base64Body(first, JPEG)).isSuccessful) return Result.FAILED
-        if (!api.uploadItemImage(album.id, "Primary", 0, Base64Body(file, WEBP)).isSuccessful) return Result.FAILED
+        val uploaded = api.uploadItemImage(album.id, "Primary", 0, Base64Body(file, WEBP))
+        // Too big for the server (a proxy before Jellyfin with a lower limit): not tried every day.
+        if (uploaded.code() == 413) return Result.TOO_BIG
+        if (!uploaded.isSuccessful) return Result.FAILED
         return Result.MADE
     }
 
@@ -311,8 +318,6 @@ class MotionCovers(
         /** The ways tried, best first: side and quality. */
         private val WAYS = listOf(1000 to 85, 1000 to 78, 1000 to 70, 800 to 80, 800 to 70)
         private const val PROBE_FRAMES = 24
-        /** Covers made by 3.6.0 (800 px, cut at 8 s with a jump): made again once, if still there. */
-        private const val OLD_SIDE = 800
         /** The way covers are made now, kept with each album ([Done.v]). */
         const val VERSION = 2
         private const val ALL_DONE = "all-done"
@@ -336,7 +341,32 @@ class MotionCovers(
 
         private val FINAL = setOf(Result.ALREADY_ANIMATED, Result.OTHER_PICTURE, Result.NO_COVER, Result.TOO_SHORT, Result.TOO_BIG).map { it.name }.toSet()
 
-        /** Whether [done] is a cover made by 3.6.0, to be made again ([OLD_SIDE], cut with a jump). */
+        /**
+         * Whether a cover file's first [HEAD_BYTES] bytes are as [AnimatedWebp] writes them (null: not
+         * read): flags only «animated», black background looping forever, and a first picture shown
+         * whole, square, 41–42 ms and not blended. Other tools write other backgrounds, flags or
+         * offsets, so a moving cover put by hand is not taken for Kalena's.
+         */
+        internal fun madeByKalena(head: ByteArray?): Boolean? {
+            head ?: return null
+            if (head.size < HEAD_BYTES) return false
+            fun text(at: Int, v: String) = v.indices.all { head[at + it] == v[it].code.toByte() }
+            fun u8(at: Int) = head[at].toInt() and 0xFF
+            fun u24(at: Int) = u8(at) or (u8(at + 1) shl 8) or (u8(at + 2) shl 16)
+            if (!(text(0, "RIFF") && text(8, "WEBP") && text(12, "VP8X") && text(30, "ANIM") && text(44, "ANMF"))) return false
+            if (u8(20) != 0x02 || u8(21) != 0 || u8(22) != 0 || u8(23) != 0) return false
+            val anim = byteArrayOf(6, 0, 0, 0, 0, 0, 0, 0xFF.toByte(), 0, 0)
+            if (!anim.indices.all { head[34 + it] == anim[it] }) return false
+            val w = u24(24) + 1
+            val h = u24(27) + 1
+            val frame = 52
+            return w == h && u24(frame) == 0 && u24(frame + 3) == 0 && u24(frame + 6) + 1 == w && u24(frame + 9) + 1 == h &&
+                u24(frame + 12) in 41..42 && u8(frame + 15) == 0x02
+        }
+
+        internal const val HEAD_BYTES = 68
+
+        /** Whether [done] is a cover made by 3.6.0, to be made again (cut with a jump) if it is still there ([madeByKalena]). */
         internal fun madeBefore(done: Done?): Boolean = done?.result == Result.MADE.name && done.v == null
 
         /**
@@ -375,7 +405,14 @@ class MotionCovers(
 
         /** A tiny copy of a picture (its colours on a 24 × 24 grid), to compare moments of the video. */
         internal fun signature(bitmap: Bitmap): IntArray {
-            val tiny = Bitmap.createScaledBitmap(bitmap, SIGN, SIGN, true)
+            // In steps: one big jump down only takes a few pixels (noise), not the average.
+            var b = bitmap
+            while (b.width > SIGN * 2) {
+                val next = Bitmap.createScaledBitmap(b, maxOf(SIGN, b.width / 2), maxOf(SIGN, b.height / 2), true)
+                if (b !== bitmap) b.recycle()
+                b = next
+            }
+            val tiny = if (b.width == SIGN && b.height == SIGN) b else Bitmap.createScaledBitmap(b, SIGN, SIGN, true).also { if (b !== bitmap) b.recycle() }
             val out = IntArray(SIGN * SIGN)
             tiny.getPixels(out, 0, SIGN, 0, 0, SIGN, SIGN)
             if (tiny !== bitmap) tiny.recycle()

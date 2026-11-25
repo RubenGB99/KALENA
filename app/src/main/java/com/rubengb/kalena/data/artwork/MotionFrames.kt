@@ -103,6 +103,12 @@ object MotionFrames {
                                 // Past the end of a shorter video: what there is.
                                 if (i > 0) break else throw e
                             }
+                            // Past the end FrameExtractor gives the last picture again (Media3's tests:
+                            // 200 s asked, 17.029 s given): the video ended, not more of the same picture.
+                            if (i > 0 && atMs - frame.presentationTimeMs > END_GAP_MS) {
+                                frame.bitmap.recycle()
+                                break
+                            }
                             // Exactly [side] × [side] (each frame of the file must have the file's size).
                             val picture = if (frame.bitmap.width == side && frame.bitmap.height == side) frame.bitmap
                             else Bitmap.createScaledBitmap(frame.bitmap, side, side, true)
@@ -124,6 +130,8 @@ object MotionFrames {
     }
 
     private const val FRAME_TIMEOUT_S = 30L
+    /** More than a picture of a 15 fps video between the time asked and the one given: the end. */
+    private const val END_GAP_MS = 70L
 
     /** «A=1,B="x,y",C=z» → map (quoted values keep their commas). */
     private fun attributes(text: String): Map<String, String> {
