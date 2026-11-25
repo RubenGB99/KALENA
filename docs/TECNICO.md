@@ -330,10 +330,15 @@ ver la lista de comprobación manual más abajo.
   distinguir a los 22, nada, y esa respuesta, guardada 2 días con la clave del artista, era la que leía
   su página; (2) la página sí mandaba las canciones, pero `bestOf` las busca entre las 200 que Apple
   lista de cada uno (`lookup`), y la de GTA no estaba entre las del Justice de verdad.
-- `AppleLooks.bySongSearch`: si `bestOf` no da ninguno, se busca cada canción (hasta 3) con el nombre
-  («Flower In A Hurricane Justice», `entity=song`, 25) y se toma el candidato cuyo `artistId` sale con
-  una canción de ese nombre. `appleArtistPhoto`: sin álbumes, las 10 últimas canciones del artista
-  (`artistSongsNewestFirst`), como la página. `MATCHING` 4 para volver a preguntar lo guardado.
+- `AppleLooks.bySongSearch`: si `bestOf` no da ninguno (o, con un solo candidato, no comparte nada),
+  se busca cada canción (hasta 3) con el nombre («Flower In A Hurricane Justice», `entity=song`, 25) y
+  se toma el candidato cuyo `artistId` sale con una canción de exactamente ese nombre (sin lo de entre
+  paréntesis). `appleArtistPhoto` (las tarjetas): sin álbumes propios ya no pregunta con la clave del
+  artista (solo por nombre, como antes), así su respuesta vacía no tapa la de su página, que pregunta con
+  sus canciones; la tarjeta toma lo que encuentre la página (`knownArtist`).
+- Revisión independiente: se descartó pedir las canciones desde cada tarjeta (hasta 500 a Jellyfin y 15
+  preguntas a Apple por artista) y cambiar `MATCHING` (volvía a preguntar toda la biblioteca de golpe).
+  Por eso lo guardado vacío de Justice caduca solo, en 2 días como mucho (`MISSING_KEEP_MS`).
 - Prueba: `AppleAlbumSearchTest.aNamesakeIsToldBySearchingTheirSong` (tres Justice; la canción de un
   remix de otro artista no cuenta; sin canciones, ninguno).
 

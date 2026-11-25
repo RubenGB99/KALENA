@@ -143,7 +143,7 @@ class AppleLooks(client: OkHttpClient, private val json: Json, private val store
                 ?: bySongSearch(candidates, name, songs)
         } else candidates.firstOrNull { c ->
             !verify || sharesAnAlbum(c.str("artistId"), albums) || sharesASong(c.str("artistId"), songs)
-        })?.str("artistId")
+        } ?: candidates.takeIf { verify }?.let { bySongSearch(it, name, songs) })?.str("artistId")
             ?: candidates.singleOrNull()?.takeIf { albums.isEmpty() && uniqueEnough(name) }?.str("artistId")
             ?: return@cached null
         val header = headerItem("artist/$id", "artistDetailHeader") ?: return@cached null
@@ -366,7 +366,7 @@ class AppleLooks(client: OkHttpClient, private val json: Json, private val store
         for (song in songs.distinct().take(3)) {
             val found = searchAll("${song.withoutExtras()} $name", "song", 25)
             val id = found.firstOrNull { r ->
-                r.str("artistId") in ids && same(r.str("trackName")?.withoutExtras(), song.withoutExtras(), loose = true)
+                r.str("artistId") in ids && same(r.str("trackName")?.withoutExtras(), song.withoutExtras())
             }?.str("artistId") ?: continue
             return candidates.first { it.str("artistId") == id }
         }
@@ -439,10 +439,9 @@ class AppleLooks(client: OkHttpClient, private val json: Json, private val store
          * How artists are recognised, in the keys of what is kept: when it changes, what an older
          * way did not find is looked for again (2.17.5: artists who only sing on others' songs,
          * Rubén: «Young Thug sí tiene imagen y logo en Apple Music y no carga»; 3, 3.5.1: among
-         * namesakes the one sharing the most, Omega; 4, 3.6.6: by a song searched with the name, and
-         * the lists with the songs of an artist without albums, Justice).
+         * namesakes the one sharing the most, Omega).
          */
-        private const val MATCHING = 4
+        private const val MATCHING = 3
         /** What is read of an artist, in the keys of what is kept: 2 added the moving picture (2.31.2). */
         private const val FIELDS = 2
         private const val BROWSER = "Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0 Mobile Safari/537.36"
