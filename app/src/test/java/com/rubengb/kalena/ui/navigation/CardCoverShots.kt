@@ -402,7 +402,7 @@ open class CardCoverShots : MaterialShots() {
             compose.runOnIdle { dispatcher!!.dispatchOnBackProgressed(BackEventCompat(10f + 900f * p, 1000f, p, BackEventCompat.EDGE_LEFT)) }
             compose.mainClock.advanceTimeBy(16)
             if (k % 3 != 0) continue
-            if (System.getProperty("shots") != null) shot("playlist_big_gesture_%02d".format(k))
+            if (System.getProperty("shots") != null) shot("playlist_big_gesture_${javaClass.simpleName}_%02d".format(k))
             val bmp = compose.onRoot().captureToImage().asAndroidBitmap()
             val w = bmp.width; val h = bmp.height
             val px = IntArray(w * h).also { bmp.getPixels(it, 0, w, 0, 0, w, h) }
@@ -427,6 +427,8 @@ open class CardCoverShots : MaterialShots() {
                 if (isGreen(c)) { met = "picture"; break }
                 if (hole(c)) dark++
             }
+            val trail = (0 until minOf(14, w - x0, h - y0)).joinToString(" ") { d -> "%06x".format(px[(y0 + d) * w + x0 + d] and 0xFFFFFF) }
+            if (met != "frame") report.append("  diagonal: $trail\n")
             if (met == "frame" && dark > 2) met = "frame after the hole's dark ($dark px)"
             // The picture first: its frame cut off at the corner. Nothing (fading as the page
             // opens): not counted.
@@ -434,7 +436,7 @@ open class CardCoverShots : MaterialShots() {
             report.append("k=$k corner=($x0,$y0) picture=($gx0,$gy0) met=$met\n")
             if (met == "picture" || met.startsWith("frame after")) bad += "k=$k"
         }
-        java.io.File(out, "playlist_big_corners.txt").writeText(report.toString())
+        java.io.File(out, "playlist_big_corners_${javaClass.simpleName}.txt").writeText(report.toString())
         assertTrue("the frame was found in too few frames ($checked)\n$report", checked >= 4)
         assertTrue("the frame's corner is cut off at $bad\n$report", bad.isEmpty())
     }
