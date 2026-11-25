@@ -6,9 +6,12 @@ versión y lo que cambia, sin detalles técnicos.
 
 ## Versiones nuevas
 
-### 3.6.2 — Esquinas al volver atrás (25-nov)
+### 3.6.5 — Esquinas, chincheta y Kalena Connect (25-nov)
 - En Material, al volver con el gesto desde un álbum o una playlist abiertos desde su tarjeta, la página
   se encoge con las esquinas redondeadas como las de la pantalla, y no rectas como antes.
+- Kalena Connect: con Kalena abierta en dos dispositivos, el que no suena enseña la canción del otro como
+  si sonara (botón de pausa, barra y letra avanzando, «Sonando en tu tablet»). Si le das al botón, la
+  música pasa a sonar en ese y el otro se calla. Al salir de Kalena vuelve a quedarse en pausa en su segundo.
 - Kalena Connect: cuando un dispositivo le quita la música a otro, el que se calla se queda con la canción
   y el segundo del que suena. Así, si luego le das al play en él, sigue por donde iba el otro y no desde
   donde se había quedado él (lo de tu vídeo con el móvil y la tablet).

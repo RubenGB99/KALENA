@@ -321,7 +321,7 @@ ver la lista de comprobación manual más abajo.
 - Reproductor, controles y letras: campos de `AppSettings` leídos por `FullPlayer`, `PlayerControls`
   y `LyricsView`. Tema «Negro» (AMOLED) y color dinámico (Material You, Android 12+).; cabecera de artista (`HeroPhoto`): en móvil la cabecera toma la forma de la foto (`aspectRatio(shape.coerceIn(1/1,24, 1))`, la forma se lee al cargarla y hasta entonces se supone cuadrada), así la foto la llena entera y sin nada añadido; en tablet, si la foto mide menos de `WIDE_FIT_BELOW` 1,5 de ancho/alto (leído con `onPicture` de `Artwork` o `onSuccess` de Coil; hasta que carga se supone 16:9 para la ancha de Apple o el fondo de Jellyfin y 1 para la foto), se dibuja entera a todo el alto de la franja (`fillMaxHeight` + `aspectRatio`) con los lados fundidos (máscara `DstIn` en capa `Offscreen`), y a los lados `EdgeSides`: la foto leída a 200 px (`EDGE_SOURCE_PX`), y por cada fila el color medio de su 3 % exterior de cada lado (`EDGE_COLUMN`), promediado con 10 filas arriba y abajo (`EDGE_SMOOTH`; `edgeColours`, probado en `EdgeColoursTest`), pintado en rectángulos hasta el borde de la pantalla y bajo el borde fundido de la foto (`SIDE_FADE` 0,08 con curva de salida rápida); las anchas se recortan como antes (`WIDE_KEEP_TOP`); el degradado (`drawHeroFade`, en la capa propia de la cabecera): desde `SHADOW_FROM` 0,4 el color de la página con `BlendMode.Luminosity` (la foto baja a su luminosidad sin perder tono ni saturación) y desde `TINT_FROM` 0,75 el color de la página normal, ambos con smoothstep de `FADE_STEPS` 10 paradas (`smoothFrom`); sin `Luminosity` (antes de Android 10) solo el color de la página desde `FADE_FROM` 0,5
 
-## 3.6.2 — Esquinas del gesto de volver (Jorge, 25-nov)
+## 3.6.5 — Esquinas del gesto de volver, chincheta y Kalena Connect (Jorge, 25-nov)
 - Vídeo de Jorge (RadioFest, Material, «Las esquinas», aclarado: «las del gesto de volver»): la ventana de
   `MaterialCardPage` redondeaba `coverRadius × (1 − open)`, así que al empezar el gesto (open 0,9–1) la
   página encogida tenía 0–4 px de esquina: recta a la vista; solo cerca de la tarjeta se redondeaba.
@@ -336,7 +336,7 @@ ver la lista de comprobación manual más abajo.
   a la derecha (`primary`, 16). Las tarjetas de una fila siguen igual de altas: el nombre va sobre o bajo
   la portada en todas a la vez. Sin `tint` (el Material anterior) no cambia. `PinnedCardShots`.
 
-### En la misma 3.6.2: Kalena Connect, el que se calla trae lo del otro
+### En la misma 3.6.5: Kalena Connect, el que se calla trae lo del otro
 - Vídeos de Jorge (móvil y tablet a la vez, «Fast Emotion»; línea de tiempo leída fotograma a fotograma):
   la tablet le quita la música al móvil (bien, 0:26), Jorge pausa la tablet en 0:54 y le da al play en el
   móvil, que sigue en 0:27, su segundo antiguo. Causa: el `Pause` de la tablet llega al móvil después de su
@@ -357,6 +357,21 @@ ver la lista de comprobación manual más abajo.
   mano (pisaba la cola recién puesta) y que una pausa ordenada desde el mando no apuntaba el segundo;
   arreglados. Esquinas: el radio de la pantalla se divide por la escala de la página mientras viaja.
 - Windows tiene la misma lógica y no se toca (CLAUDE.md §2); queda anotado por si Rubén lo pide.
+
+### En la misma 3.6.5: el que no suena enseña lo que suena en el otro
+- Jorge, 16:00: «cuando está Kalena abierta en dos dispositivos a la vez me gustaría que en el que no está
+  sonando se viera que se está Reproduciendo, que la letra siga avanzando y lo mismo con la barra de
+  progreso». Avisado de que es lo que quitó la 3.5.0 («no que … se "reproduzca" en todos lados»), confirmó
+  «Sí, así», y el botón: «Pasa a sonar aquí».
+- `forWatchOnly()` (nombre antiguo) es ahora `watchActive || foreground`: en pantalla y sin sonar nada aquí
+  se sigue solo (`autoFollow` → `control`, `autoFollowed`) al Kalena que suena: el reproductor muestra el
+  suyo (pausa, reloj de posición, letra, «Sonando en …»). Un seguido solo que se pausa cede ante otro que
+  suene (`autoFollow` también con `_controlling` en pausa y `autoFollowed`; se llama tras cada lectura).
+- `remoteControl.playPause`: siguiendo solo y en pantalla, `bringHere(null)` (la música pasa aquí en su
+  segundo y el otro se pausa: `transferHere`); con Kalena cerrada (reloj), manda en el otro como antes.
+  Siguiente/anterior, mover la barra y el volumen siguen mandando en el que suena.
+- Al salir de la pantalla (`onStop`) sin reloj: se deja de seguir y se trae lo último en pausa
+  (`resumeLast`); al abrir ya no se deja de seguir. Si el seguido desaparece (4 lecturas), igual.
 
 ## 3.6.1 — Portadas animadas sin salto y más nítidas (Jorge, 25-nov)
 - Jorge mandó «Kalena vs Original» (El Mal Querer): medido fotograma a fotograma, la de Kalena saltaba
