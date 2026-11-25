@@ -4,6 +4,9 @@
 > `CLAUDE.md` §0). Lee primero `CLAUDE.md` (manda) y luego esto. Siempre en español, sin jerga.
 
 ## 0. Ahora (25-nov)
+- **3.6.6** publicada (PR #370, run 45675780902): la foto de Justice (22 artistas con ese nombre;
+  ahora se reconoce buscando su canción en su página). Responde a la pregunta abierta de abajo. Lo
+  guardado vacío caduca en 2 días como mucho; sin comprobar en el móvil de Jorge.
 - **3.6.5** publicada (PR #368 + #369, run 45650767696; incluye la 3.6.1): portadas animadas más
   nítidas y sin salto al repetirse, esquinas redondeadas en el gesto de volver, chincheta a la
   derecha en Playlists, fotos de artistas que no se cruzan al reordenar y Kalena Connect en modo
