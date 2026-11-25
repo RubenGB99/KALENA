@@ -1,6 +1,13 @@
 {
   "versions": [
     {
+      "version": "3.6.6",
+      "date": "2026-11-25",
+      "changes": [
+        { "type": "arreglo", "text": "Fotos de artistas de Apple Music: un artista con muchos del mismo nombre en Apple y sin álbumes propios en la biblioteca (solo canciones con otros, como Justice) ya sale con su foto en la lista y en su página, en vez de un círculo vacío" }
+      ]
+    },
+    {
       "version": "3.6.5",
       "date": "2026-11-25",
       "changes": [
