@@ -7,6 +7,7 @@
         { "type": "arreglo", "text": "Material: al volver atrás con el gesto desde un álbum o una playlist abiertos desde su tarjeta, la página se encoge con las esquinas redondeadas como la pantalla, no rectas" },
         { "type": "novedad", "text": "Kalena Connect: con Kalena abierta en un dispositivo donde no suena nada, se ve lo que suena en el otro como si se reprodujera (pausa, barra y letra avanzando, «Sonando en…»); al darle al botón, la música pasa a sonar ahí y el otro se calla" },
         { "type": "arreglo", "text": "Kalena Connect: al darle al play en un dispositivo después de que otro le quitara la música, sigue desde el segundo del otro, no desde el suyo antiguo" },
+        { "type": "arreglo", "text": "Biblioteca: al cambiar el orden de los artistas, cada tarjeta ya no enseña un momento la foto del artista que estaba antes en ese sitio" },
         { "type": "cambio", "text": "Material, Playlists: la chincheta de las fijadas va a la derecha de «N canciones», y las tarjetas con el nombre sobre la portada ya no guardan una línea vacía debajo" }
       ]
     },

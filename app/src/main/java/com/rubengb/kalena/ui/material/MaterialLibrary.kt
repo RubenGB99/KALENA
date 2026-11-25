@@ -785,7 +785,10 @@ private fun <T> LazyListScope.gridRows(key: String, cells: List<T>, cols: Int, s
         val up = (0 until cols).any { c -> cells.getOrNull(r * cols + c)?.let(raised) == true }
         Row(Modifier.zIndex(if (up) 1f else 0f).fillMaxWidth().padding(start = side, end = side, top = if (r == 0) 8.dp else 0.dp, bottom = rowGap).then(layer), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             for (c in 0 until cols) {
-                Box(Modifier.weight(1f)) { cells.getOrNull(r * cols + c)?.let { cell(it) } }
+                // Keyed by the item: a row that now holds another one (the order changed) starts it
+                // afresh, not with what the one before had loaded (Jorge's video of 25-nov, Artistas
+                // by «Recientes»: Justice with Aitana's photo, then its initials, then nothing).
+                Box(Modifier.weight(1f)) { cells.getOrNull(r * cols + c)?.let { androidx.compose.runtime.key(it) { cell(it) } } }
             }
         }
     }
@@ -803,7 +806,7 @@ private fun <T : Any> LazyListScope.pagedGridRows(key: String, paged: LazyPaging
         Row(Modifier.fillMaxWidth().padding(start = side, end = side, top = if (r == 0) 8.dp else 0.dp, bottom = rowGap).then(layer), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             for (c in 0 until cols) {
                 val i = r * cols + c
-                Box(Modifier.weight(1f)) { if (i < paged.itemCount) paged[i]?.let { cell(it) } }
+                Box(Modifier.weight(1f)) { if (i < paged.itemCount) paged[i]?.let { androidx.compose.runtime.key(it) { cell(it) } } }
             }
         }
     }

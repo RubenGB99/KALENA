@@ -358,6 +358,17 @@ ver la lista de comprobación manual más abajo.
   arreglados. Esquinas: el radio de la pantalla se divide por la escala de la página mientras viaja.
 - Windows tiene la misma lógica y no se toca (CLAUDE.md §2); queda anotado por si Rubén lo pide.
 
+### En la misma 3.6.5: fotos de otro artista al cambiar el orden
+- Vídeo de Jorge (Material, Biblioteca › Artistas, orden «Recientes»): Justice salía con la foto de Aitana
+  (la que estaba antes en ese hueco), luego «J» y luego un círculo vacío; Tame Impala, «TI» un momento.
+- `gridRows` / `pagedGridRows` (MaterialLibrary) tienen claves por fila («ar0», «ar1»…): al cambiar el orden la
+  fila se queda y la celda cambia de artista con el estado de `Artwork` del anterior. Ahora cada celda va en
+  `key(item)`. En `Artwork`, `produceState` de la foto por nombre y de la de Apple Music conservaba su último
+  valor mientras volvía a preguntar (las claves solo reinician el productor): ahora van dentro de
+  `key(monogram, …)`, así que empiezan en null para cada artista (vale para todos los estilos).
+- Sin comprobar: el círculo vacío final de Justice. Su foto de Apple Music es un PNG (`…_cropped.png`) que
+  no se ha podido ver desde aquí; si es transparente u oscura lisa, tapa la «J». Preguntado a Jorge.
+
 ### En la misma 3.6.5: el que no suena enseña lo que suena en el otro
 - Jorge, 16:00: «cuando está Kalena abierta en dos dispositivos a la vez me gustaría que en el que no está
   sonando se viera que se está Reproduciendo, que la letra siga avanzando y lo mismo con la barra de

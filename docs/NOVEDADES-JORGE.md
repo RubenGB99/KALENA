@@ -15,6 +15,8 @@ versión y lo que cambia, sin detalles técnicos.
 - Kalena Connect: cuando un dispositivo le quita la música a otro, el que se calla se queda con la canción
   y el segundo del que suena. Así, si luego le das al play en él, sigue por donde iba el otro y no desde
   donde se había quedado él (lo de tu vídeo con el móvil y la tablet).
+- Biblioteca › Artistas: al cambiar el orden, una tarjeta ya no enseña un momento la foto del artista que
+  estaba antes en ese sitio (Justice con la foto de Aitana).
 - En Playlists (Material), la chincheta de las fijadas está a la derecha de «N canciones», y si el nombre
   va sobre la portada, la tarjeta ya no deja un hueco vacío debajo.
 

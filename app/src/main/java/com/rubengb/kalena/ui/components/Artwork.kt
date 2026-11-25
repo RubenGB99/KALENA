@@ -137,10 +137,14 @@ fun Artwork(
     val otherCard = if (byName && monogram != null) {
         run {
             val backdrop = backdropLookup
-            androidx.compose.runtime.produceState<ArtworkRef?>(null, monogram, backdrop, round) {
-                value = container.artistPhotoByName.photo(monogram, backdrop)
-                asked = true
-            }.value
+            // (Keyed by the artist: produceState keeps its last value while it asks again, so another
+            // artist's answer showed until this one's came: Jorge's video of 25-nov.)
+            androidx.compose.runtime.key(monogram, backdrop) {
+                androidx.compose.runtime.produceState<ArtworkRef?>(null, round) {
+                    value = container.artistPhotoByName.photo(monogram, backdrop)
+                    asked = true
+                }.value
+            }
         }
     } else null
     // Album, artist and playlist pages open out of this cover (Inmersivo, CardTransform).
@@ -231,15 +235,19 @@ fun Artwork(
     val appleWanted = monogram != null && !com.rubengb.kalena.data.edit.CustomArtistPhotos.has(ref?.itemId) && com.rubengb.kalena.data.settings.ApplePicture.PHOTO in container.settings.settings.collectAsState().value.applePictures
     var appleFailed by remember(monogram) { mutableStateOf(false) }
     val appleUrl = if (appleWanted && monogram != null) {
-        androidx.compose.runtime.produceState<String?>(null, monogram, size) {
-            value = try {
-                appleArtistPhoto(container, ref?.itemId, monogram.trim(), size.px)
-            } catch (e: kotlinx.coroutines.CancellationException) {
-                throw e
-            } catch (_: Exception) {
-                null
-            }
-        }.value
+        // (Keyed by the artist, not only restarted: another artist's photo stayed until this one's
+        // answer came, Jorge's video of 25-nov: Justice with Aitana's photo.)
+        androidx.compose.runtime.key(monogram, size) {
+            androidx.compose.runtime.produceState<String?>(null) {
+                value = try {
+                    appleArtistPhoto(container, ref?.itemId, monogram.trim(), size.px)
+                } catch (e: kotlinx.coroutines.CancellationException) {
+                    throw e
+                } catch (_: Exception) {
+                    null
+                }
+            }.value
+        }
     } else null
     // The new Material: while the picture is on its way, only its colour (the note or the K only
     // once it is known there is none: no glyph flashing before every cover).
