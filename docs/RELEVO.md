@@ -1,9 +1,12 @@
-# Relevo — dónde se quedó el trabajo (25-nov)
+# Relevo — dónde se quedó el trabajo (26-nov)
 
 > Para la sesión de Claude Code que siga, que continúa **Leo** (decide sobre todo Kalena, ver
 > `CLAUDE.md` §0). Lee primero `CLAUDE.md` (manda) y luego esto. Siempre en español, sin jerga.
 
 ## 0. Ahora (25-nov)
+- **3.6.7** publicada (PR #371, run 45720952763): las esquinas de la portada de una playlist al
+  volver con el gesto a su tarjeta (sin esquinas cortadas ni el oscuro del hueco). Prueba
+  `aBigPlaylistCardKeepsItsFramesCorners` en móvil y tablets. Sin comprobar en el móvil de Jorge.
 - **3.6.6** publicada (PR #370, run 45675780902): la foto de Justice (22 artistas con ese nombre;
   ahora se reconoce buscando su canción en su página). Responde a la pregunta abierta de abajo. Lo
   guardado vacío caduca en 2 días como mucho; sin comprobar en el móvil de Jorge.
