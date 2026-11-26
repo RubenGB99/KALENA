@@ -365,6 +365,24 @@ ver la lista de comprobación manual más abajo.
   en su grabación con sonido la entrada de la voz no se puede separar de la música con fiabilidad.
 - Sin comprobar: su escala de letra real en la tablet.
 
+### En la misma 3.6.8: «Sincronizar letra»
+- Jorge: la letra va de medio segundo a un segundo adelantada o atrasada según la canción, igual en los
+  dos aparatos (la misma letra: sus tiempos no cuadran con su versión del archivo). Pidió que fuera
+  automático; explicado que detectar la voz sin un modelo falla en ±0,5 s (medido en su grabación de
+  Inner Light), aceptó el ajuste a mano ahora y mirar después elegir la letra que cuadre con el archivo.
+- `LyricsOffsets` (en `AppContainer.lyricsOffsets`): ms por canción (negativo: antes, ±10 s), en el
+  aparato (`SharedPreferences` «lyrics_offsets») y en Jellyfin, en las preferencias de pantalla del
+  usuario «kalena-sync-<canción>» (`CustomPrefs.offsetMs`, como la marca de letra editada), escrito
+  1,2 s tras el último toque y leído de nuevo cada 5 min. La letra no se toca: otra versión conserva el ajuste.
+- `Lyrics.shifted(ms)`: líneas, palabras/sílabas y coros movidos, nunca antes de 0 (`LyricsSyncTest`).
+  Se aplica al final de `rememberLyricsState` y `rememberPreviewLyrics`: todo lo que enseña letra
+  (completa, vista previa de Galaxy y Material, Connect) la ve movida; la traducción y lo guardado, no.
+- `LyricsSyncSheet`: en el menú de canción de los dos estilos («Sincronizar letra», icono `sync` /
+  `Icons.Rounded.Sync`; no en Coche ni radio ni sin letra), con la hoja de cada estilo
+  (`MaterialSheet` / `KalenaSheet`): cuánto va, la línea que se canta debajo si suena, «Que salga antes»
+  0,5 / 0,1 s, «Que salga después» 0,1 / 0,5 s y «Dejarla como venía».
+- Sin comprobar: cómo se ve la hoja en sus aparatos (sin capturas aún) y el guardado real en su Jellyfin.
+
 ## 3.6.7 — Las esquinas de la portada que vuelve a su tarjeta (Jorge, 25-nov)
 - Jorge, «Las esquinas siguen mal», capturas y vídeo (Material, móvil, Playlists de una tarjeta por fila,
   RadioFest y ClassicFest, gesto de volver sujeto a mitad). Fotograma a fotograma: en la esquina de la

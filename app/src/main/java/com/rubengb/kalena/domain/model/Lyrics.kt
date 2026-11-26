@@ -84,6 +84,21 @@ data class Lyrics(
         return if (out.size == lines.size) this else copy(lines = out)
     }
 
+    /**
+     * Every time moved by [ms] (3.6.8, «Sincronizar letra»: Jorge, 26-nov, lyrics half a second to a
+     * second early or late depending on the song). Negative: they show earlier. Never before 0.
+     */
+    fun shifted(ms: Long): Lyrics {
+        if (ms == 0L || sync == LyricsSync.NONE) return this
+        fun t(v: Long) = (v + ms).coerceAtLeast(0L)
+        fun line(l: LyricLine): LyricLine = l.copy(
+            startMs = l.startMs?.let(::t),
+            cues = l.cues.map { c -> c.copy(startMs = t(c.startMs), endMs = c.endMs?.let(::t)) },
+            background = l.background?.let(::line),
+        )
+        return copy(lines = lines.map(::line))
+    }
+
     /** How finely the lyrics are timed: [TEXT], [LINE_LEVEL], [WORD_LEVEL] or [SYLLABLE_LEVEL]. */
     val level: Int
         get() = when {

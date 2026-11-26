@@ -14,6 +14,8 @@ versión y lo que cambia, sin detalles técnicos.
   del propio Android en vez del del fabricante, que es lo que más probablemente fallaba. Pruébalo con Inner Light.
 - La vista previa de la letra enseña también la línea siguiente cuando cabe, aunque tengas la letra del sistema
   más grande (en la tablet salía solo la que se canta).
+- Nuevo «Sincronizar letra» en el menú de la canción (⋮): si una letra va adelantada o atrasada, la mueves
+  de 0,1 en 0,1 o de 0,5 en 0,5 segundos mientras suena, y queda guardado para esa canción en todos tus aparatos.
 
 ### 3.6.7 — Las esquinas al volver a la tarjeta (25-nov)
 - En Material, al volver con el gesto desde una playlist a su tarjeta, la portada que vuelve volando ya

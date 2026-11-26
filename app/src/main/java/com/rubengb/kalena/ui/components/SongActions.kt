@@ -25,6 +25,7 @@ import androidx.compose.material.icons.rounded.DeleteOutline
 import androidx.compose.material.icons.rounded.Download
 import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material.icons.rounded.FormatQuote
+import androidx.compose.material.icons.rounded.Sync
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material.icons.rounded.Info
@@ -87,6 +88,7 @@ fun SongActionsSheet(
     var showPlaylistPicker by remember { mutableStateOf(false) }
     var showEditor by remember { mutableStateOf(false) }
     var showLyricsEditor by remember { mutableStateOf(false) }
+    var showLyricsSync by remember { mutableStateOf(false) }
     var showArtists by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
     val profile by container.users.profile.collectAsStateWithLifecycle()
@@ -113,6 +115,10 @@ fun SongActionsSheet(
     }
     if (showLyricsEditor) {
         com.rubengb.kalena.ui.edit.LyricsEditDialog(song, onDismiss = { showLyricsEditor = false; onDismiss() })
+        return
+    }
+    if (showLyricsSync) {
+        com.rubengb.kalena.ui.player.LyricsSyncSheet(song, onDismiss = { showLyricsSync = false; onDismiss() })
         return
     }
 
@@ -189,6 +195,10 @@ fun SongActionsSheet(
             }
             if (canEditLyrics) {
                 SheetAction(Icons.Rounded.FormatQuote, "Editar letra") { showLyricsEditor = true }
+            }
+            // «Sincronizar letra» (3.6.8, Jorge, 26-nov): for everyone, as Material's.
+            if (notInCar && song.hasLyrics != false && !com.rubengb.kalena.data.radio.Radio.isRadio(song.id)) {
+                SheetAction(Icons.Rounded.Sync, "Sincronizar letra") { showLyricsSync = true }
             }
             SheetAction(Icons.Rounded.Info, "Ver canción e información técnica") {
                 onDismiss()

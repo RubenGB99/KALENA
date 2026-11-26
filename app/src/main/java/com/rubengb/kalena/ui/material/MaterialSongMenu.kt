@@ -57,6 +57,7 @@ fun rememberSongMenu(
     var pickArtist by remember { mutableStateOf(false) }
     var editSong by remember { mutableStateOf(false) }
     var editLyrics by remember { mutableStateOf(false) }
+    var syncLyrics by remember { mutableStateOf(false) }
     // As the old menu (SongActions): «Editar canción» for administrators, «Editar letra» for those
     // who may manage lyrics in Jellyfin; none in the car («Versión de la letra» went in 3.1.10: lyrics
     // come only from lrc.red, one version). Rubén, 5-nov: «no puedo editar las letras, no tengo la opción».
@@ -87,6 +88,8 @@ fun rememberSongMenu(
             artists.size == 1 -> add(MenuEntry("person", "Ir al artista") { navigator.openArtist(artists.first().id!!) })
         }
         if (profile?.canManageLyrics == true && notInCar) add(MenuEntry("lyrics", "Editar letra") { editLyrics = true })
+        // «Sincronizar letra» (3.6.8, Jorge, 26-nov): for everyone, as Galaxy's.
+        if (notInCar && song.hasLyrics != false && !com.rubengb.kalena.data.radio.Radio.isRadio(song.id)) add(MenuEntry("sync", "Sincronizar letra") { syncLyrics = true })
         if (profile?.isAdministrator == true && notInCar) add(MenuEntry("edit", "Editar canción") { editSong = true })
         add(MenuEntry("info", "Información") { navigator.openSong(song.id) })
     }
@@ -94,6 +97,7 @@ fun rememberSongMenu(
         if (addTo) AddToPlaylistSheet(songIds = listOf(song.id), onDismiss = { addTo = false })
         if (editSong) com.rubengb.kalena.ui.edit.SongEditDialog(song, onDismiss = { editSong = false })
         if (editLyrics) com.rubengb.kalena.ui.edit.LyricsEditDialog(song, onDismiss = { editLyrics = false })
+        if (syncLyrics) com.rubengb.kalena.ui.player.LyricsSyncSheet(song, onDismiss = { syncLyrics = false })
         if (pickArtist) ArtistPickerSheet(song.artists, onPick = { id -> pickArtist = false; navigator.openArtist(id) }, onDismiss = { pickArtist = false })
     }
 }

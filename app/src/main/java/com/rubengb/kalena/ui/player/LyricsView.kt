@@ -128,7 +128,13 @@ fun rememberLyricsState(song: Song): LyricsState {
             is com.rubengb.kalena.data.lyrics.LyricsTranslator.Result.Failed -> { messenger.show(t.message); null }
         }
     }
-    return LyricsState(result, translation, settled)
+    // «Sincronizar letra» (3.6.8): the times as adjusted for this song (the translation and the
+    // lyrics kept here are the unmoved ones).
+    val offsets by container.lyricsOffsets.offsets.collectAsStateWithLifecycle()
+    LaunchedEffect(song.id) { container.lyricsOffsets.refresh(song.id) }
+    val offset = offsets[song.id] ?: 0L
+    val moved = remember(result, offset) { (result as? LyricsResult.Found)?.takeIf { offset != 0L }?.let { LyricsResult.Found(it.lyrics.shifted(offset)) } ?: result }
+    return LyricsState(moved, translation, settled)
 }
 
 @Composable
@@ -657,7 +663,12 @@ fun rememberPreviewLyrics(song: Song): Pair<String, Lyrics>? {
             ?.takeIf { l -> l.lines.any { it.text.isNotBlank() } }
         current = found?.let { song.id to it }
     }
-    return current
+    // «Sincronizar letra» (3.6.8), as [rememberLyricsState].
+    val offsets by container.lyricsOffsets.offsets.collectAsStateWithLifecycle()
+    LaunchedEffect(song.id) { container.lyricsOffsets.refresh(song.id) }
+    val c = current
+    val offset = c?.let { offsets[it.first] } ?: 0L
+    return remember(c, offset) { if (c == null || offset == 0L) c else c.first to c.second.shifted(offset) }
 }
 
 /**
