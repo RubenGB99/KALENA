@@ -321,6 +321,25 @@ ver la lista de comprobación manual más abajo.
 - Reproductor, controles y letras: campos de `AppSettings` leídos por `FullPlayer`, `PlayerControls`
   y `LyricsView`. Tema «Negro» (AMOLED) y color dinámico (Material You, Android 12+).; cabecera de artista (`HeroPhoto`): en móvil la cabecera toma la forma de la foto (`aspectRatio(shape.coerceIn(1/1,24, 1))`, la forma se lee al cargarla y hasta entonces se supone cuadrada), así la foto la llena entera y sin nada añadido; en tablet, si la foto mide menos de `WIDE_FIT_BELOW` 1,5 de ancho/alto (leído con `onPicture` de `Artwork` o `onSuccess` de Coil; hasta que carga se supone 16:9 para la ancha de Apple o el fondo de Jellyfin y 1 para la foto), se dibuja entera a todo el alto de la franja (`fillMaxHeight` + `aspectRatio`) con los lados fundidos (máscara `DstIn` en capa `Offscreen`), y a los lados `EdgeSides`: la foto leída a 200 px (`EDGE_SOURCE_PX`), y por cada fila el color medio de su 3 % exterior de cada lado (`EDGE_COLUMN`), promediado con 10 filas arriba y abajo (`EDGE_SMOOTH`; `edgeColours`, probado en `EdgeColoursTest`), pintado en rectángulos hasta el borde de la pantalla y bajo el borde fundido de la foto (`SIDE_FADE` 0,08 con curva de salida rápida); las anchas se recortan como antes (`WIDE_KEEP_TOP`); el degradado (`drawHeroFade`, en la capa propia de la cabecera): desde `SHADOW_FROM` 0,4 el color de la página con `BlendMode.Luminosity` (la foto baja a su luminosidad sin perder tono ni saturación) y desde `TINT_FROM` 0,75 el color de la página normal, ambos con smoothstep de `FADE_STEPS` 10 paradas (`smoothFrom`); sin `Luminosity` (antes de Android 10) solo el color de la página desde `FADE_FROM` 0,5
 
+## 3.6.9 — «Quitar imágenes de Apple Music» (Jorge, 26-nov)
+- Justice sigue vacío en Kalena (lista y página) tras borrar la caché y reabrir. Vídeo de Jorge: en la app
+  de Jellyfin la lista enseña una ilustración (los dos de Justice, estilo GTA), pero **su página no carga
+  nunca**, tampoco desde la canción, y el menú ⋮ de su tarjeta no se abre; otros artistas abren bien.
+  Escaneo de la biblioteca sin efecto; el registro de Jellyfin no apunta ningún error. Lo que solo tiene
+  Justice: ningún álbum propio (solo en una canción de GTA) y las imágenes de Apple que le subió Kalena
+  (una de 22 «Justice» antes de la 3.6.6). Kalena no ve su foto porque lo que pide a Jellyfin de ese
+  artista (por nombre, sus canciones) falla igual. Sin acceso a su Jellyfin desde aquí.
+- Prueba acordada: `ArtistPhotos.removeApplePictures` borra en Jellyfin Primary (no si es foto a mano,
+  `CustomArtistPhotos`), Backdrop 0 y Logo (`JellyfinApi.deleteItemImage`, 404 cuenta como quitada),
+  olvida lo guardado y marca al artista en `NoApplePictures` (archivo «no_apple_pictures.txt» y
+  preferencias del usuario en Jellyfin «kalena-noapple», unidas al arrancar: `NoApplePicturesStore`).
+  Marcado: `AppleLooks.artist/knownArtist/peekArtist`, `appleArtistPhoto` y `ArtistPhotos.sync` no dan
+  ni suben nada de Apple para él.
+- En el menú de la página de artista de los dos estilos, solo administradores (`rememberRemoveApplePictures`,
+  con confirmación; icono `delete` / `Icons.Rounded.HideImage`).
+- Siguiente: Jorge lo usa en Justice y mira si su página de Jellyfin vuelve a abrir. Si no, la causa es
+  el artista sin álbum (solo se arregla en Jellyfin). Sin comprobar en su servidor.
+
 ## 3.6.8 — Kalena Connect: el play/pausa solo pausa (Jorge, 26-nov)
 - Vídeos de Jorge (móvil y tablet a la vez): en el aparato que enseña lo del otro (`mirror`), cada
   toque al play/pausa traía la música (`bringHere(null)`, lo acordado en la 3.6.5). Jorge: «para elegir

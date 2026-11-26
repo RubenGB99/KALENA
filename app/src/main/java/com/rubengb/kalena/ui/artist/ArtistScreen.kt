@@ -18,6 +18,7 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Person
 import androidx.compose.material.icons.rounded.AddAPhoto
+import androidx.compose.material.icons.rounded.HideImage
 import com.rubengb.kalena.data.artwork.forArtist
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -171,6 +172,7 @@ fun ArtistScreen(artistId: String, contentPadding: PaddingValues, showBack: Bool
             val apple = settings.appleLooks
             // «Cambiar foto» (Jorge, 10-nov): administrators only, as the other edits.
             val changePhoto = com.rubengb.kalena.ui.edit.rememberChangeCover(artist.id, song = false, artist = true, onDone = vm::load)
+            val removeApple = com.rubengb.kalena.ui.edit.rememberRemoveApplePictures(artist.id, artist.name) { look = null; vm.load() }
             val admin = profile?.isAdministrator == true
             // «Modo inmersivo» (Rubén, 15-oct): the header's latest looks only when it is on.
             val immersive = settings.immersiveMode
@@ -222,7 +224,7 @@ fun ArtistScreen(artistId: String, contentPadding: PaddingValues, showBack: Bool
                             meta = meta,
                             onBack = if (showBack) navigator::back else null,
                             // «Cambiar foto» in a ⋮ menu, in a glass circle as the back button (Jorge, 11-nov).
-                            topActions = { ArtistMoreButton(artist, if (admin) changePhoto else null) },
+                            topActions = { ArtistMoreButton(artist, if (admin) changePhoto else null, if (admin) removeApple else null) },
                             phoneVideo = phoneVideo,
                             immersive = immersive,
                             galaxy = galaxy,
@@ -262,7 +264,7 @@ fun ArtistScreen(artistId: String, contentPadding: PaddingValues, showBack: Bool
                             galaxy = galaxy,
                             topActions = {
                                 FavoriteIconButton(isFav, onToggle = { toggleFavorite(artist.id, isFav) })
-                                ArtistMoreButton(artist, if (admin) changePhoto else null)
+                                ArtistMoreButton(artist, if (admin) changePhoto else null, if (admin) removeApple else null)
                             },
                         ) {
                             PlayButton(onClick = { vm.playCatalogue(false, artist.name, messenger::show) })
@@ -425,7 +427,7 @@ private val MAX_COLUMN_WIDTH = 420.dp
  * Material's) and, for administrators, «Cambiar foto».
  */
 @Composable
-private fun ArtistMoreButton(artist: com.rubengb.kalena.domain.model.Artist, onChangePhoto: (() -> Unit)?) {
+private fun ArtistMoreButton(artist: com.rubengb.kalena.domain.model.Artist, onChangePhoto: (() -> Unit)?, onRemoveApple: (() -> Unit)? = null) {
     val container = LocalAppContainer.current
     val messenger = LocalMessenger.current
     val scope = androidx.compose.runtime.rememberCoroutineScope()
@@ -463,6 +465,12 @@ private fun ArtistMoreButton(artist: com.rubengb.kalena.domain.model.Artist, onC
                 text = { Text("Cambiar foto") },
                 onClick = { open = false; onChangePhoto() },
                 leadingIcon = { Icon(Icons.Rounded.AddAPhoto, contentDescription = null) },
+            )
+            // «Quitar imágenes de Apple Music» (3.6.9, Jorge, 26-nov), as Material's.
+            if (onRemoveApple != null) com.rubengb.kalena.ui.components.DropdownMenuItem(
+                text = { Text("Quitar imágenes de Apple Music") },
+                onClick = { open = false; onRemoveApple() },
+                leadingIcon = { Icon(Icons.Rounded.HideImage, contentDescription = null) },
             )
         }
     }

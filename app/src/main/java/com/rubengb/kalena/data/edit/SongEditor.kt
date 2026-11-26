@@ -48,6 +48,18 @@ object CustomArtistPhotos {
     fun has(artistId: String?) = artistId != null && artistId in ids
 }
 
+/**
+ * The artists whose Apple Music pictures were taken away in Kalena (3.6.9, Jorge, 26-nov, Justice:
+ * its page in Jellyfin's own app never loads): Kalena never puts or shows Apple's photo, wide
+ * picture or logo for them again. Kept on the device and in the user's preferences in Jellyfin.
+ */
+object NoApplePictures {
+    @Volatile
+    var ids: Set<String> = emptySet()
+
+    fun has(artistId: String?) = artistId != null && artistId in ids
+}
+
 /** An album's details that can be edited from Kalena. */
 @Serializable
 data class AlbumInfo(

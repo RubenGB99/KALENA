@@ -188,6 +188,8 @@ class ArtistPhotos(
 
     /** Saves in Jellyfin each of Apple's pictures of [artist] that is missing there or changed. */
     private suspend fun sync(artist: Artist, look: ArtistLook, allKinds: Set<com.rubengb.kalena.data.settings.ApplePicture>): Sent = lock.withLock {
+        // Its Apple pictures taken away (3.6.9): never put again.
+        if (com.rubengb.kalena.data.edit.NoApplePictures.has(artist.id)) return@withLock Sent(0, 0, 0)
         // A photo changed by hand (Jorge, 10-nov) is not replaced by Apple's (nor its wide one). In
         // both styles since 3.5.0 (Jorge, 18-nov: «la única diferencia entre Galaxy y Material sea el
         // aspecto»; 24-nov, Omega: Material's page showed Apple's picture of another artist of the
@@ -218,6 +220,26 @@ class ArtistPhotos(
             }
         }
         Sent(photos, logos, others)
+    }
+
+    /**
+     * «Quitar imágenes de Apple Music» (3.6.9, Jorge, 26-nov: Justice's page in Jellyfin's own app
+     * never loads, and only it has Kalena's pictures of one of 22 artists of that name): removes from
+     * Jellyfin the photo (not one changed by hand), the wide picture and the logo, forgets them here
+     * and marks the artist so they are never put again. True when Jellyfin took every removal (a
+     * picture already missing counts as removed).
+     */
+    suspend fun removeApplePictures(artistId: String): Boolean = lock.withLock {
+        val types = listOfNotNull(PRIMARY.takeUnless { com.rubengb.kalena.data.edit.CustomArtistPhotos.has(artistId) }, BACKDROP, LOGO)
+        var ok = true
+        for (type in types) {
+            val r = runCatching { api.deleteItemImage(artistId, type, 0) }.getOrNull()
+            if (r == null || !(r.isSuccessful || r.code() == 404)) ok = false
+            store?.remove("$artistId:$type")
+        }
+        freshPhotos.value = freshPhotos.value - artistId
+        library.invalidate()
+        ok
     }
 
     /** Jellyfin's tag for the picture of [type] just saved, to notice later if it is replaced. */

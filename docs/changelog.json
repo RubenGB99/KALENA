@@ -1,6 +1,13 @@
 {
   "versions": [
     {
+      "version": "3.6.9",
+      "date": "2026-11-26",
+      "changes": [
+        { "type": "novedad", "text": "«Quitar imágenes de Apple Music» en el menú de la página de un artista (administradores): quita de Jellyfin la foto, la foto ancha y el logo que puso Kalena, y no los vuelve a poner para ese artista" }
+      ]
+    },
+    {
       "version": "3.6.8",
       "date": "2026-11-26",
       "changes": [

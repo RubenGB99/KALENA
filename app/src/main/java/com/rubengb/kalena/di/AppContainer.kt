@@ -187,6 +187,8 @@ class AppContainer(private val app: Application) {
     val liveCovers by lazy { com.rubengb.kalena.data.radio.LiveCover(bareClient, json) { q -> library.search(q).songs } }
     val appleLooks = com.rubengb.kalena.data.artwork.AppleLooks(bareClient, json, JsonDiskCache(File(app.filesDir, "apple-looks"), json, maxEntries = APPLE_CACHE_MAX))
     /** «Fotos y logos de Apple Music»: every artist's photo, background and logo saved in Jellyfin. */
+    /** The artists whose Apple Music pictures were taken away (3.6.9). */
+    val noApplePictures = com.rubengb.kalena.data.edit.NoApplePicturesStore(api, sessionManager, File(app.filesDir, "no_apple_pictures.txt"))
     val artistPhotos = com.rubengb.kalena.data.artwork.ArtistPhotos(
         api, library, appleLooks, bareClient, sessionManager,
         JsonDiskCache(File(app.filesDir, "apple-uploads"), json),
@@ -397,6 +399,7 @@ class AppContainer(private val app: Application) {
             com.rubengb.kalena.data.edit.CustomSongCovers.ids = emptySet()
             File(app.filesDir, "custom_artist_photos.txt").delete()
             com.rubengb.kalena.data.edit.CustomArtistPhotos.ids = emptySet()
+            noApplePictures.clear()
             settings.update { it.copy(localPlaylistCovers = emptyMap(), localAvatarPath = null, localDisplayName = null) }
         }
         // The songs with a cover of their own (2.35.0): the last known list at once, from disk.
@@ -408,6 +411,9 @@ class AppContainer(private val app: Application) {
             runCatching { customArtists.takeIf { it.exists() }?.readLines()?.filter { it.isNotBlank() }?.toSet() }.getOrNull().orEmpty()
         com.rubengb.kalena.offline.OfflineArtwork.init(File(app.filesDir, "offline/artwork"))
         com.rubengb.kalena.ui.library.LibraryOrderStore.init(app)
+        // «Quitar imágenes de Apple Music» (3.6.9): what this device knows at once, then the user's other devices'.
+        noApplePictures.loadLocal()
+        appScope.launch { runCatching { noApplePictures.mergeFromJellyfin() } }
         sync.start()
         widgetUpdater.start()
         widgetUpdater.watchStyle(settings.settings.map { it.playerStyle })
