@@ -25,6 +25,7 @@ jobs:
       - name: Suite
         continue-on-error: true
         run: |
+          mkdir -p out/tests
           ./gradlew :app:testDebugUnitTest < /dev/null 2>&1 | grep -E "FAILED|tests completed|BUILD" | sed "s/^/SUITE: /" >> tests.log
           cp app/build/test-results/testDebugUnitTest/*.xml out/tests/ 2>/dev/null || true
       - name: Push pictures to a branch
