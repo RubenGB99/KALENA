@@ -31,8 +31,9 @@ fun rememberRemoveApplePictures(artistId: String, name: String, onDone: () -> Un
             title = { Text("Quitar imágenes de Apple Music") },
             text = {
                 Text(
-                    "Se quitan de Jellyfin la foto, la foto ancha y el logo de $name, y Kalena no volverá a poner ni " +
-                        "a enseñar los de Apple Music para este artista. Una foto que cambiaste a mano se queda.",
+                    "Se quitan de Jellyfin la foto, las fotos anchas y el logo de $name, también si no los puso Kalena, " +
+                        "y Kalena no volverá a poner ni a enseñar los de Apple Music para este artista. " +
+                        "Una foto que cambiaste a mano se queda, y su foto ancha también.",
                 )
             },
             confirmButton = {

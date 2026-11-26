@@ -335,6 +335,11 @@ ver la lista de comprobación manual más abajo.
   preferencias del usuario en Jellyfin «kalena-noapple», unidas al arrancar: `NoApplePicturesStore`).
   Marcado: `AppleLooks.artist/knownArtist/peekArtist`, `appleArtistPhoto` y `ArtistPhotos.sync` no dan
   ni suben nada de Apple para él.
+- Revisión independiente, arreglado: la lista de otros aparatos se une en cada inicio de sesión (al
+  arrancar la sesión aún no está); se quitan todas las fotos anchas (de la última a la primera) y no la
+  0 a ciegas; con foto a mano no se toca su foto ancha; lo guardado se olvida solo si Jellyfin borró; la
+  página de Galaxy repite la pregunta a Apple al quitar (`appleGone`); la marca va con un candado. Se
+  quita también lo que no puso Kalena (este aparato no sabe cuál lo envió): el diálogo lo dice.
 - En el menú de la página de artista de los dos estilos, solo administradores (`rememberRemoveApplePictures`,
   con confirmación; icono `delete` / `Icons.Rounded.HideImage`).
 - Siguiente: Jorge lo usa en Justice y mira si su página de Jellyfin vuelve a abrir. Si no, la causa es

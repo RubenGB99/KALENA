@@ -225,17 +225,28 @@ class ArtistPhotos(
     /**
      * «Quitar imágenes de Apple Music» (3.6.9, Jorge, 26-nov: Justice's page in Jellyfin's own app
      * never loads, and only it has Kalena's pictures of one of 22 artists of that name): removes from
-     * Jellyfin the photo (not one changed by hand), the wide picture and the logo, forgets them here
-     * and marks the artist so they are never put again. True when Jellyfin took every removal (a
-     * picture already missing counts as removed).
+     * Jellyfin the artist's photo, wide pictures (all of them) and logo, whoever put them (the dialog
+     * says so: on this device it is not known which device sent them), except a photo changed by hand
+     * and, with it, the wide picture (as [sync], which leaves both). What was removed is forgotten
+     * here; the artist is marked (before) so they are never put again. True when Jellyfin took every
+     * removal (a picture already missing counts as removed).
      */
     suspend fun removeApplePictures(artistId: String): Boolean = lock.withLock {
-        val types = listOfNotNull(PRIMARY.takeUnless { com.rubengb.kalena.data.edit.CustomArtistPhotos.has(artistId) }, BACKDROP, LOGO)
+        val byHand = com.rubengb.kalena.data.edit.CustomArtistPhotos.has(artistId)
+        val wides = if (byHand) 0 else runCatching {
+            val userId = session.activeSession()?.userId ?: return@runCatching 1
+            api.item(artistId, userId).backdropImageTags?.size ?: 0
+        }.getOrDefault(1)
+        val removals = buildList {
+            if (!byHand) add(PRIMARY to 0)
+            // From the last: removing one moves those after it down.
+            for (i in wides - 1 downTo 0) add(BACKDROP to i)
+            add(LOGO to 0)
+        }
         var ok = true
-        for (type in types) {
-            val r = runCatching { api.deleteItemImage(artistId, type, 0) }.getOrNull()
-            if (r == null || !(r.isSuccessful || r.code() == 404)) ok = false
-            store?.remove("$artistId:$type")
+        for ((type, index) in removals) {
+            val r = runCatching { api.deleteItemImage(artistId, type, index) }.getOrNull()
+            if (r != null && (r.isSuccessful || r.code() == 404)) store?.remove("$artistId:$type") else ok = false
         }
         freshPhotos.value = freshPhotos.value - artistId
         library.invalidate()

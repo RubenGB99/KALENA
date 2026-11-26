@@ -413,7 +413,12 @@ class AppContainer(private val app: Application) {
         com.rubengb.kalena.ui.library.LibraryOrderStore.init(app)
         // «Quitar imágenes de Apple Music» (3.6.9): what this device knows at once, then the user's other devices'.
         noApplePictures.loadLocal()
-        appScope.launch { runCatching { noApplePictures.mergeFromJellyfin() } }
+        // Each time a user is signed in (the session is read from disk a moment after starting).
+        appScope.launch {
+            sessionManager.state.map { (it as? com.rubengb.kalena.data.session.SessionState.Active)?.session?.userId }
+                .distinctUntilChanged()
+                .collect { user -> if (user != null) runCatching { noApplePictures.mergeFromJellyfin() } }
+        }
         sync.start()
         widgetUpdater.start()
         widgetUpdater.watchStyle(settings.settings.map { it.playerStyle })

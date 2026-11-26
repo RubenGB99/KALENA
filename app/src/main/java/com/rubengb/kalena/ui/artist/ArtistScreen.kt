@@ -156,11 +156,13 @@ fun ArtistScreen(artistId: String, contentPadding: PaddingValues, showBack: Bool
             val settings by container.settings.settings.collectAsStateWithLifecycle()
             // As Apple Music shows it (2.17.0): its picture, logo and colours when it has the artist.
             var look by remember(artist.id) { mutableStateOf<com.rubengb.kalena.data.artwork.ArtistLook?>(null) }
+            // «Quitar imágenes de Apple Music» (3.6.9): a question to Apple under way starts again (and gives nothing).
+            var appleGone by remember(artist.id) { mutableStateOf(0) }
             // Administrators (2.17.4): what Jellyfin lacks or Apple Music changed is saved there too.
             val profile by container.users.profile.collectAsStateWithLifecycle()
             val keepUpToDate = settings.appleSync && profile?.isAdministrator == true
             if (settings.appleLooks || keepUpToDate) {
-                androidx.compose.runtime.LaunchedEffect(artist.id, keepUpToDate) {
+                androidx.compose.runtime.LaunchedEffect(artist.id, keepUpToDate, appleGone) {
                     val found = container.appleLooks.artist(
                         artist.id, artist.name, (detail.albums + detail.singlesAndEps).map { it.title },
                         songs = detail.topSongs.map { it.title },
@@ -172,7 +174,7 @@ fun ArtistScreen(artistId: String, contentPadding: PaddingValues, showBack: Bool
             val apple = settings.appleLooks
             // «Cambiar foto» (Jorge, 10-nov): administrators only, as the other edits.
             val changePhoto = com.rubengb.kalena.ui.edit.rememberChangeCover(artist.id, song = false, artist = true, onDone = vm::load)
-            val removeApple = com.rubengb.kalena.ui.edit.rememberRemoveApplePictures(artist.id, artist.name) { look = null; vm.load() }
+            val removeApple = com.rubengb.kalena.ui.edit.rememberRemoveApplePictures(artist.id, artist.name) { look = null; appleGone++; vm.load() }
             val admin = profile?.isAdministrator == true
             // «Modo inmersivo» (Rubén, 15-oct): the header's latest looks only when it is on.
             val immersive = settings.immersiveMode
