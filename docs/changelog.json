@@ -1,6 +1,13 @@
 {
   "versions": [
     {
+      "version": "3.6.8",
+      "date": "2026-11-26",
+      "changes": [
+        { "type": "cambio", "text": "Kalena Connect: en el aparato que enseña lo que suena en otro, el botón de play/pausa pausa y reanuda donde suena; la música solo cambia de aparato eligiéndolo en la lista de dispositivos" }
+      ]
+    },
+    {
       "version": "3.6.7",
       "date": "2026-11-25",
       "changes": [

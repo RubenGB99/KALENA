@@ -321,6 +321,19 @@ ver la lista de comprobación manual más abajo.
 - Reproductor, controles y letras: campos de `AppSettings` leídos por `FullPlayer`, `PlayerControls`
   y `LyricsView`. Tema «Negro» (AMOLED) y color dinámico (Material You, Android 12+).; cabecera de artista (`HeroPhoto`): en móvil la cabecera toma la forma de la foto (`aspectRatio(shape.coerceIn(1/1,24, 1))`, la forma se lee al cargarla y hasta entonces se supone cuadrada), así la foto la llena entera y sin nada añadido; en tablet, si la foto mide menos de `WIDE_FIT_BELOW` 1,5 de ancho/alto (leído con `onPicture` de `Artwork` o `onSuccess` de Coil; hasta que carga se supone 16:9 para la ancha de Apple o el fondo de Jellyfin y 1 para la foto), se dibuja entera a todo el alto de la franja (`fillMaxHeight` + `aspectRatio`) con los lados fundidos (máscara `DstIn` en capa `Offscreen`), y a los lados `EdgeSides`: la foto leída a 200 px (`EDGE_SOURCE_PX`), y por cada fila el color medio de su 3 % exterior de cada lado (`EDGE_COLUMN`), promediado con 10 filas arriba y abajo (`EDGE_SMOOTH`; `edgeColours`, probado en `EdgeColoursTest`), pintado en rectángulos hasta el borde de la pantalla y bajo el borde fundido de la foto (`SIDE_FADE` 0,08 con curva de salida rápida); las anchas se recortan como antes (`WIDE_KEEP_TOP`); el degradado (`drawHeroFade`, en la capa propia de la cabecera): desde `SHADOW_FROM` 0,4 el color de la página con `BlendMode.Luminosity` (la foto baja a su luminosidad sin perder tono ni saturación) y desde `TINT_FROM` 0,75 el color de la página normal, ambos con smoothstep de `FADE_STEPS` 10 paradas (`smoothFrom`); sin `Luminosity` (antes de Android 10) solo el color de la página desde `FADE_FROM` 0,5
 
+## 3.6.8 — Kalena Connect: el play/pausa solo pausa (Jorge, 26-nov)
+- Vídeos de Jorge (móvil y tablet a la vez): en el aparato que enseña lo del otro (`mirror`), cada
+  toque al play/pausa traía la música (`bringHere(null)`, lo acordado en la 3.6.5). Jorge: «para elegir
+  donde se reproduce solo desde aquí [la hoja de dispositivos] y el play/pause solo cumpla su función».
+- `remoteControl.playPause` es siempre `remotePlayPause` (Pause/Unpause en el que suena). Se sigue al
+  pausado (`autoFollow` solo cede si otro suena), así que el siguiente toque lo reanuda allí. El que se
+  pausa por orden busca la nota del otro (`bringWhatGoesOnElsewhere`); como la última nota es la suya
+  (la escribe mientras suena), tras sus intentos la apunta como pausa a mano: no se trae nada.
+- Cambiar de aparato: solo la hoja de dispositivos («Esta tablet» / «Este teléfono» → `bringHere`) o
+  elegir una canción aquí (`PlayerConnection.play` con `mirror`, sin cambios). El reloj, igual.
+- Windows no se toca (no se ha pedido; su Connect va aparte).
+- Sin comprobar en aparatos reales: la pausa y reanudación entre el móvil y la tablet de Jorge.
+
 ## 3.6.7 — Las esquinas de la portada que vuelve a su tarjeta (Jorge, 25-nov)
 - Jorge, «Las esquinas siguen mal», capturas y vídeo (Material, móvil, Playlists de una tarjeta por fila,
   RadioFest y ClassicFest, gesto de volver sujeto a mitad). Fotograma a fotograma: en la esquina de la

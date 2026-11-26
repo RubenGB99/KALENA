@@ -1154,16 +1154,10 @@ class KalenaConnect(
 
         override val mirror: Boolean get() = autoFollowed && foreground.value
 
-        override fun playPause() {
-            // Shown here on its own while it sounds elsewhere (3.6.5): the button brings the music
-            // here, the other one stops (Jorge, 25-nov: «Pasa a sonar aquí»). With Kalena closed
-            // (the watch), the button still works the device where it sounds.
-            if (mirror) {
-                if (!moveLock.isLocked) bringHere(null)
-                return
-            }
-            remotePlayPause()
-        }
+        // Play/pause always works the device where it sounds, also shown here on its own (3.6.8,
+        // Jorge, 26-nov: «para elegir donde se reproduce solo desde aquí [the devices sheet] y el
+        // play/pause solo cumpla su función»; 3.6.5 had it bring the music here).
+        override fun playPause() = remotePlayPause()
 
         override fun playPauseThere() = remotePlayPause()
 
