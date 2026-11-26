@@ -12,13 +12,19 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameMillis
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.rubengb.kalena.data.repository.LyricsResult
 import com.rubengb.kalena.domain.model.Song
 import com.rubengb.kalena.ui.navigation.LocalAppContainer
 import com.rubengb.kalena.ui.theme.Sonora
@@ -34,11 +40,11 @@ fun LyricsSyncSheet(song: Song, onDismiss: () -> Unit) {
         com.rubengb.kalena.ui.material.MaterialSheet(onDismiss) { _ ->
             Text("Sincronizar letra", style = MaterialTheme.typography.headlineSmall, color = MaterialTheme.colorScheme.onSurface)
             Text(song.title, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 4.dp, bottom = 12.dp))
-            SyncBody(song)
+            Column(Modifier.verticalScroll(rememberScrollState())) { SyncBody(song) }
         }
     } else {
         com.rubengb.kalena.ui.components.KalenaSheet(onDismiss, com.rubengb.kalena.ui.components.SheetHeader.Picture(song.artwork, "Sincronizar letra", song.title)) {
-            Column(Modifier.padding(horizontal = 24.dp)) { SyncBody(song) }
+            Column(Modifier.padding(horizontal = 24.dp).verticalScroll(rememberScrollState())) { SyncBody(song) }
         }
     }
 }
@@ -58,10 +64,21 @@ private fun ColumnScope.SyncBody(song: Song) {
         style = MaterialTheme.typography.bodyMedium, color = scheme.onSurfaceVariant,
     )
     if (playing) {
-        val found = (rememberLyricsState(song).result as? LyricsResult.Found)?.lyrics?.takeIf { l -> l.lines.any { it.text.isNotBlank() } }
-        if (found != null) LyricsPreview(found, onOpen = {}, modifier = Modifier.padding(vertical = 12.dp).heightIn(min = 56.dp))
+        // The line being sung, as the lyrics show it (moved), in the sheet's own colours (Galaxy's
+        // light sheet too: the review of 26-nov) and without asking for a translation.
+        val shown = rememberPreviewLyrics(song)?.takeIf { it.first == song.id }?.second
+        if (shown != null) {
+            var position by remember { mutableLongStateOf(container.player.currentPositionNow()) }
+            LaunchedEffect(shown) { while (true) withFrameMillis { t -> position = container.player.voicePosition(t) } }
+            val i = shown.activeLineIndex(position)
+            val line = (i downTo 0).firstOrNull { shown.lines[it].text.isNotBlank() }?.let { shown.lines[it].text } ?: "…"
+            Text(
+                line, style = MaterialTheme.typography.titleLarge, color = scheme.primary, maxLines = 2,
+                modifier = Modifier.fillMaxWidth().padding(vertical = 12.dp).heightIn(min = 64.dp),
+            )
+        }
     }
-    fun move(by: Long) = container.lyricsOffsets.set(song.id, offset + by)
+    fun move(by: Long) = container.lyricsOffsets.move(song.id, by)
     StepRow("Que salga antes", listOf("0,5 s" to -500L, "0,1 s" to -100L), ::move)
     StepRow("Que salga después", listOf("0,1 s" to 100L, "0,5 s" to 500L), ::move)
     if (offset != 0L) {

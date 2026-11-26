@@ -349,17 +349,17 @@ ver la lista de comprobación manual más abajo.
   el ritmo debajo); en la tablet, la misma canción limpia (RMS 0,1–0,38, picos < 1). La normalización solo
   baja (`Normalization.linear` ≤ 1) y `player.volume` ≤ 1: Kalena no sube nada. Lo que queda distinto
   entre aparatos con el mismo archivo es el decodificador del fabricante.
-- `PlayerFactory`: `AudioSoftwareFirst` (`MediaCodecSelector`) pone para audio los de Android
-  (`c2.android.*`, `OMX.google.*`, `isGoogleDecoder`, `GoogleDecoderTest`) delante del fabricante;
-  vídeo igual. `setEnableDecoderFallback(true)`: si uno no arranca, el siguiente.
+- `PlayerFactory`: `AudioSoftwareFirst` (`MediaCodecSelector`) pone para FLAC los de Android
+  (`c2.android.*`, `OMX.google.*`, `isGoogleDecoder`, `GoogleDecoderTest`) delante del fabricante; el
+  resto igual (el AAC de Google aplica su propio ajuste de volumen: revisión). `setEnableDecoderFallback(true)`: si uno no arranca, el siguiente.
 - Es la causa más probable, no comprobada: solo se verá en el S26 Ultra de Jorge con Inner Light.
 
 ### En la misma 3.6.8: la vista previa de la letra, igual en los dos aparatos
 - Capturas de Jorge (Desert Rain, en pausa en 0:21 y en 0:48 en los dos): la letra completa es la misma
   y en la misma línea, pero la vista previa de la tablet no enseñaba la siguiente («This walk of pain»,
   corta). `MaterialLyricsCard` mide las líneas en sp (24 sp de alto) y la caja era de 48 dp: con la letra
-  del sistema más grande (escala > 1) la segunda ya no cabía. Ahora la caja va en sp (`cardRoom`: 48 / 68 /
-  56 / 76 sp): a escala 1 mide lo mismo que antes. Una siguiente que no cabe entera en una línea sigue
+  del sistema más grande (escala > 1) la segunda ya no cabía. Ahora la caja suma sus líneas convertidas (`cardRoom`:
+  2 × 24 sp, + 20 sp con traducción; 28 sp sin `compact`): a escala 1 mide lo mismo que antes. Una siguiente que no cabe entera en una línea sigue
   sin salir (nunca «…», Rubén, 3-nov): en la tablet «I miss you so much, now I call again» no cabe.
 - La desincronización que nota Jorge no se ha podido medir: la letra y la línea son las mismas en los dos;
   en su grabación con sonido la entrada de la voz no se puede separar de la música con fiabilidad.
@@ -381,6 +381,12 @@ ver la lista de comprobación manual más abajo.
   `Icons.Rounded.Sync`; no en Coche ni radio ni sin letra), con la hoja de cada estilo
   (`MaterialSheet` / `KalenaSheet`): cuánto va, la línea que se canta debajo si suena, «Que salga antes»
   0,5 / 0,1 s, «Que salga después» 0,1 / 0,5 s y «Dejarla como venía».
+- Revisión independiente, arreglado: un cambio que no llegó a Jellyfin se perdía al leer de nuevo (ahora
+  queda marcado «pendiente» en el aparato y se envía en vez de leer); una lectura empezada antes de un
+  cambio ya no lo pisa (`version`); `writing.remove(id, job)`; dos toques rápidos son dos pasos
+  (`move`); la línea de la hoja con los colores de la hoja (la vista previa de Galaxy es blanca y la hoja
+  clara) y sin pedir traducción (`rememberPreviewLyrics`); las hojas se desplazan; la caja de la letra suma
+  cada línea convertida (Android 14 escala la letra grande menos que la pequeña).
 - Sin comprobar: cómo se ve la hoja en sus aparatos (sin capturas aún) y el guardado real en su Jellyfin.
 
 ## 3.6.7 — Las esquinas de la portada que vuelve a su tarjeta (Jorge, 25-nov)

@@ -156,7 +156,9 @@ fun MaterialLyricsCard(song: Song, onOpen: () -> Unit, modifier: Modifier = Modi
         // Its room in the lines' own unit (sp): with a bigger system font the two lines still fit (3.6.8,
         // Jorge, 26-nov: the tablet showed only the line sung and the phone also the next, same song
         // and second; in dp, a font scale over 1 left the next line out). At scale 1, as before.
-        val cardRoom = with(LocalDensity.current) { (if (compact) (if (translate) 68.sp else 48.sp) else if (translate) 76.sp else 56.sp).toDp() }
+        // Each line converted on its own: Android 14 scales big text less than small (non-linear), so
+        // 48 sp is not two lines of 24 sp (the review of 26-nov).
+        val cardRoom = with(LocalDensity.current) { val line = (if (compact) 24.sp else 28.sp).toDp(); line * 2 + (if (translate) 20.sp.toDp() else 0.dp) }
         androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxWidth().height(cardRoom)) {
           androidx.compose.animation.AnimatedContent(
             targetState = card,
