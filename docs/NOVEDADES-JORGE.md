@@ -9,6 +9,7 @@ versión y lo que cambia, sin detalles técnicos.
 ### 3.6.8 — El play/pausa solo pausa (26-nov)
 - Con Kalena abierta en dos aparatos, en el que no suena el botón de play/pausa ya no se trae la
   música: pausa y reanuda donde está sonando. Para cambiar de aparato, la lista de dispositivos.
+- Ya no sale el aviso blanco «Sonando en …» al cambiar de aparato (solo avisa si algo falla).
 
 ### 3.6.7 — Las esquinas al volver a la tarjeta (25-nov)
 - En Material, al volver con el gesto desde una playlist a su tarjeta, la portada que vuelve volando ya

@@ -1069,7 +1069,6 @@ class KalenaConnect(
             if (wasPlaying) player.togglePlayPause()
             _notices.tryEmit("«${device.name}» no respondió: la música sigue aquí")
         }
-        _notices.tryEmit("Sonando en «${device.name}»")
         return true
     }
 
@@ -1101,7 +1100,6 @@ class KalenaConnect(
         expect(START_TIMEOUT_MS, { it.nowPlayingId == playingId && !it.isPaused }) {
             _notices.tryEmit("«${target.name}» no respondió")
         }
-        _notices.tryEmit("Sonando en «${target.name}»")
         return true
     }
 
@@ -1138,7 +1136,7 @@ class KalenaConnect(
         val position = if (_controlling.value?.sameDevice(fresh) == true) shownPosition() else fresh.positionNow()
         stopControlling()
         player.play(list, index, PlaybackContext(ContextType.QUEUE, null, fresh.name), startPositionMs = position)
-        _notices.tryEmit("Sonando en ${thisDeviceLabel.lowercase()}")
+        // No «Sonando en …» when it worked (3.6.8, Jorge, 26-nov: «el mensaje blanco que sale quítalo»): the player already says where it sounds. Only failures are told.
         return true
     }
 

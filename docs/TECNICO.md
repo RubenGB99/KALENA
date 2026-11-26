@@ -332,6 +332,9 @@ ver la lista de comprobación manual más abajo.
 - Cambiar de aparato: solo la hoja de dispositivos («Esta tablet» / «Este teléfono» → `bringHere`) o
   elegir una canción aquí (`PlayerConnection.play` con `mirror`, sin cambios). El reloj, igual.
 - Windows no se toca (no se ha pedido; su Connect va aparte).
+- Jorge, 26-nov: «el mensaje blanco que sale quítalo»: fuera los avisos de éxito «Sonando en …» (pasar la
+  música a otro, traerla aquí, elegir un Kalena en la hoja); el reproductor ya dice dónde suena. Los de
+  fallo («… no respondió», «No se pudo …») y «Sigue donde lo dejaste» se quedan.
 - Sin comprobar en aparatos reales: la pausa y reanudación entre el móvil y la tablet de Jorge.
 
 ## 3.6.7 — Las esquinas de la portada que vuelve a su tarjeta (Jorge, 25-nov)
