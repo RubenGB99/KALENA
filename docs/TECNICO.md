@@ -321,6 +321,74 @@ ver la lista de comprobación manual más abajo.
 - Reproductor, controles y letras: campos de `AppSettings` leídos por `FullPlayer`, `PlayerControls`
   y `LyricsView`. Tema «Negro» (AMOLED) y color dinámico (Material You, Android 12+).; cabecera de artista (`HeroPhoto`): en móvil la cabecera toma la forma de la foto (`aspectRatio(shape.coerceIn(1/1,24, 1))`, la forma se lee al cargarla y hasta entonces se supone cuadrada), así la foto la llena entera y sin nada añadido; en tablet, si la foto mide menos de `WIDE_FIT_BELOW` 1,5 de ancho/alto (leído con `onPicture` de `Artwork` o `onSuccess` de Coil; hasta que carga se supone 16:9 para la ancha de Apple o el fondo de Jellyfin y 1 para la foto), se dibuja entera a todo el alto de la franja (`fillMaxHeight` + `aspectRatio`) con los lados fundidos (máscara `DstIn` en capa `Offscreen`), y a los lados `EdgeSides`: la foto leída a 200 px (`EDGE_SOURCE_PX`), y por cada fila el color medio de su 3 % exterior de cada lado (`EDGE_COLUMN`), promediado con 10 filas arriba y abajo (`EDGE_SMOOTH`; `edgeColours`, probado en `EdgeColoursTest`), pintado en rectángulos hasta el borde de la pantalla y bajo el borde fundido de la foto (`SIDE_FADE` 0,08 con curva de salida rápida); las anchas se recortan como antes (`WIDE_KEEP_TOP`); el degradado (`drawHeroFade`, en la capa propia de la cabecera): desde `SHADOW_FROM` 0,4 el color de la página con `BlendMode.Luminosity` (la foto baja a su luminosidad sin perder tono ni saturación) y desde `TINT_FROM` 0,75 el color de la página normal, ambos con smoothstep de `FADE_STEPS` 10 paradas (`smoothFrom`); sin `Luminosity` (antes de Android 10) solo el color de la página desde `FADE_FROM` 0,5
 
+## 3.6.8 — Kalena Connect: el play/pausa solo pausa (Jorge, 26-nov)
+- Vídeos de Jorge (móvil y tablet a la vez): en el aparato que enseña lo del otro (`mirror`), cada
+  toque al play/pausa traía la música (`bringHere(null)`, lo acordado en la 3.6.5). Jorge: «para elegir
+  donde se reproduce solo desde aquí [la hoja de dispositivos] y el play/pause solo cumpla su función».
+- `remoteControl.playPause` es siempre `remotePlayPause` (Pause/Unpause en el que suena). Se sigue al
+  pausado (`autoFollow` solo cede si otro suena), así que el siguiente toque lo reanuda allí. El que se
+  pausa por orden busca la nota del otro (`bringWhatGoesOnElsewhere`); como la última nota es la suya
+  (la escribe mientras suena), tras sus intentos la apunta como pausa a mano: no se trae nada.
+- Cambiar de aparato: solo la hoja de dispositivos («Esta tablet» / «Este teléfono» → `bringHere`) o
+  elegir una canción aquí (`PlayerConnection.play` con `mirror`, sin cambios). El reloj, igual.
+- Windows no se toca (no se ha pedido; su Connect va aparte).
+- Jorge, 26-nov: «el mensaje blanco que sale quítalo»: fuera los avisos de éxito «Sonando en …» (pasar la
+  música a otro, traerla aquí, elegir un Kalena en la hoja); el reproductor ya dice dónde suena. Los de
+  fallo («… no respondió», «No se pudo …») y «Sigue donde lo dejaste» se quedan.
+- Revisión independiente: sin fallos que lo impidan. Casos raros que siguen como antes: si un tercer
+  aparato escribió la nota después de la última del que suena, al pausarlo por orden este se trae la
+  de aquel (`bringWhatGoesOnElsewhere`); y si el espejo sale de pantalla con el otro en pausa, se trae
+  lo último en pausa (`onStop` → `resumeLast`) y su play suena aquí. Comentarios puestos al día.
+- Sin comprobar en aparatos reales: la pausa y reanudación entre el móvil y la tablet de Jorge.
+
+### En la misma 3.6.8: el audio saturado del S26 Ultra
+- Jorge: algunas canciones se oyen distorsionadas en un aparato y bien en otro; se repite con la misma
+  canción, también con la caché vaciada y Kalena reabierta; sin ecualizador, sin Bluetooth, sin descarga.
+- Medido en sus grabaciones con el sonido de dentro (Inner Light, FLAC 16 bits / 44,1 kHz, original sin
+  convertir): en el móvil el 17 % de las muestras a fondo de escala (RMS 0,65, espectro casi de ruido con
+  el ritmo debajo); en la tablet, la misma canción limpia (RMS 0,1–0,38, picos < 1). La normalización solo
+  baja (`Normalization.linear` ≤ 1) y `player.volume` ≤ 1: Kalena no sube nada. Lo que queda distinto
+  entre aparatos con el mismo archivo es el decodificador del fabricante.
+- `PlayerFactory`: `AudioSoftwareFirst` (`MediaCodecSelector`) pone para FLAC los de Android
+  (`c2.android.*`, `OMX.google.*`, `isGoogleDecoder`, `GoogleDecoderTest`) delante del fabricante; el
+  resto igual (el AAC de Google aplica su propio ajuste de volumen: revisión). `setEnableDecoderFallback(true)`: si uno no arranca, el siguiente.
+- Es la causa más probable, no comprobada: solo se verá en el S26 Ultra de Jorge con Inner Light.
+
+### En la misma 3.6.8: la vista previa de la letra, igual en los dos aparatos
+- Capturas de Jorge (Desert Rain, en pausa en 0:21 y en 0:48 en los dos): la letra completa es la misma
+  y en la misma línea, pero la vista previa de la tablet no enseñaba la siguiente («This walk of pain»,
+  corta). `MaterialLyricsCard` mide las líneas en sp (24 sp de alto) y la caja era de 48 dp: con la letra
+  del sistema más grande (escala > 1) la segunda ya no cabía. Ahora la caja suma sus líneas convertidas (`cardRoom`:
+  2 × 24 sp, + 20 sp con traducción; 28 sp sin `compact`): a escala 1 mide lo mismo que antes. Una siguiente que no cabe entera en una línea sigue
+  sin salir (nunca «…», Rubén, 3-nov): en la tablet «I miss you so much, now I call again» no cabe.
+- La desincronización que nota Jorge no se ha podido medir: la letra y la línea son las mismas en los dos;
+  en su grabación con sonido la entrada de la voz no se puede separar de la música con fiabilidad.
+- Sin comprobar: su escala de letra real en la tablet.
+
+### En la misma 3.6.8: «Sincronizar letra»
+- Jorge: la letra va de medio segundo a un segundo adelantada o atrasada según la canción, igual en los
+  dos aparatos (la misma letra: sus tiempos no cuadran con su versión del archivo). Pidió que fuera
+  automático; explicado que detectar la voz sin un modelo falla en ±0,5 s (medido en su grabación de
+  Inner Light), aceptó el ajuste a mano ahora y mirar después elegir la letra que cuadre con el archivo.
+- `LyricsOffsets` (en `AppContainer.lyricsOffsets`): ms por canción (negativo: antes, ±10 s), en el
+  aparato (`SharedPreferences` «lyrics_offsets») y en Jellyfin, en las preferencias de pantalla del
+  usuario «kalena-sync-<canción>» (`CustomPrefs.offsetMs`, como la marca de letra editada), escrito
+  1,2 s tras el último toque y leído de nuevo cada 5 min. La letra no se toca: otra versión conserva el ajuste.
+- `Lyrics.shifted(ms)`: líneas, palabras/sílabas y coros movidos, nunca antes de 0 (`LyricsSyncTest`).
+  Se aplica al final de `rememberLyricsState` y `rememberPreviewLyrics`: todo lo que enseña letra
+  (completa, vista previa de Galaxy y Material, Connect) la ve movida; la traducción y lo guardado, no.
+- `LyricsSyncSheet`: en el menú de canción de los dos estilos («Sincronizar letra», icono `sync` /
+  `Icons.Rounded.Sync`; no en Coche ni radio ni sin letra), con la hoja de cada estilo
+  (`MaterialSheet` / `KalenaSheet`): cuánto va, la línea que se canta debajo si suena, «Que salga antes»
+  0,5 / 0,1 s, «Que salga después» 0,1 / 0,5 s y «Dejarla como venía».
+- Revisión independiente, arreglado: un cambio que no llegó a Jellyfin se perdía al leer de nuevo (ahora
+  queda marcado «pendiente» en el aparato y se envía en vez de leer); una lectura empezada antes de un
+  cambio ya no lo pisa (`version`); `writing.remove(id, job)`; dos toques rápidos son dos pasos
+  (`move`); la línea de la hoja con los colores de la hoja (la vista previa de Galaxy es blanca y la hoja
+  clara) y sin pedir traducción (`rememberPreviewLyrics`); las hojas se desplazan; la caja de la letra suma
+  cada línea convertida (Android 14 escala la letra grande menos que la pequeña).
+- Sin comprobar: cómo se ve la hoja en sus aparatos (sin capturas aún) y el guardado real en su Jellyfin.
+
 ## 3.6.7 — Las esquinas de la portada que vuelve a su tarjeta (Jorge, 25-nov)
 - Jorge, «Las esquinas siguen mal», capturas y vídeo (Material, móvil, Playlists de una tarjeta por fila,
   RadioFest y ClassicFest, gesto de volver sujeto a mitad). Fotograma a fotograma: en la esquina de la

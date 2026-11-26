@@ -173,6 +173,8 @@ class AppContainer(private val app: Application) {
         session = sessionManager,
         scope = appScope,
     )
+    /** «Sincronizar letra» (3.6.8): how much each song's lyrics are moved, here and in Jellyfin. */
+    val lyricsOffsets = com.rubengb.kalena.data.repository.LyricsOffsets(api, sessionManager, app.getSharedPreferences("lyrics_offsets", android.content.Context.MODE_PRIVATE), appScope)
     /** «Mejorar todas las letras» (3.1.3). */
     val lyricsUpgrade by lazy { com.rubengb.kalena.data.lyrics.LyricsUpgrade(File(app.filesDir, "lyrics-upgrade"), json, library::songsByPlays, lyrics::upgrade, internetAsked = { lyrics.internetAsked.get() }) }
     /** «Traducir letras»: the person's free Gemini key, encrypted on this device only. */

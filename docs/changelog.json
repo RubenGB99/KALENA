@@ -1,6 +1,17 @@
 {
   "versions": [
     {
+      "version": "3.6.8",
+      "date": "2026-11-26",
+      "changes": [
+        { "type": "cambio", "text": "Kalena Connect: en el aparato que enseña lo que suena en otro, el botón de play/pausa pausa y reanuda donde suena; la música solo cambia de aparato eligiéndolo en la lista de dispositivos" },
+        { "type": "cambio", "text": "Kalena Connect: sin el aviso «Sonando en …» al cambiar de aparato (solo se avisa si falla)" },
+        { "type": "arreglo", "text": "Audio: las canciones se decodifican con los decodificadores del propio Android, para que no salgan saturadas en móviles cuyo decodificador falla con algunos archivos (Inner Light en el S26 Ultra)" },
+        { "type": "arreglo", "text": "Material: la vista previa de la letra enseña también la línea siguiente con la letra del sistema más grande (en la tablet salía solo la que se canta)" },
+        { "type": "novedad", "text": "«Sincronizar letra» en el menú de la canción: adelanta o atrasa la letra de esa canción, y se guarda en todos tus dispositivos" }
+      ]
+    },
+    {
       "version": "3.6.7",
       "date": "2026-11-25",
       "changes": [

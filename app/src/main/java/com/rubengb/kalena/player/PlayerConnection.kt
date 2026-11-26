@@ -105,7 +105,7 @@ class PlayerConnection(
          * chosen here plays here, not there.
          */
         val mirror: Boolean get() = false
-        /** Play/pause where it sounds, whatever [playPause] does here (the watch's button). */
+        /** Play/pause where it sounds (the watch's button; [playPause] does the same since 3.6.8). */
         fun playPauseThere() = playPause()
     }
 
@@ -419,7 +419,7 @@ class PlayerConnection(
     /** Pauses this device's own playback (the music went to another device). */
     fun pauseLocal() = withController { it.pause() }
 
-    /** Play/pause of the device the music sounds on (the watch: never brings it here). */
+    /** Play/pause of the device the music sounds on (the watch). */
     fun togglePlayPauseThere() {
         remoteOrNull()?.let { it.playPauseThere(); return }
         togglePlayPause()

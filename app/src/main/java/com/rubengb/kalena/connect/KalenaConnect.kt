@@ -143,7 +143,7 @@ class KalenaConnect(
     val controlling: StateFlow<ConnectDevice?> = _controlling.asStateFlow()
 
     private val _notices = MutableSharedFlow<String>(extraBufferCapacity = 4)
-    /** Short messages for the user («Sonando en …», «… no respondió»), shown by the app. */
+    /** Short messages for the user when something fails («… no respondió»), shown by the app. */
     val notices: SharedFlow<String> = _notices.asSharedFlow()
 
     /** «Este teléfono» or «Esta tablet», as this device is called in the device list. */
@@ -169,7 +169,7 @@ class KalenaConnect(
     /**
      * The device followed was taken on its own: for the watch (Kalena closed) and, since 3.6.5, on
      * screen while nothing sounds here (Jorge, 25-nov: «que en el que no está sonando se viera que se
-     * está reproduciendo»), where its play button brings the music here.
+     * está reproduciendo»). Its play button works the device where it sounds (3.6.8).
      */
     private var autoFollowed = false
     /** Not followed on its own again until then: the music was just brought here (3.6.5). */
@@ -1069,7 +1069,6 @@ class KalenaConnect(
             if (wasPlaying) player.togglePlayPause()
             _notices.tryEmit("«${device.name}» no respondió: la música sigue aquí")
         }
-        _notices.tryEmit("Sonando en «${device.name}»")
         return true
     }
 
@@ -1101,7 +1100,6 @@ class KalenaConnect(
         expect(START_TIMEOUT_MS, { it.nowPlayingId == playingId && !it.isPaused }) {
             _notices.tryEmit("«${target.name}» no respondió")
         }
-        _notices.tryEmit("Sonando en «${target.name}»")
         return true
     }
 
@@ -1138,7 +1136,7 @@ class KalenaConnect(
         val position = if (_controlling.value?.sameDevice(fresh) == true) shownPosition() else fresh.positionNow()
         stopControlling()
         player.play(list, index, PlaybackContext(ContextType.QUEUE, null, fresh.name), startPositionMs = position)
-        _notices.tryEmit("Sonando en ${thisDeviceLabel.lowercase()}")
+        // No «Sonando en …» when it worked (3.6.8, Jorge, 26-nov: «el mensaje blanco que sale quítalo»): the player already says where it sounds. Only failures are told.
         return true
     }
 
@@ -1154,18 +1152,11 @@ class KalenaConnect(
 
         override val mirror: Boolean get() = autoFollowed && foreground.value
 
-        override fun playPause() {
-            // Shown here on its own while it sounds elsewhere (3.6.5): the button brings the music
-            // here, the other one stops (Jorge, 25-nov: «Pasa a sonar aquí»). With Kalena closed
-            // (the watch), the button still works the device where it sounds.
-            if (mirror) {
-                if (!moveLock.isLocked) bringHere(null)
-                return
-            }
-            remotePlayPause()
-        }
+        // Play/pause always works the device where it sounds, also shown here on its own (3.6.8,
+        // Jorge, 26-nov: «para elegir donde se reproduce solo desde aquí [the devices sheet] y el
+        // play/pause solo cumpla su función»; 3.6.5 had it bring the music here).
+        override fun playPause() = remotePlayPause()
 
-        override fun playPauseThere() = remotePlayPause()
 
         private fun remotePlayPause() = command { d ->
             val pause = !d.isPaused
