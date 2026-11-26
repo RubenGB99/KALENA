@@ -12,6 +12,8 @@ versión y lo que cambia, sin detalles técnicos.
 - Ya no sale el aviso blanco «Sonando en …» al cambiar de aparato (solo avisa si algo falla).
 - Las canciones que en el móvil salían distorsionadas (Inner Light) ahora se leen con el lector de sonido
   del propio Android en vez del del fabricante, que es lo que más probablemente fallaba. Pruébalo con Inner Light.
+- La vista previa de la letra enseña también la línea siguiente cuando cabe, aunque tengas la letra del sistema
+  más grande (en la tablet salía solo la que se canta).
 
 ### 3.6.7 — Las esquinas al volver a la tarjeta (25-nov)
 - En Material, al volver con el gesto desde una playlist a su tarjeta, la portada que vuelve volando ya

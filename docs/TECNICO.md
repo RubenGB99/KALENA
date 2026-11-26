@@ -354,6 +354,17 @@ ver la lista de comprobación manual más abajo.
   vídeo igual. `setEnableDecoderFallback(true)`: si uno no arranca, el siguiente.
 - Es la causa más probable, no comprobada: solo se verá en el S26 Ultra de Jorge con Inner Light.
 
+### En la misma 3.6.8: la vista previa de la letra, igual en los dos aparatos
+- Capturas de Jorge (Desert Rain, en pausa en 0:21 y en 0:48 en los dos): la letra completa es la misma
+  y en la misma línea, pero la vista previa de la tablet no enseñaba la siguiente («This walk of pain»,
+  corta). `MaterialLyricsCard` mide las líneas en sp (24 sp de alto) y la caja era de 48 dp: con la letra
+  del sistema más grande (escala > 1) la segunda ya no cabía. Ahora la caja va en sp (`cardRoom`: 48 / 68 /
+  56 / 76 sp): a escala 1 mide lo mismo que antes. Una siguiente que no cabe entera en una línea sigue
+  sin salir (nunca «…», Rubén, 3-nov): en la tablet «I miss you so much, now I call again» no cabe.
+- La desincronización que nota Jorge no se ha podido medir: la letra y la línea son las mismas en los dos;
+  en su grabación con sonido la entrada de la voz no se puede separar de la música con fiabilidad.
+- Sin comprobar: su escala de letra real en la tablet.
+
 ## 3.6.7 — Las esquinas de la portada que vuelve a su tarjeta (Jorge, 25-nov)
 - Jorge, «Las esquinas siguen mal», capturas y vídeo (Material, móvil, Playlists de una tarjeta por fila,
   RadioFest y ClassicFest, gesto de volver sujeto a mitad). Fotograma a fotograma: en la esquina de la

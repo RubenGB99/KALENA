@@ -153,7 +153,11 @@ fun MaterialLyricsCard(song: Song, onOpen: () -> Unit, modifier: Modifier = Modi
         // (Rubén, 12-nov, 23:04, the audit: they were cut to an empty card in one frame).
         val none = found == null && (lyrics.result is LyricsResult.NotFound || (lyrics.settled && song.hasLyrics == false))
         val card = CardLines(song.id, l?.takeIf { index >= -1 }, i, tr, none)
-        androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxWidth().height(if (compact) (if (translate) 68.dp else 48.dp) else if (translate) 76.dp else 56.dp)) {
+        // Its room in the lines' own unit (sp): with a bigger system font the two lines still fit (3.6.8,
+        // Jorge, 26-nov: the tablet showed only the line sung and the phone also the next, same song
+        // and second; in dp, a font scale over 1 left the next line out). At scale 1, as before.
+        val cardRoom = with(LocalDensity.current) { (if (compact) (if (translate) 68.sp else 48.sp) else if (translate) 76.sp else 56.sp).toDp() }
+        androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxWidth().height(cardRoom)) {
           androidx.compose.animation.AnimatedContent(
             targetState = card,
             contentKey = { Triple(it.songId, it.lyrics != null, it.none) },
