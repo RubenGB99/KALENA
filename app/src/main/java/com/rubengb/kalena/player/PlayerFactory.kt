@@ -84,6 +84,8 @@ class PlayerFactory(
                     .setAudioProcessors(arrayOf(androidx.media3.exoplayer.audio.TeeAudioProcessor(com.rubengb.kalena.player.audio.AudioLevelMeter)))
                     .build()
         }.setEnableAudioFloatOutput(floatOutput)
+            .setMediaCodecSelector(AudioSoftwareFirst)
+            .setEnableDecoderFallback(true)
         val loadControl = DefaultLoadControl.Builder()
             .setBufferDurationsMs(
                 /* minBufferMs = */ 30_000,
@@ -119,3 +121,19 @@ class NetworkTolerantLoadErrorPolicy : DefaultLoadErrorHandlingPolicy(12) {
         val FATAL_CODES = setOf(401, 403, 404, 410)
     }
 }
+
+/**
+ * Audio decoded by Android's own software decoders first (`c2.android.*`, `OMX.google.*`), the
+ * maker's after (3.6.8, Jorge, 26-nov: Inner Light, a FLAC of 16 bits / 44.1 kHz sent untouched,
+ * came out of the S26 Ultra saturated, some 17 % of the samples at full scale in his recording
+ * with the sound from inside, and clean on the tablet with the same file, the cache emptied and
+ * Kalena opened again: the phone's own decoder, not the file nor Jellyfin). Google's decoders are
+ * on every Android and decode FLAC, MP3, AAC, Opus and Vorbis exactly; video keeps the default.
+ */
+private val AudioSoftwareFirst = androidx.media3.exoplayer.mediacodec.MediaCodecSelector { mimeType, requiresSecureDecoder, requiresTunnelingDecoder ->
+    val infos = androidx.media3.exoplayer.mediacodec.MediaCodecUtil.getDecoderInfos(mimeType, requiresSecureDecoder, requiresTunnelingDecoder)
+    if (!androidx.media3.common.MimeTypes.isAudio(mimeType)) infos
+    else infos.sortedBy { if (isGoogleDecoder(it.name)) 0 else 1 }
+}
+
+internal fun isGoogleDecoder(name: String): Boolean = name.startsWith("c2.android.") || name.startsWith("OMX.google.")

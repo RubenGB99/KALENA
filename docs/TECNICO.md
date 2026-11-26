@@ -341,6 +341,19 @@ ver la lista de comprobación manual más abajo.
   lo último en pausa (`onStop` → `resumeLast`) y su play suena aquí. Comentarios puestos al día.
 - Sin comprobar en aparatos reales: la pausa y reanudación entre el móvil y la tablet de Jorge.
 
+### En la misma 3.6.8: el audio saturado del S26 Ultra
+- Jorge: algunas canciones se oyen distorsionadas en un aparato y bien en otro; se repite con la misma
+  canción, también con la caché vaciada y Kalena reabierta; sin ecualizador, sin Bluetooth, sin descarga.
+- Medido en sus grabaciones con el sonido de dentro (Inner Light, FLAC 16 bits / 44,1 kHz, original sin
+  convertir): en el móvil el 17 % de las muestras a fondo de escala (RMS 0,65, espectro casi de ruido con
+  el ritmo debajo); en la tablet, la misma canción limpia (RMS 0,1–0,38, picos < 1). La normalización solo
+  baja (`Normalization.linear` ≤ 1) y `player.volume` ≤ 1: Kalena no sube nada. Lo que queda distinto
+  entre aparatos con el mismo archivo es el decodificador del fabricante.
+- `PlayerFactory`: `AudioSoftwareFirst` (`MediaCodecSelector`) pone para audio los de Android
+  (`c2.android.*`, `OMX.google.*`, `isGoogleDecoder`, `GoogleDecoderTest`) delante del fabricante;
+  vídeo igual. `setEnableDecoderFallback(true)`: si uno no arranca, el siguiente.
+- Es la causa más probable, no comprobada: solo se verá en el S26 Ultra de Jorge con Inner Light.
+
 ## 3.6.7 — Las esquinas de la portada que vuelve a su tarjeta (Jorge, 25-nov)
 - Jorge, «Las esquinas siguen mal», capturas y vídeo (Material, móvil, Playlists de una tarjeta por fila,
   RadioFest y ClassicFest, gesto de volver sujeto a mitad). Fotograma a fotograma: en la esquina de la
