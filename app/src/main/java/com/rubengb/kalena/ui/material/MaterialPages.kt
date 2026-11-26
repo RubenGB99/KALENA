@@ -373,9 +373,15 @@ fun MaterialArtistScreen(artistId: String, contentPadding: PaddingValues) {
     // «Cambiar foto» (Jorge, 10-nov): administrators only, as the other edits.
     val profile by container.users.profile.collectAsStateWithLifecycle()
     val changePhoto = com.rubengb.kalena.ui.edit.rememberChangeCover(ar.id, song = false, artist = true, onDone = vm::load)
+    // «Quitar imágenes de Apple Music» (3.6.9, Jorge, 26-nov), as Galaxy's.
+    var appleGone by androidx.compose.runtime.remember(ar.id) { androidx.compose.runtime.mutableStateOf(0) }
+    val removeApple = com.rubengb.kalena.ui.edit.rememberRemoveApplePictures(ar.id, ar.name) { appleGone++; vm.load() }
     val (menu, sheets) = rememberPageMenu(
         "artist", ar.id, ar.name, null, ar.artwork, null, emptyList(), null,
-        extra = listOfNotNull(if (profile?.isAdministrator == true) MenuEntry("image", "Cambiar foto") { changePhoto() } else null),
+        extra = listOfNotNull(
+            if (profile?.isAdministrator == true) MenuEntry("image", "Cambiar foto") { changePhoto() } else null,
+            if (profile?.isAdministrator == true) MenuEntry("delete", "Quitar imágenes de Apple Music") { removeApple() } else null,
+        ),
     )
     sheets()
     // The artist's video banner (Apple Music): always on a tablet, on a phone with «Vídeo del
@@ -395,7 +401,7 @@ fun MaterialArtistScreen(artistId: String, contentPadding: PaddingValues) {
     // page never did (Rubén, 12-nov, 21:40: «no se cambian los logos de Jellyfin por los de Apple
     // Music, no se actualiza solo»): only the weekly pass, on Wi-Fi with battery, every 7 days.
     val keepUpToDate = settings.appleSync && profile?.isAdministrator == true
-    androidx.compose.runtime.LaunchedEffect(ar.id, keepUpToDate) {
+    androidx.compose.runtime.LaunchedEffect(ar.id, keepUpToDate, appleGone) {
         val found = runCatching {
             container.appleLooks.artist(ar.id, ar.name, (d.albums + d.singlesAndEps).map { it.title }, songs = d.topSongs.map { it.title })
         }.getOrNull()

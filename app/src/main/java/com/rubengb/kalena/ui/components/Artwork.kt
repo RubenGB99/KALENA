@@ -560,7 +560,7 @@ private val NO_COVER_GRAPHITE = Brush.linearGradient(listOf(Color(0xFF34353B), C
  * artist of exactly that name.
  */
 internal suspend fun appleArtistPhoto(container: com.rubengb.kalena.di.AppContainer, artistId: String?, name: String, px: Int): String? {
-    if (com.rubengb.kalena.data.edit.CustomArtistPhotos.has(artistId)) return null
+    if (com.rubengb.kalena.data.edit.CustomArtistPhotos.has(artistId) || com.rubengb.kalena.data.edit.NoApplePictures.has(artistId)) return null
     val looks = container.appleLooks
     val byName = "name:" + name.lowercase()
     // What is already kept first (theirs, then by name): no question to anyone.

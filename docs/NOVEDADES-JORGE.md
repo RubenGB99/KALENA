@@ -6,6 +6,11 @@ versión y lo que cambia, sin detalles técnicos.
 
 ## Versiones nuevas
 
+### 3.6.9 — Quitar imágenes de Apple Music (26-nov)
+- En la página de un artista, menú ⋮ › «Quitar imágenes de Apple Music» (solo administradores): quita de
+  Jellyfin la foto, la foto ancha y el logo que puso Kalena, y no los vuelve a poner. Pruébalo con Justice
+  y mira si su página abre ya en la app de Jellyfin.
+
 ### 3.6.8 — El play/pausa solo pausa (26-nov)
 - Con Kalena abierta en dos aparatos, en el que no suena el botón de play/pausa ya no se trae la
   música: pausa y reanuda donde está sonando. Para cambiar de aparato, la lista de dispositivos.

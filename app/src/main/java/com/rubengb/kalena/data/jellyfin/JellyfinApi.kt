@@ -169,6 +169,10 @@ interface JellyfinApi {
     @DELETE("Items/{id}/Images/Primary")
     suspend fun deletePrimaryImage(@Path("id") id: String): Response<Unit>
 
+    /** Removes an item's picture of [type] number [index] (administrators). */
+    @DELETE("Items/{id}/Images/{type}/{index}")
+    suspend fun deleteItemImage(@Path("id") id: String, @Path("type") type: String, @Path("index") index: Int): Response<Unit>
+
     /** An item's picture (administrators). Body: the image, base64 encoded, with its type. */
     @POST("Items/{id}/Images/{type}/{index}")
     suspend fun uploadItemImage(

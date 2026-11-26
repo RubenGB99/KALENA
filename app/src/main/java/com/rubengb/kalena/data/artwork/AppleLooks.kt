@@ -126,7 +126,7 @@ class AppleLooks(client: OkHttpClient, private val json: Json, private val store
         albums: List<String> = emptyList(),
         maxAgeMs: Long = FOUND_KEEP_MS,
         songs: List<String> = emptyList(),
-    ): ArtistLook? = cached("artist$MATCHING.$FIELDS:$key", ArtistLook.serializer(), maxAgeMs) {
+    ): ArtistLook? = if (com.rubengb.kalena.data.edit.NoApplePictures.has(key)) null else cached("artist$MATCHING.$FIELDS:$key", ArtistLook.serializer(), maxAgeMs) {
         val candidates = searchAll(name, "musicArtist").filter { same(it.str("artistName"), name) }
         val verify = albums.isNotEmpty() || songs.isNotEmpty()
         // Several with that name (3.5.1, Jorge, 24-nov: Omega, the merengue singer, got the photo of
@@ -165,6 +165,8 @@ class AppleLooks(client: OkHttpClient, private val json: Json, private val store
      * does not have them.
      */
     suspend fun knownArtist(key: String): Known? {
+        // Its Apple pictures taken away (3.6.9): known to have none.
+        if (com.rubengb.kalena.data.edit.NoApplePictures.has(key)) return Known(null)
         val k = "artist$MATCHING.$FIELDS:$key"
         return locks.getOrPut(k) { Mutex() }.withLock {
             val kept = store?.get(k, Kept.serializer(ArtistLook.serializer()))
@@ -185,7 +187,7 @@ class AppleLooks(client: OkHttpClient, private val json: Json, private val store
      * page opened again knows from its first frame that a wide picture or a video is coming
      * (Rubén, 19-nov: the usual photo showed about 2 seconds and then the wide one, all at once).
      */
-    fun peekArtist(key: String): ArtistLook? = memory["artist$MATCHING.$FIELDS:$key"] as? ArtistLook
+    fun peekArtist(key: String): ArtistLook? = if (com.rubengb.kalena.data.edit.NoApplePictures.has(key)) null else memory["artist$MATCHING.$FIELDS:$key"] as? ArtistLook
 
     /**
      * The album's moving cover in Apple Music (Jorge, 12-nov), when it has one: the square HLS
