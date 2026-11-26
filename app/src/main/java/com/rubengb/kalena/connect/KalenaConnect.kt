@@ -143,7 +143,7 @@ class KalenaConnect(
     val controlling: StateFlow<ConnectDevice?> = _controlling.asStateFlow()
 
     private val _notices = MutableSharedFlow<String>(extraBufferCapacity = 4)
-    /** Short messages for the user («Sonando en …», «… no respondió»), shown by the app. */
+    /** Short messages for the user when something fails («… no respondió»), shown by the app. */
     val notices: SharedFlow<String> = _notices.asSharedFlow()
 
     /** «Este teléfono» or «Esta tablet», as this device is called in the device list. */
@@ -169,7 +169,7 @@ class KalenaConnect(
     /**
      * The device followed was taken on its own: for the watch (Kalena closed) and, since 3.6.5, on
      * screen while nothing sounds here (Jorge, 25-nov: «que en el que no está sonando se viera que se
-     * está reproduciendo»), where its play button brings the music here.
+     * está reproduciendo»). Its play button works the device where it sounds (3.6.8).
      */
     private var autoFollowed = false
     /** Not followed on its own again until then: the music was just brought here (3.6.5). */
@@ -1157,7 +1157,6 @@ class KalenaConnect(
         // play/pause solo cumpla su función»; 3.6.5 had it bring the music here).
         override fun playPause() = remotePlayPause()
 
-        override fun playPauseThere() = remotePlayPause()
 
         private fun remotePlayPause() = command { d ->
             val pause = !d.isPaused
