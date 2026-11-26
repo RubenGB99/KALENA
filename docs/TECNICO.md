@@ -335,6 +335,10 @@ ver la lista de comprobación manual más abajo.
 - Jorge, 26-nov: «el mensaje blanco que sale quítalo»: fuera los avisos de éxito «Sonando en …» (pasar la
   música a otro, traerla aquí, elegir un Kalena en la hoja); el reproductor ya dice dónde suena. Los de
   fallo («… no respondió», «No se pudo …») y «Sigue donde lo dejaste» se quedan.
+- Revisión independiente: sin fallos que lo impidan. Casos raros que siguen como antes: si un tercer
+  aparato escribió la nota después de la última del que suena, al pausarlo por orden este se trae la
+  de aquel (`bringWhatGoesOnElsewhere`); y si el espejo sale de pantalla con el otro en pausa, se trae
+  lo último en pausa (`onStop` → `resumeLast`) y su play suena aquí. Comentarios puestos al día.
 - Sin comprobar en aparatos reales: la pausa y reanudación entre el móvil y la tablet de Jorge.
 
 ## 3.6.7 — Las esquinas de la portada que vuelve a su tarjeta (Jorge, 25-nov)
