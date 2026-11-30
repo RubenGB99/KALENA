@@ -89,7 +89,9 @@ class WearStatePusher(context: Context, private val container: AppContainer, pri
         watcher = null
         clock?.cancel()
         clock = null
-        push()
+        // At once and whatever was sent (3.6.10, Jorge, 30-nov: Kalena closed after pausing and the
+        // watch went on as playing): the process may go soon after.
+        push(0, force = true)
     }
 
     /** Pushes the state after a breath (several changes at once go as one), if it changed. */

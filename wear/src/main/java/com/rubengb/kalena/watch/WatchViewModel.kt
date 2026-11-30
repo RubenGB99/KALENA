@@ -683,6 +683,7 @@ class WatchViewModel(app: Application) : AndroidViewModel(app) {
         // The watch face's icon follows what plays (also if a message from the phone got lost).
         NowPlayingIcon.sync(app, state.isPlaying && state.songId != null, state.title, state.artist)
         NowPlayingIcon.state(app, state)
+        if (!local) PhoneWatchdog.heard(app, state)
         when {
             state.songId != null -> withContext(Dispatchers.IO) { LastSong.remember(app, state) }
             // The phone has nothing saved either (first use, signed out): «Nada sonando».

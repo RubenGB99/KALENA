@@ -403,6 +403,22 @@ ver la lista de comprobación manual más abajo.
   dos que tarda la primera pregunta (cambiarlo sería cambiar el aspecto del reloj; no se toca).
   Si vuelve a pasar: ¿se arregla solo a los pocos segundos de abrir, sin tocar nada?
 
+## En la misma 3.6.10 — El reloj, «sonando» con todo parado (Jorge, 30-nov) · reloj 1.16.3
+- Jorge: para la música en el móvil, cierra Kalena, y el reloj «va por libre y sale como que sigue
+  reproduciendo aunque no se escuche nada en ningún dispositivo».
+- El reloj solo deja de enseñarlo como sonando si le llega un estado parado. Fallos vistos:
+  - Móvil, `PlaybackService.onDestroy`: el aviso «parado» (`WearNowPlayingNotifier`) esperaba
+    `STOP_AFTER_MS` 4 s y `WearStatePusher.stop()` el respiro de 120 ms y solo si cambió; al cerrar
+    Kalena el proceso puede irse antes. Ahora los dos al momento (`atOnce`, `push(0, force = true)`).
+  - Móvil, `WearNowPlayingNotifier.send`: esperas a Wear OS sin límite; ahora `WEAR_CALL_MS` 5 s.
+  - Si el aviso de la pausa se perdió (ver la sección anterior), nada lo corregía con el móvil cerrado.
+- Reloj: `PhoneWatchdog` (WatchSync.kt). Con el móvil sonando llega su estado cada 20 s; si el reloj
+  lo enseña sonando y no oye nada en `QUIET_MS` 75 s, pregunta al móvil (Kalena se abre allí para
+  contestar: sin nada cargado, parado) y, sin respuesta, lo da por parado. Lo publica por el mismo
+  camino que un aviso (`LiveState`, icono de la esfera, «Sesión de música»). Lo alimentan el receptor
+  de avisos (`NowPlayingListener`) y `WatchViewModel.apply` (respuestas del móvil).
+- Sin comprobar. Con el móvil fuera de alcance pero sonando, el reloj lo enseña parado a los 75 s.
+
 ## 3.6.9 — «Quitar imágenes de Apple Music» (Jorge, 26-nov)
 - Justice sigue vacío en Kalena (lista y página) tras borrar la caché y reabrir. Vídeo de Jorge: en la app
   de Jellyfin la lista enseña una ilustración (los dos de Justice, estilo GTA), pero **su página no carga

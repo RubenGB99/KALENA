@@ -5,6 +5,7 @@ import com.rubengb.kalena.wearlink.WearJson
 import com.rubengb.kalena.wearlink.WearLast
 import com.rubengb.kalena.wearlink.WearState
 import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.serialization.builtins.serializer
@@ -144,6 +145,57 @@ object RecentSearches {
         runCatching {
             val json = WearJson.encodeToString(LIST, list)
             context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putString(KEY, json).apply()
+        }
+    }
+}
+
+/**
+ * The phone says what plays again every 20 s while it plays (WearStatePusher on the phone). When
+ * the watch shows it playing and hears nothing for [QUIET_MS] (Kalena closed on the phone, the
+ * link lost: Jorge, 30-nov, «el reloj va por libre y sale como que sigue reproduciendo»), it asks
+ * the phone; with no answer, it is shown stopped (the face's icon, «Sesión de música» and Kalena's
+ * screen), as nothing the watch can reach is playing (3.6.10, watch 1.16.3).
+ */
+object PhoneWatchdog {
+    const val QUIET_MS = 75_000L
+
+    private val main = android.os.Handler(android.os.Looper.getMainLooper())
+    private val scope = kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.SupervisorJob() + kotlinx.coroutines.Dispatchers.Main)
+    @Volatile private var last: WearState? = null
+    private var check: Runnable? = null
+
+    /** The phone's state was heard (pushed or answered). */
+    fun heard(context: Context, state: WearState) {
+        val app = context.applicationContext
+        main.post {
+            last = state
+            check?.let(main::removeCallbacks)
+            check = null
+            if (state.isPlaying && state.songId != null && !WatchSpeaker.active) {
+                val r = Runnable { ask(app) }
+                check = r
+                main.postDelayed(r, QUIET_MS)
+            }
+        }
+    }
+
+    private fun ask(app: Context) {
+        check = null
+        scope.launch {
+            val answer = try {
+                PhoneLink(app).state().state
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                null
+            }
+            val now = answer ?: last?.takeIf { it.isPlaying }?.copy(isPlaying = false) ?: return@launch
+            if (WatchSpeaker.active) return@launch
+            // Through the same way as a push: Kalena's screen, the face's icon, «Sesión de música».
+            LiveState.publish(now)
+            NowPlayingIcon.sync(app, now.isPlaying && now.songId != null, now.title, now.artist)
+            NowPlayingIcon.state(app, now)
+            heard(app, now)
         }
     }
 }

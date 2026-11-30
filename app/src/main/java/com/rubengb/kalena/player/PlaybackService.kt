@@ -169,7 +169,7 @@ class PlaybackService : MediaLibraryService() {
     }
 
     override fun onDestroy() {
-        container.wearNowPlaying.update(playing = false, title = null, artist = null)
+        container.wearNowPlaying.update(playing = false, title = null, artist = null, atOnce = true)
         container.wearVolume.stop()
         container.wearState.stop()
         preloader.cancel()

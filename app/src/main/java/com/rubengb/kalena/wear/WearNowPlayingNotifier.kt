@@ -26,22 +26,25 @@ class WearNowPlayingNotifier(context: Context, private val scope: CoroutineScope
     private var pending: Job? = null
     private var sent: WearNowPlaying? = null
 
-    fun update(playing: Boolean, title: String?, artist: String?) {
+    /** [atOnce]: Kalena closing (3.6.10): the process may go before the usual wait. */
+    fun update(playing: Boolean, title: String?, artist: String?, atOnce: Boolean = false) {
         val now = WearNowPlaying(playing, title?.take(MAX_TEXT), artist?.take(MAX_TEXT))
         pending?.cancel()
         pending = scope.launch {
-            delay(if (playing) START_AFTER_MS else STOP_AFTER_MS)
+            delay(if (atOnce) 0L else if (playing) START_AFTER_MS else STOP_AFTER_MS)
             if (now == sent) return@launch
             if (send(now)) sent = now
         }
     }
 
     private suspend fun send(now: WearNowPlaying): Boolean = try {
-        val nodes = Wearable.getCapabilityClient(appContext)
-            .getCapability(WearPaths.WATCH_CAPABILITY, CapabilityClient.FILTER_REACHABLE).await().nodes
+        // With limits (3.6.10): an unanswered Wear OS no longer holds the news back for good.
+        val nodes = kotlinx.coroutines.withTimeoutOrNull(WEAR_CALL_MS) {
+            Wearable.getCapabilityClient(appContext).getCapability(WearPaths.WATCH_CAPABILITY, CapabilityClient.FILTER_REACHABLE).await()
+        }?.nodes ?: error("Wear OS did not answer")
         val bytes = WearJson.encodeToString(WearNowPlaying.serializer(), now).encodeToByteArray()
         val messages = Wearable.getMessageClient(appContext)
-        nodes.forEach { messages.sendMessage(it.id, WearPaths.NOW_PLAYING, bytes).await() }
+        nodes.forEach { kotlinx.coroutines.withTimeoutOrNull(WEAR_CALL_MS) { messages.sendMessage(it.id, WearPaths.NOW_PLAYING, bytes).await() } ?: error("Wear OS did not send") }
         true
     } catch (e: CancellationException) {
         throw e
@@ -53,5 +56,6 @@ class WearNowPlayingNotifier(context: Context, private val scope: CoroutineScope
         const val START_AFTER_MS = 800L
         const val STOP_AFTER_MS = 4_000L
         const val MAX_TEXT = 120
+        const val WEAR_CALL_MS = 5_000L
     }
 }

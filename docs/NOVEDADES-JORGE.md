@@ -15,6 +15,9 @@ versión y lo que cambia, sin detalles técnicos.
   reloj también pregunta con la pantalla en reposo (una vez por minuto) y, al abrirlo, vuelve a preguntar
   enseguida si el móvil no contesta a la primera. Así no debería quedarse con una canción de antes
   (como Inner Light mientras sonaba Morenito). Sin confirmar: si vuelve a pasar, avisa.
+- Reloj (1.16.3): al parar la música y cerrar Kalena en el móvil, el reloj ya no sigue como si sonara.
+  El móvil se lo dice al momento, y si el reloj pasa más de un minuto sin noticias del móvil, le
+  pregunta; si no contesta, lo da por parado.
 
 ### 3.6.9 — Quitar imágenes de Apple Music (26-nov)
 - En la página de un artista, menú ⋮ › «Quitar imágenes de Apple Music» (solo administradores): quita de
