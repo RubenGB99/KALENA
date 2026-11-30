@@ -183,7 +183,7 @@ class WearStatePusher(context: Context, private val container: AppContainer, pri
         const val WATCH_CHECK_MS = 30_000L
         /**
          * At most this long for Wear OS to send or to list the watches (3.6.10, Jorge, 29-nov: the
-         * watch showed a song from three before until its play/pause asked the phone). Unanswered,
+         * watch showed a song from two before until its play/pause asked the phone). Unanswered,
          * the once-a-second check stood still on it for good and the watch heard nothing more.
          */
         const val WEAR_CALL_MS = 5_000L

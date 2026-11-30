@@ -377,8 +377,8 @@ ver la lista de comprobación manual más abajo.
 - Sin comprobar (sin compilar, como el resto de la 3.6.10). La tablet puede enseñar un momento la de
   lrc.red guardada en ella antes de leer la de Jellyfin la primera vez.
 
-## En la misma 3.6.10 — El reloj, con una canción de tres antes (Jorge, 29-nov)
-- Jorge: escuchando desde el móvil (Morenito), el reloj enseñaba Inner Light, que sonó tres canciones
+## En la misma 3.6.10 — El reloj, con una canción de dos antes (Jorge, 29-nov)
+- Jorge: escuchando desde el móvil (Morenito), el reloj enseñaba Inner Light, que sonó dos canciones
   antes, como sonando; se puso al día al pulsar play/pausa en el reloj, y los botones funcionaban.
 - Lo que dice eso: el enlace reloj → móvil iba (la orden y su respuesta), pero al reloj no le llegaban
   los avisos del móvil (`WearStatePusher`) ni, mientras miraba, sus propias preguntas cada 5 s
