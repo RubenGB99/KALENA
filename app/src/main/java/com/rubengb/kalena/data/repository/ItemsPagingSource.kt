@@ -40,6 +40,8 @@ class ItemsPagingSource<T : Any>(
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
+            // Failed: the place is kept for the retry, so it does not start at the top with one page.
+            if (limit > params.loadSize) place.reach(limit)
             LoadResult.Error(e)
         }
     }
