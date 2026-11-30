@@ -321,6 +321,27 @@ ver la lista de comprobación manual más abajo.
 - Reproductor, controles y letras: campos de `AppSettings` leídos por `FullPlayer`, `PlayerControls`
   y `LyricsView`. Tema «Negro» (AMOLED) y color dinámico (Material You, Android 12+).; cabecera de artista (`HeroPhoto`): en móvil la cabecera toma la forma de la foto (`aspectRatio(shape.coerceIn(1/1,24, 1))`, la forma se lee al cargarla y hasta entonces se supone cuadrada), así la foto la llena entera y sin nada añadido; en tablet, si la foto mide menos de `WIDE_FIT_BELOW` 1,5 de ancho/alto (leído con `onPicture` de `Artwork` o `onSuccess` de Coil; hasta que carga se supone 16:9 para la ancha de Apple o el fondo de Jellyfin y 1 para la foto), se dibuja entera a todo el alto de la franja (`fillMaxHeight` + `aspectRatio`) con los lados fundidos (máscara `DstIn` en capa `Offscreen`), y a los lados `EdgeSides`: la foto leída a 200 px (`EDGE_SOURCE_PX`), y por cada fila el color medio de su 3 % exterior de cada lado (`EDGE_COLUMN`), promediado con 10 filas arriba y abajo (`EDGE_SMOOTH`; `edgeColours`, probado en `EdgeColoursTest`), pintado en rectángulos hasta el borde de la pantalla y bajo el borde fundido de la foto (`SIDE_FADE` 0,08 con curva de salida rápida); las anchas se recortan como antes (`WIDE_KEEP_TOP`); el degradado (`drawHeroFade`, en la capa propia de la cabecera): desde `SHADOW_FROM` 0,4 el color de la página con `BlendMode.Luminosity` (la foto baja a su luminosidad sin perder tono ni saturación) y desde `TINT_FROM` 0,75 el color de la página normal, ambos con smoothstep de `FADE_STEPS` 10 paradas (`smoothFrom`); sin `Luminosity` (antes de Android 10) solo el color de la página desde `FADE_FROM` 0,5
 
+## 3.6.10 — La letra del espejo de Connect, un segundo adelantada (Jorge, 30-nov)
+- Jorge: «donde se reproduce va bien y en el otro va adelantado». Medido en sus vídeos (24046/24049,
+  móvil y tableta grabando a la vez y pasándose la música tres veces): OCR del tiempo de la barra a
+  10 fps con las marcas de tiempo reales de cada fotograma (los vídeos son de fotogramas variables,
+  la cuenta por número de fotograma engaña) y alineando los vídeos por los cambios de aparato: el
+  espejo va ~1,2 s por delante, en los dos sentidos.
+- Causa: Jellyfin avanza solo la posición de una sesión que suena, un segundo cada segundo desde su
+  último informe (`SessionInfo.StartAutomaticProgress`, `ProgressIncrement`), sin cambiar
+  `LastPlaybackCheckIn`, y empuja las sesiones por el socket en cada paso (`PlaybackProgress`
+  automático, con el intervalo de 1000 ms que pide Kalena). `settle` sumaba además el tiempo desde
+  el informe (como mucho el tiempo desde la lectura anterior, ~1 s; en la primera, hasta 12 s):
+  la posición ya avanzada se avanzaba otra vez.
+- Arreglo: `settle(fresh, previous, now, pushed)` con `staleness(checkInAgeMs, pushed)`: lo
+  empujado es de ese momento (0); lo leído por consulta va atrasado lo que va del segundo
+  (`edad % 1000`). Se quita `lastReadAt`. Prueba `StalenessTest`.
+- Sin comprobar: no se ha podido compilar ni probar aquí (sin red para Gradle) ni en GitHub (sin
+  presupuesto de Actions hasta el 1-dic); ni en los aparatos de Jorge. Un empuje por otra causa
+  (actividad de otra sesión) puede traer la posición atrasada hasta 1 s, y se corrige en el
+  siguiente paso de Jellyfin. Aparte: en Morenito los dos aparatos enseñan versiones distintas de
+  la letra (la tableta por líneas, el móvil palabra a palabra); no se ha tocado.
+
 ## 3.6.9 — «Quitar imágenes de Apple Music» (Jorge, 26-nov)
 - Justice sigue vacío en Kalena (lista y página) tras borrar la caché y reabrir. Vídeo de Jorge: en la app
   de Jellyfin la lista enseña una ilustración (los dos de Justice, estilo GTA), pero **su página no carga

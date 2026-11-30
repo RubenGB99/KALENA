@@ -6,6 +6,10 @@ versión y lo que cambia, sin detalles técnicos.
 
 ## Versiones nuevas
 
+### 3.6.10 — La letra del otro aparato ya no va adelantada (30-nov)
+- Con Kalena Connect, en el aparato que enseña lo que suena en otro, la letra y el tiempo iban un
+  segundo por delante. Ya van a la vez que la música.
+
 ### 3.6.9 — Quitar imágenes de Apple Music (26-nov)
 - En la página de un artista, menú ⋮ › «Quitar imágenes de Apple Music» (solo administradores): quita de
   Jellyfin la foto, la foto ancha y el logo que puso Kalena, y no los vuelve a poner. Pruébalo con Justice

@@ -186,7 +186,6 @@ class KalenaConnect(
     private val lastSeen = HashMap<String, ConnectDevice>()
     /** When each device last appeared in a reading (it stays listed for a moment after). */
     private val seenAt = HashMap<String, Long>()
-    private var lastReadAt = 0L
     /** When Jellyfin last pushed the sessions (no need to ask while it keeps doing so). */
     private var lastPushAt = 0L
     private var missing = 0
@@ -684,7 +683,7 @@ class KalenaConnect(
         } catch (_: Exception) {
             return null
         }
-        return ingest(sessions)
+        return ingest(sessions, pushed = false)
     }
 
     /**
@@ -693,7 +692,7 @@ class KalenaConnect(
      * pushed by Jellyfin and the ones read do not always agree for a moment, and the list must not
      * flicker. The list returned has only what this reading saw.
      */
-    private fun ingest(sessions: List<SessionInfoDto>): List<ConnectDevice> {
+    private fun ingest(sessions: List<SessionInfoDto>, pushed: Boolean): List<ConnectDevice> {
         val now = System.currentTimeMillis()
         val list = sessions
             .filter { it.deviceId != identity.deviceId && it.supportsRemoteControl && ("Audio" in it.playableMediaTypes || it.client == "Kalena") }
@@ -701,9 +700,7 @@ class KalenaConnect(
             .sortedBy { s -> s.lastActivityDate?.let { ageOf(it, now) } ?: Long.MAX_VALUE }
             .map { it.toDevice(now) }
             .distinctBy { it.key }
-        val sincePrevious = if (lastReadAt == 0L) Long.MAX_VALUE else now - lastReadAt
-        lastReadAt = now
-        val merged = list.map { fresh -> settle(fresh, lastSeen[fresh.key], now, sincePrevious) }
+        val merged = list.map { fresh -> settle(fresh, lastSeen[fresh.key], now, pushed) }
         merged.forEach {
             lastSeen[it.key] = it
             seenAt[it.key] = now
@@ -723,7 +720,7 @@ class KalenaConnect(
             return
         }.filter { s -> s.userId?.let { sameId(it, userId) } == true }
         lastPushAt = System.currentTimeMillis()
-        val list = ingest(sessions)
+        val list = ingest(sessions, pushed = true)
         if (_controlling.value != null) {
             applyReading(list)
             autoFollow(list)
@@ -733,18 +730,22 @@ class KalenaConnect(
     private fun sameId(a: String, b: String) = a.replace("-", "").equals(b.replace("-", ""), ignoreCase = true)
 
     /**
-     * When the position read now was true. The same report as last time keeps its moment; a new
-     * one is at most as old as the time since the previous read (whatever the clocks say), and a
-     * first one uses the server's check-in time (up to 12 s).
+     * When the position read now was true. Jellyfin moves a playing device's position on by itself,
+     * a whole second every second from its last report (SessionInfo.StartAutomaticProgress), without
+     * changing the check-in time, and pushes the sessions at each of those steps: so a position
+     * just pushed is the one of this very moment, and one read later is behind by the part of the
+     * second gone since the last step. Before 3.6.10 the time since the check-in was added on top
+     * of positions already moved on, and the device followed ran about a second ahead (Jorge,
+     * 30-nov, measured on his videos: 1.2 s on the phone and on the tablet). The same report as
+     * last time keeps its moment.
      */
-    private fun settle(fresh: ConnectDevice, previous: ConnectDevice?, now: Long, sincePrevious: Long): ConnectDevice {
+    private fun settle(fresh: ConnectDevice, previous: ConnectDevice?, now: Long, pushed: Boolean): ConnectDevice {
         if (previous != null && previous.nowPlayingId == fresh.nowPlayingId && previous.isPaused == fresh.isPaused &&
             previous.reportedPositionMs == fresh.reportedPositionMs
         ) {
             return fresh.copy(readAtMs = previous.readAtMs)
         }
-        val age = (fresh.checkInAgeMs ?: 0L).coerceIn(0L, minOf(12_000L, sincePrevious))
-        return fresh.copy(readAtMs = now - age)
+        return fresh.copy(readAtMs = now - staleness(fresh.checkInAgeMs, pushed))
     }
 
     private fun SessionInfoDto.toDevice(now: Long): ConnectDevice {
@@ -1530,3 +1531,11 @@ class KalenaConnect(
         )
     }
 }
+
+/**
+ * How old a playing device's position is when read ([KalenaConnect]'s settle): nothing when
+ * Jellyfin has just pushed it (it pushes at each of its one-second steps), and otherwise the part
+ * of the second gone since its last step, from the time since the device's last report.
+ */
+internal fun staleness(checkInAgeMs: Long?, pushed: Boolean): Long =
+    if (pushed || checkInAgeMs == null || checkInAgeMs < 0) 0L else checkInAgeMs % 1_000L

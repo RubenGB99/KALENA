@@ -1,6 +1,13 @@
 {
   "versions": [
     {
+      "version": "3.6.10",
+      "date": "2026-11-30",
+      "changes": [
+        { "type": "arreglo", "text": "Kalena Connect: en el aparato que enseña lo que suena en otro, la letra y el tiempo ya no van un segundo adelantados" }
+      ]
+    },
+    {
       "version": "3.6.9",
       "date": "2026-11-26",
       "changes": [
