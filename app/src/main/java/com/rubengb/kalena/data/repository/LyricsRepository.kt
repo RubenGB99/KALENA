@@ -147,13 +147,21 @@ class LyricsRepository(
     private suspend fun betterOrNot(song: Song, current: Lyrics?, wait: Boolean): Pair<Lyrics?, Boolean>? {
         val s = settings.current
         if (!s.onlineLyrics) return null to false
-        // Edited (or picked) by the user: lrc.red's go over them (Rubén, 11-nov, 23:59: «prioriza
-        // lrc.red para todas las canciones, incluso las editadas por mí»); those edited before
-        // 3.1.11 with lrc.red's in any timing (12-nov, 12:24: «las letras ya editadas de antes no
-        // se cambian a lrc.red»), those edited since only with lrc.red's by syllables.
+        // Edited or picked by hand: they stay, on every device (3.6.10, Jorge, 30-nov: the phone kept
+        // Morenito's he had picked and the tablet showed lrc.red's, which had gone over them; «es la
+        // misma canción, tiene que tener la misma letra», and the one picked by hand). Until 3.6.10
+        // lrc.red's went over them (Rubén, 11-nov: «prioriza lrc.red… incluso las editadas por mí»).
+        // This device's own copy only when it has the same words (it keeps the syllables).
         if (current?.edited == true) {
-            redOverEdited(song, wait)?.let { return it }
             return onlineStored(song.id)?.lyrics?.takeIf { it.edited && it.lines.map { l -> l.text } == current.lines.map { l -> l.text } } to false
+        }
+        // Picked or edited here and Jellyfin no longer has them (lrc.red went over them on another
+        // device before 3.6.10): put back there, so every device shows them again.
+        val mine = onlineStored(song.id)?.lyrics?.takeIf { it.edited }
+        if (mine != null) {
+            if (song.id in unknownMarks) return mine.cleaned() to false
+            val saved = if (wait) putBack(song, mine) else { scope?.launch { putBack(song, mine) }; false }
+            return mine.cleaned() to saved
         }
         // Whether they were edited could not be read from Jellyfin: nothing is replaced, nor saved.
         if (current != null && song.id in unknownMarks) return null to false
@@ -193,56 +201,30 @@ class LyricsRepository(
     }
 
     /**
-     * lrc.red's lyrics in place of lyrics edited or picked by hand (3.1.4): by syllables, or in any
-     * timing for those edited before 3.1.11 (the mark has no [EditMark.since]). The edit's
-     * mark in Jellyfin goes first (with it there, the edited copy would be put back), then lrc.red's
-     * are saved there; if Jellyfin does not take them, the mark comes back. Without permission (or
-     * with «Guardar en Jellyfin» off) only on this device. Null: lrc.red has none (asked once per
-     * session and song), or the internet could not be asked.
+     * Lyrics picked or edited by hand on this device, saved in Jellyfin again with their mark
+     * (once per session and song), when Jellyfin lost them. Without permission (or with «Guardar
+     * en Jellyfin» off) they stay on this device only. Whether they were saved.
      */
-    private suspend fun redOverEdited(song: Song, wait: Boolean): Pair<Lyrics?, Boolean>? {
-        val now = System.currentTimeMillis()
-        redAsked[song.id]?.let { at -> if (now - at < NOT_FOUND_KEEP_MS) return null }
-        // Already taken on this device (Jellyfin kept the edit: no permission, or not saved yet).
-        onlineStored(song.id)?.takeIf { it.lyrics?.source == OnlineLyrics.LRC_RED && it.lyrics.edited != true && now - it.at < FOUND_KEEP_MS }
-            ?.let { kept -> if (kept.savedLevel != null || !wait) return kept.lyrics!!.cleaned() to false }
-        // Edited since 3.1.11 (or not known): only lrc.red's by syllables go over them.
-        val since = (editedMarks[song.id] ?: readEditedMark(song.id))?.since ?: true
-        internetAsked.incrementAndGet()
-        val red = when (val r = if (since) online.findRed(song) else online.find(song)) {
-            is OnlineResult.Found -> r.lyrics.cleaned()
-            OnlineResult.NotFound -> { redAsked[song.id] = now; return null }
-            OnlineResult.Failed -> return null
+    private suspend fun putBack(song: Song, mine: Lyrics): Boolean {
+        if (!putBackDone.add(song.id)) return false
+        return try {
+            val userId = session?.activeSession()?.userId ?: return false.also { putBackDone -= song.id }
+            if (!settings.current.saveOnlineLyrics || !mayManageLyrics(userId)) return false
+            if (!upload(song, userId, mine)) return false.also { putBackDone -= song.id }
+            writeEditedMark(song.id, userId, mine, force = true, since = true)
+            serverLevels[song.id] = minOf(mine.level, Lyrics.WORD_LEVEL)
+            unknownMarks -= song.id
+            memory.remove(song.id)
+            true
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Exception) {
+            putBackDone -= song.id
+            false
         }
-        val take: suspend () -> Boolean = take@{
-            try {
-                val userId = session?.activeSession()?.userId ?: return@take false
-                if (!settings.current.saveOnlineLyrics || !mayManageLyrics(userId)) return@take false
-                val before = readEditedMark(song.id) ?: return@take false
-                if (!writeEditedMark(song.id, userId, null, force = true)) return@take false
-                if (upload(song, userId, red)) {
-                    serverLevels[song.id] = minOf(red.level, Lyrics.WORD_LEVEL)
-                    unknownMarks -= song.id
-                    true
-                } else {
-                    // Jellyfin did not take them: the edit's mark (and its copy) back.
-                    before.lrc?.let(LrcParser::fromFile)?.let { writeEditedMark(song.id, userId, it, force = true, since = before.since) }
-                    false
-                }
-            } catch (e: CancellationException) {
-                throw e
-            } catch (_: Exception) {
-                false
-            }
-        }
-        // On this device from now on, edited or not in Jellyfin.
-        remember(song.id, OnlineEntry(red, now, null, ONLINE_FORMAT))
-        replace(song.id, red)
-        _revision.value++
-        val saved = if (wait) take() else { scope?.launch { if (take()) remember(song.id, OnlineEntry(red, now, minOf(red.level, Lyrics.WORD_LEVEL), ONLINE_FORMAT)) }; false }
-        if (saved) remember(song.id, OnlineEntry(red, now, minOf(red.level, Lyrics.WORD_LEVEL), ONLINE_FORMAT))
-        return red to saved
     }
+
+    private val putBackDone: MutableSet<String> = ConcurrentHashMap.newKeySet()
 
     /**
      * Where [lyrics] of [song] come from, for «Información» (Rubén, 12-nov, 18:36: «¿y cómo sé que
@@ -258,9 +240,6 @@ class LyricsRepository(
 
     /** Times the internet was asked for lyrics (the library's upgrade waits between songs only after those). */
     val internetAsked = java.util.concurrent.atomic.AtomicLong()
-
-    /** Songs with edited lyrics that lrc.red was asked for and did not have, and when. */
-    private val redAsked = ConcurrentHashMap<String, Long>()
 
     /** What [upgrade] did with a song. */
     enum class Upgrade {

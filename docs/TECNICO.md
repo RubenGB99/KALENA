@@ -355,6 +355,27 @@ ver la lista de comprobación manual más abajo.
   enseñan versiones distintas de la letra (la tableta por líneas, el móvil palabra a palabra); no se
   ha tocado.
 
+## En la misma 3.6.10 — La letra elegida a mano, la misma en todos los aparatos (Jorge, 30-nov)
+- Jorge: «es la misma canción, tiene que tener la misma letra». Morenito: el móvil enseñaba la de
+  QQ Music · LyricsPlus «(editada)», elegida a mano hace tiempo («Versión de la letra», que se quitó
+  en la 3.1.10), y la tablet la de lrc.red por sílabas. Jorge quiere la de QQ.
+- Causa: `redOverEdited` (3.1.4) ponía la de lrc.red sobre la editada en un aparato y le quitaba la
+  marca en Jellyfin; el otro aparato conservaba su copia editada en `onlineStore` (`onlineFor` no
+  vuelve a buscar las editadas) y la seguía enseñando. Cada uno, la suya.
+- Cambio de regla (decisión de Leo, por Jorge): **la letra elegida o editada a mano manda; lrc.red
+  ya no pasa por encima** (antes, Rubén 11-nov: «prioriza lrc.red… incluso las editadas por mí»).
+  Se quitan `redOverEdited` y `redAsked`; «Mejorar todas las letras» tampoco las toca.
+- `betterOrNot`: con la de Jellyfin editada, la copia del aparato solo si tiene las mismas palabras
+  (guarda las sílabas); si no, la de Jellyfin. Si el aparato tiene una copia editada y Jellyfin no
+  la tiene marcada (se la quitó lrc.red en otro aparato), `putBack` la sube otra vez a Jellyfin con
+  su marca (una vez por sesión y canción; sin permiso o con «Guardar en Jellyfin» apagado, solo en
+  ese aparato), y así vuelve a todos.
+- Riesgo: un aparato que conserve una copia editada antigua que lrc.red sustituyó a propósito en
+  otro (las de Rubén, por su regla de noviembre) la vuelve a poner. Se acepta: la regla nueva es que
+  lo elegido a mano manda.
+- Sin comprobar (sin compilar, como el resto de la 3.6.10). La tablet puede enseñar un momento la de
+  lrc.red guardada en ella antes de leer la de Jellyfin la primera vez.
+
 ## 3.6.9 — «Quitar imágenes de Apple Music» (Jorge, 26-nov)
 - Justice sigue vacío en Kalena (lista y página) tras borrar la caché y reabrir. Vídeo de Jorge: en la app
   de Jellyfin la lista enseña una ilustración (los dos de Justice, estilo GTA), pero **su página no carga

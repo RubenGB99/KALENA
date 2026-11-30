@@ -9,6 +9,8 @@ versión y lo que cambia, sin detalles técnicos.
 ### 3.6.10 — La letra del otro aparato ya no va adelantada (30-nov)
 - Con Kalena Connect, en el aparato que enseña lo que suena en otro, la letra y el tiempo iban un
   segundo por delante. Ya van a la vez que la música.
+- La letra que elegiste o editaste a mano manda: es la misma en el móvil y en la tablet, y lrc.red ya
+  no la cambia. Morenito vuelve a tener en todos lados la de QQ Music.
 
 ### 3.6.9 — Quitar imágenes de Apple Music (26-nov)
 - En la página de un artista, menú ⋮ › «Quitar imágenes de Apple Music» (solo administradores): quita de

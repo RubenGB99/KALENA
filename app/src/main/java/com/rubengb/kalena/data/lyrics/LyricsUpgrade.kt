@@ -23,8 +23,7 @@ import java.io.File
  * Goes through every song of the library, the most played first, and does with each what Kalena
  * already did with a song when it played ([LyricsRepository.upgrade]): lrc.red's (3.1.10: the only
  * place), by syllables, word by word or by line, saved in Jellyfin in place of what it has (3.1.11);
- * also over lyrics chosen or edited by hand before 3.1.11; over those edited since, only lrc.red's
- * by syllables. One
+ * never over lyrics chosen or edited by hand (3.6.10; until then lrc.red's went over them). One
  * song at a time with a pause ([PAUSE_MS]): lrc.red is small and free.
  *
  * From 3.1.10 it starts by itself, the first time Kalena opens after the update (Rubén, 12-nov).
