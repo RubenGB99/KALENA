@@ -377,19 +377,30 @@ ver la lista de comprobación manual más abajo.
 - Sin comprobar (sin compilar, como el resto de la 3.6.10). La tablet puede enseñar un momento la de
   lrc.red guardada en ella antes de leer la de Jellyfin la primera vez.
 
-## En la misma 3.6.10 — El reloj, con una canción de dos antes (Jorge, 29-nov)
-- Jorge: escuchando desde el móvil (Morenito), el reloj enseñaba Inner Light, que sonó dos canciones
-  antes, como sonando; se puso al día al pulsar play/pausa en el reloj, y los botones funcionaban.
-- Lo que dice eso: el enlace reloj → móvil iba (la orden y su respuesta), pero al reloj no le llegaban
-  los avisos del móvil (`WearStatePusher`) ni, mientras miraba, sus propias preguntas cada 5 s
-  (`refreshState`; en reposo, solo con `onUpdateAmbient`, que el reloj llama cuando quiere).
-- Sospecha, sin poder confirmarla (no hay registros del reloj ni del móvil): las esperas a Wear OS del
-  avisador no tenían límite (`sendMessage(...).await()`, `connectedNodes.await()`); una que no
-  vuelva deja parado para siempre el repaso de cada segundo (reenvío cada 20 s), y con él el reloj no
-  se entera de nada hasta que él pregunta. Arreglo: `WEAR_CALL_MS` 5 s con `withTimeoutOrNull` (sin
-  respuesta cuenta como fallo y se reintenta, sin cancelar el repaso).
-- Sin comprobar. Si vuelve a pasar: mirar si se arregla solo al levantar la muñeca y esperar unos
-  segundos sin tocar nada (entonces era el reposo del reloj) o no (entonces el avisador).
+## En la misma 3.6.10 — El reloj, con una canción de dos antes (Jorge, 29-nov) · reloj 1.16.3
+- Jorge: escuchando desde el móvil (Morenito), Kalena del reloj cerrada en segundo plano; al abrirla
+  desde el icono para pausar, enseñaba Inner Light (dos canciones antes) como sonando. Al pulsar
+  play/pausa se puso al día (la respuesta trae el estado); los botones mandaban bien al móvil.
+- Lo que dice: el reloj no se había enterado de los dos cambios de canción (los avisos del móvil,
+  `WearStatePusher`, no llegaron o no se reintentaron), y al abrir enseñó lo que tenía hasta que su
+  primera pregunta (`refreshState`, que puede tardar unos segundos en despertar el enlace) o la
+  pulsación lo corrigieron. Sin registros: no se puede saber cuál de estos falló.
+- Fallos encontrados y arreglados (revisión independiente, 30-nov):
+  - Móvil, `send`: sin reloj en la lista (reconectando el Bluetooth) contaba como enviado y se
+    apuntaba en `sent`; ahora devuelve null (sin reloj) y no se da por enviado.
+  - Móvil, `push`: un aviso que no llega se reintenta hasta `RETRIES` 5 veces cada `RETRY_MS` 3 s con
+    lo que suene entonces (antes esperaba al siguiente cambio o al reenvío de 20 s, que solo va
+    sonando y si `hasWatch`, que recuerda «no hay reloj» 30 s). Sin reloj (null), no se reintenta.
+  - Móvil: esperas a Wear OS con límite `WEAR_CALL_MS` 5 s (`withTimeoutOrNull`; sin respuesta cuenta
+    como fallo). Una colgada paraba el repaso de cada segundo (reenvío y saltos).
+  - Reloj, `WatchActivity`: en reposo pregunta cada `AMBIENT_STATE_EVERY_MS` 30 s (antes solo con
+    `onUpdateAmbient`, que el reloj puede no llamar).
+  - Reloj, `PhoneLink.phoneNode`: `getCapability` con límite (colgada, paraba las preguntas).
+  - Reloj, `PhoneMirror` («Sesión de música»): la respuesta del play/pausa se publica (`LiveState`,
+    icono, sesión), como hace la pantalla de Kalena.
+- Sin comprobar. Queda: al abrir Kalena en el reloj se ve lo último que sabía durante el segundo o
+  dos que tarda la primera pregunta (cambiarlo sería cambiar el aspecto del reloj; no se toca).
+  Si vuelve a pasar: ¿se arregla solo a los pocos segundos de abrir, sin tocar nada?
 
 ## 3.6.9 — «Quitar imágenes de Apple Music» (Jorge, 26-nov)
 - Justice sigue vacío en Kalena (lista y página) tras borrar la caché y reabrir. Vídeo de Jorge: en la app

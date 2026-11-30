@@ -16,6 +16,7 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.TimeoutCancellationException
 import kotlinx.coroutines.tasks.await
 import kotlinx.coroutines.withTimeout
+import kotlinx.coroutines.withTimeoutOrNull
 
 /** The phone could not be reached: [message] says why, in words for the watch. */
 class PhoneUnreachable(message: String) : Exception(message)
@@ -34,7 +35,9 @@ class PhoneLink(context: Context) {
     private suspend fun phoneNode(): String {
         phone?.let { return it }
         val nodes = try {
-            capabilities.getCapability(WearPaths.PHONE_CAPABILITY, CapabilityClient.FILTER_REACHABLE).await().nodes
+            // With a limit (3.6.10): unanswered, the watch's asking every few seconds stood still on it.
+            withTimeoutOrNull(TIMEOUT_MS) { capabilities.getCapability(WearPaths.PHONE_CAPABILITY, CapabilityClient.FILTER_REACHABLE).await() }?.nodes
+                ?: emptySet()
         } catch (e: CancellationException) {
             throw e
         } catch (_: Exception) {

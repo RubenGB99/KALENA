@@ -71,7 +71,16 @@ object PhoneMirror {
             return
         }
         val app = context.applicationContext
-        val p = player ?: MirrorPlayer { action -> scope.launch { runCatching { PhoneLink(app).control(WearControl(action)) } } }.also { player = it }
+        val p = player ?: MirrorPlayer { action ->
+            scope.launch {
+                // The phone's answer says what plays now (3.6.10): shown at once, as from Kalena's screen.
+                runCatching { PhoneLink(app).control(WearControl(action)) }.getOrNull()?.state?.let { now ->
+                    LiveState.publish(now)
+                    NowPlayingIcon.sync(app, now.isPlaying && now.songId != null, now.title, now.artist)
+                    NowPlayingIcon.state(app, now)
+                }
+            }
+        }.also { player = it }
         if (session == null) {
             session = MediaSession.Builder(app, p)
                 .setId("kalena-movil")
