@@ -12,7 +12,8 @@ versión y lo que cambia, sin detalles técnicos.
 - La letra que elegiste o editaste a mano manda: es la misma en el móvil y en la tablet, y lrc.red ya
   no la cambia. Morenito vuelve a tener en todos lados la de QQ Music.
 - Reloj (1.16.3): si un aviso del móvil sobre lo que suena no llega al reloj, se vuelve a intentar, y el
-  reloj también pregunta con la pantalla en reposo. Así no debería quedarse con una canción de antes
+  reloj también pregunta con la pantalla en reposo (una vez por minuto) y, al abrirlo, vuelve a preguntar
+  enseguida si el móvil no contesta a la primera. Así no debería quedarse con una canción de antes
   (como Inner Light mientras sonaba Morenito). Sin confirmar: si vuelve a pasar, avisa.
 
 ### 3.6.9 — Quitar imágenes de Apple Music (26-nov)

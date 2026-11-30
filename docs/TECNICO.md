@@ -393,8 +393,9 @@ ver la lista de comprobación manual más abajo.
     sonando y si `hasWatch`, que recuerda «no hay reloj» 30 s). Sin reloj (null), no se reintenta.
   - Móvil: esperas a Wear OS con límite `WEAR_CALL_MS` 5 s (`withTimeoutOrNull`; sin respuesta cuenta
     como fallo). Una colgada paraba el repaso de cada segundo (reenvío y saltos).
-  - Reloj, `WatchActivity`: en reposo pregunta cada `AMBIENT_STATE_EVERY_MS` 30 s (antes solo con
-    `onUpdateAmbient`, que el reloj puede no llamar).
+  - Reloj, `WatchActivity`: en reposo pregunta cada `AMBIENT_STATE_EVERY_MS` 60 s (antes solo con
+    `onUpdateAmbient`, que el reloj puede no llamar); si una pregunta no tiene respuesta, la
+    siguiente va a 1 s (`STATE_RETRY_MS`), no a 5 s (`refreshState` devuelve si contestó).
   - Reloj, `PhoneLink.phoneNode`: `getCapability` con límite (colgada, paraba las preguntas).
   - Reloj, `PhoneMirror` («Sesión de música»): la respuesta del play/pausa se publica (`LiveState`,
     icono, sesión), como hace la pantalla de Kalena.

@@ -500,10 +500,12 @@ class WatchViewModel(app: Application) : AndroidViewModel(app) {
         _ui.update { it.copy(saving = null) }
     }
 
-    /** What is playing now (asked every few seconds while the watch shows Kalena). */
-    suspend fun refreshState() {
-        if (WatchSpeaker.active) return
-        call(quiet = true) { link.state() }?.let { apply(it) }
+    /** What is playing now (asked every few seconds while the watch shows Kalena). Whether the phone answered. */
+    suspend fun refreshState(): Boolean {
+        if (WatchSpeaker.active) return true
+        val r = call(quiet = true) { link.state() } ?: return false
+        apply(r)
+        return true
     }
 
     fun play(item: WearItem, startIndex: Int = 0, shuffle: Boolean = false, newestFirst: Boolean = false) {
