@@ -10,6 +10,10 @@ import kotlinx.coroutines.CancellationException
 class ItemsPagingSource<T : Any>(
     private val fetch: suspend (startIndex: Int, limit: Int) -> ItemsResult,
     private val map: (BaseItemDto) -> T,
+    /** Shared by every source of one list ([ListPlace]): how far a reload must reach. */
+    private val place: ListPlace = ListPlace(),
+    /** Reloaded where it was (false: as before, as for «Aleatorio», a new order each time). */
+    private val keepPlace: Boolean = true,
 ) : PagingSource<Int, T>() {
 
     /**
@@ -19,22 +23,20 @@ class ItemsPagingSource<T : Any>(
      */
     private val seen = java.util.Collections.synchronizedSet(HashSet<String>())
 
-    /** Where in the whole list each page given out starts (for [getRefreshKey]). */
-    private val starts = java.util.Collections.synchronizedMap(java.util.IdentityHashMap<LoadResult.Page<Int, T>, Int>())
-
     override suspend fun load(params: LoadParams<Int>): LoadResult<Int, T> {
         val start = params.key ?: 0
+        // A reload (3.6.10): from the top as always, but in one go down to where it was looked at,
+        // so the grid finds the same items there (by their keys) and stays on them.
+        val limit = if (params is LoadParams.Refresh) maxOf(params.loadSize, place.take()) else params.loadSize
         return try {
-            val result = fetch(start, params.loadSize)
+            val result = fetch(start, limit)
             val items = result.items.filter { seen.add(it.id) }.map(map)
             val next = start + result.items.size
             LoadResult.Page(
                 data = items,
-                // A list reloaded where it was (3.6.10) may start further down: the pages before it
-                // load as the list goes up (one reaching 0 may bring some again: [seen] drops them).
-                prevKey = if (start > 0) (start - params.loadSize).coerceAtLeast(0) else null,
+                prevKey = null,
                 nextKey = if (result.items.isEmpty() || next >= result.totalRecordCount) null else next,
-            ).also { starts[it] = start }
+            )
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
@@ -43,27 +45,39 @@ class ItemsPagingSource<T : Any>(
     }
 
     /**
-     * A list reloaded because the library changed (an artist's photo, a scan in Jellyfin) starts
-     * a little before where it was being looked at (3.6.10, Jorge, 30-nov: the artists jumped from
-     * J back to B in the middle of scrolling: the list started again from the top, with only its
-     * first page, and the grid was left at that page's end). The items keep their keys, so the
-     * grid stays on the same ones. Null (from the top) when that place is not known.
+     * Lists always refresh from the top (offsets can shift when the library changes). Since 3.6.10
+     * a reload brings at once everything down to a little past where the list was looked at
+     * (Jorge, 30-nov: the artists jumped from J back to B in the middle of scrolling: a library
+     * change reloaded the list with only its first page, and the grid was left at that page's end).
+     * The list's pages always start at the top, so its index is its place in the whole list.
      */
     override fun getRefreshKey(state: PagingState<Int, T>): Int? {
-        val anchor = state.anchorPosition ?: return null
-        var before = 0
-        for (page in state.pages) {
-            val start = starts[page] ?: return null
-            if (anchor < before + page.data.size) return (start + (anchor - before) - state.config.initialLoadSize / 2).coerceAtLeast(0)
-            before += page.data.size
-        }
+        if (keepPlace) state.anchorPosition?.let { place.reach(it + state.config.initialLoadSize) }
         return null
     }
 }
 
 /**
- * Reloads the paged lists given to it where they are (their sources get [ItemsPagingSource.getRefreshKey]),
- * instead of making new lists that start at the top (3.6.10).
+ * How far the next reload of one list must reach (3.6.10): set by [ItemsPagingSource.getRefreshKey],
+ * used once by the reload. At most [MAX] items in one go (a list scrolled further starts at the top).
+ */
+class ListPlace {
+    @Volatile private var until = 0
+
+    fun reach(items: Int) {
+        until = if (items <= MAX) items else 0
+    }
+
+    fun take(): Int = until.also { until = 0 }
+
+    companion object {
+        const val MAX = 3_000
+    }
+}
+
+/**
+ * Reloads the paged lists given to it where they are ([ItemsPagingSource.getRefreshKey]),
+ * instead of making new lists that start at the top with one page (3.6.10).
  */
 class PagingReloader {
     private val sources = java.util.Collections.synchronizedList(mutableListOf<java.lang.ref.WeakReference<PagingSource<*, *>>>())

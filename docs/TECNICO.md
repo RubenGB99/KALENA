@@ -431,13 +431,19 @@ ver la lista de comprobación manual más abajo.
   cuadrícula se quedaba al final de esa página, la B.
 - Arreglo: `PagingReloader` (en ItemsPagingSource.kt) invalida las fuentes que dio
   (`LibraryRepository.songsPager/albumsPager/artistsPager(…, reloader)`, `LibraryViewModel`) en vez de
-  hacer listas nuevas; `ItemsPagingSource.getRefreshKey` da el sitio que se miraba menos media
-  página (por el inicio de cada página, guardado al darla) y las páginas ya tienen `prevKey`, así que
-  lo de arriba se carga al subir (lo repetido lo quita `seen`). Las claves de la cuadrícula mantienen
-  los mismos artistas a la vista. Canciones, álbumes y artistas, en los dos estilos (misma pantalla
-  de datos). Cambiar el orden o el filtro sigue empezando arriba. Prueba en `ItemsPagingSourceTest`.
-- Sin comprobar en la tablet (sin compilar). Si `PagingState.pages` no trae las mismas páginas que se
-  dieron, `getRefreshKey` da null y se vuelve a lo de antes (arriba).
+  hacer listas nuevas. Paging pregunta a la fuente **nueva** `getRefreshKey` con el estado de la
+  vieja: sigue siendo null (desde arriba), pero apunta en `ListPlace` (uno por lista, compartido por
+  sus fuentes) hasta dónde llegar: lo que se miraba (`anchorPosition`, que es la posición en la
+  lista porque siempre empieza arriba) más una página; la recarga lo trae de una vez (como mucho
+  `ListPlace.MAX` 3000; más abajo, desde arriba como antes). Así la lista nueva es igual a la vieja
+  desde el principio: la cuadrícula de Galaxy (claves por artista) y las filas de Material (por número
+  de fila, mismos grupos) se quedan en los mismos. «Aleatorio» (`keepPlace` false): como antes.
+  «Recientes» (`recentFirst`): una carga que pasa de la cabecera sigue en la cola en la misma petición
+  (`seen` quita los repetidos). Cambiar orden o filtro sigue empezando arriba con una página.
+- Revisión independiente (30-nov): la primera versión cargaba desde el sitio con páginas hacia
+  arriba; Paging llama a `getRefreshKey` en la fuente nueva (sin los datos de la vieja), y en Material
+  las filas por número (7 columnas en tablet) cambiaban de artistas con cada página de arriba.
+- Pruebas: `ItemsPagingSourceTest.aReloadReachesWhereTheListWas`. Sin comprobar en la tablet.
 
 ## 3.6.9 — «Quitar imágenes de Apple Music» (Jorge, 26-nov)
 - Justice sigue vacío en Kalena (lista y página) tras borrar la caché y reabrir. Vídeo de Jorge: en la app
