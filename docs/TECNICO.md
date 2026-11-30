@@ -346,7 +346,12 @@ ver la lista de comprobación manual más abajo.
 - Sin comprobar: no se ha podido compilar ni probar aquí (sin red para Gradle) ni en GitHub (sin
   presupuesto de Actions hasta el 1-dic); ni en los aparatos de Jorge. Lo que no se ve llegar usa dos
   relojes (NAS y aparato): un desfase entre ellos da hasta 1 s de error hasta el siguiente informe
-  (≤ 10 s). Queda el retraso de red del envío (milisegundos). Aparte: en Morenito los dos aparatos
+  (≤ 10 s con Kalena; otras apps pueden informar menos a menudo). Si se pierde el envío de un
+  informe (socket reconectando), el primer paso que llega con su `checkIn` se toma como de ahora y
+  puede ir hasta 1 s atrasado hasta el siguiente informe (se deja: no fiarse de los relojes pesa más).
+- El salto pedido desde el espejo (`seekTo`) se da por hecho cuando cambia el `checkIn` (un informe
+  del aparato), no cuando cambia la posición: los pasos de Jellyfin la cambian cada segundo y la
+  barra volvía atrás un momento (revisión independiente, 30-nov). Queda el retraso de red del envío (milisegundos). Aparte: en Morenito los dos aparatos
   enseñan versiones distintas de la letra (la tableta por líneas, el móvil palabra a palabra); no se
   ha tocado.
 

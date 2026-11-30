@@ -1156,7 +1156,10 @@ class KalenaConnect(
         override fun seekTo(positionMs: Long) = command { d ->
             update(d.copy(positionMs = positionMs, readAtMs = System.currentTimeMillis()))
             val reported = d.reportedPositionMs
-            expect(COMMAND_TIMEOUT_MS, { it.reportedPositionMs != reported || it.nowPlayingId != d.nowPlayingId })
+            // Done when the device reports again (3.6.10): Jellyfin's own one-second steps change
+            // the position too, and taken for the seek they brought the place back for a moment.
+            val checkIn = d.checkIn
+            expect(COMMAND_TIMEOUT_MS, { (if (checkIn != null) it.checkIn != checkIn else it.reportedPositionMs != reported) || it.nowPlayingId != d.nowPlayingId })
             api.sessionPlaystate(d.sessionId, "Seek", positionMs.msToTicks())
         }
 
