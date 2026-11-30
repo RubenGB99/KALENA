@@ -351,9 +351,8 @@ ver la lista de comprobación manual más abajo.
   puede ir hasta 1 s atrasado hasta el siguiente informe (se deja: no fiarse de los relojes pesa más).
 - El salto pedido desde el espejo (`seekTo`) se da por hecho cuando cambia el `checkIn` (un informe
   del aparato), no cuando cambia la posición: los pasos de Jellyfin la cambian cada segundo y la
-  barra volvía atrás un momento (revisión independiente, 30-nov). Queda el retraso de red del envío (milisegundos). Aparte: en Morenito los dos aparatos
-  enseñan versiones distintas de la letra (la tableta por líneas, el móvil palabra a palabra); no se
-  ha tocado.
+  barra volvía atrás un momento (revisión independiente, 30-nov). Queda el retraso de red del envío
+  (milisegundos). Las versiones distintas de la letra de Morenito en cada aparato: sección siguiente.
 
 ## En la misma 3.6.10 — La letra elegida a mano, la misma en todos los aparatos (Jorge, 30-nov)
 - Jorge: «es la misma canción, tiene que tener la misma letra». Morenito: el móvil enseñaba la de
@@ -369,7 +368,9 @@ ver la lista de comprobación manual más abajo.
   (guarda las sílabas); si no, la de Jellyfin. Si el aparato tiene una copia editada y Jellyfin no
   la tiene marcada (se la quitó lrc.red en otro aparato), `putBack` la sube otra vez a Jellyfin con
   su marca (una vez por sesión y canción; sin permiso o con «Guardar en Jellyfin» apagado, solo en
-  ese aparato), y así vuelve a todos.
+  ese aparato), y así vuelve a todos. La marca se escribe antes que el archivo (sin marca, los demás
+  la tomarían por una de lrc.red a sustituir; con marca y sin archivo, los demás ponen su copia
+  ellos mismos). Si la marca no se puede leer (`unknownMarks`), la de Jellyfin, como antes.
 - Riesgo: un aparato que conserve una copia editada antigua que lrc.red sustituyó a propósito en
   otro (las de Rubén, por su regla de noviembre) la vuelve a poner. Se acepta: la regla nueva es que
   lo elegido a mano manda.

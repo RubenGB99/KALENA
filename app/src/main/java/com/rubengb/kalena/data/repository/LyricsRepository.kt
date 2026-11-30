@@ -159,7 +159,8 @@ class LyricsRepository(
         // device before 3.6.10): put back there, so every device shows them again.
         val mine = onlineStored(song.id)?.lyrics?.takeIf { it.edited }
         if (mine != null) {
-            if (song.id in unknownMarks) return mine.cleaned() to false
+            // Whether Jellyfin has a newer edit could not be read: Jellyfin's, as before.
+            if (song.id in unknownMarks) return (if (current != null) null else mine.cleaned()) to false
             val saved = if (wait) putBack(song, mine) else { scope?.launch { putBack(song, mine) }; false }
             return mine.cleaned() to saved
         }
@@ -210,8 +211,10 @@ class LyricsRepository(
         return try {
             val userId = session?.activeSession()?.userId ?: return false.also { putBackDone -= song.id }
             if (!settings.current.saveOnlineLyrics || !mayManageLyrics(userId)) return false
+            // The mark first: without it the others would take them for lrc.red's to replace. With
+            // the mark there and the upload failed, the others put its copy back themselves.
+            if (!writeEditedMark(song.id, userId, mine, force = true, since = true)) return false.also { putBackDone -= song.id }
             if (!upload(song, userId, mine)) return false.also { putBackDone -= song.id }
-            writeEditedMark(song.id, userId, mine, force = true, since = true)
             serverLevels[song.id] = minOf(mine.level, Lyrics.WORD_LEVEL)
             unknownMarks -= song.id
             memory.remove(song.id)
@@ -411,7 +414,8 @@ class LyricsRepository(
 
     /**
      * What Jellyfin keeps of a song's edited lyrics: the mark of their words ("" none), a whole copy
-     * (LRC) and whether they were edited since 3.1.11 (lrc.red's then only go over them by syllables).
+     * (LRC) and whether they were edited since 3.1.11 (until 3.6.10 lrc.red's then went over them only
+     * by syllables; since 3.6.10 nothing goes over edited lyrics, and it is no longer read).
      */
     private data class EditMark(val text: String, val lrc: String?, val since: Boolean = false)
 
