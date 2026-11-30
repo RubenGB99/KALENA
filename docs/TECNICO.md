@@ -467,6 +467,21 @@ ver la lista de comprobación manual más abajo.
 - Sin comprobar: sin compilar ni capturas. Antes de publicar, auditoría del deslizamiento de la
   píldora en móvil y tablet si la CI lo permite; si no, decir a Jorge que no se ha podido ver.
 
+## En la misma 3.6.10 — Menos minutos de GitHub Actions (Rubén, 30-nov)
+- Rubén recortó el presupuesto de Actions («optimizar el uso lo máximo»). Medido en el run de la
+  3.6.8 (45844263791): 81 min (build 70,7: pruebas 54,1, versión sin firmar 8,6, debug 4,9, reloj
+  1,9; release 10,1).
+- `android.yml`: solo `workflow_dispatch` (fuera `push` a main, etiquetas y `pull_request`, que
+  lanzaban un run entero en cada subida y se cancelaban a mano); `concurrency` por rama con
+  `cancel-in-progress`; publicando, el job build no hace el APK debug, la versión sin firmar, el AAB
+  ni el reloj (los hace y comprueba el job release); `skip_tests` para publicar sin repetir la
+  suite que ya pasó ese mismo código en su rama.
+- `app/build.gradle.kts`: con `CI=true`, `maxParallelForks = 2` y `maxHeapSize = 3g` (el runner
+  tiene 4 núcleos y 16 GB; en la sesión, una a una).
+- Cálculo: comprobar en la rama ~35-40 min (si las pruebas bajan a la mitad) + publicar ~20 min,
+  frente a ~81 + los runs automáticos de cada subida. Sin medir todavía con dos a la vez.
+- Procedimiento nuevo en CLAUDE.md §4.
+
 ## 3.6.9 — «Quitar imágenes de Apple Music» (Jorge, 26-nov)
 - Justice sigue vacío en Kalena (lista y página) tras borrar la caché y reabrir. Vídeo de Jorge: en la app
   de Jellyfin la lista enseña una ilustración (los dos de Justice, estilo GTA), pero **su página no carga

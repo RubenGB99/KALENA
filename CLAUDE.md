@@ -95,14 +95,21 @@ tablet». Cada cambio, antes de enseñárselo:
 - **Un PR por versión.**
 - **Nada se fusiona ni se publica sin el OK expreso de Leo** (antes de Rubén; ver §0). Un «vale» ambiguo no es un OK;
   responder a otra pregunta tampoco.
-- Publicar (con su OK): mirar si hay commits de Leo en `main`; fusionar el PR
-  (`gh api -X PUT repos/RubenGB99/KALENA/pulls/N/merge -f merge_method=merge`); cancelar el run
-  del push a `main`; lanzar
-  `gh workflow run android.yml -R RubenGB99/KALENA --ref main -f publish_release=true`; vigilar
-  los pasos (Refuse / Sign / Release notes / Publish release / Publish watch APK); anotar en
-  `docs/CONTEXTO.md` «X (…, publicada con el OK de Rubén, PR #…, run …)» con `[skip ci]`.
-- **No gastar minutos de GitHub Actions sin necesidad:** cancelar los runs de push/PR propios.
-  Los commits solo de documentación a `main` llevan `[skip ci]`.
+- **Presupuesto de Actions recortado** (Rubén, 30-nov: «optimizar el uso lo máximo»). Desde la
+  3.6.10 `android.yml` solo corre a mano (ni push ni PR lanzan nada), un run nuevo de la misma rama
+  para el anterior, y las pruebas van en dos a la vez en GitHub. Una versión = **dos runs como
+  mucho**:
+  1. Comprobar en la rama: `gh workflow run android.yml -R RubenGB99/KALENA --ref <rama>`
+     (compila móvil, reloj y versión firmable, y pasa la suite). Arreglar y repetir solo si falla.
+  2. Publicar (con el OK de Leo): mirar si hay commits de Leo en `main`; que la rama esté al día con
+     `main` (mismo código que lo probado); fusionar el PR
+     (`gh api -X PUT repos/RubenGB99/KALENA/pulls/N/merge -f merge_method=merge`); lanzar
+     `gh workflow run android.yml -R RubenGB99/KALENA --ref main -f publish_release=true -f skip_tests=true`
+     (`skip_tests` solo si el paso 1 pasó con ese mismo código); vigilar los pasos (Refuse / Sign /
+     Release notes / Publish release / Publish watch APK); anotar en `docs/CONTEXTO.md` «X (…,
+     publicada con el OK de Leo, PR #…, run …)».
+- Nada de flujos de prueba ni capturas en GitHub si se puede evitar: capturas y suites sueltas, en
+  la sesión (`--no-daemon`, por clases). Si la sesión no puede compilar, un solo run del paso 1.
 - **No hacer APK de prueba** (9-nov).
 - GraphQL de GitHub bloqueado desde las sesiones: usar REST (`gh api`).
 
