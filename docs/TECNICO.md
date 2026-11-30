@@ -377,6 +377,20 @@ ver la lista de comprobación manual más abajo.
 - Sin comprobar (sin compilar, como el resto de la 3.6.10). La tablet puede enseñar un momento la de
   lrc.red guardada en ella antes de leer la de Jellyfin la primera vez.
 
+## En la misma 3.6.10 — El reloj, con una canción de tres antes (Jorge, 29-nov)
+- Jorge: escuchando desde el móvil (Morenito), el reloj enseñaba Inner Light, que sonó tres canciones
+  antes, como sonando; se puso al día al pulsar play/pausa en el reloj, y los botones funcionaban.
+- Lo que dice eso: el enlace reloj → móvil iba (la orden y su respuesta), pero al reloj no le llegaban
+  los avisos del móvil (`WearStatePusher`) ni, mientras miraba, sus propias preguntas cada 5 s
+  (`refreshState`; en reposo, solo con `onUpdateAmbient`, que el reloj llama cuando quiere).
+- Sospecha, sin poder confirmarla (no hay registros del reloj ni del móvil): las esperas a Wear OS del
+  avisador no tenían límite (`sendMessage(...).await()`, `connectedNodes.await()`); una que no
+  vuelva deja parado para siempre el repaso de cada segundo (reenvío cada 20 s), y con él el reloj no
+  se entera de nada hasta que él pregunta. Arreglo: `WEAR_CALL_MS` 5 s con `withTimeoutOrNull` (sin
+  respuesta cuenta como fallo y se reintenta, sin cancelar el repaso).
+- Sin comprobar. Si vuelve a pasar: mirar si se arregla solo al levantar la muñeca y esperar unos
+  segundos sin tocar nada (entonces era el reposo del reloj) o no (entonces el avisador).
+
 ## 3.6.9 — «Quitar imágenes de Apple Music» (Jorge, 26-nov)
 - Justice sigue vacío en Kalena (lista y página) tras borrar la caché y reabrir. Vídeo de Jorge: en la app
   de Jellyfin la lista enseña una ilustración (los dos de Justice, estilo GTA), pero **su página no carga

@@ -136,7 +136,7 @@ class WearStatePusher(context: Context, private val container: AppContainer, pri
         repeat(2) {
             try {
                 val messages = Wearable.getMessageClient(appContext)
-                watches().forEach { messages.sendMessage(it, WearPaths.STATE_NOW, bytes).await() }
+                watches().forEach { kotlinx.coroutines.withTimeoutOrNull(WEAR_CALL_MS) { messages.sendMessage(it, WearPaths.STATE_NOW, bytes).await() } ?: error("Wear OS did not send") }
                 return true
             } catch (e: CancellationException) {
                 throw e
@@ -167,7 +167,7 @@ class WearStatePusher(context: Context, private val container: AppContainer, pri
     private suspend fun watches(): List<String> {
         val now = System.currentTimeMillis()
         nodes?.takeIf { now - it.first < NODES_FOR_MS }?.let { return it.second }
-        val found = Wearable.getNodeClient(appContext).connectedNodes.await().map { it.id }
+        val found = (kotlinx.coroutines.withTimeoutOrNull(WEAR_CALL_MS) { Wearable.getNodeClient(appContext).connectedNodes.await() } ?: error("Wear OS did not answer")).map { it.id }
         if (found.isNotEmpty()) nodes = now to found
         return found
     }
@@ -181,6 +181,12 @@ class WearStatePusher(context: Context, private val container: AppContainer, pri
         const val RESEND_MS = 20_000L
         const val NODES_FOR_MS = 60_000L
         const val WATCH_CHECK_MS = 30_000L
+        /**
+         * At most this long for Wear OS to send or to list the watches (3.6.10, Jorge, 29-nov: the
+         * watch showed a song from three before until its play/pause asked the phone). Unanswered,
+         * the once-a-second check stood still on it for good and the watch heard nothing more.
+         */
+        const val WEAR_CALL_MS = 5_000L
     }
 }
 

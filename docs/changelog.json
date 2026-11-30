@@ -5,7 +5,8 @@
       "date": "2026-11-30",
       "changes": [
         { "type": "arreglo", "text": "Kalena Connect: en el aparato que enseña lo que suena en otro, la letra y el tiempo ya no van un segundo adelantados" },
-        { "type": "cambio", "text": "Letras: la letra elegida o editada a mano es la misma en todos tus aparatos y lrc.red ya no la sustituye" }
+        { "type": "cambio", "text": "Letras: la letra elegida o editada a mano es la misma en todos tus aparatos y lrc.red ya no la sustituye" },
+        { "type": "arreglo", "text": "Reloj: el móvil ya no puede dejar de avisarle de lo que suena si Wear OS tarda en responder" }
       ]
     },
     {
