@@ -5,6 +5,7 @@
       "date": "2026-11-30",
       "changes": [
         { "type": "arreglo", "text": "Kalena Connect: en el aparato que enseña lo que suena en otro, la letra y el tiempo ya no van un segundo adelantados" },
+        { "type": "arreglo", "text": "Biblioteca: la lista ya no salta hacia arriba sola cuando cambia algo en Jellyfin (una foto, un escaneo)" },
         { "type": "cambio", "text": "Letras: la letra elegida o editada a mano es la misma en todos tus aparatos y lrc.red ya no la sustituye" },
         { "type": "arreglo", "text": "Reloj (1.16.3): los avisos del móvil de lo que suena se reintentan si no llegan, y el reloj también pregunta en reposo; ya no se queda con una canción de antes" },
         { "type": "arreglo", "text": "Reloj (1.16.3): al parar y cerrar Kalena en el móvil, el reloj ya no sigue como si sonara (se avisa al momento, y el reloj comprueba si lleva un rato sin noticias)" }

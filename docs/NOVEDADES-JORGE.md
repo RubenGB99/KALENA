@@ -9,6 +9,9 @@ versión y lo que cambia, sin detalles técnicos.
 ### 3.6.10 — La letra del otro aparato ya no va adelantada (30-nov)
 - Con Kalena Connect, en el aparato que enseña lo que suena en otro, la letra y el tiempo iban un
   segundo por delante. Ya van a la vez que la música.
+- Biblioteca: la lista de artistas (y la de álbumes y canciones) ya no salta hacia atrás sola mientras
+  bajas. Pasaba cuando cambiaba algo en Jellyfin, como una foto, y la lista volvía a cargarse desde
+  arriba; ahora se recarga donde estás.
 - La letra que elegiste o editaste a mano manda: es la misma en el móvil y en la tablet, y lrc.red ya
   no la cambia. Morenito vuelve a tener en todos lados la de QQ Music.
 - Reloj (1.16.3): si un aviso del móvil sobre lo que suena no llega al reloj, se vuelve a intentar, y el

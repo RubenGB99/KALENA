@@ -302,18 +302,18 @@ class LibraryRepository(
 
     private val pagingConfig = PagingConfig(pageSize = 60, prefetchDistance = 30, initialLoadSize = 60, enablePlaceholders = false)
 
-    fun songsPager(sort: SongSort, filter: LibraryFilter): Flow<PagingData<Song>> = Pager(pagingConfig) {
-        ItemsPagingSource(
+    fun songsPager(sort: SongSort, filter: LibraryFilter, reloader: PagingReloader? = null): Flow<PagingData<Song>> = Pager(pagingConfig) {
+        reloader.tracking(ItemsPagingSource(
             fetch = { start, limit -> api.items(songListQuery(sort, filter).page(start, limit).build()) },
             map = { it.toSong() },
-        )
+        ))
     }.flow
 
     private fun songListQuery(sort: SongSort, filter: LibraryFilter): ItemQuery =
         songQuery().sort(*sort.sortBy, descending = sort.descending).applyFilter(filter)
 
-    fun albumsPager(sort: AlbumSort, filter: LibraryFilter): Flow<PagingData<Album>> = Pager(pagingConfig) {
-        if (sort == AlbumSort.RECENT) return@Pager ItemsPagingSource(
+    fun albumsPager(sort: AlbumSort, filter: LibraryFilter, reloader: PagingReloader? = null): Flow<PagingData<Album>> = Pager(pagingConfig) {
+        if (sort == AlbumSort.RECENT) return@Pager reloader.tracking(ItemsPagingSource(
             fetch = recentFirst(
                 head = { ids -> query().types(ItemQuery.MUSIC_ALBUM).ids(ids).images().applyFilter(filter) },
                 headIds = { songs -> songs.mapNotNull { it.albumId } },
@@ -325,8 +325,8 @@ class LibraryRepository(
                 },
             ),
             map = { it.toAlbum() },
-        )
-        ItemsPagingSource(
+        ))
+        reloader.tracking(ItemsPagingSource(
             fetch = { start, limit ->
                 api.items(
                     query().types(ItemQuery.MUSIC_ALBUM).recursive().sort(*sort.sortBy, descending = sort.descending)
@@ -334,11 +334,11 @@ class LibraryRepository(
                 )
             },
             map = { it.toAlbum() },
-        )
+        ))
     }.flow
 
-    fun artistsPager(sort: ArtistSort, filter: LibraryFilter): Flow<PagingData<Artist>> = Pager(pagingConfig) {
-        if (sort == ArtistSort.RECENT) return@Pager ItemsPagingSource(
+    fun artistsPager(sort: ArtistSort, filter: LibraryFilter, reloader: PagingReloader? = null): Flow<PagingData<Artist>> = Pager(pagingConfig) {
+        if (sort == ArtistSort.RECENT) return@Pager reloader.tracking(ItemsPagingSource(
             fetch = recentFirst(
                 head = { ids ->
                     query().ids(ids).images().apply {
@@ -355,8 +355,8 @@ class LibraryRepository(
                 },
             ),
             map = { it.toArtist() },
-        )
-        ItemsPagingSource(
+        ))
+        reloader.tracking(ItemsPagingSource(
             fetch = { start, limit ->
                 val q = query().sort(*sort.sortBy, descending = sort.descending).images().page(start, limit)
                 if (filter.search.isNotBlank()) q.search(filter.search.trim())
@@ -365,7 +365,7 @@ class LibraryRepository(
                 api.artists(q.build())
             },
             map = { it.toArtist() },
-        )
+        ))
     }.flow
 
     /**
@@ -916,3 +916,6 @@ internal suspend fun openableArtist(
 
 /** Songs in an artist's «Canciones»: five columns of four (as in Apple Music). */
 private const val TOP_SONGS = 20
+
+/** [source] followed by [this] (when there is one), so it can be reloaded where it is. */
+private fun <S : androidx.paging.PagingSource<*, *>> PagingReloader?.tracking(source: S): S = this?.track(source) ?: source

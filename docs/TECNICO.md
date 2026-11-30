@@ -421,6 +421,24 @@ ver la lista de comprobación manual más abajo.
   de avisos (`NowPlayingListener`) y `WatchViewModel.apply` (respuestas del móvil).
 - Sin comprobar. Con el móvil fuera de alcance pero sonando, el reloj lo enseña parado a los 90-120 s.
 
+## En la misma 3.6.10 — La lista de artistas salta atrás al bajar (Jorge, 30-nov)
+- Vídeo de Jorge (tablet, Biblioteca › Artistas): parado en la fila de la J, la cuadrícula salta sola
+  a la de la B (Bonnie Tyler…) con las fotos por cargar. Medido fotograma a fotograma: sin gesto, de
+  un fotograma al siguiente; justo antes cambian fotos de la fila de la J.
+- Causa: un cambio en la biblioteca de Jellyfin (fotos de artista, un escaneo: Jorge reescaneó el
+  29-nov) llega por el socket, `LibraryReload.needed` dice recargar y `refreshTick` hacía listas
+  paginadas nuevas desde arriba (`getRefreshKey` = null) con solo su primera página (60): la
+  cuadrícula se quedaba al final de esa página, la B.
+- Arreglo: `PagingReloader` (en ItemsPagingSource.kt) invalida las fuentes que dio
+  (`LibraryRepository.songsPager/albumsPager/artistsPager(…, reloader)`, `LibraryViewModel`) en vez de
+  hacer listas nuevas; `ItemsPagingSource.getRefreshKey` da el sitio que se miraba menos media
+  página (por el inicio de cada página, guardado al darla) y las páginas ya tienen `prevKey`, así que
+  lo de arriba se carga al subir (lo repetido lo quita `seen`). Las claves de la cuadrícula mantienen
+  los mismos artistas a la vista. Canciones, álbumes y artistas, en los dos estilos (misma pantalla
+  de datos). Cambiar el orden o el filtro sigue empezando arriba. Prueba en `ItemsPagingSourceTest`.
+- Sin comprobar en la tablet (sin compilar). Si `PagingState.pages` no trae las mismas páginas que se
+  dieron, `getRefreshKey` da null y se vuelve a lo de antes (arriba).
+
 ## 3.6.9 — «Quitar imágenes de Apple Music» (Jorge, 26-nov)
 - Justice sigue vacío en Kalena (lista y página) tras borrar la caché y reabrir. Vídeo de Jorge: en la app
   de Jellyfin la lista enseña una ilustración (los dos de Justice, estilo GTA), pero **su página no carga

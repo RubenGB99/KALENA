@@ -96,21 +96,24 @@ class LibraryViewModel(
     private val ownPlaylistIds = java.util.Collections.synchronizedSet(HashSet<String>())
     @Volatile private var lastOwnPlaylistChange = 0L
 
-    /** Bumped when Jellyfin reports library changes so paged lists reload. */
-    private val refreshTick = MutableStateFlow(0)
+    /**
+     * Reloads the paged lists when Jellyfin reports library changes, where they are (3.6.10: before,
+     * new lists from the top, and the grid jumped back in the middle of scrolling).
+     */
+    private val reloader = com.rubengb.kalena.data.repository.PagingReloader()
 
     private val debouncedFilter: Flow<LibraryFilter> = _state.map { it.filter }.distinctUntilChanged().debounce(300)
 
-    val songs: Flow<PagingData<Song>> = combine(_state.map { it.songSort }.distinctUntilChanged(), debouncedFilter, refreshTick) { s, f, _ -> s to f }
-        .flatMapLatest { (sort, filter) -> library.songsPager(sort, filter) }
+    val songs: Flow<PagingData<Song>> = combine(_state.map { it.songSort }.distinctUntilChanged(), debouncedFilter) { s, f -> s to f }
+        .flatMapLatest { (sort, filter) -> library.songsPager(sort, filter, reloader) }
         .cachedIn(viewModelScope)
 
-    val albums: Flow<PagingData<Album>> = combine(_state.map { it.albumSort }.distinctUntilChanged(), debouncedFilter, refreshTick) { s, f, _ -> s to f }
-        .flatMapLatest { (sort, filter) -> library.albumsPager(sort, filter) }
+    val albums: Flow<PagingData<Album>> = combine(_state.map { it.albumSort }.distinctUntilChanged(), debouncedFilter) { s, f -> s to f }
+        .flatMapLatest { (sort, filter) -> library.albumsPager(sort, filter, reloader) }
         .cachedIn(viewModelScope)
 
-    val artists: Flow<PagingData<Artist>> = combine(_state.map { it.artistSort }.distinctUntilChanged(), debouncedFilter, refreshTick) { s, f, _ -> s to f }
-        .flatMapLatest { (sort, filter) -> library.artistsPager(sort, filter) }
+    val artists: Flow<PagingData<Artist>> = combine(_state.map { it.artistSort }.distinctUntilChanged(), debouncedFilter) { s, f -> s to f }
+        .flatMapLatest { (sort, filter) -> library.artistsPager(sort, filter, reloader) }
         .cachedIn(viewModelScope)
 
     init {
@@ -127,7 +130,7 @@ class LibraryViewModel(
                     )
                     else -> null
                 } ?: return@collect
-                if (reload) refreshTick.value = refreshTick.value + 1
+                if (reload) reloader.reload()
                 loadPlaylists()
             }
         }
