@@ -413,11 +413,13 @@ ver la lista de comprobación manual más abajo.
   - Móvil, `WearNowPlayingNotifier.send`: esperas a Wear OS sin límite; ahora `WEAR_CALL_MS` 5 s.
   - Si el aviso de la pausa se perdió (ver la sección anterior), nada lo corregía con el móvil cerrado.
 - Reloj: `PhoneWatchdog` (WatchSync.kt). Con el móvil sonando llega su estado cada 20 s; si el reloj
-  lo enseña sonando y no oye nada en `QUIET_MS` 75 s, pregunta al móvil (Kalena se abre allí para
+  lo enseña sonando y no oye nada en `QUIET_MS` 90 s (un trabajo de WorkManager,
+  `PhoneWatchdogWorker`, movido como mucho cada 30 s: un temporizador en memoria moría con el
+  proceso del reloj, revisión independiente), pregunta al móvil (Kalena se abre allí para
   contestar: sin nada cargado, parado) y, sin respuesta, lo da por parado. Lo publica por el mismo
   camino que un aviso (`LiveState`, icono de la esfera, «Sesión de música»). Lo alimentan el receptor
   de avisos (`NowPlayingListener`) y `WatchViewModel.apply` (respuestas del móvil).
-- Sin comprobar. Con el móvil fuera de alcance pero sonando, el reloj lo enseña parado a los 75 s.
+- Sin comprobar. Con el móvil fuera de alcance pero sonando, el reloj lo enseña parado a los 90-120 s.
 
 ## 3.6.9 — «Quitar imágenes de Apple Music» (Jorge, 26-nov)
 - Justice sigue vacío en Kalena (lista y página) tras borrar la caché y reabrir. Vídeo de Jorge: en la app
