@@ -84,6 +84,8 @@ data class ConnectDevice(
     val reportedPositionMs: Long = positionMs,
     /** How long ago the device last reported its playback (null: unknown). */
     val checkInAgeMs: Long? = null,
+    /** Jellyfin's time of the device's last report (its own steps in between leave it). */
+    val checkIn: String? = null,
 ) {
     val isKalena: Boolean get() = client.equals("Kalena", ignoreCase = true)
     val isPlaying: Boolean get() = nowPlayingId != null && !isPaused
@@ -729,25 +731,6 @@ class KalenaConnect(
 
     private fun sameId(a: String, b: String) = a.replace("-", "").equals(b.replace("-", ""), ignoreCase = true)
 
-    /**
-     * When the position read now was true. Jellyfin moves a playing device's position on by itself,
-     * a whole second every second from its last report (SessionInfo.StartAutomaticProgress), without
-     * changing the check-in time, and pushes the sessions at each of those steps: so a position
-     * just pushed is the one of this very moment, and one read later is behind by the part of the
-     * second gone since the last step. Before 3.6.10 the time since the check-in was added on top
-     * of positions already moved on, and the device followed ran about a second ahead (Jorge,
-     * 30-nov, measured on his videos: 1.2 s on the phone and on the tablet). The same report as
-     * last time keeps its moment.
-     */
-    private fun settle(fresh: ConnectDevice, previous: ConnectDevice?, now: Long, pushed: Boolean): ConnectDevice {
-        if (previous != null && previous.nowPlayingId == fresh.nowPlayingId && previous.isPaused == fresh.isPaused &&
-            previous.reportedPositionMs == fresh.reportedPositionMs
-        ) {
-            return fresh.copy(readAtMs = previous.readAtMs)
-        }
-        return fresh.copy(readAtMs = now - staleness(fresh.checkInAgeMs, pushed))
-    }
-
     private fun SessionInfoDto.toDevice(now: Long): ConnectDevice {
         val position = (playState?.positionTicks ?: 0L) / 10_000
         return ConnectDevice(
@@ -768,6 +751,7 @@ class KalenaConnect(
             repeatMode = playState?.repeatMode ?: "RepeatNone",
             reportedPositionMs = position,
             checkInAgeMs = lastPlaybackCheckIn?.let { ageOf(it, now) },
+            checkIn = lastPlaybackCheckIn,
         )
     }
 
@@ -1533,9 +1517,31 @@ class KalenaConnect(
 }
 
 /**
- * How old a playing device's position is when read ([KalenaConnect]'s settle): nothing when
- * Jellyfin has just pushed it (it pushes at each of its one-second steps), and otherwise the part
- * of the second gone since its last step, from the time since the device's last report.
+ * How old a playing device's position is when read and its report was not seen arrive
+ * ([KalenaConnect]'s settle): the part of the second gone since Jellyfin's last one-second step,
+ * from the time since the device's last report (by two clocks: the server's and this one).
  */
-internal fun staleness(checkInAgeMs: Long?, pushed: Boolean): Long =
-    if (pushed || checkInAgeMs == null || checkInAgeMs < 0) 0L else checkInAgeMs % 1_000L
+internal fun staleness(checkInAgeMs: Long?): Long =
+    if (checkInAgeMs == null || checkInAgeMs < 0) 0L else checkInAgeMs % 1_000L
+
+/**
+ * Where a reading puts the device: its position and when it was true. Jellyfin moves a playing
+ * device's position on by itself, a whole second every second from its last report
+ * (SessionInfo.StartAutomaticProgress), without changing the check-in time; before 3.6.10 the
+ * time since the check-in was added on top of a position already moved on, and the device
+ * followed ran about a second ahead (Jorge, 30-nov, measured on his videos: 1.2 s on the phone
+ * and on the tablet). So the position is anchored to the device's own reports only: Jellyfin
+ * pushes each one at once (a forced send), and its moment is then now, with no clocks
+ * involved; the steps Jellyfin adds in between are left out (the anchor runs on by itself). A
+ * report not seen arrive (the first reading, or one read and not pushed) is behind by the part
+ * of the second gone since Jellyfin's last step ([staleness]).
+ */
+internal fun settle(fresh: ConnectDevice, previous: ConnectDevice?, now: Long, pushed: Boolean): ConnectDevice {
+    if (previous != null && previous.nowPlayingId == fresh.nowPlayingId && previous.isPaused == fresh.isPaused &&
+        (previous.reportedPositionMs == fresh.reportedPositionMs || (fresh.isPlaying && fresh.checkIn != null && fresh.checkIn == previous.checkIn))
+    ) {
+        return fresh.copy(positionMs = previous.positionMs, readAtMs = previous.readAtMs)
+    }
+    val arrived = pushed && previous != null && fresh.checkIn != null && fresh.checkIn != previous.checkIn
+    return fresh.copy(readAtMs = now - if (arrived) 0L else staleness(fresh.checkInAgeMs))
+}

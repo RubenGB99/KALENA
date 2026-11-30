@@ -329,18 +329,26 @@ ver la lista de comprobación manual más abajo.
   espejo va ~1,2 s por delante, en los dos sentidos.
 - Causa: Jellyfin avanza solo la posición de una sesión que suena, un segundo cada segundo desde su
   último informe (`SessionInfo.StartAutomaticProgress`, `ProgressIncrement`), sin cambiar
-  `LastPlaybackCheckIn`, y empuja las sesiones por el socket en cada paso (`PlaybackProgress`
-  automático, con el intervalo de 1000 ms que pide Kalena). `settle` sumaba además el tiempo desde
-  el informe (como mucho el tiempo desde la lectura anterior, ~1 s; en la primera, hasta 12 s):
-  la posición ya avanzada se avanzaba otra vez.
-- Arreglo: `settle(fresh, previous, now, pushed)` con `staleness(checkInAgeMs, pushed)`: lo
-  empujado es de ese momento (0); lo leído por consulta va atrasado lo que va del segundo
-  (`edad % 1000`). Se quita `lastReadAt`. Prueba `StalenessTest`.
+  `LastPlaybackCheckIn`, y avisa por el socket de esos pasos (sin forzar: con el intervalo de
+  1000 ms que pide Kalena, que se apunta al acabar de enviar, llega ~1 de cada 2). `settle` sumaba
+  además el tiempo desde el informe (como mucho el tiempo desde la lectura anterior, ~1-2 s; en la
+  primera, hasta 12 s): la posición ya avanzada se avanzaba otra vez.
+- Arreglo: la posición se ancla solo a los informes del propio aparato. `ConnectDevice.checkIn`
+  guarda `LastPlaybackCheckIn`; `settle` (ahora función de nivel superior, `internal`, probada en
+  `SettleTest`): con la misma canción, sin cambio de pausa y el mismo `checkIn` (solo pasos de
+  Jellyfin), se queda la posición y el momento anteriores (el reloj sigue solo); un informe nuevo
+  llegado por el socket (Jellyfin lo envía forzado al recibirlo) es de ahora, sin relojes; uno no
+  visto llegar (primera lectura, o leído por consulta) va atrasado lo que va del segundo desde el
+  último paso (`staleness`: edad % 1000, `StalenessTest`). Se quita `lastReadAt`.
+- Revisión independiente (30-nov): la primera versión (todo lo empujado = de ahora) dejaba el espejo
+  hasta 1 s atrasado cuando el paso llegaba en un envío por otra causa (actividad de otra sesión
+  del servidor); de ahí el anclaje a los informes.
 - Sin comprobar: no se ha podido compilar ni probar aquí (sin red para Gradle) ni en GitHub (sin
-  presupuesto de Actions hasta el 1-dic); ni en los aparatos de Jorge. Un empuje por otra causa
-  (actividad de otra sesión) puede traer la posición atrasada hasta 1 s, y se corrige en el
-  siguiente paso de Jellyfin. Aparte: en Morenito los dos aparatos enseñan versiones distintas de
-  la letra (la tableta por líneas, el móvil palabra a palabra); no se ha tocado.
+  presupuesto de Actions hasta el 1-dic); ni en los aparatos de Jorge. Lo que no se ve llegar usa dos
+  relojes (NAS y aparato): un desfase entre ellos da hasta 1 s de error hasta el siguiente informe
+  (≤ 10 s). Queda el retraso de red del envío (milisegundos). Aparte: en Morenito los dos aparatos
+  enseñan versiones distintas de la letra (la tableta por líneas, el móvil palabra a palabra); no se
+  ha tocado.
 
 ## 3.6.9 — «Quitar imágenes de Apple Music» (Jorge, 26-nov)
 - Justice sigue vacío en Kalena (lista y página) tras borrar la caché y reabrir. Vídeo de Jorge: en la app
