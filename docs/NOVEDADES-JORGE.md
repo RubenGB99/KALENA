@@ -9,6 +9,9 @@ versión y lo que cambia, sin detalles técnicos.
 ### 3.6.10 — La letra del otro aparato ya no va adelantada (30-nov)
 - Con Kalena Connect, en el aparato que enseña lo que suena en otro, la letra y el tiempo iban un
   segundo por delante. Ya van a la vez que la música.
+- Material: al deslizar la píldora para cambiar de canción, la portada ya no se sale por el borde ni
+  el título se corta a trozos; al soltar, la canción sale entera hacia ese lado y entra la nueva, sin
+  quedarse medio vacía. Y el botón de pausa ya no parpadea a ▶ al cambiar de canción (también en Galaxy).
 - Biblioteca: la lista de artistas (y la de álbumes y canciones) ya no salta hacia atrás sola mientras
   bajas. Pasaba cuando cambiaba algo en Jellyfin, como una foto, y la lista volvía a cargarse desde
   arriba; ahora se recarga donde estás.

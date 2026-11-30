@@ -291,7 +291,8 @@ fun MiniPlayer(
                 contentAlignment = Alignment.Center,
             ) {
                 PlayPauseIcon(
-                    isPlaying = state.isPlaying,
+                    // Playing while the next song loads too (3.6.10, Jorge, 30-nov: it blinked ▶).
+                    isPlaying = state.isPlaying || (state.playWhenReady && state.isBuffering),
                     tint = if (galaxy || material) Sonora.colors.textPrimary else Sonora.colors.background,
                     modifier = Modifier
                         .size(if (material) 28.dp else 26.dp)

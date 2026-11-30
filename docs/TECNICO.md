@@ -445,6 +445,28 @@ ver la lista de comprobación manual más abajo.
   las filas por número (7 columnas en tablet) cambiaban de artistas con cada página de arriba.
 - Pruebas: `ItemsPagingSourceTest.aReloadReachesWhereTheListWas`. Sin comprobar en la tablet.
 
+## En la misma 3.6.10 — La píldora de Material al deslizar (Jorge, 30-nov)
+- Vídeo de Jorge (móvil, Material, píldora «cider»), medido fotograma a fotograma, tres fallos:
+  1. La portada se salía del borde de la píldora al deslizar (su capa se movía ×0,8 sin más recorte
+     que su forma) y los textos se cortaban en el lado de la portada (`clipToBounds` de su columna y
+     de la fila): «enito», «ITO».
+  2. Al soltar con cambio de canción, todo se quedaba donde lo dejó el dedo, medio transparente, con
+     la píldora medio vacía, hasta que llegaba la canción nueva de golpe.
+  3. Al cambiar de canción el botón pasaba a ▶ un momento (`isPlaying` es falso mientras carga).
+- Arreglo (solo «cider»; la píldora clásica igual salvo el botón):
+  1. Portada y textos se mueven juntos (×1) y se dibujan solo dentro de la píldora (su extremo
+     redondeado) y a la izquierda de play: `Modifier.insideRoom` (recorte con `clipPath` en
+     coordenadas de raíz: `pillBox` de la píldora, `controlsLeft` de los controles). Los recortes
+     rectos de la fila y la columna quedan solo mientras se pliega (`folding`) y en la copia
+     (`ghost`).
+  2. Al soltar con cambio, sigue saliendo hacia ese lado (`leaving`, 200 ms, emphasized-accelerate,
+     hasta el ancho de la píldora); la canción nueva la para y entra como antes.
+  3. El botón enseña pausa también mientras carga la siguiente (`isPlaying || playWhenReady &&
+     isBuffering`, como `MaterialTransport`), en Material y en el mini de Galaxy/Kalena (fallo sin
+     cambio de aspecto: en todos los estilos).
+- Sin comprobar: sin compilar ni capturas. Antes de publicar, auditoría del deslizamiento de la
+  píldora en móvil y tablet si la CI lo permite; si no, decir a Jorge que no se ha podido ver.
+
 ## 3.6.9 — «Quitar imágenes de Apple Music» (Jorge, 26-nov)
 - Justice sigue vacío en Kalena (lista y página) tras borrar la caché y reabrir. Vídeo de Jorge: en la app
   de Jellyfin la lista enseña una ilustración (los dos de Justice, estilo GTA), pero **su página no carga
