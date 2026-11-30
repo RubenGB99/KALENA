@@ -13,7 +13,9 @@
 - **3.6.8** publicada (PR #372, run 45844263791; el primer intento lo cortó GitHub): Connect con
   play/pausa que solo pausa y sin el aviso «Sonando en…», FLAC con el decodificador de Google
   (audio saturado en el móvil), vista previa de la letra con letra grande y «Sincronizar letra»
-  por canción. Sin comprobar en los dispositivos de Jorge.
+  por canción. Jorge, 30-nov: Inner Light ya suena bien en el móvil (arreglo del FLAC comprobado). Lo
+  demás, sin comprobar en sus dispositivos. Justice: su foto ya sale en Kalena tras borrar la caché;
+  que la app de Jellyfin no abra artistas sin álbum propio es fallo de esa app, no de Kalena.
 - **3.6.7** publicada (PR #371, run 45720952763): las esquinas de la portada de una playlist al
   volver con el gesto a su tarjeta (sin esquinas cortadas ni el oscuro del hueco). Prueba
   `aBigPlaylistCardKeepsItsFramesCorners` en móvil y tablets. Sin comprobar en el móvil de Jorge.
