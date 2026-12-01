@@ -81,9 +81,20 @@ class WatchActivity : ComponentActivity() {
                 WatchUpdater.checkIfDue(this@WatchActivity)
                 vm.loadPlaylists()
                 vm.loadHome()
+                // In ambient too, once a minute ([AMBIENT_STATE_EVERY_MS]) (3.6.10, Jorge, 29-nov: the watch kept a
+                // song from two before; in ambient it asked only with onUpdateAmbient, which the
+                // watch may not call, and a lost news from the phone was never put right).
+                var lastAsked = 0L
                 while (true) {
-                    if (!ambient.value) vm.refreshState()
-                    delay(STATE_EVERY_MS)
+                    val now = System.currentTimeMillis()
+                    var answered = true
+                    if (!ambient.value || now - lastAsked >= AMBIENT_STATE_EVERY_MS) {
+                        answered = vm.refreshState()
+                        lastAsked = System.currentTimeMillis()
+                    }
+                    // Unanswered (the phone waking up, the link found again): asked again soon, not
+                    // in 5 s, so what shows from before is put right sooner after opening.
+                    delay(if (answered) STATE_EVERY_MS else STATE_RETRY_MS)
                 }
             }
         }
@@ -325,6 +336,8 @@ class WatchActivity : ComponentActivity() {
 
     companion object {
         private const val STATE_EVERY_MS = 5_000L
+        private const val AMBIENT_STATE_EVERY_MS = 60_000L
+        private const val STATE_RETRY_MS = 1_000L
         private const val MAIN = "main"
         private const val VOLUME = "volume"
         private const val ASKED_NOTIFICATIONS = "askedNotifications"

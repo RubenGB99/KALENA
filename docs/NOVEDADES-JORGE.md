@@ -6,6 +6,25 @@ versión y lo que cambia, sin detalles técnicos.
 
 ## Versiones nuevas
 
+### 3.6.10 — La letra del otro aparato ya no va adelantada (30-nov)
+- Con Kalena Connect, en el aparato que enseña lo que suena en otro, la letra y el tiempo iban un
+  segundo por delante. Ya van a la vez que la música.
+- Material: al deslizar la píldora para cambiar de canción, la portada ya no se sale por el borde ni
+  el título se corta a trozos; al soltar, la canción sale entera hacia ese lado y entra la nueva, sin
+  quedarse medio vacía. Y el botón de pausa ya no parpadea a ▶ al cambiar de canción (también en Galaxy).
+- Biblioteca: la lista de artistas (y la de álbumes y canciones) ya no salta hacia atrás sola mientras
+  bajas. Pasaba cuando cambiaba algo en Jellyfin, como una foto, y la lista volvía a cargarse desde
+  arriba; ahora se recarga donde estás.
+- La letra que elegiste o editaste a mano manda: es la misma en el móvil y en la tablet, y lrc.red ya
+  no la cambia. Morenito vuelve a tener en todos lados la de QQ Music.
+- Reloj (1.16.3): si un aviso del móvil sobre lo que suena no llega al reloj, se vuelve a intentar, y el
+  reloj también pregunta con la pantalla en reposo (una vez por minuto) y, al abrirlo, vuelve a preguntar
+  enseguida si el móvil no contesta a la primera. Así no debería quedarse con una canción de antes
+  (como Inner Light mientras sonaba Morenito). Sin confirmar: si vuelve a pasar, avisa.
+- Reloj (1.16.3): al parar la música y cerrar Kalena en el móvil, el reloj ya no sigue como si sonara.
+  El móvil se lo dice al momento, y si el reloj pasa más de un minuto sin noticias del móvil, le
+  pregunta; si no contesta, lo da por parado.
+
 ### 3.6.9 — Quitar imágenes de Apple Music (26-nov)
 - En la página de un artista, menú ⋮ › «Quitar imágenes de Apple Music» (solo administradores): quita de
   Jellyfin la foto, la foto ancha y el logo que puso Kalena, y no los vuelve a poner. Pruébalo con Justice

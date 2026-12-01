@@ -46,6 +46,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.geometry.isSpecified
+import androidx.compose.ui.graphics.drawscope.clipPath
+import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.util.VelocityTracker
@@ -100,6 +104,9 @@ private fun lerpDp(a: Dp, b: Dp, t: Float): Dp = a + (b - a) * t
  * change song, else they spring back (spatial-fast). A new song comes in from the side it was
  * changed to: the cover from 18 dp inside its frame, the texts from 28, fading in, 380 ms
  * emphasized-decelerate, the texts 40 ms later (`animateMini`).
+ * Cider (3.6.10, Jorge, 30-nov): the cover moves with the texts (×1), both only inside the pill and
+ * left of play (`insideRoom`); a swipe that changes song goes on out of the pill (200 ms,
+ * emphasized-accelerate) until the new one comes in; play shows «pause» while the next one loads.
  */
 @Composable
 fun MaterialMiniPlayer(
@@ -148,12 +155,29 @@ fun MaterialMiniPlayer(
     var lastIndex by remember { mutableStateOf(state.currentIndex) }
     // The drag sideways (px, the finger's).
     var dragX by remember { mutableStateOf(0f) }
+    // What moves the pill sideways on its own (its way out after a swipe that changes song, or back
+    // to its place) and the late way back: stopped by a new song or a new drag (3.6.10).
+    var leaving by remember { mutableStateOf<kotlinx.coroutines.Job?>(null) }
+    var late by remember { mutableStateOf<kotlinx.coroutines.Job?>(null) }
+    fun slideTo(target: Float, spec: androidx.compose.animation.core.AnimationSpec<Float>) {
+        leaving?.cancel()
+        val from = dragX
+        leaving = scope.launch { Animatable(from).animateTo(target, spec) { dragX = value } }
+    }
+    // Where the moving cover and texts are (root px), for [insideRoom].
+    val coverAt = remember { mutableStateOf(androidx.compose.ui.geometry.Offset.Unspecified) }
+    val textsAt = remember { mutableStateOf(androidx.compose.ui.geometry.Offset.Unspecified) }
+    // Where the moving cover and texts may show (cider): the pill, up to play (root px).
+    var pillBox by remember { mutableStateOf(androidx.compose.ui.geometry.Rect.Zero) }
+    var controlsLeft by remember { androidx.compose.runtime.mutableFloatStateOf(Float.NaN) }
     val reduceMotion = com.rubengb.kalena.ui.theme.Sonora.visual.reduceMotion
     LaunchedEffect(song.id, state.currentIndex) {
         if (song.id == lastId) { lastIndex = state.currentIndex; return@LaunchedEffect }
         val d = sign((state.currentIndex - lastIndex).toFloat())
         lastId = song.id
         lastIndex = state.currentIndex
+        leaving?.cancel()
+        leaving = null
         dragX = 0f
         if (d == 0f || reduceMotion) {
             artX.snapTo(0f); textX.snapTo(0f); artA.snapTo(1f); textA.snapTo(1f)
@@ -182,14 +206,18 @@ fun MaterialMiniPlayer(
 
     val interactive = if (ghost) Modifier.clearAndSetSemantics {} else Modifier
         .then(if (cider) Modifier else Modifier.materialGlass(shape, GlassKind.MINI))
-        .onGloballyPositioned { morph.miniBounds = it.rectInRoot() }
+        .onGloballyPositioned { morph.miniBounds = it.rectInRoot(); pillBox = it.rectInRoot() }
         .pointerInput(song.id) {
             var vertical = false
             var horizontal = false
             var total = androidx.compose.ui.geometry.Offset.Zero
             val tracker = VelocityTracker()
             detectDragGestures(
-                onDragStart = { vertical = false; horizontal = false; total = androidx.compose.ui.geometry.Offset.Zero; tracker.resetTracking() },
+                onDragStart = {
+                    vertical = false; horizontal = false; total = androidx.compose.ui.geometry.Offset.Zero; tracker.resetTracking()
+                    // A new drag takes the pill where it is (nothing else moves it meanwhile).
+                    leaving?.cancel(); late?.cancel()
+                },
                 onDragEnd = {
                     when {
                         vertical && !morph.swipeOpens -> onExpand()
@@ -206,32 +234,30 @@ fun MaterialMiniPlayer(
                                 (abs(dxDp) > 70f || (abs(vx) > 0.4f && sign(vx) == sign(dxDp)))
                             if (restart) {
                                 container.player.seekTo(0L)
-                                val from = dragX
-                                scope.launch { Animatable(from).animateTo(0f, MaterialSprings.spatialFast()) { dragX = value } }
+                                slideTo(0f, MaterialSprings.spatialFast())
                             } else if (can && (abs(dxDp) > 70f || (abs(vx) > 0.4f && sign(vx) == sign(dxDp)))) {
                                 // The new song's entrance plays from where it is (LaunchedEffect above).
                                 // Always the song before, never «the start of this one» (which kept
                                 // the same song, and the mini stuck to the side).
                                 val was = song.id
                                 if (dxDp < 0) container.player.next() else container.player.previousSong()
-                                scope.launch {
+                                // On out of the pill the way it went (Jorge, 30-nov: it stayed half-way,
+                                // faded, with the pill half empty until the new song came in at once).
+                                if (cider && !reduceMotion) slideTo(sign(dxDp) * maxOf(pillBox.width, size.width.toFloat()), tween(200, easing = EmphasizedAccelerate))
+                                late?.cancel()
+                                late = scope.launch {
                                     delay(700)
-                                    if (lastId == was && dragX != 0f) {
-                                        val from = dragX
-                                        Animatable(from).animateTo(0f, MaterialSprings.spatialFast()) { dragX = value }
-                                    }
+                                    if (lastId == was && dragX != 0f) slideTo(0f, MaterialSprings.spatialFast())
                                 }
                             } else {
-                                val from = dragX
-                                scope.launch { Animatable(from).animateTo(0f, MaterialSprings.spatialFast()) { dragX = value } }
+                                slideTo(0f, MaterialSprings.spatialFast())
                             }
                         }
                     }
                 },
                 onDragCancel = {
                     if (vertical && morph.swipeOpens) morph.settle(false, 0f)
-                    val from = dragX
-                    scope.launch { Animatable(from).animateTo(0f, MaterialSprings.spatialFast()) { dragX = value } }
+                    slideTo(0f, MaterialSprings.spatialFast())
                 },
                 onDrag = { change, amount ->
                     change.consume()
@@ -266,6 +292,9 @@ fun MaterialMiniPlayer(
             )
         }
 
+        // Playing while the next song loads too: the button no longer blinks ▶ at each change
+        // (3.6.10, Jorge, 30-nov), as the full player (MaterialTransport) already did.
+        val playingShown = state.isPlaying || (state.playWhenReady && state.isBuffering)
         val duration = state.durationMs.takeIf { it > 0 } ?: song.durationMs
         val fraction = if (duration > 0) (position.toFloat() / duration).coerceIn(0f, 1f) else 0f
         // The line of progress (Jorge, 3-nov: a dash under the cover that hardly said where the
@@ -307,12 +336,14 @@ fun MaterialMiniPlayer(
                 Modifier
                     .size(artSize)
                     .then(if (ghost) Modifier else Modifier.onGloballyPositioned { morph.miniArt = it.rectInRoot() })
+                    .then(if (cider && k == 0f && !ghost) Modifier.insideRoom(coverAt, { pillBox }, { controlsLeft }) else Modifier)
                     .graphicsLayer {
                         // While the player opens or closes, the travelling cover is drawn by the morph,
                         // once it has its picture; until then the mini's own (in the growing box, the
                         // ghost's) stays: the audit, 13-nov, measured a first frame with no cover at all.
                         alpha = if (morph.travellerShown && (ghost || morph.progress.value > 0f)) 0f else fadeOf(dragX)
-                        translationX = dragX * 0.8f
+                        // Cider: with the texts, as one (3.6.10); the classic mini as before.
+                        translationX = if (cider) dragX else dragX * 0.8f
                     }
                     // Folded, the cover is a button of its own, with its shadow (piece 1): a round one (the
                     // cookie's own outline, concave, cost 100 s a frame to shadow in the tests).
@@ -334,13 +365,18 @@ fun MaterialMiniPlayer(
             }
             if (cider) {
                 // Everything but the cover, fading on its own clock while it folds (piece 1).
-                Row(Modifier.weight(1f).clipToBounds().graphicsLayer { alpha = contentAlpha().coerceIn(0f, 1f) }, verticalAlignment = Alignment.CenterVertically) {
+                // Clipped only while folding: at rest the texts move in [insideRoom] (3.6.10: cut at
+                // the cover's side, they read «enito» while the cover slid out of the pill).
+                val folding = k > 0f || narrow() > 0f || ghost
+                Row(Modifier.weight(1f).then(if (folding) Modifier.clipToBounds() else Modifier).graphicsLayer { alpha = contentAlpha().coerceIn(0f, 1f) }, verticalAlignment = Alignment.CenterVertically) {
                     Spacer(Modifier.width(12.dp))
                     Column(
-                        Modifier.weight(1f).clipToBounds().graphicsLayer {
-                            translationX = dragX + textX.value
-                            alpha = fadeOf(dragX) * textA.value
-                        },
+                        Modifier.weight(1f)
+                            .then(if (folding) Modifier.clipToBounds() else Modifier.insideRoom(textsAt, { pillBox }, { controlsLeft }))
+                            .graphicsLayer {
+                                translationX = dragX + textX.value
+                                alpha = fadeOf(dragX) * textA.value
+                            },
                     ) {
                         com.rubengb.kalena.ui.components.MarqueeText(song.title, MaterialTheme.typography.titleMedium, scheme.onSurface, Modifier.fillMaxWidth())
                         com.rubengb.kalena.ui.components.MarqueeText(song.artistLine, MaterialTheme.typography.bodyMedium, scheme.onSurfaceVariant, Modifier.fillMaxWidth())
@@ -364,10 +400,10 @@ fun MaterialMiniPlayer(
                     // the classic mini's «next» does (width 96 → 0, fading twice as fast).
                     val n = narrow().coerceIn(0f, 1f)
                     if (n < 1f) {
-                        Box(Modifier.width(lerpDp(104.dp, 0.dp, n)).clipToBounds().graphicsLayer { alpha = (1f - narrow().coerceIn(0f, 1f) * 2f).coerceIn(0f, 1f) }) {
+                        Box(Modifier.width(lerpDp(104.dp, 0.dp, n)).clipToBounds().onGloballyPositioned { controlsLeft = it.rectInRoot().left }.graphicsLayer { alpha = (1f - narrow().coerceIn(0f, 1f) * 2f).coerceIn(0f, 1f) }) {
                             Row(Modifier.requiredWidth(104.dp), verticalAlignment = Alignment.CenterVertically) {
                                 Spacer(Modifier.width(8.dp))
-                                CiderPlay(state.isPlaying, touchable = !ghost && controlsOn && n < 0.5f, onClick = container.player::togglePlayPause)
+                                CiderPlay(playingShown, touchable = !ghost && controlsOn && n < 0.5f, onClick = container.player::togglePlayPause)
                                 MiniControl("skip_next", "Siguiente", touchable = !ghost && controlsOn && state.hasNext && n < 0.5f, dimmed = !state.hasNext, onClick = container.player::next)
                             }
                         }
@@ -401,8 +437,8 @@ fun MaterialMiniPlayer(
                     Spacer(Modifier.width(lerpDp(12.dp, 0.dp, f)))
                 }
                 MiniControl(
-                    if (state.isPlaying) "pause" else "play_arrow",
-                    if (state.isPlaying) "Pausar" else "Reproducir",
+                    if (playingShown) "pause" else "play_arrow",
+                    if (playingShown) "Pausar" else "Reproducir",
                     touchable = !ghost,
                     dimmed = false,
                     onClick = container.player::togglePlayPause,
@@ -474,3 +510,40 @@ private fun MiniControl(icon: String, label: String, touchable: Boolean, dimmed:
         MSym(icon, fill = true, tint = scheme.onSurface.copy(alpha = if (dimmed) 0.38f else 1f))
     }
 }
+
+/**
+ * Draws this (moving: the cider mini's cover and texts while they slide) only inside the pill
+ * [pill] (its rounded left end) and left of play ([controlsLeft]), both in root px (3.6.10, Jorge,
+ * 30-nov: the cover slid out over the pill's edge, and the texts were cut at the cover's side).
+ * Before it is measured, its own box (as the plain clip before).
+ */
+private fun Modifier.insideRoom(
+    /** Where this is (root px): kept by the caller (remembered), as it is not measured again on every rebuild. */
+    at: androidx.compose.runtime.MutableState<androidx.compose.ui.geometry.Offset>,
+    pill: () -> androidx.compose.ui.geometry.Rect,
+    controlsLeft: () -> Float,
+): Modifier =
+    this
+        .onGloballyPositioned { at.value = it.rectInRoot().topLeft }
+        .drawWithContent {
+            val me = at.value
+            val p = pill()
+            val right = controlsLeft()
+            if (p.isEmpty || right.isNaN() || !me.isSpecified) {
+                // Not measured yet: its own box, as the plain clip it replaces.
+                clipRect { this@drawWithContent.drawContent() }
+                return@drawWithContent
+            }
+            val r = androidx.compose.ui.geometry.CornerRadius(p.height / 2f)
+            val room = androidx.compose.ui.graphics.Path().apply {
+                addRoundRect(
+                    androidx.compose.ui.geometry.RoundRect(
+                        left = p.left - me.x, top = p.top - me.y, right = right - me.x, bottom = p.bottom - me.y,
+                        topLeftCornerRadius = r, bottomLeftCornerRadius = r,
+                        topRightCornerRadius = androidx.compose.ui.geometry.CornerRadius.Zero,
+                        bottomRightCornerRadius = androidx.compose.ui.geometry.CornerRadius.Zero,
+                    ),
+                )
+            }
+            clipPath(room) { this@drawWithContent.drawContent() }
+        }

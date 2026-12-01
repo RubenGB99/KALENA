@@ -52,7 +52,7 @@ class OnlineLyrics(client: OkHttpClient, private val json: Json) {
         else -> r
     }
 
-    /** lrc.red's, only by syllables: the only lyrics that go over those edited by hand (3.1.4). */
+    /** lrc.red's, only by syllables (until 3.6.10 they went over lyrics edited by hand; now nothing does). */
     suspend fun findRed(song: Song): OnlineResult = when (val r = find(song)) {
         is OnlineResult.Found -> if (bySyllables(r.lyrics)) r else OnlineResult.NotFound
         else -> r

@@ -183,6 +183,7 @@ class NowPlayingListener : WearableListenerService() {
                 NowPlayingIcon.state(applicationContext, state)
                 LastSong.remember(applicationContext, state)
                 LiveState.publish(state)
+                PhoneWatchdog.heard(applicationContext, state)
             }
         }
     }

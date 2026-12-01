@@ -500,10 +500,12 @@ class WatchViewModel(app: Application) : AndroidViewModel(app) {
         _ui.update { it.copy(saving = null) }
     }
 
-    /** What is playing now (asked every few seconds while the watch shows Kalena). */
-    suspend fun refreshState() {
-        if (WatchSpeaker.active) return
-        call(quiet = true) { link.state() }?.let { apply(it) }
+    /** What is playing now (asked every few seconds while the watch shows Kalena). Whether the phone answered. */
+    suspend fun refreshState(): Boolean {
+        if (WatchSpeaker.active) return true
+        val r = call(quiet = true) { link.state() } ?: return false
+        apply(r)
+        return true
     }
 
     fun play(item: WearItem, startIndex: Int = 0, shuffle: Boolean = false, newestFirst: Boolean = false) {
@@ -681,6 +683,7 @@ class WatchViewModel(app: Application) : AndroidViewModel(app) {
         // The watch face's icon follows what plays (also if a message from the phone got lost).
         NowPlayingIcon.sync(app, state.isPlaying && state.songId != null, state.title, state.artist)
         NowPlayingIcon.state(app, state)
+        if (!local) PhoneWatchdog.heard(app, state)
         when {
             state.songId != null -> withContext(Dispatchers.IO) { LastSong.remember(app, state) }
             // The phone has nothing saved either (first use, signed out): «Nada sonando».

@@ -147,3 +147,78 @@ object RecentSearches {
         }
     }
 }
+
+/**
+ * The phone says what plays again every 20 s while it plays (WearStatePusher on the phone). When
+ * the watch shows it playing and hears nothing for a while (Kalena closed on the phone, the link
+ * lost: Jorge, 30-nov, «el reloj va por libre y sale como que sigue reproduciendo»), it asks the
+ * phone; with no answer, it is shown stopped (the face's icon, «Sesión de música» and Kalena's
+ * screen), as nothing the watch can reach is playing (3.6.10, watch 1.16.3). A WorkManager job,
+ * not a timer in memory: with Kalena closed on the watch its process may go at any moment.
+ */
+object PhoneWatchdog {
+    /** Silence after which the phone is asked (with the job moved on at most every [MOVE_EVERY_MS]). */
+    const val QUIET_MS = 90_000L
+    private const val MOVE_EVERY_MS = 30_000L
+    private const val WORK = "kalena-phone-watchdog"
+
+    @Volatile private var last: WearState? = null
+    @Volatile private var movedAt = 0L
+
+    /** The phone's state was heard (pushed or answered). */
+    fun heard(context: Context, state: WearState) {
+        val app = context.applicationContext
+        last = state
+        val work = androidx.work.WorkManager.getInstance(app)
+        if (state.isPlaying && state.songId != null && !WatchSpeaker.active) {
+            val now = System.currentTimeMillis()
+            if (now - movedAt < MOVE_EVERY_MS) return
+            movedAt = now
+            work.enqueueUniqueWork(
+                WORK, androidx.work.ExistingWorkPolicy.REPLACE,
+                androidx.work.OneTimeWorkRequestBuilder<PhoneWatchdogWorker>()
+                    .setInitialDelay(QUIET_MS, java.util.concurrent.TimeUnit.MILLISECONDS).build(),
+            )
+        } else {
+            movedAt = 0L
+            work.cancelUniqueWork(WORK)
+        }
+    }
+
+    /** Asks the phone what plays; with no answer, what was shown playing is shown stopped. */
+    internal suspend fun ask(app: Context) {
+        movedAt = 0L
+        if (WatchSpeaker.active) return
+        val answer = try {
+            PhoneLink(app).state().state
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
+        } catch (_: Exception) {
+            null
+        }
+        if (WatchSpeaker.active) return
+        if (answer != null) {
+            // Through the same way as a push: Kalena's screen, the face's icon, «Sesión de música».
+            LiveState.publish(answer)
+            NowPlayingIcon.sync(app, answer.isPlaying && answer.songId != null, answer.title, answer.artist)
+            NowPlayingIcon.state(app, answer)
+            heard(app, answer)
+        } else {
+            last?.takeIf { it.isPlaying }?.copy(isPlaying = false)?.let { stopped ->
+                LiveState.publish(stopped)
+                NowPlayingIcon.state(app, stopped)
+            }
+            last = last?.copy(isPlaying = false)
+            // Kalena's icon on the face and «Sesión de música» go (they only show while playing).
+            NowPlayingIcon.sync(app, false, null, null)
+        }
+    }
+}
+
+/** [PhoneWatchdog]'s job. */
+class PhoneWatchdogWorker(context: Context, params: androidx.work.WorkerParameters) : androidx.work.CoroutineWorker(context, params) {
+    override suspend fun doWork(): Result {
+        PhoneWatchdog.ask(applicationContext)
+        return Result.success()
+    }
+}

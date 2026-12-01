@@ -321,6 +321,169 @@ ver la lista de comprobación manual más abajo.
 - Reproductor, controles y letras: campos de `AppSettings` leídos por `FullPlayer`, `PlayerControls`
   y `LyricsView`. Tema «Negro» (AMOLED) y color dinámico (Material You, Android 12+).; cabecera de artista (`HeroPhoto`): en móvil la cabecera toma la forma de la foto (`aspectRatio(shape.coerceIn(1/1,24, 1))`, la forma se lee al cargarla y hasta entonces se supone cuadrada), así la foto la llena entera y sin nada añadido; en tablet, si la foto mide menos de `WIDE_FIT_BELOW` 1,5 de ancho/alto (leído con `onPicture` de `Artwork` o `onSuccess` de Coil; hasta que carga se supone 16:9 para la ancha de Apple o el fondo de Jellyfin y 1 para la foto), se dibuja entera a todo el alto de la franja (`fillMaxHeight` + `aspectRatio`) con los lados fundidos (máscara `DstIn` en capa `Offscreen`), y a los lados `EdgeSides`: la foto leída a 200 px (`EDGE_SOURCE_PX`), y por cada fila el color medio de su 3 % exterior de cada lado (`EDGE_COLUMN`), promediado con 10 filas arriba y abajo (`EDGE_SMOOTH`; `edgeColours`, probado en `EdgeColoursTest`), pintado en rectángulos hasta el borde de la pantalla y bajo el borde fundido de la foto (`SIDE_FADE` 0,08 con curva de salida rápida); las anchas se recortan como antes (`WIDE_KEEP_TOP`); el degradado (`drawHeroFade`, en la capa propia de la cabecera): desde `SHADOW_FROM` 0,4 el color de la página con `BlendMode.Luminosity` (la foto baja a su luminosidad sin perder tono ni saturación) y desde `TINT_FROM` 0,75 el color de la página normal, ambos con smoothstep de `FADE_STEPS` 10 paradas (`smoothFrom`); sin `Luminosity` (antes de Android 10) solo el color de la página desde `FADE_FROM` 0,5
 
+## 3.6.10 — La letra del espejo de Connect, un segundo adelantada (Jorge, 30-nov)
+- Jorge: «donde se reproduce va bien y en el otro va adelantado». Medido en sus vídeos (24046/24049,
+  móvil y tableta grabando a la vez y pasándose la música tres veces): OCR del tiempo de la barra a
+  10 fps con las marcas de tiempo reales de cada fotograma (los vídeos son de fotogramas variables,
+  la cuenta por número de fotograma engaña) y alineando los vídeos por los cambios de aparato: el
+  espejo va ~1,2 s por delante, en los dos sentidos.
+- Causa: Jellyfin avanza solo la posición de una sesión que suena, un segundo cada segundo desde su
+  último informe (`SessionInfo.StartAutomaticProgress`, `ProgressIncrement`), sin cambiar
+  `LastPlaybackCheckIn`, y avisa por el socket de esos pasos (sin forzar: con el intervalo de
+  1000 ms que pide Kalena, que se apunta al acabar de enviar, llega ~1 de cada 2). `settle` sumaba
+  además el tiempo desde el informe (como mucho el tiempo desde la lectura anterior, ~1-2 s; en la
+  primera, hasta 12 s): la posición ya avanzada se avanzaba otra vez.
+- Arreglo: la posición se ancla solo a los informes del propio aparato. `ConnectDevice.checkIn`
+  guarda `LastPlaybackCheckIn`; `settle` (ahora función de nivel superior, `internal`, probada en
+  `SettleTest`): con la misma canción, sin cambio de pausa y el mismo `checkIn` (solo pasos de
+  Jellyfin), se queda la posición y el momento anteriores (el reloj sigue solo); un informe nuevo
+  llegado por el socket (Jellyfin lo envía forzado al recibirlo) es de ahora, sin relojes; uno no
+  visto llegar (primera lectura, o leído por consulta) va atrasado lo que va del segundo desde el
+  último paso (`staleness`: edad % 1000, `StalenessTest`). Se quita `lastReadAt`.
+- Revisión independiente (30-nov): la primera versión (todo lo empujado = de ahora) dejaba el espejo
+  hasta 1 s atrasado cuando el paso llegaba en un envío por otra causa (actividad de otra sesión
+  del servidor); de ahí el anclaje a los informes.
+- Sin comprobar: no se ha podido compilar ni probar aquí (sin red para Gradle) ni en GitHub (sin
+  presupuesto de Actions hasta el 1-dic); ni en los aparatos de Jorge. Lo que no se ve llegar usa dos
+  relojes (NAS y aparato): un desfase entre ellos da hasta 1 s de error hasta el siguiente informe
+  (≤ 10 s con Kalena; otras apps pueden informar menos a menudo). Si se pierde el envío de un
+  informe (socket reconectando), el primer paso que llega con su `checkIn` se toma como de ahora y
+  puede ir hasta 1 s atrasado hasta el siguiente informe (se deja: no fiarse de los relojes pesa más).
+- El salto pedido desde el espejo (`seekTo`) se da por hecho cuando cambia el `checkIn` (un informe
+  del aparato), no cuando cambia la posición: los pasos de Jellyfin la cambian cada segundo y la
+  barra volvía atrás un momento (revisión independiente, 30-nov). Queda el retraso de red del envío
+  (milisegundos). Las versiones distintas de la letra de Morenito en cada aparato: sección siguiente.
+
+## En la misma 3.6.10 — La letra elegida a mano, la misma en todos los aparatos (Jorge, 30-nov)
+- Jorge: «es la misma canción, tiene que tener la misma letra». Morenito: el móvil enseñaba la de
+  QQ Music · LyricsPlus «(editada)», elegida a mano hace tiempo («Versión de la letra», que se quitó
+  en la 3.1.10), y la tablet la de lrc.red por sílabas. Jorge quiere la de QQ.
+- Causa: `redOverEdited` (3.1.4) ponía la de lrc.red sobre la editada en un aparato y le quitaba la
+  marca en Jellyfin; el otro aparato conservaba su copia editada en `onlineStore` (`onlineFor` no
+  vuelve a buscar las editadas) y la seguía enseñando. Cada uno, la suya.
+- Cambio de regla (decisión de Leo, por Jorge): **la letra elegida o editada a mano manda; lrc.red
+  ya no pasa por encima** (antes, Rubén 11-nov: «prioriza lrc.red… incluso las editadas por mí»).
+  Se quitan `redOverEdited` y `redAsked`; «Mejorar todas las letras» tampoco las toca.
+- `betterOrNot`: con la de Jellyfin editada, la copia del aparato solo si tiene las mismas palabras
+  (guarda las sílabas); si no, la de Jellyfin. Si el aparato tiene una copia editada y Jellyfin no
+  la tiene marcada (se la quitó lrc.red en otro aparato), `putBack` la sube otra vez a Jellyfin con
+  su marca (una vez por sesión y canción; sin permiso o con «Guardar en Jellyfin» apagado, solo en
+  ese aparato), y así vuelve a todos. La marca se escribe antes que el archivo (sin marca, los demás
+  la tomarían por una de lrc.red a sustituir; con marca y sin archivo, los demás ponen su copia
+  ellos mismos). Si la marca no se puede leer (`unknownMarks`), la de Jellyfin, como antes.
+- Riesgo: un aparato que conserve una copia editada antigua que lrc.red sustituyó a propósito en
+  otro (las de Rubén, por su regla de noviembre) la vuelve a poner. Se acepta: la regla nueva es que
+  lo elegido a mano manda.
+- Sin comprobar (sin compilar, como el resto de la 3.6.10). La tablet puede enseñar un momento la de
+  lrc.red guardada en ella antes de leer la de Jellyfin la primera vez.
+
+## En la misma 3.6.10 — El reloj, con una canción de dos antes (Jorge, 29-nov) · reloj 1.16.3
+- Jorge: escuchando desde el móvil (Morenito), Kalena del reloj cerrada en segundo plano; al abrirla
+  desde el icono para pausar, enseñaba Inner Light (dos canciones antes) como sonando. Al pulsar
+  play/pausa se puso al día (la respuesta trae el estado); los botones mandaban bien al móvil.
+- Lo que dice: el reloj no se había enterado de los dos cambios de canción (los avisos del móvil,
+  `WearStatePusher`, no llegaron o no se reintentaron), y al abrir enseñó lo que tenía hasta que su
+  primera pregunta (`refreshState`, que puede tardar unos segundos en despertar el enlace) o la
+  pulsación lo corrigieron. Sin registros: no se puede saber cuál de estos falló.
+- Fallos encontrados y arreglados (revisión independiente, 30-nov):
+  - Móvil, `send`: sin reloj en la lista (reconectando el Bluetooth) contaba como enviado y se
+    apuntaba en `sent`; ahora devuelve null (sin reloj) y no se da por enviado.
+  - Móvil, `push`: un aviso que no llega se reintenta hasta `RETRIES` 5 veces cada `RETRY_MS` 3 s con
+    lo que suene entonces (antes esperaba al siguiente cambio o al reenvío de 20 s, que solo va
+    sonando y si `hasWatch`, que recuerda «no hay reloj» 30 s). Sin reloj (null), no se reintenta.
+  - Móvil: esperas a Wear OS con límite `WEAR_CALL_MS` 5 s (`withTimeoutOrNull`; sin respuesta cuenta
+    como fallo). Una colgada paraba el repaso de cada segundo (reenvío y saltos).
+  - Reloj, `WatchActivity`: en reposo pregunta cada `AMBIENT_STATE_EVERY_MS` 60 s (antes solo con
+    `onUpdateAmbient`, que el reloj puede no llamar); si una pregunta no tiene respuesta, la
+    siguiente va a 1 s (`STATE_RETRY_MS`), no a 5 s (`refreshState` devuelve si contestó).
+  - Reloj, `PhoneLink.phoneNode`: `getCapability` con límite (colgada, paraba las preguntas).
+  - Reloj, `PhoneMirror` («Sesión de música»): la respuesta del play/pausa se publica (`LiveState`,
+    icono, sesión), como hace la pantalla de Kalena.
+- Sin comprobar. Queda: al abrir Kalena en el reloj se ve lo último que sabía durante el segundo o
+  dos que tarda la primera pregunta (cambiarlo sería cambiar el aspecto del reloj; no se toca).
+  Si vuelve a pasar: ¿se arregla solo a los pocos segundos de abrir, sin tocar nada?
+
+## En la misma 3.6.10 — El reloj, «sonando» con todo parado (Jorge, 30-nov) · reloj 1.16.3
+- Jorge: para la música en el móvil, cierra Kalena, y el reloj «va por libre y sale como que sigue
+  reproduciendo aunque no se escuche nada en ningún dispositivo».
+- El reloj solo deja de enseñarlo como sonando si le llega un estado parado. Fallos vistos:
+  - Móvil, `PlaybackService.onDestroy`: el aviso «parado» (`WearNowPlayingNotifier`) esperaba
+    `STOP_AFTER_MS` 4 s y `WearStatePusher.stop()` el respiro de 120 ms y solo si cambió; al cerrar
+    Kalena el proceso puede irse antes. Ahora los dos al momento (`atOnce`, `push(0, force = true)`).
+  - Móvil, `WearNowPlayingNotifier.send`: esperas a Wear OS sin límite; ahora `WEAR_CALL_MS` 5 s.
+  - Si el aviso de la pausa se perdió (ver la sección anterior), nada lo corregía con el móvil cerrado.
+- Reloj: `PhoneWatchdog` (WatchSync.kt). Con el móvil sonando llega su estado cada 20 s; si el reloj
+  lo enseña sonando y no oye nada en `QUIET_MS` 90 s (un trabajo de WorkManager,
+  `PhoneWatchdogWorker`, movido como mucho cada 30 s: un temporizador en memoria moría con el
+  proceso del reloj, revisión independiente), pregunta al móvil (Kalena se abre allí para
+  contestar: sin nada cargado, parado) y, sin respuesta, lo da por parado. Lo publica por el mismo
+  camino que un aviso (`LiveState`, icono de la esfera, «Sesión de música»). Lo alimentan el receptor
+  de avisos (`NowPlayingListener`) y `WatchViewModel.apply` (respuestas del móvil).
+- Sin comprobar. Con el móvil fuera de alcance pero sonando, el reloj lo enseña parado a los 90-120 s.
+
+## En la misma 3.6.10 — La lista de artistas salta atrás al bajar (Jorge, 30-nov)
+- Vídeo de Jorge (tablet, Biblioteca › Artistas): parado en la fila de la J, la cuadrícula salta sola
+  a la de la B (Bonnie Tyler…) con las fotos por cargar. Medido fotograma a fotograma: sin gesto, de
+  un fotograma al siguiente; justo antes cambian fotos de la fila de la J.
+- Causa: un cambio en la biblioteca de Jellyfin (fotos de artista, un escaneo: Jorge reescaneó el
+  29-nov) llega por el socket, `LibraryReload.needed` dice recargar y `refreshTick` hacía listas
+  paginadas nuevas desde arriba (`getRefreshKey` = null) con solo su primera página (60): la
+  cuadrícula se quedaba al final de esa página, la B.
+- Arreglo: `PagingReloader` (en ItemsPagingSource.kt) invalida las fuentes que dio
+  (`LibraryRepository.songsPager/albumsPager/artistsPager(…, reloader)`, `LibraryViewModel`) en vez de
+  hacer listas nuevas. Paging pregunta a la fuente **nueva** `getRefreshKey` con el estado de la
+  vieja: sigue siendo null (desde arriba), pero apunta en `ListPlace` (uno por lista, compartido por
+  sus fuentes) hasta dónde llegar: lo que se miraba (`anchorPosition`, que es la posición en la
+  lista porque siempre empieza arriba) más una página; la recarga lo trae de una vez (como mucho
+  `ListPlace.MAX` 3000; más abajo, desde arriba como antes). Así la lista nueva es igual a la vieja
+  desde el principio: la cuadrícula de Galaxy (claves por artista) y las filas de Material (por número
+  de fila, mismos grupos) se quedan en los mismos. «Aleatorio» (`keepPlace` false): como antes.
+  «Recientes» (`recentFirst`): una carga que pasa de la cabecera sigue en la cola en la misma petición
+  (`seen` quita los repetidos). Cambiar orden o filtro sigue empezando arriba con una página.
+- Revisión independiente (30-nov): la primera versión cargaba desde el sitio con páginas hacia
+  arriba; Paging llama a `getRefreshKey` en la fuente nueva (sin los datos de la vieja), y en Material
+  las filas por número (7 columnas en tablet) cambiaban de artistas con cada página de arriba.
+- Pruebas: `ItemsPagingSourceTest.aReloadReachesWhereTheListWas`. Sin comprobar en la tablet.
+
+## En la misma 3.6.10 — La píldora de Material al deslizar (Jorge, 30-nov)
+- Vídeo de Jorge (móvil, Material, píldora «cider»), medido fotograma a fotograma, tres fallos:
+  1. La portada se salía del borde de la píldora al deslizar (su capa se movía ×0,8 sin más recorte
+     que su forma) y los textos se cortaban en el lado de la portada (`clipToBounds` de su columna y
+     de la fila): «enito», «ITO».
+  2. Al soltar con cambio de canción, todo se quedaba donde lo dejó el dedo, medio transparente, con
+     la píldora medio vacía, hasta que llegaba la canción nueva de golpe.
+  3. Al cambiar de canción el botón pasaba a ▶ un momento (`isPlaying` es falso mientras carga).
+- Arreglo (solo «cider»; la píldora clásica igual salvo el botón):
+  1. Portada y textos se mueven juntos (×1) y se dibujan solo dentro de la píldora (su extremo
+     redondeado) y a la izquierda de play: `Modifier.insideRoom` (recorte con `clipPath` en
+     coordenadas de raíz: `pillBox` de la píldora, `controlsLeft` de los controles). Los recortes
+     rectos de la fila y la columna quedan solo mientras se pliega (`folding`) y en la copia
+     (`ghost`).
+  2. Al soltar con cambio, sigue saliendo hacia ese lado (`leaving`, 200 ms, emphasized-accelerate,
+     hasta el ancho de la píldora); la canción nueva la para y entra como antes.
+  3. El botón enseña pausa también mientras carga la siguiente (`isPlaying || playWhenReady &&
+     isBuffering`, como `MaterialTransport`), en Material y en el mini de Galaxy/Kalena (fallo sin
+     cambio de aspecto: en todos los estilos).
+- Sin comprobar: sin compilar ni capturas. Antes de publicar, auditoría del deslizamiento de la
+  píldora en móvil y tablet si la CI lo permite; si no, decir a Jorge que no se ha podido ver.
+
+## En la misma 3.6.10 — Menos minutos de GitHub Actions (Rubén, 30-nov)
+- Rubén recortó el presupuesto de Actions («optimizar el uso lo máximo»). Medido en el run de la
+  3.6.8 (45844263791): 81 min (build 70,7: pruebas 54,1, versión sin firmar 8,6, debug 4,9, reloj
+  1,9; release 10,1).
+- `android.yml`: solo `workflow_dispatch` (fuera `push` a main, etiquetas y `pull_request`, que
+  lanzaban un run entero en cada subida y se cancelaban a mano); `concurrency` por rama con
+  `cancel-in-progress`; publicando, el job build no hace el APK debug, la versión sin firmar, el AAB
+  ni el reloj (los hace y comprueba el job release); `skip_tests` para publicar sin repetir la
+  suite que ya pasó ese mismo código en su rama.
+- Pruebas en dos a la vez en GitHub (`maxParallelForks = 2`): probado el 1-dic y **quitado**. Con
+  3 GB y con 1,5 GB por tanda la máquina de GitHub se apagó a mitad de la suite (runs 46613627574 y
+  46618417070, «The runner has received a shutdown signal», exit 143); la misma suite, en una sola
+  tanda con la memoria por defecto, había pasado en esa misma imagen (ubuntu-26.04, run de la 3.6.8).
+- Cálculo: comprobar en la rama ~70 min + publicar ~20 min (sin repetir pruebas), frente a ~81 por
+  publicar más los runs automáticos de cada subida.
+- Procedimiento nuevo en CLAUDE.md §4.
+
 ## 3.6.9 — «Quitar imágenes de Apple Music» (Jorge, 26-nov)
 - Justice sigue vacío en Kalena (lista y página) tras borrar la caché y reabrir. Vídeo de Jorge: en la app
   de Jellyfin la lista enseña una ilustración (los dos de Justice, estilo GTA), pero **su página no carga

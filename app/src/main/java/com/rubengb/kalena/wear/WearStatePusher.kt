@@ -89,7 +89,9 @@ class WearStatePusher(context: Context, private val container: AppContainer, pri
         watcher = null
         clock?.cancel()
         clock = null
-        push()
+        // At once and whatever was sent (3.6.10, Jorge, 30-nov: Kalena closed after pausing and the
+        // watch went on as playing): the process may go soon after.
+        push(0, force = true)
     }
 
     /** Pushes the state after a breath (several changes at once go as one), if it changed. */
@@ -107,7 +109,25 @@ class WearStatePusher(context: Context, private val container: AppContainer, pri
             // Only what the watch shows; the position moves by itself there.
             if (!force && sent?.copy(positionMs = 0, positionAt = 0) == now.copy(positionMs = 0, positionAt = 0)) return@launch
             val newSong = sent?.artKey != now.artKey
-            if (send(now)) sent = now
+            var result = send(now)
+            if (result == true) sent = now
+            // Not delivered (the watch reconnecting, Wear OS not answering): tried again a few
+            // times, with what plays then (3.6.10, Jorge, 29-nov: before, a failed news waited for
+            // the next change, or for the resend every 20 s while playing). With no watch at all,
+            // nothing to try again.
+            var tries = 0
+            while (result == false && tries++ < RETRIES) {
+                delay(RETRY_MS)
+                val again = try {
+                    WearStates.build(appContext, container)
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (_: Exception) {
+                    continue
+                }
+                result = send(again)
+                if (result == true) sent = again
+            }
             // The watch will ask for the new cover at once: have it ready (a moving one takes a moment).
             if (newSong && now.artKey != null && nodes?.second?.isNotEmpty() == true) warmArt()
         }
@@ -130,13 +150,20 @@ class WearStatePusher(context: Context, private val container: AppContainer, pri
     /** The volume changed on the phone (buttons, or the watch's − and +). */
     fun volumeChanged() = push(SETTLE_MS)
 
-    /** Sends [state] to the watches; once more with the watches looked up again if that failed. */
-    private suspend fun send(state: WearState): Boolean {
+    /**
+     * Sends [state] to the watches; once more with the watches looked up again if that failed.
+     * Whether it was delivered; null when there is no watch connected.
+     */
+    private suspend fun send(state: WearState): Boolean? {
         val bytes = WearJson.encodeToString(WearState.serializer(), state).encodeToByteArray()
         repeat(2) {
             try {
                 val messages = Wearable.getMessageClient(appContext)
-                watches().forEach { messages.sendMessage(it, WearPaths.STATE_NOW, bytes).await() }
+                val targets = watches()
+                // No watch to send it to is not «sent» (before, it counted as sent and was not sent
+                // again when the watch came back).
+                if (targets.isEmpty()) return null
+                targets.forEach { kotlinx.coroutines.withTimeoutOrNull(WEAR_CALL_MS) { messages.sendMessage(it, WearPaths.STATE_NOW, bytes).await() } ?: error("Wear OS did not send") }
                 return true
             } catch (e: CancellationException) {
                 throw e
@@ -167,7 +194,7 @@ class WearStatePusher(context: Context, private val container: AppContainer, pri
     private suspend fun watches(): List<String> {
         val now = System.currentTimeMillis()
         nodes?.takeIf { now - it.first < NODES_FOR_MS }?.let { return it.second }
-        val found = Wearable.getNodeClient(appContext).connectedNodes.await().map { it.id }
+        val found = (kotlinx.coroutines.withTimeoutOrNull(WEAR_CALL_MS) { Wearable.getNodeClient(appContext).connectedNodes.await() } ?: error("Wear OS did not answer")).map { it.id }
         if (found.isNotEmpty()) nodes = now to found
         return found
     }
@@ -181,6 +208,15 @@ class WearStatePusher(context: Context, private val container: AppContainer, pri
         const val RESEND_MS = 20_000L
         const val NODES_FOR_MS = 60_000L
         const val WATCH_CHECK_MS = 30_000L
+        /**
+         * At most this long for Wear OS to send or to list the watches (3.6.10, Jorge, 29-nov: the
+         * watch showed a song from two before until its play/pause asked the phone). Unanswered,
+         * the once-a-second check stood still on it for good and the watch heard nothing more.
+         */
+        const val WEAR_CALL_MS = 5_000L
+        /** A news not delivered: tried again this many times, this far apart. */
+        const val RETRIES = 5
+        const val RETRY_MS = 3_000L
     }
 }
 

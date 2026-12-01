@@ -3,7 +3,12 @@
 > Para la sesión de Claude Code que siga, que continúa **Leo** (decide sobre todo Kalena, ver
 > `CLAUDE.md` §0). Lee primero `CLAUDE.md` (manda) y luego esto. Siempre en español, sin jerga.
 
-## 0. Ahora (26-nov)
+## 0. Ahora (30-nov)
+- **3.6.10 en el PR #374, sin compilar:** Connect, el espejo iba ~1,2 s adelantado (Jellyfin ya
+  avanza la posición cada segundo). Sin red para Gradle en la sesión y sin minutos de Actions hasta
+  el 1-dic: entonces, recuperar en la rama el flujo de compilar + suite (como `v321-shots.yml`),
+  pasarla, quitar el flujo, fusionar y publicar (sale con la 3.6.9 dentro). Rellenar el run en
+  `docs/CONTEXTO.md`.
 - **3.6.9 fusionada (PR #373) pero SIN PUBLICAR:** el run 45857722181 compiló y pasó las pruebas,
   pero el paso de publicar no arrancó: «an Actions budget is preventing further use» (se acabó el
   presupuesto de GitHub Actions de la cuenta de Rubén). Cuando vuelva a haber minutos (el mes
