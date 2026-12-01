@@ -23,7 +23,8 @@ import retrofit2.Retrofit
 
 /**
  * One song of «Mejorar todas las letras» against a made-up Jellyfin and internet: the lyrics by
- * line in Jellyfin get lrc.red's (saved as words, what an LRC keeps); edited ones are left alone;
+ * line in Jellyfin get lrc.red's (saved as words, what an LRC keeps); edited ones are left alone
+ * (since 3.6.10 whatever lrc.red has);
  * a Jellyfin that does not answer is tried again later.
  */
 class UpgradeSongTest : com.rubengb.kalena.ui.material.MaterialShots() {
@@ -95,18 +96,19 @@ class UpgradeSongTest : com.rubengb.kalena.ui.material.MaterialShots() {
         assertTrue(uploads.single().contains("<00:04.34>Lluvia <00:05.56>neón"))
     }
 
-    /** Rubén, 11-nov, 23:59: lrc.red's go over lyrics edited by hand too. */
-    @Test fun editedLyricsGetLrcRedsAndTheEditIsForgotten() = runBlocking {
-        assertEquals(Upgrade.SAVED, repository(edited = true).upgrade(song))
-        assertEquals(1, uploads.size)
-        assertTrue(uploads.single().contains("<00:04.34>Lluvia <00:05.56>neón"))
-        // The edit's mark emptied first (otherwise its copy would be put back).
-        assertEquals(1, marks.size)
-        println(marks.single())
-        assertTrue(marks.single(), marks.single().contains("\"text\":\"\""))
+    /**
+     * 3.6.10 (Jorge, 30-nov: «es la misma canción, tiene que tener la misma letra», the one picked
+     * by hand): lyrics edited or picked by hand stay, whatever lrc.red has. Until 3.6.10 lrc.red's
+     * went over them (Rubén, 11-nov: by syllables over those edited since 3.1.11, in any timing over
+     * those before).
+     */
+    @Test fun editedLyricsStayEvenWithLrcRedsBySyllables() = runBlocking {
+        assertEquals(Upgrade.KEPT, repository(edited = true).upgrade(song))
+        assertTrue(uploads.isEmpty())
+        assertTrue(marks.isEmpty())
     }
 
-    /** …and the other places never do: without lrc.red, edited lyrics stay. */
+    /** …and when lrc.red has none. */
     @Test fun editedLyricsStayWhenLrcRedHasNone() = runBlocking {
         redHasIt = false
         assertEquals(Upgrade.KEPT, repository(edited = true).upgrade(song))
@@ -114,30 +116,17 @@ class UpgradeSongTest : com.rubengb.kalena.ui.material.MaterialShots() {
         assertTrue(marks.isEmpty())
     }
 
-    /**
-     * Rubén, 12-nov, 12:24: «las letras ya editadas de antes no se cambian a lrc.red, por ejemplo
-     * la de Hasta Los Dientes» (lrc.red has it by line only): edited before 3.1.11, they get
-     * lrc.red's in any timing.
-     */
-    @Test fun editedBeforeGetLrcRedsByLine() = runBlocking {
-        redByLine = true
-        assertEquals(Upgrade.SAVED, repository(edited = true).upgrade(song))
-        assertEquals(1, uploads.size)
-        assertTrue(uploads.single(), uploads.single().contains("[00:04.34]Lluvia neón"))
-        assertTrue(marks.single(), marks.single().contains("\"text\":\"\""))
-    }
-
-    /** Edited since 3.1.11: kept, unless lrc.red has them by syllables (as on 11-nov). */
-    @Test fun editedSinceOnlyGiveWayToSyllables() = runBlocking {
-        editedSince = true
+    /** Edited before 3.1.11 (Hasta Los Dientes) or since, by line or by syllables: kept. */
+    @Test fun editedBeforeOrSinceStay() = runBlocking {
         redByLine = true
         assertEquals(Upgrade.KEPT, repository(edited = true).upgrade(song))
-        assertTrue(uploads.isEmpty())
-        assertTrue(marks.isEmpty())
+        editedSince = true
         redByLine = false
         val r = repository(edited = true)
         r.clearCache()
-        assertEquals(Upgrade.SAVED, r.upgrade(song.copy(id = "s1")))
+        assertEquals(Upgrade.KEPT, r.upgrade(song.copy(id = "s1")))
+        assertTrue(uploads.isEmpty())
+        assertTrue(marks.isEmpty())
     }
 
     /** Not edited, word by word in Jellyfin, lrc.red's only by line: lrc.red's (3.1.11). */
