@@ -97,7 +97,7 @@ tablet». Cada cambio, antes de enseñárselo:
   responder a otra pregunta tampoco.
 - **Presupuesto de Actions recortado** (Rubén, 30-nov: «optimizar el uso lo máximo»). Desde la
   3.6.10 `android.yml` solo corre a mano (ni push ni PR lanzan nada), un run nuevo de la misma rama
-  para el anterior, y las pruebas van en dos a la vez en GitHub. Una versión = **dos runs como
+  para el anterior (las pruebas en dos a la vez apagaron la máquina de GitHub: una sola tanda). Una versión = **dos runs como
   mucho**:
   1. Comprobar en la rama: `gh workflow run android.yml -R RubenGB99/KALENA --ref <rama>`
      (compila móvil, reloj y versión firmable, y pasa la suite). Arreglar y repetir solo si falla.

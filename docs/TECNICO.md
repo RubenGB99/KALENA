@@ -476,10 +476,12 @@ ver la lista de comprobación manual más abajo.
   `cancel-in-progress`; publicando, el job build no hace el APK debug, la versión sin firmar, el AAB
   ni el reloj (los hace y comprueba el job release); `skip_tests` para publicar sin repetir la
   suite que ya pasó ese mismo código en su rama.
-- `app/build.gradle.kts`: con `CI=true`, `maxParallelForks = 2` y `maxHeapSize = 3g` (el runner
-  tiene 4 núcleos y 16 GB; en la sesión, una a una).
-- Cálculo: comprobar en la rama ~35-40 min (si las pruebas bajan a la mitad) + publicar ~20 min,
-  frente a ~81 + los runs automáticos de cada subida. Sin medir todavía con dos a la vez.
+- Pruebas en dos a la vez en GitHub (`maxParallelForks = 2`): probado el 1-dic y **quitado**. Con
+  3 GB y con 1,5 GB por tanda la máquina de GitHub se apagó a mitad de la suite (runs 46613627574 y
+  46618417070, «The runner has received a shutdown signal», exit 143); la misma suite, en una sola
+  tanda con la memoria por defecto, había pasado en esa misma imagen (ubuntu-26.04, run de la 3.6.8).
+- Cálculo: comprobar en la rama ~70 min + publicar ~20 min (sin repetir pruebas), frente a ~81 por
+  publicar más los runs automáticos de cada subida.
 - Procedimiento nuevo en CLAUDE.md §4.
 
 ## 3.6.9 — «Quitar imágenes de Apple Music» (Jorge, 26-nov)

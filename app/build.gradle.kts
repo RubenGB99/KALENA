@@ -92,15 +92,6 @@ android {
         unitTests.isIncludeAndroidResources = true
         // Style Material's pictures (ui.material.*Shots): only with -Pshots, into build/material-shots.
         unitTests.all { test ->
-            // On GitHub (4 cores, 16 GB) the suite runs in two at once (3.6.10, 30-nov: it took 54
-            // minutes of a 70-minute run, one test after another, and Rubén cut the budget). Not here:
-            // the container runs out of memory with Gradle (CLAUDE.md §6).
-            // 1.5 GB each (Gradle's own default, 512 MB, was enough for one): with 3 GB each, the
-            // first try (1-dic) left GitHub's machine without memory and it shut down mid-suite.
-            if (System.getenv("CI") == "true") {
-                test.maxParallelForks = 2
-                test.maxHeapSize = "1536m"
-            }
             if (project.hasProperty("shots")) {
                 test.systemProperty("shots", "1")
                 if (project.hasProperty("photo")) test.systemProperty("photo", project.property("photo") as String)
