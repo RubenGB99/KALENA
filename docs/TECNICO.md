@@ -338,6 +338,9 @@ ver la lista de comprobación manual más abajo.
   la ve por sílabas al leer la marca otra vez (hasta 5 min, o al cerrar y abrir Kalena). Las voces
   de fondo van palabra a palabra en la copia.
 - Prueba: `LyricsFileTest.syllablesSurviveKalenasOwnCopy`. Sin comprobar en los aparatos.
+- GitHub: `android.yml` en `ubuntu-24.04` en vez de `ubuntu-latest` (ubuntu-26.04): la máquina se
+  apagó a mitad de la suite en 4 de 7 runs entre el 26-nov y el 4-dic (también con una sola tanda:
+  run 47427016967), cada vez un run entero perdido. No es el presupuesto: un run nuevo arrancaba.
 
 ## 3.6.10 — La letra del espejo de Connect, un segundo adelantada (Jorge, 30-nov)
 - Jorge: «donde se reproduce va bien y en el otro va adelantado». Medido en sus vídeos (24046/24049,

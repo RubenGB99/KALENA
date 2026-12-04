@@ -33,7 +33,9 @@ concurrency:
 
 jobs:
   build:
-    runs-on: ubuntu-latest
+    # 24.04, not «latest» (ubuntu-26.04): there the machine shut down in the middle of the suite in 4 of 7 runs
+    # (26-nov to 4-dic, «The runner has received a shutdown signal»), each time a whole run lost.
+    runs-on: ubuntu-24.04
     # 75: with the new Material's tests (3.2.0) the suite alone passed 45 minutes and the run was cut.
     timeout-minutes: 75
     env:
@@ -142,7 +144,9 @@ jobs:
     needs: build
     # Only by hand, on main, with «publish_release» ticked.
     if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.publish_release == true
-    runs-on: ubuntu-latest
+    # 24.04, not «latest» (ubuntu-26.04): there the machine shut down in the middle of the suite in 4 of 7 runs
+    # (26-nov to 4-dic, «The runner has received a shutdown signal»), each time a whole run lost.
+    runs-on: ubuntu-24.04
     timeout-minutes: 45
     # One publication at a time; a second one waits instead of racing (never cancelled halfway).
     concurrency:
