@@ -321,6 +321,20 @@ ver la lista de comprobación manual más abajo.
 - Reproductor, controles y letras: campos de `AppSettings` leídos por `FullPlayer`, `PlayerControls`
   y `LyricsView`. Tema «Negro» (AMOLED) y color dinámico (Material You, Android 12+).; cabecera de artista (`HeroPhoto`): en móvil la cabecera toma la forma de la foto (`aspectRatio(shape.coerceIn(1/1,24, 1))`, la forma se lee al cargarla y hasta entonces se supone cuadrada), así la foto la llena entera y sin nada añadido; en tablet, si la foto mide menos de `WIDE_FIT_BELOW` 1,5 de ancho/alto (leído con `onPicture` de `Artwork` o `onSuccess` de Coil; hasta que carga se supone 16:9 para la ancha de Apple o el fondo de Jellyfin y 1 para la foto), se dibuja entera a todo el alto de la franja (`fillMaxHeight` + `aspectRatio`) con los lados fundidos (máscara `DstIn` en capa `Offscreen`), y a los lados `EdgeSides`: la foto leída a 200 px (`EDGE_SOURCE_PX`), y por cada fila el color medio de su 3 % exterior de cada lado (`EDGE_COLUMN`), promediado con 10 filas arriba y abajo (`EDGE_SMOOTH`; `edgeColours`, probado en `EdgeColoursTest`), pintado en rectángulos hasta el borde de la pantalla y bajo el borde fundido de la foto (`SIDE_FADE` 0,08 con curva de salida rápida); las anchas se recortan como antes (`WIDE_KEEP_TOP`); el degradado (`drawHeroFade`, en la capa propia de la cabecera): desde `SHADOW_FROM` 0,4 el color de la página con `BlendMode.Luminosity` (la foto baja a su luminosidad sin perder tono ni saturación) y desde `TINT_FROM` 0,75 el color de la página normal, ambos con smoothstep de `FADE_STEPS` 10 paradas (`smoothFrom`); sin `Luminosity` (antes de Android 10) solo el color de la página desde `FADE_FROM` 0,5
 
+## 3.6.11 — La letra editada, por sílabas en todos los aparatos (Jorge, 4-dic)
+- Jorge, tras la 3.6.10: Morenito ya tiene la misma letra (la de QQ, editada) en móvil y tablet, pero
+  el móvil la enseña por sílabas (su copia en `onlineStore`) y la tablet palabra a palabra (el LRC
+  de Jellyfin: Jellyfin recorta cada trozo y las sílabas llegarían pegadas, `LrcWriter`).
+- La marca de editada (`EditMark`, displayPreferences `kalena-ed-…` del usuario) guarda además
+  `syl`: la copia escrita trozo a trozo (`LrcWriter.write(…, keepSyllables = true)`, `pieces`), que
+  `LrcParser` lee como sílabas (`splitsWords`). Al leer de Jellyfin una letra editada palabra a
+  palabra, `withEditedMark` usa esa copia si tiene las mismas palabras (`bySyllables`), también en
+  la que trae `[by:]` (antes se devolvía sin leer la marca) y al restaurar.
+- Marcas de antes sin `syl`: el aparato que las tiene por sílabas con las mismas palabras la escribe
+  (`shareSyllables`, una vez por sesión y canción, desde `betterOrNot`). Morenito: al abrirla en el
+  móvil se guarda; luego la tablet la ve por sílabas.
+- Prueba: `LyricsFileTest.syllablesSurviveKalenasOwnCopy`. Sin comprobar en los aparatos.
+
 ## 3.6.10 — La letra del espejo de Connect, un segundo adelantada (Jorge, 30-nov)
 - Jorge: «donde se reproduce va bien y en el otro va adelantado». Medido en sus vídeos (24046/24049,
   móvil y tableta grabando a la vez y pasándose la música tres veces): OCR del tiempo de la barra a

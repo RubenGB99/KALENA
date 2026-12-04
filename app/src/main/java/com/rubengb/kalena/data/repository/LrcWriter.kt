@@ -17,25 +17,29 @@ import com.rubengb.kalena.domain.model.LyricsSync
  */
 object LrcWriter {
 
-    fun write(lyrics: Lyrics): String = buildString {
+    /**
+     * [keepSyllables]: syllables as pieces of their own (`<t>Ca<t>sa…`), for Kalena's own copy of
+     * lyrics edited by hand kept in Jellyfin's user storage (3.6.11), never for Jellyfin's file.
+     */
+    fun write(lyrics: Lyrics, keepSyllables: Boolean = false): String = buildString {
         // Lyrics edited in Kalena say so, so the internet never replaces them (on any device). Only
         // in timed lyrics: a file without times is read as plain text and the tag would show.
         if (lyrics.edited && lyrics.sync != LyricsSync.NONE) append("[by:").append(Lyrics.EDITED_MARK).append("]\n")
         for (line in lyrics.lines) {
-            appendLine(lyrics.sync, line, line.startMs)
+            appendLine(lyrics.sync, line, line.startMs, keepSyllables)
             val back = line.background?.takeIf { it.text.isNotBlank() } ?: continue
             // Always after its line, never at the same time (Jellyfin orders the lines by time).
             val at = line.startMs?.let { maxOf(back.startMs ?: it, it + 10) } ?: back.startMs
-            appendLine(lyrics.sync, inParentheses(back), at)
+            appendLine(lyrics.sync, inParentheses(back), at, keepSyllables)
         }
     }
 
-    private fun StringBuilder.appendLine(sync: LyricsSync, line: LyricLine, start: Long?) {
+    private fun StringBuilder.appendLine(sync: LyricsSync, line: LyricLine, start: Long?, keepSyllables: Boolean = false) {
         if (sync == LyricsSync.NONE || start == null) {
             append(line.text)
         } else {
             append('[').append(stamp(start)).append(']')
-            val words = wordCues(line)
+            val words = if (keepSyllables) pieces(line) else wordCues(line)
             if (sync == LyricsSync.WORD && words.isNotEmpty()) appendWords(line.text, words) else append(line.text)
         }
         append('\n')
@@ -50,6 +54,10 @@ object LrcWriter {
         val t = line.text.trim()
         return if (t.startsWith("(") && t.endsWith(")") && t.length > 2) retext(line, t.substring(1, t.length - 1).trim()) else line
     }
+
+    /** The cues of [line] as they are (syllables apart), in order and within its text. */
+    internal fun pieces(line: LyricLine): List<LyricCue> =
+        line.cues.sortedBy { it.startChar }.filter { it.startChar in 0 until line.text.length && it.endChar > it.startChar }
 
     /** The cues of [line] as whole words: syllables of the same word joined into one cue. */
     internal fun wordCues(line: LyricLine): List<LyricCue> {

@@ -1,6 +1,13 @@
 {
   "versions": [
     {
+      "version": "3.6.11",
+      "date": "2026-12-04",
+      "changes": [
+        { "type": "mejora", "text": "Letras elegidas o editadas a mano: por sílabas en todos tus aparatos, no solo en el que las tenía (Jellyfin solo guarda palabras)" }
+      ]
+    },
+    {
       "version": "3.6.10",
       "date": "2026-11-30",
       "changes": [
