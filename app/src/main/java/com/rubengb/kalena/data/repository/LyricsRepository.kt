@@ -260,7 +260,7 @@ class LyricsRepository(
 
     /** When each line and each of its words start (syllables of a word as one): the same lyrics, timed alike. */
     private fun wordTimes(lyrics: Lyrics): List<Pair<Long?, List<Long>>> =
-        lyrics.lines.map { line -> line.startMs to LrcWriter.wordCues(line).map { it.startMs } }
+        lyrics.cleaned().lines.map { line -> line.startMs to LrcWriter.wordCues(line).map { it.startMs } }
 
     /**
      * Where [lyrics] of [song] come from, for «Información» (Rubén, 12-nov, 18:36: «¿y cómo sé que
