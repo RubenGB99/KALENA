@@ -258,9 +258,14 @@ class LyricsRepository(
 
     private val shareSyllablesDone: MutableSet<String> = ConcurrentHashMap.newKeySet()
 
-    /** When each line and each of its words start (syllables of a word as one): the same lyrics, timed alike. */
+    /**
+     * When each line and each of its words start (syllables of a word as one), in hundredths as an
+     * LRC keeps them (lyrics from the internet come in thousandths): the same lyrics, timed alike.
+     */
     private fun wordTimes(lyrics: Lyrics): List<Pair<Long?, List<Long>>> =
-        lyrics.cleaned().lines.map { line -> line.startMs to LrcWriter.wordCues(line).map { it.startMs } }
+        lyrics.cleaned().lines.map { line -> line.startMs?.let(::hundredths) to LrcWriter.wordCues(line).map { hundredths(it.startMs) } }
+
+    private fun hundredths(ms: Long): Long = ms.coerceAtLeast(0) / 10 * 10
 
     /**
      * Where [lyrics] of [song] come from, for «Información» (Rubén, 12-nov, 18:36: «¿y cómo sé que
