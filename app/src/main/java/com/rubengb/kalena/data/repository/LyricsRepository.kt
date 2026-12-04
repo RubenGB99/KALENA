@@ -251,11 +251,16 @@ class LyricsRepository(
         }
         editedMarks[songId] = mark
         markReadAt[songId] = System.currentTimeMillis()
-        if (mark.syl != null || mark.text != textMark(mine) || mark.lrc != LrcWriter.write(mine)) return
+        val marked = mark.lrc?.let(LrcParser::fromFile)
+        if (mark.syl != null || mark.text != textMark(mine) || marked == null || wordTimes(marked) != wordTimes(mine)) return
         if (!writeEditedMark(songId, userId, mine, force = true, since = true)) shareSyllablesDone -= songId
     }
 
     private val shareSyllablesDone: MutableSet<String> = ConcurrentHashMap.newKeySet()
+
+    /** When each line and each of its words start (syllables of a word as one): the same lyrics, timed alike. */
+    private fun wordTimes(lyrics: Lyrics): List<Pair<Long?, List<Long>>> =
+        lyrics.lines.map { line -> line.startMs to LrcWriter.wordCues(line).map { it.startMs } }
 
     /**
      * Where [lyrics] of [song] come from, for «Información» (Rubén, 12-nov, 18:36: «¿y cómo sé que
@@ -459,7 +464,7 @@ class LyricsRepository(
         // The same lyrics: the same words at the same times (another version with the same words
         // and other times, picked later on another device, keeps its own).
         if (textMark(parsed) != textMark(lyrics)) return null
-        if (LrcWriter.write(parsed.copy(edited = true)) != LrcWriter.write(lyrics.copy(edited = true))) return null
+        if (wordTimes(parsed) != wordTimes(lyrics)) return null
         return parsed.copy(edited = true, source = lyrics.source).cleaned()
     }
 
