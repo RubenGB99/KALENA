@@ -92,6 +92,9 @@ android {
         unitTests.isIncludeAndroidResources = true
         // Style Material's pictures (ui.material.*Shots): only with -Pshots, into build/material-shots.
         unitTests.all { test ->
+            // 3.6.11: a known heap for the suite (Gradle's default, 512 MB, left Robolectric
+            // collecting garbage most of the time); the machine has room for it beside Gradle.
+            test.maxHeapSize = "2g"
             if (project.hasProperty("shots")) {
                 test.systemProperty("shots", "1")
                 if (project.hasProperty("photo")) test.systemProperty("photo", project.property("photo") as String)
