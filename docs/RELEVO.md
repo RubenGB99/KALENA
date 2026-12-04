@@ -4,6 +4,11 @@
 > `CLAUDE.md` §0). Lee primero `CLAUDE.md` (manda) y luego esto. Siempre en español, sin jerga.
 
 ## 0. Ahora (1-dic)
+- **Pedido por Jorge (4-dic), sin empezar (antes, «la revisión»):**
+  1. Galaxy: cambiar la animación de Identificar (Galaxy es de Jorge: qué animación, a concretar con él).
+  2. Modo coche: un estilo nuevo (a concretar con él).
+  3. Identificar: si la canción identificada ya está en la biblioteca, decirlo (hoy no la busca en
+     Jellyfin). Función: en Galaxy y Material a la vez.
 - **3.6.10 publicada** (1-dic, PR #374, run 46634469511, con la 3.6.9 dentro y el reloj 1.16.3):
   píldora de Material al deslizar, biblioteca que se recarga donde estaba, Connect sin adelanto,
   letra elegida a mano en todos los aparatos, avisos del reloj reintentados y vigilante, «Quitar
