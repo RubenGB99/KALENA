@@ -242,7 +242,16 @@ class LyricsRepository(
             shareSyllablesDone -= songId
             return
         }
-        if (editedMarks[songId]?.syl != null) return
+        // Only onto a mark of these same lyrics (same words, same times) without syllables yet: read
+        // from Jellyfin now, so a version picked later on another device is never put back.
+        val mark = readEditedMark(songId)
+        if (mark == null) {
+            shareSyllablesDone -= songId
+            return
+        }
+        editedMarks[songId] = mark
+        markReadAt[songId] = System.currentTimeMillis()
+        if (mark.syl != null || mark.text != textMark(mine) || mark.lrc != LrcWriter.write(mine)) return
         if (!writeEditedMark(songId, userId, mine, force = true, since = true)) shareSyllablesDone -= songId
     }
 
@@ -447,7 +456,10 @@ class LyricsRepository(
     private fun EditMark.bySyllables(lyrics: Lyrics): Lyrics? {
         if (lyrics.syllables) return null
         val parsed = syl?.let(LrcParser::fromFile)?.takeIf { it.syllables } ?: return null
+        // The same lyrics: the same words at the same times (another version with the same words
+        // and other times, picked later on another device, keeps its own).
         if (textMark(parsed) != textMark(lyrics)) return null
+        if (LrcWriter.write(parsed.copy(edited = true)) != LrcWriter.write(lyrics.copy(edited = true))) return null
         return parsed.copy(edited = true, source = lyrics.source).cleaned()
     }
 

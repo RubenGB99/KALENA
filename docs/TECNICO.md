@@ -331,8 +331,12 @@ ver la lista de comprobación manual más abajo.
   palabra, `withEditedMark` usa esa copia si tiene las mismas palabras (`bySyllables`), también en
   la que trae `[by:]` (antes se devolvía sin leer la marca) y al restaurar.
 - Marcas de antes sin `syl`: el aparato que las tiene por sílabas con las mismas palabras la escribe
-  (`shareSyllables`, una vez por sesión y canción, desde `betterOrNot`). Morenito: al abrirla en el
-  móvil se guarda; luego la tablet la ve por sílabas.
+  (`shareSyllables`, desde `betterOrNot`), solo si la marca leída de Jellyfin en ese momento es de
+  esa misma letra (mismas palabras y mismo LRC por palabras) y aún no tiene `syl`: una versión
+  elegida después en otro aparato no se pisa (revisión independiente, 4-dic). `bySyllables` también
+  exige mismas palabras a los mismos tiempos. Morenito: al abrirla en el móvil se guarda; la tablet
+  la ve por sílabas al leer la marca otra vez (hasta 5 min, o al cerrar y abrir Kalena). Las voces
+  de fondo van palabra a palabra en la copia.
 - Prueba: `LyricsFileTest.syllablesSurviveKalenasOwnCopy`. Sin comprobar en los aparatos.
 
 ## 3.6.10 — La letra del espejo de Connect, un segundo adelantada (Jorge, 30-nov)
