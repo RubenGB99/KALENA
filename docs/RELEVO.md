@@ -11,7 +11,10 @@
   Jorge quiere ver las capturas antes de dar el OK al aspecto de Galaxy.
 - **3.6.25 en marcha** (rama `leo/v3625`, sale de la 3.6.20; PR #383): Identificar en Galaxy con los
   resplandores de Galaxia. Revisión independiente hecha y arreglada. Sin compilar aún.
-- **Aviso programado el 6-dic a las 9:00:** si GitHub ya deja subir artefactos, UNA comprobación de
+- **3.6.30 en marcha** (rama `leo/v3630`, sale de la 3.6.25; PR #384): Coche como Android Auto y
+  Kalena Connect solo para el coche. Revisión independiente hecha y arreglada. Sin compilar aún.
+- **Aviso programado el 6-dic a las 9:00** (ahora sobre `leo/v3630`, con las capturas de las tres:
+  `*SettingsSearch*Shots,*GalaxyIdentify*Shots,*CarShots,*CarTabletShots`): si GitHub ya deja subir artefactos, UNA comprobación de
   `leo/v3625` con `shots=*SettingsSearch*Shots,*GalaxyIdentify*Shots` (ahora admite varias separadas
   por comas); capturas del buscador y de Identificar y vídeo (fotogramas `gid_*.png`) a Jorge; con su
   OK, publicar 3.6.20 (PR #382) y luego 3.6.25 (PR #383). `setGalaxy` de las capturas ya es Galaxy de
