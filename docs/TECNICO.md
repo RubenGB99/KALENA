@@ -857,12 +857,15 @@ Jorge, con su barra WindLion (isla de Kalena) en el Aorus: la isla y el panel de
 (el de volumen y Wi-Fi) salían sin carátula. El panel lo rellena mpv (`--media-controls=yes`,
 `osdep/win32/smtc.cpp`): título y artista de los metadatos y, como imagen, la primera pista de
 imagen con `external-filename` (si es una dirección, `RandomAccessStreamReference.CreateFromUri`).
-Kalena no le daba ninguna. Ahora cada canción se carga con su portada como `cover-art-files`
-(opción por archivo de `loadfile`, también la que espera detrás para ir sin corte), con la
-dirección de imagen de Jellyfin (300 px, sin token: las imágenes no lo necesitan). Con `--no-video`
-nunca se dibuja; solo la usa el panel. Las emisoras, sin carátula (su sonido no va a Jellyfin).
+Kalena no le daba ninguna. Ahora, al empezar cada canción (evento `file-loaded`), se le añade su
+portada como pista de imagen (`video-add <url> auto`, asíncrono, por una tercera conexión solo para
+eso: una imagen lenta nunca retrasa la canción ni bloquea las órdenes, y las canciones siguen sin
+corte). La dirección es la imagen de Jellyfin (300 px, sin token: las imágenes no lo necesitan).
+Con `--no-video` nunca se dibuja; solo la usa el panel. Solo en Windows; las emisoras, sin carátula.
 `Engine.load/loadAt(…, cover)` con valor por defecto que llama a los de siempre (los motores de
-prueba no cambian). Sin comprobar: el nombre «Aplicación desconocida» del panel (es mpv.exe sin
+prueba no cambian). Revisión independiente: descartado ponerla como `cover-art-files` al cargar,
+porque mpv espera a esa imagen antes de empezar la canción (podía meter cortes entre canciones).
+Sin comprobar: el nombre «Aplicación desconocida» del panel (es mpv.exe sin
 identidad de app); se verá en el PC de Jorge.
 
 ## 3.5.0 y Windows 1.10.0 — Kalena Connect retoma en vez de seguir solo (Jorge, 24-nov)

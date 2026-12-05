@@ -80,6 +80,8 @@ class MpvEngine(mpvPath: File, volume: Int) : Engine {
     private var process: Process
     private val orders: Channel
     private val events: Channel
+    /** Third connection, only for the covers (Windows): its slow answers never hold the orders. */
+    private val extras: Channel?
     private val ids = AtomicInteger(1)
     @Volatile override var listener: (Engine.Event) -> Unit = {}
 
@@ -105,8 +107,10 @@ class MpvEngine(mpvPath: File, volume: Int) : Engine {
             connect()
         }
         events = connect()
+        extras = if (windows) runCatching { connect() }.getOrNull() else null
         // The orders' connection only answers; the events' one reports what is observed.
         command("disable_event", "all")
+        extras?.let { x -> synchronized(x) { readReply(x, writeOrder(x, listOf(JsonPrimitive("disable_event"), JsonPrimitive("all")), async = false)) } }
         // Next and previous (keys or the media panel) are Kalena's: its queue decides.
         listOf("NEXT", "MEDIA_NEXT", "MBTN_FORWARD").forEach { runCatching { command("keybind", it, "script-message kalena-next") } }
         listOf("PREV", "MEDIA_PREV", "MBTN_BACK").forEach { runCatching { command("keybind", it, "script-message kalena-previous") } }
@@ -125,26 +129,57 @@ class MpvEngine(mpvPath: File, volume: Int) : Engine {
 
     override fun loadAt(url: String, seconds: Double) = loadAt(url, seconds, null)
 
-    // The cover goes as the song's own «cover art» file: mpv hands its address to Windows' media panel
-    // (with --no-video it is never drawn). %N% marks the value's length, so no character in it can
-    // break the list of options.
-    private fun coverOption(cover: String?): String? = cover?.let { "cover-art-files=%${it.toByteArray(Charsets.UTF_8).size}%$it" }
+    // The cover reaches Windows' media panel as an extra picture track of the song (mpv's panel shows the
+    // first one it finds; with --no-video it is never drawn). It is added once the song has started
+    // («file-loaded»), asynchronously and from the events' connection, so a slow picture never delays the
+    // song nor blocks the orders: songs keep following without a gap. Only on Windows.
+    private val covers = java.util.concurrent.ConcurrentHashMap<String, String>()
+
+    private fun remember(url: String, cover: String?) {
+        if (!windows || cover == null) return
+        if (covers.size > 300) covers.clear()
+        covers[url] = cover
+    }
 
     override fun load(url: String, replace: Boolean, cover: String?) {
-        val mode = JsonPrimitive(if (replace) "replace" else "append")
-        val options = coverOption(cover)
-        if (options == null) command("loadfile", JsonPrimitive(url), mode)
-        else command("loadfile", JsonPrimitive(url), mode, JsonPrimitive(-1), JsonPrimitive(options))
+        remember(url, cover)
+        command("loadfile", JsonPrimitive(url), JsonPrimitive(if (replace) "replace" else "append"))
     }
 
     override fun loadAt(url: String, seconds: Double, cover: String?) {
-        val options = listOfNotNull("start=${"%.3f".format(java.util.Locale.ROOT, seconds)}", coverOption(cover)).joinToString(",")
-        command("loadfile", JsonPrimitive(url), JsonPrimitive("replace"), JsonPrimitive(-1), JsonPrimitive(options))
+        remember(url, cover)
+        command("loadfile", JsonPrimitive(url), JsonPrimitive("replace"), JsonPrimitive(-1), JsonPrimitive("start=${"%.3f".format(java.util.Locale.ROOT, seconds)}"))
     }
 
-    override fun loadOutside(url: String) {
-        // Only for this file: no header at all (the session's goes to Jellyfin only).
-        command("loadfile", JsonPrimitive(url), JsonPrimitive("replace"), JsonPrimitive(-1), JsonPrimitive("http-header-fields=\"\""))
+    private fun addCover() {
+        val x = extras ?: return
+        if (covers.isEmpty()) return
+        Thread({
+            runCatching {
+                val path = (request(orders, JsonPrimitive("get_property"), JsonPrimitive("path")) as? JsonPrimitive)?.contentOrNull ?: return@Thread
+                val cover = covers[path] ?: return@Thread
+                // Order and answer one after the other on its own connection (a pipe does one thing at a time).
+                synchronized(x) { readReply(x, writeOrder(x, listOf(JsonPrimitive("video-add"), JsonPrimitive(cover), JsonPrimitive("auto")), async = true)) }
+            }
+        }, "kalena-mpv-cover").apply { isDaemon = true }.start()
+    }
+
+    private fun writeOrder(c: Channel, args: List<JsonElement>, async: Boolean): Int {
+        val id = ids.getAndIncrement()
+        c.write(buildJsonObject {
+            put("command", JsonArray(args))
+            put("request_id", id)
+            if (async) put("async", true)
+        }.toString())
+        return id
+    }
+
+    private fun readReply(c: Channel, id: Int) {
+        while (true) {
+            val line = c.readLine() ?: return
+            val o = runCatching { json.parseToJsonElement(line) as? JsonObject }.getOrNull() ?: continue
+            if ((o["request_id"] as? JsonPrimitive)?.contentOrNull?.toIntOrNull() == id) return
+        }
     }
 
     override fun removeFromPlaylist(index: Int) {
@@ -170,7 +205,7 @@ class MpvEngine(mpvPath: File, volume: Int) : Engine {
 
     override fun close() {
         runCatching { command("quit") }
-        runCatching { orders.close(); events.close() }
+        runCatching { orders.close(); events.close(); extras?.close() }
         process.destroy()
     }
 
@@ -218,6 +253,7 @@ class MpvEngine(mpvPath: File, volume: Int) : Engine {
                     "kalena-previous" -> Engine.Event.Previous
                     else -> null
                 }
+                "file-loaded" -> { addCover(); null }
                 "end-file" -> if ((o["reason"] as? JsonPrimitive)?.contentOrNull == "error") Engine.Event.Failed("No se ha podido reproducir la canción.") else null
                 else -> null
             }
