@@ -860,6 +860,22 @@ ver la lista de comprobación manual más abajo.
   junto a la barra en la tablet); la copia del mini dentro de la caja se va al 12 % (`GHOST_GONE`,
   antes 25 %, la carátula que vuela la cruzaba) y el reproductor entra del 8 % al 45 % (antes 20–60 %).
 
+## Windows 1.10.1 — la carátula en el panel de medios de Windows (Jorge, 5-dic)
+Jorge, con su barra WindLion (isla de Kalena) en el Aorus: la isla y el panel de medios de Windows
+(el de volumen y Wi-Fi) salían sin carátula. El panel lo rellena mpv (`--media-controls=yes`,
+`osdep/win32/smtc.cpp`): título y artista de los metadatos y, como imagen, la primera pista de
+imagen con `external-filename` (si es una dirección, `RandomAccessStreamReference.CreateFromUri`).
+Kalena no le daba ninguna. Ahora, al empezar cada canción (evento `file-loaded`), se le añade su
+portada como pista de imagen (`video-add <url> auto`, asíncrono, por una tercera conexión solo para
+eso: una imagen lenta nunca retrasa la canción ni bloquea las órdenes, y las canciones siguen sin
+corte). La dirección es la imagen de Jellyfin (300 px, sin token: las imágenes no lo necesitan).
+Con `--no-video` nunca se dibuja; solo la usa el panel. Solo en Windows; las emisoras, sin carátula.
+`Engine.load/loadAt(…, cover)` con valor por defecto que llama a los de siempre (los motores de
+prueba no cambian). Revisión independiente: descartado ponerla como `cover-art-files` al cargar,
+porque mpv espera a esa imagen antes de empezar la canción (podía meter cortes entre canciones).
+Sin comprobar: el nombre «Aplicación desconocida» del panel (es mpv.exe sin
+identidad de app); se verá en el PC de Jorge.
+
 ## 3.5.0 y Windows 1.10.0 — Kalena Connect retoma en vez de seguir solo (Jorge, 24-nov)
 Jorge, con vídeos de la 3.4.0: «no que ponga una canción y se reproduzca en todos lados»; lo que quiere es
 que «cuando abra Kalena salga en el reproductor la canción que estaba escuchando en otro dispositivo y en el
