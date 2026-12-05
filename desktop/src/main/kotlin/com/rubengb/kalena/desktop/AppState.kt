@@ -179,7 +179,9 @@ class AppState(
                 override fun playing(song: Song) { if (!Radio.isRadio(song.id)) scope.launch { jellyfin.reportPlaying(song.id, connect.extra()) } }
                 override fun progress(song: Song, positionMs: Long, paused: Boolean) { if (!Radio.isRadio(song.id)) scope.launch { jellyfin.reportProgress(song.id, positionMs, paused, connect.extra()) } }
                 override fun stopped(song: Song, positionMs: Long) { if (!Radio.isRadio(song.id)) scope.launch { jellyfin.reportStopped(song.id, positionMs) } }
-            }, volume = prefs.volume)
+            }, volume = prefs.volume,
+            // Windows' media panel shows the cover too (Jorge, 5-dic: WindLion's island and the panel had none).
+            coverOf = { s -> if (Radio.isRadio(s.id)) null else s.art?.let { a -> runCatching { jellyfin.imageUrl(a, 300) }.getOrNull() } })
         }
         // A station that fails or drops says so (it is never skipped).
         player?.let { p ->

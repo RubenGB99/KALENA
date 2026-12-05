@@ -107,6 +107,10 @@ versión y lo que cambia, sin detalles técnicos.
 - **Tablet:** al abrir el reproductor desde el mini ya no asoma el mini viejo, el título no se ve cortado y
   el reproductor aparece antes.
 
+### Windows 1.10.1 — la carátula también fuera de Kalena (5-dic)
+- La portada de lo que suena sale ahora en el panel de música de Windows (el del volumen), en la
+  pantalla de bloqueo y en la isla de Kalena de tu barra WindLion. Antes salía solo el título.
+
 ### 3.5.0 y Windows 1.10.0 — Kalena Connect: seguir donde lo dejaste (24-nov)
 - **Al abrir Kalena sale la última canción que escuchaste**, da igual en qué aparato (móvil, tablet o PC):
   en pausa y en el mismo segundo. Le das al play y sigue en ese aparato. Si el PC se apaga o la tablet se

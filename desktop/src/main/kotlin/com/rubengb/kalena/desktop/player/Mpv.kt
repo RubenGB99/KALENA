@@ -31,6 +31,12 @@ interface Engine {
     fun loadOutside(url: String) = load(url, replace = true)
     /** Plays [url] now from [seconds] in (Kalena Connect: the music brought here at the same second). */
     fun loadAt(url: String, seconds: Double) = load(url, replace = true)
+    /**
+     * As [load] and [loadAt], with the address of the song's [cover] (Jellyfin's picture, which needs no
+     * token): Windows' media panel and anything that reads it (WindLion's island, the lock screen) show it.
+     */
+    fun load(url: String, replace: Boolean, cover: String?) = load(url, replace)
+    fun loadAt(url: String, seconds: Double, cover: String?) = loadAt(url, seconds)
     fun removeFromPlaylist(index: Int)
     fun playlistCount(): Int
     fun setPause(paused: Boolean)
@@ -115,12 +121,25 @@ class MpvEngine(mpvPath: File, volume: Int) : Engine {
     private fun start(args: List<String>): Process =
         ProcessBuilder(args).redirectErrorStream(true).redirectOutput(ProcessBuilder.Redirect.DISCARD).start()
 
-    override fun load(url: String, replace: Boolean) {
-        command("loadfile", JsonPrimitive(url), JsonPrimitive(if (replace) "replace" else "append"))
+    override fun load(url: String, replace: Boolean) = load(url, replace, null)
+
+    override fun loadAt(url: String, seconds: Double) = loadAt(url, seconds, null)
+
+    // The cover goes as the song's own «cover art» file: mpv hands its address to Windows' media panel
+    // (with --no-video it is never drawn). %N% marks the value's length, so no character in it can
+    // break the list of options.
+    private fun coverOption(cover: String?): String? = cover?.let { "cover-art-files=%${it.toByteArray(Charsets.UTF_8).size}%$it" }
+
+    override fun load(url: String, replace: Boolean, cover: String?) {
+        val mode = JsonPrimitive(if (replace) "replace" else "append")
+        val options = coverOption(cover)
+        if (options == null) command("loadfile", JsonPrimitive(url), mode)
+        else command("loadfile", JsonPrimitive(url), mode, JsonPrimitive(-1), JsonPrimitive(options))
     }
 
-    override fun loadAt(url: String, seconds: Double) {
-        command("loadfile", JsonPrimitive(url), JsonPrimitive("replace"), JsonPrimitive(-1), JsonPrimitive("start=${"%.3f".format(java.util.Locale.ROOT, seconds)}"))
+    override fun loadAt(url: String, seconds: Double, cover: String?) {
+        val options = listOfNotNull("start=${"%.3f".format(java.util.Locale.ROOT, seconds)}", coverOption(cover)).joinToString(",")
+        command("loadfile", JsonPrimitive(url), JsonPrimitive("replace"), JsonPrimitive(-1), JsonPrimitive(options))
     }
 
     override fun loadOutside(url: String) {

@@ -43,6 +43,8 @@ class Player(
     private val scope: CoroutineScope,
     private val urlOf: (Song) -> String,
     private val report: Reporter = Reporter.None,
+    /** The address of a song's cover, for Windows' media panel (none: the panel shows no picture). */
+    private val coverOf: (Song) -> String? = { null },
     volume: Int = 100,
 ) {
     interface Reporter {
@@ -304,8 +306,8 @@ class Player(
         if (song.isRadio) radioRetries = 0
         when {
             song.isRadio -> engine.loadOutside(urlOf(song))
-            startMs > 0 -> engine.loadAt(urlOf(song), startMs / 1000.0)
-            else -> engine.load(urlOf(song), replace = true)
+            startMs > 0 -> engine.loadAt(urlOf(song), startMs / 1000.0, coverOf(song))
+            else -> engine.load(urlOf(song), replace = true, cover = coverOf(song))
         }
         engine.setPause(false)
         preparedNext = null
@@ -321,7 +323,7 @@ class Player(
         if (s.current?.isRadio == true) return
         val n = nextIndex(s, manual = false) ?: return
         if (s.queue[n].isRadio) return
-        engine.load(urlOf(s.queue[n]), replace = false)
+        engine.load(urlOf(s.queue[n]), replace = false, cover = coverOf(s.queue[n]))
         preparedNext = n
     }
 
