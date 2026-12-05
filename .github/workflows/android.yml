@@ -67,8 +67,13 @@ jobs:
           set -o pipefail
           # The machine's memory and disk every 2 minutes (3.6.11): it shut down in the middle
           # of the suite several times without a word; this says what it was short of.
+          # 3.6.12: the machine has ~8 GB and was still cut once with ~0.5 GB left. Gradle from the
+          # debug build (up to 6 GB) is closed and the suite starts its own; and 6 GB more of swap so a
+          # peak slows the machine down instead of killing it.
+          ./gradlew --stop || true
+          sudo fallocate -l 6G /mnt/kalena.swap && sudo chmod 600 /mnt/kalena.swap && sudo mkswap /mnt/kalena.swap >/dev/null && sudo swapon /mnt/kalena.swap || true
           ( while sleep 120; do
-              echo "[máquina] $(date +%T) $(free -m | awk '/Mem/{print "usada="$3"MB libre="$7"MB"}') disco=$(df -h / | awk 'NR==2{print $4}') $(ps -eo rss,comm --sort=-rss | sed -n 2,4p | awk '{printf "%s=%dMB ",$2,$1/1024}')"
+              echo "[máquina] $(date +%T) $(free -m | awk '/Mem/{print "usada="$3"MB libre="$7"MB"} /Swap/{print "swap="$3"MB"}' | tr '\n' ' ') disco=$(df -h / | awk 'NR==2{print $4}') $(ps -eo rss,comm --sort=-rss | sed -n 2,4p | awk '{printf "%s=%dMB ",$2,$1/1024}')"
             done ) &
           ./gradlew :app:testDebugUnitTest 2>&1 | tee unit-tests.log
 
