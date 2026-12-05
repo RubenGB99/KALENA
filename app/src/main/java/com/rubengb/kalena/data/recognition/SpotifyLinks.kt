@@ -68,13 +68,15 @@ object SpotifyLinks {
     /**
      * "Ain't In LA (Remastered 2020)" → "aint in la"; keeps what tells versions apart.
      * 3.6.14 (Jorge, 5-dic: «Flower In A Hurricane [From GTAVI: Original Score]» no salía como suya):
-     * square brackets count as round ones, and «From …» (the film or game a song comes from) is a
+     * square brackets count as round ones, and a tag opening with «From …» (the film or game a song comes from) is a
      * label, not another version, in brackets or as a « - From …» tail.
      */
     fun normalizeTitle(title: String): String =
         normalize(
             title
-                .replace(Regex("""[(\[](?:[^)\]]*\b(?:remaster(?:ed)?|feat\.?|ft\.?|with|from)\b[^)\]]*)[)\]]""", RegexOption.IGNORE_CASE), " ")
+                .replace(Regex("""[(\[](?:[^)\]]*\b(?:remaster(?:ed)?|feat\.?|ft\.?|with)\b[^)\]]*)[)\]]""", RegexOption.IGNORE_CASE), " ")
+                // «From» only opening the tag: «(Live from Wembley)» is still another version.
+                .replace(Regex("""[(\[]\s*from\b[^)\]]*[)\]]""", RegexOption.IGNORE_CASE), " ")
                 .replace(Regex("""\s+-\s+(?:[^-]*\b)?remaster(?:ed)?\b.*$""", RegexOption.IGNORE_CASE), "")
                 .replace(Regex("""\s+-\s+from\b.*$""", RegexOption.IGNORE_CASE), ""),
         )

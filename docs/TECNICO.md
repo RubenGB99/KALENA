@@ -327,7 +327,7 @@ ver la lista de comprobación manual más abajo.
   Causa: `SpotifyLinks.normalizeTitle` solo quitaba coletillas entre paréntesis y de remaster/feat.
 - Ahora también entre corchetes, y «From …» cuenta como etiqueta (en corchetes, paréntesis o cola
   « - From …»). «[Live]», «Remix» y demás siguen siendo otra versión. Vale también para el enlace
-  de Spotify (misma regla). Prueba: `LibraryMatchTest.aFromTagInSquareBracketsIsNotAnotherVersion`.
+  de Spotify (misma regla). «(Live from Paris)» sigue siendo otra versión (revisión independiente). Prueba: `LibraryMatchTest.aFromTagInSquareBracketsIsNotAnotherVersion`.
 
 ## 3.6.13 — Registro del sonido; fuera el aviso «Sigue donde lo dejaste» (Jorge, 5-dic)
 - Jorge, 5-dic: «en móvil y Tablet las canciones tienen como micro cortes en el sonido y en modo

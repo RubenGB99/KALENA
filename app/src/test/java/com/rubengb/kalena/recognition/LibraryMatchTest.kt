@@ -70,6 +70,7 @@ class LibraryMatchTest {
         assertEquals("1", LibraryMatch.best(tail, listOf(song("1", "What Was I Made For?", "Billie Eilish")))?.id)
         // A live or remixed take in square brackets is still another version.
         assertNull(LibraryMatch.best(RecognizedSong("Flower In A Hurricane [Live]", "Justice"), listOf(mine)))
+        assertNull(LibraryMatch.best(RecognizedSong("Flower In A Hurricane (Live from Paris)", "Justice"), listOf(mine)))
     }
 
     @Test fun theSearchLeavesBracketsAndTailsOut() {
