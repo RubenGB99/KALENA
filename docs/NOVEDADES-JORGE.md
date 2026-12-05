@@ -6,6 +6,13 @@ versión y lo que cambia, sin detalles técnicos.
 
 ## Versiones nuevas
 
+### 3.6.12 — Identificar te dice si ya tienes la canción (5-dic)
+- Cuando Identificar reconoce una canción que ya está en tu biblioteca, debajo del nombre sale
+  «Ya la tienes en tu biblioteca», con el álbum en el que está. Con «Reproducir» la pones al momento
+  y tocando el álbum lo abres. En Galaxy y en Material.
+- El historial de canciones identificadas de Buscar usa la misma comprobación, así que las dos
+  pantallas dicen lo mismo (antes se le escapaban, por ejemplo, las que traen «Remastered»).
+
 ### 3.6.11 — La letra elegida a mano, por sílabas en todos los aparatos (4-dic)
 - Las letras que eliges o editas a mano se ven por sílabas en todos tus aparatos, no solo en el que
   las tenía así. Con Morenito: ábrela primero en el móvil y luego en la tablet (si en la tablet sigue

@@ -419,10 +419,10 @@ private fun IdentifiedRow(item: IdentifyHistory.Item, onPlay: (Song) -> Unit, on
         if (key in libraryMatches) return@LaunchedEffect
         // Only an answer from Jellyfin decides it: a failed search (no connection) says nothing,
         // never «No la tienes» for a song that may be yours.
-        val songs = runCatching { container.library.search(item.title).songs }.getOrNull() ?: return@LaunchedEffect
-        libraryMatches[key] = songs.firstOrNull { s ->
-            s.title.equals(item.title, ignoreCase = true) && s.artistLine.lowercase().contains(item.artist.lowercase().substringBefore(",").trim())
-        }
+        val wanted = com.rubengb.kalena.data.recognition.RecognizedSong(item.title, item.artist)
+        val songs = runCatching { container.library.songsTitled(com.rubengb.kalena.data.recognition.LibraryMatch.searchTerm(wanted)) }.getOrNull() ?: return@LaunchedEffect
+        // The same rule as «Ya la tienes» on Identificar (3.6.12), so the two never disagree.
+        libraryMatches[key] = com.rubengb.kalena.data.recognition.LibraryMatch.best(wanted, songs)
     }
     val mine = found != null
     Row(

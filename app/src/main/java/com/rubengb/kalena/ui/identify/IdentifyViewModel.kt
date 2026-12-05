@@ -10,6 +10,7 @@ import com.rubengb.kalena.data.recognition.RecognitionTrialLog
 import com.rubengb.kalena.data.recognition.RecognizedSong
 import com.rubengb.kalena.data.recognition.SongRecognitionService
 import com.rubengb.kalena.data.recognition.SpotifyCheck
+import com.rubengb.kalena.domain.model.Song
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -30,7 +31,8 @@ sealed interface IdentifyUiState {
     data object Preparing : IdentifyUiState
     data class Listening(val remainingMs: Long, val totalMs: Long = remainingMs, val level: Float = 0f) : IdentifyUiState
     data object Identifying : IdentifyUiState
-    data class Found(val song: RecognizedSong, val spotify: SpotifyCheck) : IdentifyUiState
+    /** [inLibrary]: the user's own copy of the song, when the library has it (3.6.12). */
+    data class Found(val song: RecognizedSong, val spotify: SpotifyCheck, val inLibrary: Song? = null) : IdentifyUiState
     data object NoMatch : IdentifyUiState
     data class Failed(val error: RecognitionError) : IdentifyUiState
 }
@@ -47,6 +49,8 @@ class IdentifyViewModel(
     private val history: IdentifyHistory,
     /** Shares the history with the user's other devices; runs outside this screen's lifetime. */
     private val syncHistory: () -> Unit = {},
+    /** The user's own copy of an identified song in the library, or null (3.6.12). */
+    private val findInLibrary: suspend (RecognizedSong) -> Song? = { null },
 ) : ViewModel() {
 
     private val _state = MutableStateFlow<IdentifyUiState>(IdentifyUiState.Idle)
@@ -107,7 +111,7 @@ class IdentifyViewModel(
                 is RecognitionState.Found -> {
                     safely { history.add(step.song, step.spotify.offeredUrl) }
                     syncHistory()
-                    IdentifyUiState.Found(step.song, step.spotify)
+                    lookInLibrary(IdentifyUiState.Found(step.song, step.spotify))
                 }
                 is RecognitionState.Failed -> when (step.error) {
                     RecognitionError.NOT_CONFIGURED -> IdentifyUiState.NotConfigured
@@ -116,6 +120,21 @@ class IdentifyViewModel(
                 }
             }
         }
+    }
+
+    /**
+     * Looks for the song in the user's library while the result is already on screen; the card
+     * gains «Ya la tienes» only if the result is still the one shown. A failure (no server) just
+     * leaves the result as it is.
+     */
+    private fun lookInLibrary(found: IdentifyUiState.Found): IdentifyUiState.Found {
+        viewModelScope.launch {
+            var copy: Song? = null
+            safely { copy = findInLibrary(found.song) }
+            val mine = copy ?: return@launch
+            if (_state.value == found) _state.value = found.copy(inLibrary = mine)
+        }
+        return found
     }
 
     /** Result of the system permission request (granting it is itself the user's action to start). */
