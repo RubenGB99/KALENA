@@ -841,6 +841,13 @@ class LibraryRepository(
         SearchResults(t, songs.await(), albums.await(), artists.await(), playlists.await())
     }
 
+    /**
+     * Songs whose title Jellyfin finds for [term], more of them than Buscar shows: identifying a
+     * song looks for the user's own copy among them (3.6.12).
+     */
+    suspend fun songsTitled(term: String, limit: Int = 50): List<Song> =
+        api.items(songQuery().search(term.trim()).limit(limit).build()).items.map { it.toSong() }
+
     // ---------------------------------------------------------------- Favourites
 
     suspend fun setFavorite(itemId: String, favorite: Boolean): Outcome<Unit> {

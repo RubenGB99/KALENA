@@ -388,10 +388,10 @@ private fun GalaxyIdentifiedRow(item: com.rubengb.kalena.data.recognition.Identi
     val found = matches[key]
     androidx.compose.runtime.LaunchedEffect(key) {
         if (key in matches) return@LaunchedEffect
-        val songs = runCatching { container.library.search(item.title).songs }.getOrNull() ?: return@LaunchedEffect
-        matches[key] = songs.firstOrNull { s ->
-            s.title.equals(item.title, ignoreCase = true) && s.artistLine.lowercase().contains(item.artist.lowercase().substringBefore(",").trim())
-        }
+        val wanted = com.rubengb.kalena.data.recognition.RecognizedSong(item.title, item.artist, album = item.album)
+        val songs = runCatching { container.library.songsTitled(com.rubengb.kalena.data.recognition.LibraryMatch.searchTerm(wanted)) }.getOrNull() ?: return@LaunchedEffect
+        // The same rule as «Ya la tienes» on Identificar (3.6.12), so the two never disagree.
+        matches[key] = com.rubengb.kalena.data.recognition.LibraryMatch.best(wanted, songs)
     }
     androidx.compose.foundation.layout.Row(
         Modifier.fillMaxWidth().clickable(role = Role.Button) { found?.let(onPlay) ?: onMissing() }.padding(horizontal = 20.dp, vertical = 8.dp),

@@ -56,7 +56,10 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import com.rubengb.kalena.domain.model.Song
+import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.automirrored.rounded.OpenInNew
 import androidx.compose.material.icons.rounded.CloudOff
 import androidx.compose.material.icons.rounded.Delete
@@ -150,6 +153,12 @@ fun IdentifyScreen(contentPadding: PaddingValues) {
             container.recognitionTrialLog,
             container.identifyHistory,
             syncHistory = { container.appScope.launch { container.identifyHistorySync.sync() } },
+            findInLibrary = { song ->
+                com.rubengb.kalena.data.recognition.LibraryMatch.best(
+                    song,
+                    container.library.songsTitled(com.rubengb.kalena.data.recognition.LibraryMatch.searchTerm(song)),
+                )
+            },
         )
     }
     val rawState by vm.state.collectAsStateWithLifecycle()
@@ -223,7 +232,17 @@ fun IdentifyScreen(contentPadding: PaddingValues) {
     val bottomSpace = contentPadding.calculateBottomPadding() + 12.dp
     val found = state as? IdentifyUiState.Found
     val main: @Composable (Boolean) -> Unit = { wide ->
-        Main(state, wide, onStart = startListening, onCancel = vm::cancel, onSaveToken = vm::saveToken, tokenSaveFailed = tokenSaveFailed, preview = preview)
+        Main(
+            state, wide, onStart = startListening, onCancel = vm::cancel, onSaveToken = vm::saveToken, tokenSaveFailed = tokenSaveFailed, preview = preview,
+            mine = MineActions(
+                // The preview stops: the song itself takes over.
+                play = { song ->
+                    preview.stop()
+                    container.player.play(listOf(song), 0, com.rubengb.kalena.domain.model.PlaybackContext(com.rubengb.kalena.domain.model.ContextType.SONG, song.id, song.title))
+                },
+                openAlbum = { id -> preview.stop(); navigator.openAlbum(id) },
+            ),
+        )
     }
     // Tablet (Jorge, 11-nov): the history stays beside while listening (on the phone it would push
     // the button away, so there it still steps aside).
@@ -330,10 +349,14 @@ private fun Main(
     onSaveToken: (String) -> Unit,
     tokenSaveFailed: Boolean,
     preview: PreviewPlayer,
+    mine: MineActions,
 ) {
     val springy = Sonora.visual.material && !Sonora.visual.reduceMotion
+    // The library's answer arrives a moment after the result: the card takes it in place (its row
+    // unfolds), never as a new state to animate to.
+    val inLibrary = (state as? IdentifyUiState.Found)?.inLibrary
     AnimatedContent(
-        targetState = state,
+        targetState = (state as? IdentifyUiState.Found)?.copy(inLibrary = null) ?: state,
         contentKey = { if (it is IdentifyUiState.Found) "found" else if (it is IdentifyUiState.NotConfigured) "token" else "orb" },
         transitionSpec = {
             // Material (Jorge, 17-nov): the result grows out of where the button was, on a spring;
@@ -348,7 +371,7 @@ private fun Main(
     ) { s ->
         Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
             when (s) {
-                is IdentifyUiState.Found -> FoundCard(s.song, s.spotify, wide, onRetry = onStart, preview = preview)
+                is IdentifyUiState.Found -> FoundCard(s.song, s.spotify, wide, onRetry = onStart, preview = preview, inLibrary = inLibrary.takeIf { s.song == (state as? IdentifyUiState.Found)?.song }, mine = mine)
                 IdentifyUiState.NotConfigured -> TokenSetup(onSaveToken, tokenSaveFailed)
                 else -> {
                     if (Sonora.visual.material) {
@@ -743,7 +766,15 @@ private fun TokenSetup(onSave: (String) -> Unit, saveFailed: Boolean) {
  * canción». Only the data the provider gave.
  */
 @Composable
-private fun FoundCard(song: RecognizedSong, spotify: SpotifyCheck, wide: Boolean, onRetry: () -> Unit, preview: PreviewPlayer) {
+private fun FoundCard(
+    song: RecognizedSong,
+    spotify: SpotifyCheck,
+    wide: Boolean,
+    onRetry: () -> Unit,
+    preview: PreviewPlayer,
+    inLibrary: Song? = null,
+    mine: MineActions = MineActions(),
+) {
     val colors = Sonora.colors
     val context = LocalContext.current
     val tint = com.rubengb.kalena.ui.theme.rememberUrlColors(song.artworkUrl).vibrant
@@ -788,6 +819,14 @@ private fun FoundCard(song: RecognizedSong, spotify: SpotifyCheck, wide: Boolean
         if (extra.isNotEmpty()) {
             Text(extra.joinToString(" · "), style = MaterialTheme.typography.bodySmall, color = colors.textTertiary, textAlign = TextAlign.Center)
         }
+        // 3.6.12: the user's own copy, when the library has it (it arrives a moment after the result).
+        androidx.compose.animation.AnimatedVisibility(
+            visible = inLibrary != null,
+            enter = fadeIn(tween(220)) + androidx.compose.animation.expandVertically(tween(260)),
+            exit = fadeOut(tween(120)) + androidx.compose.animation.shrinkVertically(tween(200)),
+        ) {
+            inLibrary?.let { InLibraryRow(it, mine) }
+        }
         Spacer(Modifier.height(16.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.CenterHorizontally), modifier = Modifier.fillMaxWidth()) {
             val previewUrl = song.previewUrl
@@ -826,6 +865,61 @@ private fun FoundCard(song: RecognizedSong, spotify: SpotifyCheck, wide: Boolean
         }
         Spacer(Modifier.height(8.dp))
         TextButton(onClick = onRetry) { Text("Identificar otra canción", color = colors.textSecondary) }
+    }
+}
+
+/** What the «Ya la tienes» row does with the user's own copy (3.6.12). */
+class MineActions(
+    val play: (Song) -> Unit = {},
+    val openAlbum: (String) -> Unit = {},
+)
+
+/**
+ * «Ya la tienes en tu biblioteca» (3.6.12): a band tinted with the accent under the song's name,
+ * with the album it is on, «Ver álbum» and «Reproducir», which plays the user's own copy. The same in every style, each with its own colours.
+ */
+@Composable
+private fun InLibraryRow(song: Song, mine: MineActions) {
+    val colors = Sonora.colors
+    // Text and button one under the other: side by side, on a phone the album was left with a
+    // dozen letters (the review); the album is what tells which copy it is, so it is read whole.
+    Column(
+        Modifier
+            .padding(top = 14.dp)
+            .widthIn(max = 420.dp)
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(20.dp))
+            .background(colors.accent.copy(alpha = 0.14f))
+            .padding(start = 14.dp, end = 10.dp, top = 12.dp, bottom = 10.dp),
+    ) {
+        val albumId = song.albumId
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Icon(Icons.Rounded.CheckCircle, contentDescription = null, tint = colors.accent, modifier = Modifier.size(22.dp))
+            Spacer(Modifier.width(10.dp))
+            Column(Modifier.weight(1f)) {
+                Text("Ya la tienes en tu biblioteca", style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold), color = colors.textPrimary)
+                val where = listOfNotNull(song.album?.takeIf { it.isNotBlank() }, song.year?.toString()).joinToString(" · ")
+                if (where.isNotEmpty()) {
+                    Text(where, style = MaterialTheme.typography.bodySmall, color = colors.textSecondary)
+                }
+            }
+        }
+        Spacer(Modifier.height(8.dp))
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End)) {
+            if (albumId != null) {
+                TextButton(onClick = { mine.openAlbum(albumId) }) { Text("Ver álbum", color = colors.textPrimary) }
+            }
+            Button(
+                onClick = { mine.play(song) },
+                shape = KalenaShapes.pill,
+                colors = ButtonDefaults.buttonColors(containerColor = colors.accent, contentColor = onAccent()),
+                contentPadding = PaddingValues(start = 12.dp, end = 16.dp),
+            ) {
+                Icon(Icons.Rounded.PlayArrow, contentDescription = null, tint = onAccent(), modifier = Modifier.size(20.dp))
+                Spacer(Modifier.width(4.dp))
+                Text("Reproducir")
+            }
+        }
     }
 }
 
