@@ -4,6 +4,13 @@
 > `CLAUDE.md` §0). Lee primero `CLAUDE.md` (manda) y luego esto. Siempre en español, sin jerga.
 
 ## 0. Ahora (5-dic)
+- **3.6.12 publicada** (5-dic, PR #376, comprobación run 47510629628, publicación run 47516146797):
+  Identificar dice «Ya la tienes». La máquina de GitHub ya aguanta: antes de las pruebas
+  `./gradlew --stop` y 6 GB de swap (llegó a usar ~2,2 GB de swap; pruebas 44 min).
+- **3.6.13 en marcha** (rama `leo/v3613`, PR #377): «Registro del sonido» en Ajustes → Sonido →
+  Para expertos y fuera el aviso «Sigue donde lo dejaste». Sirve para diagnosticar los micro cortes
+  y las canciones mudas del coche de Jorge: cuando le pase, que lo envíe desde ahí. No cambiar nada
+  del sonido hasta ver ese registro.
 - **Buscador en Ajustes (Jorge, 5-dic), va después de la 3.6.12:** en Galaxy y Material. Jorge eligió
   «Lleva a la opción»: al escribir, los resultados (nombre de la opción y «Sección › Grupo» debajo)
   sustituyen a las categorías; al tocar uno se abre su sección, se baja hasta la opción y se ilumina
