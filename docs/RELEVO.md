@@ -4,6 +4,13 @@
 > `CLAUDE.md` §0). Lee primero `CLAUDE.md` (manda) y luego esto. Siempre en español, sin jerga.
 
 ## 0. Ahora (5-dic)
+- **Buscador en Ajustes (Jorge, 5-dic), va después de la 3.6.12:** en Galaxy y Material. Jorge eligió
+  «Lleva a la opción»: al escribir, los resultados (nombre de la opción y «Sección › Grupo» debajo)
+  sustituyen a las categorías; al tocar uno se abre su sección, se baja hasta la opción y se ilumina
+  un momento. Buscar también en la explicación de cada opción. Enseñar capturas a Jorge (es aspecto
+  de Galaxy) antes de publicar.
+- **Orden acordado:** 3.6.12 (Identificar «Ya la tienes») → buscador de Ajustes → animación de
+  Identificar en Galaxy → modo coche. Capturas para Jorge: buscador, animación y modo coche.
 - **3.6.11 publicada** (5-dic, PR #375, run 47456103356): la letra editada, por sílabas en todos
   los aparatos. Sin comprobar aún en los aparatos de Jorge (Morenito: abrirla primero en el móvil y
   luego en la tablet).
