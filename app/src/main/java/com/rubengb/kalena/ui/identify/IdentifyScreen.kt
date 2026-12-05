@@ -1,6 +1,7 @@
 package com.rubengb.kalena.ui.identify
 
 import android.Manifest
+import kotlinx.coroutines.sync.withPermit
 import android.app.Activity
 import android.content.ClipData
 import android.content.ClipboardManager
@@ -1011,6 +1012,9 @@ private fun dayGroup(time: Long, today: java.time.LocalDate): String {
     }
 }
 
+/** Library lookups of the history rows (3.6.15): a few at a time, not one per song at once. */
+private val historyLookups = kotlinx.coroutines.sync.Semaphore(3)
+
 @Composable
 private fun HistoryRow(item: IdentifyHistory.Item, preview: PreviewPlayer, isNew: Boolean, mine: MineActions, onRemove: (IdentifyHistory.Item) -> Unit) {
     val colors = Sonora.colors
@@ -1026,9 +1030,13 @@ private fun HistoryRow(item: IdentifyHistory.Item, preview: PreviewPlayer, isNew
     val yours = matches[key]
     LaunchedEffect(key) {
         if (key in matches) return@LaunchedEffect
-        val wanted = RecognizedSong(item.title, item.artist, album = item.album)
-        val songs = runCatching { container.library.songsTitled(com.rubengb.kalena.data.recognition.LibraryMatch.searchTerm(wanted)) }.getOrNull() ?: return@LaunchedEffect
-        matches[key] = com.rubengb.kalena.data.recognition.LibraryMatch.best(wanted, songs)
+        // The history holds up to 200 songs, all composed at once: three questions to Jellyfin at a time.
+        historyLookups.withPermit {
+            if (key in matches) return@withPermit
+            val wanted = RecognizedSong(item.title, item.artist, album = item.album)
+            val songs = runCatching { container.library.songsTitled(com.rubengb.kalena.data.recognition.LibraryMatch.searchTerm(wanted)) }.getOrNull() ?: return@withPermit
+            matches[key] = com.rubengb.kalena.data.recognition.LibraryMatch.best(wanted, songs)
+        }
     }
     // On a phone the title has little room beside three buttons: «Abrir en Spotify» goes into the
     // menu and the title may take two lines. The tablet keeps the button.
@@ -1077,11 +1085,11 @@ private fun HistoryRow(item: IdentifyHistory.Item, preview: PreviewPlayer, isNew
             if (yours != null) {
                 if (Sonora.visual.material) {
                     val scheme = MaterialTheme.colorScheme
-                    Box(Modifier.padding(horizontal = 8.dp).size(24.dp).clip(CircleShape).background(scheme.primary), contentAlignment = Alignment.Center) {
+                    Box(Modifier.padding(start = 4.dp).size(24.dp).clip(CircleShape).background(scheme.primary), contentAlignment = Alignment.Center) {
                         Icon(Icons.Rounded.Check, contentDescription = "En tu biblioteca", tint = scheme.onPrimary, modifier = Modifier.size(16.dp))
                     }
                 } else {
-                    Icon(Icons.Rounded.CheckCircle, contentDescription = "En tu biblioteca", tint = colors.accent, modifier = Modifier.padding(horizontal = 8.dp).size(22.dp))
+                    Icon(Icons.Rounded.CheckCircle, contentDescription = "En tu biblioteca", tint = colors.accent, modifier = Modifier.padding(start = 4.dp).size(22.dp))
                 }
             }
             val previewUrl = item.previewUrl
@@ -1102,7 +1110,7 @@ private fun HistoryRow(item: IdentifyHistory.Item, preview: PreviewPlayer, isNew
                 Icon(Icons.Rounded.MoreVert, contentDescription = "Más opciones", tint = colors.textSecondary)
             }
             DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
-                if (yours != null) {
+                if (yours != null && !isNew) {
                     DropdownMenuItem(
                         text = { Text("Reproducir") },
                         leadingIcon = { Icon(Icons.Rounded.PlayArrow, contentDescription = null) },

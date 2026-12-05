@@ -328,7 +328,7 @@ ver la lista de comprobación manual más abajo.
   `LibraryMatch` y la misma caché que Buscar (`material.libraryMatches`, título|artista), así las
   tres cosas nunca discrepan; si Jellyfin no responde no marca nada. ✓ con el aspecto de Buscar de
   cada estilo (Galaxy: `CheckCircle` de acento 22 dp; Material: círculo `primary` 24 dp con ✓),
-  antes de ▶ y ⋮. La fila «Nueva» (la recién encontrada) no cambia: la tarjeta de arriba ya dice
+  antes de ▶ y ⋮ (4 dp de margen, para dejar sitio al título en móvil). Las búsquedas van de tres en tres (`historyLookups`, semáforo: el historial tiene hasta 200 y se compone entero). La fila «Nueva» (la recién encontrada) no cambia: la tarjeta de arriba ya dice
   «Ya la tienes». Tocar una fila tuya la pone (`MineActions.play`, el mismo que la tarjeta); en ⋮,
   «Reproducir» y «Ver álbum» (si tiene álbum).
 
