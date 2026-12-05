@@ -36,8 +36,9 @@ jobs:
     # 24.04, not «latest» (ubuntu-26.04): there the machine shut down in the middle of the suite in 4 of 7 runs
     # (26-nov to 4-dic, «The runner has received a shutdown signal»), each time a whole run lost.
     runs-on: ubuntu-24.04
-    # 75: with the new Material's tests (3.2.0) the suite alone passed 45 minutes and the run was cut.
-    timeout-minutes: 75
+    # 95: the suite alone takes 53 minutes in one batch (3.6.11), and with the debug build before it
+    # and the release build after it 75 cut a run that had passed every test.
+    timeout-minutes: 95
     env:
       SONORA_VERSION_CODE: ${{ github.run_number }}
     steps:
