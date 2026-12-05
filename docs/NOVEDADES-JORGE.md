@@ -6,6 +6,12 @@ versión y lo que cambia, sin detalles técnicos.
 
 ## Versiones nuevas
 
+### 3.6.20 — Buscador en Ajustes (5-dic)
+- Arriba de Ajustes hay un buscador. Escribe, por ejemplo, «letras» o «crossfade», y salen las
+  opciones con su sitio debajo («Sonido › Volumen y paso entre canciones»). Busca también en la
+  explicación de cada opción. Toca una y se abre su sección, baja hasta ella y la ilumina un
+  momento. «Atrás» borra la búsqueda. En Galaxy y en Material.
+
 ### 3.6.15 — La ✓ también en «Canciones identificadas» (5-dic)
 - En la lista de identificadas de Identificar, las canciones que ya tienes llevan un ✓ a la
   derecha. Tócala y se pone; en ⋮ tienes «Reproducir» y «Ver álbum». En Galaxy y en Material.

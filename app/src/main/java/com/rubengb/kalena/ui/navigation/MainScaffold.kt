@@ -1491,7 +1491,7 @@ private fun AppNavHost(nav: NavHostController, navigator: AppNavigator, layout: 
             else ProfileScreen(padding)
         }
         screen<IdentifyRoute> { com.rubengb.kalena.ui.identify.IdentifyScreen(padding) }
-        screen<SettingsRoute> { SettingsScreen(padding, it.toRoute<SettingsRoute>().category) }
+        screen<SettingsRoute> { val r = it.toRoute<SettingsRoute>(); SettingsScreen(padding, r.category, r.focus) }
         screen<EqualizerRoute> { EqualizerScreen(padding) }
         screen<UpdatesRoute> { if (Sonora.visual.material) com.rubengb.kalena.ui.material.MaterialUpdatesScreen(padding) else com.rubengb.kalena.ui.update.UpdatesScreen(padding) }
         // «Estadísticas de escucha» (3.1.0): the same pages, each style dressed its own way.

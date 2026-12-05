@@ -18,6 +18,8 @@ interface Navigator {
     fun openPlaylist(id: String)
     fun openSong(id: String)
     fun openSettings(category: String? = null)
+    /** A section of «Ajustes» at one of its options ([title]), from the search of «Ajustes» (3.6.20). */
+    fun openSetting(category: String, title: String) = openSettings(category)
     fun openEqualizer()
     fun openUpdates() {}
     /** «Estadísticas de escucha»: the current period ([start] null) or an earlier one. */

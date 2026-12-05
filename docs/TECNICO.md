@@ -321,6 +321,29 @@ ver la lista de comprobación manual más abajo.
 - Reproductor, controles y letras: campos de `AppSettings` leídos por `FullPlayer`, `PlayerControls`
   y `LyricsView`. Tema «Negro» (AMOLED) y color dinámico (Material You, Android 12+).; cabecera de artista (`HeroPhoto`): en móvil la cabecera toma la forma de la foto (`aspectRatio(shape.coerceIn(1/1,24, 1))`, la forma se lee al cargarla y hasta entonces se supone cuadrada), así la foto la llena entera y sin nada añadido; en tablet, si la foto mide menos de `WIDE_FIT_BELOW` 1,5 de ancho/alto (leído con `onPicture` de `Artwork` o `onSuccess` de Coil; hasta que carga se supone 16:9 para la ancha de Apple o el fondo de Jellyfin y 1 para la foto), se dibuja entera a todo el alto de la franja (`fillMaxHeight` + `aspectRatio`) con los lados fundidos (máscara `DstIn` en capa `Offscreen`), y a los lados `EdgeSides`: la foto leída a 200 px (`EDGE_SOURCE_PX`), y por cada fila el color medio de su 3 % exterior de cada lado (`EDGE_COLUMN`), promediado con 10 filas arriba y abajo (`EDGE_SMOOTH`; `edgeColours`, probado en `EdgeColoursTest`), pintado en rectángulos hasta el borde de la pantalla y bajo el borde fundido de la foto (`SIDE_FADE` 0,08 con curva de salida rápida); las anchas se recortan como antes (`WIDE_KEEP_TOP`); el degradado (`drawHeroFade`, en la capa propia de la cabecera): desde `SHADOW_FROM` 0,4 el color de la página con `BlendMode.Luminosity` (la foto baja a su luminosidad sin perder tono ni saturación) y desde `TINT_FROM` 0,75 el color de la página normal, ambos con smoothstep de `FADE_STEPS` 10 paradas (`smoothFrom`); sin `Luminosity` (antes de Android 10) solo el color de la página desde `FADE_FROM` 0,5
 
+## 3.6.20 — Buscador en Ajustes (Jorge, 5-dic)
+- Jorge, 5-dic: «hay que añadir un buscador en Ajustes»; eligió «Lleva a la opción». En los dos
+  estilos (es función: Galaxy y Material a la vez).
+- `ui/settings/SettingsIndex.kt`: todas las opciones de cada sección (sección, grupo, nombre y
+  explicación, y `shown` con lo que decide si la sección la enseña ahora: estilo, administrador,
+  coche, Android 14…). Los apartados de Inicio y las pestañas de la Biblioteca salen de sus enums.
+  `search`: todas las palabras, sin mayúsculas ni tildes, en nombre, explicación, grupo o sección;
+  primero las encontradas por el nombre. Radio (su propia página) y el ecualizador, fuera.
+- `SettingsIndexTest.everyOptionOfTheSettingsIsInTheIndex` lee el código de `ui/settings` y falla
+  si una opción escrita (`SettingSwitch/Click/Slider/FocusTarget("…")`) no está en el índice.
+- Portada de Ajustes: Galaxy, el `SearchField` de cristal (el de Buscar y la Biblioteca) bajo el
+  título; Material, `MaterialSettingsSearchBar` (la píldora de 56 dp de Buscar). Escribiendo, los
+  resultados sustituyen a las secciones («N resultados», cada uno con el icono de su sección, el
+  nombre y «Sección › Grupo»); sin resultados, «No hay ningún ajuste con «…»». «Atrás» vacía la
+  búsqueda antes de salir; la búsqueda se guarda al ir a un resultado y volver.
+- Ir a la opción: `Navigator.openSetting(categoría, título)` → `SettingsRoute(category, focus)` →
+  `LocalSettingsFocus`. `SettingFocusTarget` (en `SettingSwitch/Click/Slider`, Estilo, Paleta y
+  «Mejorar todas las letras»): a los 320 ms `bringIntoView` y el fondo de la fila se enciende con el
+  acento (Galaxy) o `primary` (Material) al 24 % y se apaga en ~1,6 s; con «Reducir movimiento»,
+  sin animar. Una vez por apertura (no se repite al girar).
+- `android.yml`: entrada `shots` (clases de *Shots) para sacar capturas en la misma comprobación,
+  tras la suite; van en `ci-logs/shots`. Capturas: `SettingsSearchShots` / `SettingsSearchTabletShots`.
+
 ## 3.6.15 — ✓ «En tu biblioteca» en la lista de identificadas (Jorge, 5-dic)
 - Jorge, 5-dic: «estaría bien que el indicador también saliera en la lista de identificadas». Eligió
   «✓ a la derecha» (como Buscar; sin nada en las que no tiene).

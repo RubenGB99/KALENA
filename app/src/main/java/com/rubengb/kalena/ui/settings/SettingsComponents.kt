@@ -58,8 +58,14 @@ fun SettingsGroup(title: String, modifier: Modifier = Modifier, content: @Compos
     }
 }
 
+/** Every option goes through [SettingFocusTarget]: the search of «Ajustes» can lead to it (3.6.20). */
 @Composable
 fun SettingSwitch(title: String, subtitle: String?, checked: Boolean, onChange: (Boolean) -> Unit, enabled: Boolean = true) {
+    SettingFocusTarget(title) { SettingSwitchRow(title, subtitle, checked, onChange, enabled) }
+}
+
+@Composable
+private fun SettingSwitchRow(title: String, subtitle: String?, checked: Boolean, onChange: (Boolean) -> Unit, enabled: Boolean) {
     if (Sonora.visual.material) { com.rubengb.kalena.ui.material.MaterialSwitchRow(title, subtitle, checked, enabled = enabled, onChange = onChange); return }
     Row(
         Modifier
@@ -84,6 +90,11 @@ fun SettingSwitch(title: String, subtitle: String?, checked: Boolean, onChange: 
 
 @Composable
 fun SettingClick(title: String, value: String?, onClick: () -> Unit, subtitle: String? = null, enabled: Boolean = true) {
+    SettingFocusTarget(title) { SettingClickRow(title, value, onClick, subtitle, enabled) }
+}
+
+@Composable
+private fun SettingClickRow(title: String, value: String?, onClick: () -> Unit, subtitle: String?, enabled: Boolean) {
     if (Sonora.visual.material) {
         com.rubengb.kalena.ui.material.MaterialSettingRow(
             title,
@@ -121,6 +132,20 @@ fun SettingSlider(
     onChange: (Float) -> Unit,
     subtitle: String? = null,
     enabled: Boolean = true,
+) {
+    SettingFocusTarget(title) { SettingSliderRow(title, valueLabel, value, range, steps, onChange, subtitle, enabled) }
+}
+
+@Composable
+private fun SettingSliderRow(
+    title: String,
+    valueLabel: String,
+    value: Float,
+    range: ClosedFloatingPointRange<Float>,
+    steps: Int,
+    onChange: (Float) -> Unit,
+    subtitle: String?,
+    enabled: Boolean,
 ) {
     if (Sonora.visual.material) {
         // `.slider-box`: title and value, the prototype's slider under them.

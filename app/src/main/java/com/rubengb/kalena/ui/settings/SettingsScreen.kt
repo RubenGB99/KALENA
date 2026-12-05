@@ -110,7 +110,7 @@ enum class SettingsCategory(val title: String, val icon: ImageVector, val symbol
 private enum class Dialog { NONE, SWIPE_RIGHT, SWIPE_LEFT, ENDPOINTS, MODE, WIFI_Q, MOBILE_Q, NORMALIZATION, THEME, HOME_HEADER, SCREEN_MODE, PLAYLIST_NAMES, APPLE_PHOTOS, MOTION_COVERS, PLAYS_RESET, COLLABORATIONS, GEMINI_KEY, CONNECTION_LOG, SOUND_LOG }
 
 @Composable
-fun SettingsScreen(contentPadding: PaddingValues, category: String? = null) {
+fun SettingsScreen(contentPadding: PaddingValues, category: String? = null, focus: String? = null) {
     val cat = SettingsCategory.from(category)
     // Material (prototype): its own «Ajustes» and «Calidad de audio»; the rest of the pages are the
     // app's, drawn with the prototype's pieces (see SettingsComponents).
@@ -126,7 +126,7 @@ fun SettingsScreen(contentPadding: PaddingValues, category: String? = null) {
         SettingsCategory.RADIO -> androidx.compose.foundation.layout.Box(Modifier.fillMaxSize().statusBarsPadding()) {
             com.rubengb.kalena.ui.radio.RadioSettings(contentPadding) { SettingsHeader(SettingsCategory.RADIO.title) }
         }
-        else -> SettingsCategoryScreen(cat, contentPadding)
+        else -> androidx.compose.runtime.CompositionLocalProvider(LocalSettingsFocus provides focus) { SettingsCategoryScreen(cat, contentPadding) }
     }
 }
 
@@ -216,7 +216,14 @@ private fun SettingsHome(contentPadding: PaddingValues) {
             .padding(bottom = contentPadding.calculateBottomPadding() + 24.dp)
     ) {
         SettingsHeader("Ajustes")
-        groups.forEach { group ->
+        // The search (3.6.20, Jorge, 5-dic): Galaxy's frosted field, as in Buscar and the Biblioteca.
+        var query by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf("") }
+        SettingsSearchBack(query) { query = "" }
+        com.rubengb.kalena.ui.library.SearchField(query, { query = it }, placeholder = "Buscar en Ajustes", horizontalPadding = 16.dp)
+        val results = settingsSearchResults(query)
+        if (results != null) {
+            GalaxySettingsResults(query, results)
+        } else groups.forEach { group ->
             SettingsGroup(group.title) {
                 group.rows.forEachIndexed { i, row ->
                     if (i > 0) Divider()
