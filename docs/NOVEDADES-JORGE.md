@@ -9,7 +9,7 @@ versión y lo que cambia, sin detalles técnicos.
 ### 3.6.12 — Identificar te dice si ya tienes la canción (5-dic)
 - Cuando Identificar reconoce una canción que ya está en tu biblioteca, debajo del nombre sale
   «Ya la tienes en tu biblioteca», con el álbum en el que está. Con «Reproducir» la pones al momento
-  y tocando el álbum lo abres. En Galaxy y en Material.
+  y con «Ver álbum» lo abres. En Galaxy y en Material.
 - El historial de canciones identificadas de Buscar usa la misma comprobación, así que las dos
   pantallas dicen lo mismo (antes se le escapaban, por ejemplo, las que traen «Remastered»).
 

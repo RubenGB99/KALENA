@@ -333,9 +333,11 @@ ver la lista de comprobación manual más abajo.
 - `IdentifyViewModel.findInLibrary` + `IdentifyUiState.Found.inLibrary`: el resultado sale al
   momento y la búsqueda va detrás; solo se añade si el resultado sigue siendo el que se ve. Sin
   servidor, el resultado queda como antes.
-- `InLibraryRow`: banda con el acento (14 %) bajo el nombre, ✓ «Ya la tienes en tu biblioteca»,
-  álbum · año (toca: abre el álbum) y «Reproducir» (para la vista previa y pone la copia del
-  usuario, contexto `SONG`). Entra con fundido y despliegue vertical.
+- `InLibraryRow`: banda con el acento (14 %) bajo el nombre (máx. 420 dp), ✓ «Ya la tienes en tu
+  biblioteca» y álbum · año enteros (sin «…»), y debajo, a la derecha, «Ver álbum» y «Reproducir»
+  (para la vista previa y pone la copia del usuario, contexto `SONG`). Entra con fundido y
+  despliegue vertical; `Main` le pasa a `AnimatedContent` el resultado sin la copia, para que su
+  llegada no sea un cambio de estado animado (revisión independiente: hecha y arreglada).
 - El historial de Buscar (filas de canciones identificadas, Galaxy y Material) usa la misma regla
   (antes: título exacto y el primer artista contenido), para que las dos pantallas no se contradigan.
 - Sin capturas: la sesión no tenía red para Gradle.

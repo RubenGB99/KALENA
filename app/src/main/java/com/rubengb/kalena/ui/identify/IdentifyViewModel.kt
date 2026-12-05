@@ -111,7 +111,8 @@ class IdentifyViewModel(
                 is RecognitionState.Found -> {
                     safely { history.add(step.song, step.spotify.offeredUrl) }
                     syncHistory()
-                    lookInLibrary(IdentifyUiState.Found(step.song, step.spotify))
+                    // On screen first, then the library is asked (its answer checks it is still shown).
+                    IdentifyUiState.Found(step.song, step.spotify).also { _state.value = it; lookInLibrary(it) }
                 }
                 is RecognitionState.Failed -> when (step.error) {
                     RecognitionError.NOT_CONFIGURED -> IdentifyUiState.NotConfigured
@@ -127,14 +128,13 @@ class IdentifyViewModel(
      * gains «Ya la tienes» only if the result is still the one shown. A failure (no server) just
      * leaves the result as it is.
      */
-    private fun lookInLibrary(found: IdentifyUiState.Found): IdentifyUiState.Found {
+    private fun lookInLibrary(found: IdentifyUiState.Found) {
         viewModelScope.launch {
             var copy: Song? = null
             safely { copy = findInLibrary(found.song) }
             val mine = copy ?: return@launch
             if (_state.value == found) _state.value = found.copy(inLibrary = mine)
         }
-        return found
     }
 
     /** Result of the system permission request (granting it is itself the user's action to start). */
