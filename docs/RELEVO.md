@@ -5,10 +5,18 @@
 
 ## 0. Ahora (1-dic)
 - **Pedido por Jorge (4-dic), sin empezar (antes, «la revisión»):**
-  1. Galaxy: cambiar la animación de Identificar (Galaxy es de Jorge: qué animación, a concretar con él).
-  2. Modo coche: un estilo nuevo (a concretar con él).
-  3. Identificar: si la canción identificada ya está en la biblioteca, decirlo (hoy no la busca en
-     Jellyfin). Función: en Galaxy y Material a la vez.
+  1. Galaxy, Identificar (acordado con Jorge el 4-dic, «vale»): en el estilo Galaxy de Kalena
+     (Galaxia: fondo casi negro y tres resplandores grandes muy suaves, `GalaxyBackdrop`). En reposo,
+     resplandores quietos y apagados; escuchando, se encienden, se mueven despacio detrás del botón
+     y crecen y brillan con el nivel del micrófono (`Listening.level`); al encontrarla, toman los
+     colores de su portada y sale el resultado. Fuera las ondas verdes laterales (`IdentifyOrb`).
+  2. Modo coche (acordado el 4-dic): distribución tipo Android Auto (barra izquierda de iconos
+     grandes: Sonando, Playlists, Radio, Recientes; «Sonando» con portada grande y botones enormes;
+     listas en filas grandes) con el aspecto Galaxy de Kalena (fondo negro con los resplandores de
+     la portada, píldoras translúcidas).
+  3. Identificar: si la canción identificada ya está en la biblioteca, decirlo y dejar ponerla (hoy
+     no la busca en Jellyfin). En Galaxy y Material a la vez. Va primero (3.6.12).
+  Enseñar capturas a Jorge antes de publicar 1 y 2.
 - **3.6.10 publicada** (1-dic, PR #374, run 46634469511, con la 3.6.9 dentro y el reloj 1.16.3):
   píldora de Material al deslizar, biblioteca que se recarga donde estaba, Connect sin adelanto,
   letra elegida a mano en todos los aparatos, avisos del reloj reintentados y vigilante, «Quitar
