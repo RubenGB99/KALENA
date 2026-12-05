@@ -69,7 +69,10 @@ class AppNavigator(
         }
     }
     override fun openSetting(category: String, title: String) {
-        // On top of «Ajustes» with its search, so «back» returns to the results.
+        // On top of «Ajustes» with its search, so «back» returns to the results. A second touch
+        // while it opens does not put it twice.
+        val top = nav.currentBackStackEntry
+        if (top?.destination?.hasRoute(SettingsRoute::class) == true && top.toRoute<SettingsRoute>().let { it.category == category && it.focus == title }) return
         setPlayerExpanded(false)
         nav.navigate(SettingsRoute(category, focus = title))
     }

@@ -78,7 +78,7 @@ object SettingsIndex {
         SettingsEntry(LYRICS, "Cómo se ven", "Desplazamiento suave", "Anima el paso de una línea a otra."),
         SettingsEntry(LYRICS, "De dónde salen", "Buscar letras en lrc.red", "Busca la letra en lrc.red y la pone en lugar de la de Jellyfin. Solo envía título y artista."),
         SettingsEntry(LYRICS, "De dónde salen", "Guardar en Jellyfin", "Si la encontrada es mejor, se guarda allí para todos tus dispositivos.", shown = { it.settings.onlineLyrics }),
-        SettingsEntry(LYRICS, "Toda la biblioteca", "Mejorar todas las letras", "Pone a cada canción la letra de lrc.red y la guarda en Jellyfin, poco a poco y con Wi-Fi."),
+        SettingsEntry(LYRICS, "Toda la biblioteca", "Mejorar todas las letras", "Pone a cada canción la letra de lrc.red y la guarda en Jellyfin, poco a poco y con Wi-Fi.", shown = { it.settings.onlineLyrics && it.settings.saveOnlineLyrics }),
         // Descargas y espacio
         SettingsEntry(CACHE, "Descargas", "Calidad de descarga", "Para las canciones que descargues a partir de ahora."),
         SettingsEntry(CACHE, "Descargas", "Descargar solo con Wi-Fi", "Las descargas esperan al Wi-Fi para no gastar datos."),
@@ -126,7 +126,7 @@ object SettingsIndex {
         SettingsEntry(HOME, "Barra de abajo", "Botón de la izquierda al compactar", "Con la barra compactada: el icono de la página en la que estás, o siempre una sección que eliges.", shown = { it.settings.collapseBars }),
         SettingsEntry(HOME, "Playlists", "Nombre de las playlists", "Sobre la portada, debajo o en los dos sitios."),
     ) + LibrarySection.entries.map { section ->
-        SettingsEntry(LIBRARY, "Pestañas", section.title, section.description ?: "Una pestaña de la Biblioteca.", shown = { !section.materialOnly || it.material || it.galaxy })
+        SettingsEntry(LIBRARY, "Pestañas", section.title, section.description ?: "Una pestaña de la Biblioteca.", shown = { !section.materialOnly || it.settings.playerStyle == PlayerStyle.IMMERSIVE || it.settings.playerStyle == PlayerStyle.GALAXY })
     } + listOf(
         SettingsEntry(LIBRARY, "Revisar", "Revisar la biblioteca", "Busca en toda tu biblioteca lo que no sale bien y lo deja en un informe para enviar.", shown = { immersive(it) || it.settings.playerStyle == PlayerStyle.GALAXY }),
         SettingsEntry(LIBRARY, "Apple Music y colaboraciones", "Fotos y logos de Apple Music", "Pone en Jellyfin las fotos y logos de tus artistas de Apple Music.", shown = admin),

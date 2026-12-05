@@ -159,7 +159,6 @@ jobs:
           cp *.log ci-logs/ 2>/dev/null || true
           cp -r app/build/test-results ci-logs/ 2>/dev/null || true
           cp -r app/build/material-shots ci-logs/shots 2>/dev/null || true
-          cp shots.log ci-logs/ 2>/dev/null || true
           echo "run=${{ github.run_number }} sha=${{ github.sha }} status=${{ job.status }} watch=${{ steps.watch_build.outcome }}" > ci-logs/RUN.txt
 
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2

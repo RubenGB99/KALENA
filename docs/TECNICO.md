@@ -340,7 +340,7 @@ ver la lista de comprobación manual más abajo.
   `LocalSettingsFocus`. `SettingFocusTarget` (en `SettingSwitch/Click/Slider`, Estilo, Paleta y
   «Mejorar todas las letras»): a los 320 ms `bringIntoView` y el fondo de la fila se enciende con el
   acento (Galaxy) o `primary` (Material) al 24 % y se apaga en ~1,6 s; con «Reducir movimiento»,
-  sin animar. Una vez por apertura (no se repite al girar).
+  sin animar; con 96 dp de margen alrededor para no quedar pegada al borde. Una vez por apertura (no se repite al girar). Doble toque en un resultado: no apila la sección dos veces. Revisión independiente hecha y arreglada («Mejorar todas las letras» solo si la sección la enseña, «Fijados» como la sección, margen, doble toque, momento de las capturas).
 - `android.yml`: entrada `shots` (clases de *Shots) para sacar capturas en la misma comprobación,
   tras la suite; van en `ci-logs/shots`. Capturas: `SettingsSearchShots` / `SettingsSearchTabletShots`.
 

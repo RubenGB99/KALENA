@@ -38,12 +38,13 @@ open class SettingsSearchShots : MaterialShots() {
     @Test fun galaxyEmpty() = show(true, "ajustes_buscar_galaxy") { SettingsScreen(PaddingValues()) }
     @Test fun galaxyResults() = show(true, "ajustes_buscar_galaxy_letras", write = "letras") { SettingsScreen(PaddingValues()) }
     @Test fun galaxyNothing() = show(true, "ajustes_buscar_galaxy_nada", write = "zzz") { SettingsScreen(PaddingValues()) }
-    // The light at its brightest (about 0.5 s after the section opens) and the option scrolled into view.
-    @Test fun galaxyLit() = show(true, "ajustes_buscar_galaxy_opcion", advanceMs = 600) { SettingsScreen(PaddingValues(), "LYRICS", focus = "Desplazamiento suave") }
+    // The light at its brightest (it holds from 0.54 to 1.24 s after the section opens; the shot is
+    // at about 1.1 s) and the option scrolled into view.
+    @Test fun galaxyLit() = show(true, "ajustes_buscar_galaxy_opcion", advanceMs = 100) { SettingsScreen(PaddingValues(), "LYRICS", focus = "Desplazamiento suave") }
 
     @Test fun materialEmpty() = show(false, "ajustes_buscar_material") { SettingsScreen(PaddingValues()) }
     @Test fun materialResults() = show(false, "ajustes_buscar_material_letras", write = "letras") { SettingsScreen(PaddingValues()) }
-    @Test fun materialLit() = show(false, "ajustes_buscar_material_opcion", advanceMs = 600) { SettingsScreen(PaddingValues(), "CACHE", focus = "Borrar letras guardadas") }
+    @Test fun materialLit() = show(false, "ajustes_buscar_material_opcion", advanceMs = 100) { SettingsScreen(PaddingValues(), "CACHE", focus = "Borrar letras guardadas") }
 }
 
 @org.robolectric.annotation.Config(qualifiers = "w1280dp-h800dp-land-xhdpi")

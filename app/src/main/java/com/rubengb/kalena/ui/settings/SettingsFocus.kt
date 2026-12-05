@@ -18,6 +18,8 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.unit.dp
 import com.rubengb.kalena.ui.theme.Sonora
 import kotlinx.coroutines.delay
 
@@ -43,6 +45,8 @@ fun SettingFocusTarget(title: String, content: @Composable () -> Unit) {
     val glow = remember { Animatable(0f) }
     val colour = if (Sonora.visual.material) MaterialTheme.colorScheme.primary else Sonora.colors.accent
     val reduce = Sonora.visual.reduceMotion
+    var size by remember { mutableStateOf(androidx.compose.ui.unit.IntSize.Zero) }
+    val margin = with(androidx.compose.ui.platform.LocalDensity.current) { 96.dp.toPx() }
     // Once per opening of the section: not again after a rotation.
     var done by rememberSaveable { mutableStateOf(false) }
     LaunchedEffect(title) {
@@ -50,7 +54,8 @@ fun SettingFocusTarget(title: String, content: @Composable () -> Unit) {
         done = true
         // After the page has come in (its entering animation), so the scroll is seen.
         delay(if (reduce) 0L else 320L)
-        runCatching { requester.bringIntoView() }
+        // With room around it (not glued to the bottom edge, under the gesture bar).
+        runCatching { requester.bringIntoView(androidx.compose.ui.geometry.Rect(0f, -margin, size.width.toFloat(), size.height + margin)) }
         if (reduce) {
             glow.snapTo(0.22f)
             delay(1200)
@@ -65,6 +70,7 @@ fun SettingFocusTarget(title: String, content: @Composable () -> Unit) {
         Modifier
             .fillMaxWidth()
             .bringIntoViewRequester(requester)
+            .onSizeChanged { size = it }
             .drawBehind { if (glow.value > 0f) drawRect(colour.copy(alpha = glow.value)) },
     ) { content() }
 }
