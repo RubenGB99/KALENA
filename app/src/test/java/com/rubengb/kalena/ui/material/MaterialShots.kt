@@ -84,7 +84,7 @@ abstract class MaterialShots {
     protected fun setGalaxy(content: @Composable () -> Unit) {
         compose.setContent {
             CompositionLocalProvider(LocalAppContainer provides container, com.rubengb.kalena.ui.navigation.LocalLayoutClass provides if (tablet) com.rubengb.kalena.ui.navigation.LayoutClass.EXPANDED else com.rubengb.kalena.ui.navigation.LayoutClass.COMPACT) {
-                SonoraTheme(visual = VisualPrefs(material = false)) {
+                SonoraTheme(visual = VisualPrefs(material = false, galaxy = true)) {
                     Box(Modifier.fillMaxSize().background(com.rubengb.kalena.ui.theme.Sonora.colors.background)) { content() }
                 }
             }
