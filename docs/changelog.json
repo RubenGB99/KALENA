@@ -1,6 +1,13 @@
 {
   "versions": [
     {
+      "version": "3.6.15",
+      "date": "2026-12-05",
+      "changes": [
+        { "type": "mejora", "text": "Identificar: en «Canciones identificadas» las que ya tienes llevan un ✓; al tocarlas se ponen, y en ⋮ tienes «Reproducir» y «Ver álbum»" }
+      ]
+    },
+    {
       "version": "3.6.14",
       "date": "2026-12-05",
       "changes": [

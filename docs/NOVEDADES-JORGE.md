@@ -6,6 +6,10 @@ versión y lo que cambia, sin detalles técnicos.
 
 ## Versiones nuevas
 
+### 3.6.15 — La ✓ también en «Canciones identificadas» (5-dic)
+- En la lista de identificadas de Identificar, las canciones que ya tienes llevan un ✓ a la
+  derecha. Tócala y se pone; en ⋮ tienes «Reproducir» y «Ver álbum». En Galaxy y en Material.
+
 ### 3.6.14 — «Ya la tienes» también con canciones de bandas sonoras (5-dic)
 - Identificar ya reconoce como tuyas las canciones que llegan con una coletilla tipo «[From GTAVI:
   Original Score]» (la de Justice que identificaste): ahora sale «Ya la tienes en tu biblioteca».
