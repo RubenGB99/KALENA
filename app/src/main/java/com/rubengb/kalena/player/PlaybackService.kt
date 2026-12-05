@@ -150,6 +150,7 @@ class PlaybackService : MediaLibraryService() {
             outputName = {
                 container.playerState.diagnostics.value.device?.let { d -> listOfNotNull(d.kind.label, d.name?.takeIf { it.isNotBlank() }).joinToString(" · ") }
             },
+            fading = { crossfade.isFading },
         )
         player.addAnalyticsListener(soundWatcher)
         watchSound()

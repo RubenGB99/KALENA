@@ -28,13 +28,13 @@ class SoundLog(
     private val writer = if (file != null) Executors.newSingleThreadExecutor { r -> Thread(r, "kalena-sound-log").apply { isDaemon = true } } else null
 
     fun add(text: String) {
-        val now = _entries.updateAndGet { (listOf(Entry(clock(), text)) + it).take(capacity) }
-        save(now)
+        _entries.updateAndGet { (listOf(Entry(clock(), text)) + it).take(capacity) }
+        save()
     }
 
     fun clear() {
         _entries.value = emptyList()
-        save(emptyList())
+        save()
     }
 
     /** Waits for the file to be written (tests). */
@@ -42,9 +42,11 @@ class SoundLog(
         writer?.submit {}?.get()
     }
 
-    private fun save(entries: List<Entry>) {
+    /** Writes what the log holds when the writer gets to it: never an older list after a newer one. */
+    private fun save() {
         val target = file ?: return
         writer?.execute {
+            val entries = _entries.value
             try {
                 target.parentFile?.mkdirs()
                 val tmp = File(target.parentFile, target.name + ".tmp")

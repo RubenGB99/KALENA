@@ -30,6 +30,8 @@ class SoundWatcher(
     private val log: SoundLog,
     private val audio: AudioManager?,
     private val outputName: () -> String?,
+    /** A crossfade is going on: the sound comes from a second player meanwhile. */
+    private val fading: () -> Boolean = { false },
     private val clock: () -> Long = android.os.SystemClock::elapsedRealtime,
 ) : AnalyticsListener {
 
@@ -37,22 +39,29 @@ class SoundWatcher(
     private var silentSince = 0L
     private var silenceTold = false
     private var lastOutput: String? = null
+    private var lastSongId: String? = null
+    /** Sound has left the player during this song (the meter works on this path). */
+    private var heardThisSong = false
 
     // ------------------------------------------------------------- Song and format
 
     override fun onMediaItemTransition(eventTime: AnalyticsListener.EventTime, mediaItem: MediaItem?, reason: Int) {
+        // The same song replaced in place (a favourite, the radio's title, fresh data from
+        // Jellyfin) is not a new song.
+        if (reason == Player.MEDIA_ITEM_TRANSITION_REASON_PLAYLIST_CHANGED && mediaItem?.mediaId == lastSongId) return
+        lastSongId = mediaItem?.mediaId
         val song = MediaItems.song(mediaItem)
         val what = song?.let { "«${it.title}» — ${it.artistLine}" } ?: mediaItem?.mediaMetadata?.title?.toString() ?: return
         val why = when (reason) {
             Player.MEDIA_ITEM_TRANSITION_REASON_AUTO -> "sigue sola"
-            Player.MEDIA_ITEM_TRANSITION_REASON_SEEK -> "elegida"
+            Player.MEDIA_ITEM_TRANSITION_REASON_SEEK -> if (fading()) "tras el fundido" else "elegida"
             Player.MEDIA_ITEM_TRANSITION_REASON_REPEAT -> "repetida"
             else -> "cola nueva"
         }
         log.add("▶ $what (${song?.container ?: "?"}, $why)")
         silentSince = 0L
         silenceTold = false
-        noteOutput()
+        heardThisSong = false
     }
 
     override fun onAudioInputFormatChanged(eventTime: AnalyticsListener.EventTime, format: Format, decoderReuseEvaluation: DecoderReuseEvaluation?) {
@@ -97,7 +106,8 @@ class SoundWatcher(
 
     override fun onPlaybackStateChanged(eventTime: AnalyticsListener.EventTime, state: Int) {
         val now = clock()
-        if (state == Player.STATE_BUFFERING && player.playWhenReady) {
+        // During a crossfade the main player waits while the second one sounds: nothing is heard missing.
+        if (state == Player.STATE_BUFFERING && player.playWhenReady && !fading()) {
             bufferingSince = now
         } else if (bufferingSince > 0L) {
             val waited = now - bufferingSince
@@ -124,13 +134,16 @@ class SoundWatcher(
 
     /** Called about once a second by the service. */
     fun tick() {
-        noteOutput()
-        if (!player.isPlaying) {
+        if (!player.isPlaying || fading()) {
             silentSince = 0L
             return
         }
+        noteOutput()
         val now = clock()
-        val silent = !AudioLevelMeter.fresh || AudioLevelMeter.lastDb < SILENT_DB
+        if (AudioLevelMeter.fresh) heardThisSong = true
+        // «Nothing leaves the player» only counts once the meter has heard this song: with float
+        // output (bit-perfect) the meter is left out of the path and never hears anything.
+        val silent = (!AudioLevelMeter.fresh && heardThisSong) || (AudioLevelMeter.fresh && AudioLevelMeter.lastDb < SILENT_DB)
         if (!silent) {
             if (silenceTold) log.add("  vuelve a sonar en ${SoundLog.time(player.currentPosition)}")
             silentSince = 0L
@@ -141,7 +154,7 @@ class SoundWatcher(
         if (!silenceTold && now - silentSince >= SILENT_MS) {
             silenceTold = true
             val what = if (!AudioLevelMeter.fresh) "no sale sonido del reproductor" else "lo que sale es silencio"
-            log.add("⚠ SIN SONIDO desde ${SoundLog.time(player.currentPosition - SILENT_MS)}: $what (${volumes()})")
+            log.add("⚠ SIN SONIDO desde ${SoundLog.time(player.currentPosition - (now - silentSince))}: $what (${volumes()})")
         }
     }
 

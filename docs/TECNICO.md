@@ -337,7 +337,12 @@ ver la lista de comprobación manual más abajo.
   (`AudioLevelMeter.lastDb`, nuevo, sin suavizar) o sin salir nada (`fresh` falso) 4 s seguidos,
   con volumen de Kalena (`player.volume`: normalización × fundido × carrusel), del móvil y salida;
   y «vuelve a sonar». El medidor está antes del volumen: silencio ahí = archivo o decodificador;
-  sonido ahí pero mudo = volumen o salida.
+  sonido ahí pero mudo = volumen o salida. «No sale sonido» solo si el medidor ya oyó esa canción
+  (con bit-perfect, salida float, el medidor queda fuera del camino); nada durante un fundido
+  (`fading`), ni el «salida» en pausa; el mismo elemento cambiado en su sitio (favorito, título de
+  la radio) no cuenta como canción nueva. Una canción con un tramo largo de silencio de verdad
+  (pista oculta) sale como «SIN SONIDO… lo que sale es silencio»: es lo esperado. Revisión
+  independiente hecha y arreglada.
 - Ajustes → Sonido → Para expertos → «Registro del sonido» (`SoundLogDialog`, mismo en Galaxy y
   Material: la página de categoría es común): lista con fecha y hora, «Enviar» (texto con versión,
   modelo y Android), «Borrar», «Cerrar».
