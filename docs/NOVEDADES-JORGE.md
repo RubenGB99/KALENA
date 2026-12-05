@@ -6,6 +6,10 @@ versión y lo que cambia, sin detalles técnicos.
 
 ## Versiones nuevas
 
+### 3.6.14 — «Ya la tienes» también con canciones de bandas sonoras (5-dic)
+- Identificar ya reconoce como tuyas las canciones que llegan con una coletilla tipo «[From GTAVI:
+  Original Score]» (la de Justice que identificaste): ahora sale «Ya la tienes en tu biblioteca».
+
 ### 3.6.13 — Registro del sonido y adiós al aviso de «Sigue donde lo dejaste» (5-dic)
 - Nuevo en Ajustes → Sonido → «Registro del sonido»: Kalena apunta qué pasa con el sonido de cada
   canción (cortes, ratos sin sonido, por dónde sale, el volumen). Cuando notes un corte o una

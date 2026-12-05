@@ -57,6 +57,22 @@ class LibraryMatchTest {
         assertEquals("near", LibraryMatch.best(noAlbum, lengths)?.id)
     }
 
+    @Test fun aFromTagInSquareBracketsIsNotAnotherVersion() {
+        // Jorge, 5-dic: the score of GTA VI, already in his library.
+        val heard = RecognizedSong(
+            "Flower In A Hurricane [From GTAVI: Original Score]",
+            "Justice, Tame Impala, SZA & King Gizzard & The Lizard Wizard",
+        )
+        val mine = song("1", "Flower In A Hurricane", "Justice, Tame Impala, SZA, King Gizzard & the Lizard Wizard")
+        assertEquals("1", LibraryMatch.best(heard, listOf(mine))?.id)
+        assertEquals("Flower In A Hurricane", LibraryMatch.searchTerm(heard))
+        val tail = RecognizedSong("What Was I Made For? - From \"Barbie The Album\"", "Billie Eilish")
+        assertEquals("1", LibraryMatch.best(tail, listOf(song("1", "What Was I Made For?", "Billie Eilish")))?.id)
+        // A live or remixed take in square brackets is still another version.
+        assertNull(LibraryMatch.best(RecognizedSong("Flower In A Hurricane [Live]", "Justice"), listOf(mine)))
+        assertNull(LibraryMatch.best(RecognizedSong("Flower In A Hurricane (Live from Paris)", "Justice"), listOf(mine)))
+    }
+
     @Test fun theSearchLeavesBracketsAndTailsOut() {
         assertEquals("Ain't In LA", LibraryMatch.searchTerm(RecognizedSong("Ain't In LA (Remastered 2020)", "x")))
         assertEquals("Song", LibraryMatch.searchTerm(RecognizedSong("Song - 2011 Remaster", "x")))
