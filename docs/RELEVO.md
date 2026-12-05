@@ -4,6 +4,8 @@
 > `CLAUDE.md` §0). Lee primero `CLAUDE.md` (manda) y luego esto. Siempre en español, sin jerga.
 
 ## 0. Ahora (5-dic)
+- **3.6.14 publicada** (5-dic, PR #378, run 47541070518): «Ya la tienes» también con coletillas
+  «[From …]» (Flower In A Hurricane de Jorge). Pendiente que Jorge lo compruebe.
 - **3.6.12 publicada** (5-dic, PR #376, comprobación run 47510629628, publicación run 47516146797):
   Identificar dice «Ya la tienes». La máquina de GitHub ya aguanta: antes de las pruebas
   `./gradlew --stop` y 6 GB de swap (llegó a usar ~2,2 GB de swap; pruebas 44 min).
@@ -24,7 +26,7 @@
   controla desde ellos) y **solo en el coche**: al salir del modo coche Connect vuelve a funcionar.
   Va con el modo coche nuevo.
 - **Siguiente: buscador de Ajustes** (lo de abajo).
-- **Orden acordado:** 3.6.12 ✓ → 3.6.13 ✓ → buscador de Ajustes → animación de
+- **Orden acordado:** 3.6.12 ✓ → 3.6.13 ✓ → (3.6.14 arreglo ✓) → buscador de Ajustes → animación de
   Identificar en Galaxy → modo coche. Capturas para Jorge: buscador, animación y modo coche.
 - **3.6.11 publicada** (5-dic, PR #375, run 47456103356): la letra editada, por sílabas en todos
   los aparatos. Sin comprobar aún en los aparatos de Jorge (Morenito: abrirla primero en el móvil y
