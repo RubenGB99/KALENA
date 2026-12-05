@@ -321,6 +321,30 @@ ver la lista de comprobación manual más abajo.
 - Reproductor, controles y letras: campos de `AppSettings` leídos por `FullPlayer`, `PlayerControls`
   y `LyricsView`. Tema «Negro» (AMOLED) y color dinámico (Material You, Android 12+).; cabecera de artista (`HeroPhoto`): en móvil la cabecera toma la forma de la foto (`aspectRatio(shape.coerceIn(1/1,24, 1))`, la forma se lee al cargarla y hasta entonces se supone cuadrada), así la foto la llena entera y sin nada añadido; en tablet, si la foto mide menos de `WIDE_FIT_BELOW` 1,5 de ancho/alto (leído con `onPicture` de `Artwork` o `onSuccess` de Coil; hasta que carga se supone 16:9 para la ancha de Apple o el fondo de Jellyfin y 1 para la foto), se dibuja entera a todo el alto de la franja (`fillMaxHeight` + `aspectRatio`) con los lados fundidos (máscara `DstIn` en capa `Offscreen`), y a los lados `EdgeSides`: la foto leída a 200 px (`EDGE_SOURCE_PX`), y por cada fila el color medio de su 3 % exterior de cada lado (`EDGE_COLUMN`), promediado con 10 filas arriba y abajo (`EDGE_SMOOTH`; `edgeColours`, probado en `EdgeColoursTest`), pintado en rectángulos hasta el borde de la pantalla y bajo el borde fundido de la foto (`SIDE_FADE` 0,08 con curva de salida rápida); las anchas se recortan como antes (`WIDE_KEEP_TOP`); el degradado (`drawHeroFade`, en la capa propia de la cabecera): desde `SHADOW_FROM` 0,4 el color de la página con `BlendMode.Luminosity` (la foto baja a su luminosidad sin perder tono ni saturación) y desde `TINT_FROM` 0,75 el color de la página normal, ambos con smoothstep de `FADE_STEPS` 10 paradas (`smoothFrom`); sin `Luminosity` (antes de Android 10) solo el color de la página desde `FADE_FROM` 0,5
 
+## 3.6.25 — Identificar en Galaxy con los resplandores de Galaxia (Jorge, 4-dic)
+- Acordado con Jorge el 4-dic: en Galaxy, fuera las ondas verdes (`IdentifyOrb`, que se queda para el
+  estilo Kalena); detrás del botón, los tres resplandores de Galaxia. Solo aspecto de Galaxy.
+- `ui/identify/GalaxyIdentify.kt`: `GalaxyIdentifyGlows` (a pantalla completa en `IdentifyScreen`,
+  también bajo la barra de estado, para que en tablet no se corten en el borde de la columna),
+  centrados en el botón (`GlowAnchor.button`, `boundsInRoot`) y, con la canción encontrada, en el
+  resultado (`GlowAnchor.result`), pasando de uno a otro en 900 ms (sin saltos; siguen al desplazar).
+  Tamaño en radios del botón (2,6 / 2,3 / 2,0, con el borde suave de Galaxia ×1,15).
+  - Reposo: quietos, colores neutros de Galaxia (`GalaxyNeutral`), fuerza 0,22.
+  - Escuchando: tonos del acento (`playerTones`), fuerza 0,72 (se encienden en 700 ms), se mueven
+    despacio (ciclos de 5,6 / 7,1 / 8,9 s, ±0,3–0,42 radios) y crecen hasta +32 % y brillan hasta
+    +0,28 con el nivel del micrófono (suavizado 180 ms; cada resplandor responde distinto: 1 / 0,7 /
+    0,45, para que no lata como uno solo).
+  - Buscando la canción: fuerza 0,62, moviéndose, sin nivel.
+  - Encontrada: los colores de la portada (`rememberKnownUrlColors`, nueva en `ArtworkColors.kt`,
+    null hasta leerla: sin pasar por un color de más), en 900 ms.
+  - «Reducir movimiento»: ni se mueven ni crecen; solo se encienden y cambian de color.
+- `GalaxyIdentifyButton`: redondo y esmerilado (blanco 8 %, 12 % ocupado, borde 12–22 %), del tamaño
+  que tenía en reposo (×1,18) y fijo, la nota blanca (acento mientras escucha); se hincha un 4 % como
+  mucho con el micrófono.
+- Capturas: `GalaxyIdentifyShots` (`frames`: fotograma a fotograma para el vídeo; `stills`) y
+  `GalaxyIdentifyTabletShots`. `MaterialShots.setGalaxy` ya pone `galaxy = true` (antes salía el
+  estilo Kalena con el nombre de Galaxy).
+
 ## 3.6.20 — Buscador en Ajustes (Jorge, 5-dic)
 - Jorge, 5-dic: «hay que añadir un buscador en Ajustes»; eligió «Lleva a la opción». En los dos
   estilos (es función: Galaxy y Material a la vez).

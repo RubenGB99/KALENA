@@ -23,7 +23,7 @@ on:
         type: boolean
         default: false
       shots:
-        description: 'Capturas (clases de *Shots, p. ej. *SettingsSearch*Shots): se sacan tras las pruebas y van en ci-logs/shots'
+        description: 'Capturas (clases de *Shots separadas por comas, p. ej. *SettingsSearch*Shots,*GalaxyIdentify*Shots): se sacan tras las pruebas y van en ci-logs/shots'
         required: false
         type: string
         default: ''
@@ -92,7 +92,11 @@ jobs:
         run: |
           set -o pipefail
           ./gradlew --stop || true
-          ./gradlew :app:testDebugUnitTest -Pshots --tests "$SHOTS" 2>&1 | tee shots.log
+          # Several classes separated by commas: one «--tests» each.
+          args=()
+          IFS=',' read -ra patterns <<< "$SHOTS"
+          for p in "${patterns[@]}"; do args+=(--tests "$(echo "$p" | xargs)"); done
+          ./gradlew :app:testDebugUnitTest -Pshots "${args[@]}" 2>&1 | tee shots.log
 
       # Unsigned here (no key in this job): it checks that the release build (R8, resource
       # shrinker) works; the published APK is built and signed by the release job.

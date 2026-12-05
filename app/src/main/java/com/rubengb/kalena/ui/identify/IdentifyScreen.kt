@@ -92,6 +92,8 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.ui.layout.boundsInRoot
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.mutableLongStateOf
@@ -242,10 +244,13 @@ fun IdentifyScreen(contentPadding: PaddingValues) {
         },
         openAlbum = { id -> preview.stop(); navigator.openAlbum(id) },
     )
+    // Galaxy (3.6.25, Jorge, 4-dic): Galaxia's glows behind the button instead of the green waves.
+    val galaxy = com.rubengb.kalena.ui.theme.Sonora.visual.galaxy && !com.rubengb.kalena.ui.theme.Sonora.visual.material
+    val anchor = remember { GlowAnchor() }
     val main: @Composable (Boolean) -> Unit = { wide ->
         Main(
             state, wide, onStart = startListening, onCancel = vm::cancel, onSaveToken = vm::saveToken, tokenSaveFailed = tokenSaveFailed, preview = preview,
-            mine = mine,
+            mine = mine, anchor = anchor.takeIf { galaxy },
         )
     }
     // Tablet (Jorge, 11-nov): the history stays beside while listening (on the phone it would push
@@ -258,6 +263,41 @@ fun IdentifyScreen(contentPadding: PaddingValues) {
             Spacer(Modifier.height(24.dp))
             TrialSection(trialCount, export = vm::exportTrialLog, onClear = vm::clearTrialLog, onForgetToken = vm::forgetToken)
         }
+    }
+    // The glows over the whole screen (under the status bar too): never cut at a column's edge.
+    Box(Modifier.fillMaxSize()) {
+    if (galaxy) {
+        var origin by remember { mutableStateOf(androidx.compose.ui.geometry.Offset.Zero) }
+        val mood = when (state) {
+            is IdentifyUiState.Listening -> GlowMood.LISTENING
+            is IdentifyUiState.Preparing, is IdentifyUiState.Identifying -> GlowMood.WORKING
+            is IdentifyUiState.Found -> GlowMood.FOUND
+            else -> GlowMood.REST
+        }
+        val cover = com.rubengb.kalena.ui.theme.rememberKnownUrlColors(found?.song?.artworkUrl)
+        // From the button to the result (and back) gliding, never a jump; both followed while scrolling.
+        val toResult by androidx.compose.animation.core.animateFloatAsState(
+            if (mood == GlowMood.FOUND && anchor.result != null) 1f else 0f,
+            tween(GalaxyGlows.COLOUR_MS, easing = FastOutSlowInEasing),
+            label = "idGlowToResult",
+        )
+        val button = anchor.button?.center
+        val result = anchor.result?.center
+        val centre = when {
+            button == null -> result?.takeIf { toResult > 0f }
+            result == null || toResult == 0f -> button
+            else -> androidx.compose.ui.geometry.lerp(button, result, toResult)
+        }
+        GalaxyIdentifyGlows(
+            mood = mood,
+            level = (state as? IdentifyUiState.Listening)?.level ?: 0f,
+            found = cover?.glows,
+            centre = centre?.minus(origin),
+            // The glows' size goes with the button's (bigger on a tablet).
+            radius = (anchor.button?.width ?: 0f) / 2f,
+            reduceMotion = com.rubengb.kalena.ui.theme.Sonora.visual.reduceMotion,
+            modifier = Modifier.matchParentSize().glowOrigin { origin = it },
+        )
     }
     BoxWithConstraints(Modifier.fillMaxSize().statusBarsPadding()) {
         val wide = maxWidth >= 700.dp && maxWidth > maxHeight
@@ -304,6 +344,7 @@ fun IdentifyScreen(contentPadding: PaddingValues) {
                 lists(false)
             }
         }
+    }
     }
 }
 
@@ -354,6 +395,8 @@ private fun Main(
     tokenSaveFailed: Boolean,
     preview: PreviewPlayer,
     mine: MineActions,
+    /** Galaxy: where its glows are centred (the button, or the result); null in the other styles. */
+    anchor: GlowAnchor? = null,
 ) {
     val springy = Sonora.visual.material && !Sonora.visual.reduceMotion
     // The library's answer arrives a moment after the result: the card takes it in place (its row
@@ -375,7 +418,7 @@ private fun Main(
     ) { s ->
         Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
             when (s) {
-                is IdentifyUiState.Found -> FoundCard(s.song, s.spotify, wide, onRetry = onStart, preview = preview, inLibrary = inLibrary.takeIf { s.song == (state as? IdentifyUiState.Found)?.song }, mine = mine)
+                is IdentifyUiState.Found -> Box(Modifier.fillMaxWidth().onGloballyPositioned { anchor?.result = it.boundsInRoot() }) { FoundCard(s.song, s.spotify, wide, onRetry = onStart, preview = preview, inLibrary = inLibrary.takeIf { s.song == (state as? IdentifyUiState.Found)?.song }, mine = mine) }
                 IdentifyUiState.NotConfigured -> TokenSetup(onSaveToken, tokenSaveFailed)
                 else -> {
                     if (Sonora.visual.material) {
@@ -387,6 +430,15 @@ private fun Main(
                             reduceMotion = Sonora.visual.reduceMotion,
                             orbSize = if (wide) 210.dp else 140.dp,
                             icon = IdentifyIcon, iconActive = IdentifyIconFilled,
+                            onTap = onStart,
+                        )
+                    } else if (anchor != null) {
+                        GalaxyIdentifyButton(
+                            active = s is IdentifyUiState.Listening || s is IdentifyUiState.Identifying || s is IdentifyUiState.Preparing,
+                            canStart = s is IdentifyUiState.Idle || s is IdentifyUiState.NoMatch || s is IdentifyUiState.Failed || s is IdentifyUiState.NeedsPermission,
+                            level = (s as? IdentifyUiState.Listening)?.level ?: 0f,
+                            orbSize = if (wide) 230.dp else 150.dp,
+                            anchor = anchor,
                             onTap = onStart,
                         )
                     } else IdentifyOrb(s, if (wide) 230.dp else 150.dp, onTap = onStart)

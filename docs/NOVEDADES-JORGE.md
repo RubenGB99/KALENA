@@ -6,6 +6,12 @@ versión y lo que cambia, sin detalles técnicos.
 
 ## Versiones nuevas
 
+### 3.6.25 — Identificar con los resplandores de Galaxia (5-dic)
+- En Galaxy, Identificar ya no tiene las ondas verdes. Detrás del botón están los resplandores
+  de Galaxia: quietos y apagados en reposo; al escuchar se encienden, se mueven despacio y crecen
+  y brillan con la música que oye el micrófono; al encontrar la canción toman los colores de su
+  portada. Con «Reducir movimiento» no se mueven, solo cambian de luz y de color.
+
 ### 3.6.20 — Buscador en Ajustes (5-dic)
 - Arriba de Ajustes hay un buscador. Escribe, por ejemplo, «letras» o «crossfade», y salen las
   opciones con su sitio debajo («Sonido › Volumen y paso entre canciones»). Busca también en la

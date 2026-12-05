@@ -1,6 +1,13 @@
 {
   "versions": [
     {
+      "version": "3.6.25",
+      "date": "2026-12-05",
+      "changes": [
+        { "type": "cambio", "text": "Identificar en Galaxy: fuera las ondas verdes; detrás del botón, los resplandores de Galaxia, que se encienden y se mueven al escuchar, crecen con la música y toman los colores de la portada al encontrarla" }
+      ]
+    },
+    {
       "version": "3.6.20",
       "date": "2026-12-05",
       "changes": [
