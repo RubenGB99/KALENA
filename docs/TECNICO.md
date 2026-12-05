@@ -321,6 +321,30 @@ ver la lista de comprobación manual más abajo.
 - Reproductor, controles y letras: campos de `AppSettings` leídos por `FullPlayer`, `PlayerControls`
   y `LyricsView`. Tema «Negro» (AMOLED) y color dinámico (Material You, Android 12+).; cabecera de artista (`HeroPhoto`): en móvil la cabecera toma la forma de la foto (`aspectRatio(shape.coerceIn(1/1,24, 1))`, la forma se lee al cargarla y hasta entonces se supone cuadrada), así la foto la llena entera y sin nada añadido; en tablet, si la foto mide menos de `WIDE_FIT_BELOW` 1,5 de ancho/alto (leído con `onPicture` de `Artwork` o `onSuccess` de Coil; hasta que carga se supone 16:9 para la ancha de Apple o el fondo de Jellyfin y 1 para la foto), se dibuja entera a todo el alto de la franja (`fillMaxHeight` + `aspectRatio`) con los lados fundidos (máscara `DstIn` en capa `Offscreen`), y a los lados `EdgeSides`: la foto leída a 200 px (`EDGE_SOURCE_PX`), y por cada fila el color medio de su 3 % exterior de cada lado (`EDGE_COLUMN`), promediado con 10 filas arriba y abajo (`EDGE_SMOOTH`; `edgeColours`, probado en `EdgeColoursTest`), pintado en rectángulos hasta el borde de la pantalla y bajo el borde fundido de la foto (`SIDE_FADE` 0,08 con curva de salida rápida); las anchas se recortan como antes (`WIDE_KEEP_TOP`); el degradado (`drawHeroFade`, en la capa propia de la cabecera): desde `SHADOW_FROM` 0,4 el color de la página con `BlendMode.Luminosity` (la foto baja a su luminosidad sin perder tono ni saturación) y desde `TINT_FROM` 0,75 el color de la página normal, ambos con smoothstep de `FADE_STEPS` 10 paradas (`smoothFrom`); sin `Luminosity` (antes de Android 10) solo el color de la página desde `FADE_FROM` 0,5
 
+## 3.6.13 — Registro del sonido; fuera el aviso «Sigue donde lo dejaste» (Jorge, 5-dic)
+- Jorge, 5-dic: «en móvil y Tablet las canciones tienen como micro cortes en el sonido y en modo
+  coche algunas directamente no tienen sonido» (no sabe desde cuándo ni el formato; pasa
+  descargadas y por internet; en el coche la barra avanza sin sonido). Sin datos no se cambia nada
+  del sonido: primero el registro.
+- `SoundLog` (`container.soundLog`, archivo `files/sound/log.txt`, últimas 400 líneas, escrito
+  en un hilo propio, se lee al abrir Kalena): sin direcciones ni nada de la cuenta.
+- `SoundWatcher` (`AnalyticsListener` en `PlaybackService`, solo escucha): por canción, título,
+  contenedor y motivo; formato (mime, Hz, bits, kbps), decodificador, lo que va a Android
+  (`AudioTrackConfig`: codificación, Hz, offload, búfer); **CORTE** = `onAudioUnderrun` con
+  posición, búfer y ms sin alimentar; esperas de datos ≥ 700 ms; errores de salida, decodificador
+  y reproductor; foco de audio, «becoming noisy», supresión; la salida al cambiar. **SIN SONIDO**:
+  `tick()` cada segundo; sonando con lo que sale del reproductor bajo −70 dBFS
+  (`AudioLevelMeter.lastDb`, nuevo, sin suavizar) o sin salir nada (`fresh` falso) 4 s seguidos,
+  con volumen de Kalena (`player.volume`: normalización × fundido × carrusel), del móvil y salida;
+  y «vuelve a sonar». El medidor está antes del volumen: silencio ahí = archivo o decodificador;
+  sonido ahí pero mudo = volumen o salida.
+- Ajustes → Sonido → Para expertos → «Registro del sonido» (`SoundLogDialog`, mismo en Galaxy y
+  Material: la página de categoría es común): lista con fecha y hora, «Enviar» (texto con versión,
+  modelo y Android), «Borrar», «Cerrar».
+- `KalenaConnect.resumeLast`: ya no emite «Sigue donde lo dejaste en «…»» (Jorge, captura del
+  5-dic); traer la canción en pausa sigue igual. Los avisos de fallo de Connect se quedan.
+- Pruebas: `SoundLogTest`. Sin capturas (la sesión no tiene red para Gradle).
+
 ## 3.6.12 — Identificar: «Ya la tienes en tu biblioteca» (Jorge, 4-dic)
 - Jorge, 4-dic: «En el Identificador si identificas una canción y ya la tienes en la biblioteca te
   lo dice». En Galaxy y Material a la vez (`FoundCard` es la misma tarjeta en los dos estilos).

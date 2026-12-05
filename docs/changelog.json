@@ -1,6 +1,14 @@
 {
   "versions": [
     {
+      "version": "3.6.13",
+      "date": "2026-12-05",
+      "changes": [
+        { "type": "novedad", "text": "Ajustes → Sonido → «Registro del sonido»: qué pasó con el sonido de cada canción (cortes, silencios, por dónde salió), para enviarlo y encontrar fallos" },
+        { "type": "cambio", "text": "Kalena Connect: al abrir Kalena ya no sale el aviso «Sigue donde lo dejaste en…»; la canción sigue esperando en pausa donde la dejaste" }
+      ]
+    },
+    {
       "version": "3.6.12",
       "date": "2026-12-05",
       "changes": [

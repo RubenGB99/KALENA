@@ -72,6 +72,7 @@ class PlaybackService : MediaLibraryService() {
     private lateinit var crossfade: CrossfadeController
     private lateinit var equalizer: EqualizerController
     private lateinit var inspector: AudioOutputInspector
+    private lateinit var soundWatcher: com.rubengb.kalena.player.audio.SoundWatcher
     private lateinit var persistence: QueuePersistence
     private lateinit var browseTree: BrowseTree
 
@@ -143,6 +144,15 @@ class PlaybackService : MediaLibraryService() {
         )
         player.addListener(PlayerEvents())
         player.addAnalyticsListener(inspector)
+        // 3.6.13: the sound log (only listens).
+        soundWatcher = com.rubengb.kalena.player.audio.SoundWatcher(
+            player, container.soundLog, getSystemService(android.media.AudioManager::class.java),
+            outputName = {
+                container.playerState.diagnostics.value.device?.let { d -> listOfNotNull(d.kind.label, d.name?.takeIf { it.isNotBlank() }).joinToString(" · ") }
+            },
+        )
+        player.addAnalyticsListener(soundWatcher)
+        watchSound()
         inspector.onDevicesChanged = ::onOutputDevicesAdded
         inspector.onPreferredLost = { player.setPreferredAudioDevice(null) }
         inspector.start()
@@ -313,6 +323,16 @@ class PlaybackService : MediaLibraryService() {
         if (!::player.isInitialized) return
         val snapshot = persistence.snapshot(player) ?: return
         container.appScope.launch(Dispatchers.IO) { persistence.save(snapshot) }
+    }
+
+    /** Once a second: silence while playing goes to the sound log (3.6.13). */
+    private fun watchSound() {
+        scope.launch {
+            while (isActive) {
+                delay(1_000)
+                soundWatcher.tick()
+            }
+        }
     }
 
     private fun periodicSave() {
