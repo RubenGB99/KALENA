@@ -894,6 +894,11 @@ ver la lista de comprobación manual más abajo.
   junto a la barra en la tablet); la copia del mini dentro de la caja se va al 12 % (`GHOST_GONE`,
   antes 25 %, la carátula que vuela la cruzaba) y el reproductor entra del 8 % al 45 % (antes 20–60 %).
 
+## Windows 1.10.2 — publicación de la 1.10.1
+La publicación de la 1.10.1 (run 47542532283) recibió un HTTP 500 de GitHub al subir el MSI: el
+instalador quedó subido pero `kalena-windows.json` no, y un instalador publicado no se sustituye
+nunca. La 1.10.2 es la misma 1.10.1 con otro número, para publicarla limpia.
+
 ## Windows 1.10.1 — la carátula en el panel de medios de Windows (Jorge, 5-dic)
 Jorge, con su barra WindLion (isla de Kalena) en el Aorus: la isla y el panel de medios de Windows
 (el de volumen y Wi-Fi) salían sin carátula. El panel lo rellena mpv (`--media-controls=yes`,
