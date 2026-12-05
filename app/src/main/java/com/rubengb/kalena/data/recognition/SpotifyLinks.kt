@@ -65,12 +65,18 @@ object SpotifyLinks {
     fun sameTitleAndArtist(song: RecognizedSong, title: String, artist: String): Boolean =
         normalizeTitle(song.title) == normalizeTitle(title) && artistsOverlap(song.artist, artist)
 
-    /** "Ain't In LA (Remastered 2020)" → "aint in la"; keeps what tells versions apart. */
+    /**
+     * "Ain't In LA (Remastered 2020)" → "aint in la"; keeps what tells versions apart.
+     * 3.6.14 (Jorge, 5-dic: «Flower In A Hurricane [From GTAVI: Original Score]» no salía como suya):
+     * square brackets count as round ones, and «From …» (the film or game a song comes from) is a
+     * label, not another version, in brackets or as a « - From …» tail.
+     */
     fun normalizeTitle(title: String): String =
         normalize(
             title
-                .replace(Regex("""\((?:[^)]*\b(?:remaster(?:ed)?|feat\.?|ft\.?|with)\b[^)]*)\)""", RegexOption.IGNORE_CASE), " ")
-                .replace(Regex("""\s+-\s+(?:[^-]*\b)?remaster(?:ed)?\b.*$""", RegexOption.IGNORE_CASE), ""),
+                .replace(Regex("""[(\[](?:[^)\]]*\b(?:remaster(?:ed)?|feat\.?|ft\.?|with|from)\b[^)\]]*)[)\]]""", RegexOption.IGNORE_CASE), " ")
+                .replace(Regex("""\s+-\s+(?:[^-]*\b)?remaster(?:ed)?\b.*$""", RegexOption.IGNORE_CASE), "")
+                .replace(Regex("""\s+-\s+from\b.*$""", RegexOption.IGNORE_CASE), ""),
         )
 
     private fun artistsOverlap(a: String, b: String): Boolean {

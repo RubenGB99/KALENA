@@ -1,6 +1,13 @@
 {
   "versions": [
     {
+      "version": "3.6.14",
+      "date": "2026-12-05",
+      "changes": [
+        { "type": "arreglo", "text": "Identificar: ya reconoce como tuyas las canciones que vienen con una coletilla de película o juego, como «[From GTAVI: Original Score]», y te dice «Ya la tienes»" }
+      ]
+    },
+    {
       "version": "3.6.13",
       "date": "2026-12-05",
       "changes": [
