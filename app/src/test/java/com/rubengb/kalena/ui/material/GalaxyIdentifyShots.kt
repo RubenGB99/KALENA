@@ -53,8 +53,8 @@ open class GalaxyIdentifyShots : MaterialShots() {
                     mood = when (phase) { 1 -> GlowMood.LISTENING; 2 -> GlowMood.WORKING; 3 -> GlowMood.FOUND; else -> GlowMood.REST },
                     level = level,
                     found = cover.takeIf { phase == 3 },
-                    centre = anchor.button?.center?.minus(origin),
-                    radius = (anchor.button?.width ?: 0f) / 2f,
+                    centre = { anchor.button?.center?.minus(origin) },
+                    radius = { (anchor.button?.width ?: 0f) / 2f },
                     reduceMotion = false,
                     modifier = Modifier.matchParentSize().glowOrigin { origin = it },
                 )

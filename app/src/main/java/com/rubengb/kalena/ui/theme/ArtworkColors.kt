@@ -112,8 +112,9 @@ fun rememberKnownUrlColors(url: String?): ArtworkColors? {
     val key = url?.let { "url:$it" }
     var known by remember(key) { mutableStateOf(key?.let { paletteCache.get(it) }) }
     LaunchedEffect(key) {
+        val u = url ?: return@LaunchedEffect
         if (key == null || known != null) return@LaunchedEffect
-        val colors = loadColors(context, context.imageLoader, url) ?: return@LaunchedEffect
+        val colors = loadColors(context, context.imageLoader, u) ?: return@LaunchedEffect
         paletteCache.put(key, colors)
         known = colors
     }

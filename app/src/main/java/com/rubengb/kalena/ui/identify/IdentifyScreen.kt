@@ -92,7 +92,6 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.LaunchedEffect
@@ -266,39 +265,7 @@ fun IdentifyScreen(contentPadding: PaddingValues) {
     }
     // The glows over the whole screen (under the status bar too): never cut at a column's edge.
     Box(Modifier.fillMaxSize()) {
-    if (galaxy) {
-        var origin by remember { mutableStateOf(androidx.compose.ui.geometry.Offset.Zero) }
-        val mood = when (state) {
-            is IdentifyUiState.Listening -> GlowMood.LISTENING
-            is IdentifyUiState.Preparing, is IdentifyUiState.Identifying -> GlowMood.WORKING
-            is IdentifyUiState.Found -> GlowMood.FOUND
-            else -> GlowMood.REST
-        }
-        val cover = com.rubengb.kalena.ui.theme.rememberKnownUrlColors(found?.song?.artworkUrl)
-        // From the button to the result (and back) gliding, never a jump; both followed while scrolling.
-        val toResult by androidx.compose.animation.core.animateFloatAsState(
-            if (mood == GlowMood.FOUND && anchor.result != null) 1f else 0f,
-            tween(GalaxyGlows.COLOUR_MS, easing = FastOutSlowInEasing),
-            label = "idGlowToResult",
-        )
-        val button = anchor.button?.center
-        val result = anchor.result?.center
-        val centre = when {
-            button == null -> result?.takeIf { toResult > 0f }
-            result == null || toResult == 0f -> button
-            else -> androidx.compose.ui.geometry.lerp(button, result, toResult)
-        }
-        GalaxyIdentifyGlows(
-            mood = mood,
-            level = (state as? IdentifyUiState.Listening)?.level ?: 0f,
-            found = cover?.glows,
-            centre = centre?.minus(origin),
-            // The glows' size goes with the button's (bigger on a tablet).
-            radius = (anchor.button?.width ?: 0f) / 2f,
-            reduceMotion = com.rubengb.kalena.ui.theme.Sonora.visual.reduceMotion,
-            modifier = Modifier.matchParentSize().glowOrigin { origin = it },
-        )
-    }
+    if (galaxy) GalaxyGlowLayer(state, found?.song?.artworkUrl, anchor)
     BoxWithConstraints(Modifier.fillMaxSize().statusBarsPadding()) {
         val wide = maxWidth >= 700.dp && maxWidth > maxHeight
         // Nothing to put on the right (no history yet): the button in the middle, not in the left
@@ -346,6 +313,56 @@ fun IdentifyScreen(contentPadding: PaddingValues) {
         }
     }
     }
+}
+
+/**
+ * Galaxy's glows behind the whole screen, on their own (3.6.25): what changes on every frame (the
+ * button's place while scrolling, the glide to the result) is read only while drawing.
+ */
+@Composable
+private fun GalaxyGlowLayer(state: IdentifyUiState, artworkUrl: String?, anchor: GlowAnchor) {
+    val origin = remember { mutableStateOf(androidx.compose.ui.geometry.Offset.Zero) }
+    val reduceMotion = Sonora.visual.reduceMotion
+    val mood = when (state) {
+        is IdentifyUiState.Listening -> GlowMood.LISTENING
+        is IdentifyUiState.Preparing, is IdentifyUiState.Identifying -> GlowMood.WORKING
+        is IdentifyUiState.Found -> GlowMood.FOUND
+        else -> GlowMood.REST
+    }
+    val cover = com.rubengb.kalena.ui.theme.rememberKnownUrlColors(artworkUrl)
+    // From the button to the result (and back) gliding, never a jump; with «Reducir movimiento», at once.
+    val toResult = androidx.compose.animation.core.animateFloatAsState(
+        if (mood == GlowMood.FOUND) 1f else 0f,
+        if (reduceMotion) androidx.compose.animation.core.snap() else tween(GalaxyGlows.COLOUR_MS, easing = FastOutSlowInEasing),
+        label = "idGlowToResult",
+    )
+    // Back on the screen with a song found, the button was never drawn: its size on this screen.
+    val config = androidx.compose.ui.platform.LocalConfiguration.current
+    val density = androidx.compose.ui.platform.LocalDensity.current
+    val spare = with(density) {
+        val wide = config.screenWidthDp >= 700 && config.screenWidthDp > config.screenHeightDp
+        ((if (wide) 230.dp else 150.dp) * GalaxyGlows.BUTTON / 2).toPx()
+    }
+    GalaxyIdentifyGlows(
+        mood = mood,
+        level = (state as? IdentifyUiState.Listening)?.level ?: 0f,
+        found = cover?.glows,
+        centre = {
+            val button = anchor.button?.center
+            val result = anchor.result?.center
+            val t = toResult.value
+            val c = when {
+                result == null || t == 0f -> button
+                button == null -> result
+                else -> androidx.compose.ui.geometry.lerp(button, result, t)
+            }
+            c?.minus(origin.value)
+        },
+        // The glows' size goes with the button's (bigger on a tablet).
+        radius = { anchor.button?.width?.takeIf { it > 0f }?.div(2f) ?: spare },
+        reduceMotion = reduceMotion,
+        modifier = Modifier.fillMaxSize().glowOrigin { origin.value = it },
+    )
 }
 
 private fun IdentifyUiState.isBusy() =
@@ -418,7 +435,10 @@ private fun Main(
     ) { s ->
         Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
             when (s) {
-                is IdentifyUiState.Found -> Box(Modifier.fillMaxWidth().onGloballyPositioned { anchor?.result = it.boundsInRoot() }) { FoundCard(s.song, s.spotify, wide, onRetry = onStart, preview = preview, inLibrary = inLibrary.takeIf { s.song == (state as? IdentifyUiState.Found)?.song }, mine = mine) }
+                is IdentifyUiState.Found -> Box(Modifier.fillMaxWidth().onGloballyPositioned { anchor?.result = it.unclippedBounds() }) {
+                    // Gone, the card is forgotten: the next song's glows never head for where it was.
+                    if (anchor != null) DisposableEffect(anchor) { onDispose { anchor.result = null } }
+                    FoundCard(s.song, s.spotify, wide, onRetry = onStart, preview = preview, inLibrary = inLibrary.takeIf { s.song == (state as? IdentifyUiState.Found)?.song }, mine = mine, ownGlow = anchor == null) }
                 IdentifyUiState.NotConfigured -> TokenSetup(onSaveToken, tokenSaveFailed)
                 else -> {
                     if (Sonora.visual.material) {
@@ -830,6 +850,8 @@ private fun FoundCard(
     preview: PreviewPlayer,
     inLibrary: Song? = null,
     mine: MineActions = MineActions(),
+    /** Its own tint behind; not in Galaxy, where the screen's glows take the cover's colours. */
+    ownGlow: Boolean = true,
 ) {
     val colors = Sonora.colors
     val context = LocalContext.current
@@ -839,7 +861,7 @@ private fun FoundCard(
         Modifier
             .fillMaxWidth()
             .clip(KalenaShapes.container)
-            .background(Brush.radialGradient(listOf(glow.copy(alpha = 0.32f), Color.Transparent)))
+            .then(if (ownGlow) Modifier.background(Brush.radialGradient(listOf(glow.copy(alpha = 0.32f), Color.Transparent))) else Modifier)
             .padding(horizontal = 16.dp, vertical = 20.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {

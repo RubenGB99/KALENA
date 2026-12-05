@@ -31,7 +31,6 @@ import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.semantics.Role
@@ -74,10 +73,14 @@ fun GalaxyIdentifyGlows(
     level: Float,
     /** The found song's cover colours (three), or null while not known. */
     found: List<Color>?,
-    /** Where the glows are centred, in this backdrop's own pixels; nothing is drawn while null. */
-    centre: Offset?,
-    /** The button's radius (px): the glows' size goes with it. */
-    radius: Float,
+    /**
+     * Where the glows are centred, in this backdrop's own pixels; nothing is drawn while null.
+     * Read only while drawing (it changes on every frame of a scroll): the screen is repainted, not
+     * composed again.
+     */
+    centre: () -> Offset?,
+    /** The button's radius (px): the glows' size goes with it. Nothing is drawn while 0. */
+    radius: () -> Float,
     reduceMotion: Boolean,
     modifier: Modifier = Modifier,
 ) {
@@ -130,7 +133,10 @@ fun GalaxyIdentifyGlows(
         modifier
             .fillMaxSize()
             .drawBehind {
-                val c = centre ?: return@drawBehind
+                val c = centre() ?: return@drawBehind
+                val radius = radius()
+                // (A gradient of radius 0 throws.)
+                if (radius <= 0f) return@drawBehind
                 val colours = listOf(c0, c1, c2)
                 GalaxyGlows.SPECS.forEachIndexed { i, spec ->
                     val t = time.toFloat()
@@ -181,7 +187,7 @@ fun GalaxyIdentifyButton(
         Box(
             Modifier
                 .size(size)
-                .onGloballyPositioned { anchor?.button = it.boundsInRoot() }
+                .onGloballyPositioned { anchor?.button = it.unclippedBounds() }
                 .graphicsLayer {
                     val s = 1f + GalaxyGlows.BUTTON_SWELL * swell
                     scaleX = s
@@ -204,6 +210,13 @@ fun GalaxyIdentifyButton(
         }
     }
 }
+
+/**
+ * Where a piece is on screen, whole: not cut by the scrolling column around it (cut, a button
+ * scrolled away measures 0 wide, and the glows lost their size).
+ */
+fun androidx.compose.ui.layout.LayoutCoordinates.unclippedBounds(): Rect =
+    Rect(positionInRoot(), androidx.compose.ui.geometry.Size(size.width.toFloat(), size.height.toFloat()))
 
 /** Puts the backdrop's own position into [anchor]'s screen coordinates. */
 fun Modifier.glowOrigin(onOrigin: (Offset) -> Unit): Modifier = onGloballyPositioned { onOrigin(it.positionInRoot()) }

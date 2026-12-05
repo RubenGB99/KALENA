@@ -95,7 +95,7 @@ jobs:
           # Several classes separated by commas: one «--tests» each.
           args=()
           IFS=',' read -ra patterns <<< "$SHOTS"
-          for p in "${patterns[@]}"; do args+=(--tests "$(echo "$p" | xargs)"); done
+          for p in "${patterns[@]}"; do p="$(echo "$p" | xargs)"; [ -n "$p" ] && args+=(--tests "$p"); done
           ./gradlew :app:testDebugUnitTest -Pshots "${args[@]}" 2>&1 | tee shots.log
 
       # Unsigned here (no key in this job): it checks that the release build (R8, resource

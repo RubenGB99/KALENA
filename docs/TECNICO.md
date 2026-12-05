@@ -341,6 +341,13 @@ ver la lista de comprobación manual más abajo.
 - `GalaxyIdentifyButton`: redondo y esmerilado (blanco 8 %, 12 % ocupado, borde 12–22 %), del tamaño
   que tenía en reposo (×1,18) y fijo, la nota blanca (acento mientras escucha); se hincha un 4 % como
   mucho con el micrófono.
+- `GalaxyGlowLayer` (en `IdentifyScreen`): el centro y el tamaño se leen solo al dibujar (lambdas),
+  así desplazar o el paso al resultado repintan sin recomponer la pantalla. Medidas sin recorte
+  (`unclippedBounds`: con el botón fuera de la vista, `boundsInRoot` medía 0 y un degradado de radio
+  0 cierra la app); sin botón dibujado (volver con la canción ya encontrada), su tamaño de esa
+  pantalla; la medida del resultado se borra al irse. Con «Reducir movimiento», el centro salta.
+  En Galaxy la tarjeta de la canción encontrada ya no lleva su propio tinte (lo hacen los
+  resplandores). Revisión independiente hecha y arreglada.
 - Capturas: `GalaxyIdentifyShots` (`frames`: fotograma a fotograma para el vídeo; `stills`) y
   `GalaxyIdentifyTabletShots`. `MaterialShots.setGalaxy` ya pone `galaxy = true` (antes salía el
   estilo Kalena con el nombre de Galaxy).
