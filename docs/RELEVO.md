@@ -7,7 +7,7 @@
 - **3.6.12 publicada** (5-dic, PR #376, comprobación run 47510629628, publicación run 47516146797):
   Identificar dice «Ya la tienes». La máquina de GitHub ya aguanta: antes de las pruebas
   `./gradlew --stop` y 6 GB de swap (llegó a usar ~2,2 GB de swap; pruebas 44 min).
-- **3.6.13 en marcha** (rama `leo/v3613`, PR #377): «Registro del sonido» en Ajustes → Sonido →
+- **3.6.13 publicada** (5-dic, PR #377, run 47522167752): «Registro del sonido» en Ajustes → Sonido →
   Para expertos y fuera el aviso «Sigue donde lo dejaste». Sirve para diagnosticar los micro cortes
   y las canciones mudas del coche de Jorge: cuando le pase, que lo envíe desde ahí. No cambiar nada
   del sonido hasta ver ese registro.
@@ -23,7 +23,8 @@
   (no trae lo de otro aparato, no sigue a los auriculares, no sale en la lista de los demás ni se le
   controla desde ellos) y **solo en el coche**: al salir del modo coche Connect vuelve a funcionar.
   Va con el modo coche nuevo.
-- **Orden acordado:** 3.6.12 (Identificar «Ya la tienes») → buscador de Ajustes → animación de
+- **Siguiente: buscador de Ajustes** (lo de abajo).
+- **Orden acordado:** 3.6.12 ✓ → 3.6.13 ✓ → buscador de Ajustes → animación de
   Identificar en Galaxy → modo coche. Capturas para Jorge: buscador, animación y modo coche.
 - **3.6.11 publicada** (5-dic, PR #375, run 47456103356): la letra editada, por sílabas en todos
   los aparatos. Sin comprobar aún en los aparatos de Jorge (Morenito: abrirla primero en el móvil y
