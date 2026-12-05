@@ -60,6 +60,8 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import com.rubengb.kalena.domain.model.Song
 import androidx.compose.material.icons.rounded.CheckCircle
+import androidx.compose.material.icons.rounded.Check
+import androidx.compose.material.icons.rounded.Album
 import androidx.compose.material.icons.automirrored.rounded.OpenInNew
 import androidx.compose.material.icons.rounded.CloudOff
 import androidx.compose.material.icons.rounded.Delete
@@ -231,24 +233,25 @@ fun IdentifyScreen(contentPadding: PaddingValues) {
     // the bottom space goes inside the scroll, not around it.
     val bottomSpace = contentPadding.calculateBottomPadding() + 12.dp
     val found = state as? IdentifyUiState.Found
+    val mine = MineActions(
+        // The preview stops: the song itself takes over.
+        play = { song ->
+            preview.stop()
+            container.player.play(listOf(song), 0, com.rubengb.kalena.domain.model.PlaybackContext(com.rubengb.kalena.domain.model.ContextType.SONG, song.id, song.title))
+        },
+        openAlbum = { id -> preview.stop(); navigator.openAlbum(id) },
+    )
     val main: @Composable (Boolean) -> Unit = { wide ->
         Main(
             state, wide, onStart = startListening, onCancel = vm::cancel, onSaveToken = vm::saveToken, tokenSaveFailed = tokenSaveFailed, preview = preview,
-            mine = MineActions(
-                // The preview stops: the song itself takes over.
-                play = { song ->
-                    preview.stop()
-                    container.player.play(listOf(song), 0, com.rubengb.kalena.domain.model.PlaybackContext(com.rubengb.kalena.domain.model.ContextType.SONG, song.id, song.title))
-                },
-                openAlbum = { id -> preview.stop(); navigator.openAlbum(id) },
-            ),
+            mine = mine,
         )
     }
     // Tablet (Jorge, 11-nov): the history stays beside while listening (on the phone it would push
     // the button away, so there it still steps aside).
     val lists: @Composable (Boolean) -> Unit = { wide ->
         if (history.isNotEmpty() && (wide || !state.isBusy())) {
-            HistorySection(history, preview, highlighted = found?.song, onRemove = vm::removeFromHistory, onClear = vm::clearHistory)
+            HistorySection(history, preview, highlighted = found?.song, mine = mine, onRemove = vm::removeFromHistory, onClear = vm::clearHistory)
         }
         if (configured == true && vm.trialPhase && !state.isBusy()) {
             Spacer(Modifier.height(24.dp))
@@ -942,6 +945,7 @@ private fun HistorySection(
     items: List<IdentifyHistory.Item>,
     preview: PreviewPlayer,
     highlighted: RecognizedSong?,
+    mine: MineActions,
     onRemove: (IdentifyHistory.Item) -> Unit,
     onClear: () -> Unit,
 ) {
@@ -980,7 +984,7 @@ private fun HistorySection(
                 }
                 val isNew = i == 0 && highlighted != null && item.title.equals(highlighted.title, ignoreCase = true) &&
                     item.artist.equals(highlighted.artist, ignoreCase = true)
-                HistoryRow(item, preview, isNew, onRemove)
+                HistoryRow(item, preview, isNew, mine, onRemove)
             }
         }
     }
@@ -1008,11 +1012,24 @@ private fun dayGroup(time: Long, today: java.time.LocalDate): String {
 }
 
 @Composable
-private fun HistoryRow(item: IdentifyHistory.Item, preview: PreviewPlayer, isNew: Boolean, onRemove: (IdentifyHistory.Item) -> Unit) {
+private fun HistoryRow(item: IdentifyHistory.Item, preview: PreviewPlayer, isNew: Boolean, mine: MineActions, onRemove: (IdentifyHistory.Item) -> Unit) {
     val colors = Sonora.colors
     val context = LocalContext.current
     val messenger = LocalMessenger.current
     var menu by remember { mutableStateOf(false) }
+    // 3.6.15 (Jorge, 5-dic: «estaría bien que el indicador también saliera en la lista de
+    // identificadas»): yours or not, by the same rule and the same cache as Buscar, so the two
+    // lists and «Ya la tienes» never disagree. A failed search (no connection) marks nothing.
+    val container = LocalAppContainer.current
+    val key = item.title + "|" + item.artist
+    val matches = com.rubengb.kalena.ui.material.libraryMatches
+    val yours = matches[key]
+    LaunchedEffect(key) {
+        if (key in matches) return@LaunchedEffect
+        val wanted = RecognizedSong(item.title, item.artist, album = item.album)
+        val songs = runCatching { container.library.songsTitled(com.rubengb.kalena.data.recognition.LibraryMatch.searchTerm(wanted)) }.getOrNull() ?: return@LaunchedEffect
+        matches[key] = com.rubengb.kalena.data.recognition.LibraryMatch.best(wanted, songs)
+    }
     // On a phone the title has little room beside three buttons: «Abrir en Spotify» goes into the
     // menu and the title may take two lines. The tablet keeps the button.
     val phone = androidx.compose.ui.platform.LocalConfiguration.current.smallestScreenWidthDp < 600
@@ -1021,6 +1038,8 @@ private fun HistoryRow(item: IdentifyHistory.Item, preview: PreviewPlayer, isNew
             .fillMaxWidth()
             .clip(KalenaShapes.tile)
             .background(if (isNew) colors.accent.copy(alpha = 0.16f) else Color.Transparent)
+            // Yours: a touch plays your copy, as in Buscar.
+            .then(if (yours != null && !isNew) Modifier.clickable(role = androidx.compose.ui.semantics.Role.Button) { mine.play(yours) } else Modifier)
             .padding(horizontal = 8.dp, vertical = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -1053,6 +1072,18 @@ private fun HistoryRow(item: IdentifyHistory.Item, preview: PreviewPlayer, isNew
                     .padding(horizontal = 10.dp, vertical = 3.dp),
             )
         } else {
+            // ✓ on the right (Jorge chose it, 5-dic), each style with Buscar's own: Galaxy the
+            // accent tick, Material the filled primary circle. Nothing when it is not yours.
+            if (yours != null) {
+                if (Sonora.visual.material) {
+                    val scheme = MaterialTheme.colorScheme
+                    Box(Modifier.padding(horizontal = 8.dp).size(24.dp).clip(CircleShape).background(scheme.primary), contentAlignment = Alignment.Center) {
+                        Icon(Icons.Rounded.Check, contentDescription = "En tu biblioteca", tint = scheme.onPrimary, modifier = Modifier.size(16.dp))
+                    }
+                } else {
+                    Icon(Icons.Rounded.CheckCircle, contentDescription = "En tu biblioteca", tint = colors.accent, modifier = Modifier.padding(horizontal = 8.dp).size(22.dp))
+                }
+            }
             val previewUrl = item.previewUrl
             if (previewUrl != null) {
                 val playing = preview.playingUrl == previewUrl
@@ -1071,6 +1102,26 @@ private fun HistoryRow(item: IdentifyHistory.Item, preview: PreviewPlayer, isNew
                 Icon(Icons.Rounded.MoreVert, contentDescription = "Más opciones", tint = colors.textSecondary)
             }
             DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
+                if (yours != null) {
+                    DropdownMenuItem(
+                        text = { Text("Reproducir") },
+                        leadingIcon = { Icon(Icons.Rounded.PlayArrow, contentDescription = null) },
+                        onClick = {
+                            menu = false
+                            mine.play(yours)
+                        },
+                    )
+                    yours.albumId?.let { album ->
+                        DropdownMenuItem(
+                            text = { Text("Ver álbum") },
+                            leadingIcon = { Icon(Icons.Rounded.Album, contentDescription = null) },
+                            onClick = {
+                                menu = false
+                                mine.openAlbum(album)
+                            },
+                        )
+                    }
+                }
                 if (url != null && phone && !isNew) {
                     DropdownMenuItem(
                         text = { Text("Abrir en Spotify") },
