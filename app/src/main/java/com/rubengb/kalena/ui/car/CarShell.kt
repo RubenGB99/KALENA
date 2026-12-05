@@ -27,6 +27,7 @@ import androidx.compose.foundation.layout.systemBars
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.QueueMusic
@@ -97,7 +98,8 @@ fun CarShell(
     var lastTab by remember { mutableStateOf<Any>(CarHomeRoute) }
     LaunchedEffect(tabRoute) { if (tabRoute != null) lastTab = tabRoute }
     val navBottom = with(LocalDensity.current) { WindowInsets.navigationBars.getBottom(this).toDp() }
-    Row(modifier.fillMaxSize().background(background)) {
+    // The background first, under the system bars' sides too (a notch or side buttons).
+    Row(Modifier.fillMaxSize().background(background).then(modifier)) {
         CarRail(navigator, tabRoute = if (onProfile) null else tabRoute ?: lastTab, onProfile = onProfile)
         Box(Modifier.weight(1f).fillMaxHeight()) {
             val mini = miniVisible && !onNowPlaying
@@ -129,21 +131,25 @@ private fun CarRail(navigator: AppNavigator, tabRoute: Any?, onProfile: Boolean)
     val settings by container.settings.settings.collectAsStateWithLifecycle()
     val scope = rememberCoroutineScope()
     val galaxy = Sonora.visual.galaxy
+    // A phone across (≈ 360 dp left between the bars): the icons alone, smaller (measured in the
+    // review: with their names, Connect and Perfil fell off the bottom). It scrolls if still short.
+    val compact = androidx.compose.ui.platform.LocalConfiguration.current.screenHeightDp < 520
     Column(
         Modifier
-            .width(RAIL_WIDTH)
+            .width(if (compact) RAIL_WIDTH_COMPACT else RAIL_WIDTH)
             .fillMaxHeight()
             .background(if (galaxy) Color.White.copy(alpha = 0.04f) else Sonora.colors.backgroundElevated)
             .windowInsetsPadding(WindowInsets.systemBars.only(WindowInsetsSides.Vertical + WindowInsetsSides.Start))
-            .padding(vertical = 12.dp, horizontal = 10.dp),
+            .then(if (compact) Modifier.verticalScroll(androidx.compose.foundation.rememberScrollState()) else Modifier)
+            .padding(vertical = if (compact) 8.dp else 12.dp, horizontal = 10.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(6.dp),
+        verticalArrangement = Arrangement.spacedBy(if (compact) 4.dp else 6.dp),
     ) {
-        RailItem(Icons.Rounded.PlayCircle, "Sonando", tabRoute == CarNowPlayingRoute) { navigator.openTab(CarNowPlayingRoute) }
-        RailItem(Icons.AutoMirrored.Rounded.QueueMusic, "Playlists", tabRoute == CarHomeRoute) { navigator.openTab(CarHomeRoute) }
-        RailItem(Icons.Rounded.Radio, "Radio", tabRoute == RadioRoute) { navigator.openTab(RadioRoute) }
-        RailItem(Icons.Rounded.History, "Recientes", tabRoute == CarRecentRoute) { navigator.openTab(CarRecentRoute) }
-        Spacer(Modifier.weight(1f))
+        RailItem(Icons.Rounded.PlayCircle, "Sonando", tabRoute == CarNowPlayingRoute, compact = compact) { navigator.openTab(CarNowPlayingRoute) }
+        RailItem(Icons.AutoMirrored.Rounded.QueueMusic, "Playlists", tabRoute == CarHomeRoute, compact = compact) { navigator.openTab(CarHomeRoute) }
+        RailItem(Icons.Rounded.Radio, "Radio", tabRoute == RadioRoute, compact = compact) { navigator.openTab(RadioRoute) }
+        RailItem(Icons.Rounded.History, "Recientes", tabRoute == CarRecentRoute, compact = compact) { navigator.openTab(CarRecentRoute) }
+        Spacer(if (compact) Modifier.height(8.dp) else Modifier.weight(1f))
         // Kalena Connect, only for the car: off, this device is out of it altogether.
         val on = settings.carConnect
         RailItem(
@@ -152,8 +158,9 @@ private fun CarRail(navigator: AppNavigator, tabRoute: Any?, onProfile: Boolean)
             selected = false,
             state = if (on) "Activado" else "Desactivado",
             dimmed = !on,
+            compact = compact,
         ) { scope.launch { container.settings.update { it.copy(carConnect = !it.carConnect) } } }
-        RailItem(null, "Perfil", onProfile) {
+        RailItem(null, "Perfil", onProfile, compact = compact) {
             // Profile is a page over the tab: again, back to the tab.
             if (onProfile) navigator.back() else navigator.openProfile()
         }
@@ -168,6 +175,8 @@ private fun RailItem(
     selected: Boolean,
     state: String? = null,
     dimmed: Boolean = false,
+    /** A phone across: the icon alone, smaller (its name still read aloud by TalkBack). */
+    compact: Boolean = false,
     onClick: () -> Unit,
 ) {
     val colors = Sonora.colors
@@ -196,14 +205,16 @@ private fun RailItem(
                 if (state != null) stateDescription = state
                 contentDescription = label
             }
-            .padding(vertical = 10.dp),
+            .padding(vertical = if (compact) 11.dp else 10.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
+        val iconSize = if (compact) RAIL_ICON_COMPACT else RAIL_ICON
         if (icon != null) {
-            Icon(icon, contentDescription = null, tint = tint, modifier = Modifier.size(RAIL_ICON))
+            Icon(icon, contentDescription = null, tint = tint, modifier = Modifier.size(iconSize))
         } else {
-            com.rubengb.kalena.ui.profile.UserAvatar(size = RAIL_ICON, decorative = true)
+            com.rubengb.kalena.ui.profile.UserAvatar(size = iconSize, decorative = true)
         }
+        if (compact) return@Column
         Spacer(Modifier.height(4.dp))
         Text(label, style = MaterialTheme.typography.titleSmall, color = tint, textAlign = TextAlign.Center, maxLines = 1)
         if (state != null) {
@@ -213,6 +224,8 @@ private fun RailItem(
 }
 
 private val RAIL_WIDTH = 112.dp
+private val RAIL_WIDTH_COMPACT = 84.dp
 private val RAIL_ICON = 40.dp
+private val RAIL_ICON_COMPACT = 30.dp
 private val RAIL_PILL_RADIUS = 24.dp
 private val MINI_MARGIN = 16.dp

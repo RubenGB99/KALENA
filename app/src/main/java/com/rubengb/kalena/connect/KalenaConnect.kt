@@ -164,6 +164,14 @@ class KalenaConnect(
      */
     val off: StateFlow<Boolean> = _off.asStateFlow()
     private val isOff: Boolean get() = _off.value
+    /** The saved settings were read (until then [off] is not known: the phone just started). */
+    private val settingsKnown = MutableStateFlow(false)
+
+    /** Whether Connect is off, once the saved settings are read (for what Jellyfin is told on connecting). */
+    suspend fun offOnceKnown(): Boolean {
+        settingsKnown.first { it }
+        return _off.value
+    }
 
     private val songs = HashMap<String, Song>()
     private val commandLock = Mutex()
@@ -219,19 +227,24 @@ class KalenaConnect(
 
     init {
         scope.launch {
-            settings.settings
+            // The saved settings only (not the defaults while they are read): never «on» by mistake.
+            settings.stored
                 .map { it.effectiveScreenMode(isTablet) == com.rubengb.kalena.data.settings.ScreenMode.CAR && !it.carConnect }
                 .distinctUntilChanged()
                 .collect { nowOff ->
+                    val first = !settingsKnown.value
                     _off.value = nowOff
+                    settingsKnown.value = true
                     if (nowOff) {
                         // Out at once: nothing followed nor listed any more.
                         if (_controlling.value != null) stopControlling()
                         _devices.value = emptyList()
                         lastSeen.clear()
                         seenAt.clear()
+                        resumedFrom = null
                     }
-                    if (session.state.value is com.rubengb.kalena.data.session.SessionState.Active) users.reportCapabilities(controllable = !nowOff)
+                    // A change (not the first reading: that goes with connecting, in AppContainer).
+                    if (!first && session.state.value is com.rubengb.kalena.data.session.SessionState.Active) users.reportCapabilities(controllable = !nowOff)
                     if (!nowOff) wake.trySend(Unit)
                 }
         }
@@ -254,7 +267,7 @@ class KalenaConnect(
         scope.launch { awake.collect { if (it) sync.reconnectNow() } }
         // Jellyfin pushes the sessions while Kalena is open (only for administrators).
         scope.launch {
-            combine(awake, users.profile.map { it?.isAdministrator == true }) { visible, admin -> visible && admin }
+            combine(awake, users.profile.map { it?.isAdministrator == true }, _off) { visible, admin, off -> visible && admin && !off }
                 .distinctUntilChanged()
                 .collect { sync.watchSessions(it) }
         }
@@ -276,6 +289,8 @@ class KalenaConnect(
                 .distinctUntilChanged()
                 .collect { open ->
                     if (!open) return@collect
+                    // Not before knowing whether Connect is off in the car.
+                    settingsKnown.first { it }
                     // (A device followed for the watch stays followed on screen: 3.6.2, Jorge: «que en
                     // el que no está sonando se viera que se está reproduciendo».)
                     resumeLast(notice = true)
@@ -492,6 +507,8 @@ class KalenaConnect(
     }
 
     private suspend fun writeLast() {
+        // Connect off in the car (also switched off while a song plays: the loop goes on).
+        if (isOff) return
         val state = player.localState.value
         val current = state.current ?: return
         if (com.rubengb.kalena.data.radio.Radio.isRadio(current.id) || _controlling.value != null) return
@@ -569,7 +586,7 @@ class KalenaConnect(
         val live = read()?.firstOrNull { it.deviceId == note.device && it.isPlaying && !it.isStale && it.nowPlayingId?.let { p -> sameId(p, note.current) } == true }
         val duration = list[index].durationMs
         val position = (live?.positionNow() ?: note.positionMs).let { if (duration > 0) it.coerceAtMost(duration - 1_000) else it }.coerceAtLeast(0L)
-        if (localBusy() || _controlling.value != null) return@withLock
+        if (isOff || localBusy() || _controlling.value != null) return@withLock
         var loaded = false
         withService { c ->
             // Free also when the queue ended or failed (Media3 leaves playWhenReady on then).
@@ -632,6 +649,7 @@ class KalenaConnect(
     }
 
     fun markHeadphonesLeft() {
+        if (isOff) return
         scope.launch { writeMarker(identity.deviceId, System.currentTimeMillis()) }
     }
 

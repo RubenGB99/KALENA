@@ -109,6 +109,11 @@ fun CarNowPlayingScreen(contentPadding: PaddingValues) {
                 .padding(start = SIDE, end = SIDE, top = 16.dp, bottom = 16.dp + contentPadding.calculateBottomPadding()),
         ) {
             val art = minOf(maxHeight, maxWidth * 0.42f)
+            // Measured, not guessed (independent review): on a phone across, the buttons as they
+            // fit in what is left beside the cover, and less room between the lines.
+            val k = ((maxWidth - art - 40.dp) / (SMALL * 2 + BIG * 2 + PLAY + 32.dp)).coerceIn(0.6f, 1f)
+            val short = maxHeight < 400.dp
+            val gap = if (short) 12.dp else 24.dp
             Row(Modifier.fillMaxSize(), verticalAlignment = Alignment.CenterVertically) {
                 Artwork(
                     ref = song.artwork,
@@ -124,39 +129,39 @@ fun CarNowPlayingScreen(contentPadding: PaddingValues) {
                         song.title,
                         style = if (galaxy) com.rubengb.kalena.ui.theme.headerStyle(titleStyle, song.title) else titleStyle,
                         color = colors.textPrimary,
-                        maxLines = 2,
+                        maxLines = if (short) 1 else 2,
                         overflow = TextOverflow.Ellipsis,
                     )
-                    Spacer(Modifier.height(6.dp))
+                    Spacer(Modifier.height(if (short) 2.dp else 6.dp))
                     Text(song.artistLine, style = MaterialTheme.typography.titleLarge, color = colors.textSecondary, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    song.album?.takeIf { it.isNotBlank() && !song.isRadio }?.let {
+                    song.album?.takeIf { it.isNotBlank() && !song.isRadio && !short }?.let {
                         Text(it, style = MaterialTheme.typography.titleMedium, color = colors.textTertiary, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
                     if (!song.isRadio && state.durationMs > 0) {
-                        Spacer(Modifier.height(24.dp))
+                        Spacer(Modifier.height(gap))
                         CarProgress(state.durationMs, state.isPlaying, song.id, cover.bars.firstOrNull() ?: colors.accent)
                     }
-                    Spacer(Modifier.height(24.dp))
+                    Spacer(Modifier.height(gap))
                     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
                         if (!song.isRadio) {
-                            CarIconButton(Icons.Rounded.Shuffle, if (state.shuffle) "Aleatorio activado" else "Aleatorio", SMALL, lit = state.shuffle) {
+                            CarIconButton(Icons.Rounded.Shuffle, if (state.shuffle) "Aleatorio activado" else "Aleatorio", SMALL * k, lit = state.shuffle) {
                                 container.player.setShuffle(!state.shuffle)
                             }
                         }
-                        CarIconButton(Icons.Rounded.SkipPrevious, "Anterior", BIG, enabled = state.hasPrevious || !song.isRadio) { container.player.previous() }
-                        CarPlayButton(state.isPlaying) { container.player.togglePlayPause() }
-                        CarIconButton(Icons.Rounded.SkipNext, "Siguiente", BIG, enabled = state.hasNext) { container.player.next() }
+                        CarIconButton(Icons.Rounded.SkipPrevious, "Anterior", BIG * k, enabled = state.hasPrevious || !song.isRadio, primary = true) { container.player.previous() }
+                        CarPlayButton(state.isPlaying, PLAY * k) { container.player.togglePlayPause() }
+                        CarIconButton(Icons.Rounded.SkipNext, "Siguiente", BIG * k, enabled = state.hasNext, primary = true) { container.player.next() }
                         if (!song.isRadio) {
                             val one = state.repeatMode == Player.REPEAT_MODE_ONE
                             CarIconButton(
                                 if (one) Icons.Rounded.RepeatOne else Icons.Rounded.Repeat,
                                 when (state.repeatMode) { Player.REPEAT_MODE_OFF -> "Repetir"; Player.REPEAT_MODE_ONE -> "Repetir una"; else -> "Repetir todo" },
-                                SMALL,
+                                SMALL * k,
                                 lit = state.repeatMode != Player.REPEAT_MODE_OFF,
                             ) { container.player.cycleRepeat() }
                         }
                     }
-                    Spacer(Modifier.height(24.dp))
+                    Spacer(Modifier.height(gap))
                     Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                         if (!song.isRadio) {
                             val favorite = rememberIsFavorite(song.id, song.isFavorite)
@@ -175,14 +180,8 @@ fun CarNowPlayingScreen(contentPadding: PaddingValues) {
 @Composable
 private fun CarProgress(durationMs: Long, playing: Boolean, songId: String, colour: Color) {
     val container = LocalAppContainer.current
-    var position by remember(songId) { mutableLongStateOf(container.player.currentPositionNow()) }
-    LaunchedEffect(songId, playing) {
-        while (true) {
-            position = container.player.currentPositionNow()
-            if (!playing) break
-            kotlinx.coroutines.delay(500)
-        }
-    }
+    // The player's own position (four times a second, also for a device followed with Connect).
+    val position by container.player.position.collectAsStateWithLifecycle()
     val fraction = (position.toFloat() / durationMs).coerceIn(0f, 1f)
     val colors = Sonora.colors
     Column(Modifier.fillMaxWidth()) {
@@ -205,12 +204,12 @@ private fun time(ms: Long): String {
 
 /** The play button: the biggest, a full circle (white in Galaxy, the accent in Kalena). */
 @Composable
-private fun CarPlayButton(playing: Boolean, onClick: () -> Unit) {
+private fun CarPlayButton(playing: Boolean, size: Dp, onClick: () -> Unit) {
     val galaxy = Sonora.visual.galaxy
     val colors = Sonora.colors
     Box(
         Modifier
-            .size(PLAY)
+            .size(size)
             .clip(CircleShape)
             .background(if (galaxy) Color.White else colors.accent)
             .clickable(role = Role.Button, onClickLabel = if (playing) "Pausar" else "Reproducir", onClick = onClick)
@@ -221,20 +220,21 @@ private fun CarPlayButton(playing: Boolean, onClick: () -> Unit) {
             if (playing) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
             contentDescription = if (playing) "Pausar" else "Reproducir",
             tint = if (galaxy) GalaxyBlack else Color.White,
-            modifier = Modifier.size(PLAY * 0.56f),
+            modifier = Modifier.size(size * 0.56f),
         )
     }
 }
 
 /** A round button on a see-through pill; [lit] (shuffle or repeat on) a little brighter. */
 @Composable
-private fun CarIconButton(icon: ImageVector, label: String, size: Dp, lit: Boolean = false, enabled: Boolean = true, onClick: () -> Unit) {
+private fun CarIconButton(icon: ImageVector, label: String, size: Dp, lit: Boolean = false, enabled: Boolean = true, primary: Boolean = false, onClick: () -> Unit) {
+    val main = lit || primary
     val galaxy = Sonora.visual.galaxy
     val colors = Sonora.colors
     val tint = when {
         !enabled -> colors.textTertiary
         lit && !galaxy -> colors.accent
-        lit || size == BIG -> colors.textPrimary
+        main -> colors.textPrimary
         else -> colors.textSecondary
     }
     Box(

@@ -344,6 +344,17 @@ ver la lista de comprobación manual más abajo.
   no apunta su música para los demás (`publishLast`, `writeQueue`, `announce`) y le dice a
   Jellyfin que no se le puede controlar (`reportCapabilities(controllable = false)`: sin
   `SupportsMediaControl`, los demás no lo listan). Al salir de Coche o encenderlo, todo vuelve.
+- Revisión independiente hecha y arreglada: en el móvil en horizontal (≈ 360 dp de alto) la barra
+  va solo con iconos (30 dp, 84 de ancho, se desplaza si aún no cabe) y los botones de Sonando se
+  miden por el ancho que queda junto a la portada (×0,6–1) con menos aire y sin la línea del álbum;
+  Sonando y Recientes son pestañas (`isTopLevelDestination`, `currentTabRoute`); sin cobertura,
+  Sonando no salta a «Sin conexión» (como la Radio); Connect: `off` desde los ajustes guardados
+  (`settings.stored`; hasta leerlos no se trae nada ni se avisa a Jellyfin: `offOnceKnown`),
+  `writeLast` y `markHeadphonesLeft` callados, `resumedFrom` vaciado, sin el aviso de sesiones de
+  administrador; el selector de aparatos dice por qué no hay ninguno; la barra de Sonando lee
+  `player.position`; el fondo del coche, también bajo los lados de las barras del sistema.
+  Sin comprobar: la portada que viaja al abrir «Letra y cola» desde Sonando (el minirreproductor
+  está oculto ahí).
 - Capturas: `CarShots` (móvil en horizontal) y `CarTabletShots` (las listas rellenadas a mano:
   aquí no hay servidor).
 

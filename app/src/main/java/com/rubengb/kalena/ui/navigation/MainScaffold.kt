@@ -444,7 +444,8 @@ fun MainScaffold(
         runCatching {
             val onOffline = nav.currentDestination?.hierarchy?.any { it.hasRoute(OfflineRoute::class) } == true
             // Radio does not need Jellyfin: whoever is listening to it there stays there.
-            val onRadio = nav.currentDestination?.hierarchy?.any { it.hasRoute(RadioRoute::class) } == true
+            // Nor Coche's «Sonando», the screen driven with (no coverage is common in a car).
+            val onRadio = nav.currentDestination?.hierarchy?.any { it.hasRoute(RadioRoute::class) || it.hasRoute(CarNowPlayingRoute::class) } == true
             if (offlineMode && !onOffline && !onRadio) {
                 tabBeforeOffline = navigator.currentTabRoute()
                 navigator.openTab(OfflineRoute, collapsePlayer = false)

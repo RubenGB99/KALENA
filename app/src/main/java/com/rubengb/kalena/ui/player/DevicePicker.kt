@@ -140,6 +140,7 @@ fun DevicePickerSheet(onDismiss: () -> Unit) {
     // Kalena Connect: the user's other devices, refreshed while the list is open.
     val connect = container.connect
     val others by connect.devices.collectAsStateWithLifecycle()
+    val connectOff by connect.off.collectAsStateWithLifecycle()
     val controlling by connect.controlling.collectAsStateWithLifecycle()
     val owner by container.settings.settings.collectAsStateWithLifecycle()
     val ownerName = owner.localDisplayName ?: container.identity.ownerName
@@ -251,7 +252,9 @@ fun DevicePickerSheet(onDismiss: () -> Unit) {
                 }
                 if (others.isEmpty()) {
                     Text(
-                        "Abre Kalena con tu cuenta en otro móvil o tablet y aparecerá aquí.",
+                        // (3.6.30) Switched off in Coche: said, not an empty list with no reason.
+                        if (connectOff) "Kalena Connect está apagado en el coche. Enciéndelo en la barra de la izquierda para ver tus otros aparatos."
+                        else "Abre Kalena con tu cuenta en otro móvil o tablet y aparecerá aquí.",
                         style = MaterialTheme.typography.bodySmall,
                         color = colors.textTertiary,
                         modifier = Modifier.padding(horizontal = 24.dp, vertical = 10.dp),

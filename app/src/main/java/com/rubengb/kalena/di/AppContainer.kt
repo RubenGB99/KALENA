@@ -478,7 +478,7 @@ class AppContainer(private val app: Application) {
                     if (connected) {
                         users.refresh()
                         // (Kalena Connect off in the car: not offered to be controlled.)
-                        users.reportCapabilities(controllable = !connect.off.value)
+                        users.reportCapabilities(controllable = !connect.offOnceKnown())
                     }
                 }
         }
