@@ -4,6 +4,9 @@
 > `CLAUDE.md` §0). Lee primero `CLAUDE.md` (manda) y luego esto. Siempre en español, sin jerga.
 
 ## 0. Ahora (5-dic)
+- **3.6.15 publicada** (PR #380, run 47549556493): ✓ en «Canciones identificadas» (Jorge eligió a la derecha).
+- **3.6.20 en marcha** (rama `leo/v3620`): buscador en Ajustes. Comprobación con `shots=*SettingsSearch*Shots`
+  (entrada nueva de android.yml): enseñar a Jorge las capturas de Galaxy (móvil y tablet) y esperar su OK antes de publicar.
 - **3.6.14 publicada** (5-dic, PR #378, run 47541070518): «Ya la tienes» también con coletillas
   «[From …]» (Flower In A Hurricane de Jorge). Pendiente que Jorge lo compruebe.
 - **3.6.12 publicada** (5-dic, PR #376, comprobación run 47510629628, publicación run 47516146797):
@@ -26,7 +29,7 @@
   controla desde ellos) y **solo en el coche**: al salir del modo coche Connect vuelve a funcionar.
   Va con el modo coche nuevo.
 - **Siguiente: buscador de Ajustes** (lo de abajo).
-- **Orden acordado:** 3.6.12 ✓ → 3.6.13 ✓ → (3.6.14 arreglo ✓) → buscador de Ajustes → animación de
+- **Orden acordado:** 3.6.12 ✓ → 3.6.13 ✓ → (3.6.14 arreglo ✓) → (3.6.15 ✓ identificadas) → buscador de Ajustes (3.6.20) → animación de
   Identificar en Galaxy → modo coche. Capturas para Jorge: buscador, animación y modo coche.
 - **3.6.11 publicada** (5-dic, PR #375, run 47456103356): la letra editada, por sílabas en todos
   los aparatos. Sin comprobar aún en los aparatos de Jorge (Morenito: abrirla primero en el móvil y
