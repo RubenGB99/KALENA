@@ -6,6 +6,11 @@ versión y lo que cambia, sin detalles técnicos.
 
 ## Versiones nuevas
 
+### 3.6.11 — La letra elegida a mano, por sílabas en todos los aparatos (4-dic)
+- Las letras que eliges o editas a mano se ven por sílabas en todos tus aparatos, no solo en el que
+  las tenía así. Con Morenito: ábrela primero en el móvil y luego en la tablet (si en la tablet sigue
+  palabra a palabra, cierra y abre Kalena o espera unos minutos).
+
 ### 3.6.10 — La letra del otro aparato ya no va adelantada (30-nov)
 - Con Kalena Connect, en el aparato que enseña lo que suena en otro, la letra y el tiempo iban un
   segundo por delante. Ya van a la vez que la música.

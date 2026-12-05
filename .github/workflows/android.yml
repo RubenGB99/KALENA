@@ -33,9 +33,12 @@ concurrency:
 
 jobs:
   build:
-    runs-on: ubuntu-latest
-    # 75: with the new Material's tests (3.2.0) the suite alone passed 45 minutes and the run was cut.
-    timeout-minutes: 75
+    # 24.04, not «latest» (ubuntu-26.04): there the machine shut down in the middle of the suite in 4 of 7 runs
+    # (26-nov to 4-dic, «The runner has received a shutdown signal»), each time a whole run lost.
+    runs-on: ubuntu-24.04
+    # 95: the suite alone takes 53 minutes in one batch (3.6.11), and with the debug build before it
+    # and the release build after it 75 cut a run that had passed every test.
+    timeout-minutes: 95
     env:
       SONORA_VERSION_CODE: ${{ github.run_number }}
     steps:
@@ -62,6 +65,11 @@ jobs:
         shell: bash
         run: |
           set -o pipefail
+          # The machine's memory and disk every 2 minutes (3.6.11): it shut down in the middle
+          # of the suite several times without a word; this says what it was short of.
+          ( while sleep 120; do
+              echo "[máquina] $(date +%T) $(free -m | awk '/Mem/{print "usada="$3"MB libre="$7"MB"}') disco=$(df -h / | awk 'NR==2{print $4}') $(ps -eo rss,comm --sort=-rss | sed -n 2,4p | awk '{printf "%s=%dMB ",$2,$1/1024}')"
+            done ) &
           ./gradlew :app:testDebugUnitTest 2>&1 | tee unit-tests.log
 
       # Unsigned here (no key in this job): it checks that the release build (R8, resource
@@ -142,7 +150,9 @@ jobs:
     needs: build
     # Only by hand, on main, with «publish_release» ticked.
     if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.publish_release == true
-    runs-on: ubuntu-latest
+    # 24.04, not «latest» (ubuntu-26.04): there the machine shut down in the middle of the suite in 4 of 7 runs
+    # (26-nov to 4-dic, «The runner has received a shutdown signal»), each time a whole run lost.
+    runs-on: ubuntu-24.04
     timeout-minutes: 45
     # One publication at a time; a second one waits instead of racing (never cancelled halfway).
     concurrency:

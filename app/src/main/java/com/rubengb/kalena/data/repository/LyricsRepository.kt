@@ -153,7 +153,13 @@ class LyricsRepository(
         // lrc.red's went over them (Rubén, 11-nov: «prioriza lrc.red… incluso las editadas por mí»).
         // This device's own copy only when it has the same words (it keeps the syllables).
         if (current?.edited == true) {
-            return onlineStored(song.id)?.lyrics?.takeIf { it.edited && it.lines.map { l -> l.text } == current.lines.map { l -> l.text } } to false
+            val same = onlineStored(song.id)?.lyrics?.takeIf { it.edited && it.lines.map { l -> l.text } == current.lines.map { l -> l.text } }
+            // This device has them by syllables and Jellyfin only by words: kept with the mark for
+            // the other devices (once per session; marks from before 3.6.11 have none).
+            if (same != null && same.syllables && !current.syllables && shareSyllablesDone.add(song.id)) {
+                scope?.launch { shareSyllables(song.id, same) }
+            }
+            return same to false
         }
         // Picked or edited here and Jellyfin no longer has them (lrc.red went over them on another
         // device before 3.6.10): put back there, so every device shows them again.
@@ -228,6 +234,38 @@ class LyricsRepository(
     }
 
     private val putBackDone: MutableSet<String> = ConcurrentHashMap.newKeySet()
+
+    /** Lyrics edited by hand by syllables here, kept with their mark in Jellyfin (3.6.11). */
+    private suspend fun shareSyllables(songId: String, mine: Lyrics) {
+        val userId = session?.activeSession()?.userId
+        if (userId == null) {
+            shareSyllablesDone -= songId
+            return
+        }
+        // Only onto a mark of these same lyrics (same words, same times) without syllables yet: read
+        // from Jellyfin now, so a version picked later on another device is never put back.
+        val mark = readEditedMark(songId)
+        if (mark == null) {
+            shareSyllablesDone -= songId
+            return
+        }
+        editedMarks[songId] = mark
+        markReadAt[songId] = System.currentTimeMillis()
+        val marked = mark.lrc?.let(LrcParser::fromFile)
+        if (mark.syl != null || mark.text != textMark(mine) || marked == null || wordTimes(marked) != wordTimes(mine)) return
+        if (!writeEditedMark(songId, userId, mine, force = true, since = true)) shareSyllablesDone -= songId
+    }
+
+    private val shareSyllablesDone: MutableSet<String> = ConcurrentHashMap.newKeySet()
+
+    /**
+     * When each line and each of its words start (syllables of a word as one), in hundredths as an
+     * LRC keeps them (lyrics from the internet come in thousandths): the same lyrics, timed alike.
+     */
+    private fun wordTimes(lyrics: Lyrics): List<Pair<Long?, List<Long>>> =
+        lyrics.cleaned().lines.map { line -> line.startMs?.let(::hundredths) to LrcWriter.wordCues(line).map { hundredths(it.startMs) } }
+
+    private fun hundredths(ms: Long): Long = ms.coerceAtLeast(0) / 10 * 10
 
     /**
      * Where [lyrics] of [song] come from, for «Información» (Rubén, 12-nov, 18:36: «¿y cómo sé que
@@ -370,7 +408,8 @@ class LyricsRepository(
         val songId = song.id
         if (lyrics?.edited == true) {
             unknownMarks -= songId
-            return lyrics
+            // Jellyfin keeps them word by word; by syllables from the copy kept with the mark (3.6.11).
+            return if (lyrics.syllables) lyrics else freshMark(songId)?.bySyllables(lyrics) ?: lyrics
         }
         val text = lyrics?.let(::textMark)
         val mine = onlineStored(songId)?.lyrics?.takeIf { it.edited }
@@ -390,9 +429,9 @@ class LyricsRepository(
         }
         unknownMarks -= songId
         if (mark.text.isEmpty()) return lyrics
-        if (matches(mark)) return lyrics?.copy(edited = true)
+        if (matches(mark)) return lyrics?.let { mark.bySyllables(it) ?: it.copy(edited = true) }
         // Edited, but Jellyfin has others (or none) now: the copy, and saved there again.
-        val copy = mark.lrc?.let(LrcParser::fromFile)?.copy(edited = true, source = JELLYFIN)?.cleaned() ?: return lyrics
+        val copy = (mark.syl ?: mark.lrc)?.let(LrcParser::fromFile)?.copy(edited = true, source = JELLYFIN)?.cleaned() ?: return lyrics
         scope?.launch { restore(song, copy) }
         return copy
     }
@@ -417,7 +456,22 @@ class LyricsRepository(
      * (LRC) and whether they were edited since 3.1.11 (until 3.6.10 lrc.red's then went over them only
      * by syllables; since 3.6.10 nothing goes over edited lyrics, and it is no longer read).
      */
-    private data class EditMark(val text: String, val lrc: String?, val since: Boolean = false)
+    private data class EditMark(val text: String, val lrc: String?, val since: Boolean = false, val syl: String? = null)
+
+    /**
+     * [lyrics] (the same, word by word) by syllables, from the copy kept with the mark (3.6.11,
+     * Jorge, 4-dic: Morenito, picked by hand, by syllables on the phone and word by word on the
+     * tablet: Jellyfin's file keeps only words). Null when there is none or its words differ.
+     */
+    private fun EditMark.bySyllables(lyrics: Lyrics): Lyrics? {
+        if (lyrics.syllables) return null
+        val parsed = syl?.let(LrcParser::fromFile)?.takeIf { it.syllables } ?: return null
+        // The same lyrics: the same words at the same times (another version with the same words
+        // and other times, picked later on another device, keeps its own).
+        if (textMark(parsed) != textMark(lyrics)) return null
+        if (wordTimes(parsed) != wordTimes(lyrics)) return null
+        return parsed.copy(edited = true, source = lyrics.source).cleaned()
+    }
 
     /** Edited lyrics, by song, as last read from Jellyfin, and when. */
     private val editedMarks = ConcurrentHashMap<String, EditMark>()
@@ -451,6 +505,7 @@ class LyricsRepository(
             EditMark(
                 (custom?.get("text") as? JsonPrimitive)?.content.orEmpty(), (custom?.get("lrc") as? JsonPrimitive)?.content,
                 since = (custom?.get("since") as? JsonPrimitive)?.content != null,
+                syl = (custom?.get("syl") as? JsonPrimitive)?.content,
             )
         }
     } catch (e: CancellationException) {
@@ -467,14 +522,19 @@ class LyricsRepository(
      * False when Jellyfin did not keep it.
      */
     private suspend fun writeEditedMark(songId: String, userId: String, lyrics: Lyrics?, force: Boolean = false, since: Boolean = false): Boolean {
-        val mark = EditMark(lyrics?.let(::textMark).orEmpty(), lyrics?.let(LrcWriter::write), since && lyrics != null)
+        val mark = EditMark(
+            lyrics?.let(::textMark).orEmpty(), lyrics?.let(LrcWriter::write), since && lyrics != null,
+            // By syllables too, for the other devices (Jellyfin's file keeps only words): 3.6.11.
+            syl = lyrics?.takeIf { it.syllables }?.let { LrcWriter.write(it, keepSyllables = true) },
+        )
         // The one kept here may be old (another device may have marked it since): [force] writes anyway.
         if (!force && editedMarks[songId] == mark) return true
         return try {
             val prefs = api.displayPreferences(editedPrefsId(songId), userId, PREFS_CLIENT)
             val custom = kotlinx.serialization.json.JsonObject(
                 mapOf("text" to JsonPrimitive(mark.text)) + (mark.lrc?.let { mapOf("lrc" to JsonPrimitive(it)) } ?: emptyMap()) +
-                    (if (mark.since) mapOf("since" to JsonPrimitive("3.1.11")) else emptyMap()),
+                    (if (mark.since) mapOf("since" to JsonPrimitive("3.1.11")) else emptyMap()) +
+                    (mark.syl?.let { mapOf("syl" to JsonPrimitive(it)) } ?: emptyMap()),
             )
             api.updateDisplayPreferences(editedPrefsId(songId), userId, PREFS_CLIENT, kotlinx.serialization.json.JsonObject(prefs + ("CustomPrefs" to custom)))
             editedMarks[songId] = mark
