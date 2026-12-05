@@ -42,3 +42,9 @@ import kotlinx.serialization.Serializable
 
 /** Main screen of the car mode (playlists). */
 @Serializable data object CarHomeRoute
+
+/** Car mode (3.6.30): «Sonando», the song playing with big buttons. */
+@Serializable data object CarNowPlayingRoute
+
+/** Car mode (3.6.30): «Recientes», the albums heard last. */
+@Serializable data object CarRecentRoute

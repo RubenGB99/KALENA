@@ -65,6 +65,7 @@ object SettingsIndex {
         SettingsEntry(PLAYBACK, "Al acabar", "Reproducción automática", "Cuando se acaba lo que escuchas, sigue con música parecida de tu biblioteca."),
         SettingsEntry(PLAYBACK, "Auriculares", "Reanudar al reconectar", "Si se desconectan, la música vuelve sola al conectarlos (hasta 30 min)."),
         SettingsEntry(PLAYBACK, "Auriculares", "Seguir la música con los auriculares", "Al pasarlos desde otro dispositivo con Kalena, la música sigue aquí."),
+        SettingsEntry(PLAYBACK, "Coche", "Kalena Connect en el coche", "Apagado, mientras estás en Coche este aparato queda fuera de Connect: no trae la música de los otros, no sigue a los auriculares y no se le ve ni se le controla desde ellos.", shown = { it.car }),
         SettingsEntry(PLAYBACK, "Gestos en las listas", "Deslizar a la derecha", "Al deslizar una canción hacia la derecha."),
         SettingsEntry(PLAYBACK, "Gestos en las listas", "Deslizar a la izquierda", "Al deslizar una canción hacia la izquierda."),
         SettingsEntry(PLAYBACK, "Favoritos", "Favoritos", "El corazón y las secciones de favoritos. Apagado se ocultan, sin borrarlos."),

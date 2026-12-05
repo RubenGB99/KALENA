@@ -1,6 +1,14 @@
 {
   "versions": [
     {
+      "version": "3.6.30",
+      "date": "2026-12-05",
+      "changes": [
+        { "type": "novedad", "text": "Coche nuevo, como Android Auto: barra a la izquierda con Sonando, Playlists, Radio y Recientes; Sonando con la portada grande y botones enormes; las listas en filas grandes; con el aspecto de Galaxy" },
+        { "type": "novedad", "text": "Coche: interruptor de Kalena Connect (en la barra y en Ajustes → Reproducción). Apagado, mientras estás en Coche este aparato queda fuera de Connect del todo; al salir de Coche vuelve a funcionar" }
+      ]
+    },
+    {
       "version": "3.6.25",
       "date": "2026-12-05",
       "changes": [

@@ -855,36 +855,21 @@ fun MainScaffold(
                     if (panelMoving && !materialStyle) PanelTravellingCover(morph, { panelMorph.value }, androidx.compose.ui.geometry.Offset.Zero)
                 }
             } else if (mode == com.rubengb.kalena.data.settings.ScreenMode.CAR) {
-                // Car: playlists, and at the bottom the mini-player with the profile next to it.
-                val bottomPadding = PaddingValues(bottom = navInsets.calculateBottomPadding() + BAR_MARGIN + com.rubengb.kalena.ui.player.MINI_PLAYER_HEIGHT + 16.dp)
-                Box(Modifier.fillMaxSize().hazeSource(hazeState).windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal))) {
-                    AppNavHost(nav, navigator, layout, bottomPadding, startRoute)
-                }
-                Column(
-                    Modifier
-                        .align(Alignment.BottomCenter)
-                        .fillMaxWidth()
-                        .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom))
-                        .padding(start = 20.dp, end = 20.dp, bottom = BAR_MARGIN),
-                ) {
-                    OfflineChip(showOfflineChip, Modifier.align(Alignment.CenterHorizontally).padding(bottom = 8.dp))
-                    Row(horizontalArrangement = Arrangement.spacedBy(16.dp), verticalAlignment = Alignment.Bottom) {
-                        Box(Modifier.weight(1f)) {
-                            androidx.compose.animation.AnimatedVisibility(
-                                visible = miniVisible,
-                                enter = fadeIn(KalenaMotion.enter(KalenaMotion.MEDIUM, 80)) + scaleIn(KalenaMotion.enter(), initialScale = 0.92f),
-                                exit = fadeOut(KalenaMotion.exit(140)) + scaleOut(KalenaMotion.exit(), targetScale = 0.96f),
-                            ) {
-                                MiniPlayer(onExpand = expandPlayer)
-                            }
-                        }
-                        val onProfile = destination?.hierarchy?.any { it.hasRoute(ProfileRoute::class) } == true
-                        CarProfileButton(selected = onProfile) {
-                            // Profile is a page over the tab, not a tab (since «cada pestaña abre
-                            // siempre su pantalla»): opened as a tab, openTab took it off again at
-                            // once and the button did nothing (Jorge's review of 2.57.0).
-                            if (onProfile) navigator.openTab(CarHomeRoute) else navigator.openProfile()
-                        }
+                // Car (3.6.30, Jorge, 4-dic): Android Auto's layout — the side bar with Sonando,
+                // Playlists, Radio and Recientes — and, except in Sonando, the mini-player below.
+                com.rubengb.kalena.ui.car.CarShell(
+                    navigator = navigator,
+                    onNowPlaying = destination?.hierarchy?.any { it.hasRoute(CarNowPlayingRoute::class) } == true,
+                    onProfile = destination?.hierarchy?.any { it.hasRoute(ProfileRoute::class) } == true,
+                    tabRoute = destination?.let { d ->
+                        listOf(CarNowPlayingRoute, CarHomeRoute, RadioRoute, CarRecentRoute).firstOrNull { r -> d.hierarchy.any { it.hasRoute(r::class) } }
+                    },
+                    miniVisible = miniVisible,
+                    offlineChip = { OfflineChip(showOfflineChip, it) },
+                    modifier = Modifier.windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal)),
+                ) { padding ->
+                    Box(Modifier.fillMaxSize().hazeSource(hazeState)) {
+                        AppNavHost(nav, navigator, layout, padding, startRoute)
                     }
                 }
             } else if (layout == LayoutClass.COMPACT && Sonora.visual.material) {
@@ -1536,6 +1521,8 @@ private fun AppNavHost(nav: NavHostController, navigator: AppNavigator, layout: 
         // Galaxy has Material's Radio screen too (Jorge, 3-nov, with Rubén's OK).
         screen<RadioRoute>(lit = true) { if (Sonora.visual.material || Sonora.visual.galaxy) MaterialTab { com.rubengb.kalena.ui.material.MaterialRadioScreen(padding) } else com.rubengb.kalena.ui.radio.RadioScreen(padding) }
         screen<CarHomeRoute> { com.rubengb.kalena.ui.car.CarHomeScreen(padding) }
+        screen<CarNowPlayingRoute> { com.rubengb.kalena.ui.car.CarNowPlayingScreen(padding) }
+        screen<CarRecentRoute> { com.rubengb.kalena.ui.car.CarRecentScreen(padding) }
     }
     }
     }
@@ -1799,24 +1786,6 @@ private inline fun <reified T : Any> androidx.navigation.NavGraphBuilder.detailS
                 Box(Modifier.fillMaxSize().background(Sonora.colors.background)) { content(entry) }
             }
         }
-    }
-}
-
-/** Car mode: the profile photo next to the mini-player (opens Profile; again → back to playlists). */
-@Composable
-private fun CarProfileButton(selected: Boolean, onClick: () -> Unit) {
-    val colors = Sonora.colors
-    val ring by animateColorAsState(if (selected) colors.accent else Color.Transparent, label = "carProfileRing")
-    Box(
-        Modifier
-            .size(com.rubengb.kalena.ui.player.MINI_PLAYER_HEIGHT)
-            .liquidGlass(CircleShape, elevation = 14.dp)
-            .border(2.dp, ring, CircleShape)
-            .selectable(selected = selected, role = Role.Tab, onClick = onClick)
-            .semantics { contentDescription = "Perfil" },
-        contentAlignment = Alignment.Center,
-    ) {
-        com.rubengb.kalena.ui.profile.UserAvatar(size = com.rubengb.kalena.ui.player.MINI_PLAYER_HEIGHT - 10.dp, decorative = true)
     }
 }
 

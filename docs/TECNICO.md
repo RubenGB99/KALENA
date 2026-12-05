@@ -321,6 +321,32 @@ ver la lista de comprobación manual más abajo.
 - Reproductor, controles y letras: campos de `AppSettings` leídos por `FullPlayer`, `PlayerControls`
   y `LyricsView`. Tema «Negro» (AMOLED) y color dinámico (Material You, Android 12+).; cabecera de artista (`HeroPhoto`): en móvil la cabecera toma la forma de la foto (`aspectRatio(shape.coerceIn(1/1,24, 1))`, la forma se lee al cargarla y hasta entonces se supone cuadrada), así la foto la llena entera y sin nada añadido; en tablet, si la foto mide menos de `WIDE_FIT_BELOW` 1,5 de ancho/alto (leído con `onPicture` de `Artwork` o `onSuccess` de Coil; hasta que carga se supone 16:9 para la ancha de Apple o el fondo de Jellyfin y 1 para la foto), se dibuja entera a todo el alto de la franja (`fillMaxHeight` + `aspectRatio`) con los lados fundidos (máscara `DstIn` en capa `Offscreen`), y a los lados `EdgeSides`: la foto leída a 200 px (`EDGE_SOURCE_PX`), y por cada fila el color medio de su 3 % exterior de cada lado (`EDGE_COLUMN`), promediado con 10 filas arriba y abajo (`EDGE_SMOOTH`; `edgeColours`, probado en `EdgeColoursTest`), pintado en rectángulos hasta el borde de la pantalla y bajo el borde fundido de la foto (`SIDE_FADE` 0,08 con curva de salida rápida); las anchas se recortan como antes (`WIDE_KEEP_TOP`); el degradado (`drawHeroFade`, en la capa propia de la cabecera): desde `SHADOW_FROM` 0,4 el color de la página con `BlendMode.Luminosity` (la foto baja a su luminosidad sin perder tono ni saturación) y desde `TINT_FROM` 0,75 el color de la página normal, ambos con smoothstep de `FADE_STEPS` 10 paradas (`smoothFrom`); sin `Luminosity` (antes de Android 10) solo el color de la página desde `FADE_FROM` 0,5
 
+## 3.6.30 — Coche como Android Auto y Connect en el coche (Jorge, 4-dic)
+- Acordado con Jorge el 4-dic: distribución de Android Auto con el aspecto Galaxy de Kalena.
+- `ui/car/CarShell.kt` (sustituye la rama del coche en `MainScaffold`): barra izquierda de 112 dp
+  (iconos de 40 dp con su nombre; el elegido en una píldora blanca al 12 % en Galaxy, del acento
+  en Kalena): Sonando (`CarNowPlayingRoute`), Playlists (`CarHomeRoute`, inicio), Radio
+  (`RadioRoute`, la de siempre) y Recientes (`CarRecentRoute`); abajo Connect (on/off) y Perfil.
+  Una página abierta desde una pestaña (playlist, álbum) deja su pestaña encendida. El
+  minirreproductor, abajo salvo en Sonando; tocarlo lleva a Sonando. Fuera `CarProfileButton`.
+- `ui/car/CarScreens.kt`: `CarNowPlayingScreen` (portada todo lo alta que cabe, hasta el 42 % del
+  ancho; título en la letra de los títulos en Galaxy; barra con tiempo pasado y restante; aleatorio
+  68 dp, anterior/siguiente 96 dp, reproducir 120 dp blanco en Galaxy; píldoras «Favorito» y «Letra
+  y cola», que abre el reproductor de siempre; detrás `GalaxyBackdrop` con los colores de la
+  portada, quieto en pausa y con «Reducir movimiento»; emisoras sin barra, aleatorio ni repetir).
+  `CarListPage` + `CarRow` (filas de 104 dp, portada de 80, píldora blanca al 5 % en Galaxy):
+  Recientes (álbumes de `homeFeed().recentAlbums`) y Playlists (`CarHomeScreen`, antes tarjetas:
+  ahora filas; orden con la píldora «Orden: …»; en «Personalizado», mantener y arrastrar).
+- Connect en el coche: `AppSettings.carConnect` (Ajustes → Reproducción → Coche, solo visible en
+  Coche, y en el buscador; y el botón de la barra). `KalenaConnect.off` = modo Coche y apagado:
+  deja de seguir y vacía la lista; no lee aparatos (`watch`), no obedece órdenes ni avisos
+  (`obey`, `onPush`), no trae lo último (`resumeLast`), no sigue a los auriculares (`handoff`),
+  no apunta su música para los demás (`publishLast`, `writeQueue`, `announce`) y le dice a
+  Jellyfin que no se le puede controlar (`reportCapabilities(controllable = false)`: sin
+  `SupportsMediaControl`, los demás no lo listan). Al salir de Coche o encenderlo, todo vuelve.
+- Capturas: `CarShots` (móvil en horizontal) y `CarTabletShots` (las listas rellenadas a mano:
+  aquí no hay servidor).
+
 ## 3.6.25 — Identificar en Galaxy con los resplandores de Galaxia (Jorge, 4-dic)
 - Acordado con Jorge el 4-dic: en Galaxy, fuera las ondas verdes (`IdentifyOrb`, que se queda para el
   estilo Kalena); detrás del botón, los tres resplandores de Galaxia. Solo aspecto de Galaxy.

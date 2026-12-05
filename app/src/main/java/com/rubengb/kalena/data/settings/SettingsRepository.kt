@@ -157,6 +157,7 @@ class SettingsRepository(context: Context, scope: CoroutineScope, private val js
             continueWithInstantMix = this[INSTANT_MIX] ?: d.continueWithInstantMix,
             resumeOnHeadsetReconnect = this[RESUME_RECONNECT] ?: d.resumeOnHeadsetReconnect,
             followHeadphones = this[FOLLOW_HEADPHONES] ?: d.followHeadphones,
+            carConnect = this[CAR_CONNECT] ?: d.carConnect,
             localDisplayName = this[LOCAL_NAME],
             localAvatarPath = this[LOCAL_AVATAR],
             localPlaylistCovers = this[PLAYLIST_COVERS]?.let {
@@ -254,6 +255,7 @@ class SettingsRepository(context: Context, scope: CoroutineScope, private val js
         this[INSTANT_MIX] = s.continueWithInstantMix
         this[RESUME_RECONNECT] = s.resumeOnHeadsetReconnect
         this[FOLLOW_HEADPHONES] = s.followHeadphones
+        this[CAR_CONNECT] = s.carConnect
         val name = s.localDisplayName
         if (name.isNullOrBlank()) remove(LOCAL_NAME) else this[LOCAL_NAME] = name
         val avatar = s.localAvatarPath
@@ -353,6 +355,7 @@ class SettingsRepository(context: Context, scope: CoroutineScope, private val js
         // New key in 2.9.0: on for everyone (the old one was off by default).
         val RESUME_RECONNECT = booleanPreferencesKey("resume_on_reconnect_v2")
         val FOLLOW_HEADPHONES = booleanPreferencesKey("follow_headphones")
+        val CAR_CONNECT = booleanPreferencesKey("car_connect")
         val LOCAL_NAME = stringPreferencesKey("local_display_name")
         val LOCAL_AVATAR = stringPreferencesKey("local_avatar_path")
         val PLAYLIST_COVERS = stringPreferencesKey("playlist_covers")

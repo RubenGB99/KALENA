@@ -540,6 +540,16 @@ private fun SettingsCategoryScreen(category: SettingsCategory, contentPadding: P
                             { v -> update { it.copy(followHeadphones = v) } },
                         )
                     }
+                    // Coche (3.6.30, Jorge, 4-dic): Kalena Connect on or off, only for the car
+                    // (also at the foot of the car's side bar).
+                    if (rememberSettingsSearchContext().car) SettingsGroup("Coche") {
+                        SettingSwitch(
+                            "Kalena Connect en el coche",
+                            "Apagado, mientras estás en Coche este aparato queda fuera de Connect: no trae la música de los otros, no sigue a los auriculares y no se le ve ni se le controla desde ellos.",
+                            s.carConnect,
+                            { v -> update { it.copy(carConnect = v) } },
+                        )
+                    }
                     // Jorge's note of 16-oct, point 9.
                     SettingsGroup("Gestos en las listas") {
                         SettingClick("Deslizar a la derecha", s.swipeRight.label, onClick = { dialog = Dialog.SWIPE_RIGHT }, subtitle = "Al deslizar una canción hacia la derecha.")

@@ -155,6 +155,16 @@ class KalenaConnect(
     /** Whether this device is a tablet (for its icon). */
     val isTablet: Boolean get() = context.resources.configuration.smallestScreenWidthDp >= 600
 
+    private val _off = MutableStateFlow(false)
+    /**
+     * Kalena Connect switched off in the car (Jorge, 4-dic; Ajustes and the car's side bar): this
+     * device is out of Connect altogether — nothing brought from the others, the headphones not
+     * followed, not listed on the others (Jellyfin is told it cannot be controlled) nor obeying
+     * them, and its music not noted for them. Only while in Coche: out of it, back as always.
+     */
+    val off: StateFlow<Boolean> = _off.asStateFlow()
+    private val isOff: Boolean get() = _off.value
+
     private val songs = HashMap<String, Song>()
     private val commandLock = Mutex()
     private val moveLock = Mutex()
@@ -208,6 +218,23 @@ class KalenaConnect(
     private var clockUntil = 0L
 
     init {
+        scope.launch {
+            settings.settings
+                .map { it.effectiveScreenMode(isTablet) == com.rubengb.kalena.data.settings.ScreenMode.CAR && !it.carConnect }
+                .distinctUntilChanged()
+                .collect { nowOff ->
+                    _off.value = nowOff
+                    if (nowOff) {
+                        // Out at once: nothing followed nor listed any more.
+                        if (_controlling.value != null) stopControlling()
+                        _devices.value = emptyList()
+                        lastSeen.clear()
+                        seenAt.clear()
+                    }
+                    if (session.state.value is com.rubengb.kalena.data.session.SessionState.Active) users.reportCapabilities(controllable = !nowOff)
+                    if (!nowOff) wake.trySend(Unit)
+                }
+        }
         scope.launch { sync.remoteCommands.collect { obey(it) } }
         scope.launch {
             ProcessLifecycleOwner.get().lifecycle.addObserver(object : DefaultLifecycleObserver {
@@ -293,6 +320,7 @@ class KalenaConnect(
     }
 
     private suspend fun writeQueue(current: String, ids: List<String>) {
+        if (isOff) return
         val userId = session.activeSession()?.userId ?: return
         val id = QUEUE_ID_PREFIX + identity.deviceId
         attempt {
@@ -389,7 +417,8 @@ class KalenaConnect(
                 .collectLatest { (id, playing) ->
                     val was = wasPlaying
                     wasPlaying = playing
-                    if (id == null) return@collectLatest
+                    // Connect off in the car: this device's music is not noted for the others.
+                    if (id == null || isOff) return@collectLatest
                     // A radio station is not noted (it has no second to go on from), only told.
                     if (com.rubengb.kalena.data.radio.Radio.isRadio(id)) {
                         delay(PING_SETTLE_MS)
@@ -520,7 +549,7 @@ class KalenaConnect(
      */
     @Suppress("UNUSED_PARAMETER")
     private suspend fun resumeLast(notice: Boolean) = resumeLock.withLock {
-        if (_controlling.value != null || localBusy() || moveLock.isLocked) return@withLock
+        if (isOff || _controlling.value != null || localBusy() || moveLock.isLocked) return@withLock
         val note = readLast() ?: return@withLock
         // The note is one for all devices: someone else's is always newer than this device's last
         // one (no clocks compared). Brought already: not again (what was done here since stays).
@@ -611,6 +640,7 @@ class KalenaConnect(
      * here at the same second, and that device is told to show and control this one.
      */
     private suspend fun handoff() {
+        if (isOff) return
         // The other device may still be writing its note: a few tries.
         var marker: Pair<String, Long>? = null
         for (attempt in 0 until 4) {
@@ -674,6 +704,7 @@ class KalenaConnect(
     // ------------------------------------------------------------------------------ Listing
 
     suspend fun refresh(): List<ConnectDevice> {
+        if (isOff) return emptyList()
         read()
         return _devices.value
     }
@@ -717,6 +748,7 @@ class KalenaConnect(
 
     /** Sessions pushed by Jellyfin (all of the server's for an administrator: only the user's own count). */
     private fun onPush(data: JsonElement) {
+        if (isOff) return
         val userId = session.activeSession()?.userId ?: return
         val sessions = try {
             JellyfinJson.instance.decodeFromJsonElement(ListSerializer(SessionInfoDto.serializer()), data)
@@ -776,7 +808,7 @@ class KalenaConnect(
      * has not pushed them lately. Nothing is read in the background.
      */
     private suspend fun watch() {
-        awake.collectLatest { visible ->
+        combine(awake, _off) { visible, off -> visible && !off }.distinctUntilChanged().collectLatest { visible ->
             if (!visible) return@collectLatest
             coroutineScope {
                 launch {
@@ -809,6 +841,7 @@ class KalenaConnect(
      * once (3.4.0), so they show it without waiting for their next reading.
      */
     private fun announce() {
+        if (isOff) return
         scope.launch {
             val userId = session.activeSession()?.userId ?: return@launch
             val others = try {
@@ -963,6 +996,7 @@ class KalenaConnect(
 
     /** Controls [device] from here: the player shows what plays there. */
     fun control(device: ConnectDevice) {
+        if (isOff) return
         missing = 0
         // (An order still waiting for the device followed before is not this one's.)
         pending = null
@@ -995,6 +1029,7 @@ class KalenaConnect(
 
     /** The music goes to [device] (from here or from the followed device), in Kalena Connect's own scope. */
     fun moveTo(device: ConnectDevice) {
+        if (isOff) return
         scope.launch {
             val ok = moveLock.withLock { transferTo(device) }
             if (!ok) _notices.tryEmit("No se pudo pasar la música a «${device.name}»")
@@ -1304,6 +1339,8 @@ class KalenaConnect(
     // ------------------------------------------------------------------- Obeying other devices
 
     private suspend fun obey(message: SocketMessage) = commandLock.withLock {
+        // Connect off in the car: the others' orders and pings are not obeyed.
+        if (isOff) return@withLock
         val data = message.data ?: return@withLock
         val json = JellyfinJson.instance
         try {
