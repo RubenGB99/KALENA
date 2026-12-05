@@ -107,7 +107,7 @@ enum class SettingsCategory(val title: String, val icon: ImageVector, val symbol
     }
 }
 
-private enum class Dialog { NONE, SWIPE_RIGHT, SWIPE_LEFT, ENDPOINTS, MODE, WIFI_Q, MOBILE_Q, NORMALIZATION, THEME, HOME_HEADER, SCREEN_MODE, PLAYLIST_NAMES, APPLE_PHOTOS, MOTION_COVERS, PLAYS_RESET, COLLABORATIONS, GEMINI_KEY, CONNECTION_LOG }
+private enum class Dialog { NONE, SWIPE_RIGHT, SWIPE_LEFT, ENDPOINTS, MODE, WIFI_Q, MOBILE_Q, NORMALIZATION, THEME, HOME_HEADER, SCREEN_MODE, PLAYLIST_NAMES, APPLE_PHOTOS, MOTION_COVERS, PLAYS_RESET, COLLABORATIONS, GEMINI_KEY, CONNECTION_LOG, SOUND_LOG }
 
 @Composable
 fun SettingsScreen(contentPadding: PaddingValues, category: String? = null) {
@@ -281,6 +281,7 @@ private fun SettingsCategoryScreen(category: SettingsCategory, contentPadding: P
 
     when (dialog) {
         Dialog.CONNECTION_LOG -> ConnectionLogDialog(container.endpoints.log, onDismiss = { dialog = Dialog.NONE })
+        Dialog.SOUND_LOG -> SoundLogDialog(container.soundLog, onDismiss = { dialog = Dialog.NONE })
         // «Portadas animadas de Apple Music» (3.6.0, Jorge, 24-nov): one to see first, or all.
         Dialog.MOTION_COVERS -> androidx.compose.material3.AlertDialog(
             onDismissRequest = { dialog = Dialog.NONE },
@@ -497,6 +498,14 @@ private fun SettingsCategoryScreen(category: SettingsCategory, contentPadding: P
                         } else {
                             SettingNote("Bit-perfect USB necesita Android 14 o superior.")
                         }
+                        Divider()
+                        // 3.6.13 (Jorge, 5-dic: micro cortes, y canciones sin sonido en el coche).
+                        SettingClick(
+                            "Registro del sonido",
+                            null,
+                            onClick = { dialog = Dialog.SOUND_LOG },
+                            subtitle = "Qué pasó con el sonido de cada canción: cortes, silencios y por dónde salió. Sirve para encontrar fallos.",
+                        )
                     }
                 }
 
@@ -930,6 +939,51 @@ private fun modeDescription(mode: NetworkMode) = when (mode) {
     NetworkMode.AUTO -> "Con Wi-Fi prueba la dirección de casa y, si no responde, la exterior. Con datos usa la exterior."
     NetworkMode.FORCE_LAN -> "Usa solo la dirección de casa (útil con VPN hacia tu red)."
     NetworkMode.FORCE_WAN -> "Usa solo la dirección exterior, también en casa."
+}
+
+@Composable
+private fun SoundLogDialog(log: com.rubengb.kalena.player.audio.SoundLog, onDismiss: () -> Unit) {
+    val entries by log.entries.collectAsStateWithLifecycle()
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val format = remember { java.text.SimpleDateFormat("d/M HH:mm:ss", java.util.Locale("es", "ES")) }
+    val text = remember(entries) {
+        "Kalena ${BuildConfig.VERSION_NAME} · ${android.os.Build.MANUFACTURER} ${android.os.Build.MODEL} · Android ${android.os.Build.VERSION.RELEASE}\n" +
+            entries.joinToString("\n") { format.format(java.util.Date(it.at)) + "  " + it.text }
+    }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { com.rubengb.kalena.ui.theme.FrostedBackdrop(); Text("Registro del sonido") },
+        text = {
+            if (entries.isEmpty()) {
+                Text("Todavía no hay nada: se apunta mientras suena la música.", color = Sonora.colors.textSecondary)
+            } else {
+                androidx.compose.foundation.lazy.LazyColumn(Modifier.fillMaxWidth().heightIn(max = 420.dp)) {
+                    items(entries.size) { i ->
+                        val e = entries[i]
+                        Column(Modifier.padding(vertical = 4.dp)) {
+                            Text(format.format(java.util.Date(e.at)), style = MaterialTheme.typography.labelSmall, color = Sonora.colors.textSecondary)
+                            Text(e.text, style = MaterialTheme.typography.bodySmall)
+                        }
+                    }
+                }
+            }
+        },
+        confirmButton = {
+            if (entries.isNotEmpty()) TextButton(onClick = {
+                val send = android.content.Intent(android.content.Intent.ACTION_SEND)
+                    .setType("text/plain")
+                    .putExtra(android.content.Intent.EXTRA_SUBJECT, "Registro del sonido de Kalena")
+                    .putExtra(android.content.Intent.EXTRA_TEXT, text)
+                context.startActivity(android.content.Intent.createChooser(send, "Enviar el registro").addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK))
+            }) { Text("Enviar") } else TextButton(onClick = onDismiss) { Text("Cerrar") }
+        },
+        dismissButton = {
+            if (entries.isNotEmpty()) Row {
+                TextButton(onClick = { log.clear() }) { Text("Borrar") }
+                TextButton(onClick = onDismiss) { Text("Cerrar") }
+            }
+        },
+    )
 }
 
 @Composable

@@ -6,6 +6,12 @@ versión y lo que cambia, sin detalles técnicos.
 
 ## Versiones nuevas
 
+### 3.6.13 — Registro del sonido y adiós al aviso de «Sigue donde lo dejaste» (5-dic)
+- Nuevo en Ajustes → Sonido → «Registro del sonido»: Kalena apunta qué pasa con el sonido de cada
+  canción (cortes, ratos sin sonido, por dónde sale, el volumen). Cuando notes un corte o una
+  canción muda (también en el coche), abre el registro y dale a «Enviar»: con eso se ve la causa.
+- Al abrir Kalena ya no sale «Sigue donde lo dejaste en…». La canción sigue esperándote en pausa.
+
 ### 3.6.12 — Identificar te dice si ya tienes la canción (5-dic)
 - Cuando Identificar reconoce una canción que ya está en tu biblioteca, debajo del nombre sale
   «Ya la tienes en tu biblioteca», con el álbum en el que está. Con «Reproducir» la pones al momento

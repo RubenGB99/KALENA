@@ -515,8 +515,10 @@ class KalenaConnect(
     /**
      * Brings here, paused at its second, the last song that sounded on another device, if it is
      * newer than what last played here and was not brought already. Nothing happens while this
-     * device plays or controls another one. [notice]: says where it comes from (on opening Kalena).
+     * device plays or controls another one. [notice]: on opening Kalena (it said where the song came
+     * from until 3.6.13; it no longer says anything).
      */
+    @Suppress("UNUSED_PARAMETER")
     private suspend fun resumeLast(notice: Boolean) = resumeLock.withLock {
         if (_controlling.value != null || localBusy() || moveLock.isLocked) return@withLock
         val note = readLast() ?: return@withLock
@@ -553,8 +555,8 @@ class KalenaConnect(
         if (!loaded) return@withLock
         notes.edit().putLong(TAKEN_AT, note.at).apply()
         resumedFrom = note.device to note.current
-        // (Not while it still sounds there: it is shown sounding, 3.6.5.)
-        if (notice && live == null) _notices.tryEmit("Sigue donde lo dejaste en «${note.name}»")
+        // No «Sigue donde lo dejaste en «…»» any more (Jorge, 5-dic: «el mensaje ese quítalo»):
+        // the song is just there, paused at its second.
     }
 
     // ------------------------------------------------------------- Following the headphones

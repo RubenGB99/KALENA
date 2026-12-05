@@ -292,6 +292,9 @@ class AppContainer(private val app: Application) {
     /** Buscar's «Recientes» (style Material). */
     val recentSearches by lazy { com.rubengb.kalena.data.search.RecentSearches(File(app.filesDir, "search/recent.json"), json) }
 
+    /** What the player did with the sound, song by song (3.6.13: micro cuts, songs without sound). */
+    val soundLog by lazy { com.rubengb.kalena.player.audio.SoundLog(File(app.filesDir, "sound/log.txt")) }
+
     val identifyHistory by lazy {
         com.rubengb.kalena.data.recognition.IdentifyHistory(File(app.filesDir, "recognition/history.json"), json)
     }

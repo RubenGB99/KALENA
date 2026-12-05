@@ -23,6 +23,10 @@ object AudioLevelMeter : TeeAudioProcessor.AudioBufferSink {
     @Volatile private var smoothed = 0f
     @Volatile private var updatedAt = 0L
 
+    /** The last buffer's loudness in dB of full scale, unsmoothed (the sound log, 3.6.13). */
+    @Volatile var lastDb: Double = -120.0
+        private set
+
     /** The level, eased: quick to rise (a drum hit), slower to fall. */
     val level: Float get() = smoothed
 
@@ -54,6 +58,7 @@ object AudioLevelMeter : TeeAudioProcessor.AudioBufferSink {
         val rms = sqrt(sum / n)
         // From quiet (-40 dB) to loud (-6 dB) of full scale, as 0..1.
         val db = if (rms <= 1e-6) -120.0 else 20 * log10(rms)
+        lastDb = db
         val target = ((db + 40.0) / 34.0).coerceIn(0.0, 1.0).toFloat()
         smoothed += (target - smoothed) * (if (target > smoothed) ATTACK else RELEASE)
         updatedAt = System.nanoTime()
