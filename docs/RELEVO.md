@@ -3,7 +3,15 @@
 > Para la sesión de Claude Code que siga, que continúa **Leo** (decide sobre todo Kalena, ver
 > `CLAUDE.md` §0). Lee primero `CLAUDE.md` (manda) y luego esto. Siempre en español, sin jerga.
 
-## 0. Ahora (1-dic)
+## 0. Ahora (5-dic)
+- **3.6.11 publicada** (5-dic, PR #375, run 47456103356): la letra editada, por sílabas en todos
+  los aparatos. Sin comprobar aún en los aparatos de Jorge (Morenito: abrirla primero en el móvil y
+  luego en la tablet).
+- **Por qué se caía la máquina de GitHub (4-dic):** memoria. Tiene ~8 GB y llegaba a quedarle
+  menos de 500 MB; no era Ubuntu 26.04 (en 24.04 también). Arreglado con el compilador de Kotlin
+  dentro de Gradle (`gradle.properties`), 2 GB fijos para las pruebas y un registro «[máquina]» de
+  memoria y disco cada 2 min en el paso de pruebas. La suite en una tanda tarda ~53 min: límite
+  del trabajo subido a 95. Gastado el 4/5-dic: ~41 + ~80 + ~76 (comprobaciones) + ~13 (publicar) min.
 - **Pedido por Jorge (4-dic), sin empezar (antes, «la revisión»):**
   1. Galaxy, Identificar (acordado con Jorge el 4-dic, «vale»): en el estilo Galaxy de Kalena
      (Galaxia: fondo casi negro y tres resplandores grandes muy suaves, `GalaxyBackdrop`). En reposo,
