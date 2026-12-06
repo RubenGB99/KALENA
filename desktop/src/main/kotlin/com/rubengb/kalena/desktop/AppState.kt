@@ -181,7 +181,9 @@ class AppState(
                 override fun stopped(song: Song, positionMs: Long) { if (!Radio.isRadio(song.id)) scope.launch { jellyfin.reportStopped(song.id, positionMs) } }
             }, volume = prefs.volume,
             // Windows' media panel shows the cover too (Jorge, 5-dic: WindLion's island and the panel had none).
-            coverOf = { s -> if (Radio.isRadio(s.id)) null else s.art?.let { a -> runCatching { jellyfin.imageUrl(a, 300) }.getOrNull() } })
+            // Always as a still JPEG: animated covers (GIF/WebP in Jellyfin, like the GTA VI album's) left Windows'
+            // panel without picture (Jorge, 6-dic).
+            coverOf = { s -> if (Radio.isRadio(s.id)) null else s.art?.let { a -> runCatching { jellyfin.imageUrl(a, 300) + "&format=Jpg" }.getOrNull() } })
         }
         // A station that fails or drops says so (it is never skipped).
         player?.let { p ->
