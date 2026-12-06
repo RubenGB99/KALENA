@@ -327,7 +327,9 @@ ver la lista de comprobación manual más abajo.
   para esa playlist (`PlaylistSortStore`): en `CUSTOM` mueve las nuevas delante de todas, en el
   orden en que se añadieron (`reorderNow`, como arrastrar); en los demás no mueve nada (Jellyfin las
   deja al final). Ojo: «Añadidas recientemente» es el orden de Jellyfin al revés, así que las que
-  se pusieron arriba en «Orden personalizado» salen allí como las más antiguas.
+  se pusieron arriba en «Orden personalizado» salen allí como las más antiguas. Se mueven de una
+  en una (revisión independiente: `PlaylistMoves` solo resuelve cambios de uno o dos movimientos, y
+  un álbum de 3 o más de golpe se quedaba al final sin avisar).
 - Widget (Jorge, 6-dic, vídeo en su móvil: hueco abajo en los grandes; eligió «más A continuación»):
   hasta 6 canciones (`WidgetUpdater.UP_NEXT`, `WidgetLayout.MAX_NEXT`), las que quepan.
 - Widget sin respuesta (Jorge, 6-dic: ningún botón ni playlist hace nada, con Kalena abierta,

@@ -61,8 +61,9 @@ class PlaylistRepository(
         // «Orden personalizado» (Jorge, 6-dic, said again at 21:00: «al principio, no al final, y
         // solo con Orden personalizado»): the new ones go first, in the order added. In the other
         // orders the list sorts itself, so Jellyfin's own place (the end) is left as it is.
-        val onTop = wanted.isNotEmpty() &&
+        val onTop = wanted.isNotEmpty() && runCatching {
             com.rubengb.kalena.data.settings.PlaylistSortStore(context).sort(playlistId).first() == com.rubengb.kalena.data.settings.PlaylistSort.CUSTOM
+        }.getOrDefault(false)
         val before = if (onTop) entryIds(playlistId) else emptyList()
         wanted.chunked(100).forEach { chunk ->
             api.addToPlaylist(playlistId, chunk.joinToString(","), uid()).orThrow()
@@ -73,11 +74,20 @@ class PlaylistRepository(
             val fresh = after.filterNot { it in before }
             val inOrder = wanted.flatMap { id -> bySong[id].orEmpty().filter { it in fresh } }
             val added = inOrder + fresh.filterNot { it in inOrder }
-            val atTheTop = added + before.filter { it in after }
-            if (after != atTheTop && added.isNotEmpty()) {
-                // Added anyway if moving fails: they stay where Jellyfin put them.
-                runCatching { moves.lock(); try { reorderNow(playlistId, atTheTop) } finally { moves.unlock() } }
-                    .onFailure { if (it is kotlinx.coroutines.CancellationException) throw it }
+            val rest = before.filter { it in after }
+            if (after != added + rest && added.isNotEmpty()) {
+                // One song at a time (review: Jellyfin's moves are worked out one or two at a
+                // time, an album of three or more at once could not be placed). Added anyway if
+                // moving fails: they stay where Jellyfin put them.
+                runCatching {
+                    moves.lock()
+                    try {
+                        for (k in added.indices) {
+                            val placed = added.take(k + 1)
+                            reorderNow(playlistId, placed + (added.drop(k + 1) + rest).let { left -> after.filter { it in left } })
+                        }
+                    } finally { moves.unlock() }
+                }.onFailure { if (it is kotlinx.coroutines.CancellationException) throw it }
             }
         }
         if (wanted.isNotEmpty()) changed(playlistId)

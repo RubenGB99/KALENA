@@ -157,8 +157,8 @@ class ControlAction : ActionCallback {
                 } else player.togglePlayPause()
                 widgetLog(context, "Widget: reproducir/pausa pedido")
             }
-            KalenaWidget.CMD_NEXT -> player.next()
-            KalenaWidget.CMD_PREVIOUS -> player.previous()
+            KalenaWidget.CMD_NEXT -> { player.next(); widgetLog(context, "Widget: siguiente pedido") }
+            KalenaWidget.CMD_PREVIOUS -> { player.previous(); widgetLog(context, "Widget: anterior pedido") }
         }
     }
 }
