@@ -1,6 +1,13 @@
 {
   "versions": [
     {
+      "version": "3.6.40",
+      "date": "2026-12-06",
+      "changes": [
+        { "type": "mejora", "text": "Widget como el de Spotify: las playlists ocupan todo el ancho al fondo, la canción crece con el espacio que queda (sin franjas vacías) y el de una fila lo lleva todo en una línea" }
+      ]
+    },
+    {
       "version": "3.6.37",
       "date": "2026-12-06",
       "changes": [
