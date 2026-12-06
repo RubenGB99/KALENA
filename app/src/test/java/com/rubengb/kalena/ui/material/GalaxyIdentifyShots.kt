@@ -97,20 +97,19 @@ open class GalaxyIdentifyShots : MaterialShots() {
     @Test fun stills() {
         assumeTrue(System.getProperty("shots") != null)
         stage()
-        val tab = if (tablet) "_tab" else ""
-        shot("galaxy_identificar_reposo$tab")
+        shot("galaxy_identificar_reposo")
         phase = 1
         repeat(40) { i -> level = music(i); compose.mainClock.advanceTimeBy(33) }
         level = 0.95f
         repeat(8) { compose.mainClock.advanceTimeBy(33) }
-        shot("galaxy_identificar_escuchando_fuerte$tab")
+        shot("galaxy_identificar_escuchando_fuerte")
         level = 0.1f
         repeat(10) { compose.mainClock.advanceTimeBy(33) }
-        shot("galaxy_identificar_escuchando_bajo$tab")
+        shot("galaxy_identificar_escuchando_bajo")
         level = 0f
         phase = 3
         repeat(40) { compose.mainClock.advanceTimeBy(33) }
-        shot("galaxy_identificar_encontrada$tab")
+        shot("galaxy_identificar_encontrada")
     }
 }
 

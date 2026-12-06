@@ -102,18 +102,21 @@ jobs:
       # cannot be uploaded, but the log always can. Frames of a movement (gid_*) go as a video.
       - name: Shots to the log
         if: ${{ always() && inputs.shots != '' && !inputs.publish_release }}
-        shell: bash
+        continue-on-error: true
+        shell: bash {0}
         run: |
           d=app/build/material-shots
           [ -d "$d" ] || { echo "Sin capturas"; exit 0; }
           mkdir -p shots-out
           if ls "$d"/gid_*.png >/dev/null 2>&1; then
-            command -v ffmpeg >/dev/null || (sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg >/dev/null) || true
-            ffmpeg -loglevel error -framerate 30 -i "$d/gid_%03d.png" -vf "scale=trunc(iw/2)*2:trunc(ih/2)*2" -c:v libx264 -pix_fmt yuv420p -crf 20 -preset veryfast shots-out/identificar_galaxy.mp4 || true
+            command -v ffmpeg >/dev/null || { sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg >/dev/null; }
+            ffmpeg -loglevel error -framerate 30 -i "$d/gid_%03d.png" -vf "scale=trunc(iw/2)*2:trunc(ih/2)*2" -c:v libx264 -pix_fmt yuv420p -crf 20 -preset veryfast shots-out/identificar_galaxy.mp4
           fi
-          find "$d" -maxdepth 1 -name '*.png' ! -name 'gid_*' -exec cp {} shots-out/ \;
+          # Only this run's shots (the suite leaves others in the same folder).
+          find "$d" -maxdepth 1 -name '*.png' ! -name 'gid_*' -newer shots.log -exec cp {} shots-out/ \; 2>/dev/null
+          [ "$(ls shots-out | wc -l)" -gt 0 ] || find "$d" -maxdepth 1 -name '*.png' ! -name 'gid_*' -exec cp {} shots-out/ \;
           tar czf shots.tgz -C shots-out .
-          ls -la shots-out | head -80
+          ls -la shots-out
           echo "SHOTS64-BEGIN $(stat -c %s shots.tgz)"
           base64 -w 4000 shots.tgz | sed 's/^/SHOTS64 /'
           echo "SHOTS64-END"
