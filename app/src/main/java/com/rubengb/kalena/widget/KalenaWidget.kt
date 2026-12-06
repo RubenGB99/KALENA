@@ -55,7 +55,7 @@ import com.rubengb.kalena.domain.model.PlaybackContext
 /**
  * Kalena's home-screen widget (Jorge's note of 16-oct, point 14; 3.6.35, Jorge, 6-dic): the song,
  * its buttons and, as it grows, «A continuación» and the playlists, filling its space; how it is
- * laid out, [WidgetLayout]; how it looks, the style in use (Galaxy, Material or Kalena). No
+ * laid out, [WidgetLayout]; how it looks, the style in use (Galaxy or Material). No
  * animations (widgets cannot have them) and no time bar (it would wake the phone every second): it
  * changes only when something does.
  */

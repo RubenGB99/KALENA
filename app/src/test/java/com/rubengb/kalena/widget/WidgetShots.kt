@@ -157,6 +157,11 @@ class WidgetShots {
         shot(style, "widget_${tag}_4x4", 360, 420)
         shot(style, "widget_${tag}_4x6", 360, 620)
         shot(style, "widget_${tag}_2x4", 170, 420)
+        // The shortest (review): one launcher row.
+        shot(style, "widget_${tag}_1x1", 110, 110)
+        shot(style, "widget_${tag}_2x1", 200, 110)
+        shot(style, "widget_${tag}_2x1_alto", 170, 125)
+        shot(style, "widget_${tag}_3x1", 250, 110)
     }
 
     @Test fun galaxy() = all(WidgetStyle.GALAXY, "galaxy")

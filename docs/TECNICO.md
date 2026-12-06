@@ -340,7 +340,15 @@ ver la lista de comprobación manual más abajo.
 - La cola para el widget: `WidgetStore.Song.upNext` (3), desde la app (`player.state.upcoming`) y
   desde el servicio (`upNextItems()`, con el orden aleatorio; también al cambiar la cola o el
   aleatorio).
-- Capturas: `widget/WidgetShots` (Galaxy y Material a 7 tamaños; los RemoteViews dibujados
+- Revisión independiente hecha y arreglada: medidas con el tamaño de letra del sistema
+  (`fontScale`); los botones caben a lo ancho (Material ocupa 4,6 botones, Galaxy 4) y bajo las
+  letras; el alto de la fila de arriba es el mayor entre portada y letras+botones; con una sola
+  fila de alto el estrecho va sin portada (nombre, logo y reproducir); el nombre de la playlist en
+  mayúsculas en Material, como tenía; el logo no tapa ningún texto; «A continuación» con «repetir
+  todo» sigue por el principio y se actualiza al cambiarlo; el servicio no redibuja si nada cambió;
+  fondo de Galaxy de 160 px. Límite de Glance: 10 piezas por fila o columna (se pierden las demás).
+- Capturas: `widget/WidgetShots` (Galaxy y Material a 11 tamaños; esquinas redondeadas a mano
+  porque sin GPU Android no recorta;; los RemoteViews dibujados
   como en el móvil, sobre un fondo de pantalla).
 
 ## 3.6.30 — Coche como Android Auto y Connect en el coche (Jorge, 4-dic)

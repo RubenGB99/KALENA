@@ -814,10 +814,13 @@ class PlaybackService : MediaLibraryService() {
         val timeline = player.currentTimeline
         if (timeline.isEmpty) return emptyList()
         val out = ArrayList<androidx.media3.common.MediaItem>(com.rubengb.kalena.widget.WidgetUpdater.UP_NEXT)
-        var i = player.currentMediaItemIndex
+        val start = player.currentMediaItemIndex
+        var i = start
+        // «Repetir todo»: after the last, the first again (review); «repetir una» goes on as off.
+        val repeat = if (player.repeatMode == Player.REPEAT_MODE_ALL) Player.REPEAT_MODE_ALL else Player.REPEAT_MODE_OFF
         repeat(com.rubengb.kalena.widget.WidgetUpdater.UP_NEXT) {
-            i = timeline.getNextWindowIndex(i, Player.REPEAT_MODE_OFF, player.shuffleModeEnabled)
-            if (i == androidx.media3.common.C.INDEX_UNSET) return out
+            i = timeline.getNextWindowIndex(i, repeat, player.shuffleModeEnabled)
+            if (i == androidx.media3.common.C.INDEX_UNSET || i == start) return out
             out += player.getMediaItemAt(i)
         }
         return out
@@ -849,7 +852,10 @@ class PlaybackService : MediaLibraryService() {
             container.widgetUpdater.fromService(player.currentMediaItem, player.isPlaying, upNextItems())
         }
 
-        override fun onRepeatModeChanged(repeatMode: Int) = schedulePersist()
+        override fun onRepeatModeChanged(repeatMode: Int) {
+            schedulePersist()
+            container.widgetUpdater.fromService(player.currentMediaItem, player.isPlaying, upNextItems())
+        }
 
         override fun onIsPlayingChanged(isPlaying: Boolean) {
             schedulePersist()

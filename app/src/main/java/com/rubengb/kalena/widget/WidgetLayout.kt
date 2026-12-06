@@ -67,6 +67,8 @@ internal class WidgetLook(
     /** Material: play is a pill paused and a rounded square playing (as the player's). */
     val shapedPlay: Boolean,
     val tileCorner: Int,
+    /** Material: the name of what it plays from in capitals (as it had). */
+    val contextUpper: Boolean,
     /** Behind everything: a picture (Galaxy's glows) or a colour. */
     val backgroundImage: Bitmap?,
     val background: Color,
@@ -93,32 +95,46 @@ internal object WidgetLayout {
         }
     }
 
+    /** How tall a line of [sp] letters is, in dp, with the phone's text size (independent review). */
+    private fun line(sp: Float, scale: Float) = sp * 1.36f * scale
+
+    /** The three buttons' width, in buttons (Material's play is wider: 1.8). */
+    private fun controlsWidth(look: WidgetLook) = (if (look.shapedPlay) 1.8f else 1.2f) + 2f + 0.4f
+
     /** Wide: cover, song and buttons in a row; under them, what fits of «A continuación» and the playlists. */
     @Composable
     private fun Wide(look: WidgetLook, w: Float, h: Float, song: WidgetStore.Song?, playlists: List<WidgetStore.Playlist>, cover: Bitmap?, openPlayer: Action, openApp: Action) {
+        val fs = LocalContext.current.resources.configuration.fontScale
         // Short (one row): the cover as tall as the widget; taller, a third of the height (at most).
         val short = h < 150
         val coverDp = if (short) h.coerceIn(56f, 120f) else minOf(h * 0.34f, w * 0.32f).coerceIn(72f, 150f)
-        val button = (coverDp * 0.36f).coerceIn(34f, 54f)
-        val titleSp = (coverDp / 6.2f).coerceIn(15f, 22f)
+        val titleSp = (coverDp / 6.2f).coerceIn(15f, if (short) 17f else 22f)
+        val ctxSp = if (look.contextUpper) 11f else titleSp * 0.6f
+        val showCtx = !short && song?.contextName != null
+        val textsDp = (if (showCtx) line(ctxSp, fs) else 0f) + line(titleSp, fs) + line(titleSp * 0.78f, fs)
+        // Measured, not guessed (review): the buttons fit beside the cover and under the letters.
+        val rightW = w - coverDp - 14f
+        val button = minOf((coverDp * 0.36f).coerceIn(34f, 54f), rightW / controlsWidth(look), (h - textsDp - 6f) / 1.42f).coerceAtLeast(26f)
+        val headerH = maxOf(coverDp, textsDp + button * 0.22f + button * 1.2f)
         Column(GlanceModifier.fillMaxSize()) {
             Row(GlanceModifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                CoverImage(cover, coverDp, look, openPlayer)
+                CoverImage(cover, minOf(coverDp, h), look, openPlayer)
                 Spacer(GlanceModifier.width(14.dp))
                 Column(GlanceModifier.defaultWeight()) {
-                    Column(GlanceModifier.fillMaxWidth().clickable(openPlayer)) {
-                        if (!short && song?.contextName != null) {
-                            Text(song.contextName, maxLines = 1, style = TextStyle(color = ColorProvider(look.accent), fontSize = (titleSp * 0.6f).sp, fontWeight = FontWeight.Medium))
+                    // (Room on the right for the logo, top right.)
+                    Column(GlanceModifier.fillMaxWidth().padding(end = 34.dp).clickable(openPlayer)) {
+                        if (showCtx) {
+                            val name = song!!.contextName!!
+                            Text(if (look.contextUpper) name.uppercase() else name, maxLines = 1, style = TextStyle(color = ColorProvider(look.accent), fontSize = ctxSp.sp, fontWeight = FontWeight.Medium))
                         }
-                        // (Room on the right for the logo, top right.)
-                        Text(song?.title ?: "Kalena", maxLines = 1, style = TextStyle(color = ColorProvider(look.text), fontSize = titleSp.sp, fontWeight = FontWeight.Bold), modifier = GlanceModifier.padding(end = 34.dp))
+                        Text(song?.title ?: "Kalena", maxLines = 1, style = TextStyle(color = ColorProvider(look.text), fontSize = titleSp.sp, fontWeight = FontWeight.Bold))
                         Text(song?.artist ?: "Toca para empezar", maxLines = 1, style = TextStyle(color = ColorProvider(look.soft), fontSize = (titleSp * 0.78f).sp))
                     }
                     Spacer(GlanceModifier.height((button * 0.22f).dp))
                     Controls(look, song?.playing == true, button)
                 }
             }
-            val left = h - coverDp - GAP
+            val left = h - headerH - GAP
             if (left >= 56) {
                 Spacer(GlanceModifier.height(GAP.dp))
                 // As Spotify's (Jorge's reference, 6-dic): four playlists a row on a phone's wide widget.
@@ -132,17 +148,43 @@ internal object WidgetLayout {
     @Composable
     private fun Narrow(look: WidgetLook, w: Float, h: Float, song: WidgetStore.Song?, playlists: List<WidgetStore.Playlist>, cover: Bitmap?, openTarget: Action, openApp: Action) {
         val context = LocalContext.current
+        val fs = context.resources.configuration.fontScale
         val ctxShown = song?.contextKind != null
         val shown = WidgetStore.bitmap(WidgetStore.contextCoverFile(context)).takeIf { ctxShown } ?: cover
         val titleSp = (w / 9.5f).coerceIn(14f, 19f)
+        val name = if (ctxShown) song!!.contextName ?: song.title else song?.title ?: "Kalena"
+        val sub = song?.title?.takeIf { ctxShown } ?: song?.artist ?: "Toca para empezar"
+        val textsDp = line(titleSp, fs) + line(titleSp * 0.8f, fs)
+        val withSides = w >= 150
+        // Very short (one launcher row, independent review): no room for a cover — the name with the
+        // logo, and play under it, all inside.
+        if (h < textsDp + 8f + 36f + 30f) {
+            val small = 14f
+            val play = (h - line(small, fs) - line(small * 0.8f, fs) - 6f).coerceIn(26f, 44f)
+            Column(GlanceModifier.fillMaxSize()) {
+                Row(GlanceModifier.fillMaxWidth()) {
+                    Column(GlanceModifier.defaultWeight().clickable(openTarget)) {
+                        Text(name, maxLines = 1, style = TextStyle(color = ColorProvider(look.text), fontSize = small.sp, fontWeight = FontWeight.Bold))
+                        Text(sub, maxLines = 1, style = TextStyle(color = ColorProvider(look.soft), fontSize = (small * 0.8f).sp))
+                    }
+                    Logo(look, 24, openApp)
+                }
+                Spacer(GlanceModifier.defaultWeight())
+                Row(GlanceModifier.fillMaxWidth()) {
+                    Spacer(GlanceModifier.defaultWeight())
+                    if (withSides && w >= play * controlsWidth(look)) Controls(look, song?.playing == true, play / 1.2f)
+                    else PlayButton(look, song?.playing == true, play)
+                }
+            }
+            return
+        }
         // The cover never pushes the buttons out (Jorge's video, 6-dic): what is left after the
         // name and the buttons (play is the tallest, 1.2 buttons), at most half the width; too
-        // short for a cover of 44, the buttons shrink first (measured in the shots: squeezed, they
-        // came out as flat pills).
-        val textsDp = titleSp * 1.35f + titleSp * 0.8f * 1.35f
+        // short for a cover of 44, the buttons shrink first (squeezed, they came out as flat pills).
         val wanted = (w * 0.24f).coerceIn(38f, 52f)
-        val button = minOf(wanted, (h - textsDp - 16f - 44f) / 1.2f).coerceAtLeast(28f)
-        val coverDp = minOf(w * 0.5f, h - textsDp - button * 1.2f - 16f).coerceIn(28f, 130f)
+        val button = minOf(wanted, if (withSides) w / controlsWidth(look) else w, (h - textsDp - 16f - 44f) / 1.2f).coerceAtLeast(28f)
+        val playH = if (withSides) button * 1.2f else button
+        val coverDp = minOf(w * 0.5f, h - textsDp - playH - 16f).coerceIn(30f, 130f)
         Column(GlanceModifier.fillMaxSize()) {
             Row(GlanceModifier.fillMaxWidth()) {
                 CoverImage(shown, coverDp, look, openTarget)
@@ -151,24 +193,16 @@ internal object WidgetLayout {
             }
             Spacer(GlanceModifier.height(8.dp))
             Column(GlanceModifier.fillMaxWidth().clickable(openTarget)) {
-                Text(
-                    if (ctxShown) song!!.contextName ?: song.title else song?.title ?: "Kalena",
-                    maxLines = 1,
-                    style = TextStyle(color = ColorProvider(look.text), fontSize = titleSp.sp, fontWeight = FontWeight.Bold),
-                )
-                Text(
-                    song?.title?.takeIf { ctxShown } ?: song?.artist ?: "Toca para empezar",
-                    maxLines = 1,
-                    style = TextStyle(color = ColorProvider(look.soft), fontSize = (titleSp * 0.8f).sp),
-                )
+                Text(name, maxLines = 1, style = TextStyle(color = ColorProvider(look.text), fontSize = titleSp.sp, fontWeight = FontWeight.Bold))
+                Text(sub, maxLines = 1, style = TextStyle(color = ColorProvider(look.soft), fontSize = (titleSp * 0.8f).sp))
             }
             Spacer(GlanceModifier.height(8.dp))
             // Previous and next too when they fit; play always.
-            if (w >= 150) Controls(look, song?.playing == true, button) else Row(GlanceModifier.fillMaxWidth()) {
+            if (withSides) Controls(look, song?.playing == true, button) else Row(GlanceModifier.fillMaxWidth()) {
                 Spacer(GlanceModifier.defaultWeight())
                 PlayButton(look, song?.playing == true, button)
             }
-            val left = h - coverDp - 8 - textsDp - 8 - button * 1.2f - GAP
+            val left = h - coverDp - 8 - textsDp - 8 - playH - GAP
             if (left >= 56) {
                 Spacer(GlanceModifier.height(GAP.dp))
                 Lower(look, w, left, song, playlists, columnsHint = 2)
@@ -190,14 +224,16 @@ internal object WidgetLayout {
             val cols = columnsHint
             // Every square with half a gap each side (gaps as padding: see [Playlists]).
             val tile = (w - cols * TILE_GAP) / cols
+            val fs = LocalContext.current.resources.configuration.fontScale
             var names = tile >= 60
-            var tileH = tile + if (names) 16f else 0f
+            var tileH = tile + if (names) line(12f, fs) else 0f
             // «A continuación» only with room left for a row of playlists too (when there are any).
             val needForPlaylists = if (playlists.isEmpty()) 0f else tileH + GAP
-            val nextRows = if (next.isEmpty() || height < NEXT_MIN_HEIGHT) 0 else ((left - needForPlaylists - NEXT_HEADER) / (NEXT_ROW + 4f)).toInt().coerceIn(0, minOf(3, next.size))
+            val header = line(13f, fs) + 6f
+            val nextRows = if (next.isEmpty() || height < NEXT_MIN_HEIGHT) 0 else ((left - needForPlaylists - header) / (NEXT_ROW + 4f)).toInt().coerceIn(0, minOf(3, next.size))
             if (nextRows > 0) {
                 UpNext(look, next.take(nextRows), artist = w >= 220)
-                left -= NEXT_HEADER + nextRows * (NEXT_ROW + 4f) + GAP
+                left -= header + nextRows * (NEXT_ROW + 4f) + GAP
                 Spacer(GlanceModifier.height(GAP.dp))
             }
             if (playlists.isEmpty()) return@Column
@@ -331,7 +367,6 @@ internal object WidgetLayout {
     private const val GAP = 12f
     private const val TILE_GAP = 8f
     private const val NEXT_ROW = 40f
-    private const val NEXT_HEADER = 24f
     /** «A continuación» only in the big one (as Jorge asked). */
     private const val NEXT_MIN_HEIGHT = 150f
 
@@ -350,7 +385,7 @@ internal object WidgetLayout {
                 play = Color.White, onPlay = Color(0xFF0B0C0F),
                 tonal = Color.White.copy(alpha = 0.14f), onTonal = Color.White,
                 rows = Color.White.copy(alpha = 0.08f), accent = Color.White.copy(alpha = 0.85f),
-                logoTint = null, shapedPlay = false, tileCorner = 12,
+                logoTint = null, shapedPlay = false, tileCorner = 12, contextUpper = false,
                 backgroundImage = WidgetStore.galaxyBackdrop(context),
                 background = Color(0xFF0B0C0F),
             )
@@ -362,7 +397,7 @@ internal object WidgetLayout {
                     play = c.primary, onPlay = c.onPrimary,
                     tonal = c.tonal, onTonal = c.text,
                     rows = c.tonal, accent = c.primary,
-                    logoTint = c.primary, shapedPlay = true, tileCorner = 14,
+                    logoTint = c.primary, shapedPlay = true, tileCorner = 14, contextUpper = true,
                     backgroundImage = null, background = c.bg,
                 )
             }

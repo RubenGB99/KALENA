@@ -145,7 +145,8 @@ internal object WidgetStore {
         return bmp
     }
 
-    private const val BACKDROP_PX = 360
+    /** Soft glows look the same small (review: 360 px weighed half a megabyte in every update). */
+    private const val BACKDROP_PX = 160
 
     fun saveBitmap(file: File, bitmap: Bitmap) {
         decoded.remove(file.path)
