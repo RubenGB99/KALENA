@@ -4,6 +4,10 @@
 > `CLAUDE.md` §0). Lee primero `CLAUDE.md` (manda) y luego esto. Siempre en español, sin jerga.
 
 ## 0. Ahora (6-dic)
+- **3.6.35 publicada** (6-dic, PR #386, publicación run 47685874232): widget que llena su espacio
+  con el aspecto de Galaxy o Material (`widget/WidgetLayout.kt`, capturas `widget/WidgetShots`
+  redondeadas a mano) y las canciones añadidas a una playlist al final. Sin comprobar en los
+  aparatos de Jorge: el widget real en su móvil y si su Jellyfin ponía las canciones arriba.
 - **3.6.30 publicada** (6-dic, PR #384, comprobación run 47626590086, publicación run 47637919316),
   con el OK de Jorge al aspecto de Galaxy de las tres cosas (vio capturas y vídeo). Lleva dentro:
   - 3.6.20: buscador en Ajustes (PR #382).
