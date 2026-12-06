@@ -105,6 +105,22 @@ fun rememberArtworkColors(
     return rememberColors(key, data, fallback)
 }
 
+/** A picture from the Internet's colours once they are known, null until then (Galaxy's Identificar, 3.6.25). */
+@Composable
+fun rememberKnownUrlColors(url: String?): ArtworkColors? {
+    val context = LocalContext.current
+    val key = url?.let { "url:$it" }
+    var known by remember(key) { mutableStateOf(key?.let { paletteCache.get(it) }) }
+    LaunchedEffect(key) {
+        val u = url ?: return@LaunchedEffect
+        if (key == null || known != null) return@LaunchedEffect
+        val colors = loadColors(context, context.imageLoader, u) ?: return@LaunchedEffect
+        paletteCache.put(key, colors)
+        known = colors
+    }
+    return known
+}
+
 /** Colours of a picture bundled with Kalena (e.g. a mood illustration). */
 @Composable
 fun rememberImageColors(

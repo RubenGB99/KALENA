@@ -7,7 +7,8 @@ import kotlinx.serialization.Serializable
 @Serializable data class LibraryRoute(val search: String? = null)
 @Serializable data object ProfileRoute
 /** [category] = a [com.rubengb.kalena.ui.settings.SettingsCategory] name, or null for the list of categories. */
-@Serializable data class SettingsRoute(val category: String? = null)
+/** [focus]: the option a search of «Ajustes» led to (3.6.20): the section scrolls to it and lights it up. */
+@Serializable data class SettingsRoute(val category: String? = null, val focus: String? = null)
 @Serializable data object EqualizerRoute
 /** Perfil → «Actualizaciones»: state of the app and history of versions. */
 @Serializable data object UpdatesRoute
@@ -41,3 +42,9 @@ import kotlinx.serialization.Serializable
 
 /** Main screen of the car mode (playlists). */
 @Serializable data object CarHomeRoute
+
+/** Car mode (3.6.30): «Sonando», the song playing with big buttons. */
+@Serializable data object CarNowPlayingRoute
+
+/** Car mode (3.6.30): «Recientes», the albums heard last. */
+@Serializable data object CarRecentRoute

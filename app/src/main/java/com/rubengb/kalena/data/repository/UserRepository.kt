@@ -64,10 +64,15 @@ class UserRepository(
         const val CACHE_KEY = "me"
     }
 
-    /** Registers this client as an audio-only session (visible in the Jellyfin dashboard). */
-    suspend fun reportCapabilities() {
+    /**
+     * Registers this client as an audio-only session (visible in the Jellyfin dashboard). Not
+     * [controllable] (Kalena Connect off in the car): no other device lists it or controls it.
+     */
+    suspend fun reportCapabilities(controllable: Boolean = true) {
         try {
-            api.reportCapabilities(ClientCapabilitiesDto())
+            api.reportCapabilities(
+                if (controllable) ClientCapabilitiesDto() else ClientCapabilitiesDto(supportedCommands = emptyList(), supportsMediaControl = false),
+            )
         } catch (e: Exception) {
             if (e is kotlinx.coroutines.CancellationException) throw e
         }

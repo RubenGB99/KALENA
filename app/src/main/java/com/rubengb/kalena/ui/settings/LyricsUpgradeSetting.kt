@@ -74,11 +74,13 @@ internal fun LyricsUpgradeGroup(status: LyricsUpgrade.Status, container: () -> L
                 }
             }
             val material = Sonora.visual.material
-            Line(
-                "Mejorar todas las letras",
-                "Pone a cada canción la letra de lrc.red (por sílabas, si no palabra a palabra y si no por líneas) y la guarda en Jellyfin. Poco a poco y con Wi-Fi; las que edites a mano desde la 3.1.11 solo las cambia la de lrc.red por sílabas.",
-                onClick = if (material) null else begin,
-            )
+            SettingFocusTarget("Mejorar todas las letras") {
+                Line(
+                    "Mejorar todas las letras",
+                    "Pone a cada canción la letra de lrc.red (por sílabas, si no palabra a palabra y si no por líneas) y la guarda en Jellyfin. Poco a poco y con Wi-Fi; las que edites a mano desde la 3.1.11 solo las cambia la de lrc.red por sílabas.",
+                    onClick = if (material) null else begin,
+                )
+            }
             if (material) Action("Empezar", "auto_awesome", filled = true, onClick = begin)
             return@SettingsGroup
         }

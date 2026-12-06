@@ -68,6 +68,14 @@ class AppNavigator(
             nav.navigate(SettingsRoute(category))
         }
     }
+    override fun openSetting(category: String, title: String) {
+        // On top of «Ajustes» with its search, so «back» returns to the results. A second touch
+        // while it opens does not put it twice.
+        val top = nav.currentBackStackEntry
+        if (top?.destination?.hasRoute(SettingsRoute::class) == true && top.toRoute<SettingsRoute>().let { it.category == category && it.focus == title }) return
+        setPlayerExpanded(false)
+        nav.navigate(SettingsRoute(category, focus = title))
+    }
     override fun openEqualizer() = go(EqualizerRoute)
     override fun openUpdates() = go(UpdatesRoute)
 
@@ -152,6 +160,8 @@ class AppNavigator(
             d.hasRoute(FavoritesRoute::class) -> FavoritesRoute
             d.hasRoute(RadioRoute::class) -> RadioRoute
             d.hasRoute(CarHomeRoute::class) -> CarHomeRoute
+            d.hasRoute(CarNowPlayingRoute::class) -> CarNowPlayingRoute
+            d.hasRoute(CarRecentRoute::class) -> CarRecentRoute
             else -> null
         }
     }
@@ -172,5 +182,5 @@ internal fun isTopLevelDestination(dest: androidx.navigation.NavDestination): Bo
         it.hasRoute(SongsRoute::class) || it.hasRoute(AlbumsRoute::class) ||
         it.hasRoute(ArtistsRoute::class) || it.hasRoute(PlaylistsRoute::class) ||
         it.hasRoute(FavoritesRoute::class) || it.hasRoute(OfflineRoute::class) || it.hasRoute(CarHomeRoute::class) ||
-        it.hasRoute(RadioRoute::class)
+        it.hasRoute(RadioRoute::class) || it.hasRoute(CarNowPlayingRoute::class) || it.hasRoute(CarRecentRoute::class)
 }

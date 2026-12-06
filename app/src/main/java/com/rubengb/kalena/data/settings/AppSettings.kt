@@ -387,6 +387,12 @@ data class AppSettings(
     val resumeOnHeadsetReconnect: Boolean = true,
     /** Kalena Connect: headphones moved to this device from another one bring its music along. */
     val followHeadphones: Boolean = true,
+    /**
+     * Kalena Connect in the car (Jorge, 4-dic): off, this device is out of Connect altogether while
+     * in Coche — it brings nothing from the others, does not follow the headphones, is not listed
+     * on the others nor controlled from them. Only in Coche: out of it, Connect works as always.
+     */
+    val carConnect: Boolean = true,
     val localDisplayName: String? = null,
     val localAvatarPath: String? = null,
     val localPlaylistCovers: Map<String, String> = emptyMap(),

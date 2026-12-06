@@ -22,6 +22,11 @@ on:
         required: false
         type: boolean
         default: false
+      shots:
+        description: 'Capturas (clases de *Shots separadas por comas, p. ej. *SettingsSearch*Shots,*GalaxyIdentify*Shots): se sacan tras las pruebas y van en ci-logs/shots'
+        required: false
+        type: string
+        default: ''
 
 permissions:
   contents: read
@@ -76,6 +81,46 @@ jobs:
               echo "[máquina] $(date +%T) $(free -m | awk '/Mem/{print "usada="$3"MB libre="$7"MB"} /Swap/{print "swap="$3"MB"}' | tr '\n' ' ') disco=$(df -h / | awk 'NR==2{print $4}') $(ps -eo rss,comm --sort=-rss | sed -n 2,4p | awk '{printf "%s=%dMB ",$2,$1/1024}')"
             done ) &
           ./gradlew :app:testDebugUnitTest 2>&1 | tee unit-tests.log
+
+      # Pictures for Jorge or Rubén in the same run (3.6.20): only the classes asked for, after the
+      # suite (one more Gradle run, a few minutes), never a run of their own.
+      - name: Shots
+        if: ${{ inputs.shots != '' && !inputs.publish_release }}
+        shell: bash
+        env:
+          SHOTS: ${{ inputs.shots }}
+        run: |
+          set -o pipefail
+          touch shots.start
+          ./gradlew --stop || true
+          # Several classes separated by commas: one «--tests» each.
+          args=()
+          IFS=',' read -ra patterns <<< "$SHOTS"
+          for p in "${patterns[@]}"; do p="$(echo "$p" | xargs)"; [ -n "$p" ] && args+=(--tests "$p"); done
+          ./gradlew :app:testDebugUnitTest -Pshots "${args[@]}" 2>&1 | tee shots.log
+
+      # The shots in this run's log too (6-dic): when the artifacts' storage is full, an artifact
+      # cannot be uploaded, but the log always can. Frames of a movement (gid_*) go as a video.
+      - name: Shots to the log
+        if: ${{ always() && inputs.shots != '' && !inputs.publish_release }}
+        continue-on-error: true
+        shell: bash {0}
+        run: |
+          d=app/build/material-shots
+          [ -d "$d" ] || { echo "Sin capturas"; exit 0; }
+          mkdir -p shots-out
+          if ls "$d"/gid_*.png >/dev/null 2>&1; then
+            command -v ffmpeg >/dev/null || { sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg >/dev/null; }
+            ffmpeg -loglevel error -framerate 30 -i "$d/gid_%03d.png" -vf "scale=trunc(iw/2)*2:trunc(ih/2)*2" -c:v libx264 -pix_fmt yuv420p -crf 20 -preset veryfast shots-out/identificar_galaxy.mp4
+          fi
+          # Only this run's shots (the suite leaves others in the same folder).
+          find "$d" -maxdepth 1 -name '*.png' ! -name 'gid_*' -newer shots.start -exec cp {} shots-out/ \; 2>/dev/null
+          [ "$(ls shots-out/*.png 2>/dev/null | wc -l)" -gt 0 ] || find "$d" -maxdepth 1 -name '*.png' ! -name 'gid_*' -exec cp {} shots-out/ \;
+          tar czf shots.tgz -C shots-out .
+          ls -la shots-out
+          echo "SHOTS64-BEGIN $(stat -c %s shots.tgz)"
+          base64 -w 4000 shots.tgz | sed 's/^/SHOTS64 /'
+          echo "SHOTS64-END"
 
       # Unsigned here (no key in this job): it checks that the release build (R8, resource
       # shrinker) works; the published APK is built and signed by the release job.
@@ -141,6 +186,7 @@ jobs:
           mkdir -p ci-logs
           cp *.log ci-logs/ 2>/dev/null || true
           cp -r app/build/test-results ci-logs/ 2>/dev/null || true
+          cp -r app/build/material-shots ci-logs/shots 2>/dev/null || true
           echo "run=${{ github.run_number }} sha=${{ github.sha }} status=${{ job.status }} watch=${{ steps.watch_build.outcome }}" > ci-logs/RUN.txt
 
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2

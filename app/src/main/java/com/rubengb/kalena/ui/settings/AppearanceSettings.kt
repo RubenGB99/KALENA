@@ -80,6 +80,7 @@ fun PaletteSetting(s: AppSettings, material: Boolean = false, update: ((AppSetti
     var editing by remember { mutableIntStateOf(-1) }
     // Material has a palette of its own (Jorge, 4-nov), so Galaxy's stays as it was.
     val current = if (material) s.materialPalette else s.palette
+    SettingFocusTarget("Paleta de colores") {
     Column(Modifier.fillMaxWidth().padding(vertical = 12.dp)) {
         Text("Paleta de colores", style = MaterialTheme.typography.bodyLarge, color = Sonora.colors.textPrimary, modifier = Modifier.padding(horizontal = 16.dp))
         Text(
@@ -171,6 +172,7 @@ fun PaletteSetting(s: AppSettings, material: Boolean = false, update: ((AppSetti
                 modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 10.dp),
             )
         }
+    }
     }
     if (editing >= 0) {
         SwatchDialog(
@@ -382,7 +384,7 @@ fun NavBarSetting(s: AppSettings, update: ((AppSettings) -> AppSettings) -> Unit
  * how it looks. Changes at once (the open player fades to it); one setting for Móvil and Tablet.
  */
 @Composable
-fun PlayerStyleSetting(s: AppSettings, update: ((AppSettings) -> AppSettings) -> Unit) {
+fun PlayerStyleSetting(s: AppSettings, update: ((AppSettings) -> AppSettings) -> Unit) = SettingFocusTarget("Estilo") {
     Column(Modifier.fillMaxWidth().padding(vertical = 12.dp)) {
         Text("Estilo", style = MaterialTheme.typography.bodyLarge, color = Sonora.colors.textPrimary, modifier = Modifier.padding(horizontal = 16.dp))
         Text(

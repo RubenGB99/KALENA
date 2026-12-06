@@ -46,6 +46,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
@@ -286,7 +287,31 @@ fun MaterialSettingsPage(title: String, contentPadding: PaddingValues, onBack: (
 fun MaterialSettingsHome(contentPadding: PaddingValues) {
     val navigator = LocalNavigator.current
     val groups = com.rubengb.kalena.ui.settings.settingsHomeGroups()
+    var query by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf("") }
+    com.rubengb.kalena.ui.settings.SettingsSearchBack(query) { query = "" }
+    val results = com.rubengb.kalena.ui.settings.settingsSearchResults(query)
     MaterialSettingsPage("Ajustes", contentPadding, onBack = navigator::back) {
+        // The search (3.6.20, Jorge, 5-dic): Material 3's search bar, as in Buscar.
+        MaterialSettingsSearchBar(query, { query = it }, Modifier.padding(top = 8.dp))
+        if (results != null) {
+            if (results.isEmpty()) {
+                MaterialSettingsNote(com.rubengb.kalena.ui.settings.noSettingsFound(query))
+            } else {
+                MaterialSettingsHeading(if (results.size == 1) "1 resultado" else "${results.size} resultados")
+                MaterialSettingsGroup {
+                    results.forEachIndexed { i, entry ->
+                        if (i > 0) MaterialRowDivider()
+                        MaterialSettingRow(
+                            entry.title,
+                            entry.path,
+                            entry.category.symbol,
+                            Modifier.clickable(role = Role.Button) { navigator.openSetting(entry.category.name, entry.title) },
+                        )
+                    }
+                }
+            }
+            return@MaterialSettingsPage
+        }
         groups.forEach { group ->
             MaterialSettingsHeading(group.title)
             MaterialSettingsGroup {
@@ -301,6 +326,39 @@ fun MaterialSettingsHome(contentPadding: PaddingValues) {
                 }
             }
         }
+    }
+}
+
+/** Material 3's search bar for «Ajustes» (3.6.20): a 56 dp pill in surface-container-high, as Buscar's. */
+@Composable
+fun MaterialSettingsSearchBar(query: String, onQuery: (String) -> Unit, modifier: Modifier = Modifier) {
+    val scheme = MaterialTheme.colorScheme
+    val focusRequester = remember { androidx.compose.ui.focus.FocusRequester() }
+    val focus = androidx.compose.ui.platform.LocalFocusManager.current
+    Row(
+        modifier.fillMaxWidth().height(56.dp).clip(RoundedCornerShape(28.dp)).background(scheme.surfaceContainerHigh).clickable { focusRequester.requestFocus() },
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Box(Modifier.padding(start = 4.dp).size(48.dp), contentAlignment = Alignment.Center) {
+            MSym("search", tint = scheme.onSurface)
+        }
+        Box(Modifier.weight(1f).padding(horizontal = 4.dp), contentAlignment = Alignment.CenterStart) {
+            if (query.isEmpty()) Text("Buscar en Ajustes", style = MaterialTheme.typography.bodyLarge, color = scheme.onSurfaceVariant, maxLines = 1)
+            androidx.compose.foundation.text.BasicTextField(
+                value = query,
+                onValueChange = onQuery,
+                singleLine = true,
+                textStyle = MaterialTheme.typography.bodyLarge.copy(color = scheme.onSurface),
+                cursorBrush = androidx.compose.ui.graphics.SolidColor(scheme.primary),
+                keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(imeAction = androidx.compose.ui.text.input.ImeAction.Search),
+                keyboardActions = androidx.compose.foundation.text.KeyboardActions(onSearch = { focus.clearFocus() }),
+                modifier = Modifier.fillMaxWidth().focusRequester(focusRequester),
+            )
+        }
+        if (query.isNotEmpty()) Box(
+            Modifier.size(48.dp).clip(CircleShape).clickable(role = Role.Button) { onQuery("") }.semantics { contentDescription = "Borrar búsqueda" },
+            contentAlignment = Alignment.Center,
+        ) { MSym("close", tint = scheme.onSurfaceVariant) }
     }
 }
 

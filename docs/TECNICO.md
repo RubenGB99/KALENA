@@ -321,6 +321,97 @@ ver la lista de comprobación manual más abajo.
 - Reproductor, controles y letras: campos de `AppSettings` leídos por `FullPlayer`, `PlayerControls`
   y `LyricsView`. Tema «Negro» (AMOLED) y color dinámico (Material You, Android 12+).; cabecera de artista (`HeroPhoto`): en móvil la cabecera toma la forma de la foto (`aspectRatio(shape.coerceIn(1/1,24, 1))`, la forma se lee al cargarla y hasta entonces se supone cuadrada), así la foto la llena entera y sin nada añadido; en tablet, si la foto mide menos de `WIDE_FIT_BELOW` 1,5 de ancho/alto (leído con `onPicture` de `Artwork` o `onSuccess` de Coil; hasta que carga se supone 16:9 para la ancha de Apple o el fondo de Jellyfin y 1 para la foto), se dibuja entera a todo el alto de la franja (`fillMaxHeight` + `aspectRatio`) con los lados fundidos (máscara `DstIn` en capa `Offscreen`), y a los lados `EdgeSides`: la foto leída a 200 px (`EDGE_SOURCE_PX`), y por cada fila el color medio de su 3 % exterior de cada lado (`EDGE_COLUMN`), promediado con 10 filas arriba y abajo (`EDGE_SMOOTH`; `edgeColours`, probado en `EdgeColoursTest`), pintado en rectángulos hasta el borde de la pantalla y bajo el borde fundido de la foto (`SIDE_FADE` 0,08 con curva de salida rápida); las anchas se recortan como antes (`WIDE_KEEP_TOP`); el degradado (`drawHeroFade`, en la capa propia de la cabecera): desde `SHADOW_FROM` 0,4 el color de la página con `BlendMode.Luminosity` (la foto baja a su luminosidad sin perder tono ni saturación) y desde `TINT_FROM` 0,75 el color de la página normal, ambos con smoothstep de `FADE_STEPS` 10 paradas (`smoothFrom`); sin `Luminosity` (antes de Android 10) solo el color de la página desde `FADE_FROM` 0,5
 
+## 3.6.30 — Coche como Android Auto y Connect en el coche (Jorge, 4-dic)
+- Acordado con Jorge el 4-dic: distribución de Android Auto con el aspecto Galaxy de Kalena.
+- `ui/car/CarShell.kt` (sustituye la rama del coche en `MainScaffold`): barra izquierda de 112 dp
+  (iconos de 40 dp con su nombre; el elegido en una píldora blanca al 12 % en Galaxy, del acento
+  en Kalena): Sonando (`CarNowPlayingRoute`), Playlists (`CarHomeRoute`, inicio), Radio
+  (`RadioRoute`, la de siempre) y Recientes (`CarRecentRoute`); abajo Connect (on/off) y Perfil.
+  Una página abierta desde una pestaña (playlist, álbum) deja su pestaña encendida. El
+  minirreproductor, abajo salvo en Sonando; tocarlo lleva a Sonando. Fuera `CarProfileButton`.
+- `ui/car/CarScreens.kt`: `CarNowPlayingScreen` (portada todo lo alta que cabe, hasta el 42 % del
+  ancho; título en la letra de los títulos en Galaxy; barra con tiempo pasado y restante; aleatorio
+  68 dp, anterior/siguiente 96 dp, reproducir 120 dp blanco en Galaxy; píldoras «Favorito» y «Letra
+  y cola», que abre el reproductor de siempre; detrás `GalaxyBackdrop` con los colores de la
+  portada, quieto en pausa y con «Reducir movimiento»; emisoras sin barra, aleatorio ni repetir).
+  `CarListPage` + `CarRow` (filas de 104 dp, portada de 80, píldora blanca al 5 % en Galaxy):
+  Recientes (álbumes de `homeFeed().recentAlbums`) y Playlists (`CarHomeScreen`, antes tarjetas:
+  ahora filas; orden con la píldora «Orden: …»; en «Personalizado», mantener y arrastrar).
+- Connect en el coche: `AppSettings.carConnect` (Ajustes → Reproducción → Coche, solo visible en
+  Coche, y en el buscador; y el botón de la barra). `KalenaConnect.off` = modo Coche y apagado:
+  deja de seguir y vacía la lista; no lee aparatos (`watch`), no obedece órdenes ni avisos
+  (`obey`, `onPush`), no trae lo último (`resumeLast`), no sigue a los auriculares (`handoff`),
+  no apunta su música para los demás (`publishLast`, `writeQueue`, `announce`) y le dice a
+  Jellyfin que no se le puede controlar (`reportCapabilities(controllable = false)`: sin
+  `SupportsMediaControl`, los demás no lo listan). Al salir de Coche o encenderlo, todo vuelve.
+- Revisión independiente hecha y arreglada: en el móvil en horizontal (≈ 360 dp de alto) la barra
+  va solo con iconos (30 dp, 84 de ancho, se desplaza si aún no cabe) y los botones de Sonando se
+  miden por el ancho que queda junto a la portada (×0,6–1) con menos aire y sin la línea del álbum;
+  Sonando y Recientes son pestañas (`isTopLevelDestination`, `currentTabRoute`); sin cobertura,
+  Sonando no salta a «Sin conexión» (como la Radio); Connect: `off` desde los ajustes guardados
+  (`settings.stored`; hasta leerlos no se trae nada ni se avisa a Jellyfin: `offOnceKnown`),
+  `writeLast` y `markHeadphonesLeft` callados, `resumedFrom` vaciado, sin el aviso de sesiones de
+  administrador; el selector de aparatos dice por qué no hay ninguno; la barra de Sonando lee
+  `player.position`; el fondo del coche, también bajo los lados de las barras del sistema.
+  Sin comprobar: la portada que viaja al abrir «Letra y cola» desde Sonando (el minirreproductor
+  está oculto ahí).
+- Capturas: `CarShots` (móvil en horizontal) y `CarTabletShots` (las listas rellenadas a mano:
+  aquí no hay servidor).
+
+## 3.6.25 — Identificar en Galaxy con los resplandores de Galaxia (Jorge, 4-dic)
+- Acordado con Jorge el 4-dic: en Galaxy, fuera las ondas verdes (`IdentifyOrb`, que se queda para el
+  estilo Kalena); detrás del botón, los tres resplandores de Galaxia. Solo aspecto de Galaxy.
+- `ui/identify/GalaxyIdentify.kt`: `GalaxyIdentifyGlows` (a pantalla completa en `IdentifyScreen`,
+  también bajo la barra de estado, para que en tablet no se corten en el borde de la columna),
+  centrados en el botón (`GlowAnchor.button`, `boundsInRoot`) y, con la canción encontrada, en el
+  resultado (`GlowAnchor.result`), pasando de uno a otro en 900 ms (sin saltos; siguen al desplazar).
+  Tamaño en radios del botón (2,6 / 2,3 / 2,0, con el borde suave de Galaxia ×1,15).
+  - Reposo: quietos, colores neutros de Galaxia (`GalaxyNeutral`), fuerza 0,22.
+  - Escuchando: tonos del acento (`playerTones`), fuerza 0,72 (se encienden en 700 ms), se mueven
+    despacio (ciclos de 5,6 / 7,1 / 8,9 s, ±0,3–0,42 radios) y crecen hasta +32 % y brillan hasta
+    +0,28 con el nivel del micrófono (suavizado 180 ms; cada resplandor responde distinto: 1 / 0,7 /
+    0,45, para que no lata como uno solo).
+  - Buscando la canción: fuerza 0,62, moviéndose, sin nivel.
+  - Encontrada: los colores de la portada (`rememberKnownUrlColors`, nueva en `ArtworkColors.kt`,
+    null hasta leerla: sin pasar por un color de más), en 900 ms.
+  - «Reducir movimiento»: ni se mueven ni crecen; solo se encienden y cambian de color.
+- `GalaxyIdentifyButton`: redondo y esmerilado (blanco 8 %, 12 % ocupado, borde 12–22 %), del tamaño
+  que tenía en reposo (×1,18) y fijo, la nota blanca (acento mientras escucha); se hincha un 4 % como
+  mucho con el micrófono.
+- `GalaxyGlowLayer` (en `IdentifyScreen`): el centro y el tamaño se leen solo al dibujar (lambdas),
+  así desplazar o el paso al resultado repintan sin recomponer la pantalla. Medidas sin recorte
+  (`unclippedBounds`: con el botón fuera de la vista, `boundsInRoot` medía 0 y un degradado de radio
+  0 cierra la app); sin botón dibujado (volver con la canción ya encontrada), su tamaño de esa
+  pantalla; la medida del resultado se borra al irse. Con «Reducir movimiento», el centro salta.
+  En Galaxy la tarjeta de la canción encontrada ya no lleva su propio tinte (lo hacen los
+  resplandores). Revisión independiente hecha y arreglada.
+- Capturas: `GalaxyIdentifyShots` (`frames`: fotograma a fotograma para el vídeo; `stills`) y
+  `GalaxyIdentifyTabletShots`. `MaterialShots.setGalaxy` ya pone `galaxy = true` (antes salía el
+  estilo Kalena con el nombre de Galaxy).
+
+## 3.6.20 — Buscador en Ajustes (Jorge, 5-dic)
+- Jorge, 5-dic: «hay que añadir un buscador en Ajustes»; eligió «Lleva a la opción». En los dos
+  estilos (es función: Galaxy y Material a la vez).
+- `ui/settings/SettingsIndex.kt`: todas las opciones de cada sección (sección, grupo, nombre y
+  explicación, y `shown` con lo que decide si la sección la enseña ahora: estilo, administrador,
+  coche, Android 14…). Los apartados de Inicio y las pestañas de la Biblioteca salen de sus enums.
+  `search`: todas las palabras, sin mayúsculas ni tildes, en nombre, explicación, grupo o sección;
+  primero las encontradas por el nombre. Radio (su propia página) y el ecualizador, fuera.
+- `SettingsIndexTest.everyOptionOfTheSettingsIsInTheIndex` lee el código de `ui/settings` y falla
+  si una opción escrita (`SettingSwitch/Click/Slider/FocusTarget("…")`) no está en el índice.
+- Portada de Ajustes: Galaxy, el `SearchField` de cristal (el de Buscar y la Biblioteca) bajo el
+  título; Material, `MaterialSettingsSearchBar` (la píldora de 56 dp de Buscar). Escribiendo, los
+  resultados sustituyen a las secciones («N resultados», cada uno con el icono de su sección, el
+  nombre y «Sección › Grupo»); sin resultados, «No hay ningún ajuste con «…»». «Atrás» vacía la
+  búsqueda antes de salir; la búsqueda se guarda al ir a un resultado y volver.
+- Ir a la opción: `Navigator.openSetting(categoría, título)` → `SettingsRoute(category, focus)` →
+  `LocalSettingsFocus`. `SettingFocusTarget` (en `SettingSwitch/Click/Slider`, Estilo, Paleta y
+  «Mejorar todas las letras»): a los 320 ms `bringIntoView` y el fondo de la fila se enciende con el
+  acento (Galaxy) o `primary` (Material) al 24 % y se apaga en ~1,6 s; con «Reducir movimiento»,
+  sin animar; con 96 dp de margen alrededor para no quedar pegada al borde. Una vez por apertura (no se repite al girar). Doble toque en un resultado: no apila la sección dos veces. Revisión independiente hecha y arreglada («Mejorar todas las letras» solo si la sección la enseña, «Fijados» como la sección, margen, doble toque, momento de las capturas).
+- `android.yml`: entrada `shots` (clases de *Shots) para sacar capturas en la misma comprobación,
+  tras la suite; van en `ci-logs/shots`. Capturas: `SettingsSearchShots` / `SettingsSearchTabletShots`.
+
 ## 3.6.15 — ✓ «En tu biblioteca» en la lista de identificadas (Jorge, 5-dic)
 - Jorge, 5-dic: «estaría bien que el indicador también saliera en la lista de identificadas». Eligió
   «✓ a la derecha» (como Buscar; sin nada en las que no tiene).
