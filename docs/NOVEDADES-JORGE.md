@@ -10,6 +10,8 @@ versión y lo que cambia, sin detalles técnicos.
 - Si la playlist está en «Orden personalizado», las canciones que añades van al principio. En los
   demás órdenes la lista se ordena sola.
 - Widget grande: hasta seis canciones en «A continuación».
+- Para arreglar los botones del widget: lo que pasa al tocarlos se apunta en Ajustes → Sonido → Para
+  expertos → «Registro del sonido». Toca un par de botones del widget y mándame ese registro.
 
 ### 3.6.35 — Widget mejorado (6-dic)
 - Arreglo: las canciones que añades a una playlist van al final, también con «Orden personalizado».

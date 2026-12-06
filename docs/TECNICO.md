@@ -330,6 +330,11 @@ ver la lista de comprobación manual más abajo.
   se pusieron arriba en «Orden personalizado» salen allí como las más antiguas.
 - Widget (Jorge, 6-dic, vídeo en su móvil: hueco abajo en los grandes; eligió «más A continuación»):
   hasta 6 canciones (`WidgetUpdater.UP_NEXT`, `WidgetLayout.MAX_NEXT`), las que quepan.
+- Widget sin respuesta (Jorge, 6-dic: ningún botón ni playlist hace nada, con Kalena abierta,
+  cerrada o en segundo plano, y ya antes de la 3.6.35). Sin causa a la vista en el código, se mide:
+  `ControlAction` y `PlayPlaylistAction` apuntan cada paso en «Registro del sonido» (`widgetLog`):
+  toque recibido, reproductor conectado o no, canción y si suena, lo pedido y cualquier fallo. Si
+  tras tocar no aparece ni «Widget: tocado…», el toque no llega a Kalena (Android o el lanzador).
 
 ## 3.6.35 — Widget que llena su espacio y con el aspecto de cada estilo (Jorge, 6-dic)
 - Arreglo (Jorge, 6-dic): las canciones añadidas a una playlist salían arriba en «Orden
