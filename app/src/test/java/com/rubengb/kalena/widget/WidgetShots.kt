@@ -92,12 +92,57 @@ class WidgetShots {
         view.measure(View.MeasureSpec.makeMeasureSpec(wpx, View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec(hpx, View.MeasureSpec.EXACTLY))
         view.layout(0, 0, wpx, hpx)
         val margin = (24 * density).toInt()
-        val out = Bitmap.createBitmap(wpx + margin * 2, hpx + margin * 2, Bitmap.Config.ARGB_8888)
-        val canvas = Canvas(out)
-        // A wallpaper as Jorge's (sea blue to sunset), so the corners and the colours are seen.
-        canvas.drawPaint(Paint().apply { shader = LinearGradient(0f, 0f, 0f, out.height.toFloat(), 0xFF3E7FA8.toInt(), 0xFFE9A36B.toInt(), Shader.TileMode.CLAMP) })
-        canvas.translate(margin.toFloat(), margin.toFloat())
-        view.draw(canvas)
+        fun render(): Bitmap {
+            val bmp = Bitmap.createBitmap(wpx + margin * 2, hpx + margin * 2, Bitmap.Config.ARGB_8888)
+            val canvas = Canvas(bmp)
+            // A wallpaper as Jorge's (sea blue to sunset), so the corners and the colours are seen.
+            canvas.drawPaint(Paint().apply { shader = LinearGradient(0f, 0f, 0f, bmp.height.toFloat(), 0xFF3E7FA8.toInt(), 0xFFE9A36B.toInt(), Shader.TileMode.CLAMP) })
+            canvas.translate(margin.toFloat(), margin.toFloat())
+            view.draw(canvas)
+            return bmp
+        }
+        val out = render()
+        // Drawn without a GPU here, Android does not cut what a widget rounds (its corners, the
+        // buttons, the covers): Jorge saw it all square (6-dic). Rounded as on the phone: for each
+        // rounded piece, innermost first, its corners take what is behind it.
+        val rounded = ArrayList<Pair<View, Int>>()
+        fun walk(v: View, depth: Int) {
+            if (v.clipToOutline) rounded += v to depth
+            if (v is android.view.ViewGroup) for (i in 0 until v.childCount) walk(v.getChildAt(i), depth + 1)
+        }
+        walk(view, 0)
+        for ((v, _) in rounded.sortedByDescending { it.second }) {
+            val outline = android.graphics.Outline()
+            v.outlineProvider?.getOutline(v, outline) ?: continue
+            val radius = outline.radius
+            if (radius <= 0f || v.width == 0 || v.height == 0) continue
+            val rect = android.graphics.Rect()
+            if (!outline.getRect(rect)) rect.set(0, 0, v.width, v.height)
+            var x = 0
+            var y = 0
+            var p: View? = v
+            while (p != null && p !== parent) {
+                x += p.left
+                y += p.top
+                p = p.parent as? View
+            }
+            val was = v.visibility
+            v.visibility = View.INVISIBLE
+            val behind = render()
+            v.visibility = was
+            val left = margin + x + rect.left
+            val top = margin + y + rect.top
+            val path = android.graphics.Path().apply {
+                addRoundRect(android.graphics.RectF(left.toFloat(), top.toFloat(), (left + rect.width()).toFloat(), (top + rect.height()).toFloat()), radius, radius, android.graphics.Path.Direction.CW)
+            }
+            val mask = android.graphics.Region().apply {
+                setPath(path, android.graphics.Region(left, top, left + rect.width(), top + rect.height()))
+            }
+            for (py in top until top + rect.height()) for (px in left until left + rect.width()) {
+                if (px < 0 || py < 0 || px >= out.width || py >= out.height) continue
+                if (!mask.contains(px, py)) out.setPixel(px, py, behind.getPixel(px, py))
+            }
+        }
         val dir = File("build/material-shots").apply { mkdirs() }
         File(dir, "$name.png").outputStream().use { out.compress(Bitmap.CompressFormat.PNG, 100, it) }
     }
