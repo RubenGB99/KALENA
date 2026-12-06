@@ -4,7 +4,8 @@
       "version": "3.6.36",
       "date": "2026-12-06",
       "changes": [
-        { "type": "arreglo", "text": "Las canciones que añades a una playlist con «Orden personalizado» van al principio; en los demás órdenes, donde las pone Jellyfin" }
+        { "type": "arreglo", "text": "Las canciones que añades a una playlist con «Orden personalizado» van al principio; en los demás órdenes, donde las pone Jellyfin" },
+        { "type": "mejora", "text": "Widget: en los tamaños grandes, hasta seis canciones en «A continuación» para que no quede hueco" }
       ]
     },
     {

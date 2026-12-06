@@ -9,6 +9,7 @@ versión y lo que cambia, sin detalles técnicos.
 ### 3.6.36 — Canciones nuevas arriba en «Orden personalizado» (6-dic)
 - Si la playlist está en «Orden personalizado», las canciones que añades van al principio. En los
   demás órdenes la lista se ordena sola.
+- Widget grande: hasta seis canciones en «A continuación».
 
 ### 3.6.35 — Widget mejorado (6-dic)
 - Arreglo: las canciones que añades a una playlist van al final, también con «Orden personalizado».

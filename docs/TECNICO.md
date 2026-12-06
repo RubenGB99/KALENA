@@ -328,6 +328,8 @@ ver la lista de comprobación manual más abajo.
   orden en que se añadieron (`reorderNow`, como arrastrar); en los demás no mueve nada (Jellyfin las
   deja al final). Ojo: «Añadidas recientemente» es el orden de Jellyfin al revés, así que las que
   se pusieron arriba en «Orden personalizado» salen allí como las más antiguas.
+- Widget (Jorge, 6-dic, vídeo en su móvil: hueco abajo en los grandes; eligió «más A continuación»):
+  hasta 6 canciones (`WidgetUpdater.UP_NEXT`, `WidgetLayout.MAX_NEXT`), las que quepan.
 
 ## 3.6.35 — Widget que llena su espacio y con el aspecto de cada estilo (Jorge, 6-dic)
 - Arreglo (Jorge, 6-dic): las canciones añadidas a una playlist salían arriba en «Orden
