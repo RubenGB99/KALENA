@@ -138,7 +138,7 @@ internal object WidgetLayout {
         val nextH = if (nextRows > 0) nextHeader + nextRows * (NEXT_ROW + 4f) + GAP else 0f
         val headerH = (h - bandH - nextH).coerceAtLeast(56f)
         // The song in what is left: the cover as big as it fits.
-        val coverDp = minOf(headerH, w * 0.36f).coerceIn(56f, 180f)
+        val coverDp = minOf(headerH, w * 0.45f).coerceIn(56f, 190f)
         val titleSp = (coverDp / 6.5f).coerceIn(15f, 24f)
         val ctxSp = if (look.contextUpper) 11f else titleSp * 0.6f
         val showCtx = song?.contextName != null && headerH >= 110f
@@ -180,7 +180,8 @@ internal object WidgetLayout {
     @Composable
     private fun OneRow(look: WidgetLook, w: Float, h: Float, song: WidgetStore.Song?, cover: Bitmap?, openPlayer: Action, openApp: Action) {
         val fs = LocalContext.current.resources.configuration.fontScale
-        val coverDp = h.coerceIn(40f, 90f)
+        // (The narrowest wide one, 250 dp: a smaller cover leaves the song room to be read.)
+        val coverDp = minOf(h, w * 0.24f).coerceIn(40f, 90f)
         val titleSp = 16f
         val button = minOf(h * 0.62f, 52f)
         Row(GlanceModifier.fillMaxSize(), verticalAlignment = Alignment.CenterVertically) {
