@@ -97,7 +97,14 @@ jobs:
           args=()
           IFS=',' read -ra patterns <<< "$SHOTS"
           for p in "${patterns[@]}"; do p="$(echo "$p" | xargs)"; [ -n "$p" ] && args+=(--tests "$p"); done
-          ./gradlew :app:testDebugUnitTest -Pshots "${args[@]}" 2>&1 | tee shots.log
+          # Maven Central sometimes answers «too many requests» to Robolectric's download of Android:
+          # up to three tries, a minute apart.
+          for try in 1 2 3; do
+            ./gradlew :app:testDebugUnitTest -Pshots "${args[@]}" 2>&1 | tee shots.log && break
+            grep -q "MavenArtifactFetcher" shots.log || exit 1
+            [ "$try" = 3 ] && exit 1
+            sleep 60
+          done
 
       # The shots in this run's log too (6-dic): when the artifacts' storage is full, an artifact
       # cannot be uploaded, but the log always can. Frames of a movement (gid_*) go as a video.

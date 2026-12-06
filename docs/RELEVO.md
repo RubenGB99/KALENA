@@ -22,6 +22,13 @@
   el registro del run (líneas `SHOTS64`, un .tgz en base64; el movimiento `gid_*` como vídeo):
   `grep "SHOTS64 " log | grep -v "sed 's" | sed 's/^.*SHOTS64 //' | tr -d '\r\n' | base64 -d`.
   Varias clases separadas por comas. `MaterialShots.setGalaxy` ya es Galaxy de verdad.
+- **Para la próxima actualización (Jorge, 6-dic, 19:21; «todavía no hagas nada»; antes de empezar,
+  preguntarle el detalle de cada una):**
+  - Que se pueda elegir dónde aparecen las playlists (en qué modos).
+  - Modo coche: cambiar la vista de Playlists y añadir la Biblioteca (solo álbumes y artistas).
+  - Modo coche: quitar la opción «Letra» (en Sonando, «Letra y cola»).
+  - Modo coche: algunas modificaciones en Radio (preguntar cuáles).
+  - Puede que añada más.
 - **Pendiente:** micro cortes del coche de Jorge (esperar su «Registro del sonido» de la 3.6.13 antes
   de tocar nada); versión de la letra automática (esperar sus canciones).
 - **3.6.14 publicada** (5-dic, PR #378, run 47541070518): «Ya la tienes» también con coletillas

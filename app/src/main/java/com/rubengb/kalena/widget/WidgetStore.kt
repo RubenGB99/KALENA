@@ -27,7 +27,12 @@ internal object WidgetStore {
         val contextName: String? = null,
         /** The cover saved for it ([coverFile]): saved again when it changes in Jellyfin. */
         val art: String? = null,
+        /** The next songs of the queue (3.6.35, «A continuación» in the big widget). */
+        val upNext: List<UpNext> = emptyList(),
     )
+
+    @Serializable
+    data class UpNext(val title: String, val artist: String)
 
     @Serializable
     data class Playlist(val id: String, val name: String)
@@ -91,6 +96,57 @@ internal object WidgetStore {
     }
 
     private val decoded = java.util.concurrent.ConcurrentHashMap<String, Pair<Pair<Long, Long>, Bitmap>>()
+
+    /**
+     * Galaxy's background (3.6.35): Galaxia's black with three soft glows in the colours of the cover
+     * saved for the widget (neutral ones before anything played), drawn once per cover. Widgets
+     * cannot draw gradients, so it goes as a picture behind.
+     */
+    fun galaxyBackdrop(context: Context): Bitmap? {
+        val file = coverFile(context)
+        val stamp = if (file.exists()) file.lastModified() to file.length() else 0L to 0L
+        backdrop?.let { (at, bmp) -> if (at == stamp) return bmp }
+        val glows = bitmap(file)?.let { runCatching { com.rubengb.kalena.ui.theme.extract(it).glows }.getOrNull() }
+            ?: com.rubengb.kalena.ui.theme.GalaxyNeutral
+        val bmp = runCatching { drawBackdrop(glows.map { it.toArgbInt() }) }.getOrNull() ?: return null
+        backdrop = stamp to bmp
+        return bmp
+    }
+
+    @Volatile private var backdrop: Pair<Pair<Long, Long>, Bitmap>? = null
+
+    private fun androidx.compose.ui.graphics.Color.toArgbInt(): Int = android.graphics.Color.argb(
+        (alpha * 255).toInt(), (red * 255).toInt(), (green * 255).toInt(), (blue * 255).toInt(),
+    )
+
+    /** Where the three glows sit (a share of the size), how big and how strong: as Galaxia's pages. */
+    private fun drawBackdrop(colours: List<Int>): Bitmap {
+        val size = BACKDROP_PX
+        val bmp = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
+        val canvas = android.graphics.Canvas(bmp)
+        canvas.drawColor(0xFF0B0C0F.toInt())
+        val spots = listOf(
+            Triple(0.18f, 0.12f, 0.78f), Triple(0.92f, 0.38f, 0.66f), Triple(0.38f, 1.0f, 0.74f),
+        )
+        val strength = listOf(0.62f, 0.5f, 0.42f)
+        spots.forEachIndexed { i, (x, y, r) ->
+            val c = colours.getOrElse(i) { colours.first() }
+            fun a(f: Float) = android.graphics.Color.argb((255 * strength[i] * f).toInt(), android.graphics.Color.red(c), android.graphics.Color.green(c), android.graphics.Color.blue(c))
+            val paint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
+                shader = android.graphics.RadialGradient(
+                    x * size, y * size, r * size,
+                    intArrayOf(a(1f), a(0.75f), a(0.22f), a(0f)),
+                    floatArrayOf(0f, 0.35f, 0.68f, 1f),
+                    android.graphics.Shader.TileMode.CLAMP,
+                )
+            }
+            canvas.drawRect(0f, 0f, size.toFloat(), size.toFloat(), paint)
+        }
+        return bmp
+    }
+
+    /** Soft glows look the same small (review: 360 px weighed half a megabyte in every update). */
+    private const val BACKDROP_PX = 160
 
     fun saveBitmap(file: File, bitmap: Bitmap) {
         decoded.remove(file.path)

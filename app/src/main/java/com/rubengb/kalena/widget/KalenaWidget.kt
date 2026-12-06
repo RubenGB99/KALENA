@@ -53,13 +53,11 @@ import com.rubengb.kalena.domain.model.ContextType
 import com.rubengb.kalena.domain.model.PlaybackContext
 
 /**
- * Kalena's home-screen widget (Jorge's note of 16-oct, point 14, after Spotify's in One UI): a
- * rounded card of the cover's main colour (darkened just enough for white text) with Kalena's logo
- * at the top right. One widget that shows more as it grows: the cover, title and artist with
- * play/pause; tall, two playlists under them; wide, the controls beside them and a row of
- * playlists; bigger, five playlists, and the biggest two rows of them with their names. The same
- * in both styles, with no animations (widgets cannot have them) and no time bar (it would wake the
- * phone every second): it changes only when something does.
+ * Kalena's home-screen widget (Jorge's note of 16-oct, point 14; 3.6.35, Jorge, 6-dic): the song,
+ * its buttons and, as it grows, «A continuación» and the playlists, filling its space; how it is
+ * laid out, [WidgetLayout]; how it looks, the style in use (Galaxy or Material). No
+ * animations (widgets cannot have them) and no time bar (it would wake the phone every second): it
+ * changes only when something does.
  */
 class KalenaWidget : GlanceAppWidget() {
     // Drawn at its real size (2.34.1): the cover is a share of the widget's own width, as
@@ -79,10 +77,6 @@ class KalenaWidget : GlanceAppWidget() {
         val context = LocalContext.current
         val size = LocalSize.current
         val song = WidgetStore.song(context)
-        val playlists = WidgetStore.playlists(context)
-        val colour = Color(song?.colour ?: DEFAULT_COLOUR)
-        val cover = WidgetStore.bitmap(WidgetStore.coverFile(context))
-        val wide = size.width >= WIDE_SHORT.width
         // Each launch with its own address, so Android never mixes them up (same screen, other extras).
         val openPlayer = actionStartActivity(
             Intent(context, MainActivity::class.java).setData(android.net.Uri.parse("kalena://widget/player"))
@@ -102,184 +96,9 @@ class KalenaWidget : GlanceAppWidget() {
         val openApp = actionStartActivity(
             Intent(context, MainActivity::class.java).setData(android.net.Uri.parse("kalena://widget/app")).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
         )
-        // Style Material (3.0.0): its own look (prototype of 2-nov); Galaxy's stays as it is.
-        val material = (context.applicationContext as? com.rubengb.kalena.KalenaApp)?.container?.settings?.current?.playerStyle ==
-            com.rubengb.kalena.data.settings.PlayerStyle.IMMERSIVE
-        if (material) {
-            MaterialWidget.Content(openPlayer, openTarget, openApp)
-            return
-        }
-        Box(
-            GlanceModifier.fillMaxSize().cornerRadius(24.dp).background(colour).padding(14.dp),
-        ) {
-            Column(GlanceModifier.fillMaxSize()) {
-                if (wide) {
-                    Row(GlanceModifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                        CoverImage(cover, if (size.height >= WIDE_MEDIUM.height) 84 else 72, openPlayer)
-                        Spacer(GlanceModifier.width(12.dp))
-                        Column(GlanceModifier.defaultWeight()) {
-                            Texts(song, openPlayer)
-                            Spacer(GlanceModifier.height(6.dp))
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                if (size.height >= WIDE_MEDIUM.height) {
-                                    ControlButton(R.drawable.ic_widget_previous, "Anterior", CMD_PREVIOUS)
-                                    Spacer(GlanceModifier.width(6.dp))
-                                }
-                                PlayButton(song?.playing == true)
-                                Spacer(GlanceModifier.width(6.dp))
-                                ControlButton(R.drawable.ic_widget_next, "Siguiente", CMD_NEXT)
-                            }
-                        }
-                    }
-                    val count = when {
-                        size.height >= LARGE.height -> 10
-                        size.height >= WIDE_MEDIUM.height -> 5
-                        else -> 4
-                    }
-                    if (playlists.isNotEmpty()) {
-                        Spacer(GlanceModifier.height(10.dp))
-                        PlaylistRows(playlists.take(count), perRow = if (count == 4) 4 else 5, names = size.height >= LARGE.height)
-                    }
-                } else {
-                    // As Spotify's (Rubén, 19-oct and 20-oct): the cover of what plays top left, at
-                    // the share of the width Spotify's has; Kalena's white logo top right; the name
-                    // and what it is right under the cover; play alone at the bottom right.
-                    val coverDp = (size.width.value * 0.43f).toInt().coerceIn(56, 110)
-                    val badgeDp = 36
-                    Row(GlanceModifier.fillMaxWidth()) {
-                        CoverImage(WidgetStore.bitmap(WidgetStore.contextCoverFile(context)).takeIf { song?.contextKind != null } ?: cover, coverDp, openTarget)
-                        Spacer(GlanceModifier.defaultWeight())
-                        LogoBadge(badgeDp, openApp)
-                    }
-                    val tall = size.height >= TALL.height
-                    Spacer(GlanceModifier.height(10.dp))
-                    Column(GlanceModifier.fillMaxWidth().clickable(openTarget)) {
-                        Text(
-                            song?.contextName ?: song?.title ?: "Kalena",
-                            maxLines = 1,
-                            style = TextStyle(color = ColorProvider(Color.White), fontSize = 17.sp, fontWeight = FontWeight.Bold),
-                        )
-                        Text(
-                            when (song?.contextKind) {
-                                WidgetUpdater.KIND_PLAYLIST -> "Playlist"
-                                WidgetUpdater.KIND_ALBUM -> "Álbum"
-                                else -> song?.artist ?: "Toca para empezar"
-                            },
-                            maxLines = 1,
-                            style = TextStyle(color = ColorProvider(Color.White.copy(alpha = 0.75f)), fontSize = 13.sp),
-                        )
-                    }
-                    Spacer(if (tall) GlanceModifier.height(8.dp) else GlanceModifier.defaultWeight())
-                    Row(GlanceModifier.fillMaxWidth()) {
-                        Spacer(GlanceModifier.defaultWeight())
-                        PlayButton(song?.playing == true, 44)
-                    }
-                    if (tall && playlists.isNotEmpty()) {
-                        Spacer(GlanceModifier.height(12.dp))
-                        PlaylistRows(playlists.take(2), perRow = 2, names = false)
-                    }
-                }
-            }
-            // Wide: Kalena's logo, top right, opens Kalena as usual (the square one has it in its row).
-            if (wide) Box(GlanceModifier.fillMaxSize(), contentAlignment = Alignment.TopEnd) { LogoBadge(36, openApp) }
-        }
-    }
-
-    /** Kalena's white logo, as before but bigger (the size of Spotify's badge, Rubén, 19-oct). */
-    @Composable
-    private fun LogoBadge(dp: Int, open: androidx.glance.action.Action) {
-        Image(
-            ImageProvider(R.drawable.kalena_logo_white),
-            contentDescription = "Abrir Kalena",
-            modifier = GlanceModifier.size(dp.dp).clickable(open),
-        )
-    }
-
-    @Composable
-    private fun CoverImage(cover: android.graphics.Bitmap?, sizeDp: Int, open: androidx.glance.action.Action) {
-        val provider = cover?.let { ImageProvider(it) } ?: ImageProvider(R.drawable.kalena_logo_white)
-        Image(
-            provider,
-            contentDescription = "Abrir el reproductor",
-            contentScale = ContentScale.Crop,
-            modifier = GlanceModifier.size(sizeDp.dp).cornerRadius(12.dp).clickable(open),
-        )
-    }
-
-    @Composable
-    private fun Texts(song: WidgetStore.Song?, open: androidx.glance.action.Action) {
-        Column(GlanceModifier.clickable(open)) {
-            Text(
-                song?.title ?: "Kalena",
-                maxLines = 1,
-                style = TextStyle(color = ColorProvider(Color.White), fontSize = 15.sp, fontWeight = FontWeight.Bold),
-            )
-            Text(
-                song?.artist ?: "Toca para empezar",
-                maxLines = 1,
-                style = TextStyle(color = ColorProvider(Color.White.copy(alpha = 0.75f)), fontSize = 12.sp),
-            )
-        }
-    }
-
-    @Composable
-    private fun PlayButton(playing: Boolean, dp: Int = 40) {
-        Box(
-            GlanceModifier.size(dp.dp).cornerRadius((dp / 2).dp).background(Color.White)
-                .clickable(actionRunCallback<ControlAction>(actionParametersOf(CMD to CMD_TOGGLE))),
-            contentAlignment = Alignment.Center,
-        ) {
-            Image(
-                ImageProvider(if (playing) R.drawable.ic_widget_pause else R.drawable.ic_widget_play),
-                contentDescription = if (playing) "Pausar" else "Reproducir",
-                colorFilter = ColorFilter.tint(ColorProvider(Color.Black)),
-                modifier = GlanceModifier.size((dp * 0.55f).toInt().dp),
-            )
-        }
-    }
-
-    @Composable
-    private fun ControlButton(icon: Int, label: String, command: String) {
-        Box(
-            GlanceModifier.size(36.dp).cornerRadius(18.dp).background(Color.White.copy(alpha = 0.16f))
-                .clickable(actionRunCallback<ControlAction>(actionParametersOf(CMD to command))),
-            contentAlignment = Alignment.Center,
-        ) {
-            Image(ImageProvider(icon), contentDescription = label, colorFilter = ColorFilter.tint(ColorProvider(Color.White)), modifier = GlanceModifier.size(20.dp))
-        }
-    }
-
-    @Composable
-    private fun PlaylistRows(list: List<WidgetStore.Playlist>, perRow: Int, names: Boolean) {
-        val context = LocalContext.current
-        list.chunked(perRow).forEachIndexed { r, row ->
-            if (r > 0) Spacer(GlanceModifier.height(8.dp))
-            Row(GlanceModifier.fillMaxWidth()) {
-                row.forEachIndexed { i, p ->
-                    if (i > 0) Spacer(GlanceModifier.width(8.dp))
-                    Column(
-                        GlanceModifier.defaultWeight().clickable(
-                            actionRunCallback<PlayPlaylistAction>(actionParametersOf(PLAYLIST_ID to p.id, PLAYLIST_NAME to p.name)),
-                        ),
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                    ) {
-                        val bmp = WidgetStore.bitmap(WidgetStore.playlistCoverFile(context, p.id))
-                        Image(
-                            bmp?.let { ImageProvider(it) } ?: ImageProvider(R.drawable.kalena_logo_white),
-                            contentDescription = "Reproducir ${p.name}",
-                            contentScale = ContentScale.Crop,
-                            modifier = GlanceModifier.fillMaxWidth().height(if (names) 52.dp else 48.dp).cornerRadius(10.dp),
-                        )
-                        if (names) Text(p.name, maxLines = 1, style = TextStyle(color = ColorProvider(Color.White.copy(alpha = 0.85f)), fontSize = 11.sp))
-                    }
-                }
-                // Room kept for the missing ones, so the covers keep their size.
-                repeat(perRow - row.size) {
-                    Spacer(GlanceModifier.width(8.dp))
-                    Spacer(GlanceModifier.defaultWeight())
-                }
-            }
-        }
+        // 3.6.35 (Jorge, 6-dic): one layout for all the styles, each with its own look.
+        val style = WidgetLayout.style(context)
+        WidgetLayout.Body(WidgetLayout.look(context, style), size, openPlayer, openTarget, openApp)
     }
 
     companion object {
