@@ -39,15 +39,15 @@ import com.rubengb.kalena.R
 /**
  * The widget's layout (3.6.35, Jorge, 6-dic: «que llene el espacio», «siempre con botones», «letras
  * y botones más grandes», «A continuación» in the big one, and the look of the style in use). One
- * layout for every style — what it shows, its touches and its sizes are the same — and a [WidgetLook]
- * per style for how it looks: Galaxy (Galaxia's black with the cover's glows, see-through buttons),
- * Material (the cover's Material scheme) and Kalena (the cover's colour, as before).
+ * layout for both styles — what it shows, its touches and its sizes are the same — and a [WidgetLook]
+ * per style for how it looks: Galaxy (Galaxia's black with the cover's glows, see-through buttons)
+ * and Material (the cover's Material scheme).
  *
  * Everything is measured from the widget's real size ([size], exact): the cover, the letters and the
  * buttons grow with it, play is always there, and what is left below is filled — «A continuación»
  * (the next songs) when it is big, then the playlists in squares as big as the width allows.
  */
-internal enum class WidgetStyle { GALAXY, MATERIAL, KALENA }
+internal enum class WidgetStyle { GALAXY, MATERIAL }
 
 /** How one style draws the same pieces. */
 internal class WidgetLook(
@@ -317,16 +317,11 @@ internal object WidgetLayout {
     /** The style the app is in now. */
     fun style(context: Context): WidgetStyle {
         val style = (context.applicationContext as? com.rubengb.kalena.KalenaApp)?.container?.settings?.current?.playerStyle
-        return when (style) {
-            com.rubengb.kalena.data.settings.PlayerStyle.IMMERSIVE -> WidgetStyle.MATERIAL
-            com.rubengb.kalena.data.settings.PlayerStyle.GALAXY -> WidgetStyle.GALAXY
-            else -> WidgetStyle.KALENA
-        }
+        return if (style == com.rubengb.kalena.data.settings.PlayerStyle.IMMERSIVE) WidgetStyle.MATERIAL else WidgetStyle.GALAXY
     }
 
     /** The look of [style], from what is saved for the widget (the cover, its colour). */
     fun look(context: Context, style: WidgetStyle): WidgetLook {
-        val song = WidgetStore.song(context)
         return when (style) {
             WidgetStyle.GALAXY -> WidgetLook(
                 corner = 24, padding = 14,
@@ -350,16 +345,6 @@ internal object WidgetLayout {
                     backgroundImage = null, background = c.bg,
                 )
             }
-            WidgetStyle.KALENA -> WidgetLook(
-                corner = 24, padding = 14,
-                text = Color.White, soft = Color.White.copy(alpha = 0.75f),
-                play = Color.White, onPlay = Color.Black,
-                tonal = Color.White.copy(alpha = 0.16f), onTonal = Color.White,
-                rows = Color.White.copy(alpha = 0.12f), accent = Color.White.copy(alpha = 0.85f),
-                logoTint = null, shapedPlay = false, tileCorner = 10,
-                backgroundImage = null,
-                background = Color(song?.colour ?: KalenaWidget.DEFAULT_COLOUR),
-            )
         }
     }
 }

@@ -326,11 +326,10 @@ ver la lista de comprobación manual más abajo.
   tamaño intermedio la portada echaba fuera el botón de reproducir; letras y botones diminutos.
   Pidió: que llene el espacio, siempre con botones, letras y botones más grandes, «A continuación»
   en el grande y que tenga el aspecto del estilo (Material o Galaxy).
-- `widget/WidgetLayout.kt`: un solo diseño para los tres estilos (`WidgetStyle`) y un `WidgetLook`
+- `widget/WidgetLayout.kt`: un solo diseño para los dos estilos (`WidgetStyle`) y un `WidgetLook`
   por estilo (Galaxy: `WidgetStore.galaxyBackdrop`, el negro de Galaxia con tres resplandores de los
   colores de la portada dibujados en una imagen de 360 px, botones blancos al 14 %; Material:
-  `MaterialWidget.colours`, reproducir con forma de píldora/cuadrado; Kalena: el color de la
-  portada como antes). Todo se mide con el tamaño real (`SizeMode.Exact`):
+  `MaterialWidget.colours`, reproducir con forma de píldora/cuadrado). Todo se mide con el tamaño real (`SizeMode.Exact`):
   - Ancho (≥ 250 dp): portada (bajo: todo el alto hasta 120; si no, un tercio del alto, 72–150),
     título 15–22 sp, anterior/reproducir/siguiente de 34–54 dp; debajo, lo que quepa.
   - Estrecho: la portada nunca echa fuera los botones (se mide con lo que queda); reproducir
@@ -341,7 +340,7 @@ ver la lista de comprobación manual más abajo.
 - La cola para el widget: `WidgetStore.Song.upNext` (3), desde la app (`player.state.upcoming`) y
   desde el servicio (`upNextItems()`, con el orden aleatorio; también al cambiar la cola o el
   aleatorio).
-- Capturas: `widget/WidgetShots` (Galaxy, Material y Kalena a 7 tamaños; los RemoteViews dibujados
+- Capturas: `widget/WidgetShots` (Galaxy y Material a 7 tamaños; los RemoteViews dibujados
   como en el móvil, sobre un fondo de pantalla).
 
 ## 3.6.30 — Coche como Android Auto y Connect en el coche (Jorge, 4-dic)

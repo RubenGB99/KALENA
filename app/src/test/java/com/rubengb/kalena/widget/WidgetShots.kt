@@ -28,7 +28,7 @@ import org.robolectric.annotation.GraphicsMode
 import java.io.File
 
 /**
- * 3.6.35, for Jorge: the widget at the sizes of his video (6-dic) in Galaxy, Material and Kalena —
+ * 3.6.35, for Jorge: the widget at the sizes of his video (6-dic) in Galaxy and Material —
  * small, small and taller, wide and short, wide and medium, big, and tall and narrow — over a
  * wallpaper-like background. Drawn as Android draws a widget (the RemoteViews it becomes).
  */
@@ -114,5 +114,4 @@ class WidgetShots {
 
     @Test fun galaxy() = all(WidgetStyle.GALAXY, "galaxy")
     @Test fun material() = all(WidgetStyle.MATERIAL, "material")
-    @Test fun kalena() = all(WidgetStyle.KALENA, "kalena")
 }

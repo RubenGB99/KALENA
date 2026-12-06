@@ -11,7 +11,7 @@ versión y lo que cambia, sin detalles técnicos.
   están siempre (también en el tamaño intermedio en que antes desaparecían).
 - En grande: «A continuación» con las próximas canciones y tus playlists en cuadros grandes.
 - Con el aspecto de tu estilo: en Galaxy, el negro con los resplandores de la portada; en Material,
-  sus colores; en Kalena, como antes.
+  sus colores.
 
 ### 3.6.30 — Coche nuevo, como Android Auto (5-dic)
 - A la izquierda, una barra con iconos grandes: Sonando, Playlists, Radio y Recientes. Abajo,

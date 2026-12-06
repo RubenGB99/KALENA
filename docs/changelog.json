@@ -5,7 +5,7 @@
       "date": "2026-12-06",
       "changes": [
         { "type": "mejora", "text": "Widget: llena todo su espacio, con la portada, las letras y los botones creciendo con él; siempre con los botones; en grande, «A continuación» con las próximas canciones y tus playlists en cuadros grandes" },
-        { "type": "cambio", "text": "Widget con el aspecto del estilo que uses: en Galaxy, el negro de Galaxia con los resplandores de la portada y botones translúcidos; en Material, los colores de la portada; en Kalena, como antes" }
+        { "type": "cambio", "text": "Widget con el aspecto del estilo que uses: en Galaxy, el negro de Galaxia con los resplandores de la portada y botones translúcidos; en Material, los colores de la portada" }
       ]
     },
     {
