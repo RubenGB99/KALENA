@@ -1,24 +1,29 @@
-# Relevo — dónde se quedó el trabajo (26-nov)
+# Relevo — dónde se quedó el trabajo (6-dic)
 
 > Para la sesión de Claude Code que siga, que continúa **Leo** (decide sobre todo Kalena, ver
 > `CLAUDE.md` §0). Lee primero `CLAUDE.md` (manda) y luego esto. Siempre en español, sin jerga.
 
-## 0. Ahora (5-dic)
-- **3.6.15 publicada** (PR #380, run 47549556493): ✓ en «Canciones identificadas» (Jorge eligió a la derecha).
-- **3.6.20 en marcha** (rama `leo/v3620`, PR #382): buscador en Ajustes. Comprobación run 47550893990 en
-  verde, pero sin capturas: el espacio de artefactos de GitHub estaba lleno (compilaciones de
-  Windows de 147 MB). Con el OK de Jorge se borraron las de Windows 96–101 (queda la 103).
-  Jorge quiere ver las capturas antes de dar el OK al aspecto de Galaxy.
-- **3.6.25 en marcha** (rama `leo/v3625`, sale de la 3.6.20; PR #383): Identificar en Galaxy con los
-  resplandores de Galaxia. Revisión independiente hecha y arreglada. Sin compilar aún.
-- **3.6.30 en marcha** (rama `leo/v3630`, sale de la 3.6.25; PR #384): Coche como Android Auto y
-  Kalena Connect solo para el coche. Revisión independiente hecha y arreglada. Sin compilar aún.
-- **Aviso programado el 6-dic a las 9:00** (ahora sobre `leo/v3630`, con las capturas de las tres:
-  `*SettingsSearch*Shots,*GalaxyIdentify*Shots,*CarShots,*CarTabletShots`): si GitHub ya deja subir artefactos, UNA comprobación de
-  `leo/v3625` con `shots=*SettingsSearch*Shots,*GalaxyIdentify*Shots` (ahora admite varias separadas
-  por comas); capturas del buscador y de Identificar y vídeo (fotogramas `gid_*.png`) a Jorge; con su
-  OK, publicar 3.6.20 (PR #382) y luego 3.6.25 (PR #383). `setGalaxy` de las capturas ya es Galaxy de
-  verdad (`galaxy = true`).
+## 0. Ahora (6-dic)
+- **3.6.30 publicada** (6-dic, PR #384, comprobación run 47626590086, publicación run 47637919316),
+  con el OK de Jorge al aspecto de Galaxy de las tres cosas (vio capturas y vídeo). Lleva dentro:
+  - 3.6.20: buscador en Ajustes (PR #382).
+  - 3.6.25: Identificar en Galaxy con los resplandores de Galaxia (PR #383).
+  - 3.6.30: Coche como Android Auto (barra izquierda, Sonando, filas grandes) y el interruptor de
+    Kalena Connect solo para el coche.
+  - Sin comprobar en los aparatos de Jorge: el brillo y el desplazamiento al abrir un resultado
+    del buscador; la animación real de Identificar con su historial y la tarjeta; Connect apagado
+    en el coche (que no salga en la lista de los demás); la portada al abrir «Letra y cola» desde
+    Sonando.
+  - La foto fija «escuchando fuerte» de `GalaxyIdentifyShots.stills` sale igual que la de reposo
+    (la prueba va un paso por detrás); el vídeo (`frames`) sí está bien. Arreglar la prueba.
+- **Espacio de artefactos de GitHub:** lleno el 5-dic. El 6-dic, con el OK de Jorge, se borraron
+  143 compilaciones de prueba de sep–nov (5,4 GB, guardadas 90 días con el flujo antiguo; hoy son 3
+  días). Por si vuelve a llenarse, la entrada `shots` de android.yml también saca las capturas por
+  el registro del run (líneas `SHOTS64`, un .tgz en base64; el movimiento `gid_*` como vídeo):
+  `grep "SHOTS64 " log | grep -v "sed 's" | sed 's/^.*SHOTS64 //' | tr -d '\r\n' | base64 -d`.
+  Varias clases separadas por comas. `MaterialShots.setGalaxy` ya es Galaxy de verdad.
+- **Pendiente:** micro cortes del coche de Jorge (esperar su «Registro del sonido» de la 3.6.13 antes
+  de tocar nada); versión de la letra automática (esperar sus canciones).
 - **3.6.14 publicada** (5-dic, PR #378, run 47541070518): «Ya la tienes» también con coletillas
   «[From …]» (Flower In A Hurricane de Jorge). Pendiente que Jorge lo compruebe.
 - **3.6.12 publicada** (5-dic, PR #376, comprobación run 47510629628, publicación run 47516146797):
@@ -40,9 +45,8 @@
   (no trae lo de otro aparato, no sigue a los auriculares, no sale en la lista de los demás ni se le
   controla desde ellos) y **solo en el coche**: al salir del modo coche Connect vuelve a funcionar.
   Va con el modo coche nuevo.
-- **Siguiente: buscador de Ajustes** (lo de abajo).
-- **Orden acordado:** 3.6.12 ✓ → 3.6.13 ✓ → (3.6.14 arreglo ✓) → (3.6.15 ✓ identificadas) → buscador de Ajustes (3.6.20) → animación de
-  Identificar en Galaxy → modo coche. Capturas para Jorge: buscador, animación y modo coche.
+- **Orden acordado (hecho):** 3.6.12 ✓ → 3.6.13 ✓ → 3.6.14 ✓ → 3.6.15 ✓ → buscador de Ajustes ✓ →
+  animación de Identificar en Galaxy ✓ → modo coche ✓ (todo en la 3.6.30).
 - **3.6.11 publicada** (5-dic, PR #375, run 47456103356): la letra editada, por sílabas en todos
   los aparatos. Sin comprobar aún en los aparatos de Jorge (Morenito: abrirla primero en el móvil y
   luego en la tablet).
