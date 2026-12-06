@@ -134,12 +134,15 @@ internal object WidgetLayout {
         val context = LocalContext.current
         val ctxShown = song?.contextKind != null
         val shown = WidgetStore.bitmap(WidgetStore.contextCoverFile(context)).takeIf { ctxShown } ?: cover
-        val button = (w * 0.24f).coerceIn(38f, 52f)
         val titleSp = (w / 9.5f).coerceIn(14f, 19f)
         // The cover never pushes the buttons out (Jorge's video, 6-dic): what is left after the
-        // name and the buttons, at most half the width.
+        // name and the buttons (play is the tallest, 1.2 buttons), at most half the width; too
+        // short for a cover of 44, the buttons shrink first (measured in the shots: squeezed, they
+        // came out as flat pills).
         val textsDp = titleSp * 1.35f + titleSp * 0.8f * 1.35f
-        val coverDp = minOf(w * 0.5f, h - textsDp - button - 16f).coerceIn(36f, 130f)
+        val wanted = (w * 0.24f).coerceIn(38f, 52f)
+        val button = minOf(wanted, (h - textsDp - 16f - 44f) / 1.2f).coerceAtLeast(28f)
+        val coverDp = minOf(w * 0.5f, h - textsDp - button * 1.2f - 16f).coerceIn(28f, 130f)
         Column(GlanceModifier.fillMaxSize()) {
             Row(GlanceModifier.fillMaxWidth()) {
                 CoverImage(shown, coverDp, look, openTarget)
@@ -165,7 +168,7 @@ internal object WidgetLayout {
                 Spacer(GlanceModifier.defaultWeight())
                 PlayButton(look, song?.playing == true, button)
             }
-            val left = h - coverDp - 8 - textsDp - 8 - button * 1.15f - GAP
+            val left = h - coverDp - 8 - textsDp - 8 - button * 1.2f - GAP
             if (left >= 56) {
                 Spacer(GlanceModifier.height(GAP.dp))
                 Lower(look, w, left, song, playlists, columnsHint = 2)
