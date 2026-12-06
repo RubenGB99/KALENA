@@ -91,6 +91,7 @@ jobs:
           SHOTS: ${{ inputs.shots }}
         run: |
           set -o pipefail
+          touch shots.start
           ./gradlew --stop || true
           # Several classes separated by commas: one «--tests» each.
           args=()
@@ -113,8 +114,8 @@ jobs:
             ffmpeg -loglevel error -framerate 30 -i "$d/gid_%03d.png" -vf "scale=trunc(iw/2)*2:trunc(ih/2)*2" -c:v libx264 -pix_fmt yuv420p -crf 20 -preset veryfast shots-out/identificar_galaxy.mp4
           fi
           # Only this run's shots (the suite leaves others in the same folder).
-          find "$d" -maxdepth 1 -name '*.png' ! -name 'gid_*' -newer shots.log -exec cp {} shots-out/ \; 2>/dev/null
-          [ "$(ls shots-out | wc -l)" -gt 0 ] || find "$d" -maxdepth 1 -name '*.png' ! -name 'gid_*' -exec cp {} shots-out/ \;
+          find "$d" -maxdepth 1 -name '*.png' ! -name 'gid_*' -newer shots.start -exec cp {} shots-out/ \; 2>/dev/null
+          [ "$(ls shots-out/*.png 2>/dev/null | wc -l)" -gt 0 ] || find "$d" -maxdepth 1 -name '*.png' ! -name 'gid_*' -exec cp {} shots-out/ \;
           tar czf shots.tgz -C shots-out .
           ls -la shots-out
           echo "SHOTS64-BEGIN $(stat -c %s shots.tgz)"
