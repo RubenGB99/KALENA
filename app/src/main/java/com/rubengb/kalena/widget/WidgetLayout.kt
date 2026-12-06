@@ -179,67 +179,85 @@ internal object WidgetLayout {
      */
     @Composable
     private fun Lower(look: WidgetLook, w: Float, height: Float, song: WidgetStore.Song?, playlists: List<WidgetStore.Playlist>, columnsHint: Int) {
-        var left = height
-        val next = song?.upNext.orEmpty()
-        val cols = columnsHint
-        val tile = (w - (cols - 1) * TILE_GAP) / cols
-        val names = tile >= 60
-        val tileH = tile + if (names) 16f else 0f
-        // «A continuación» only with room left for a row of playlists too (when there are any).
-        val needForPlaylists = if (playlists.isEmpty()) 0f else tileH + GAP
-        val nextRows = if (next.isEmpty()) 0 else ((left - needForPlaylists - NEXT_HEADER) / (NEXT_ROW + 4f)).toInt().coerceIn(0, minOf(3, next.size))
-        if (nextRows > 0 && height >= NEXT_MIN_HEIGHT) {
+        // In columns of their own: a widget's row or column draws ten pieces at most (Glance drops
+        // the rest; the playlists went missing in the first shots).
+        Column(GlanceModifier.fillMaxWidth()) {
+            var left = height
+            val next = song?.upNext.orEmpty()
+            val cols = columnsHint
+            // Every square with half a gap each side (gaps as padding: see [Playlists]).
+            val tile = (w - cols * TILE_GAP) / cols
+            var names = tile >= 60
+            var tileH = tile + if (names) 16f else 0f
+            // «A continuación» only with room left for a row of playlists too (when there are any).
+            val needForPlaylists = if (playlists.isEmpty()) 0f else tileH + GAP
+            val nextRows = if (next.isEmpty() || height < NEXT_MIN_HEIGHT) 0 else ((left - needForPlaylists - NEXT_HEADER) / (NEXT_ROW + 4f)).toInt().coerceIn(0, minOf(3, next.size))
+            if (nextRows > 0) {
+                UpNext(look, next.take(nextRows), artist = w >= 220)
+                left -= NEXT_HEADER + nextRows * (NEXT_ROW + 4f) + GAP
+                Spacer(GlanceModifier.height(GAP.dp))
+            }
+            if (playlists.isEmpty()) return@Column
+            var rows = ((left + TILE_GAP) / (tileH + TILE_GAP)).toInt()
+            // Not room with their names: the squares alone.
+            if (rows == 0 && names) {
+                names = false
+                tileH = tile
+                rows = ((left + TILE_GAP) / (tileH + TILE_GAP)).toInt()
+            }
+            if (rows <= 0) return@Column
+            Playlists(look, playlists.take(rows.coerceAtMost(5) * cols), cols, tile, names)
+        }
+    }
+
+    @Composable
+    private fun UpNext(look: WidgetLook, next: List<WidgetStore.UpNext>, artist: Boolean) {
+        Column(GlanceModifier.fillMaxWidth()) {
             Text("A continuación", maxLines = 1, style = TextStyle(color = ColorProvider(look.soft), fontSize = 13.sp, fontWeight = FontWeight.Medium))
             Spacer(GlanceModifier.height(6.dp))
-            next.take(nextRows).forEachIndexed { i, n ->
-                if (i > 0) Spacer(GlanceModifier.height(4.dp))
+            next.forEachIndexed { i, n ->
                 Row(
-                    GlanceModifier.fillMaxWidth().height(NEXT_ROW.dp).cornerRadius(12.dp).background(look.rows).padding(horizontal = 12.dp),
-                    verticalAlignment = Alignment.CenterVertically,
+                    GlanceModifier.fillMaxWidth().padding(top = if (i > 0) 4.dp else 0.dp),
                 ) {
-                    Text(n.title, maxLines = 1, style = TextStyle(color = ColorProvider(look.text), fontSize = 14.sp, fontWeight = FontWeight.Medium), modifier = GlanceModifier.defaultWeight())
-                    Spacer(GlanceModifier.width(8.dp))
-                    Text(n.artist, maxLines = 1, style = TextStyle(color = ColorProvider(look.soft), fontSize = 12.sp))
+                    Row(
+                        GlanceModifier.fillMaxWidth().height(NEXT_ROW.dp).cornerRadius(12.dp).background(look.rows).padding(horizontal = 12.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Text(n.title, maxLines = 1, style = TextStyle(color = ColorProvider(look.text), fontSize = 14.sp, fontWeight = FontWeight.Medium), modifier = GlanceModifier.defaultWeight())
+                        // Narrow: the title alone (with the artist beside it, it was cut to «…»).
+                        if (artist) Text(n.artist, maxLines = 1, style = TextStyle(color = ColorProvider(look.soft), fontSize = 12.sp), modifier = GlanceModifier.padding(start = 8.dp))
+                    }
                 }
             }
-            left -= NEXT_HEADER + nextRows * (NEXT_ROW + 4f)
-            Spacer(GlanceModifier.height(GAP.dp))
-            left -= GAP
         }
-        if (playlists.isEmpty()) return
-        val rows = ((left + TILE_GAP) / (tileH + TILE_GAP)).toInt().coerceAtLeast(0)
-        if (rows == 0) return
-        Playlists(look, playlists.take(rows * cols), cols, tile, names)
     }
 
     @Composable
     private fun Playlists(look: WidgetLook, list: List<WidgetStore.Playlist>, perRow: Int, tile: Float, names: Boolean) {
         val context = LocalContext.current
-        list.chunked(perRow).forEachIndexed { r, row ->
-            if (r > 0) Spacer(GlanceModifier.height(TILE_GAP.dp))
-            Row(GlanceModifier.fillMaxWidth()) {
-                row.forEachIndexed { i, p ->
-                    if (i > 0) Spacer(GlanceModifier.width(TILE_GAP.dp))
-                    Column(
-                        GlanceModifier.defaultWeight().clickable(
-                            actionRunCallback<PlayPlaylistAction>(actionParametersOf(KalenaWidget.PLAYLIST_ID to p.id, KalenaWidget.PLAYLIST_NAME to p.name)),
-                        ),
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                    ) {
-                        val bmp = WidgetStore.bitmap(WidgetStore.playlistCoverFile(context, p.id))
-                        Image(
-                            bmp?.let { ImageProvider(it) } ?: ImageProvider(R.drawable.kalena_logo_white),
-                            contentDescription = "Reproducir ${p.name}",
-                            contentScale = ContentScale.Crop,
-                            modifier = GlanceModifier.fillMaxWidth().height(tile.dp).cornerRadius(look.tileCorner.dp),
-                        )
-                        if (names) Text(p.name, maxLines = 1, style = TextStyle(color = ColorProvider(look.soft), fontSize = 12.sp))
+        Column(GlanceModifier.fillMaxWidth()) {
+            list.chunked(perRow).forEachIndexed { r, row ->
+                // Gaps as padding, not pieces of their own (the ten-piece limit, again).
+                Row(GlanceModifier.fillMaxWidth().padding(top = if (r > 0) TILE_GAP.dp else 0.dp)) {
+                    row.forEachIndexed { i, p ->
+                        Column(
+                            GlanceModifier.defaultWeight().padding(horizontal = (TILE_GAP / 2).dp).clickable(
+                                actionRunCallback<PlayPlaylistAction>(actionParametersOf(KalenaWidget.PLAYLIST_ID to p.id, KalenaWidget.PLAYLIST_NAME to p.name)),
+                            ),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                        ) {
+                            val bmp = WidgetStore.bitmap(WidgetStore.playlistCoverFile(context, p.id))
+                            Image(
+                                bmp?.let { ImageProvider(it) } ?: ImageProvider(R.drawable.kalena_logo_white),
+                                contentDescription = "Reproducir ${p.name}",
+                                contentScale = ContentScale.Crop,
+                                modifier = GlanceModifier.fillMaxWidth().height(tile.dp).cornerRadius(look.tileCorner.dp),
+                            )
+                            if (names) Text(p.name, maxLines = 1, style = TextStyle(color = ColorProvider(look.soft), fontSize = 12.sp))
+                        }
                     }
-                }
-                // Room kept for the missing ones, so the squares keep their size.
-                repeat(perRow - row.size) {
-                    Spacer(GlanceModifier.width(TILE_GAP.dp))
-                    Spacer(GlanceModifier.defaultWeight())
+                    // Room kept for the missing ones, so the squares keep their size.
+                    repeat(perRow - row.size) { Spacer(GlanceModifier.defaultWeight()) }
                 }
             }
         }
