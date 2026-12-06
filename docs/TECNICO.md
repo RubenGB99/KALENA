@@ -962,6 +962,13 @@ ver la lista de comprobación manual más abajo.
   junto a la barra en la tablet); la copia del mini dentro de la caja se va al 12 % (`GHOST_GONE`,
   antes 25 %, la carátula que vuela la cruzaba) y el reproductor entra del 8 % al 45 % (antes 20–60 %).
 
+## Windows 1.10.3 — carátulas animadas en el panel de Windows (Jorge, 6-dic)
+Con la 1.10.2 la carátula salía en el panel de medios de Windows y en la isla de WindLion salvo
+en las canciones con carátula animada (el álbum de GTA VI): Jellyfin la sirve en su formato
+(animado) y el panel de Windows no la pinta. La dirección que se le pasa al panel pide ahora
+`format=Jpg`: Jellyfin la convierte en una imagen fija. Solo esa dirección; Kalena por dentro no
+cambia.
+
 ## Windows 1.10.2 — publicación de la 1.10.1
 La publicación de la 1.10.1 (run 47542532283) recibió un HTTP 500 de GitHub al subir el MSI: el
 instalador quedó subido pero `kalena-windows.json` no, y un instalador publicado no se sustituye

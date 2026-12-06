@@ -138,6 +138,10 @@ versión y lo que cambia, sin detalles técnicos.
 - **Tablet:** al abrir el reproductor desde el mini ya no asoma el mini viejo, el título no se ve cortado y
   el reproductor aparece antes.
 
+### Windows 1.10.3 — también las carátulas animadas (6-dic)
+- Las canciones con carátula animada (las de GTA VI) ya enseñan su portada en la isla de WindLion
+  y en el panel de música de Windows (como imagen fija).
+
 ### Windows 1.10.2 (antes 1.10.1) — la carátula también fuera de Kalena (5-dic)
 - La portada de lo que suena sale ahora en el panel de música de Windows (el del volumen), en la
   pantalla de bloqueo y en la isla de Kalena de tu barra WindLion. Antes salía solo el título.
