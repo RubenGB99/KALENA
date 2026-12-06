@@ -50,10 +50,11 @@ class WidgetUpdater(
     fun start() {
         scope.launch {
             player.state
-                .map { Triple(it.current, it.isPlaying, it.currentContext) }
-                .distinctUntilChanged { a, b -> a.first?.id == b.first?.id && a.first?.artwork == b.first?.artwork && a.second == b.second && a.third == b.third }
-                .collect { change ->
+                .map { Triple(it.current, it.isPlaying, it.currentContext) to it.upcoming.take(UP_NEXT).map { e -> WidgetStore.UpNext(e.song.title, e.song.artistLine) } }
+                .distinctUntilChanged { (a, an), (b, bn) -> a.first?.id == b.first?.id && a.first?.artwork == b.first?.artwork && a.second == b.second && a.third == b.third && an == bn }
+                .collect { (change, next) ->
                     latest = change
+                    latestUpNext = next
                     if (!hasWidget()) return@collect
                     try {
                         refreshLatest()
@@ -71,9 +72,12 @@ class WidgetUpdater(
      * the player is let go, so [start] no longer hears a pause or a new song from the notification
      * or the headphones and the widget stayed on «pause» (Rubén, 20-oct). The service always does.
      */
-    fun fromService(item: androidx.media3.common.MediaItem?, playing: Boolean) {
+    fun fromService(item: androidx.media3.common.MediaItem?, playing: Boolean, upNext: List<androidx.media3.common.MediaItem>? = null) {
         // The latest one is what is drawn, even if two changes in a row are saved out of order.
         latest = Triple(com.rubengb.kalena.player.MediaItems.song(item), playing, com.rubengb.kalena.player.MediaItems.context(item))
+        if (upNext != null) {
+            latestUpNext = upNext.mapNotNull { com.rubengb.kalena.player.MediaItems.song(it) }.take(UP_NEXT).map { WidgetStore.UpNext(it.title, it.artistLine) }
+        }
         scope.launch {
             if (!hasWidget()) return@launch
             try {
@@ -94,6 +98,9 @@ class WidgetUpdater(
 
     /** The last change heard (from the app's player or the service), set in the order they come. */
     @Volatile private var latest: Triple<com.rubengb.kalena.domain.model.Song?, Boolean, com.rubengb.kalena.domain.model.PlaybackContext?>? = null
+
+    /** The next songs heard last («A continuación», 3.6.35). */
+    @Volatile private var latestUpNext: List<WidgetStore.UpNext> = emptyList()
 
     /** One at a time: the app and the service may both ask at once. */
     private val refreshing = kotlinx.coroutines.sync.Mutex()
@@ -131,7 +138,7 @@ class WidgetUpdater(
             if (newContext) saveCover(contextArt, WidgetStore.contextCoverFile(app))
             WidgetStore.saveSong(
                 app,
-                WidgetStore.Song(song.id, song.title, song.artistLine, playing, colour, kind, contextId, context?.title?.takeIf { kind != null }, art),
+                WidgetStore.Song(song.id, song.title, song.artistLine, playing, colour, kind, contextId, context?.title?.takeIf { kind != null }, art, latestUpNext),
             )
         } else {
             // Nothing playing: the last song stays, to go on with one touch.
@@ -204,6 +211,8 @@ class WidgetUpdater(
     }
 
     companion object {
+        /** How many of the next songs the widget keeps. */
+        const val UP_NEXT = 3
         const val KIND_PLAYLIST = "playlist"
         const val KIND_ALBUM = "album"
         private const val COVER_PX = 256

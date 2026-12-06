@@ -809,6 +809,20 @@ class PlaybackService : MediaLibraryService() {
         container.wearNowPlaying.update(player.isPlaying, meta.title?.toString(), meta.artist?.toString())
     }
 
+    /** The next songs in the order they will play (shuffle included), for the widget (3.6.35). */
+    private fun upNextItems(): List<androidx.media3.common.MediaItem> {
+        val timeline = player.currentTimeline
+        if (timeline.isEmpty) return emptyList()
+        val out = ArrayList<androidx.media3.common.MediaItem>(com.rubengb.kalena.widget.WidgetUpdater.UP_NEXT)
+        var i = player.currentMediaItemIndex
+        repeat(com.rubengb.kalena.widget.WidgetUpdater.UP_NEXT) {
+            i = timeline.getNextWindowIndex(i, Player.REPEAT_MODE_OFF, player.shuffleModeEnabled)
+            if (i == androidx.media3.common.C.INDEX_UNSET) return out
+            out += player.getMediaItemAt(i)
+        }
+        return out
+    }
+
     private inner class PlayerEvents : Player.Listener {
         override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
             onCurrentItemChanged(mediaItem)
@@ -817,11 +831,13 @@ class PlaybackService : MediaLibraryService() {
             preloader.update()
             saveLyricsForOffline(mediaItem)
             tellWatch()
-            container.widgetUpdater.fromService(mediaItem, player.isPlaying)
+            container.widgetUpdater.fromService(mediaItem, player.isPlaying, upNextItems())
         }
 
         override fun onTimelineChanged(timeline: androidx.media3.common.Timeline, reason: Int) {
             schedulePersist()
+            // The widget's «A continuación» (3.6.35): the queue changed.
+            if (reason == Player.TIMELINE_CHANGE_REASON_PLAYLIST_CHANGED) container.widgetUpdater.fromService(player.currentMediaItem, player.isPlaying, upNextItems())
             if (reason == Player.TIMELINE_CHANGE_REASON_PLAYLIST_CHANGED) preloader.update()
             if (reason == Player.TIMELINE_CHANGE_REASON_PLAYLIST_CHANGED) applyNormalization()
         }
@@ -830,6 +846,7 @@ class PlaybackService : MediaLibraryService() {
             if (shuffleModeEnabled) shuffleWithCurrentFirst()
             schedulePersist()
             applyNormalization()
+            container.widgetUpdater.fromService(player.currentMediaItem, player.isPlaying, upNextItems())
         }
 
         override fun onRepeatModeChanged(repeatMode: Int) = schedulePersist()
@@ -837,7 +854,7 @@ class PlaybackService : MediaLibraryService() {
         override fun onIsPlayingChanged(isPlaying: Boolean) {
             schedulePersist()
             tellWatch()
-            container.widgetUpdater.fromService(player.currentMediaItem, isPlaying)
+            container.widgetUpdater.fromService(player.currentMediaItem, isPlaying, upNextItems())
             if (isPlaying) {
                 recoveryAttempts = 0
                 radioRetries = 0

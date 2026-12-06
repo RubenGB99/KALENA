@@ -6,6 +6,13 @@ versión y lo que cambia, sin detalles técnicos.
 
 ## Versiones nuevas
 
+### 3.6.35 — Widget mejorado (6-dic)
+- Llena todo su espacio: la portada, las letras y los botones crecen con el widget, y los botones
+  están siempre (también en el tamaño intermedio en que antes desaparecían).
+- En grande: «A continuación» con las próximas canciones y tus playlists en cuadros grandes.
+- Con el aspecto de tu estilo: en Galaxy, el negro con los resplandores de la portada; en Material,
+  sus colores; en Kalena, como antes.
+
 ### 3.6.30 — Coche nuevo, como Android Auto (5-dic)
 - A la izquierda, una barra con iconos grandes: Sonando, Playlists, Radio y Recientes. Abajo,
   Connect y tu perfil.

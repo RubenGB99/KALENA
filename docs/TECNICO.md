@@ -321,6 +321,29 @@ ver la lista de comprobación manual más abajo.
 - Reproductor, controles y letras: campos de `AppSettings` leídos por `FullPlayer`, `PlayerControls`
   y `LyricsView`. Tema «Negro» (AMOLED) y color dinámico (Material You, Android 12+).; cabecera de artista (`HeroPhoto`): en móvil la cabecera toma la forma de la foto (`aspectRatio(shape.coerceIn(1/1,24, 1))`, la forma se lee al cargarla y hasta entonces se supone cuadrada), así la foto la llena entera y sin nada añadido; en tablet, si la foto mide menos de `WIDE_FIT_BELOW` 1,5 de ancho/alto (leído con `onPicture` de `Artwork` o `onSuccess` de Coil; hasta que carga se supone 16:9 para la ancha de Apple o el fondo de Jellyfin y 1 para la foto), se dibuja entera a todo el alto de la franja (`fillMaxHeight` + `aspectRatio`) con los lados fundidos (máscara `DstIn` en capa `Offscreen`), y a los lados `EdgeSides`: la foto leída a 200 px (`EDGE_SOURCE_PX`), y por cada fila el color medio de su 3 % exterior de cada lado (`EDGE_COLUMN`), promediado con 10 filas arriba y abajo (`EDGE_SMOOTH`; `edgeColours`, probado en `EdgeColoursTest`), pintado en rectángulos hasta el borde de la pantalla y bajo el borde fundido de la foto (`SIDE_FADE` 0,08 con curva de salida rápida); las anchas se recortan como antes (`WIDE_KEEP_TOP`); el degradado (`drawHeroFade`, en la capa propia de la cabecera): desde `SHADOW_FROM` 0,4 el color de la página con `BlendMode.Luminosity` (la foto baja a su luminosidad sin perder tono ni saturación) y desde `TINT_FROM` 0,75 el color de la página normal, ambos con smoothstep de `FADE_STEPS` 10 paradas (`smoothFrom`); sin `Luminosity` (antes de Android 10) solo el color de la página desde `FADE_FROM` 0,5
 
+## 3.6.35 — Widget que llena su espacio y con el aspecto de cada estilo (Jorge, 6-dic)
+- Jorge (vídeo del 6-dic): grande o alto, todo arriba y pequeño con mucho color liso vacío; en un
+  tamaño intermedio la portada echaba fuera el botón de reproducir; letras y botones diminutos.
+  Pidió: que llene el espacio, siempre con botones, letras y botones más grandes, «A continuación»
+  en el grande y que tenga el aspecto del estilo (Material o Galaxy).
+- `widget/WidgetLayout.kt`: un solo diseño para los tres estilos (`WidgetStyle`) y un `WidgetLook`
+  por estilo (Galaxy: `WidgetStore.galaxyBackdrop`, el negro de Galaxia con tres resplandores de los
+  colores de la portada dibujados en una imagen de 360 px, botones blancos al 14 %; Material:
+  `MaterialWidget.colours`, reproducir con forma de píldora/cuadrado; Kalena: el color de la
+  portada como antes). Todo se mide con el tamaño real (`SizeMode.Exact`):
+  - Ancho (≥ 250 dp): portada (bajo: todo el alto hasta 120; si no, un tercio del alto, 72–150),
+    título 15–22 sp, anterior/reproducir/siguiente de 34–54 dp; debajo, lo que quepa.
+  - Estrecho: la portada nunca echa fuera los botones (se mide con lo que queda); reproducir
+    siempre y anterior/siguiente desde 150 dp de ancho; debajo, lo que quepa.
+  - Debajo: «A continuación» (hasta 3 canciones, solo si queda alto para ello y una fila de
+    playlists) y las playlists en cuadrados del ancho que toque (3–6 columnas; 2 en estrecho), con
+    nombre desde 60 dp, tantas filas como quepan.
+- La cola para el widget: `WidgetStore.Song.upNext` (3), desde la app (`player.state.upcoming`) y
+  desde el servicio (`upNextItems()`, con el orden aleatorio; también al cambiar la cola o el
+  aleatorio).
+- Capturas: `widget/WidgetShots` (Galaxy, Material y Kalena a 7 tamaños; los RemoteViews dibujados
+  como en el móvil, sobre un fondo de pantalla).
+
 ## 3.6.30 — Coche como Android Auto y Connect en el coche (Jorge, 4-dic)
 - Acordado con Jorge el 4-dic: distribución de Android Auto con el aspecto Galaxy de Kalena.
 - `ui/car/CarShell.kt` (sustituye la rama del coche en `MainScaffold`): barra izquierda de 112 dp

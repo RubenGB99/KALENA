@@ -1,0 +1,365 @@
+package com.rubengb.kalena.widget
+
+import android.content.Context
+import android.graphics.Bitmap
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.unit.DpSize
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.glance.ColorFilter
+import androidx.glance.GlanceModifier
+import androidx.glance.Image
+import androidx.glance.ImageProvider
+import androidx.glance.LocalContext
+import androidx.glance.action.Action
+import androidx.glance.action.actionParametersOf
+import androidx.glance.action.clickable
+import androidx.glance.appwidget.action.actionRunCallback
+import androidx.glance.appwidget.cornerRadius
+import androidx.glance.background
+import androidx.glance.layout.Alignment
+import androidx.glance.layout.Box
+import androidx.glance.layout.Column
+import androidx.glance.layout.ContentScale
+import androidx.glance.layout.Row
+import androidx.glance.layout.Spacer
+import androidx.glance.layout.fillMaxSize
+import androidx.glance.layout.fillMaxWidth
+import androidx.glance.layout.height
+import androidx.glance.layout.padding
+import androidx.glance.layout.size
+import androidx.glance.layout.width
+import androidx.glance.text.FontWeight
+import androidx.glance.text.Text
+import androidx.glance.text.TextStyle
+import androidx.glance.unit.ColorProvider
+import com.rubengb.kalena.R
+
+/**
+ * The widget's layout (3.6.35, Jorge, 6-dic: «que llene el espacio», «siempre con botones», «letras
+ * y botones más grandes», «A continuación» in the big one, and the look of the style in use). One
+ * layout for every style — what it shows, its touches and its sizes are the same — and a [WidgetLook]
+ * per style for how it looks: Galaxy (Galaxia's black with the cover's glows, see-through buttons),
+ * Material (the cover's Material scheme) and Kalena (the cover's colour, as before).
+ *
+ * Everything is measured from the widget's real size ([size], exact): the cover, the letters and the
+ * buttons grow with it, play is always there, and what is left below is filled — «A continuación»
+ * (the next songs) when it is big, then the playlists in squares as big as the width allows.
+ */
+internal enum class WidgetStyle { GALAXY, MATERIAL, KALENA }
+
+/** How one style draws the same pieces. */
+internal class WidgetLook(
+    val corner: Int,
+    val padding: Int,
+    val text: Color,
+    val soft: Color,
+    /** The play button: its colour and its icon's. */
+    val play: Color,
+    val onPlay: Color,
+    /** Previous and next; the rows of «A continuación». */
+    val tonal: Color,
+    val onTonal: Color,
+    val rows: Color,
+    val accent: Color,
+    val logoTint: Color?,
+    /** Material: play is a pill paused and a rounded square playing (as the player's). */
+    val shapedPlay: Boolean,
+    val tileCorner: Int,
+    /** Behind everything: a picture (Galaxy's glows) or a colour. */
+    val backgroundImage: Bitmap?,
+    val background: Color,
+)
+
+internal object WidgetLayout {
+    @Composable
+    fun Body(look: WidgetLook, size: DpSize, openPlayer: Action, openTarget: Action, openApp: Action) {
+        val context = LocalContext.current
+        val song = WidgetStore.song(context)
+        val playlists = WidgetStore.playlists(context)
+        val cover = WidgetStore.bitmap(WidgetStore.coverFile(context))
+        val shell = GlanceModifier.fillMaxSize().cornerRadius(look.corner.dp)
+        Box(if (look.backgroundImage == null) shell.background(look.background) else shell) {
+            look.backgroundImage?.let {
+                Image(ImageProvider(it), contentDescription = null, contentScale = ContentScale.FillBounds, modifier = GlanceModifier.fillMaxSize().cornerRadius(look.corner.dp))
+            }
+            Box(GlanceModifier.fillMaxSize().padding(look.padding.dp)) {
+                val w = size.width.value - look.padding * 2
+                val h = size.height.value - look.padding * 2
+                if (size.width >= WIDE) Wide(look, w, h, song, playlists, cover, openPlayer, openApp)
+                else Narrow(look, w, h, song, playlists, cover, openTarget, openApp)
+            }
+        }
+    }
+
+    /** Wide: cover, song and buttons in a row; under them, what fits of «A continuación» and the playlists. */
+    @Composable
+    private fun Wide(look: WidgetLook, w: Float, h: Float, song: WidgetStore.Song?, playlists: List<WidgetStore.Playlist>, cover: Bitmap?, openPlayer: Action, openApp: Action) {
+        // Short (one row): the cover as tall as the widget; taller, a third of the height (at most).
+        val short = h < 150
+        val coverDp = if (short) h.coerceIn(56f, 120f) else minOf(h * 0.34f, w * 0.32f).coerceIn(72f, 150f)
+        val button = (coverDp * 0.36f).coerceIn(34f, 54f)
+        val titleSp = (coverDp / 6.2f).coerceIn(15f, 22f)
+        Column(GlanceModifier.fillMaxSize()) {
+            Row(GlanceModifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                CoverImage(cover, coverDp, look, openPlayer)
+                Spacer(GlanceModifier.width(14.dp))
+                Column(GlanceModifier.defaultWeight()) {
+                    Column(GlanceModifier.fillMaxWidth().clickable(openPlayer)) {
+                        if (!short && song?.contextName != null) {
+                            Text(song.contextName, maxLines = 1, style = TextStyle(color = ColorProvider(look.accent), fontSize = (titleSp * 0.6f).sp, fontWeight = FontWeight.Medium))
+                        }
+                        // (Room on the right for the logo, top right.)
+                        Text(song?.title ?: "Kalena", maxLines = 1, style = TextStyle(color = ColorProvider(look.text), fontSize = titleSp.sp, fontWeight = FontWeight.Bold), modifier = GlanceModifier.padding(end = 34.dp))
+                        Text(song?.artist ?: "Toca para empezar", maxLines = 1, style = TextStyle(color = ColorProvider(look.soft), fontSize = (titleSp * 0.78f).sp))
+                    }
+                    Spacer(GlanceModifier.height((button * 0.22f).dp))
+                    Controls(look, song?.playing == true, button)
+                }
+            }
+            val left = h - coverDp - GAP
+            if (left >= 56) {
+                Spacer(GlanceModifier.height(GAP.dp))
+                // As Spotify's (Jorge's reference, 6-dic): four playlists a row on a phone's wide widget.
+                Lower(look, w, left, song, playlists, columnsHint = (w / 80f).toInt().coerceIn(4, 6))
+            }
+        }
+        Box(GlanceModifier.fillMaxSize(), contentAlignment = Alignment.TopEnd) { Logo(look, 30, openApp) }
+    }
+
+    /** Narrow: the cover (of what it plays from) and the logo; the name; the buttons; below, what fits. */
+    @Composable
+    private fun Narrow(look: WidgetLook, w: Float, h: Float, song: WidgetStore.Song?, playlists: List<WidgetStore.Playlist>, cover: Bitmap?, openTarget: Action, openApp: Action) {
+        val context = LocalContext.current
+        val ctxShown = song?.contextKind != null
+        val shown = WidgetStore.bitmap(WidgetStore.contextCoverFile(context)).takeIf { ctxShown } ?: cover
+        val button = (w * 0.24f).coerceIn(38f, 52f)
+        val titleSp = (w / 9.5f).coerceIn(14f, 19f)
+        // The cover never pushes the buttons out (Jorge's video, 6-dic): what is left after the
+        // name and the buttons, at most half the width.
+        val textsDp = titleSp * 1.35f + titleSp * 0.8f * 1.35f
+        val coverDp = minOf(w * 0.5f, h - textsDp - button - 16f).coerceIn(36f, 130f)
+        Column(GlanceModifier.fillMaxSize()) {
+            Row(GlanceModifier.fillMaxWidth()) {
+                CoverImage(shown, coverDp, look, openTarget)
+                Spacer(GlanceModifier.defaultWeight())
+                Logo(look, 30, openApp)
+            }
+            Spacer(GlanceModifier.height(8.dp))
+            Column(GlanceModifier.fillMaxWidth().clickable(openTarget)) {
+                Text(
+                    if (ctxShown) song!!.contextName ?: song.title else song?.title ?: "Kalena",
+                    maxLines = 1,
+                    style = TextStyle(color = ColorProvider(look.text), fontSize = titleSp.sp, fontWeight = FontWeight.Bold),
+                )
+                Text(
+                    song?.title?.takeIf { ctxShown } ?: song?.artist ?: "Toca para empezar",
+                    maxLines = 1,
+                    style = TextStyle(color = ColorProvider(look.soft), fontSize = (titleSp * 0.8f).sp),
+                )
+            }
+            Spacer(GlanceModifier.height(8.dp))
+            // Previous and next too when they fit; play always.
+            if (w >= 150) Controls(look, song?.playing == true, button) else Row(GlanceModifier.fillMaxWidth()) {
+                Spacer(GlanceModifier.defaultWeight())
+                PlayButton(look, song?.playing == true, button)
+            }
+            val left = h - coverDp - 8 - textsDp - 8 - button * 1.15f - GAP
+            if (left >= 56) {
+                Spacer(GlanceModifier.height(GAP.dp))
+                Lower(look, w, left, song, playlists, columnsHint = 2)
+            }
+        }
+    }
+
+    /**
+     * Below the song, filling [height]: «A continuación» (up to three songs) when there is room for it
+     * and some playlist rows, then the playlists in squares.
+     */
+    @Composable
+    private fun Lower(look: WidgetLook, w: Float, height: Float, song: WidgetStore.Song?, playlists: List<WidgetStore.Playlist>, columnsHint: Int) {
+        var left = height
+        val next = song?.upNext.orEmpty()
+        val cols = columnsHint
+        val tile = (w - (cols - 1) * TILE_GAP) / cols
+        val names = tile >= 60
+        val tileH = tile + if (names) 16f else 0f
+        // «A continuación» only with room left for a row of playlists too (when there are any).
+        val needForPlaylists = if (playlists.isEmpty()) 0f else tileH + GAP
+        val nextRows = if (next.isEmpty()) 0 else ((left - needForPlaylists - NEXT_HEADER) / (NEXT_ROW + 4f)).toInt().coerceIn(0, minOf(3, next.size))
+        if (nextRows > 0 && height >= NEXT_MIN_HEIGHT) {
+            Text("A continuación", maxLines = 1, style = TextStyle(color = ColorProvider(look.soft), fontSize = 13.sp, fontWeight = FontWeight.Medium))
+            Spacer(GlanceModifier.height(6.dp))
+            next.take(nextRows).forEachIndexed { i, n ->
+                if (i > 0) Spacer(GlanceModifier.height(4.dp))
+                Row(
+                    GlanceModifier.fillMaxWidth().height(NEXT_ROW.dp).cornerRadius(12.dp).background(look.rows).padding(horizontal = 12.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(n.title, maxLines = 1, style = TextStyle(color = ColorProvider(look.text), fontSize = 14.sp, fontWeight = FontWeight.Medium), modifier = GlanceModifier.defaultWeight())
+                    Spacer(GlanceModifier.width(8.dp))
+                    Text(n.artist, maxLines = 1, style = TextStyle(color = ColorProvider(look.soft), fontSize = 12.sp))
+                }
+            }
+            left -= NEXT_HEADER + nextRows * (NEXT_ROW + 4f)
+            Spacer(GlanceModifier.height(GAP.dp))
+            left -= GAP
+        }
+        if (playlists.isEmpty()) return
+        val rows = ((left + TILE_GAP) / (tileH + TILE_GAP)).toInt().coerceAtLeast(0)
+        if (rows == 0) return
+        Playlists(look, playlists.take(rows * cols), cols, tile, names)
+    }
+
+    @Composable
+    private fun Playlists(look: WidgetLook, list: List<WidgetStore.Playlist>, perRow: Int, tile: Float, names: Boolean) {
+        val context = LocalContext.current
+        list.chunked(perRow).forEachIndexed { r, row ->
+            if (r > 0) Spacer(GlanceModifier.height(TILE_GAP.dp))
+            Row(GlanceModifier.fillMaxWidth()) {
+                row.forEachIndexed { i, p ->
+                    if (i > 0) Spacer(GlanceModifier.width(TILE_GAP.dp))
+                    Column(
+                        GlanceModifier.defaultWeight().clickable(
+                            actionRunCallback<PlayPlaylistAction>(actionParametersOf(KalenaWidget.PLAYLIST_ID to p.id, KalenaWidget.PLAYLIST_NAME to p.name)),
+                        ),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                    ) {
+                        val bmp = WidgetStore.bitmap(WidgetStore.playlistCoverFile(context, p.id))
+                        Image(
+                            bmp?.let { ImageProvider(it) } ?: ImageProvider(R.drawable.kalena_logo_white),
+                            contentDescription = "Reproducir ${p.name}",
+                            contentScale = ContentScale.Crop,
+                            modifier = GlanceModifier.fillMaxWidth().height(tile.dp).cornerRadius(look.tileCorner.dp),
+                        )
+                        if (names) Text(p.name, maxLines = 1, style = TextStyle(color = ColorProvider(look.soft), fontSize = 12.sp))
+                    }
+                }
+                // Room kept for the missing ones, so the squares keep their size.
+                repeat(perRow - row.size) {
+                    Spacer(GlanceModifier.width(TILE_GAP.dp))
+                    Spacer(GlanceModifier.defaultWeight())
+                }
+            }
+        }
+    }
+
+    @Composable
+    private fun Controls(look: WidgetLook, playing: Boolean, button: Float) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Secondary(look, R.drawable.ic_widget_previous, "Anterior", KalenaWidget.CMD_PREVIOUS, button)
+            Spacer(GlanceModifier.width((button * 0.2f).dp))
+            PlayButton(look, playing, button * 1.2f)
+            Spacer(GlanceModifier.width((button * 0.2f).dp))
+            Secondary(look, R.drawable.ic_widget_next, "Siguiente", KalenaWidget.CMD_NEXT, button)
+        }
+    }
+
+    @Composable
+    private fun PlayButton(look: WidgetLook, playing: Boolean, dp: Float) {
+        val width = if (look.shapedPlay) dp * 1.5f else dp
+        val corner = if (look.shapedPlay && playing) dp * 0.36f else dp / 2
+        Box(
+            GlanceModifier.width(width.dp).height(dp.dp).cornerRadius(corner.dp).background(look.play)
+                .clickable(actionRunCallback<ControlAction>(actionParametersOf(KalenaWidget.CMD to KalenaWidget.CMD_TOGGLE))),
+            contentAlignment = Alignment.Center,
+        ) {
+            Image(
+                ImageProvider(if (playing) R.drawable.ic_widget_pause else R.drawable.ic_widget_play),
+                contentDescription = if (playing) "Pausar" else "Reproducir",
+                colorFilter = ColorFilter.tint(ColorProvider(look.onPlay)),
+                modifier = GlanceModifier.size((dp * 0.55f).dp),
+            )
+        }
+    }
+
+    @Composable
+    private fun Secondary(look: WidgetLook, icon: Int, label: String, command: String, dp: Float) {
+        Box(
+            GlanceModifier.size(dp.dp).cornerRadius(if (look.shapedPlay) (dp * 0.36f).dp else (dp / 2).dp).background(look.tonal)
+                .clickable(actionRunCallback<ControlAction>(actionParametersOf(KalenaWidget.CMD to command))),
+            contentAlignment = Alignment.Center,
+        ) {
+            Image(ImageProvider(icon), contentDescription = label, colorFilter = ColorFilter.tint(ColorProvider(look.onTonal)), modifier = GlanceModifier.size((dp * 0.52f).dp))
+        }
+    }
+
+    @Composable
+    private fun CoverImage(bitmap: Bitmap?, dp: Float, look: WidgetLook, open: Action) {
+        Image(
+            bitmap?.let { ImageProvider(it) } ?: ImageProvider(R.drawable.kalena_logo_white),
+            contentDescription = "Abrir el reproductor",
+            contentScale = ContentScale.Crop,
+            modifier = GlanceModifier.size(dp.dp).cornerRadius((look.tileCorner + 2).dp).clickable(open),
+        )
+    }
+
+    @Composable
+    private fun Logo(look: WidgetLook, dp: Int, open: Action) {
+        Image(
+            ImageProvider(R.drawable.kalena_logo_white),
+            contentDescription = "Abrir Kalena",
+            colorFilter = look.logoTint?.let { ColorFilter.tint(ColorProvider(it)) },
+            modifier = GlanceModifier.size(dp.dp).clickable(open),
+        )
+    }
+
+    /** Wide from here (the old «WIDE_SHORT»). */
+    val WIDE = 250.dp
+    private const val GAP = 12f
+    private const val TILE_GAP = 8f
+    private const val NEXT_ROW = 40f
+    private const val NEXT_HEADER = 24f
+    /** «A continuación» only in the big one (as Jorge asked). */
+    private const val NEXT_MIN_HEIGHT = 150f
+
+    /** The style the app is in now. */
+    fun style(context: Context): WidgetStyle {
+        val style = (context.applicationContext as? com.rubengb.kalena.KalenaApp)?.container?.settings?.current?.playerStyle
+        return when (style) {
+            com.rubengb.kalena.data.settings.PlayerStyle.IMMERSIVE -> WidgetStyle.MATERIAL
+            com.rubengb.kalena.data.settings.PlayerStyle.GALAXY -> WidgetStyle.GALAXY
+            else -> WidgetStyle.KALENA
+        }
+    }
+
+    /** The look of [style], from what is saved for the widget (the cover, its colour). */
+    fun look(context: Context, style: WidgetStyle): WidgetLook {
+        val song = WidgetStore.song(context)
+        return when (style) {
+            WidgetStyle.GALAXY -> WidgetLook(
+                corner = 24, padding = 14,
+                text = Color.White, soft = Color.White.copy(alpha = 0.7f),
+                play = Color.White, onPlay = Color(0xFF0B0C0F),
+                tonal = Color.White.copy(alpha = 0.14f), onTonal = Color.White,
+                rows = Color.White.copy(alpha = 0.08f), accent = Color.White.copy(alpha = 0.85f),
+                logoTint = null, shapedPlay = false, tileCorner = 12,
+                backgroundImage = WidgetStore.galaxyBackdrop(context),
+                background = Color(0xFF0B0C0F),
+            )
+            WidgetStyle.MATERIAL -> {
+                val c = MaterialWidget.colours(context)
+                WidgetLook(
+                    corner = 28, padding = 16,
+                    text = c.text, soft = c.soft,
+                    play = c.primary, onPlay = c.onPrimary,
+                    tonal = c.tonal, onTonal = c.text,
+                    rows = c.tonal, accent = c.primary,
+                    logoTint = c.primary, shapedPlay = true, tileCorner = 14,
+                    backgroundImage = null, background = c.bg,
+                )
+            }
+            WidgetStyle.KALENA -> WidgetLook(
+                corner = 24, padding = 14,
+                text = Color.White, soft = Color.White.copy(alpha = 0.75f),
+                play = Color.White, onPlay = Color.Black,
+                tonal = Color.White.copy(alpha = 0.16f), onTonal = Color.White,
+                rows = Color.White.copy(alpha = 0.12f), accent = Color.White.copy(alpha = 0.85f),
+                logoTint = null, shapedPlay = false, tileCorner = 10,
+                backgroundImage = null,
+                background = Color(song?.colour ?: KalenaWidget.DEFAULT_COLOUR),
+            )
+        }
+    }
+}
