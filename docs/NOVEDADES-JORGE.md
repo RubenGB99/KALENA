@@ -7,6 +7,7 @@ versión y lo que cambia, sin detalles técnicos.
 ## Versiones nuevas
 
 ### 3.6.35 — Widget mejorado (6-dic)
+- Arreglo: las canciones que añades a una playlist van al final, también con «Orden personalizado».
 - Llena todo su espacio: la portada, las letras y los botones crecen con el widget, y los botones
   están siempre (también en el tamaño intermedio en que antes desaparecían).
 - En grande: «A continuación» con las próximas canciones y tus playlists en cuadros grandes.

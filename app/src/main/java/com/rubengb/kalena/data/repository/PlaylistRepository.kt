@@ -57,10 +57,25 @@ class PlaylistRepository(
     suspend fun addSongs(playlistId: String, songIds: List<String>): Outcome<Added> = outcome {
         val there = contents(playlistId).keys
         val wanted = songIds.distinct().filterNot { it in there }
+        val before = if (wanted.isEmpty()) emptyList() else entryIds(playlistId)
         wanted.chunked(100).forEach { chunk ->
             api.addToPlaylist(playlistId, chunk.joinToString(","), uid()).orThrow()
         }
-        if (wanted.isNotEmpty()) changed(playlistId)
+        // At the end, always (Jorge, 6-dic: in «Orden personalizado» they went to the top). If
+        // Jellyfin put them anywhere else, they are moved after the rest, in the order added.
+        if (wanted.isNotEmpty()) {
+            val after = entryIds(playlistId)
+            val bySong = contents(playlistId)
+            val fresh = after.filterNot { it in before }
+            val inOrder = wanted.flatMap { id -> bySong[id].orEmpty().filter { it in fresh } }
+            val added = inOrder + fresh.filterNot { it in inOrder }
+            val atTheEnd = before.filter { it in after } + added
+            if (after != atTheEnd && added.isNotEmpty()) {
+                runCatching { moves.lock(); try { reorderNow(playlistId, atTheEnd) } finally { moves.unlock() } }
+                    .onFailure { if (it is kotlinx.coroutines.CancellationException) throw it }
+            }
+            changed(playlistId)
+        }
         Added(wanted.size, songIds.distinct().size - wanted.size)
     }
 
