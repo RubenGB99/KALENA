@@ -1,6 +1,13 @@
 {
   "versions": [
     {
+      "version": "3.6.37",
+      "date": "2026-12-06",
+      "changes": [
+        { "type": "arreglo", "text": "Los botones y las playlists del widget vuelven a funcionar: ahora van al reproductor como los botones de la notificación de música" }
+      ]
+    },
+    {
       "version": "3.6.36",
       "date": "2026-12-06",
       "changes": [

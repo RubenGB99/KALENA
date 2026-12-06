@@ -35,6 +35,14 @@
         tools:targetApi="34">
 
         <!-- Kalena Recap: always upright (a tablet turns to portrait just for it). -->
+        <!-- The widget's playlists (3.6.37): starts one and closes, without a window of its own. -->
+        <activity
+            android:name=".widget.WidgetPlayActivity"
+            android:exported="false"
+            android:excludeFromRecents="true"
+            android:noHistory="true"
+            android:taskAffinity=""
+            android:theme="@android:style/Theme.Translucent.NoTitleBar" />
         <activity
             android:name=".ui.recap.RecapActivity"
             android:exported="false"

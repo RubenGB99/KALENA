@@ -290,7 +290,7 @@ internal object WidgetLayout {
                     row.forEachIndexed { i, p ->
                         Column(
                             GlanceModifier.defaultWeight().padding(horizontal = (TILE_GAP / 2).dp).clickable(
-                                actionRunCallback<PlayPlaylistAction>(actionParametersOf(KalenaWidget.PLAYLIST_ID to p.id, KalenaWidget.PLAYLIST_NAME to p.name)),
+                                WidgetTouches.playlist(context, p.id, p.name),
                             ),
                             horizontalAlignment = Alignment.CenterHorizontally,
                         ) {
@@ -328,7 +328,7 @@ internal object WidgetLayout {
         val corner = if (look.shapedPlay && playing) dp * 0.36f else dp / 2
         Box(
             GlanceModifier.width(width.dp).height(dp.dp).cornerRadius(corner.dp).background(look.play)
-                .clickable(actionRunCallback<ControlAction>(actionParametersOf(KalenaWidget.CMD to KalenaWidget.CMD_TOGGLE))),
+                .clickable(WidgetTouches.playPause(LocalContext.current, playing)),
             contentAlignment = Alignment.Center,
         ) {
             Image(
@@ -344,7 +344,7 @@ internal object WidgetLayout {
     private fun Secondary(look: WidgetLook, icon: Int, label: String, command: String, dp: Float) {
         Box(
             GlanceModifier.size(dp.dp).cornerRadius(if (look.shapedPlay) (dp * 0.36f).dp else (dp / 2).dp).background(look.tonal)
-                .clickable(actionRunCallback<ControlAction>(actionParametersOf(KalenaWidget.CMD to command))),
+                .clickable(if (command == KalenaWidget.CMD_NEXT) WidgetTouches.next(LocalContext.current) else WidgetTouches.previous(LocalContext.current)),
             contentAlignment = Alignment.Center,
         ) {
             Image(ImageProvider(icon), contentDescription = label, colorFilter = ColorFilter.tint(ColorProvider(look.onTonal)), modifier = GlanceModifier.size((dp * 0.52f).dp))
