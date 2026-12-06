@@ -230,7 +230,7 @@ internal object WidgetLayout {
             // «A continuación» only with room left for a row of playlists too (when there are any).
             val needForPlaylists = if (playlists.isEmpty()) 0f else tileH + GAP
             val header = line(13f, fs) + 6f
-            val nextRows = if (next.isEmpty() || height < NEXT_MIN_HEIGHT) 0 else ((left - needForPlaylists - header) / (NEXT_ROW + 4f)).toInt().coerceIn(0, minOf(3, next.size))
+            val nextRows = if (next.isEmpty() || height < NEXT_MIN_HEIGHT) 0 else ((left - needForPlaylists - header) / (NEXT_ROW + 4f)).toInt().coerceIn(0, minOf(MAX_NEXT, next.size))
             if (nextRows > 0) {
                 UpNext(look, next.take(nextRows), artist = w >= 220)
                 left -= header + nextRows * (NEXT_ROW + 4f) + GAP
@@ -376,6 +376,8 @@ internal object WidgetLayout {
     private const val GAP = 12f
     private const val TILE_GAP = 8f
     private const val NEXT_ROW = 40f
+    /** Up to six of the next songs: what fills the big widget (Jorge, 6-dic, his video: hueco abajo). */
+    private const val MAX_NEXT = 6
     /** «A continuación» only in the big one (as Jorge asked). */
     private const val NEXT_MIN_HEIGHT = 150f
 

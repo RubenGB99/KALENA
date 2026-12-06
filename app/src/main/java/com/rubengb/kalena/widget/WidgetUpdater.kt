@@ -222,7 +222,7 @@ class WidgetUpdater(
 
     companion object {
         /** How many of the next songs the widget keeps. */
-        const val UP_NEXT = 3
+        const val UP_NEXT = 6
         const val KIND_PLAYLIST = "playlist"
         const val KIND_ALBUM = "album"
         private const val COVER_PX = 256

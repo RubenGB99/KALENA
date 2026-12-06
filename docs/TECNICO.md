@@ -321,6 +321,23 @@ ver la lista de comprobación manual más abajo.
 - Reproductor, controles y letras: campos de `AppSettings` leídos por `FullPlayer`, `PlayerControls`
   y `LyricsView`. Tema «Negro» (AMOLED) y color dinámico (Material You, Android 12+).; cabecera de artista (`HeroPhoto`): en móvil la cabecera toma la forma de la foto (`aspectRatio(shape.coerceIn(1/1,24, 1))`, la forma se lee al cargarla y hasta entonces se supone cuadrada), así la foto la llena entera y sin nada añadido; en tablet, si la foto mide menos de `WIDE_FIT_BELOW` 1,5 de ancho/alto (leído con `onPicture` de `Artwork` o `onSuccess` de Coil; hasta que carga se supone 16:9 para la ancha de Apple o el fondo de Jellyfin y 1 para la foto), se dibuja entera a todo el alto de la franja (`fillMaxHeight` + `aspectRatio`) con los lados fundidos (máscara `DstIn` en capa `Offscreen`), y a los lados `EdgeSides`: la foto leída a 200 px (`EDGE_SOURCE_PX`), y por cada fila el color medio de su 3 % exterior de cada lado (`EDGE_COLUMN`), promediado con 10 filas arriba y abajo (`EDGE_SMOOTH`; `edgeColours`, probado en `EdgeColoursTest`), pintado en rectángulos hasta el borde de la pantalla y bajo el borde fundido de la foto (`SIDE_FADE` 0,08 con curva de salida rápida); las anchas se recortan como antes (`WIDE_KEEP_TOP`); el degradado (`drawHeroFade`, en la capa propia de la cabecera): desde `SHADOW_FROM` 0,4 el color de la página con `BlendMode.Luminosity` (la foto baja a su luminosidad sin perder tono ni saturación) y desde `TINT_FROM` 0,75 el color de la página normal, ambos con smoothstep de `FADE_STEPS` 10 paradas (`smoothFrom`); sin `Luminosity` (antes de Android 10) solo el color de la página desde `FADE_FROM` 0,5
 
+## 3.6.36 — Canciones añadidas, al principio en «Orden personalizado» (Jorge, 6-dic)
+- La 3.6.35 entendió mal a Jorge y las ponía al final siempre. Lo que pidió (21:00): «al principio,
+  no al final, y solo con Orden personalizado». `PlaylistRepository.addSongs` lee el orden elegido
+  para esa playlist (`PlaylistSortStore`): en `CUSTOM` mueve las nuevas delante de todas, en el
+  orden en que se añadieron (`reorderNow`, como arrastrar); en los demás no mueve nada (Jellyfin las
+  deja al final). Ojo: «Añadidas recientemente» es el orden de Jellyfin al revés, así que las que
+  se pusieron arriba en «Orden personalizado» salen allí como las más antiguas. Se mueven de una
+  en una (revisión independiente: `PlaylistMoves` solo resuelve cambios de uno o dos movimientos, y
+  un álbum de 3 o más de golpe se quedaba al final sin avisar).
+- Widget (Jorge, 6-dic, vídeo en su móvil: hueco abajo en los grandes; eligió «más A continuación»):
+  hasta 6 canciones (`WidgetUpdater.UP_NEXT`, `WidgetLayout.MAX_NEXT`), las que quepan.
+- Widget sin respuesta (Jorge, 6-dic: ningún botón ni playlist hace nada, con Kalena abierta,
+  cerrada o en segundo plano, y ya antes de la 3.6.35). Sin causa a la vista en el código, se mide:
+  `ControlAction` y `PlayPlaylistAction` apuntan cada paso en «Registro del sonido» (`widgetLog`):
+  toque recibido, reproductor conectado o no, canción y si suena, lo pedido y cualquier fallo. Si
+  tras tocar no aparece ni «Widget: tocado…», el toque no llega a Kalena (Android o el lanzador).
+
 ## 3.6.35 — Widget que llena su espacio y con el aspecto de cada estilo (Jorge, 6-dic)
 - Arreglo (Jorge, 6-dic): las canciones añadidas a una playlist salían arriba en «Orden
   personalizado» (el orden de Jellyfin). `PlaylistRepository.addSongs` mira dónde las ha puesto

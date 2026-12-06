@@ -129,22 +129,36 @@ class KalenaWidgetReceiver : GlanceAppWidgetReceiver() {
 /** Play/pause, next and previous from the widget, through Kalena's own player. */
 class ControlAction : ActionCallback {
     // Glance runs this off the main thread; Kalena's player only takes calls on it.
-    override suspend fun onAction(context: Context, glanceId: GlanceId, parameters: ActionParameters) =
-        kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Main) { run(context, parameters) }
+    override suspend fun onAction(context: Context, glanceId: GlanceId, parameters: ActionParameters) {
+        // 3.6.36 (Jorge, 6-dic: no button of the widget did anything, open or closed, also before
+        // 3.6.35): each step goes to «Registro del sonido», to see where the touch is lost.
+        widgetLog(context, "Widget: tocado «${parameters[KalenaWidget.CMD]}»")
+        try {
+            kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Main) { run(context, parameters) }
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
+        } catch (e: Throwable) {
+            widgetLog(context, "Widget: fallo — ${e.javaClass.simpleName}: ${e.message}")
+            throw e
+        }
+    }
 
     private suspend fun run(context: Context, parameters: ActionParameters) {
         val player = (context.applicationContext as KalenaApp).container.player
-        if (!player.ensureConnected()) return
+        if (!player.ensureConnected()) return widgetLog(context, "Widget: no se pudo conectar con el reproductor")
+        widgetLog(context, "Widget: reproductor conectado (canción: ${player.state.value.current?.title ?: "ninguna"}, sonando: ${player.state.value.isPlaying})")
         when (parameters[KalenaWidget.CMD]) {
             KalenaWidget.CMD_TOGGLE -> {
                 // Kalena closed: what played last (the queue it keeps), from where it was.
                 if (player.state.value.current == null) {
-                    kotlinx.coroutines.withTimeoutOrNull(4_000) { player.state.first { it.current != null } } ?: return
+                    kotlinx.coroutines.withTimeoutOrNull(4_000) { player.state.first { it.current != null } }
+                        ?: return widgetLog(context, "Widget: no hay nada que reproducir (la cola guardada no llegó)")
                     player.togglePlayPause()
                 } else player.togglePlayPause()
+                widgetLog(context, "Widget: reproducir/pausa pedido")
             }
-            KalenaWidget.CMD_NEXT -> player.next()
-            KalenaWidget.CMD_PREVIOUS -> player.previous()
+            KalenaWidget.CMD_NEXT -> { player.next(); widgetLog(context, "Widget: siguiente pedido") }
+            KalenaWidget.CMD_PREVIOUS -> { player.previous(); widgetLog(context, "Widget: anterior pedido") }
         }
     }
 }
@@ -152,15 +166,32 @@ class ControlAction : ActionCallback {
 /** Touching a playlist starts it. */
 class PlayPlaylistAction : ActionCallback {
     // On the main thread, as ControlAction.
-    override suspend fun onAction(context: Context, glanceId: GlanceId, parameters: ActionParameters) =
-        kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Main) { run(context, parameters) }
+    override suspend fun onAction(context: Context, glanceId: GlanceId, parameters: ActionParameters) {
+        widgetLog(context, "Widget: tocada la playlist «${parameters[KalenaWidget.PLAYLIST_NAME]}»")
+        try {
+            kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Main) { run(context, parameters) }
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
+        } catch (e: Throwable) {
+            widgetLog(context, "Widget: fallo — ${e.javaClass.simpleName}: ${e.message}")
+            throw e
+        }
+    }
 
     private suspend fun run(context: Context, parameters: ActionParameters) {
         val id = parameters[KalenaWidget.PLAYLIST_ID] ?: return
         val container = (context.applicationContext as KalenaApp).container
-        if (!container.player.ensureConnected()) return
-        val songs = runCatching { container.library.playlistSongs(id).distinctBy { it.id } }.getOrNull().orEmpty()
-        if (songs.isEmpty()) return
+        if (!container.player.ensureConnected()) return widgetLog(context, "Widget: no se pudo conectar con el reproductor")
+        val songs = runCatching { container.library.playlistSongs(id).distinctBy { it.id } }
+            .onFailure { widgetLog(context, "Widget: no se pudieron leer sus canciones — ${it.message}") }
+            .getOrNull().orEmpty()
+        if (songs.isEmpty()) return widgetLog(context, "Widget: la playlist no tiene canciones (o no se pudieron leer)")
+        widgetLog(context, "Widget: a reproducir ${songs.size} canciones")
         container.player.play(songs, 0, PlaybackContext(ContextType.PLAYLIST, id, parameters[KalenaWidget.PLAYLIST_NAME]))
     }
+}
+
+/** A line in «Registro del sonido» (Ajustes → Sonido → Para expertos), for the widget's touches. */
+internal fun widgetLog(context: Context, text: String) {
+    runCatching { (context.applicationContext as? KalenaApp)?.container?.soundLog?.add(text) }
 }

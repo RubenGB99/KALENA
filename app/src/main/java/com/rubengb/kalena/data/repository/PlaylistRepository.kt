@@ -17,6 +17,7 @@ import com.rubengb.kalena.data.session.SessionManager
 import com.rubengb.kalena.data.settings.SettingsRepository
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.withContext
 import okhttp3.MediaType.Companion.toMediaType
@@ -57,25 +58,39 @@ class PlaylistRepository(
     suspend fun addSongs(playlistId: String, songIds: List<String>): Outcome<Added> = outcome {
         val there = contents(playlistId).keys
         val wanted = songIds.distinct().filterNot { it in there }
-        val before = if (wanted.isEmpty()) emptyList() else entryIds(playlistId)
+        // «Orden personalizado» (Jorge, 6-dic, said again at 21:00: «al principio, no al final, y
+        // solo con Orden personalizado»): the new ones go first, in the order added. In the other
+        // orders the list sorts itself, so Jellyfin's own place (the end) is left as it is.
+        val onTop = wanted.isNotEmpty() && runCatching {
+            com.rubengb.kalena.data.settings.PlaylistSortStore(context).sort(playlistId).first() == com.rubengb.kalena.data.settings.PlaylistSort.CUSTOM
+        }.getOrDefault(false)
+        val before = if (onTop) entryIds(playlistId) else emptyList()
         wanted.chunked(100).forEach { chunk ->
             api.addToPlaylist(playlistId, chunk.joinToString(","), uid()).orThrow()
         }
-        // At the end, always (Jorge, 6-dic: in «Orden personalizado» they went to the top). If
-        // Jellyfin put them anywhere else, they are moved after the rest, in the order added.
-        if (wanted.isNotEmpty()) {
+        if (onTop) {
             val after = entryIds(playlistId)
             val bySong = contents(playlistId)
             val fresh = after.filterNot { it in before }
             val inOrder = wanted.flatMap { id -> bySong[id].orEmpty().filter { it in fresh } }
             val added = inOrder + fresh.filterNot { it in inOrder }
-            val atTheEnd = before.filter { it in after } + added
-            if (after != atTheEnd && added.isNotEmpty()) {
-                runCatching { moves.lock(); try { reorderNow(playlistId, atTheEnd) } finally { moves.unlock() } }
-                    .onFailure { if (it is kotlinx.coroutines.CancellationException) throw it }
+            val rest = before.filter { it in after }
+            if (after != added + rest && added.isNotEmpty()) {
+                // One song at a time (review: Jellyfin's moves are worked out one or two at a
+                // time, an album of three or more at once could not be placed). Added anyway if
+                // moving fails: they stay where Jellyfin put them.
+                runCatching {
+                    moves.lock()
+                    try {
+                        for (k in added.indices) {
+                            val placed = added.take(k + 1)
+                            reorderNow(playlistId, placed + (added.drop(k + 1) + rest).let { left -> after.filter { it in left } })
+                        }
+                    } finally { moves.unlock() }
+                }.onFailure { if (it is kotlinx.coroutines.CancellationException) throw it }
             }
-            changed(playlistId)
         }
+        if (wanted.isNotEmpty()) changed(playlistId)
         Added(wanted.size, songIds.distinct().size - wanted.size)
     }
 
