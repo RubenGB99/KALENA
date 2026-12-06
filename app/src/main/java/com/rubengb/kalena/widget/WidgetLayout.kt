@@ -244,8 +244,17 @@ internal object WidgetLayout {
                 tileH = tile
                 rows = ((left + TILE_GAP) / (tileH + TILE_GAP)).toInt()
             }
+            // Still not a row (a wide widget of two rows, measured in the shots): smaller squares,
+            // more of them, as tall as what is left.
+            var perRow = cols
+            var size = tile
+            if (rows <= 0 && left >= 44f) {
+                perRow = kotlin.math.ceil(w / (left + TILE_GAP)).toInt().coerceIn(cols, 6)
+                size = (w - perRow * TILE_GAP) / perRow
+                rows = if (size <= left) 1 else 0
+            }
             if (rows <= 0) return@Column
-            Playlists(look, playlists.take(rows.coerceAtMost(5) * cols), cols, tile, names)
+            Playlists(look, playlists.take(rows.coerceAtMost(5) * perRow), perRow, size, names)
         }
     }
 
