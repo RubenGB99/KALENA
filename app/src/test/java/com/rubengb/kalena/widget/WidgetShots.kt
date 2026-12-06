@@ -17,6 +17,7 @@ import androidx.glance.LocalSize
 import androidx.glance.appwidget.GlanceAppWidget
 import androidx.glance.appwidget.SizeMode
 import androidx.glance.appwidget.action.actionStartActivity
+import androidx.glance.appwidget.compose
 import androidx.glance.appwidget.provideContent
 import androidx.test.core.app.ApplicationProvider
 import org.junit.Assume.assumeTrue
@@ -32,6 +33,7 @@ import java.io.File
  * small, small and taller, wide and short, wide and medium, big, and tall and narrow — over a
  * wallpaper-like background. Drawn as Android draws a widget (the RemoteViews it becomes).
  */
+@OptIn(androidx.glance.ExperimentalGlanceApi::class)
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(application = Application::class, sdk = [34], qualifiers = "w400dp-h820dp-xxhdpi")
@@ -84,7 +86,7 @@ class WidgetShots {
         val density = context.resources.displayMetrics.density
         val views = kotlinx.coroutines.runBlocking { TestWidget(style).compose(context, size = DpSize(w.dp, h.dp)) }
         val parent = FrameLayout(context)
-        val view: View = views.apply(context, parent)
+        val view: View = views.apply(context, parent) as View
         val wpx = (w * density).toInt()
         val hpx = (h * density).toInt()
         view.measure(View.MeasureSpec.makeMeasureSpec(wpx, View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec(hpx, View.MeasureSpec.EXACTLY))
