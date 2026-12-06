@@ -184,6 +184,10 @@ class PlaybackService : MediaLibraryService() {
                 else -> "?"
             }
             com.rubengb.kalena.widget.widgetLog(this, "Widget: botón «$what» recibido (canción: ${player.currentMediaItem?.mediaMetadata?.title ?: "ninguna"}, sonando: ${player.isPlaying})")
+            // And what came of it, a moment later.
+            android.os.Handler(mainLooper).postDelayed({
+                com.rubengb.kalena.widget.widgetLog(this, "Widget: después — canción: ${player.currentMediaItem?.mediaMetadata?.title ?: "ninguna"}, sonando: ${player.isPlaying}")
+            }, 3_000)
         }
         return super.onStartCommand(intent, flags, startId)
     }

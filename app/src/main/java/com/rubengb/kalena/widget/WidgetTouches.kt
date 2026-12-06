@@ -36,7 +36,12 @@ internal object WidgetTouches {
         return actionStartService(intent, isForegroundService = foreground)
     }
 
-    fun playPause(context: Context, playing: Boolean) = mediaButton(context, KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE, foreground = !playing)
+    /**
+     * In the foreground only when there is something to bring back (something played before):
+     * started in the foreground with nothing to play, Android closes Kalena (review).
+     */
+    fun playPause(context: Context, playing: Boolean) =
+        mediaButton(context, KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE, foreground = !playing && WidgetStore.song(context) != null)
     fun next(context: Context) = mediaButton(context, KeyEvent.KEYCODE_MEDIA_NEXT, foreground = false)
     fun previous(context: Context) = mediaButton(context, KeyEvent.KEYCODE_MEDIA_PREVIOUS, foreground = false)
 
@@ -52,11 +57,13 @@ internal object WidgetTouches {
 /**
  * Starts a playlist from the widget without opening Kalena: no window of its own (transparent), it
  * stays only until the playlist is playing (Kalena is "in use" meanwhile, so Android lets the player
- * start), five seconds at most.
+ * start), twelve seconds at most.
  */
 class WidgetPlayActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        // Made again (the screen turned): the first one already started it.
+        if (savedInstanceState != null) return finishQuietly()
         val id = intent.getStringExtra(EXTRA_ID)
         val name = intent.getStringExtra(EXTRA_NAME)
         val app = applicationContext as? KalenaApp
@@ -85,8 +92,9 @@ class WidgetPlayActivity : Activity() {
                 runOnUiThread { finishQuietly() }
             }
         }
-        // Never stays: five seconds at most.
-        window.decorView.postDelayed({ finishQuietly() }, 5_000)
+        // Never stays: twelve seconds at most (reading the playlist and connecting can take a while,
+        // and it must stay until the music starts).
+        window.decorView.postDelayed({ finishQuietly() }, 12_000)
     }
 
     private fun finishQuietly() {

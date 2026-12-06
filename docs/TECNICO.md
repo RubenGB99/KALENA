@@ -332,6 +332,12 @@ ver la lista de comprobación manual más abajo.
   - Playlists: `WidgetPlayActivity`, transparente y sin animación: carga la playlist, la pone a
     sonar y se cierra (5 s como mucho), para que Android deje arrancar la música con Kalena «en uso».
   - `ControlAction` y `PlayPlaylistAction` se quedan sin usar.
+  - Revisión independiente hecha y arreglada: reproducir en primer plano solo si algo sonó antes
+    (en primer plano sin nada que reproducir, Android cierra la app); la pantalla invisible aguanta
+    hasta 12 s y no repite al girar; el registro apunta también qué pasó 3 s después. Conocido:
+    con el proceso muerto en pausa, «siguiente/anterior» pueden no llegar (Android no deja arrancar
+    el servicio en segundo plano); dos toques muy seguidos en reproducir, Media3 los toma como
+    «siguiente» (como un mando de auriculares).
 
 ## 3.6.36 — Canciones añadidas, al principio en «Orden personalizado» (Jorge, 6-dic)
 - La 3.6.35 entendió mal a Jorge y las ponía al final siempre. Lo que pidió (21:00): «al principio,
