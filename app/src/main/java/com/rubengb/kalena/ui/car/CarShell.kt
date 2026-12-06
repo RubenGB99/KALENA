@@ -50,6 +50,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
@@ -101,7 +102,8 @@ fun CarShell(
     // The background first, under the system bars' sides too (a notch or side buttons).
     Row(Modifier.fillMaxSize().background(background).then(modifier)) {
         CarRail(navigator, tabRoute = if (onProfile) null else tabRoute ?: lastTab, onProfile = onProfile)
-        Box(Modifier.weight(1f).fillMaxHeight()) {
+        // Clipped: Sonando's glows never spill over the side bar.
+        Box(Modifier.weight(1f).fillMaxHeight().clipToBounds()) {
             val mini = miniVisible && !onNowPlaying
             val bottom = if (mini) MINI_PLAYER_HEIGHT + MINI_MARGIN * 2 else 0.dp
             content(PaddingValues(bottom = bottom + navBottom))
