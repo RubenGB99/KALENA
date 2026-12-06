@@ -4,6 +4,11 @@
 > `CLAUDE.md` §0). Lee primero `CLAUDE.md` (manda) y luego esto. Siempre en español, sin jerga.
 
 ## 0. Ahora (6-dic)
+- **3.6.36 publicada** (PR #387, publicación run 47702147874): canciones añadidas al principio solo
+  en «Orden personalizado» (de una en una); hasta 6 en «A continuación» del widget; los toques del
+  widget se apuntan en «Registro del sonido» (`widgetLog`). **Esperando el registro de Jorge**: los
+  botones y playlists del widget no hacen nada (abierta, cerrada o en segundo plano, y ya antes de
+  la 3.6.35). Si no aparece «Widget: tocado…», el toque no llega a Kalena.
 - **3.6.35 publicada** (6-dic, PR #386, publicación run 47685874232): widget que llena su espacio
   con el aspecto de Galaxy o Material (`widget/WidgetLayout.kt`, capturas `widget/WidgetShots`
   redondeadas a mano) y las canciones añadidas a una playlist al final. Sin comprobar en los
