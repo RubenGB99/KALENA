@@ -22,7 +22,7 @@ import java.util.concurrent.atomic.AtomicInteger
  * in Jellyfin (for this user: «Reproducciones», «Más escuchadas», «Escuchado recientemente») and
  * Kalena's own listening history (Kalena Recap) emptied on every device. Runs in the app's scope,
  * so leaving Ajustes does not stop it. 3.6.45 (Jorge, 7-dic): as many times as wanted (it was once
- * only), and the artists and albums with a count of their own too.
+ * only); the artists go to 0 with it (Kalena counts them from its history).
  */
 class PlaysReset(
     private val api: JellyfinApi,
@@ -52,15 +52,10 @@ class PlaysReset(
         _progress.value = Progress(0, 0, running = true)
         try {
             val userId = session.activeSession()?.userId ?: error("Sin sesión")
-            // Artists and albums are extra: if Jellyfin will not list them, the songs still go.
-            val more = try {
-                played(userId, ItemQuery.MUSIC_ARTIST, ItemQuery.MUSIC_ALBUM)
-            } catch (e: CancellationException) {
-                throw e
-            } catch (_: Exception) {
-                emptyList()
-            }
-            val ids = played(userId, ItemQuery.AUDIO) + more
+            // Only songs: Jellyfin counts plays per song (an artist's or album's own count never
+            // moves, and marking them does nothing more — review); the artists' counts Kalena shows
+            // come from its history, emptied below.
+            val ids = played(userId, ItemQuery.AUDIO)
             val done = AtomicInteger(0)
             val failed = AtomicInteger(0)
             _progress.value = Progress(0, ids.size, running = true)
@@ -116,7 +111,7 @@ class PlaysReset(
         start = 0
         while (true) {
             val page = api.items(
-                ItemQuery(userId).types(*types).recursive().sort(ItemQuery.PLAY_COUNT, descending = true).userData().page(start, PAGE).build(),
+                ItemQuery(userId).types(*types).recursive().sort(ItemQuery.PLAY_COUNT, "SortName", descending = true).userData().page(start, PAGE).build(),
             )
             val counted = page.items.filter { (it.userData?.playCount ?: 0) > 0 }
             counted.forEach { ids += it.id }

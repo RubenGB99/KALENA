@@ -337,9 +337,10 @@ ver la lista de comprobación manual más abajo.
 - Reiniciar reproducciones (Jorge: «un botón para poner el contador… a 0», todo de golpe en Ajustes y
   borrando también el historial de Kalena): `PlaysReset` ya existía (Rubén, 15-oct) pero era de una
   vez (`playsResetDone`, el botón desaparecía). Ahora siempre está (Galaxy y Material comparten
-  `SettingsScreen`), cada uso pone una marca nueva (`ListeningLogSync.resetEverywhere`) y además de
-  las canciones marca como no escuchados los artistas y álbumes con reproducciones (`played(types)`,
-  sin parar si Jellyfin no los lista). «Reproducciones reiniciadas» se dice una vez (`announced`).
+  `SettingsScreen`), cada uso pone una marca nueva (`ListeningLogSync.resetEverywhere`)  Solo canciones en
+  Jellyfin (cuenta por canción; los artistas de Kalena salen del historial, que se borra); al
+  terminar también se olvida el historial en memoria (`ListeningHistory.forget`, las estadísticas
+  ya no enseñan lo viejo hasta 5 min). «Reproducciones reiniciadas» se dice una vez (`announced`).
   `AppSettings.playsResetDone` queda sin uso.
 
 ## 3.6.40 — Widget como el de Spotify (Jorge, 6-dic, comparación lado a lado)

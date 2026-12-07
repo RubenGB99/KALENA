@@ -311,10 +311,11 @@ class AppContainer(private val app: Application) {
             owner = { sessionManager.activeSession()?.userId },
         )
     }
-    /** «Reiniciar reproducciones»: Jellyfin's play counts and Kalena's history, once (Ajustes). */
+    /** «Reiniciar reproducciones»: Jellyfin's play counts and Kalena's history (Ajustes, as often as wanted). */
     val playsReset by lazy {
         com.rubengb.kalena.data.recap.PlaysReset(api, sessionManager, listeningLogSync, appScope) {
             appScope.launch { library.invalidate() }
+            appScope.launch { listeningHistory.forget() }
         }
     }
     /** «Separar colaboraciones»: one artist per name in Jellyfin (Ajustes, administrators). */
