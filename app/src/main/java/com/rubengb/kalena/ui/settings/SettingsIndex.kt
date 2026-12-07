@@ -140,7 +140,7 @@ object SettingsIndex {
         SettingsEntry(CONNECTION, "Servidor", "Elegir dirección", "Cuál usar: la de casa, la exterior o la que responda."),
         SettingsEntry(CONNECTION, "Servidor", "Servidor", "El nombre de tu servidor de Jellyfin."),
         SettingsEntry(CONNECTION, "Servidor", "Últimos intentos de conexión", "Qué dirección se probó, qué pasó y cuánto tardó. Sirve para ver por qué no conecta."),
-        SettingsEntry(CONNECTION, "Reproducciones", "Reiniciar todas las reproducciones", "Pone a cero las reproducciones y el Kalena Recap. Solo se puede hacer una vez.", shown = { !it.settings.playsResetDone }),
+        SettingsEntry(CONNECTION, "Reproducciones", "Reiniciar todas las reproducciones", "Pone a 0 las reproducciones de canciones y artistas y borra el historial de Kalena (estadísticas y Kalena Recap)."),
         // Acerca de Kalena
         SettingsEntry(ABOUT, "Kalena", "Versión", "La versión de Kalena que tienes."),
         SettingsEntry(ABOUT, "Kalena", "Créditos", "RubenGB y JorgeLion"),

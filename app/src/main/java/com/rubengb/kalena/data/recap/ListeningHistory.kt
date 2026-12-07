@@ -45,6 +45,12 @@ class ListeningHistory(
         readAt = now
     }
 
+    /** Forgets what was read (after «Reiniciar reproducciones»: the stats must not show the old listens). */
+    suspend fun forget() = mutex.withLock {
+        _snapshot.value = null
+        readAt = 0L
+    }
+
     companion object {
         /** Kalena's listening history began in 2025 (as [ListeningLogSync]'s first month). */
         const val FIRST_YEAR = 2025

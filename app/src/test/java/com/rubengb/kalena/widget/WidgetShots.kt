@@ -97,7 +97,13 @@ class WidgetShots {
             val bmp = Bitmap.createBitmap(wpx + margin * 2, hpx + margin * 2, Bitmap.Config.ARGB_8888)
             val canvas = Canvas(bmp)
             // A wallpaper as Jorge's (sea blue to sunset), so the corners and the colours are seen.
-            canvas.drawPaint(Paint().apply { shader = LinearGradient(0f, 0f, 0f, bmp.height.toFloat(), 0xFF3E7FA8.toInt(), 0xFFE9A36B.toInt(), Shader.TileMode.CLAMP) })
+            canvas.drawPaint(Paint().apply { shader = LinearGradient(0f, 0f, 0f, bmp.height.toFloat(), 0xFF4A86A8.toInt(), 0xFF6FA0B0.toInt(), Shader.TileMode.CLAMP) })
+            // Palm leaves as his (violet strokes), so what shows through a see-through background is seen.
+            val leaf = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xFF3A3570.toInt(); strokeWidth = bmp.width / 28f; strokeCap = Paint.Cap.ROUND }
+            for (i in 0 until 9) {
+                val x0 = bmp.width * (0.55f + i * 0.06f)
+                canvas.drawLine(bmp.width * 0.95f, bmp.height * 0.1f, x0 - bmp.width * 0.5f, bmp.height * (0.05f + i * 0.09f), leaf)
+            }
             canvas.translate(margin.toFloat(), margin.toFloat())
             view.draw(canvas)
             return bmp
@@ -152,6 +158,8 @@ class WidgetShots {
         assumeTrue(System.getProperty("shots") != null)
         fill()
         shot(style, "widget_${tag}_2x2", 170, 170)
+        // Jorge's, from his phone (7-dic).
+        shot(style, "widget_${tag}_2x2_jorge", 140, 165)
         shot(style, "widget_${tag}_3x2", 230, 160)
         shot(style, "widget_${tag}_4x1", 360, 110)
         shot(style, "widget_${tag}_4x2", 360, 200)
@@ -166,5 +174,6 @@ class WidgetShots {
     }
 
     @Test fun galaxy() = all(WidgetStyle.GALAXY, "galaxy")
+
     @Test fun material() = all(WidgetStyle.MATERIAL, "material")
 }

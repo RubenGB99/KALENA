@@ -320,9 +320,9 @@ private fun SettingsCategoryScreen(category: SettingsCategory, contentPadding: P
             title = { Text("¿Reiniciar todas las reproducciones?") },
             text = {
                 Text(
-                    "Todas tus canciones volverán a 0 reproducciones en Jellyfin («Reproducciones», «Más escuchadas» y «Escuchado recientemente» quedan vacíos) " +
-                        "y se borrará el historial de Kalena con el que se hace el Kalena Recap, en todos tus dispositivos. " +
-                        "Tu música, playlists y favoritos no se tocan. No se puede deshacer, y este botón desaparecerá.",
+                    "Todas tus canciones y artistas volverán a 0 reproducciones en Jellyfin («Reproducciones», «Más escuchadas» y «Escuchado recientemente» quedan vacíos) " +
+                        "y se borrará el historial de Kalena (estadísticas, «En este día» y Kalena Recap), en todos tus dispositivos. " +
+                        "Tu música, playlists y favoritos no se tocan. No se puede deshacer.",
                 )
             },
             confirmButton = {
@@ -832,19 +832,16 @@ private fun SettingsCategoryScreen(category: SettingsCategory, contentPadding: P
                             SettingNote("⚠ La dirección exterior usa HTTP sin cifrar: tu token de Jellyfin y tu música viajan sin protección por Internet. Se recomienda HTTPS (por ejemplo con un proxy inverso).")
                         }
                     }
-                    // «Reiniciar reproducciones» (Rubén, 15-oct): once; then the button is gone for
-                    // good, also on the other devices (Jellyfin keeps that it was done).
+                    // «Reiniciar reproducciones» (Rubén, 15-oct; 3.6.45, Jorge, 7-dic: always there,
+                    // as many times as wanted — it was once only).
                     val reset by container.playsReset.progress.collectAsStateWithLifecycle()
-                    LaunchedEffect(s.playsResetDone) {
-                        if (!s.playsResetDone && container.playsReset.done()) update { it.copy(playsResetDone = true) }
-                    }
                     LaunchedEffect(reset?.ok) {
-                        if (reset?.ok == true && !s.playsResetDone) {
-                            update { it.copy(playsResetDone = true) }
+                        if (reset?.ok == true && !container.playsReset.announced) {
+                            container.playsReset.announced = true
                             messenger.show("Reproducciones reiniciadas")
                         }
                     }
-                    if (!s.playsResetDone) SettingsGroup("Reproducciones") {
+                    SettingsGroup("Reproducciones") {
                         run {
                             val r = reset
                             SettingClick(
@@ -855,7 +852,7 @@ private fun SettingsCategoryScreen(category: SettingsCategory, contentPadding: P
                                     r?.running == true && r.total == 0 -> "Buscando las canciones escuchadas…"
                                     r?.running == true -> "Reiniciando… No hace falta quedarse en esta pantalla."
                                     r?.error != null -> r.error
-                                    else -> "Pone a cero las reproducciones y el Kalena Recap. Solo se puede hacer una vez."
+                                    else -> "Pone a 0 las reproducciones de canciones y artistas y borra el historial de Kalena (estadísticas y Kalena Recap)."
                                 },
                             )
                         }

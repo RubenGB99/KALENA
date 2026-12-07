@@ -367,7 +367,7 @@ data class AppSettings(
     val artistVideoPhone: Boolean = false,
     /** «Estilo del reproductor»: Inmersivo by default, so nobody finds the screen changed. */
     val playerStyle: PlayerStyle = PlayerStyle.IMMERSIVE,
-    /** «Reiniciar reproducciones» was done (here or on another device): its button is gone for good. */
+    /** Unused since 3.6.45 (the reset can be done again; it was once only). */
     val playsResetDone: Boolean = false,
     /** Administrators: Apple Music's artist photos and logos kept up to date in Jellyfin (weekly and on each artist's page). */
     val appleSync: Boolean = true,

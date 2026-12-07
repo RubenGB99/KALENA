@@ -98,9 +98,10 @@ internal object WidgetStore {
     private val decoded = java.util.concurrent.ConcurrentHashMap<String, Pair<Pair<Long, Long>, Bitmap>>()
 
     /**
-     * Galaxy's background (3.6.35): Galaxia's black with three soft glows in the colours of the cover
-     * saved for the widget (neutral ones before anything played), drawn once per cover. Widgets
-     * cannot draw gradients, so it goes as a picture behind.
+     * Galaxy's background: Galaxia's black with three soft glows in the colours of the cover saved
+     * for the widget (neutral ones before anything played), drawn once per cover. 3.6.41 (Jorge,
+     * 7-dic, chose «Galaxia» of three proposals — Galaxia, a glass veil, the cover blurred): the
+     * glows brighter, as the player's. Widgets cannot draw gradients, so it goes as a picture.
      */
     fun galaxyBackdrop(context: Context): Bitmap? {
         val file = coverFile(context)
@@ -128,7 +129,8 @@ internal object WidgetStore {
         val spots = listOf(
             Triple(0.18f, 0.12f, 0.78f), Triple(0.92f, 0.38f, 0.66f), Triple(0.38f, 1.0f, 0.74f),
         )
-        val strength = listOf(0.62f, 0.5f, 0.42f)
+        // Brighter since 3.6.41 (were 0.62, 0.5 and 0.42).
+        val strength = listOf(0.85f, 0.7f, 0.6f)
         spots.forEachIndexed { i, (x, y, r) ->
             val c = colours.getOrElse(i) { colours.first() }
             fun a(f: Float) = android.graphics.Color.argb((255 * strength[i] * f).toInt(), android.graphics.Color.red(c), android.graphics.Color.green(c), android.graphics.Color.blue(c))
