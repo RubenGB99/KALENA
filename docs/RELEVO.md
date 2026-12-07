@@ -3,7 +3,15 @@
 > Para la sesión de Claude Code que siga, que continúa **Leo** (decide sobre todo Kalena, ver
 > `CLAUDE.md` §0). Lee primero `CLAUDE.md` (manda) y luego esto. Siempre en español, sin jerga.
 
-## 0. Ahora (6-dic)
+## 0. Ahora (7-dic)
+- **3.6.40 publicada** (7-dic, PR #388, publicación run 47723342935; incluye la 3.6.37): widget como
+  el de Spotify (playlists a lo ancho abajo) y los botones arreglados (en el Samsung de Jorge,
+  Android 17, los toques por `actionRunCallback` no llegaban: ahora botones de medios al servicio y
+  las playlists por `WidgetPlayActivity`). **Sin comprobar en su móvil**: que suenen los botones y
+  las playlists; si fallan, pedirle el «Registro del sonido».
+- **Próxima actualización (Jorge, 6-dic, «todavía no hagas nada»; preguntarle los detalles antes):**
+  elegir en qué modos salen las playlists; en el coche, otra vista de Playlists y Biblioteca (solo
+  álbumes y artistas), quitar «Letra» y cambios en Radio.
 - **3.6.36 publicada** (PR #387, publicación run 47702147874): canciones añadidas al principio solo
   en «Orden personalizado» (de una en una); hasta 6 en «A continuación» del widget; los toques del
   widget se apuntan en «Registro del sonido» (`widgetLog`). **Esperando el registro de Jorge**: los
