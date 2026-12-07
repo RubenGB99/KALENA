@@ -97,19 +97,26 @@ tablet». Cada cambio, antes de enseñárselo:
   responder a otra pregunta tampoco.
 - **Presupuesto de Actions recortado** (Rubén, 30-nov: «optimizar el uso lo máximo»). Desde la
   3.6.10 `android.yml` solo corre a mano (ni push ni PR lanzan nada), un run nuevo de la misma rama
-  para el anterior (las pruebas en dos a la vez apagaron la máquina de GitHub: una sola tanda). Una versión = **dos runs como
-  mucho**:
-  1. Comprobar en la rama: `gh workflow run android.yml -R RubenGB99/KALENA --ref <rama>`
-     (compila móvil, reloj y versión firmable, y pasa la suite). Arreglar y repetir solo si falla.
+  para el anterior (las pruebas en dos a la vez apagaron la máquina de GitHub: una sola tanda).
+  **El 7-dic se acabó el presupuesto del mes** (52 runs en 7 días a ~75 min cada uno; el plan da
+  unos 2.000 min). Desde entonces (Jorge, 7-dic, «sí» a recortar) hay dos comprobaciones:
+  - **Ligera** (por defecto, ~20-25 min): la suite sin `*Shots` ni `FrameAudit` (`-Plight`), sin
+    versión firmable ni reloj. Para el día a día, con `-f shots='<clases>'` para sacar solo las
+    capturas de lo tocado. **Juntar cambios y enseñar capturas de una tanda**, no un run por retoque.
+  - **Completa** (`-f completa=true`, ~75 min): todo (capturas y auditorías de toda la app, versión
+    firmable y reloj). **Una por versión, justo antes de publicar**, con el código definitivo.
+  Una versión = **pocas ligeras, una completa y la de publicar**:
+  1. Comprobar en la rama: `gh workflow run android.yml -R RubenGB99/KALENA --ref <rama>` (ligera)
+     y, con todo listo, `... -f completa=true`. Arreglar y repetir solo si falla.
   2. Publicar (con el OK de Leo): mirar si hay commits de Leo en `main`; que la rama esté al día con
      `main` (mismo código que lo probado); fusionar el PR
      (`gh api -X PUT repos/RubenGB99/KALENA/pulls/N/merge -f merge_method=merge`); lanzar
      `gh workflow run android.yml -R RubenGB99/KALENA --ref main -f publish_release=true -f skip_tests=true`
-     (`skip_tests` solo si el paso 1 pasó con ese mismo código); vigilar los pasos (Refuse / Sign /
+     (`skip_tests` solo si la completa del paso 1 pasó con ese mismo código); vigilar los pasos (Refuse / Sign /
      Release notes / Publish release / Publish watch APK); anotar en `docs/CONTEXTO.md` «X (…,
      publicada con el OK de Leo, PR #…, run …)».
 - Nada de flujos de prueba ni capturas en GitHub si se puede evitar: capturas y suites sueltas, en
-  la sesión (`--no-daemon`, por clases). Si la sesión no puede compilar, un solo run del paso 1.
+  la sesión (`--no-daemon`, por clases). Si la sesión no puede compilar, ligeras en GitHub y una completa al final.
 - **No hacer APK de prueba** (9-nov).
 - GraphQL de GitHub bloqueado desde las sesiones: usar REST (`gh api`).
 
