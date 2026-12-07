@@ -4,7 +4,8 @@
       "version": "3.6.41",
       "date": "2026-12-07",
       "changes": [
-        { "type": "mejora", "text": "Widget pequeño: la canción en grande con su artista y su portada, anterior y siguiente junto a reproducir, la portada ocupa el hueco que quedaba vacío y la K más pequeña" }
+        { "type": "mejora", "text": "Widget pequeño: la canción en grande con su artista y su portada, anterior y siguiente junto a reproducir, la portada ocupa el hueco que quedaba vacío y la K más pequeña" },
+        { "type": "cambio", "text": "Widget en Galaxy con fondo de cristal: toma los colores de tu fondo de pantalla, oscurecidos, como los widgets de Samsung" }
       ]
     },
     {

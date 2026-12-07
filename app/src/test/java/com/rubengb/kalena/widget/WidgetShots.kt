@@ -62,6 +62,8 @@ class WidgetShots {
     }
 
     private fun fill(playing: Boolean = true) {
+        // Jorge's wallpaper (7-dic): sea blue, the palms' violet and the faces' warm tone.
+        WidgetStore.wallpaperOverride = listOf(0xFF4A86A8.toInt(), 0xFF3A3570.toInt(), 0xFFB0705A.toInt())
         WidgetStore.saveBitmap(WidgetStore.coverFile(context), art(28f))
         WidgetStore.saveBitmap(WidgetStore.contextCoverFile(context), art(300f))
         val lists = listOf("RadioFest" to 300f, "Mi Música" to 330f, "ClassicFest" to 270f, "Verano 2026" to 20f, "Para el coche" to 200f)
@@ -97,7 +99,7 @@ class WidgetShots {
             val bmp = Bitmap.createBitmap(wpx + margin * 2, hpx + margin * 2, Bitmap.Config.ARGB_8888)
             val canvas = Canvas(bmp)
             // A wallpaper as Jorge's (sea blue to sunset), so the corners and the colours are seen.
-            canvas.drawPaint(Paint().apply { shader = LinearGradient(0f, 0f, 0f, bmp.height.toFloat(), 0xFF3E7FA8.toInt(), 0xFFE9A36B.toInt(), Shader.TileMode.CLAMP) })
+            canvas.drawPaint(Paint().apply { shader = LinearGradient(0f, 0f, 0f, bmp.height.toFloat(), 0xFF4A86A8.toInt(), 0xFF6FA0B0.toInt(), Shader.TileMode.CLAMP) })
             canvas.translate(margin.toFloat(), margin.toFloat())
             view.draw(canvas)
             return bmp

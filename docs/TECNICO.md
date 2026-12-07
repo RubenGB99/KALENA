@@ -327,6 +327,12 @@ ver la lista de comprobación manual más abajo.
   ancho (antes 150); la portada crece hasta lo que queda (alto libre y ancho junto al logo) cuando
   debajo no cabe nada más (≥ 56 dp), si cabe se queda como antes; logo de 30 a 22 dp. Captura nueva
   `widget_*_2x2_jorge` (140×165) en `WidgetShots`.
+- Galaxy «estilo Cristal» (Jorge, con los widgets de Samsung de modelo): `WidgetStore.galaxyBackdrop`
+  pinta `drawGlass` con `WallpaperManager.getWallpaperColors` (sin permisos; API 27+): degradado de
+  los dos primeros colores oscurecidos (valor ≤ 0,5), el tercero como brillo abajo y una luz suave
+  arriba. Sin colores del fondo, el de antes con los de la portada. No se blurea el fondo real (un
+  widget no puede) y no se repinta al cambiar de fondo hasta que cambia algo del widget.
+  `wallpaperOverride` para las capturas.
 
 ## 3.6.40 — Widget como el de Spotify (Jorge, 6-dic, comparación lado a lado)
 - `WidgetLayout.Wide` reparte el alto como Spotify: abajo las playlists, tantas por fila como haya
