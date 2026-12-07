@@ -10,7 +10,7 @@ versión y lo que cambia, sin detalles técnicos.
 - La canción en grande y el artista debajo, con la portada de la canción.
 - Anterior y siguiente junto a reproducir; la portada llena el hueco que quedaba; la K más pequeña.
 - En Galaxy, el fondo que elegiste («Galaxia»): las luces de la portada más vivas y un borde fino.
-- «Reiniciar todas las reproducciones» (Ajustes → Conexión): ya se puede usar siempre, pone a 0
+- «Reiniciar todas las reproducciones» (Ajustes → Servidor): ya se puede usar siempre, pone a 0
   canciones y artistas y borra las estadísticas de Kalena.
 
 ### 3.6.40 — Widget como el de Spotify (6-dic)
