@@ -98,78 +98,20 @@ internal object WidgetStore {
     private val decoded = java.util.concurrent.ConcurrentHashMap<String, Pair<Pair<Long, Long>, Bitmap>>()
 
     /**
-     * Galaxy's background. 3.6.41 (Jorge, 7-dic: «cambiar el fondo», a glass as Samsung's; a widget
-     * cannot blur what is behind it, so «otro estilo acorde con el lenguaje de diseño de Galaxy»):
-     * three proposals from Galaxy's own pieces, [GalaxyBackground]. Drawn once per cover.
+     * Galaxy's background: Galaxia's black with three soft glows in the colours of the cover saved
+     * for the widget (neutral ones before anything played), drawn once per cover. 3.6.41 (Jorge,
+     * 7-dic, chose «Galaxia» of three proposals — Galaxia, a glass veil, the cover blurred): the
+     * glows brighter, as the player's. Widgets cannot draw gradients, so it goes as a picture.
      */
     fun galaxyBackdrop(context: Context): Bitmap? {
         val file = coverFile(context)
-        val variant = galaxyBackground
-        val stamp = (if (file.exists()) file.lastModified() to file.length() else 0L to 0L).let { (a, b) -> a to (b * 8 + variant.ordinal) }
+        val stamp = if (file.exists()) file.lastModified() to file.length() else 0L to 0L
         backdrop?.let { (at, bmp) -> if (at == stamp) return bmp }
-        val art = bitmap(file)
-        val glows = art?.let { runCatching { com.rubengb.kalena.ui.theme.extract(it).glows }.getOrNull() }
+        val glows = bitmap(file)?.let { runCatching { com.rubengb.kalena.ui.theme.extract(it).glows }.getOrNull() }
             ?: com.rubengb.kalena.ui.theme.GalaxyNeutral
-        val colours = glows.map { it.toArgbInt() }
-        val bmp = runCatching {
-            when (variant) {
-                GalaxyBackground.GALAXIA -> drawBackdrop(colours, strong = true)
-                GalaxyBackground.CRISTAL -> drawVeil(colours)
-                GalaxyBackground.PORTADA -> art?.let { drawBlurredCover(it) } ?: drawBackdrop(colours, strong = true)
-            }
-        }.getOrNull() ?: return null
+        val bmp = runCatching { drawBackdrop(glows.map { it.toArgbInt() }) }.getOrNull() ?: return null
         backdrop = stamp to bmp
         return bmp
-    }
-
-    /** The three proposals for Jorge (7-dic). */
-    enum class GalaxyBackground {
-        /** Galaxia as the player: black and the cover's three glows, brighter. */
-        GALAXIA,
-        /** The glass of Galaxy's bars (One UI): a dark veil the wallpaper shows through, a hint of the cover. */
-        CRISTAL,
-        /** The cover itself, very blurred and darkened. */
-        PORTADA,
-    }
-
-    /** Which one is drawn (the shots draw each). */
-    @Volatile internal var galaxyBackground: GalaxyBackground = GalaxyBackground.GALAXIA
-
-    private fun drawVeil(colours: List<Int>): Bitmap {
-        val size = BACKDROP_PX
-        val f = size.toFloat()
-        val bmp = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
-        val canvas = android.graphics.Canvas(bmp)
-        canvas.drawColor(android.graphics.Color.argb(184, 24, 24, 30))
-        val c = colours.first()
-        canvas.drawPaint(android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
-            shader = android.graphics.RadialGradient(
-                f * 0.15f, 0f, f * 0.9f,
-                intArrayOf(android.graphics.Color.argb(70, android.graphics.Color.red(c), android.graphics.Color.green(c), android.graphics.Color.blue(c)), 0),
-                floatArrayOf(0f, 1f), android.graphics.Shader.TileMode.CLAMP,
-            )
-        })
-        topLight(canvas, f)
-        return bmp
-    }
-
-    private fun drawBlurredCover(cover: Bitmap): Bitmap {
-        val size = BACKDROP_PX
-        // Down to a few pixels and up again, smoothed: a strong, cheap blur.
-        val tiny = Bitmap.createScaledBitmap(cover, 6, 6, true)
-        val mid = Bitmap.createScaledBitmap(tiny, 24, 24, true)
-        val bmp = Bitmap.createScaledBitmap(mid, size, size, true).copy(Bitmap.Config.ARGB_8888, true)
-        val canvas = android.graphics.Canvas(bmp)
-        canvas.drawColor(android.graphics.Color.argb(120, 8, 8, 12))
-        topLight(canvas, size.toFloat())
-        return bmp
-    }
-
-    /** A faint light from the top, as Galaxy's glass catches it. */
-    private fun topLight(canvas: android.graphics.Canvas, f: Float) {
-        canvas.drawPaint(android.graphics.Paint().apply {
-            shader = android.graphics.LinearGradient(0f, 0f, 0f, f * 0.45f, android.graphics.Color.argb(20, 255, 255, 255), 0, android.graphics.Shader.TileMode.CLAMP)
-        })
     }
 
     @Volatile private var backdrop: Pair<Pair<Long, Long>, Bitmap>? = null
@@ -179,7 +121,7 @@ internal object WidgetStore {
     )
 
     /** Where the three glows sit (a share of the size), how big and how strong: as Galaxia's pages. */
-    private fun drawBackdrop(colours: List<Int>, strong: Boolean = false): Bitmap {
+    private fun drawBackdrop(colours: List<Int>): Bitmap {
         val size = BACKDROP_PX
         val bmp = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
         val canvas = android.graphics.Canvas(bmp)
@@ -187,7 +129,8 @@ internal object WidgetStore {
         val spots = listOf(
             Triple(0.18f, 0.12f, 0.78f), Triple(0.92f, 0.38f, 0.66f), Triple(0.38f, 1.0f, 0.74f),
         )
-        val strength = if (strong) listOf(0.85f, 0.7f, 0.6f) else listOf(0.62f, 0.5f, 0.42f)
+        // Brighter since 3.6.41 (were 0.62, 0.5 and 0.42).
+        val strength = listOf(0.85f, 0.7f, 0.6f)
         spots.forEachIndexed { i, (x, y, r) ->
             val c = colours.getOrElse(i) { colours.first() }
             fun a(f: Float) = android.graphics.Color.argb((255 * strength[i] * f).toInt(), android.graphics.Color.red(c), android.graphics.Color.green(c), android.graphics.Color.blue(c))

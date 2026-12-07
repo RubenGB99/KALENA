@@ -175,21 +175,5 @@ class WidgetShots {
 
     @Test fun galaxy() = all(WidgetStyle.GALAXY, "galaxy")
 
-    /** 3.6.41, for Jorge: the three backgrounds proposed for Galaxy, at his size and two more. */
-    @Test fun galaxyBackgrounds() {
-        assumeTrue(System.getProperty("shots") != null)
-        fill()
-        try {
-            for (b in WidgetStore.GalaxyBackground.values()) {
-                WidgetStore.galaxyBackground = b
-                val tag = "fondo_" + b.name.lowercase()
-                shot(WidgetStyle.GALAXY, "widget_${tag}_2x2_jorge", 140, 165)
-                shot(WidgetStyle.GALAXY, "widget_${tag}_4x2", 360, 200)
-                shot(WidgetStyle.GALAXY, "widget_${tag}_4x4", 360, 420)
-            }
-        } finally {
-            WidgetStore.galaxyBackground = WidgetStore.GalaxyBackground.GALAXIA
-        }
-    }
     @Test fun material() = all(WidgetStyle.MATERIAL, "material")
 }
