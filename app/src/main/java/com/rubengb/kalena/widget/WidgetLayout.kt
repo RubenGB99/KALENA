@@ -225,8 +225,8 @@ internal object WidgetLayout {
         val name = song?.title ?: "Kalena"
         val sub = song?.artist ?: "Toca para empezar"
         val textsDp = line(titleSp, fs) + line(titleSp * 0.8f, fs)
-        // Previous and next from 110 (Jorge, 7-dic: at his 2x2 only play was there).
-        val withSides = w >= 110
+        // Previous and next from 100 inside (Jorge, 7-dic: at his 2x2 only play was there).
+        val withSides = w >= 100
         // Very short (one launcher row, independent review): no room for a cover — the name with the
         // logo, and play under it, all inside.
         if (h < textsDp + 8f + 36f + 30f) {
@@ -253,7 +253,7 @@ internal object WidgetLayout {
         // name and the buttons (play is the tallest, 1.2 buttons), at most half the width; too
         // short for a cover of 44, the buttons shrink first (squeezed, they came out as flat pills).
         val wanted = (w * 0.24f).coerceIn(38f, 52f)
-        val button = minOf(wanted, if (withSides) w / controlsWidth(look) else w, (h - textsDp - 16f - 44f) / 1.2f).coerceAtLeast(28f)
+        val button = minOf(wanted, if (withSides) w / controlsWidth(look) else w, (h - textsDp - 16f - 44f) / 1.2f).coerceAtLeast(if (withSides) 22f else 28f)
         val playH = if (withSides) button * 1.2f else button
         // The cover takes what would be left empty (Jorge, 7-dic: a hole between the names and the
         // buttons), up to the width beside the logo; with room for more below, as before.
