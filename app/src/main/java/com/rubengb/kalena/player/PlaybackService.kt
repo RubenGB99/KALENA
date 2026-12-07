@@ -172,6 +172,26 @@ class PlaybackService : MediaLibraryService() {
 
     override fun onGetSession(controllerInfo: MediaSession.ControllerInfo): MediaLibrarySession = session
 
+    // The widget's buttons arrive here as media keys (3.6.37); noted in «Registro del sonido».
+    override fun onStartCommand(intent: android.content.Intent?, flags: Int, startId: Int): Int {
+        if (intent?.getBooleanExtra(com.rubengb.kalena.widget.WidgetTouches.EXTRA_FROM_WIDGET, false) == true) {
+            @Suppress("DEPRECATION")
+            val key = intent.getParcelableExtra<android.view.KeyEvent>(android.content.Intent.EXTRA_KEY_EVENT)
+            val what = when (key?.keyCode) {
+                android.view.KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE -> "reproducir/pausa"
+                android.view.KeyEvent.KEYCODE_MEDIA_NEXT -> "siguiente"
+                android.view.KeyEvent.KEYCODE_MEDIA_PREVIOUS -> "anterior"
+                else -> "?"
+            }
+            com.rubengb.kalena.widget.widgetLog(this, "Widget: botón «$what» recibido (canción: ${player.currentMediaItem?.mediaMetadata?.title ?: "ninguna"}, sonando: ${player.isPlaying})")
+            // And what came of it, a moment later.
+            android.os.Handler(mainLooper).postDelayed({
+                com.rubengb.kalena.widget.widgetLog(this, "Widget: después — canción: ${player.currentMediaItem?.mediaMetadata?.title ?: "ninguna"}, sonando: ${player.isPlaying}")
+            }, 3_000)
+        }
+        return super.onStartCommand(intent, flags, startId)
+    }
+
     override fun onTaskRemoved(rootIntent: Intent?) {
         if (!player.playWhenReady || player.mediaItemCount == 0) {
             saveNow()

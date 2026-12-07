@@ -321,6 +321,33 @@ ver la lista de comprobación manual más abajo.
 - Reproductor, controles y letras: campos de `AppSettings` leídos por `FullPlayer`, `PlayerControls`
   y `LyricsView`. Tema «Negro» (AMOLED) y color dinámico (Material You, Android 12+).; cabecera de artista (`HeroPhoto`): en móvil la cabecera toma la forma de la foto (`aspectRatio(shape.coerceIn(1/1,24, 1))`, la forma se lee al cargarla y hasta entonces se supone cuadrada), así la foto la llena entera y sin nada añadido; en tablet, si la foto mide menos de `WIDE_FIT_BELOW` 1,5 de ancho/alto (leído con `onPicture` de `Artwork` o `onSuccess` de Coil; hasta que carga se supone 16:9 para la ancha de Apple o el fondo de Jellyfin y 1 para la foto), se dibuja entera a todo el alto de la franja (`fillMaxHeight` + `aspectRatio`) con los lados fundidos (máscara `DstIn` en capa `Offscreen`), y a los lados `EdgeSides`: la foto leída a 200 px (`EDGE_SOURCE_PX`), y por cada fila el color medio de su 3 % exterior de cada lado (`EDGE_COLUMN`), promediado con 10 filas arriba y abajo (`EDGE_SMOOTH`; `edgeColours`, probado en `EdgeColoursTest`), pintado en rectángulos hasta el borde de la pantalla y bajo el borde fundido de la foto (`SIDE_FADE` 0,08 con curva de salida rápida); las anchas se recortan como antes (`WIDE_KEEP_TOP`); el degradado (`drawHeroFade`, en la capa propia de la cabecera): desde `SHADOW_FROM` 0,4 el color de la página con `BlendMode.Luminosity` (la foto baja a su luminosidad sin perder tono ni saturación) y desde `TINT_FROM` 0,75 el color de la página normal, ambos con smoothstep de `FADE_STEPS` 10 paradas (`smoothFrom`); sin `Luminosity` (antes de Android 10) solo el color de la página desde `FADE_FROM` 0,5
 
+## 3.6.40 — Widget como el de Spotify (Jorge, 6-dic, comparación lado a lado)
+- `WidgetLayout.Wide` reparte el alto como Spotify: abajo las playlists, tantas por fila como haya
+  (hasta 4–6 según el ancho), en cuadrados (como mucho el 42 % del alto, con nombre desde 56 dp);
+  encima «A continuación» si hay cola y la canción tiene al menos 96 dp; el resto, para la canción
+  (portada hasta 180 dp o el 36 % del ancho, centrada en su hueco). Sin franjas vacías.
+- `OneRow` (alto útil < 100 dp, el 4×1): portada, canción, reproducir, siguiente (desde 300 dp de
+  ancho) y logo en una línea.
+- `Playlists`: imágenes cuadradas (`size(tile)`) centradas en su celda.
+
+## 3.6.37 — Los toques del widget, por otro camino (Jorge, 6-dic)
+- El registro de la 3.6.36 (Samsung SM-S948B, Android 17) no tenía ni un «Widget: tocado»: los
+  `actionRunCallback` de Glance (un broadcast a su receptor) no llegaban nunca; abrir Kalena desde la
+  portada (`actionStartActivity`) sí. `widget/WidgetTouches.kt`:
+  - Botones: teclas multimedia al servicio (`actionStartService` con `ACTION_MEDIA_BUTTON` y su
+    `KeyEvent`), como los de la notificación de Media3; reproducir estando parado, en primer plano
+    (como Media3). Con la cola vacía, Media3 la recupera (`onPlaybackResumption`).
+    `PlaybackService.onStartCommand` lo apunta en el registro.
+  - Playlists: `WidgetPlayActivity`, transparente y sin animación: carga la playlist, la pone a
+    sonar y se cierra (5 s como mucho), para que Android deje arrancar la música con Kalena «en uso».
+  - `ControlAction` y `PlayPlaylistAction` se quedan sin usar.
+  - Revisión independiente hecha y arreglada: reproducir en primer plano solo si algo sonó antes
+    (en primer plano sin nada que reproducir, Android cierra la app); la pantalla invisible aguanta
+    hasta 12 s y no repite al girar; el registro apunta también qué pasó 3 s después. Conocido:
+    con el proceso muerto en pausa, «siguiente/anterior» pueden no llegar (Android no deja arrancar
+    el servicio en segundo plano); dos toques muy seguidos en reproducir, Media3 los toma como
+    «siguiente» (como un mando de auriculares).
+
 ## 3.6.36 — Canciones añadidas, al principio en «Orden personalizado» (Jorge, 6-dic)
 - La 3.6.35 entendió mal a Jorge y las ponía al final siempre. Lo que pidió (21:00): «al principio,
   no al final, y solo con Orden personalizado». `PlaylistRepository.addSongs` lee el orden elegido

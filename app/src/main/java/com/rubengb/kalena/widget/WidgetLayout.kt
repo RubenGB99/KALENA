@@ -101,47 +101,108 @@ internal object WidgetLayout {
     /** The three buttons' width, in buttons (Material's play is wider: 1.8). */
     private fun controlsWidth(look: WidgetLook) = (if (look.shapedPlay) 1.8f else 1.2f) + 2f + 0.4f
 
-    /** Wide: cover, song and buttons in a row; under them, what fits of «A continuación» and the playlists. */
+    /**
+     * Wide, as Spotify's (Jorge's comparison, 6-dic): the playlists at the bottom across the whole
+     * width, «A continuación» above them when there is a queue and room, and the rest of the height
+     * for the song — the cover as big as it fits, the letters and buttons with it, centred — so no
+     * empty band is left. One launcher row: everything in a single line.
+     */
     @Composable
     private fun Wide(look: WidgetLook, w: Float, h: Float, song: WidgetStore.Song?, playlists: List<WidgetStore.Playlist>, cover: Bitmap?, openPlayer: Action, openApp: Action) {
         val fs = LocalContext.current.resources.configuration.fontScale
-        // Short (one row): the cover as tall as the widget; taller, a third of the height (at most).
-        val short = h < 150
-        val coverDp = if (short) h.coerceIn(56f, 120f) else minOf(h * 0.34f, w * 0.32f).coerceIn(72f, 150f)
-        val titleSp = (coverDp / 6.2f).coerceIn(15f, if (short) 17f else 22f)
+        if (h < 100f) return OneRow(look, w, h, song, cover, openPlayer, openApp)
+        // The playlists: as many to a row as there are (up to what the width takes), squares.
+        val n = playlists.size
+        val perRow = minOf(n, (w / 80f).toInt().coerceIn(4, 6)).coerceAtLeast(1)
+        val names = true
+        val nameH = line(12f, fs)
+        // At most 40 % of the height for them (the song keeps the rest).
+        val bandMax = h * 0.42f
+        var tile = (w - perRow * TILE_GAP) / perRow
+        if (tile + nameH > bandMax) tile = bandMax - nameH
+        val showNames = names && tile >= 56f
+        val tileH = tile + if (showNames) nameH else 0f
+        val wantedRows = if (n == 0) 0 else (n + perRow - 1) / perRow
+        val headerMin = 96f
+        var rows = 0
+        if (tile >= 40f) {
+            rows = minOf(wantedRows, ((bandMax + TILE_GAP) / (tileH + TILE_GAP)).toInt().coerceAtLeast(0), 5)
+            if (rows == 0 && h - headerMin - GAP >= tileH) rows = 1
+        }
+        val bandH = if (rows > 0) rows * tileH + (rows - 1) * TILE_GAP + GAP else 0f
+        // «A continuación»: what fits between the song (at least [headerMin]) and the playlists.
+        val next = song?.upNext.orEmpty()
+        val nextHeader = line(13f, fs) + 6f
+        val nextRows = if (next.isEmpty() || h < NEXT_MIN_HEIGHT) 0
+            else ((h - headerMin - bandH - GAP - nextHeader) / (NEXT_ROW + 4f)).toInt().coerceIn(0, minOf(MAX_NEXT, next.size))
+        val nextH = if (nextRows > 0) nextHeader + nextRows * (NEXT_ROW + 4f) + GAP else 0f
+        val headerH = (h - bandH - nextH).coerceAtLeast(56f)
+        // The song in what is left: the cover as big as it fits.
+        val coverDp = minOf(headerH, w * 0.45f).coerceIn(56f, 190f)
+        val titleSp = (coverDp / 6.5f).coerceIn(15f, 24f)
         val ctxSp = if (look.contextUpper) 11f else titleSp * 0.6f
-        val showCtx = !short && song?.contextName != null
+        val showCtx = song?.contextName != null && headerH >= 110f
         val textsDp = (if (showCtx) line(ctxSp, fs) else 0f) + line(titleSp, fs) + line(titleSp * 0.78f, fs)
-        // Measured, not guessed (review): the buttons fit beside the cover and under the letters.
         val rightW = w - coverDp - 14f
-        val button = minOf((coverDp * 0.36f).coerceIn(34f, 54f), rightW / controlsWidth(look), (h - textsDp - 6f) / 1.42f).coerceAtLeast(26f)
-        val headerH = maxOf(coverDp, textsDp + button * 0.22f + button * 1.2f)
+        val button = minOf((coverDp * 0.34f).coerceIn(34f, 58f), rightW / controlsWidth(look), (headerH - textsDp - 6f) / 1.42f).coerceAtLeast(26f)
         Column(GlanceModifier.fillMaxSize()) {
-            Row(GlanceModifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                CoverImage(cover, minOf(coverDp, h), look, openPlayer)
-                Spacer(GlanceModifier.width(14.dp))
-                Column(GlanceModifier.defaultWeight()) {
-                    // (Room on the right for the logo, top right.)
-                    Column(GlanceModifier.fillMaxWidth().padding(end = 34.dp).clickable(openPlayer)) {
-                        if (showCtx) {
-                            val name = song!!.contextName!!
-                            Text(if (look.contextUpper) name.uppercase() else name, maxLines = 1, style = TextStyle(color = ColorProvider(look.accent), fontSize = ctxSp.sp, fontWeight = FontWeight.Medium))
+            Box(GlanceModifier.fillMaxWidth().defaultWeight(), contentAlignment = Alignment.CenterStart) {
+                Row(GlanceModifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    CoverImage(cover, coverDp, look, openPlayer)
+                    Spacer(GlanceModifier.width(14.dp))
+                    Column(GlanceModifier.defaultWeight()) {
+                        // (Room on the right for the logo, top right.)
+                        Column(GlanceModifier.fillMaxWidth().padding(end = 34.dp).clickable(openPlayer)) {
+                            if (showCtx) {
+                                val name = song!!.contextName!!
+                                Text(if (look.contextUpper) name.uppercase() else name, maxLines = 1, style = TextStyle(color = ColorProvider(look.accent), fontSize = ctxSp.sp, fontWeight = FontWeight.Medium))
+                            }
+                            Text(song?.title ?: "Kalena", maxLines = 1, style = TextStyle(color = ColorProvider(look.text), fontSize = titleSp.sp, fontWeight = FontWeight.Bold))
+                            Text(song?.artist ?: "Toca para empezar", maxLines = 1, style = TextStyle(color = ColorProvider(look.soft), fontSize = (titleSp * 0.78f).sp))
                         }
-                        Text(song?.title ?: "Kalena", maxLines = 1, style = TextStyle(color = ColorProvider(look.text), fontSize = titleSp.sp, fontWeight = FontWeight.Bold))
-                        Text(song?.artist ?: "Toca para empezar", maxLines = 1, style = TextStyle(color = ColorProvider(look.soft), fontSize = (titleSp * 0.78f).sp))
+                        Spacer(GlanceModifier.height((button * 0.22f).dp))
+                        Controls(look, song?.playing == true, button)
                     }
-                    Spacer(GlanceModifier.height((button * 0.22f).dp))
-                    Controls(look, song?.playing == true, button)
                 }
             }
-            val left = h - headerH - GAP
-            if (left >= 56) {
+            if (nextRows > 0) {
+                UpNext(look, next.take(nextRows), artist = w >= 220)
                 Spacer(GlanceModifier.height(GAP.dp))
-                // As Spotify's (Jorge's reference, 6-dic): four playlists a row on a phone's wide widget.
-                Lower(look, w, left, song, playlists, columnsHint = (w / 80f).toInt().coerceIn(4, 6))
+            }
+            if (rows > 0) {
+                Playlists(look, playlists.take(rows * perRow), perRow, tile, showNames)
             }
         }
         Box(GlanceModifier.fillMaxSize(), contentAlignment = Alignment.TopEnd) { Logo(look, 30, openApp) }
+    }
+
+    /** One launcher row, as Spotify's: cover, the song, play, next and the logo in a single line. */
+    @Composable
+    private fun OneRow(look: WidgetLook, w: Float, h: Float, song: WidgetStore.Song?, cover: Bitmap?, openPlayer: Action, openApp: Action) {
+        val fs = LocalContext.current.resources.configuration.fontScale
+        // (The narrowest wide one, 250 dp: a smaller cover leaves the song room to be read.)
+        val coverDp = minOf(h, w * 0.24f).coerceIn(40f, 90f)
+        val titleSp = 16f
+        val button = minOf(h * 0.62f, 52f)
+        Row(GlanceModifier.fillMaxSize(), verticalAlignment = Alignment.CenterVertically) {
+            CoverImage(cover, coverDp, look, openPlayer)
+            Spacer(GlanceModifier.width(12.dp))
+            Column(GlanceModifier.defaultWeight().clickable(openPlayer)) {
+                Text(song?.title ?: "Kalena", maxLines = 1, style = TextStyle(color = ColorProvider(look.text), fontSize = titleSp.sp, fontWeight = FontWeight.Bold))
+                Text(song?.artist ?: "Toca para empezar", maxLines = 1, style = TextStyle(color = ColorProvider(look.soft), fontSize = (titleSp * 0.8f).sp))
+            }
+            Spacer(GlanceModifier.width(8.dp))
+            PlayButton(look, song?.playing == true, button)
+            // Next only with room for the name too (the narrowest wide one keeps play alone).
+            if (w >= 300f) {
+                Spacer(GlanceModifier.width(6.dp))
+                Box(GlanceModifier.size(button.dp).clickable(WidgetTouches.next(LocalContext.current)), contentAlignment = Alignment.Center) {
+                    Image(ImageProvider(R.drawable.ic_widget_next), contentDescription = "Siguiente", colorFilter = ColorFilter.tint(ColorProvider(look.text)), modifier = GlanceModifier.size((button * 0.55f).dp))
+                }
+            }
+            Spacer(GlanceModifier.width(6.dp))
+            Logo(look, 28, openApp)
+        }
     }
 
     /** Narrow: the cover (of what it plays from) and the logo; the name; the buttons; below, what fits. */
@@ -290,16 +351,17 @@ internal object WidgetLayout {
                     row.forEachIndexed { i, p ->
                         Column(
                             GlanceModifier.defaultWeight().padding(horizontal = (TILE_GAP / 2).dp).clickable(
-                                actionRunCallback<PlayPlaylistAction>(actionParametersOf(KalenaWidget.PLAYLIST_ID to p.id, KalenaWidget.PLAYLIST_NAME to p.name)),
+                                WidgetTouches.playlist(context, p.id, p.name),
                             ),
                             horizontalAlignment = Alignment.CenterHorizontally,
                         ) {
                             val bmp = WidgetStore.bitmap(WidgetStore.playlistCoverFile(context, p.id))
+                            // Squares always (with few playlists the cell is wider than the square fits in height).
                             Image(
                                 bmp?.let { ImageProvider(it) } ?: ImageProvider(R.drawable.kalena_logo_white),
                                 contentDescription = "Reproducir ${p.name}",
                                 contentScale = ContentScale.Crop,
-                                modifier = GlanceModifier.fillMaxWidth().height(tile.dp).cornerRadius(look.tileCorner.dp),
+                                modifier = GlanceModifier.size(tile.dp).cornerRadius(look.tileCorner.dp),
                             )
                             if (names) Text(p.name, maxLines = 1, style = TextStyle(color = ColorProvider(look.soft), fontSize = 12.sp))
                         }
@@ -328,7 +390,7 @@ internal object WidgetLayout {
         val corner = if (look.shapedPlay && playing) dp * 0.36f else dp / 2
         Box(
             GlanceModifier.width(width.dp).height(dp.dp).cornerRadius(corner.dp).background(look.play)
-                .clickable(actionRunCallback<ControlAction>(actionParametersOf(KalenaWidget.CMD to KalenaWidget.CMD_TOGGLE))),
+                .clickable(WidgetTouches.playPause(LocalContext.current, playing)),
             contentAlignment = Alignment.Center,
         ) {
             Image(
@@ -344,7 +406,7 @@ internal object WidgetLayout {
     private fun Secondary(look: WidgetLook, icon: Int, label: String, command: String, dp: Float) {
         Box(
             GlanceModifier.size(dp.dp).cornerRadius(if (look.shapedPlay) (dp * 0.36f).dp else (dp / 2).dp).background(look.tonal)
-                .clickable(actionRunCallback<ControlAction>(actionParametersOf(KalenaWidget.CMD to command))),
+                .clickable(if (command == KalenaWidget.CMD_NEXT) WidgetTouches.next(LocalContext.current) else WidgetTouches.previous(LocalContext.current)),
             contentAlignment = Alignment.Center,
         ) {
             Image(ImageProvider(icon), contentDescription = label, colorFilter = ColorFilter.tint(ColorProvider(look.onTonal)), modifier = GlanceModifier.size((dp * 0.52f).dp))

@@ -6,6 +6,15 @@ versión y lo que cambia, sin detalles técnicos.
 
 ## Versiones nuevas
 
+### 3.6.40 — Widget como el de Spotify (6-dic)
+- Las playlists ocupan todo el ancho, abajo; la canción coge el resto del espacio (portada más
+  grande, sin franjas vacías); el de una fila, todo en una línea.
+
+### 3.6.37 — Los botones del widget funcionan (6-dic)
+- Gracias a tu registro: en tu móvil (Android 17) los toques del widget no le llegaban a Kalena.
+  Ahora los botones van al reproductor como los de la notificación de música, y las playlists se
+  ponen a sonar sin abrir Kalena (puede verse un parpadeo de un instante).
+
 ### 3.6.36 — Canciones nuevas arriba en «Orden personalizado» (6-dic)
 - Si la playlist está en «Orden personalizado», las canciones que añades van al principio. En los
   demás órdenes la lista se ordena sola.

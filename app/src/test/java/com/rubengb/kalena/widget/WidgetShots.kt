@@ -66,7 +66,8 @@ class WidgetShots {
         WidgetStore.saveBitmap(WidgetStore.contextCoverFile(context), art(300f))
         val lists = listOf("RadioFest" to 300f, "Mi Música" to 330f, "ClassicFest" to 270f, "Verano 2026" to 20f, "Para el coche" to 200f)
         lists.forEachIndexed { i, (name, hue) -> WidgetStore.saveBitmap(WidgetStore.playlistCoverFile(context, "p$i"), art(hue, 160)) }
-        WidgetStore.savePlaylists(context, lists.mapIndexed { i, (name, _) -> WidgetStore.Playlist("p$i", name) })
+        // Three, as Jorge has (6-dic).
+        WidgetStore.savePlaylists(context, lists.take(3).mapIndexed { i, (name, _) -> WidgetStore.Playlist("p$i", name) })
         WidgetStore.saveSong(
             context,
             WidgetStore.Song(
