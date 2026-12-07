@@ -323,8 +323,9 @@ ver la lista de comprobación manual más abajo.
 
 ## 3.6.41 — Retoques del widget pequeño (Jorge, 7-dic, captura de su móvil)
 - `WidgetLayout.Narrow`: título = canción y debajo el artista, con la portada de la canción (antes
-  la playlist en grande, la canción debajo y sin artista); anterior y siguiente desde 110 dp de
-  ancho (antes 150); la portada crece hasta lo que queda (alto libre y ancho junto al logo) cuando
+  la playlist en grande, la canción debajo y sin artista); anterior y siguiente desde 100 dp de
+  contenido (antes 150), también en la fila corta (reproducir se encoge para que quepan); tocar la
+  canción abre el reproductor (ya no sale la playlist); la portada crece hasta lo que queda (alto libre y ancho junto al logo) cuando
   debajo no cabe nada más (≥ 56 dp), si cabe se queda como antes; logo de 30 a 22 dp. Captura nueva
   `widget_*_2x2_jorge` (140×165) en `WidgetShots`.
 - Fondo de Galaxy (Jorge: «cambiar el fondo», «estilo Cristal» como los widgets de Samsung; un widget

@@ -97,7 +97,8 @@ internal object WidgetLayout {
                 val w = size.width.value - look.padding * 2 - inset * 2
                 val h = size.height.value - look.padding * 2 - inset * 2
                 if (size.width >= WIDE) Wide(look, w, h, song, playlists, cover, openPlayer, openApp)
-                else Narrow(look, w, h, song, playlists, cover, openTarget, openApp)
+                // Narrow shows the song (3.6.41), so touching it opens the player (review), not the playlist.
+                else Narrow(look, w, h, song, playlists, cover, openPlayer, openApp)
             }
         }
         }
@@ -238,12 +239,13 @@ internal object WidgetLayout {
                         Text(name, maxLines = 1, style = TextStyle(color = ColorProvider(look.text), fontSize = small.sp, fontWeight = FontWeight.Bold))
                         Text(sub, maxLines = 1, style = TextStyle(color = ColorProvider(look.soft), fontSize = (small * 0.8f).sp))
                     }
-                    Logo(look, 24, openApp)
+                    Logo(look, 22, openApp)
                 }
                 Spacer(GlanceModifier.defaultWeight())
                 Row(GlanceModifier.fillMaxWidth()) {
                     Spacer(GlanceModifier.defaultWeight())
-                    if (withSides && w >= play * controlsWidth(look)) Controls(look, song?.playing == true, play / 1.2f)
+                    // The three, play shrunk to fit them (review: at 170×125 only play was there).
+                    if (withSides) Controls(look, song?.playing == true, minOf(play / 1.2f, w / controlsWidth(look)).coerceAtLeast(22f))
                     else PlayButton(look, song?.playing == true, play)
                 }
             }
