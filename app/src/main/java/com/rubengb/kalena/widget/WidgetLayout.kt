@@ -108,7 +108,7 @@ internal object WidgetLayout {
     private fun line(sp: Float, scale: Float) = sp * 1.36f * scale
 
     /** The three buttons' width, in buttons (Material's play is wider: 1.8). */
-    private fun controlsWidth(look: WidgetLook) = (if (look.shapedPlay) 1.8f else 1.2f) + 2f + 0.4f
+    private fun controlsWidth(look: WidgetLook) = if (look.shapedPlay) 1.2f * (2 * SIDE_W + PLAY_W + 2 * PILL_GAP) else 1.2f + 2.4f / GALAXY_PLAY * 1.2f
 
     /**
      * Wide, as Spotify's (Jorge's comparison, 6-dic): the playlists at the bottom across the whole
@@ -393,21 +393,41 @@ internal object WidgetLayout {
 
     @Composable
     private fun Controls(look: WidgetLook, playing: Boolean, button: Float) {
+        // Jorge, 7-dic, with a capture of each: the same group as the player's. The row is as tall
+        // as play (button × 1.2) in both styles. Material: three pills of one height, 68 / 112 / 68
+        // wide for 76 high with 8 between (MaterialTransport). Galaxy: three translucent circles,
+        // play 1.36 times the others.
+        val h = button * 1.2f
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Secondary(look, R.drawable.ic_widget_previous, "Anterior", KalenaWidget.CMD_PREVIOUS, button)
-            Spacer(GlanceModifier.width((button * 0.2f).dp))
-            PlayButton(look, playing, button * 1.2f)
-            Spacer(GlanceModifier.width((button * 0.2f).dp))
-            Secondary(look, R.drawable.ic_widget_next, "Siguiente", KalenaWidget.CMD_NEXT, button)
+            if (look.shapedPlay) {
+                Secondary(look, R.drawable.ic_widget_previous, "Anterior", KalenaWidget.CMD_PREVIOUS, h * SIDE_W, h)
+                Spacer(GlanceModifier.width((h * PILL_GAP).dp))
+                PlayButton(look, playing, h)
+                Spacer(GlanceModifier.width((h * PILL_GAP).dp))
+                Secondary(look, R.drawable.ic_widget_next, "Siguiente", KalenaWidget.CMD_NEXT, h * SIDE_W, h)
+            } else {
+                val side = h / GALAXY_PLAY
+                Secondary(look, R.drawable.ic_widget_previous, "Anterior", KalenaWidget.CMD_PREVIOUS, side, side)
+                Spacer(GlanceModifier.width((side * 0.2f).dp))
+                PlayButton(look, playing, h)
+                Spacer(GlanceModifier.width((side * 0.2f).dp))
+                Secondary(look, R.drawable.ic_widget_next, "Siguiente", KalenaWidget.CMD_NEXT, side, side)
+            }
         }
     }
 
+    /** Material's group (68 / 112 / 68 for 76 high, 8 apart) and Galaxy's play against its sides. */
+    private const val SIDE_W = 68f / 76f
+    private const val PLAY_W = 112f / 76f
+    private const val PILL_GAP = 8f / 76f
+    private const val GALAXY_PLAY = 1.36f
+
     @Composable
     private fun PlayButton(look: WidgetLook, playing: Boolean, dp: Float) {
-        val width = if (look.shapedPlay) dp * 1.5f else dp
-        val corner = if (look.shapedPlay && playing) dp * 0.36f else dp / 2
+        // Always round ends (a pill in Material, a circle in Galaxy), as the player's group.
+        val width = if (look.shapedPlay) dp * PLAY_W else dp
         Box(
-            GlanceModifier.width(width.dp).height(dp.dp).cornerRadius(corner.dp).background(look.play)
+            GlanceModifier.width(width.dp).height(dp.dp).cornerRadius((dp / 2).dp).background(look.play)
                 .clickable(WidgetTouches.playPause(LocalContext.current, playing)),
             contentAlignment = Alignment.Center,
         ) {
@@ -415,19 +435,19 @@ internal object WidgetLayout {
                 ImageProvider(if (playing) R.drawable.ic_widget_pause else R.drawable.ic_widget_play),
                 contentDescription = if (playing) "Pausar" else "Reproducir",
                 colorFilter = ColorFilter.tint(ColorProvider(look.onPlay)),
-                modifier = GlanceModifier.size((dp * 0.55f).dp),
+                modifier = GlanceModifier.size((dp * if (look.shapedPlay) 0.45f else 0.5f).dp),
             )
         }
     }
 
     @Composable
-    private fun Secondary(look: WidgetLook, icon: Int, label: String, command: String, dp: Float) {
+    private fun Secondary(look: WidgetLook, icon: Int, label: String, command: String, width: Float, height: Float) {
         Box(
-            GlanceModifier.size(dp.dp).cornerRadius(if (look.shapedPlay) (dp * 0.36f).dp else (dp / 2).dp).background(look.tonal)
+            GlanceModifier.width(width.dp).height(height.dp).cornerRadius((minOf(width, height) / 2).dp).background(look.tonal)
                 .clickable(if (command == KalenaWidget.CMD_NEXT) WidgetTouches.next(LocalContext.current) else WidgetTouches.previous(LocalContext.current)),
             contentAlignment = Alignment.Center,
         ) {
-            Image(ImageProvider(icon), contentDescription = label, colorFilter = ColorFilter.tint(ColorProvider(look.onTonal)), modifier = GlanceModifier.size((dp * 0.52f).dp))
+            Image(ImageProvider(icon), contentDescription = label, colorFilter = ColorFilter.tint(ColorProvider(look.onTonal)), modifier = GlanceModifier.size((height * if (look.shapedPlay) 0.33f else 0.6f).dp))
         }
     }
 
@@ -473,7 +493,7 @@ internal object WidgetLayout {
             WidgetStyle.GALAXY -> WidgetLook(
                 corner = 24, padding = 14,
                 text = Color.White, soft = Color.White.copy(alpha = 0.7f),
-                play = Color.White, onPlay = Color(0xFF0B0C0F),
+                play = Color.White.copy(alpha = 0.2f), onPlay = Color.White,
                 tonal = Color.White.copy(alpha = 0.14f), onTonal = Color.White,
                 rows = Color.White.copy(alpha = 0.08f), accent = Color.White.copy(alpha = 0.85f),
                 logoTint = null, shapedPlay = false, tileCorner = 12, contextUpper = false,
@@ -485,11 +505,12 @@ internal object WidgetLayout {
                 val c = MaterialWidget.colours(context)
                 WidgetLook(
                     corner = 28, padding = 16,
-                    text = c.text, soft = c.soft,
+                    // Texts and the K white / grey in both styles (Jorge, 7-dic); the buttons keep the cover's tones.
+                    text = Color.White, soft = Color.White.copy(alpha = 0.7f),
                     play = c.primary, onPlay = c.onPrimary,
                     tonal = c.tonal, onTonal = c.text,
-                    rows = c.tonal, accent = c.primary,
-                    logoTint = c.primary, shapedPlay = true, tileCorner = 14, contextUpper = true,
+                    rows = c.tonal, accent = Color.White.copy(alpha = 0.85f),
+                    logoTint = null, shapedPlay = true, tileCorner = 14, contextUpper = true,
                     backgroundImage = null, background = c.bg,
                 )
             }

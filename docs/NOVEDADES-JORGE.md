@@ -10,6 +10,9 @@ versión y lo que cambia, sin detalles técnicos.
 - La canción en grande y el artista debajo, con la portada de la canción.
 - Anterior y siguiente junto a reproducir; la portada llena el hueco que quedaba; la K más pequeña.
 - En Galaxy, el fondo que elegiste («Galaxia»): las luces de la portada más vivas y un borde fino.
+- Los botones con el estilo que pediste: en Material tres píldoras de la misma altura; en Galaxy
+  tres círculos de cristal con reproducir más grande.
+- La K y los textos, siempre en blanco y gris en los dos estilos.
 - «Reiniciar todas las reproducciones» (Ajustes → Servidor): ya se puede usar siempre, pone a 0
   canciones y artistas y borra las estadísticas de Kalena.
 

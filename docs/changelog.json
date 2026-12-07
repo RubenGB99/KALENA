@@ -6,6 +6,8 @@
       "changes": [
         { "type": "mejora", "text": "Widget pequeño: la canción en grande con su artista y su portada, anterior y siguiente junto a reproducir, la portada ocupa el hueco que quedaba vacío y la K más pequeña" },
         { "type": "cambio", "text": "Widget en Galaxy: las luces de color de la portada más vivas, como en el reproductor, y un borde fino de cristal" },
+        { "type": "cambio", "text": "Botones del widget con otro estilo: en Material tres píldoras de la misma altura (reproducir más ancha), y en Galaxy tres círculos de cristal con reproducir más grande" },
+        { "type": "cambio", "text": "Widget en Material: la K y los textos en blanco y gris, como en Galaxy" },
         { "type": "cambio", "text": "«Reiniciar todas las reproducciones» (Ajustes → Servidor) se puede usar siempre que quieras, no solo una vez, y pone a 0 canciones y artistas" }
       ]
     },
