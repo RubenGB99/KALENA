@@ -6,6 +6,10 @@ versión y lo que cambia, sin detalles técnicos.
 
 ## Versiones nuevas
 
+### 3.6.41 — Retoques del widget pequeño (7-dic)
+- La canción en grande y el artista debajo, con la portada de la canción.
+- Anterior y siguiente junto a reproducir; la portada llena el hueco que quedaba; la K más pequeña.
+
 ### 3.6.40 — Widget como el de Spotify (6-dic)
 - Las playlists ocupan todo el ancho, abajo; la canción coge el resto del espacio (portada más
   grande, sin franjas vacías); el de una fila, todo en una línea.

@@ -152,6 +152,8 @@ class WidgetShots {
         assumeTrue(System.getProperty("shots") != null)
         fill()
         shot(style, "widget_${tag}_2x2", 170, 170)
+        // Jorge's, from his phone (7-dic).
+        shot(style, "widget_${tag}_2x2_jorge", 140, 165)
         shot(style, "widget_${tag}_3x2", 230, 160)
         shot(style, "widget_${tag}_4x1", 360, 110)
         shot(style, "widget_${tag}_4x2", 360, 200)

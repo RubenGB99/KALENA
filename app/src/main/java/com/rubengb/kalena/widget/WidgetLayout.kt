@@ -210,13 +210,15 @@ internal object WidgetLayout {
     private fun Narrow(look: WidgetLook, w: Float, h: Float, song: WidgetStore.Song?, playlists: List<WidgetStore.Playlist>, cover: Bitmap?, openTarget: Action, openApp: Action) {
         val context = LocalContext.current
         val fs = context.resources.configuration.fontScale
-        val ctxShown = song?.contextKind != null
-        val shown = WidgetStore.bitmap(WidgetStore.contextCoverFile(context)).takeIf { ctxShown } ?: cover
+        // 3.6.41 (Jorge, 7-dic, his phone): the song in big and its artist under it, with its own
+        // cover (the playlist's name in big hid the artist).
+        val shown = cover
         val titleSp = (w / 9.5f).coerceIn(14f, 19f)
-        val name = if (ctxShown) song!!.contextName ?: song.title else song?.title ?: "Kalena"
-        val sub = song?.title?.takeIf { ctxShown } ?: song?.artist ?: "Toca para empezar"
+        val name = song?.title ?: "Kalena"
+        val sub = song?.artist ?: "Toca para empezar"
         val textsDp = line(titleSp, fs) + line(titleSp * 0.8f, fs)
-        val withSides = w >= 150
+        // Previous and next from 110 (Jorge, 7-dic: at his 2x2 only play was there).
+        val withSides = w >= 110
         // Very short (one launcher row, independent review): no room for a cover — the name with the
         // logo, and play under it, all inside.
         if (h < textsDp + 8f + 36f + 30f) {
@@ -245,12 +247,18 @@ internal object WidgetLayout {
         val wanted = (w * 0.24f).coerceIn(38f, 52f)
         val button = minOf(wanted, if (withSides) w / controlsWidth(look) else w, (h - textsDp - 16f - 44f) / 1.2f).coerceAtLeast(28f)
         val playH = if (withSides) button * 1.2f else button
-        val coverDp = minOf(w * 0.5f, h - textsDp - playH - 16f).coerceIn(30f, 130f)
+        // The cover takes what would be left empty (Jorge, 7-dic: a hole between the names and the
+        // buttons), up to the width beside the logo; with room for more below, as before.
+        val logo = 22
+        val fitted = h - textsDp - playH - 16f
+        val base = minOf(w * 0.5f, fitted).coerceIn(30f, 130f)
+        val coverDp = if (h - base - 16f - textsDp - playH - GAP >= 56f) base
+            else minOf(fitted, w - logo - 8f).coerceAtLeast(30f)
         Column(GlanceModifier.fillMaxSize()) {
             Row(GlanceModifier.fillMaxWidth()) {
                 CoverImage(shown, coverDp, look, openTarget)
                 Spacer(GlanceModifier.defaultWeight())
-                Logo(look, 30, openApp)
+                Logo(look, logo, openApp)
             }
             Spacer(GlanceModifier.height(8.dp))
             Column(GlanceModifier.fillMaxWidth().clickable(openTarget)) {

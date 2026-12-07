@@ -1,6 +1,13 @@
 {
   "versions": [
     {
+      "version": "3.6.41",
+      "date": "2026-12-07",
+      "changes": [
+        { "type": "mejora", "text": "Widget pequeño: la canción en grande con su artista y su portada, anterior y siguiente junto a reproducir, la portada ocupa el hueco que quedaba vacío y la K más pequeña" }
+      ]
+    },
+    {
       "version": "3.6.40",
       "date": "2026-12-06",
       "changes": [
