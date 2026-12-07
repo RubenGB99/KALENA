@@ -349,7 +349,9 @@ ver la lista de comprobación manual más abajo.
   reproducir). Galaxy: tres círculos de cristal (blanco al 14 %, reproducir al 20 % e icono
   blanco; antes reproducir era blanco macizo), reproducir 1,36 veces los otros. `controlsWidth`
   sale de esas medidas. Textos y K en blanco / gris también en Material (Jorge: «siempre en
-  blanco/gris en ambos estilos»; antes con el tono de la portada). La 3.6.45 lleva dos PR (#389 y el de los botones).
+  blanco/gris en ambos estilos»; antes con el tono de la portada). Revisión: sin portada, Material usa
+  `surfaceContainerHigh` del esquema gris (oscuro) en vez de `primaryContainer` (gris claro, el
+  blanco no se leía); y en el widget ancho el mínimo de 26 dp de los botones cede si no caben. La 3.6.45 lleva dos PR (#389 y el de los botones).
 
 ## 3.6.40 — Widget como el de Spotify (Jorge, 6-dic, comparación lado a lado)
 - `WidgetLayout.Wide` reparte el alto como Spotify: abajo las playlists, tantas por fila como haya

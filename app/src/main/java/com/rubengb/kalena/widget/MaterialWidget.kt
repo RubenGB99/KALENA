@@ -39,8 +39,8 @@ import com.rubengb.kalena.ui.material.CoverScheme
 /**
  * The home-screen widget in style Material (prototype of 2-nov, «fondo de color», Rubén): the
  * cover's Material scheme — its primary container behind, the text in its colour, play in primary
- * shaped by its state (a pill paused, a rounded square playing, as the player's), previous and
- * next tonal —, Android's 28 corners and the K in primary. The same sizes, contents and touches as
+ * always a pill (3.6.45, as the player's group), previous and
+ * next tonal —, Android's 28 corners and the K and texts white / grey (3.6.45). The same sizes, contents and touches as
  * Galaxy's; only how it looks changes. Widgets cannot move, so no animations.
  */
 internal object MaterialWidget {
@@ -51,6 +51,12 @@ internal object MaterialWidget {
         val cover = WidgetStore.bitmap(WidgetStore.coverFile(context))
         val seed = cover?.let { runCatching { CoverScheme.seedOf(it) }.getOrNull() }
         val s = CoverScheme.dynamicScheme(seed, vivid = false)
+        // No cover yet: the grey scheme's container is light grey, and the texts are white since
+        // 3.6.45 (Jorge), so a dark grey behind and white buttons' tones (independent review).
+        if (seed == null) {
+            val white = Color.White
+            return Colours(Color(s.surfaceContainerHigh), white, white.copy(alpha = 0.75f), Color(s.primary), Color(s.onPrimary), white.copy(alpha = 0.14f))
+        }
         val on = Color(s.onPrimaryContainer)
         return Colours(Color(s.primaryContainer), on, on.copy(alpha = 0.75f), Color(s.primary), Color(s.onPrimary), on.copy(alpha = 0.14f))
     }

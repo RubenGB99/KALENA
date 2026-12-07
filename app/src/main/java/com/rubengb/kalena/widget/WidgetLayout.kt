@@ -107,7 +107,7 @@ internal object WidgetLayout {
     /** How tall a line of [sp] letters is, in dp, with the phone's text size (independent review). */
     private fun line(sp: Float, scale: Float) = sp * 1.36f * scale
 
-    /** The three buttons' width, in buttons (Material's play is wider: 1.8). */
+    /** The three buttons' width, in buttons (as [Controls] draws them). */
     private fun controlsWidth(look: WidgetLook) = if (look.shapedPlay) 1.2f * (2 * SIDE_W + PLAY_W + 2 * PILL_GAP) else 1.2f + 2.4f / GALAXY_PLAY * 1.2f
 
     /**
@@ -153,7 +153,7 @@ internal object WidgetLayout {
         val showCtx = song?.contextName != null && headerH >= 110f
         val textsDp = (if (showCtx) line(ctxSp, fs) else 0f) + line(titleSp, fs) + line(titleSp * 0.78f, fs)
         val rightW = w - coverDp - 14f
-        val button = minOf((coverDp * 0.34f).coerceIn(34f, 58f), rightW / controlsWidth(look), (headerH - textsDp - 6f) / 1.42f).coerceAtLeast(26f)
+        val button = minOf((coverDp * 0.34f).coerceIn(34f, 58f), rightW / controlsWidth(look), (headerH - textsDp - 6f) / 1.42f).coerceAtLeast(minOf(26f, rightW / controlsWidth(look)))
         Column(GlanceModifier.fillMaxSize()) {
             Box(GlanceModifier.fillMaxWidth().defaultWeight(), contentAlignment = Alignment.CenterStart) {
                 Row(GlanceModifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
