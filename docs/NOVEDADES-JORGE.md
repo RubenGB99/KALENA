@@ -6,10 +6,12 @@ versión y lo que cambia, sin detalles técnicos.
 
 ## Versiones nuevas
 
-### 3.6.41 — Retoques del widget pequeño (7-dic)
+### 3.6.45 — Retoques del widget pequeño y reiniciar reproducciones (7-dic)
 - La canción en grande y el artista debajo, con la portada de la canción.
 - Anterior y siguiente junto a reproducir; la portada llena el hueco que quedaba; la K más pequeña.
 - En Galaxy, el fondo que elegiste («Galaxia»): las luces de la portada más vivas y un borde fino.
+- «Reiniciar todas las reproducciones» (Ajustes → Conexión): ya se puede usar siempre, pone a 0
+  canciones y artistas y borra las estadísticas de Kalena.
 
 ### 3.6.40 — Widget como el de Spotify (6-dic)
 - Las playlists ocupan todo el ancho, abajo; la canción coge el resto del espacio (portada más

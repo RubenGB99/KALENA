@@ -21,7 +21,8 @@ import java.util.concurrent.atomic.AtomicInteger
  * «Reiniciar reproducciones» (Rubén, 15-oct): once and for all, every song's play count back to 0
  * in Jellyfin (for this user: «Reproducciones», «Más escuchadas», «Escuchado recientemente») and
  * Kalena's own listening history (Kalena Recap) emptied on every device. Runs in the app's scope,
- * so leaving Ajustes does not stop it.
+ * so leaving Ajustes does not stop it. 3.6.45 (Jorge, 7-dic): as many times as wanted (it was once
+ * only), and the artists and albums with a count of their own too.
  */
 class PlaysReset(
     private val api: JellyfinApi,
@@ -38,11 +39,12 @@ class PlaysReset(
     val progress: StateFlow<Progress?> = _progress.asStateFlow()
     private var job: Job? = null
 
-    /** Whether it was already done (on any of the user's devices): the button is gone then. */
-    suspend fun done(): Boolean = log.resetMark() != null
+    /** Whether «Reproducciones reiniciadas» was already said for the last run (said once, not on every visit). */
+    @Volatile var announced = false
 
     fun start() {
         if (job?.isActive == true) return
+        announced = false
         job = scope.launch { run() }
     }
 
@@ -50,7 +52,15 @@ class PlaysReset(
         _progress.value = Progress(0, 0, running = true)
         try {
             val userId = session.activeSession()?.userId ?: error("Sin sesión")
-            val ids = playedSongs(userId)
+            // Artists and albums are extra: if Jellyfin will not list them, the songs still go.
+            val more = try {
+                played(userId, ItemQuery.MUSIC_ARTIST, ItemQuery.MUSIC_ALBUM)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                emptyList()
+            }
+            val ids = played(userId, ItemQuery.AUDIO) + more
             val done = AtomicInteger(0)
             val failed = AtomicInteger(0)
             _progress.value = Progress(0, ids.size, running = true)
@@ -89,15 +99,15 @@ class PlaysReset(
     }
 
     /**
-     * Every song this user has played: marked as played, or with a play count without the mark
-     * (the most played first, until they reach 0).
+     * Every item of [types] this user has played: marked as played, or with a play count without
+     * the mark (the most played first, until they reach 0).
      */
-    private suspend fun playedSongs(userId: String): List<String> {
+    private suspend fun played(userId: String, vararg types: String): List<String> {
         val ids = LinkedHashSet<String>()
         var start = 0
         while (true) {
             val page = api.items(
-                ItemQuery(userId).types(ItemQuery.AUDIO).recursive().filters("IsPlayed").userData().page(start, PAGE).build(),
+                ItemQuery(userId).types(*types).recursive().filters("IsPlayed").userData().page(start, PAGE).build(),
             )
             page.items.forEach { ids += it.id }
             start += page.items.size
@@ -106,7 +116,7 @@ class PlaysReset(
         start = 0
         while (true) {
             val page = api.items(
-                ItemQuery(userId).types(ItemQuery.AUDIO).recursive().sort(ItemQuery.PLAY_COUNT, descending = true).userData().page(start, PAGE).build(),
+                ItemQuery(userId).types(*types).recursive().sort(ItemQuery.PLAY_COUNT, descending = true).userData().page(start, PAGE).build(),
             )
             val counted = page.items.filter { (it.userData?.playCount ?: 0) > 0 }
             counted.forEach { ids += it.id }
