@@ -62,8 +62,6 @@ class WidgetShots {
     }
 
     private fun fill(playing: Boolean = true) {
-        // Jorge's wallpaper (7-dic): sea blue, the palms' violet and the faces' warm tone.
-        WidgetStore.wallpaperOverride = listOf(0xFF4A86A8.toInt(), 0xFF3A3570.toInt(), 0xFFB0705A.toInt())
         WidgetStore.saveBitmap(WidgetStore.coverFile(context), art(28f))
         WidgetStore.saveBitmap(WidgetStore.contextCoverFile(context), art(300f))
         val lists = listOf("RadioFest" to 300f, "Mi Música" to 330f, "ClassicFest" to 270f, "Verano 2026" to 20f, "Para el coche" to 200f)
@@ -100,6 +98,12 @@ class WidgetShots {
             val canvas = Canvas(bmp)
             // A wallpaper as Jorge's (sea blue to sunset), so the corners and the colours are seen.
             canvas.drawPaint(Paint().apply { shader = LinearGradient(0f, 0f, 0f, bmp.height.toFloat(), 0xFF4A86A8.toInt(), 0xFF6FA0B0.toInt(), Shader.TileMode.CLAMP) })
+            // Palm leaves as his (violet strokes), so what shows through a see-through background is seen.
+            val leaf = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xFF3A3570.toInt(); strokeWidth = bmp.width / 28f; strokeCap = Paint.Cap.ROUND }
+            for (i in 0 until 9) {
+                val x0 = bmp.width * (0.55f + i * 0.06f)
+                canvas.drawLine(bmp.width * 0.95f, bmp.height * 0.1f, x0 - bmp.width * 0.5f, bmp.height * (0.05f + i * 0.09f), leaf)
+            }
             canvas.translate(margin.toFloat(), margin.toFloat())
             view.draw(canvas)
             return bmp
@@ -170,5 +174,22 @@ class WidgetShots {
     }
 
     @Test fun galaxy() = all(WidgetStyle.GALAXY, "galaxy")
+
+    /** 3.6.41, for Jorge: the three backgrounds proposed for Galaxy, at his size and two more. */
+    @Test fun galaxyBackgrounds() {
+        assumeTrue(System.getProperty("shots") != null)
+        fill()
+        try {
+            for (b in WidgetStore.GalaxyBackground.values()) {
+                WidgetStore.galaxyBackground = b
+                val tag = "fondo_" + b.name.lowercase()
+                shot(WidgetStyle.GALAXY, "widget_${tag}_2x2_jorge", 140, 165)
+                shot(WidgetStyle.GALAXY, "widget_${tag}_4x2", 360, 200)
+                shot(WidgetStyle.GALAXY, "widget_${tag}_4x4", 360, 420)
+            }
+        } finally {
+            WidgetStore.galaxyBackground = WidgetStore.GalaxyBackground.GALAXIA
+        }
+    }
     @Test fun material() = all(WidgetStyle.MATERIAL, "material")
 }

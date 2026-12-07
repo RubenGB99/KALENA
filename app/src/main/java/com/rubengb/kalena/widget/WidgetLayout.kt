@@ -72,6 +72,8 @@ internal class WidgetLook(
     /** Behind everything: a picture (Galaxy's glows) or a colour. */
     val backgroundImage: Bitmap?,
     val background: Color,
+    /** Galaxy: a hairline round the edge, as Galaxy's glass bars (null: none). */
+    val edge: Color? = null,
 )
 
 internal object WidgetLayout {
@@ -81,17 +83,23 @@ internal object WidgetLayout {
         val song = WidgetStore.song(context)
         val playlists = WidgetStore.playlists(context)
         val cover = WidgetStore.bitmap(WidgetStore.coverFile(context))
-        val shell = GlanceModifier.fillMaxSize().cornerRadius(look.corner.dp)
+        // The hairline: a ring of [WidgetLook.edge] one dp wide, the widget inside it.
+        val inset = if (look.edge != null) 1 else 0
+        val inner = (look.corner - inset).coerceAtLeast(1)
+        val ring = GlanceModifier.fillMaxSize().cornerRadius(look.corner.dp).let { m -> look.edge?.let { m.background(it).padding(inset.dp) } ?: m }
+        Box(ring) {
+        val shell = GlanceModifier.fillMaxSize().cornerRadius(inner.dp)
         Box(if (look.backgroundImage == null) shell.background(look.background) else shell) {
             look.backgroundImage?.let {
-                Image(ImageProvider(it), contentDescription = null, contentScale = ContentScale.FillBounds, modifier = GlanceModifier.fillMaxSize().cornerRadius(look.corner.dp))
+                Image(ImageProvider(it), contentDescription = null, contentScale = ContentScale.FillBounds, modifier = GlanceModifier.fillMaxSize().cornerRadius(inner.dp))
             }
             Box(GlanceModifier.fillMaxSize().padding(look.padding.dp)) {
-                val w = size.width.value - look.padding * 2
-                val h = size.height.value - look.padding * 2
+                val w = size.width.value - look.padding * 2 - inset * 2
+                val h = size.height.value - look.padding * 2 - inset * 2
                 if (size.width >= WIDE) Wide(look, w, h, song, playlists, cover, openPlayer, openApp)
                 else Narrow(look, w, h, song, playlists, cover, openTarget, openApp)
             }
+        }
         }
     }
 
@@ -469,6 +477,7 @@ internal object WidgetLayout {
                 logoTint = null, shapedPlay = false, tileCorner = 12, contextUpper = false,
                 backgroundImage = WidgetStore.galaxyBackdrop(context),
                 background = Color(0xFF0B0C0F),
+                edge = Color.White.copy(alpha = 0.12f),
             )
             WidgetStyle.MATERIAL -> {
                 val c = MaterialWidget.colours(context)
