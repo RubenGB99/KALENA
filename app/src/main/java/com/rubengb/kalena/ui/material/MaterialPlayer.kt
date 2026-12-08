@@ -551,7 +551,7 @@ fun MaterialPlayerScreen(
                     // Ajustes → Reproductor, as in Galaxy (3.3.0): «Barra de progreso» and
                     // «Información técnica» (the quality tag between the times).
                     if (look.showProgressBar) Wave(state, Modifier.padding(start = 24.dp, end = 24.dp, top = 12.dp).fillMaxWidth().height(32.dp))
-                    if (look.showProgressBar || look.showTechInfo) Times(state, song, fileInfo, onQuality = { showQuality = true }, times = look.showProgressBar, tech = look.showTechInfo)
+                    if (look.showProgressBar || look.showTechInfo) Times(state, song, FileAudioInfo.asPlayed(fileInfo, state.playingAudioMime), onQuality = { showQuality = true }, times = look.showProgressBar, tech = look.showTechInfo)
                 }
                 MaterialTransport(
                     state,

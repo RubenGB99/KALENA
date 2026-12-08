@@ -216,13 +216,15 @@ fun FullPlayer(
             null
         }
     }
+    // As heard: a file with two sounds shows the one playing (Jorge's Housewife, 3.6.51).
+    val heardFile = FileAudioInfo.asPlayed(fileInfo, state.playingAudioMime)
     var showDevices by remember { mutableStateOf(false) }
     if (showQuality) QualitySheet(song, onDismiss = { showQuality = false })
     if (showDevices) DevicePickerSheet(onDismiss = { showDevices = false })
     var showTimer by remember { mutableStateOf(false) }
     // Galaxy (Jorge's note of 22-oct, G8): the audio quality is in the menu's header, not under the bar.
     val menuQuality = if (look.playerStyle == com.rubengb.kalena.data.settings.PlayerStyle.GALAXY && look.showTechInfo) {
-        com.rubengb.kalena.domain.model.AudioQualityFormatter.menuLine(fileInfo, state.delivery)
+        com.rubengb.kalena.domain.model.AudioQualityFormatter.menuLine(heardFile, state.delivery)
     } else null
     // A station has nothing of Jellyfin's to do with it: «⋮» has the sleep timer and, since 3.3.0
     // (as Material's pin), adding it to or taking it from «Tus emisoras».
@@ -419,7 +421,7 @@ fun FullPlayer(
                                 val side = minOf(maxWidth * 0.78f, maxHeight * 0.9f, if (reform) maxWidth else 420.dp) * look.artworkSize.factor
                                 ArtworkView(song, state.isPlaying, Modifier.size(side), animate = !tabletFull)
                             }
-                            NowPlayingInfo(state, song, fileInfo, onQuality = { showQuality = true })
+                            NowPlayingInfo(state, song, heardFile, onQuality = { showQuality = true })
                             Spacer(Modifier.height(8.dp))
                             BottomActions(panel = PlayerPanel.NONE, onPanel = {}, onQuality = { showDevices = true }, showPanelToggles = false)
                         }
@@ -674,9 +676,9 @@ fun FullPlayer(
                                 )
                             }
                             if (panel == PlayerPanel.NONE) {
-                                NowPlayingInfo(state, song, fileInfo, onQuality = { showQuality = true }, tight = lyricsBar)
+                                NowPlayingInfo(state, song, heardFile, onQuality = { showQuality = true }, tight = lyricsBar)
                             } else {
-                                PlaybackBlock(state, song, fileInfo, onQuality = { showQuality = true })
+                                PlaybackBlock(state, song, heardFile, onQuality = { showQuality = true })
                             }
                             BottomActions(
                                 panel = panel,

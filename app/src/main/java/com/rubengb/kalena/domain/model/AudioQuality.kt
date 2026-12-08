@@ -22,12 +22,15 @@ data class FileAudioInfo(
     val channelLayout: String?,
     val spatial: SpatialFormat,
     val sizeBytes: Long?,
+    /** How many sounds the file brings (Jorge's Housewife: two, 360 Reality Audio and Dolby Atmos). */
+    val audioStreams: Int = 1,
 ) {
     companion object {
         fun from(item: BaseItemDto): FileAudioInfo? {
             val source = item.mediaSources?.firstOrNull()
             val streams = source?.mediaStreams ?: item.mediaStreams ?: return null
-            val audio = streams.firstOrNull { it.type.equals("Audio", ignoreCase = true) } ?: return null
+            val audios = streams.filter { it.type.equals("Audio", ignoreCase = true) }
+            val audio = audios.firstOrNull() ?: return null
             val spatial = when (audio.audioSpatialFormat) {
                 "DolbyAtmos" -> SpatialFormat.DOLBY_ATMOS
                 "DTSX" -> SpatialFormat.DTS_X
@@ -44,7 +47,27 @@ data class FileAudioInfo(
                 channelLayout = audio.channelLayout,
                 spatial = spatial,
                 sizeBytes = source?.size,
+                audioStreams = audios.size,
             )
+        }
+
+        /**
+         * As heard: a file with several sounds (Jorge's Housewife brings 360 Reality Audio first and
+         * Dolby Atmos too; his tablet cannot decode the first, so it plays the second) shows the one
+         * the player chose ([mime], its track's type). Unknown or plain: as Jellyfin describes it.
+         */
+        fun asPlayed(file: FileAudioInfo?, mime: String?): FileAudioInfo? {
+            file ?: return null
+            // One sound only: it is what plays (and a mime left from the song before is ignored).
+            if (file.audioStreams < 2) return file
+            val m = mime?.lowercase(Locale.ROOT) ?: return file
+            return when {
+                m == "audio/eac3-joc" && file.spatial != SpatialFormat.DOLBY_ATMOS -> file.copy(codec = "eac3", spatial = SpatialFormat.DOLBY_ATMOS, bitDepth = null)
+                (m == "audio/mhm1" || m == "audio/mha1") && file.spatial != SpatialFormat.REALITY_360 -> file.copy(codec = "mpegh_3d_audio", spatial = SpatialFormat.REALITY_360, bitDepth = null)
+                // Another sound than the 360 / Atmos Jellyfin saw first: Kalena does not know its details.
+                file.spatial == SpatialFormat.REALITY_360 && !m.startsWith("audio/mh") -> file.copy(codec = m.removePrefix("audio/"), spatial = SpatialFormat.NONE)
+                else -> file
+            }
         }
 
         /** MPEG-H 3D Audio, what 360 Reality Audio comes in (ffprobe's «mpegh_3d_audio», or the MP4 tags). */

@@ -1,6 +1,14 @@
 {
   "versions": [
     {
+      "version": "3.6.51",
+      "date": "2026-12-08",
+      "changes": [
+        { "type": "arreglo", "text": "Canciones que no se oían (solo en 360 Reality Audio, que el aparato no sabe reproducir): ahora Jellyfin las convierte y suenan" },
+        { "type": "arreglo", "text": "La etiqueta de calidad dice lo que suena de verdad cuando el archivo trae dos sonidos (360 Reality Audio y Dolby Atmos)" }
+      ]
+    },
+    {
       "version": "3.6.50",
       "date": "2026-12-08",
       "changes": [

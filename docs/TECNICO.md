@@ -321,6 +321,19 @@ ver la lista de comprobación manual más abajo.
 - Reproductor, controles y letras: campos de `AppSettings` leídos por `FullPlayer`, `PlayerControls`
   y `LyricsView`. Tema «Negro» (AMOLED) y color dinámico (Material You, Android 12+).; cabecera de artista (`HeroPhoto`): en móvil la cabecera toma la forma de la foto (`aspectRatio(shape.coerceIn(1/1,24, 1))`, la forma se lee al cargarla y hasta entonces se supone cuadrada), así la foto la llena entera y sin nada añadido; en tablet, si la foto mide menos de `WIDE_FIT_BELOW` 1,5 de ancho/alto (leído con `onPicture` de `Artwork` o `onSuccess` de Coil; hasta que carga se supone 16:9 para la ancha de Apple o el fondo de Jellyfin y 1 para la foto), se dibuja entera a todo el alto de la franja (`fillMaxHeight` + `aspectRatio`) con los lados fundidos (máscara `DstIn` en capa `Offscreen`), y a los lados `EdgeSides`: la foto leída a 200 px (`EDGE_SOURCE_PX`), y por cada fila el color medio de su 3 % exterior de cada lado (`EDGE_COLUMN`), promediado con 10 filas arriba y abajo (`EDGE_SMOOTH`; `edgeColours`, probado en `EdgeColoursTest`), pintado en rectángulos hasta el borde de la pantalla y bajo el borde fundido de la foto (`SIDE_FADE` 0,08 con curva de salida rápida); las anchas se recortan como antes (`WIDE_KEEP_TOP`); el degradado (`drawHeroFade`, en la capa propia de la cabecera): desde `SHADOW_FROM` 0,4 el color de la página con `BlendMode.Luminosity` (la foto baja a su luminosidad sin perder tono ni saturación) y desde `TINT_FROM` 0,75 el color de la página normal, ambos con smoothstep de `FADE_STEPS` 10 paradas (`smoothFrom`); sin `Luminosity` (antes de Android 10) solo el color de la página desde `FADE_FROM` 0,5
 
+## 3.6.51 — Canciones mudas en 360 y la etiqueta de lo que suena (Jorge, 8-dic)
+- El «Registro del sonido» de Jorge (SM-X520): «It's ok I'm ok» sin líneas de formato ni de
+  decodificador ni aviso de silencio. El archivo solo trae MPEG-H (360 Reality Audio) y la tablet
+  no lo decodifica: ExoPlayer no elige pista de audio y reproduce mudo sin error (y `SoundWatcher`
+  no avisaba porque el medidor nunca oyó la canción). `PlayerEvents.onTracksChanged`: con grupos de
+  audio y ninguno elegido, y el original sonando, `retryTranscoded` una vez por canción
+  (`silentRetried`), aviso al usuario y línea «⚠ este aparato no sabe reproducir…» en el registro.
+- Housewife trae MPEG-H y E-AC-3 JOC: suena el Atmos (`c2.dolby.eac3.decoder.eac3-joc`) pero la
+  etiqueta miraba la primera pista. `FileAudioInfo.audioStreams` y `asPlayed(file, mime)` con
+  `PlayerUiState.playingAudioMime` (la pista elegida, `currentTracks` del controlador): con dos
+  pistas o más, la etiqueta, el menú de Galaxy y la hoja de calidad dicen la que suena; con una,
+  lo de Jellyfin (y no se fía de un tipo que quede de la canción anterior). Fila «Pistas de audio».
+
 ## 3.6.50 — 360 Reality Audio, coche renovado y playlists por modo (Jorge, 8-dic)
 Programado sin poder compilar (sin presupuesto de Actions); el detalle de cada pieza, en
 `docs/RELEVO.md` §0 (lista 1–9). Resumen:
