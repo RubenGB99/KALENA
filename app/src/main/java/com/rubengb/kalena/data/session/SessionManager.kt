@@ -82,12 +82,45 @@ class SessionManager(
 
     fun activeSession(): StoredSession? = (state.value as? SessionState.Active)?.session
 
-    /** Called by the HTTP layer on 401. */
+    @Volatile private var checking = false
+
+    /**
+     * Called by the HTTP layer on 401. Not every 401 means the session is over (Jorge, 8-dic: a
+     * song only in 360 Reality Audio, asked converted, logged him out): Jellyfin is asked who we
+     * are first, and only a 401 to that ends the session. No answer (no network) keeps it.
+     */
     fun onUnauthorized() {
+        if (state.value !is SessionState.Active || checking) return
+        checking = true
+        scope.launch(Dispatchers.IO) {
+            try {
+                if (tokenRejected() == true) expire()
+            } finally {
+                checking = false
+            }
+        }
+    }
+
+    private fun expire() {
         val current = state.value as? SessionState.Active ?: return
         token = null
         _state.value = SessionState.Expired(current.session.copy(token = null))
         scope.launch { store.invalidateToken() }
+    }
+
+    /** True when Jellyfin says the token is no good (401 to «Users/Me»), false when it is, null when unknown. */
+    private fun tokenRejected(): Boolean? {
+        val session = activeSession() ?: return null
+        for (base in listOfNotNull(session.lanUrl, session.wanUrl)) {
+            val url = runCatching { (base.trimEnd('/') + "/Users/Me").toHttpUrl() }.getOrNull() ?: continue
+            val request = Request.Builder().url(url).header("Authorization", authorizationHeader()).get().build()
+            val code = runCatching {
+                bareClient.newBuilder().callTimeout(8, TimeUnit.SECONDS).build().newCall(request).execute().use { it.code }
+            }.getOrNull() ?: continue
+            if (code == 401) return true
+            if (code in 200..299) return false
+        }
+        return null
     }
 
     suspend fun login(lanInput: String, wanInput: String, username: String, password: String): Outcome<LoginResult> =
