@@ -6,6 +6,16 @@ versión y lo que cambia, sin detalles técnicos.
 
 ## Versiones nuevas
 
+### 3.6.50 — 360 Reality Audio, el coche renovado y playlists por modo (8-dic)
+- 360 Reality Audio: la etiqueta de calidad lo dice con su logo (si tu móvil no lo puede
+  reproducir tal cual, Jellyfin lo convierte y la etiqueta dirá AAC).
+- La etiqueta de calidad cambia con cada canción con la animación de Apple Music.
+- En el menú de cada playlist, «Dónde aparece»: Móvil, Tablet y Coche.
+- Coche: Biblioteca nueva (Álbumes y Artistas), Playlists en portadas grandes, Radio en dos
+  columnas y sin letra («Cola» abre la cola).
+- Una canción cuenta como escuchada al 90 %: lo que saltas no entra en estadísticas ni Recap.
+- Widget: los botones ya no salen cortados.
+
 ### 3.6.45 — Retoques del widget pequeño y reiniciar reproducciones (7-dic)
 - La canción en grande y el artista debajo, con la portada de la canción.
 - Anterior y siguiente junto a reproducir; la portada llena el hueco que quedaba; la K más pequeña.
