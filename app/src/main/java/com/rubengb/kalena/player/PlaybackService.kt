@@ -717,14 +717,13 @@ class PlaybackService : MediaLibraryService() {
         return false
     }
 
-    /** Songs already converted because nothing in them could be played (see onTracksChanged). */
-    private val silentRetried = HashSet<String>()
-
     private fun retryTranscoded(item: MediaItem) {
         val index = player.currentMediaItemIndex
         val position = player.currentPosition
         scope.launch {
             val replacement = container.streamResolver.resolve(listOf(item), forceTranscode = true).first()
+            // Skipped meanwhile (a mute song passed by quickly): leave the one playing now.
+            if (player.currentMediaItemIndex != index || player.currentMediaItem?.mediaId != item.mediaId) return@launch
             player.replaceMediaItem(index, replacement)
             player.seekTo(index, position)
             player.prepare()
@@ -916,8 +915,7 @@ class PlaybackService : MediaLibraryService() {
             if (audio.isEmpty() || audio.any { it.isSelected }) return
             val item = player.currentMediaItem ?: return
             if (Radio.isRadio(item.mediaId) || MediaItems.delivery(item)?.method != DeliveryMethod.ORIGINAL) return
-            // Once per song: a converted one that still finds nothing does not loop.
-            if (!silentRetried.add(item.mediaId)) return
+            // No loop: the converted one is marked TRANSCODED (checked above).
             val kinds = audio.flatMap { g -> (0 until g.length).mapNotNull { g.getTrackFormat(it).sampleMimeType } }.distinct().joinToString()
             soundWatcher.note("⚠ este aparato no sabe reproducir el sonido del archivo ($kinds): se pide convertido a Jellyfin")
             val title = MediaItems.song(item)?.title ?: "la canción"

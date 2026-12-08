@@ -62,10 +62,10 @@ data class FileAudioInfo(
             if (file.audioStreams < 2) return file
             val m = mime?.lowercase(Locale.ROOT) ?: return file
             return when {
-                m == "audio/eac3-joc" && file.spatial != SpatialFormat.DOLBY_ATMOS -> file.copy(codec = "eac3", spatial = SpatialFormat.DOLBY_ATMOS, bitDepth = null)
-                (m == "audio/mhm1" || m == "audio/mha1") && file.spatial != SpatialFormat.REALITY_360 -> file.copy(codec = "mpegh_3d_audio", spatial = SpatialFormat.REALITY_360, bitDepth = null)
+                m == "audio/eac3-joc" && file.spatial != SpatialFormat.DOLBY_ATMOS -> file.copy(codec = "eac3", spatial = SpatialFormat.DOLBY_ATMOS, bitDepth = null, bitrate = null, channels = null, channelLayout = null)
+                (m == "audio/mhm1" || m == "audio/mha1") && file.spatial != SpatialFormat.REALITY_360 -> file.copy(codec = "mpegh_3d_audio", spatial = SpatialFormat.REALITY_360, bitDepth = null, bitrate = null, channels = null, channelLayout = null)
                 // Another sound than the 360 / Atmos Jellyfin saw first: Kalena does not know its details.
-                file.spatial == SpatialFormat.REALITY_360 && !m.startsWith("audio/mh") -> file.copy(codec = m.removePrefix("audio/"), spatial = SpatialFormat.NONE)
+                file.spatial == SpatialFormat.REALITY_360 && !m.startsWith("audio/mh") -> file.copy(codec = m.removePrefix("audio/"), spatial = SpatialFormat.NONE, bitDepth = null, bitrate = null, channels = null, channelLayout = null)
                 else -> file
             }
         }
