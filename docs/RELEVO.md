@@ -39,7 +39,14 @@
      portadas grandes con el nombre encima y la K (`CoverMark`), borde del color de la portada,
      canciones debajo; 2–5 por fila (~240 dp). En filas de una lista: se pierde arrastrar para
      ordenar en el coche (el «Orden» sigue). `CarPlaylistTile` en `CarHomeScreen.kt`.
-  **Esperando a Jorge:** los cambios de Radio en el coche (se los tiene que pensar). Siguen esperando: el registro de los micro cortes y
+  9. Radio del coche en dos columnas (Jorge, 8-dic): `CarRadio.kt` (`inCarMode()` en
+     `MainScaffold` elige entre ella y la de siempre). Izquierda, la emisora que suena (o la última)
+     grande con anterior / reproducir / siguiente; derecha, «Tus emisoras» en logos grandes (la que
+     suena con aro; mantener para quitarla) y «Descubre más» debajo con «+».
+  **Al cerrar la tanda:** subir a la 3.6.50 (moderado), changelog, TECNICO, CONTEXTO, NOVEDADES;
+  revisión independiente; una comprobación completa con capturas (widget, Material reproductor con
+  360 y la animación, coche: Sonando, Playlists, Biblioteca, Radio; diálogo «Dónde aparece» en los
+  dos estilos); capturas a Jorge (Galaxy y coche) y su OK. Siguen esperando: el registro de los micro cortes y
   las canciones para las versiones de letra.
 - **3.6.45 publicada** (8-dic, PR #389 y #390, comprobación completa run 48060409832, publicación
   run 48074176961). Rubén metió 10 $ en Actions el 8-dic: «no los malgastes» (CLAUDE.md §4).

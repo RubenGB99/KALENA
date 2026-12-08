@@ -1520,7 +1520,8 @@ private fun AppNavHost(nav: NavHostController, navigator: AppNavigator, layout: 
         screen<OfflineRoute> { if (Sonora.visual.material) com.rubengb.kalena.ui.material.MaterialOfflineScreen(padding) else com.rubengb.kalena.ui.offline.OfflineScreen(padding) }
         // Material has its own Radio, apart from Galaxy's (Rubén, 2-nov).
         // Galaxy has Material's Radio screen too (Jorge, 3-nov, with Rubén's OK).
-        screen<RadioRoute>(lit = true) { if (Sonora.visual.material || Sonora.visual.galaxy) MaterialTab { com.rubengb.kalena.ui.material.MaterialRadioScreen(padding) } else com.rubengb.kalena.ui.radio.RadioScreen(padding) }
+        // Coche has its own Radio in two columns (Jorge, 8-dic).
+        screen<RadioRoute>(lit = true) { if (inCarMode()) com.rubengb.kalena.ui.car.CarRadioScreen(padding) else if (Sonora.visual.material || Sonora.visual.galaxy) MaterialTab { com.rubengb.kalena.ui.material.MaterialRadioScreen(padding) } else com.rubengb.kalena.ui.radio.RadioScreen(padding) }
         screen<CarHomeRoute> { com.rubengb.kalena.ui.car.CarHomeScreen(padding) }
         screen<CarNowPlayingRoute> { com.rubengb.kalena.ui.car.CarNowPlayingScreen(padding) }
         screen<CarRecentRoute> { com.rubengb.kalena.ui.car.CarRecentScreen(padding) }
@@ -1818,4 +1819,12 @@ private fun MaterialTab(gutter: Boolean = true, content: @Composable () -> Unit)
 private fun MaterialGutter(content: @Composable () -> Unit) {
     val side = if (Sonora.visual.material && LocalLayoutClass.current != LayoutClass.COMPACT) 8.dp else 0.dp
     Box(Modifier.fillMaxSize().padding(horizontal = side)) { content() }
+}
+
+/** Whether the app is in Coche now (followed live: the mode can change while a screen is open). */
+@Composable
+private fun inCarMode(): Boolean {
+    val s by LocalAppContainer.current.settings.settings.collectAsStateWithLifecycle()
+    return s.effectiveScreenMode(androidx.compose.ui.platform.LocalConfiguration.current.smallestScreenWidthDp >= 600) ==
+        com.rubengb.kalena.data.settings.ScreenMode.CAR
 }
