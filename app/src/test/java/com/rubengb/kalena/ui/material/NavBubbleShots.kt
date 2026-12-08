@@ -17,6 +17,7 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import com.rubengb.kalena.ui.navigation.AppNavigator
+import com.rubengb.kalena.ui.navigation.HomeRoute
 import com.rubengb.kalena.ui.navigation.LocalNavigator
 import com.rubengb.kalena.ui.navigation.PlaylistsRoute
 import com.rubengb.kalena.ui.navigation.RadioRoute
@@ -25,7 +26,7 @@ import org.junit.Assume.assumeTrue
 import org.junit.Test
 
 /**
- * 3.6.55 (Jorge, 8-dic, «Floating Pill»): the chosen tab's bubble sliding from Playlists to Radio,
+ * 3.6.55 (Jorge, 8-dic, «Floating Pill»): the chosen tab's bubble sliding from Inicio to Radio,
  * every 20 ms, in Galaxy's bar and in Material's.
  */
 class NavBubbleShots : MaterialShots() {
@@ -41,7 +42,8 @@ class NavBubbleShots : MaterialShots() {
             androidx.compose.runtime.CompositionLocalProvider(LocalNavigator provides navigator) {
                 Column {
                     Box(Modifier.fillMaxWidth().height(1.dp)) {
-                        NavHost(nav, startDestination = PlaylistsRoute) {
+                        NavHost(nav, startDestination = HomeRoute) {
+                            composable<HomeRoute> {}
                             composable<PlaylistsRoute> {}
                             composable<RadioRoute> {}
                         }
