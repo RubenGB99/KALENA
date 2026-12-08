@@ -102,7 +102,24 @@ class PlaylistOrderStore(
     }
 
     /** The order placed by hand (all the playlists, in order). */
-    fun setCustom(ids: List<String>) = set(_order.value.copy(sort = PlaylistSort.CUSTOM, custom = ids, modified = System.currentTimeMillis()))
+    fun setCustom(ids: List<String>) = set(_order.value.copy(sort = PlaylistSort.CUSTOM, custom = mergeOrder(_order.value.custom.ifEmpty { shown }, ids), modified = System.currentTimeMillis()))
+
+    companion object {
+        /**
+         * [visible] placed by hand into the whole order [old]: the ones hidden in this mode («Dónde
+         * aparece», 3.6.50) keep their places, the visible ones fill the places they had, in their
+         * new order; new ones go at the end.
+         */
+        fun mergeOrder(old: List<String>, visible: List<String>): List<String> {
+            if (old.isEmpty()) return visible
+            val seen = visible.toHashSet()
+            val queue = ArrayDeque(visible)
+            val out = ArrayList<String>(old.size + visible.size)
+            for (id in old) out += if (id in seen) (queue.removeFirstOrNull() ?: continue) else id
+            out += queue
+            return out.distinct()
+        }
+    }
 
     /** A playlist started playing in Kalena («Última escuchada»). */
     fun markPlayed(playlistId: String) =

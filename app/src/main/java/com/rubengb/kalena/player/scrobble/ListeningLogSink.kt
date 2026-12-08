@@ -27,7 +27,8 @@ class ListeningLogSink(
         val heard = minOf(event.positionMs, song.durationMs.takeIf { it > 0 } ?: Long.MAX_VALUE, event.timestampMs - start)
         // Jorge, 8-dic: a listen only from 90 % of the song, so a minute of a test never reaches the
         // history, the statistics or Kalena Recap.
-        if (!ListeningLog.counts(heard, song.durationMs)) return
+        // Played to its end always counts (a crossfade or a faster speed ends it before 90 % of real time).
+        if (!completed && !ListeningLog.counts(heard, song.durationMs)) return
         try {
             val month = log.record(
                 ListeningLog.Play(

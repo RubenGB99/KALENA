@@ -173,7 +173,7 @@ fun CarRadioScreen(contentPadding: PaddingValues) {
                 items(stations, key = { "m" + it.uuid }) { s ->
                     Logo(
                         s, on = s.uuid == playingUuid,
-                        modifier = Modifier.combinedClickable(
+                        modifier = Modifier.clip(RoundedCornerShape(16.dp)).combinedClickable(
                             role = Role.Button,
                             onClickLabel = "Escuchar",
                             onLongClickLabel = "Quitar de tus emisoras",
@@ -190,7 +190,7 @@ fun CarRadioScreen(contentPadding: PaddingValues) {
                 item(key = "more", span = { GridItemSpan(maxLineSpan) }) { Head("Descubre más") }
                 items(discover, key = { "d" + it.uuid }) { s ->
                     Box {
-                        Logo(s, on = s.uuid == playingUuid, modifier = Modifier.clickable(role = Role.Button, onClickLabel = "Escuchar") { play(s) })
+                        Logo(s, on = s.uuid == playingUuid, modifier = Modifier.clip(RoundedCornerShape(16.dp)).clickable(role = Role.Button, onClickLabel = "Escuchar") { play(s) })
                         Box(
                             Modifier
                                 .align(Alignment.TopEnd)

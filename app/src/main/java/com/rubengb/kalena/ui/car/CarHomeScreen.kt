@@ -93,7 +93,7 @@ fun CarHomeScreen(contentPadding: PaddingValues) {
             }
         },
     ) {
-        // Only the ones chosen for Coche (Jorge, 8-dic); moving them by hand keeps the others' places.
+        // Only the ones chosen for Coche (Jorge, 8-dic).
         val list = shown?.let(here)
         when {
             list == null && error != null -> item(key = "error") { ErrorState(error!!, onRetry = { reload++ }) }

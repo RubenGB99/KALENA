@@ -48,7 +48,7 @@ fun PlaylistModesDialog(playlistId: String, name: String, onDismiss: () -> Unit)
     val container = LocalAppContainer.current
     val settings by container.settings.settings.collectAsStateWithLifecycle()
     var picked by remember { mutableStateOf(settings.playlistModesOf(playlistId)) }
-    val save = {
+    val save = { close: Boolean ->
         container.appScope.launch {
             container.settings.update { s ->
                 val all = picked.size == ScreenMode.entries.size
@@ -58,12 +58,13 @@ fun PlaylistModesDialog(playlistId: String, name: String, onDismiss: () -> Unit)
                 )
             }
         }
-        onDismiss()
+        // MaterialDialog closes itself before onConfirm.
+        if (close) onDismiss()
     }
     val body: @Composable () -> Unit = {
         Column {
             Text(
-                "Elige en qué modos aparece «$name».",
+                "Elige en qué modos aparece «$name». Donde no aparezca la puedes encontrar en Buscar y volver a marcarla aquí.",
                 style = MaterialTheme.typography.bodyMedium,
                 modifier = Modifier.padding(bottom = 8.dp),
             )
@@ -87,7 +88,7 @@ fun PlaylistModesDialog(playlistId: String, name: String, onDismiss: () -> Unit)
     if (Sonora.visual.material) {
         com.rubengb.kalena.ui.material.MaterialDialog(
             icon = "playlist_play", title = "Dónde aparece", text = null, confirm = "Guardar",
-            onConfirm = { save() }, onDismiss = onDismiss, body = body,
+            onConfirm = { save(false) }, onDismiss = onDismiss, body = body,
         )
         return
     }
@@ -95,7 +96,7 @@ fun PlaylistModesDialog(playlistId: String, name: String, onDismiss: () -> Unit)
         onDismissRequest = onDismiss,
         title = { com.rubengb.kalena.ui.theme.FrostedBackdrop(); Text("Dónde aparece") },
         text = body,
-        confirmButton = { TextButton(onClick = { save() }) { Text("Guardar") } },
+        confirmButton = { TextButton(onClick = { save(true) }) { Text("Guardar") } },
         dismissButton = { TextButton(onClick = onDismiss) { Text("Cancelar") } },
     )
 }

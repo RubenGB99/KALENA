@@ -192,9 +192,8 @@ fun FullPlayer(
     }
     val colors = rememberArtworkColors(song.artwork)
     val look = playerLook()
-    var panel by rememberSaveable { mutableStateOf(PlayerPanel.NONE) }
-    // Opened for its queue (the car's «Cola», Jorge 6-dic): straight on it.
-    LaunchedEffect(Unit) { PlayerOpening.take()?.let { panel = it } }
+    // Opened for its queue (the car's «Cola», Jorge 6-dic): on it from the first frame.
+    var panel by rememberSaveable { mutableStateOf(PlayerOpening.take() ?: PlayerPanel.NONE) }
     // The cover's side playing (Galaxy's phone), for the lyrics' bar under it to be as wide (3.3.3).
     // Remembered per layout across openings (CoverSideMemo): no frame of the lyrics bar at another width.
     val sideKey = "g-${androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp}x${androidx.compose.ui.platform.LocalConfiguration.current.screenHeightDp}"

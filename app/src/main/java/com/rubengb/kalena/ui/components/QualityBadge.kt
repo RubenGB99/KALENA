@@ -228,7 +228,12 @@ fun <V> QualitySwap(key: Any?, value: V, modifier: Modifier = Modifier, content:
     var leaving by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
     val latest by androidx.compose.runtime.rememberUpdatedState(value)
     androidx.compose.runtime.LaunchedEffect(key) {
-        if (key == shownKey) return@LaunchedEffect
+        // Back to the tag shown (A, nothing, A again before it had gone): it comes back whole.
+        if (key == shownKey) {
+            leaving = false
+            if (seen.value < 1f) seen.animateTo(1f, androidx.compose.animation.core.tween(SWAP_IN_MS, easing = androidx.compose.animation.core.LinearOutSlowInEasing))
+            return@LaunchedEffect
+        }
         if (reduce) { shownKey = key; shown = latest; seen.snapTo(1f); return@LaunchedEffect }
         if (shownKey != null) {
             leaving = true

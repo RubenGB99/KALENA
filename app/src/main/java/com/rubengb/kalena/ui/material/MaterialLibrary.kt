@@ -370,7 +370,8 @@ fun MaterialLibraryScreen(
         playlistOrder.apply(l)
     }
     // (Galaxy's too: the order it shows, for «Personalizado» to start from.)
-    LaunchedEffect(playlists, query) { if (query.isEmpty() && state.playlists != null) container.playlistOrder.shown(playlists.map { it.id }) }
+    // All of them, also the ones hidden in this mode («Dónde aparece»): «Personalizado» starts from the whole order.
+    LaunchedEffect(state.playlists, playlistOrder, query) { if (query.isEmpty() && state.playlists != null) container.playlistOrder.shown(playlistOrder.apply(state.playlists.orEmpty()).map { it.id }) }
     // Rubén, 19-nov: with «A mano», hold a playlist and drag it, as in Galaxy (not while searching or
     // with «Descargadas»: only part is listed). The order shown follows the finger until let go.
     var dragOrder by remember(playlists) { mutableStateOf<List<String>?>(null) }
