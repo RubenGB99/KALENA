@@ -1048,7 +1048,11 @@ private fun HistorySection(
             var group: String? = null
             // The ✓ goes left of the cover (Jorge, 8-dic: on the right it ate the title): a slot for
             // it in every row once one is yours, so the covers stay in a column.
-            val checkSlot = items.any { com.rubengb.kalena.ui.material.libraryMatches[it.title + "|" + it.artist] != null }
+            // (Not the row just found: its ✓ is in the card above.)
+            val checkSlot = items.withIndex().any { (i, it) ->
+                val justFound = i == 0 && highlighted != null && it.title.equals(highlighted.title, ignoreCase = true) && it.artist.equals(highlighted.artist, ignoreCase = true)
+                !justFound && com.rubengb.kalena.ui.material.libraryMatches[it.title + "|" + it.artist] != null
+            }
             items.forEachIndexed { i, item ->
                 val g = dayGroup(item.time, today)
                 if (g != group) {

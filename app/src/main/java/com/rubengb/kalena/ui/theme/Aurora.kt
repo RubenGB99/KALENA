@@ -15,7 +15,7 @@ import kotlin.math.sin
  * glows always were, one over the other with a soft edge, not added up as light. [bloom] 0..1
  * grows them in, [alpha] fades them, [strength] how strong they are.
  */
-internal fun DrawScope.drawAurora(tones: List<Color>, clock: Float, bloom: Float, alpha: Float, strength: Float) {
+internal fun DrawScope.drawAurora(tones: List<Color>, clock: Float, bloom: Float, alpha: Float, strength: Float, alive: Boolean = false) {
     if (alpha <= 0f || bloom <= 0f || tones.isEmpty()) return
     // A little calmer everywhere (Jorge, 11-nov): the opening, the player and Radio.
     val s = clock / 1000f * AURORA_CALM
@@ -27,9 +27,11 @@ internal fun DrawScope.drawAurora(tones: List<Color>, clock: Float, bloom: Float
     AURORA.forEachIndexed { i, g ->
         // Each path with a slower second turn on top (Jorge, 8-dic: «les falta dinamismo pero sin
         // volverse locas»): it never retraces the same ellipse, and each glow breathes a little.
-        val x = size.width * (g.x + g.ax * (0.82f * cos(s * g.speed * 2.2f + g.phase) + 0.18f * cos(s * g.speed * 0.9f + g.phase * 2.3f)))
-        val y = size.height * (g.y + g.ay * (0.82f * sin(s * g.speed * 1.7f + g.phase * 1.3f) + 0.18f * sin(s * g.speed * 0.7f + g.phase * 0.6f)))
-        val breath = 1f + AURORA_BREATH * sin(s * g.speed * 1.1f + g.phase * 1.7f)
+        // (Only Galaxy's player, [alive]: the opening and Radio stay as they were.)
+        val k = if (alive) 0.18f else 0f
+        val x = size.width * (g.x + g.ax * ((1f - k) * cos(s * g.speed * 2.2f + g.phase) + k * cos(s * g.speed * 0.9f + g.phase * 2.3f)))
+        val y = size.height * (g.y + g.ay * ((1f - k) * sin(s * g.speed * 1.7f + g.phase * 1.3f) + k * sin(s * g.speed * 0.7f + g.phase * 0.6f)))
+        val breath = if (alive) 1f + AURORA_BREATH * sin(s * g.speed * 1.1f + g.phase * 1.7f) else 1f
         val r = reach * g.radius * (0.5f + 0.5f * bloom) * grow * breath
         val c = tones[i % tones.size]
         val a = (g.opacity * strength * bloom).coerceAtMost(1f)
@@ -49,8 +51,11 @@ internal fun DrawScope.drawAurora(tones: List<Color>, clock: Float, bloom: Float
     }
 }
 
-/** How much slower the player's aurora goes than the opening's (Jorge, 10-nov: «que se note que se mueven pero no tan rápido»; 0.3 until 8-dic, «falta dinamismo»). */
-internal const val PLAYER_AURORA_PACE = 0.38f
+/** How much slower the player's aurora goes than the opening's (Jorge, 10-nov: «que se note que se mueven pero no tan rápido»; Radio's too). */
+internal const val PLAYER_AURORA_PACE = 0.3f
+
+/** Galaxy's player since 8-dic (Jorge, «falta dinamismo»): a little faster than Radio's. */
+internal const val GALAXY_PLAYER_AURORA_PACE = 0.38f
 
 /** How much each glow grows and shrinks as it goes (Jorge, 8-dic: a bit more alive). */
 private const val AURORA_BREATH = 0.09f

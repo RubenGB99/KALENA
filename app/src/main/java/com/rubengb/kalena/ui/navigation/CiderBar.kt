@@ -145,7 +145,11 @@ internal fun CiderTabs(
     vertical: Boolean = false,
 ) {
     val scheme = MaterialTheme.colorScheme
-    val here = tabs.indexOfFirst(selected)
+    val chosenNow = tabs.indexOfFirst(selected)
+    // The tab left lit for the moment none is chosen (between two screens, held 300 ms below).
+    val lastHere = remember { intArrayOf(chosenNow) }
+    if (chosenNow >= 0) lastHere[0] = chosenNow
+    val here = chosenNow
     val at = remember { Animatable(here.coerceAtLeast(0).toFloat()) }
     val shown = remember { Animatable(if (here >= 0) 1f else 0f) }
     LaunchedEffect(here) {
@@ -171,7 +175,7 @@ internal fun CiderTabs(
             { Box(Modifier.fillMaxSize().graphicsLayer { scaleX = squish.value; scaleY = squish.value; alpha = shown.value }.clip(CircleShape).background(indicator)) },
             {
                 tabs.forEachIndexed { i, item ->
-                    val sel = i == here
+                    val sel = i == (if (here >= 0) here else lastHere[0])
                     val tint by animateColorAsState(if (sel) scheme.onSecondaryContainer else scheme.onSurfaceVariant, MaterialMotion.springColor(), label = "ciderTab")
                     val source = remember { MutableInteractionSource() }
                     val down by source.collectIsPressedAsState()

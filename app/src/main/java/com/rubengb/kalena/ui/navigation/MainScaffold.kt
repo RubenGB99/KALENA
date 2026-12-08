@@ -1849,32 +1849,36 @@ private fun SlidingBubble(b: TabBubble, key: String?) {
     val colors = Sonora.colors
     val color = colors.accent.copy(alpha = if (colors.isDark) 0.22f else 0.16f)
     val reduce = Sonora.visual.reduceMotion
-    val left = remember { androidx.compose.animation.core.Animatable(0f) }
-    val right = remember { androidx.compose.animation.core.Animatable(0f) }
-    val top = remember { androidx.compose.animation.core.Animatable(0f) }
-    val bottom = remember { androidx.compose.animation.core.Animatable(0f) }
+    // The way from the tab left (as it was, next to the bubble) to the one chosen: 0 → 1. The
+    // tab's place is read live while drawing, so the bubble never lags when the whole bar moves
+    // (the tablet's panel, the phone's bar folding, the pages sliding): only the change of tab glides.
+    val way = remember { androidx.compose.animation.core.Animatable(1f) }
     val seen = remember { androidx.compose.animation.core.Animatable(0f) }
-    var placed by remember { mutableStateOf(false) }
-    val target = key?.let { b.rects[it] }?.takeIf { it.width > 1f && it.height > 1f }
-    LaunchedEffect(target) {
-        if (target == null) {
+    var from by remember { mutableStateOf<androidx.compose.ui.geometry.Rect?>(null) }
+    var shownKey by remember { mutableStateOf<String?>(null) }
+    fun live(k: String?): androidx.compose.ui.geometry.Rect? =
+        k?.let { b.rects[it] }?.takeIf { it.width > 1f && it.height > 1f }?.translate(-b.origin)
+    val known = live(key) != null
+    LaunchedEffect(key, known) {
+        if (!known) {
+            // A moment with no tab chosen (between two screens) keeps it where it is.
             kotlinx.coroutines.delay(BUBBLE_HOLD_MS)
             seen.animateTo(0f, androidx.compose.animation.core.tween(150))
-            placed = false
+            shownKey = null
             return@LaunchedEffect
         }
-        if (!placed || reduce) {
-            left.snapTo(target.left); right.snapTo(target.right); top.snapTo(target.top); bottom.snapTo(target.bottom)
-            placed = true
+        if (key == shownKey) return@LaunchedEffect
+        val start = if (seen.value > 0f && !reduce) live(shownKey) ?: from else null
+        shownKey = key
+        if (start == null) {
+            way.snapTo(1f)
             seen.animateTo(1f, androidx.compose.animation.core.tween(if (reduce) 0 else 150))
-            return@LaunchedEffect
+        } else {
+            from = start
+            way.snapTo(0f)
+            launch { seen.animateTo(1f, androidx.compose.animation.core.tween(150)) }
+            way.animateTo(1f, androidx.compose.animation.core.spring(dampingRatio = 0.82f, stiffness = 420f))
         }
-        val glide = androidx.compose.animation.core.spring<Float>(dampingRatio = 0.82f, stiffness = 420f)
-        launch { seen.animateTo(1f, androidx.compose.animation.core.tween(150)) }
-        launch { left.animateTo(target.left, glide) }
-        launch { right.animateTo(target.right, glide) }
-        launch { top.animateTo(target.top, glide) }
-        bottom.animateTo(target.bottom, glide)
     }
     Box(
         Modifier
@@ -1883,12 +1887,18 @@ private fun SlidingBubble(b: TabBubble, key: String?) {
             .drawBehind {
                 val a = seen.value
                 if (a <= 0f) return@drawBehind
-                val o = b.origin
-                val h = bottom.value - top.value
+                val to = live(shownKey) ?: return@drawBehind
+                val f = from
+                val p = way.value
+                val r = if (f == null || p >= 1f) to else androidx.compose.ui.geometry.Rect(
+                    f.left + (to.left - f.left) * p, f.top + (to.top - f.top) * p,
+                    f.right + (to.right - f.right) * p, f.bottom + (to.bottom - f.bottom) * p,
+                )
+                val h = r.height
                 drawRoundRect(
                     color.copy(alpha = color.alpha * a),
-                    topLeft = androidx.compose.ui.geometry.Offset(left.value - o.x, top.value - o.y),
-                    size = androidx.compose.ui.geometry.Size(right.value - left.value, h),
+                    topLeft = r.topLeft,
+                    size = r.size,
                     cornerRadius = androidx.compose.ui.geometry.CornerRadius(h / 2f),
                 )
             },

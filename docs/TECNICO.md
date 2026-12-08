@@ -328,14 +328,20 @@ ver la lista de comprobación manual más abajo.
   pestaña (`TabBubble`, `boundsInRoot`, recortados por el paginador) y un muelle (0,82 / 420) en
   los cuatro lados; 300 ms sin pestaña elegida no la apagan. Material (`CiderTabs`): ya se
   deslizaba, pero al cambiar de pantalla había un instante sin pestaña y se apagaba; ahora espera
-  300 ms. Capturas `NavBubbleShots` (20 ms).
+  300 ms (y la pestaña sigue teñida mientras). Revisión: la burbuja lee la posición de la pestaña
+  al dibujar (relativa a sí misma) y solo se anima el cambio de pestaña (`way` 0→1 desde donde
+  estaba), así no se despega cuando se mueve toda la barra. Capturas `NavBubbleShots` (20 ms).
 - Auroras de Galaxy («a trompicones», «muy simple»): el reproductor se redibujaba a 30 por
-  segundo (`PLAYER_FRAME_MS`) en la tablet de 120 Hz; ahora cada fotograma. `drawAurora`: segunda
+  segundo (`PLAYER_FRAME_MS`) en la tablet de 120 Hz; ahora cada fotograma. Y la causa de fondo
+  (revisión): el reloj era el de los fotogramas, que cuenta desde que se encendió el aparato, y
+  como Float avanzaba a saltos de ~8 ms por día encendido; ahora reloj propio desde 0. La segunda
+  vuelta y la respiración solo en el reproductor de Galaxy (`alive`; la apertura y Radio, igual), con
+  su propio paso `GALAXY_PLAYER_AURORA_PACE`. `drawAurora`: segunda
   vuelta más lenta en cada recorrido, respiración del 9 % y paso 0,38 (antes 0,3). Identificar
   (`GalaxyIdentifyGlows`): cada fotograma, deriva también en reposo (0,45), segunda vuelta y
   respiración del 8 %. Capturas `AuroraShots` (6 s a 5 por segundo, para montar vídeo).
 - Identificar: el ✓ a la izquierda de la portada, con hueco en todas las filas cuando alguna es
-  tuya (`HistoryRow(checkSlot)`).
+  tuya, sin contar la recién identificada (`HistoryRow(checkSlot)`).
 
 ## 3.6.51 — Canciones mudas en 360 y la etiqueta de lo que suena (Jorge, 8-dic)
 - El «Registro del sonido» de Jorge (SM-X520): «It's ok I'm ok» sin líneas de formato ni de

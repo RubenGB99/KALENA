@@ -48,8 +48,13 @@ fun GalaxyBackdrop(
     LaunchedEffect(motion) {
         if (!motion) return@LaunchedEffect
         var last = 0L
+        // Its own clock from where it was (review, 8-dic): the frame time counts from when the
+        // device started, and as a Float a day of it moves in steps of ~8 ms (stutter at 120 Hz).
+        val base = time
+        val begin = withFrameMillis { it }
         while (true) {
-            withFrameMillis { now ->
+            withFrameMillis { frame ->
+                val now = base + (frame - begin) + 1
                 // The player's aurora every frame (Jorge, 8-dic: «va a trompicones» at 30 a second
                 // on his 120 Hz tablet); the pages' still-slower glows, a few times a second.
                 if (layout.player || now - last >= GALAXY_FRAME_MS) {
@@ -68,7 +73,7 @@ fun GalaxyBackdrop(
                 if (layout.player) {
                     // The opening's aurora (Jorge, 10-nov), in the cover's tones and slower.
                     val tones = playerTones(glows.firstOrNull() ?: GalaxyNeutral[0])
-                    drawAurora(tones, (if (motion) time else 0L) * PLAYER_AURORA_PACE, 1f, 1f, PLAYER_AURORA_STRENGTH)
+                    drawAurora(tones, (if (motion) time else 0L) * GALAXY_PLAYER_AURORA_PACE, 1f, 1f, PLAYER_AURORA_STRENGTH, alive = true)
                 } else {
                     layout.glows.forEachIndexed { i, glow ->
                         drawGlow(glow, glows.getOrElse(i) { GalaxyNeutral[i % GalaxyNeutral.size] }, layout, if (motion) time else 0L)
