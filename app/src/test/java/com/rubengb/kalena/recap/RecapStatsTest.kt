@@ -30,6 +30,18 @@ class RecapStatsTest {
         )
 
     @Test
+    fun `a listen only from 90 percent of the song`() {
+        // Jorge, 8-dic: a minute of a test is not a listen.
+        assertTrue(!ListeningLog.counts(60_000, 200_000))
+        assertTrue(!ListeningLog.counts(179_999, 200_000))
+        assertTrue(ListeningLog.counts(180_000, 200_000))
+        assertTrue(ListeningLog.counts(200_000, 200_000))
+        // Length unknown: the old 10 seconds.
+        assertTrue(ListeningLog.counts(10_000, 0))
+        assertTrue(!ListeningLog.counts(9_999, 0))
+    }
+
+    @Test
     fun onlyTheYearCountsAndRankingsFollowListens() {
         val plays = listOf(
             play("2025-12-31", "old", "Viejo"),

@@ -4,6 +4,12 @@
 > `CLAUDE.md` §0). Lee primero `CLAUDE.md` (manda) y luego esto. Siempre en español, sin jerga.
 
 ## 0. Ahora (7-dic)
+- **Rama `leo/v3650` (desde `leo/v3641`): fallos e ideas de Jorge mientras no hay presupuesto
+  (8-dic), SIN COMPILAR NI PROBAR.** Publicar la 3.6.45 primero, luego poner esta rama al día con
+  `main`, subir la versión y documentar (changelog, TECNICO, CONTEXTO, NOVEDADES). Lista:
+  1. Escucha = 90 % de la canción (antes 10 s) en el historial de Kalena (`ListeningLog.counts`,
+     `ListeningLogSink`). Pendiente: comprobar si Jellyfin cuenta como reproducción un minuto de
+     prueba (lo decide el servidor al recibir la parada).
 - **3.6.45 SIN PUBLICAR, con el OK de Jorge (7-dic, 17:56: botones de Galaxy sin borde; «Si» a
   publicar).** La primera parte ya está fusionada en `main` (PR #389; el run de publicación
   47840240803 se canceló en el primer paso porque Jorge pidió otro cambio). El resto está en la

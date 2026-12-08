@@ -105,5 +105,15 @@ class ListeningLog(
     companion object {
         /** Shorter than this is a skip, not a listen. */
         const val MIN_HEARD_MS = 10_000L
+
+        /** Share of the song that makes it a listen (Jorge, 8-dic: 90 %). */
+        const val LISTEN_SHARE = 0.9
+
+        /**
+         * Whether [heardMs] of a song [durationMs] long is a listen: 90 % of it, or [MIN_HEARD_MS]
+         * when the length is unknown.
+         */
+        fun counts(heardMs: Long, durationMs: Long): Boolean =
+            if (durationMs > 0) heardMs >= (durationMs * LISTEN_SHARE).toLong() else heardMs >= MIN_HEARD_MS
     }
 }
