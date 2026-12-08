@@ -22,6 +22,11 @@ on:
         required: false
         type: boolean
         default: false
+      completa:
+        description: 'Comprobación completa (todas las capturas y auditorías, versión firmable y reloj): una vez por versión, justo antes de publicar. Sin marcar, la ligera para el día a día'
+        required: false
+        type: boolean
+        default: false
       shots:
         description: 'Capturas (clases de *Shots separadas por comas, p. ej. *SettingsSearch*Shots,*GalaxyIdentify*Shots): se sacan tras las pruebas y van en ci-logs/shots'
         required: false
@@ -80,7 +85,12 @@ jobs:
           ( while sleep 120; do
               echo "[máquina] $(date +%T) $(free -m | awk '/Mem/{print "usada="$3"MB libre="$7"MB"} /Swap/{print "swap="$3"MB"}' | tr '\n' ' ') disco=$(df -h / | awk 'NR==2{print $4}') $(ps -eo rss,comm --sort=-rss | sed -n 2,4p | awk '{printf "%s=%dMB ",$2,$1/1024}')"
             done ) &
-          ./gradlew :app:testDebugUnitTest 2>&1 | tee unit-tests.log
+          # Light by default (Jorge, 7-dic: the budget ran out on the 7th): without the *Shots and
+          # FrameAudit classes, 66 of 154 files and most of the 55 minutes. The full one, ticking
+          # «completa», once per version before publishing.
+          LIGHT=""
+          if [ "${{ inputs.completa }}" != "true" ]; then LIGHT="-Plight"; echo "Comprobación ligera (sin capturas ni auditorías)"; fi
+          ./gradlew :app:testDebugUnitTest $LIGHT 2>&1 | tee unit-tests.log
 
       # Pictures for Jorge or Rubén in the same run (3.6.20): only the classes asked for, after the
       # suite (one more Gradle run, a few minutes), never a run of their own.
@@ -132,8 +142,9 @@ jobs:
       # Unsigned here (no key in this job): it checks that the release build (R8, resource
       # shrinker) works; the published APK is built and signed by the release job.
       - name: Build release APK and AAB (unsigned)
-        # Publishing, the release job builds and checks these itself: not twice (3.6.10).
-        if: ${{ !inputs.publish_release }}
+        # Publishing, the release job builds and checks these itself: not twice (3.6.10). Only in
+        # the full check (3.6.45): 13 minutes the light one does not need.
+        if: ${{ !inputs.publish_release && inputs.completa }}
         shell: bash
         run: |
           set -o pipefail
@@ -142,8 +153,9 @@ jobs:
       # The phone and the watch find each other by this array, which Wear OS reads by name: the
       # resource shrinker must not remove it (AGP 9 did, in 2.39.0, and the watch lost the phone).
       - name: Check Wear capability kept (phone)
-        # Publishing, the release job builds and checks these itself: not twice (3.6.10).
-        if: ${{ !inputs.publish_release }}
+        # Publishing, the release job builds and checks these itself: not twice (3.6.10). Only in
+        # the full check (3.6.45): 13 minutes the light one does not need.
+        if: ${{ !inputs.publish_release && inputs.completa }}
         shell: bash
         run: |
           AAPT2=$(ls "$ANDROID_HOME"/build-tools/*/aapt2 | sort -V | tail -1)
@@ -153,8 +165,9 @@ jobs:
 
       # Kalena on the watch (Wear OS): if it fails, the phone's build still counts.
       - name: Build watch APK (unsigned)
-        # Publishing, the release job builds and checks these itself: not twice (3.6.10).
-        if: ${{ !inputs.publish_release }}
+        # Publishing, the release job builds and checks these itself: not twice (3.6.10). Only in
+        # the full check (3.6.45): 13 minutes the light one does not need.
+        if: ${{ !inputs.publish_release && inputs.completa }}
         id: watch_build
         continue-on-error: true
         shell: bash

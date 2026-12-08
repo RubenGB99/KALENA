@@ -342,6 +342,21 @@ ver la lista de comprobación manual más abajo.
   terminar también se olvida el historial en memoria (`ListeningHistory.forget`, las estadísticas
   ya no enseñan lo viejo hasta 5 min). «Reproducciones reiniciadas» se dice una vez (`announced`).
   `AppSettings.playsResetDone` queda sin uso.
+- Botones del widget (Jorge, 7-dic, con una captura de cada estilo, después de fusionar el PR #389 y
+  antes de publicar): `Controls` igual que el grupo del reproductor. Material: tres píldoras de la
+  misma altura (la de reproducir, `button × 1,2`), 68 / 112 / 68 de ancho por 76 de alto con 8 entre
+  ellas (`MaterialTransport`), esquinas redondas siempre (ya no es un cuadrado redondeado al
+  reproducir). Galaxy: tres círculos de cristal (blanco al 14 %, reproducir al 20 % e icono
+  blanco; antes reproducir era blanco macizo), reproducir 1,36 veces los otros. `controlsWidth`
+  sale de esas medidas. Textos y K en blanco / gris también en Material (Jorge: «siempre en
+  blanco/gris en ambos estilos»; antes con el tono de la portada). Revisión: sin portada, Material usa
+  `surfaceContainerHigh` del esquema gris (oscuro) en vez de `primaryContainer` (gris claro, el
+  blanco no se leía); y en el widget ancho el mínimo de 26 dp de los botones cede si no caben.
+- Actions (7-dic, se acabó el presupuesto del mes: 52 runs en 7 días a ~75 min; la suite pasó de
+  ~15 a ~55 min en la semana del 16-nov por las capturas y auditorías): `android.yml` con la entrada
+  `completa` (por defecto no). Sin ella, `-Plight` (`app/build.gradle.kts`: la suite sin `*Shots` ni
+  `*FrameAudit`) y sin versión firmable, comprobación de Wear ni reloj. Con ella, todo como antes;
+  una vez por versión antes de publicar (CLAUDE.md §4). La 3.6.45 lleva dos PR (#389 y el de los botones).
 
 ## 3.6.40 — Widget como el de Spotify (Jorge, 6-dic, comparación lado a lado)
 - `WidgetLayout.Wide` reparte el alto como Spotify: abajo las playlists, tantas por fila como haya

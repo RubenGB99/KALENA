@@ -95,6 +95,15 @@ android {
             // 3.6.11: a known heap for the suite (Gradle's default, 512 MB, left Robolectric
             // collecting garbage most of the time); the machine has room for it beside Gradle.
             test.maxHeapSize = "2g"
+            // The light check (Jorge, 7-dic, Actions budget): without the pictures and frame audits,
+            // which are most of the suite's time; the full one runs them once per version.
+            if (project.hasProperty("light")) {
+                test.filter {
+                    excludeTestsMatching("*Shots")
+                    excludeTestsMatching("*FrameAudit")
+                    isFailOnNoMatchingTests = false
+                }
+            }
             if (project.hasProperty("shots")) {
                 test.systemProperty("shots", "1")
                 if (project.hasProperty("photo")) test.systemProperty("photo", project.property("photo") as String)
