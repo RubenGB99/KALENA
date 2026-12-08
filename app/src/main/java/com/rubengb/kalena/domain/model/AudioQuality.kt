@@ -3,7 +3,9 @@ package com.rubengb.kalena.domain.model
 import com.rubengb.kalena.data.jellyfin.dto.BaseItemDto
 import java.util.Locale
 
-enum class SpatialFormat { NONE, DOLBY_ATMOS, DTS_X }
+/** REALITY_360: Sony's 360 Reality Audio, an MPEG-H 3D Audio file (Jorge, 8-dic: Jellyfin marks
+ * nothing, its codec says «mpegh_3d_audio»). */
+enum class SpatialFormat { NONE, DOLBY_ATMOS, DTS_X, REALITY_360 }
 
 /**
  * Technical properties of the *file* as analysed by Jellyfin (ffprobe) — source:
@@ -29,7 +31,7 @@ data class FileAudioInfo(
             val spatial = when (audio.audioSpatialFormat) {
                 "DolbyAtmos" -> SpatialFormat.DOLBY_ATMOS
                 "DTSX" -> SpatialFormat.DTS_X
-                else -> SpatialFormat.NONE
+                else -> if (isMpegH(audio.codec)) SpatialFormat.REALITY_360 else SpatialFormat.NONE
             }
             return FileAudioInfo(
                 codec = audio.codec?.lowercase(Locale.ROOT),
@@ -44,6 +46,12 @@ data class FileAudioInfo(
                 sizeBytes = source?.size,
             )
         }
+
+        /** MPEG-H 3D Audio, what 360 Reality Audio comes in (ffprobe's «mpegh_3d_audio», or the MP4 tags). */
+        fun isMpegH(codec: String?): Boolean {
+            val c = codec?.lowercase(Locale.ROOT) ?: return false
+            return c.startsWith("mpegh") || c == "mha1" || c == "mhm1"
+        }
     }
 }
 
@@ -56,6 +64,9 @@ object AudioQualityFormatter {
 
     /** The compact label of a Dolby Atmos song ([com.rubengb.kalena.ui.components.QualityTag] draws the logo). */
     const val DOLBY_ATMOS = "Dolby Atmos"
+
+    /** 360 Reality Audio is shown as its rings and its name, like Atmos (Jorge, 8-dic). */
+    const val REALITY_360 = "360 Reality Audio"
 
     private val losslessCodecs = setOf("flac", "alac", "wavpack", "ape", "tta", "truehd", "mlp")
     private val lossyCodecs = setOf("mp3", "aac", "opus", "vorbis", "ac3", "eac3", "dts", "mp2", "wmav2", "wma")
@@ -81,6 +92,7 @@ object AudioQualityFormatter {
             c == "ac3" -> "Dolby Digital"
             c == "truehd" -> "Dolby TrueHD"
             c == "dts" -> "DTS"
+            FileAudioInfo.isMpegH(c) -> "MPEG-H 3D Audio"
             else -> c.uppercase(Locale.ROOT)
         }
     }
@@ -137,6 +149,7 @@ object AudioQualityFormatter {
         val name = codecName(file.codec, file.container) ?: return null
         // Atmos is shown as its logo alone: the codec (Dolby Digital Plus…) is in the details.
         if (file.spatial == SpatialFormat.DOLBY_ATMOS) return DOLBY_ATMOS
+        if (file.spatial == SpatialFormat.REALITY_360) return REALITY_360
         if (file.spatial == SpatialFormat.DTS_X) return "DTS:X • $name"
         return when (isLossless(file.codec)) {
             true -> listOfNotNull(name, resolution(file), if (isHiRes(file)) "Hi-Res" else "Lossless").joinToString(" • ")
@@ -168,6 +181,7 @@ object AudioQualityFormatter {
         }
         file ?: return null
         if (file.spatial == SpatialFormat.DOLBY_ATMOS) return DOLBY_ATMOS
+        if (file.spatial == SpatialFormat.REALITY_360) return REALITY_360
         val name = codecName(file.codec, file.container) ?: return null
         if (file.spatial == SpatialFormat.DTS_X) return "DTS:X"
         return when (isLossless(file.codec)) {

@@ -233,6 +233,7 @@ fun PlaylistScreen(playlistId: String, contentPadding: PaddingValues, showBack: 
     var editing by remember { mutableStateOf(false) }
     var menu by remember { mutableStateOf(false) }
     var renaming by remember { mutableStateOf(false) }
+    var choosingModes by remember { mutableStateOf(false) }
     var confirmDelete by remember { mutableStateOf(false) }
     val pickImage = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
         if (uri != null) vm.setCover(uri, profile?.isAdministrator == true, messenger::show)
@@ -245,6 +246,10 @@ fun PlaylistScreen(playlistId: String, contentPadding: PaddingValues, showBack: 
             onDismiss = { sheetSong = null },
             extraActions = listOf(ExtraSongAction("Quitar de esta playlist", Icons.Rounded.RemoveCircleOutline) { vm.remove(song, messenger::show) }),
         )
+    }
+    // Where the playlist shows: Móvil, Tablet, Coche (Jorge, 8-dic; both styles).
+    if (choosingModes && detail != null) {
+        com.rubengb.kalena.ui.components.PlaylistModesDialog(detail.playlist.id, detail.playlist.name) { choosingModes = false }
     }
     if (renaming && detail != null) {
         CreatePlaylistDialog(
@@ -336,6 +341,11 @@ fun PlaylistScreen(playlistId: String, contentPadding: PaddingValues, showBack: 
                                         text = { Text("Renombrar") },
                                         leadingIcon = { Icon(Icons.Rounded.Edit, null) },
                                         onClick = { renaming = true; menu = false },
+                                    )
+                                    DropdownMenuItem(
+                                        text = { Text("Dónde aparece") },
+                                        leadingIcon = { Icon(Icons.AutoMirrored.Rounded.QueueMusic, null) },
+                                        onClick = { choosingModes = true; menu = false },
                                     )
                                     DropdownMenuItem(
                                         text = { Text("Cambiar portada") },

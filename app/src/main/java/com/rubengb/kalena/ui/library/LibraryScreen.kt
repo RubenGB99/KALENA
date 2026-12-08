@@ -135,6 +135,7 @@ fun LibraryScreen(
     initialTab: LibraryTab? = null,
     lockFavorites: Boolean = false,
 ) {
+    val here = com.rubengb.kalena.ui.components.rememberPlaylistsHere()
     val container = LocalAppContainer.current
     val messenger = LocalMessenger.current
     val navigator = com.rubengb.kalena.ui.navigation.LocalNavigator.current
@@ -316,7 +317,8 @@ fun LibraryScreen(
                 LibraryTab.ALBUMS -> AlbumsTab(vm, contentPadding, config, onOpen)
                 LibraryTab.ARTISTS -> ArtistsTab(vm, contentPadding, config, onOpen)
                 LibraryTab.PLAYLISTS -> PlaylistsTab(
-                    state.playlists?.let { all ->
+                    // Only the ones chosen for this mode (Jorge, 8-dic).
+                    state.playlists?.let(here)?.let { all ->
                         val q = state.filter.search.trim()
                         if (q.isEmpty()) all else all.filter { it.name.contains(q, ignoreCase = true) }
                     },

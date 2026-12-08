@@ -363,12 +363,15 @@ fun MaterialLibraryScreen(
     val artists = vm.artists.collectAsLazyPagingItems()
     val songs = vm.songs.collectAsLazyPagingItems()
     val query = state.filter.search.trim()
-    val playlists = remember(state.playlists, playlistOrder, query) {
-        val l = state.playlists.orEmpty().let { all -> if (query.isEmpty()) all else all.filter { it.name.contains(query, ignoreCase = true) } }
+    // Only the ones chosen for this mode (Jorge, 8-dic).
+    val here = com.rubengb.kalena.ui.components.rememberPlaylistsHere()
+    val playlists = remember(state.playlists, playlistOrder, query, here) {
+        val l = here(state.playlists.orEmpty()).let { all -> if (query.isEmpty()) all else all.filter { it.name.contains(query, ignoreCase = true) } }
         playlistOrder.apply(l)
     }
     // (Galaxy's too: the order it shows, for «Personalizado» to start from.)
-    LaunchedEffect(playlists, query) { if (query.isEmpty() && state.playlists != null) container.playlistOrder.shown(playlists.map { it.id }) }
+    // All of them, also the ones hidden in this mode («Dónde aparece»): «Personalizado» starts from the whole order.
+    LaunchedEffect(state.playlists, playlistOrder, query) { if (query.isEmpty() && state.playlists != null) container.playlistOrder.shown(playlistOrder.apply(state.playlists.orEmpty()).map { it.id }) }
     // Rubén, 19-nov: with «A mano», hold a playlist and drag it, as in Galaxy (not while searching or
     // with «Descargadas»: only part is listed). The order shown follows the finger until let go.
     var dragOrder by remember(playlists) { mutableStateOf<List<String>?>(null) }

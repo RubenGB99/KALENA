@@ -23,6 +23,12 @@ class ListeningLogSink(
     override suspend fun onStop(event: PlayEvent, completed: Boolean) {
         val start = started.remove(event.playSessionId) ?: return
         val song = event.song
+        // Where it stopped, never more than the song and never more than real time.
+        val heard = minOf(event.positionMs, song.durationMs.takeIf { it > 0 } ?: Long.MAX_VALUE, event.timestampMs - start)
+        // Jorge, 8-dic: a listen only from 90 % of the song, so a minute of a test never reaches the
+        // history, the statistics or Kalena Recap.
+        // Played to its end always counts (a crossfade or a faster speed ends it before 90 % of real time).
+        if (!completed && !ListeningLog.counts(heard, song.durationMs)) return
         try {
             val month = log.record(
                 ListeningLog.Play(
@@ -35,8 +41,7 @@ class ListeningLogSink(
                     albumId = song.albumId,
                     year = song.year,
                     art = song.artwork,
-                    // Where it stopped, never more than the song and never more than real time.
-                    ms = minOf(event.positionMs, song.durationMs.takeIf { it > 0 } ?: Long.MAX_VALUE, event.timestampMs - start),
+                    ms = heard,
                     dur = song.durationMs,
                 )
             ) ?: return

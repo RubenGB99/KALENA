@@ -16,6 +16,19 @@ class QualityTagTest {
         FileAudioInfo(codec, "flac", null, bitrate, depth, rate, 2, "stereo", spatial, null)
 
     @Test
+    fun reality360IsItsNameAndNeverHiRes() {
+        // Jorge, 8-dic: Jellyfin says «mpegh_3d_audio» for a 360 Reality Audio song and marks nothing.
+        assertTrue(FileAudioInfo.isMpegH("mpegh_3d_audio"))
+        assertTrue(FileAudioInfo.isMpegH("MHA1"))
+        assertTrue(!FileAudioInfo.isMpegH("aac"))
+        val f = file("mpegh_3d_audio", null, 48_000, 1_603_000, SpatialFormat.REALITY_360)
+        assertEquals(AudioQualityFormatter.REALITY_360, AudioQualityFormatter.tagText(f, null))
+        assertEquals(AudioQualityFormatter.REALITY_360, AudioQualityFormatter.compactLabel(f, null))
+        assertEquals("MPEG-H 3D Audio", AudioQualityFormatter.codecName("mpegh_3d_audio"))
+        assertTrue(!AudioQualityFormatter.tagIsHiRes(f, null))
+    }
+
+    @Test
     fun hiResFlacIsTheLogoAndItsResolution() {
         val f = file("flac", 24, 44_100)
         assertEquals("24 Bit / 44.1 kHz", AudioQualityFormatter.tagText(f, null))

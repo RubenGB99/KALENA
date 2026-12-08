@@ -396,8 +396,17 @@ data class AppSettings(
     val localDisplayName: String? = null,
     val localAvatarPath: String? = null,
     val localPlaylistCovers: Map<String, String> = emptyMap(),
+    /**
+     * In which modes each playlist shows (Jorge, 8-dic, «por playlist»): its id → the modes' names
+     * (`MOBILE,TABLET,CAR`). A playlist not here shows in all of them.
+     */
+    val playlistModes: Map<String, String> = emptyMap(),
     val equalizerCapabilitiesJson: String? = null,
 ) {
+    /** The modes [playlistId] shows in (all, unless chosen). */
+    fun playlistModesOf(playlistId: String): Set<ScreenMode> =
+        playlistModes[playlistId]?.split(',')?.mapNotNull { n -> ScreenMode.entries.firstOrNull { it.name == n } }?.toSet() ?: ScreenMode.entries.toSet()
+
     val crossfadeEnabled: Boolean get() = crossfadeSeconds > 0
 
     // Jorge's note of 16-oct, points 3, 4 and 6: these were switches, now each style decides.

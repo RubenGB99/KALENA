@@ -81,8 +81,8 @@ import com.rubengb.kalena.ui.theme.rememberArtworkColors
 
 /**
  * «Sonando» in the car (3.6.30): the cover as big as the height allows, the song, the bar and
- * huge buttons; Galaxy behind it, the player's glows in the cover's colours. «Letra y cola» opens
- * the usual player.
+ * huge buttons; Galaxy behind it, the player's glows in the cover's colours. «Cola» opens the
+ * usual player, without lyrics in the car (Jorge, 6-dic).
  */
 @Composable
 fun CarNowPlayingScreen(contentPadding: PaddingValues) {
@@ -168,7 +168,10 @@ fun CarNowPlayingScreen(contentPadding: PaddingValues) {
                             val toggle = rememberFavoriteToggler()
                             CarPill(if (favorite) Icons.Rounded.Favorite else Icons.Rounded.FavoriteBorder, if (favorite) "En favoritos" else "Favorito") { toggle(song.id, favorite) }
                         }
-                        CarPill(Icons.AutoMirrored.Rounded.QueueMusic, "Letra y cola") { navigator.openPlayer() }
+                        CarPill(Icons.AutoMirrored.Rounded.QueueMusic, "Cola") {
+                            com.rubengb.kalena.ui.player.PlayerOpening.ask(com.rubengb.kalena.ui.player.PlayerPanel.QUEUE)
+                            navigator.openPlayer()
+                        }
                     }
                 }
             }
@@ -204,7 +207,7 @@ private fun time(ms: Long): String {
 
 /** The play button: the biggest, a full circle (white in Galaxy, the accent in Kalena). */
 @Composable
-private fun CarPlayButton(playing: Boolean, size: Dp, onClick: () -> Unit) {
+internal fun CarPlayButton(playing: Boolean, size: Dp, onClick: () -> Unit) {
     val galaxy = Sonora.visual.galaxy
     val colors = Sonora.colors
     Box(
@@ -227,7 +230,7 @@ private fun CarPlayButton(playing: Boolean, size: Dp, onClick: () -> Unit) {
 
 /** A round button on a see-through pill; [lit] (shuffle or repeat on) a little brighter. */
 @Composable
-private fun CarIconButton(icon: ImageVector, label: String, size: Dp, lit: Boolean = false, enabled: Boolean = true, primary: Boolean = false, onClick: () -> Unit) {
+internal fun CarIconButton(icon: ImageVector, label: String, size: Dp, lit: Boolean = false, enabled: Boolean = true, primary: Boolean = false, onClick: () -> Unit) {
     val main = lit || primary
     val galaxy = Sonora.visual.galaxy
     val colors = Sonora.colors
@@ -396,6 +399,6 @@ private val HEADER = 76.dp
 internal val ROW = 104.dp
 private val ROW_RADIUS = 22.dp
 private val PILL = 56.dp
-private val PLAY = 120.dp
-private val BIG = 96.dp
+internal val PLAY = 120.dp
+internal val BIG = 96.dp
 private val SMALL = 68.dp

@@ -48,3 +48,6 @@ import kotlinx.serialization.Serializable
 
 /** Car mode (3.6.30): «Recientes», the albums heard last. */
 @Serializable data object CarRecentRoute
+
+/** The car's «Biblioteca»: albums and artists (Jorge, 8-dic). */
+@Serializable data object CarLibraryRoute

@@ -35,6 +35,7 @@ import androidx.compose.material.icons.rounded.History
 import androidx.compose.material.icons.rounded.Phonelink
 import androidx.compose.material.icons.rounded.PhonelinkOff
 import androidx.compose.material.icons.rounded.PlayCircle
+import androidx.compose.material.icons.rounded.LibraryMusic
 import androidx.compose.material.icons.rounded.Radio
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -66,6 +67,7 @@ import com.rubengb.kalena.ui.navigation.CarHomeRoute
 import com.rubengb.kalena.ui.navigation.CarNowPlayingRoute
 import com.rubengb.kalena.ui.navigation.CarRecentRoute
 import com.rubengb.kalena.ui.navigation.LocalAppContainer
+import com.rubengb.kalena.ui.navigation.CarLibraryRoute
 import com.rubengb.kalena.ui.navigation.RadioRoute
 import com.rubengb.kalena.ui.player.MINI_PLAYER_HEIGHT
 import com.rubengb.kalena.ui.player.MiniPlayer
@@ -149,6 +151,7 @@ private fun CarRail(navigator: AppNavigator, tabRoute: Any?, onProfile: Boolean)
     ) {
         RailItem(Icons.Rounded.PlayCircle, "Sonando", tabRoute == CarNowPlayingRoute, compact = compact) { navigator.openTab(CarNowPlayingRoute) }
         RailItem(Icons.AutoMirrored.Rounded.QueueMusic, "Playlists", tabRoute == CarHomeRoute, compact = compact) { navigator.openTab(CarHomeRoute) }
+        RailItem(Icons.Rounded.LibraryMusic, "Biblioteca", tabRoute == CarLibraryRoute, compact = compact) { navigator.openTab(CarLibraryRoute) }
         RailItem(Icons.Rounded.Radio, "Radio", tabRoute == RadioRoute, compact = compact) { navigator.openTab(RadioRoute) }
         RailItem(Icons.Rounded.History, "Recientes", tabRoute == CarRecentRoute, compact = compact) { navigator.openTab(CarRecentRoute) }
         Spacer(if (compact) Modifier.height(8.dp) else Modifier.weight(1f))

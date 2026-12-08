@@ -71,6 +71,7 @@ fun FileInfoRows(file: FileAudioInfo, row: (@Composable (String, String) -> Unit
         when (file.spatial) {
             SpatialFormat.DOLBY_ATMOS -> "Dolby Atmos (detectado por Jellyfin)"
             SpatialFormat.DTS_X -> "DTS:X (detectado por Jellyfin)"
+            SpatialFormat.REALITY_360 -> "360 Reality Audio (MPEG-H 3D Audio)"
             SpatialFormat.NONE -> if ((file.channels ?: 0) > 2) "Multicanal, sin Atmos detectado" else "No"
         },
     )

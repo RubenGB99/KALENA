@@ -260,9 +260,12 @@ internal object WidgetLayout {
         // The cover takes what would be left empty (Jorge, 7-dic: a hole between the names and the
         // buttons), up to the width beside the logo; with room for more below, as before.
         val logo = 22
-        val fitted = h - textsDp - playH - 16f
+        // SLACK: on Jorge's phone (8-dic) the column came out about 1 dp taller than the sum (each
+        // piece rounded to pixels, the texts' real height), and the last row, the buttons, was
+        // squeezed: their tops and bottoms cut flat. A few dp spare, left below the buttons.
+        val fitted = h - textsDp - playH - 16f - SLACK
         val base = minOf(w * 0.5f, fitted).coerceIn(30f, 130f)
-        val coverDp = if (h - base - 16f - textsDp - playH - GAP >= 56f) base
+        val coverDp = if (h - base - 16f - textsDp - playH - SLACK - GAP >= 56f) base
             else minOf(fitted, w - logo - 8f).coerceAtLeast(30f)
         Column(GlanceModifier.fillMaxSize()) {
             Row(GlanceModifier.fillMaxWidth()) {
@@ -281,7 +284,7 @@ internal object WidgetLayout {
                 Spacer(GlanceModifier.defaultWeight())
                 PlayButton(look, song?.playing == true, button)
             }
-            val left = h - coverDp - 8 - textsDp - 8 - playH - GAP
+            val left = h - coverDp - 8 - textsDp - 8 - playH - SLACK - GAP
             if (left >= 56) {
                 Spacer(GlanceModifier.height(GAP.dp))
                 Lower(look, w, left, song, playlists, columnsHint = 2)
@@ -421,6 +424,9 @@ internal object WidgetLayout {
     private const val PLAY_W = 112f / 76f
     private const val PILL_GAP = 8f / 76f
     private const val GALAXY_PLAY = 1.36f
+
+    /** Spare height under the narrow widget's buttons, so rounding never squeezes them (Jorge, 8-dic). */
+    private const val SLACK = 4f
 
     @Composable
     private fun PlayButton(look: WidgetLook, playing: Boolean, dp: Float) {

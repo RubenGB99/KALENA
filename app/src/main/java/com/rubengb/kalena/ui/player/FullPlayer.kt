@@ -191,8 +191,9 @@ fun FullPlayer(
         return
     }
     val colors = rememberArtworkColors(song.artwork)
-    val look by container.settings.settings.collectAsStateWithLifecycle()
-    var panel by rememberSaveable { mutableStateOf(PlayerPanel.NONE) }
+    val look = playerLook()
+    // Opened for its queue (the car's «Cola», Jorge 6-dic): on it from the first frame.
+    var panel by rememberSaveable { mutableStateOf(PlayerOpening.take() ?: PlayerPanel.NONE) }
     // The cover's side playing (Galaxy's phone), for the lyrics' bar under it to be as wide (3.3.3).
     // Remembered per layout across openings (CoverSideMemo): no frame of the lyrics bar at another width.
     val sideKey = "g-${androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp}x${androidx.compose.ui.platform.LocalConfiguration.current.screenHeightDp}"
@@ -897,7 +898,7 @@ private fun ArtworkView(
 ) {
     val container = LocalAppContainer.current
     val navigator = LocalNavigator.current
-    val look by container.settings.settings.collectAsStateWithLifecycle()
+    val look = playerLook()
     val reduceMotion = Sonora.visual.reduceMotion
     val pulse = look.artworkMotion == ArtworkMotion.PULSE
     // Inmersivo (reform of 27-oct, §3): the cover changes with a dissolve and sinks on pause.
@@ -1529,21 +1530,23 @@ private fun PlaybackBlock(
 ) {
     val container = LocalAppContainer.current
     val position by container.player.position.collectAsStateWithLifecycle()
-    val look by container.settings.settings.collectAsStateWithLifecycle()
+    val look = playerLook()
     val gap = LocalPlayerGap.current
     val material = Sonora.visual.material
     Column(modifier.fillMaxWidth()) {
         Spacer(Modifier.height(8.dp + gap * 0.7f))
         val badge: @Composable () -> Unit = {
-            com.rubengb.kalena.ui.components.QualityTag(
-                file,
-                state.delivery,
-                onClick = onQuality,
-                // Material (prototype): the badge in the scheme's quiet text colour, framed.
-                content = if (material) MaterialTheme.colorScheme.onSurfaceVariant else Color.White,
-                // Inmersivo: the pills come in one after the other when the song changes.
-                modifier = if (LocalReform.current) Modifier.pillEntrance(song.id, 0) else Modifier,
-            )
+            // Changing with the song as Apple Music's (Jorge's video, 8-dic): the old tag goes and
+            // the new one comes (this replaces Inmersivo's entrance of this pill, not to move twice).
+            com.rubengb.kalena.ui.components.QualitySwap(com.rubengb.kalena.domain.model.AudioQualityFormatter.tagText(file, state.delivery), file to state.delivery) { (f, d) ->
+                com.rubengb.kalena.ui.components.QualityTag(
+                    f,
+                    d,
+                    onClick = onQuality,
+                    // Material (prototype): the badge in the scheme's quiet text colour, framed.
+                    content = if (material) MaterialTheme.colorScheme.onSurfaceVariant else Color.White,
+                )
+            }
         }
         if (song.isRadio) {
             // A live broadcast has no length: «EN DIRECTO» where the bar goes.
@@ -1609,7 +1612,7 @@ private fun BottomActions(
 ) {
     val container = LocalAppContainer.current
     val diagnostics by container.playerState.diagnostics.collectAsStateWithLifecycle()
-    val look by container.settings.settings.collectAsStateWithLifecycle()
+    val look = playerLook()
     if (Sonora.visual.material) {
         // Material (prototype): shuffle, where it sounds, the queue and repeat under the group; the
         // lyrics open from their card.
@@ -1968,4 +1971,23 @@ internal object CoverSideMemo {
     private val sides = HashMap<String, androidx.compose.ui.unit.Dp>()
     operator fun get(key: String): androidx.compose.ui.unit.Dp = sides[key] ?: androidx.compose.ui.unit.Dp.Unspecified
     operator fun set(key: String, side: androidx.compose.ui.unit.Dp) { sides[key] = side }
+}
+
+/**
+ * The settings as the player uses them: in Coche, never lyrics (Jorge, 6-dic: «quitar Letra» in the
+ * car; the panel, the line under the cover and its button), whatever «Mostrar letras» says.
+ */
+@Composable
+private fun playerLook(): com.rubengb.kalena.data.settings.AppSettings {
+    val saved by LocalAppContainer.current.settings.settings.collectAsStateWithLifecycle()
+    val car = saved.effectiveScreenMode(androidx.compose.ui.platform.LocalConfiguration.current.smallestScreenWidthDp >= 600) ==
+        com.rubengb.kalena.data.settings.ScreenMode.CAR
+    return if (car && saved.showLyrics) saved.copy(showLyrics = false) else saved
+}
+
+/** A panel to open the player on, asked for once by whoever opens it (the car's «Cola»). */
+object PlayerOpening {
+    @Volatile private var next: PlayerPanel? = null
+    fun ask(panel: PlayerPanel) { next = panel }
+    fun take(): PlayerPanel? = next.also { next = null }
 }

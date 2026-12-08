@@ -4,6 +4,50 @@
 > `CLAUDE.md` §0). Lee primero `CLAUDE.md` (manda) y luego esto. Siempre en español, sin jerga.
 
 ## 0. Ahora (7-dic)
+- **Rama `leo/v3650`: fallos e ideas de Jorge (8-dic), SIN COMPILAR NI PROBAR.** Al cerrar la
+  tanda: subir la versión, documentar (changelog, TECNICO, CONTEXTO, NOVEDADES), revisión
+  independiente, una comprobación completa y publicar. Lista:
+  1. Escucha = 90 % de la canción (antes 10 s) en el historial de Kalena (`ListeningLog.counts`,
+     `ListeningLogSink`). Pendiente: comprobar si Jellyfin cuenta como reproducción un minuto de
+     prueba (lo decide el servidor al recibir la parada).
+  2. Widget estrecho: botones cortados arriba y abajo en el móvil de Jorge (Material, 8-dic, su
+     captura: la columna salía ~1 dp más alta que la suma y Android apretaba la última fila, los
+     botones). 4 dp de margen (`SLACK`) al calcular la portada. Comprobar en su móvil.
+  3. 360 Reality Audio (Jorge, 8-dic): Jellyfin da el códec `mpegh_3d_audio` y no lo marca;
+     `SpatialFormat.REALITY_360` por el códec (`FileAudioInfo.isMpegH`), etiqueta «360 Reality
+     Audio» con sus anillos (`ic_360_reality_audio`, de un color, medido sobre el logo de
+     `docs/recursos/`). Material: en la etiqueta de calidad; Galaxy: en la línea del menú. Si su
+     móvil no decodifica MPEG-H, Jellyfin transcodifica y la etiqueta dice AAC (sin efecto 360).
+  4. Animación de la etiqueta de calidad al cambiar de canción, como Apple Music (vídeo de Jorge,
+     8-dic, medido a 30 fps): la vieja se va en ~130 ms (se apaga, se difumina y encoge a 0,9),
+     nada mientras no se sabe el archivo nuevo, la nueva llega en ~170 ms (de borrosa a nítida).
+     `QualitySwap` en `QualityBadge.kt`, en Material (`Times`) y en `PlaybackBlock` (sustituye la
+     entrada de Inmersivo de esa píldora). Respeta «reducir animaciones». Capturas fotograma a
+     fotograma y vídeo para Jorge cuando haya comprobación.
+  5. Coche sin letra (Jorge, 6-dic): `playerLook()` en `FullPlayer` apaga `showLyrics` en Coche
+     (panel, línea bajo la portada y botón); la píldora «Letra y cola» de Sonando pasa a «Cola» y
+     abre el reproductor directamente en la cola (`PlayerOpening`).
+  6. Playlists por modo (Jorge, 8-dic, «por playlist»): «Dónde aparece» en el menú de la playlist
+     (los dos estilos), Móvil / Tablet / Coche, al menos uno (`PlaylistModesDialog`,
+     `AppSettings.playlistModes`, clave `playlist_modes`). Se filtra solo lo que se pinta
+     (`rememberPlaylistsHere`): Inicio, Biblioteca (Galaxy y Material) y Coche. Ojo: ordenar a mano
+     con alguna oculta la deja al final del orden personalizado. Android Auto y el reloj, sin filtro.
+  7. Biblioteca en el coche (Jorge, 8-dic, «dos pestañas»): `CarLibraryRoute` / `CarLibrary.kt`,
+     en la barra entre Playlists y Radio; pestañas Álbumes / Artistas en píldoras y cuadrícula de
+     portadas (mínimo 170 dp). Aspecto de Galaxy: capturas a Jorge y su OK.
+  8. Playlists del coche en cuadrícula (Jorge, 8-dic, captura de «Playlists» de Material en tablet):
+     portadas grandes con el nombre encima y la K (`CoverMark`), borde del color de la portada,
+     canciones debajo; 2–5 por fila (~240 dp). En filas de una lista: se pierde arrastrar para
+     ordenar en el coche (el «Orden» sigue). `CarPlaylistTile` en `CarHomeScreen.kt`.
+  9. Radio del coche en dos columnas (Jorge, 8-dic): `CarRadio.kt` (`inCarMode()` en
+     `MainScaffold` elige entre ella y la de siempre). Izquierda, la emisora que suena (o la última)
+     grande con anterior / reproducir / siguiente; derecha, «Tus emisoras» en logos grandes (la que
+     suena con aro; mantener para quitarla) y «Descubre más» debajo con «+».
+  **Al cerrar la tanda:** subir a la 3.6.50 (moderado), changelog, TECNICO, CONTEXTO, NOVEDADES;
+  revisión independiente; una comprobación completa con capturas (widget, Material reproductor con
+  360 y la animación, coche: Sonando, Playlists, Biblioteca, Radio; diálogo «Dónde aparece» en los
+  dos estilos); capturas a Jorge (Galaxy y coche) y su OK. Siguen esperando: el registro de los micro cortes y
+  las canciones para las versiones de letra.
 - **3.6.45 publicada** (8-dic, PR #389 y #390, comprobación completa run 48060409832, publicación
   run 48074176961). Rubén metió 10 $ en Actions el 8-dic: «no los malgastes» (CLAUDE.md §4).
   **Sin comprobar en el móvil de Jorge:** el widget real y el reinicio de reproducciones.

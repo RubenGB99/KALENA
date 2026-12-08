@@ -224,6 +224,7 @@ fun MaterialPlaylistScreen(playlistId: String, contentPadding: PaddingValues) {
     val profile by container.users.profile.collectAsStateWithLifecycle()
     var editing by remember { mutableStateOf(false) }
     var renaming by remember { mutableStateOf(false) }
+    var choosingModes by remember { mutableStateOf(false) }
     var confirmDelete by remember { mutableStateOf(false) }
     val pickImage = androidx.activity.compose.rememberLauncherForActivityResult(androidx.activity.result.contract.ActivityResultContracts.PickVisualMedia()) { uri ->
         if (uri != null) vm.setCover(uri, profile?.isAdministrator == true) { messenger.show(it) }
@@ -234,6 +235,7 @@ fun MaterialPlaylistScreen(playlistId: String, contentPadding: PaddingValues) {
         extra = listOfNotNull(
             if (d.songs.isNotEmpty()) MenuEntry("reorder", "Editar orden y canciones") { editing = true } else null,
             MenuEntry("edit", "Renombrar") { renaming = true },
+            MenuEntry("playlist_play", "Dónde aparece") { choosingModes = true },
             MenuEntry("image", "Cambiar portada") {
                 pickImage.launch(androidx.activity.result.PickVisualMediaRequest(androidx.activity.result.contract.ActivityResultContracts.PickVisualMedia.ImageOnly))
             },
@@ -242,6 +244,8 @@ fun MaterialPlaylistScreen(playlistId: String, contentPadding: PaddingValues) {
         ),
     )
     sheets()
+    // Where the playlist shows: Móvil, Tablet, Coche (Jorge, 8-dic; both styles).
+    if (choosingModes) com.rubengb.kalena.ui.components.PlaylistModesDialog(p.id, p.name) { choosingModes = false }
     if (renaming) {
         com.rubengb.kalena.ui.components.CreatePlaylistDialog(
             onDismiss = { renaming = false },

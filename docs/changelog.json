@@ -1,6 +1,20 @@
 {
   "versions": [
     {
+      "version": "3.6.50",
+      "date": "2026-12-08",
+      "changes": [
+        { "type": "novedad", "text": "360 Reality Audio: Kalena lo reconoce y lo muestra con su logo, como Dolby Atmos" },
+        { "type": "novedad", "text": "«Dónde aparece» en el menú de cada playlist: elige si sale en Móvil, Tablet y Coche" },
+        { "type": "novedad", "text": "Modo coche: Biblioteca con Álbumes y Artistas en portadas grandes" },
+        { "type": "cambio", "text": "Modo coche: Playlists en cuadrícula de portadas grandes y Radio en dos columnas (la emisora que suena a la izquierda, tus emisoras a la derecha)" },
+        { "type": "cambio", "text": "Modo coche: sin letra; el botón «Cola» abre directamente la cola" },
+        { "type": "mejora", "text": "La etiqueta de calidad del reproductor cambia con la canción con una animación como la de Apple Music" },
+        { "type": "cambio", "text": "Una canción cuenta como escuchada al llegar al 90 %: las que saltas ya no entran en el historial, las estadísticas ni Kalena Recap" },
+        { "type": "arreglo", "text": "Widget estrecho: los botones ya no salen cortados arriba y abajo" }
+      ]
+    },
+    {
       "version": "3.6.45",
       "date": "2026-12-07",
       "changes": [

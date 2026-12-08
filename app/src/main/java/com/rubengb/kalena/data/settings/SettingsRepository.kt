@@ -163,6 +163,9 @@ class SettingsRepository(context: Context, scope: CoroutineScope, private val js
             localPlaylistCovers = this[PLAYLIST_COVERS]?.let {
                 try { json.decodeFromString(coversSerializer, it) } catch (_: Exception) { null }
             } ?: emptyMap(),
+            playlistModes = this[PLAYLIST_MODES]?.let {
+                try { json.decodeFromString(coversSerializer, it) } catch (_: Exception) { null }
+            } ?: emptyMap(),
             equalizerCapabilitiesJson = this[EQ_CAPS],
         )
     }
@@ -261,6 +264,7 @@ class SettingsRepository(context: Context, scope: CoroutineScope, private val js
         val avatar = s.localAvatarPath
         if (avatar.isNullOrBlank()) remove(LOCAL_AVATAR) else this[LOCAL_AVATAR] = avatar
         this[PLAYLIST_COVERS] = json.encodeToString(coversSerializer, s.localPlaylistCovers)
+        this[PLAYLIST_MODES] = json.encodeToString(coversSerializer, s.playlistModes)
         val caps = s.equalizerCapabilitiesJson
         if (caps == null) remove(EQ_CAPS) else this[EQ_CAPS] = caps
     }
@@ -359,6 +363,7 @@ class SettingsRepository(context: Context, scope: CoroutineScope, private val js
         val LOCAL_NAME = stringPreferencesKey("local_display_name")
         val LOCAL_AVATAR = stringPreferencesKey("local_avatar_path")
         val PLAYLIST_COVERS = stringPreferencesKey("playlist_covers")
+        val PLAYLIST_MODES = stringPreferencesKey("playlist_modes")
         val EQ_CAPS = stringPreferencesKey("eq_caps")
     }
 }
