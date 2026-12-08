@@ -153,7 +153,12 @@ internal fun CiderTabs(
             if (shown.value == 0f) at.snapTo(here.toFloat())
             launch { shown.animateTo(1f, MaterialMotion.springColor()) }
             at.animateTo(here.toFloat(), MaterialMotion.springIndicator())
-        } else shown.animateTo(0f, MaterialMotion.springColor())
+        } else {
+            // A moment with no tab chosen (between two screens) keeps it where it is, so it slides
+            // to the next one instead of fading out and in (Jorge, 8-dic, «Floating Pill»).
+            kotlinx.coroutines.delay(300)
+            shown.animateTo(0f, MaterialMotion.springColor())
+        }
     }
     var pressed by remember { mutableStateOf(-1) }
     val squish = remember { Animatable(1f) }
