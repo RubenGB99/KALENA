@@ -36,13 +36,13 @@ class AuroraShots : MaterialShots() {
 
     @Test fun identifyAtRest() = film("aurora_identificar_reposo") {
         Box(Modifier.fillMaxSize()) {
-            GalaxyIdentifyGlows(GlowMood.REST, 0f, null, centre = { Offset(540f, 700f) }, radius = { 220f }, reduceMotion = false, modifier = Modifier.fillMaxSize())
+            GalaxyIdentifyGlows(GlowMood.REST, 0f, null, centre = { Offset(540f, 760f) }, radius = { 340f }, reduceMotion = false, modifier = Modifier.fillMaxSize())
         }
     }
 
     @Test fun identifyListening() = film("aurora_identificar_escuchando") {
         Box(Modifier.fillMaxSize()) {
-            GalaxyIdentifyGlows(GlowMood.LISTENING, 0.5f, null, centre = { Offset(540f, 700f) }, radius = { 220f }, reduceMotion = false, modifier = Modifier.fillMaxSize())
+            GalaxyIdentifyGlows(GlowMood.LISTENING, 0.5f, null, centre = { Offset(540f, 760f) }, radius = { 340f }, reduceMotion = false, modifier = Modifier.fillMaxSize())
         }
     }
 }
