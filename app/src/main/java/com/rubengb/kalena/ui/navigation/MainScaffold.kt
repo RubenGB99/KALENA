@@ -863,7 +863,7 @@ fun MainScaffold(
                     onNowPlaying = destination?.hierarchy?.any { it.hasRoute(CarNowPlayingRoute::class) } == true,
                     onProfile = destination?.hierarchy?.any { it.hasRoute(ProfileRoute::class) } == true,
                     tabRoute = destination?.let { d ->
-                        listOf(CarNowPlayingRoute, CarHomeRoute, RadioRoute, CarRecentRoute).firstOrNull { r -> d.hierarchy.any { it.hasRoute(r::class) } }
+                        listOf(CarNowPlayingRoute, CarHomeRoute, CarLibraryRoute, RadioRoute, CarRecentRoute).firstOrNull { r -> d.hierarchy.any { it.hasRoute(r::class) } }
                     },
                     miniVisible = miniVisible,
                     offlineChip = { OfflineChip(showOfflineChip, it) },
@@ -1524,6 +1524,7 @@ private fun AppNavHost(nav: NavHostController, navigator: AppNavigator, layout: 
         screen<CarHomeRoute> { com.rubengb.kalena.ui.car.CarHomeScreen(padding) }
         screen<CarNowPlayingRoute> { com.rubengb.kalena.ui.car.CarNowPlayingScreen(padding) }
         screen<CarRecentRoute> { com.rubengb.kalena.ui.car.CarRecentScreen(padding) }
+        screen<CarLibraryRoute> { com.rubengb.kalena.ui.car.CarLibraryScreen(padding) }
     }
     }
     }

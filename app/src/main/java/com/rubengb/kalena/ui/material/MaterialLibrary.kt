@@ -363,8 +363,10 @@ fun MaterialLibraryScreen(
     val artists = vm.artists.collectAsLazyPagingItems()
     val songs = vm.songs.collectAsLazyPagingItems()
     val query = state.filter.search.trim()
-    val playlists = remember(state.playlists, playlistOrder, query) {
-        val l = state.playlists.orEmpty().let { all -> if (query.isEmpty()) all else all.filter { it.name.contains(query, ignoreCase = true) } }
+    // Only the ones chosen for this mode (Jorge, 8-dic).
+    val here = com.rubengb.kalena.ui.components.rememberPlaylistsHere()
+    val playlists = remember(state.playlists, playlistOrder, query, here) {
+        val l = here(state.playlists.orEmpty()).let { all -> if (query.isEmpty()) all else all.filter { it.name.contains(query, ignoreCase = true) } }
         playlistOrder.apply(l)
     }
     // (Galaxy's too: the order it shows, for «Personalizado» to start from.)

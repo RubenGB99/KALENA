@@ -24,6 +24,20 @@
      `QualitySwap` en `QualityBadge.kt`, en Material (`Times`) y en `PlaybackBlock` (sustituye la
      entrada de Inmersivo de esa píldora). Respeta «reducir animaciones». Capturas fotograma a
      fotograma y vídeo para Jorge cuando haya comprobación.
+  5. Coche sin letra (Jorge, 6-dic): `playerLook()` en `FullPlayer` apaga `showLyrics` en Coche
+     (panel, línea bajo la portada y botón); la píldora «Letra y cola» de Sonando pasa a «Cola» y
+     abre el reproductor directamente en la cola (`PlayerOpening`).
+  6. Playlists por modo (Jorge, 8-dic, «por playlist»): «Dónde aparece» en el menú de la playlist
+     (los dos estilos), Móvil / Tablet / Coche, al menos uno (`PlaylistModesDialog`,
+     `AppSettings.playlistModes`, clave `playlist_modes`). Se filtra solo lo que se pinta
+     (`rememberPlaylistsHere`): Inicio, Biblioteca (Galaxy y Material) y Coche. Ojo: ordenar a mano
+     con alguna oculta la deja al final del orden personalizado. Android Auto y el reloj, sin filtro.
+  7. Biblioteca en el coche (Jorge, 8-dic, «dos pestañas»): `CarLibraryRoute` / `CarLibrary.kt`,
+     en la barra entre Playlists y Radio; pestañas Álbumes / Artistas en píldoras y cuadrícula de
+     portadas (mínimo 170 dp). Aspecto de Galaxy: capturas a Jorge y su OK.
+  **Esperando a Jorge:** la vista nueva de Playlists del coche (manda una captura) y los cambios de
+  Radio en el coche (se los tiene que pensar). Siguen esperando: el registro de los micro cortes y
+  las canciones para las versiones de letra.
 - **3.6.45 publicada** (8-dic, PR #389 y #390, comprobación completa run 48060409832, publicación
   run 48074176961). Rubén metió 10 $ en Actions el 8-dic: «no los malgastes» (CLAUDE.md §4).
   **Sin comprobar en el móvil de Jorge:** el widget real y el reinicio de reproducciones.

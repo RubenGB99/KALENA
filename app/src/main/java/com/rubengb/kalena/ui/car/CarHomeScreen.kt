@@ -58,6 +58,7 @@ fun CarHomeScreen(contentPadding: PaddingValues) {
     LaunchedEffect(Unit) { container.playlists.changes.collect { reload++ } }
     // The order chosen for the playlists (the same as on the phone and the tablet).
     val store = container.playlistOrder
+    val here = com.rubengb.kalena.ui.components.rememberPlaylistsHere()
     val order by store.order.collectAsState()
     LaunchedEffect(Unit) { store.sync() }
     val ordered = remember(playlists, order) { playlists?.let(order::apply) }
@@ -98,7 +99,8 @@ fun CarHomeScreen(contentPadding: PaddingValues) {
             }
         },
     ) {
-        val list = shown
+        // Only the ones chosen for Coche (Jorge, 8-dic); moving them by hand keeps the others' places.
+        val list = shown?.let(here)
         when {
             list == null && error != null -> item(key = "error") { ErrorState(error!!, onRetry = { reload++ }) }
             list == null -> items(4, key = { "sk$it" }) {

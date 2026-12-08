@@ -144,6 +144,8 @@ fun HomeScreen(contentPadding: PaddingValues) {
     // (Rubén's video, 3-nov).
     val extras = vm.materialExtras
     // Both styles since 3.3.0 (Galaxy has «Tu semana» and «Un día como hoy» too).
+    // Inicio's playlists: only the ones chosen for this mode (Jorge, 8-dic; both styles).
+    val here = com.rubengb.kalena.ui.components.rememberPlaylistsHere()
     LaunchedEffect(state.feed) {
         val fresh = loadMaterialHomeExtras(container)
         if (fresh != vm.materialExtras) vm.materialExtras = fresh
@@ -160,7 +162,7 @@ fun HomeScreen(contentPadding: PaddingValues) {
                 HomeHeader(if (Sonora.visual.material) settings.materialHomeHeader else settings.homeHeader)
             }
 
-            val feed = state.feed
+            val feed = state.feed?.let { f -> f.copy(playlists = here(f.playlists)) }
             when {
                 feed == null && state.loading -> item(key = "loading") { HomeSkeleton() }
                 feed == null && state.error != null -> item(key = "error") { ErrorState(state.error!!, onRetry = vm::refresh) }
