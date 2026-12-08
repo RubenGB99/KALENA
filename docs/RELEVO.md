@@ -10,6 +10,9 @@
   Jellyfin lo convierte (la etiqueta diría AAC), el widget sin botones cortados, la Biblioteca del
   coche con sus álbumes. **Idea pendiente** (no pedida): logos de la Radio del coche más pequeños
   en móvil horizontal (solo cabe fila y media); Android Auto con «Dónde aparece» de Coche.
+- **iPhone, aparcado** (Jorge, 8-dic): hablado lo que costaría (Mac, cuenta de Apple de 99 €/año,
+  máquinas Mac de GitHub a 10× minutos). Para Atmos en iPhone: web de Jellyfin en Safari o Infuse
+  (E-AC-3 Atmos con audio espacial desde la 7.7.3); 360RA propio en iPhone, sin app conocida.
 - **3.6.45 publicada** (8-dic, PR #389 y #390, comprobación completa run 48060409832, publicación
   run 48074176961). Rubén metió 10 $ en Actions el 8-dic: «no los malgastes» (CLAUDE.md §4).
   **Sin comprobar en el móvil de Jorge:** el widget real y el reinicio de reproducciones.
