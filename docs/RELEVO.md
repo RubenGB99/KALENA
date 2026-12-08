@@ -10,6 +10,9 @@
   1. Escucha = 90 % de la canción (antes 10 s) en el historial de Kalena (`ListeningLog.counts`,
      `ListeningLogSink`). Pendiente: comprobar si Jellyfin cuenta como reproducción un minuto de
      prueba (lo decide el servidor al recibir la parada).
+  2. Widget estrecho: botones cortados arriba y abajo en el móvil de Jorge (Material, 8-dic, su
+     captura: la columna salía ~1 dp más alta que la suma y Android apretaba la última fila, los
+     botones). 4 dp de margen (`SLACK`) al calcular la portada. Comprobar en su móvil.
 - **3.6.45 publicada** (8-dic, PR #389 y #390, comprobación completa run 48060409832, publicación
   run 48074176961). Rubén metió 10 $ en Actions el 8-dic: «no los malgastes» (CLAUDE.md §4).
   **Sin comprobar en el móvil de Jorge:** el widget real y el reinicio de reproducciones.
