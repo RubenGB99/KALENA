@@ -10,6 +10,11 @@
   Jellyfin lo convierte (la etiqueta diría AAC), el widget sin botones cortados, la Biblioteca del
   coche con sus álbumes. **Idea pendiente** (no pedida): logos de la Radio del coche más pequeños
   en móvil horizontal (solo cabe fila y media); Android Auto con «Dónde aparece» de Coche.
+- **3.6.51 publicada** (8-dic, PR #392, run 48165980969): canciones solo en 360 convertidas
+  (sonaban mudas), etiqueta de la pista que suena, vista previa de la letra. Que Jorge pruebe
+  «It's ok I'm ok» (aviso «Se reproduce transcodificado» y que se oiga).
+- **3.6.55 en `leo/v3655`, SIN PUBLICAR:** barra que se desliza, auroras, ✓ de Identificar.
+  Comprobación completa con capturas run 48168025323; falta enseñar capturas/vídeos a Jorge y su OK.
 - **iPhone, aparcado** (Jorge, 8-dic): hablado lo que costaría (Mac, cuenta de Apple de 99 €/año,
   máquinas Mac de GitHub a 10× minutos). Para Atmos en iPhone: web de Jellyfin en Safari o Infuse
   (E-AC-3 Atmos con audio espacial desde la 7.7.3); 360RA propio en iPhone, sin app conocida.
