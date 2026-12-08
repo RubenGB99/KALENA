@@ -122,7 +122,7 @@ fun CarHomeScreen(contentPadding: PaddingValues) {
 
 /** A playlist as a big cover: its name on it with the K, an edge of its colour, its songs below. */
 @Composable
-private fun CarPlaylistTile(playlist: Playlist, modifier: Modifier, onClick: () -> Unit) {
+internal fun CarPlaylistTile(playlist: Playlist, modifier: Modifier, onClick: () -> Unit) {
     val colors = com.rubengb.kalena.ui.theme.Sonora.colors
     val tint = com.rubengb.kalena.ui.material.rememberCardTint(playlist.artwork, playlist.localCoverPath, 0.70f)
     val shape = androidx.compose.foundation.shape.RoundedCornerShape(24.dp)

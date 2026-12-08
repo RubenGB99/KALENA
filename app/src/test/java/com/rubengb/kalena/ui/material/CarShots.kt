@@ -1,6 +1,8 @@
 package com.rubengb.kalena.ui.material
 
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.QueueMusic
@@ -84,6 +86,41 @@ open class CarShots : MaterialShots() {
                 CarRow(art("car-pl-$name", hue), name, "$count canciones", Icons.AutoMirrored.Rounded.QueueMusic) {}
             }
         }
+    }
+
+    // 3.6.50 (Jorge, 8-dic): Playlists as big covers, the new Radio and Biblioteca, the queue pill.
+    @Test fun playlistsGrid() = show("coche_playlists_cuadricula", CarHomeRoute) { padding ->
+        CarListPage("Playlists", padding) {
+            items(playlists.chunked(3), key = { it.first().first }) { row ->
+                androidx.compose.foundation.layout.Row(androidx.compose.ui.Modifier.fillMaxWidth(), horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(22.dp)) {
+                    row.forEach { (name, count, hue) ->
+                        com.rubengb.kalena.ui.car.CarPlaylistTile(
+                            com.rubengb.kalena.domain.model.Playlist(id = "car-pl-$name", name = name, songCount = count, durationMs = null, artwork = art("car-pl-$name", hue)),
+                            androidx.compose.ui.Modifier.weight(1f),
+                        ) {}
+                    }
+                    repeat(3 - row.size) { androidx.compose.foundation.layout.Spacer(androidx.compose.ui.Modifier.weight(1f)) }
+                }
+            }
+        }
+    }
+
+    @Test fun radio() {
+        listOf("LOS40" to 0xFFB1002A.toInt(), "Cadena 100" to 0xFFE5007E.toInt(), "Europa FM" to 0xFF0A3D91.toInt(), "Rock FM" to 0xFF1D1D1F.toInt(), "Kiss FM" to 0xFF7B1FA2.toInt())
+            .forEach { (n, c) -> container.radio.add(com.rubengb.kalena.data.radio.RadioStation("u$n", n, "http://x", customLogo = logo(n, c))) }
+        show("coche_radio", com.rubengb.kalena.ui.navigation.RadioRoute) { com.rubengb.kalena.ui.car.CarRadioScreen(it) }
+    }
+
+    @Test fun library() = show("coche_biblioteca", com.rubengb.kalena.ui.navigation.CarLibraryRoute) { com.rubengb.kalena.ui.car.CarLibraryScreen(it) }
+
+    private fun logo(name: String, color: Int): String {
+        val f = java.io.File(out, "covers/logo_${name.hashCode()}.png").also { it.parentFile!!.mkdirs() }
+        val b = android.graphics.Bitmap.createBitmap(240, 240, android.graphics.Bitmap.Config.ARGB_8888)
+        val c = android.graphics.Canvas(b); c.drawColor(color)
+        val p = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply { this.color = android.graphics.Color.WHITE; textSize = 40f; isFakeBoldText = true; textAlign = android.graphics.Paint.Align.CENTER }
+        c.drawText(name, 120f, 134f, p)
+        f.outputStream().use { b.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it) }
+        return f.absolutePath
     }
 }
 
