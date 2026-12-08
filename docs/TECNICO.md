@@ -326,13 +326,18 @@ ver la lista de comprobación manual más abajo.
   decodificador ni aviso de silencio. El archivo solo trae MPEG-H (360 Reality Audio) y la tablet
   no lo decodifica: ExoPlayer no elige pista de audio y reproduce mudo sin error (y `SoundWatcher`
   no avisaba porque el medidor nunca oyó la canción). `PlayerEvents.onTracksChanged`: con grupos de
-  audio y ninguno elegido, y el original sonando, `retryTranscoded` una vez por canción
-  (`silentRetried`), aviso al usuario y línea «⚠ este aparato no sabe reproducir…» en el registro.
+  audio y ninguno elegido, y el original sonando, `retryTranscoded` (la convertida va marcada
+  TRANSCODED, así que no hay bucle; si se ha saltado mientras, no se toca), aviso al usuario y línea «⚠ este aparato no sabe reproducir…» en el registro.
 - Housewife trae MPEG-H y E-AC-3 JOC: suena el Atmos (`c2.dolby.eac3.decoder.eac3-joc`) pero la
   etiqueta miraba la primera pista. `FileAudioInfo.audioStreams` y `asPlayed(file, mime)` con
   `PlayerUiState.playingAudioMime` (la pista elegida, `currentTracks` del controlador): con dos
   pistas o más, la etiqueta, el menú de Galaxy y la hoja de calidad dicen la que suena; con una,
   lo de Jellyfin (y no se fía de un tipo que quede de la canción anterior). Fila «Pistas de audio».
+- Vista previa de la letra (vídeo de Jorge, Housewife 0:42–0:49): «You you you» empieza a las 42 s
+  pero sus palabras a las 48, mientras la línea anterior se canta hasta las 47; la vista previa
+  mostraba la última empezada, apagada. `Lyrics.previewLineIndex`: con tiempos por palabra, si las
+  palabras de la activa aún no han empezado y la anterior sigue (fin conocido), la anterior. En
+  `LyricsPreview` (Galaxy) y `MaterialLyricsCard` (vista previa de Material).
 
 ## 3.6.50 — 360 Reality Audio, coche renovado y playlists por modo (Jorge, 8-dic)
 Programado sin poder compilar (sin presupuesto de Actions); el detalle de cada pieza, en

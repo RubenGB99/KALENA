@@ -120,6 +120,23 @@ data class Lyrics(
     }
 
     /**
+     * The line to show alone (the preview under the cover): the one being sung. Usually
+     * [activeLineIndex]; but when a line starts before the one before it is over and its own words
+     * have not started yet (Jorge's Housewife, 8-dic: «You you you» timed while «You you you you
+     * could be the one…» is still sung), the one still sung. Only with word timings.
+     */
+    fun previewLineIndex(positionMs: Long): Int {
+        val active = activeLineIndex(positionMs)
+        if (active <= 0 || sync != LyricsSync.WORD) return active
+        val firstWord = karaokeWords(active).firstOrNull()?.startMs ?: return active
+        if (firstWord <= positionMs) return active
+        // Its words still ahead: the line before, while it is still being sung (its end known).
+        val before = (active - 1 downTo maxOf(0, active - 3)).firstOrNull { lines[it].text.isNotBlank() && lines[it].startMs != null } ?: return active
+        val end = karaokeWords(before).lastOrNull()?.takeIf { it.endKnown }?.endMs ?: return active
+        return if (end > positionMs) before else active
+    }
+
+    /**
      * Instrumental pauses, shown as "•••" while they last: before the first sung line when it
      * starts late, where the lyrics have empty (instrumental) lines, and — when the end of the
      * last word is known — in long silences between two lines.

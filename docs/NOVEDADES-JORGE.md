@@ -11,6 +11,8 @@ versión y lo que cambia, sin detalles técnicos.
   reproducirlo. Ahora Kalena lo nota y pide a Jellyfin la canción convertida (suena en estéreo).
 - Housewife trae dos sonidos (360 y Dolby Atmos) y tu tablet reproduce el Atmos: la etiqueta ya
   dice «Dolby Atmos», y el panel de calidad avisa de que el archivo trae dos.
+- La vista previa de la letra ya no se queda en «You you you» apagado mientras se canta la línea
+  de antes (tu vídeo de Housewife).
 
 ### 3.6.50 — 360 Reality Audio, el coche renovado y playlists por modo (8-dic)
 - 360 Reality Audio: la etiqueta de calidad lo dice con su logo (si tu móvil no lo puede
