@@ -45,6 +45,9 @@ class SoundWatcher(
 
     // ------------------------------------------------------------- Song and format
 
+    /** A line of the service's own (e.g. a song converted because nothing in it could be played). */
+    fun note(text: String) = log.add(text)
+
     override fun onMediaItemTransition(eventTime: AnalyticsListener.EventTime, mediaItem: MediaItem?, reason: Int) {
         // The same song replaced in place (a favourite, the radio's title, fresh data from
         // Jellyfin) is not a new song.

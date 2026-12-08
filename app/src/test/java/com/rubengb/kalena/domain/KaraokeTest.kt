@@ -178,4 +178,25 @@ class KaraokeTest {
         // Not wholly in parentheses: left as it is.
         assertEquals("ooh (yeah)", Lyrics.unwrapBackground("ooh (yeah)", emptyList()).first)
     }
+
+    @Test
+    fun thePreviewShowsTheLineBeingSung() {
+        // Jorge's Housewife (8-dic): «You you you» is timed at 42 s while the long line before is
+        // sung until 47 s; its words start at 48 s. The preview kept «You you you», unlit.
+        val lyrics = Lyrics(
+            listOf(
+                LyricLine("You could be the one", 39_000, listOf(LyricCue(0, 3, 39_000, 40_000), LyricCue(4, 19, 40_000, 47_000))),
+                LyricLine("You you you", 42_000, listOf(LyricCue(0, 3, 48_000, 48_400), LyricCue(4, 11, 48_400, 49_000))),
+                LyricLine("Acres of open stars", 50_000, listOf(LyricCue(0, 19, 50_000, 52_000))),
+            ),
+            LyricsSync.WORD,
+            "lrc.red",
+        )
+        assertEquals(0, lyrics.previewLineIndex(44_000))
+        assertEquals(1, lyrics.previewLineIndex(47_500))
+        assertEquals(1, lyrics.previewLineIndex(48_200))
+        assertEquals(2, lyrics.previewLineIndex(50_500))
+        // Only by lines: as always, the last one started.
+        assertEquals(1, lyrics.copy(sync = LyricsSync.LINE).previewLineIndex(44_000))
+    }
 }

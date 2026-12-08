@@ -16,6 +16,18 @@ class QualityTagTest {
         FileAudioInfo(codec, "flac", null, bitrate, depth, rate, 2, "stereo", spatial, null)
 
     @Test
+    fun aFileWithTwoSoundsShowsTheOnePlaying() {
+        // Jorge's Housewife (8-dic): 360 Reality Audio first, Dolby Atmos too; his tablet plays Atmos.
+        val both = FileAudioInfo("mpegh_3d_audio", "mp4", null, 1_603_000, null, 48_000, 6, null, SpatialFormat.REALITY_360, null, audioStreams = 2)
+        assertEquals(AudioQualityFormatter.DOLBY_ATMOS, AudioQualityFormatter.tagText(FileAudioInfo.asPlayed(both, "audio/eac3-joc"), null))
+        assertEquals(AudioQualityFormatter.REALITY_360, AudioQualityFormatter.tagText(FileAudioInfo.asPlayed(both, "audio/mhm1"), null))
+        assertEquals(AudioQualityFormatter.REALITY_360, AudioQualityFormatter.tagText(FileAudioInfo.asPlayed(both, null), null))
+        // One sound only: what Jellyfin says, whatever is left from the song before.
+        val flac = file("flac", 16, 44_100)
+        assertEquals(flac, FileAudioInfo.asPlayed(flac, "audio/eac3-joc"))
+    }
+
+    @Test
     fun reality360IsItsNameAndNeverHiRes() {
         // Jorge, 8-dic: Jellyfin says «mpegh_3d_audio» for a 360 Reality Audio song and marks nothing.
         assertTrue(FileAudioInfo.isMpegH("mpegh_3d_audio"))

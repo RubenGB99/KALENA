@@ -57,6 +57,12 @@ data class PlayerUiState(
     val delivery: StreamDelivery? = null,
     /** A radio station playing: what it says is on now («Artista - Canción»), when it says it. */
     val liveTitle: String? = null,
+    /**
+     * The sound actually playing (the chosen audio track's type, e.g. «audio/eac3-joc»): a file can
+     * bring several (Jorge's Housewife: 360 Reality Audio and Dolby Atmos) and the tag says the one
+     * heard (3.6.51).
+     */
+    val playingAudioMime: String? = null,
 ) {
     val hasMedia: Boolean get() = current != null
     val upcoming: List<QueueEntry>
@@ -306,9 +312,17 @@ class PlayerConnection(
             hasPrevious = player.hasPreviousMediaItem() || (player.currentPosition > 3_000 && !com.rubengb.kalena.data.radio.Radio.isRadio(item?.mediaId)),
             delivery = MediaItems.delivery(item),
             liveTitle = com.rubengb.kalena.data.radio.RadioLive.liveTitle(item),
+            playingAudioMime = playingAudioMime(player),
         )
         _position.value = player.currentPosition.coerceAtLeast(0)
     }
+
+    /** The chosen audio track's type, when the player has chosen one. */
+    private fun playingAudioMime(player: Player): String? =
+        if (!player.isCommandAvailable(Player.COMMAND_GET_TRACKS)) null
+        else player.currentTracks.groups.firstOrNull { it.type == C.TRACK_TYPE_AUDIO && it.isSelected }?.let { g ->
+            (0 until g.length).firstOrNull { g.isTrackSelected(it) }?.let { g.getTrackFormat(it).sampleMimeType }
+        }
 
     private fun buildQueue(player: Player): List<QueueEntry> {
         val timeline = player.currentTimeline

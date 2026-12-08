@@ -722,6 +722,8 @@ class PlaybackService : MediaLibraryService() {
         val position = player.currentPosition
         scope.launch {
             val replacement = container.streamResolver.resolve(listOf(item), forceTranscode = true).first()
+            // Skipped meanwhile (a mute song passed by quickly): leave the one playing now.
+            if (player.currentMediaItemIndex != index || player.currentMediaItem?.mediaId != item.mediaId) return@launch
             player.replaceMediaItem(index, replacement)
             player.seekTo(index, position)
             player.prepare()
@@ -902,6 +904,24 @@ class PlaybackService : MediaLibraryService() {
         }
 
         override fun onPlayerError(error: PlaybackException) = handleError(error)
+
+        /**
+         * A file whose sound this device cannot decode at all (Jorge, 8-dic: «It's ok I'm ok», only
+         * in 360 Reality Audio, MPEG-H, on his tablet): the player plays it silent with no error,
+         * as it finds no audio track to choose. Then Jellyfin converts it, as for a format error.
+         */
+        override fun onTracksChanged(tracks: androidx.media3.common.Tracks) {
+            val audio = tracks.groups.filter { it.type == C.TRACK_TYPE_AUDIO }
+            if (audio.isEmpty() || audio.any { it.isSelected }) return
+            val item = player.currentMediaItem ?: return
+            if (Radio.isRadio(item.mediaId) || MediaItems.delivery(item)?.method != DeliveryMethod.ORIGINAL) return
+            // No loop: the converted one is marked TRANSCODED (checked above).
+            val kinds = audio.flatMap { g -> (0 until g.length).mapNotNull { g.getTrackFormat(it).sampleMimeType } }.distinct().joinToString()
+            soundWatcher.note("⚠ este aparato no sabe reproducir el sonido del archivo ($kinds): se pide convertido a Jellyfin")
+            val title = MediaItems.song(item)?.title ?: "la canción"
+            container.playerState.notify("Tu dispositivo no puede reproducir el sonido de «$title» tal cual. Se reproduce transcodificado.")
+            retryTranscoded(item)
+        }
 
         /** What a radio station says is on now (ICY «StreamTitle», or ID3 in HLS): shown live. */
         override fun onMetadata(metadata: androidx.media3.common.Metadata) {

@@ -38,10 +38,10 @@ import com.rubengb.kalena.ui.theme.Sonora
 fun QualitySheet(song: Song, onDismiss: () -> Unit) {
     val container = LocalAppContainer.current
     val diagnostics by container.playerState.diagnostics.collectAsStateWithLifecycle()
-    var file by remember(song.id) { mutableStateOf<FileAudioInfo?>(null) }
+    var loaded by remember(song.id) { mutableStateOf<FileAudioInfo?>(null) }
     var fileLoaded by remember(song.id) { mutableStateOf(false) }
     LaunchedEffect(song.id) {
-        file = try {
+        loaded = try {
             container.library.fileInfo(song.id)
         } catch (e: Exception) {
             if (e is kotlinx.coroutines.CancellationException) throw e
@@ -49,6 +49,9 @@ fun QualitySheet(song: Song, onDismiss: () -> Unit) {
         }
         fileLoaded = true
     }
+    // As heard (3.6.51): with two sounds in the file, the one playing.
+    val playing by container.player.state.collectAsStateWithLifecycle()
+    val file = FileAudioInfo.asPlayed(loaded, playing.playingAudioMime.takeIf { playing.current?.id == song.id })
     val delivery = diagnostics.delivery
     val unknown = "No disponible"
 
@@ -75,6 +78,8 @@ fun QualitySheet(song: Song, onDismiss: () -> Unit) {
                         SpatialFormat.REALITY_360 -> add("Formato inmersivo" to "360 Reality Audio")
                         SpatialFormat.NONE -> Unit
                     }
+                    // Jorge's Housewife (3.6.51): the file brings more than one sound; this device plays one.
+                    if (f.audioStreams > 1) add("Pistas de audio" to "${f.audioStreams} en el archivo (suena la que este aparato puede reproducir)")
                 }
             }
             Column(Modifier.padding(top = 12.dp)) {
@@ -123,6 +128,7 @@ fun QualitySheet(song: Song, onDismiss: () -> Unit) {
                             SpatialFormat.REALITY_360 -> InfoRow("Formato inmersivo", "360 Reality Audio")
                             SpatialFormat.NONE -> Unit
                         }
+                        if (f.audioStreams > 1) InfoRow("Pistas de audio", "${f.audioStreams} en el archivo (suena la que este aparato puede reproducir)")
                     }
                     fileLoaded -> Text("Jellyfin no ha proporcionado información técnica de este archivo.", color = Sonora.colors.textSecondary)
                     else -> Text("Cargando…", color = Sonora.colors.textSecondary)

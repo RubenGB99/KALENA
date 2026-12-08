@@ -121,7 +121,8 @@ fun MaterialLyricsCard(song: Song, onOpen: () -> Unit, modifier: Modifier = Modi
         // Every frame (Rubén, 5-nov): checked every 100 ms, a new line showed up to a tenth late.
         while (true) {
             withFrameNanos { }
-            val i = if (l.sync == LyricsSync.NONE) 0 else l.activeLineIndex(container.player.currentPositionNow()).coerceAtLeast(0)
+            // The line being sung, not one timed early over it (Jorge's Housewife, 8-dic).
+            val i = if (l.sync == LyricsSync.NONE) 0 else l.previewLineIndex(container.player.currentPositionNow()).coerceAtLeast(0)
             if (i != index) index = i
         }
     }

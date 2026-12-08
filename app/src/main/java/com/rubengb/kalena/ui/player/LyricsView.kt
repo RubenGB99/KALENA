@@ -698,7 +698,8 @@ fun LyricsPreview(lyrics: Lyrics, onOpen: () -> Unit, modifier: Modifier = Modif
         derivedStateOf {
             if (l.sync == LyricsSync.NONE) l.lines.indexOfFirst { it.text.isNotBlank() }
             else {
-                val active = l.activeLineIndex(position).coerceAtLeast(0)
+                // The line being sung (not one timed early over it, Jorge's Housewife, 8-dic).
+                val active = l.previewLineIndex(position).coerceAtLeast(0)
                 // Instrumental gaps (blank lines) keep showing the line that was sung.
                 (active downTo 0).firstOrNull { l.lines[it].text.isNotBlank() }
                     ?: l.lines.indexOfFirst { it.text.isNotBlank() }
