@@ -72,6 +72,7 @@ fun QualitySheet(song: Song, onDismiss: () -> Unit) {
                     when (f.spatial) {
                         SpatialFormat.DOLBY_ATMOS -> add("Formato inmersivo" to "Dolby Atmos")
                         SpatialFormat.DTS_X -> add("Formato inmersivo" to "DTS:X")
+                        SpatialFormat.REALITY_360 -> add("Formato inmersivo" to "360 Reality Audio")
                         SpatialFormat.NONE -> Unit
                     }
                 }
@@ -119,6 +120,7 @@ fun QualitySheet(song: Song, onDismiss: () -> Unit) {
                         when (f.spatial) {
                             SpatialFormat.DOLBY_ATMOS -> InfoRow("Formato inmersivo", "Dolby Atmos")
                             SpatialFormat.DTS_X -> InfoRow("Formato inmersivo", "DTS:X")
+                            SpatialFormat.REALITY_360 -> InfoRow("Formato inmersivo", "360 Reality Audio")
                             SpatialFormat.NONE -> Unit
                         }
                     }

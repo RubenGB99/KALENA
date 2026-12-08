@@ -1149,7 +1149,10 @@ internal fun Times(state: PlayerUiState, song: Song, file: FileAudioInfo?, onQua
     val style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight(500), fontFeatureSettings = "tnum")
     Row(Modifier.fillMaxWidth().padding(horizontal = 24.dp), verticalAlignment = Alignment.CenterVertically) {
         if (times) Text(formatDuration(pos), style = style, color = scheme.onSurfaceVariant, modifier = Modifier.widthIn(min = 40.dp))
-        Box(Modifier.weight(1f), contentAlignment = Alignment.Center) { if (tech) QualityBadge(file, state, onQuality) }
+        Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
+            // Changing with the song as Apple Music's (Jorge's video, 8-dic).
+            if (tech) com.rubengb.kalena.ui.components.QualitySwap(AudioQualityFormatter.tagText(file, state.delivery), file to state) { (f, st) -> QualityBadge(f, st, onQuality) }
+        }
         if (times) Text(formatDuration(state.durationMs.takeIf { it > 0 } ?: song.durationMs), style = style, color = scheme.onSurfaceVariant, textAlign = TextAlign.End, modifier = Modifier.widthIn(min = 40.dp))
     }
 }
@@ -1165,9 +1168,11 @@ internal fun QualityBadge(file: FileAudioInfo?, state: PlayerUiState, onClick: (
     val scheme = MaterialTheme.colorScheme
     val tag = AudioQualityFormatter.tagText(file, state.delivery) ?: return
     val atmos = file?.spatial == SpatialFormat.DOLBY_ATMOS
-    val hiRes = !atmos && AudioQualityFormatter.tagIsHiRes(file, state.delivery)
-    val lossless = !atmos && !hiRes && AudioQualityFormatter.tagChip(file, state.delivery) == null
-    val label = when { atmos -> "Dolby Atmos"; hiRes -> tag; lossless -> "Lossless"; else -> tag }
+    // 360 Reality Audio (Jorge, 8-dic): its rings and its name; transcoded, the AAC as the others.
+    val r360 = tag == AudioQualityFormatter.REALITY_360
+    val hiRes = !atmos && !r360 && AudioQualityFormatter.tagIsHiRes(file, state.delivery)
+    val lossless = !atmos && !r360 && !hiRes && AudioQualityFormatter.tagChip(file, state.delivery) == null
+    val label = when { atmos -> "Dolby Atmos"; r360 -> tag; hiRes -> tag; lossless -> "Lossless"; else -> tag }
     Row(
         Modifier.padding(top = 2.dp).height(26.dp).clip(RoundedCornerShape(8.dp)).border(1.dp, scheme.outlineVariant, RoundedCornerShape(8.dp))
             .clickable(role = Role.Button, onClickLabel = "Calidad de audio", onClick = onClick).padding(start = if (atmos) 10.dp else 8.dp, end = 10.dp)
@@ -1181,6 +1186,7 @@ internal fun QualityBadge(file: FileAudioInfo?, state: PlayerUiState, onClick: (
                 // Centred on its letters: the tail of the «y» hangs below them (as Galaxy's tag).
                 modifier = Modifier.offset(y = 12.dp * (124f / 537f) / 2).height(12.dp).width(12.dp * (3778f / 537f)),
             )
+            r360 -> androidx.compose.material3.Icon(androidx.compose.ui.res.painterResource(com.rubengb.kalena.R.drawable.ic_360_reality_audio), contentDescription = null, tint = scheme.onSurface, modifier = Modifier.size(16.dp))
             hiRes -> androidx.compose.material3.Icon(androidx.compose.ui.res.painterResource(com.rubengb.kalena.R.drawable.ic_hires_audio), contentDescription = null, tint = scheme.onSurface, modifier = Modifier.size(16.dp))
             lossless -> MSym("graphic_eq", size = 18.dp, tint = scheme.primary)
             else -> Unit

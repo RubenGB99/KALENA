@@ -13,10 +13,17 @@
   2. Widget estrecho: botones cortados arriba y abajo en el móvil de Jorge (Material, 8-dic, su
      captura: la columna salía ~1 dp más alta que la suma y Android apretaba la última fila, los
      botones). 4 dp de margen (`SLACK`) al calcular la portada. Comprobar en su móvil.
-  3. **Por hacer:** detectar 360 Reality Audio además de Dolby Atmos (Jorge, 8-dic), con el logo
-     que pasó (`docs/recursos/360-reality-audio-logo.jpg`: los anillos, sin letras). Hoy solo se
-     usa `AudioSpatialFormat` de Jellyfin (DolbyAtmos / DTSX). 360RA es MPEG-H 3D Audio (códec
-     `mha1`/`mhm1`/`mpegh…`): esperando que Jorge diga qué pone «Información» en una suya.
+  3. 360 Reality Audio (Jorge, 8-dic): Jellyfin da el códec `mpegh_3d_audio` y no lo marca;
+     `SpatialFormat.REALITY_360` por el códec (`FileAudioInfo.isMpegH`), etiqueta «360 Reality
+     Audio» con sus anillos (`ic_360_reality_audio`, de un color, medido sobre el logo de
+     `docs/recursos/`). Material: en la etiqueta de calidad; Galaxy: en la línea del menú. Si su
+     móvil no decodifica MPEG-H, Jellyfin transcodifica y la etiqueta dice AAC (sin efecto 360).
+  4. Animación de la etiqueta de calidad al cambiar de canción, como Apple Music (vídeo de Jorge,
+     8-dic, medido a 30 fps): la vieja se va en ~130 ms (se apaga, se difumina y encoge a 0,9),
+     nada mientras no se sabe el archivo nuevo, la nueva llega en ~170 ms (de borrosa a nítida).
+     `QualitySwap` en `QualityBadge.kt`, en Material (`Times`) y en `PlaybackBlock` (sustituye la
+     entrada de Inmersivo de esa píldora). Respeta «reducir animaciones». Capturas fotograma a
+     fotograma y vídeo para Jorge cuando haya comprobación.
 - **3.6.45 publicada** (8-dic, PR #389 y #390, comprobación completa run 48060409832, publicación
   run 48074176961). Rubén metió 10 $ en Actions el 8-dic: «no los malgastes» (CLAUDE.md §4).
   **Sin comprobar en el móvil de Jorge:** el widget real y el reinicio de reproducciones.

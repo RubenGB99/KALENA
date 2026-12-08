@@ -1535,15 +1535,17 @@ private fun PlaybackBlock(
     Column(modifier.fillMaxWidth()) {
         Spacer(Modifier.height(8.dp + gap * 0.7f))
         val badge: @Composable () -> Unit = {
-            com.rubengb.kalena.ui.components.QualityTag(
-                file,
-                state.delivery,
-                onClick = onQuality,
-                // Material (prototype): the badge in the scheme's quiet text colour, framed.
-                content = if (material) MaterialTheme.colorScheme.onSurfaceVariant else Color.White,
-                // Inmersivo: the pills come in one after the other when the song changes.
-                modifier = if (LocalReform.current) Modifier.pillEntrance(song.id, 0) else Modifier,
-            )
+            // Changing with the song as Apple Music's (Jorge's video, 8-dic): the old tag goes and
+            // the new one comes (this replaces Inmersivo's entrance of this pill, not to move twice).
+            com.rubengb.kalena.ui.components.QualitySwap(com.rubengb.kalena.domain.model.AudioQualityFormatter.tagText(file, state.delivery), file to state.delivery) { (f, d) ->
+                com.rubengb.kalena.ui.components.QualityTag(
+                    f,
+                    d,
+                    onClick = onQuality,
+                    // Material (prototype): the badge in the scheme's quiet text colour, framed.
+                    content = if (material) MaterialTheme.colorScheme.onSurfaceVariant else Color.White,
+                )
+            }
         }
         if (song.isRadio) {
             // A live broadcast has no length: «EN DIRECTO» where the bar goes.
