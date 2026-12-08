@@ -7,6 +7,9 @@ versión y lo que cambia, sin detalles técnicos.
 ## Versiones nuevas
 
 ### 3.6.55 — Barra que se desliza, auroras más vivas y el ✓ de Identificar (8-dic)
+- Arreglado: al poner una canción que solo está en 360 Reality Audio te cerraba la sesión. Ahora
+  se salta con un aviso (tu tablet no la puede reproducir y Jellyfin tampoco la puede convertir), y
+  Kalena solo cierra la sesión si Jellyfin confirma de verdad que ha caducado.
 - La píldora de la barra de abajo se desliza a la pestaña que tocas («Floating Pill»), en los dos
   estilos.
 - La aurora del reproductor ya no va a trompicones, y con la de Identificar se mueven un poco más

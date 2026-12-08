@@ -6,6 +6,8 @@
       "changes": [
         { "type": "mejora", "text": "Barra de navegación: la píldora de la pestaña elegida se desliza de una a otra, en Galaxy y en Material" },
         { "type": "mejora", "text": "Galaxy: la aurora del reproductor va fluida (antes a saltos) y, como la de Identificar, se mueve con algo más de vida" },
+        { "type": "arreglo", "text": "Reproducir una canción que solo está en 360 Reality Audio ya no cierra la sesión: se salta con un aviso (este aparato no la puede reproducir y Jellyfin no la puede convertir)" },
+        { "type": "arreglo", "text": "Kalena solo cierra la sesión si Jellyfin confirma que ha caducado, no por cualquier petición rechazada" },
         { "type": "cambio", "text": "Identificar: el ✓ de las canciones que ya tienes va a la izquierda de la portada y deja todo el título a la vista" }
       ]
     },
