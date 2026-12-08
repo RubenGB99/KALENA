@@ -6,6 +6,13 @@ versión y lo que cambia, sin detalles técnicos.
 
 ## Versiones nuevas
 
+### 3.6.55 — Barra que se desliza, auroras más vivas y el ✓ de Identificar (8-dic)
+- La píldora de la barra de abajo se desliza a la pestaña que tocas («Floating Pill»), en los dos
+  estilos.
+- La aurora del reproductor ya no va a trompicones, y con la de Identificar se mueven un poco más
+  (también en reposo), sin volverse locas.
+- En Identificar, el ✓ de «ya la tienes» va a la izquierda de la portada.
+
 ### 3.6.51 — Canciones mudas y la etiqueta del 360 (8-dic)
 - «It's ok I'm ok» no se oía: el archivo solo trae 360 Reality Audio y tu tablet no sabe
   reproducirlo. Ahora Kalena lo nota y pide a Jellyfin la canción convertida (suena en estéreo).

@@ -1,6 +1,15 @@
 {
   "versions": [
     {
+      "version": "3.6.55",
+      "date": "2026-12-08",
+      "changes": [
+        { "type": "mejora", "text": "Barra de navegación: la píldora de la pestaña elegida se desliza de una a otra, en Galaxy y en Material" },
+        { "type": "mejora", "text": "Galaxy: la aurora del reproductor va fluida (antes a saltos) y, como la de Identificar, se mueve con algo más de vida" },
+        { "type": "cambio", "text": "Identificar: el ✓ de las canciones que ya tienes va a la izquierda de la portada y deja todo el título a la vista" }
+      ]
+    },
+    {
       "version": "3.6.51",
       "date": "2026-12-08",
       "changes": [
