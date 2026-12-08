@@ -13,6 +13,10 @@
   2. Widget estrecho: botones cortados arriba y abajo en el móvil de Jorge (Material, 8-dic, su
      captura: la columna salía ~1 dp más alta que la suma y Android apretaba la última fila, los
      botones). 4 dp de margen (`SLACK`) al calcular la portada. Comprobar en su móvil.
+  3. **Por hacer:** detectar 360 Reality Audio además de Dolby Atmos (Jorge, 8-dic), con el logo
+     que pasó (`docs/recursos/360-reality-audio-logo.jpg`: los anillos, sin letras). Hoy solo se
+     usa `AudioSpatialFormat` de Jellyfin (DolbyAtmos / DTSX). 360RA es MPEG-H 3D Audio (códec
+     `mha1`/`mhm1`/`mpegh…`): esperando que Jorge diga qué pone «Información» en una suya.
 - **3.6.45 publicada** (8-dic, PR #389 y #390, comprobación completa run 48060409832, publicación
   run 48074176961). Rubén metió 10 $ en Actions el 8-dic: «no los malgastes» (CLAUDE.md §4).
   **Sin comprobar en el móvil de Jorge:** el widget real y el reinicio de reproducciones.
