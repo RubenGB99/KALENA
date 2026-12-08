@@ -50,7 +50,9 @@ fun GalaxyBackdrop(
         var last = 0L
         while (true) {
             withFrameMillis { now ->
-                if (now - last >= (if (layout.player) PLAYER_FRAME_MS else GALAXY_FRAME_MS)) {
+                // The player's aurora every frame (Jorge, 8-dic: «va a trompicones» at 30 a second
+                // on his 120 Hz tablet); the pages' still-slower glows, a few times a second.
+                if (layout.player || now - last >= GALAXY_FRAME_MS) {
                     time = now
                     last = now
                 }
@@ -218,8 +220,6 @@ private val EASE = CubicBezierEasing(0.42f, 0f, 0.58f, 1f)
 private const val GLOW_REACH = 1.15f
 /** A few redraws a second are enough for movements this slow. */
 private const val GALAXY_FRAME_MS = 66L
-/** The player's glows move faster (G5): redrawn more often so they glide. */
-private const val PLAYER_FRAME_MS = 33L
 private val GALAXY_FADE = 60.dp
 
 /**
