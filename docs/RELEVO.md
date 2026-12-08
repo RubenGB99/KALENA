@@ -4,21 +4,15 @@
 > `CLAUDE.md` §0). Lee primero `CLAUDE.md` (manda) y luego esto. Siempre en español, sin jerga.
 
 ## 0. Ahora (7-dic)
-- **Rama `leo/v3650` (desde `leo/v3641`): fallos e ideas de Jorge mientras no hay presupuesto
-  (8-dic), SIN COMPILAR NI PROBAR.** Publicar la 3.6.45 primero, luego poner esta rama al día con
-  `main`, subir la versión y documentar (changelog, TECNICO, CONTEXTO, NOVEDADES). Lista:
+- **Rama `leo/v3650`: fallos e ideas de Jorge (8-dic), SIN COMPILAR NI PROBAR.** Al cerrar la
+  tanda: subir la versión, documentar (changelog, TECNICO, CONTEXTO, NOVEDADES), revisión
+  independiente, una comprobación completa y publicar. Lista:
   1. Escucha = 90 % de la canción (antes 10 s) en el historial de Kalena (`ListeningLog.counts`,
      `ListeningLogSink`). Pendiente: comprobar si Jellyfin cuenta como reproducción un minuto de
      prueba (lo decide el servidor al recibir la parada).
-- **3.6.45 SIN PUBLICAR, con el OK de Jorge (7-dic, 17:56: botones de Galaxy sin borde; «Si» a
-  publicar).** La primera parte ya está fusionada en `main` (PR #389; el run de publicación
-  47840240803 se canceló en el primer paso porque Jorge pidió otro cambio). El resto está en la
-  rama `leo/v3641`: botones del widget como el reproductor, K y textos en blanco/gris, los dos
-  arreglos de la revisión independiente (Material sin portada en gris oscuro; botones que caben en
-  el ancho mínimo) y la comprobación ligera/completa de Actions. **Falta:** en cuanto haya
-  presupuesto de Actions (se acabó el 7-dic; vuelve el 1-ene o si Rubén sube el límite), una
-  comprobación **completa** de `leo/v3641` (`-f completa=true`); si pasa, PR nuevo de la rama
-  (segundo PR de la 3.6.45), fusionar y publicar con `skip_tests=true`. El OK ya está dado.
+- **3.6.45 publicada** (8-dic, PR #389 y #390, comprobación completa run 48060409832, publicación
+  run 48074176961). Rubén metió 10 $ en Actions el 8-dic: «no los malgastes» (CLAUDE.md §4).
+  **Sin comprobar en el móvil de Jorge:** el widget real y el reinicio de reproducciones.
 - **3.6.40 publicada** (7-dic, PR #388, publicación run 47723342935; incluye la 3.6.37): widget como
   el de Spotify (playlists a lo ancho abajo) y los botones arreglados (en el Samsung de Jorge,
   Android 17, los toques por `actionRunCallback` no llegaban: ahora botones de medios al servicio y
