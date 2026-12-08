@@ -35,8 +35,11 @@
   7. Biblioteca en el coche (Jorge, 8-dic, «dos pestañas»): `CarLibraryRoute` / `CarLibrary.kt`,
      en la barra entre Playlists y Radio; pestañas Álbumes / Artistas en píldoras y cuadrícula de
      portadas (mínimo 170 dp). Aspecto de Galaxy: capturas a Jorge y su OK.
-  **Esperando a Jorge:** la vista nueva de Playlists del coche (manda una captura) y los cambios de
-  Radio en el coche (se los tiene que pensar). Siguen esperando: el registro de los micro cortes y
+  8. Playlists del coche en cuadrícula (Jorge, 8-dic, captura de «Playlists» de Material en tablet):
+     portadas grandes con el nombre encima y la K (`CoverMark`), borde del color de la portada,
+     canciones debajo; 2–5 por fila (~240 dp). En filas de una lista: se pierde arrastrar para
+     ordenar en el coche (el «Orden» sigue). `CarPlaylistTile` en `CarHomeScreen.kt`.
+  **Esperando a Jorge:** los cambios de Radio en el coche (se los tiene que pensar). Siguen esperando: el registro de los micro cortes y
   las canciones para las versiones de letra.
 - **3.6.45 publicada** (8-dic, PR #389 y #390, comprobación completa run 48060409832, publicación
   run 48074176961). Rubén metió 10 $ en Actions el 8-dic: «no los malgastes» (CLAUDE.md §4).

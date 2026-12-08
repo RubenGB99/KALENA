@@ -1,6 +1,14 @@
 package com.rubengb.kalena.ui.car
 
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -18,6 +26,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.unit.dp
 import com.rubengb.kalena.core.AppError
 import com.rubengb.kalena.core.Outcome
@@ -27,15 +36,12 @@ import com.rubengb.kalena.domain.model.Playlist
 import com.rubengb.kalena.ui.components.EmptyState
 import com.rubengb.kalena.ui.components.ErrorState
 import com.rubengb.kalena.ui.components.SkeletonBox
-import com.rubengb.kalena.ui.components.draggedRow
-import com.rubengb.kalena.ui.components.reorderHandle
 import com.rubengb.kalena.ui.navigation.LocalAppContainer
 import com.rubengb.kalena.ui.navigation.LocalNavigator
 
 /**
- * Car mode's «Playlists»: the user's playlists as big rows (3.6.30, Android Auto's lists), in the
- * order chosen (held, they move when the order is «Personalizado»). Opening one shows the usual
- * playlist screen.
+ * Car mode's «Playlists»: the user's playlists as big covers in a grid (Jorge, 8-dic; big rows
+ * before), in the order chosen. Opening one shows the usual playlist screen.
  */
 @Composable
 fun CarHomeScreen(contentPadding: PaddingValues) {
@@ -64,26 +70,14 @@ fun CarHomeScreen(contentPadding: PaddingValues) {
     val ordered = remember(playlists, order) { playlists?.let(order::apply) }
     var shown by remember(ordered) { mutableStateOf(ordered) }
     LaunchedEffect(ordered) { ordered?.let { list -> store.shown(list.map { it.id }) } }
-    val custom = order.sort == com.rubengb.kalena.data.repository.PlaylistSort.CUSTOM
-    val listState = androidx.compose.foundation.lazy.rememberLazyListState()
-    val reorder = com.rubengb.kalena.ui.components.rememberListReorder(
-        listState,
-        onMove = { from, to ->
-            shown = shown?.toMutableList()?.apply {
-                val a = indexOfFirst { it.id == from }
-                val b = indexOfFirst { it.id == to }
-                if (a >= 0 && b >= 0) add(b, removeAt(a))
-            }
-        },
-        onEnd = { shown?.let { list -> store.setCustom(list.map { it.id }) } },
-        canMoveOver = { key -> shown?.any { it.id == key } == true },
-    )
     var sortMenu by remember { mutableStateOf(false) }
+    // As many covers across as fit at about 240 wide beside the side bar (three on a car's screen).
+    val screenW = androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp.dp
+    val columns = ((screenW - 120.dp - SIDE * 2) / TILE_MIN).toInt().coerceIn(2, 5)
     // Coche (3.6.30, Jorge, 4-dic): Android Auto's lists, big rows; Radio went to the side bar.
     CarListPage(
         "Playlists",
         contentPadding,
-        state = listState,
         actions = {
             Box {
                 CarPill(null, "Orden: ${order.sort.label}") { sortMenu = true }
@@ -109,20 +103,50 @@ fun CarHomeScreen(contentPadding: PaddingValues) {
             list.isEmpty() -> item(key = "empty") {
                 EmptyState("Sin playlists", "Crea tus playlists en Kalena o en Jellyfin y aparecerán aquí.")
             }
-            else -> items(list, key = { it.id }) { playlist ->
-                CarRow(
-                    playlist.artwork,
-                    playlist.name,
-                    playlist.songCount?.let { pluralEs(it, "canción", "canciones") },
-                    Icons.AutoMirrored.Rounded.QueueMusic,
-                    modifier = Modifier
-                        .then(if (reorder.dragging == playlist.id) Modifier else Modifier.animateItem())
-                        .then(if (custom) Modifier.draggedRow(reorder, playlist.id) else Modifier)
-                        .then(if (custom) Modifier.reorderHandle(reorder, playlist.id) else Modifier),
-                    localCover = playlist.localCoverPath,
-                ) { navigator.openPlaylist(playlist.id) }
+            // Jorge, 8-dic (a capture of the tablet's Material «Playlists»): big covers in a grid, the
+            // name on the cover with the K, an edge of the cover's colour and the songs under it.
+            // In rows of [columns] so the page stays a list (the order chosen is kept; moving them
+            // by hand is done in the menu's «Orden» or on the phone).
+            else -> items(list.chunked(columns), key = { row -> row.first().id }) { row ->
+                Row(Modifier.fillMaxWidth().animateItem(), horizontalArrangement = Arrangement.spacedBy(TILE_GAP)) {
+                    row.forEach { playlist ->
+                        CarPlaylistTile(playlist, Modifier.weight(1f)) { navigator.openPlaylist(playlist.id) }
+                    }
+                    repeat(columns - row.size) { Spacer(Modifier.weight(1f)) }
+                }
             }
         }
     }
 }
 
+
+/** A playlist as a big cover: its name on it with the K, an edge of its colour, its songs below. */
+@Composable
+private fun CarPlaylistTile(playlist: Playlist, modifier: Modifier, onClick: () -> Unit) {
+    val colors = com.rubengb.kalena.ui.theme.Sonora.colors
+    val tint = com.rubengb.kalena.ui.material.rememberCardTint(playlist.artwork, playlist.localCoverPath, 0.70f)
+    val shape = androidx.compose.foundation.shape.RoundedCornerShape(24.dp)
+    Column(modifier.clip(shape).clickable(role = androidx.compose.ui.semantics.Role.Button, onClick = onClick)) {
+        com.rubengb.kalena.ui.components.Artwork(
+            ref = playlist.artwork,
+            contentDescription = playlist.name,
+            localPath = playlist.localCoverPath,
+            modifier = Modifier.fillMaxWidth().aspectRatio(1f).border(3.dp, tint, shape),
+            size = com.rubengb.kalena.ui.components.ArtSize.LARGE,
+            shape = shape,
+            placeholderIcon = Icons.AutoMirrored.Rounded.QueueMusic,
+            mark = com.rubengb.kalena.ui.components.CoverMark(playlist.name, alwaysName = true),
+        )
+        playlist.songCount?.let {
+            Text(
+                pluralEs(it, "canción", "canciones"),
+                style = MaterialTheme.typography.titleMedium,
+                color = colors.textSecondary,
+                modifier = Modifier.padding(top = 10.dp, start = 4.dp),
+            )
+        }
+    }
+}
+
+private val TILE_MIN = 240.dp
+private val TILE_GAP = 22.dp
