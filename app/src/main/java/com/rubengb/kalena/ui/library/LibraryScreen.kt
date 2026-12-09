@@ -1,7 +1,6 @@
 package com.rubengb.kalena.ui.library
 
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.runtime.CompositionLocalProvider
@@ -323,8 +322,11 @@ fun LibraryScreen(
         Box(
             Modifier.weight(1f).then(if (shown.size > 1) swipe else Modifier)
                 .then(
-                    if (!galaxyFade) Modifier else Modifier.clipToBounds()
-                        .graphicsLayer { compositingStrategy = androidx.compose.ui.graphics.CompositingStrategy.Offscreen }
+                    // Its own layer only while fading (the review of 9-dic: always, every frame of a
+                    // scroll went through it); no clip of its own, so nothing that reaches past the
+                    // list (a playlist being dragged) is cut.
+                    if (!galaxyFade) Modifier else Modifier
+                        .graphicsLayer { compositingStrategy = if (libFade > 0f) androidx.compose.ui.graphics.CompositingStrategy.Offscreen else androidx.compose.ui.graphics.CompositingStrategy.Auto }
                         .drawWithContent {
                             drawContent()
                             if (libFade > 0f) drawRect(

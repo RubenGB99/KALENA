@@ -24,9 +24,9 @@ class ProgressBarShots : MaterialShots() {
         setGalaxy {
             Column(
                 Modifier.fillMaxSize().background(Color(0xFF2A1A1A)).padding(24.dp),
-                verticalArrangement = Arrangement.spacedBy(40.dp),
+                verticalArrangement = Arrangement.spacedBy(24.dp),
             ) {
-                listOf(0xFFE07040.toInt(), 0xFF2E6BE0.toInt(), 0xFFC03080.toInt(), 0xFF808080.toInt()).forEach { rgb ->
+                listOf(0xFFE07040.toInt(), 0xFF2E6BE0.toInt(), 0xFFC03080.toInt(), 0xFFE8C020.toInt(), 0xFF30B050.toInt(), 0xFF808080.toInt()).forEach { rgb ->
                     ProgressTrack(
                         ProgressStyle.CLASSIC, 0.42f, Color(rgb), dragging = false, playing = true,
                         modifier = Modifier.fillMaxWidth().height(48.dp),

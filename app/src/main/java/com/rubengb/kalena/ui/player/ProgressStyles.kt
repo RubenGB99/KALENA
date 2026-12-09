@@ -270,7 +270,9 @@ private fun DrawScope.drawGalaxyWaves(f: Float, colors: List<Color>, grow: Float
     // vivid in the cover's hue; a grey cover's stays white.
     val (cover0Light, cover0Chroma, cover0Hue) = com.rubengb.kalena.ui.theme.oklchOf(colors.first().toArgb())
     val color = if (cover0Chroma < GREY_CHROMA) colors.first()
-    else Color(com.rubengb.kalena.ui.theme.rgbOfOklch(minOf(cover0Light, BAR_DEEP_LIGHTNESS), maxOf(cover0Chroma * BAR_DEEP_CHROMA, 0.16f).coerceAtMost(0.26f), cover0Hue))
+    // (A cover just past grey gets a little colour, not a jump to full colour; out of what a screen
+    // can show, the colour loses chroma, not hue: the review of 9-dic, yellows went olive.)
+    else Color(fitOklch(minOf(cover0Light, BAR_DEEP_LIGHTNESS), maxOf(cover0Chroma * BAR_DEEP_CHROMA, 0.16f * smooth(((cover0Chroma - GREY_CHROMA) / 0.04f).coerceIn(0f, 1f))).coerceAtMost(0.26f), cover0Hue))
     val bar = (5f + grow).dp.toPx()
     val dot = (8.5f + 2f * grow).dp.toPx()
     val inset = dot
@@ -335,7 +337,7 @@ private fun DrawScope.drawGalaxyWaves(f: Float, colors: List<Color>, grow: Float
             // 9-dic: absolute, from a vivid mid tone on the tallest to almost white on the lowest,
             // as One UI's (#7674E6, #BFD9FF, #E7F4FF over its #2E49FD line).
             val light = if (barChroma < GREY_CHROMA) 0.97f else layer.lightness
-            val tone = Color(com.rubengb.kalena.ui.theme.rgbOfOklch(light, barChroma * layer.chroma, (barHue + layer.hue + 360f) % 360f))
+            val tone = Color(fitOklch(light, barChroma * layer.chroma, (barHue + layer.hue + 360f) % 360f))
             drawPath(
                 path,
                 androidx.compose.ui.graphics.Brush.verticalGradient(
@@ -399,6 +401,22 @@ private const val DOT_RING = 2.5f
 
 /** Space between the dot and the grey rest of the bar (dp), as One UI's. */
 private const val DOT_GAP = 4f
+
+/**
+ * The colour at OKLCH [l], [c], [h], with less chroma if the screen cannot show it (cut channel by
+ * channel, its hue would change: a deep yellow turned olive). Same lightness and hue.
+ */
+private fun fitOklch(l: Float, c: Float, h: Float): Int {
+    var chroma = c
+    repeat(16) {
+        val rgb = com.rubengb.kalena.ui.theme.rgbOfOklch(l, chroma, h)
+        val (l2, c2, h2) = com.rubengb.kalena.ui.theme.oklchOf(rgb)
+        val hueOff = kotlin.math.abs(((h2 - h + 540f) % 360f) - 180f)
+        if (kotlin.math.abs(l2 - l) < 0.02f && kotlin.math.abs(c2 - chroma) < 0.015f && (chroma < 0.03f || hueOff < 6f)) return rgb
+        chroma *= 0.88f
+    }
+    return com.rubengb.kalena.ui.theme.rgbOfOklch(l, chroma, h)
+}
 
 /** 0..1 eased at both ends (smootherstep: flat start and end), so the waves rise from the bar without a kink. */
 private fun smooth(t: Float): Float = t * t * t * (t * (t * 6f - 15f) + 10f)

@@ -581,13 +581,24 @@ fun FullPlayer(
                                 }
                                 // Full size whenever it fits; only on very short screens it leaves the
                                 // lyrics line its room.
-                                val side = minOf(maxWidth, (maxHeight - margin * 2 - (previewSlot + 14.dp) * withPreview).coerceAtLeast(0.dp), 460.dp) * look.artworkSize.factor
-                                // Short of the bar's width (phone, Galaxy): the gaps above give the rest.
+                                val roomH = (maxHeight - margin * 2 - (previewSlot + 14.dp) * withPreview).coerceAtLeast(0.dp)
+                                // Galaxy, phone and side panel (9-dic): the size chosen («Tamaño de
+                                // carátula») of the bar's width, as long as the height allows.
                                 val wanted = minOf(maxWidth, 460.dp) * look.artworkSize.factor
-                                if (phoneGalaxy && side < wanted - 1.dp && gap > GALAXY_MIN_GAP) {
-                                    androidx.compose.runtime.SideEffect {
-                                        squeeze += (wanted - side) / GALAXY_GAP_SHARES
-                                        GapSqueezeMemo[squeezeKey] = squeeze
+                                val side = if (phoneGalaxy) minOf(wanted, roomH)
+                                else minOf(maxWidth, roomH, 460.dp) * look.artworkSize.factor
+                                // The gaps give what is missing, or take back what is left over (more
+                                // than 1 dp either way, so it settles): worked out from what is measured
+                                // now, never piling up (the review of 9-dic: a smaller cover, the lyrics
+                                // off or a bigger font gave the gaps nothing back).
+                                if (phoneGalaxy) {
+                                    val most = (baseGap - GALAXY_MIN_GAP).coerceAtLeast(0.dp)
+                                    val next = (squeeze + (wanted - roomH) / GALAXY_GAP_SHARES).coerceIn(0.dp, most)
+                                    if (kotlin.math.abs((next - squeeze).value) > 1f) {
+                                        androidx.compose.runtime.SideEffect {
+                                            squeeze = next
+                                            GapSqueezeMemo[squeezeKey] = next
+                                        }
                                     }
                                 }
                                 // The lyrics' bar under it as wide (3.3.3, Jorge, 23-nov).
@@ -741,8 +752,8 @@ private const val GALAXY_GAP = 0.03f
 /** Galaxy on a phone: the least each gap keeps when the cover takes their room (9-dic). */
 private val GALAXY_MIN_GAP = 12.dp
 
-/** How many whole gaps there are below the cover (title, bar, after it, controls), to share a shortfall. */
-private const val GALAXY_GAP_SHARES = 3f
+/** How many whole gaps there are below the cover (3.1 with the lyrics' card, 3.7 without), to share a shortfall. */
+private const val GALAXY_GAP_SHARES = 3.3f
 
 /** What the gaps gave the cover for each player layout (9-dic), so it opens at its size. */
 internal object GapSqueezeMemo {

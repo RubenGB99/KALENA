@@ -52,19 +52,17 @@ fun PlaylistModesDialog(playlistId: String, name: String, onDismiss: () -> Unit)
     val settings by container.settings.settings.collectAsStateWithLifecycle()
     // The latest from the other devices first (it may have changed there).
     androidx.compose.runtime.LaunchedEffect(Unit) { container.playlistModesSync.pull(force = true) }
-    var picked by remember(settings.playlistModes[playlistId]) { mutableStateOf(settings.playlistModesOf(playlistId)) }
+    // What another device chose shows here, until the boxes are touched (then what is ticked stays).
+    var touched by remember { mutableStateOf(false) }
+    var picked by remember { mutableStateOf(settings.playlistModesOf(playlistId)) }
+    val fromSettings = settings.playlistModesOf(playlistId)
+    if (!touched && picked != fromSettings) picked = fromSettings
     val save = { close: Boolean ->
+        val chosen = picked
         container.appScope.launch {
-            var saved: Map<String, String> = emptyMap()
-            container.settings.update { s ->
-                val all = picked.size == ScreenMode.entries.size
-                s.copy(
-                    playlistModes = if (all) s.playlistModes - playlistId
-                    else s.playlistModes + (playlistId to ScreenMode.entries.filter { it in picked }.joinToString(",") { it.name }),
-                ).also { saved = it.playlistModes }
-            }
-            // To every device of the account (Jorge, 9-dic).
-            container.playlistModesSync.push(saved)
+            val all = chosen.size == ScreenMode.entries.size
+            // Here and on every device of the account (Jorge, 9-dic).
+            container.playlistModesSync.push(playlistId, if (all) null else ScreenMode.entries.filter { it in chosen }.joinToString(",") { it.name })
         }
         // MaterialDialog closes itself before onConfirm.
         if (close) onDismiss()
@@ -83,7 +81,7 @@ fun PlaylistModesDialog(playlistId: String, name: String, onDismiss: () -> Unit)
                 Row(
                     Modifier
                         .fillMaxWidth()
-                        .clickable(enabled = !locked, role = Role.Checkbox) { picked = if (on) picked - mode else picked + mode }
+                        .clickable(enabled = !locked, role = Role.Checkbox) { touched = true; picked = if (on) picked - mode else picked + mode }
                         .padding(vertical = 4.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {

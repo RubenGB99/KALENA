@@ -368,6 +368,16 @@ ver la lista de comprobación manual más abajo.
   bordes, el área a 16) y sin el margen de 8 dp arriba y abajo, para darle alto.
   Panel lateral de tablet (mismo día): Galaxy con el mismo recorte de huecos (`docked`, memoria
   aparte con «-panel»); Material sin el tope de 360 dp ni el margen vertical (`narrow`).
+- Segunda revisión independiente (9-dic), arreglado: el recorte de huecos se calcula con lo medido
+  cada vez (cede y devuelve, margen de 1 dp; antes solo crecía) y respeta «Tamaño de carátula»
+  (pequeña o mediana ya no recortan aire sin necesidad); «Dónde aparece» guarda lo local primero, marca
+  lo no enviado (`library/playlist-modes-pending`) para que una bajada vieja no lo deshaga, sube solo
+  la playlist cambiada, comprueba la respuesta de Jellyfin, limpia lo que llega (nunca una playlist sin
+  modo) y el diálogo no pisa lo marcado; los colores de la barra pierden croma en vez de tono fuera de
+  gama (`fitOklch`) y la entrada del color desde gris es suave; la capa del fundido de la Biblioteca
+  solo existe mientras funde y sin recorte propio; en Material, el móvil manda sobre el tope de 500 dp.
+  No cambiado: el hueco recortado también rige con Letra o Cola abiertas (igual en todos los paneles,
+  sin salto al cambiar).
 - Sin comprobar a ojo: no hay capturas fotograma a fotograma de estas dos (los cambios de pantalla
   y Buscar necesitan la navegación y el buscador enteros); se ven en el aparato.
 
