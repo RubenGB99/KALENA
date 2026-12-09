@@ -489,7 +489,14 @@ fun FullPlayer(
                 // phone the cover gives way first, so everything still fits).
                 // Inmersivo (reform of 27-oct, §1): the same gaps in proportion to the height, smaller
                 // than Galaxy's, so each phone has its own fixed measures.
-                val gap = if (galaxy) maxHeight * GALAXY_GAP else if (reform) maxHeight * com.rubengb.kalena.ui.theme.ImmersiveLayout.GAP else 0.dp
+                val baseGap = if (galaxy) maxHeight * GALAXY_GAP else if (reform) maxHeight * com.rubengb.kalena.ui.theme.ImmersiveLayout.GAP else 0.dp
+                // Galaxy on a phone (Jorge, 9-dic: the cover and the lyrics' card as wide as the
+                // progress bar, «carátula más grande»): the gaps give up what the cover needs to reach
+                // the bar's width, down to [GALAXY_MIN_GAP]. Measured by the cover's area below and
+                // remembered per screen size (no jump on the next openings).
+                val phoneGalaxy = galaxy && docked == null && androidx.compose.ui.platform.LocalConfiguration.current.smallestScreenWidthDp < 600
+                var squeeze by remember(sideKey) { mutableStateOf(GapSqueezeMemo[sideKey]) }
+                val gap = if (phoneGalaxy) (baseGap - squeeze).coerceAtLeast(minOf(baseGap, GALAXY_MIN_GAP)) else baseGap
                 androidx.compose.runtime.CompositionLocalProvider(LocalPlayerGap provides gap) {
                 Column(Modifier.fillMaxSize().then(watchTouches).padding(horizontal = 24.dp)) {
                     // With the lyrics open, no top bar: the header above the lyrics has what it needs
@@ -573,6 +580,14 @@ fun FullPlayer(
                                 // Full size whenever it fits; only on very short screens it leaves the
                                 // lyrics line its room.
                                 val side = minOf(maxWidth, (maxHeight - margin * 2 - (previewSlot + 14.dp) * withPreview).coerceAtLeast(0.dp), 460.dp) * look.artworkSize.factor
+                                // Short of the bar's width (phone, Galaxy): the gaps above give the rest.
+                                val wanted = minOf(maxWidth, 460.dp) * look.artworkSize.factor
+                                if (phoneGalaxy && side < wanted - 1.dp && gap > GALAXY_MIN_GAP) {
+                                    androidx.compose.runtime.SideEffect {
+                                        squeeze += (wanted - side) / GALAXY_GAP_SHARES
+                                        GapSqueezeMemo[sideKey] = squeeze
+                                    }
+                                }
                                 // The lyrics' bar under it as wide (3.3.3, Jorge, 23-nov).
                                 androidx.compose.runtime.SideEffect { coverSide = side; CoverSideMemo[sideKey] = side }
                                 // Cover and lyrics line form one compact block, centred in the free
@@ -720,6 +735,19 @@ internal val LocalPlayerGap = androidx.compose.runtime.staticCompositionLocalOf 
 
 /** Galaxy: each extra gap, as a share of the player's height (about 25 dp on a 844 dp phone). */
 private const val GALAXY_GAP = 0.03f
+
+/** Galaxy on a phone: the least each gap keeps when the cover takes their room (9-dic). */
+private val GALAXY_MIN_GAP = 12.dp
+
+/** How many whole gaps there are below the cover (title, bar, after it, controls), to share a shortfall. */
+private const val GALAXY_GAP_SHARES = 3f
+
+/** What the gaps gave the cover for each player layout (9-dic), so it opens at its size. */
+internal object GapSqueezeMemo {
+    private val squeezes = HashMap<String, androidx.compose.ui.unit.Dp>()
+    operator fun get(key: String): androidx.compose.ui.unit.Dp = squeezes[key] ?: 0.dp
+    operator fun set(key: String, d: androidx.compose.ui.unit.Dp) { squeezes[key] = d }
+}
 
 /** The cover's way between its place and the small one over the lyrics or the queue, in ms. */
 private const val PANEL_MS = 420

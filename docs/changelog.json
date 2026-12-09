@@ -10,6 +10,7 @@
         { "type": "arreglo", "text": "Buscar en Playlists encuentra también las que has quitado de este modo con «Dónde aparece» (antes salía «Sin resultados»)" },
         { "type": "arreglo", "text": "«Dónde aparece» es el mismo en todos tus aparatos: lo que eliges en el móvil se ve también en la tablet (se guarda en Jellyfin)" },
         { "type": "mejora", "text": "Galaxy: la barra de progreso como la de la notificación de Samsung: la línea en un tono intenso de la portada y las ondas claras, casi blancas, encima" },
+        { "type": "mejora", "text": "Galaxy (móvil): la carátula y la vista previa de la letra tan anchas como la barra de progreso; el aire entre el título, la barra y los botones se ajusta para que quepa" },
         { "type": "mejora", "text": "Galaxy: la aurora de Identificar tiene cinco luces que giran alrededor del botón y se mezclan, en vez de tres que apenas se movían" }
       ]
     },

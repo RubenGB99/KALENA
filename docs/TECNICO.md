@@ -359,6 +359,11 @@ ver la lista de comprobación manual más abajo.
   `drawGalaxyWaves`, la línea y el punto pasan a tono hondo (L ≤ 0,56, croma ×1,35, entre 0,16 y
   0,26; portada gris, blanca como antes), las capas con luminosidad absoluta 0,63 / 0,87 / 0,95 y
   croma 0,7 / 0,28 / 0,12, y un filo oscuro bajo la línea. `barTone` no cambia (lo usan otros sitios).
+- Carátula al ancho de la barra (Jorge, 9-dic, «carátula más grande»): Galaxy en móvil (sin
+  panel, `smallestScreenWidthDp < 600`); si la carátula no llega al ancho del área (el de la barra), los
+  huecos de `LocalPlayerGap` ceden la diferencia repartida en 3 (`GALAXY_GAP_SHARES`), como mucho
+  hasta 12 dp (`GALAXY_MIN_GAP`); lo cedido se recuerda por tamaño de pantalla (`GapSqueezeMemo`).
+  La tarjeta de la letra ya iba al ancho de la carátula. Tablet sin cambios.
 - Sin comprobar a ojo: no hay capturas fotograma a fotograma de estas dos (los cambios de pantalla
   y Buscar necesitan la navegación y el buscador enteros); se ven en el aparato.
 

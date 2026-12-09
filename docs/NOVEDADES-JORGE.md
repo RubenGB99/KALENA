@@ -22,6 +22,8 @@ versión y lo que cambia, sin detalles técnicos.
   marcado «Móvil»). Ahora se guarda en tu Jellyfin y es igual en el móvil, la tablet y el coche.
 - Barra de progreso (Galaxy), como la de la notificación de Samsung: la parte ya escuchada en un
   tono intenso del color de la portada y las ondas encima en tonos claros, casi blancos.
+- Reproductor (Galaxy, móvil): la carátula y la vista previa de la letra tan anchas como la barra
+  de progreso. Para que quepa, se acorta el aire entre el título, la barra y los botones.
 
 ### 3.6.55 — Barra que se desliza, auroras más vivas y el ✓ de Identificar (8-dic)
 - Arreglado: al poner una canción que solo está en 360 Reality Audio te cerraba la sesión. Ahora
