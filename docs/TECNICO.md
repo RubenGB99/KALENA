@@ -343,6 +343,9 @@ ver la lista de comprobación manual más abajo.
   desvanece en 28 dp (`DstIn`, capa `Offscreen`, como `MaterialRadio`) en vez de cortarse. Solo con
   la lista movida (cada lista avisa con `ReportScrolled` → `LocalListScrolled`; entra en 200 ms),
   para no velar la primera fila en reposo. Material ya tenía el suyo; Kalena original, sin cambios.
+- Aurora de Identificar (Jorge, 9-dic, «se mueve poco», «la veo pobre»): cinco luces (`Spec.tone`:
+  los tres tonos y dos mezclas), en órbita alrededor del botón (coseno/seno, no vaivén), amplitud
+  0,95–1,3 radios, periodos 4,6–8,2 s y dos en sentido contrario (periodo negativo); respiración 0,18.
 - Sin comprobar a ojo: no hay capturas fotograma a fotograma de estas dos (los cambios de pantalla
   y Buscar necesitan la navegación y el buscador enteros); se ven en el aparato.
 
