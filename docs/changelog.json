@@ -1,6 +1,22 @@
 {
   "versions": [
     {
+      "version": "3.6.60",
+      "date": "2026-12-09",
+      "changes": [
+        { "type": "mejora", "text": "Galaxy: al cambiar de pantalla, la que se va se difumina y la nueva aparece enfocándose («Blur Dissolve»)" },
+        { "type": "mejora", "text": "Buscar: el título cede su sitio a la barra al buscar, y las sugerencias y los resultados aparecen enfocándose («Blur Focus»; en Material, sin difuminado)" },
+        { "type": "mejora", "text": "Galaxy: en la Biblioteca, lo que sube por debajo de los filtros se desvanece en vez de cortarse en seco, como en la Radio" },
+        { "type": "arreglo", "text": "Buscar en Playlists encuentra también las que has quitado de este modo con «Dónde aparece» (antes salía «Sin resultados»)" },
+        { "type": "arreglo", "text": "«Dónde aparece» es el mismo en todos tus aparatos: lo que eliges en el móvil se ve también en la tablet (se guarda en Jellyfin)" },
+        { "type": "mejora", "text": "Galaxy: la barra de progreso como la de la notificación de Samsung: la línea en un tono intenso de la portada y las ondas claras, casi blancas, encima" },
+        { "type": "mejora", "text": "Galaxy (móvil): la carátula y la vista previa de la letra tan anchas como la barra de progreso; el aire entre el título, la barra y los botones se ajusta para que quepa" },
+        { "type": "mejora", "text": "Material (móvil): la carátula y la vista previa de la letra tan anchas como la barra de progreso" },
+        { "type": "mejora", "text": "Tablet, panel lateral del reproductor (Galaxy y Material): la carátula y la vista previa de la letra tan anchas como la barra de progreso" },
+        { "type": "mejora", "text": "Galaxy: la aurora de Identificar tiene cinco luces que giran alrededor del botón y se mezclan, en vez de tres que apenas se movían" }
+      ]
+    },
+    {
       "version": "3.6.55",
       "date": "2026-12-08",
       "changes": [

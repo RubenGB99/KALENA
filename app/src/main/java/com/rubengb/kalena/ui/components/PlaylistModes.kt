@@ -34,7 +34,10 @@ import kotlinx.coroutines.launch
  */
 @Composable
 fun rememberPlaylistsHere(): (List<Playlist>) -> List<Playlist> {
-    val settings by LocalAppContainer.current.settings.settings.collectAsStateWithLifecycle()
+    val container = LocalAppContainer.current
+    val settings by container.settings.settings.collectAsStateWithLifecycle()
+    // What another device chose (Jorge, 9-dic): fetched when a list of playlists opens.
+    androidx.compose.runtime.LaunchedEffect(Unit) { container.playlistModesSync.pull() }
     val mode = settings.effectiveScreenMode(LocalConfiguration.current.smallestScreenWidthDp >= 600)
     val chosen = settings.playlistModes
     return remember(mode, chosen) {
@@ -47,16 +50,19 @@ fun rememberPlaylistsHere(): (List<Playlist>) -> List<Playlist> {
 fun PlaylistModesDialog(playlistId: String, name: String, onDismiss: () -> Unit) {
     val container = LocalAppContainer.current
     val settings by container.settings.settings.collectAsStateWithLifecycle()
+    // The latest from the other devices first (it may have changed there).
+    androidx.compose.runtime.LaunchedEffect(Unit) { container.playlistModesSync.pull(force = true) }
+    // What another device chose shows here, until the boxes are touched (then what is ticked stays).
+    var touched by remember { mutableStateOf(false) }
     var picked by remember { mutableStateOf(settings.playlistModesOf(playlistId)) }
+    val fromSettings = settings.playlistModesOf(playlistId)
+    if (!touched && picked != fromSettings) picked = fromSettings
     val save = { close: Boolean ->
+        val chosen = picked
         container.appScope.launch {
-            container.settings.update { s ->
-                val all = picked.size == ScreenMode.entries.size
-                s.copy(
-                    playlistModes = if (all) s.playlistModes - playlistId
-                    else s.playlistModes + (playlistId to ScreenMode.entries.filter { it in picked }.joinToString(",") { it.name }),
-                )
-            }
+            val all = chosen.size == ScreenMode.entries.size
+            // Here and on every device of the account (Jorge, 9-dic).
+            container.playlistModesSync.push(playlistId, if (all) null else ScreenMode.entries.filter { it in chosen }.joinToString(",") { it.name })
         }
         // MaterialDialog closes itself before onConfirm.
         if (close) onDismiss()
@@ -75,7 +81,7 @@ fun PlaylistModesDialog(playlistId: String, name: String, onDismiss: () -> Unit)
                 Row(
                     Modifier
                         .fillMaxWidth()
-                        .clickable(enabled = !locked, role = Role.Checkbox) { picked = if (on) picked - mode else picked + mode }
+                        .clickable(enabled = !locked, role = Role.Checkbox) { touched = true; picked = if (on) picked - mode else picked + mode }
                         .padding(vertical = 4.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {

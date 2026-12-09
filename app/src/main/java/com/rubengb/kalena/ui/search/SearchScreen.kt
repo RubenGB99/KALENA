@@ -42,6 +42,9 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.onFocusChanged
+import com.rubengb.kalena.ui.components.focusBlur
+import androidx.compose.animation.core.tween
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -159,26 +162,68 @@ fun SearchScreen(contentPadding: PaddingValues) {
     val keep: (com.rubengb.kalena.data.search.RecentSearches.Item) -> Unit = { item -> scope.launch { container.recentSearches.add(item) } }
     val toggleFavorite = rememberFavoriteToggler()
     var sheetSong by remember { mutableStateOf<Song?>(null) }
-    var filter by remember(state.results?.query) { mutableStateOf(SearchFilter.ALL) }
     sheetSong?.let { SongActionsSheet(it, onDismiss = { sheetSong = null }) }
     val appNavigator = navigator as? com.rubengb.kalena.ui.navigation.AppNavigator
 
+    var focused by remember { mutableStateOf(false) }
+    val searching = focused || state.query.isNotEmpty()
+    val focusManager = androidx.compose.ui.platform.LocalFocusManager.current
+    // Back leaves the search and brings the title back (as in Material; the review of 9-dic).
+    androidx.activity.compose.BackHandler(enabled = searching) { vm.onQuery(""); focusManager.clearFocus() }
     Column(Modifier.fillMaxSize()) {
         Column(Modifier.statusBarsPadding().padding(top = 8.dp)) {
             val identifyHere = container.settings.settings.collectAsStateWithLifecycle().value.identifyInSearch ?: Sonora.visual.material
-            androidx.compose.foundation.layout.Row(Modifier.padding(start = 20.dp, end = 8.dp), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+            // Title ⇄ bar (Jorge, 9-dic, «Blur Focus»): while searching the title goes, blurring, and
+            // the bar takes its place; it comes back when the search is left.
+            androidx.compose.animation.AnimatedVisibility(
+                visible = !searching,
+                enter = androidx.compose.animation.expandVertically(tween(com.rubengb.kalena.ui.components.FocusMotion.IN_MS)) + androidx.compose.animation.fadeIn(tween(com.rubengb.kalena.ui.components.FocusMotion.IN_MS)),
+                exit = androidx.compose.animation.shrinkVertically(tween(com.rubengb.kalena.ui.components.FocusMotion.OUT_MS)) + androidx.compose.animation.fadeOut(tween(com.rubengb.kalena.ui.components.FocusMotion.OUT_MS)),
+                label = "searchTitle",
+            ) {
+            androidx.compose.foundation.layout.Row(Modifier.focusBlur(this).padding(start = 20.dp, end = 8.dp, bottom = 10.dp), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
                 Text("Buscar", style = com.rubengb.kalena.ui.theme.headerStyle(MaterialTheme.typography.headlineLarge, "Buscar"), color = Sonora.colors.textPrimary, modifier = Modifier.weight(1f))
                 // «Identificar canción» lives here when chosen in Ajustes → Inicio y barra (Jorge, 3-nov).
                 if (identifyHere) com.rubengb.kalena.ui.components.IconButton(onClick = { appNavigator?.openIdentify() }) {
                     androidx.compose.material3.Icon(androidx.compose.material.icons.Icons.Rounded.GraphicEq, contentDescription = "Identificar canción", tint = Sonora.colors.accent)
                 }
             }
-            Spacer(Modifier.height(10.dp))
-            SearchField(state.query, vm::onQuery, placeholder = "Canciones, álbumes, artistas, playlists…")
+            }
+            androidx.compose.foundation.layout.Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                Box(Modifier.weight(1f).onFocusChanged { focused = it.hasFocus }) {
+                    SearchField(state.query, vm::onQuery, placeholder = "Canciones, álbumes, artistas, playlists…")
+                }
+                // Identificar stays at hand while the title is gone (it lived in the title's row).
+                androidx.compose.animation.AnimatedVisibility(
+                    visible = searching && identifyHere,
+                    enter = androidx.compose.animation.fadeIn(tween(com.rubengb.kalena.ui.components.FocusMotion.IN_MS)),
+                    exit = androidx.compose.animation.fadeOut(tween(com.rubengb.kalena.ui.components.FocusMotion.OUT_MS)),
+                    label = "searchIdentify",
+                ) {
+                    com.rubengb.kalena.ui.components.IconButton(onClick = { appNavigator?.openIdentify() }, modifier = Modifier.padding(end = 8.dp)) {
+                        androidx.compose.material3.Icon(androidx.compose.material.icons.Icons.Rounded.GraphicEq, contentDescription = "Identificar canción", tint = Sonora.colors.accent)
+                    }
+                }
+            }
         }
-        val results = state.results
+        // «Blur Focus» (Jorge, 9-dic): each thing shown (the start, each search's results…) comes in
+        // from a blur; the results drawn are the ones of their own moment, not the newest.
+        val now = state.results
+        val kind = when {
+            state.query.trim().length < 2 && (recents.isNotEmpty() || identified.isNotEmpty() || categories.isNotEmpty()) -> "start"
+            state.query.trim().length < 2 -> "hint"
+            state.error != null && now == null -> "error"
+            // Also the wait before searching: one swap (start → loading), as in Material.
+            now == null -> "loading"
+            now != null && now.isEmpty -> "none:" + now.query
+            else -> "results:" + now?.query
+        }
+        com.rubengb.kalena.ui.components.FocusSwap(Shown(kind, now), Modifier.fillMaxSize()) { k ->
+        val results = k.results
+        // Each list keeps its own filter, born in «Todo» (the one going does not jump while it fades).
+        var filter by remember { mutableStateOf(SearchFilter.ALL) }
         when {
-            state.query.trim().length < 2 && (recents.isNotEmpty() || identified.isNotEmpty() || categories.isNotEmpty()) ->
+            k.kind == "start" ->
                 LazyColumn(Modifier.fillMaxSize(), contentPadding = contentPadding) {
                     if (recents.isNotEmpty()) {
                         item(key = "recents_head") { SectionHeaderAction("Recientes", "Borrar todo") { scope.launch { container.recentSearches.clear() } } }
@@ -227,15 +272,15 @@ fun SearchScreen(contentPadding: PaddingValues) {
                         }
                     }
                 }
-            state.query.trim().length < 2 -> MessageState(
+            k.kind == "hint" -> MessageState(
                 Icons.Rounded.Search,
                 "Busca en tu biblioteca",
                 "Escribe al menos dos letras. Los resultados vienen directamente de tu servidor Jellyfin.",
                 null,
                 null,
             )
-            state.loading && results == null -> ListSkeleton()
-            state.error != null && results == null -> ErrorState(state.error!!, onRetry = vm::retry)
+            k.kind == "loading" -> ListSkeleton()
+            k.kind == "error" -> state.error?.let { ErrorState(it, onRetry = vm::retry) }
             results != null && results.isEmpty -> EmptyState("Sin resultados", "No hay nada que coincida con «${results.query}».")
             results != null -> Column(Modifier.fillMaxSize()) {
                 val shown = SearchFilter.entries.filter {
@@ -342,7 +387,15 @@ fun SearchScreen(contentPadding: PaddingValues) {
                 }
             }
         }
+        }
     }
+}
+
+/** What Buscar shows, with the results of that moment (for [com.rubengb.kalena.ui.components.FocusSwap]). */
+private data class Shown(val kind: String, val results: SearchResults?) {
+    // Only the kind tells two apart (fresher results of the same search do not swap).
+    override fun equals(other: Any?) = other is Shown && other.kind == kind
+    override fun hashCode() = kind.hashCode()
 }
 
 /** Galaxy's heading with a text action at its end («Borrar todo»). */

@@ -133,21 +133,22 @@ fun GalaxyIdentifyGlows(
                 val radius = radius()
                 // (A gradient of radius 0 throws.)
                 if (radius <= 0f) return@drawBehind
-                val colours = listOf(c0, c1, c2)
-                GalaxyGlows.SPECS.forEachIndexed { i, spec ->
+                val colours = listOf(c0, c1, c2, androidx.compose.ui.graphics.lerp(c0, c2, 0.5f), androidx.compose.ui.graphics.lerp(c1, c0, 0.5f))
+                GalaxyGlows.SPECS.forEach { spec ->
                     val t = time.toFloat()
                     val a = 2f * PI.toFloat() * t / spec.periodMs + spec.phase
                     // A slower second turn on top, so the path is never the same ellipse, and a
                     // soft breathing of each glow (Jorge, 8-dic: more alive, «sin volverse locas»).
                     val b = 2f * PI.toFloat() * t / (spec.periodMs * 2.7f) + spec.phase * 1.9f
-                    val dx = spec.amp * radius * (0.78f * sin(a) + 0.22f * sin(b)) * drift
-                    val dy = spec.amp * radius * 0.7f * (0.78f * cos(a * 0.8f) + 0.22f * cos(b * 1.3f)) * drift
+                    // Round the button (an orbit, not a sway in place), with a slower wobble on top.
+                    val dx = spec.amp * radius * (0.8f * cos(a) + 0.2f * sin(b)) * drift
+                    val dy = spec.amp * radius * 0.75f * (0.8f * sin(a) + 0.2f * cos(b * 1.3f)) * drift
                     val breath = 1f + GalaxyGlows.BREATH * drift * sin(2f * PI.toFloat() * t / (spec.periodMs * 1.6f) + spec.phase)
                     val grow = (1f + GalaxyGlows.GROWTH * spec.listens * heard) * breath
                     val r = spec.size * radius * grow * GalaxyGlows.REACH
                     val centreI = Offset(c.x + spec.x * radius + dx, c.y + spec.y * radius + dy)
                     val alpha = (spec.opacity * (strength + GalaxyGlows.SHINE * spec.listens * heard)).coerceIn(0f, 1f)
-                    val colour = colours[i]
+                    val colour = colours[spec.tone]
                     drawCircle(
                         Brush.radialGradient(
                             0f to colour.copy(alpha = alpha),
@@ -226,15 +227,20 @@ internal object GalaxyGlows {
     data class Spec(
         val x: Float, val y: Float, val size: Float, val opacity: Float,
         val periodMs: Float, val phase: Float, val amp: Float,
-        /** How much it answers the microphone (0–1): not all three the same, so it never pulses as one. */
+        /** How much it answers the microphone (0–1): not all the same, so it never pulses as one. */
         val listens: Float,
+        /** Its colour: 0–2 the three tones, 3 and 4 a mix of two of them. */
+        val tone: Int,
     )
 
-    // Jorge, 8-dic («no noto la diferencia»): wider paths (amp ×1.8) and a bit quicker (periods ×0.78).
+    // Jorge, 9-dic («se mueve poco», «la veo pobre»): five glows instead of three, each going round
+    // the button on its own wide orbit (a negative period turns the other way), so they cross and mix.
     val SPECS = listOf(
-        Spec(-0.55f, -0.25f, 2.6f, 0.85f, 4_400f, 0f, 0.68f, 1f),
-        Spec(0.62f, 0.1f, 2.3f, 0.8f, 5_500f, 2.1f, 0.75f, 0.7f),
-        Spec(0f, 0.6f, 2.0f, 0.7f, 6_900f, 4.2f, 0.55f, 0.45f),
+        Spec(-0.45f, -0.3f, 2.5f, 0.85f, 5_200f, 0f, 1.05f, 1f, 0),
+        Spec(0.5f, 0.15f, 2.2f, 0.8f, -6_300f, 2.1f, 1.15f, 0.7f, 1),
+        Spec(0f, 0.55f, 2.0f, 0.75f, 7_400f, 4.2f, 0.95f, 0.45f, 2),
+        Spec(0.35f, -0.5f, 1.6f, 0.65f, -4_600f, 1.0f, 1.3f, 0.85f, 3),
+        Spec(-0.4f, 0.45f, 1.5f, 0.6f, 8_200f, 3.3f, 1.25f, 0.55f, 4),
     )
 
     /** Strength at rest, finding the song, and lit (listening or showing it). */
@@ -251,7 +257,7 @@ internal object GalaxyGlows {
     const val DRIFT_IN_MS = 1_200
     /** How much they drift at rest (lit: 1) and how much each breathes (Jorge, 8-dic). */
     const val REST_DRIFT = 0.75f
-    const val BREATH = 0.14f
+    const val BREATH = 0.18f
     /** The soft edge goes a little beyond the glow's size, as Galaxia's. */
     const val REACH = 1.15f
     /** The button's size (part of the space for it) and how much it swells with the microphone. */

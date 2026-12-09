@@ -1,6 +1,9 @@
 package com.rubengb.kalena.ui.library
 
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.offset
 import androidx.compose.material.icons.rounded.PushPin
@@ -308,7 +311,35 @@ fun LibraryScreen(
                 }
             }
         }
-        Box(Modifier.weight(1f).then(if (shown.size > 1) swipe else Modifier)) {
+        // Galaxy (Jorge, 9-dic, «como está en la radio»): what scrolls up fades out under the filters
+        // instead of being cut straight. Only once the list has moved, so at rest the first row is clear.
+        val listScrolled = remember { mutableStateOf(false) }
+        LaunchedEffect(tab, onlyDown) { listScrolled.value = false }
+        val galaxyFade = Sonora.visual.galaxy
+        val libFade by androidx.compose.animation.core.animateFloatAsState(
+            if (galaxyFade && listScrolled.value) 1f else 0f, androidx.compose.animation.core.tween(200), label = "libFade",
+        )
+        Box(
+            Modifier.weight(1f).then(if (shown.size > 1) swipe else Modifier)
+                .then(
+                    // Its own layer only while fading (the review of 9-dic: always, every frame of a
+                    // scroll went through it); no clip of its own, so nothing that reaches past the
+                    // list (a playlist being dragged) is cut.
+                    if (!galaxyFade) Modifier else Modifier
+                        .graphicsLayer { compositingStrategy = if (libFade > 0f) androidx.compose.ui.graphics.CompositingStrategy.Offscreen else androidx.compose.ui.graphics.CompositingStrategy.Auto }
+                        .drawWithContent {
+                            drawContent()
+                            if (libFade > 0f) drawRect(
+                                androidx.compose.ui.graphics.Brush.verticalGradient(
+                                    0f to Color.Black.copy(alpha = 1f - libFade), 1f to Color.Black,
+                                    startY = 0f, endY = LIST_FADE.toPx(),
+                                ),
+                                blendMode = androidx.compose.ui.graphics.BlendMode.DstIn,
+                            )
+                        },
+                ),
+        ) {
+            CompositionLocalProvider(LocalListScrolled provides listScrolled) {
             tabsState.SaveableStateProvider(tab) {
             when {
                 onlyDown -> DownloadedTab(tab, contentPadding, config, onOpen)
@@ -317,10 +348,11 @@ fun LibraryScreen(
                 LibraryTab.ALBUMS -> AlbumsTab(vm, contentPadding, config, onOpen)
                 LibraryTab.ARTISTS -> ArtistsTab(vm, contentPadding, config, onOpen)
                 LibraryTab.PLAYLISTS -> PlaylistsTab(
-                    // Only the ones chosen for this mode (Jorge, 8-dic).
-                    state.playlists?.let(here)?.let { all ->
+                    // Only the ones chosen for this mode (Jorge, 8-dic); searching finds them all, also the
+                    // hidden ones (Jorge, 9-dic: «Dónde aparece» says you can find them by searching).
+                    state.playlists?.let { all ->
                         val q = state.filter.search.trim()
-                        if (q.isEmpty()) all else all.filter { it.name.contains(q, ignoreCase = true) }
+                        if (q.isEmpty()) here(all) else all.filter { it.name.contains(q, ignoreCase = true) }
                     },
                     state.playlistsError,
                     contentPadding,
@@ -333,8 +365,21 @@ fun LibraryScreen(
                 }
             }
             }
+            }
         }
     }
+}
+
+/** The fade under the filters (same 28 dp as the Radio's). */
+private val LIST_FADE = 28.dp
+
+/** Where each tab's list says whether it has moved from the top (for the fade under the filters). */
+private val LocalListScrolled = androidx.compose.runtime.staticCompositionLocalOf<androidx.compose.runtime.MutableState<Boolean>?> { null }
+
+@Composable
+private fun ReportScrolled(canScrollBack: () -> Boolean) {
+    val sink = LocalListScrolled.current ?: return
+    LaunchedEffect(sink) { androidx.compose.runtime.snapshotFlow(canScrollBack).collect { sink.value = it } }
 }
 
 /** Style Material: what is pinned, small and in a row above the tabs (round for artists). */
@@ -573,7 +618,9 @@ private fun SongsTab(vm: LibraryViewModel, contentPadding: PaddingValues, config
     sheetSong?.let { SongActionsSheet(it, onDismiss = { sheetSong = null }) }
 
     if (PagedState(paged, "No hay canciones", "Prueba a cambiar la búsqueda o los filtros.")) return
-    LazyColumn(Modifier.fillMaxSize(), contentPadding = contentPadding) {
+    val songsList = androidx.compose.foundation.lazy.rememberLazyListState()
+    ReportScrolled { songsList.canScrollBackward }
+    LazyColumn(Modifier.fillMaxSize(), state = songsList, contentPadding = contentPadding) {
         item(key = "actions") {
             Row(Modifier.padding(horizontal = 20.dp, vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 FilledTonalButton(onClick = { vm.playSongsFrom(0, paged.itemSnapshotList, onError) }) {
@@ -622,6 +669,7 @@ private fun <T : Any> ModeGrid(
 ) {
     val m = gridMetrics(config)
     val state = androidx.compose.foundation.lazy.grid.rememberLazyGridState()
+    ReportScrolled { state.canScrollBackward }
     com.rubengb.kalena.ui.navigation.ScrollToTopOnRequest { state.animateScrollToItem(0) }
     val animate = animatedCovers && !com.rubengb.kalena.ui.components.rememberPowerSaveMode()
     val scrolling = state.isScrollInProgress
@@ -746,6 +794,7 @@ private fun PlaylistsTab(
     val dragging = order.sort == com.rubengb.kalena.data.repository.PlaylistSort.CUSTOM && !searching
     LaunchedEffect(ordered, searching) { if (!searching) ordered?.let { list -> store.shown(list.map { it.id }) } }
     val gridState = androidx.compose.foundation.lazy.grid.rememberLazyGridState()
+    ReportScrolled { gridState.canScrollBackward }
     val pin = rememberPinToggle()
     com.rubengb.kalena.ui.navigation.ScrollToTopOnRequest { gridState.animateScrollToItem(0) }
     val reorder = com.rubengb.kalena.ui.components.rememberGridReorder(
@@ -970,7 +1019,9 @@ private fun DownloadedTab(tab: LibraryTab, contentPadding: PaddingValues, config
     val empty = @Composable { EmptyState("Nada descargado", "Descarga canciones, álbumes o playlists para escucharlos sin conexión.") }
     if (tab == LibraryTab.SONGS) {
         if (songs.isEmpty()) { empty(); return }
-        LazyColumn(Modifier.fillMaxSize(), contentPadding = contentPadding) {
+        val downList = androidx.compose.foundation.lazy.rememberLazyListState()
+        ReportScrolled { downList.canScrollBackward }
+        LazyColumn(Modifier.fillMaxSize(), state = downList, contentPadding = contentPadding) {
             item(key = "actions") {
                 Row(Modifier.padding(horizontal = 20.dp, vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     FilledTonalButton(onClick = { container.player.play(songs, 0, PlaybackContext(ContextType.LIBRARY, title = "Descargadas")) }) {
@@ -1024,7 +1075,10 @@ private fun DownloadedTab(tab: LibraryTab, contentPadding: PaddingValues, config
     }
     if (items.isEmpty()) { empty(); return }
     val m = gridMetrics(config)
+    val downGrid = androidx.compose.foundation.lazy.grid.rememberLazyGridState()
+    ReportScrolled { downGrid.canScrollBackward }
     LazyVerticalGrid(
+        state = downGrid,
         columns = gridCells(config),
         contentPadding = PaddingValues(start = m.horizontal, end = m.horizontal, top = 8.dp, bottom = contentPadding.calculateBottomPadding() + 16.dp),
         horizontalArrangement = Arrangement.spacedBy(m.spacing),

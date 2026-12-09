@@ -126,14 +126,14 @@ fun MaterialSearchScreen(contentPadding: PaddingValues) {
         focus.clearFocus()
     }
     val remember: (RecentSearches.Item) -> Unit = { item -> scope.launch { container.recentSearches.add(item) } }
-    var filter by remember(state.results?.query) { mutableStateOf(Filter.ALL) }
 
     Column(Modifier.fillMaxSize()) {
         Column(Modifier.statusBarsPadding()) {
             AnimatedVisibility(
                 visible = !searching,
-                enter = expandVertically() + fadeIn(),
-                exit = shrinkVertically() + fadeOut(),
+                // Timed as «Blur Focus» (Jorge, 9-dic), without the blur in Material.
+                enter = expandVertically(androidx.compose.animation.core.tween(com.rubengb.kalena.ui.components.FocusMotion.IN_MS)) + fadeIn(androidx.compose.animation.core.tween(com.rubengb.kalena.ui.components.FocusMotion.IN_MS)),
+                exit = shrinkVertically(androidx.compose.animation.core.tween(com.rubengb.kalena.ui.components.FocusMotion.OUT_MS)) + fadeOut(androidx.compose.animation.core.tween(com.rubengb.kalena.ui.components.FocusMotion.OUT_MS)),
                 label = "searchTitle",
             ) {
                 Text("Buscar", style = MaterialTitles.screen(tablet), color = MaterialTheme.colorScheme.onSurface, modifier = Modifier.padding(start = 16.dp, top = 12.dp, bottom = 8.dp))
@@ -157,8 +157,20 @@ fun MaterialSearchScreen(contentPadding: PaddingValues) {
                 modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp).widthIn(max = 720.dp),
             )
         }
-        val results = state.results
-        if (!searching || state.query.trim().length < 2) {
+        // «Blur Focus» without the blur (Jorge, 9-dic): each thing shown fades and focuses in, a touch
+        // small; the results drawn are the ones of their own moment.
+        val now = state.results
+        val kind = when {
+            !searching || state.query.trim().length < 2 -> "start"
+            now == null -> if (state.error != null) "error" else "loading"
+            else -> "results:" + now.query
+        }
+        com.rubengb.kalena.ui.components.FocusSwap(MShown(kind, now), Modifier.fillMaxSize()) { k ->
+        Column(Modifier.fillMaxSize()) {
+        val results = k.results
+        // Each list keeps its own filter, born in «Todo» (the one going does not jump while it fades).
+        var filter by remember { mutableStateOf(Filter.ALL) }
+        if (k.kind == "start") {
             // Before writing: what was opened from a search and what was identified.
             LazyColumn(Modifier.fillMaxSize(), contentPadding = contentPadding) {
                 if (recents.isNotEmpty()) {
@@ -321,7 +333,15 @@ fun MaterialSearchScreen(contentPadding: PaddingValues) {
                 }
             }
         }
+        }
+        }
     }
+}
+
+/** What Buscar shows, with the results of that moment (for [com.rubengb.kalena.ui.components.FocusSwap]). */
+private data class MShown(val kind: String, val results: com.rubengb.kalena.data.repository.SearchResults?) {
+    override fun equals(other: Any?) = other is MShown && other.kind == kind
+    override fun hashCode() = kind.hashCode()
 }
 
 /** Material 3's search bar: a 56 dp pill; «Identificar» (the wave) at its end when it lives in Buscar. */

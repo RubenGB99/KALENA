@@ -527,8 +527,14 @@ fun MaterialPlayerScreen(
             val stageBox: @Composable (Modifier) -> Unit = { m ->
                 // The phone: as wide as the card (16 from the sides) and no cap but the room it has.
                 val phone = com.rubengb.kalena.ui.navigation.LocalLayoutClass.current == com.rubengb.kalena.ui.navigation.LayoutClass.COMPACT
-                BoxWithConstraints(m.padding(horizontal = if (phone) 16.dp else 24.dp, vertical = 8.dp), contentAlignment = Alignment.Center) {
-                    val side = minOf(maxWidth, maxHeight, if (maxWidth > 500.dp) 560.dp else if (phone) maxWidth else 360.dp)
+                // Jorge, 9-dic («en Material también»): on the phone the cover (and the lyrics' card,
+                // which takes its width) as wide as the progress bar (24 dp from the sides), taller
+                // room for it with no margin above and below (it was 8 dp each).
+                // The tablet's side panel too (same day): its bar's width (the area's, both 24 dp in),
+                // not 360 dp at most, and no margin above and below.
+                val narrow = phone || onToggleFull != null && !isFull()
+                BoxWithConstraints(m.padding(horizontal = if (phone) 16.dp else 24.dp, vertical = if (narrow) 0.dp else 8.dp), contentAlignment = Alignment.Center) {
+                    val side = minOf(maxWidth, maxHeight, if (phone) maxWidth - 16.dp else if (maxWidth > 500.dp) 560.dp else if (narrow) maxWidth else 360.dp)
                     androidx.compose.runtime.SideEffect { coverSide = side; com.rubengb.kalena.ui.player.CoverSideMemo[sideKey] = side }
                     if (radio) RadioStage(raw, state.liveTitle, side, hideArt, onArt)
                     // Tapping the cover opens its album (or the song), as Galaxy's (3.3.0); the

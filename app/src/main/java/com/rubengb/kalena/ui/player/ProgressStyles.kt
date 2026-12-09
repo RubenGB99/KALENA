@@ -264,7 +264,16 @@ private fun DrawScope.drawWave(f: Float, color: Color, grow: Float, amp: Float, 
 private fun DrawScope.drawGalaxyWaves(f: Float, colors: List<Color>, grow: Float, amp: Float, phase: Float) {
     // The cover's colour, light and clear as One UI's bar (Jorge's video of 2-nov; ArtworkColors'
     // barTone already makes it so); a grey cover stays grey.
-    val color = colors.first()
+    // Jorge, 9-dic (video of One UI's notification beside Kalena's, «que sea igual»): One UI's played
+    // line is deep and vivid (#2E49FD: OKLCH L .50, C .25) under very light waves, so the waves read
+    // over it; Kalena's was light (L .70), as light as its waves. The line and dot now go deep and
+    // vivid in the cover's hue; a grey cover's stays white.
+    val (cover0Light, cover0Chroma, cover0Hue) = com.rubengb.kalena.ui.theme.oklchOf(colors.first().toArgb())
+    val color = if (cover0Chroma < GREY_CHROMA) colors.first()
+    // (A cover just past grey gets a little colour, not a jump to full colour; out of what a screen
+    // can show, the colour loses chroma, not hue: the review of 9-dic, yellows went olive.)
+    // Yellows stay lighter (Jorge, 9-dic: a deep yellow reads as mustard): up to L .78 around hue 100.
+    else Color(fitOklch(minOf(cover0Light, deepLightness(cover0Hue)), maxOf(cover0Chroma * BAR_DEEP_CHROMA, 0.16f * smooth(((cover0Chroma - GREY_CHROMA) / 0.04f).coerceIn(0f, 1f))).coerceAtMost(0.26f), cover0Hue))
     val bar = (5f + grow).dp.toPx()
     val dot = (8.5f + 2f * grow).dp.toPx()
     val inset = dot
@@ -291,7 +300,7 @@ private fun DrawScope.drawGalaxyWaves(f: Float, colors: List<Color>, grow: Float
         // long and almost flat; at least the first sixth of what has played rises.
         val rise = maxOf(minOf(WAVE_RISE.dp.toPx(), span * 0.35f), span * 0.17f)
         val into = minOf(WAVE_INTO_DOT.dp.toPx(), span * 0.3f)
-        val (_, barChroma, barHue) = com.rubengb.kalena.ui.theme.oklchOf(color.toArgb())
+        val (barLight, barChroma, barHue) = com.rubengb.kalena.ui.theme.oklchOf(color.toArgb())
         GALAXY_LAYERS.forEach { layer ->
             val path = Path()
             path.moveTo(inset, mid)
@@ -326,9 +335,11 @@ private fun DrawScope.drawGalaxyWaves(f: Float, colors: List<Color>, grow: Float
             // white (#58BAFF, #89BBEB, #C8F7FA over a #2EA5FC bar), nearly solid; none drifts to violet.
             // A grey cover's white bar keeps white waves, as before.
             // Relative to the bar's own lightness (4-nov: a vivid bar is a little darker, its waves too).
-            val barLight = com.rubengb.kalena.ui.theme.oklchOf(color.toArgb()).first
-            val light = if (barChroma < GREY_CHROMA) 0.97f else (layer.lightness + barLight - com.rubengb.kalena.ui.theme.BAR_LIGHTNESS).coerceIn(0.55f, 0.97f)
-            val tone = Color(com.rubengb.kalena.ui.theme.rgbOfOklch(light, barChroma * layer.chroma, (barHue + layer.hue + 360f) % 360f))
+            // 9-dic: absolute, from a vivid mid tone on the tallest to almost white on the lowest,
+            // as One UI's (#7674E6, #BFD9FF, #E7F4FF over its #2E49FD line).
+            // Always lighter than the line (a yellow's is lighter than the others').
+            val light = if (barChroma < GREY_CHROMA) 0.97f else maxOf(layer.lightness, barLight + 0.07f).coerceAtMost(0.97f)
+            val tone = Color(fitOklch(light, barChroma * layer.chroma, (barHue + layer.hue + 360f) % 360f))
             drawPath(
                 path,
                 androidx.compose.ui.graphics.Brush.verticalGradient(
@@ -340,6 +351,8 @@ private fun DrawScope.drawGalaxyWaves(f: Float, colors: List<Color>, grow: Float
             )
         }
     }
+    // A thin dark edge under the played line, as One UI's (9-dic), so it stands off the background.
+    drawLine(Color.Black.copy(alpha = 0.35f), Offset(inset, mid + bar * 0.3f), Offset(x, mid + bar * 0.3f), bar, StrokeCap.Round)
     drawLine(color, Offset(inset, mid), Offset(x, mid), bar, StrokeCap.Round)
     // The dot: a glow of its colour, then the colour, solid, with a marked white ring.
     drawCircle(
@@ -391,6 +404,22 @@ private const val DOT_RING = 2.5f
 /** Space between the dot and the grey rest of the bar (dp), as One UI's. */
 private const val DOT_GAP = 4f
 
+/**
+ * The colour at OKLCH [l], [c], [h], with less chroma if the screen cannot show it (cut channel by
+ * channel, its hue would change: a deep yellow turned olive). Same lightness and hue.
+ */
+private fun fitOklch(l: Float, c: Float, h: Float): Int {
+    var chroma = c
+    repeat(16) {
+        val rgb = com.rubengb.kalena.ui.theme.rgbOfOklch(l, chroma, h)
+        val (l2, c2, h2) = com.rubengb.kalena.ui.theme.oklchOf(rgb)
+        val hueOff = kotlin.math.abs(((h2 - h + 540f) % 360f) - 180f)
+        if (kotlin.math.abs(l2 - l) < 0.02f && kotlin.math.abs(c2 - chroma) < 0.015f && (chroma < 0.03f || hueOff < 6f)) return rgb
+        chroma *= 0.88f
+    }
+    return com.rubengb.kalena.ui.theme.rgbOfOklch(l, chroma, h)
+}
+
 /** 0..1 eased at both ends (smootherstep: flat start and end), so the waves rise from the bar without a kink. */
 private fun smooth(t: Float): Float = t * t * t * (t * (t * 6f - 15f) + 10f)
 
@@ -418,7 +447,22 @@ private class WaveLayer(val crests: Float, val speed: Int, val shift: Float, val
 private val GALAXY_LAYERS = listOf(
     // 9-nov (One UI's beside Kalena's): longer waves, about two thirds of the crests (3.2, 2.6, 3.8),
     // which cross unevenly instead of an even row.
-    WaveLayer(crests = 2.0f, speed = 2, shift = 0f, height = 1f, lightness = 0.76f, chroma = 0.83f, alpha = 0.85f),
-    WaveLayer(crests = 1.6f, speed = 2, shift = 0.4f, height = 0.85f, lightness = 0.78f, chroma = 0.53f, alpha = 0.8f),
-    WaveLayer(crests = 2.5f, speed = 3, shift = 0.7f, height = 0.7f, lightness = 0.94f, chroma = 0.3f, alpha = 0.75f, hue = -45f),
+    // 9-dic (Jorge's video, One UI's notification beside Kalena's): measured over One UI's #2E49FD
+    // line, its waves are #7674E6 on top (L .61, about 0.7 of the line's chroma, a little towards
+    // violet), #BFD9FF (L .88, 0.25) and #E7F4FF (L .96) hugging the line, nearly solid.
+    WaveLayer(crests = 2.0f, speed = 2, shift = 0f, height = 1f, lightness = 0.63f, chroma = 0.7f, alpha = 0.9f, hue = 12f),
+    WaveLayer(crests = 1.6f, speed = 2, shift = 0.4f, height = 0.85f, lightness = 0.87f, chroma = 0.28f, alpha = 0.9f),
+    WaveLayer(crests = 2.5f, speed = 3, shift = 0.7f, height = 0.7f, lightness = 0.95f, chroma = 0.12f, alpha = 0.85f),
 )
+
+/** How light Galaxy's played line may be for a cover of OKLCH hue [hue]: [BAR_DEEP_LIGHTNESS], more for yellows. */
+private fun deepLightness(hue: Float): Float {
+    val off = kotlin.math.abs(((hue - YELLOW_HUE + 540f) % 360f) - 180f)
+    return BAR_DEEP_LIGHTNESS + (YELLOW_LIGHTNESS - BAR_DEEP_LIGHTNESS) * smooth((1f - off / 40f).coerceIn(0f, 1f))
+}
+private const val YELLOW_HUE = 100f
+private const val YELLOW_LIGHTNESS = 0.78f
+
+/** Galaxy's played line, deep and vivid as One UI's (9-dic): at most this OKLCH lightness, and its chroma raised by this. */
+private const val BAR_DEEP_LIGHTNESS = 0.56f
+private const val BAR_DEEP_CHROMA = 1.35f

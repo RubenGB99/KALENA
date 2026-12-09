@@ -321,6 +321,68 @@ ver la lista de comprobación manual más abajo.
 - Reproductor, controles y letras: campos de `AppSettings` leídos por `FullPlayer`, `PlayerControls`
   y `LyricsView`. Tema «Negro» (AMOLED) y color dinámico (Material You, Android 12+).; cabecera de artista (`HeroPhoto`): en móvil la cabecera toma la forma de la foto (`aspectRatio(shape.coerceIn(1/1,24, 1))`, la forma se lee al cargarla y hasta entonces se supone cuadrada), así la foto la llena entera y sin nada añadido; en tablet, si la foto mide menos de `WIDE_FIT_BELOW` 1,5 de ancho/alto (leído con `onPicture` de `Artwork` o `onSuccess` de Coil; hasta que carga se supone 16:9 para la ancha de Apple o el fondo de Jellyfin y 1 para la foto), se dibuja entera a todo el alto de la franja (`fillMaxHeight` + `aspectRatio`) con los lados fundidos (máscara `DstIn` en capa `Offscreen`), y a los lados `EdgeSides`: la foto leída a 200 px (`EDGE_SOURCE_PX`), y por cada fila el color medio de su 3 % exterior de cada lado (`EDGE_COLUMN`), promediado con 10 filas arriba y abajo (`EDGE_SMOOTH`; `edgeColours`, probado en `EdgeColoursTest`), pintado en rectángulos hasta el borde de la pantalla y bajo el borde fundido de la foto (`SIDE_FADE` 0,08 con curva de salida rápida); las anchas se recortan como antes (`WIDE_KEEP_TOP`); el degradado (`drawHeroFade`, en la capa propia de la cabecera): desde `SHADOW_FROM` 0,4 el color de la página con `BlendMode.Luminosity` (la foto baja a su luminosidad sin perder tono ni saturación) y desde `TINT_FROM` 0,75 el color de la página normal, ambos con smoothstep de `FADE_STEPS` 10 paradas (`smoothFrom`); sin `Luminosity` (antes de Android 10) solo el color de la página desde `FADE_FROM` 0,5
 
+## 3.6.60 — «Blur Dissolve» y «Blur Focus» (Jorge, 9-dic)
+- Medido en sus dos vídeos a 30 fps (nitidez de Laplace y cambio por fotograma).
+- «Blur Dissolve»: ~500 ms; la vieja pierde nitidez en ~250 ms y la nueva la gana en ~220 ms, las
+  dos borrosas a mitad. Galaxy, todos los cambios de pantalla (`gIn`/`gOut` en `MainScaffold`:
+  `fadeIn` 300 ms con 150 de retraso, `fadeOut` 250 ms) y el desenfoque lo pinta cada página
+  (`dissolveBlur`, hasta 18 dp, con la transición de su `AnimatedContentScope`). Galaxy no abre
+  páginas desde portadas (`cardsOpen`), así que «todos menos las portadas» es todos.
+- «Blur Focus»: lo que se va, ~130 ms; lo que llega, ~200 ms desde borroso. `FocusSwap` /
+  `focusBlur` / `FocusMotion` (ui/components/FocusSwap.kt): desenfoque 10 dp solo en Galaxy, y
+  escala 0,98 → 1. Buscar: título ⇄ barra (`AnimatedVisibility` con esos tiempos; en Galaxy el
+  título se esconde ahora al buscar, como en Material) y el contenido por clave (inicio, aviso,
+  cargando, error, resultados de cada búsqueda), con los resultados de su momento (`Shown`/`MShown`).
+- Revisión independiente (9-dic): el difuminado no va en Coche (`dissolve` y `dissolveBlur` miran
+  `ScreenMode.CAR`); se dibuja en la fase de dibujo (`graphicsLayer` + `BlurEffect`, sin recomponer la
+  página en cada fotograma); en Galaxy, Atrás sale de la búsqueda y quita el foco (como Material) e
+  Identificar pasa junto a la barra mientras el título no está; cada lista de resultados tiene su
+  propio filtro (la que se va no salta a «Todo»); la espera antes de buscar es «cargando» (un solo
+  cambio, como Material).
+- Biblioteca de Galaxy (Jorge, 9-dic, «como está en la radio»): bajo los filtros, la lista se
+  desvanece en 28 dp (`DstIn`, capa `Offscreen`, como `MaterialRadio`) en vez de cortarse. Solo con
+  la lista movida (cada lista avisa con `ReportScrolled` → `LocalListScrolled`; entra en 200 ms),
+  para no velar la primera fila en reposo. Material ya tenía el suyo; Kalena original, sin cambios.
+- Aurora de Identificar (Jorge, 9-dic, «se mueve poco», «la veo pobre»): cinco luces (`Spec.tone`:
+  los tres tonos y dos mezclas), en órbita alrededor del botón (coseno/seno, no vaivén), amplitud
+  0,95–1,3 radios, periodos 4,6–8,2 s y dos en sentido contrario (periodo negativo); respiración 0,18.
+- Búsqueda de Playlists (Jorge, 9-dic, vídeo): con texto se busca entre todas, no solo las de este
+  modo (`rememberPlaylistsHere` solo sin búsqueda), en Galaxy (`LibraryScreen`) y Material
+  (`MaterialLibrary`); antes, una escondida con «Dónde aparece» daba «Sin resultados».
+- «Dónde aparece» compartido (Jorge, 9-dic, «?» con el móvil y la tablet): `PlaylistModesSync`
+  (data/settings) lo guarda en DisplayPreferences `kalena-playlist-modes` (cliente `kalena`, clave
+  `modes`, el mapa en JSON). Se trae al abrir una lista de playlists (como mucho una vez por minuto) y
+  siempre al abrir el diálogo; se envía al guardar. Si Jellyfin no tiene nada, sube lo del aparato.
+  Sin red, sigue la copia local de siempre (`AppSettings.playlistModes`).
+- Barra de Galaxy (Jorge, 9-dic, vídeo de la notificación de One UI al lado, «que sea igual»):
+  medido allí, línea #2E49FD (OKLCH L ,50, C ,25) y ondas #7674E6 / #BFD9FF / #E7F4FF. En
+  `drawGalaxyWaves`, la línea y el punto pasan a tono hondo (L ≤ 0,56, croma ×1,35, entre 0,16 y
+  0,26; portada gris, blanca como antes), las capas con luminosidad absoluta 0,63 / 0,87 / 0,95 y
+  croma 0,7 / 0,28 / 0,12, y un filo oscuro bajo la línea. `barTone` no cambia (lo usan otros sitios).
+- Carátula al ancho de la barra (Jorge, 9-dic, «carátula más grande»): Galaxy en móvil (sin
+  panel, `smallestScreenWidthDp < 600`); si la carátula no llega al ancho del área (el de la barra), los
+  huecos de `LocalPlayerGap` ceden la diferencia repartida en 3 (`GALAXY_GAP_SHARES`), como mucho
+  hasta 12 dp (`GALAXY_MIN_GAP`); lo cedido se recuerda por tamaño de pantalla (`GapSqueezeMemo`).
+  La tarjeta de la letra ya iba al ancho de la carátula. Tablet sin cambios.
+  Material (móvil, `stageBox`): lado = ancho de la barra (área − 16 dp: la barra va a 24 dp de los
+  bordes, el área a 16) y sin el margen de 8 dp arriba y abajo, para darle alto.
+  Panel lateral de tablet (mismo día): Galaxy con el mismo recorte de huecos (`docked`, memoria
+  aparte con «-panel»); Material sin el tope de 360 dp ni el margen vertical (`narrow`).
+- Segunda revisión independiente (9-dic), arreglado: el recorte de huecos se calcula con lo medido
+  cada vez (cede y devuelve, margen de 1 dp; antes solo crecía) y respeta «Tamaño de carátula»
+  (pequeña o mediana ya no recortan aire sin necesidad); «Dónde aparece» guarda lo local primero, marca
+  lo no enviado (`library/playlist-modes-pending`) para que una bajada vieja no lo deshaga, sube solo
+  la playlist cambiada, comprueba la respuesta de Jellyfin, limpia lo que llega (nunca una playlist sin
+  modo) y el diálogo no pisa lo marcado; los colores de la barra pierden croma en vez de tono fuera de
+  gama (`fitOklch`) y la entrada del color desde gris es suave; la capa del fundido de la Biblioteca
+  solo existe mientras funde y sin recorte propio; en Material, el móvil manda sobre el tope de 500 dp.
+  Amarillos (Jorge, 9-dic, «arreglar el amarillo»: salía mostaza): la línea puede llegar a L ,78
+  alrededor del tono 100 (`deepLightness`, ±40°), y las ondas siempre al menos 0,07 más claras.
+  No cambiado: el hueco recortado también rige con Letra o Cola abiertas (igual en todos los paneles,
+  sin salto al cambiar).
+- Sin comprobar a ojo: no hay capturas fotograma a fotograma de estas dos (los cambios de pantalla
+  y Buscar necesitan la navegación y el buscador enteros); se ven en el aparato.
+
 ## 3.6.55 — Barra que se desliza, auroras y el ✓ de Identificar (Jorge, 8-dic)
 - Arreglo urgente (Jorge, 8-dic, 23:11: «al reproducir una canción me cierra sesión»): la 3.6.51
   pedía convertidas las canciones solo en MPEG-H; la conversión devolvió 401 y cualquier 401

@@ -25,6 +25,8 @@ import com.rubengb.kalena.ui.theme.KalenaMotion
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.ui.draw.blur
 import androidx.compose.animation.core.snap
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -1405,27 +1407,37 @@ private fun AppNavHost(nav: NavHostController, navigator: AppNavigator, layout: 
     fun intoCard(leaving: androidx.navigation.NavBackStackEntry, back: androidx.navigation.NavBackStackEntry) =
         cardTransform?.backIntoCard(leaving, back) == true
 
+    // Galaxy (Jorge, 9-dic, «Blur Dissolve», measured in his video at 30 fps): the page left
+    // blurs and fades in ~250 ms while the new one comes in from a blur in ~300 ms, starting
+    // 150 ms later (both blurred midway). The blur is drawn by each page ([dissolveBlur]); here,
+    // the fades. Galaxy has no covers opening into pages (cardsOpen), so it is every change.
+    val dissolve = Sonora.visual.galaxy && !reduceMotion &&
+        settingsNow.effectiveScreenMode(largeScreen) != com.rubengb.kalena.data.settings.ScreenMode.CAR
+    val dissolveIn: EnterTransition = fadeIn(tween(DISSOLVE_IN_MS, delayMillis = DISSOLVE_IN_DELAY_MS, easing = androidx.compose.animation.core.FastOutSlowInEasing))
+    val dissolveOut: ExitTransition = fadeOut(tween(DISSOLVE_OUT_MS, easing = androidx.compose.animation.core.FastOutLinearInEasing))
+    fun gIn(e: EnterTransition) = if (dissolve) dissolveIn else e
+    fun gOut(e: ExitTransition) = if (dissolve) dissolveOut else e
     val popEnter: androidx.compose.animation.AnimatedContentTransitionScope<androidx.navigation.NavBackStackEntry>.() -> EnterTransition = {
         when {
             reduceMotion -> simpleIn
             lit(initialState.destination) && lit(targetState.destination) -> mLitPopIn
             // Material: going back from a tab (Biblioteca, Radio…) as from any page, one way for all
             // (Rubén, 11-nov, 01:07: «no me gusta varias animaciones para lo mismo»).
-            tab(initialState.destination) -> if (mat) mPopIn else tabIn
+            tab(initialState.destination) -> if (mat) mPopIn else gIn(tabIn)
             detail(initialState.destination) && intoCard(initialState, targetState) -> cardUnderIn
-            detail(initialState.destination) -> if (mat) mPopIn else underIn
-            else -> if (mat) mPopIn else popIn
+            detail(initialState.destination) -> if (mat) mPopIn else gIn(underIn)
+            else -> if (mat) mPopIn else gIn(popIn)
         }
     }
     val popExit: androidx.compose.animation.AnimatedContentTransitionScope<androidx.navigation.NavBackStackEntry>.() -> ExitTransition = {
         when {
             reduceMotion -> simpleOut
             lit(initialState.destination) && lit(targetState.destination) -> mLitPopOut
-            tab(initialState.destination) -> if (mat) mPopOut else tabOut
+            tab(initialState.destination) -> if (mat) mPopOut else gOut(tabOut)
             // Back into its card: the page draws its own closing (CardPage).
             detail(initialState.destination) && intoCard(initialState, targetState) -> ExitTransition.None
-            detail(initialState.destination) -> if (mat) mPopOut else detailOut
-            else -> if (mat) mPopOut else popOut
+            detail(initialState.destination) -> if (mat) mPopOut else gOut(detailOut)
+            else -> if (mat) mPopOut else gOut(popOut)
         }
     }
     val startSettings = LocalAppContainer.current.settings.current
@@ -1441,21 +1453,21 @@ private fun AppNavHost(nav: NavHostController, navigator: AppNavigator, layout: 
         enterTransition = {
             when {
                 reduceMotion -> simpleIn
-                tab(targetState.destination) -> if (mat) mTabIn else tabIn
+                tab(targetState.destination) -> if (mat) mTabIn else gIn(tabIn)
                 // Out of a card: the page draws its own opening (CardPage).
                 detail(targetState.destination) && fromCard(initialState, targetState) -> EnterTransition.None
-                detail(targetState.destination) -> if (mat) mTabIn else detailIn
-                else -> if (mat) mPushIn else pushIn
+                detail(targetState.destination) -> if (mat) mTabIn else gIn(detailIn)
+                else -> if (mat) mPushIn else gIn(pushIn)
             }
         },
         exitTransition = {
             when {
                 reduceMotion -> simpleOut
-                tab(targetState.destination) -> if (mat) mTabOut else tabOut
+                tab(targetState.destination) -> if (mat) mTabOut else gOut(tabOut)
                 // Under a page opening out of a card: it only dims a little, without moving.
                 detail(targetState.destination) && fromCard(initialState, targetState) -> cardUnderOut
-                detail(targetState.destination) -> if (mat) cardUnderOut else underOut
-                else -> if (mat) mPushOut else pushOut
+                detail(targetState.destination) -> if (mat) cardUnderOut else gOut(underOut)
+                else -> if (mat) mPushOut else gOut(pushOut)
             }
         },
         popEnterTransition = popEnter,
@@ -1774,7 +1786,7 @@ private inline fun <reified T : Any> androidx.navigation.NavGraphBuilder.screen(
 ) {
     composable<T> { entry ->
         CompositionLocalProvider(LocalEntryId provides entry.id) {
-            Box(Modifier.fillMaxSize().then(if (lit && Sonora.visual.material) Modifier else Modifier.background(Sonora.colors.background))) { content(entry) }
+            Box(Modifier.fillMaxSize().dissolveBlur(this@composable).then(if (lit && Sonora.visual.material) Modifier else Modifier.background(Sonora.colors.background))) { content(entry) }
         }
     }
 }
@@ -1789,7 +1801,7 @@ private inline fun <reified T : Any> androidx.navigation.NavGraphBuilder.detailS
     composable<T> { entry ->
         CompositionLocalProvider(LocalEntryId provides entry.id) {
             CardPage(entry, nav, transform) {
-                Box(Modifier.fillMaxSize().background(Sonora.colors.background)) { content(entry) }
+                Box(Modifier.fillMaxSize().dissolveBlur(this@composable).background(Sonora.colors.background)) { content(entry) }
             }
         }
     }
@@ -1907,3 +1919,46 @@ private fun SlidingBubble(b: TabBubble, key: String?) {
 
 /** How long the bubble waits, with no tab chosen, before it fades (a screen change takes less). */
 private const val BUBBLE_HOLD_MS = 300L
+
+/**
+ * Galaxy's «Blur Dissolve» (Jorge, 9-dic): the page blurs while it goes and sharpens while it comes,
+ * with the same timings as the fades of the transitions (see [DISSOLVE_IN_MS]). Nothing in the
+ * other styles or with «Reducir movimiento».
+ */
+@Composable
+private fun Modifier.dissolveBlur(scope: androidx.compose.animation.AnimatedVisibilityScope): Modifier {
+    if (!Sonora.visual.galaxy || Sonora.visual.reduceMotion) return this
+    // Not in Coche (it keeps its own transitions; the review of 9-dic).
+    val large = androidx.compose.ui.platform.LocalConfiguration.current.smallestScreenWidthDp >= 600
+    if (LocalAppContainer.current.settings.current.effectiveScreenMode(large) ==
+        com.rubengb.kalena.data.settings.ScreenMode.CAR) return this
+    val blur = scope.transition.animateFloat(
+        transitionSpec = {
+            if (targetState == androidx.compose.animation.EnterExitState.Visible) {
+                tween(DISSOLVE_IN_MS, delayMillis = DISSOLVE_IN_DELAY_MS, easing = androidx.compose.animation.core.FastOutSlowInEasing)
+            } else {
+                tween(DISSOLVE_OUT_MS, easing = androidx.compose.animation.core.FastOutLinearInEasing)
+            }
+        },
+        label = "dissolveBlur",
+    ) { if (it == androidx.compose.animation.EnterExitState.Visible) 0f else 1f }
+    // Read while drawing, not while composing: the page is not rebuilt in every frame.
+    return this.blurLayer { blur.value * DISSOLVE_BLUR.toPx() }
+}
+
+/** A blur of [radiusPx] px (0: none) applied in the draw phase; nothing below Android 12. */
+internal fun Modifier.blurLayer(radiusPx: androidx.compose.ui.unit.Density.() -> Float): Modifier =
+    this.graphicsLayer {
+        val r = radiusPx()
+        if (r > 0.5f) {
+            renderEffect = androidx.compose.ui.graphics.BlurEffect(r, r, androidx.compose.ui.graphics.TileMode.Clamp)
+            clip = true
+        } else {
+            renderEffect = null
+        }
+    }
+
+private const val DISSOLVE_IN_MS = 300
+private const val DISSOLVE_IN_DELAY_MS = 150
+private const val DISSOLVE_OUT_MS = 250
+private val DISSOLVE_BLUR = 18.dp

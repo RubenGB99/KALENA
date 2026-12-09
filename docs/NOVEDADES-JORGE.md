@@ -6,6 +6,27 @@ versión y lo que cambia, sin detalles técnicos.
 
 ## Versiones nuevas
 
+### 3.6.60 — Animaciones de tus vídeos (9-dic)
+- Galaxy: al cambiar de pantalla (pestañas, abrir un álbum, volver…) la vieja se difumina y la
+  nueva se enfoca, como en «Blur Dissolve».
+- Buscar: al tocar la barra, el título «Buscar» se va difuminándose y la barra sube; lo que sale
+  debajo (lo de antes de escribir y cada búsqueda) aparece enfocándose. En Material, igual pero sin
+  difuminado.
+- Biblioteca (Galaxy): lo que sube por debajo de los filtros se desvanece suavemente, como en la
+  Radio, en vez de cortarse en seco. Quieta arriba, la primera fila se ve entera.
+- Identificar (Galaxy): la aurora tiene ahora cinco luces (antes tres) que dan vueltas alrededor
+  del botón, cada una a su ritmo y algunas al revés, así que se cruzan y mezclan sus colores.
+- Arreglado: si quitabas una playlist del móvil con «Dónde aparece», la lupa de Playlists ya no
+  la encontraba («Sin resultados»). Ahora al buscar salen todas, también las escondidas aquí.
+- Arreglado: «Dónde aparece» se guardaba solo en el aparato donde lo marcabas (en la tablet seguía
+  marcado «Móvil»). Ahora se guarda en tu Jellyfin y es igual en el móvil, la tablet y el coche.
+- Barra de progreso (Galaxy), como la de la notificación de Samsung: la parte ya escuchada en un
+  tono intenso del color de la portada y las ondas encima en tonos claros, casi blancos.
+- Reproductor (Galaxy, móvil): la carátula y la vista previa de la letra tan anchas como la barra
+  de progreso. Para que quepa, se acorta el aire entre el título, la barra y los botones.
+- Lo mismo en Material (móvil): carátula y vista previa de la letra al ancho de la barra.
+- Y en el panel lateral del reproductor en la tablet, en Galaxy y en Material.
+
 ### 3.6.55 — Barra que se desliza, auroras más vivas y el ✓ de Identificar (8-dic)
 - Arreglado: al poner una canción que solo está en 360 Reality Audio te cerraba la sesión. Ahora
   se salta con un aviso (tu tablet no la puede reproducir y Jellyfin tampoco la puede convertir), y
