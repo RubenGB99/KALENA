@@ -13,8 +13,10 @@
 - **3.6.51 publicada** (8-dic, PR #392, run 48165980969): canciones solo en 360 convertidas
   (sonaban mudas), etiqueta de la pista que suena, vista previa de la letra. Que Jorge pruebe
   «It's ok I'm ok» (aviso «Se reproduce transcodificado» y que se oiga).
-- **3.6.55 en `leo/v3655`, SIN PUBLICAR:** barra que se desliza, auroras, ✓ de Identificar.
-  Comprobación completa con capturas run 48168025323; falta enseñar capturas/vídeos a Jorge y su OK.
+- **3.6.55 publicada** (9-dic, PR #393, run 48202977644): barra que se desliza, auroras, ✓ de
+  Identificar y el arreglo de la sesión (ya no se cierra por un 401 sin comprobarlo; las canciones
+  solo en 360 se saltan con aviso). Las pruebas descargan de la copia de Google de Maven Central
+  (Maven Central daba 429 a GitHub). Jorge: probar la aurora de Identificar en la tablet.
 - **iPhone, aparcado** (Jorge, 8-dic): hablado lo que costaría (Mac, cuenta de Apple de 99 €/año,
   máquinas Mac de GitHub a 10× minutos). Para Atmos en iPhone: web de Jellyfin en Safari o Infuse
   (E-AC-3 Atmos con audio espacial desde la 7.7.3); 360RA propio en iPhone, sin app conocida.
