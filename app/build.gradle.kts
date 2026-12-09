@@ -95,6 +95,9 @@ android {
             // 3.6.11: a known heap for the suite (Gradle's default, 512 MB, left Robolectric
             // collecting garbage most of the time); the machine has room for it beside Gradle.
             test.maxHeapSize = "2g"
+            // Robolectric's Android jars from Google's copy of Maven Central (9-dic: Maven Central
+            // answered «429 Too Many Requests» to GitHub and 91 test classes failed to start).
+            test.systemProperty("robolectric.dependency.repo.url", "https://maven-central.storage-download.googleapis.com/maven2")
             // The light check (Jorge, 7-dic, Actions budget): without the pictures and frame audits,
             // which are most of the suite's time; the full one runs them once per version.
             if (project.hasProperty("light")) {
