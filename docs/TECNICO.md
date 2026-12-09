@@ -366,6 +366,8 @@ ver la lista de comprobación manual más abajo.
   La tarjeta de la letra ya iba al ancho de la carátula. Tablet sin cambios.
   Material (móvil, `stageBox`): lado = ancho de la barra (área − 16 dp: la barra va a 24 dp de los
   bordes, el área a 16) y sin el margen de 8 dp arriba y abajo, para darle alto.
+  Panel lateral de tablet (mismo día): Galaxy con el mismo recorte de huecos (`docked`, memoria
+  aparte con «-panel»); Material sin el tope de 360 dp ni el margen vertical (`narrow`).
 - Sin comprobar a ojo: no hay capturas fotograma a fotograma de estas dos (los cambios de pantalla
   y Buscar necesitan la navegación y el buscador enteros); se ven en el aparato.
 

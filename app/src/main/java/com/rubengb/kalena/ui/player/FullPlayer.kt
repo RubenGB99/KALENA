@@ -494,8 +494,10 @@ fun FullPlayer(
                 // progress bar, «carátula más grande»): the gaps give up what the cover needs to reach
                 // the bar's width, down to [GALAXY_MIN_GAP]. Measured by the cover's area below and
                 // remembered per screen size (no jump on the next openings).
-                val phoneGalaxy = galaxy && docked == null && androidx.compose.ui.platform.LocalConfiguration.current.smallestScreenWidthDp < 600
-                var squeeze by remember(sideKey) { mutableStateOf(GapSqueezeMemo[sideKey]) }
+                // Also the tablet's side panel (Jorge, 9-dic, «en el panel lateral de tablet también»).
+                val phoneGalaxy = galaxy && (docked != null || androidx.compose.ui.platform.LocalConfiguration.current.smallestScreenWidthDp < 600)
+                val squeezeKey = sideKey + if (docked != null) "-panel" else ""
+                var squeeze by remember(squeezeKey) { mutableStateOf(GapSqueezeMemo[squeezeKey]) }
                 val gap = if (phoneGalaxy) (baseGap - squeeze).coerceAtLeast(minOf(baseGap, GALAXY_MIN_GAP)) else baseGap
                 androidx.compose.runtime.CompositionLocalProvider(LocalPlayerGap provides gap) {
                 Column(Modifier.fillMaxSize().then(watchTouches).padding(horizontal = 24.dp)) {
@@ -585,7 +587,7 @@ fun FullPlayer(
                                 if (phoneGalaxy && side < wanted - 1.dp && gap > GALAXY_MIN_GAP) {
                                     androidx.compose.runtime.SideEffect {
                                         squeeze += (wanted - side) / GALAXY_GAP_SHARES
-                                        GapSqueezeMemo[sideKey] = squeeze
+                                        GapSqueezeMemo[squeezeKey] = squeeze
                                     }
                                 }
                                 // The lyrics' bar under it as wide (3.3.3, Jorge, 23-nov).
