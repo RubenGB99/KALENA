@@ -354,6 +354,11 @@ ver la lista de comprobación manual más abajo.
   `modes`, el mapa en JSON). Se trae al abrir una lista de playlists (como mucho una vez por minuto) y
   siempre al abrir el diálogo; se envía al guardar. Si Jellyfin no tiene nada, sube lo del aparato.
   Sin red, sigue la copia local de siempre (`AppSettings.playlistModes`).
+- Barra de Galaxy (Jorge, 9-dic, vídeo de la notificación de One UI al lado, «que sea igual»):
+  medido allí, línea #2E49FD (OKLCH L ,50, C ,25) y ondas #7674E6 / #BFD9FF / #E7F4FF. En
+  `drawGalaxyWaves`, la línea y el punto pasan a tono hondo (L ≤ 0,56, croma ×1,35, entre 0,16 y
+  0,26; portada gris, blanca como antes), las capas con luminosidad absoluta 0,63 / 0,87 / 0,95 y
+  croma 0,7 / 0,28 / 0,12, y un filo oscuro bajo la línea. `barTone` no cambia (lo usan otros sitios).
 - Sin comprobar a ojo: no hay capturas fotograma a fotograma de estas dos (los cambios de pantalla
   y Buscar necesitan la navegación y el buscador enteros); se ven en el aparato.
 
