@@ -272,7 +272,8 @@ private fun DrawScope.drawGalaxyWaves(f: Float, colors: List<Color>, grow: Float
     val color = if (cover0Chroma < GREY_CHROMA) colors.first()
     // (A cover just past grey gets a little colour, not a jump to full colour; out of what a screen
     // can show, the colour loses chroma, not hue: the review of 9-dic, yellows went olive.)
-    else Color(fitOklch(minOf(cover0Light, BAR_DEEP_LIGHTNESS), maxOf(cover0Chroma * BAR_DEEP_CHROMA, 0.16f * smooth(((cover0Chroma - GREY_CHROMA) / 0.04f).coerceIn(0f, 1f))).coerceAtMost(0.26f), cover0Hue))
+    // Yellows stay lighter (Jorge, 9-dic: a deep yellow reads as mustard): up to L .78 around hue 100.
+    else Color(fitOklch(minOf(cover0Light, deepLightness(cover0Hue)), maxOf(cover0Chroma * BAR_DEEP_CHROMA, 0.16f * smooth(((cover0Chroma - GREY_CHROMA) / 0.04f).coerceIn(0f, 1f))).coerceAtMost(0.26f), cover0Hue))
     val bar = (5f + grow).dp.toPx()
     val dot = (8.5f + 2f * grow).dp.toPx()
     val inset = dot
@@ -299,7 +300,7 @@ private fun DrawScope.drawGalaxyWaves(f: Float, colors: List<Color>, grow: Float
         // long and almost flat; at least the first sixth of what has played rises.
         val rise = maxOf(minOf(WAVE_RISE.dp.toPx(), span * 0.35f), span * 0.17f)
         val into = minOf(WAVE_INTO_DOT.dp.toPx(), span * 0.3f)
-        val (_, barChroma, barHue) = com.rubengb.kalena.ui.theme.oklchOf(color.toArgb())
+        val (barLight, barChroma, barHue) = com.rubengb.kalena.ui.theme.oklchOf(color.toArgb())
         GALAXY_LAYERS.forEach { layer ->
             val path = Path()
             path.moveTo(inset, mid)
@@ -336,7 +337,8 @@ private fun DrawScope.drawGalaxyWaves(f: Float, colors: List<Color>, grow: Float
             // Relative to the bar's own lightness (4-nov: a vivid bar is a little darker, its waves too).
             // 9-dic: absolute, from a vivid mid tone on the tallest to almost white on the lowest,
             // as One UI's (#7674E6, #BFD9FF, #E7F4FF over its #2E49FD line).
-            val light = if (barChroma < GREY_CHROMA) 0.97f else layer.lightness
+            // Always lighter than the line (a yellow's is lighter than the others').
+            val light = if (barChroma < GREY_CHROMA) 0.97f else maxOf(layer.lightness, barLight + 0.07f).coerceAtMost(0.97f)
             val tone = Color(fitOklch(light, barChroma * layer.chroma, (barHue + layer.hue + 360f) % 360f))
             drawPath(
                 path,
@@ -452,6 +454,14 @@ private val GALAXY_LAYERS = listOf(
     WaveLayer(crests = 1.6f, speed = 2, shift = 0.4f, height = 0.85f, lightness = 0.87f, chroma = 0.28f, alpha = 0.9f),
     WaveLayer(crests = 2.5f, speed = 3, shift = 0.7f, height = 0.7f, lightness = 0.95f, chroma = 0.12f, alpha = 0.85f),
 )
+
+/** How light Galaxy's played line may be for a cover of OKLCH hue [hue]: [BAR_DEEP_LIGHTNESS], more for yellows. */
+private fun deepLightness(hue: Float): Float {
+    val off = kotlin.math.abs(((hue - YELLOW_HUE + 540f) % 360f) - 180f)
+    return BAR_DEEP_LIGHTNESS + (YELLOW_LIGHTNESS - BAR_DEEP_LIGHTNESS) * smooth((1f - off / 40f).coerceIn(0f, 1f))
+}
+private const val YELLOW_HUE = 100f
+private const val YELLOW_LIGHTNESS = 0.78f
 
 /** Galaxy's played line, deep and vivid as One UI's (9-dic): at most this OKLCH lightness, and its chroma raised by this. */
 private const val BAR_DEEP_LIGHTNESS = 0.56f

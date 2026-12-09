@@ -376,6 +376,8 @@ ver la lista de comprobación manual más abajo.
   modo) y el diálogo no pisa lo marcado; los colores de la barra pierden croma en vez de tono fuera de
   gama (`fitOklch`) y la entrada del color desde gris es suave; la capa del fundido de la Biblioteca
   solo existe mientras funde y sin recorte propio; en Material, el móvil manda sobre el tope de 500 dp.
+  Amarillos (Jorge, 9-dic, «arreglar el amarillo»: salía mostaza): la línea puede llegar a L ,78
+  alrededor del tono 100 (`deepLightness`, ±40°), y las ondas siempre al menos 0,07 más claras.
   No cambiado: el hueco recortado también rige con Letra o Cola abiertas (igual en todos los paneles,
   sin salto al cambiar).
 - Sin comprobar a ojo: no hay capturas fotograma a fotograma de estas dos (los cambios de pantalla
