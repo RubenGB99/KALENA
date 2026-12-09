@@ -5,7 +5,8 @@
       "date": "2026-12-09",
       "changes": [
         { "type": "mejora", "text": "Galaxy: al cambiar de pantalla, la que se va se difumina y la nueva aparece enfocándose («Blur Dissolve»)" },
-        { "type": "mejora", "text": "Buscar: el título cede su sitio a la barra al buscar, y las sugerencias y los resultados aparecen enfocándose («Blur Focus»; en Material, sin difuminado)" }
+        { "type": "mejora", "text": "Buscar: el título cede su sitio a la barra al buscar, y las sugerencias y los resultados aparecen enfocándose («Blur Focus»; en Material, sin difuminado)" },
+        { "type": "mejora", "text": "Galaxy: en la Biblioteca, lo que sube por debajo de los filtros se desvanece en vez de cortarse en seco, como en la Radio" }
       ]
     },
     {

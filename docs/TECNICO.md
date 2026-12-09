@@ -339,6 +339,10 @@ ver la lista de comprobación manual más abajo.
   Identificar pasa junto a la barra mientras el título no está; cada lista de resultados tiene su
   propio filtro (la que se va no salta a «Todo»); la espera antes de buscar es «cargando» (un solo
   cambio, como Material).
+- Biblioteca de Galaxy (Jorge, 9-dic, «como está en la radio»): bajo los filtros, la lista se
+  desvanece en 28 dp (`DstIn`, capa `Offscreen`, como `MaterialRadio`) en vez de cortarse. Solo con
+  la lista movida (cada lista avisa con `ReportScrolled` → `LocalListScrolled`; entra en 200 ms),
+  para no velar la primera fila en reposo. Material ya tenía el suyo; Kalena original, sin cambios.
 - Sin comprobar a ojo: no hay capturas fotograma a fotograma de estas dos (los cambios de pantalla
   y Buscar necesitan la navegación y el buscador enteros); se ven en el aparato.
 

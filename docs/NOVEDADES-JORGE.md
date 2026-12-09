@@ -12,6 +12,8 @@ versión y lo que cambia, sin detalles técnicos.
 - Buscar: al tocar la barra, el título «Buscar» se va difuminándose y la barra sube; lo que sale
   debajo (lo de antes de escribir y cada búsqueda) aparece enfocándose. En Material, igual pero sin
   difuminado.
+- Biblioteca (Galaxy): lo que sube por debajo de los filtros se desvanece suavemente, como en la
+  Radio, en vez de cortarse en seco. Quieta arriba, la primera fila se ve entera.
 
 ### 3.6.55 — Barra que se desliza, auroras más vivas y el ✓ de Identificar (8-dic)
 - Arreglado: al poner una canción que solo está en 360 Reality Audio te cerraba la sesión. Ahora
