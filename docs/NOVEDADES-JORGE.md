@@ -6,6 +6,13 @@ versión y lo que cambia, sin detalles técnicos.
 
 ## Versiones nuevas
 
+### 3.6.60 — Animaciones de tus vídeos (9-dic)
+- Galaxy: al cambiar de pantalla (pestañas, abrir un álbum, volver…) la vieja se difumina y la
+  nueva se enfoca, como en «Blur Dissolve».
+- Buscar: al tocar la barra, el título «Buscar» se va difuminándose y la barra sube; lo que sale
+  debajo (lo de antes de escribir y cada búsqueda) aparece enfocándose. En Material, igual pero sin
+  difuminado.
+
 ### 3.6.55 — Barra que se desliza, auroras más vivas y el ✓ de Identificar (8-dic)
 - Arreglado: al poner una canción que solo está en 360 Reality Audio te cerraba la sesión. Ahora
   se salta con un aviso (tu tablet no la puede reproducir y Jellyfin tampoco la puede convertir), y
