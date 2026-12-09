@@ -18,6 +18,8 @@ versión y lo que cambia, sin detalles técnicos.
   del botón, cada una a su ritmo y algunas al revés, así que se cruzan y mezclan sus colores.
 - Arreglado: si quitabas una playlist del móvil con «Dónde aparece», la lupa de Playlists ya no
   la encontraba («Sin resultados»). Ahora al buscar salen todas, también las escondidas aquí.
+- Arreglado: «Dónde aparece» se guardaba solo en el aparato donde lo marcabas (en la tablet seguía
+  marcado «Móvil»). Ahora se guarda en tu Jellyfin y es igual en el móvil, la tablet y el coche.
 
 ### 3.6.55 — Barra que se desliza, auroras más vivas y el ✓ de Identificar (8-dic)
 - Arreglado: al poner una canción que solo está en 360 Reality Audio te cerraba la sesión. Ahora

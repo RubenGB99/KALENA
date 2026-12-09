@@ -34,7 +34,10 @@ import kotlinx.coroutines.launch
  */
 @Composable
 fun rememberPlaylistsHere(): (List<Playlist>) -> List<Playlist> {
-    val settings by LocalAppContainer.current.settings.settings.collectAsStateWithLifecycle()
+    val container = LocalAppContainer.current
+    val settings by container.settings.settings.collectAsStateWithLifecycle()
+    // What another device chose (Jorge, 9-dic): fetched when a list of playlists opens.
+    androidx.compose.runtime.LaunchedEffect(Unit) { container.playlistModesSync.pull() }
     val mode = settings.effectiveScreenMode(LocalConfiguration.current.smallestScreenWidthDp >= 600)
     val chosen = settings.playlistModes
     return remember(mode, chosen) {
@@ -47,16 +50,21 @@ fun rememberPlaylistsHere(): (List<Playlist>) -> List<Playlist> {
 fun PlaylistModesDialog(playlistId: String, name: String, onDismiss: () -> Unit) {
     val container = LocalAppContainer.current
     val settings by container.settings.settings.collectAsStateWithLifecycle()
-    var picked by remember { mutableStateOf(settings.playlistModesOf(playlistId)) }
+    // The latest from the other devices first (it may have changed there).
+    androidx.compose.runtime.LaunchedEffect(Unit) { container.playlistModesSync.pull(force = true) }
+    var picked by remember(settings.playlistModes[playlistId]) { mutableStateOf(settings.playlistModesOf(playlistId)) }
     val save = { close: Boolean ->
         container.appScope.launch {
+            var saved: Map<String, String> = emptyMap()
             container.settings.update { s ->
                 val all = picked.size == ScreenMode.entries.size
                 s.copy(
                     playlistModes = if (all) s.playlistModes - playlistId
                     else s.playlistModes + (playlistId to ScreenMode.entries.filter { it in picked }.joinToString(",") { it.name }),
-                )
+                ).also { saved = it.playlistModes }
             }
+            // To every device of the account (Jorge, 9-dic).
+            container.playlistModesSync.push(saved)
         }
         // MaterialDialog closes itself before onConfirm.
         if (close) onDismiss()

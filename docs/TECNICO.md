@@ -349,6 +349,11 @@ ver la lista de comprobación manual más abajo.
 - Búsqueda de Playlists (Jorge, 9-dic, vídeo): con texto se busca entre todas, no solo las de este
   modo (`rememberPlaylistsHere` solo sin búsqueda), en Galaxy (`LibraryScreen`) y Material
   (`MaterialLibrary`); antes, una escondida con «Dónde aparece» daba «Sin resultados».
+- «Dónde aparece» compartido (Jorge, 9-dic, «?» con el móvil y la tablet): `PlaylistModesSync`
+  (data/settings) lo guarda en DisplayPreferences `kalena-playlist-modes` (cliente `kalena`, clave
+  `modes`, el mapa en JSON). Se trae al abrir una lista de playlists (como mucho una vez por minuto) y
+  siempre al abrir el diálogo; se envía al guardar. Si Jellyfin no tiene nada, sube lo del aparato.
+  Sin red, sigue la copia local de siempre (`AppSettings.playlistModes`).
 - Sin comprobar a ojo: no hay capturas fotograma a fotograma de estas dos (los cambios de pantalla
   y Buscar necesitan la navegación y el buscador enteros); se ven en el aparato.
 
