@@ -126,7 +126,6 @@ fun MaterialSearchScreen(contentPadding: PaddingValues) {
         focus.clearFocus()
     }
     val remember: (RecentSearches.Item) -> Unit = { item -> scope.launch { container.recentSearches.add(item) } }
-    var filter by remember(state.results?.query) { mutableStateOf(Filter.ALL) }
 
     Column(Modifier.fillMaxSize()) {
         Column(Modifier.statusBarsPadding()) {
@@ -169,6 +168,8 @@ fun MaterialSearchScreen(contentPadding: PaddingValues) {
         com.rubengb.kalena.ui.components.FocusSwap(MShown(kind, now), Modifier.fillMaxSize()) { k ->
         Column(Modifier.fillMaxSize()) {
         val results = k.results
+        // Each list keeps its own filter, born in «Todo» (the one going does not jump while it fades).
+        var filter by remember { mutableStateOf(Filter.ALL) }
         if (k.kind == "start") {
             // Before writing: what was opened from a search and what was identified.
             LazyColumn(Modifier.fillMaxSize(), contentPadding = contentPadding) {

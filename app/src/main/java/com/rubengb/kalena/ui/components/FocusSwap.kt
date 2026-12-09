@@ -12,10 +12,11 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.togetherWith
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.blur
+import androidx.compose.ui.graphics.BlurEffect
+import androidx.compose.ui.graphics.TileMode
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.unit.dp
 import com.rubengb.kalena.ui.theme.Sonora
 
@@ -38,14 +39,22 @@ object FocusMotion {
 @Composable
 fun Modifier.focusBlur(scope: AnimatedVisibilityScope): Modifier {
     if (!FocusMotion.blurs) return this
-    val amount by scope.transition.animateFloat(
+    val amount = scope.transition.animateFloat(
         transitionSpec = {
             if (targetState == EnterExitState.Visible) tween(FocusMotion.IN_MS, easing = LinearOutSlowInEasing)
             else tween(FocusMotion.OUT_MS, easing = FastOutLinearInEasing)
         },
         label = "focusBlur",
     ) { if (it == EnterExitState.Visible) 0f else 1f }
-    return if (amount <= 0.01f) this else this.blur(FocusMotion.BLUR * amount)
+    return this.graphicsLayer {
+        val r = amount.value * FocusMotion.BLUR.toPx()
+        if (r > 0.5f) {
+            renderEffect = BlurEffect(r, r, TileMode.Clamp)
+            clip = true
+        } else {
+            renderEffect = null
+        }
+    }
 }
 
 /**

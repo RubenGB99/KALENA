@@ -162,12 +162,14 @@ fun SearchScreen(contentPadding: PaddingValues) {
     val keep: (com.rubengb.kalena.data.search.RecentSearches.Item) -> Unit = { item -> scope.launch { container.recentSearches.add(item) } }
     val toggleFavorite = rememberFavoriteToggler()
     var sheetSong by remember { mutableStateOf<Song?>(null) }
-    var filter by remember(state.results?.query) { mutableStateOf(SearchFilter.ALL) }
     sheetSong?.let { SongActionsSheet(it, onDismiss = { sheetSong = null }) }
     val appNavigator = navigator as? com.rubengb.kalena.ui.navigation.AppNavigator
 
     var focused by remember { mutableStateOf(false) }
     val searching = focused || state.query.isNotEmpty()
+    val focusManager = androidx.compose.ui.platform.LocalFocusManager.current
+    // Back leaves the search and brings the title back (as in Material; the review of 9-dic).
+    androidx.activity.compose.BackHandler(enabled = searching) { vm.onQuery(""); focusManager.clearFocus() }
     Column(Modifier.fillMaxSize()) {
         Column(Modifier.statusBarsPadding().padding(top = 8.dp)) {
             val identifyHere = container.settings.settings.collectAsStateWithLifecycle().value.identifyInSearch ?: Sonora.visual.material
@@ -187,8 +189,21 @@ fun SearchScreen(contentPadding: PaddingValues) {
                 }
             }
             }
-            Box(Modifier.onFocusChanged { focused = it.hasFocus }) {
-                SearchField(state.query, vm::onQuery, placeholder = "Canciones, álbumes, artistas, playlists…")
+            androidx.compose.foundation.layout.Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                Box(Modifier.weight(1f).onFocusChanged { focused = it.hasFocus }) {
+                    SearchField(state.query, vm::onQuery, placeholder = "Canciones, álbumes, artistas, playlists…")
+                }
+                // Identificar stays at hand while the title is gone (it lived in the title's row).
+                androidx.compose.animation.AnimatedVisibility(
+                    visible = searching && identifyHere,
+                    enter = androidx.compose.animation.fadeIn(tween(com.rubengb.kalena.ui.components.FocusMotion.IN_MS)),
+                    exit = androidx.compose.animation.fadeOut(tween(com.rubengb.kalena.ui.components.FocusMotion.OUT_MS)),
+                    label = "searchIdentify",
+                ) {
+                    com.rubengb.kalena.ui.components.IconButton(onClick = { appNavigator?.openIdentify() }, modifier = Modifier.padding(end = 8.dp)) {
+                        androidx.compose.material3.Icon(androidx.compose.material.icons.Icons.Rounded.GraphicEq, contentDescription = "Identificar canción", tint = Sonora.colors.accent)
+                    }
+                }
             }
         }
         // «Blur Focus» (Jorge, 9-dic): each thing shown (the start, each search's results…) comes in
@@ -197,14 +212,16 @@ fun SearchScreen(contentPadding: PaddingValues) {
         val kind = when {
             state.query.trim().length < 2 && (recents.isNotEmpty() || identified.isNotEmpty() || categories.isNotEmpty()) -> "start"
             state.query.trim().length < 2 -> "hint"
-            state.loading && now == null -> "loading"
             state.error != null && now == null -> "error"
+            // Also the wait before searching: one swap (start → loading), as in Material.
+            now == null -> "loading"
             now != null && now.isEmpty -> "none:" + now.query
-            now != null -> "results:" + now.query
-            else -> "nothing"
+            else -> "results:" + now?.query
         }
         com.rubengb.kalena.ui.components.FocusSwap(Shown(kind, now), Modifier.fillMaxSize()) { k ->
         val results = k.results
+        // Each list keeps its own filter, born in «Todo» (the one going does not jump while it fades).
+        var filter by remember { mutableStateOf(SearchFilter.ALL) }
         when {
             k.kind == "start" ->
                 LazyColumn(Modifier.fillMaxSize(), contentPadding = contentPadding) {

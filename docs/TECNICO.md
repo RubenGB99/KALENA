@@ -333,6 +333,12 @@ ver la lista de comprobación manual más abajo.
   escala 0,98 → 1. Buscar: título ⇄ barra (`AnimatedVisibility` con esos tiempos; en Galaxy el
   título se esconde ahora al buscar, como en Material) y el contenido por clave (inicio, aviso,
   cargando, error, resultados de cada búsqueda), con los resultados de su momento (`Shown`/`MShown`).
+- Revisión independiente (9-dic): el difuminado no va en Coche (`dissolve` y `dissolveBlur` miran
+  `ScreenMode.CAR`); se dibuja en la fase de dibujo (`graphicsLayer` + `BlurEffect`, sin recomponer la
+  página en cada fotograma); en Galaxy, Atrás sale de la búsqueda y quita el foco (como Material) e
+  Identificar pasa junto a la barra mientras el título no está; cada lista de resultados tiene su
+  propio filtro (la que se va no salta a «Todo»); la espera antes de buscar es «cargando» (un solo
+  cambio, como Material).
 - Sin comprobar a ojo: no hay capturas fotograma a fotograma de estas dos (los cambios de pantalla
   y Buscar necesitan la navegación y el buscador enteros); se ven en el aparato.
 

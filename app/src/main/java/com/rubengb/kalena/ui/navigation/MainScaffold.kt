@@ -1411,7 +1411,8 @@ private fun AppNavHost(nav: NavHostController, navigator: AppNavigator, layout: 
     // blurs and fades in ~250 ms while the new one comes in from a blur in ~300 ms, starting
     // 150 ms later (both blurred midway). The blur is drawn by each page ([dissolveBlur]); here,
     // the fades. Galaxy has no covers opening into pages (cardsOpen), so it is every change.
-    val dissolve = Sonora.visual.galaxy && !reduceMotion
+    val dissolve = Sonora.visual.galaxy && !reduceMotion &&
+        settingsNow.effectiveScreenMode(largeScreen) != com.rubengb.kalena.data.settings.ScreenMode.CAR
     val dissolveIn: EnterTransition = fadeIn(tween(DISSOLVE_IN_MS, delayMillis = DISSOLVE_IN_DELAY_MS, easing = androidx.compose.animation.core.FastOutSlowInEasing))
     val dissolveOut: ExitTransition = fadeOut(tween(DISSOLVE_OUT_MS, easing = androidx.compose.animation.core.FastOutLinearInEasing))
     fun gIn(e: EnterTransition) = if (dissolve) dissolveIn else e
@@ -1927,7 +1928,11 @@ private const val BUBBLE_HOLD_MS = 300L
 @Composable
 private fun Modifier.dissolveBlur(scope: androidx.compose.animation.AnimatedVisibilityScope): Modifier {
     if (!Sonora.visual.galaxy || Sonora.visual.reduceMotion) return this
-    val blur by scope.transition.animateFloat(
+    // Not in Coche (it keeps its own transitions; the review of 9-dic).
+    val large = androidx.compose.ui.platform.LocalConfiguration.current.smallestScreenWidthDp >= 600
+    if (LocalAppContainer.current.settings.current.effectiveScreenMode(large) ==
+        com.rubengb.kalena.data.settings.ScreenMode.CAR) return this
+    val blur = scope.transition.animateFloat(
         transitionSpec = {
             if (targetState == androidx.compose.animation.EnterExitState.Visible) {
                 tween(DISSOLVE_IN_MS, delayMillis = DISSOLVE_IN_DELAY_MS, easing = androidx.compose.animation.core.FastOutSlowInEasing)
@@ -1937,8 +1942,21 @@ private fun Modifier.dissolveBlur(scope: androidx.compose.animation.AnimatedVisi
         },
         label = "dissolveBlur",
     ) { if (it == androidx.compose.animation.EnterExitState.Visible) 0f else 1f }
-    return if (blur <= 0.01f) this else this.blur(DISSOLVE_BLUR * blur)
+    // Read while drawing, not while composing: the page is not rebuilt in every frame.
+    return this.blurLayer { blur.value * DISSOLVE_BLUR.toPx() }
 }
+
+/** A blur of [radiusPx] px (0: none) applied in the draw phase; nothing below Android 12. */
+internal fun Modifier.blurLayer(radiusPx: androidx.compose.ui.unit.Density.() -> Float): Modifier =
+    this.graphicsLayer {
+        val r = radiusPx()
+        if (r > 0.5f) {
+            renderEffect = androidx.compose.ui.graphics.BlurEffect(r, r, androidx.compose.ui.graphics.TileMode.Clamp)
+            clip = true
+        } else {
+            renderEffect = null
+        }
+    }
 
 private const val DISSOLVE_IN_MS = 300
 private const val DISSOLVE_IN_DELAY_MS = 150
