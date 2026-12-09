@@ -16,6 +16,8 @@ versión y lo que cambia, sin detalles técnicos.
   Radio, en vez de cortarse en seco. Quieta arriba, la primera fila se ve entera.
 - Identificar (Galaxy): la aurora tiene ahora cinco luces (antes tres) que dan vueltas alrededor
   del botón, cada una a su ritmo y algunas al revés, así que se cruzan y mezclan sus colores.
+- Arreglado: si quitabas una playlist del móvil con «Dónde aparece», la lupa de Playlists ya no
+  la encontraba («Sin resultados»). Ahora al buscar salen todas, también las escondidas aquí.
 
 ### 3.6.55 — Barra que se desliza, auroras más vivas y el ✓ de Identificar (8-dic)
 - Arreglado: al poner una canción que solo está en 360 Reality Audio te cerraba la sesión. Ahora

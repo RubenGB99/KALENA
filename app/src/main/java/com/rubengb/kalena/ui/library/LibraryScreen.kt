@@ -346,10 +346,11 @@ fun LibraryScreen(
                 LibraryTab.ALBUMS -> AlbumsTab(vm, contentPadding, config, onOpen)
                 LibraryTab.ARTISTS -> ArtistsTab(vm, contentPadding, config, onOpen)
                 LibraryTab.PLAYLISTS -> PlaylistsTab(
-                    // Only the ones chosen for this mode (Jorge, 8-dic).
-                    state.playlists?.let(here)?.let { all ->
+                    // Only the ones chosen for this mode (Jorge, 8-dic); searching finds them all, also the
+                    // hidden ones (Jorge, 9-dic: «Dónde aparece» says you can find them by searching).
+                    state.playlists?.let { all ->
                         val q = state.filter.search.trim()
-                        if (q.isEmpty()) all else all.filter { it.name.contains(q, ignoreCase = true) }
+                        if (q.isEmpty()) here(all) else all.filter { it.name.contains(q, ignoreCase = true) }
                     },
                     state.playlistsError,
                     contentPadding,

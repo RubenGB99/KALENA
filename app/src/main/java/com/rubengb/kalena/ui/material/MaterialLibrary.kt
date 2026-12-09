@@ -366,7 +366,9 @@ fun MaterialLibraryScreen(
     // Only the ones chosen for this mode (Jorge, 8-dic).
     val here = com.rubengb.kalena.ui.components.rememberPlaylistsHere()
     val playlists = remember(state.playlists, playlistOrder, query, here) {
-        val l = here(state.playlists.orEmpty()).let { all -> if (query.isEmpty()) all else all.filter { it.name.contains(query, ignoreCase = true) } }
+        // Searching finds them all, also the ones hidden in this mode (Jorge, 9-dic: «Dónde aparece» says
+        // you can find them by searching, and the playlists' own search did not).
+        val l = if (query.isEmpty()) here(state.playlists.orEmpty()) else state.playlists.orEmpty().filter { it.name.contains(query, ignoreCase = true) }
         playlistOrder.apply(l)
     }
     // (Galaxy's too: the order it shows, for «Personalizado» to start from.)

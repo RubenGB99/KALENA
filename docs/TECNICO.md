@@ -346,6 +346,9 @@ ver la lista de comprobación manual más abajo.
 - Aurora de Identificar (Jorge, 9-dic, «se mueve poco», «la veo pobre»): cinco luces (`Spec.tone`:
   los tres tonos y dos mezclas), en órbita alrededor del botón (coseno/seno, no vaivén), amplitud
   0,95–1,3 radios, periodos 4,6–8,2 s y dos en sentido contrario (periodo negativo); respiración 0,18.
+- Búsqueda de Playlists (Jorge, 9-dic, vídeo): con texto se busca entre todas, no solo las de este
+  modo (`rememberPlaylistsHere` solo sin búsqueda), en Galaxy (`LibraryScreen`) y Material
+  (`MaterialLibrary`); antes, una escondida con «Dónde aparece» daba «Sin resultados».
 - Sin comprobar a ojo: no hay capturas fotograma a fotograma de estas dos (los cambios de pantalla
   y Buscar necesitan la navegación y el buscador enteros); se ven en el aparato.
 
