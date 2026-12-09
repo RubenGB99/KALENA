@@ -145,7 +145,11 @@ internal fun CiderTabs(
     vertical: Boolean = false,
 ) {
     val scheme = MaterialTheme.colorScheme
-    val here = tabs.indexOfFirst(selected)
+    val chosenNow = tabs.indexOfFirst(selected)
+    // The tab left lit for the moment none is chosen (between two screens, held 300 ms below).
+    val lastHere = remember { intArrayOf(chosenNow) }
+    if (chosenNow >= 0) lastHere[0] = chosenNow
+    val here = chosenNow
     val at = remember { Animatable(here.coerceAtLeast(0).toFloat()) }
     val shown = remember { Animatable(if (here >= 0) 1f else 0f) }
     LaunchedEffect(here) {
@@ -153,7 +157,12 @@ internal fun CiderTabs(
             if (shown.value == 0f) at.snapTo(here.toFloat())
             launch { shown.animateTo(1f, MaterialMotion.springColor()) }
             at.animateTo(here.toFloat(), MaterialMotion.springIndicator())
-        } else shown.animateTo(0f, MaterialMotion.springColor())
+        } else {
+            // A moment with no tab chosen (between two screens) keeps it where it is, so it slides
+            // to the next one instead of fading out and in (Jorge, 8-dic, «Floating Pill»).
+            kotlinx.coroutines.delay(300)
+            shown.animateTo(0f, MaterialMotion.springColor())
+        }
     }
     var pressed by remember { mutableStateOf(-1) }
     val squish = remember { Animatable(1f) }
@@ -166,7 +175,7 @@ internal fun CiderTabs(
             { Box(Modifier.fillMaxSize().graphicsLayer { scaleX = squish.value; scaleY = squish.value; alpha = shown.value }.clip(CircleShape).background(indicator)) },
             {
                 tabs.forEachIndexed { i, item ->
-                    val sel = i == here
+                    val sel = i == (if (here >= 0) here else lastHere[0])
                     val tint by animateColorAsState(if (sel) scheme.onSecondaryContainer else scheme.onSurfaceVariant, MaterialMotion.springColor(), label = "ciderTab")
                     val source = remember { MutableInteractionSource() }
                     val down by source.collectIsPressedAsState()

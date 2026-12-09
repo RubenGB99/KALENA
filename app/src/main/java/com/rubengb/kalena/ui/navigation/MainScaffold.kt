@@ -9,6 +9,7 @@ import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.foundation.gestures.animateScrollBy
 import androidx.compose.ui.layout.positionInRoot
+import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.graphics.drawOutline
@@ -1193,8 +1194,12 @@ internal fun androidx.compose.foundation.layout.RowScope.TabBarItems(destination
     val bar = rememberBarPages()
     val pages = bar.pages
     fun selected(item: TopLevel) = destination?.hierarchy?.any { item.matches(it) } == true
+    // Galaxy (Jorge, 8-dic, «Floating Pill»): one bubble that slides from tab to tab, drawn first
+    // so it stays under the icons. Material's bar has its own (CiderTabs).
+    val bubble = remember { TabBubble() }
+    if (!Sonora.visual.material) SlidingBubble(bubble, (pages.flatten() + bar.profile).firstOrNull(::selected)?.label)
     if (pages.size <= 1) {
-        pages.firstOrNull().orEmpty().forEach { TabItem(it, selected(it), navigator, Modifier.weight(1f)) }
+        pages.firstOrNull().orEmpty().forEach { TabItem(it, selected(it), navigator, Modifier.weight(1f), bubble) }
     } else {
         // Every page as wide as the widest: the icons keep their size and place on both.
         val slots = pages.maxOf { it.size }
@@ -1217,33 +1222,31 @@ internal fun androidx.compose.foundation.layout.RowScope.TabBarItems(destination
                     val gap = (slots - pages[p].size).toFloat() / (pages[p].size + 1)
                     pages[p].forEach {
                         if (gap > 0f) Spacer(Modifier.weight(gap))
-                        TabItem(it, selected(it), navigator, Modifier.weight(1f))
+                        TabItem(it, selected(it), navigator, Modifier.weight(1f), bubble)
                     }
                     if (gap > 0f) Spacer(Modifier.weight(gap))
                 }
             }
         }
     }
-    TabItem(bar.profile, selected(bar.profile), navigator, Modifier.weight(1f))
+    TabItem(bar.profile, selected(bar.profile), navigator, Modifier.weight(1f), bubble)
 }
 
 @Composable
-private fun TabItem(item: TopLevel, selected: Boolean, navigator: AppNavigator, modifier: Modifier) {
+private fun TabItem(item: TopLevel, selected: Boolean, navigator: AppNavigator, modifier: Modifier, bubble: TabBubble) {
     if (Sonora.visual.material) {
         MaterialTabItem(item, selected, navigator, modifier)
         return
     }
     val colors = Sonora.colors
-    val bubble by animateColorAsState(
-        if (selected) colors.accent.copy(alpha = if (colors.isDark) 0.22f else 0.16f) else Color.Transparent,
-        label = "tabBubble",
-    )
     val tint by animateColorAsState(if (selected) colors.accent else colors.textSecondary, label = "tabTint")
+    // Where it is, for the sliding bubble (as seen: a tab on the other page of the bar is not).
+    androidx.compose.runtime.DisposableEffect(item.label) { onDispose { bubble.rects.remove(item.label) } }
     Column(
         modifier
             .fillMaxHeight()
+            .onGloballyPositioned { bubble.rects[item.label] = it.boundsInRoot() }
             .clip(RoundedCornerShape(50))
-            .background(bubble)
             .selectable(selected = selected, role = Role.Tab, onClick = { item.openPage?.invoke(navigator) ?: navigator.openTab(item.route) })
             .semantics { contentDescription = item.label },
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -1828,3 +1831,79 @@ private fun inCarMode(): Boolean {
     return s.effectiveScreenMode(androidx.compose.ui.platform.LocalConfiguration.current.smallestScreenWidthDp >= 600) ==
         com.rubengb.kalena.data.settings.ScreenMode.CAR
 }
+
+/** Where each of Galaxy's tabs is on screen (seen part only), for [SlidingBubble]. */
+@androidx.compose.runtime.Stable
+internal class TabBubble {
+    val rects = androidx.compose.runtime.mutableStateMapOf<String, androidx.compose.ui.geometry.Rect>()
+    var origin by androidx.compose.runtime.mutableStateOf(androidx.compose.ui.geometry.Offset.Zero)
+}
+
+/**
+ * Galaxy's chosen-tab bubble as the «Floating Pill» of Jorge's video (8-dic): it slides to the tab
+ * chosen instead of one fading out and another fading in. A moment with no tab chosen (between two
+ * screens) keeps it where it is; it only fades if none stays chosen. Its colour as before.
+ */
+@Composable
+private fun SlidingBubble(b: TabBubble, key: String?) {
+    val colors = Sonora.colors
+    val color = colors.accent.copy(alpha = if (colors.isDark) 0.22f else 0.16f)
+    val reduce = Sonora.visual.reduceMotion
+    // The way from the tab left (as it was, next to the bubble) to the one chosen: 0 → 1. The
+    // tab's place is read live while drawing, so the bubble never lags when the whole bar moves
+    // (the tablet's panel, the phone's bar folding, the pages sliding): only the change of tab glides.
+    val way = remember { androidx.compose.animation.core.Animatable(1f) }
+    val seen = remember { androidx.compose.animation.core.Animatable(0f) }
+    var from by remember { mutableStateOf<androidx.compose.ui.geometry.Rect?>(null) }
+    var shownKey by remember { mutableStateOf<String?>(null) }
+    fun live(k: String?): androidx.compose.ui.geometry.Rect? =
+        k?.let { b.rects[it] }?.takeIf { it.width > 1f && it.height > 1f }?.translate(-b.origin)
+    val known = live(key) != null
+    LaunchedEffect(key, known) {
+        if (!known) {
+            // A moment with no tab chosen (between two screens) keeps it where it is.
+            kotlinx.coroutines.delay(BUBBLE_HOLD_MS)
+            seen.animateTo(0f, androidx.compose.animation.core.tween(150))
+            shownKey = null
+            return@LaunchedEffect
+        }
+        if (key == shownKey) return@LaunchedEffect
+        val start = if (seen.value > 0f && !reduce) live(shownKey) ?: from else null
+        shownKey = key
+        if (start == null) {
+            way.snapTo(1f)
+            seen.animateTo(1f, androidx.compose.animation.core.tween(if (reduce) 0 else 150))
+        } else {
+            from = start
+            way.snapTo(0f)
+            launch { seen.animateTo(1f, androidx.compose.animation.core.tween(150)) }
+            way.animateTo(1f, androidx.compose.animation.core.spring(dampingRatio = 0.82f, stiffness = 420f))
+        }
+    }
+    Box(
+        Modifier
+            .size(0.dp)
+            .onGloballyPositioned { b.origin = it.positionInRoot() }
+            .drawBehind {
+                val a = seen.value
+                if (a <= 0f) return@drawBehind
+                val to = live(shownKey) ?: return@drawBehind
+                val f = from
+                val p = way.value
+                val r = if (f == null || p >= 1f) to else androidx.compose.ui.geometry.Rect(
+                    f.left + (to.left - f.left) * p, f.top + (to.top - f.top) * p,
+                    f.right + (to.right - f.right) * p, f.bottom + (to.bottom - f.bottom) * p,
+                )
+                val h = r.height
+                drawRoundRect(
+                    color.copy(alpha = color.alpha * a),
+                    topLeft = r.topLeft,
+                    size = r.size,
+                    cornerRadius = androidx.compose.ui.geometry.CornerRadius(h / 2f),
+                )
+            },
+    )
+}
+
+/** How long the bubble waits, with no tab chosen, before it fades (a screen change takes less). */
+private const val BUBBLE_HOLD_MS = 300L

@@ -321,6 +321,35 @@ ver la lista de comprobación manual más abajo.
 - Reproductor, controles y letras: campos de `AppSettings` leídos por `FullPlayer`, `PlayerControls`
   y `LyricsView`. Tema «Negro» (AMOLED) y color dinámico (Material You, Android 12+).; cabecera de artista (`HeroPhoto`): en móvil la cabecera toma la forma de la foto (`aspectRatio(shape.coerceIn(1/1,24, 1))`, la forma se lee al cargarla y hasta entonces se supone cuadrada), así la foto la llena entera y sin nada añadido; en tablet, si la foto mide menos de `WIDE_FIT_BELOW` 1,5 de ancho/alto (leído con `onPicture` de `Artwork` o `onSuccess` de Coil; hasta que carga se supone 16:9 para la ancha de Apple o el fondo de Jellyfin y 1 para la foto), se dibuja entera a todo el alto de la franja (`fillMaxHeight` + `aspectRatio`) con los lados fundidos (máscara `DstIn` en capa `Offscreen`), y a los lados `EdgeSides`: la foto leída a 200 px (`EDGE_SOURCE_PX`), y por cada fila el color medio de su 3 % exterior de cada lado (`EDGE_COLUMN`), promediado con 10 filas arriba y abajo (`EDGE_SMOOTH`; `edgeColours`, probado en `EdgeColoursTest`), pintado en rectángulos hasta el borde de la pantalla y bajo el borde fundido de la foto (`SIDE_FADE` 0,08 con curva de salida rápida); las anchas se recortan como antes (`WIDE_KEEP_TOP`); el degradado (`drawHeroFade`, en la capa propia de la cabecera): desde `SHADOW_FROM` 0,4 el color de la página con `BlendMode.Luminosity` (la foto baja a su luminosidad sin perder tono ni saturación) y desde `TINT_FROM` 0,75 el color de la página normal, ambos con smoothstep de `FADE_STEPS` 10 paradas (`smoothFrom`); sin `Luminosity` (antes de Android 10) solo el color de la página desde `FADE_FROM` 0,5
 
+## 3.6.55 — Barra que se desliza, auroras y el ✓ de Identificar (Jorge, 8-dic)
+- Arreglo urgente (Jorge, 8-dic, 23:11: «al reproducir una canción me cierra sesión»): la 3.6.51
+  pedía convertidas las canciones solo en MPEG-H; la conversión devolvió 401 y cualquier 401
+  (`AuthInterceptor`, `PlaybackService.handleError`) cerraba la sesión. Ahora `onUnauthorized`
+  pregunta a Jellyfin `Users/Me` (cliente sin interceptores, LAN y WAN, 8 s) y solo un 401 ahí la
+  cierra; sin respuesta se mantiene. El 401 al reproducir salta la canción con aviso. Y las
+  canciones solo en MPEG-H ya no se piden convertidas (jellyfin-ffmpeg no trae el descodificador
+  de MPEG-H): se saltan con su motivo y línea en el registro del sonido.
+- Barra (vídeos de Jorge: la de Galaxy y «6 Animated Navigation Tabs», eligió «Floating Pill» en
+  los dos estilos). Galaxy: `TabBarItems` ya no pinta una burbuja por pestaña (fundido); una sola
+  `SlidingBubble` (MainScaffold.kt) dibujada primero en la fila, con los rectángulos de cada
+  pestaña (`TabBubble`, `boundsInRoot`, recortados por el paginador) y un muelle (0,82 / 420) en
+  los cuatro lados; 300 ms sin pestaña elegida no la apagan. Material (`CiderTabs`): ya se
+  deslizaba, pero al cambiar de pantalla había un instante sin pestaña y se apagaba; ahora espera
+  300 ms (y la pestaña sigue teñida mientras). Revisión: la burbuja lee la posición de la pestaña
+  al dibujar (relativa a sí misma) y solo se anima el cambio de pestaña (`way` 0→1 desde donde
+  estaba), así no se despega cuando se mueve toda la barra. Capturas `NavBubbleShots` (20 ms).
+- Auroras de Galaxy («a trompicones», «muy simple»): el reproductor se redibujaba a 30 por
+  segundo (`PLAYER_FRAME_MS`) en la tablet de 120 Hz; ahora cada fotograma. Y la causa de fondo
+  (revisión): el reloj era el de los fotogramas, que cuenta desde que se encendió el aparato, y
+  como Float avanzaba a saltos de ~8 ms por día encendido; ahora reloj propio desde 0. La segunda
+  vuelta y la respiración solo en el reproductor de Galaxy (`alive`; la apertura y Radio, igual), con
+  su propio paso `GALAXY_PLAYER_AURORA_PACE`. `drawAurora`: segunda
+  vuelta más lenta en cada recorrido, respiración del 9 % y paso 0,38 (antes 0,3). Identificar
+  (`GalaxyIdentifyGlows`): cada fotograma, deriva también en reposo (0,45), segunda vuelta y
+  respiración del 8 %. Capturas `AuroraShots` (6 s a 5 por segundo, para montar vídeo).
+- Identificar: el ✓ a la izquierda de la portada, con hueco en todas las filas cuando alguna es
+  tuya, sin contar la recién identificada (`HistoryRow(checkSlot)`).
+
 ## 3.6.51 — Canciones mudas en 360 y la etiqueta de lo que suena (Jorge, 8-dic)
 - El «Registro del sonido» de Jorge (SM-X520): «It's ok I'm ok» sin líneas de formato ni de
   decodificador ni aviso de silencio. El archivo solo trae MPEG-H (360 Reality Audio) y la tablet

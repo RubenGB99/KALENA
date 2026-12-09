@@ -16,6 +16,9 @@ dependencyResolutionManagement {
     repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
     repositories {
         google()
+        // Google's copy of Maven Central first (9-dic: Maven Central answered GitHub's machines
+        // «429 Too Many Requests» twice and the checks failed before testing anything).
+        maven("https://maven-central.storage-download.googleapis.com/maven2/")
         mavenCentral()
     }
 }

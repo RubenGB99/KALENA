@@ -112,21 +112,17 @@ fun GalaxyIdentifyGlows(
         label = "idGlowLevel",
     )
     // Moving while lit; stopping, they glide back to where they rest.
-    val moving = lit && !reduceMotion
-    val drift by animateFloatAsState(if (moving) 1f else 0f, tween(GalaxyGlows.DRIFT_IN_MS, easing = FastOutSlowInEasing), label = "idGlowDrift")
+    // Jorge, 8-dic («muy simple»): they drift calmly also at rest, and more while lit.
+    val moving = !reduceMotion
+    val drift by animateFloatAsState(if (!moving) 0f else if (lit) 1f else GalaxyGlows.REST_DRIFT, tween(GalaxyGlows.DRIFT_IN_MS, easing = FastOutSlowInEasing), label = "idGlowDrift")
     var time by remember { mutableLongStateOf(0L) }
     LaunchedEffect(moving) {
         if (!moving) return@LaunchedEffect
-        var last = 0L
         val start = time
         val begin = withFrameMillis { it }
         while (true) {
-            withFrameMillis { now ->
-                if (now - last >= GalaxyGlows.FRAME_MS) {
-                    time = start + (now - begin)
-                    last = now
-                }
-            }
+            // Every frame (Jorge, 8-dic: stepping at 30 a second showed on his 120 Hz tablet).
+            withFrameMillis { now -> time = start + (now - begin) }
         }
     }
     Spacer(
@@ -141,9 +137,13 @@ fun GalaxyIdentifyGlows(
                 GalaxyGlows.SPECS.forEachIndexed { i, spec ->
                     val t = time.toFloat()
                     val a = 2f * PI.toFloat() * t / spec.periodMs + spec.phase
-                    val dx = spec.amp * radius * sin(a) * drift
-                    val dy = spec.amp * radius * 0.7f * cos(a * 0.8f) * drift
-                    val grow = 1f + GalaxyGlows.GROWTH * spec.listens * heard
+                    // A slower second turn on top, so the path is never the same ellipse, and a
+                    // soft breathing of each glow (Jorge, 8-dic: more alive, «sin volverse locas»).
+                    val b = 2f * PI.toFloat() * t / (spec.periodMs * 2.7f) + spec.phase * 1.9f
+                    val dx = spec.amp * radius * (0.78f * sin(a) + 0.22f * sin(b)) * drift
+                    val dy = spec.amp * radius * 0.7f * (0.78f * cos(a * 0.8f) + 0.22f * cos(b * 1.3f)) * drift
+                    val breath = 1f + GalaxyGlows.BREATH * drift * sin(2f * PI.toFloat() * t / (spec.periodMs * 1.6f) + spec.phase)
+                    val grow = (1f + GalaxyGlows.GROWTH * spec.listens * heard) * breath
                     val r = spec.size * radius * grow * GalaxyGlows.REACH
                     val centreI = Offset(c.x + spec.x * radius + dx, c.y + spec.y * radius + dy)
                     val alpha = (spec.opacity * (strength + GalaxyGlows.SHINE * spec.listens * heard)).coerceIn(0f, 1f)
@@ -230,14 +230,15 @@ internal object GalaxyGlows {
         val listens: Float,
     )
 
+    // Jorge, 8-dic («no noto la diferencia»): wider paths (amp ×1.8) and a bit quicker (periods ×0.78).
     val SPECS = listOf(
-        Spec(-0.55f, -0.25f, 2.6f, 0.85f, 5_600f, 0f, 0.38f, 1f),
-        Spec(0.62f, 0.1f, 2.3f, 0.8f, 7_100f, 2.1f, 0.42f, 0.7f),
-        Spec(0f, 0.6f, 2.0f, 0.7f, 8_900f, 4.2f, 0.3f, 0.45f),
+        Spec(-0.55f, -0.25f, 2.6f, 0.85f, 4_400f, 0f, 0.68f, 1f),
+        Spec(0.62f, 0.1f, 2.3f, 0.8f, 5_500f, 2.1f, 0.75f, 0.7f),
+        Spec(0f, 0.6f, 2.0f, 0.7f, 6_900f, 4.2f, 0.55f, 0.45f),
     )
 
     /** Strength at rest, finding the song, and lit (listening or showing it). */
-    const val REST = 0.22f
+    const val REST = 0.3f
     const val WORKING = 0.62f
     const val LIT = 0.72f
     /** At most this much brighter and bigger with the loudest sound. */
@@ -248,8 +249,9 @@ internal object GalaxyGlows {
     const val LEVEL_MS = 180
     const val COLOUR_MS = 900
     const val DRIFT_IN_MS = 1_200
-    /** A redraw every two frames is enough for movements this slow. */
-    const val FRAME_MS = 33L
+    /** How much they drift at rest (lit: 1) and how much each breathes (Jorge, 8-dic). */
+    const val REST_DRIFT = 0.75f
+    const val BREATH = 0.14f
     /** The soft edge goes a little beyond the glow's size, as Galaxia's. */
     const val REACH = 1.15f
     /** The button's size (part of the space for it) and how much it swells with the microphone. */

@@ -575,8 +575,11 @@ class PlaybackService : MediaLibraryService() {
         }
         when {
             http?.responseCode == 401 -> {
+                // The session is checked before it is ended (a refused conversion is not an expired
+                // session: Jorge, 8-dic); the song is skipped meanwhile.
                 container.sessionManager.onUnauthorized()
-                container.playerState.notify("Tu sesión de Jellyfin ha caducado. Vuelve a iniciar sesión para seguir escuchando.")
+                container.playerState.notify("Jellyfin no ha dejado reproducir «$title»; se ha saltado.")
+                skipAfterError()
             }
             http?.responseCode == 404 || http?.responseCode == 410 -> {
                 container.playerState.notify("«$title» ya no existe en Jellyfin; se ha saltado.")
@@ -916,7 +919,17 @@ class PlaybackService : MediaLibraryService() {
             val item = player.currentMediaItem ?: return
             if (Radio.isRadio(item.mediaId) || MediaItems.delivery(item)?.method != DeliveryMethod.ORIGINAL) return
             // No loop: the converted one is marked TRANSCODED (checked above).
-            val kinds = audio.flatMap { g -> (0 until g.length).mapNotNull { g.getTrackFormat(it).sampleMimeType } }.distinct().joinToString()
+            val mimes = audio.flatMap { g -> (0 until g.length).mapNotNull { g.getTrackFormat(it).sampleMimeType } }.distinct()
+            val kinds = mimes.joinToString()
+            // Only 360 Reality Audio (MPEG-H): Jellyfin's converter cannot read it either (Jorge,
+            // 8-dic: asking for it converted went wrong), so it is skipped with the reason.
+            if (mimes.isNotEmpty() && mimes.all { it.startsWith("audio/mh") }) {
+                soundWatcher.note("⚠ solo trae 360 Reality Audio ($kinds), que este aparato no reproduce: se salta")
+                val title = MediaItems.song(item)?.title ?: "la canción"
+                container.playerState.notify("«$title» solo está en 360 Reality Audio, que este aparato no puede reproducir. Se ha saltado.")
+                skipAfterError()
+                return
+            }
             soundWatcher.note("⚠ este aparato no sabe reproducir el sonido del archivo ($kinds): se pide convertido a Jellyfin")
             val title = MediaItems.song(item)?.title ?: "la canción"
             container.playerState.notify("Tu dispositivo no puede reproducir el sonido de «$title» tal cual. Se reproduce transcodificado.")

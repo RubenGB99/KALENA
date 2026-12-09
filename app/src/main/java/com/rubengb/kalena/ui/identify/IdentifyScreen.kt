@@ -1046,6 +1046,13 @@ private fun HistorySection(
                 .padding(8.dp),
         ) {
             var group: String? = null
+            // The ✓ goes left of the cover (Jorge, 8-dic: on the right it ate the title): a slot for
+            // it in every row once one is yours, so the covers stay in a column.
+            // (Not the row just found: its ✓ is in the card above.)
+            val checkSlot = items.withIndex().any { (i, it) ->
+                val justFound = i == 0 && highlighted != null && it.title.equals(highlighted.title, ignoreCase = true) && it.artist.equals(highlighted.artist, ignoreCase = true)
+                !justFound && com.rubengb.kalena.ui.material.libraryMatches[it.title + "|" + it.artist] != null
+            }
             items.forEachIndexed { i, item ->
                 val g = dayGroup(item.time, today)
                 if (g != group) {
@@ -1059,7 +1066,7 @@ private fun HistorySection(
                 }
                 val isNew = i == 0 && highlighted != null && item.title.equals(highlighted.title, ignoreCase = true) &&
                     item.artist.equals(highlighted.artist, ignoreCase = true)
-                HistoryRow(item, preview, isNew, mine, onRemove)
+                HistoryRow(item, preview, isNew, mine, onRemove, checkSlot)
             }
         }
     }
@@ -1090,7 +1097,7 @@ private fun dayGroup(time: Long, today: java.time.LocalDate): String {
 private val historyLookups = kotlinx.coroutines.sync.Semaphore(3)
 
 @Composable
-private fun HistoryRow(item: IdentifyHistory.Item, preview: PreviewPlayer, isNew: Boolean, mine: MineActions, onRemove: (IdentifyHistory.Item) -> Unit) {
+private fun HistoryRow(item: IdentifyHistory.Item, preview: PreviewPlayer, isNew: Boolean, mine: MineActions, onRemove: (IdentifyHistory.Item) -> Unit, checkSlot: Boolean = false) {
     val colors = Sonora.colors
     val context = LocalContext.current
     val messenger = LocalMessenger.current
@@ -1125,6 +1132,22 @@ private fun HistoryRow(item: IdentifyHistory.Item, preview: PreviewPlayer, isNew
             .padding(horizontal = 8.dp, vertical = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
+        // ✓ when it is yours, each style with Buscar's own: Galaxy the accent tick, Material the
+        // filled primary circle (left of the cover since 3.6.55, Jorge's drawing).
+        if (checkSlot) {
+            Box(Modifier.width(30.dp), contentAlignment = Alignment.CenterStart) {
+                if (yours != null && !isNew) {
+                    if (Sonora.visual.material) {
+                        val scheme = MaterialTheme.colorScheme
+                        Box(Modifier.size(24.dp).clip(CircleShape).background(scheme.primary), contentAlignment = Alignment.Center) {
+                            Icon(Icons.Rounded.Check, contentDescription = "En tu biblioteca", tint = scheme.onPrimary, modifier = Modifier.size(16.dp))
+                        }
+                    } else {
+                        Icon(Icons.Rounded.CheckCircle, contentDescription = "En tu biblioteca", tint = colors.accent, modifier = Modifier.size(22.dp))
+                    }
+                }
+            }
+        }
         Box(Modifier.size(56.dp).clip(KalenaShapes.art).background(colors.divider), contentAlignment = Alignment.Center) {
             Icon(Icons.Rounded.MusicNote, contentDescription = null, tint = colors.textTertiary, modifier = Modifier.size(24.dp))
             if (item.artworkUrl != null) {
@@ -1154,18 +1177,6 @@ private fun HistoryRow(item: IdentifyHistory.Item, preview: PreviewPlayer, isNew
                     .padding(horizontal = 10.dp, vertical = 3.dp),
             )
         } else {
-            // ✓ on the right (Jorge chose it, 5-dic), each style with Buscar's own: Galaxy the
-            // accent tick, Material the filled primary circle. Nothing when it is not yours.
-            if (yours != null) {
-                if (Sonora.visual.material) {
-                    val scheme = MaterialTheme.colorScheme
-                    Box(Modifier.padding(start = 4.dp).size(24.dp).clip(CircleShape).background(scheme.primary), contentAlignment = Alignment.Center) {
-                        Icon(Icons.Rounded.Check, contentDescription = "En tu biblioteca", tint = scheme.onPrimary, modifier = Modifier.size(16.dp))
-                    }
-                } else {
-                    Icon(Icons.Rounded.CheckCircle, contentDescription = "En tu biblioteca", tint = colors.accent, modifier = Modifier.padding(start = 4.dp).size(22.dp))
-                }
-            }
             val previewUrl = item.previewUrl
             if (previewUrl != null) {
                 val playing = preview.playingUrl == previewUrl
