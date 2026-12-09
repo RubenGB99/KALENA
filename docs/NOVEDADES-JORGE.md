@@ -24,6 +24,7 @@ versión y lo que cambia, sin detalles técnicos.
   tono intenso del color de la portada y las ondas encima en tonos claros, casi blancos.
 - Reproductor (Galaxy, móvil): la carátula y la vista previa de la letra tan anchas como la barra
   de progreso. Para que quepa, se acorta el aire entre el título, la barra y los botones.
+- Lo mismo en Material (móvil): carátula y vista previa de la letra al ancho de la barra.
 
 ### 3.6.55 — Barra que se desliza, auroras más vivas y el ✓ de Identificar (8-dic)
 - Arreglado: al poner una canción que solo está en 360 Reality Audio te cerraba la sesión. Ahora
