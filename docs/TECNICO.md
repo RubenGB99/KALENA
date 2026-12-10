@@ -331,6 +331,14 @@ ver la lista de comprobación manual más abajo.
   (90 ms; vuelven en 200) y no reciben toques. En todos los diseños de la barra.
 - Biblioteca (Galaxy `LibraryScreen` y Material `MaterialLibrary`): título ⇄ campo de búsqueda con
   `FocusSwap`.
+- Canciones convertidas (HLS) con 401 (registro de Rubén, 10-dic: `audio/alac` → se pide convertido →
+  `ERROR_CODE_IO_BAD_HTTP_STATUS` → «Jellyfin no ha dejado reproducir»): Media3 resuelve las listas y
+  trozos de HLS contra `dataSource.getUri()`, que en `OkHttpDataSource` es la dirección real del
+  servidor (ya reescrita por `EndpointInterceptor`), no el host virtual; `AuthInterceptor` solo ponía
+  la cabecera al virtual y `DynamicHlsController` es `[Authorize]` (el archivo original,
+  `AudioController`, no, por eso eso sí sonaba). Ahora también a la dirección real activa (mismo
+  esquema, host, puerto y ruta base; `EndpointManager.currentEndpoint()`). Prueba en
+  `InterceptorFailoverTest`.
 - Revisión independiente (10-dic), arreglado: la barra que subía era la de la tablet sin Material
   (márgenes con `safeDrawing`, que incluye el teclado): ahora `safeDrawing.exclude(ime)` y también
   `hideUnderKeyboard`; este, ya fundido, no coloca la barra (ningún toque en su caja, sin

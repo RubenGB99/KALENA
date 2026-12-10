@@ -21,10 +21,25 @@ import java.net.UnknownHostException
 class AuthInterceptor(
     private val headerProvider: () -> String,
     private val onUnauthorized: () -> Unit,
+    /** The server's real address now (LAN or WAN), also ours: see [isOurs]. */
+    private val activeEndpoint: () -> okhttp3.HttpUrl? = { null },
 ) : Interceptor {
+    /**
+     * The virtual host, or the server's real address. A converted song (HLS) comes back with its
+     * parts written relative to the real address the player read the list from, so those requests
+     * went out without the header and Jellyfin answered 401 (Rubén's ALAC, 10-dic: «Jellyfin no ha
+     * dejado reproducir»). Same scheme, host, port and base path as the active endpoint: the same server.
+     */
+    private fun isOurs(url: okhttp3.HttpUrl): Boolean {
+        if (VirtualHost.isVirtual(url)) return true
+        val e = activeEndpoint() ?: return false
+        return url.scheme == e.scheme && url.host == e.host && url.port == e.port &&
+            url.encodedPath.startsWith(e.encodedPath.trimEnd('/'))
+    }
+
     override fun intercept(chain: Interceptor.Chain): Response {
         val request = chain.request()
-        if (!VirtualHost.isVirtual(request.url)) return chain.proceed(request)
+        if (!isOurs(request.url)) return chain.proceed(request)
         val authed = request.newBuilder().header("Authorization", headerProvider()).build()
         val response = chain.proceed(authed)
         if (response.code == 401 && !request.url.encodedPath.endsWith("/AuthenticateByName")) {

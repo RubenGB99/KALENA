@@ -127,7 +127,7 @@ class AppContainer(private val app: Application) {
 
     val httpClient: OkHttpClient = bareClient.newBuilder()
         .dispatcher(okhttp3.Dispatcher().apply { maxRequests = 64; maxRequestsPerHost = 16 })
-        .addInterceptor(AuthInterceptor({ sessionManager.authorizationHeader() }, { sessionManager.onUnauthorized() }))
+        .addInterceptor(AuthInterceptor({ sessionManager.authorizationHeader() }, { sessionManager.onUnauthorized() }, { endpoints.currentEndpoint() }))
         .addInterceptor(EndpointInterceptor(endpoints))
         .pingInterval(30, TimeUnit.SECONDS)
         .build()

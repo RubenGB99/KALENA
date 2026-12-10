@@ -99,6 +99,26 @@ class InterceptorFailoverTest {
         assertNull(recorded.getHeader("Authorization"))
     }
 
+    /** 3.6.70: a converted song's parts come relative to the server's real address (HLS). */
+    @Test
+    fun tokenGoesToTheActiveEndpointsOwnAddress() {
+        val prober = FakeProber().apply { up(wan) }
+        val config = MutableStateFlow<EndpointConfig?>(EndpointConfig(FakeProber.SERVER_ID, null, wan, NetworkMode.AUTO))
+        val manager = EndpointManager(scope, FakeNetwork(NetworkType.CELLULAR), prober, config, debounceMs = 10)
+        waitFor { manager.state.value is ConnectionState.Connected }
+        val client = OkHttpClient.Builder()
+            .addInterceptor(AuthInterceptor({ "MediaBrowser Client=\"Sonora\", Token=\"secret\"" }, { unauthorized.incrementAndGet() }, { manager.currentEndpoint() }))
+            .addInterceptor(EndpointInterceptor(manager, waitForEndpointMs = 4_000))
+            .build()
+        server.enqueue(MockResponse().setBody("ok"))
+        server.enqueue(MockResponse().setBody("ok"))
+        client.newCall(Request.Builder().url(server.url("/jellyfin/Audio/1/hls1/main/0.ts")).build()).execute().close()
+        assertEquals("MediaBrowser Client=\"Sonora\", Token=\"secret\"", server.takeRequest(2, TimeUnit.SECONDS)!!.getHeader("Authorization"))
+        // Same host and port, outside the server's path: not ours.
+        client.newCall(Request.Builder().url(server.url("/external")).build()).execute().close()
+        assertNull(server.takeRequest(2, TimeUnit.SECONDS)!!.getHeader("Authorization"))
+    }
+
     @Test
     fun unauthorizedResponseIsReported() {
         val prober = FakeProber().apply { up(wan) }

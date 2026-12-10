@@ -13,6 +13,8 @@ versión y lo que cambia, sin detalles técnicos.
   minirreproductor se apartan, en vez de subirse encima del teclado tapando las portadas.
 - Biblioteca: al tocar la lupa, el título y la barra de búsqueda se cambian con la misma animación
   que en Buscar (en Material, sin difuminado).
+- Arreglado: cuando Jellyfin tenía que convertir una canción (como el ALAC de Rubén en versiones
+  anteriores), salía «Jellyfin no ha dejado reproducir» y se saltaba. Ahora suena.
 
 ### 3.6.65 — ALAC (10-dic)
 - Las canciones en ALAC (el formato sin pérdida de Apple) ya suenan aunque el móvil o la tablet no
