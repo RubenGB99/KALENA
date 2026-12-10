@@ -1,6 +1,14 @@
 {
   "versions": [
     {
+      "version": "3.6.65",
+      "date": "2026-12-10",
+      "changes": [
+        { "type": "arreglo", "text": "Las canciones en ALAC (Apple Lossless) suenan en todos los aparatos, el archivo original tal cual: Kalena trae su propio descodificador para los aparatos que no lo tienen" },
+        { "type": "mejora", "text": "También Dolby Digital, Dolby TrueHD y DTS en los aparatos sin su descodificador" }
+      ]
+    },
+    {
       "version": "3.6.60",
       "date": "2026-12-09",
       "changes": [

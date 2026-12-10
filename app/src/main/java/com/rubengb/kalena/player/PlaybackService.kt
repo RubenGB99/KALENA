@@ -1196,6 +1196,8 @@ class PlaybackService : MediaLibraryService() {
             PlaybackException.ERROR_CODE_DECODING_FORMAT_UNSUPPORTED,
             PlaybackException.ERROR_CODE_DECODING_FORMAT_EXCEEDS_CAPABILITIES,
             PlaybackException.ERROR_CODE_PARSING_CONTAINER_UNSUPPORTED,
+            // FFmpeg failing mid-song (3.6.65): converted by Jellyfin rather than skipped.
+            PlaybackException.ERROR_CODE_DECODING_FAILED,
         )
     }
 }

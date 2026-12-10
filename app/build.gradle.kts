@@ -27,7 +27,7 @@ android {
         minSdk = 26
         targetSdk = 35
         versionCode = (System.getenv("SONORA_VERSION_CODE") ?: "1").toInt()
-        versionName = "3.6.60"
+        versionName = "3.6.65"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         vectorDrawables { useSupportLibrary = true }
         // Public repository holding only the published APKs, read by the in-app updater (no
@@ -198,7 +198,13 @@ val generateLicenses = tasks.register("generateLicenses") {
                 depth++
             }
             mapOf("name" to name, "id" to "${id.group}:${id.module}", "version" to id.version, "licenses" to licenses)
-        }.sortedBy { (it["name"] as String).lowercase() }
+        }.plus(
+            // Built by .github/workflows/ffmpeg-libs.yml into app/src/main/jniLibs (3.6.65), not a Maven library.
+            mapOf(
+                "name" to "FFmpeg (ALAC, Dolby, DTS)", "id" to "org.ffmpeg:ffmpeg", "version" to "6.0 (573f2b81)",
+                "licenses" to listOf(mapOf("name" to "GNU Lesser General Public License v2.1 or later", "url" to "https://www.gnu.org/licenses/old-licenses/lgpl-2.1.html")),
+            ),
+        ).sortedBy { (it["name"] as String).lowercase() }
         val out = outDir.get().file("kalena-licenses.json").asFile
         out.parentFile.mkdirs()
         out.writeText(groovy.json.JsonOutput.toJson(libraries))
@@ -250,6 +256,10 @@ dependencies {
     implementation(libs.androidx.media3.datasource.okhttp)
     implementation(libs.androidx.media3.datasource)
     implementation(libs.androidx.media3.database)
+    // ALAC (and Dolby/DTS where the device has no decoder) with FFmpeg, Media3's own decoder
+    // module, built once by .github/workflows/ffmpeg-libs.yml (Jorge, 10-dic: Rubén's ALAC did not play).
+    implementation(libs.androidx.media3.decoder)
+    compileOnly(libs.checker.qual)
 
     implementation(libs.androidx.datastore.preferences)
     implementation(libs.androidx.paging.runtime)

@@ -84,6 +84,9 @@ class PlayerFactory(
                     .setAudioProcessors(arrayOf(androidx.media3.exoplayer.audio.TeeAudioProcessor(com.rubengb.kalena.player.audio.AudioLevelMeter)))
                     .build()
         }.setEnableAudioFloatOutput(floatOutput)
+            // FFmpeg when the device has no decoder for the file (ALAC on most phones: Jorge,
+            // 10-dic, Rubén's did not play). The device's own decoders still go first.
+            .setExtensionRendererMode(DefaultRenderersFactory.EXTENSION_RENDERER_MODE_ON)
             .setMediaCodecSelector(AudioSoftwareFirst)
             .setEnableDecoderFallback(true)
         val loadControl = DefaultLoadControl.Builder()

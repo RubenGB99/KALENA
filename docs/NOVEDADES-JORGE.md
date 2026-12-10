@@ -6,6 +6,12 @@ versión y lo que cambia, sin detalles técnicos.
 
 ## Versiones nuevas
 
+### 3.6.65 — ALAC (10-dic)
+- Las canciones en ALAC (el formato sin pérdida de Apple) ya suenan aunque el móvil o la tablet no
+  sepan reproducirlo: Kalena lleva dentro su propio descodificador (FFmpeg). Suena el archivo
+  original, con la misma calidad que un FLAC, sin convertirlo en Jellyfin.
+- De paso, lo mismo para Dolby Digital, Dolby TrueHD y DTS en aparatos sin esos descodificadores.
+
 ### 3.6.60 — Animaciones de tus vídeos (9-dic)
 - Galaxy: al cambiar de pantalla (pestañas, abrir un álbum, volver…) la vieja se difumina y la
   nueva se enfoca, como en «Blur Dissolve».

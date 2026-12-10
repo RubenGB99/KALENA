@@ -321,6 +321,26 @@ ver la lista de comprobación manual más abajo.
 - Reproductor, controles y letras: campos de `AppSettings` leídos por `FullPlayer`, `PlayerControls`
   y `LyricsView`. Tema «Negro» (AMOLED) y color dinámico (Material You, Android 12+).; cabecera de artista (`HeroPhoto`): en móvil la cabecera toma la forma de la foto (`aspectRatio(shape.coerceIn(1/1,24, 1))`, la forma se lee al cargarla y hasta entonces se supone cuadrada), así la foto la llena entera y sin nada añadido; en tablet, si la foto mide menos de `WIDE_FIT_BELOW` 1,5 de ancho/alto (leído con `onPicture` de `Artwork` o `onSuccess` de Coil; hasta que carga se supone 16:9 para la ancha de Apple o el fondo de Jellyfin y 1 para la foto), se dibuja entera a todo el alto de la franja (`fillMaxHeight` + `aspectRatio`) con los lados fundidos (máscara `DstIn` en capa `Offscreen`), y a los lados `EdgeSides`: la foto leída a 200 px (`EDGE_SOURCE_PX`), y por cada fila el color medio de su 3 % exterior de cada lado (`EDGE_COLUMN`), promediado con 10 filas arriba y abajo (`EDGE_SMOOTH`; `edgeColours`, probado en `EdgeColoursTest`), pintado en rectángulos hasta el borde de la pantalla y bajo el borde fundido de la foto (`SIDE_FADE` 0,08 con curva de salida rápida); las anchas se recortan como antes (`WIDE_KEEP_TOP`); el degradado (`drawHeroFade`, en la capa propia de la cabecera): desde `SHADOW_FROM` 0,4 el color de la página con `BlendMode.Luminosity` (la foto baja a su luminosidad sin perder tono ni saturación) y desde `TINT_FROM` 0,75 el color de la página normal, ambos con smoothstep de `FADE_STEPS` 10 paradas (`smoothFrom`); sin `Luminosity` (antes de Android 10) solo el color de la página desde `FADE_FROM` 0,5
 
+## 3.6.65 — ALAC con FFmpeg (Jorge, 10-dic, «no suena», aviso de Rubén)
+- Android no trae descodificador de ALAC (depende del fabricante). Antes: sin descodificador, Kalena
+  pedía la canción convertida a AAC (con pérdida), o no sonaba.
+- Ahora: el módulo FFmpeg de Media3 1.11.1 (Apache 2.0), copiado tal cual en
+  `app/src/main/java/androidx/media3/decoder/ffmpeg/` (sin el renderer de vídeo), con
+  `libffmpegJNI.so` en `app/src/main/jniLibs/` para las cuatro ABI. Lo construye una vez
+  `.github/workflows/ffmpeg-libs.yml` (FFmpeg release/6.0, NDK del runner, API 26, páginas de 16 KB,
+  decodificadores alac, ac3, eac3, truehd, mlp, dca) y lo sube a la rama. Hay que repetirlo solo si
+  cambia la versión de Media3.
+- `PlayerFactory`: `EXTENSION_RENDERER_MODE_ON` (el aparato va primero; FFmpeg entra si ninguno
+  puede, o si el del aparato dice que el archivo le supera: muchos kHz o canales). FLAC, AAC y MP3
+  no cambian (FFmpeg no lleva sus descodificadores).
+- Cambio propio en `FfmpegAudioRenderer.shouldOutputFloat`: un archivo de 16 bits sale en enteros de
+  16 bits (si no, con bit-perfect, que activa la salida en float, no se encontraba el formato del DAC).
+- FFmpeg fijado al commit 573f2b81 de release/6.0 (LGPL: el código exacto de lo que va dentro);
+  `--exclude-libs,ALL` para no exportar sus funciones (se aplica al reconstruir).
+- `ERROR_CODE_DECODING_FAILED` también pide la canción convertida si se tocaba el original. Reglas de R8 en `proguard-rules.pro`. FFmpeg (LGPL 2.1) añadido a
+  «Licencias» a mano en `generateLicenses`.
+- La red de seguridad de `onTracksChanged` (pedir convertido) sigue para lo que ni FFmpeg lea.
+
 ## 3.6.60 — «Blur Dissolve» y «Blur Focus» (Jorge, 9-dic)
 - Medido en sus dos vídeos a 30 fps (nitidez de Laplace y cambio por fotograma).
 - «Blur Dissolve»: ~500 ms; la vieja pierde nitidez en ~250 ms y la nueva la gana en ~220 ms, las

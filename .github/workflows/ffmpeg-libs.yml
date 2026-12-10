@@ -20,7 +20,9 @@ jobs:
         run: |
           git clone -q --depth 1 --branch 1.11.1 --filter=blob:none --sparse https://github.com/androidx/media "$RUNNER_TEMP/media"
           git -C "$RUNNER_TEMP/media" sparse-checkout set libraries/decoder_ffmpeg
-          git clone -q --depth 1 --branch release/6.0 https://github.com/FFmpeg/FFmpeg "$RUNNER_TEMP/media/libraries/decoder_ffmpeg/src/main/jni/ffmpeg"
+          # Pinned (LGPL: the exact source of what ships): release/6.0 as built on 10-dic.
+          FF="$RUNNER_TEMP/media/libraries/decoder_ffmpeg/src/main/jni/ffmpeg"
+          git init -q "$FF" && git -C "$FF" fetch -q --depth 1 https://github.com/FFmpeg/FFmpeg 573f2b81ebd97da81def2ba762e81b0328547004 && git -C "$FF" checkout -q FETCH_HEAD
 
       - name: Build FFmpeg
         run: |
@@ -38,7 +40,7 @@ jobs:
             cmake -S "$JNI" -B "$RUNNER_TEMP/build/$abi" \
               -DCMAKE_TOOLCHAIN_FILE="$NDK/build/cmake/android.toolchain.cmake" \
               -DANDROID_ABI=$abi -DANDROID_PLATFORM=android-26 -DCMAKE_BUILD_TYPE=Release \
-              -DCMAKE_SHARED_LINKER_FLAGS="-Wl,-z,max-page-size=16384"
+              -DCMAKE_SHARED_LINKER_FLAGS="-Wl,-z,max-page-size=16384 -Wl,--exclude-libs,ALL"
             cmake --build "$RUNNER_TEMP/build/$abi" -j"$(nproc)"
             mkdir -p app/src/main/jniLibs/$abi
             "$NDK/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-strip" --strip-unneeded \
