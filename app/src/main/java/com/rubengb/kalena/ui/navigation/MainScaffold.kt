@@ -1425,7 +1425,8 @@ private fun AppNavHost(nav: NavHostController, navigator: AppNavigator, layout: 
     // forward the new one (on top) appears over the old, which stays whole and blurs; going back
     // the old one (on top) fades off the new, which is whole from the start.
     val dissolveIn: EnterTransition = fadeIn(tween(DISSOLVE_MS, easing = androidx.compose.animation.core.FastOutSlowInEasing))
-    val dissolveHold: ExitTransition = ExitTransition.KeepUntilTransitionsFinished
+    // Whole for as long as the new one takes (a «fade» to full opacity: nothing changes but it stays).
+    val dissolveHold: ExitTransition = fadeOut(tween(DISSOLVE_MS), targetAlpha = 1f)
     val dissolveUnder: EnterTransition = EnterTransition.None
     val dissolveOut: ExitTransition = fadeOut(tween(DISSOLVE_MS, easing = androidx.compose.animation.core.FastOutSlowInEasing))
     fun gIn(e: EnterTransition) = if (dissolve) dissolveIn else e
