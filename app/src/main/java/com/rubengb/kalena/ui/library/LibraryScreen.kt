@@ -203,7 +203,10 @@ fun LibraryScreen(
 
     Column(modifier.fillMaxSize()) {
         Column(Modifier.statusBarsPadding().padding(top = 8.dp)) {
-            if (searching) {
+            // The title ⇄ the search bar with «Blur Focus», as in Buscar (Jorge, 10-dic: «la barra de
+            // búsqueda no tiene la animación que te dije»).
+            com.rubengb.kalena.ui.components.FocusSwap(searching) { searchingNow ->
+            if (searchingNow) {
                 Row(Modifier.padding(start = 8.dp, end = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                     SearchField(
                         state.filter.search,
@@ -247,6 +250,7 @@ fun LibraryScreen(
                         Icon(Icons.Rounded.GridView, contentDescription = "Visualización de ${section.label.lowercase()}", tint = Sonora.colors.textSecondary)
                     }
                 }
+            }
             }
             Spacer(Modifier.height(6.dp))
             // Galaxy too (Jorge, 11-nov: «los fijados en Galaxy no funcionan»: pinned, nothing showed).

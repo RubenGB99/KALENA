@@ -485,11 +485,14 @@ fun MaterialLibraryScreen(
         state = listState, contentPadding = contentPadding,
     ) {
         item(key = "title") {
+            // The title ⇄ the search bar with «Blur Focus» (without the blur in Material), as in
+            // Buscar (Jorge, 10-dic).
+            com.rubengb.kalena.ui.components.FocusSwap(searching) { searchingNow ->
             Row(
                 Modifier.fillMaxWidth().padding(start = 16.dp, end = 8.dp, top = 12.dp, bottom = 8.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                if (searching) {
+                if (searchingNow) {
                     LibrarySearchField(
                         query = state.filter.search,
                         onQuery = vm::setSearch,
@@ -504,6 +507,7 @@ fun MaterialLibraryScreen(
                     if (only == null && !favorites) IconButton48("download", "Descargas") { navigator.openOffline() }
                     if (!favorites && (only == null || only == LibraryTab.PLAYLISTS)) IconButton48("add", "Nueva playlist") { newPlaylist = true }
                 }
+            }
             }
         }
         // Favoritos off: a «Favoritas» pinned before is not shown either.

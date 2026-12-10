@@ -321,6 +321,17 @@ ver la lista de comprobación manual más abajo.
 - Reproductor, controles y letras: campos de `AppSettings` leídos por `FullPlayer`, `PlayerControls`
   y `LyricsView`. Tema «Negro» (AMOLED) y color dinámico (Material You, Android 12+).; cabecera de artista (`HeroPhoto`): en móvil la cabecera toma la forma de la foto (`aspectRatio(shape.coerceIn(1/1,24, 1))`, la forma se lee al cargarla y hasta entonces se supone cuadrada), así la foto la llena entera y sin nada añadido; en tablet, si la foto mide menos de `WIDE_FIT_BELOW` 1,5 de ancho/alto (leído con `onPicture` de `Artwork` o `onSuccess` de Coil; hasta que carga se supone 16:9 para la ancha de Apple o el fondo de Jellyfin y 1 para la foto), se dibuja entera a todo el alto de la franja (`fillMaxHeight` + `aspectRatio`) con los lados fundidos (máscara `DstIn` en capa `Offscreen`), y a los lados `EdgeSides`: la foto leída a 200 px (`EDGE_SOURCE_PX`), y por cada fila el color medio de su 3 % exterior de cada lado (`EDGE_COLUMN`), promediado con 10 filas arriba y abajo (`EDGE_SMOOTH`; `edgeColours`, probado en `EdgeColoursTest`), pintado en rectángulos hasta el borde de la pantalla y bajo el borde fundido de la foto (`SIDE_FADE` 0,08 con curva de salida rápida); las anchas se recortan como antes (`WIDE_KEEP_TOP`); el degradado (`drawHeroFade`, en la capa propia de la cabecera): desde `SHADOW_FROM` 0,4 el color de la página con `BlendMode.Luminosity` (la foto baja a su luminosidad sin perder tono ni saturación) y desde `TINT_FROM` 0,75 el color de la página normal, ambos con smoothstep de `FADE_STEPS` 10 paradas (`smoothFrom`); sin `Luminosity` (antes de Android 10) solo el color de la página desde `FADE_FROM` 0,5
 
+## 3.6.70 — Vídeo de la tablet de Jorge (10-dic)
+- «Blur Dissolve» sin bajón: medido en su vídeo, el brillo caía a la mitad (56 → 26) a mitad del
+  cambio, porque las dos páginas se fundían a la vez sobre negro. Ahora solo se funde la de encima
+  (NavHost pone encima la nueva al avanzar y la vieja al volver: `isPop` decide transición y
+  `zIndex`): avanzar, la nueva `fadeIn` 300 ms sobre la vieja entera (`dissolveHold`); volver, la vieja
+  `fadeOut` 300 ms sobre la nueva entera (`dissolveUnder`). El difuminado, 300 ms los dos sentidos.
+- `hideUnderKeyboard()` (MainScaffold): con `WindowInsets.isImeVisible`, la barra y el mini se funden
+  (90 ms; vuelven en 200) y no reciben toques. En todos los diseños de la barra.
+- Biblioteca (Galaxy `LibraryScreen` y Material `MaterialLibrary`): título ⇄ campo de búsqueda con
+  `FocusSwap`.
+
 ## 3.6.65 — ALAC con FFmpeg (Jorge, 10-dic, «no suena», aviso de Rubén)
 - Android no trae descodificador de ALAC (depende del fabricante). Antes: sin descodificador, Kalena
   pedía la canción convertida a AAC (con pérdida), o no sonaba.

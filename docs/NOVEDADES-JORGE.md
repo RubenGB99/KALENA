@@ -6,6 +6,14 @@ versión y lo que cambia, sin detalles técnicos.
 
 ## Versiones nuevas
 
+### 3.6.70 — Lo de tu vídeo de la tablet (10-dic)
+- Galaxy: al cambiar de pantalla ya no se oscurece todo en medio. La pantalla nueva aparece
+  difuminándose encima de la vieja (y al volver atrás, la vieja se desvanece encima de la nueva).
+- Con el teclado abierto (buscar en la Biblioteca, por ejemplo), la barra de abajo y el
+  minirreproductor se apartan, en vez de subirse encima del teclado tapando las portadas.
+- Biblioteca: al tocar la lupa, el título y la barra de búsqueda se cambian con la misma animación
+  que en Buscar (en Material, sin difuminado).
+
 ### 3.6.65 — ALAC (10-dic)
 - Las canciones en ALAC (el formato sin pérdida de Apple) ya suenan aunque el móvil o la tablet no
   sepan reproducirlo: Kalena lleva dentro su propio descodificador (FFmpeg). Suena el archivo
