@@ -1,0 +1,55 @@
+name: FFmpeg para ALAC (construir una vez)
+
+# Builds libffmpegJNI.so (Media3 1.11.1's FFmpeg decoder module, FFmpeg 6.0) for the four ABIs and
+# commits it to app/src/main/jniLibs on the branch it runs on. Only needed again when Media3 changes
+# version. Decoders: ALAC (Jorge, 10-dic: Rubén's did not play) and Dolby/DTS for devices without them.
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Media3 1.11.1 (FFmpeg module) and FFmpeg 6.0
+        run: |
+          git clone -q --depth 1 --branch 1.11.1 --filter=blob:none --sparse https://github.com/androidx/media "$RUNNER_TEMP/media"
+          git -C "$RUNNER_TEMP/media" sparse-checkout set libraries/decoder_ffmpeg
+          git clone -q --depth 1 --branch release/6.0 https://github.com/FFmpeg/FFmpeg "$RUNNER_TEMP/media/libraries/decoder_ffmpeg/src/main/jni/ffmpeg"
+
+      - name: Build FFmpeg
+        run: |
+          NDK="$ANDROID_NDK_LATEST_HOME"
+          echo "NDK: $NDK"
+          MOD="$RUNNER_TEMP/media/libraries/decoder_ffmpeg/src/main"
+          cd "$MOD/jni"
+          ./build_ffmpeg.sh "$MOD" "$NDK" linux-x86_64 26 alac ac3 eac3 truehd mlp dca
+
+      - name: Build the JNI library (16 KB pages)
+        run: |
+          NDK="$ANDROID_NDK_LATEST_HOME"
+          JNI="$RUNNER_TEMP/media/libraries/decoder_ffmpeg/src/main/jni"
+          for abi in armeabi-v7a arm64-v8a x86 x86_64; do
+            cmake -S "$JNI" -B "$RUNNER_TEMP/build/$abi" \
+              -DCMAKE_TOOLCHAIN_FILE="$NDK/build/cmake/android.toolchain.cmake" \
+              -DANDROID_ABI=$abi -DANDROID_PLATFORM=android-26 -DCMAKE_BUILD_TYPE=Release \
+              -DCMAKE_SHARED_LINKER_FLAGS="-Wl,-z,max-page-size=16384"
+            cmake --build "$RUNNER_TEMP/build/$abi" -j"$(nproc)"
+            mkdir -p app/src/main/jniLibs/$abi
+            "$NDK/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-strip" --strip-unneeded \
+              -o app/src/main/jniLibs/$abi/libffmpegJNI.so "$RUNNER_TEMP/build/$abi/libffmpegJNI.so"
+          done
+          ls -la app/src/main/jniLibs/*
+
+      - name: Commit
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add app/src/main/jniLibs
+          git commit -m "FFmpeg (ALAC, Dolby, DTS) para Media3 1.11.1: libffmpegJNI.so en las cuatro ABI [skip ci]"
+          git push
