@@ -331,6 +331,11 @@ ver la lista de comprobación manual más abajo.
   (90 ms; vuelven en 200) y no reciben toques. En todos los diseños de la barra.
 - Biblioteca (Galaxy `LibraryScreen` y Material `MaterialLibrary`): título ⇄ campo de búsqueda con
   `FocusSwap`.
+- Revisión independiente (10-dic), arreglado: la barra que subía era la de la tablet sin Material
+  (márgenes con `safeDrawing`, que incluye el teclado): ahora `safeDrawing.exclude(ime)` y también
+  `hideUnderKeyboard`; este, ya fundido, no coloca la barra (ningún toque en su caja, sin
+  `pointerInput`); la de debajo se queda con `KeepUntilTransitionsFinished` (antes un fundido de 1 ms
+  a los 300: con toques rápidos asomaba el fondo) y la que entra debajo, `EnterTransition.None`.
 
 ## 3.6.65 — ALAC con FFmpeg (Jorge, 10-dic, «no suena», aviso de Rubén)
 - Android no trae descodificador de ALAC (depende del fabricante). Antes: sin descodificador, Kalena

@@ -66,6 +66,8 @@ import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.exclude
+import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.consumeWindowInsets
@@ -757,9 +759,11 @@ fun MainScaffold(
                         Modifier
                             .align(Alignment.BottomStart)
                             .width(fullWidth - panelWidth * reserved)
-                            .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom))
+                            // Not the keyboard's (Jorge, 10-dic, video: it rose over the keyboard).
+                            .windowInsetsPadding(WindowInsets.safeDrawing.exclude(WindowInsets.ime).only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom))
                             // Same distance from the window's bottom edge as before from the screen's.
-                            .padding(start = TABLET_BAR_INSET, end = if (panelOpen) 8.dp else TABLET_BAR_INSET, bottom = BAR_MARGIN + TABLET_TOP_GAP),
+                            .padding(start = TABLET_BAR_INSET, end = if (panelOpen) 8.dp else TABLET_BAR_INSET, bottom = BAR_MARGIN + TABLET_TOP_GAP)
+                            .hideUnderKeyboard(),
                     ) {
                         OfflineChip(showOfflineChip, Modifier.align(Alignment.CenterHorizontally).padding(bottom = 8.dp))
                         // Tab bar (left half) and mini-player (right half). With the integrated
@@ -1421,8 +1425,8 @@ private fun AppNavHost(nav: NavHostController, navigator: AppNavigator, layout: 
     // forward the new one (on top) appears over the old, which stays whole and blurs; going back
     // the old one (on top) fades off the new, which is whole from the start.
     val dissolveIn: EnterTransition = fadeIn(tween(DISSOLVE_MS, easing = androidx.compose.animation.core.FastOutSlowInEasing))
-    val dissolveHold: ExitTransition = fadeOut(tween(1, delayMillis = DISSOLVE_MS))
-    val dissolveUnder: EnterTransition = fadeIn(tween(1))
+    val dissolveHold: ExitTransition = ExitTransition.KeepUntilTransitionsFinished
+    val dissolveUnder: EnterTransition = EnterTransition.None
     val dissolveOut: ExitTransition = fadeOut(tween(DISSOLVE_MS, easing = androidx.compose.animation.core.FastOutSlowInEasing))
     fun gIn(e: EnterTransition) = if (dissolve) dissolveIn else e
     fun gOut(e: ExitTransition) = if (dissolve) dissolveHold else e
@@ -1940,15 +1944,13 @@ private fun Modifier.hideUnderKeyboard(): Modifier {
     val shown by androidx.compose.animation.core.animateFloatAsState(
         if (ime) 0f else 1f, tween(if (ime) 90 else 200), label = "underKeyboard",
     )
+    // Once faded, not placed at all: nothing of it takes a touch (its whole box, not only the pill).
     return this
         .graphicsLayer { alpha = shown }
-        .then(
-            if (!ime) Modifier else Modifier.pointerInput(Unit) {
-                awaitPointerEventScope {
-                    while (true) awaitPointerEvent(androidx.compose.ui.input.pointer.PointerEventPass.Initial).changes.forEach { it.consume() }
-                }
-            },
-        )
+        .layout { measurable, constraints ->
+            val p = measurable.measure(constraints)
+            layout(p.width, p.height) { if (!(ime && shown < 0.01f)) p.place(0, 0) }
+        }
 }
 
 /** How long the bubble waits, with no tab chosen, before it fades (a screen change takes less). */
