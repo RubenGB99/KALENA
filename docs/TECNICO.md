@@ -330,8 +330,14 @@ ver la lista de comprobación manual más abajo.
   `.github/workflows/ffmpeg-libs.yml` (FFmpeg release/6.0, NDK del runner, API 26, páginas de 16 KB,
   decodificadores alac, ac3, eac3, truehd, mlp, dca) y lo sube a la rama. Hay que repetirlo solo si
   cambia la versión de Media3.
-- `PlayerFactory`: `EXTENSION_RENDERER_MODE_ON` (los descodificadores del aparato siguen primero;
-  FFmpeg solo si ninguno puede). Reglas de R8 en `proguard-rules.pro`. FFmpeg (LGPL 2.1) añadido a
+- `PlayerFactory`: `EXTENSION_RENDERER_MODE_ON` (el aparato va primero; FFmpeg entra si ninguno
+  puede, o si el del aparato dice que el archivo le supera: muchos kHz o canales). FLAC, AAC y MP3
+  no cambian (FFmpeg no lleva sus descodificadores).
+- Cambio propio en `FfmpegAudioRenderer.shouldOutputFloat`: un archivo de 16 bits sale en enteros de
+  16 bits (si no, con bit-perfect, que activa la salida en float, no se encontraba el formato del DAC).
+- FFmpeg fijado al commit 573f2b81 de release/6.0 (LGPL: el código exacto de lo que va dentro);
+  `--exclude-libs,ALL` para no exportar sus funciones (se aplica al reconstruir).
+- `ERROR_CODE_DECODING_FAILED` también pide la canción convertida si se tocaba el original. Reglas de R8 en `proguard-rules.pro`. FFmpeg (LGPL 2.1) añadido a
   «Licencias» a mano en `generateLicenses`.
 - La red de seguridad de `onTracksChanged` (pedir convertido) sigue para lo que ni FFmpeg lea.
 

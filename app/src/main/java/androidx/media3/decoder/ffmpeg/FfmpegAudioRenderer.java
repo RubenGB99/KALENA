@@ -184,6 +184,11 @@ public final class FfmpegAudioRenderer extends DecoderAudioRenderer<FfmpegAudioD
   }
 
   private boolean shouldOutputFloat(Format inputFormat) {
+    // Kalena (3.6.65): a 16-bit file stays 16-bit integer, as the device's own decoders give it, so
+    // the bit-perfect output (float output on) still finds the USB DAC's integer format.
+    if (inputFormat.pcmEncoding == C.ENCODING_PCM_16BIT) {
+      return false;
+    }
     if (!sinkSupportsFormat(inputFormat, C.ENCODING_PCM_16BIT)) {
       // We have no choice because the sink doesn't support 16-bit integer PCM.
       return true;

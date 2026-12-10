@@ -201,8 +201,8 @@ val generateLicenses = tasks.register("generateLicenses") {
         }.plus(
             // Built by .github/workflows/ffmpeg-libs.yml into app/src/main/jniLibs (3.6.65), not a Maven library.
             mapOf(
-                "name" to "FFmpeg (ALAC, Dolby, DTS)", "id" to "org.ffmpeg:ffmpeg (release/6.0, https://git.ffmpeg.org/ffmpeg.git)", "version" to "6.0",
-                "licenses" to listOf(mapOf("name" to "GNU Lesser General Public License v2.1", "url" to "https://www.gnu.org/licenses/old-licenses/lgpl-2.1.html")),
+                "name" to "FFmpeg (ALAC, Dolby, DTS)", "id" to "org.ffmpeg:ffmpeg", "version" to "6.0 (573f2b81)",
+                "licenses" to listOf(mapOf("name" to "GNU Lesser General Public License v2.1 or later", "url" to "https://www.gnu.org/licenses/old-licenses/lgpl-2.1.html")),
             ),
         ).sortedBy { (it["name"] as String).lowercase() }
         val out = outDir.get().file("kalena-licenses.json").asFile
