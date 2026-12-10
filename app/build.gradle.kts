@@ -250,6 +250,10 @@ dependencies {
     implementation(libs.androidx.media3.datasource.okhttp)
     implementation(libs.androidx.media3.datasource)
     implementation(libs.androidx.media3.database)
+    // ALAC (and Dolby/DTS where the device has no decoder) with FFmpeg, Media3's own decoder
+    // module, built once by .github/workflows/ffmpeg-libs.yml (Jorge, 10-dic: Rubén's ALAC did not play).
+    implementation(libs.androidx.media3.decoder)
+    compileOnly(libs.checker.qual)
 
     implementation(libs.androidx.datastore.preferences)
     implementation(libs.androidx.paging.runtime)

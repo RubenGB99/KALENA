@@ -24,3 +24,17 @@
 # 2.33.1: names kept as they are (only unused code is removed), so an error Kalena shows after
 # closing can be read and fixed (the shortened names needed a map to be read).
 -dontobfuscate
+
+# FFmpeg decoder (3.6.65, ALAC): native method names, the callback from native code, and the
+# renderer DefaultRenderersFactory creates by reflection.
+-keep,includedescriptorclasses class androidx.media3.decoder.ffmpeg.** {
+    native <methods>;
+}
+-keep,includedescriptorclasses class androidx.media3.decoder.ffmpeg.FfmpegAudioDecoder {
+  private java.nio.ByteBuffer growOutputBuffer(androidx.media3.decoder.SimpleDecoderOutputBuffer, int);
+}
+-keep class androidx.media3.decoder.ffmpeg.FfmpegAudioRenderer {
+  <init>(android.os.Handler, androidx.media3.exoplayer.audio.AudioRendererEventListener, androidx.media3.exoplayer.audio.AudioSink);
+}
+
+-dontwarn org.checkerframework.**
