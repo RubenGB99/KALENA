@@ -116,14 +116,26 @@ fun MaterialLyricsCard(song: Song, onOpen: () -> Unit, modifier: Modifier = Modi
     // Ajustes → Letras, as in Galaxy (3.3.0): «Modo karaoke».
     val karaoke = container.settings.settings.collectAsStateWithLifecycle().value.lyricsKaraoke
     var index by remember(song.id) { mutableIntStateOf(-2) }
+    // In an instrumental pause: [index] is then the line that comes after it, shown dimmed only.
+    var waiting by remember(song.id) { mutableStateOf(false) }
     LaunchedEffect(found) {
         val l = found ?: return@LaunchedEffect
+        val gaps = l.gaps()
+        val firstSung = l.lines.indexOfFirst { it.text.isNotBlank() }.coerceAtLeast(0)
         // Every frame (Rubén, 5-nov): checked every 100 ms, a new line showed up to a tenth late.
         while (true) {
             withFrameNanos { }
+            val pos = container.player.currentPositionNow()
             // The line being sung, not one timed early over it (Jorge's Housewife, 8-dic).
-            val i = if (l.sync == LyricsSync.NONE) 0 else l.previewLineIndex(container.player.currentPositionNow()).coerceAtLeast(0)
-            if (i != index) index = i
+            val raw = if (l.sync == LyricsSync.NONE) 0 else l.previewLineIndex(pos).coerceAtLeast(0)
+            // Empty lines (the end of a line, or a pause) are never «the line being sung» (Jorge,
+            // 10-dic, video of the tablet: the card went blank, or showed a line with nothing under
+            // it): the last sung line stays; in a real pause, the one coming, dimmed (as Galaxy's
+            // card does with its «•••»).
+            val gap = if (l.sync == LyricsSync.NONE) null else com.rubengb.kalena.domain.model.Lyrics.gapAt(gaps, pos)
+            val i = gap?.beforeLine ?: (raw downTo 0).firstOrNull { l.lines[it].text.isNotBlank() } ?: firstSung
+            val w = gap != null
+            if (i != index || w != waiting) { index = i; waiting = w }
         }
     }
     val reduce = com.rubengb.kalena.ui.theme.Sonora.visual.reduceMotion
@@ -153,7 +165,7 @@ fun MaterialLyricsCard(song: Song, onOpen: () -> Unit, modifier: Modifier = Modi
         // Another song: its lines fade out (90 ms) and the new song's come in as they arrive
         // (Rubén, 12-nov, 23:04, the audit: they were cut to an empty card in one frame).
         val none = found == null && (lyrics.result is LyricsResult.NotFound || (lyrics.settled && song.hasLyrics == false))
-        val card = CardLines(song.id, l?.takeIf { index >= -1 }, i, tr, none)
+        val card = CardLines(song.id, l?.takeIf { index >= -1 }, i, if (waiting) null else tr, none, waiting)
         // Its room in the lines' own unit (sp): with a bigger system font the two lines still fit (3.6.8,
         // Jorge, 26-nov: the tablet showed only the line sung and the phone also the next, same song
         // and second; in dp, a font scale over 1 left the next line out). At scale 1, as before.
@@ -174,6 +186,7 @@ fun MaterialLyricsCard(song: Song, onOpen: () -> Unit, modifier: Modifier = Modi
             val l = shownCard.lyrics
             val i = shownCard.index
             val tr = shownCard.tr
+            val waitingNow = shownCard.waiting
             if (l != null) {
                 // Never «…» (Rubén, 3-nov): each text is shown whole. The line being sung takes up to
                 // two lines (a little smaller if even two are not enough), then its translation, then
@@ -183,7 +196,7 @@ fun MaterialLyricsCard(song: Song, onOpen: () -> Unit, modifier: Modifier = Modi
                 val widthPx = constraints.maxWidth
                 val roomPx = constraints.maxHeight
                 val trStyle = TextStyle(fontFamily = family, fontWeight = FontWeight(500), fontSize = 15.sp, lineHeight = 20.sp)
-                val blocks = remember(i, l, tr, translate, widthPx, roomPx) {
+                val blocks = remember(i, l, tr, translate, widthPx, roomPx, waitingNow) {
                     val out = ArrayList<Triple<String, TextStyle, Int>>()
                     var used = 0
                     fun add(role: Int, text: String, style: TextStyle, maxLines: Int, minSp: Float): Boolean {
@@ -196,23 +209,32 @@ fun MaterialLyricsCard(song: Song, onOpen: () -> Unit, modifier: Modifier = Modi
                             st = st.copy(fontSize = (st.fontSize.value - 1f).sp, lineHeight = (st.lineHeight.value * (st.fontSize.value - 1f) / st.fontSize.value).sp)
                         }
                     }
+                    if (waitingNow) {
+                        // A pause: only the line that comes after it, dimmed.
+                        add(2, l.lines.getOrNull(i)?.text.orEmpty(), lineStyle, 2, 16f)
+                        return@remember out
+                    }
                     val now = l.lines.getOrNull(i)?.text.orEmpty()
                     if (!add(0, now, lineStyle, 2, 14f)) add(0, now, lineStyle.copy(fontSize = 14.sp, lineHeight = 18.sp), 4, 14f)
                     val trOk = !translate || add(1, tr.orEmpty(), trStyle, 2, 13f)
-                    if (trOk) add(2, l.lines.getOrNull(i + 1)?.text.orEmpty(), lineStyle, 1, 16f)
+                    // The next line with words (empty ones, the ends of lines, left out).
+                    val after = (i + 1 until l.lines.size).firstOrNull { l.lines[it].text.isNotBlank() }
+                    if (trOk && after != null) add(2, l.lines[after].text, lineStyle, 1, 16f)
                     out
                 }
                 // A new line: the old one goes up and out while the new comes up 10 fading in (360 ms
                 // emphasized-decelerate, the next line 40 later). Rubén, 5-nov: the card went blank
                 // for three frames on every line (both snapped to nothing) and read again 260 ms on.
                 androidx.compose.animation.AnimatedContent(
-                    targetState = blocks to i,
+                    targetState = blocks to (if (waitingNow) -1 - i else i),
                     // The lines going up out of the card do not cover «LETRA».
                     modifier = Modifier.clipToBounds(),
                     contentKey = { it.second },
                     transitionSpec = {
                         val (was, from) = initialState
-                        val next = targetState.second == from + 1
+                        // The next line with words (empty lines between, the ends of lines, skipped).
+                        val to = targetState.second
+                        val next = from >= 0 && to > from && (from + 1 until to).all { l.lines.getOrNull(it)?.text.isNullOrBlank() }
                         // How far the lines go up: what the sung line (and its translation) took, so
                         // the next one lands exactly where the sung one was, as a scroll.
                         val up = was.filter { it.third != 2 }.sumOf { (text, st, _) -> measurer.measure(text, st, constraints = androidx.compose.ui.unit.Constraints(maxWidth = widthPx)).size.height }
@@ -268,7 +290,7 @@ fun MaterialLyricsCard(song: Song, onOpen: () -> Unit, modifier: Modifier = Modi
 }
 
 /** What the lyrics card shows, for its change of song (see [MaterialLyricsCard]). */
-private data class CardLines(val songId: String, val lyrics: com.rubengb.kalena.domain.model.Lyrics?, val index: Int, val tr: String?, val none: Boolean)
+private data class CardLines(val songId: String, val lyrics: com.rubengb.kalena.domain.model.Lyrics?, val index: Int, val tr: String?, val none: Boolean, val waiting: Boolean = false)
 
 /**
  * The lyrics whole, exactly the prototype's `.lyfull`: over black, the cover blurred (50) and

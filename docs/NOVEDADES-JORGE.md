@@ -6,6 +6,12 @@ versión y lo que cambia, sin detalles técnicos.
 
 ## Versiones nuevas
 
+### 3.6.71 — Vista previa de la letra (11-dic)
+- Arreglado lo de tu vídeo: la tarjeta de la letra se quedaba en blanco unos segundos, o enseñaba la
+  línea que suena sin la siguiente debajo. Era por las líneas vacías que traen algunas letras
+  (marcan el final de cada línea o una pausa). Ahora se las salta: siempre ves la línea que suena y
+  la siguiente, y en las pausas de música, la que viene, atenuada.
+
 ### 3.6.70 — Lo de tu vídeo de la tablet (10-dic)
 - Galaxy: al cambiar de pantalla ya no se oscurece todo en medio. La pantalla nueva aparece
   difuminándose encima de la vieja (y al volver atrás, la vieja se desvanece encima de la nueva).

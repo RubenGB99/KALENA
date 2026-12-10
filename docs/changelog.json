@@ -1,6 +1,13 @@
 {
   "versions": [
     {
+      "version": "3.6.71",
+      "date": "2026-12-11",
+      "changes": [
+        { "type": "arreglo", "text": "La vista previa de la letra ya no se queda en blanco ni enseña una línea sola sin la siguiente: se salta las líneas vacías de la letra, y en las pausas instrumentales muestra la que viene, atenuada" }
+      ]
+    },
+    {
       "version": "3.6.70",
       "date": "2026-12-10",
       "changes": [
