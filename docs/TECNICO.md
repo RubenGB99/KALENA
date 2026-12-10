@@ -330,6 +330,10 @@ ver la lista de comprobación manual más abajo.
   verdad (`Lyrics.gapAt`, la misma regla que los «•••» de la letra entera), solo la que viene,
   atenuada (`CardLines.waiting`, clave `-1 - i`). El paso a la siguiente sigue deslizando aunque haya
   líneas vacías entre medias. La vista previa de `LyricsView` ya lo hacía así.
+- Revisión independiente (11-dic), arreglado: al acabar la pausa, la línea que esperaba se enciende
+  en su sitio (la nueva entra en 220 ms sobre la vieja, que se queda entera: antes se apagaba y volvía,
+  tarjeta casi vacía); al empezar la pausa, la que viene sube como un desplazamiento; y si no cabe en
+  dos líneas, va a 14 sp y hasta cuatro (antes, tarjeta en blanco toda la pausa).
 
 ## 3.6.70 — Vídeo de la tablet de Jorge (10-dic)
 - «Blur Dissolve» sin bajón: medido en su vídeo, el brillo caía a la mitad (56 → 26) a mitad del

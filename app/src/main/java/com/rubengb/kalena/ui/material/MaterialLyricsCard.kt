@@ -211,7 +211,8 @@ fun MaterialLyricsCard(song: Song, onOpen: () -> Unit, modifier: Modifier = Modi
                     }
                     if (waitingNow) {
                         // A pause: only the line that comes after it, dimmed.
-                        add(2, l.lines.getOrNull(i)?.text.orEmpty(), lineStyle, 2, 16f)
+                        val coming = l.lines.getOrNull(i)?.text.orEmpty()
+                        if (!add(2, coming, lineStyle, 2, 14f)) add(2, coming, lineStyle.copy(fontSize = 14.sp, lineHeight = 18.sp), 4, 14f)
                         return@remember out
                     }
                     val now = l.lines.getOrNull(i)?.text.orEmpty()
@@ -234,13 +235,19 @@ fun MaterialLyricsCard(song: Song, onOpen: () -> Unit, modifier: Modifier = Modi
                         val (was, from) = initialState
                         // The next line with words (empty lines between, the ends of lines, skipped).
                         val to = targetState.second
-                        val next = from >= 0 && to > from && (from + 1 until to).all { l.lines.getOrNull(it)?.text.isNullOrBlank() }
+                        // Into a pause: the line coming (under the sung one) goes up to the top, as a scroll.
+                        val toLine = if (to < 0) -1 - to else to
+                        val next = from >= 0 && toLine > from && (from + 1 until toLine).all { l.lines.getOrNull(it)?.text.isNullOrBlank() }
+                        // Out of a pause into the line that was waiting (same place): a cross-fade where
+                        // it is, never empty in between (the review of 11-dic).
+                        val endOfPause = from < 0 && to == -1 - from
                         // How far the lines go up: what the sung line (and its translation) took, so
                         // the next one lands exactly where the sung one was, as a scroll.
                         val up = was.filter { it.third != 2 }.sumOf { (text, st, _) -> measurer.measure(text, st, constraints = androidx.compose.ui.unit.Constraints(maxWidth = widthPx)).size.height }
                         val ease = tween<androidx.compose.ui.unit.IntOffset>(420, easing = EmphasizedDecelerate)
                         when {
                             reduce -> androidx.compose.animation.EnterTransition.None togetherWith androidx.compose.animation.ExitTransition.None
+                            endOfPause -> androidx.compose.animation.fadeIn(tween(220)) togetherWith androidx.compose.animation.fadeOut(tween(220), targetAlpha = 1f)
                             // The next line (Rubén, 5-nov: the old and the new ones crossed over each
                             // other in the same place): everything goes up one line together.
                             // The new lines come in whole (the line going up is in both, in the same
