@@ -214,3 +214,10 @@ Jorge dio el OK a las tres partes. La lista completa, pantalla por pantalla, est
   `PlayerLayoutShots`, `ProposalTabletShots`, `IdentifyOrbShots`, más sus versiones Tablet).
 - Ramas sobrantes que no se pudieron borrar desde la sesión: `leo/v321*`, `leo/v326-out`,
   `leo/v321-wip`, `leo/frames-*`. Se pueden borrar cuando se quiera.
+
+## Pendiente para la próxima (Jorge, 10-dic, 21:30)
+- «Añade más maneras de editar la letra, por ejemplo añadirla desde el portapapeles». Hoy el editor
+  (`ui/edit/LyricsEditDialog.kt`) solo sube un .lrc y corrige o borra líneas. Propuesto a Jorge (falta
+  que elija): pegar del portapapeles (con o sin tiempos), escribir/pegar la letra entera, buscar otra
+  en internet y elegir, añadir líneas, y sincronizar una letra sin tiempos tocando al ritmo.
+- Rubén debe probar el ALAC con la 3.6.65+ (en el registro del sonido, «decodificador: ffmpeg…»).
