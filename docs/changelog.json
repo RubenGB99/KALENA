@@ -1,6 +1,16 @@
 {
   "versions": [
     {
+      "version": "3.6.70",
+      "date": "2026-12-10",
+      "changes": [
+        { "type": "arreglo", "text": "Galaxy: al cambiar de pantalla ya no se oscurece todo a mitad de camino; la nueva aparece sobre la vieja (y al volver, la vieja se desvanece sobre la nueva)" },
+        { "type": "arreglo", "text": "Con el teclado abierto, la barra de abajo y el minirreproductor se apartan en vez de quedarse encima del teclado tapando la pantalla" },
+        { "type": "mejora", "text": "Biblioteca: el título y la barra de búsqueda se cambian con la misma animación que en Buscar (en Material, sin difuminado)" },
+        { "type": "arreglo", "text": "Las canciones que Jellyfin tiene que convertir (porque el aparato no sabe leer el original, o por la calidad elegida) ya suenan: antes Jellyfin las rechazaba («Jellyfin no ha dejado reproducir») y se saltaban" }
+      ]
+    },
+    {
       "version": "3.6.65",
       "date": "2026-12-10",
       "changes": [

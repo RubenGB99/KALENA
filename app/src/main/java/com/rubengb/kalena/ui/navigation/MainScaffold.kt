@@ -59,12 +59,15 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.isImeVisible
 import androidx.compose.foundation.layout.systemBars
 import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.exclude
+import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.consumeWindowInsets
@@ -635,7 +638,7 @@ fun MainScaffold(
                             Modifier.align(Alignment.TopStart).windowInsetsPadding(WindowInsets.systemBars.union(WindowInsets.displayCutout).only(WindowInsetsSides.Vertical + WindowInsetsSides.Start)),
                             dockRoom = (CIDER_BOTTOM + CIDER_FOLDED_COVER + 12f).dp,
                         )
-                        Column(Modifier.align(Alignment.BottomStart).width(fullWidth).navigationBarsPadding()) {
+                        Column(Modifier.align(Alignment.BottomStart).width(fullWidth).navigationBarsPadding().hideUnderKeyboard()) {
                             Box(Modifier.padding(start = rail).width(fullWidth - rail - room * sideK())) {
                                 OfflineChip(showOfflineChip, Modifier.align(Alignment.Center).padding(bottom = 8.dp))
                             }
@@ -652,7 +655,7 @@ fun MainScaffold(
                         }
                     } else {
                         // B: the phone's pill, centred in the content's room, at most 560, the mini over it.
-                        Column(Modifier.align(Alignment.BottomStart).width(fullWidth - room * sideK()).navigationBarsPadding()) {
+                        Column(Modifier.align(Alignment.BottomStart).width(fullWidth - room * sideK()).navigationBarsPadding().hideUnderKeyboard()) {
                             OfflineChip(showOfflineChip, Modifier.align(Alignment.CenterHorizontally).padding(bottom = 8.dp))
                             CiderBottomArea(
                                 fold, tabletMini, destination, navigator, onExpandPlayer = expandPlayer,
@@ -756,9 +759,11 @@ fun MainScaffold(
                         Modifier
                             .align(Alignment.BottomStart)
                             .width(fullWidth - panelWidth * reserved)
-                            .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom))
+                            // Not the keyboard's (Jorge, 10-dic, video: it rose over the keyboard).
+                            .windowInsetsPadding(WindowInsets.safeDrawing.exclude(WindowInsets.ime).only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom))
                             // Same distance from the window's bottom edge as before from the screen's.
-                            .padding(start = TABLET_BAR_INSET, end = if (panelOpen) 8.dp else TABLET_BAR_INSET, bottom = BAR_MARGIN + TABLET_TOP_GAP),
+                            .padding(start = TABLET_BAR_INSET, end = if (panelOpen) 8.dp else TABLET_BAR_INSET, bottom = BAR_MARGIN + TABLET_TOP_GAP)
+                            .hideUnderKeyboard(),
                     ) {
                         OfflineChip(showOfflineChip, Modifier.align(Alignment.CenterHorizontally).padding(bottom = 8.dp))
                         // Tab bar (left half) and mini-player (right half). With the integrated
@@ -895,7 +900,7 @@ fun MainScaffold(
                 Box(Modifier.fillMaxSize().nestedScroll(fold.connection).hazeSource(hazeState)) {
                     AppNavHost(nav, navigator, layout, bottomPadding, startRoute)
                 }
-                Column(Modifier.align(Alignment.BottomCenter).fillMaxWidth().navigationBarsPadding()) {
+                Column(Modifier.align(Alignment.BottomCenter).fillMaxWidth().navigationBarsPadding().hideUnderKeyboard()) {
                     OfflineChip(showOfflineChip, Modifier.align(Alignment.CenterHorizontally).padding(bottom = 8.dp))
                     AnimatedVisibility(visible = !onProfile, enter = barEnter, exit = barExit) {
                         CiderBottomArea(fold, miniVisible, destination, navigator, onExpandPlayer = expandPlayer, modifier = Modifier.fillMaxWidth(), reduceMotion = reduceMotion)
@@ -928,7 +933,8 @@ fun MainScaffold(
                         .fillMaxWidth()
                         .navigationBarsPadding()
                         // Longer (Jorge's list of 8-nov): 8 from each side, without touching them (it was 14).
-                        .padding(start = 8.dp, end = 8.dp, bottom = BAR_MARGIN),
+                        .padding(start = 8.dp, end = 8.dp, bottom = BAR_MARGIN)
+                        .hideUnderKeyboard(),
                 ) {
                     OfflineChip(showOfflineChip, Modifier.align(Alignment.CenterHorizontally).padding(bottom = 8.dp))
                     AnimatedVisibility(
@@ -964,7 +970,8 @@ fun MainScaffold(
                                 .navigationBarsPadding()
                                 .padding(horizontal = 24.dp, vertical = 12.dp)
                                 .widthIn(max = 560.dp)
-                                .fillMaxWidth(),
+                                .fillMaxWidth()
+                                .hideUnderKeyboard(),
                         ) {
                             MiniPlayer(onExpand = expandPlayer)
                         }
@@ -1413,31 +1420,40 @@ private fun AppNavHost(nav: NavHostController, navigator: AppNavigator, layout: 
     // the fades. Galaxy has no covers opening into pages (cardsOpen), so it is every change.
     val dissolve = Sonora.visual.galaxy && !reduceMotion &&
         settingsNow.effectiveScreenMode(largeScreen) != com.rubengb.kalena.data.settings.ScreenMode.CAR
-    val dissolveIn: EnterTransition = fadeIn(tween(DISSOLVE_IN_MS, delayMillis = DISSOLVE_IN_DELAY_MS, easing = androidx.compose.animation.core.FastOutSlowInEasing))
-    val dissolveOut: ExitTransition = fadeOut(tween(DISSOLVE_OUT_MS, easing = androidx.compose.animation.core.FastOutLinearInEasing))
+    // Jorge, 10-dic (video of the tablet): both pages fading at once let the black through (the
+    // screen went to half its brightness in the middle). Now only the page on top fades: going
+    // forward the new one (on top) appears over the old, which stays whole and blurs; going back
+    // the old one (on top) fades off the new, which is whole from the start.
+    val dissolveIn: EnterTransition = fadeIn(tween(DISSOLVE_MS, easing = androidx.compose.animation.core.FastOutSlowInEasing))
+    // Whole for as long as the new one takes (a «fade» to full opacity: nothing changes but it stays).
+    val dissolveHold: ExitTransition = fadeOut(tween(DISSOLVE_MS), targetAlpha = 1f)
+    val dissolveUnder: EnterTransition = EnterTransition.None
+    val dissolveOut: ExitTransition = fadeOut(tween(DISSOLVE_MS, easing = androidx.compose.animation.core.FastOutSlowInEasing))
     fun gIn(e: EnterTransition) = if (dissolve) dissolveIn else e
-    fun gOut(e: ExitTransition) = if (dissolve) dissolveOut else e
+    fun gOut(e: ExitTransition) = if (dissolve) dissolveHold else e
+    fun gPopIn(e: EnterTransition) = if (dissolve) dissolveUnder else e
+    fun gPopOut(e: ExitTransition) = if (dissolve) dissolveOut else e
     val popEnter: androidx.compose.animation.AnimatedContentTransitionScope<androidx.navigation.NavBackStackEntry>.() -> EnterTransition = {
         when {
             reduceMotion -> simpleIn
             lit(initialState.destination) && lit(targetState.destination) -> mLitPopIn
             // Material: going back from a tab (Biblioteca, Radio…) as from any page, one way for all
             // (Rubén, 11-nov, 01:07: «no me gusta varias animaciones para lo mismo»).
-            tab(initialState.destination) -> if (mat) mPopIn else gIn(tabIn)
+            tab(initialState.destination) -> if (mat) mPopIn else gPopIn(tabIn)
             detail(initialState.destination) && intoCard(initialState, targetState) -> cardUnderIn
-            detail(initialState.destination) -> if (mat) mPopIn else gIn(underIn)
-            else -> if (mat) mPopIn else gIn(popIn)
+            detail(initialState.destination) -> if (mat) mPopIn else gPopIn(underIn)
+            else -> if (mat) mPopIn else gPopIn(popIn)
         }
     }
     val popExit: androidx.compose.animation.AnimatedContentTransitionScope<androidx.navigation.NavBackStackEntry>.() -> ExitTransition = {
         when {
             reduceMotion -> simpleOut
             lit(initialState.destination) && lit(targetState.destination) -> mLitPopOut
-            tab(initialState.destination) -> if (mat) mPopOut else gOut(tabOut)
+            tab(initialState.destination) -> if (mat) mPopOut else gPopOut(tabOut)
             // Back into its card: the page draws its own closing (CardPage).
             detail(initialState.destination) && intoCard(initialState, targetState) -> ExitTransition.None
-            detail(initialState.destination) -> if (mat) mPopOut else gOut(detailOut)
-            else -> if (mat) mPopOut else gOut(popOut)
+            detail(initialState.destination) -> if (mat) mPopOut else gPopOut(detailOut)
+            else -> if (mat) mPopOut else gPopOut(popOut)
         }
     }
     val startSettings = LocalAppContainer.current.settings.current
@@ -1917,12 +1933,33 @@ private fun SlidingBubble(b: TabBubble, key: String?) {
     )
 }
 
+/**
+ * The bar and the mini-player step aside while the keyboard is open (Jorge, 10-dic, tablet video:
+ * searching in Biblioteca, they rose over the keyboard and covered the covers). Faded out and not
+ * touchable; back when the keyboard goes.
+ */
+@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+@Composable
+private fun Modifier.hideUnderKeyboard(): Modifier {
+    val ime = WindowInsets.isImeVisible
+    val shown by androidx.compose.animation.core.animateFloatAsState(
+        if (ime) 0f else 1f, tween(if (ime) 90 else 200), label = "underKeyboard",
+    )
+    // Once faded, not placed at all: nothing of it takes a touch (its whole box, not only the pill).
+    return this
+        .graphicsLayer { alpha = shown }
+        .layout { measurable, constraints ->
+            val p = measurable.measure(constraints)
+            layout(p.width, p.height) { if (!(ime && shown < 0.01f)) p.place(0, 0) }
+        }
+}
+
 /** How long the bubble waits, with no tab chosen, before it fades (a screen change takes less). */
 private const val BUBBLE_HOLD_MS = 300L
 
 /**
  * Galaxy's «Blur Dissolve» (Jorge, 9-dic): the page blurs while it goes and sharpens while it comes,
- * with the same timings as the fades of the transitions (see [DISSOLVE_IN_MS]). Nothing in the
+ * with the same timing as the fade of the transitions ([DISSOLVE_MS]). Nothing in the
  * other styles or with «Reducir movimiento».
  */
 @Composable
@@ -1934,11 +1971,7 @@ private fun Modifier.dissolveBlur(scope: androidx.compose.animation.AnimatedVisi
         com.rubengb.kalena.data.settings.ScreenMode.CAR) return this
     val blur = scope.transition.animateFloat(
         transitionSpec = {
-            if (targetState == androidx.compose.animation.EnterExitState.Visible) {
-                tween(DISSOLVE_IN_MS, delayMillis = DISSOLVE_IN_DELAY_MS, easing = androidx.compose.animation.core.FastOutSlowInEasing)
-            } else {
-                tween(DISSOLVE_OUT_MS, easing = androidx.compose.animation.core.FastOutLinearInEasing)
-            }
+            tween(DISSOLVE_MS, easing = androidx.compose.animation.core.FastOutSlowInEasing)
         },
         label = "dissolveBlur",
     ) { if (it == androidx.compose.animation.EnterExitState.Visible) 0f else 1f }
@@ -1958,7 +1991,5 @@ internal fun Modifier.blurLayer(radiusPx: androidx.compose.ui.unit.Density.() ->
         }
     }
 
-private const val DISSOLVE_IN_MS = 300
-private const val DISSOLVE_IN_DELAY_MS = 150
-private const val DISSOLVE_OUT_MS = 250
+private const val DISSOLVE_MS = 300
 private val DISSOLVE_BLUR = 18.dp
