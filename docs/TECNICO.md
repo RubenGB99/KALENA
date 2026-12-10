@@ -335,6 +335,13 @@ ver la lista de comprobación manual más abajo.
   tarjeta casi vacía); al empezar la pausa, la que viene sube como un desplazamiento; y si no cabe en
   dos líneas, va a 14 sp y hasta cuatro (antes, tarjeta en blanco toda la pausa).
 
+- Reproducciones (Jorge, 11-dic): Jellyfin suma `PlayCount` y `LastPlayedDate` en
+  `SessionManager.OnPlaybackStart` (`/Sessions/Playing`), no al parar. `JellyfinPlaybackSink` ya no
+  manda ese aviso al empezar: la canción aparece como «sonando» con avisos de avance (que no suman),
+  y el de «empezada» (la reproducción) se manda una vez, cuando se ha oído lo que pide
+  `ListeningLog.counts` (90 %, nunca más que el tiempo real desde que empezó) o al acabar entera.
+  El de «parada» sigue igual (marca «escuchada»). Pruebas en `JellyfinPlayCountTest`.
+
 ## 3.6.70 — Vídeo de la tablet de Jorge (10-dic)
 - «Blur Dissolve» sin bajón: medido en su vídeo, el brillo caía a la mitad (56 → 26) a mitad del
   cambio, porque las dos páginas se fundían a la vez sobre negro. Ahora solo se funde la de encima

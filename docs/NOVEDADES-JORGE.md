@@ -11,6 +11,9 @@ versión y lo que cambia, sin detalles técnicos.
   línea que suena sin la siguiente debajo. Era por las líneas vacías que traen algunas letras
   (marcan el final de cada línea o una pausa). Ahora se las salta: siempre ves la línea que suena y
   la siguiente, y en las pausas de música, la que viene, atenuada.
+- Las reproducciones que cuenta Jellyfin (las que salen en la ficha de la canción, «Lo más
+  escuchado», etc.) ya no suman al poner la canción, sino cuando la has escuchado al menos un 90 %
+  (o entera), igual que el historial y el Recap de Kalena.
 
 ### 3.6.70 — Lo de tu vídeo de la tablet (10-dic)
 - Galaxy: al cambiar de pantalla ya no se oscurece todo en medio. La pantalla nueva aparece
