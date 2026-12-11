@@ -76,6 +76,8 @@ fun MaterialQueueSheet(
     onDismiss: () -> Unit,
     /** Shown in place, not as a sheet (the tablet's whole screen, «Cola» beside «Letra»: 3.3.5). */
     inline: Modifier? = null,
+    /** In place, its «Cola» title too (the phone's sheet has it; beside «Letra» the tab says it). */
+    inlineTitle: Boolean = false,
 ) {
     val container = LocalAppContainer.current
     val player = container.player
@@ -144,7 +146,7 @@ fun MaterialQueueSheet(
     }
 
     val body: @Composable androidx.compose.foundation.layout.ColumnScope.(() -> Unit) -> Unit = { close ->
-        if (inline == null) Text("Cola", style = MaterialTheme.typography.headlineSmall, color = scheme.onSurface, modifier = Modifier.padding(bottom = 12.dp))
+        if (inline == null || inlineTitle) Text("Cola", style = MaterialTheme.typography.headlineSmall, color = scheme.onSurface, modifier = Modifier.padding(bottom = 12.dp))
         Row(Modifier.fillMaxWidth().padding(bottom = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             ModeToggle("shuffle", "Aleatorio", on = state.shuffle) { player.setShuffle(!state.shuffle) }
             ModeToggle(

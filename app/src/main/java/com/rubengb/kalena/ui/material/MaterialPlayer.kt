@@ -1264,9 +1264,13 @@ private fun MaterialSidePane(state: PlayerUiState, song: com.rubengb.kalena.doma
             }
         }
         if (tab == 0) MaterialLyricsPane(song, Modifier.weight(1f).fillMaxWidth())
+        // Jorge, 11-dic («no me gusta, más similar al de móvil», chose «como el móvil»): the phone's
+        // sheet in place — its colour (the rows on it no longer show as dark boxes), 28 corners and,
+        // with no «Letra»/«Cola» tabs over it, its «Cola» title.
         else MaterialQueueSheet(
             state, onDismiss = {},
-            inline = Modifier.weight(1f).fillMaxWidth().clip(RoundedCornerShape(28.dp)).background(Color.Black.copy(alpha = 0.32f)).padding(horizontal = 16.dp, vertical = 12.dp),
+            inline = Modifier.weight(1f).fillMaxWidth().clip(RoundedCornerShape(28.dp)).background(scheme.surfaceContainerLow).padding(horizontal = 20.dp, vertical = 20.dp),
+            inlineTitle = !lyrics,
         )
     }
 }
