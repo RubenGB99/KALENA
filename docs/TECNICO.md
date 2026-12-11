@@ -342,6 +342,13 @@ ver la lista de comprobación manual más abajo.
   `ListeningLog.counts` (90 %, nunca más que el tiempo real desde que empezó) o al acabar entera.
   El de «parada» sigue igual (marca «escuchada»). Pruebas en `JellyfinPlayCountTest`.
 
+- Tics del karaoke (Jorge, 11-dic, vídeo a 120 fps: la «e» de «house» llena, a medias, vacía y
+  llena en ~150 ms): `VoiceClock` ya absorbía los saltos de 3 s del controlador, pero volvía a la
+  posición del reproductor (aunque fuese un poco por detrás) en una pausa, tras un parón de más de
+  500 ms entre fotogramas o con un error de más de 350 ms. Ahora, si está detrás menos de
+  `BACK_SNAP_MS` (1,5 s), la posición se queda quieta hasta que la canción la alcanza; solo un salto
+  atrás de verdad (buscar, canción nueva) se sigue al momento. Prueba en `VoiceClockTest`.
+
 ## 3.6.70 — Vídeo de la tablet de Jorge (10-dic)
 - «Blur Dissolve» sin bajón: medido en su vídeo, el brillo caía a la mitad (56 → 26) a mitad del
   cambio, porque las dos páginas se fundían a la vez sobre negro. Ahora solo se funde la de encima

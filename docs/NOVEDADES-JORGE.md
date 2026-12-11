@@ -14,6 +14,8 @@ versión y lo que cambia, sin detalles técnicos.
 - Las reproducciones que cuenta Jellyfin (las que salen en la ficha de la canción, «Lo más
   escuchado», etc.) ya no suman al poner la canción, sino cuando la has escuchado al menos un 90 %
   (o entera), igual que el historial y el Recap de Kalena.
+- El relleno de la letra palabra a palabra ya no da «tics»: como la «e» de «house» de tu vídeo, que
+  se vaciaba y se volvía a llenar. Ahora el relleno nunca va hacia atrás (salvo si tú saltas atrás).
 
 ### 3.6.70 — Lo de tu vídeo de la tablet (10-dic)
 - Galaxy: al cambiar de pantalla ya no se oscurece todo en medio. La pantalla nueva aparece

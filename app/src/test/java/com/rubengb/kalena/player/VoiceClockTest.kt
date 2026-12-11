@@ -59,4 +59,20 @@ class VoiceClockTest {
         assertEquals(5_200L, clock.at(66, 5_200, false)) // paused: what the player says
         assertEquals(5_200L, clock.at(66, 9_999, true)) // same frame: same place for every line
     }
+
+    /** Jorge, 11-dic (the «e» of «house»): the player a little behind never takes the fill back. */
+    @Test fun aLittleBehindIsWaitedOutNotShown() {
+        val clock = VoiceClock()
+        var t = 0L
+        var shown = clock.at(t, 10_000, true)
+        repeat(30) { t += 16; shown = maxOf(shown, clock.at(t, 10_000 + t, true)) }
+        val before = clock.at(t, 10_000 + t, true)
+        // A stall of 600 ms with the player reporting 400 ms behind where the words were.
+        t += 600
+        assertTrue(clock.at(t, before - 400, true) >= before)
+        // A pause a little behind: no step back either.
+        assertTrue(clock.at(t + 16, before - 100, false) >= before)
+        // A real seek back still goes at once.
+        assertEquals(1_000L, clock.at(t + 32, 1_000, true))
+    }
 }

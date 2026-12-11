@@ -27,11 +27,27 @@ class VoiceClock {
         if (frameMs == lastFrameMs) return shown.toLong() // every line drawn in a frame, the same place
         val dt = if (lastFrameMs == Long.MIN_VALUE) 0L else (frameMs - lastFrameMs).coerceAtLeast(0L)
         lastFrameMs = frameMs
-        if (shown.isNaN() || !playing || dt > MAX_FRAME_GAP_MS) { shown = reported.toDouble(); return reported }
+        if (shown.isNaN()) { shown = reported.toDouble(); return reported }
+        // Jorge, 11-dic (video, the «e» of «house» unfilled and filled again): every way back to the
+        // player's word went back with it when the player was a little behind — a pause, a frame
+        // stall over [MAX_FRAME_GAP_MS], an error over [SNAP_MS]. Now a small way back (under
+        // [BACK_SNAP_MS]) is never shown: the place waits there until the song catches up. Only a
+        // real jump back (a seek, a new song) is followed.
+        val behind = shown - reported
+        val smallBack = behind > 0 && behind < BACK_SNAP_MS
+        if (!playing || dt > MAX_FRAME_GAP_MS) {
+            if (!smallBack) shown = reported.toDouble()
+            return shown.toLong()
+        }
         val advance = dt * speed.toDouble()
         val predicted = shown + advance
         val error = reported - predicted
-        if (abs(error) > SNAP_MS) { shown = reported.toDouble(); return reported }
+        if (error > SNAP_MS) { shown = reported.toDouble(); return reported }
+        if (error < -SNAP_MS) {
+            if (!smallBack) { shown = reported.toDouble(); return reported }
+            // Ahead of the song by more than it can lean off: still until it catches up.
+            return shown.toLong()
+        }
         val lean = (error * dt / PULL_MS).coerceIn(-MAX_LEAN * advance, MAX_LEAN * advance)
         shown = maxOf(predicted + lean, shown)
         return shown.toLong()
@@ -43,5 +59,7 @@ class VoiceClock {
         const val MAX_LEAN = 0.25f
         /** Frames this far apart (the screen was off, the app away): start again from the player. */
         const val MAX_FRAME_GAP_MS = 500L
+        /** Further back than this is a seek or a new song (followed at once); less is waited out. */
+        const val BACK_SNAP_MS = 1_500L
     }
 }
