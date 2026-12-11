@@ -261,7 +261,7 @@ private fun SyncedLyrics(
         buildList {
             lyrics.lines.forEachIndexed { i, line ->
                 gaps.firstOrNull { it.beforeLine == i }?.let { add(LyricEntry.Pause(it)) }
-                if (lyrics.sync == LyricsSync.NONE || line.text.isNotBlank()) add(LyricEntry.Line(i))
+                if (lyrics.sync == LyricsSync.NONE || com.rubengb.kalena.domain.model.Lyrics.hasWords(line.text)) add(LyricEntry.Line(i))
             }
         }
     }
@@ -657,10 +657,10 @@ fun rememberPreviewLyrics(song: Song): Pair<String, Lyrics>? {
     var current by remember { mutableStateOf<Pair<String, Lyrics>?>(null) }
     val revision by container.lyrics.revision.collectAsStateWithLifecycle()
     LaunchedEffect(song.id, revision) {
-        container.lyrics.onDevice(song)?.takeIf { l -> l.lines.any { it.text.isNotBlank() } }?.let { current = song.id to it }
+        container.lyrics.onDevice(song)?.takeIf { l -> l.lines.any { Lyrics.hasWords(it.text) } }?.let { current = song.id to it }
         val jellyfin = (container.lyrics.lyricsFor(song) as? LyricsResult.Found)?.lyrics
         val found = (container.lyrics.better(song, jellyfin) ?: jellyfin)
-            ?.takeIf { l -> l.lines.any { it.text.isNotBlank() } }
+            ?.takeIf { l -> l.lines.any { Lyrics.hasWords(it.text) } }
         current = found?.let { song.id to it }
     }
     // «Sincronizar letra» (3.6.8), as [rememberLyricsState].
@@ -696,13 +696,13 @@ fun LyricsPreview(lyrics: Lyrics, onOpen: () -> Unit, modifier: Modifier = Modif
     }
     val index by remember(l) {
         derivedStateOf {
-            if (l.sync == LyricsSync.NONE) l.lines.indexOfFirst { it.text.isNotBlank() }
+            if (l.sync == LyricsSync.NONE) l.lines.indexOfFirst { com.rubengb.kalena.domain.model.Lyrics.hasWords(it.text) }
             else {
                 // The line being sung (not one timed early over it, Jorge's Housewife, 8-dic).
                 val active = l.previewLineIndex(position).coerceAtLeast(0)
                 // Instrumental gaps (blank lines) keep showing the line that was sung.
-                (active downTo 0).firstOrNull { l.lines[it].text.isNotBlank() }
-                    ?: l.lines.indexOfFirst { it.text.isNotBlank() }
+                (active downTo 0).firstOrNull { com.rubengb.kalena.domain.model.Lyrics.hasWords(l.lines[it].text) }
+                    ?: l.lines.indexOfFirst { com.rubengb.kalena.domain.model.Lyrics.hasWords(it.text) }
             }
         }
     }

@@ -131,7 +131,7 @@ data class Lyrics(
         val firstWord = karaokeWords(active).firstOrNull()?.startMs ?: return active
         if (firstWord <= positionMs) return active
         // Its words still ahead: the line before, while it is still being sung (its end known).
-        val before = (active - 1 downTo maxOf(0, active - 3)).firstOrNull { lines[it].text.isNotBlank() && lines[it].startMs != null } ?: return active
+        val before = (active - 1 downTo maxOf(0, active - 3)).firstOrNull { hasWords(lines[it].text) && lines[it].startMs != null } ?: return active
         val end = karaokeWords(before).lastOrNull()?.takeIf { it.endKnown }?.endMs ?: return active
         return if (end > positionMs) before else active
     }
@@ -143,7 +143,7 @@ data class Lyrics(
      */
     fun gaps(): List<LyricGap> {
         if (sync == LyricsSync.NONE) return emptyList()
-        val sung = lines.indices.filter { lines[it].text.isNotBlank() && lines[it].startMs != null }
+        val sung = lines.indices.filter { hasWords(lines[it].text) && lines[it].startMs != null }
         if (sung.isEmpty()) return emptyList()
         val out = ArrayList<LyricGap>()
         val first = sung.first()
@@ -151,7 +151,7 @@ data class Lyrics(
         if (firstStart >= INTRO_GAP_MS) out += LyricGap(first, 0L, firstStart)
         for ((a, b) in sung.zipWithNext()) {
             val nextStart = lines[b].startMs!!
-            val blankStart = (a + 1 until b).firstNotNullOfOrNull { i -> lines[i].takeIf { it.text.isBlank() }?.startMs }
+            val blankStart = (a + 1 until b).firstNotNullOfOrNull { i -> lines[i].takeIf { !hasWords(it.text) }?.startMs }
             val start: Long
             val minimum: Long
             if (blankStart != null) {
@@ -401,6 +401,14 @@ data class Lyrics(
 
         /** At most this many earlier lines stay lit with the current one. */
         private const val MAX_HELD_LINES = 2
+
+        /**
+         * A line with something to read: at least one letter or digit. Empty lines often come with an
+         * invisible character (a zero-width space) instead of nothing, and Kotlin's isBlank() takes them
+         * for text (Jorge, 11-dic, «Oh Na Na» on the tablet: the preview went blank for 4 s and never
+         * showed the next line, both being such an «empty» line).
+         */
+        fun hasWords(text: String): Boolean = text.codePoints().anyMatch { Character.isLetterOrDigit(it) }
 
         fun gapAt(gaps: List<LyricGap>, positionMs: Long): LyricGap? =
             gaps.firstOrNull { positionMs >= it.startMs && positionMs < it.endMs }
