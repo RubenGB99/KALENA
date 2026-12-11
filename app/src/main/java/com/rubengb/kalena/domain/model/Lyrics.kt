@@ -408,7 +408,7 @@ data class Lyrics(
          * for text (Jorge, 11-dic, «Oh Na Na» on the tablet: the preview went blank for 4 s and never
          * showed the next line, both being such an «empty» line).
          */
-        fun hasWords(text: String): Boolean = text.any { it.isLetterOrDigit() }
+        fun hasWords(text: String): Boolean = text.codePoints().anyMatch { Character.isLetterOrDigit(it) }
 
         fun gapAt(gaps: List<LyricGap>, positionMs: Long): LyricGap? =
             gaps.firstOrNull { positionMs >= it.startMs && positionMs < it.endMs }

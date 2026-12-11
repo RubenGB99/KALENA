@@ -657,10 +657,10 @@ fun rememberPreviewLyrics(song: Song): Pair<String, Lyrics>? {
     var current by remember { mutableStateOf<Pair<String, Lyrics>?>(null) }
     val revision by container.lyrics.revision.collectAsStateWithLifecycle()
     LaunchedEffect(song.id, revision) {
-        container.lyrics.onDevice(song)?.takeIf { l -> l.lines.any { it.text.isNotBlank() } }?.let { current = song.id to it }
+        container.lyrics.onDevice(song)?.takeIf { l -> l.lines.any { Lyrics.hasWords(it.text) } }?.let { current = song.id to it }
         val jellyfin = (container.lyrics.lyricsFor(song) as? LyricsResult.Found)?.lyrics
         val found = (container.lyrics.better(song, jellyfin) ?: jellyfin)
-            ?.takeIf { l -> l.lines.any { it.text.isNotBlank() } }
+            ?.takeIf { l -> l.lines.any { Lyrics.hasWords(it.text) } }
         current = found?.let { song.id to it }
     }
     // «Sincronizar letra» (3.6.8), as [rememberLyricsState].
