@@ -70,7 +70,6 @@ import kotlinx.coroutines.launch
  * to the left takes it out (also its ✕), and its ☰ moves it; «Subir», «Bajar» and «Quitar de la
  * cola» for a screen reader.
  */
-@Composable
 /** What the queue's rows sit on (null: the sheet's own colour, as on the phone). */
 internal val LocalQueueRowBackground = androidx.compose.runtime.staticCompositionLocalOf<androidx.compose.ui.graphics.Color?> { null }
 
