@@ -6,18 +6,36 @@ import com.rubengb.kalena.data.jellyfin.dto.PlaybackProgressInfoDto
 import com.rubengb.kalena.data.jellyfin.dto.PlaybackStopInfoDto
 import kotlinx.coroutines.CancellationException
 
-/** Reports playback to Jellyfin's session API (`/Sessions/Playing[/Progress|/Stopped]`). */
+/**
+ * Reports playback to Jellyfin's session API (`/Sessions/Playing[/Progress|/Stopped]`).
+ *
+ * Jellyfin adds a play (and «last played») the moment it is told a song *started*
+ * (`SessionManager.OnPlaybackStart`: `PlayCount++`), so a song skipped after five seconds counted
+ * as heard (Jorge, 11-dic: «las reproducciones cuentan al poner la canción, no cuando se escucha
+ * entera»). Now the song is shown as playing with progress reports from its first second (which
+ * never add a play), and the «started» report — the play — is sent only once it has been heard as
+ * long as Kalena's own history asks ([ListeningLog.counts], 90 %), or when it plays to its end.
+ */
 class JellyfinPlaybackSink(private val api: JellyfinApi) : ScrobbleSink {
 
+    /** When each play session began (real time), and the ones already counted. */
+    private val began = HashMap<String, Long>()
+    private val counted = HashSet<String>()
+
     override suspend fun onStart(event: PlayEvent) = safely {
-        api.reportPlaybackStart(event.toProgress())
+        began[event.playSessionId] = event.timestampMs
+        api.reportPlaybackProgress(event.toProgress())
     }
 
     override suspend fun onProgress(event: PlayEvent) = safely {
+        countIfHeard(event, completed = false)
         api.reportPlaybackProgress(event.toProgress())
     }
 
     override suspend fun onStop(event: PlayEvent, completed: Boolean) = safely {
+        countIfHeard(event, completed)
+        began.remove(event.playSessionId)
+        counted.remove(event.playSessionId)
         api.reportPlaybackStopped(
             PlaybackStopInfoDto(
                 itemId = event.song.id,
@@ -26,6 +44,18 @@ class JellyfinPlaybackSink(private val api: JellyfinApi) : ScrobbleSink {
                 playSessionId = event.playSessionId,
             )
         )
+    }
+
+    /** The play, once: when heard 90 % (never more than real time since it began) or played to its end. */
+    private suspend fun countIfHeard(event: PlayEvent, completed: Boolean) {
+        val id = event.playSessionId
+        if (id in counted) return
+        val start = began[id] ?: return
+        val duration = event.song.durationMs
+        val heard = minOf(event.positionMs, duration.takeIf { it > 0 } ?: Long.MAX_VALUE, event.timestampMs - start)
+        if (!completed && !com.rubengb.kalena.data.recap.ListeningLog.counts(heard, duration)) return
+        counted += id
+        api.reportPlaybackStart(event.toProgress())
     }
 
     private fun PlayEvent.toProgress() = PlaybackProgressInfoDto(

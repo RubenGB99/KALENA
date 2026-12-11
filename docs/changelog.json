@@ -1,6 +1,15 @@
 {
   "versions": [
     {
+      "version": "3.6.71",
+      "date": "2026-12-11",
+      "changes": [
+        { "type": "arreglo", "text": "La vista previa de la letra ya no se queda en blanco ni enseña una línea sola sin la siguiente: se salta las líneas vacías de la letra, y en las pausas instrumentales muestra la que viene, atenuada" },
+        { "type": "arreglo", "text": "Las reproducciones de Jellyfin (y «Última reproducción») solo suman cuando la canción se ha escuchado al menos un 90 %, como el historial de Kalena: antes sumaban nada más ponerla" },
+        { "type": "arreglo", "text": "El relleno de la letra palabra a palabra ya no da tirones hacia atrás (una letra que se vaciaba y se volvía a llenar)" }
+      ]
+    },
+    {
       "version": "3.6.70",
       "date": "2026-12-10",
       "changes": [
