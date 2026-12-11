@@ -70,12 +70,6 @@ import kotlinx.coroutines.launch
  * to the left takes it out (also its ✕), and its ☰ moves it; «Subir», «Bajar» and «Quitar de la
  * cola» for a screen reader.
  */
-/** What the queue's rows sit on (null: the sheet's own colour, as on the phone). */
-internal val LocalQueueRowBackground = androidx.compose.runtime.staticCompositionLocalOf<androidx.compose.ui.graphics.Color?> { null }
-
-/** Proposal (Jorge, 11-dic): the tablet's queue, 1 = as the phone's sheet, 2 = no box, on the player's colour. */
-internal val LocalTabletQueueLook = androidx.compose.runtime.staticCompositionLocalOf { 1 }
-
 @Composable
 fun MaterialQueueSheet(
     state: PlayerUiState,
@@ -324,7 +318,7 @@ private fun QueueRow(
         val alpha = if (past) 0.6f else 1f
         Row(
             Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp))
-                .background(if (current) scheme.secondaryContainer else LocalQueueRowBackground.current ?: scheme.surfaceContainerLow)
+                .background(if (current) scheme.secondaryContainer else scheme.surfaceContainerLow)
                 .combinedClickable(
                     role = Role.Button,
                     onClickLabel = if (current) "Volver al reproductor" else "Reproducir",

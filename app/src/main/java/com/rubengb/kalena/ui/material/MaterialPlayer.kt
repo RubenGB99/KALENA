@@ -1264,15 +1264,14 @@ private fun MaterialSidePane(state: PlayerUiState, song: com.rubengb.kalena.doma
             }
         }
         if (tab == 0) MaterialLyricsPane(song, Modifier.weight(1f).fillMaxWidth())
-        else {
-            // Jorge, 11-dic («no me gusta, más similar al de móvil»): proposals 1 and 2.
-            val look = LocalTabletQueueLook.current
-            val box = if (look == 2) Modifier.weight(1f).fillMaxWidth().padding(horizontal = 4.dp, vertical = 8.dp)
-            else Modifier.weight(1f).fillMaxWidth().clip(RoundedCornerShape(28.dp)).background(scheme.surfaceContainerLow).padding(horizontal = 20.dp, vertical = 20.dp)
-            androidx.compose.runtime.CompositionLocalProvider(LocalQueueRowBackground provides if (look == 2) Color.Transparent else null) {
-                MaterialQueueSheet(state, onDismiss = {}, inline = box, inlineTitle = !lyrics)
-            }
-        }
+        // Jorge, 11-dic («no me gusta, más similar al de móvil», chose «como el móvil»): the phone's
+        // sheet in place — its colour (the rows on it no longer show as dark boxes), 28 corners and,
+        // with no «Letra»/«Cola» tabs over it, its «Cola» title.
+        else MaterialQueueSheet(
+            state, onDismiss = {},
+            inline = Modifier.weight(1f).fillMaxWidth().clip(RoundedCornerShape(28.dp)).background(scheme.surfaceContainerLow).padding(horizontal = 20.dp, vertical = 20.dp),
+            inlineTitle = !lyrics,
+        )
     }
 }
 

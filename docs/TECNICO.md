@@ -321,6 +321,13 @@ ver la lista de comprobación manual más abajo.
 - Reproductor, controles y letras: campos de `AppSettings` leídos por `FullPlayer`, `PlayerControls`
   y `LyricsView`. Tema «Negro» (AMOLED) y color dinámico (Material You, Android 12+).; cabecera de artista (`HeroPhoto`): en móvil la cabecera toma la forma de la foto (`aspectRatio(shape.coerceIn(1/1,24, 1))`, la forma se lee al cargarla y hasta entonces se supone cuadrada), así la foto la llena entera y sin nada añadido; en tablet, si la foto mide menos de `WIDE_FIT_BELOW` 1,5 de ancho/alto (leído con `onPicture` de `Artwork` o `onSuccess` de Coil; hasta que carga se supone 16:9 para la ancha de Apple o el fondo de Jellyfin y 1 para la foto), se dibuja entera a todo el alto de la franja (`fillMaxHeight` + `aspectRatio`) con los lados fundidos (máscara `DstIn` en capa `Offscreen`), y a los lados `EdgeSides`: la foto leída a 200 px (`EDGE_SOURCE_PX`), y por cada fila el color medio de su 3 % exterior de cada lado (`EDGE_COLUMN`), promediado con 10 filas arriba y abajo (`EDGE_SMOOTH`; `edgeColours`, probado en `EdgeColoursTest`), pintado en rectángulos hasta el borde de la pantalla y bajo el borde fundido de la foto (`SIDE_FADE` 0,08 con curva de salida rápida); las anchas se recortan como antes (`WIDE_KEEP_TOP`); el degradado (`drawHeroFade`, en la capa propia de la cabecera): desde `SHADOW_FROM` 0,4 el color de la página con `BlendMode.Luminosity` (la foto baja a su luminosidad sin perder tono ni saturación) y desde `TINT_FROM` 0,75 el color de la página normal, ambos con smoothstep de `FADE_STEPS` 10 paradas (`smoothFrom`); sin `Luminosity` (antes de Android 10) solo el color de la página desde `FADE_FROM` 0,5
 
+## 3.6.72 — Cola de la tablet como la del móvil (Jorge, 11-dic, eligió la opción 1)
+- `MaterialSidePane`: la cola en su sitio ya no va en una losa negra al 32 % (sobre la que las filas,
+  pintadas de `surfaceContainerLow` para la hoja del móvil, se veían como cajas oscuras), sino en el
+  color de la hoja del móvil (`surfaceContainerLow`), esquinas de 28 y 20 de margen, y con su título
+  «Cola» (`MaterialQueueSheet(inlineTitle)`) cuando no hay pestañas «Letra»/«Cola» encima. Captura:
+  `QueueTabletShots`.
+
 ## 3.6.71 — Tarjeta de letra y líneas vacías (Jorge, 10-dic, vídeo de la tablet, Material)
 - Medido en el vídeo: «Oh-na-na-na» sin línea siguiente durante segundos, y ~3,5 s de tarjeta vacía.
   Las letras con líneas vacías (fin de línea o pausa) hacían que `previewLineIndex` devolviera una

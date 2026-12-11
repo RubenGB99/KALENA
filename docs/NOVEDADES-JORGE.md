@@ -6,6 +6,10 @@ versión y lo que cambia, sin detalles técnicos.
 
 ## Versiones nuevas
 
+### 3.6.72 — Cola de la tablet (11-dic)
+- Material, tablet: la cola al lado del reproductor ya es como la del móvil (la opción 1 que
+  elegiste): la misma hoja, con el título «Cola», y sin la cajita oscura detrás de cada canción.
+
 ### 3.6.71 — Vista previa de la letra (11-dic)
 - Arreglado lo de tu vídeo: la tarjeta de la letra se quedaba en blanco unos segundos, o enseñaba la
   línea que suena sin la siguiente debajo. Era por las líneas vacías que traen algunas letras

@@ -1,6 +1,13 @@
 {
   "versions": [
     {
+      "version": "3.6.72",
+      "date": "2026-12-11",
+      "changes": [
+        { "type": "cambio", "text": "Material, tablet: la cola junto al reproductor es como la del móvil, en su hoja del color de la portada, con el título «Cola» y sin cajitas oscuras en cada canción" }
+      ]
+    },
+    {
       "version": "3.6.71",
       "date": "2026-12-11",
       "changes": [
