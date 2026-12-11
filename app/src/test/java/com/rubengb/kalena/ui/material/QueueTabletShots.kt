@@ -20,7 +20,10 @@ import org.junit.Test
 class QueueTabletShots : MaterialShots() {
     override val tablet = true
 
-    @Test fun tabletQueue() {
+    @Test fun tabletQueue() = render(1, "cola_tablet_1")
+    @Test fun tabletQueueNoBox() = render(2, "cola_tablet_2")
+
+    private fun render(look: Int, name: String) {
         assumeTrue(System.getProperty("shots") != null)
         fakeServerCovers()
         kotlinx.coroutines.runBlocking { container.settings.update { it.copy(showLyrics = false) } }
@@ -42,10 +45,12 @@ class QueueTabletShots : MaterialShots() {
             val morph = remember { PlayerMorph() }
             LaunchedEffect(Unit) { morph.progress.snapTo(1f) }
             CompositionLocalProvider(LocalNavigator provides navigator, LocalPlayerMorph provides morph) {
-                MaterialPlayerScreen(onCollapse = {}, hideArt = { false }, onArt = {}, onToggleFull = {}, isFull = { true })
+                CompositionLocalProvider(LocalTabletQueueLook provides look) {
+                    MaterialPlayerScreen(onCollapse = {}, hideArt = { false }, onArt = {}, onToggleFull = {}, isFull = { true })
+                }
             }
         }
         repeat(20) { Thread.sleep(20); org.robolectric.shadows.ShadowLooper.idleMainLooper(); compose.mainClock.advanceTimeBy(100) }
-        shot("cola_tablet")
+        shot(name)
     }
 }

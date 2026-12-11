@@ -71,11 +71,20 @@ import kotlinx.coroutines.launch
  * cola» for a screen reader.
  */
 @Composable
+/** What the queue's rows sit on (null: the sheet's own colour, as on the phone). */
+internal val LocalQueueRowBackground = androidx.compose.runtime.staticCompositionLocalOf<androidx.compose.ui.graphics.Color?> { null }
+
+/** Proposal (Jorge, 11-dic): the tablet's queue, 1 = as the phone's sheet, 2 = no box, on the player's colour. */
+internal val LocalTabletQueueLook = androidx.compose.runtime.staticCompositionLocalOf { 1 }
+
+@Composable
 fun MaterialQueueSheet(
     state: PlayerUiState,
     onDismiss: () -> Unit,
     /** Shown in place, not as a sheet (the tablet's whole screen, «Cola» beside «Letra»: 3.3.5). */
     inline: Modifier? = null,
+    /** In place, its «Cola» title too (the phone's sheet has it; beside «Letra» the tab says it). */
+    inlineTitle: Boolean = false,
 ) {
     val container = LocalAppContainer.current
     val player = container.player
@@ -144,7 +153,7 @@ fun MaterialQueueSheet(
     }
 
     val body: @Composable androidx.compose.foundation.layout.ColumnScope.(() -> Unit) -> Unit = { close ->
-        if (inline == null) Text("Cola", style = MaterialTheme.typography.headlineSmall, color = scheme.onSurface, modifier = Modifier.padding(bottom = 12.dp))
+        if (inline == null || inlineTitle) Text("Cola", style = MaterialTheme.typography.headlineSmall, color = scheme.onSurface, modifier = Modifier.padding(bottom = 12.dp))
         Row(Modifier.fillMaxWidth().padding(bottom = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             ModeToggle("shuffle", "Aleatorio", on = state.shuffle) { player.setShuffle(!state.shuffle) }
             ModeToggle(
@@ -316,7 +325,7 @@ private fun QueueRow(
         val alpha = if (past) 0.6f else 1f
         Row(
             Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp))
-                .background(if (current) scheme.secondaryContainer else scheme.surfaceContainerLow)
+                .background(if (current) scheme.secondaryContainer else LocalQueueRowBackground.current ?: scheme.surfaceContainerLow)
                 .combinedClickable(
                     role = Role.Button,
                     onClickLabel = if (current) "Volver al reproductor" else "Reproducir",
