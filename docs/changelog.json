@@ -1,6 +1,13 @@
 {
   "versions": [
     {
+      "version": "3.6.73",
+      "date": "2026-12-11",
+      "changes": [
+        { "type": "arreglo", "text": "Letra: las líneas vacías que traen un carácter invisible ya no dejan la vista previa en blanco ni le quitan la línea siguiente; en las pausas sale la línea que viene" }
+      ]
+    },
+    {
       "version": "3.6.72",
       "date": "2026-12-11",
       "changes": [

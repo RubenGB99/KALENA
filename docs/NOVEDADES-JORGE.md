@@ -6,6 +6,10 @@ versión y lo que cambia, sin detalles técnicos.
 
 ## Versiones nuevas
 
+### 3.6.73 — Vista previa de la letra (11-dic)
+- La vista previa ya no se queda en blanco tras algunas líneas ni deja de enseñar la siguiente: esa
+  letra trae líneas «vacías» con un carácter invisible, que Kalena tomaba por texto.
+
 ### 3.6.72 — Cola de la tablet (11-dic)
 - Material, tablet: la cola al lado del reproductor ya es como la del móvil (la opción 1 que
   elegiste): la misma hoja, con el título «Cola», y sin la cajita oscura detrás de cada canción.

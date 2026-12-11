@@ -199,4 +199,27 @@ class KaraokeTest {
         // Only by lines: as always, the last one started.
         assertEquals(1, lyrics.copy(sync = LyricsSync.LINE).previewLineIndex(44_000))
     }
+
+    @Test
+    fun invisibleLinesAreEmptyLines() {
+        // «Oh Na Na» on Jorge's tablet (11-dic): the empty lines carried a zero-width space.
+        val zw = "\u200B"
+        val lyrics = Lyrics(
+            listOf(
+                LyricLine("Yo te quiero para mí na' ma'", 4_600, emptyList()),
+                LyricLine(zw, 6_900, emptyList()),
+                LyricLine("Darte mucha labia está dema'", 9_000, emptyList()),
+                LyricLine(zw, 10_700, emptyList()),
+                LyricLine("Oh-na-na-na", 20_300, emptyList()),
+            ),
+            LyricsSync.LINE, "Jellyfin",
+        )
+        assertFalse(Lyrics.hasWords(zw))
+        assertFalse(Lyrics.hasWords(" \u00A0\uFEFF ♪ … "))
+        assertTrue(Lyrics.hasWords("Oh-na-na-na"))
+        // The invisible line at 10.7 s opens a pause until the next sung line.
+        assertEquals(LyricGap(4, 10_700, 20_300), Lyrics.gapAt(lyrics.gaps(), 12_000))
+        // Between two sung lines without a long silence, no pause.
+        assertEquals(null, Lyrics.gapAt(lyrics.gaps(), 7_500))
+    }
 }

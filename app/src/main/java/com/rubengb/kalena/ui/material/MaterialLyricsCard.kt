@@ -111,7 +111,7 @@ fun MaterialLyricsCard(song: Song, onOpen: () -> Unit, modifier: Modifier = Modi
     val family = if (look == null) GoogleSansFlex else look.family ?: androidx.compose.ui.text.font.FontFamily.Default
     val container = LocalAppContainer.current
     val lyrics = rememberLyricsState(song)
-    val found = (lyrics.result as? LyricsResult.Found)?.lyrics?.takeIf { l -> l.lines.any { it.text.isNotBlank() } }
+    val found = (lyrics.result as? LyricsResult.Found)?.lyrics?.takeIf { l -> l.lines.any { com.rubengb.kalena.domain.model.Lyrics.hasWords(it.text) } }
     val translate by container.translator.enabled.collectAsStateWithLifecycle()
     // Ajustes → Letras, as in Galaxy (3.3.0): «Modo karaoke».
     val karaoke = container.settings.settings.collectAsStateWithLifecycle().value.lyricsKaraoke
@@ -121,7 +121,7 @@ fun MaterialLyricsCard(song: Song, onOpen: () -> Unit, modifier: Modifier = Modi
     LaunchedEffect(found) {
         val l = found ?: return@LaunchedEffect
         val gaps = l.gaps()
-        val firstSung = l.lines.indexOfFirst { it.text.isNotBlank() }.coerceAtLeast(0)
+        val firstSung = l.lines.indexOfFirst { com.rubengb.kalena.domain.model.Lyrics.hasWords(it.text) }.coerceAtLeast(0)
         // Every frame (Rubén, 5-nov): checked every 100 ms, a new line showed up to a tenth late.
         while (true) {
             withFrameNanos { }
@@ -133,7 +133,7 @@ fun MaterialLyricsCard(song: Song, onOpen: () -> Unit, modifier: Modifier = Modi
             // it): the last sung line stays; in a real pause, the one coming, dimmed (as Galaxy's
             // card does with its «•••»).
             val gap = if (l.sync == LyricsSync.NONE) null else com.rubengb.kalena.domain.model.Lyrics.gapAt(gaps, pos)
-            val i = gap?.beforeLine ?: (raw downTo 0).firstOrNull { l.lines[it].text.isNotBlank() } ?: firstSung
+            val i = gap?.beforeLine ?: (raw downTo 0).firstOrNull { com.rubengb.kalena.domain.model.Lyrics.hasWords(l.lines[it].text) } ?: firstSung
             val w = gap != null
             if (i != index || w != waiting) { index = i; waiting = w }
         }
@@ -200,7 +200,7 @@ fun MaterialLyricsCard(song: Song, onOpen: () -> Unit, modifier: Modifier = Modi
                     val out = ArrayList<Triple<String, TextStyle, Int>>()
                     var used = 0
                     fun add(role: Int, text: String, style: TextStyle, maxLines: Int, minSp: Float): Boolean {
-                        if (text.isBlank()) return true
+                        if (!com.rubengb.kalena.domain.model.Lyrics.hasWords(text)) return true
                         var st = style
                         while (true) {
                             val m = measurer.measure(text, st, constraints = androidx.compose.ui.unit.Constraints(maxWidth = widthPx))
@@ -219,7 +219,7 @@ fun MaterialLyricsCard(song: Song, onOpen: () -> Unit, modifier: Modifier = Modi
                     if (!add(0, now, lineStyle, 2, 14f)) add(0, now, lineStyle.copy(fontSize = 14.sp, lineHeight = 18.sp), 4, 14f)
                     val trOk = !translate || add(1, tr.orEmpty(), trStyle, 2, 13f)
                     // The next line with words (empty ones, the ends of lines, left out).
-                    val after = (i + 1 until l.lines.size).firstOrNull { l.lines[it].text.isNotBlank() }
+                    val after = (i + 1 until l.lines.size).firstOrNull { com.rubengb.kalena.domain.model.Lyrics.hasWords(l.lines[it].text) }
                     if (trOk && after != null) add(2, l.lines[after].text, lineStyle, 1, 16f)
                     out
                 }
@@ -237,7 +237,7 @@ fun MaterialLyricsCard(song: Song, onOpen: () -> Unit, modifier: Modifier = Modi
                         val to = targetState.second
                         // Into a pause: the line coming (under the sung one) goes up to the top, as a scroll.
                         val toLine = if (to < 0) -1 - to else to
-                        val next = from >= 0 && toLine > from && (from + 1 until toLine).all { l.lines.getOrNull(it)?.text.isNullOrBlank() }
+                        val next = from >= 0 && toLine > from && (from + 1 until toLine).all { !com.rubengb.kalena.domain.model.Lyrics.hasWords(l.lines.getOrNull(it)?.text.orEmpty()) }
                         // Out of a pause into the line that was waiting (same place): a cross-fade where
                         // it is, never empty in between (the review of 11-dic).
                         val endOfPause = from < 0 && to == -1 - from
