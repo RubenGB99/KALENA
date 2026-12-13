@@ -22,6 +22,7 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.withLock
 
@@ -59,14 +60,9 @@ class WidgetUpdater(
                 .collect { (change, next) ->
                     latest = change
                     latestUpNext = next
-                    if (!hasWidget()) return@collect
-                    try {
-                        refreshLatest()
-                    } catch (e: CancellationException) {
-                        throw e
-                    } catch (_: Exception) {
-                        // Next change.
-                    }
+                    // Never drawn here: a failure while drawing could end this collect, and with it
+                    // every later change from the app (the review of 13-dic).
+                    changed()
                 }
         }
     }
@@ -86,22 +82,60 @@ class WidgetUpdater(
         // The latest one is what is drawn, even if two changes in a row are saved out of order.
         latest = Triple(com.rubengb.kalena.player.MediaItems.song(item), playing, com.rubengb.kalena.player.MediaItems.context(item))
         if (next != null) latestUpNext = next
-        scope.launch {
-            if (!hasWidget()) return@launch
-            try {
-                refreshLatest()
-            } catch (e: CancellationException) {
-                throw e
-            } catch (_: Exception) {
-                // Next change.
+        changed()
+    }
+
+    /**
+     * A change heard: the song and play/pause drawn at once ([quickDraw]), and what waits for the
+     * network after it ([refreshLocked]); a newer change cancels the slow part of the one before
+     * (Jorge, 13-dic, video: the widget stuck on one song with ▶ while others played).
+     */
+    private fun changed() {
+        scope.launch { guarded("dibujar la canción") { if (hasWidget()) quickLock.withLock { quickDraw() } } }
+        slowJob?.cancel()
+        slowJob = scope.launch {
+            guarded("completar el widget") {
+                if (!hasWidget()) return@guarded
+                refreshing.withLock {
+                    val (song, playing, context) = latest ?: return@withLock
+                    refreshLocked(song, playing, context)
+                }
             }
         }
     }
 
-    /** Draws the last change heard, from the app or the service. */
-    private suspend fun refreshLatest() = refreshing.withLock {
-        val (song, playing, context) = latest ?: return@withLock
-        refreshLocked(song, playing, context)
+    @Volatile private var slowJob: kotlinx.coroutines.Job? = null
+    private val quickLock = kotlinx.coroutines.sync.Mutex()
+
+    /** Runs [block]; a failure is noted and never ends who called it (only a real cancellation does). */
+    private suspend fun guarded(what: String, block: suspend () -> Unit) {
+        try {
+            block()
+        } catch (e: CancellationException) {
+            if (!kotlinx.coroutines.currentCoroutineContext().isActive) throw e
+            note(what, e)
+        } catch (e: Exception) {
+            note(what, e)
+        }
+    }
+
+    /** The title, artist, play/pause and «A continuación» of [latest], saved and drawn without waiting for anything. */
+    private suspend fun quickDraw() {
+        val (song, playing, _) = latest ?: return
+        val old = WidgetStore.song(app) ?: if (song == null) return else null
+        if (song == null) {
+            if (old!!.playing) { WidgetStore.saveSong(app, old.copy(playing = false)); redraw() }
+            return
+        }
+        if (old?.id == song.id && old.playing == playing && old.upNext == latestUpNext) return
+        // Another song: no picture until its own is saved, never the one of the song before.
+        if (old?.id != song.id) WidgetStore.coverFile(app).delete()
+        WidgetStore.saveSong(
+            app,
+            (old ?: WidgetStore.Song(song.id, song.title, song.artistLine, playing, KalenaWidget.DEFAULT_COLOUR))
+                .copy(id = song.id, title = song.title, artist = song.artistLine, playing = playing, upNext = latestUpNext, art = if (old?.id == song.id) old.art else null),
+        )
+        redraw()
     }
 
     /** The last change heard (from the app's player or the service), set in the order they come. */
@@ -119,6 +153,7 @@ class WidgetUpdater(
     private suspend fun refreshLocked(song: com.rubengb.kalena.domain.model.Song?, playing: Boolean, context: com.rubengb.kalena.domain.model.PlaybackContext?) {
         if (context?.type == ContextType.PLAYLIST && context.id != null) WidgetStore.usedPlaylist(app, context.id)
         if (song != null) {
+            // Already saved by [quickDraw] with art = null for a new song: its cover is asked below.
             val old = WidgetStore.song(app)
             val kind = when (context?.type) {
                 ContextType.PLAYLIST -> KIND_PLAYLIST
@@ -129,23 +164,24 @@ class WidgetUpdater(
             // The cover the song has now (its tag changes when it is changed in Jellyfin: Jorge's
             // note of 20-oct, point 1, the widget kept the old one while the song was the same).
             val art = song.artwork?.still()?.let { "${it.itemId}:${it.type}:${it.tag}" }
-            val newArt = old?.id != song.id || old.art != art
+            val newArt = old?.id != song.id || old.art != art || !WidgetStore.coverFile(app).exists()
             val sameContext = old != null && old.contextId == contextId && old.contextKind == kind && !(kind == KIND_ALBUM && newArt)
             // A new playlist or album: its cover and colour (asked once, not on every song).
             val newContext = kind != null && (!sameContext || !WidgetStore.contextCoverFile(app).exists())
             val contextArt = if (!newContext) null else when (kind) {
-                KIND_PLAYLIST -> library.playlists().firstOrNull { it.id == contextId }?.artwork
+                KIND_PLAYLIST -> slow { library.playlists().firstOrNull { it.id == contextId }?.artwork }
                 else -> song.artwork
             }
             // The colour of what the widget shows big: the playlist's or album's cover, or the song's.
             val colour = when {
                 kind != null && !newContext -> old!!.colour
-                kind != null -> coverColour(contextArt ?: song.artwork)
+                kind != null -> slow { coverColour(contextArt ?: song.artwork) } ?: old?.colour ?: KalenaWidget.DEFAULT_COLOUR
                 !newArt && old?.contextKind == null -> old!!.colour
-                else -> coverColour(song.artwork)
+                else -> slow { coverColour(song.artwork) } ?: old?.colour ?: KalenaWidget.DEFAULT_COLOUR
             }
-            if (newArt) saveCover(song.artwork)
-            if (newContext) saveCover(contextArt, WidgetStore.contextCoverFile(app))
+            // Not saved in time: no picture rather than the one of the song before (it is asked again next time).
+            if (newArt && slow { saveCover(song.artwork) } == null) WidgetStore.coverFile(app).delete()
+            if (newContext && slow { saveCover(contextArt, WidgetStore.contextCoverFile(app)) } == null) WidgetStore.contextCoverFile(app).delete()
             WidgetStore.saveSong(
                 app,
                 WidgetStore.Song(song.id, song.title, song.artistLine, playing, colour, kind, contextId, context?.title?.takeIf { kind != null }, art, latestUpNext),
@@ -155,15 +191,39 @@ class WidgetUpdater(
             WidgetStore.song(app)?.let { WidgetStore.saveSong(app, it.copy(playing = false)) }
         }
         // Its playlists unreachable (no network) never leaves the widget showing the old state.
-        try {
-            refreshPlaylists()
-        } catch (e: CancellationException) {
-            throw e
-        } catch (_: Exception) {
-        }
-        // Once per change, for a widget Glance keeps alive (see [WidgetStore.changes]); updateAll for the rest.
+        slow { refreshPlaylists() }
+        redraw()
+    }
+
+    /** Once per change, for a widget Glance keeps alive (see [WidgetStore.changes]); updateAll for the rest. */
+    private suspend fun redraw() {
         WidgetStore.changes.update { it + 1 }
-        KalenaWidget().updateAll(app)
+        val done = kotlinx.coroutines.withTimeoutOrNull(SLOW_MS) { guarded("no se pudo dibujar") { KalenaWidget().updateAll(app) } }
+        if (done == null) note("dibujar tardó más de ${SLOW_MS / 1000} s", null)
+    }
+
+    /**
+     * Something that waits for Jellyfin or the pictures: at most [SLOW_MS], and a failure only skips
+     * it. Before, one that never answered held [refreshing] and with it every later change: the
+     * widget stayed on one song until Kalena was closed.
+     */
+    private suspend fun <T> slow(block: suspend () -> T): T? =
+        kotlinx.coroutines.withTimeoutOrNull(SLOW_MS) {
+            try {
+                block()
+            } catch (e: CancellationException) {
+                if (!kotlinx.coroutines.currentCoroutineContext().isActive) throw e
+                note("falló un paso", e)
+                null
+            } catch (e: Exception) {
+                note("falló un paso", e)
+                null
+            }
+        }
+
+    /** In the sound log (Ajustes), so the next time it fails we see why. */
+    private fun note(what: String, e: Throwable?) {
+        runCatching { (app as? com.rubengb.kalena.KalenaApp)?.container?.soundLog?.add("🧩 widget: $what${e?.let { " (${it.javaClass.simpleName}: ${it.message?.take(80)})" }.orEmpty()}") }
     }
 
     /** A widget was just put on the screen: fill it at once. */
@@ -172,7 +232,7 @@ class WidgetUpdater(
             runCatching {
                 playlistsAt = 0L
                 if (latest == null) player.state.value.let { latest = Triple(it.current, it.isPlaying, it.currentContext) }
-                refreshLatest()
+                changed()
             }
         }
     }
@@ -228,5 +288,7 @@ class WidgetUpdater(
         private const val COVER_PX = 256
         private const val PLAYLIST_PX = 160
         private const val PLAYLISTS_EVERY_MS = 10 * 60_000L
+        /** How long a step of the widget may wait for the network or for Android. */
+        private const val SLOW_MS = 10_000L
     }
 }

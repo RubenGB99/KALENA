@@ -6,6 +6,10 @@ versión y lo que cambia, sin detalles técnicos.
 
 ## Versiones nuevas
 
+### 3.6.74 — Widget (13-dic)
+- El widget ya no se queda colgado en una canción: el título y el play/pausa cambian al momento, y la
+  portada y el color llegan después sin poder atascarlo. Si algo falla, queda en el registro del sonido.
+
 ### 3.6.73 — Vista previa de la letra (11-dic)
 - La vista previa ya no se queda en blanco tras algunas líneas ni deja de enseñar la siguiente: esa
   letra trae líneas «vacías» con un carácter invisible, que Kalena tomaba por texto.
