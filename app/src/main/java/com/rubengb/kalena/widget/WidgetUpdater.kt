@@ -120,6 +120,17 @@ class WidgetUpdater(
         if (context?.type == ContextType.PLAYLIST && context.id != null) WidgetStore.usedPlaylist(app, context.id)
         if (song != null) {
             val old = WidgetStore.song(app)
+            // The song and play/pause at once (Jorge, 13-dic, video: the widget stuck on an old song
+            // with ▶ while others played): what can wait for the network (cover, colour, the
+            // playlist's cover) comes after, each with a time limit, and never holds this one back.
+            if (old?.id != song.id || old.playing != playing || old.upNext != latestUpNext) {
+                WidgetStore.saveSong(
+                    app,
+                    (old ?: WidgetStore.Song(song.id, song.title, song.artistLine, playing, KalenaWidget.DEFAULT_COLOUR))
+                        .copy(id = song.id, title = song.title, artist = song.artistLine, playing = playing, upNext = latestUpNext, art = if (old?.id == song.id) old.art else null),
+                )
+                redraw()
+            }
             val kind = when (context?.type) {
                 ContextType.PLAYLIST -> KIND_PLAYLIST
                 ContextType.ALBUM -> KIND_ALBUM
@@ -129,23 +140,24 @@ class WidgetUpdater(
             // The cover the song has now (its tag changes when it is changed in Jellyfin: Jorge's
             // note of 20-oct, point 1, the widget kept the old one while the song was the same).
             val art = song.artwork?.still()?.let { "${it.itemId}:${it.type}:${it.tag}" }
-            val newArt = old?.id != song.id || old.art != art
+            val newArt = old?.id != song.id || old.art != art || !WidgetStore.coverFile(app).exists()
             val sameContext = old != null && old.contextId == contextId && old.contextKind == kind && !(kind == KIND_ALBUM && newArt)
             // A new playlist or album: its cover and colour (asked once, not on every song).
             val newContext = kind != null && (!sameContext || !WidgetStore.contextCoverFile(app).exists())
             val contextArt = if (!newContext) null else when (kind) {
-                KIND_PLAYLIST -> library.playlists().firstOrNull { it.id == contextId }?.artwork
+                KIND_PLAYLIST -> slow { library.playlists().firstOrNull { it.id == contextId }?.artwork }
                 else -> song.artwork
             }
             // The colour of what the widget shows big: the playlist's or album's cover, or the song's.
             val colour = when {
                 kind != null && !newContext -> old!!.colour
-                kind != null -> coverColour(contextArt ?: song.artwork)
+                kind != null -> slow { coverColour(contextArt ?: song.artwork) } ?: old?.colour ?: KalenaWidget.DEFAULT_COLOUR
                 !newArt && old?.contextKind == null -> old!!.colour
-                else -> coverColour(song.artwork)
+                else -> slow { coverColour(song.artwork) } ?: old?.colour ?: KalenaWidget.DEFAULT_COLOUR
             }
-            if (newArt) saveCover(song.artwork)
-            if (newContext) saveCover(contextArt, WidgetStore.contextCoverFile(app))
+            // Not saved in time: no picture rather than the one of the song before (it is asked again next time).
+            if (newArt && slow { saveCover(song.artwork) } == null) WidgetStore.coverFile(app).delete()
+            if (newContext && slow { saveCover(contextArt, WidgetStore.contextCoverFile(app)) } == null) WidgetStore.contextCoverFile(app).delete()
             WidgetStore.saveSong(
                 app,
                 WidgetStore.Song(song.id, song.title, song.artistLine, playing, colour, kind, contextId, context?.title?.takeIf { kind != null }, art, latestUpNext),
@@ -155,15 +167,37 @@ class WidgetUpdater(
             WidgetStore.song(app)?.let { WidgetStore.saveSong(app, it.copy(playing = false)) }
         }
         // Its playlists unreachable (no network) never leaves the widget showing the old state.
-        try {
-            refreshPlaylists()
-        } catch (e: CancellationException) {
-            throw e
-        } catch (_: Exception) {
-        }
-        // Once per change, for a widget Glance keeps alive (see [WidgetStore.changes]); updateAll for the rest.
+        slow { refreshPlaylists() }
+        redraw()
+    }
+
+    /** Once per change, for a widget Glance keeps alive (see [WidgetStore.changes]); updateAll for the rest. */
+    private suspend fun redraw() {
         WidgetStore.changes.update { it + 1 }
-        KalenaWidget().updateAll(app)
+        val done = kotlinx.coroutines.withTimeoutOrNull(SLOW_MS) { runCatching { KalenaWidget().updateAll(app) }.onFailure { if (it is CancellationException) throw it; note("no se pudo dibujar", it) } }
+        if (done == null) note("dibujar tardó más de ${SLOW_MS / 1000} s", null)
+    }
+
+    /**
+     * Something that waits for Jellyfin or the pictures: at most [SLOW_MS], and a failure only skips
+     * it. Before, one that never answered held [refreshing] and with it every later change: the
+     * widget stayed on one song until Kalena was closed.
+     */
+    private suspend fun <T> slow(block: suspend () -> T): T? =
+        kotlinx.coroutines.withTimeoutOrNull(SLOW_MS) {
+            try {
+                block()
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                note("falló un paso", e)
+                null
+            }
+        }
+
+    /** In the sound log (Ajustes), so the next time it fails we see why. */
+    private fun note(what: String, e: Throwable?) {
+        runCatching { (app as? com.rubengb.kalena.KalenaApp)?.container?.soundLog?.add("🧩 widget: $what${e?.let { " (${it.javaClass.simpleName}: ${it.message?.take(80)})" }.orEmpty()}") }
     }
 
     /** A widget was just put on the screen: fill it at once. */
@@ -228,5 +262,7 @@ class WidgetUpdater(
         private const val COVER_PX = 256
         private const val PLAYLIST_PX = 160
         private const val PLAYLISTS_EVERY_MS = 10 * 60_000L
+        /** How long a step of the widget may wait for the network or for Android. */
+        private const val SLOW_MS = 10_000L
     }
 }

@@ -1,6 +1,13 @@
 {
   "versions": [
     {
+      "version": "3.6.74",
+      "date": "2026-12-13",
+      "changes": [
+        { "type": "arreglo", "text": "Widget: ya no se queda colgado en una canción; la canción y el play/pausa se ponen al momento y la portada y el color, después, sin poder bloquearlo; si algo falla queda anotado en el registro del sonido" }
+      ]
+    },
+    {
       "version": "3.6.73",
       "date": "2026-12-11",
       "changes": [
