@@ -329,7 +329,10 @@ ver la lista de comprobación manual más abajo.
   Ahora: la canción, el play/pausa y «A continuación» se guardan y dibujan primero; cada paso lento va
   en `slow {}` (10 s como mucho, un fallo solo se salta) y `updateAll` también con límite; los fallos
   se anotan en el registro del sonido («🧩 widget: …»). Una portada que no se guarda a tiempo se borra
-  en vez de quedar la de la canción anterior. No reproducido: la causa exacta no se ve en el vídeo.
+  en vez de quedar la de la canción anterior. Tras la revisión: el dibujo rápido va fuera del `Mutex`
+  (`quickDraw`), el lento es una tarea que el cambio siguiente cancela, y el `collect` de la app ya no
+  dibuja (una `CancellationException` que no era cancelación de verdad, p. ej. al cerrarse la sesión de
+  Glance, lo terminaba para siempre: candidata más probable). No reproducido: la causa exacta no se ve.
 
 ## 3.6.73 — Líneas «vacías» con un carácter invisible (Jorge, 11-dic, vídeo de «Oh Na Na» en la tablet)
 - Con la 3.6.72 la tarjeta seguía 4 s en blanco tras «Darte mucha labia…» y nunca enseñaba la línea
