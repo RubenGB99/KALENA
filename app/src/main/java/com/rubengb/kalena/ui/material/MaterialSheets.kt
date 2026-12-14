@@ -92,7 +92,7 @@ fun MaterialAddToPlaylist(
                 items(playlists, key = { it.id }) { p ->
                     SheetRow(
                         p.name, p.songCount?.let { com.rubengb.kalena.core.pluralEs(it, "canción", "canciones") }, { onPick(p) },
-                        lead = { Artwork(p.artwork, localPath = p.localCoverPath, contentDescription = null, modifier = Modifier.size(48.dp), size = ArtSize.SMALL, shape = com.rubengb.kalena.ui.theme.KalenaShapes.art, placeholderIcon = androidx.compose.material.icons.Icons.AutoMirrored.Rounded.QueueMusic) },
+                        lead = { Artwork(p.artwork, localPath = p.localCoverPath, contentDescription = null, modifier = Modifier.size(48.dp), size = ArtSize.SMALL, shape = RoundedCornerShape(12.dp), placeholderIcon = androidx.compose.material.icons.Icons.AutoMirrored.Rounded.QueueMusic) },
                         end = { if (p.id in holding) MSym("check_circle", tint = scheme.primary, fill = true) },
                     )
                 }
@@ -157,7 +157,7 @@ fun MaterialArrangePlaylists(playlists: List<Playlist>, onDone: (List<String>) -
                         },
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Artwork(p.artwork, localPath = p.localCoverPath, contentDescription = null, modifier = Modifier.size(48.dp), size = ArtSize.SMALL, shape = com.rubengb.kalena.ui.theme.KalenaShapes.art, placeholderIcon = androidx.compose.material.icons.Icons.AutoMirrored.Rounded.QueueMusic)
+                    Artwork(p.artwork, localPath = p.localCoverPath, contentDescription = null, modifier = Modifier.size(48.dp), size = ArtSize.SMALL, shape = RoundedCornerShape(12.dp), placeholderIcon = androidx.compose.material.icons.Icons.AutoMirrored.Rounded.QueueMusic)
                     Text(p.name, style = MaterialTheme.typography.bodyLarge, color = scheme.onSurface, maxLines = 2, modifier = Modifier.weight(1f).padding(horizontal = 16.dp))
                     Box(
                         Modifier.size(48.dp).then(Modifier.reorderHandle(reorder, p.id, immediate = true))

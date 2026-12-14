@@ -134,11 +134,11 @@ fun CarLibraryScreen(contentPadding: PaddingValues) {
                 val list = albums
                 when {
                     list == null && err != null -> item(key = "error", span = { GridItemSpan(maxLineSpan) }) { ErrorState(err, onRetry = { reload++ }) }
-                    list == null -> items(8, key = { "skb$it" }) { SkeletonBox(Modifier.fillMaxWidth().aspectRatio(1f), KalenaShapes.carArt) }
+                    list == null -> items(8, key = { "skb$it" }) { SkeletonBox(Modifier.fillMaxWidth().aspectRatio(1f), KalenaShapes.art) }
                     list.isEmpty() -> item(key = "empty", span = { GridItemSpan(maxLineSpan) }) { EmptyState("Sin álbumes", "Los álbumes de tu biblioteca aparecerán aquí.") }
                     else -> items(list, key = { "al" + it.id }) { album ->
                         Tile(album.title, album.artists.joinToString(", ") { it.name }, round = false, onClick = { navigator.openAlbum(album.id) }) {
-                            Artwork(album.artwork, null, Modifier.fillMaxSize(), size = ArtSize.MEDIUM, shape = KalenaShapes.carArt, placeholderIcon = Icons.Rounded.Album)
+                            Artwork(album.artwork, null, Modifier.fillMaxSize(), size = ArtSize.MEDIUM, shape = KalenaShapes.art, placeholderIcon = Icons.Rounded.Album)
                         }
                     }
                 }

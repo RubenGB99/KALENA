@@ -222,7 +222,7 @@ fun MaterialRadioScreen(contentPadding: PaddingValues) {
                             // `.rmore`: 84 wide, the logo 76 with 22 corners, «+» 28 in primary at its top right.
                             Box(Modifier.width(84.dp).clickable(role = Role.Button, onClickLabel = "Escuchar") { playStation(s) }.padding(top = 4.dp)) {
                                 Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
-                                    Artwork(Radio.song(s).artwork, contentDescription = null, modifier = Modifier.size(76.dp), size = ArtSize.SMALL, shape = com.rubengb.kalena.ui.theme.KalenaShapes.art, placeholderIcon = Icons.Rounded.Radio, iconBehind = false)
+                                    Artwork(Radio.song(s).artwork, contentDescription = null, modifier = Modifier.size(76.dp), size = ArtSize.SMALL, shape = RoundedCornerShape(22.dp), placeholderIcon = Icons.Rounded.Radio, iconBehind = false)
                                     Text(s.shownName, style = MaterialTheme.typography.labelMedium.copy(fontWeight = androidx.compose.ui.text.font.FontWeight(500)), color = scheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 6.dp))
                                 }
                                 Box(
@@ -303,7 +303,7 @@ private fun Hero(station: RadioStation, cover: com.rubengb.kalena.domain.model.A
         }
         // The small logo only with the song's cover (Jorge, 4-nov): without it the big square is
         // already the logo, so «EN DIRECTO» takes its place, sliding over with the cover's fade.
-        if (coverIn > 0f) Artwork(art, contentDescription = null, modifier = Modifier.padding(start = 20.dp, top = 20.dp).size(44.dp).graphicsLayer { alpha = coverIn; shadowElevation = 6.dp.toPx() * coverIn; shape = com.rubengb.kalena.ui.theme.KalenaShapes.art; clip = true }, size = ArtSize.SMALL, shape = com.rubengb.kalena.ui.theme.KalenaShapes.art, placeholderIcon = Icons.Rounded.Radio, iconBehind = false)
+        if (coverIn > 0f) Artwork(art, contentDescription = null, modifier = Modifier.padding(start = 20.dp, top = 20.dp).size(44.dp).graphicsLayer { alpha = coverIn; shadowElevation = 6.dp.toPx() * coverIn; shape = RoundedCornerShape(12.dp); clip = true }, size = ArtSize.SMALL, shape = RoundedCornerShape(12.dp), placeholderIcon = Icons.Rounded.Radio, iconBehind = false)
         Row(
             Modifier.offset { androidx.compose.ui.unit.IntOffset((54.dp.toPx() * coverIn).roundToInt(), 0) }.padding(start = 20.dp, top = 31.dp).height(22.dp)
                 .then(if (galaxy) Modifier.liquidGlass(RoundedCornerShape(11.dp), state = com.rubengb.kalena.ui.theme.LocalPlayerHaze.current) else Modifier.clip(RoundedCornerShape(11.dp)).background(Color.Black.copy(alpha = 0.35f)))
@@ -317,14 +317,14 @@ private fun Hero(station: RadioStation, cover: com.rubengb.kalena.domain.model.A
         Box(
             // Tablet: bigger (Jorge, 11-nov), 20 from the card's top and right as on the phone.
             Modifier.align(Alignment.TopEnd).padding(end = if (tablet) 24.dp else 20.dp, top = 20.dp).size(cv)
-                .graphicsLayer { shadowElevation = 14.dp.toPx(); shape = com.rubengb.kalena.ui.theme.KalenaShapes.art; clip = true },
+                .graphicsLayer { shadowElevation = 14.dp.toPx(); shape = RoundedCornerShape(22.dp); clip = true },
         ) {
-            Artwork(art, contentDescription = null, modifier = Modifier.fillMaxSize(), size = ArtSize.MEDIUM, shape = com.rubengb.kalena.ui.theme.KalenaShapes.art, placeholderIcon = Icons.Rounded.Radio, iconBehind = false)
+            Artwork(art, contentDescription = null, modifier = Modifier.fillMaxSize(), size = ArtSize.MEDIUM, shape = RoundedCornerShape(22.dp), placeholderIcon = Icons.Rounded.Radio, iconBehind = false)
             lastCover?.let { c ->
                 Artwork(
                     c, contentDescription = null,
                     modifier = Modifier.fillMaxSize().graphicsLayer { alpha = coverIn },
-                    size = ArtSize.MEDIUM, shape = com.rubengb.kalena.ui.theme.KalenaShapes.art, transparentPlaceholder = true,
+                    size = ArtSize.MEDIUM, shape = RoundedCornerShape(22.dp), transparentPlaceholder = true,
                 )
             }
         }
@@ -416,14 +416,12 @@ private fun StationLogo(s: RadioStation, on: Boolean, playing: Boolean, onPlay: 
     val press = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
     val pressed by press.collectIsPressedAsState()
     val ease = androidx.compose.animation.core.tween<androidx.compose.ui.unit.Dp>(300, easing = androidx.compose.animation.core.CubicBezierEasing(0.2f, 0f, 0f, 1f))
-    val pressT by androidx.compose.animation.core.animateFloatAsState(if (pressed) 1f else 0f, androidx.compose.animation.core.tween(300, easing = androidx.compose.animation.core.CubicBezierEasing(0.2f, 0f, 0f, 1f)), label = "logoCorner")
-    // Square logos at the covers' 2 % (Jorge, 14-dic), rounding a little when pressed.
-    val logoShape = com.rubengb.kalena.ui.theme.CoverPressShape(pressT)
+    val corner by androidx.compose.animation.core.animateDpAsState(if (pressed) 36.dp else 24.dp, ease, label = "logoCorner")
     val scale by androidx.compose.animation.core.animateFloatAsState(if (pressed) 0.96f else 1f, androidx.compose.animation.core.tween(300, easing = androidx.compose.animation.core.CubicBezierEasing(0.2f, 0f, 0f, 1f)), label = "logoScale")
     Box(
         modifier.aspectRatio(1f).graphicsLayer { scaleX = scale; scaleY = scale }
-            .then(if (on) Modifier.border(3.dp, scheme.primary, RoundedCornerShape(8.dp)).padding(6.dp) else Modifier)
-            .clip(logoShape)
+            .then(if (on) Modifier.border(3.dp, scheme.primary, RoundedCornerShape(corner + 6.dp)).padding(6.dp) else Modifier)
+            .clip(RoundedCornerShape(corner))
             .combinedClickable(
                 interactionSource = press, indication = androidx.compose.material3.ripple(),
                 role = Role.Button, onClickLabel = "Escuchar", onClick = onPlay,

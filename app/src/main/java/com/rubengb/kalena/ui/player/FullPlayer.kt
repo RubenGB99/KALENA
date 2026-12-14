@@ -737,6 +737,8 @@ fun FullPlayer(
     }
 }
 
+/** Material: the full player's cover corners (prototype: 36). */
+internal val MATERIAL_COVER_CORNER = 36.dp
 
 /** Material: how much the button group shrinks (the tablet's panel and short phones). */
 internal val LocalMaterialControlsScale = androidx.compose.runtime.staticCompositionLocalOf { 1f }
@@ -972,11 +974,12 @@ private fun ArtworkView(
             rotation.animateTo(rotation.value + 360f, tween(9_000, easing = LinearEasing))
         }
     }
-    // Square covers at 2 % in Galaxy and Material (Jorge, 14-dic); the travelling cover is told the
-    // same below, so opening and closing land on exactly this shape.
+    // Material (prototype): the cover's corners are 36 (Expressive's extra-large); the travelling
+    // cover is told the same below, so opening and closing land on exactly this shape.
+    val materialCover = Sonora.visual.material
     val shape = when (look.artworkShape) {
         ArtworkShape.SQUARE -> RoundedCornerShape(4.dp)
-        ArtworkShape.ROUNDED -> KalenaShapes.art
+        ArtworkShape.ROUNDED -> if (materialCover) RoundedCornerShape(MATERIAL_COVER_CORNER) else KalenaShapes.art
         ArtworkShape.CIRCLE -> CircleShape
     }
     val swipe = remember { Animatable(0f) }
@@ -1196,7 +1199,8 @@ private fun ArtworkView(
         val corner = when {
             vinyl || look.artworkShape == ArtworkShape.CIRCLE -> r.width / 2f
             look.artworkShape == ArtworkShape.SQUARE -> with(density) { 4.dp.toPx() }
-            else -> with(density) { com.rubengb.kalena.ui.theme.coverCornerPx(r.width) }
+            materialCover -> with(density) { MATERIAL_COVER_CORNER.toPx() }
+            else -> minOf(r.width * 0.12f, with(density) { 28.dp.toPx() })
         }
         val shadow = if (!look.artworkShadow) 0f else with(density) { (if (vinyl) 28.dp else ART_SHADOW).toPx() }
         if (docked != null) {

@@ -201,7 +201,7 @@ fun MaterialMiniPlayer(
     val corner = lerpDp(20.dp, 18.dp, f)
     val shape = if (cider) RoundedCornerShape(50) else RoundedCornerShape(corner)
     val artSize = if (cider) lerpDp(44.dp, 48.dp, k) else lerpDp(48.dp, 40.dp, f)
-    val artShape = if (cider) remember { MorphShape(androidx.graphics.shapes.Morph(CiderShapes.miniCover, ExpressiveShapes.cookie12)) { collapse().coerceIn(0f, 1f) } } else com.rubengb.kalena.ui.theme.KalenaShapes.art
+    val artShape = if (cider) remember { MorphShape(androidx.graphics.shapes.Morph(CiderShapes.miniCover, ExpressiveShapes.cookie12)) { collapse().coerceIn(0f, 1f) } } else RoundedCornerShape(12.dp)
     val fadeOf: (Float) -> Float = { x -> 1f - (abs(x) / with(density) { 180.dp.toPx() }).coerceIn(0f, 1f) * 0.8f }
 
     val interactive = if (ghost) Modifier.clearAndSetSemantics {} else Modifier
@@ -357,7 +357,7 @@ fun MaterialMiniPlayer(
                     contentDescription = null,
                     modifier = Modifier.fillMaxSize().graphicsLayer { translationX = artX.value; alpha = artA.value },
                     size = ArtSize.SMALL,
-                    shape = if (cider) androidx.compose.ui.graphics.RectangleShape else com.rubengb.kalena.ui.theme.KalenaShapes.art,
+                    shape = if (cider) androidx.compose.ui.graphics.RectangleShape else RoundedCornerShape(12.dp),
                     placeholderIcon = if (radio) Icons.Rounded.Radio else Icons.Rounded.MusicNote,
                     iconBehind = !radio,
                     onPicture = if (ghost) null else { d -> morph.miniPicture = d; morph.miniPictureOf = radioCover ?: song.artwork },

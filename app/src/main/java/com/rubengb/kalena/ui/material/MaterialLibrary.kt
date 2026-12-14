@@ -654,7 +654,7 @@ fun MaterialLibraryScreen(
                             title = if (!isList || names.nameBelow) p.name else "",
                             subtitle = if (!isList || names.countBelow) p.count?.let { "$it ${if (it == 1) "canción" else "canciones"}" } ?: "Playlist" else "",
                             pinned = pinned, downloaded = down,
-                            cover = { m -> if (p.playlist == null) FavoritesCover(m) else Artwork(p.playlist.artwork, contentDescription = null, modifier = m, size = ArtSize.MEDIUM, shape = com.rubengb.kalena.ui.theme.KalenaShapes.art, localPath = p.playlist.localCoverPath, placeholderIcon = androidx.compose.material.icons.Icons.AutoMirrored.Rounded.QueueMusic, mark = com.rubengb.kalena.ui.components.CoverMark(p.name)) },
+                            cover = { m -> if (p.playlist == null) FavoritesCover(m) else Artwork(p.playlist.artwork, contentDescription = null, modifier = m, size = ArtSize.MEDIUM, shape = RoundedCornerShape(20.dp), localPath = p.playlist.localCoverPath, placeholderIcon = androidx.compose.material.icons.Icons.AutoMirrored.Rounded.QueueMusic, mark = com.rubengb.kalena.ui.components.CoverMark(p.name)) },
                             onOpen = { if (p.id == FAVORITES_ID) navigator.openFavoriteSongs() else navigator.openPlaylist(p.id) },
                             // Jorge, 9-nov: no ⋮ on playlists (Kalena's K is in that corner); its menu
                             // (with «Fijar arriba») opens on a long press — with «A mano», the long
@@ -835,7 +835,7 @@ private fun AlbumCell(
     var menu by remember { mutableStateOf(false) }
     CoverCard(
         title = title, subtitle = subtitle.orEmpty(), pinned = pinned, downloaded = downloaded,
-        cover = { m -> Artwork(art, contentDescription = null, modifier = m, size = ArtSize.MEDIUM, shape = com.rubengb.kalena.ui.theme.KalenaShapes.art, localPath = local, placeholderIcon = androidx.compose.material.icons.Icons.Rounded.Album, animate = animate, paused = paused) },
+        cover = { m -> Artwork(art, contentDescription = null, modifier = m, size = ArtSize.MEDIUM, shape = RoundedCornerShape(20.dp), localPath = local, placeholderIcon = androidx.compose.material.icons.Icons.Rounded.Album, animate = animate, paused = paused) },
         onOpen = { navigator.openAlbum(id) },
         onLong = { longPin(pinOf("album", id, title, art, local)) },
         onMore = { menu = true },
@@ -981,9 +981,7 @@ private fun PinTile(p: LibraryPins.Pin, pop: Boolean, onOpen: () -> Unit, onLong
     val round = p.kind == "artist"
     val press = remember { MutableInteractionSource() }
     val pressed by press.collectIsPressedAsState()
-    val pressT by androidx.compose.animation.core.animateFloatAsState(if (pressed) 1f else 0f, tween(300, easing = StandardEasing), label = "pinCorner")
-    // Square covers at Apple Music's 2 % (Jorge, 14-dic), still rounding a little when pressed.
-    val coverShape = if (round) androidx.compose.foundation.shape.CircleShape else com.rubengb.kalena.ui.theme.CoverPressShape(pressT)
+    val corner by animateDpAsState(if (round) 42.dp else if (pressed) 32.dp else 20.dp, tween(300, easing = StandardEasing), label = "pinCorner")
     val appear = remember { Animatable(if (pop) 0f else 1f) }
     LaunchedEffect(pop) { if (pop && appear.value < 1f) appear.animateTo(1f, tween(420, easing = CubicBezierEasing(0.34f, 1.56f, 0.64f, 1f))) }
     Column(
@@ -993,8 +991,8 @@ private fun PinTile(p: LibraryPins.Pin, pop: Boolean, onOpen: () -> Unit, onLong
             .semantics(mergeDescendants = true) { contentDescription = "${p.title}, fijado" },
     ) {
         Box(Modifier.size(84.dp)) {
-            if (p.id == FAVORITES_ID) FavoritesCover(Modifier.fillMaxSize().clip(coverShape))
-            else Artwork(p.artwork, contentDescription = null, modifier = Modifier.fillMaxSize().clip(coverShape), size = ArtSize.SMALL, shape = coverShape, localPath = p.localPath, monogram = if (round) p.title else null, mark = if (p.kind == "playlist") com.rubengb.kalena.ui.components.CoverMark(p.title) else null)
+            if (p.id == FAVORITES_ID) FavoritesCover(Modifier.fillMaxSize().clip(RoundedCornerShape(corner)))
+            else Artwork(p.artwork, contentDescription = null, modifier = Modifier.fillMaxSize().clip(RoundedCornerShape(corner)), size = ArtSize.SMALL, shape = RoundedCornerShape(corner), localPath = p.localPath, monogram = if (round) p.title else null, mark = if (p.kind == "playlist") com.rubengb.kalena.ui.components.CoverMark(p.title) else null)
             Box(
                 // Top left (Jorge, 11-nov): the top right is the K's.
                 Modifier.align(Alignment.TopStart).offset(x = 4.dp, y = 4.dp).size(22.dp).clip(CircleShape).background(scheme.surface.copy(alpha = 0.75f)),
@@ -1046,15 +1044,14 @@ internal fun CoverCard(
     val scheme = MaterialTheme.colorScheme
     val press = remember { MutableInteractionSource() }
     val pressed by press.collectIsPressedAsState()
-    val pressT by androidx.compose.animation.core.animateFloatAsState(if (pressed) 1f else 0f, tween(300, easing = StandardEasing), label = "cardCorner")
-    val coverShape = com.rubengb.kalena.ui.theme.CoverPressShape(pressT)
+    val corner by animateDpAsState(if (pressed) 32.dp else 20.dp, tween(300, easing = StandardEasing), label = "cardCorner")
     Column(
         // The whole card travels with its cover when its page opens or goes back (3.3.3).
         Modifier.cardShell().fillMaxWidth()
             .then(if (tint != null) Modifier.clip(RoundedCornerShape(TINTED_CORNER)).background(tint).padding(TINTED_PAD) else Modifier)
             .combinedClickable(interactionSource = press, indication = null, role = Role.Button, onClick = onOpen, onLongClickLabel = if (onLong == null) null else if (pinned) "Desfijar" else "Fijar arriba", onLongClick = onLong),
     ) {
-        Box(Modifier.fillMaxWidth().aspectRatio(1f).clip(coverShape).background(scheme.surfaceContainerHigh)) {
+        Box(Modifier.fillMaxWidth().aspectRatio(1f).clip(RoundedCornerShape(corner)).background(scheme.surfaceContainerHigh)) {
             cover(Modifier.fillMaxSize())
             if (more) {
                 // Rubén, 11-nov, 00:25-00:35: no circle with its shadow over the cover; a soft dark

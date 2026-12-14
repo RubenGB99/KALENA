@@ -36,44 +36,13 @@ class AdaptiveRoundedShape(
     override fun hashCode(): Int = (fraction.hashCode() * 31 + min.hashCode()) * 31 + max.hashCode()
 }
 
-/** [KalenaShapes.art]'s corner, in px, for a cover [sidePx] wide (for what draws a cover's corner by hand). */
-fun Density.coverCornerPx(sidePx: Float): Float =
-    (sidePx * KalenaShapes.COVER_CORNER).coerceIn(2.dp.toPx(), 40.dp.toPx())
-
-/**
- * A square cover being pressed (Material's cards): [KalenaShapes.art]'s corner at rest, [pressed]
- * fully pressed ([t] from 0 to 1), so the cover keeps its 2 % corner and still answers the finger.
- */
-@Immutable
-class CoverPressShape(private val t: Float, private val pressed: Dp = 16.dp) : Shape {
-    override fun createOutline(size: Size, layoutDirection: LayoutDirection, density: Density): Outline {
-        val rest = density.coverCornerPx(size.minDimension)
-        val r = rest + (with(density) { pressed.toPx() } - rest) * t
-        return Outline.Rounded(RoundRect(size.toRect(), CornerRadius(r)))
-    }
-
-    override fun equals(other: Any?): Boolean = other is CoverPressShape && other.t == t && other.pressed == pressed
-    override fun hashCode(): Int = t.hashCode() * 31 + pressed.hashCode()
-}
-
 /**
  * Kalena's shape system (rounded, pill-like surfaces in the spirit of modern Android skins).
  * Every screen takes its radii from here so cards, covers and panels stay consistent.
  */
 object KalenaShapes {
-    /**
-     * Square covers of any size (albums, songs, playlists, mixes, stations, player), in Galaxy and
-     * Material: corners of 2 % of their side, as Apple Music's (Jorge, 14-dic: «las carátulas con las
-     * esquinas más cuadradas», measured on his capture: 21 px on a 1050 px cover); never under 2 dp.
-     * They were 12 % (8–28 dp) in Galaxy and 10–36 dp in Material.
-     */
-    val art: Shape = AdaptiveRoundedShape(fraction = COVER_CORNER, min = 2.dp, max = 40.dp)
-
-    /** [art]'s fraction, for what draws a cover's corner by hand (the travelling cover of a transition). */
-    const val COVER_CORNER = 0.02f
-
-    /** Coche keeps its covers as they were (it is not touched unless asked). */
-    val carArt: Shape = AdaptiveRoundedShape(fraction = 0.12f, min = 8.dp, max = 28.dp)
+    /** Covers of any size (albums, songs, playlists, mixes, player). */
+    val art: Shape = AdaptiveRoundedShape(fraction = 0.12f, min = 8.dp, max = 28.dp)
 
     /** Large grouped containers (settings groups, profile panels, info cards). */
     val CONTAINER_RADIUS = 28.dp

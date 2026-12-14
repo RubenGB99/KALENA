@@ -416,7 +416,7 @@ private fun RecentChip(item: RecentSearches.Item, onClick: () -> Unit, onRemove:
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Spacer(Modifier.width(4.dp))
-        Artwork(item.artwork, contentDescription = null, modifier = Modifier.size(26.dp), size = ArtSize.SMALL, shape = if (item.kind == "artist") CircleShape else com.rubengb.kalena.ui.theme.KalenaShapes.art, monogram = if (item.kind == "artist") item.title else null)
+        Artwork(item.artwork, contentDescription = null, modifier = Modifier.size(26.dp), size = ArtSize.SMALL, shape = if (item.kind == "artist") CircleShape else RoundedCornerShape(6.dp), monogram = if (item.kind == "artist") item.title else null)
         Text(item.title, style = MaterialTheme.typography.labelLarge, color = scheme.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(start = 8.dp).widthIn(max = 160.dp))
         Box(Modifier.size(32.dp).clip(CircleShape).clickable(role = Role.Button, onClick = onRemove).semantics { contentDescription = "Quitar ${item.title}" }, contentAlignment = Alignment.Center) {
             Icon(Icons.Rounded.Close, contentDescription = null, tint = scheme.onSurfaceVariant, modifier = Modifier.size(18.dp))
@@ -497,7 +497,7 @@ private fun TopHit(art: com.rubengb.kalena.domain.model.ArtworkRef?, kind: Strin
         Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp).clip(RoundedCornerShape(24.dp)).background(scheme.surfaceContainer).clickable(role = Role.Button, onClick = onClick).padding(12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Artwork(art, contentDescription = null, modifier = Modifier.size(72.dp), size = ArtSize.SMALL, shape = if (round) CircleShape else com.rubengb.kalena.ui.theme.KalenaShapes.art, monogram = if (round) title else null)
+        Artwork(art, contentDescription = null, modifier = Modifier.size(72.dp), size = ArtSize.SMALL, shape = if (round) CircleShape else RoundedCornerShape(12.dp), monogram = if (round) title else null)
         Column(Modifier.weight(1f).padding(horizontal = 14.dp)) {
             Text(kind.uppercase(), style = MaterialTheme.typography.labelSmall, color = scheme.primary)
             Text(title, style = MaterialTheme.typography.headlineSmall, color = scheme.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -514,7 +514,7 @@ private fun TopHit(art: com.rubengb.kalena.domain.model.ArtworkRef?, kind: Strin
 private fun Tile(art: com.rubengb.kalena.domain.model.ArtworkRef?, title: String, subtitle: String?, round: Boolean, onClick: () -> Unit) {
     val scheme = MaterialTheme.colorScheme
     Column(Modifier.width(132.dp).clickable(role = Role.Button, onClick = onClick)) {
-        Artwork(art, contentDescription = null, modifier = Modifier.size(132.dp), size = ArtSize.MEDIUM, shape = if (round) CircleShape else com.rubengb.kalena.ui.theme.KalenaShapes.art, monogram = if (round) title else null)
+        Artwork(art, contentDescription = null, modifier = Modifier.size(132.dp), size = ArtSize.MEDIUM, shape = if (round) CircleShape else RoundedCornerShape(16.dp), monogram = if (round) title else null)
         Text(title, style = MaterialTheme.typography.titleSmall, color = scheme.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 8.dp))
         if (subtitle != null) Text(subtitle, style = MaterialTheme.typography.bodySmall, color = scheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }

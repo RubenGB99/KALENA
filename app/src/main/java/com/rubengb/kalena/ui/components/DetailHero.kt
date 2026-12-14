@@ -406,7 +406,7 @@ private fun ColumnScope.HeroTexts(
 /** The header's cover: Material's 28 corners (prototype), Kalena's adaptive ones otherwise. */
 @Composable
 private fun heroShape(circular: Boolean): androidx.compose.ui.graphics.Shape =
-    if (circular) CircleShape else KalenaShapes.art
+    if (circular) CircleShape else if (Sonora.visual.material) RoundedCornerShape(28.dp) else KalenaShapes.art
 
 @Composable
 fun PlayButton(onClick: () -> Unit, label: String = "Reproducir", enabled: Boolean = true, containerColor: Color = Color.White, modifier: Modifier = Modifier) {

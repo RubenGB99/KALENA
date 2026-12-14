@@ -120,7 +120,7 @@ fun CarNowPlayingScreen(contentPadding: PaddingValues) {
                     contentDescription = "Portada de ${song.title}",
                     modifier = Modifier.size(art),
                     size = ArtSize.LARGE,
-                    shape = KalenaShapes.carArt,
+                    shape = KalenaShapes.art,
                 )
                 Spacer(Modifier.width(40.dp))
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.Center) {
@@ -373,7 +373,7 @@ internal fun CarRow(
             contentDescription = null,
             modifier = Modifier.size(ROW - 24.dp),
             size = ArtSize.MEDIUM,
-            shape = KalenaShapes.carArt,
+            shape = KalenaShapes.art,
             placeholderIcon = placeholder,
             mark = mark,
         )

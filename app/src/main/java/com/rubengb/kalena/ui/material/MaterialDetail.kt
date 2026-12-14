@@ -1,6 +1,5 @@
 package com.rubengb.kalena.ui.material
 
-import com.rubengb.kalena.ui.theme.coverCornerPx
 import coil3.compose.asPainter
 import androidx.compose.ui.draw.blur
 import androidx.compose.animation.core.animateTo
@@ -373,7 +372,9 @@ fun MaterialCollectionPage(
             content = {
                 // 0: the cover. Its corner for its width (28 big, 8 in the bar), for a page closing onto it.
                 androidx.compose.runtime.CompositionLocalProvider(com.rubengb.kalena.ui.navigation.LocalHeroCorner provides { w ->
-                    with(density) { coverCornerPx(w) }
+                    val big = with(density) { coverDp.dp.toPx() }
+                    val small = with(density) { 36.dp.toPx() }
+                    with(density) { lerpF(28f, 8f, clamp01((big - w) / (big - small))).dp.toPx() }
                 }) {
                 Box(Modifier.clearAndSetSemantics {}) {
                     if (favoritesCover) FavoritesArt(Modifier.fillMaxSize())
@@ -441,7 +442,8 @@ fun MaterialCollectionPage(
             val ty = lerpF(belowY, besideY, my)
             layout(c.maxWidth, c.maxHeight) {
                 coverP.placeWithLayer(cx.roundToInt(), cy.roundToInt()) {
-                    shape = com.rubengb.kalena.ui.theme.KalenaShapes.art
+                    val r = lerpF(28f, 8f, p).dp.toPx()
+                    shape = RoundedCornerShape(r)
                     clip = true
                     shadowElevation = lerpF(16f, 1f, p).dp.toPx()
                     ambientShadowColor = Color.Black.copy(alpha = 0.4f); spotShadowColor = Color.Black.copy(alpha = 0.4f)
@@ -536,11 +538,11 @@ private fun CollectionSplit(
             ) {
                 Spacer(Modifier.height(with(density) { rect.top.toDp() }))
                 val side = with(density) { rect.width.toDp() }
-                androidx.compose.runtime.CompositionLocalProvider(com.rubengb.kalena.ui.navigation.LocalHeroCorner provides { w -> with(density) { coverCornerPx(w) } }) {
+                androidx.compose.runtime.CompositionLocalProvider(com.rubengb.kalena.ui.navigation.LocalHeroCorner provides { with(density) { 28.dp.toPx() } }) {
                     Box(
                         Modifier.size(side)
                             .graphicsLayer {
-                                shape = com.rubengb.kalena.ui.theme.KalenaShapes.art; clip = true
+                                shape = RoundedCornerShape(28.dp); clip = true
                                 shadowElevation = 16.dp.toPx()
                                 ambientShadowColor = Color.Black.copy(alpha = 0.4f); spotShadowColor = Color.Black.copy(alpha = 0.4f)
                             }
@@ -551,7 +553,7 @@ private fun CollectionSplit(
                             Artwork(cover, contentDescription = null, modifier = Modifier.fillMaxSize(), size = ArtSize.MEDIUM, shape = RoundedCornerShape(0.dp), localPath = localCover)
                             Artwork(cover, contentDescription = null, modifier = Modifier.fillMaxSize(), size = ArtSize.LARGE, shape = RoundedCornerShape(0.dp), localPath = localCover, transparentPlaceholder = true, animate = true)
                             overCover?.invoke(Modifier.fillMaxSize())
-                            if (playlistMark) com.rubengb.kalena.ui.material.MaterialPlaylistMark(cover, localCover, com.rubengb.kalena.ui.theme.KalenaShapes.art)
+                            if (playlistMark) com.rubengb.kalena.ui.material.MaterialPlaylistMark(cover, localCover, RoundedCornerShape(28.dp))
                         }
                     }
                 }
@@ -1144,7 +1146,7 @@ private fun SongColumns(key: String, songs: List<Song>, artistId: String?, below
                         horizontalArrangement = Arrangement.spacedBy(16.dp),
                     ) {
                         Text("${i + 1}", style = MaterialTheme.typography.titleMedium, color = if (now) scheme.primary else scheme.onSurfaceVariant, textAlign = TextAlign.Center, maxLines = 1, softWrap = false, overflow = TextOverflow.Visible, modifier = Modifier.width(20.dp).wrapContentWidth(unbounded = true))
-                        Artwork(s.artwork, contentDescription = null, modifier = Modifier.size(48.dp), size = ArtSize.SMALL, shape = com.rubengb.kalena.ui.theme.KalenaShapes.art)
+                        Artwork(s.artwork, contentDescription = null, modifier = Modifier.size(48.dp), size = ArtSize.SMALL, shape = RoundedCornerShape(12.dp))
                         Column(Modifier.weight(1f)) {
                             // Jorge, 10-nov: long names move instead of «…».
                             com.rubengb.kalena.ui.components.MarqueeText(s.title, MaterialTheme.typography.bodyLarge, if (now) scheme.primary else scheme.onSurface)

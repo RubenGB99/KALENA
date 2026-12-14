@@ -119,7 +119,7 @@ fun AlbumCard(
             ref = album.artwork,
             contentDescription = "Portada de ${album.title}",
             modifier = Modifier.fillMaxWidth().aspectRatio(1f),
-            shape = KalenaShapes.art,
+            shape = if (Sonora.visual.material) RoundedCornerShape(16.dp) else KalenaShapes.art,
         )
         Spacer(Modifier.height(8.dp))
         // Album names in Kalena's own font only in Galaxy; in Inmersivo the app's font (Rubén, 19-oct).
