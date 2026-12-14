@@ -880,7 +880,7 @@ private fun LatestCard(
             contentDescription = null,
             modifier = Modifier.size(88.dp),
             size = ArtSize.MEDIUM,
-            shape = androidx.compose.foundation.shape.RoundedCornerShape(10.dp),
+            shape = com.rubengb.kalena.ui.theme.KalenaShapes.art,
         )
         Spacer(Modifier.width(14.dp))
         Column(Modifier.weight(1f)) {

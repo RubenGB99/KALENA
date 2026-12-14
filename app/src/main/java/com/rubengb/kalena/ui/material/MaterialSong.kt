@@ -107,7 +107,7 @@ fun MaterialSongScreen(
         LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(start = side, end = side, bottom = contentPadding.calculateBottomPadding() + 24.dp)) {
             item(key = "hero") {
                 Column(Modifier.fillMaxWidth().padding(top = 8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                    Artwork(song.artwork, contentDescription = null, modifier = Modifier.size(COVER).clip(RoundedCornerShape(28.dp)), size = ArtSize.LARGE, shape = RoundedCornerShape(28.dp))
+                    Artwork(song.artwork, contentDescription = null, modifier = Modifier.size(COVER).clip(com.rubengb.kalena.ui.theme.KalenaShapes.art), size = ArtSize.LARGE, shape = com.rubengb.kalena.ui.theme.KalenaShapes.art)
                     Text(
                         song.title, style = TextStyle(fontFamily = materialFamily, fontWeight = FontWeight(750), fontSize = 26.sp, lineHeight = 32.sp),
                         color = scheme.onSurface, textAlign = TextAlign.Center, maxLines = 3, overflow = TextOverflow.Ellipsis,

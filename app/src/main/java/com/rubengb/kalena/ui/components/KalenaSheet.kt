@@ -270,7 +270,7 @@ private fun MaterialSheetHeader(header: SheetHeader) {
             is SheetHeader.Picture -> {
                 Artwork(
                     header.ref, localPath = header.localPath, contentDescription = null, modifier = Modifier.size(56.dp), size = ArtSize.SMALL,
-                    shape = if (header.circle) CircleShape else RoundedCornerShape(12.dp), placeholderIcon = header.placeholder, mark = header.mark,
+                    shape = if (header.circle) CircleShape else com.rubengb.kalena.ui.theme.KalenaShapes.art, placeholderIcon = header.placeholder, mark = header.mark,
                     monogram = if (header.circle) header.title else null,
                 )
                 title = header.title

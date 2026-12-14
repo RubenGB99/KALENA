@@ -196,7 +196,7 @@ private fun Collections(
             ) {
                 Artwork(
                     c.artwork, localPath = c.localCover, contentDescription = null,
-                    modifier = Modifier.size(56.dp), size = ArtSize.SMALL, shape = RoundedCornerShape(12.dp),
+                    modifier = Modifier.size(56.dp), size = ArtSize.SMALL, shape = com.rubengb.kalena.ui.theme.KalenaShapes.art,
                     mark = if (c.type == OfflineCollection.Type.PLAYLIST) com.rubengb.kalena.ui.components.CoverMark(c.title) else null,
                 )
                 Column(Modifier.weight(1f)) {

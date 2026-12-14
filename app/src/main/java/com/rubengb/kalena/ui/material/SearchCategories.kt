@@ -95,7 +95,7 @@ private fun SearchCategoryCard(c: SearchCategory, modifier: Modifier, onClick: (
             .clickable(onClick = onClick),
     ) {
         Artwork(
-            c.art, contentDescription = null, size = ArtSize.SMALL, shape = RoundedCornerShape(6.dp),
+            c.art, contentDescription = null, size = ArtSize.SMALL, shape = com.rubengb.kalena.ui.theme.KalenaShapes.art,
             modifier = Modifier.align(Alignment.CenterEnd).padding(end = 0.dp).size(52.dp)
                 .graphicsLayer { rotationZ = 18f; translationX = 10.dp.toPx(); translationY = 8.dp.toPx() },
         )

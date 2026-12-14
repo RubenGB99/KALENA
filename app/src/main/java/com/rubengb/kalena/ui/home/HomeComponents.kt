@@ -314,7 +314,7 @@ private fun MaterialQuickTile(item: QuickItem, playing: Boolean, onClick: () -> 
             modifier = Modifier.size(44.dp),
             size = ArtSize.SMALL,
             // Artists round in the pills too, as Galaxy's (Rubén, 19-nov: «las que salen arriba al principio»).
-            shape = if (item.kind == ContextType.ARTIST) CircleShape else androidx.compose.foundation.shape.RoundedCornerShape(8.dp),
+            shape = if (item.kind == ContextType.ARTIST) CircleShape else com.rubengb.kalena.ui.theme.KalenaShapes.art,
             placeholderIcon = when (item.kind) {
                 ContextType.ARTIST -> Icons.Rounded.Person
                 ContextType.PLAYLIST -> Icons.AutoMirrored.Rounded.QueueMusic

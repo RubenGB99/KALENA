@@ -83,7 +83,7 @@ object MaterialStatsLook : StatsLook {
     }
 
     override val cardShape: Shape = RoundedCornerShape(24.dp)
-    override val coverShape: Shape = AdaptiveRoundedShape(fraction = 0.12f, min = 10.dp, max = 20.dp)
+    override val coverShape: Shape = com.rubengb.kalena.ui.theme.KalenaShapes.art
 
     @Composable override fun Page(title: String, contentPadding: PaddingValues, content: LazyListScope.() -> Unit) {
         val navigator = LocalNavigator.current

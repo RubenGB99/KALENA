@@ -128,7 +128,7 @@ fun MaterialAlbumCard(title: String, subtitle: String?, art: ArtworkRef?, onClic
         Modifier.then(com.rubengb.kalena.ui.navigation.cardShellOrNot()).width(164.dp).clip(RoundedCornerShape(24.dp)).background(tint)
             .clickable(role = Role.Button, onClick = onClick).padding(8.dp).semantics(mergeDescendants = true) {},
     ) {
-        Artwork(art, contentDescription = null, modifier = Modifier.size(148.dp), size = ArtSize.MEDIUM, shape = RoundedCornerShape(18.dp), placeholderIcon = Icons.Rounded.Album)
+        Artwork(art, contentDescription = null, modifier = Modifier.size(148.dp), size = ArtSize.MEDIUM, shape = com.rubengb.kalena.ui.theme.KalenaShapes.art, placeholderIcon = Icons.Rounded.Album)
         Text(title, style = MaterialTheme.typography.titleSmall.copy(fontWeight = androidx.compose.ui.text.font.FontWeight(650)), color = onCard(tint), maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(start = 4.dp, end = 4.dp, top = 10.dp))
         Text(subtitle ?: " ", style = MaterialTheme.typography.bodyMedium, color = onCard(tint, variant = true), maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(start = 4.dp, end = 4.dp, bottom = 4.dp))
     }
@@ -180,7 +180,7 @@ private fun WeekRow(i: Int, s: Song, onPlay: (Int) -> Unit) {
         horizontalArrangement = Arrangement.spacedBy(16.dp),
     ) {
         Text("${i + 1}", style = MaterialTheme.typography.headlineSmall.copy(fontWeight = androidx.compose.ui.text.font.FontWeight(750)), color = scheme.primary, textAlign = TextAlign.Center, modifier = Modifier.width(28.dp))
-        Artwork(s.artwork, contentDescription = null, modifier = Modifier.size(52.dp), size = ArtSize.SMALL, shape = RoundedCornerShape(14.dp))
+        Artwork(s.artwork, contentDescription = null, modifier = Modifier.size(52.dp), size = ArtSize.SMALL, shape = com.rubengb.kalena.ui.theme.KalenaShapes.art)
         Column(Modifier.weight(1f)) {
             Text(s.title, style = MaterialTheme.typography.bodyLarge, color = scheme.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis)
             Text(s.artistLine, style = MaterialTheme.typography.bodyMedium, color = scheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -203,7 +203,7 @@ fun MaterialOnThisDay(day: HomeDay.OnThisDay, onOpen: () -> Unit) {
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(16.dp),
     ) {
-        Artwork(day.art, contentDescription = null, modifier = Modifier.size(112.dp), size = ArtSize.MEDIUM, shape = RoundedCornerShape(22.dp), placeholderIcon = Icons.Rounded.Album)
+        Artwork(day.art, contentDescription = null, modifier = Modifier.size(112.dp), size = ArtSize.MEDIUM, shape = com.rubengb.kalena.ui.theme.KalenaShapes.art, placeholderIcon = Icons.Rounded.Album)
         Column(Modifier.weight(1f)) {
             Text(
                 "${day.year}", style = MaterialTheme.typography.labelLarge.copy(fontWeight = androidx.compose.ui.text.font.FontWeight(700)), color = scheme.onPrimaryContainer,
@@ -302,7 +302,7 @@ private fun MaterialSongCard(s: Song, onPlay: () -> Unit) {
         Modifier.then(com.rubengb.kalena.ui.navigation.cardShellOrNot()).width(164.dp).clip(RoundedCornerShape(24.dp)).background(tint)
                 .songRowClicks(onPlay = onPlay, onMenu = { open = true }).padding(8.dp),
         ) {
-            Artwork(s.artwork, contentDescription = null, modifier = Modifier.size(148.dp), size = ArtSize.MEDIUM, shape = RoundedCornerShape(18.dp))
+            Artwork(s.artwork, contentDescription = null, modifier = Modifier.size(148.dp), size = ArtSize.MEDIUM, shape = com.rubengb.kalena.ui.theme.KalenaShapes.art)
             Text(s.title, style = MaterialTheme.typography.titleSmall.copy(fontWeight = androidx.compose.ui.text.font.FontWeight(650)), color = onCard(tint), maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(start = 4.dp, end = 4.dp, top = 10.dp))
             Text(s.artistLine.ifBlank { " " }, style = MaterialTheme.typography.bodyMedium, color = onCard(tint, variant = true), maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(start = 4.dp, end = 4.dp, bottom = 4.dp))
         }

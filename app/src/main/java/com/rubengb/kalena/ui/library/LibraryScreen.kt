@@ -411,7 +411,7 @@ private fun PinnedRow(onOpen: (LibraryTarget) -> Unit) {
                     com.rubengb.kalena.ui.components.Artwork(
                         p.artwork, contentDescription = null, localPath = p.localPath,
                         modifier = Modifier.fillMaxSize(), size = com.rubengb.kalena.ui.components.ArtSize.SMALL,
-                        shape = if (p.kind == "artist") androidx.compose.foundation.shape.CircleShape else androidx.compose.foundation.shape.RoundedCornerShape(14.dp),
+                        shape = if (p.kind == "artist") androidx.compose.foundation.shape.CircleShape else com.rubengb.kalena.ui.theme.KalenaShapes.art,
                         monogram = if (p.kind == "artist") p.title else null,
                         // A playlist keeps Kalena's frame and K, as everywhere (Jorge, 12-nov).
                         mark = if (p.kind == "playlist") com.rubengb.kalena.ui.components.CoverMark(p.title) else null,

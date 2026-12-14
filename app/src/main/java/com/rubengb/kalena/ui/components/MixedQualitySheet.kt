@@ -48,7 +48,7 @@ fun MixedQualitySheet(songs: List<Song>, files: Map<String, FileAudioInfo>, onDi
                         Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 8.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        Artwork(song.artwork, contentDescription = null, modifier = Modifier.size(44.dp), shape = RoundedCornerShape(6.dp))
+                        Artwork(song.artwork, contentDescription = null, modifier = Modifier.size(44.dp), shape = com.rubengb.kalena.ui.theme.KalenaShapes.art)
                         Spacer(Modifier.width(12.dp))
                         Column(Modifier.weight(1f)) {
                             Text(song.title, style = MaterialTheme.typography.bodyLarge, color = Sonora.colors.textPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis)

@@ -423,7 +423,7 @@ private fun GalaxyRecentChip(item: com.rubengb.kalena.data.search.RecentSearches
         Spacer(Modifier.width(5.dp))
         com.rubengb.kalena.ui.components.Artwork(
             item.artwork, contentDescription = null, modifier = Modifier.size(30.dp), size = com.rubengb.kalena.ui.components.ArtSize.SMALL,
-            shape = if (item.kind == "artist") CircleShape else RoundedCornerShape(8.dp), monogram = if (item.kind == "artist") item.title else null,
+            shape = if (item.kind == "artist") CircleShape else com.rubengb.kalena.ui.theme.KalenaShapes.art, monogram = if (item.kind == "artist") item.title else null,
         )
         Text(item.title, style = MaterialTheme.typography.labelLarge, color = Sonora.colors.textPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(start = 8.dp).widthIn(max = 160.dp))
         Box(Modifier.size(36.dp).clip(CircleShape).clickable(role = Role.Button, onClick = onRemove).semantics { contentDescription = "Quitar ${item.title}" }, contentAlignment = androidx.compose.ui.Alignment.Center) {

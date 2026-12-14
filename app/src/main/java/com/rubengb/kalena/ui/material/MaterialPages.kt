@@ -551,7 +551,7 @@ private fun MaterialPlaylistEditor(songs: List<Song>, vm: PlaylistViewModel, con
                     ) { MSym("do_not_disturb_on", fill = true, tint = scheme.error) }
                     com.rubengb.kalena.ui.components.Artwork(
                         song.artwork, contentDescription = null, modifier = Modifier.size(48.dp),
-                        size = com.rubengb.kalena.ui.components.ArtSize.SMALL, shape = androidx.compose.foundation.shape.RoundedCornerShape(8.dp),
+                        size = com.rubengb.kalena.ui.components.ArtSize.SMALL, shape = com.rubengb.kalena.ui.theme.KalenaShapes.art,
                     )
                     androidx.compose.foundation.layout.Column(Modifier.weight(1f).padding(start = 12.dp)) {
                         androidx.compose.material3.Text(song.title, style = MaterialTheme.typography.bodyLarge, color = scheme.onSurface, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)

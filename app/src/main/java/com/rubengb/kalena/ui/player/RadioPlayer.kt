@@ -241,7 +241,7 @@ private fun StationLogoBig(station: Song, playing: Boolean, side: androidx.compo
             .size(side)
             .onGloballyPositioned { c ->
                 val r = if (docked == null) morph.restRectOf(c) else c.rectInRoot()
-                val corner = minOf(r.width * 0.12f, with(density) { 28.dp.toPx() })
+                val corner = with(density) { com.rubengb.kalena.ui.theme.coverCornerPx(r.width) }
                 if (docked != null) {
                     morph.panelArt = r
                     morph.panelArtCornerPx = corner
@@ -268,8 +268,8 @@ private fun StationLogoBig(station: Song, playing: Boolean, side: androidx.compo
             Artwork(
                 station.artwork, contentDescription = null,
                 modifier = Modifier.align(Alignment.BottomStart).padding(12.dp).size(56.dp)
-                    .graphicsLayer { alpha = coverShown; val k = 0.9f + 0.1f * coverShown; scaleX = k; scaleY = k; shadowElevation = 6.dp.toPx(); shape = androidx.compose.foundation.shape.RoundedCornerShape(16.dp); clip = true },
-                size = ArtSize.SMALL, shape = androidx.compose.foundation.shape.RoundedCornerShape(16.dp), placeholderIcon = Icons.Rounded.Radio,
+                    .graphicsLayer { alpha = coverShown; val k = 0.9f + 0.1f * coverShown; scaleX = k; scaleY = k; shadowElevation = 6.dp.toPx(); shape = com.rubengb.kalena.ui.theme.KalenaShapes.art; clip = true },
+                size = ArtSize.SMALL, shape = com.rubengb.kalena.ui.theme.KalenaShapes.art, placeholderIcon = Icons.Rounded.Radio,
             )
         }
     }
