@@ -1,5 +1,6 @@
 package com.rubengb.kalena.ui.player
 
+import com.rubengb.kalena.ui.theme.coverCornerPx
 import dev.chrisbanes.haze.hazeSource
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.ui.unit.isSpecified
@@ -1196,7 +1197,7 @@ private fun ArtworkView(
         val corner = when {
             vinyl || look.artworkShape == ArtworkShape.CIRCLE -> r.width / 2f
             look.artworkShape == ArtworkShape.SQUARE -> with(density) { 4.dp.toPx() }
-            else -> with(density) { com.rubengb.kalena.ui.theme.coverCornerPx(r.width) }
+            else -> with(density) { coverCornerPx(r.width) }
         }
         val shadow = if (!look.artworkShadow) 0f else with(density) { (if (vinyl) 28.dp else ART_SHADOW).toPx() }
         if (docked != null) {

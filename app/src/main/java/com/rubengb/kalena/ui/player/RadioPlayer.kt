@@ -1,5 +1,6 @@
 package com.rubengb.kalena.ui.player
 
+import com.rubengb.kalena.ui.theme.coverCornerPx
 import com.rubengb.kalena.ui.theme.LocalPlayerHaze
 import com.rubengb.kalena.ui.theme.liquidGlass
 import androidx.compose.animation.AnimatedContent
@@ -241,7 +242,7 @@ private fun StationLogoBig(station: Song, playing: Boolean, side: androidx.compo
             .size(side)
             .onGloballyPositioned { c ->
                 val r = if (docked == null) morph.restRectOf(c) else c.rectInRoot()
-                val corner = with(density) { com.rubengb.kalena.ui.theme.coverCornerPx(r.width) }
+                val corner = with(density) { coverCornerPx(r.width) }
                 if (docked != null) {
                     morph.panelArt = r
                     morph.panelArtCornerPx = corner
