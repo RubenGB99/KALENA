@@ -37,7 +37,6 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
@@ -143,7 +142,7 @@ internal fun LyricsTextDialog(initial: String, title: String, onDismiss: () -> U
                     minLines = 8,
                     maxLines = 14,
                     isError = problem != null,
-                    supportingText = problem?.let { { Text(it) } },
+                    supportingText = if (problem != null) { { Text(problem.orEmpty()) } } else null,
                     modifier = Modifier.fillMaxWidth().padding(top = 12.dp).testTag("lyrics_text_field"),
                 )
             }
@@ -162,6 +161,7 @@ internal fun LyricsTextDialog(initial: String, title: String, onDismiss: () -> U
 @Composable
 internal fun LyricsSearchDialog(song: Song, onDismiss: () -> Unit, onPick: (Lyrics) -> Unit) {
     val container = LocalAppContainer.current
+    val messenger = com.rubengb.kalena.ui.navigation.LocalMessenger.current
     val scope = rememberCoroutineScope()
     var query by remember { mutableStateOf(listOfNotNull(song.primaryArtist?.name ?: song.albumArtist, song.title).joinToString(" ")) }
     var results by remember { mutableStateOf<List<LyricsCandidate>?>(null) }
@@ -205,7 +205,7 @@ internal fun LyricsSearchDialog(song: Song, onDismiss: () -> Unit, onPick: (Lyri
                                         scope.launch {
                                             val lyrics = container.lyrics.fetchOnline(c)
                                             busy = false
-                                            if (lyrics == null) problem = "No se ha podido traer esa letra. Prueba con otra." else onPick(lyrics)
+                                            if (lyrics == null) messenger.show("No se ha podido traer esa letra. Prueba con otra.") else onPick(lyrics)
                                         }
                                     }.padding(vertical = 10.dp),
                                 ) {
@@ -241,7 +241,10 @@ internal fun TapSyncDialog(song: Song, lines: List<LyricLine>, onDismiss: () -> 
     val accent = if (material) scheme.primary else Sonora.colors.accent
     LaunchedEffect(Unit) {
         // From the start, this song alone if another plays.
-        if (container.player.state.value.current?.id == song.id) container.player.seekTo(0L)
+        if (container.player.state.value.current?.id == song.id) {
+            container.player.seekTo(0L)
+            if (!container.player.state.value.isPlaying) container.player.togglePlayPause()
+        }
         else container.player.play(listOf(song), 0, PlaybackContext(ContextType.QUEUE))
         started = true
         while (true) withFrameMillis { position = container.player.currentPositionNow() }
@@ -274,7 +277,7 @@ internal fun TapSyncDialog(song: Song, lines: List<LyricLine>, onDismiss: () -> 
             }
             Spacer(Modifier.weight(1f))
             Box(
-                Modifier.fillMaxWidth().widthIn(max = 480.dp).height(96.dp).clip(RoundedCornerShape(48.dp)).background(accent)
+                Modifier.widthIn(max = 480.dp).fillMaxWidth().height(96.dp).clip(RoundedCornerShape(48.dp)).background(accent)
                     .clickable(enabled = started && i < lines.size, role = Role.Button) {
                         // Never before the one above (a double tap): a tenth after it at least.
                         val t = maxOf(position, (times.lastOrNull() ?: -100L) + 100L)

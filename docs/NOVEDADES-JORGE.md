@@ -6,6 +6,12 @@ versión y lo que cambia, sin detalles técnicos.
 
 ## Versiones nuevas
 
+### 3.6.80 — Letra, negro y esquinas (14-dic)
+- En «Editar letra», una fila de botones: Pegar, Escribir, Buscar (eliges entre varias letras de
+  internet), Sincronizar (tocas «Ahora» al empezar cada línea) y .lrc; y «+» para añadir una línea.
+- Material con «Negro (AMOLED)»: el fondo negro de verdad; el reproductor sigue con sus colores.
+- La carátula grande del reproductor, casi cuadrada como en Apple Music (Galaxy y Material).
+
 ### 3.6.74 — Widget (13-dic)
 - El widget ya no se queda colgado en una canción: el título y el play/pausa cambian al momento, y la
   portada y el color llegan después sin poder atascarlo. Si algo falla, queda en el registro del sonido.

@@ -1,6 +1,15 @@
 {
   "versions": [
     {
+      "version": "3.6.80",
+      "date": "2026-12-14",
+      "changes": [
+        { "type": "novedad", "text": "Editar letra: botones para pegarla del portapapeles, escribirla entera, buscarla en internet (lrc.red y LRCLIB, eligiendo entre varias), sincronizarla tocando «Ahora» mientras suena, subir un .lrc, y «+» para añadir una línea" },
+        { "type": "novedad", "text": "Material: con «Negro (AMOLED)» en Ajustes → Tema, el fondo de la app es negro puro (el reproductor conserva sus colores)" },
+        { "type": "cambio", "text": "Reproductor (Galaxy y Material): la carátula grande con las esquinas casi cuadradas, como Apple Music" }
+      ]
+    },
+    {
       "version": "3.6.74",
       "date": "2026-12-13",
       "changes": [

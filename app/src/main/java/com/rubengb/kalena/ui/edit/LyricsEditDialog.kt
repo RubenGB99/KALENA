@@ -84,13 +84,13 @@ fun LyricsEditDialog(song: Song, onDismiss: () -> Unit, /** As if loaded (pictur
     var editing by remember { mutableStateOf<Int?>(null) }
     var saving by remember { mutableStateOf(false) }
     var leaving by remember { mutableStateOf(false) }
+    val context = androidx.compose.ui.platform.LocalContext.current
     // 3.6.80: lyrics put in by «Pegar», «Escribir», «Buscar» or «Sincronizar» (saved with «Guardar»).
     var replaced by remember { mutableStateOf<Lyrics?>(null) }
     var textDialog by remember { mutableStateOf<Pair<String, String>?>(null) }
     var searching by remember { mutableStateOf(false) }
     var tapSync by remember { mutableStateOf(false) }
     var added by remember { mutableStateOf<Int?>(null) }
-    val clipboard = androidx.compose.ui.platform.LocalClipboardManager.current
 
     LaunchedEffect(song.id) {
         if (shown != null) { original = shown; lines.addAll(EditLine.flatten(shown.lines)); return@LaunchedEffect }
@@ -106,7 +106,6 @@ fun LyricsEditDialog(song: Song, onDismiss: () -> Unit, /** As if loaded (pictur
 
     // «Subir archivo .lrc» (Rubén, 14-oct): a lyrics file from the device, saved in Jellyfin as the
     // song's lyrics; also when the song has none yet.
-    val context = androidx.compose.ui.platform.LocalContext.current
     val pickFile = androidx.activity.compose.rememberLauncherForActivityResult(
         androidx.activity.result.contract.ActivityResultContracts.OpenDocument(),
     ) { uri ->
@@ -171,7 +170,7 @@ fun LyricsEditDialog(song: Song, onDismiss: () -> Unit, /** As if loaded (pictur
                 EditorHeader("Editar letra", song.title, onBack = close, saveEnabled = changed && !saving && lines.any { it.line.text.isNotBlank() }, saving = saving, onSave = save, saveTag = "lyrics_editor_save")
                 LyricsToolRow(
                     onPaste = {
-                        val copied = clipboard.getText()?.text.orEmpty()
+                        val copied = context.getSystemService(android.content.ClipboardManager::class.java)?.primaryClip?.takeIf { it.itemCount > 0 }?.getItemAt(0)?.coerceToText(context)?.toString().orEmpty()
                         if (copied.isBlank()) messenger.show("No hay ninguna letra copiada") else textDialog = "Pegar la letra" to copied
                     },
                     onWrite = { textDialog = "Escribir la letra" to (base?.takeIf { lines.isNotEmpty() }?.let { LrcWriter.write(it.copy(lines = EditLine.fold(lines))) }.orEmpty()) },
@@ -179,7 +178,8 @@ fun LyricsEditDialog(song: Song, onDismiss: () -> Unit, /** As if loaded (pictur
                     onSync = if (lines.any { it.line.text.isNotBlank() }) ({ tapSync = true }) else null,
                     // Any type: Android rarely knows .lrc files by their type.
                     onFile = { pickFile.launch(arrayOf("*/*")) },
-                    enabled = !saving,
+                    // Not while the song's lyrics load: they would land after the new ones.
+                    enabled = !saving && (base != null || loadError != null),
                 )
                 when {
                     loadError != null -> Message(loadError!!)

@@ -101,7 +101,7 @@ class OnlineLyrics(client: OkHttpClient, private val json: Json) {
         }.getOrElse { if (it is CancellationException) throw it; emptyList() }
         if (!reached) return null
         // Timed ones first, lrc.red's (word by word) before LRCLIB's; never twice the same.
-        return (red.take(MAX_CANDIDATES) + lib.take(MAX_CANDIDATES)).sortedBy { if (it.timed) 0 else 1 }
+        return (red.take(MAX_CANDIDATES) + lib.take(MAX_CANDIDATES)).distinctBy { it.source + it.key }.sortedBy { if (it.timed) 0 else 1 }
     }
 
     /** The lyrics of a [candidate] from [search]; null when they cannot be had. */
