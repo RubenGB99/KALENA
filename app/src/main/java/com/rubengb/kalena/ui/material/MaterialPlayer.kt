@@ -1,5 +1,6 @@
 package com.rubengb.kalena.ui.material
 
+import com.rubengb.kalena.ui.theme.playerCoverCornerPx
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.material.icons.rounded.Radio
@@ -348,7 +349,7 @@ fun MaterialPlayerOverlay(
                         val q = p.coerceIn(0f, 1f)
                         // (From the folded mini, a round cover: its Cookie's circle.)
                         val from = if (morph.miniCider) lerpF(12.dp.toPx(), r.width / 2f, morph.miniCollapse) else 12.dp.toPx()
-                        shape = RoundedCornerShape(lerpF(from, 36.dp.toPx(), q) / s)
+                        shape = RoundedCornerShape(lerpF(from, playerCoverCornerPx(big.width), q) / s)
                         clip = true
                         shadowElevation = lerpF(2.dp.toPx(), 16.dp.toPx(), q)
                     },
@@ -862,10 +863,10 @@ private fun coverKey(art: com.rubengb.kalena.domain.model.ArtworkRef?): Any = ar
 private fun CoverBox(art: com.rubengb.kalena.domain.model.ArtworkRef?, side: androidx.compose.ui.unit.Dp, modifier: Modifier, animate: Boolean = false, motion: com.rubengb.kalena.domain.model.Song? = null) {
     Box(
         modifier.size(side)
-            .graphicsLayer { shadowElevation = 16.dp.toPx(); shape = RoundedCornerShape(36.dp); clip = true; ambientShadowColor = Color.Black; spotShadowColor = Color.Black },
+            .graphicsLayer { shadowElevation = 16.dp.toPx(); shape = com.rubengb.kalena.ui.theme.KalenaShapes.playerArt; clip = true; ambientShadowColor = Color.Black; spotShadowColor = Color.Black },
     ) {
         // Animated covers move here, as in Galaxy's player (Jorge, 4-nov: in Material they never did).
-        Artwork(art, contentDescription = null, modifier = Modifier.fillMaxSize(), size = ArtSize.XL, shape = RoundedCornerShape(36.dp), animate = animate)
+        Artwork(art, contentDescription = null, modifier = Modifier.fillMaxSize(), size = ArtSize.XL, shape = com.rubengb.kalena.ui.theme.KalenaShapes.playerArt, animate = animate)
         // Apple Music's moving cover over it, when the album has one (Jorge, 12-nov).
         if (animate && motion != null) androidx.compose.runtime.key(motion.albumId ?: motion.id) {
             com.rubengb.kalena.ui.components.AppleMotionCover(motion, Modifier.fillMaxSize())
@@ -886,7 +887,7 @@ private fun RadioStage(raw: Song, live: String?, side: androidx.compose.ui.unit.
     Box(
         Modifier.size(side)
             .onGloballyPositioned { c -> root.coordinates?.takeIf { it.isAttached }?.let { onArt(it.localBoundingBoxOf(c, clipBounds = false)) } }
-            .graphicsLayer { alpha = if (hideArt()) 0f else 1f; shadowElevation = 16.dp.toPx(); shape = RoundedCornerShape(36.dp); clip = true },
+            .graphicsLayer { alpha = if (hideArt()) 0f else 1f; shadowElevation = 16.dp.toPx(); shape = com.rubengb.kalena.ui.theme.KalenaShapes.playerArt; clip = true },
     ) {
         Artwork(raw.artwork, contentDescription = null, modifier = Modifier.fillMaxSize(), size = ArtSize.XL, shape = RoundedCornerShape(0.dp), placeholderIcon = androidx.compose.material.icons.Icons.Rounded.Radio, iconBehind = false)
         lastCover?.let { c ->

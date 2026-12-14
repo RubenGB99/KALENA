@@ -36,6 +36,10 @@ class AdaptiveRoundedShape(
     override fun hashCode(): Int = (fraction.hashCode() * 31 + min.hashCode()) * 31 + max.hashCode()
 }
 
+/** [KalenaShapes.playerArt]'s corner, in px, for a cover [sidePx] wide. */
+fun Density.playerCoverCornerPx(sidePx: Float): Float =
+    (sidePx * KalenaShapes.PLAYER_COVER_CORNER).coerceIn(2.dp.toPx(), 40.dp.toPx())
+
 /**
  * Kalena's shape system (rounded, pill-like surfaces in the spirit of modern Android skins).
  * Every screen takes its radii from here so cards, covers and panels stay consistent.
@@ -43,6 +47,17 @@ class AdaptiveRoundedShape(
 object KalenaShapes {
     /** Covers of any size (albums, songs, playlists, mixes, player). */
     val art: Shape = AdaptiveRoundedShape(fraction = 0.12f, min = 8.dp, max = 28.dp)
+
+    /**
+     * The player's big cover (and a station's logo there), in Galaxy and Material: corners of 2 % of
+     * its side, as Apple Music's (Jorge, 14-dic: «las carátulas con las esquinas más cuadradas», then
+     * «solo en el reproductor»; measured on his capture: 21 px on a 1050 px cover). It was 12 %
+     * (8–28 dp) in Galaxy and 36 dp in Material.
+     */
+    val playerArt: Shape = AdaptiveRoundedShape(fraction = PLAYER_COVER_CORNER, min = 2.dp, max = 40.dp)
+
+    /** [playerArt]'s fraction, for the travelling cover of a transition (see [playerCoverCornerPx]). */
+    const val PLAYER_COVER_CORNER = 0.02f
 
     /** Large grouped containers (settings groups, profile panels, info cards). */
     val CONTAINER_RADIUS = 28.dp

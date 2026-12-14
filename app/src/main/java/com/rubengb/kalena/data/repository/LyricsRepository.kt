@@ -391,6 +391,12 @@ class LyricsRepository(
         return saveEdited(song, lyrics)
     }
 
+    /** «Buscar en internet» in «Editar letra» (3.6.80): lyrics to choose from; null when nothing could be reached. */
+    suspend fun searchOnline(query: String): List<LyricsCandidate>? = online.search(query)
+
+    /** The lyrics of one of [searchOnline]'s, to edit and save. */
+    suspend fun fetchOnline(candidate: LyricsCandidate): Lyrics? = online.fetch(candidate)
+
     /** Goes up by one when lyrics change by hand (chosen or edited): the screens showing them load them again. */
     val revision: kotlinx.coroutines.flow.StateFlow<Int> get() = _revision
     private val _revision = kotlinx.coroutines.flow.MutableStateFlow(0)

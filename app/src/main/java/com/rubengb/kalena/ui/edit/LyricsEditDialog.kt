@@ -24,6 +24,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material3.AlertDialog
 import com.rubengb.kalena.ui.components.Button
@@ -83,13 +84,20 @@ fun LyricsEditDialog(song: Song, onDismiss: () -> Unit, /** As if loaded (pictur
     var editing by remember { mutableStateOf<Int?>(null) }
     var saving by remember { mutableStateOf(false) }
     var leaving by remember { mutableStateOf(false) }
+    val context = androidx.compose.ui.platform.LocalContext.current
+    // 3.6.80: lyrics put in by «Pegar», «Escribir», «Buscar» or «Sincronizar» (saved with «Guardar»).
+    var replaced by remember { mutableStateOf<Lyrics?>(null) }
+    var textDialog by remember { mutableStateOf<Pair<String, String>?>(null) }
+    var searching by remember { mutableStateOf(false) }
+    var tapSync by remember { mutableStateOf(false) }
+    var added by remember { mutableStateOf<Int?>(null) }
 
     LaunchedEffect(song.id) {
         if (shown != null) { original = shown; lines.addAll(EditLine.flatten(shown.lines)); return@LaunchedEffect }
         val jellyfin = container.lyrics.lyricsFor(song)
         val shown = container.lyrics.better(song, (jellyfin as? LyricsResult.Found)?.lyrics) ?: (jellyfin as? LyricsResult.Found)?.lyrics
         if (shown == null) {
-            loadError = (jellyfin as? LyricsResult.Error)?.error?.message ?: "Esta canción no tiene letra. Puedes subir un archivo .lrc con el botón de arriba."
+            loadError = (jellyfin as? LyricsResult.Error)?.error?.message ?: "Esta canción no tiene letra. Puedes pegarla, escribirla, buscarla en internet o subir un archivo .lrc con los botones de arriba."
         } else {
             original = shown
             lines.addAll(EditLine.flatten(shown.lines))
@@ -98,7 +106,6 @@ fun LyricsEditDialog(song: Song, onDismiss: () -> Unit, /** As if loaded (pictur
 
     // «Subir archivo .lrc» (Rubén, 14-oct): a lyrics file from the device, saved in Jellyfin as the
     // song's lyrics; also when the song has none yet.
-    val context = androidx.compose.ui.platform.LocalContext.current
     val pickFile = androidx.activity.compose.rememberLauncherForActivityResult(
         androidx.activity.result.contract.ActivityResultContracts.OpenDocument(),
     ) { uri ->
@@ -124,8 +131,11 @@ fun LyricsEditDialog(song: Song, onDismiss: () -> Unit, /** As if loaded (pictur
         }
     }
 
-    val changed = original != null && EditLine.fold(lines) != original!!.lines
-    val timed = original?.sync?.let { it != com.rubengb.kalena.domain.model.LyricsSync.NONE } == true
+    val base = replaced ?: original
+    val changed = replaced != null || (original != null && EditLine.fold(lines) != original!!.lines)
+    val timed = base?.sync?.let { it != com.rubengb.kalena.domain.model.LyricsSync.NONE } == true
+    /** New lyrics in the editor (from a tool): shown at once, saved with «Guardar». */
+    val use: (Lyrics) -> Unit = { l -> replaced = l; lines.clear(); lines.addAll(EditLine.flatten(l.lines)); loadError = null }
     val close = { if (changed && !saving) leaving = true else onDismiss() }
 
     Dialog(onDismissRequest = close, properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
@@ -143,7 +153,7 @@ fun LyricsEditDialog(song: Song, onDismiss: () -> Unit, /** As if loaded (pictur
                     .testTag("lyrics_editor"),
             ) {
                 val save: () -> Unit = {
-                    original?.let { base ->
+                    base?.let { base ->
                         saving = true
                         scope.launch {
                             val problem = container.lyrics.saveEdited(song, base.copy(lines = EditLine.fold(lines)))
@@ -157,23 +167,23 @@ fun LyricsEditDialog(song: Song, onDismiss: () -> Unit, /** As if loaded (pictur
                         }
                     }
                 }
-                EditorHeader("Editar letra", song.title, onBack = close, saveEnabled = changed && !saving, saving = saving, onSave = save, saveTag = "lyrics_editor_save") {
-                    androidx.compose.material3.IconButton(
-                        // Any type: Android rarely knows .lrc files by their type.
-                        onClick = { pickFile.launch(arrayOf("*/*")) },
-                        enabled = !saving,
-                        modifier = Modifier.testTag("lyrics_editor_file"),
-                    ) {
-                        androidx.compose.material3.Icon(
-                            androidx.compose.material.icons.Icons.Rounded.UploadFile,
-                            contentDescription = "Subir archivo de letra (.lrc)",
-                            tint = if (Sonora.visual.material) MaterialTheme.colorScheme.onSurfaceVariant else Sonora.colors.textPrimary,
-                        )
-                    }
-                }
+                EditorHeader("Editar letra", song.title, onBack = close, saveEnabled = changed && !saving && lines.any { it.line.text.isNotBlank() }, saving = saving, onSave = save, saveTag = "lyrics_editor_save")
+                LyricsToolRow(
+                    onPaste = {
+                        val copied = context.getSystemService(android.content.ClipboardManager::class.java)?.primaryClip?.takeIf { it.itemCount > 0 }?.getItemAt(0)?.coerceToText(context)?.toString().orEmpty()
+                        if (copied.isBlank()) messenger.show("No hay ninguna letra copiada") else textDialog = "Pegar la letra" to copied
+                    },
+                    onWrite = { textDialog = "Escribir la letra" to (base?.takeIf { lines.isNotEmpty() }?.let { LrcWriter.write(it.copy(lines = EditLine.fold(lines))) }.orEmpty()) },
+                    onSearch = { searching = true },
+                    onSync = if (lines.any { it.line.text.isNotBlank() }) ({ tapSync = true }) else null,
+                    // Any type: Android rarely knows .lrc files by their type.
+                    onFile = { pickFile.launch(arrayOf("*/*")) },
+                    // Not while the song's lyrics load: they would land after the new ones.
+                    enabled = !saving && (base != null || loadError != null),
+                )
                 when {
                     loadError != null -> Message(loadError!!)
-                    original == null -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator(color = Sonora.colors.accent) }
+                    base == null -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator(color = Sonora.colors.accent) }
                     else -> Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
                         LazyColumn(Modifier.widthIn(max = 720.dp).fillMaxSize(), contentPadding = PaddingValues(bottom = 24.dp)) {
                             item {
@@ -214,6 +224,10 @@ fun LyricsEditDialog(song: Song, onDismiss: () -> Unit, /** As if loaded (pictur
                                             )
                                         }
                                     }
+                                    // «Añadir una línea debajo» (3.6.80): empty, written at once.
+                                    if (!entry.coro) IconButton(onClick = { added = EditLine.insertAfter(lines, i, timed); editing = added }) {
+                                        Icon(Icons.Rounded.Add, contentDescription = "Añadir una línea debajo", tint = Sonora.colors.textSecondary)
+                                    }
                                     IconButton(onClick = { lines.removeAt(i); EditLine.normalize(lines) }) {
                                         Icon(Icons.Rounded.Delete, contentDescription = "Borrar la línea", tint = Sonora.colors.textSecondary)
                                     }
@@ -226,9 +240,10 @@ fun LyricsEditDialog(song: Song, onDismiss: () -> Unit, /** As if loaded (pictur
 
             editing?.let { index ->
                 var text by remember(index) { mutableStateOf(lines.getOrNull(index)?.line?.text.orEmpty()) }
+                val dropAdded = { if (added == index && lines.getOrNull(index)?.line?.text.isNullOrBlank()) lines.removeAt(index); added = null; editing = null }
                 AlertDialog(
-                    onDismissRequest = { editing = null },
-                    title = { com.rubengb.kalena.ui.theme.FrostedBackdrop(); Text("Corregir la línea") },
+                    onDismissRequest = dropAdded,
+                    title = { com.rubengb.kalena.ui.theme.FrostedBackdrop(); Text(if (added == index) "Nueva línea" else "Corregir la línea") },
                     text = {
                         OutlinedTextField(
                             value = text,
@@ -240,11 +255,20 @@ fun LyricsEditDialog(song: Song, onDismiss: () -> Unit, /** As if loaded (pictur
                     confirmButton = {
                         TextButton(onClick = {
                             lines.getOrNull(index)?.let { lines[index] = it.copy(line = LrcWriter.retext(it.line, text)) }
-                            editing = null
+                            if (text.isBlank()) dropAdded() else { added = null; editing = null }
                         }) { Text("Aceptar") }
                     },
-                    dismissButton = { TextButton(onClick = { editing = null }) { Text("Cancelar") } },
+                    dismissButton = { TextButton(onClick = dropAdded) { Text("Cancelar") } },
                 )
+            }
+            textDialog?.let { (title, initial) ->
+                LyricsTextDialog(initial, title, onDismiss = { textDialog = null }, onApply = { use(it); textDialog = null })
+            }
+            if (searching) LyricsSearchDialog(song, onDismiss = { searching = false }, onPick = { use(it); searching = false })
+            if (tapSync) {
+                // The lines to time: the sung ones (their background vocals go with them).
+                val sung = EditLine.fold(lines).filter { it.text.isNotBlank() }
+                TapSyncDialog(song, sung, onDismiss = { tapSync = false }, onDone = { use(tappedLyrics(it)); tapSync = false; messenger.show("Listo: revisa la letra y pulsa Guardar") })
             }
             if (leaving) {
                 AlertDialog(
