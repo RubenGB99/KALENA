@@ -59,6 +59,14 @@ fun MarqueeText(text: AnnotatedString, style: TextStyle, color: Color, modifier:
             SyncedMarquee(text, style, color, textModifier, sync, overflow = (width - constraints.maxWidth).toFloat(), fade = fade)
             return@BoxWithConstraints
         }
+        // Still at the start (the wait before it moves) the first letters are not faded: they were
+        // half hidden at rest («I LUV IT», «HE KNOWS», 15-dic review). The left fade comes in as it
+        // starts moving, and stays (the text keeps going round).
+        val leftFade = remember(text) { androidx.compose.animation.core.Animatable(0f) }
+        androidx.compose.runtime.LaunchedEffect(text) {
+            kotlinx.coroutines.delay(MARQUEE_WAIT_MS.toLong())
+            leftFade.animateTo(1f, androidx.compose.animation.core.tween(400))
+        }
         Text(
             text,
             style = style,
@@ -69,8 +77,9 @@ fun MarqueeText(text: AnnotatedString, style: TextStyle, color: Color, modifier:
                 .drawWithContent {
                     drawContent()
                     val f = (fade / size.width).coerceAtMost(0.3f)
+                    val left = Color.Black.copy(alpha = 1f - leftFade.value)
                     drawRect(
-                        Brush.horizontalGradient(0f to Color.Transparent, f to Color.Black, 1f - f to Color.Black, 1f to Color.Transparent),
+                        Brush.horizontalGradient(0f to left, f to Color.Black, 1f - f to Color.Black, 1f to Color.Transparent),
                         blendMode = BlendMode.DstIn,
                     )
                 }
