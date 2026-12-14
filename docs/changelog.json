@@ -1,6 +1,14 @@
 {
   "versions": [
     {
+      "version": "3.6.85",
+      "date": "2026-12-14",
+      "changes": [
+        { "type": "cambio", "text": "Material: la página de artista toma el color del pie de su foto (la foto se funde con él sin corte) y el nombre y los botones un tono claro de ella, también con «Negro (AMOLED)»" },
+        { "type": "arreglo", "text": "Material (tablet): en artistas sin foto ancha, el círculo de la foto sube con la página y el nombre y los botones ya no se montan encima" }
+      ]
+    },
+    {
       "version": "3.6.80",
       "date": "2026-12-14",
       "changes": [

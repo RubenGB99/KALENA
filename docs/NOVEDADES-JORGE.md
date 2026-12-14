@@ -6,6 +6,12 @@ versión y lo que cambia, sin detalles técnicos.
 
 ## Versiones nuevas
 
+### 3.6.85 — Página de artista con color (14-dic)
+- Material: la página de artista toma el color de la parte de abajo de su foto, sin corte, y el nombre
+  y los botones un tono claro de la foto. También con «Negro (AMOLED)».
+- Tablet: en artistas sin foto ancha, la foto redonda sube con la página y ya no se monta encima del
+  nombre ni de los botones.
+
 ### 3.6.80 — Letra, negro y esquinas (14-dic)
 - En «Editar letra», una fila de botones: Pegar, Escribir, Buscar (eliges entre varias letras de
   internet), Sincronizar (tocas «Ahora» al empezar cada línea) y .lrc; y «+» para añadir una línea.
