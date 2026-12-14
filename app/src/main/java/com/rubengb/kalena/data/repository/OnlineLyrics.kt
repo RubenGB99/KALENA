@@ -21,6 +21,20 @@ import okhttp3.Request
 import java.util.concurrent.TimeUnit
 
 /** What a search on the internet gave: lyrics, nothing, or no answer (no connection, a service down). */
+/**
+ * A lyrics found by «Buscar en internet» in «Editar letra» (3.6.80, Jorge, 14-dic): one of several
+ * to choose from. [key] is lrc.red's ISRC; LRCLIB's come with their [text] already.
+ */
+data class LyricsCandidate(
+    val source: String,
+    val title: String,
+    val artist: String,
+    val durationMs: Long?,
+    val timed: Boolean,
+    val key: String,
+    val text: String? = null,
+)
+
 sealed interface OnlineResult {
     data class Found(val lyrics: Lyrics) : OnlineResult
     data object NotFound : OnlineResult
@@ -56,6 +70,50 @@ class OnlineLyrics(client: OkHttpClient, private val json: Json) {
     suspend fun findRed(song: Song): OnlineResult = when (val r = find(song)) {
         is OnlineResult.Found -> if (bySyllables(r.lyrics)) r else OnlineResult.NotFound
         else -> r
+    }
+
+    /**
+     * «Buscar en internet» (3.6.80): what lrc.red and LRCLIB have for [query] (the person's words,
+     * the song's artist and title by default), to choose from; never the Jellyfin address or token.
+     * Null when neither could be reached.
+     */
+    suspend fun search(query: String): List<LyricsCandidate>? {
+        val q = query.trim().ifEmpty { return emptyList() }
+        var reached = false
+        val red = runCatching {
+            val url = "https://lrc.red/search.json".toHttpUrl().newBuilder().addQueryParameter("q", q).build()
+            val body = get(url, LRC_RED_AGENT)
+            reached = true
+            (body?.let { json.parseToJsonElement(it).jsonObject["hits"] as? JsonArray }).orEmpty().mapNotNull { it as? JsonObject }.mapNotNull { h ->
+                val isrc = h.str("isrc")?.takeIf { it.isNotBlank() } ?: return@mapNotNull null
+                LyricsCandidate(LRC_RED, h.str("title").orEmpty(), h.str("artist").orEmpty(), (h["duration"] as? JsonPrimitive)?.doubleOrNull?.let { kotlin.math.round(it * 1000).toLong() }, timed = true, key = isrc)
+            }
+        }.getOrElse { if (it is CancellationException) throw it; emptyList() }
+        val lib = runCatching {
+            val url = "https://lrclib.net/api/search".toHttpUrl().newBuilder().addQueryParameter("q", q).build()
+            val body = get(url, LRC_RED_AGENT)
+            reached = true
+            (body?.let { json.parseToJsonElement(it) as? JsonArray }).orEmpty().mapNotNull { it as? JsonObject }.mapNotNull { h ->
+                val synced = h.str("syncedLyrics")?.takeIf { it.isNotBlank() }
+                val text = synced ?: h.str("plainLyrics")?.takeIf { it.isNotBlank() } ?: return@mapNotNull null
+                LyricsCandidate(LRCLIB, h.str("trackName").orEmpty(), h.str("artistName").orEmpty(), (h["duration"] as? JsonPrimitive)?.doubleOrNull?.let { kotlin.math.round(it * 1000).toLong() }, timed = synced != null, key = h["id"]?.toString().orEmpty(), text = text)
+            }
+        }.getOrElse { if (it is CancellationException) throw it; emptyList() }
+        if (!reached) return null
+        // Timed ones first, lrc.red's (word by word) before LRCLIB's; never twice the same.
+        return (red.take(MAX_CANDIDATES) + lib.take(MAX_CANDIDATES)).sortedBy { if (it.timed) 0 else 1 }
+    }
+
+    /** The lyrics of a [candidate] from [search]; null when they cannot be had. */
+    suspend fun fetch(candidate: LyricsCandidate): Lyrics? = try {
+        when (candidate.source) {
+            LRC_RED -> get("https://lrc.red/s/${candidate.key}.ttml".toHttpUrl(), LRC_RED_AGENT)?.let { parseTtml(it, LRC_RED) }?.cleaned()
+            else -> candidate.text?.let { LrcParser.fromFile(it) }?.copy(source = LRCLIB)
+        }
+    } catch (e: CancellationException) {
+        throw e
+    } catch (_: Exception) {
+        null
     }
 
     private suspend fun attempt(block: suspend () -> OnlineResult): OnlineResult = try {
@@ -115,6 +173,10 @@ class OnlineLyrics(client: OkHttpClient, private val json: Json) {
 
         /** By syllables: lrc.red's that go over lyrics edited by hand, and are kept 30 days. */
         internal fun bySyllables(l: Lyrics): Boolean = l.level >= Lyrics.SYLLABLE_LEVEL
+
+        /** LRCLIB (lrclib.net), the second place «Buscar en internet» looks in (3.6.80). */
+        internal const val LRCLIB = "LRCLIB"
+        private const val MAX_CANDIDATES = 12
 
         /** The name lrc.red's lyrics are credited with (the lyrics' source). */
         internal const val LRC_RED = "lrc.red"
