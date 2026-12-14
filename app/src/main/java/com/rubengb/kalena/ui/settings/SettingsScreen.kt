@@ -616,7 +616,8 @@ private fun SettingsCategoryScreen(category: SettingsCategory, contentPadding: P
                         if (materialStyle) {
                             Divider()
                             Text(
-                                "Con Material el tema siempre es oscuro. La paleta y la tipografía son solo de Material: las de Galaxy se quedan como las tengas.",
+                                // «Siempre es oscuro» removed (15-dic review): Material has had light theme since 3.3.0.
+                                "La paleta y la tipografía son solo de Material: las de Galaxy se quedan como las tengas.",
                                 style = MaterialTheme.typography.bodySmall,
                                 color = Sonora.colors.textSecondary,
                                 modifier = Modifier.padding(16.dp),

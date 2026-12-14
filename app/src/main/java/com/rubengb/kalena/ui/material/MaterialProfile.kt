@@ -268,7 +268,7 @@ private fun Row1(icon: ImageVector, title: String, subtitle: String, dot: Boolea
         }
         Column(Modifier.weight(1f).padding(horizontal = 14.dp)) {
             Text(title, style = MaterialTheme.typography.bodyLarge, color = scheme.onSurface)
-            Text(subtitle, style = MaterialTheme.typography.bodyMedium, color = scheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(subtitle, style = MaterialTheme.typography.bodyMedium, color = scheme.onSurfaceVariant, maxLines = 2, overflow = TextOverflow.Ellipsis) // 2 lines: «…tu usuario de Jellyfi…» was cut on the phone (15-dic review)
         }
         Icon(Icons.Rounded.ChevronRight, contentDescription = null, tint = scheme.onSurfaceVariant)
     }

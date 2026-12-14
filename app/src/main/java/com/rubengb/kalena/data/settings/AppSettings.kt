@@ -33,7 +33,7 @@ enum class PlayerStyle(val label: String, val description: String) {
      * plays. It takes Inmersivo's place; the constant keeps its old name because it is what saved
      * settings and the watch (WearProtocol.IMMERSIVE) already know.
      */
-    IMMERSIVE("Material", "Material 3 Expressive de Google: oscuro, con los colores de la portada que suena en toda la app."),
+    IMMERSIVE("Material", "Material 3 Expressive de Google, con los colores de la portada que suena en toda la app."),
     GALAXY("Galaxy", "La portada en una tarjeta sobre un fondo oscuro con brillos de sus colores."),
 }
 enum class PlayerBackground(val label: String) { BLURRED("Portada desenfocada"), GRADIENT("Degradado de la portada"), SOLID("Color liso") }
