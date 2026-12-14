@@ -210,6 +210,31 @@ val LocalMaterialDark = androidx.compose.runtime.staticCompositionLocalOf { true
  */
 val LocalMaterialBlack = androidx.compose.runtime.staticCompositionLocalOf { false }
 
+/** The app's scheme before «Negro (AMOLED)» made its background black (for the player, see [WithoutBlack]). */
+val LocalSchemeBeforeBlack = androidx.compose.runtime.staticCompositionLocalOf<ColorScheme?> { null }
+
+/**
+ * [content] in the cover's colours without «Negro (AMOLED)»: the player keeps its own (Rubén, 14-dic:
+ * «el fondo negro que no se aplique en este»).
+ */
+@Composable
+fun WithoutBlack(content: @Composable () -> Unit) {
+    val before = LocalSchemeBeforeBlack.current
+    if (!LocalMaterialBlack.current || before == null) { content(); return }
+    val colors = com.rubengb.kalena.ui.theme.Sonora.colors.copy(background = before.surface, backgroundElevated = before.surfaceContainer)
+    androidx.compose.material3.MaterialTheme(
+        colorScheme = before,
+        typography = androidx.compose.material3.MaterialTheme.typography,
+        shapes = androidx.compose.material3.MaterialTheme.shapes,
+    ) {
+        androidx.compose.runtime.CompositionLocalProvider(
+            LocalMaterialBlack provides false,
+            com.rubengb.kalena.ui.theme.LocalSonoraColors provides colors,
+            content = content,
+        )
+    }
+}
+
 /** [this] with a pure black background when [black] (see [LocalMaterialBlack]). */
 fun ColorScheme.amoled(black: Boolean): ColorScheme =
     if (!black) this else copy(background = Color.Black, surface = Color.Black, surfaceDim = Color.Black, surfaceContainerLowest = Color.Black)

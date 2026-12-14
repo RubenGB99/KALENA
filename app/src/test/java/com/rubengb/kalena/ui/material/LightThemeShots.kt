@@ -48,7 +48,6 @@ class HomeBlackTabletShots : HomeShots() { override val blackTheme = true; overr
 
 class AlbumParityBlackShots : AlbumParityShots() { override val blackTheme = true }
 
-class PlayerBlackShots : PlayerShots() { override val blackTheme = true }
 
 @org.robolectric.annotation.Config(qualifiers = "w1280dp-h800dp-land-xhdpi")
 class AlbumParityBlackTabletShots : AlbumParityShots() { override val blackTheme = true; override val tablet = true }

@@ -95,7 +95,7 @@ fun SonoraRoot(
         com.rubengb.kalena.data.settings.ThemeMode.SYSTEM -> systemDark
         else -> true
     }
-    val materialScheme = if (material) {
+    val schemeBeforeBlack = if (material) {
         // Its own palette (Jorge, 4-nov): «Según la portada» by default; any other one seeds
         // Material's scheme from its first colour (the wallpaper's is the system's own scheme).
         val palette = settings.materialPalette
@@ -112,9 +112,11 @@ fun SonoraRoot(
         // Only the cover matters here (Jorge, 3-nov): read in a small part of its own, so the
         // player's other changes (buffering, queue, what a station says) never rebuild the app.
         val cover = if (fixed == null) rememberPlayingCover(container) else null
-        val black = settings.theme == com.rubengb.kalena.data.settings.ThemeMode.BLACK
-        com.rubengb.kalena.ui.material.rememberCoverColorScheme(cover, fixed, dark = materialDark).amoled(black)
+        com.rubengb.kalena.ui.material.rememberCoverColorScheme(cover, fixed, dark = materialDark)
     } else null
+    // «Negro (AMOLED)» (Rubén, 14-dic): the background black; the player keeps the one before (WithoutBlack).
+    val materialBlack = material && settings.theme == com.rubengb.kalena.data.settings.ThemeMode.BLACK
+    val materialScheme = schemeBeforeBlack?.amoled(materialBlack)
     val materialFamily = remember(settings.materialFont, importedFonts) {
         settings.materialFont?.let { fontFamilyFor(it, importedFonts) } ?: com.rubengb.kalena.ui.material.GoogleSansFlex
     }
@@ -136,7 +138,7 @@ fun SonoraRoot(
         materialScheme = materialScheme,
         materialFamily = materialFamily,
     ) {
-      androidx.compose.runtime.CompositionLocalProvider(com.rubengb.kalena.ui.material.LocalCoverFollows provides (material && settings.materialPalette == AccentPalette.ARTWORK), com.rubengb.kalena.ui.material.LocalMaterialDark provides (!material || materialDark), com.rubengb.kalena.ui.material.LocalMaterialBlack provides (material && settings.theme == com.rubengb.kalena.data.settings.ThemeMode.BLACK)) {
+      androidx.compose.runtime.CompositionLocalProvider(com.rubengb.kalena.ui.material.LocalCoverFollows provides (material && settings.materialPalette == AccentPalette.ARTWORK), com.rubengb.kalena.ui.material.LocalMaterialDark provides (!material || materialDark), com.rubengb.kalena.ui.material.LocalMaterialBlack provides materialBlack, com.rubengb.kalena.ui.material.LocalSchemeBeforeBlack provides schemeBeforeBlack) {
         val dark = Sonora.colors.isDark
         LaunchedEffect(dark) { onDarkTheme(dark) }
         val snackbar = remember { SnackbarHostState() }
