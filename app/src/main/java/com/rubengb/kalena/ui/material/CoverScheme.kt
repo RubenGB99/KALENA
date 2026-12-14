@@ -203,6 +203,17 @@ private fun lerpScheme(a: ColorScheme, b: ColorScheme, f: Float): ColorScheme {
 /** Style Material in its dark theme (3.3.0: Ajustes → Tema; the light one otherwise). */
 val LocalMaterialDark = androidx.compose.runtime.staticCompositionLocalOf { true }
 
+/**
+ * «Negro (AMOLED)» in Ajustes → Tema (Rubén, 14-dic: «me gusta que sea colorido pero está too mucho
+ * de colores, el fondo que sea negro AMOLED»): only the background goes black, the player's too; cards,
+ * bars and menus keep the cover's tint, and the accents its colour.
+ */
+val LocalMaterialBlack = androidx.compose.runtime.staticCompositionLocalOf { false }
+
+/** [this] with a pure black background when [black] (see [LocalMaterialBlack]). */
+fun ColorScheme.amoled(black: Boolean): ColorScheme =
+    if (!black) this else copy(background = Color.Black, surface = Color.Black, surfaceDim = Color.Black, surfaceContainerLowest = Color.Black)
+
 /** Material follows the covers («Según la portada» in Ajustes); a fixed palette keeps one scheme everywhere. */
 val LocalCoverFollows = androidx.compose.runtime.staticCompositionLocalOf { false }
 
@@ -238,7 +249,7 @@ fun MaterialPageTheme(cover: ArtworkRef?, content: @Composable () -> Unit) {
         target == null -> outer
         step >= PAGE_STEPS || from == null -> target
         else -> lerpScheme(from!!, target, step.toFloat() / PAGE_STEPS)
-    }
+    }.amoled(LocalMaterialBlack.current)
     androidx.compose.material3.MaterialTheme(
         colorScheme = scheme,
         typography = androidx.compose.material3.MaterialTheme.typography,

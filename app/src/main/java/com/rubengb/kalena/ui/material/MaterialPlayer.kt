@@ -187,7 +187,8 @@ fun MaterialPlayerOverlay(
     // mini's, it showed as a lighter window while the tablet's player went from the side panel to
     // the whole screen (Rubén's video of 13-nov, 01:43: «esa ventana más clara porque sale?»).
     val miniColour = androidx.compose.material3.MaterialTheme.colorScheme.surfaceContainerHighest
-    val playerTop = androidx.compose.material3.MaterialTheme.colorScheme.surfaceContainerHigh
+    // «Negro (AMOLED)»: the player's background all black too (Rubén, 14-dic).
+    val playerTop = if (LocalMaterialBlack.current) Color.Black else androidx.compose.material3.MaterialTheme.colorScheme.surfaceContainerHigh
     val playerBottom = androidx.compose.material3.MaterialTheme.colorScheme.surface
     // How far the finger travels for the whole way: from the mini-player's cover to the big one's.
     LaunchedEffect(artPanel, artFull, morph.miniArt, origin, size) {
