@@ -818,6 +818,9 @@ fun MaterialArtistPage(
     val y: () -> Float = { if (list.firstVisibleItemIndex == 0) list.firstVisibleItemScrollOffset.toFloat() else headPx * 4 }
     val q: () -> Float = { clamp01(y() / range()) }
     var menuOpen by remember { mutableStateOf(false) }
+    // The tablet's circle (an artist with no wide picture): it scrolls with the page (Jorge's video
+    // of 14-dic, Emilia): going up at 0,55 of the list, the name and the buttons went over it.
+    var bandFollows by remember { mutableStateOf(false) }
     val big = if (tablet) 64f else 44f
 
     Box(Modifier.fillMaxSize().background(scheme.surface)) {
@@ -825,14 +828,14 @@ fun MaterialArtistPage(
         Box(
             Modifier.fillMaxWidth().height(headDp).graphicsLayer {
                 val yy = y().coerceAtMost(headPx * 2)
-                val s = 1f + 0.06f * q()
+                val s = if (bandFollows) 1f else 1f + 0.06f * q()
                 scaleX = s; scaleY = s
                 // Its lower edge on a whole pixel (Rubén's video of 9-nov: a light line between the
                 // photo or video and the page). Going up at 0,45 of the list and scaled from the
                 // middle, it fell between two pixels and that row came out lighter; with the edge
                 // rounded, measured in PageShots.artistEdge, there is none at any fold.
                 val h = size.height
-                val bottom = h / 2f + s * h / 2f + (-yy + yy * 0.45f)
+                val bottom = h / 2f + s * h / 2f + (-yy + if (bandFollows) 0f else yy * 0.45f)
                 translationY = kotlin.math.round(bottom) - (h / 2f + s * h / 2f)
                 // Jorge's video of 4-nov (tablet): the blurred copy behind the photo is drawn 1,3 times
                 // bigger and spilled out under the header, a light band across the buttons and «Lo que
@@ -862,9 +865,11 @@ fun MaterialArtistPage(
             // Now the band in the photo's own colours (as the player and the albums) and the photo
             // whole in a big circle over them, as the artists everywhere else in Material.
             val circle = wholeOnTablet && ArtistHeaderTrial.circle && video == null
+            androidx.compose.runtime.SideEffect { bandFollows = circle }
             val circleSide = (headDp * 0.62f)
             if (circle) {
-                MaterialCoverStage(rememberCoverLights(photo), height = headDp)
+                // The band in the page's colour, the foot of the photo's (Jorge, 14-dic, Apple Music's
+                // artist pages): [ArtistColours]. Nothing to draw: the page's own background.
             } else if (wholeOnTablet) {
                 // Not much wider than tall (most artists' photos): itself blurred across the band and
                 // whole in the middle, so heads are neither huge nor cut.
@@ -951,7 +956,7 @@ fun MaterialArtistPage(
                 com.rubengb.kalena.ui.artist.HeroVideo(video.url, aspect = if (tablet) 9f / 16f else 1f, keepTop = APPLE_KEEP_TOP)
             }
             // brightness(1 → 0.45)
-            Box(Modifier.fillMaxSize().graphicsLayer { alpha = lerpF(0f, 0.55f, q()) }.background(Color.Black))
+            if (!circle) Box(Modifier.fillMaxSize().graphicsLayer { alpha = lerpF(0f, 0.55f, q()) }.background(Color.Black))
             Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0f to Color(0x59000000), 0.28f to Color.Transparent, 0.48f to Color.Transparent, 1f to scheme.surface)))
         }
         RefreshBox(onRefresh, refreshedWith) {
@@ -1019,7 +1024,7 @@ fun MaterialArtistPage(
                     modifier = Modifier.semantics { heading() }.graphicsLayer { alpha = 1f - nameOut() * (1f - clamp01((q() - 0.25f) / 0.35f)) },
                     style = TextStyle(
                         fontFamily = materialFamily, fontSize = lerpF(big, 16f, pc).sp, lineHeight = lerpF(big + 4f, 22f, pc).sp,
-                        fontWeight = FontWeight(lerpF(650f, 500f, pc).roundToInt()), letterSpacing = lerpF(-0.5f, 0f, pc).sp, color = Color.White.copy(alpha = 1f).let { lerp(it, scheme.onSurface, pc) },
+                        fontWeight = FontWeight(lerpF(650f, 500f, pc).roundToInt()), letterSpacing = lerpF(-0.5f, 0f, pc).sp, color = lerp(scheme.primary, scheme.onSurface, pc),
                         textAlign = TextAlign.Center,
                     ),
                 )

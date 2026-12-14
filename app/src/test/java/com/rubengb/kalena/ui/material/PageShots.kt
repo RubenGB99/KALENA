@@ -96,14 +96,14 @@ open class PageShots : MaterialShots() {
         setMaterial(0xFFB0485C.toInt()) {
             val nav = rememberNavController()
             val navigator = remember(nav) { AppNavigator(nav) {} }
-            CompositionLocalProvider(LocalNavigator provides navigator) {
+            CompositionLocalProvider(LocalNavigator provides navigator) { ArtistColours(photo) {
                 MaterialArtistPage(
                     logo = android.net.Uri.fromFile(logoFile).toString(),
                     name = "Camila Cabello", photo = photo, face = photo, topSongs = top, albums = albums, favorite = true,
                     onBack = {}, onFavorite = {}, onPlay = {}, onShuffle = {}, onMix = {}, onSong = {}, onAlbum = {}, menu = listOf(MenuEntry("push_pin", "Fijar arriba") {}),
                     contentPadding = PaddingValues(bottom = 184.dp), listState = page,
                 )
-            }
+            } }
         }
         compose.waitForIdle()
         repeat(15) { Thread.sleep(120); org.robolectric.shadows.ShadowLooper.idleMainLooper(); compose.mainClock.advanceTimeBy(100); compose.waitForIdle() }

@@ -424,6 +424,9 @@ fun MaterialArtistScreen(artistId: String, contentPadding: PaddingValues) {
         value = runCatching { container.library.artistSongsNewestFirst(ar.id) }.getOrDefault(emptyList())
     }
     MaterialPageTheme(ar.artwork) {
+    // The page the colour of the foot of the photo, the name and its buttons one light colour of
+    // it (Jorge, 14-dic, Apple Music's artist pages); with «Negro (AMOLED)» too.
+    ArtistColours(com.rubengb.kalena.ui.artist.heroJellyfinPicture(ar, LocalLayoutClass.current != LayoutClass.COMPACT) ?: ar.artwork) {
     MaterialArtistPage(
         video = com.rubengb.kalena.ui.artist.heroVideo(look, tablet, settings.artistVideoPhone),
         // Apple Music's logo only (Rubén, 13-nov, 13:13: «actualizarme siempre a los logos de los
@@ -474,6 +477,7 @@ fun MaterialArtistScreen(artistId: String, contentPadding: PaddingValues) {
         contentPadding = contentPadding,
         artistId = ar.id,
     )
+    }
     }
 }
 

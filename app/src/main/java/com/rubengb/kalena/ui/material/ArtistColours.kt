@@ -1,0 +1,100 @@
+package com.rubengb.kalena.ui.material
+
+import android.util.LruCache
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.compositeOver
+import androidx.compose.ui.platform.LocalContext
+import androidx.core.graphics.drawable.toBitmap
+import coil3.asDrawable
+import coil3.imageLoader
+import coil3.request.ImageRequest
+import coil3.request.SuccessResult
+import coil3.request.allowHardware
+import com.materialkolor.hct.Hct
+import com.rubengb.kalena.data.jellyfin.JellyfinUrls
+import com.rubengb.kalena.domain.model.ArtworkRef
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+
+/**
+ * An artist page's colours (3.6.85, Jorge, 14-dic, with Apple Music's artist pages): the page the
+ * colour of the foot of the photo, so the photo runs into it with no edge, and the name and its
+ * buttons one light colour of the photo. The same with «Negro (AMOLED)» (Rubén's choice).
+ */
+object ArtistTint {
+    private const val GOOGLE_BLUE = 0xFF4285F4.toInt()
+    private val known by lazy { LruCache<String, Long>(120) }   // lazy: the pure part runs in JVM tests
+
+    /** Background and name colours (ARGB) of a picture's pixels ([w] × [h], row by row). */
+    fun of(px: IntArray, w: Int, h: Int, dark: Boolean): Pair<Int, Int> {
+        // The foot: its last 12 % of rows, opaque pixels only, averaged.
+        var r = 0L; var g = 0L; var b = 0L; var n = 0
+        val from = (h * 0.88f).toInt().coerceIn(0, h - 1)
+        for (y in from until h) for (x in 0 until w) {
+            val c = px[y * w + x]
+            if ((c ushr 24) > 250) { r += (c shr 16) and 255; g += (c shr 8) and 255; b += c and 255; n++ }
+        }
+        val avg = if (n == 0) 0xFF202020.toInt() else (0xFF shl 24) or ((r / n).toInt() shl 16) or ((g / n).toInt() shl 8) or (b / n).toInt()
+        val foot = Hct.fromInt(avg)
+        // Dark enough (or light enough) for the page's text on it, its own hue and colour.
+        val bg = Hct.from(foot.hue, foot.chroma.coerceAtMost(48.0), if (dark) foot.tone.coerceIn(12.0, 30.0) else foot.tone.coerceIn(85.0, 94.0))
+        // The name: the picture's own colour (its seed) when it has one, else the foot's; light.
+        // (Material's score gives Google's blue when a picture has no colour at all: a grey photo is grey.)
+        val seed = CoverScheme.seedOf(px)?.takeIf { it != GOOGLE_BLUE }?.let { Hct.fromInt(it) }
+        val src = if (seed != null && seed.chroma >= 12.0) seed else foot
+        val name = Hct.from(src.hue, src.chroma.coerceAtMost(40.0), if (dark) 88.0 else 30.0)
+        return bg.toInt() to name.toInt()
+    }
+
+    fun knownFor(key: String): Pair<Int, Int>? = known.get(key)?.let { (it ushr 32).toInt() to it.toInt() }
+
+    suspend fun read(context: android.content.Context, ref: ArtworkRef, dark: Boolean, key: String): Pair<Int, Int>? {
+        knownFor(key)?.let { return it }
+        val out = withContext(Dispatchers.IO) {
+            val request = ImageRequest.Builder(context).data(JellyfinUrls.image(ref.itemId, ref.tag, 96, ref.type)).allowHardware(false).build()
+            val result = context.imageLoader.execute(request) as? SuccessResult ?: return@withContext null
+            val bitmap = result.image.asDrawable(context.resources).toBitmap()
+            withContext(Dispatchers.Default) {
+                val w = 64
+                val h = (64f * bitmap.height / bitmap.width.coerceAtLeast(1)).toInt().coerceIn(8, 256)
+                val small = android.graphics.Bitmap.createScaledBitmap(bitmap, w, h, true)
+                val px = IntArray(w * h)
+                small.getPixels(px, 0, w, 0, 0, w, h)
+                of(px, w, h, dark)
+            }
+        } ?: return null
+        known.put(key, (out.first.toLong() shl 32) or (out.second.toLong() and 0xFFFFFFFFL))
+        return out
+    }
+}
+
+/** [content] in the artist's colours ([ArtistTint]), faded in when read after the page opened. */
+@Composable
+fun ArtistColours(photo: ArtworkRef?, content: @Composable () -> Unit) {
+    val context = LocalContext.current
+    val dark = LocalMaterialDark.current
+    val key = photo?.let { "${it.itemId}:${it.tag}:${it.type}:$dark" }
+    var tint by remember(key) { mutableStateOf(key?.let { ArtistTint.knownFor(it) }) }
+    LaunchedEffect(key) {
+        if (tint == null && photo != null && key != null) tint = runCatching { ArtistTint.read(context, photo, dark, key) }.getOrNull()
+    }
+    val base = MaterialTheme.colorScheme
+    val spec = tween<Color>(350)
+    val bg by animateColorAsState(tint?.let { Color(it.first) } ?: base.surface, spec, label = "artistBg")
+    val name by animateColorAsState(tint?.let { Color(it.second) } ?: if (dark) Color.White else base.onSurface, spec, label = "artistName")
+    val scheme = base.copy(
+        surface = bg, background = bg, surfaceDim = bg, surfaceContainerLowest = bg,
+        primary = name, onPrimary = bg,
+        secondaryContainer = name.copy(alpha = 0.18f).compositeOver(bg), onSecondaryContainer = name,
+    )
+    MaterialTheme(colorScheme = scheme, typography = MaterialTheme.typography, shapes = MaterialTheme.shapes, content = content)
+}
