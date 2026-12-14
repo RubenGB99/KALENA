@@ -31,6 +31,7 @@ import kotlinx.coroutines.withContext
  * buttons one light colour of the photo. The same with «Negro (AMOLED)» (Rubén's choice).
  */
 object ArtistTint {
+    private const val GOOGLE_BLUE = 0xFF4285F4.toInt()
     private val known by lazy { LruCache<String, Long>(120) }   // lazy: the pure part runs in JVM tests
 
     /** Background and name colours (ARGB) of a picture's pixels ([w] × [h], row by row). */
@@ -47,7 +48,8 @@ object ArtistTint {
         // Dark enough (or light enough) for the page's text on it, its own hue and colour.
         val bg = Hct.from(foot.hue, foot.chroma.coerceAtMost(48.0), if (dark) foot.tone.coerceIn(12.0, 30.0) else foot.tone.coerceIn(85.0, 94.0))
         // The name: the picture's own colour (its seed) when it has one, else the foot's; light.
-        val seed = CoverScheme.seedOf(px)?.let { Hct.fromInt(it) }
+        // (Material's score gives Google's blue when a picture has no colour at all: a grey photo is grey.)
+        val seed = CoverScheme.seedOf(px)?.takeIf { it != GOOGLE_BLUE }?.let { Hct.fromInt(it) }
         val src = if (seed != null && seed.chroma >= 12.0) seed else foot
         val name = Hct.from(src.hue, src.chroma.coerceAtMost(40.0), if (dark) 88.0 else 30.0)
         return bg.toInt() to name.toInt()

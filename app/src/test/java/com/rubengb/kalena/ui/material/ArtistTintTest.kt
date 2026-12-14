@@ -21,6 +21,11 @@ class ArtistTintTest {
         assertTrue(Hct.fromInt(bg).tone <= 31.0)
     }
 
+    @Test fun greyPhotoGreyName() {
+        val (_, name) = ArtistTint.of(picture(0xFF808080.toInt(), 0xFF303030.toInt()), 16, 20, dark = true)
+        assertTrue("chroma ${Hct.fromInt(name).chroma}", Hct.fromInt(name).chroma < 10)
+    }
+
     @Test fun lightTheme() {
         val (bg, name) = ArtistTint.of(picture(0xFF102030.toInt(), 0xFF101010.toInt()), 16, 20, dark = false)
         assertTrue(Hct.fromInt(bg).tone >= 84.0)
