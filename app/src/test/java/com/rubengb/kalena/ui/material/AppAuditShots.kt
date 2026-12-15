@@ -27,8 +27,6 @@ open class AppAuditShots : MaterialShots() {
     /** The screen mode as on the device: a tablet runs Kalena in «Tablet» (the player in the side panel). */
     protected open val mode = com.rubengb.kalena.data.settings.ScreenMode.MOBILE
 
-    // The player's own colours here are pink (playingSeed), not the cover's blue as in the app: the
-    // blue box is the cover, and a blue scheme's light-blue buttons would count as cover (3.6.90).
     private fun blueBox(bmp: android.graphics.Bitmap): android.graphics.Rect? {
         var r: android.graphics.Rect? = null
         for (y in 0 until bmp.height step 4) for (x in 0 until bmp.width step 4) {
@@ -128,7 +126,7 @@ open class AppAuditShots : MaterialShots() {
         queue((1..8).map { song("Prueba $it", "Kalena Pruebas").copy(id = "q$it", artwork = if (it == 1) art("audit_now_blue", 215f) else art("audit_q$it", 30f + it * 37f)) }, 0)
         val open = MutableStateFlow(0)
         compose.mainClock.autoAdvance = false
-        setMaterial(0xFF3D7F7E.toInt(), playingSeed = 0xFFE91E63.toInt()) { MainScaffold(layoutClass, open, mode) }
+        setMaterial(0xFFE91E63.toInt()) { MainScaffold(layoutClass, open, mode) }
         repeat(30) { Thread.sleep(20); org.robolectric.shadows.ShadowLooper.idleMainLooper(); compose.mainClock.advanceTimeBy(100) }
         compose.runOnIdle { open.value = 1 }
         repeat(20) { compose.mainClock.advanceTimeBy(100) }
@@ -146,7 +144,7 @@ open class AppAuditShots : MaterialShots() {
         val open = MutableStateFlow(0)
         compose.mainClock.autoAdvance = false
         var back: androidx.activity.OnBackPressedDispatcher? = null
-        setMaterial(0xFF3D7F7E.toInt(), playingSeed = 0xFFE91E63.toInt()) {
+        setMaterial(0xFFE91E63.toInt()) {
             back = androidx.activity.compose.LocalOnBackPressedDispatcherOwner.current?.onBackPressedDispatcher
             MainScaffold(layoutClass, open, mode)
         }
@@ -188,7 +186,7 @@ open class AppAuditShots : MaterialShots() {
         val open = MutableStateFlow(0)
         compose.mainClock.autoAdvance = false
         var back: androidx.activity.OnBackPressedDispatcher? = null
-        setMaterial(0xFF3D7F7E.toInt(), playingSeed = 0xFFE91E63.toInt()) {
+        setMaterial(0xFFE91E63.toInt()) {
             back = androidx.activity.compose.LocalOnBackPressedDispatcherOwner.current?.onBackPressedDispatcher
             MainScaffold(layoutClass, open, mode)
         }
@@ -215,7 +213,7 @@ open class AppAuditShots : MaterialShots() {
         playing(song("Prueba Azul", "Kalena Pruebas").copy(artwork = art("audit_now_blue", 215f)), isPlaying = false)
         val open = MutableStateFlow(0)
         compose.mainClock.autoAdvance = false
-        setMaterial(0xFF3D7F7E.toInt(), playingSeed = 0xFFE91E63.toInt()) { MainScaffold(layoutClass, open, mode) }
+        setMaterial(0xFFE91E63.toInt()) { MainScaffold(layoutClass, open, mode) }
         repeat(30) { Thread.sleep(20); org.robolectric.shadows.ShadowLooper.idleMainLooper(); compose.mainClock.advanceTimeBy(100) }
         val failures = ArrayList<String>()
         for (tab in listOf("Buscar", "Biblioteca", "Radio", "Inicio")) {
@@ -243,7 +241,7 @@ open class AppAuditShots : MaterialShots() {
         val open = MutableStateFlow(0)
         compose.mainClock.autoAdvance = false
         var dispatcher: androidx.activity.OnBackPressedDispatcher? = null
-        setMaterial(0xFF3D7F7E.toInt(), playingSeed = 0xFFE91E63.toInt()) {
+        setMaterial(0xFFE91E63.toInt()) {
             dispatcher = androidx.activity.compose.LocalOnBackPressedDispatcherOwner.current?.onBackPressedDispatcher
             MainScaffold(layoutClass, open, mode)
         }
@@ -283,7 +281,7 @@ open class AppAuditShots : MaterialShots() {
         playing(song("Prueba Azul", "Kalena Pruebas").copy(artwork = art("audit_now_blue", 215f)), isPlaying = false)
         val open = MutableStateFlow(0)
         compose.mainClock.autoAdvance = false
-        setMaterial(0xFF3D7F7E.toInt(), playingSeed = 0xFFE91E63.toInt()) { MainScaffold(layoutClass, open, mode) }
+        setMaterial(0xFFE91E63.toInt()) { MainScaffold(layoutClass, open, mode) }
         repeat(30) { Thread.sleep(20); org.robolectric.shadows.ShadowLooper.idleMainLooper(); compose.mainClock.advanceTimeBy(100) }
         compose.runOnIdle { open.value = 1 }
         repeat(20) { compose.mainClock.advanceTimeBy(100) }
@@ -310,7 +308,7 @@ open class AppAuditShots : MaterialShots() {
         playing(song("Prueba Azul", "Kalena Pruebas").copy(artwork = art("audit_now_blue", 215f)), isPlaying = false)
         val open = MutableStateFlow(0)
         compose.mainClock.autoAdvance = false
-        setMaterial(0xFF3D7F7E.toInt(), playingSeed = 0xFFE91E63.toInt()) { MainScaffold(layoutClass, open, mode) }
+        setMaterial(0xFFE91E63.toInt()) { MainScaffold(layoutClass, open, mode) }
         repeat(30) { Thread.sleep(20); org.robolectric.shadows.ShadowLooper.idleMainLooper(); compose.mainClock.advanceTimeBy(100) }
         compose.runOnIdle { open.value = 1 }
         repeat(20) { compose.mainClock.advanceTimeBy(100) }
@@ -336,7 +334,7 @@ open class AppAuditShots : MaterialShots() {
         playing(song("Prueba Azul", "Kalena Pruebas").copy(artwork = art("audit_now_blue", 215f)), isPlaying = false)
         val open = MutableStateFlow(0)
         compose.mainClock.autoAdvance = false
-        setMaterial(0xFF3D7F7E.toInt(), playingSeed = 0xFFE91E63.toInt()) { MainScaffold(layoutClass, open, mode) }
+        setMaterial(0xFFE91E63.toInt()) { MainScaffold(layoutClass, open, mode) }
         repeat(30) { Thread.sleep(20); org.robolectric.shadows.ShadowLooper.idleMainLooper(); compose.mainClock.advanceTimeBy(100) }
         compose.runOnIdle { open.value = 1 }
         repeat(20) { compose.mainClock.advanceTimeBy(100) }
@@ -355,7 +353,7 @@ open class AppAuditShots : MaterialShots() {
         playing(song("Prueba Azul", "Kalena Pruebas").copy(artwork = art("audit_now_blue", 215f)), isPlaying = false)
         val open = MutableStateFlow(0)
         compose.mainClock.autoAdvance = false
-        setMaterial(0xFF3D7F7E.toInt(), playingSeed = 0xFFE91E63.toInt()) { MainScaffold(layoutClass, open, mode) }
+        setMaterial(0xFFE91E63.toInt()) { MainScaffold(layoutClass, open, mode) }
         repeat(30) { Thread.sleep(20); org.robolectric.shadows.ShadowLooper.idleMainLooper(); compose.mainClock.advanceTimeBy(100) }
         compose.onAllNodesWithContentDescription("Buscar").onFirst().performClick()
         repeat(10) { Thread.sleep(10); org.robolectric.shadows.ShadowLooper.idleMainLooper(); compose.mainClock.advanceTimeBy(100) }
@@ -381,7 +379,7 @@ open class AppAuditShots : MaterialShots() {
         val open = MutableStateFlow(0)
         compose.mainClock.autoAdvance = false
         var back: androidx.activity.OnBackPressedDispatcher? = null
-        setMaterial(0xFF3D7F7E.toInt(), playingSeed = 0xFFE91E63.toInt()) {
+        setMaterial(0xFFE91E63.toInt()) {
             back = androidx.activity.compose.LocalOnBackPressedDispatcherOwner.current?.onBackPressedDispatcher
             MainScaffold(layoutClass, open, mode)
         }
@@ -422,7 +420,7 @@ class AppAuditTabletShots : AppAuditShots() {
         playing(song("Prueba Azul", "Kalena Pruebas").copy(artwork = art("audit_now_blue", 215f)), isPlaying = false)
         val open = MutableStateFlow(0)
         compose.mainClock.autoAdvance = false
-        setMaterial(0xFF3D7F7E.toInt(), playingSeed = 0xFFE91E63.toInt()) { MainScaffold(layoutClass, open, mode) }
+        setMaterial(0xFFE91E63.toInt()) { MainScaffold(layoutClass, open, mode) }
         repeat(30) { Thread.sleep(20); org.robolectric.shadows.ShadowLooper.idleMainLooper(); compose.mainClock.advanceTimeBy(100) }
         compose.runOnIdle { open.value = 1 }
         repeat(20) { compose.mainClock.advanceTimeBy(100) }
