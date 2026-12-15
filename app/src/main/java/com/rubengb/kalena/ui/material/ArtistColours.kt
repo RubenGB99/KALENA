@@ -176,10 +176,19 @@ fun ArtistColours(photo: ArtworkRef?, apple: com.rubengb.kalena.data.artwork.App
     val outer = MaterialTheme.colorScheme
     val pageSeed = tint?.first
     val own = remember(pageSeed, dark) { pageSeed?.let { CoverScheme.colorScheme(it, dark = dark, picture = true) } }
-    var lastOwn by remember { mutableStateOf(own) }
-    if (own != null) lastOwn = own
-    val k by androidx.compose.animation.core.animateFloatAsState(if (own != null) 1f else 0f, tween(350), label = "artistScheme")
-    val base = lastOwn?.let { lerpScheme(outer, it, k) } ?: outer
+    // From the colours shown to the new ones, in 350 ms, as the background and the name (review of
+    // 3.6.95: Jellyfin's photo's colours, then Apple's, changed at once).
+    var shownFrom by remember { mutableStateOf<androidx.compose.material3.ColorScheme?>(null) }
+    var shownTo by remember { mutableStateOf<androidx.compose.material3.ColorScheme?>(null) }
+    val k = remember { androidx.compose.animation.core.Animatable(1f) }
+    LaunchedEffect(own) {
+        if (own == null || own == shownTo) return@LaunchedEffect
+        shownFrom = shownTo?.let { lerpScheme(shownFrom ?: outer, it, k.value) } ?: outer
+        shownTo = own
+        k.snapTo(0f)
+        k.animateTo(1f, tween(350))
+    }
+    val base = shownTo?.let { to -> if (k.value >= 1f) to else lerpScheme(shownFrom ?: outer, to, k.value) } ?: outer
     val spec = tween<Color>(350)
     val bg by animateColorAsState(tint?.let { Color(it.first) } ?: base.surface, spec, label = "artistBg")
     val name by animateColorAsState(tint?.let { Color(it.second) } ?: if (dark) Color.White else base.onSurface, spec, label = "artistName")
@@ -195,14 +204,20 @@ fun ArtistColours(photo: ArtworkRef?, apple: com.rubengb.kalena.data.artwork.App
     // The logo's colour fills the buttons; text and icons only in it when they read (3:1), else the
     // name's light colour (a navy key colour on a dark page left the name unreadable).
     val onChip = if (contrast(button, chip) >= 3f) button else name
-    val scheme = base.copy(
-        surface = bg, background = bg, surfaceDim = bg, surfaceContainerLowest = bg,
-        primary = button, onPrimary = onButton,
-        secondaryContainer = chip, onSecondaryContainer = onChip,
-        // The song that plays, lit a step lighter than the page (its own grey melted into it).
-        primaryContainer = name.copy(alpha = 0.36f).compositeOver(bg),
-    )
-    val text = if (contrast(button, bg) >= 4.5f) button else name
+    // The song that plays, lit with the name's colour melted into the page (lighter on the dark
+    // page, darker on the light one).
+    val lit = name.copy(alpha = 0.36f).compositeOver(bg)
+    val scheme = remember(base, bg, button, onButton, chip, onChip, lit, name) {
+        base.copy(
+            surface = bg, background = bg, surfaceDim = bg, surfaceContainerLowest = bg,
+            primary = button, onPrimary = onButton,
+            secondaryContainer = chip, onSecondaryContainer = onChip,
+            primaryContainer = lit, onPrimaryContainer = name,
+        )
+    }
+    // Where the lit song is read too (review of 3.6.95): the logo's colour only where it reads on both.
+    val litUnder = lit.copy(alpha = 0.55f).compositeOver(bg)
+    val text = if (contrast(button, bg) >= 4.5f && contrast(button, litUnder) >= 4.5f) button else name
     androidx.compose.runtime.CompositionLocalProvider(LocalArtistText provides text) {
         MaterialTheme(colorScheme = scheme, typography = MaterialTheme.typography, shapes = MaterialTheme.shapes, content = content)
     }

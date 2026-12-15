@@ -8,7 +8,7 @@
         { "type": "cambio", "text": "Material, página de artista: los botones van del color del logo del artista (un tono más claro si el logo es muy oscuro), en todos los artistas con logo" },
         { "type": "arreglo", "text": "Material: en la página de artista el nombre se ve entero (antes «Sabrina Carpe…», «King Gizzard …»): se hace más pequeño hasta caber" },
         { "type": "cambio", "text": "Material: el minirreproductor y la barra de abajo van del color de la canción que suena (el mismo que el reproductor al abrirlo)" },
-        { "type": "cambio", "text": "Material, página de artista: todo del color de la página (la canción que suena resaltada en un tono más claro, no en el color fijo de la app); sin logo, botones blancos como el nombre; el mismo color en móvil y tablet" }
+        { "type": "cambio", "text": "Material, página de artista: todo del color de la página (la canción que suena resaltada en un tono de ese mismo color, no en el color fijo de la app); sin logo, botones blancos como el nombre; con la imagen de Apple, el mismo color en móvil y tablet" }
       ]
     },
     {

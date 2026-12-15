@@ -8,7 +8,7 @@ versión y lo que cambia, sin detalles técnicos.
 
 ### 3.6.95 — Colores de abajo (15-dic, noche)
 - Material: el minirreproductor y la barra de abajo van del color de la canción que suena (como el reproductor).
-- Página de artista: todo de su color (la canción que suena, en un tono más claro); sin logo, botones blancos; el
+- Página de artista: todo de su color (la canción que suena, en un tono de ese color); sin logo, botones blancos; el
   mismo color en móvil y tablet.
 
 ### 3.6.95 — Página de artista (15-dic)

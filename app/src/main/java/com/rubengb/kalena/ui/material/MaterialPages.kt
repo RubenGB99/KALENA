@@ -430,7 +430,9 @@ fun MaterialArtistScreen(artistId: String, contentPadding: PaddingValues) {
     ArtistColours(
         com.rubengb.kalena.ui.artist.heroJellyfinPicture(ar, LocalLayoutClass.current != LayoutClass.COMPACT) ?: ar.artwork,
         // A tablet showing Jellyfin's photo (Apple has no wide one) keeps that photo's colour.
-        apple = wideArt(look, tablet, settings.artistVideoPhone).let { wide -> if (tablet && wide == null) null else pageColourArt(look) ?: wide },
+        // Only when an Apple picture is on top (a phone without its video, or a tablet with no wide
+        // one, shows Jellyfin's photo: that photo's colour, review of 3.6.95).
+        apple = wideArt(look, tablet, settings.artistVideoPhone)?.let { wide -> pageColourArt(look) ?: wide },
         keyColour = look?.keyColor,
         logo = materialArtistLogo(look, ar, jellyfinLogoIsApples),
     ) {
@@ -588,16 +590,16 @@ internal fun materialArtistLogo(look: com.rubengb.kalena.data.artwork.ArtistLook
     look?.logo?.url(1200, png = true)
         ?: artist.logo?.takeIf { jellyfinIsApples }?.let { com.rubengb.kalena.data.jellyfin.JellyfinUrls.image(it.itemId, it.tag, 1200, it.type) }
 
-/** The wide picture of an artist's header: the video's first frame, else Apple's wide one (tablet). */
 /**
  * Where the artist page's colour comes from, the same on phone and tablet (Rubén, 15-dic: Lola
  * Indigo grey on the phone, olive on the tablet): Apple's phone picture (its moving one, else the
- * still one), whose colour is the one Apple Music's own page has; the tablet's wide one only when
- * Apple has no phone picture.
+ * still one), whose colour is the one Apple Music's own page has, whenever an Apple picture is on
+ * top; the tablet's wide one only when Apple has no phone picture.
  */
 private fun pageColourArt(look: com.rubengb.kalena.data.artwork.ArtistLook?): com.rubengb.kalena.data.artwork.AppleArt? =
     look?.squareVideo?.preview?.takeIf { it.bgColor != null } ?: look?.header?.takeIf { it.bgColor != null }
 
+/** The wide picture of an artist's header: the video's first frame, else Apple's wide one (tablet). */
 private fun wideArt(look: com.rubengb.kalena.data.artwork.ArtistLook?, tablet: Boolean, phoneVideo: Boolean): com.rubengb.kalena.data.artwork.AppleArt? =
     com.rubengb.kalena.ui.artist.heroVideo(look, tablet, phoneVideo)?.preview
         ?: if (tablet) (look?.wide ?: look?.header)?.takeIf { it.width >= it.height * 1.5f } else null

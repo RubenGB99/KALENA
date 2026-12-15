@@ -325,7 +325,7 @@ ver la lista de comprobación manual más abajo.
 - Rubén (15-dic): «los botones van del color del logo y ya»; «si el logo es demasiado oscuro busca un tono más
   claro». `ArtistTint.logoColour` (media de los píxeles dibujados del PNG del logo, alfa ≥ 153, caché de 64) en
   todos los artistas con logo; en tema oscuro, `lighterIfDark` (mismo matiz y croma, tono ≥ 62). Si el botón se
-  funde con el fondo (contraste < 1,35), el color del nombre; sin logo, también. El `keyColor` de Apple ya no
+  funde con el fondo (contraste < 1,35), el color del nombre; sin logo, blancos (ver «Colores de abajo»). El `keyColor` de Apple ya no
   decide los botones (Adele: logo blanco, `keyColor` azul claro). Lo de Leo de 3.6.92 sigue (`waited`,
   `LocalArtistText`, regla 3:1 de `onSecondaryContainer`).
 - Nombre del artista entero (Rubén, 15-dic, «Sabrina Carpe…», «King Gizzard …»): `BasicText` con
@@ -343,8 +343,13 @@ ver la lista de comprobación manual más abajo.
   (`CoverScheme.colorScheme(página)`, fundido con `lerpScheme`); la canción que suena, `primaryContainer` = el
   nombre al 36 % sobre la página. Sin logo, botones blancos en tema oscuro (Rubén: «del color del nombre si no
   hay logo, que es blanco»); en claro, el del nombre.
-- `pageColourArt` (MaterialPages.kt): el color sale del vídeo cuadrado de Apple (si no, de su foto de móvil) en
-  móvil y tablet; la tablet que enseña la foto de Jellyfin sigue con la de la foto. Prueba:
+- `pageColourArt` (MaterialPages.kt): con una imagen de Apple arriba, el color sale del vídeo cuadrado de Apple
+  (si no, de su foto de móvil) en móvil y tablet; con la foto de Jellyfin arriba (móvil sin vídeo, tablet sin
+  imagen ancha), el de esa foto, como antes.
+- Revisión independiente: la barra pasaba por gris al empezar a sonar algo (`rememberCoverColorScheme(idle =)`:
+  sin nada sonando, el esquema de la canción es el de las pantallas y se funde); los bloques de la página
+  saltaban al llegar el color de Apple (fundido de 350 ms); el texto resaltado comprueba también el contraste
+  sobre la fila; esquema recordado. Prueba:
   `ColourShots.artistWithBottom`.
 
 ## 3.6.95 — Duetos: la segunda voz a la derecha (15-dic)

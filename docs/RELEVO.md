@@ -9,14 +9,14 @@ Rubén trabajó Material el 15-dic («yo ayudo a mi hermano con Material»).
 - **Hecho después, sin publicar: 3.6.95** (PR #409, rama `leo/v3695`, encima de la 3.6.92). Falta **el OK de Leo**:
   1. **Botones de la página de artista del color del logo** (Rubén: «los botones van del color del logo y
      ya»; «si el logo es demasiado oscuro busca un tono más claro»). Todos los artistas con logo; sin logo,
-     el color del nombre. El `keyColor` de Apple ya no decide (Adele: logo blanco).
+     blancos, como el nombre. El `keyColor` de Apple ya no decide (Adele: logo blanco).
   2. **Nombre del artista entero** («Sabrina Carpe…», «King Gizzard …»): se encoge hasta caber.
-  4. **Colores de abajo** (Rubén, noche, con vídeos de Lola Indigo: «cada uno va por libre»): mini y barra de
-     abajo del color de la canción que suena; la página de artista toda de su color (la canción que suena un
-     tono más claro), sin logo botones blancos, el mismo color en móvil y tablet.
   3. **Duetos en la letra** (Rubén, con un vídeo de Apple Music): el cantante principal a la izquierda y
      los demás a la derecha, como Apple, según lo que traen las letras de Apple (lrc.red). En Material y
      en Galaxy: **la parte de Galaxy necesita el OK de Jorge** (si no, se deja solo en Material).
+  4. **Colores de abajo** (Rubén, noche, con vídeos de Lola Indigo: «cada uno va por libre»): mini y barra de
+     abajo del color de la canción que suena; la página de artista toda de su color (la canción que suena en un
+     tono de ese color), sin logo botones blancos, el mismo color en móvil y tablet.
   - Comprobado: pruebas de lo tocado, capturas móvil y tablet, revisión independiente (dos fallos
     encontrados y arreglados: voces perdidas con coros desde Jellyfin; doble fundido de los botones).
     Sin comprobar: en aparatos de verdad.
