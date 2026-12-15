@@ -247,4 +247,49 @@ class LyricsMotionShots : MaterialShots() {
         val back = edges.zipWithNext().filter { (a, b) -> b.second < a.second - 4 }
         assertTrue("the lit edge goes back: $back", back.isEmpty())
     }
+
+    /**
+     * Empty lines and pauses in Material's whole lyrics (15-dic review): on an empty line the line
+     * just sung stays lit (it went dim, with nothing lit, and the view went to a blank row); in a
+     * real pause nothing is lit and the line coming waits dim.
+     */
+    @Test fun emptyLinesAndPauses() {
+        fun words(t: String, start: Long, end: Long): List<LyricCue> {
+            val ws = Regex("\\S+").findAll(t).toList()
+            val per = (end - start) / ws.size
+            return ws.mapIndexed { k, m -> LyricCue(m.range.first, m.range.last + 1, start + k * per, start + (k + 1) * per) }
+        }
+        val l = Lyrics(
+            listOf(
+                LyricLine("City lights are fading out", 0L, words("City lights are fading out", 0, 2_800)),
+                LyricLine("", 3_000L, emptyList()),
+                LyricLine("But I still hear your voice", 3_600L, words("But I still hear your voice", 3_600, 6_400)),
+                LyricLine("", 6_600L, emptyList()),
+                LyricLine("Every road I take tonight", 16_000L, words("Every road I take tonight", 16_000, 18_800)),
+            ),
+            LyricsSync.WORD, "Prueba",
+        )
+        val s = song("SUPERESTRELLA", "Aitana")
+        playing(s)
+        position(0)
+        compose.mainClock.autoAdvance = false
+        setMaterial(0xFF3F51B5.toInt()) {
+            val c = LocalAppContainer.current
+            remember { inject(c.lyrics, s.id, l); 0 }
+            Box(Modifier.fillMaxSize()) { MaterialLyricsFull(s, from = { null }, onClosed = {}) }
+        }
+        fun at(ms: Long): Pair<Int, Int> {
+            position(ms)
+            repeat(80) { compose.mainClock.advanceTimeBy(16) }
+            compose.onRoot().captureToImage()
+            return measure(0.08f, 0.6f)
+        }
+        val onEmpty = at(3_300)
+        if (System.getProperty("shots") != null) shot("lyrics_linea_vacia")
+        val inPause = at(10_000)
+        if (System.getProperty("shots") != null) shot("lyrics_pausa")
+        println("on an empty line (lit, dim) $onEmpty; in a pause $inPause")
+        assertTrue("on an empty line the line sung stays lit: $onEmpty", onEmpty.first > 200)
+        assertTrue("in a pause nothing is lit and the coming line waits: $inPause", inPause.first < 50 && inPause.second > 200)
+    }
 }
