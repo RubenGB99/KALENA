@@ -331,6 +331,22 @@ ver la lista de comprobación manual más abajo.
 - Nombre del artista entero (Rubén, 15-dic, «Sabrina Carpe…», «King Gizzard …»): `BasicText` con
   `autoSize` (`TextAutoSize.StepBased`) hasta el 45 % del tamaño (mínimo 16 sp). Pruebas: `ColourShots.artist*`.
 
+## 3.6.95 — Colores de abajo y de la página de artista (15-dic, noche)
+- Rubén (vídeos de Lola Indigo en Kalena móvil y tablet y en Apple Music): «aquí cada uno va por libre en el tema de
+  los colores» (fondo gris en el móvil y oliva en la tablet, mini y barra turquesa del color fijo, la canción que
+  suena en malva). Eligió «todo del color de la página» y añadió: «el minireproductor va del color de la canción
+  que suena» y «la barra de abajo también».
+- `PlayingColours` (CoverScheme.kt): la barra y el mini (`CiderBottomArea`, `CiderRailMini`) con el esquema de la
+  canción (`LocalSchemeBeforeBlack`); sin nada sonando, el fijo. El mini fantasma del reproductor y su caja
+  (`miniColour`) también: ya no se usa `LocalScreensScheme`.
+- `ArtistColours`: los demás colores de la página (bloques de canciones, menús) salen de su color
+  (`CoverScheme.colorScheme(página)`, fundido con `lerpScheme`); la canción que suena, `primaryContainer` = el
+  nombre al 36 % sobre la página. Sin logo, botones blancos en tema oscuro (Rubén: «del color del nombre si no
+  hay logo, que es blanco»); en claro, el del nombre.
+- `pageColourArt` (MaterialPages.kt): el color sale del vídeo cuadrado de Apple (si no, de su foto de móvil) en
+  móvil y tablet; la tablet que enseña la foto de Jellyfin sigue con la de la foto. Prueba:
+  `ColourShots.artistWithBottom`.
+
 ## 3.6.95 — Duetos: la segunda voz a la derecha (15-dic)
 - Rubén (15-dic, vídeo de Apple Music de «Treat People With Kindness»; «¿cómo sabes cuáles son las voces?»):
   el TTML de lrc.red trae `ttm:agent` por línea (comprobado: «Señorita», USUG12406246, 36 líneas v1 y 9 v2;

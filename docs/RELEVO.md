@@ -11,6 +11,9 @@ Rubén trabajó Material el 15-dic («yo ayudo a mi hermano con Material»).
      ya»; «si el logo es demasiado oscuro busca un tono más claro»). Todos los artistas con logo; sin logo,
      el color del nombre. El `keyColor` de Apple ya no decide (Adele: logo blanco).
   2. **Nombre del artista entero** («Sabrina Carpe…», «King Gizzard …»): se encoge hasta caber.
+  4. **Colores de abajo** (Rubén, noche, con vídeos de Lola Indigo: «cada uno va por libre»): mini y barra de
+     abajo del color de la canción que suena; la página de artista toda de su color (la canción que suena un
+     tono más claro), sin logo botones blancos, el mismo color en móvil y tablet.
   3. **Duetos en la letra** (Rubén, con un vídeo de Apple Music): el cantante principal a la izquierda y
      los demás a la derecha, como Apple, según lo que traen las letras de Apple (lrc.red). En Material y
      en Galaxy: **la parte de Galaxy necesita el OK de Jorge** (si no, se deja solo en Material).

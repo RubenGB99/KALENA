@@ -6,6 +6,11 @@ versión y lo que cambia, sin detalles técnicos.
 
 ## Versiones nuevas
 
+### 3.6.95 — Colores de abajo (15-dic, noche)
+- Material: el minirreproductor y la barra de abajo van del color de la canción que suena (como el reproductor).
+- Página de artista: todo de su color (la canción que suena, en un tono más claro); sin logo, botones blancos; el
+  mismo color en móvil y tablet.
+
 ### 3.6.95 — Página de artista (15-dic)
 - Material: los botones de la página de un artista van del color de su logo (si el logo es muy oscuro, un
   tono más claro para que se vea). Los nombres largos ya no salen cortados con «…»: se hacen más pequeños.
