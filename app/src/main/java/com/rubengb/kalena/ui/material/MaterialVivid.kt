@@ -59,11 +59,13 @@ fun MaterialAura(modifier: Modifier = Modifier, height: Dp = 520.dp, strength: F
 fun rememberCardTint(art: ArtworkRef?, localPath: String? = null, amount: Float = 0.62f): Color {
     val base = MaterialTheme.colorScheme.surfaceContainerHigh
     val known = com.rubengb.kalena.ui.theme.rememberKnownArtworkColors(art, localPath)
-    // The most vivid colour (a pale lilac cover's lilac, not the grey that covers more of it),
+    // Its own colour (a pale lilac cover still gives its lilac: [pickTone] weighs colour over sheer amount),
     // faded to from the container once it is known (never from a default colour).
     // Light theme (3.3.0): a pale wash of the colour instead (its texts go dark: [onCard]).
     val light = LocalMaterialDark.current.not()
-    val target = known?.let { stageTone(it.vibrant, if (light) 0.80f else 0.42f).copy(alpha = if (light) amount * 0.45f else amount).compositeOver(base) } ?: base
+    // 3.6.90: its own colour ([ArtworkColors.tone], plentiful and with colour, the same as its page
+    // and the app's scheme), not the most vivid one, which could be a small detail (a red title).
+    val target = known?.let { stageTone(it.tone, if (light) 0.80f else 0.42f).copy(alpha = if (light) amount * 0.45f else amount).compositeOver(base) } ?: base
     return androidx.compose.animation.animateColorAsState(target, androidx.compose.animation.core.tween(400), label = "cardTint").value
 }
 
@@ -97,7 +99,8 @@ fun rememberCoverLights(art: ArtworkRef?, localPath: String? = null): List<Color
     val known = com.rubengb.kalena.ui.theme.rememberKnownArtworkColors(art, localPath)
     // While a new cover's are read, the last ones stay (no fall back to anything in between).
     var last by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf<List<Color>?>(null) }
-    val target = known?.let { listOf(stageTone(it.vibrant, 0.62f), stageTone(it.tone, 0.50f), stageTone(it.dominant, 0.42f)) } ?: last
+    // 3.6.90: led by its own colour (the same as its card and its page), then its dominant one.
+    val target = known?.let { listOf(stageTone(it.tone, 0.62f), stageTone(it.tone, 0.50f), stageTone(it.dominant, 0.42f)) } ?: last
     androidx.compose.runtime.SideEffect { if (target != null && target != last) last = target }
     if (target == null) return null
     val spec = androidx.compose.animation.core.tween<Color>(600)

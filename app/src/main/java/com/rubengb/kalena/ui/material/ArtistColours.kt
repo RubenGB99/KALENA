@@ -55,6 +55,23 @@ object ArtistTint {
         return bg.toInt() to name.toInt()
     }
 
+    /**
+     * The colours Apple Music picked for the picture on top (3.6.90, Rubén, 15-dic: «en Apple Music
+     * lo pillan en color fijo de los vídeos en el perfil de artistas»): its background colour for the
+     * page and the artist's key colour (their buttons') for the name, each kept to the same tones as
+     * [of], so the text reads in both themes. [key] null: the background's own hue, light.
+     */
+    fun ofApple(bg: Int, key: Int?, dark: Boolean): Pair<Int, Int> {
+        val b = Hct.fromInt(bg)
+        val page = Hct.from(b.hue, b.chroma.coerceAtMost(48.0), if (dark) b.tone.coerceIn(12.0, 30.0) else b.tone.coerceIn(85.0, 94.0))
+        val src = key?.let { Hct.fromInt(it) }?.takeIf { it.chroma >= 12.0 } ?: b
+        val name = Hct.from(src.hue, src.chroma.coerceAtMost(40.0), if (dark) 88.0 else 30.0)
+        return page.toInt() to name.toInt()
+    }
+
+    /** An Apple colour (`rrggbb`) as ARGB, or null. */
+    fun appleColour(hex: String?): Int? = hex?.removePrefix("#")?.takeIf { it.length == 6 }?.toLongOrNull(16)?.let { (0xFF000000 or it).toInt() }
+
     fun knownFor(key: String): Pair<Int, Int>? = known.get(key)?.let { (it ushr 32).toInt() to it.toInt() }
 
     suspend fun read(context: android.content.Context, ref: ArtworkRef, dark: Boolean, key: String): Pair<Int, Int>? {
@@ -77,16 +94,23 @@ object ArtistTint {
     }
 }
 
-/** [content] in the artist's colours ([ArtistTint]), faded in when read after the page opened. */
+/**
+ * [content] in the artist's colours ([ArtistTint]), faded in when read after the page opened. With an
+ * Apple picture on top ([apple]: the video's or the wide picture), the colours Apple picked for it
+ * ([ArtistTint.ofApple], with the artist's [keyColour]), as Apple Music: they match what is seen.
+ */
 @Composable
-fun ArtistColours(photo: ArtworkRef?, content: @Composable () -> Unit) {
+fun ArtistColours(photo: ArtworkRef?, apple: com.rubengb.kalena.data.artwork.AppleArt? = null, keyColour: String? = null, content: @Composable () -> Unit) {
     val context = LocalContext.current
     val dark = LocalMaterialDark.current
+    val appleBg = ArtistTint.appleColour(apple?.bgColor)
+    val fromApple = remember(appleBg, keyColour, dark) { appleBg?.let { ArtistTint.ofApple(it, ArtistTint.appleColour(keyColour), dark) } }
     val key = photo?.let { "${it.itemId}:${it.tag}:${it.type}:$dark" }
-    var tint by remember(key) { mutableStateOf(key?.let { ArtistTint.knownFor(it) }) }
+    var read by remember(key) { mutableStateOf(key?.let { ArtistTint.knownFor(it) }) }
     LaunchedEffect(key) {
-        if (tint == null && photo != null && key != null) tint = runCatching { ArtistTint.read(context, photo, dark, key) }.getOrNull()
+        if (read == null && photo != null && key != null) read = runCatching { ArtistTint.read(context, photo, dark, key) }.getOrNull()
     }
+    val tint = fromApple ?: read
     val base = MaterialTheme.colorScheme
     val spec = tween<Color>(350)
     val bg by animateColorAsState(tint?.let { Color(it.first) } ?: base.surface, spec, label = "artistBg")
