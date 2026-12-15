@@ -120,7 +120,9 @@ fun ArtistColours(photo: ArtworkRef?, apple: com.rubengb.kalena.data.artwork.App
     // Buttons in the artist's key colour exactly as Apple Music (Rubén, 15-dic, «igual que Apple»:
     // Troye Sivan's orange, DJO's dark blue — their logo's), the play's icon dark or white, whichever
     // reads on it; only if the button would melt into the page (white on a light page), the name's.
-    val keyCol = remember(keyColour, fromApple) { if (fromApple == null) null else ArtistTint.appleColour(keyColour)?.let(::Color) }
+    // Every artist Apple knows (Rubén, 15-dic: «los cambios son para todos los artistas»): their key
+    // colour is their logo's, whatever picture is on top; the page keeps the colour of that picture.
+    val keyCol = remember(keyColour) { ArtistTint.appleColour(keyColour)?.let(::Color) }
     val button by animateColorAsState(keyCol?.takeIf { contrast(it, bg) >= 1.35f } ?: name, spec, label = "artistButton")
     val onButton = if (button.luminance() > 0.35f) Color(0xFF16161A) else Color.White
     val scheme = base.copy(

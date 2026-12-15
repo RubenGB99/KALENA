@@ -136,7 +136,7 @@ open class ColourShots : MaterialShots() {
      * An artist with Apple's colours (Rubén, 15-dic, «igual que Apple»): the page in the colour Apple
      * gives its video, the buttons in the artist's key colour exactly (their logo's), as Apple Music.
      */
-    private fun appleArtist(tagName: String, name: String, logoColour: Int, bg: String, key: String) {
+    private fun appleArtist(tagName: String, name: String, logoColour: Int, bg: String?, key: String) {
         val c = realCovers()
         fakeServerCovers()
         val logoFile = File(out, "logo_$tagName.png")
@@ -149,7 +149,7 @@ open class ColourShots : MaterialShots() {
         }
         val photo = c.getValue("after_hours_weeknd")
         val top = (1..5).map { song("Canción $it", name).copy(id = "$tagName$it", artwork = c.values.elementAt(it)) }
-        val apple = com.rubengb.kalena.data.artwork.AppleArt("x/{w}x{h}bb.jpg", 1000, 1000, bgColor = bg)
+        val apple = bg?.let { com.rubengb.kalena.data.artwork.AppleArt("x/{w}x{h}bb.jpg", 1000, 1000, bgColor = it) }
         compose.mainClock.autoAdvance = false
         setApp(c.getValue("parachutes_coldplay")) {
             ArtistColours(photo, apple = apple, keyColour = key) {
@@ -168,6 +168,9 @@ open class ColourShots : MaterialShots() {
     // Troye Sivan (orange logo, dark green page) and DJO (dark blue logo, navy page), as in Apple Music.
     @Test fun artistOrange() = appleArtist("troye", "Troye Sivan", 0xFFF26B3A.toInt(), "1f2b1c", "f26b3a")
     @Test fun artistDarkBlue() = appleArtist("djo", "DJO", 0xFF1B3A5C.toInt(), "0d1a2a", "1e5a9c")
+    // No Apple picture on top (the phone, no video): the page in its photo's colour, the buttons still
+    // in the artist's (Rubén, 15-dic: «los cambios son para todos los artistas»).
+    @Test fun artistKeyOnly() = appleArtist("solo_color", "Troye Sivan", 0xFFF26B3A.toInt(), null, "f26b3a")
 }
 
 @org.robolectric.annotation.Config(qualifiers = "w1280dp-h800dp-land-xhdpi")
