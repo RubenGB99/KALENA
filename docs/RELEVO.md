@@ -1,5 +1,18 @@
 # Relevo — dónde se quedó el trabajo (7-dic)
 
+> **15-dic (madrugada), pendiente del OK de Leo — tres versiones en cadena, ninguna publicada:**
+> 1. **3.6.86** (PR #403, `leo/revision-material`): revisión completa de Material (primera letra de los títulos
+>    largos, textos de Diseño, explicación del Perfil).
+> 2. **3.6.90** (PR #404, `leo/colores-material`, encima de #403): colores de Material con sentido (Rubén:
+>    «aleatorios y sin sentido»; eligió color fijo para las pantallas sin imagen). Capturas antes/después en la
+>    conversación; auditorías 27/27.
+> 3. **3.6.91** (PR #405, `leo/letras`, encima de #404): letra completa de Material con líneas vacías y pausas.
+> Para publicar las tres: fusionar #403, #404 y #405 en ese orden (o solo #405 sobre `main` si se prefiere uno),
+> comprobación **completa** en GitHub sobre la rama final con ese mismo código y después publicar con
+> `skip_tests` (CLAUDE.md §4). La batería entera pasó en la sesión (794 + 86, 0 fallos; el contenedor se queda
+> sin memoria hacia la 794 y se pasan las restantes aparte). Rubén ayuda a su hermano con Material.
+
+
 > Para la sesión de Claude Code que siga, que continúa **Leo** (decide sobre todo Kalena, ver
 > `CLAUDE.md` §0). Lee primero `CLAUDE.md` (manda) y luego esto. Siempre en español, sin jerga.
 
