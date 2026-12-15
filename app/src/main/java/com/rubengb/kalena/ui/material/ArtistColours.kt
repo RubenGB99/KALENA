@@ -11,6 +11,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.platform.LocalContext
 import androidx.core.graphics.drawable.toBitmap
@@ -116,10 +117,23 @@ fun ArtistColours(photo: ArtworkRef?, apple: com.rubengb.kalena.data.artwork.App
     val spec = tween<Color>(350)
     val bg by animateColorAsState(tint?.let { Color(it.first) } ?: base.surface, spec, label = "artistBg")
     val name by animateColorAsState(tint?.let { Color(it.second) } ?: if (dark) Color.White else base.onSurface, spec, label = "artistName")
+    // Buttons in the artist's key colour exactly as Apple Music (Rubén, 15-dic, «igual que Apple»:
+    // Troye Sivan's orange, DJO's dark blue — their logo's), the play's icon dark or white, whichever
+    // reads on it; only if the button would melt into the page (white on a light page), the name's.
+    val keyCol = remember(keyColour, fromApple) { if (fromApple == null) null else ArtistTint.appleColour(keyColour)?.let(::Color) }
+    val button by animateColorAsState(keyCol?.takeIf { contrast(it, bg) >= 1.35f } ?: name, spec, label = "artistButton")
+    val onButton = if (button.luminance() > 0.35f) Color(0xFF16161A) else Color.White
     val scheme = base.copy(
         surface = bg, background = bg, surfaceDim = bg, surfaceContainerLowest = bg,
-        primary = name, onPrimary = bg,
-        secondaryContainer = name.copy(alpha = 0.18f).compositeOver(bg), onSecondaryContainer = name,
+        primary = button, onPrimary = onButton,
+        secondaryContainer = name.copy(alpha = 0.18f).compositeOver(bg), onSecondaryContainer = button,
     )
     MaterialTheme(colorScheme = scheme, typography = MaterialTheme.typography, shapes = MaterialTheme.shapes, content = content)
+}
+
+/** WCAG contrast between two colours (1 to 21). */
+private fun contrast(a: Color, b: Color): Float {
+    val x = a.luminance() + 0.05f
+    val y = b.luminance() + 0.05f
+    return if (x > y) x / y else y / x
 }

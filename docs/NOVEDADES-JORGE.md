@@ -16,7 +16,8 @@ versión y lo que cambia, sin detalles técnicos.
   colores que no están en la portada (antes, «Parachutes» de Coldplay ponía la app rosa).
 - Inicio, Buscar, Biblioteca, Ajustes y Perfil tienen el color fijo de la paleta elegida (Kalena si no se ha
   elegido otra): ya no cambian con cada canción. El reproductor y las páginas siguen a su portada.
-- Página de artista con vídeo de Apple Music: los colores que Apple da a ese vídeo.
+- Página de artista con vídeo de Apple Music: el fondo del color que Apple da a ese vídeo y los botones del color
+  del artista (el de su logo), como en Apple Music.
 - Solo Material: Galaxy, Coche, el reloj y el widget no cambian.
 
 ### 3.6.86 — Arreglos de la revisión de Material (15-dic)

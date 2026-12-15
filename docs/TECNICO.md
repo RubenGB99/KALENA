@@ -345,7 +345,9 @@ ver la lista de comprobación manual más abajo.
   Material) con fundido al cambiarla; el reproductor lee la canción por `LocalSchemeBeforeBlack` (dinámico) y
   `WithoutBlack`; el mini y la caja que crece desde él empiezan en el color de las pantallas
   (`LocalScreensScheme`). `LocalCoverFollows` siempre en Material; la página de canción en su portada.
-- Artista con vídeo/foto ancha de Apple: `ArtistTint.ofApple` (`bgColor` y `keyColor`, a los tonos de `of`).
+- Artista con vídeo/foto ancha de Apple: `ArtistTint.ofApple` (`bgColor` para el fondo, a los tonos de `of`); botones con
+  `keyColor` tal cual (Rubén, 15-dic, «igual que Apple», con sus vídeos: Troye Sivan naranja, DJO azul), icono del play
+  oscuro o blanco según se lea; si el botón se funde con el fondo (contraste < 1,35), el color del nombre.
 - Auditorías de animación 27/27 con la configuración de siempre. Con pantallas en un color y reproductor en otro
   (prueba aparte) marcaban el botón de play cruzando una celda y el fondo azul como portada; vistos fotograma a
   fotograma, sin parpadeo.
