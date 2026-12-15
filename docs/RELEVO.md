@@ -1,46 +1,26 @@
 # Relevo — dónde se quedó el trabajo (15-dic)
 
-## ★ LEER PRIMERO — para Leo y para el hermano de Rubén (15-dic)
+## ★ LEER PRIMERO — para Leo y para el hermano de Rubén (15-dic, tarde)
 
-Rubén trabajó Material el 15-dic, desde la madrugada hasta las 10:30 (dice: «yo ayudo a mi hermano con
-Material»). Hay **tres versiones hechas y probadas, sin publicar**. Para publicarlas falta **el OK de Leo**.
-
-**Qué pidió Rubén y qué decidió él**
-1. «Revisión completa» de Material → **3.6.86** (PR #403, rama `leo/revision-material`):
-   - Títulos largos: la primera letra ya no sale medio borrada mientras están quietos (en todos los estilos).
-   - Ajustes → Diseño: ya no dice «Con Material el tema siempre es oscuro» (Material tiene tema claro).
-   - Perfil: la explicación de «Cambiar nombre visible» ya no se corta en el móvil.
-2. «Los colores en Material me resultan muy aleatorios y sin sentido» → **3.6.90** (PR #404, rama
-   `leo/colores-material`). Regla: **«el color es el de la imagen que tienes delante»**.
-   - Cada portada da **un solo color**: el mismo en su tarjeta, su página y el reproductor, y nunca uno que no esté
-     en ella (antes «Parachutes» de Coldplay ponía la app rosa y el álbum azul de Ed Sheeran tenía botones naranjas).
-   - **Decisión de Rubén:** las pantallas sin imagen propia (Inicio, Buscar, Biblioteca, Ajustes, Perfil) van con
-     **color fijo** (la paleta elegida; Kalena si no hay otra) y ya no cambian con cada canción. El reproductor y las
-     páginas de álbum, artista, playlist y canción siguen a su imagen. «Según la portada» ya no sale en Material.
-   - **Página de artista como en Apple Music** (Rubén mandó vídeos de Apple Music de Troye Sivan, DJO, Dua Lipa,
-     Camila, Taylor Swift, Tate McRae y Adele). **Decisión de Rubén: «igual que Apple»**:
-     - **botones** del color que Apple da a cada artista (el de su logo: Troye Sivan naranja, DJO azul), **tal cual**,
-       en **todos los artistas que Apple conoce** (Rubén: «los cambios son para todos los artistas»);
-     - **fondo** del color de la imagen de arriba: con vídeo o foto ancha de Apple, el que Apple da a esa imagen;
-       con foto de Jellyfin, el del pie de la foto;
-     - si Apple no conoce al artista, todo de su foto, como antes.
-   - Galaxy, Coche, el reloj y el widget no cambian.
-3. «Arreglar bugs de las lyrics» → **3.6.91** (PR #405, rama `leo/letras`):
-   - Letra completa de Material: en una línea vacía sigue encendida la última cantada (antes se apagaba todo y la
-     letra se iba a un hueco en blanco); las vacías no ocupan sitio; en una pausa, la línea que viene en gris.
-   - Medido y descartado: el relleno del karaoke en palabras largas no tenía fallo.
-
-**Comprobado en la sesión:** batería entera (794 + 86, 0 fallos), auditorías de animación 27/27 en móvil y tablet,
-capturas de antes y después con portadas reales, una revisión independiente por versión (todo lo encontrado,
-arreglado). **Sin comprobar:** en el móvil y la tablet de verdad (colores con la biblioteca real, el reproductor
-abriendo), y que el color que da Apple case con el borde de cada vídeo.
-
-**Para publicar (con el OK de Leo):** fusionar #403, #404 y #405 **en ese orden** (cada una va encima de la
-anterior; o solo #405 sobre `main`, que lleva las tres), comprobación **completa** en GitHub sobre esa rama con ese
-mismo código, y publicar con `skip_tests` (CLAUDE.md §4). Anotar después en `docs/CONTEXTO.md`.
-
-**Ideas que quedaron sin pedir:** los puntitos de pausa de la letra de Galaxy no están en la letra completa de
-Material (allí la línea que viene espera en gris).
+Rubén trabajó Material el 15-dic («yo ayudo a mi hermano con Material»).
+- **Ya publicado:** la **3.6.92** de Leo (PR #408) lleva todo lo de la mañana: revisión completa (3.6.86),
+  colores de Material con la regla «el color es el de la imagen que tienes delante» y pantallas sin imagen
+  con **color fijo**, que eligió Rubén (3.6.90), y arreglos de la letra (3.6.91). Detalle en TECNICO.md.
+- **Hecho después, sin publicar: 3.6.95** (PR #409, rama `leo/v3695`, encima de la 3.6.92). Falta **el OK de Leo**:
+  1. **Botones de la página de artista del color del logo** (Rubén: «los botones van del color del logo y
+     ya»; «si el logo es demasiado oscuro busca un tono más claro»). Todos los artistas con logo; sin logo,
+     el color del nombre. El `keyColor` de Apple ya no decide (Adele: logo blanco).
+  2. **Nombre del artista entero** («Sabrina Carpe…», «King Gizzard …»): se encoge hasta caber.
+  3. **Duetos en la letra** (Rubén, con un vídeo de Apple Music): el cantante principal a la izquierda y
+     los demás a la derecha, como Apple, según lo que traen las letras de Apple (lrc.red). En Material y
+     en Galaxy: **la parte de Galaxy necesita el OK de Jorge** (si no, se deja solo en Material).
+  - Comprobado: pruebas de lo tocado, capturas móvil y tablet, revisión independiente (dos fallos
+    encontrados y arreglados: voces perdidas con coros desde Jellyfin; doble fundido de los botones).
+    Sin comprobar: en aparatos de verdad.
+- **Prueba sin publicar para que Leo decida** (rama `leo/atras-material`): el gesto de atrás de Android 14
+  en el reproductor de Material (se encoge siguiendo el dedo antes de soltar). Rubén preguntó si Material es
+  «lo suficientemente Material» como una app de Google; esto es lo que más falta. Otras ideas para el
+  repaso: pantallas sin imagen coherentes, tamaño de los botones, restos del cristal.
 
 > Para la sesión de Claude Code que siga, que continúa **Leo** (decide sobre todo Kalena, ver
 > `CLAUDE.md` §0). Lee primero `CLAUDE.md` (manda) y luego esto. Siempre en español, sin jerga.
