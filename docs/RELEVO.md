@@ -18,8 +18,13 @@ Rubén trabajó Material el 15-dic («yo ayudo a mi hermano con Material»).
      abajo del color de la canción que suena; la página de artista toda de su color (la canción que suena en un
      tono de ese color), sin logo botones blancos, el mismo color en móvil y tablet.
   - Comprobado: pruebas de lo tocado, capturas móvil y tablet, revisión independiente (dos fallos
-    encontrados y arreglados: voces perdidas con coros desde Jellyfin; doble fundido de los botones).
-    Sin comprobar: en aparatos de verdad.
+    encontrados y arreglados: voces perdidas con coros desde Jellyfin; doble fundido de los botones),
+    segunda revisión de los colores (seis fallos arreglados: barra que pasaba por gris, saltos de color
+    de la página, contraste, imagen de Apple arriba). Con el código final (15-dic): la suite entera en
+    sesión, 223 clases / 881 pruebas, 0 fallos (en grupos de 30 por memoria) y las auditorías de
+    animación (AppAuditShots 10, AppAuditTabletShots 11, PlayerAuditShots 3) sin fallos.
+    Sin comprobar: en aparatos de verdad; la completa de GitHub (`-f completa=true`), que va justo
+    antes de publicar.
 - **Prueba sin publicar para que Leo decida** (rama `leo/atras-material`): el gesto de atrás de Android 14
   en el reproductor de Material (se encoge siguiendo el dedo antes de soltar). Rubén preguntó si Material es
   «lo suficientemente Material» como una app de Google; esto es lo que más falta. Otras ideas para el
