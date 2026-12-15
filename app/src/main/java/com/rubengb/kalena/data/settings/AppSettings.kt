@@ -29,11 +29,11 @@ enum class ArtworkMotion(val label: String) { NONE("Sin animación"), PULSE("Enc
  */
 enum class PlayerStyle(val label: String, val description: String) {
     /**
-     * Material (3.0.0, Rubén 2-nov): Material 3 Expressive, dark, the colours of the cover that
+     * Material (3.0.0, Rubén 2-nov): Material 3 Expressive, the colours of the cover that
      * plays. It takes Inmersivo's place; the constant keeps its old name because it is what saved
      * settings and the watch (WearProtocol.IMMERSIVE) already know.
      */
-    IMMERSIVE("Material", "Material 3 Expressive de Google: oscuro, con los colores de la portada que suena en toda la app."),
+    IMMERSIVE("Material", "Material 3 Expressive de Google: los álbumes, artistas, playlists y el reproductor con los colores de su imagen."),
     GALAXY("Galaxy", "La portada en una tarjeta sobre un fondo oscuro con brillos de sus colores."),
 }
 enum class PlayerBackground(val label: String) { BLURRED("Portada desenfocada"), GRADIENT("Degradado de la portada"), SOLID("Color liso") }

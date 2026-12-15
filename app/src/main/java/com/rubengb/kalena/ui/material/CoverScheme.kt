@@ -60,19 +60,24 @@ object CoverScheme {
     }
 
     /** Material's dark scheme for [seed]; null (nothing playing) gives the neutral grey one. */
-    fun dynamicScheme(seed: Int?, vivid: Boolean = true, dark: Boolean = true): DynamicScheme =
+    fun dynamicScheme(seed: Int?, vivid: Boolean = true, dark: Boolean = true, picture: Boolean = false): DynamicScheme =
         if (seed == null) SchemeMonochrome(Hct.fromInt(0xFF808080.toInt()), isDark = dark, contrastLevel = 0.0, specVersion = ColorSpec.SpecVersion.SPEC_2021)
         // The new Material (Rubén, 16-nov: «con más color»): «vibrant», the cover's colour at its
         // fullest in the accents and a tint of it in every surface (the prototype's «tonal spot»
         // kept them almost grey).
         // 3.3.0 (Jorge, 18-nov): the light theme too, the same scheme in its light tones.
+        // 3.6.90 (Rubén, 15-dic: «los colores me resultan muy aleatorios y sin sentido»): a picture's
+        // colours ([picture]: a cover, a photo) with «content», the scheme that keeps the picture's own
+        // colour and adds none it does not have («vibrant» turned its hue for the other accents:
+        // Parachutes' yellow globe gave a pink app). A palette chosen in Ajustes stays «vibrant».
+        else if (vivid && picture) com.materialkolor.scheme.SchemeContent(Hct.fromInt(seed), isDark = dark, contrastLevel = 0.0, specVersion = ColorSpec.SpecVersion.SPEC_2021)
         else if (vivid) SchemeVibrant(Hct.fromInt(seed), isDark = dark, contrastLevel = 0.0, specVersion = ColorSpec.SpecVersion.SPEC_2021)
         // The watch and the widget: as they were (not part of the new Material).
         else com.materialkolor.scheme.SchemeTonalSpot(Hct.fromInt(seed), isDark = true, contrastLevel = 0.0, specVersion = ColorSpec.SpecVersion.SPEC_2021)
 
     /** The scheme as Compose's [ColorScheme], every role Material 3 components read. */
-    fun colorScheme(seed: Int?, vivid: Boolean = true, dark: Boolean = true): ColorScheme {
-        val s = dynamicScheme(seed, vivid, dark)
+    fun colorScheme(seed: Int?, vivid: Boolean = true, dark: Boolean = true, picture: Boolean = false): ColorScheme {
+        val s = dynamicScheme(seed, vivid, dark, picture)
         fun c(argb: Int) = Color(argb)
         val base = darkColorScheme(
             primary = c(s.primary), onPrimary = c(s.onPrimary),
@@ -80,8 +85,10 @@ object CoverScheme {
             inversePrimary = c(s.inversePrimary),
             secondary = c(s.secondary), onSecondary = c(s.onSecondary),
             secondaryContainer = c(s.secondaryContainer), onSecondaryContainer = c(s.onSecondaryContainer),
-            tertiary = c(s.tertiary), onTertiary = c(s.onTertiary),
-            tertiaryContainer = c(s.tertiaryContainer), onTertiaryContainer = c(s.onTertiaryContainer),
+            // A picture's: no third colour of its own («content» takes a neighbouring hue for it, the
+            // lime of Parachutes' orange): the secondary's, the picture's hue (3.6.90).
+            tertiary = c(if (picture) s.secondary else s.tertiary), onTertiary = c(if (picture) s.onSecondary else s.onTertiary),
+            tertiaryContainer = c(if (picture) s.secondaryContainer else s.tertiaryContainer), onTertiaryContainer = c(if (picture) s.onSecondaryContainer else s.onTertiaryContainer),
             background = c(s.background), onBackground = c(s.onBackground),
             surface = c(s.surface), onSurface = c(s.onSurface),
             surfaceVariant = c(s.surfaceVariant), onSurfaceVariant = c(s.onSurfaceVariant),
@@ -128,7 +135,9 @@ object CoverScheme {
                 .build()
             val result = context.imageLoader.execute(request) as? SuccessResult ?: return@withContext null
             val bitmap = result.image.asDrawable(context.resources).toBitmap()
-            withContext(Dispatchers.Default) { seedOf(bitmap) }
+            // The picture's own colour, the same its card and its page take (3.6.90: one colour per
+            // picture; Material's score took another, Ed Sheeran's blue cover gave an orange app).
+            withContext(Dispatchers.Default) { com.rubengb.kalena.ui.theme.toneOf(bitmap) }
         }
         seeds.put(key, seed ?: NO_SEED)
         return seed
@@ -160,7 +169,7 @@ fun rememberCoverColorScheme(ref: ArtworkRef?, fixed: ColorScheme? = null, dark:
         val seed = if (chosen != null) null else ref?.let { CoverScheme.seedOf(context, it) }
         // A cover that cannot be read keeps the colours there are (no grey flash); nothing playing goes grey.
         if (chosen != null || seed != null || ref == null || target.surface.luminance() > 0.5f == dark) {
-            val next = chosen ?: CoverScheme.colorScheme(seed, dark = dark)
+            val next = chosen ?: CoverScheme.colorScheme(seed, dark = dark, picture = true)
             from = lerpScheme(from, target, fraction.value)
             target = next
             fraction.snapTo(0f)
@@ -210,17 +219,23 @@ val LocalMaterialDark = androidx.compose.runtime.staticCompositionLocalOf { true
  */
 val LocalMaterialBlack = androidx.compose.runtime.staticCompositionLocalOf { false }
 
-/** The app's scheme before «Negro (AMOLED)» made its background black (for the player, see [WithoutBlack]). */
-val LocalSchemeBeforeBlack = androidx.compose.runtime.staticCompositionLocalOf<ColorScheme?> { null }
+/**
+ * The scheme of what plays, without «Negro (AMOLED)» (for the player, see [WithoutBlack]). Since
+ * 3.6.90 the rest of the app keeps a fixed colour, so this is the only one that follows the song: a
+ * dynamic local, so a new song recomposes only the player, not every screen.
+ */
+val LocalSchemeBeforeBlack = androidx.compose.runtime.compositionLocalOf<ColorScheme?> { null }
 
 /**
- * [content] in the cover's colours without «Negro (AMOLED)»: the player keeps its own (Rubén, 14-dic:
- * «el fondo negro que no se aplique en este»).
+ * [content] in the colours of what plays, without «Negro (AMOLED)»: the player keeps its own (Rubén,
+ * 14-dic: «el fondo negro que no se aplique en este»; 15-dic: the rest of the app a fixed colour,
+ * the player the cover's).
  */
 @Composable
 fun WithoutBlack(content: @Composable () -> Unit) {
     val before = LocalSchemeBeforeBlack.current
-    if (!LocalMaterialBlack.current || before == null) { content(); return }
+    if (before == null) { content(); return }
+    val screens = androidx.compose.material3.MaterialTheme.colorScheme
     val colors = com.rubengb.kalena.ui.theme.Sonora.colors.copy(background = before.surface, backgroundElevated = before.surfaceContainer)
     androidx.compose.material3.MaterialTheme(
         colorScheme = before,
@@ -228,6 +243,7 @@ fun WithoutBlack(content: @Composable () -> Unit) {
         shapes = androidx.compose.material3.MaterialTheme.shapes,
     ) {
         androidx.compose.runtime.CompositionLocalProvider(
+            LocalScreensScheme provides screens,
             LocalMaterialBlack provides false,
             com.rubengb.kalena.ui.theme.LocalSonoraColors provides colors,
             content = content,
@@ -235,37 +251,46 @@ fun WithoutBlack(content: @Composable () -> Unit) {
     }
 }
 
+/**
+ * The screens' scheme (the fixed one, 3.6.90) inside the player ([WithoutBlack]): the mini-player
+ * and the pill keep it, so the player opening from them starts in their colours, not the song's.
+ */
+val LocalScreensScheme = androidx.compose.runtime.staticCompositionLocalOf<ColorScheme?> { null }
+
 /** [this] with a pure black background when [black] (see [LocalMaterialBlack]). */
 fun ColorScheme.amoled(black: Boolean): ColorScheme =
     if (!black) this else copy(background = Color.Black, surface = Color.Black, surfaceDim = Color.Black, surfaceContainerLowest = Color.Black)
 
-/** Material follows the covers («Según la portada» in Ajustes); a fixed palette keeps one scheme everywhere. */
+/** Pages take their own cover's colours (always in Material since 3.6.90; before, only with «Según la portada»). */
 val LocalCoverFollows = androidx.compose.runtime.staticCompositionLocalOf { false }
 
 /**
  * An album's, playlist's or artist's page in its own cover's colours, its buttons and accents
  * included (Jorge, 18-nov, «¿y esta fiesta de colores?»: Berlín's page was green-blue from its
  * cover, its buttons purple from the song playing, the player red-brown; he chose «cada cosa, su
- * portada»: the page all in its own, the player in what plays). Only with «Según la portada».
+ * portada»: the page all in its own, the player in what plays). Always in Material since 3.6.90.
  */
 @Composable
 fun MaterialPageTheme(cover: ArtworkRef?, content: @Composable () -> Unit) {
-    if (cover == null || !LocalCoverFollows.current) { content(); return }
+    if (!LocalCoverFollows.current) { content(); return }
     val context = LocalContext.current
     val outer = androidx.compose.material3.MaterialTheme.colorScheme
     // Its colours from the first frame when known (they usually are: covers' colours are read
     // ahead); else the app's, live, until they are, then 12 steps (as the app's own scheme): never
     // a frame in other colours, nor a page recomposed on every frame (review of 3.2.6).
+    // No cover yet (a page still loading): the app's, through the same MaterialTheme below, so the
+    // page is not built anew when its cover arrives (review of 3.6.90).
     val dark = LocalMaterialDark.current
-    val known = remember(cover.itemId, cover.tag, dark) { CoverScheme.knownSeed(cover)?.let { CoverScheme.colorScheme(it, dark = dark) } }
-    var own by remember(cover.itemId, cover.tag, dark) { mutableStateOf(known) }
-    var from by remember(cover.itemId, cover.tag, dark) { mutableStateOf<androidx.compose.material3.ColorScheme?>(null) }
-    var step by remember(cover.itemId, cover.tag, dark) { androidx.compose.runtime.mutableIntStateOf(PAGE_STEPS) }
-    LaunchedEffect(cover.itemId, cover.tag, dark) {
-        if (own != null) return@LaunchedEffect
+    val id = cover?.itemId; val tag = cover?.tag
+    val known = remember(id, tag, dark) { cover?.let { CoverScheme.knownSeed(it) }?.let { CoverScheme.colorScheme(it, dark = dark, picture = true) } }
+    var own by remember(id, tag, dark) { mutableStateOf(known) }
+    var from by remember(id, tag, dark) { mutableStateOf<androidx.compose.material3.ColorScheme?>(null) }
+    var step by remember(id, tag, dark) { androidx.compose.runtime.mutableIntStateOf(PAGE_STEPS) }
+    LaunchedEffect(id, tag, dark) {
+        if (own != null || cover == null) return@LaunchedEffect
         val seed = CoverScheme.seedOf(context, cover) ?: return@LaunchedEffect
         from = outer
-        own = CoverScheme.colorScheme(seed, dark = dark)
+        own = CoverScheme.colorScheme(seed, dark = dark, picture = true)
         step = 0
         while (step < PAGE_STEPS) { kotlinx.coroutines.delay(25); step++ }
     }

@@ -96,7 +96,7 @@ object SettingsIndex {
         // Diseño
         SettingsEntry(APPEARANCE, "Apariencia", "Estilo", "Cómo se ven el reproductor y las páginas de álbum, artista y playlist en el móvil y la tablet."),
         SettingsEntry(APPEARANCE, "Apariencia", "Tema", "Claro, oscuro o como el sistema."),
-        SettingsEntry(APPEARANCE, "Apariencia", "Paleta de colores", "Colores de acento, degradados y fondos animados."),
+        SettingsEntry(APPEARANCE, "Apariencia", "Paleta de colores", "Colores de acento, degradados y fondos animados; en Material, el color de las pantallas sin portada propia."),
         SettingsEntry(APPEARANCE, "Apariencia", "Tipografía", "La letra de toda la app; también fuentes importadas."),
         SettingsEntry(APPEARANCE, "Pantalla y movimiento", "Modo de pantalla", "Móvil, Tablet o Coche."),
         SettingsEntry(APPEARANCE, "Pantalla y movimiento", "Portadas animadas", "Las portadas animadas se mueven en el reproductor, el álbum y la Biblioteca."),

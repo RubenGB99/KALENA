@@ -195,6 +195,15 @@ internal suspend fun loadColors(context: android.content.Context, loader: coil3.
     return withContext(Dispatchers.Default) { extract(bitmap) }
 }
 
+/**
+ * A picture's own colour (3.6.90, Rubén, 15-dic: one colour per picture, the same on its card, its
+ * page and the app's scheme): [pickTone] of its palette, the colour plentiful and with colour.
+ */
+fun toneOf(bitmap: Bitmap): Int? {
+    val palette = Palette.from(bitmap).maximumColorCount(16).generate()
+    return pickTone(palette.swatches.map { it.rgb to it.population }) ?: palette.dominantSwatch?.rgb
+}
+
 internal fun extract(bitmap: Bitmap): ArtworkColors {
     val palette = Palette.from(bitmap).maximumColorCount(16).generate()
     val fallback = ArtworkColors.Default

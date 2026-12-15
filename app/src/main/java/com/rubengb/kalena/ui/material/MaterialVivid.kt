@@ -56,14 +56,17 @@ fun MaterialAura(modifier: Modifier = Modifier, height: Dp = 520.dp, strength: F
  * never a flash of a default colour.
  */
 @Composable
-fun rememberCardTint(art: ArtworkRef?, localPath: String? = null, amount: Float = 0.62f): Color {
+fun rememberCardTint(art: ArtworkRef?, localPath: String? = null, amount: Float = 0.62f, vivid: Boolean = false): Color {
     val base = MaterialTheme.colorScheme.surfaceContainerHigh
     val known = com.rubengb.kalena.ui.theme.rememberKnownArtworkColors(art, localPath)
-    // The most vivid colour (a pale lilac cover's lilac, not the grey that covers more of it),
+    // Its own colour (a pale lilac cover still gives its lilac: [pickTone] weighs colour over sheer amount),
     // faded to from the container once it is known (never from a default colour).
     // Light theme (3.3.0): a pale wash of the colour instead (its texts go dark: [onCard]).
     val light = LocalMaterialDark.current.not()
-    val target = known?.let { stageTone(it.vibrant, if (light) 0.80f else 0.42f).copy(alpha = if (light) amount * 0.45f else amount).compositeOver(base) } ?: base
+    // 3.6.90: its own colour ([ArtworkColors.tone], plentiful and with colour, the same as its page
+    // and the app's scheme), not the most vivid one, which could be a small detail (a red title).
+    // [vivid]: the most vivid colour, as before (Coche, which is not touched).
+    val target = known?.let { stageTone(if (vivid) it.vibrant else it.tone, if (light) 0.80f else 0.42f).copy(alpha = if (light) amount * 0.45f else amount).compositeOver(base) } ?: base
     return androidx.compose.animation.animateColorAsState(target, androidx.compose.animation.core.tween(400), label = "cardTint").value
 }
 

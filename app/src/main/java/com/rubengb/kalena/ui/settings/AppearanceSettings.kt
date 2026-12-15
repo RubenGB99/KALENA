@@ -79,19 +79,22 @@ private val Swatches = listOf(
 fun PaletteSetting(s: AppSettings, material: Boolean = false, update: ((AppSettings) -> AppSettings) -> Unit) {
     var editing by remember { mutableIntStateOf(-1) }
     // Material has a palette of its own (Jorge, 4-nov), so Galaxy's stays as it was.
-    val current = if (material) s.materialPalette else s.palette
+    // 3.6.90 (Rubén, 15-dic): in Material the palette colours the screens with no picture of their own;
+    // pages and the player always take their picture's. «Según la portada» is not offered there (a
+    // stored one counts as Kalena's).
+    val current = if (material) s.materialPalette.let { if (it == AccentPalette.ARTWORK) AccentPalette.KALENA else it } else s.palette
     SettingFocusTarget("Paleta de colores") {
     Column(Modifier.fillMaxWidth().padding(vertical = 12.dp)) {
         Text("Paleta de colores", style = MaterialTheme.typography.bodyLarge, color = Sonora.colors.textPrimary, modifier = Modifier.padding(horizontal = 16.dp))
         Text(
-            if (material) "Los colores de toda la app con Material." else "Colores de acento, degradados y fondos animados.",
+            if (material) "Los colores de las pantallas sin portada propia (Inicio, Buscar, Biblioteca, Ajustes…). Los álbumes, artistas, playlists y el reproductor toman los de su imagen." else "Colores de acento, degradados y fondos animados.",
             style = MaterialTheme.typography.bodySmall,
             color = Sonora.colors.textSecondary,
             modifier = Modifier.padding(horizontal = 16.dp),
         )
         Spacer(Modifier.height(12.dp))
         LazyRow(contentPadding = PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-            items(AccentPalette.entries.filter { it != AccentPalette.WALLPAPER || android.os.Build.VERSION.SDK_INT >= 31 }) { palette ->
+            items(AccentPalette.entries.filter { (it != AccentPalette.WALLPAPER || android.os.Build.VERSION.SDK_INT >= 31) && !(material && it == AccentPalette.ARTWORK) }) { palette ->
                 val colors = when (palette) {
                     AccentPalette.CUSTOM -> s.customColors
                     else -> palette.colors
@@ -100,7 +103,7 @@ fun PaletteSetting(s: AppSettings, material: Boolean = false, update: ((AppSetti
                 Column(
                     Modifier
                         .width(72.dp)
-                        .selectable(selected = selected, role = Role.RadioButton) { update { if (material) it.copy(materialPalette = palette) else it.copy(palette = palette) } },
+                        .selectable(selected = selected, role = Role.RadioButton) { if (!selected) update { if (material) it.copy(materialPalette = palette) else it.copy(palette = palette) } },
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
                     Box(

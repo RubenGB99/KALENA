@@ -72,4 +72,24 @@ class CoverSchemeTest {
     @Test fun transparentPictureHasNoSeed() {
         assertNull(CoverScheme.seedOf(IntArray(4096) { 0x00FFFFFF }))
     }
+
+    /**
+     * A picture's colours (3.6.90, Rubén, 15-dic: «muy aleatorios y sin sentido»): the accents keep
+     * the picture's own hue, none from elsewhere (with «vibrant», Parachutes' yellow gave pink).
+     */
+    @Test fun pictureKeepsItsHue() {
+        fun hct(c: androidx.compose.ui.graphics.Color) = com.materialkolor.hct.Hct.fromInt(c.toArgb())
+        fun gap(a: Double, b: Double) = kotlin.math.abs(((a - b + 540.0) % 360.0) - 180.0)
+        // Parachutes' orange globe, Ed Sheeran's blue, Romance's red, 1989's beige.
+        listOf(0xFFE39A2D, 0xFF2D6FB5, 0xFFB0242A, 0xFFC9B79C).forEach { seed ->
+            val h = com.materialkolor.hct.Hct.fromInt(seed.toInt()).hue
+            for (dark in listOf(true, false)) {
+                val c = CoverScheme.colorScheme(seed.toInt(), dark = dark, picture = true)
+                listOf("primary" to c.primary, "secondary" to c.secondary, "tertiary" to c.tertiary, "primaryContainer" to c.primaryContainer).forEach { (role, colour) ->
+                    val x = hct(colour)
+                    if (x.chroma > 8.0) org.junit.Assert.assertTrue("${Integer.toHexString(seed.toInt())} $role ${x.hue} vs $h", gap(x.hue, h) < 25.0)
+                }
+            }
+        }
+    }
 }

@@ -100,23 +100,30 @@ fun SonoraRoot(
         // Material's scheme from its first colour (the wallpaper's is the system's own scheme).
         val palette = settings.materialPalette
         val wallpaper = palette == AccentPalette.WALLPAPER && android.os.Build.VERSION.SDK_INT >= 31
+        // 3.6.90 (Rubén, 15-dic: «muy aleatorios y sin sentido», chose a fixed colour): the screens
+        // with no picture of their own keep the palette's colour (Kalena's for «Según la portada»);
+        // the player takes what plays (playingScheme, see WithoutBlack) and pages their own cover.
         val fixed = when {
-            palette == AccentPalette.ARTWORK -> null
             wallpaper -> remember(context, materialDark) { if (materialDark) androidx.compose.material3.dynamicDarkColorScheme(context) else androidx.compose.material3.dynamicLightColorScheme(context) }
             else -> {
-                val seed = (if (palette == AccentPalette.CUSTOM) settings.customColors else palette.colors).firstOrNull()
+                val seed = (if (palette == AccentPalette.CUSTOM) settings.customColors else if (palette == AccentPalette.ARTWORK) AccentPalette.KALENA.colors else palette.colors).firstOrNull()
                     ?: AccentPalette.KALENA.colors.first()
                 remember(seed, materialDark) { com.rubengb.kalena.ui.material.CoverScheme.colorScheme(seed.toInt(), dark = materialDark) }
             }
         }
-        // Only the cover matters here (Jorge, 3-nov): read in a small part of its own, so the
-        // player's other changes (buffering, queue, what a station says) never rebuild the app.
-        val cover = if (fixed == null) rememberPlayingCover(container) else null
-        com.rubengb.kalena.ui.material.rememberCoverColorScheme(cover, fixed, dark = materialDark)
+        // Changing the palette fades to it, as before (rememberCoverColorScheme with a fixed scheme).
+        com.rubengb.kalena.ui.material.rememberCoverColorScheme(null, fixed, dark = materialDark)
+    } else null
+    // The player's colours: the cover that plays. Only the cover matters here (Jorge, 3-nov): read in
+    // a small part of its own, so the player's other changes (buffering, queue, what a station says)
+    // never rebuild the app; and handed down in a local only the player reads (LocalSchemeBeforeBlack).
+    val playingScheme = if (material) {
+        com.rubengb.kalena.ui.material.rememberCoverColorScheme(rememberPlayingCover(container), dark = materialDark)
     } else null
     // «Negro (AMOLED)» (Rubén, 14-dic): the background black; the player keeps the one before (WithoutBlack).
     val materialBlack = material && settings.theme == com.rubengb.kalena.data.settings.ThemeMode.BLACK
-    val materialScheme = schemeBeforeBlack?.amoled(materialBlack)
+    // Remembered: a new object on every recomposition rebuilt the whole app (MaterialTheme's colours are static).
+    val materialScheme = remember(schemeBeforeBlack, materialBlack) { schemeBeforeBlack?.amoled(materialBlack) }
     val materialFamily = remember(settings.materialFont, importedFonts) {
         settings.materialFont?.let { fontFamilyFor(it, importedFonts) } ?: com.rubengb.kalena.ui.material.GoogleSansFlex
     }
@@ -138,7 +145,7 @@ fun SonoraRoot(
         materialScheme = materialScheme,
         materialFamily = materialFamily,
     ) {
-      androidx.compose.runtime.CompositionLocalProvider(com.rubengb.kalena.ui.material.LocalCoverFollows provides (material && settings.materialPalette == AccentPalette.ARTWORK), com.rubengb.kalena.ui.material.LocalMaterialDark provides (!material || materialDark), com.rubengb.kalena.ui.material.LocalMaterialBlack provides materialBlack, com.rubengb.kalena.ui.material.LocalSchemeBeforeBlack provides schemeBeforeBlack) {
+      androidx.compose.runtime.CompositionLocalProvider(com.rubengb.kalena.ui.material.LocalCoverFollows provides material, com.rubengb.kalena.ui.material.LocalMaterialDark provides (!material || materialDark), com.rubengb.kalena.ui.material.LocalMaterialBlack provides materialBlack, com.rubengb.kalena.ui.material.LocalSchemeBeforeBlack provides playingScheme) {
         val dark = Sonora.colors.isDark
         LaunchedEffect(dark) { onDarkTheme(dark) }
         val snackbar = remember { SnackbarHostState() }

@@ -321,6 +321,63 @@ ver la lista de comprobación manual más abajo.
 - Reproductor, controles y letras: campos de `AppSettings` leídos por `FullPlayer`, `PlayerControls`
   y `LyricsView`. Tema «Negro» (AMOLED) y color dinámico (Material You, Android 12+).; cabecera de artista (`HeroPhoto`): en móvil la cabecera toma la forma de la foto (`aspectRatio(shape.coerceIn(1/1,24, 1))`, la forma se lee al cargarla y hasta entonces se supone cuadrada), así la foto la llena entera y sin nada añadido; en tablet, si la foto mide menos de `WIDE_FIT_BELOW` 1,5 de ancho/alto (leído con `onPicture` de `Artwork` o `onSuccess` de Coil; hasta que carga se supone 16:9 para la ancha de Apple o el fondo de Jellyfin y 1 para la foto), se dibuja entera a todo el alto de la franja (`fillMaxHeight` + `aspectRatio`) con los lados fundidos (máscara `DstIn` en capa `Offscreen`), y a los lados `EdgeSides`: la foto leída a 200 px (`EDGE_SOURCE_PX`), y por cada fila el color medio de su 3 % exterior de cada lado (`EDGE_COLUMN`), promediado con 10 filas arriba y abajo (`EDGE_SMOOTH`; `edgeColours`, probado en `EdgeColoursTest`), pintado en rectángulos hasta el borde de la pantalla y bajo el borde fundido de la foto (`SIDE_FADE` 0,08 con curva de salida rápida); las anchas se recortan como antes (`WIDE_KEEP_TOP`); el degradado (`drawHeroFade`, en la capa propia de la cabecera): desde `SHADOW_FROM` 0,4 el color de la página con `BlendMode.Luminosity` (la foto baja a su luminosidad sin perder tono ni saturación) y desde `TINT_FROM` 0,75 el color de la página normal, ambos con smoothstep de `FADE_STEPS` 10 paradas (`smoothFrom`); sin `Luminosity` (antes de Android 10) solo el color de la página desde `FADE_FROM` 0,5
 
+## 3.6.92 — Revisión independiente de 3.6.86–3.6.91 (15-dic, Leo)
+- `ArtistColours`: `primary` (relleno de botones) sigue siendo el color de Apple; el texto de la página
+  (nombre en `MaterialDetail`, número y título de la que suena) usa `LocalArtistText`: el de Apple solo con
+  contraste ≥ 4,5 con el fondo, si no `name`. `onSecondaryContainer`: el de Apple con ≥ 3 sobre la píldora,
+  si no `name`. Primera visita sin nada de Apple en memoria: `waited` espera 700 ms antes del color de la
+  foto (un solo fundido); con Apple o la foto ya leídos, desde el primer fotograma.
+- `ArtistLook.forArtist`: con foto puesta a mano quita también `keyColor` (Omega).
+- `MaterialPageTheme`: sin portada pasa por el mismo `MaterialTheme` que con ella (antes, al llegar la
+  portada, `MaterialSongContent` se montaba de nuevo).
+- `PaletteSetting`: tocar la paleta ya marcada no guarda nada (en Material, «Según la portada» guardada se
+  enseña como Kalena; tocarla guardaba KALENA y el reloj, `WearStates.appAccent`, dejaba la portada).
+- `PlayerStyle.IMMERSIVE`: descripción al día (ya no «la portada que suena en toda la app»).
+- Sin hacer (menores, apuntados): las auditorías de animación siguen con la configuración de antes de 3.6.90
+  (sin `playingSeed` ni `LocalCoverFollows`), así que las transiciones de color nuevas se miraron solo a
+  mano; `heldWordFill` solo exige que el borde no retroceda; `SonoraRoot` se recompone en el fundido de
+  color de cada canción (`playingScheme`).
+
+## 3.6.91 — Letra completa de Material: líneas vacías y pausas (15-dic)
+- Rubén (15-dic: «arreglar bugs de las lyrics»). `MaterialLyricsCard.LyricsLines`: la línea seguida es la de
+  `previewLineIndex` (no una adelantada sobre la anterior), nunca una vacía (la última con palabras); en una
+  pausa (`Lyrics.gapAt`) la siguiente en gris (`waiting`), sin karaoke ni coros. Las vacías no ocupan sitio.
+  Como la tarjeta desde 3.6.71/3.6.73. Prueba `LyricsMotionShots.emptyLinesAndPauses` (antes: 0 píxeles
+  encendidos en una línea vacía).
+- Medido y descartado: el relleno del karaoke en palabras que crecen (Galaxy) no se desvía de la voz
+  (`heldWordFillNeverJumpsBack`, Material y Galaxy, igual antes y después); se queda la prueba.
+
+## 3.6.90 — Colores de Material con sentido (15-dic)
+- Rubén (15-dic: «los colores me resultan muy aleatorios y sin sentido… que tuviese relación con imágenes o
+  con los logos»; eligió «color fijo» para lo que no tiene imagen). Medido con 16 portadas reales
+  (`ColourMeasure`, `ColourShots` antes/después): la misma imagen salía de tres formas (tarjeta: `vibrant` de
+  Palette; página: `tone`; app: semilla de Material `Score` + `SchemeVibrant`, que gira el tono para
+  secundario/terciario: Parachutes amarillo → app rosa; Ed Sheeran azul → app naranja).
+- Un color por imagen: `toneOf` (ArtworkColors.kt, `pickTone`) es la semilla de `CoverScheme.seedOf(context, …)`;
+  `rememberCardTint` usa `tone` (Coche sigue con `vibrant`: `vivid = true`). El widget y el reloj siguen con
+  `seedOf(bitmap)` y `vivid = false`, sin cambios.
+- Sin colores inventados: esquema de imagen con `SchemeContent` (`picture = true`) y terciario = secundario;
+  las paletas fijas siguen con `SchemeVibrant` (`CoverSchemeTest.pictureKeepsItsHue`).
+- Pantallas sin imagen: `SonoraRoot` usa la paleta (con «Según la portada» guardado, Kalena; no se ofrece en
+  Material) con fundido al cambiarla; el reproductor lee la canción por `LocalSchemeBeforeBlack` (dinámico) y
+  `WithoutBlack`; el mini y la caja que crece desde él empiezan en el color de las pantallas
+  (`LocalScreensScheme`). `LocalCoverFollows` siempre en Material; la página de canción en su portada.
+- Artista con vídeo/foto ancha de Apple: `ArtistTint.ofApple` (`bgColor` para el fondo, a los tonos de `of`); botones con
+  `keyColor` tal cual (Rubén, 15-dic, «igual que Apple», con sus vídeos: Troye Sivan naranja, DJO azul), icono del play
+  oscuro o blanco según se lea; si el botón se funde con el fondo (contraste < 1,35), el color del nombre.
+- Auditorías de animación 27/27 con la configuración de siempre. Con pantallas en un color y reproductor en otro
+  (prueba aparte) marcaban el botón de play cruzando una celda y el fondo azul como portada; vistos fotograma a
+  fotograma, sin parpadeo.
+
+## 3.6.86 — Revisión completa de Material (15-dic)
+- Rubén (15-dic, «revisión completa»): capturas de todo Material en móvil y tablet (oscuro, claro y Negro)
+  y auditorías de animación (`AppAudit*`, `PlayerAudit*`, 27/27). Tres fallos:
+  - `MarqueeText` (no sincronizado): el borde izquierdo ya no se difumina mientras el texto espera quieto
+    al principio (`leftFade`, entra en 400 ms al empezar a moverse; claves texto, estilo y ancho, porque
+    `basicMarquee` vuelve a esperar si cambia el ancho). Afecta a todos los estilos (arreglo, sin cambio de diseño).
+  - Ajustes → Diseño: fuera «Con Material el tema siempre es oscuro» y «oscuro,» de `PlayerStyle.IMMERSIVE`.
+  - `MaterialProfile.Row1`: explicación en 2 líneas (se cortaba en el móvil).
+
 ## 3.6.85 — Página de artista con el color de su foto (14-dic)
 - Jorge (14-dic, capturas de Apple Music y vídeo de Emilia en la tablet): `ArtistColours` / `ArtistTint`
   (`ui/material/ArtistColours.kt`). Fondo = media del 12 % inferior de la foto (la de la cabecera,
