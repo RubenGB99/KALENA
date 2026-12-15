@@ -6,6 +6,14 @@ versión y lo que cambia, sin detalles técnicos.
 
 ## Versiones nuevas
 
+### 3.6.90 — Colores de Material con sentido (15-dic)
+- Cada portada da un solo color: el mismo en su tarjeta, en su página y en el reproductor, y ya no salen
+  colores que no están en la portada (antes, «Parachutes» de Coldplay ponía la app rosa).
+- Inicio, Buscar, Biblioteca, Ajustes y Perfil tienen el color fijo de la paleta elegida (Kalena si no se ha
+  elegido otra): ya no cambian con cada canción. El reproductor y las páginas siguen a su portada.
+- Página de artista con vídeo de Apple Music: los colores que Apple da a ese vídeo.
+- Solo Material: Galaxy, Coche, el reloj y el widget no cambian.
+
 ### 3.6.86 — Arreglos de la revisión de Material (15-dic)
 - Títulos largos que se desplazan (en todos los estilos): la primera letra ya no sale medio borrada
   mientras el título está quieto.

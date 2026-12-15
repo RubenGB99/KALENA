@@ -1,6 +1,15 @@
 {
   "versions": [
     {
+      "version": "3.6.90",
+      "date": "2026-12-15",
+      "changes": [
+        { "type": "cambio", "text": "Material: los colores con sentido. Cada imagen da un solo color, el mismo en su tarjeta, en su página y en el reproductor, y sin colores que no estén en ella" },
+        { "type": "cambio", "text": "Material: las pantallas sin portada propia (Inicio, Buscar, Biblioteca, Ajustes, Perfil…) con el color fijo de la paleta elegida; ya no cambian con cada canción. El reproductor y las páginas de álbum, artista, playlist y canción siguen a su imagen" },
+        { "type": "cambio", "text": "Material: la página de artista con vídeo o foto ancha de Apple Music toma los colores que Apple da a ese vídeo o foto, como en Apple Music" }
+      ]
+    },
+    {
       "version": "3.6.86",
       "date": "2026-12-15",
       "changes": [

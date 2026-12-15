@@ -321,6 +321,26 @@ ver la lista de comprobación manual más abajo.
 - Reproductor, controles y letras: campos de `AppSettings` leídos por `FullPlayer`, `PlayerControls`
   y `LyricsView`. Tema «Negro» (AMOLED) y color dinámico (Material You, Android 12+).; cabecera de artista (`HeroPhoto`): en móvil la cabecera toma la forma de la foto (`aspectRatio(shape.coerceIn(1/1,24, 1))`, la forma se lee al cargarla y hasta entonces se supone cuadrada), así la foto la llena entera y sin nada añadido; en tablet, si la foto mide menos de `WIDE_FIT_BELOW` 1,5 de ancho/alto (leído con `onPicture` de `Artwork` o `onSuccess` de Coil; hasta que carga se supone 16:9 para la ancha de Apple o el fondo de Jellyfin y 1 para la foto), se dibuja entera a todo el alto de la franja (`fillMaxHeight` + `aspectRatio`) con los lados fundidos (máscara `DstIn` en capa `Offscreen`), y a los lados `EdgeSides`: la foto leída a 200 px (`EDGE_SOURCE_PX`), y por cada fila el color medio de su 3 % exterior de cada lado (`EDGE_COLUMN`), promediado con 10 filas arriba y abajo (`EDGE_SMOOTH`; `edgeColours`, probado en `EdgeColoursTest`), pintado en rectángulos hasta el borde de la pantalla y bajo el borde fundido de la foto (`SIDE_FADE` 0,08 con curva de salida rápida); las anchas se recortan como antes (`WIDE_KEEP_TOP`); el degradado (`drawHeroFade`, en la capa propia de la cabecera): desde `SHADOW_FROM` 0,4 el color de la página con `BlendMode.Luminosity` (la foto baja a su luminosidad sin perder tono ni saturación) y desde `TINT_FROM` 0,75 el color de la página normal, ambos con smoothstep de `FADE_STEPS` 10 paradas (`smoothFrom`); sin `Luminosity` (antes de Android 10) solo el color de la página desde `FADE_FROM` 0,5
 
+## 3.6.90 — Colores de Material con sentido (15-dic)
+- Rubén (15-dic: «los colores me resultan muy aleatorios y sin sentido… que tuviese relación con imágenes o
+  con los logos»; eligió «color fijo» para lo que no tiene imagen). Medido con 16 portadas reales
+  (`ColourMeasure`, `ColourShots` antes/después): la misma imagen salía de tres formas (tarjeta: `vibrant` de
+  Palette; página: `tone`; app: semilla de Material `Score` + `SchemeVibrant`, que gira el tono para
+  secundario/terciario: Parachutes amarillo → app rosa; Ed Sheeran azul → app naranja).
+- Un color por imagen: `toneOf` (ArtworkColors.kt, `pickTone`) es la semilla de `CoverScheme.seedOf(context, …)`;
+  `rememberCardTint` usa `tone` (Coche sigue con `vibrant`: `vivid = true`). El widget y el reloj siguen con
+  `seedOf(bitmap)` y `vivid = false`, sin cambios.
+- Sin colores inventados: esquema de imagen con `SchemeContent` (`picture = true`) y terciario = secundario;
+  las paletas fijas siguen con `SchemeVibrant` (`CoverSchemeTest.pictureKeepsItsHue`).
+- Pantallas sin imagen: `SonoraRoot` usa la paleta (con «Según la portada» guardado, Kalena; no se ofrece en
+  Material) con fundido al cambiarla; el reproductor lee la canción por `LocalSchemeBeforeBlack` (dinámico) y
+  `WithoutBlack`; el mini y la caja que crece desde él empiezan en el color de las pantallas
+  (`LocalScreensScheme`). `LocalCoverFollows` siempre en Material; la página de canción en su portada.
+- Artista con vídeo/foto ancha de Apple: `ArtistTint.ofApple` (`bgColor` y `keyColor`, a los tonos de `of`).
+- Auditorías de animación 27/27 con la configuración de siempre. Con pantallas en un color y reproductor en otro
+  (prueba aparte) marcaban el botón de play cruzando una celda y el fondo azul como portada; vistos fotograma a
+  fotograma, sin parpadeo.
+
 ## 3.6.86 — Revisión completa de Material (15-dic)
 - Rubén (15-dic, «revisión completa»): capturas de todo Material en móvil y tablet (oscuro, claro y Negro)
   y auditorías de animación (`AppAudit*`, `PlayerAudit*`, 27/27). Tres fallos:
