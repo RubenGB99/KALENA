@@ -435,7 +435,21 @@ fun MaterialPlayerScreen(
     )
     if (!radio) songMenu.dialogs()
     if (showQueue) MaterialQueueSheet(state, onDismiss = { showQueue = false })
-    androidx.activity.compose.BackHandler(enabled = !lyricsOpen) { onCollapse() }
+    // Android's predictive back (prototype for Leo, 15-dic): while the back swipe is held the player
+    // already starts closing, following the finger, the mini-player showing under it, as Google's
+    // own apps; let go, it closes; turned back, it opens again where it was.
+    val reduceMotion = morph.reduceMotion
+    androidx.activity.compose.PredictiveBackHandler(enabled = !lyricsOpen) { events ->
+        try {
+            if (!reduceMotion) events.collect { e ->
+                morph.progress.snapTo(1f - BACK_PEEK * androidx.compose.animation.core.LinearOutSlowInEasing.transform(e.progress))
+            } else events.collect { }
+            onCollapse()
+        } catch (c: kotlin.coroutines.cancellation.CancellationException) {
+            morph.settle(true, 0f)
+            throw c
+        }
+    }
 
     // Drag down anywhere (not on the buttons, the wave or a sideways swipe of the cover) to close.
     val travel = { morph.travelPx.coerceAtLeast(1f) }
@@ -1286,3 +1300,6 @@ private const val GHOST_GONE = 0.12f
 /** The player's content comes in over the growing box between these (3.5.1). */
 private const val PLAYER_IN_FROM = 0.08f
 private const val PLAYER_IN_TO = 0.45f
+
+/** How far the player closes while Android's back swipe is held (of the whole mini ⇄ full way). */
+private const val BACK_PEEK = 0.22f
