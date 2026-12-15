@@ -16,8 +16,6 @@ import com.rubengb.kalena.domain.model.LyricsSync
  * such a line back as background vocals ([Lyrics.withBackgroundLines]); other apps show it as is.
  */
 object LrcWriter {
-    /** The tag listing the second voice's lines (their start, in ms): `[kv2:12340,15000]`. */
-    const val VOICES_TAG = "kv2"
 
     /**
      * [keepSyllables]: syllables as pieces of their own (`<t>Ca<t>sa…`), for Kalena's own copy of
@@ -27,11 +25,6 @@ object LrcWriter {
         // Lyrics edited in Kalena say so, so the internet never replaces them (on any device). Only
         // in timed lyrics: a file without times is read as plain text and the tag would show.
         if (lyrics.edited && lyrics.sync != LyricsSync.NONE) append("[by:").append(Lyrics.EDITED_MARK).append("]\n")
-        // The lines of the duet's second voice (3.6.95), by their start: a tag of its own, which
-        // other apps (and Jellyfin) do not show; Kalena reads it back ([LrcParser]).
-        if (lyrics.sync != LyricsSync.NONE) lyrics.lines.filter { it.voice == 2 && it.startMs != null }.takeIf { it.isNotEmpty() }?.let { two ->
-            append('[').append(VOICES_TAG).append(':').append(two.joinToString(",") { (it.startMs!!.coerceAtLeast(0) / 10 * 10).toString() }).append("]\n")
-        }
         for (line in lyrics.lines) {
             appendLine(lyrics.sync, line, line.startMs, keepSyllables)
             val back = line.background?.takeIf { it.text.isNotBlank() } ?: continue

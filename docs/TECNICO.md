@@ -326,10 +326,14 @@ ver la lista de comprobación manual más abajo.
   el TTML de lrc.red trae `ttm:agent` por línea (comprobado: «Señorita», USUG12406246, 36 líneas v1 y 9 v2;
   «Golden», solo v1). `LyricLine.voice` (1/2, `@Serializable` con valor por defecto); `parseTtml`: la 2.ª persona
   de `ttm:agent type="person"` → 2; el grupo (`v1000`) → 1.
-- Se conserva: en Jellyfin con la etiqueta `[kv2:<inicios en ms>]` (`LrcWriter.VOICES_TAG`, que otras apps no
-  muestran; `LrcParser` la lee). Jellyfin entrega las líneas ya leídas sin ella, así que `Lyrics.withVoicesOf`
-  copia las voces de la copia de lrc.red guardada en el aparato cuando las palabras son las mismas (`onDevice`,
-  `lyricsFor`). `ONLINE_FORMAT` 10: lo guardado de lrc.red se vuelve a pedir una vez (no traía voces).
+- Se conserva en la copia de lrc.red del aparato (JSON). En Jellyfin no se escribe nada nuevo (revisión: una
+  etiqueta propia en su LRC no estaba probada con Jellyfin y saldría en «Escribir la letra»); `Lyrics.withVoicesOf`
+  copia las voces de esa copia a la de Jellyfin cuando las palabras son las mismas (`onDevice`, `lyricsFor`,
+  `prefetch`; nunca en letras sin sincronizar). `ONLINE_FORMAT` 10: solo lo guardado de lrc.red se vuelve a pedir,
+  una vez; `savedLevel` se conserva si solo cambian las voces (no se vuelve a guardar en Jellyfin).
+- Sabido: una línea solo de coros (vacía con fondo) hace que las palabras no casen y entonces no hay voces hasta que
+  se usa la de lrc.red. En Galaxy (y Kalena) solo cambian las líneas de la segunda voz: cambio de aspecto que
+  necesita el OK de Jorge.
 - Dibujo: `LyricsLines` (Material) y `SyncedLine` (Galaxy) alinean a la derecha la línea, coros y traducción, y
   crecen desde su borde derecho. Pruebas: `DuetVoicesTest`, `LyricsMotionShots.duet*`.
 

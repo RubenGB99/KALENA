@@ -1,6 +1,5 @@
 package com.rubengb.kalena.data
 
-import com.rubengb.kalena.data.repository.LrcParser
 import com.rubengb.kalena.data.repository.LrcWriter
 import com.rubengb.kalena.data.repository.OnlineLyrics
 import com.rubengb.kalena.domain.model.Lyrics
@@ -38,11 +37,10 @@ class DuetVoicesTest {
         assertEquals(listOf(1, 1, 1), OnlineLyrics.parseTtml(solo, OnlineLyrics.LRC_RED)!!.lines.map { it.voice })
     }
 
-    @Test fun kept_in_jellyfins_lrc_and_read_back() {
+    @Test fun nothing_new_in_jellyfins_file() {
+        // Jellyfin's file is as before (no tag other apps might show): the voices come from this device's copy.
         val l = OnlineLyrics.parseTtml(ttml, OnlineLyrics.LRC_RED)!!
-        val lrc = LrcWriter.write(l)
-        assertEquals(true, lrc.contains("[kv2:20000]"))
-        assertEquals(listOf(1, 2, 1), LrcParser.parse(lrc, "Jellyfin")!!.lines.map { it.voice })
+        assertEquals(LrcWriter.write(l.copy(lines = l.lines.map { it.copy(voice = 1) })), LrcWriter.write(l))
     }
 
     @Test fun jellyfins_copy_takes_the_voices_of_the_same_words() {

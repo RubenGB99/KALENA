@@ -333,19 +333,19 @@ data class Lyrics(
 
         private const val SAME_SONG_SHARE = 0.6
 
-        /** Whether [a] and [b] say exactly the same (line by line, ignoring case, spaces and punctuation). */
         /**
-         * [a] with who sings each line taken from [b], the same words (3.6.95): Jellyfin keeps the
-         * lyrics as an LRC file and reads them back without it, while Apple Music's copy on the
-         * device (lrc.red's) says it. [a] as it is when the words differ or [b] has one voice.
+         * [a] with who sings each line taken from [b], the same words (3.6.95): Jellyfin keeps no
+         * such thing (its LRC file, and Kalena writes none there), while Apple Music's copy on the
+         * device (lrc.red's) says it. [a] as it is when unsynced, the words differ or [b] has one voice.
          */
         fun withVoicesOf(a: Lyrics, b: Lyrics?): Lyrics {
-            if (b == null || b.lines.none { it.voice != 1 } || a.lines.any { it.voice != 1 } || !sameText(a, b)) return a
+            if (b == null || a.sync == LyricsSync.NONE || b.lines.none { it.voice != 1 } || a.lines.any { it.voice != 1 } || !sameText(a, b)) return a
             fun key(t: String) = t.lowercase().replace(Regex("""[^\p{L}\p{N}]+"""), "")
             val voices = b.lines.filter { key(it.text).isNotEmpty() }.map { it.voice }.iterator()
             return a.copy(lines = a.lines.map { if (key(it.text).isNotEmpty() && voices.hasNext()) it.copy(voice = voices.next()) else it })
         }
 
+        /** Whether [a] and [b] say exactly the same (line by line, ignoring case, spaces and punctuation). */
         fun sameText(a: Lyrics, b: Lyrics): Boolean {
             fun words(l: Lyrics) = l.lines.map { line -> line.text.lowercase().replace(Regex("""[^\p{L}\p{N}]+"""), "") }.filter { it.isNotEmpty() }
             return words(a) == words(b)
