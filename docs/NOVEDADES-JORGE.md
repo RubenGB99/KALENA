@@ -6,6 +6,10 @@ versión y lo que cambia, sin detalles técnicos.
 
 ## Versiones nuevas
 
+### 3.6.95 — Página de artista (15-dic)
+- Material: los botones de la página de un artista van del color de su logo (si el logo es muy oscuro, un
+  tono más claro para que se vea). Los nombres largos ya no salen cortados con «…»: se hacen más pequeños.
+
 ### 3.6.95 — Duetos en la letra (15-dic)
 - En las canciones a dos voces (por ejemplo «Señorita»), las líneas del cantante principal salen a la izquierda y las de los demás a la derecha,
   como en Apple Music. Lo dicen las propias letras de Apple Music; las canciones de un solo cantante no cambian.
