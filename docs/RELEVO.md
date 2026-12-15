@@ -1,17 +1,46 @@
-# Relevo — dónde se quedó el trabajo (7-dic)
+# Relevo — dónde se quedó el trabajo (15-dic)
 
-> **15-dic (madrugada), pendiente del OK de Leo — tres versiones en cadena, ninguna publicada:**
-> 1. **3.6.86** (PR #403, `leo/revision-material`): revisión completa de Material (primera letra de los títulos
->    largos, textos de Diseño, explicación del Perfil).
-> 2. **3.6.90** (PR #404, `leo/colores-material`, encima de #403): colores de Material con sentido (Rubén:
->    «aleatorios y sin sentido»; eligió color fijo para las pantallas sin imagen). Capturas antes/después en la
->    conversación; auditorías 27/27.
-> 3. **3.6.91** (PR #405, `leo/letras`, encima de #404): letra completa de Material con líneas vacías y pausas.
-> Para publicar las tres: fusionar #403, #404 y #405 en ese orden (o solo #405 sobre `main` si se prefiere uno),
-> comprobación **completa** en GitHub sobre la rama final con ese mismo código y después publicar con
-> `skip_tests` (CLAUDE.md §4). La batería entera pasó en la sesión (794 + 86, 0 fallos; el contenedor se queda
-> sin memoria hacia la 794 y se pasan las restantes aparte). Rubén ayuda a su hermano con Material.
+## ★ LEER PRIMERO — para Leo y para el hermano de Rubén (15-dic)
 
+Rubén trabajó Material el 15-dic, desde la madrugada hasta las 10:30 (dice: «yo ayudo a mi hermano con
+Material»). Hay **tres versiones hechas y probadas, sin publicar**. Para publicarlas falta **el OK de Leo**.
+
+**Qué pidió Rubén y qué decidió él**
+1. «Revisión completa» de Material → **3.6.86** (PR #403, rama `leo/revision-material`):
+   - Títulos largos: la primera letra ya no sale medio borrada mientras están quietos (en todos los estilos).
+   - Ajustes → Diseño: ya no dice «Con Material el tema siempre es oscuro» (Material tiene tema claro).
+   - Perfil: la explicación de «Cambiar nombre visible» ya no se corta en el móvil.
+2. «Los colores en Material me resultan muy aleatorios y sin sentido» → **3.6.90** (PR #404, rama
+   `leo/colores-material`). Regla: **«el color es el de la imagen que tienes delante»**.
+   - Cada portada da **un solo color**: el mismo en su tarjeta, su página y el reproductor, y nunca uno que no esté
+     en ella (antes «Parachutes» de Coldplay ponía la app rosa y el álbum azul de Ed Sheeran tenía botones naranjas).
+   - **Decisión de Rubén:** las pantallas sin imagen propia (Inicio, Buscar, Biblioteca, Ajustes, Perfil) van con
+     **color fijo** (la paleta elegida; Kalena si no hay otra) y ya no cambian con cada canción. El reproductor y las
+     páginas de álbum, artista, playlist y canción siguen a su imagen. «Según la portada» ya no sale en Material.
+   - **Página de artista como en Apple Music** (Rubén mandó vídeos de Apple Music de Troye Sivan, DJO, Dua Lipa,
+     Camila, Taylor Swift, Tate McRae y Adele). **Decisión de Rubén: «igual que Apple»**:
+     - **botones** del color que Apple da a cada artista (el de su logo: Troye Sivan naranja, DJO azul), **tal cual**,
+       en **todos los artistas que Apple conoce** (Rubén: «los cambios son para todos los artistas»);
+     - **fondo** del color de la imagen de arriba: con vídeo o foto ancha de Apple, el que Apple da a esa imagen;
+       con foto de Jellyfin, el del pie de la foto;
+     - si Apple no conoce al artista, todo de su foto, como antes.
+   - Galaxy, Coche, el reloj y el widget no cambian.
+3. «Arreglar bugs de las lyrics» → **3.6.91** (PR #405, rama `leo/letras`):
+   - Letra completa de Material: en una línea vacía sigue encendida la última cantada (antes se apagaba todo y la
+     letra se iba a un hueco en blanco); las vacías no ocupan sitio; en una pausa, la línea que viene en gris.
+   - Medido y descartado: el relleno del karaoke en palabras largas no tenía fallo.
+
+**Comprobado en la sesión:** batería entera (794 + 86, 0 fallos), auditorías de animación 27/27 en móvil y tablet,
+capturas de antes y después con portadas reales, una revisión independiente por versión (todo lo encontrado,
+arreglado). **Sin comprobar:** en el móvil y la tablet de verdad (colores con la biblioteca real, el reproductor
+abriendo), y que el color que da Apple case con el borde de cada vídeo.
+
+**Para publicar (con el OK de Leo):** fusionar #403, #404 y #405 **en ese orden** (cada una va encima de la
+anterior; o solo #405 sobre `main`, que lleva las tres), comprobación **completa** en GitHub sobre esa rama con ese
+mismo código, y publicar con `skip_tests` (CLAUDE.md §4). Anotar después en `docs/CONTEXTO.md`.
+
+**Ideas que quedaron sin pedir:** los puntitos de pausa de la letra de Galaxy no están en la letra completa de
+Material (allí la línea que viene espera en gris).
 
 > Para la sesión de Claude Code que siga, que continúa **Leo** (decide sobre todo Kalena, ver
 > `CLAUDE.md` §0). Lee primero `CLAUDE.md` (manda) y luego esto. Siempre en español, sin jerga.
