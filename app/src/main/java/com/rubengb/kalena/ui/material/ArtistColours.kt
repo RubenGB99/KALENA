@@ -187,7 +187,9 @@ fun ArtistColours(photo: ArtworkRef?, apple: com.rubengb.kalena.data.artwork.App
     // «si el logo es demasiado oscuro busca un tono más claro»). Only a white logo on the light
     // theme's light page would leave an invisible button: then the name's.
     val ink = remember(logoInk, dark, logo) { logoInk?.takeIf { logo != null }?.let { if (dark) lighterIfDark(it) else it } }
-    val button by animateColorAsState(ink?.takeIf { tint != null && contrast(it, bg) >= 1.35f } ?: name, spec, label = "artistButton")
+    // No logo (or one that would melt into the page): white, as the name over the picture (Rubén,
+    // 15-dic: «con el color del nombre si no hay logo, que es blanco»); the light page, the name's.
+    val button by animateColorAsState(ink?.takeIf { tint != null && contrast(it, bg) >= 1.35f } ?: if (dark) Color.White else name, spec, label = "artistButton")
     val onButton = if (button.luminance() > 0.35f) Color(0xFF16161A) else Color.White
     val chip = name.copy(alpha = 0.18f).compositeOver(bg)
     // The logo's colour fills the buttons; text and icons only in it when they read (3:1), else the
