@@ -131,6 +131,43 @@ open class ColourShots : MaterialShots() {
         settle()
         shot("color_reproductor_$tag")
     }
+
+    /**
+     * An artist with Apple's colours (Rubén, 15-dic, «igual que Apple»): the page in the colour Apple
+     * gives its video, the buttons in the artist's key colour exactly (their logo's), as Apple Music.
+     */
+    private fun appleArtist(tagName: String, name: String, logoColour: Int, bg: String, key: String) {
+        val c = realCovers()
+        fakeServerCovers()
+        val logoFile = File(out, "logo_$tagName.png")
+        run {
+            val bmp = android.graphics.Bitmap.createBitmap(1200, 300, android.graphics.Bitmap.Config.ARGB_8888)
+            val cv = android.graphics.Canvas(bmp)
+            val paint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply { color = logoColour; textSize = 170f; typeface = android.graphics.Typeface.create(android.graphics.Typeface.SANS_SERIF, android.graphics.Typeface.BOLD); textAlign = android.graphics.Paint.Align.CENTER }
+            cv.drawText(name.uppercase(), 600f, 215f, paint)
+            logoFile.outputStream().use { bmp.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it) }
+        }
+        val photo = c.getValue("after_hours_weeknd")
+        val top = (1..5).map { song("Canción $it", name).copy(id = "$tagName$it", artwork = c.values.elementAt(it)) }
+        val apple = com.rubengb.kalena.data.artwork.AppleArt("x/{w}x{h}bb.jpg", 1000, 1000, bgColor = bg)
+        compose.mainClock.autoAdvance = false
+        setApp(c.getValue("parachutes_coldplay")) {
+            ArtistColours(photo, apple = apple, keyColour = key) {
+                MaterialArtistPage(
+                    logo = android.net.Uri.fromFile(logoFile).toString(),
+                    name = name, photo = photo, face = photo, topSongs = top, albums = emptyList(), favorite = false,
+                    onBack = {}, onFavorite = {}, onPlay = {}, onShuffle = {}, onMix = {}, onSong = {}, onAlbum = {}, menu = emptyList(),
+                    contentPadding = PaddingValues(bottom = 184.dp), listState = androidx.compose.foundation.lazy.LazyListState(),
+                )
+            }
+        }
+        settle()
+        shot("color_artista_${tagName}_$tag")
+    }
+
+    // Troye Sivan (orange logo, dark green page) and DJO (dark blue logo, navy page), as in Apple Music.
+    @Test fun artistOrange() = appleArtist("troye", "Troye Sivan", 0xFFF26B3A.toInt(), "1f2b1c", "f26b3a")
+    @Test fun artistDarkBlue() = appleArtist("djo", "DJO", 0xFF1B3A5C.toInt(), "0d1a2a", "1e5a9c")
 }
 
 @org.robolectric.annotation.Config(qualifiers = "w1280dp-h800dp-land-xhdpi")
