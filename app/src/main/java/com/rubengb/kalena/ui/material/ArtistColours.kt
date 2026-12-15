@@ -155,21 +155,30 @@ fun ArtistColours(photo: ArtworkRef?, apple: com.rubengb.kalena.data.artwork.App
     // colours, so the page does not fade twice in a second (review of 3.6.90).
     var waited by remember(key) { mutableStateOf(apple != null || keyColour != null || read != null) }
     LaunchedEffect(key) { if (!waited) { kotlinx.coroutines.delay(700); waited = true } }
-    val tint = fromApple ?: read?.takeIf { waited }
+    // The logo's colour (Rubén, 15-dic: «los botones van del color del logo y ya»), on every artist
+    // with a logo, whatever picture is on top; the page keeps the colour of that picture. Apple's key
+    // colour was close but not always it (Adele: a white logo, light-blue buttons). The last one read
+    // stays while another address of the same logo is read (Jellyfin's, then Apple's).
+    var logoInk by remember(photo?.itemId) { mutableStateOf(logo?.let { ArtistTint.knownLogoColour(it) }?.let(::Color)) }
+    LaunchedEffect(logo) {
+        if (logo == null) return@LaunchedEffect
+        val c = ArtistTint.knownLogoColour(logo) ?: runCatching { ArtistTint.logoColour(context, logo) }.getOrNull()
+        if (c != null) logoInk = Color(c)
+    }
+    // Page and buttons fade in together, once (review of 3.6.95): a moment for the logo too.
+    var logoWaited by remember(key) { mutableStateOf(logoInk != null || (logo == null && (apple != null || keyColour != null))) }
+    LaunchedEffect(key) { if (!logoWaited) { kotlinx.coroutines.delay(700); logoWaited = true } }
+    val ready = logoWaited || logoInk != null
+    val tint = (fromApple ?: read?.takeIf { waited })?.takeIf { ready }
     val base = MaterialTheme.colorScheme
     val spec = tween<Color>(350)
     val bg by animateColorAsState(tint?.let { Color(it.first) } ?: base.surface, spec, label = "artistBg")
     val name by animateColorAsState(tint?.let { Color(it.second) } ?: if (dark) Color.White else base.onSurface, spec, label = "artistName")
-    // The logo's colour (Rubén, 15-dic: «los botones van del color del logo y ya»), on every artist
-    // with a logo, whatever picture is on top; the page keeps the colour of that picture. Apple's key
-    // colour was close but not always it (Adele: a white logo, light-blue buttons).
-    var logoInk by remember(logo) { mutableStateOf(logo?.let { ArtistTint.knownLogoColour(it) }?.let(::Color)) }
-    LaunchedEffect(logo) { if (logoInk == null && logo != null) logoInk = runCatching { ArtistTint.logoColour(context, logo) }.getOrNull()?.let(::Color) }
     // A logo too dark for the dark page (DJO's navy): a lighter tone of its own colour (Rubén, 15-dic:
     // «si el logo es demasiado oscuro busca un tono más claro»). Only a white logo on the light
     // theme's light page would leave an invisible button: then the name's.
-    val ink = remember(logoInk, dark) { logoInk?.let { if (dark) lighterIfDark(it) else it } }
-    val button by animateColorAsState(ink?.takeIf { contrast(it, bg) >= 1.35f } ?: name, spec, label = "artistButton")
+    val ink = remember(logoInk, dark, logo) { logoInk?.takeIf { logo != null }?.let { if (dark) lighterIfDark(it) else it } }
+    val button by animateColorAsState(ink?.takeIf { tint != null && contrast(it, bg) >= 1.35f } ?: name, spec, label = "artistButton")
     val onButton = if (button.luminance() > 0.35f) Color(0xFF16161A) else Color.White
     val chip = name.copy(alpha = 0.18f).compositeOver(bg)
     // The logo's colour fills the buttons; text and icons only in it when they read (3:1), else the

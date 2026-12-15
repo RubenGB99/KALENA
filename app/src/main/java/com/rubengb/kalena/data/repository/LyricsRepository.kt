@@ -774,8 +774,8 @@ class LyricsRepository(
          * looked for again. 9 (3.5.0, Jorge, 24-nov: the phone showed lrc.red's word by word and
          * the tablet another version by short lines, kept from an earlier answer): all looked for
          * again once, and what is not by syllables again after 12 hours, not 3 days, so every
-         * device comes to the same, best one soon. 10 (3.6.95, Rubén, 15-dic): Apple Music's lyrics say who sings each line (duets): all
-         * looked for again once.
+         * device comes to the same, best one soon. 10 (3.6.95, Rubén, 15-dic): Apple Music's lyrics say who sings each line (duets):
+         * lrc.red's looked for again once (the rest stay as format 9 left them).
          */
         const val ONLINE_FORMAT = 10
 

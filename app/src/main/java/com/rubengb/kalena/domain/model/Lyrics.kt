@@ -18,8 +18,8 @@ data class LyricLine(
     /** Background vocals sung over this line (Apple Music marks them apart), with their own times. */
     val background: LyricLine? = null,
     /**
-     * Who sings it: 1, the main voice; 2, the other one of a duet (Apple Music's lyrics say so,
-     * `ttm:agent="v2"`), shown on the right as Apple Music does (Rubén, 15-dic, with his video of
+     * Who sings it: 1, the main singer (and the whole group); 2, any other singer of a duet (Apple
+     * Music's lyrics say so with `ttm:agent`), shown on the right as Apple Music does (Rubén, 15-dic, with his video of
      * «Treat People With Kindness»; Señorita: Shawn Mendes' lines).
      */
     val voice: Int = 1,
@@ -339,10 +339,22 @@ data class Lyrics(
          * device (lrc.red's) says it. [a] as it is when unsynced, the words differ or [b] has one voice.
          */
         fun withVoicesOf(a: Lyrics, b: Lyrics?): Lyrics {
-            if (b == null || a.sync == LyricsSync.NONE || b.lines.none { it.voice != 1 } || a.lines.any { it.voice != 1 } || !sameText(a, b)) return a
+            if (b == null || a.sync == LyricsSync.NONE || b.lines.none { it.voice != 1 } || a.lines.any { it.voice != 1 }) return a
             fun key(t: String) = t.lowercase().replace(Regex("""[^\p{L}\p{N}]+"""), "")
-            val voices = b.lines.filter { key(it.text).isNotEmpty() }.map { it.voice }.iterator()
-            return a.copy(lines = a.lines.map { if (key(it.text).isNotEmpty() && voices.hasNext()) it.copy(voice = voices.next()) else it })
+            // Background vocals counted as lines of their own, with their line's voice: Jellyfin's copy
+            // has them apart («(ooh…)» after its line, LrcWriter) and lrc.red's inside the line.
+            fun flat(l: Lyrics) = l.lines.flatMap { line ->
+                listOf(line.text to line.voice) + listOfNotNull(line.background?.let { it.text to line.voice })
+            }.filter { key(it.first).isNotEmpty() }
+            val theirs = flat(b)
+            if (flat(a).map { key(it.first) } != theirs.map { key(it.first) }) return a
+            val voices = theirs.map { it.second }.iterator()
+            return a.copy(lines = a.lines.map { line ->
+                var voice = line.voice
+                if (key(line.text).isNotEmpty() && voices.hasNext()) voice = voices.next()
+                if (line.background?.let { key(it.text).isNotEmpty() } == true && voices.hasNext()) voices.next()
+                line.copy(voice = voice)
+            })
         }
 
         /** Whether [a] and [b] say exactly the same (line by line, ignoring case, spaces and punctuation). */

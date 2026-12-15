@@ -1,7 +1,9 @@
 package com.rubengb.kalena.data
 
+import com.rubengb.kalena.data.repository.LrcParser
 import com.rubengb.kalena.data.repository.LrcWriter
 import com.rubengb.kalena.data.repository.OnlineLyrics
+import com.rubengb.kalena.domain.model.LyricLine
 import com.rubengb.kalena.domain.model.Lyrics
 import org.junit.Assert.assertEquals
 import org.junit.Test
@@ -55,5 +57,16 @@ class DuetVoicesTest {
         val three = ttml.replace("""<ttm:agent type="group" xml:id="v1000"/>""", """<ttm:agent type="person" xml:id="v3"/><ttm:agent type="group" xml:id="v1000"/>""")
             .replace("ttm:agent=\"v1000\"", "ttm:agent=\"v3\"")
         assertEquals(listOf(1, 2, 2), OnlineLyrics.parseTtml(three, OnlineLyrics.LRC_RED)!!.lines.map { it.voice })
+    }
+
+    @Test fun jellyfins_copy_with_background_vocals_takes_the_voices_too() {
+        // Jellyfin keeps background vocals as a line of their own, «(ooh)» after theirs (review of 3.6.95).
+        val apple = OnlineLyrics.parseTtml(ttml, OnlineLyrics.LRC_RED)!!.let { l ->
+            l.copy(lines = l.lines.mapIndexed { i, it -> if (i == 1) it.copy(background = LyricLine("ooh", 22_500L, emptyList())) else it })
+        }
+        val fromJellyfin = LrcParser.parse(LrcWriter.write(apple), "Jellyfin")!!
+        val voiced = Lyrics.withVoicesOf(fromJellyfin, apple).cleaned()
+        assertEquals(listOf("I love it" to 1, "Land in Miami" to 2, "Ooh la la" to 1), voiced.lines.map { it.text to it.voice })
+        assertEquals("ooh", voiced.lines[1].background?.text?.trim('(', ')'))
     }
 }

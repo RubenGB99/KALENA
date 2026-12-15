@@ -4,8 +4,8 @@
       "version": "3.6.95",
       "date": "2026-12-15",
       "changes": [
-        { "type": "novedad", "text": "Letra: en los duetos, las líneas de la segunda voz van a la derecha, como en Apple Music (lo dicen las letras de Apple que trae lrc.red). En Material y en Galaxy" },
-        { "type": "cambio", "text": "Material, página de artista: los botones van del color del logo del artista (un tono más claro si el logo es muy oscuro), en todos los artistas con logo" },
+        { "type": "novedad", "text": "Letra: en los duetos, las líneas del cantante principal van a la izquierda y las de los demás a la derecha, como en Apple Music (lo dicen las letras de Apple que trae lrc.red). En Material y en Galaxy" },
+        { "type": "cambio", "text": "Material, página de artista: los botones van del color del logo del artista (un tono más claro si el logo es muy oscuro), en todos los artistas con logo; sin logo, del color del nombre" },
         { "type": "arreglo", "text": "Material: en la página de artista el nombre se ve entero (antes «Sabrina Carpe…», «King Gizzard …»): se hace más pequeño hasta caber" }
       ]
     },

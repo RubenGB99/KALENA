@@ -341,8 +341,8 @@ ver la lista de comprobación manual más abajo.
   copia las voces de esa copia a la de Jellyfin cuando las palabras son las mismas (`onDevice`, `lyricsFor`,
   `prefetch`; nunca en letras sin sincronizar). `ONLINE_FORMAT` 10: solo lo guardado de lrc.red se vuelve a pedir,
   una vez; `savedLevel` se conserva si solo cambian las voces (no se vuelve a guardar en Jellyfin).
-- Sabido: una línea solo de coros (vacía con fondo) hace que las palabras no casen y entonces no hay voces hasta que
-  se usa la de lrc.red. En Galaxy (y Kalena) solo cambian las líneas de la segunda voz: cambio de aspecto que
+- Los coros cuentan como líneas propias al copiar las voces (en Jellyfin van aparte, «(ooh…)» tras su línea; en
+  lrc.red, dentro), con la voz de su línea. En Galaxy (y Kalena) solo cambian las líneas de las otras voces: cambio de aspecto que
   necesita el OK de Jorge.
 - Dibujo: `LyricsLines` (Material) y `SyncedLine` (Galaxy) alinean a la derecha la línea, coros y traducción, y
   crecen desde su borde derecho. Pruebas: `DuetVoicesTest`, `LyricsMotionShots.duet*`.
