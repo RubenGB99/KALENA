@@ -34,7 +34,10 @@ object LrcParser {
             times.forEach { t -> lines += LyricLine(plain.trim(), t.coerceAtLeast(0), cues) }
         }
         if (lines.isEmpty()) return null
-        val sorted = lines.sortedBy { it.startMs }
+        // The duet's second voice, as Kalena writes it ([LrcWriter.VOICES_TAG]).
+        val second = Regex("\\[" + LrcWriter.VOICES_TAG + ":([\\d,\\s]+)]").find(text)?.groupValues?.get(1)
+            ?.split(',')?.mapNotNull { it.trim().toLongOrNull()?.minus(offset) }?.toSet().orEmpty()
+        val sorted = lines.sortedBy { it.startMs }.map { if (it.startMs in second) it.copy(voice = 2) else it }
         val sync = if (sorted.any { it.cues.size >= 2 }) LyricsSync.WORD else LyricsSync.LINE
         // Timed by syllables (some word in more than one piece): held notes glow, as with the
         // syllable lyrics found online (Rubén, 16-oct: his own syllable .lrc did not glow, nor did

@@ -321,6 +321,18 @@ ver la lista de comprobación manual más abajo.
 - Reproductor, controles y letras: campos de `AppSettings` leídos por `FullPlayer`, `PlayerControls`
   y `LyricsView`. Tema «Negro» (AMOLED) y color dinámico (Material You, Android 12+).; cabecera de artista (`HeroPhoto`): en móvil la cabecera toma la forma de la foto (`aspectRatio(shape.coerceIn(1/1,24, 1))`, la forma se lee al cargarla y hasta entonces se supone cuadrada), así la foto la llena entera y sin nada añadido; en tablet, si la foto mide menos de `WIDE_FIT_BELOW` 1,5 de ancho/alto (leído con `onPicture` de `Artwork` o `onSuccess` de Coil; hasta que carga se supone 16:9 para la ancha de Apple o el fondo de Jellyfin y 1 para la foto), se dibuja entera a todo el alto de la franja (`fillMaxHeight` + `aspectRatio`) con los lados fundidos (máscara `DstIn` en capa `Offscreen`), y a los lados `EdgeSides`: la foto leída a 200 px (`EDGE_SOURCE_PX`), y por cada fila el color medio de su 3 % exterior de cada lado (`EDGE_COLUMN`), promediado con 10 filas arriba y abajo (`EDGE_SMOOTH`; `edgeColours`, probado en `EdgeColoursTest`), pintado en rectángulos hasta el borde de la pantalla y bajo el borde fundido de la foto (`SIDE_FADE` 0,08 con curva de salida rápida); las anchas se recortan como antes (`WIDE_KEEP_TOP`); el degradado (`drawHeroFade`, en la capa propia de la cabecera): desde `SHADOW_FROM` 0,4 el color de la página con `BlendMode.Luminosity` (la foto baja a su luminosidad sin perder tono ni saturación) y desde `TINT_FROM` 0,75 el color de la página normal, ambos con smoothstep de `FADE_STEPS` 10 paradas (`smoothFrom`); sin `Luminosity` (antes de Android 10) solo el color de la página desde `FADE_FROM` 0,5
 
+## 3.6.95 — Duetos: la segunda voz a la derecha (15-dic)
+- Rubén (15-dic, vídeo de Apple Music de «Treat People With Kindness»; «¿cómo sabes cuáles son las voces?»):
+  el TTML de lrc.red trae `ttm:agent` por línea (comprobado: «Señorita», USUG12406246, 36 líneas v1 y 9 v2;
+  «Golden», solo v1). `LyricLine.voice` (1/2, `@Serializable` con valor por defecto); `parseTtml`: la 2.ª persona
+  de `ttm:agent type="person"` → 2; el grupo (`v1000`) → 1.
+- Se conserva: en Jellyfin con la etiqueta `[kv2:<inicios en ms>]` (`LrcWriter.VOICES_TAG`, que otras apps no
+  muestran; `LrcParser` la lee). Jellyfin entrega las líneas ya leídas sin ella, así que `Lyrics.withVoicesOf`
+  copia las voces de la copia de lrc.red guardada en el aparato cuando las palabras son las mismas (`onDevice`,
+  `lyricsFor`). `ONLINE_FORMAT` 10: lo guardado de lrc.red se vuelve a pedir una vez (no traía voces).
+- Dibujo: `LyricsLines` (Material) y `SyncedLine` (Galaxy) alinean a la derecha la línea, coros y traducción, y
+  crecen desde su borde derecho. Pruebas: `DuetVoicesTest`, `LyricsMotionShots.duet*`.
+
 ## 3.6.91 — Letra completa de Material: líneas vacías y pausas (15-dic)
 - Rubén (15-dic: «arreglar bugs de las lyrics»). `MaterialLyricsCard.LyricsLines`: la línea seguida es la de
   `previewLineIndex` (no una adelantada sobre la anterior), nunca una vacía (la última con palabras); en una

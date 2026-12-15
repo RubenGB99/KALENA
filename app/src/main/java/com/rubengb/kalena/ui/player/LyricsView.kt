@@ -516,12 +516,15 @@ private fun SyncedLine(
         else -> depthAlpha(depth)
     }
     val color by animateColorAsState(Color.White.copy(alpha = targetAlpha), tween(if (reduceMotion) 0 else 350), label = "lineColor")
-    // The line being sung is a touch bigger, growing from its left edge (Apple Music: +2 %).
+    // The duet's second voice on the right, as Apple Music (3.6.95, Rubén, 15-dic).
+    val right = line.voice == 2
+    val align = if (right) androidx.compose.ui.text.style.TextAlign.End else androidx.compose.ui.text.style.TextAlign.Start
+    // The line being sung is a touch bigger, growing from its own edge (Apple Music: +2 %).
     val scale by animateFloatAsState(if (isActive && !reduceMotion) 1.02f else 1f, tween(350), label = "lineScale")
     val grow = Modifier.graphicsLayer {
         scaleX = scale
         scaleY = scale
-        transformOrigin = androidx.compose.ui.graphics.TransformOrigin(0f, 0.5f)
+        transformOrigin = androidx.compose.ui.graphics.TransformOrigin(if (right) 1f else 0f, 0.5f)
     }
     val text: AnnotatedString = if (isActive && wordSync && line.cues.isNotEmpty()) {
         wordHighlighted(line, positionProvider())
@@ -532,9 +535,10 @@ private fun SyncedLine(
             .fillMaxWidth()
             .clickable(enabled = line.startMs != null, role = Role.Button, onClickLabel = "Ir a esta línea", onClick = onClick)
             .padding(vertical = 16.dp),
+        horizontalAlignment = if (right) Alignment.End else Alignment.Start,
     ) {
         // Bold, as Apple's (stem against cap height), with its line spacing.
-        val lineStyle = com.rubengb.kalena.ui.theme.lyricsStyle(MaterialTheme.typography.headlineSmall.copy(fontSize = fontSize, lineHeight = fontSize * 1.3f, fontWeight = FontWeight.Bold))
+        val lineStyle = com.rubengb.kalena.ui.theme.lyricsStyle(MaterialTheme.typography.headlineSmall.copy(fontSize = fontSize, lineHeight = fontSize * 1.3f, fontWeight = FontWeight.Bold, textAlign = align))
         if (!karaokeWords.isNullOrEmpty()) {
             // Karaoke: the line lights up word by word with the voice.
             KaraokeText(
@@ -557,7 +561,7 @@ private fun SyncedLine(
             )
         }
         // «Traducir letras»: the Spanish under the line, in Kalena's colour; it lights up with it.
-        if (translation != null) TranslatedLine(translation, fontSize, targetAlpha, reduceMotion)
+        if (translation != null) TranslatedLine(translation, fontSize, targetAlpha, reduceMotion, align)
         // Background vocals (2.17.0): smaller, under the line, while it is sung (as Apple Music).
         val back = line.background
         if (back != null && back.text.isNotBlank()) {
@@ -571,7 +575,7 @@ private fun SyncedLine(
             ) {
                 // As Apple Music (Rubén's videos of 13-oct): no parentheses, about 60 % of the line's
                 // size, semi-bold, and a little apart from the line above.
-                val backStyle = com.rubengb.kalena.ui.theme.lyricsStyle(MaterialTheme.typography.titleMedium.copy(fontSize = fontSize * BACKGROUND_SIZE, lineHeight = fontSize * BACKGROUND_SIZE * 1.3f, fontWeight = FontWeight.SemiBold), secondary = true)
+                val backStyle = com.rubengb.kalena.ui.theme.lyricsStyle(MaterialTheme.typography.titleMedium.copy(fontSize = fontSize * BACKGROUND_SIZE, lineHeight = fontSize * BACKGROUND_SIZE * 1.3f, fontWeight = FontWeight.SemiBold, textAlign = align), secondary = true)
                 val (backText, backWords) = remember(back.text, backgroundWords) { Lyrics.unwrapBackground(back.text, backgroundWords.orEmpty()) }
                 if (backWords.isNotEmpty()) {
                     KaraokeText(
@@ -602,7 +606,7 @@ private fun SyncedLine(
  * is not taken for the original; as lit as its line ([lineAlpha]) and lit with it.
  */
 @Composable
-private fun TranslatedLine(text: String, lineSize: androidx.compose.ui.unit.TextUnit, lineAlpha: Float, reduceMotion: Boolean = false) {
+private fun TranslatedLine(text: String, lineSize: androidx.compose.ui.unit.TextUnit, lineAlpha: Float, reduceMotion: Boolean = false, align: androidx.compose.ui.text.style.TextAlign = androidx.compose.ui.text.style.TextAlign.Start) {
     val alpha by androidx.compose.animation.core.animateFloatAsState(
         (lineAlpha * 1.15f).coerceAtMost(1f), tween(if (reduceMotion) 0 else 350), label = "translationAlpha",
     )
@@ -610,7 +614,7 @@ private fun TranslatedLine(text: String, lineSize: androidx.compose.ui.unit.Text
     Text(
         text,
         style = com.rubengb.kalena.ui.theme.lyricsStyle(
-            MaterialTheme.typography.titleMedium.copy(fontSize = lineSize * TRANSLATION_SIZE, lineHeight = lineSize * TRANSLATION_SIZE * 1.3f, fontWeight = FontWeight.SemiBold),
+            MaterialTheme.typography.titleMedium.copy(fontSize = lineSize * TRANSLATION_SIZE, lineHeight = lineSize * TRANSLATION_SIZE * 1.3f, fontWeight = FontWeight.SemiBold, textAlign = align),
             secondary = true,
         ),
         color = tint.copy(alpha = alpha),

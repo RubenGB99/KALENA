@@ -6,6 +6,11 @@ versión y lo que cambia, sin detalles técnicos.
 
 ## Versiones nuevas
 
+### 3.6.95 — Duetos en la letra (15-dic)
+- En las canciones a dos voces (por ejemplo «Señorita»), las líneas del segundo cantante salen a la derecha,
+  como en Apple Music. Lo dicen las propias letras de Apple Music; las canciones de un solo cantante no cambian.
+  En Material y en Galaxy.
+
 ### 3.6.91 — Letra completa de Material (15-dic)
 - Al llegar a una línea vacía de la letra, sigue encendida la última cantada (antes se apagaba todo y la letra
   se iba a un hueco en blanco). Las líneas vacías ya no dejan huecos.
