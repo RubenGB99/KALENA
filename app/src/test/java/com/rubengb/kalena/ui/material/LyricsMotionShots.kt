@@ -324,7 +324,7 @@ class LyricsMotionShots : MaterialShots() {
             Triple("Before I even knew her name, la-la-la", 11_000L, 2),
             Triple("I love it when you call me señorita", 14_000L, 1),
         )
-        val l = Lyrics(texts.map { (t, at, v) -> LyricLine(t, at, words(t, at, at + 2_600), voice = v) }, LyricsSync.WORD, "Prueba")
+        val l = Lyrics(texts.map { (t, at, v) -> LyricLine(t, at, words(t, at, at + 2_600), voice = v) }, LyricsSync.WORD, "Prueba", edited = true) // edited: never replaced by the real ones from the internet
         val s = song("Señorita", "Shawn Mendes, Camila Cabello")
         playing(s)
         position(7_200)
@@ -349,7 +349,6 @@ class LyricsMotionShots : MaterialShots() {
             if ((((c shr 16) and 0xFF) * 3 + ((c shr 8) and 0xFF) * 6 + (c and 0xFF)) / 10 > 225) { minX = minOf(minX, x); maxX = maxOf(maxX, x) }
         }
         println("duet lit from $minX to $maxX of ${bmp.width}")
-        // Galaxy's panel reads its lyrics its own way here (the shot shows the duet on the right): measured in Material.
-        if (!galaxy) assertTrue("the second voice is on the right: $minX..$maxX of ${bmp.width}", maxX > bmp.width * 0.85f && minX > bmp.width * 0.1f)
+        assertTrue("the second voice is on the right: $minX..$maxX of ${bmp.width}", maxX > bmp.width * 0.85f && minX > bmp.width * 0.08f) // main lines start at 6 %
     }
 }
