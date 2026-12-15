@@ -68,6 +68,20 @@ fun MaterialSongScreen(
     /** The song as if loaded (pictures of the screen in the tests). */
     shown: com.rubengb.kalena.data.repository.SongDetail? = null,
 ) {
+    // 3.6.90 (Rubén, 15-dic): the page in its own cover's colours, buttons included, as an album's
+    // (its background already was; its buttons took the screens' fixed colour).
+    val container = LocalAppContainer.current
+    val vm: SongViewModel = viewModel(key = "song_$songId") { SongViewModel(container.library, songId) }
+    val state by vm.state.collectAsStateWithLifecycle()
+    MaterialPageTheme((shown ?: state.data)?.song?.artwork) { MaterialSongContent(songId, contentPadding, shown) }
+}
+
+@Composable
+private fun MaterialSongContent(
+    songId: String,
+    contentPadding: PaddingValues,
+    shown: com.rubengb.kalena.data.repository.SongDetail?,
+) {
     val container = LocalAppContainer.current
     val navigator = LocalNavigator.current
     val scheme = MaterialTheme.colorScheme

@@ -111,7 +111,8 @@ fun SonoraRoot(
                 remember(seed, materialDark) { com.rubengb.kalena.ui.material.CoverScheme.colorScheme(seed.toInt(), dark = materialDark) }
             }
         }
-        fixed
+        // Changing the palette fades to it, as before (rememberCoverColorScheme with a fixed scheme).
+        com.rubengb.kalena.ui.material.rememberCoverColorScheme(null, fixed, dark = materialDark)
     } else null
     // The player's colours: the cover that plays. Only the cover matters here (Jorge, 3-nov): read in
     // a small part of its own, so the player's other changes (buffering, queue, what a station says)
@@ -121,7 +122,8 @@ fun SonoraRoot(
     } else null
     // «Negro (AMOLED)» (Rubén, 14-dic): the background black; the player keeps the one before (WithoutBlack).
     val materialBlack = material && settings.theme == com.rubengb.kalena.data.settings.ThemeMode.BLACK
-    val materialScheme = schemeBeforeBlack?.amoled(materialBlack)
+    // Remembered: a new object on every recomposition rebuilt the whole app (MaterialTheme's colours are static).
+    val materialScheme = remember(schemeBeforeBlack, materialBlack) { schemeBeforeBlack?.amoled(materialBlack) }
     val materialFamily = remember(settings.materialFont, importedFonts) {
         settings.materialFont?.let { fontFamilyFor(it, importedFonts) } ?: com.rubengb.kalena.ui.material.GoogleSansFlex
     }

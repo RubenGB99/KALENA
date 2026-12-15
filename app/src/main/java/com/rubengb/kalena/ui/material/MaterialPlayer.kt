@@ -187,7 +187,9 @@ fun MaterialPlayerOverlay(
     // (MaterialPlayerScreen's gradient): the box goes from one to the other as it opens. Only the
     // mini's, it showed as a lighter window while the tablet's player went from the side panel to
     // the whole screen (Rubén's video of 13-nov, 01:43: «esa ventana más clara porque sale?»).
-    val miniColour = androidx.compose.material3.MaterialTheme.colorScheme.surfaceContainerHighest
+    // The mini-player keeps the screens' colours since 3.6.90 (LocalScreensScheme): the box starts in its.
+    val screens = LocalScreensScheme.current
+    val miniColour = (screens ?: androidx.compose.material3.MaterialTheme.colorScheme).surfaceContainerHighest
     val playerTop = androidx.compose.material3.MaterialTheme.colorScheme.surfaceContainerHigh
     val playerBottom = androidx.compose.material3.MaterialTheme.colorScheme.surface
     // How far the finger travels for the whole way: from the mini-player's cover to the big one's.
@@ -304,10 +306,13 @@ fun MaterialPlayerOverlay(
                         alpha = (1f - p / GHOST_GONE).coerceIn(0f, 1f)
                     },
             ) {
-                MaterialMiniPlayer(
-                    onExpand = {}, ghost = true, cider = morph.miniCider,
-                    collapse = { morph.miniCollapse }, contentAlpha = { 1f - morph.miniCollapse },
-                )
+                // In the mini-player's own colours (the screens', 3.6.90), as the real one under it.
+                androidx.compose.material3.MaterialTheme(colorScheme = screens ?: androidx.compose.material3.MaterialTheme.colorScheme, typography = androidx.compose.material3.MaterialTheme.typography, shapes = androidx.compose.material3.MaterialTheme.shapes) {
+                    MaterialMiniPlayer(
+                        onExpand = {}, ghost = true, cider = morph.miniCider,
+                        collapse = { morph.miniCollapse }, contentAlpha = { 1f - morph.miniCollapse },
+                    )
+                }
             }
         }
         // The flying cover. Always there from the first frame: it waited to be told where the big

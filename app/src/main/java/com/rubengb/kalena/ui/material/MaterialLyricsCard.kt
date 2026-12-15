@@ -429,7 +429,7 @@ fun MaterialLyricsFull(
             // Over the lyrics' black always, so in the dark scheme of the song's colours even in
             // the light theme (3.3.0: light buttons over black did not belong).
             val darkScheme = if (LocalMaterialDark.current) MaterialTheme.colorScheme
-                else MaterialTheme.colorScheme.primary.let { seed -> remember(seed) { CoverScheme.colorScheme(android.graphics.Color.argb(255, (seed.red * 255).toInt(), (seed.green * 255).toInt(), (seed.blue * 255).toInt()), dark = true) } }
+                else MaterialTheme.colorScheme.primary.let { seed -> remember(seed) { CoverScheme.colorScheme(android.graphics.Color.argb(255, (seed.red * 255).toInt(), (seed.green * 255).toInt(), (seed.blue * 255).toInt()), dark = true, picture = true) } }
             if (state != null) MaterialTheme(colorScheme = darkScheme, typography = MaterialTheme.typography, shapes = MaterialTheme.shapes) { Column(
                 Modifier.fillMaxWidth().navigationBarsPadding().padding(bottom = 12.dp)
                     .graphicsLayer { alpha = ((p.value - 0.5f) / 0.4f).coerceIn(0f, 1f) },

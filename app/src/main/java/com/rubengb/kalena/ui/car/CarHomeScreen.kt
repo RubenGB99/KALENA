@@ -124,7 +124,7 @@ fun CarHomeScreen(contentPadding: PaddingValues) {
 @Composable
 internal fun CarPlaylistTile(playlist: Playlist, modifier: Modifier, onClick: () -> Unit) {
     val colors = com.rubengb.kalena.ui.theme.Sonora.colors
-    val tint = com.rubengb.kalena.ui.material.rememberCardTint(playlist.artwork, playlist.localCoverPath, 0.70f)
+    val tint = com.rubengb.kalena.ui.material.rememberCardTint(playlist.artwork, playlist.localCoverPath, 0.70f, vivid = true)
     val shape = androidx.compose.foundation.shape.RoundedCornerShape(24.dp)
     Column(modifier.clip(shape).clickable(role = androidx.compose.ui.semantics.Role.Button, onClick = onClick)) {
         com.rubengb.kalena.ui.components.Artwork(

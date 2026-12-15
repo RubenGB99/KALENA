@@ -235,6 +235,7 @@ val LocalSchemeBeforeBlack = androidx.compose.runtime.compositionLocalOf<ColorSc
 fun WithoutBlack(content: @Composable () -> Unit) {
     val before = LocalSchemeBeforeBlack.current
     if (before == null) { content(); return }
+    val screens = androidx.compose.material3.MaterialTheme.colorScheme
     val colors = com.rubengb.kalena.ui.theme.Sonora.colors.copy(background = before.surface, backgroundElevated = before.surfaceContainer)
     androidx.compose.material3.MaterialTheme(
         colorScheme = before,
@@ -242,12 +243,19 @@ fun WithoutBlack(content: @Composable () -> Unit) {
         shapes = androidx.compose.material3.MaterialTheme.shapes,
     ) {
         androidx.compose.runtime.CompositionLocalProvider(
+            LocalScreensScheme provides screens,
             LocalMaterialBlack provides false,
             com.rubengb.kalena.ui.theme.LocalSonoraColors provides colors,
             content = content,
         )
     }
 }
+
+/**
+ * The screens' scheme (the fixed one, 3.6.90) inside the player ([WithoutBlack]): the mini-player
+ * and the pill keep it, so the player opening from them starts in their colours, not the song's.
+ */
+val LocalScreensScheme = androidx.compose.runtime.staticCompositionLocalOf<ColorScheme?> { null }
 
 /** [this] with a pure black background when [black] (see [LocalMaterialBlack]). */
 fun ColorScheme.amoled(black: Boolean): ColorScheme =
@@ -260,7 +268,7 @@ val LocalCoverFollows = androidx.compose.runtime.staticCompositionLocalOf { fals
  * An album's, playlist's or artist's page in its own cover's colours, its buttons and accents
  * included (Jorge, 18-nov, «¿y esta fiesta de colores?»: Berlín's page was green-blue from its
  * cover, its buttons purple from the song playing, the player red-brown; he chose «cada cosa, su
- * portada»: the page all in its own, the player in what plays). Only with «Según la portada».
+ * portada»: the page all in its own, the player in what plays). Always in Material since 3.6.90.
  */
 @Composable
 fun MaterialPageTheme(cover: ArtworkRef?, content: @Composable () -> Unit) {

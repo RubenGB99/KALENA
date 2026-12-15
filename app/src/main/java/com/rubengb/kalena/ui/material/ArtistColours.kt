@@ -35,7 +35,7 @@ object ArtistTint {
     private val known by lazy { LruCache<String, Long>(120) }   // lazy: the pure part runs in JVM tests
 
     /** Background and name colours (ARGB) of a picture's pixels ([w] × [h], row by row). */
-    fun of(px: IntArray, w: Int, h: Int, dark: Boolean): Pair<Int, Int> {
+    fun of(px: IntArray, w: Int, h: Int, dark: Boolean, picked: Int? = CoverScheme.seedOf(px)): Pair<Int, Int> {
         // The foot: its last 12 % of rows, opaque pixels only, averaged.
         var r = 0L; var g = 0L; var b = 0L; var n = 0
         val from = (h * 0.88f).toInt().coerceIn(0, h - 1)
@@ -49,7 +49,8 @@ object ArtistTint {
         val bg = Hct.from(foot.hue, foot.chroma.coerceAtMost(48.0), if (dark) foot.tone.coerceIn(12.0, 30.0) else foot.tone.coerceIn(85.0, 94.0))
         // The name: the picture's own colour (its seed) when it has one, else the foot's; light.
         // (Material's score gives Google's blue when a picture has no colour at all: a grey photo is grey.)
-        val seed = CoverScheme.seedOf(px)?.takeIf { it != GOOGLE_BLUE }?.let { Hct.fromInt(it) }
+        // [picked]: the photo's own colour (3.6.90: the same as its scheme's, [toneOf]).
+        val seed = picked?.takeIf { it != GOOGLE_BLUE }?.let { Hct.fromInt(it) }
         val src = if (seed != null && seed.chroma >= 12.0) seed else foot
         val name = Hct.from(src.hue, src.chroma.coerceAtMost(40.0), if (dark) 88.0 else 30.0)
         return bg.toInt() to name.toInt()
@@ -86,7 +87,7 @@ object ArtistTint {
                 val small = android.graphics.Bitmap.createScaledBitmap(bitmap, w, h, true)
                 val px = IntArray(w * h)
                 small.getPixels(px, 0, w, 0, 0, w, h)
-                of(px, w, h, dark)
+                of(px, w, h, dark, com.rubengb.kalena.ui.theme.toneOf(bitmap))
             }
         } ?: return null
         known.put(key, (out.first.toLong() shl 32) or (out.second.toLong() and 0xFFFFFFFFL))
