@@ -502,7 +502,8 @@ private fun LyricsLines(lyrics: com.rubengb.kalena.domain.model.Lyrics?, transla
             // followed but not lit.
             val raw = l.previewLineIndex(pos)
             val gap = com.rubengb.kalena.domain.model.Lyrics.gapAt(gaps, pos)
-            val i = gap?.beforeLine ?: if (raw < 0) raw else (raw downTo 0).firstOrNull { com.rubengb.kalena.domain.model.Lyrics.hasWords(l.lines[it].text) } ?: raw
+            val i = gap?.beforeLine ?: if (raw < 0) raw else (raw downTo 0).firstOrNull { com.rubengb.kalena.domain.model.Lyrics.hasWords(l.lines[it].text) }
+                ?: l.lines.indexOfFirst { com.rubengb.kalena.domain.model.Lyrics.hasWords(it.text) }
             waiting = gap != null
             if (i != now) {
                 now = i
