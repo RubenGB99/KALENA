@@ -1,4 +1,4 @@
-# Relevo — dónde se quedó el trabajo (15-dic)
+# Relevo — dónde se quedó el trabajo (16-dic)
 
 ## ★ LEER PRIMERO — para Leo y para el hermano de Rubén (15-dic, tarde)
 
@@ -6,14 +6,15 @@ Rubén trabajó Material el 15-dic («yo ayudo a mi hermano con Material»).
 - **Ya publicado:** la **3.6.92** de Leo (PR #408) lleva todo lo de la mañana: revisión completa (3.6.86),
   colores de Material con la regla «el color es el de la imagen que tienes delante» y pantallas sin imagen
   con **color fijo**, que eligió Rubén (3.6.90), y arreglos de la letra (3.6.91). Detalle en TECNICO.md.
-- **Hecho después, sin publicar: 3.6.95** (PR #409, rama `leo/v3695`, encima de la 3.6.92). Falta **el OK de Leo**:
+- **Publicada también: 3.6.95** (PR #409, 16-dic, con el OK de Rubén: «Publica, como tenga que esperar a mi
+  hermano me dan las uvas»; completa run 49666519317, publicación run 49675351687). Lleva:
   1. **Botones de la página de artista del color del logo** (Rubén: «los botones van del color del logo y
      ya»; «si el logo es demasiado oscuro busca un tono más claro»). Todos los artistas con logo; sin logo,
      blancos, como el nombre. El `keyColor` de Apple ya no decide (Adele: logo blanco).
   2. **Nombre del artista entero** («Sabrina Carpe…», «King Gizzard …»): se encoge hasta caber.
   3. **Duetos en la letra** (Rubén, con un vídeo de Apple Music): el cantante principal a la izquierda y
      los demás a la derecha, como Apple, según lo que traen las letras de Apple (lrc.red). En Material y
-     en Galaxy: **la parte de Galaxy necesita el OK de Jorge** (si no, se deja solo en Material).
+     en Galaxy (función, no solo aspecto: norma de Jorge del 18-nov); avisado en NOVEDADES-JORGE.
   4. **Colores de abajo** (Rubén, noche, con vídeos de Lola Indigo: «cada uno va por libre»): mini y barra de
      abajo del color de la canción que suena; la página de artista toda de su color (la canción que suena en un
      tono de ese color), sin logo botones blancos, el mismo color en móvil y tablet.
@@ -23,8 +24,7 @@ Rubén trabajó Material el 15-dic («yo ayudo a mi hermano con Material»).
     de la página, contraste, imagen de Apple arriba). Con el código final (15-dic): la suite entera en
     sesión, 223 clases / 881 pruebas, 0 fallos (en grupos de 30 por memoria) y las auditorías de
     animación (AppAuditShots 10, AppAuditTabletShots 11, PlayerAuditShots 3) sin fallos.
-    Sin comprobar: en aparatos de verdad; la completa de GitHub (`-f completa=true`), que va justo
-    antes de publicar.
+    Completa de GitHub pasada antes de publicar. Sin comprobar: en aparatos de verdad.
 - **Prueba sin publicar para que Leo decida** (rama `leo/atras-material`): el gesto de atrás de Android 14
   en el reproductor de Material (se encoge siguiendo el dedo antes de soltar). Rubén preguntó si Material es
   «lo suficientemente Material» como una app de Google; esto es lo que más falta. Otras ideas para el
