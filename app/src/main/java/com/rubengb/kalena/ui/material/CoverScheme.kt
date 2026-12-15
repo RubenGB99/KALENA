@@ -185,7 +185,7 @@ private const val STEPS = 12
 private val colourSpring = spring<Float>(dampingRatio = Spring.DampingRatioNoBouncy, stiffness = Spring.StiffnessLow)
 
 /** [a] on the way to [b], every role Kalena reads ([b]'s for the rest). */
-private fun lerpScheme(a: ColorScheme, b: ColorScheme, f: Float): ColorScheme {
+internal fun lerpScheme(a: ColorScheme, b: ColorScheme, f: Float): ColorScheme {
     if (f >= 1f) return b
     if (f <= 0f) return a
     fun l(x: Color, y: Color) = androidx.compose.ui.graphics.lerp(x, y, f)
@@ -256,6 +256,24 @@ fun WithoutBlack(content: @Composable () -> Unit) {
  * and the pill keep it, so the player opening from them starts in their colours, not the song's.
  */
 val LocalScreensScheme = androidx.compose.runtime.staticCompositionLocalOf<ColorScheme?> { null }
+
+/**
+ * The bottom of the app (the bar and the mini-player) in the colours of the song that plays (Rubén,
+ * 15-dic: «el minireproductor va del color de la canción que suena» — «y la barra de abajo también»):
+ * the same as the player they open into. Nothing playing, the screens' (fixed) ones.
+ */
+@Composable
+fun PlayingColours(content: @Composable () -> Unit) {
+    val song = LocalSchemeBeforeBlack.current
+    val playing = androidx.lifecycle.compose.collectAsStateWithLifecycle(com.rubengb.kalena.ui.navigation.LocalAppContainer.current.player.state).value.current != null
+    if (song == null || !playing) { content(); return }
+    androidx.compose.material3.MaterialTheme(
+        colorScheme = song,
+        typography = androidx.compose.material3.MaterialTheme.typography,
+        shapes = androidx.compose.material3.MaterialTheme.shapes,
+        content = content,
+    )
+}
 
 /** [this] with a pure black background when [black] (see [LocalMaterialBlack]). */
 fun ColorScheme.amoled(black: Boolean): ColorScheme =

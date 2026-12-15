@@ -170,7 +170,16 @@ fun ArtistColours(photo: ArtworkRef?, apple: com.rubengb.kalena.data.artwork.App
     LaunchedEffect(key) { if (!logoWaited) { kotlinx.coroutines.delay(700); logoWaited = true } }
     val ready = logoWaited || logoInk != null
     val tint = (fromApple ?: read?.takeIf { waited })?.takeIf { ready }
-    val base = MaterialTheme.colorScheme
+    // Everything on the page of the page's colour (Rubén, 15-dic: «cada uno va por libre»; the song
+    // that plays was lit in the app's fixed colour, mauve on Lola Indigo's grey): the rest of its
+    // colours (the songs' blocks, the lit one, menus) made from it, fading in with it.
+    val outer = MaterialTheme.colorScheme
+    val pageSeed = tint?.first
+    val own = remember(pageSeed, dark) { pageSeed?.let { CoverScheme.colorScheme(it, dark = dark, picture = true) } }
+    var lastOwn by remember { mutableStateOf(own) }
+    if (own != null) lastOwn = own
+    val k by androidx.compose.animation.core.animateFloatAsState(if (own != null) 1f else 0f, tween(350), label = "artistScheme")
+    val base = lastOwn?.let { lerpScheme(outer, it, k) } ?: outer
     val spec = tween<Color>(350)
     val bg by animateColorAsState(tint?.let { Color(it.first) } ?: base.surface, spec, label = "artistBg")
     val name by animateColorAsState(tint?.let { Color(it.second) } ?: if (dark) Color.White else base.onSurface, spec, label = "artistName")

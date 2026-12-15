@@ -429,7 +429,8 @@ fun MaterialArtistScreen(artistId: String, contentPadding: PaddingValues) {
     // 3.6.90: with Apple's video or wide picture on top, the colours Apple picked for it (Rubén, 15-dic).
     ArtistColours(
         com.rubengb.kalena.ui.artist.heroJellyfinPicture(ar, LocalLayoutClass.current != LayoutClass.COMPACT) ?: ar.artwork,
-        apple = wideArt(look, tablet, settings.artistVideoPhone),
+        // A tablet showing Jellyfin's photo (Apple has no wide one) keeps that photo's colour.
+        apple = wideArt(look, tablet, settings.artistVideoPhone).let { wide -> if (tablet && wide == null) null else pageColourArt(look) ?: wide },
         keyColour = look?.keyColor,
         logo = materialArtistLogo(look, ar, jellyfinLogoIsApples),
     ) {
@@ -588,6 +589,15 @@ internal fun materialArtistLogo(look: com.rubengb.kalena.data.artwork.ArtistLook
         ?: artist.logo?.takeIf { jellyfinIsApples }?.let { com.rubengb.kalena.data.jellyfin.JellyfinUrls.image(it.itemId, it.tag, 1200, it.type) }
 
 /** The wide picture of an artist's header: the video's first frame, else Apple's wide one (tablet). */
+/**
+ * Where the artist page's colour comes from, the same on phone and tablet (Rubén, 15-dic: Lola
+ * Indigo grey on the phone, olive on the tablet): Apple's phone picture (its moving one, else the
+ * still one), whose colour is the one Apple Music's own page has; the tablet's wide one only when
+ * Apple has no phone picture.
+ */
+private fun pageColourArt(look: com.rubengb.kalena.data.artwork.ArtistLook?): com.rubengb.kalena.data.artwork.AppleArt? =
+    look?.squareVideo?.preview?.takeIf { it.bgColor != null } ?: look?.header?.takeIf { it.bgColor != null }
+
 private fun wideArt(look: com.rubengb.kalena.data.artwork.ArtistLook?, tablet: Boolean, phoneVideo: Boolean): com.rubengb.kalena.data.artwork.AppleArt? =
     com.rubengb.kalena.ui.artist.heroVideo(look, tablet, phoneVideo)?.preview
         ?: if (tablet) (look?.wide ?: look?.header)?.takeIf { it.width >= it.height * 1.5f } else null

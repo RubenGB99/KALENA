@@ -4,6 +4,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.runtime.Composable
@@ -166,6 +167,40 @@ open class ColourShots : MaterialShots() {
     }
 
     // Troye Sivan (orange logo, dark green page) and DJO (dark blue logo, navy page), as in Apple Music.
+    /**
+     * Rubén, 15-dic (Lola Indigo, «cada uno va por libre»): the page, the song lit on it, the
+     * mini-player and the bar. The page and the lit song in the page's colour; the mini-player and
+     * the bar in the colour of the song that plays (as the player they open into).
+     */
+    @Test fun artistWithBottom() {
+        val c = realCovers()
+        fakeServerCovers()
+        val photo = c.getValue("after_hours_weeknd")
+        val top = (1..5).map { song("Canción $it", "Lola Indigo").copy(id = "lola$it", artwork = c.values.elementAt(it)) }
+        val playingCover = c.getValue("romance_camila_cabello")
+        playing(top[0].copy(artwork = playingCover), isPlaying = true)
+        val apple = com.rubengb.kalena.data.artwork.AppleArt("x/{w}x{h}bb.jpg", 1000, 1000, bgColor = "5b605c")
+        compose.mainClock.autoAdvance = false
+        setApp(playingCover) {
+            ArtistColours(photo, apple = apple, keyColour = null, logo = null) {
+                MaterialArtistPage(
+                    logo = null, name = "Lola Indigo", photo = photo, face = photo, topSongs = top, albums = emptyList(), favorite = false,
+                    onBack = {}, onFavorite = {}, onPlay = {}, onShuffle = {}, onMix = {}, onSong = {}, onAlbum = {}, menu = emptyList(),
+                    contentPadding = PaddingValues(bottom = 184.dp), listState = androidx.compose.foundation.lazy.LazyListState(),
+                )
+            }
+            val scope = androidx.compose.runtime.rememberCoroutineScope()
+            val fold = remember { com.rubengb.kalena.ui.navigation.MaterialNavFold(scope) }
+            Box(Modifier.fillMaxSize(), contentAlignment = androidx.compose.ui.Alignment.BottomCenter) {
+                if (!before) PlayingColours {
+                    com.rubengb.kalena.ui.navigation.CiderBottomArea(fold, true, null, LocalNavigator.current, onExpandPlayer = {}, modifier = Modifier.fillMaxWidth().padding(bottom = 16.dp), maxWidth = 560.dp)
+                } else com.rubengb.kalena.ui.navigation.CiderBottomArea(fold, true, null, LocalNavigator.current, onExpandPlayer = {}, modifier = Modifier.fillMaxWidth().padding(bottom = 16.dp), maxWidth = 560.dp)
+            }
+        }
+        settle()
+        shot("color_artista_abajo_$tag")
+    }
+
     @Test fun artistOrange() = appleArtist("troye", "Troye Sivan", 0xFFF26B3A.toInt(), "1f2b1c", "f26b3a")
     @Test fun artistDarkBlue() = appleArtist("djo", "DJO", 0xFF1B3A5C.toInt(), "0d1a2a", "1e5a9c")
     // No Apple picture on top (the phone, no video): the page in its photo's colour, the buttons still
