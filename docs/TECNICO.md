@@ -324,8 +324,8 @@ ver la lista de comprobación manual más abajo.
 ## 3.6.95 — Duetos: la segunda voz a la derecha (15-dic)
 - Rubén (15-dic, vídeo de Apple Music de «Treat People With Kindness»; «¿cómo sabes cuáles son las voces?»):
   el TTML de lrc.red trae `ttm:agent` por línea (comprobado: «Señorita», USUG12406246, 36 líneas v1 y 9 v2;
-  «Golden», solo v1). `LyricLine.voice` (1/2, `@Serializable` con valor por defecto); `parseTtml`: la 2.ª persona
-  de `ttm:agent type="person"` → 2; el grupo (`v1000`) → 1.
+  «Golden», solo v1). `LyricLine.voice` (1/2, `@Serializable` con valor por defecto); `parseTtml`: la 1.ª persona
+  de `ttm:agent type="person"` es la principal (izquierda); las demás → 2 (derecha; Rubén: «el artista principal a la izquierda y los secundarios a la derecha»); el grupo (`v1000`) → 1.
 - Se conserva en la copia de lrc.red del aparato (JSON). En Jellyfin no se escribe nada nuevo (revisión: una
   etiqueta propia en su LRC no estaba probada con Jellyfin y saldría en «Escribir la letra»); `Lyrics.withVoicesOf`
   copia las voces de esa copia a la de Jellyfin cuando las palabras son las mismas (`onDevice`, `lyricsFor`,

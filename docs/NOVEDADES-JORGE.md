@@ -7,7 +7,7 @@ versión y lo que cambia, sin detalles técnicos.
 ## Versiones nuevas
 
 ### 3.6.95 — Duetos en la letra (15-dic)
-- En las canciones a dos voces (por ejemplo «Señorita»), las líneas del segundo cantante salen a la derecha,
+- En las canciones a dos voces (por ejemplo «Señorita»), las líneas del cantante principal salen a la izquierda y las de los demás a la derecha,
   como en Apple Music. Lo dicen las propias letras de Apple Music; las canciones de un solo cantante no cambian.
   En Material y en Galaxy. **Jorge: en Galaxy cambia el aspecto de esas líneas; ¿le das el OK?** (si no, se
   deja solo en Material).

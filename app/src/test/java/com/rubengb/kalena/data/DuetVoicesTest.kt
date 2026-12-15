@@ -50,4 +50,10 @@ class DuetVoicesTest {
         val other = plain.copy(lines = plain.lines.mapIndexed { i, it -> if (i == 0) it.copy(text = "Something else") else it })
         assertEquals(listOf(1, 1, 1), Lyrics.withVoicesOf(other, apple).lines.map { it.voice })
     }
+
+    @Test fun every_secondary_singer_goes_right() {
+        val three = ttml.replace("""<ttm:agent type="group" xml:id="v1000"/>""", """<ttm:agent type="person" xml:id="v3"/><ttm:agent type="group" xml:id="v1000"/>""")
+            .replace("ttm:agent=\"v1000\"", "ttm:agent=\"v3\"")
+        assertEquals(listOf(1, 2, 2), OnlineLyrics.parseTtml(three, OnlineLyrics.LRC_RED)!!.lines.map { it.voice })
+    }
 }
