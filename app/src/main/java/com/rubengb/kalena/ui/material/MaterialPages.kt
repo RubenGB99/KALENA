@@ -431,6 +431,7 @@ fun MaterialArtistScreen(artistId: String, contentPadding: PaddingValues) {
         com.rubengb.kalena.ui.artist.heroJellyfinPicture(ar, LocalLayoutClass.current != LayoutClass.COMPACT) ?: ar.artwork,
         apple = wideArt(look, tablet, settings.artistVideoPhone),
         keyColour = look?.keyColor,
+        logo = materialArtistLogo(look, ar, jellyfinLogoIsApples),
     ) {
     MaterialArtistPage(
         video = com.rubengb.kalena.ui.artist.heroVideo(look, tablet, settings.artistVideoPhone),

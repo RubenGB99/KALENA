@@ -136,11 +136,11 @@ open class ColourShots : MaterialShots() {
      * An artist with Apple's colours (Rubén, 15-dic, «igual que Apple»): the page in the colour Apple
      * gives its video, the buttons in the artist's key colour exactly (their logo's), as Apple Music.
      */
-    private fun appleArtist(tagName: String, name: String, logoColour: Int, bg: String?, key: String) {
+    private fun appleArtist(tagName: String, name: String, logoColour: Int?, bg: String?, key: String) {
         val c = realCovers()
         fakeServerCovers()
         val logoFile = File(out, "logo_$tagName.png")
-        run {
+        if (logoColour != null) run {
             val bmp = android.graphics.Bitmap.createBitmap(1200, 300, android.graphics.Bitmap.Config.ARGB_8888)
             val cv = android.graphics.Canvas(bmp)
             val paint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply { color = logoColour; textSize = 170f; typeface = android.graphics.Typeface.create(android.graphics.Typeface.SANS_SERIF, android.graphics.Typeface.BOLD); textAlign = android.graphics.Paint.Align.CENTER }
@@ -152,9 +152,9 @@ open class ColourShots : MaterialShots() {
         val apple = bg?.let { com.rubengb.kalena.data.artwork.AppleArt("x/{w}x{h}bb.jpg", 1000, 1000, bgColor = it) }
         compose.mainClock.autoAdvance = false
         setApp(c.getValue("parachutes_coldplay")) {
-            ArtistColours(photo, apple = apple, keyColour = key) {
+            ArtistColours(photo, apple = apple, keyColour = key, logo = logoColour?.let { android.net.Uri.fromFile(logoFile).toString() }) {
                 MaterialArtistPage(
-                    logo = android.net.Uri.fromFile(logoFile).toString(),
+                    logo = logoColour?.let { android.net.Uri.fromFile(logoFile).toString() },
                     name = name, photo = photo, face = photo, topSongs = top, albums = emptyList(), favorite = false,
                     onBack = {}, onFavorite = {}, onPlay = {}, onShuffle = {}, onMix = {}, onSong = {}, onAlbum = {}, menu = emptyList(),
                     contentPadding = PaddingValues(bottom = 184.dp), listState = androidx.compose.foundation.lazy.LazyListState(),
@@ -171,6 +171,12 @@ open class ColourShots : MaterialShots() {
     // No Apple picture on top (the phone, no video): the page in its photo's colour, the buttons still
     // in the artist's (Rubén, 15-dic: «los cambios son para todos los artistas»).
     @Test fun artistKeyOnly() = appleArtist("solo_color", "Troye Sivan", 0xFFF26B3A.toInt(), null, "f26b3a")
+    // Adele: a white logo, Apple's key colour light blue: the buttons go white, the logo's (Rubén,
+    // 15-dic: «los botones van del color del logo y ya»).
+    // A long name with no logo, whole (Rubén, 15-dic: «Sabrina Carpe…», «King Gizzard …»).
+    @Test fun artistLongName() = appleArtist("nombre_largo", "King Gizzard & The Lizard Wizard", null, null, "e8d86a")
+    @Test fun artistLongName2() = appleArtist("sabrina", "Sabrina Carpenter", null, null, "ffffff")
+    @Test fun artistLogoNotKey() = appleArtist("adele", "Adele", 0xFFFFFFFF.toInt(), "6b6a66", "a8d8f0")
 }
 
 @org.robolectric.annotation.Config(qualifiers = "w1280dp-h800dp-land-xhdpi")

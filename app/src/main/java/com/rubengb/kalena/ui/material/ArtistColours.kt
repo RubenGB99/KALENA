@@ -12,6 +12,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.platform.LocalContext
 import androidx.core.graphics.drawable.toBitmap
@@ -76,6 +77,44 @@ object ArtistTint {
 
     fun knownFor(key: String): Pair<Int, Int>? = known.get(key)?.let { (it ushr 32).toInt() to it.toInt() }
 
+    private val logoColours = LruCache<String, Int>(64)
+
+    fun knownLogoColour(url: String): Int? = logoColours.get(url)
+
+    /**
+     * The colour of an artist's logo (Rubén, 15-dic: «los botones van del color del logo y ya»): the
+     * average of its drawn pixels (the logo is a PNG on a clear background), white logo, white;
+     * Troye Sivan's orange, orange; Taylor Swift's glitter, its silver.
+     */
+    suspend fun logoColour(context: android.content.Context, url: String): Int? {
+        logoColours.get(url)?.let { return it }
+        val colour = withContext(Dispatchers.IO) {
+            val request = ImageRequest.Builder(context).data(url).size(240).allowHardware(false).build()
+            val result = context.imageLoader.execute(request) as? SuccessResult ?: return@withContext null
+            val bitmap = result.image.asDrawable(context.resources).toBitmap()
+            withContext(Dispatchers.Default) { averageInk(bitmap) }
+        } ?: return null
+        logoColours.put(url, colour)
+        return colour
+    }
+
+    /** The average colour of the clearly drawn pixels of [bitmap] (alpha over 60 %), or null. */
+    internal fun averageInk(bitmap: android.graphics.Bitmap): Int? {
+        val w = bitmap.width.coerceAtMost(240)
+        val h = (w.toFloat() * bitmap.height / bitmap.width.coerceAtLeast(1)).toInt().coerceIn(1, 240)
+        val small = if (bitmap.width == w && bitmap.height == h) bitmap else android.graphics.Bitmap.createScaledBitmap(bitmap, w, h, true)
+        val px = IntArray(w * h)
+        small.getPixels(px, 0, w, 0, 0, w, h)
+        var r = 0.0; var g = 0.0; var b = 0.0; var n = 0.0
+        for (c in px) {
+            val a = (c ushr 24) and 0xFF
+            if (a < 153) continue
+            r += (c shr 16) and 0xFF; g += (c shr 8) and 0xFF; b += c and 0xFF; n += 1.0
+        }
+        if (n < 20) return null
+        return (0xFF shl 24) or ((r / n).toInt() shl 16) or ((g / n).toInt() shl 8) or (b / n).toInt()
+    }
+
     suspend fun read(context: android.content.Context, ref: ArtworkRef, dark: Boolean, key: String): Pair<Int, Int>? {
         knownFor(key)?.let { return it }
         val out = withContext(Dispatchers.IO) {
@@ -102,7 +141,7 @@ object ArtistTint {
  * ([ArtistTint.ofApple], with the artist's [keyColour]), as Apple Music: they match what is seen.
  */
 @Composable
-fun ArtistColours(photo: ArtworkRef?, apple: com.rubengb.kalena.data.artwork.AppleArt? = null, keyColour: String? = null, content: @Composable () -> Unit) {
+fun ArtistColours(photo: ArtworkRef?, apple: com.rubengb.kalena.data.artwork.AppleArt? = null, keyColour: String? = null, logo: String? = null, content: @Composable () -> Unit) {
     val context = LocalContext.current
     val dark = LocalMaterialDark.current
     val appleBg = ArtistTint.appleColour(apple?.bgColor)
@@ -121,16 +160,19 @@ fun ArtistColours(photo: ArtworkRef?, apple: com.rubengb.kalena.data.artwork.App
     val spec = tween<Color>(350)
     val bg by animateColorAsState(tint?.let { Color(it.first) } ?: base.surface, spec, label = "artistBg")
     val name by animateColorAsState(tint?.let { Color(it.second) } ?: if (dark) Color.White else base.onSurface, spec, label = "artistName")
-    // Buttons in the artist's key colour exactly as Apple Music (Rubén, 15-dic, «igual que Apple»:
-    // Troye Sivan's orange, DJO's dark blue — their logo's), the play's icon dark or white, whichever
-    // reads on it; only if the button would melt into the page (white on a light page), the name's.
-    // Every artist Apple knows (Rubén, 15-dic: «los cambios son para todos los artistas»): their key
-    // colour is their logo's, whatever picture is on top; the page keeps the colour of that picture.
-    val keyCol = remember(keyColour) { ArtistTint.appleColour(keyColour)?.let(::Color) }
-    val button by animateColorAsState(keyCol?.takeIf { contrast(it, bg) >= 1.35f } ?: name, spec, label = "artistButton")
+    // The logo's colour (Rubén, 15-dic: «los botones van del color del logo y ya»), on every artist
+    // with a logo, whatever picture is on top; the page keeps the colour of that picture. Apple's key
+    // colour was close but not always it (Adele: a white logo, light-blue buttons).
+    var logoInk by remember(logo) { mutableStateOf(logo?.let { ArtistTint.knownLogoColour(it) }?.let(::Color)) }
+    LaunchedEffect(logo) { if (logoInk == null && logo != null) logoInk = runCatching { ArtistTint.logoColour(context, logo) }.getOrNull()?.let(::Color) }
+    // A logo too dark for the dark page (DJO's navy): a lighter tone of its own colour (Rubén, 15-dic:
+    // «si el logo es demasiado oscuro busca un tono más claro»). Only a white logo on the light
+    // theme's light page would leave an invisible button: then the name's.
+    val ink = remember(logoInk, dark) { logoInk?.let { if (dark) lighterIfDark(it) else it } }
+    val button by animateColorAsState(ink?.takeIf { contrast(it, bg) >= 1.35f } ?: name, spec, label = "artistButton")
     val onButton = if (button.luminance() > 0.35f) Color(0xFF16161A) else Color.White
     val chip = name.copy(alpha = 0.18f).compositeOver(bg)
-    // Apple's colour fills the buttons; text and icons only in it when they read (3:1), else the
+    // The logo's colour fills the buttons; text and icons only in it when they read (3:1), else the
     // name's light colour (a navy key colour on a dark page left the name unreadable).
     val onChip = if (contrast(button, chip) >= 3f) button else name
     val scheme = base.copy(
@@ -152,4 +194,10 @@ private fun contrast(a: Color, b: Color): Float {
     val x = a.luminance() + 0.05f
     val y = b.luminance() + 0.05f
     return if (x > y) x / y else y / x
+}
+
+/** [c] at a tone of at least 62 (same hue and colour), so a dark logo's buttons read on a dark page. */
+internal fun lighterIfDark(c: Color): Color {
+    val h = Hct.fromInt(c.toArgb())
+    return if (h.tone >= 62.0) c else Color(Hct.from(h.hue, h.chroma, 62.0).toInt())
 }
