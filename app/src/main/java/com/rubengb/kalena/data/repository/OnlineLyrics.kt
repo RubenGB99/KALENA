@@ -247,7 +247,8 @@ class OnlineLyrics(client: OkHttpClient, private val json: Json) {
             }
             val ps = doc.getElementsByTagNameNS("*", "p")
             // Who sings each line: the people Apple names (`ttm:agent type="person"`), in order; the
-            // second one's lines go on the right. A group («v1000», everyone) is the main voice.
+            // first is the main singer, the others' lines go on the right. A group («v1000»,
+            // everyone) goes with the main voice.
             val people = doc.getElementsByTagNameNS("*", "agent").let { a ->
                 (0 until a.length).mapNotNull { a.item(it) as? org.w3c.dom.Element }
                     .filter { it.getAttribute("type") == "person" }
@@ -279,7 +280,9 @@ class OnlineLyrics(client: OkHttpClient, private val json: Json) {
                     }
                 }
                 val agent = p.getAttributeNS(TTML_METADATA, "agent").ifEmpty { p.getAttribute("ttm:agent") }
-                val voice = if (people.size >= 2 && agent == people[1]) 2 else 1
+                // The main singer (the first person) on the left; every other one on the right
+                // (Rubén, 15-dic: «el artista principal a la izquierda y los secundarios a la derecha»).
+                val voice = if (people.size >= 2 && agent in people.drop(1)) 2 else 1
                 val line = main.line(ttmlTime(p.getAttribute("begin"))).copy(voice = voice)
                 val background = back?.line(null)?.takeIf { it.text.isNotBlank() }
                 if (line.text.isNotBlank() || background != null) lines += if (background != null) line.copy(background = background) else line
