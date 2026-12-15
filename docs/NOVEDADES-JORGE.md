@@ -6,6 +6,11 @@ versión y lo que cambia, sin detalles técnicos.
 
 ## Versiones nuevas
 
+### 3.6.91 — Letra completa de Material (15-dic)
+- Al llegar a una línea vacía de la letra, sigue encendida la última cantada (antes se apagaba todo y la letra
+  se iba a un hueco en blanco). Las líneas vacías ya no dejan huecos.
+- En una pausa de la canción, la línea que viene espera en gris.
+
 ### 3.6.90 — Colores de Material con sentido (15-dic)
 - Cada portada da un solo color: el mismo en su tarjeta, en su página y en el reproductor, y ya no salen
   colores que no están en la portada (antes, «Parachutes» de Coldplay ponía la app rosa).
