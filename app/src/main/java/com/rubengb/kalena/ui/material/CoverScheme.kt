@@ -9,6 +9,7 @@ import kotlin.math.roundToInt
 import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.runtime.Composable
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -265,7 +266,7 @@ val LocalScreensScheme = androidx.compose.runtime.staticCompositionLocalOf<Color
 @Composable
 fun PlayingColours(content: @Composable () -> Unit) {
     val song = LocalSchemeBeforeBlack.current
-    val playing = androidx.lifecycle.compose.collectAsStateWithLifecycle(com.rubengb.kalena.ui.navigation.LocalAppContainer.current.player.state).value.current != null
+    val playing = com.rubengb.kalena.ui.navigation.LocalAppContainer.current.player.state.collectAsStateWithLifecycle().value.current != null
     if (song == null || !playing) { content(); return }
     androidx.compose.material3.MaterialTheme(
         colorScheme = song,

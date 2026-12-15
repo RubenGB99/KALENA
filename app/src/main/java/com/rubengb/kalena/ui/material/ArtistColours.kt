@@ -199,6 +199,8 @@ fun ArtistColours(photo: ArtworkRef?, apple: com.rubengb.kalena.data.artwork.App
         surface = bg, background = bg, surfaceDim = bg, surfaceContainerLowest = bg,
         primary = button, onPrimary = onButton,
         secondaryContainer = chip, onSecondaryContainer = onChip,
+        // The song that plays, lit a step lighter than the page (its own grey melted into it).
+        primaryContainer = name.copy(alpha = 0.36f).compositeOver(bg),
     )
     val text = if (contrast(button, bg) >= 4.5f) button else name
     androidx.compose.runtime.CompositionLocalProvider(LocalArtistText provides text) {

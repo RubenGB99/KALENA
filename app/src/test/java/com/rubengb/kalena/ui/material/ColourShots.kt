@@ -193,8 +193,8 @@ open class ColourShots : MaterialShots() {
             val fold = remember { com.rubengb.kalena.ui.navigation.MaterialNavFold(scope) }
             Box(Modifier.fillMaxSize(), contentAlignment = androidx.compose.ui.Alignment.BottomCenter) {
                 if (!before) PlayingColours {
-                    com.rubengb.kalena.ui.navigation.CiderBottomArea(fold, true, null, LocalNavigator.current, onExpandPlayer = {}, modifier = Modifier.fillMaxWidth().padding(bottom = 16.dp), maxWidth = 560.dp)
-                } else com.rubengb.kalena.ui.navigation.CiderBottomArea(fold, true, null, LocalNavigator.current, onExpandPlayer = {}, modifier = Modifier.fillMaxWidth().padding(bottom = 16.dp), maxWidth = 560.dp)
+                    com.rubengb.kalena.ui.navigation.CiderBottomArea(fold, true, null, LocalNavigator.current as com.rubengb.kalena.ui.navigation.AppNavigator, onExpandPlayer = {}, modifier = Modifier.fillMaxWidth().padding(bottom = 16.dp), maxWidth = 560.dp)
+                } else com.rubengb.kalena.ui.navigation.CiderBottomArea(fold, true, null, LocalNavigator.current as com.rubengb.kalena.ui.navigation.AppNavigator, onExpandPlayer = {}, modifier = Modifier.fillMaxWidth().padding(bottom = 16.dp), maxWidth = 560.dp)
             }
         }
         settle()
