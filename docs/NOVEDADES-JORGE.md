@@ -6,6 +6,13 @@ versión y lo que cambia, sin detalles técnicos.
 
 ## Versiones nuevas
 
+### 3.6.92 — Repaso de lo de Rubén (15-dic)
+- Página de artista de Material: el nombre y la canción que suena se leen siempre; el color de Apple va en
+  los botones (con colores oscuros, como el azul de DJO, el nombre salía casi invisible).
+- La primera vez que abres un artista ya no cambia de color dos veces seguidas.
+- Un artista con la foto cambiada a mano ya no toma el color de otro artista de Apple con el mismo nombre.
+- Tocar en Ajustes la paleta que ya está marcada ya no cambia nada (el reloj dejaba de seguir la portada).
+
 ### 3.6.91 — Letra completa de Material (15-dic)
 - Al llegar a una línea vacía de la letra, sigue encendida la última cantada (antes se apagaba todo y la letra
   se iba a un hueco en blanco). Las líneas vacías ya no dejan huecos.
@@ -16,8 +23,8 @@ versión y lo que cambia, sin detalles técnicos.
   colores que no están en la portada (antes, «Parachutes» de Coldplay ponía la app rosa).
 - Inicio, Buscar, Biblioteca, Ajustes y Perfil tienen el color fijo de la paleta elegida (Kalena si no se ha
   elegido otra): ya no cambian con cada canción. El reproductor y las páginas siguen a su portada.
-- Página de artista con vídeo de Apple Music: el fondo del color que Apple da a ese vídeo y los botones del color
-  del artista (el de su logo), como en Apple Music.
+- Página de artista como en Apple Music: los botones del color del artista (el de su logo) en todos los que
+  Apple conoce, y el fondo del color de la imagen de arriba.
 - Solo Material: Galaxy, Coche, el reloj y el widget no cambian.
 
 ### 3.6.86 — Arreglos de la revisión de Material (15-dic)

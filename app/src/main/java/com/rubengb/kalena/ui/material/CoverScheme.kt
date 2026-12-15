@@ -272,19 +272,22 @@ val LocalCoverFollows = androidx.compose.runtime.staticCompositionLocalOf { fals
  */
 @Composable
 fun MaterialPageTheme(cover: ArtworkRef?, content: @Composable () -> Unit) {
-    if (cover == null || !LocalCoverFollows.current) { content(); return }
+    if (!LocalCoverFollows.current) { content(); return }
     val context = LocalContext.current
     val outer = androidx.compose.material3.MaterialTheme.colorScheme
     // Its colours from the first frame when known (they usually are: covers' colours are read
     // ahead); else the app's, live, until they are, then 12 steps (as the app's own scheme): never
     // a frame in other colours, nor a page recomposed on every frame (review of 3.2.6).
+    // No cover yet (a page still loading): the app's, through the same MaterialTheme below, so the
+    // page is not built anew when its cover arrives (review of 3.6.90).
     val dark = LocalMaterialDark.current
-    val known = remember(cover.itemId, cover.tag, dark) { CoverScheme.knownSeed(cover)?.let { CoverScheme.colorScheme(it, dark = dark, picture = true) } }
-    var own by remember(cover.itemId, cover.tag, dark) { mutableStateOf(known) }
-    var from by remember(cover.itemId, cover.tag, dark) { mutableStateOf<androidx.compose.material3.ColorScheme?>(null) }
-    var step by remember(cover.itemId, cover.tag, dark) { androidx.compose.runtime.mutableIntStateOf(PAGE_STEPS) }
-    LaunchedEffect(cover.itemId, cover.tag, dark) {
-        if (own != null) return@LaunchedEffect
+    val id = cover?.itemId; val tag = cover?.tag
+    val known = remember(id, tag, dark) { cover?.let { CoverScheme.knownSeed(it) }?.let { CoverScheme.colorScheme(it, dark = dark, picture = true) } }
+    var own by remember(id, tag, dark) { mutableStateOf(known) }
+    var from by remember(id, tag, dark) { mutableStateOf<androidx.compose.material3.ColorScheme?>(null) }
+    var step by remember(id, tag, dark) { androidx.compose.runtime.mutableIntStateOf(PAGE_STEPS) }
+    LaunchedEffect(id, tag, dark) {
+        if (own != null || cover == null) return@LaunchedEffect
         val seed = CoverScheme.seedOf(context, cover) ?: return@LaunchedEffect
         from = outer
         own = CoverScheme.colorScheme(seed, dark = dark, picture = true)

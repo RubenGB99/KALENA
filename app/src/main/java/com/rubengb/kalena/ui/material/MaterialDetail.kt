@@ -63,6 +63,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.graphics.takeOrElse
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.Layout
@@ -683,7 +684,7 @@ private fun CollectionTrackRow(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(16.dp),
     ) {
-        Text(number, style = MaterialTheme.typography.bodyLarge.copy(fontFeatureSettings = "tnum"), color = if (now) scheme.primary else scheme.onSurfaceVariant, textAlign = TextAlign.Center, maxLines = 1, softWrap = false, overflow = TextOverflow.Visible, modifier = Modifier.width(20.dp).wrapContentWidth(unbounded = true))
+        Text(number, style = MaterialTheme.typography.bodyLarge.copy(fontFeatureSettings = "tnum"), color = if (now) LocalArtistText.current.takeOrElse { scheme.primary } else scheme.onSurfaceVariant, textAlign = TextAlign.Center, maxLines = 1, softWrap = false, overflow = TextOverflow.Visible, modifier = Modifier.width(20.dp).wrapContentWidth(unbounded = true))
         Column(Modifier.weight(1f)) {
             Text(s.title, style = MaterialTheme.typography.bodyLarge, color = if (now) scheme.primary else scheme.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis)
             Text(songSubtitle(s), style = MaterialTheme.typography.bodyMedium, color = scheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -1024,7 +1025,7 @@ fun MaterialArtistPage(
                     modifier = Modifier.semantics { heading() }.graphicsLayer { alpha = 1f - nameOut() * (1f - clamp01((q() - 0.25f) / 0.35f)) },
                     style = TextStyle(
                         fontFamily = materialFamily, fontSize = lerpF(big, 16f, pc).sp, lineHeight = lerpF(big + 4f, 22f, pc).sp,
-                        fontWeight = FontWeight(lerpF(650f, 500f, pc).roundToInt()), letterSpacing = lerpF(-0.5f, 0f, pc).sp, color = lerp(scheme.primary, scheme.onSurface, pc),
+                        fontWeight = FontWeight(lerpF(650f, 500f, pc).roundToInt()), letterSpacing = lerpF(-0.5f, 0f, pc).sp, color = lerp(LocalArtistText.current.takeOrElse { scheme.primary }, scheme.onSurface, pc),
                         textAlign = TextAlign.Center,
                     ),
                 )
@@ -1150,11 +1151,11 @@ private fun SongColumns(key: String, songs: List<Song>, artistId: String?, below
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(16.dp),
                     ) {
-                        Text("${i + 1}", style = MaterialTheme.typography.titleMedium, color = if (now) scheme.primary else scheme.onSurfaceVariant, textAlign = TextAlign.Center, maxLines = 1, softWrap = false, overflow = TextOverflow.Visible, modifier = Modifier.width(20.dp).wrapContentWidth(unbounded = true))
+                        Text("${i + 1}", style = MaterialTheme.typography.titleMedium, color = if (now) LocalArtistText.current.takeOrElse { scheme.primary } else scheme.onSurfaceVariant, textAlign = TextAlign.Center, maxLines = 1, softWrap = false, overflow = TextOverflow.Visible, modifier = Modifier.width(20.dp).wrapContentWidth(unbounded = true))
                         Artwork(s.artwork, contentDescription = null, modifier = Modifier.size(48.dp), size = ArtSize.SMALL, shape = RoundedCornerShape(12.dp))
                         Column(Modifier.weight(1f)) {
                             // Jorge, 10-nov: long names move instead of «…».
-                            com.rubengb.kalena.ui.components.MarqueeText(s.title, MaterialTheme.typography.bodyLarge, if (now) scheme.primary else scheme.onSurface)
+                            com.rubengb.kalena.ui.components.MarqueeText(s.title, MaterialTheme.typography.bodyLarge, if (now) LocalArtistText.current.takeOrElse { scheme.primary } else scheme.onSurface)
                             com.rubengb.kalena.ui.components.MarqueeText(below(s), MaterialTheme.typography.bodyMedium, scheme.onSurfaceVariant)
                         }
                         MaterialInPlaylistMark(s.id)

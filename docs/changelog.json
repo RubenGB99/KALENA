@@ -1,6 +1,17 @@
 {
   "versions": [
     {
+      "version": "3.6.92",
+      "date": "2026-12-15",
+      "changes": [
+        { "type": "arreglo", "text": "Material, página de artista: el nombre y la canción que suena se leen siempre; el color de Apple va en los botones y solo en los textos e iconos donde se lee bien (con un color oscuro, como el azul de DJO, el nombre salía casi invisible)" },
+        { "type": "arreglo", "text": "Material, página de artista: la primera vez que se abre ya no cambia de color dos veces seguidas (espera un momento a Apple Music antes de usar el de la foto)" },
+        { "type": "arreglo", "text": "Material: un artista con la foto cambiada a mano ya no toma el color de otro artista de Apple Music con el mismo nombre" },
+        { "type": "arreglo", "text": "Material: las páginas que cargan sin portada ya no se vuelven a montar al llegar la portada" },
+        { "type": "arreglo", "text": "Ajustes → Diseño: tocar la paleta que ya está marcada no cambia nada (el reloj seguía la portada y pasaba a un color fijo); la descripción de Material, al día" }
+      ]
+    },
+    {
       "version": "3.6.91",
       "date": "2026-12-15",
       "changes": [
@@ -14,7 +25,7 @@
       "changes": [
         { "type": "cambio", "text": "Material: los colores con sentido. Cada imagen da un solo color, el mismo en su tarjeta, en su página y en el reproductor, y sin colores que no estén en ella" },
         { "type": "cambio", "text": "Material: las pantallas sin portada propia (Inicio, Buscar, Biblioteca, Ajustes, Perfil…) con el color fijo de la paleta elegida; ya no cambian con cada canción. El reproductor y las páginas de álbum, artista, playlist y canción siguen a su imagen" },
-        { "type": "cambio", "text": "Material: la página de artista con vídeo o foto ancha de Apple Music toma los colores que Apple da a ese vídeo o foto, como en Apple Music: el fondo, el de su vídeo; los botones, del color del artista (el de su logo) tal cual" }
+        { "type": "cambio", "text": "Material: la página de artista como en Apple Music: los botones con el color que Apple da al artista (el de su logo) en todos los artistas que Apple conoce; el fondo, el de la imagen de arriba (el que Apple da a su vídeo o foto ancha, o el del pie de la foto de Jellyfin)" }
       ]
     },
     {

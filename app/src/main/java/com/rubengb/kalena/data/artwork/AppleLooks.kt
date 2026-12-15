@@ -52,7 +52,7 @@ data class AppleVideo(val url: String, val preview: AppleArt)
 
 /** Without Apple's pictures and videos when the artist's photo was changed by hand (Jorge, 10-nov); the logo stays. */
 fun ArtistLook.forArtist(artistId: String): ArtistLook =
-    if (com.rubengb.kalena.data.edit.CustomArtistPhotos.has(artistId)) copy(photo = null, header = null, wide = null, wideVideo = null, squareVideo = null) else this
+    if (com.rubengb.kalena.data.edit.CustomArtistPhotos.has(artistId)) copy(photo = null, header = null, wide = null, wideVideo = null, squareVideo = null, keyColor = null) else this
 
 /** How an artist looks in Apple Music: logo, header pictures and colours (null: not in Apple Music). */
 @Serializable

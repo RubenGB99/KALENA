@@ -103,7 +103,7 @@ fun PaletteSetting(s: AppSettings, material: Boolean = false, update: ((AppSetti
                 Column(
                     Modifier
                         .width(72.dp)
-                        .selectable(selected = selected, role = Role.RadioButton) { update { if (material) it.copy(materialPalette = palette) else it.copy(palette = palette) } },
+                        .selectable(selected = selected, role = Role.RadioButton) { if (!selected) update { if (material) it.copy(materialPalette = palette) else it.copy(palette = palette) } },
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
                     Box(
