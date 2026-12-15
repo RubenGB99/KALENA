@@ -89,12 +89,12 @@ class LyricsRepository(
      * once while [lyricsFor] checks them with Jellyfin.
      */
     suspend fun onDevice(song: Song): Lyrics? {
-        (memory.get(song.id)?.result as? LyricsResult.Found)?.lyrics?.let { return it.cleaned() }
         val online = if (settings.current.onlineLyrics) onlineStored(song.id)?.lyrics else null
+        (memory.get(song.id)?.result as? LyricsResult.Found)?.lyrics?.let { return Lyrics.withVoicesOf(it, online).cleaned() }
         val stored = stored(song.id)
         // Edited by hand: never the internet's for a moment first (Rubén, 20-oct).
         val pick = if (stored?.edited == true && online?.edited != true) stored else online ?: stored
-        return pick?.cleaned()
+        return pick?.let { Lyrics.withVoicesOf(it, online) }?.cleaned()
     }
 
     /**
@@ -122,9 +122,13 @@ class LyricsRepository(
                 else -> LyricsResult.NotFound
             }
         }
-        if (result !is LyricsResult.Error) memory.put(song.id, Entry(result, System.currentTimeMillis()))
+        // Who sings each line (duets): Jellyfin's file does not keep it, the copy from lrc.red does.
+        val voiced = if (result is LyricsResult.Found && settings.current.onlineLyrics) {
+            LyricsResult.Found(Lyrics.withVoicesOf(result.lyrics, onlineStored(song.id)?.lyrics))
+        } else result
+        if (voiced !is LyricsResult.Error) memory.put(song.id, Entry(voiced, System.currentTimeMillis()))
         if (server !is LyricsResult.Error) keep(song.id, stored, (result as? LyricsResult.Found)?.lyrics)
-        return result
+        return voiced
     }
 
     /**
@@ -332,7 +336,9 @@ class LyricsRepository(
         if (known?.lyrics?.edited == true) return@withLock known
         // Kept from before lrc.red came first (format 6): looked for again, unless already lrc.red's.
         val finest = (known?.lyrics?.level ?: -1) >= Lyrics.SYLLABLE_LEVEL
-        val upToDate = known != null && (known.format >= ONLINE_FORMAT || (known.lyrics?.source == OnlineLyrics.LRC_RED && finest))
+        // Format 10 (3.6.95): only lrc.red's are looked for again (once), as they did not say who
+        // sings each line (the duets' second voice on the right); the rest as format 9 left them.
+        val upToDate = known != null && (known.format >= ONLINE_FORMAT || (known.format >= 9 && known.lyrics?.source != OnlineLyrics.LRC_RED))
         // By syllables: kept 30 days. Less (by word, by line) or nothing: asked again after 12 hours, so
         // a song with lyrics by line gets them by syllables as soon as they appear somewhere.
         if (known != null && upToDate &&
@@ -340,7 +346,8 @@ class LyricsRepository(
         ) return@withLock known
         internetAsked.incrementAndGet()
         val entry = when (val r = online.find(song)) {
-            is OnlineResult.Found -> OnlineEntry(r.lyrics, now, known?.savedLevel?.takeIf { known.lyrics?.lines == r.lyrics.lines }, ONLINE_FORMAT)
+            // The same lines whoever sings them (3.6.95: the voices are new, not new lyrics to save again).
+            is OnlineResult.Found -> OnlineEntry(r.lyrics, now, known?.savedLevel?.takeIf { known.lyrics?.lines?.map { it.copy(voice = 1) } == r.lyrics.lines.map { it.copy(voice = 1) } }, ONLINE_FORMAT)
             OnlineResult.NotFound -> OnlineEntry(null, now, format = ONLINE_FORMAT)
             OnlineResult.Failed -> return@withLock known
         }
@@ -645,7 +652,9 @@ class LyricsRepository(
             return
         }
         serverLevels[song.id] = (result as? LyricsResult.Found)?.lyrics?.level ?: -1
-        memory.put(song.id, Entry(result, System.currentTimeMillis()))
+        // With who sings each line, as lyricsFor keeps them (opened soon after, they came from here).
+        val voiced = if (result is LyricsResult.Found && s.onlineLyrics) LyricsResult.Found(Lyrics.withVoicesOf(result.lyrics, onlineStored(song.id)?.lyrics)) else result
+        memory.put(song.id, Entry(voiced, System.currentTimeMillis()))
         keep(song.id, stored, (result as? LyricsResult.Found)?.lyrics)
     }
 
@@ -765,9 +774,10 @@ class LyricsRepository(
          * looked for again. 9 (3.5.0, Jorge, 24-nov: the phone showed lrc.red's word by word and
          * the tablet another version by short lines, kept from an earlier answer): all looked for
          * again once, and what is not by syllables again after 12 hours, not 3 days, so every
-         * device comes to the same, best one soon.
+         * device comes to the same, best one soon. 10 (3.6.95, Rubén, 15-dic): Apple Music's lyrics say who sings each line (duets):
+         * lrc.red's looked for again once (the rest stay as format 9 left them).
          */
-        const val ONLINE_FORMAT = 9
+        const val ONLINE_FORMAT = 10
 
         /** Lyrics shown in the last two minutes are not asked again (changing songs back and forth). */
         private const val FRESH_MS = 2 * 60_000L

@@ -151,25 +151,29 @@ object CoverScheme {
  * by a newer song is dropped (the effect restarts with the new key).
  */
 @Composable
-fun rememberCoverColorScheme(ref: ArtworkRef?, fixed: ColorScheme? = null, dark: Boolean = true): ColorScheme {
+fun rememberCoverColorScheme(ref: ArtworkRef?, fixed: ColorScheme? = null, dark: Boolean = true, idle: ColorScheme? = null): ColorScheme {
     val context = LocalContext.current
     // A palette chosen in Ajustes → Diseño ([fixed]) takes the cover's place, with the same fade.
-    val key = (if (fixed != null) "fixed:${fixed.primary}:${fixed.tertiary}" else ref?.let { "${it.itemId}:${it.tag}:${it.type}" }) to dark
+    val key = (if (fixed != null) "fixed:${fixed.primary}:${fixed.tertiary}" else ref?.let { "${it.itemId}:${it.tag}:${it.type}" } ?: idle?.let { "idle:${it.primary}:${it.surface}" }) to dark
+    val idleNow by androidx.compose.runtime.rememberUpdatedState(idle)
     val fixedNow by androidx.compose.runtime.rememberUpdatedState(fixed)
     // Smoothness (Jorge, 3-nov: every animation stalled 100–140 ms in Material, not in Galaxy).
     // The scheme is what the whole app reads (MaterialTheme's colours are a static local: a new
     // scheme recomposes every screen). So it is a new object only while the colours move — the
     // same one otherwise, whatever else changes around it — and while they move it changes in
     // 12 steps, not on every frame.
-    var from by remember { mutableStateOf(CoverScheme.colorScheme(null, dark = dark)) }
+    // Nothing playing ([idle], the bottom of the app since 3.6.95): the screens' colours, so the
+    // first song fades into its own from them, not from grey.
+    var from by remember { mutableStateOf(idle ?: CoverScheme.colorScheme(null, dark = dark)) }
     var target by remember { mutableStateOf(from) }
     val fraction = remember { Animatable(1f) }
     LaunchedEffect(key) {
         val chosen = fixedNow
         val seed = if (chosen != null) null else ref?.let { CoverScheme.seedOf(context, it) }
         // A cover that cannot be read keeps the colours there are (no grey flash); nothing playing goes grey.
-        if (chosen != null || seed != null || ref == null || target.surface.luminance() > 0.5f == dark) {
-            val next = chosen ?: CoverScheme.colorScheme(seed, dark = dark, picture = true)
+        val rest = if (ref == null) idleNow else null
+        if (chosen != null || seed != null || rest != null || ref == null || target.surface.luminance() > 0.5f == dark) {
+            val next = chosen ?: rest ?: CoverScheme.colorScheme(seed, dark = dark, picture = true)
             from = lerpScheme(from, target, fraction.value)
             target = next
             fraction.snapTo(0f)
@@ -185,7 +189,7 @@ private const val STEPS = 12
 private val colourSpring = spring<Float>(dampingRatio = Spring.DampingRatioNoBouncy, stiffness = Spring.StiffnessLow)
 
 /** [a] on the way to [b], every role Kalena reads ([b]'s for the rest). */
-private fun lerpScheme(a: ColorScheme, b: ColorScheme, f: Float): ColorScheme {
+internal fun lerpScheme(a: ColorScheme, b: ColorScheme, f: Float): ColorScheme {
     if (f >= 1f) return b
     if (f <= 0f) return a
     fun l(x: Color, y: Color) = androidx.compose.ui.graphics.lerp(x, y, f)
@@ -220,9 +224,10 @@ val LocalMaterialDark = androidx.compose.runtime.staticCompositionLocalOf { true
 val LocalMaterialBlack = androidx.compose.runtime.staticCompositionLocalOf { false }
 
 /**
- * The scheme of what plays, without «Negro (AMOLED)» (for the player, see [WithoutBlack]). Since
- * 3.6.90 the rest of the app keeps a fixed colour, so this is the only one that follows the song: a
- * dynamic local, so a new song recomposes only the player, not every screen.
+ * The scheme of what plays, without «Negro (AMOLED)»: the player's ([WithoutBlack]) and, since
+ * 3.6.95, the bottom bar's and the mini-player's ([PlayingColours]); nothing playing, the screens'.
+ * Since 3.6.90 the screens keep a fixed colour: a dynamic local, so a new song recomposes only
+ * these, not every screen.
  */
 val LocalSchemeBeforeBlack = androidx.compose.runtime.compositionLocalOf<ColorScheme?> { null }
 
@@ -235,7 +240,6 @@ val LocalSchemeBeforeBlack = androidx.compose.runtime.compositionLocalOf<ColorSc
 fun WithoutBlack(content: @Composable () -> Unit) {
     val before = LocalSchemeBeforeBlack.current
     if (before == null) { content(); return }
-    val screens = androidx.compose.material3.MaterialTheme.colorScheme
     val colors = com.rubengb.kalena.ui.theme.Sonora.colors.copy(background = before.surface, backgroundElevated = before.surfaceContainer)
     androidx.compose.material3.MaterialTheme(
         colorScheme = before,
@@ -243,7 +247,6 @@ fun WithoutBlack(content: @Composable () -> Unit) {
         shapes = androidx.compose.material3.MaterialTheme.shapes,
     ) {
         androidx.compose.runtime.CompositionLocalProvider(
-            LocalScreensScheme provides screens,
             LocalMaterialBlack provides false,
             com.rubengb.kalena.ui.theme.LocalSonoraColors provides colors,
             content = content,
@@ -251,11 +254,23 @@ fun WithoutBlack(content: @Composable () -> Unit) {
     }
 }
 
+
 /**
- * The screens' scheme (the fixed one, 3.6.90) inside the player ([WithoutBlack]): the mini-player
- * and the pill keep it, so the player opening from them starts in their colours, not the song's.
+ * The bottom of the app (the bar and the mini-player) in the colours of the song that plays (Rubén,
+ * 15-dic: «el minireproductor va del color de la canción que suena» — «y la barra de abajo también»):
+ * the same as the player they open into. Nothing playing, the screens' (fixed) ones.
  */
-val LocalScreensScheme = androidx.compose.runtime.staticCompositionLocalOf<ColorScheme?> { null }
+@Composable
+fun PlayingColours(content: @Composable () -> Unit) {
+    // Nothing playing, that scheme is the screens' own (SonoraRoot's `idle`): it fades both ways.
+    val song = LocalSchemeBeforeBlack.current ?: run { content(); return }
+    androidx.compose.material3.MaterialTheme(
+        colorScheme = song,
+        typography = androidx.compose.material3.MaterialTheme.typography,
+        shapes = androidx.compose.material3.MaterialTheme.shapes,
+        content = content,
+    )
+}
 
 /** [this] with a pure black background when [black] (see [LocalMaterialBlack]). */
 fun ColorScheme.amoled(black: Boolean): ColorScheme =

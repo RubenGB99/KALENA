@@ -321,6 +321,53 @@ ver la lista de comprobación manual más abajo.
 - Reproductor, controles y letras: campos de `AppSettings` leídos por `FullPlayer`, `PlayerControls`
   y `LyricsView`. Tema «Negro» (AMOLED) y color dinámico (Material You, Android 12+).; cabecera de artista (`HeroPhoto`): en móvil la cabecera toma la forma de la foto (`aspectRatio(shape.coerceIn(1/1,24, 1))`, la forma se lee al cargarla y hasta entonces se supone cuadrada), así la foto la llena entera y sin nada añadido; en tablet, si la foto mide menos de `WIDE_FIT_BELOW` 1,5 de ancho/alto (leído con `onPicture` de `Artwork` o `onSuccess` de Coil; hasta que carga se supone 16:9 para la ancha de Apple o el fondo de Jellyfin y 1 para la foto), se dibuja entera a todo el alto de la franja (`fillMaxHeight` + `aspectRatio`) con los lados fundidos (máscara `DstIn` en capa `Offscreen`), y a los lados `EdgeSides`: la foto leída a 200 px (`EDGE_SOURCE_PX`), y por cada fila el color medio de su 3 % exterior de cada lado (`EDGE_COLUMN`), promediado con 10 filas arriba y abajo (`EDGE_SMOOTH`; `edgeColours`, probado en `EdgeColoursTest`), pintado en rectángulos hasta el borde de la pantalla y bajo el borde fundido de la foto (`SIDE_FADE` 0,08 con curva de salida rápida); las anchas se recortan como antes (`WIDE_KEEP_TOP`); el degradado (`drawHeroFade`, en la capa propia de la cabecera): desde `SHADOW_FROM` 0,4 el color de la página con `BlendMode.Luminosity` (la foto baja a su luminosidad sin perder tono ni saturación) y desde `TINT_FROM` 0,75 el color de la página normal, ambos con smoothstep de `FADE_STEPS` 10 paradas (`smoothFrom`); sin `Luminosity` (antes de Android 10) solo el color de la página desde `FADE_FROM` 0,5
 
+## 3.6.95 — Botones del color del logo y nombre del artista entero (15-dic)
+- Rubén (15-dic): «los botones van del color del logo y ya»; «si el logo es demasiado oscuro busca un tono más
+  claro». `ArtistTint.logoColour` (media de los píxeles dibujados del PNG del logo, alfa ≥ 153, caché de 64) en
+  todos los artistas con logo; en tema oscuro, `lighterIfDark` (mismo matiz y croma, tono ≥ 62). Si el botón se
+  funde con el fondo (contraste < 1,35), el color del nombre; sin logo, blancos (ver «Colores de abajo»). El `keyColor` de Apple ya no
+  decide los botones (Adele: logo blanco, `keyColor` azul claro). Lo de Leo de 3.6.92 sigue (`waited`,
+  `LocalArtistText`, regla 3:1 de `onSecondaryContainer`).
+- Nombre del artista entero (Rubén, 15-dic, «Sabrina Carpe…», «King Gizzard …»): `BasicText` con
+  `autoSize` (`TextAutoSize.StepBased`) hasta el 45 % del tamaño (mínimo 16 sp). Pruebas: `ColourShots.artist*`.
+
+## 3.6.95 — Colores de abajo y de la página de artista (15-dic, noche)
+- Rubén (vídeos de Lola Indigo en Kalena móvil y tablet y en Apple Music): «aquí cada uno va por libre en el tema de
+  los colores» (fondo gris en el móvil y oliva en la tablet, mini y barra turquesa del color fijo, la canción que
+  suena en malva). Eligió «todo del color de la página» y añadió: «el minireproductor va del color de la canción
+  que suena» y «la barra de abajo también».
+- `PlayingColours` (CoverScheme.kt): la barra y el mini (`CiderBottomArea`, `CiderRailMini`) con el esquema de la
+  canción (`LocalSchemeBeforeBlack`); sin nada sonando, el fijo. El mini fantasma del reproductor y su caja
+  (`miniColour`) también: ya no se usa `LocalScreensScheme`.
+- `ArtistColours`: los demás colores de la página (bloques de canciones, menús) salen de su color
+  (`CoverScheme.colorScheme(página)`, fundido con `lerpScheme`); la canción que suena, `primaryContainer` = el
+  nombre al 36 % sobre la página. Sin logo, botones blancos en tema oscuro (Rubén: «del color del nombre si no
+  hay logo, que es blanco»); en claro, el del nombre.
+- `pageColourArt` (MaterialPages.kt): con una imagen de Apple arriba, el color sale del vídeo cuadrado de Apple
+  (si no, de su foto de móvil) en móvil y tablet; con la foto de Jellyfin arriba (móvil sin vídeo, tablet sin
+  imagen ancha), el de esa foto, como antes.
+- Revisión independiente: la barra pasaba por gris al empezar a sonar algo (`rememberCoverColorScheme(idle =)`:
+  sin nada sonando, el esquema de la canción es el de las pantallas y se funde); los bloques de la página
+  saltaban al llegar el color de Apple (fundido de 350 ms); el texto resaltado comprueba también el contraste
+  sobre la fila; esquema recordado. Prueba:
+  `ColourShots.artistWithBottom`.
+
+## 3.6.95 — Duetos: la segunda voz a la derecha (15-dic)
+- Rubén (15-dic, vídeo de Apple Music de «Treat People With Kindness»; «¿cómo sabes cuáles son las voces?»):
+  el TTML de lrc.red trae `ttm:agent` por línea (comprobado: «Señorita», USUG12406246, 36 líneas v1 y 9 v2;
+  «Golden», solo v1). `LyricLine.voice` (1/2, `@Serializable` con valor por defecto); `parseTtml`: la 1.ª persona
+  de `ttm:agent type="person"` es la principal (izquierda); las demás → 2 (derecha; Rubén: «el artista principal a la izquierda y los secundarios a la derecha»); el grupo (`v1000`) → 1.
+- Se conserva en la copia de lrc.red del aparato (JSON). En Jellyfin no se escribe nada nuevo (revisión: una
+  etiqueta propia en su LRC no estaba probada con Jellyfin y saldría en «Escribir la letra»); `Lyrics.withVoicesOf`
+  copia las voces de esa copia a la de Jellyfin cuando las palabras son las mismas (`onDevice`, `lyricsFor`,
+  `prefetch`; nunca en letras sin sincronizar). `ONLINE_FORMAT` 10: solo lo guardado de lrc.red se vuelve a pedir,
+  una vez; `savedLevel` se conserva si solo cambian las voces (no se vuelve a guardar en Jellyfin).
+- Los coros cuentan como líneas propias al copiar las voces (en Jellyfin van aparte, «(ooh…)» tras su línea; en
+  lrc.red, dentro), con la voz de su línea. En Galaxy (y Kalena) solo cambian las líneas de las otras voces: cambio de aspecto que
+  necesita el OK de Jorge.
+- Dibujo: `LyricsLines` (Material) y `SyncedLine` (Galaxy) alinean a la derecha la línea, coros y traducción, y
+  crecen desde su borde derecho. Pruebas: `DuetVoicesTest`, `LyricsMotionShots.duet*`.
+
 ## 3.6.92 — Revisión independiente de 3.6.86–3.6.91 (15-dic, Leo)
 - `ArtistColours`: `primary` (relleno de botones) sigue siendo el color de Apple; el texto de la página
   (nombre en `MaterialDetail`, número y título de la que suena) usa `LocalArtistText`: el de Apple solo con

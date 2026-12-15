@@ -118,7 +118,7 @@ fun SonoraRoot(
     // a small part of its own, so the player's other changes (buffering, queue, what a station says)
     // never rebuild the app; and handed down in a local only the player reads (LocalSchemeBeforeBlack).
     val playingScheme = if (material) {
-        com.rubengb.kalena.ui.material.rememberCoverColorScheme(rememberPlayingCover(container), dark = materialDark)
+        com.rubengb.kalena.ui.material.rememberCoverColorScheme(rememberPlayingCover(container), dark = materialDark, idle = schemeBeforeBlack)
     } else null
     // «Negro (AMOLED)» (Rubén, 14-dic): the background black; the player keeps the one before (WithoutBlack).
     val materialBlack = material && settings.theme == com.rubengb.kalena.data.settings.ThemeMode.BLACK

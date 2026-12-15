@@ -246,6 +246,14 @@ class OnlineLyrics(client: OkHttpClient, private val json: Json) {
                 return null
             }
             val ps = doc.getElementsByTagNameNS("*", "p")
+            // Who sings each line: the people Apple names (`ttm:agent type="person"`), in order; the
+            // first is the main singer, the others' lines go on the right. A group («v1000»,
+            // everyone) goes with the main voice.
+            val people = doc.getElementsByTagNameNS("*", "agent").let { a ->
+                (0 until a.length).mapNotNull { a.item(it) as? org.w3c.dom.Element }
+                    .filter { it.getAttribute("type") == "person" }
+                    .map { it.getAttributeNS("http://www.w3.org/XML/1998/namespace", "id").ifEmpty { it.getAttribute("xml:id") } }
+            }
             val lines = ArrayList<LyricLine>()
             for (i in 0 until ps.length) {
                 val p = ps.item(i) as? org.w3c.dom.Element ?: continue
@@ -271,7 +279,11 @@ class OnlineLyrics(client: OkHttpClient, private val json: Json) {
                         is org.w3c.dom.Text -> if (n.data.isBlank()) main.space() else main.piece(n.data, null, null)
                     }
                 }
-                val line = main.line(ttmlTime(p.getAttribute("begin")))
+                val agent = p.getAttributeNS(TTML_METADATA, "agent").ifEmpty { p.getAttribute("ttm:agent") }
+                // The main singer (the first person) on the left; every other one on the right
+                // (Rubén, 15-dic: «el artista principal a la izquierda y los secundarios a la derecha»).
+                val voice = if (people.size >= 2 && agent in people.drop(1)) 2 else 1
+                val line = main.line(ttmlTime(p.getAttribute("begin"))).copy(voice = voice)
                 val background = back?.line(null)?.takeIf { it.text.isNotBlank() }
                 if (line.text.isNotBlank() || background != null) lines += if (background != null) line.copy(background = background) else line
             }
@@ -282,7 +294,7 @@ class OnlineLyrics(client: OkHttpClient, private val json: Json) {
                 else -> LyricsSync.LINE
             }
             return Lyrics(
-                if (sync == LyricsSync.NONE) lines.map { it.copy(startMs = null, cues = emptyList(), background = null) } else lines,
+                if (sync == LyricsSync.NONE) lines.map { it.copy(startMs = null, cues = emptyList(), background = null, voice = 1) } else lines,
                 sync,
                 source,
                 syllables = sync == LyricsSync.WORD,

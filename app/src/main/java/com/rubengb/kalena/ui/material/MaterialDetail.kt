@@ -1019,15 +1019,20 @@ fun MaterialArtistPage(
         val pc = q()
         Layout(
             content = {
-                Text(
+                // Whole, never «Sabrina Carpe…» (Rubén, 15-dic: «que se vean bien los nombres y no se
+                // vean cortados»): a long name gets smaller until it fits on its line (down to 45 %),
+                // as Apple Music; only a name too long even then keeps the «…».
+                val size = lerpF(big, 16f, pc)
+                androidx.compose.foundation.text.BasicText(
                     name, maxLines = 1, overflow = TextOverflow.Ellipsis,
                     // With the logo shown, the name comes in as the header folds (and the logo goes).
                     modifier = Modifier.semantics { heading() }.graphicsLayer { alpha = 1f - nameOut() * (1f - clamp01((q() - 0.25f) / 0.35f)) },
                     style = TextStyle(
-                        fontFamily = materialFamily, fontSize = lerpF(big, 16f, pc).sp, lineHeight = lerpF(big + 4f, 22f, pc).sp,
+                        fontFamily = materialFamily, fontSize = size.sp, lineHeight = lerpF(big + 4f, 22f, pc).sp,
                         fontWeight = FontWeight(lerpF(650f, 500f, pc).roundToInt()), letterSpacing = lerpF(-0.5f, 0f, pc).sp, color = lerp(LocalArtistText.current.takeOrElse { scheme.primary }, scheme.onSurface, pc),
                         textAlign = TextAlign.Center,
                     ),
+                    autoSize = androidx.compose.foundation.text.TextAutoSize.StepBased(minFontSize = minOf(size, maxOf(16f, size * 0.45f)).sp, maxFontSize = size.sp, stepSize = 0.5.sp),
                 )
                 Artwork(face, contentDescription = null, modifier = Modifier.size(32.dp), size = ArtSize.SMALL, shape = CircleShape, monogram = name)
                 if (logo != null) coil3.compose.AsyncImage(

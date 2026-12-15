@@ -645,6 +645,7 @@ fun MainScaffold(
                             val railPx = with(dens) { rail.toPx() }
                             val fullPx = with(dens) { fullWidth.toPx() }
                             val roomPx = with(dens) { room.toPx() }
+                            com.rubengb.kalena.ui.material.PlayingColours {
                             CiderRailMini(
                                 fold, tabletMini, onExpandPlayer = expandPlayer,
                                 contentLeft = { railPx },
@@ -652,11 +653,13 @@ fun MainScaffold(
                                 modifier = Modifier.fillMaxWidth(),
                                 reduceMotion = reduceMotion,
                             )
+                            }
                         }
                     } else {
                         // B: the phone's pill, centred in the content's room, at most 560, the mini over it.
                         Column(Modifier.align(Alignment.BottomStart).width(fullWidth - room * sideK()).navigationBarsPadding().hideUnderKeyboard()) {
                             OfflineChip(showOfflineChip, Modifier.align(Alignment.CenterHorizontally).padding(bottom = 8.dp))
+                            com.rubengb.kalena.ui.material.PlayingColours {
                             CiderBottomArea(
                                 fold, tabletMini, destination, navigator, onExpandPlayer = expandPlayer,
                                 modifier = Modifier.fillMaxWidth(), maxWidth = 560.dp, reduceMotion = reduceMotion,
@@ -664,6 +667,7 @@ fun MainScaffold(
                                 miniRoomK = { 1f - sideK() },
                                 widths = { with(dens) { fullWidth.toPx() to (fullWidth - room).toPx() } },
                             )
+                            }
                         }
                     }
                     // Where Material's player sits open on the side (MaterialPlayerOverlay draws it).
@@ -903,7 +907,9 @@ fun MainScaffold(
                 Column(Modifier.align(Alignment.BottomCenter).fillMaxWidth().navigationBarsPadding().hideUnderKeyboard()) {
                     OfflineChip(showOfflineChip, Modifier.align(Alignment.CenterHorizontally).padding(bottom = 8.dp))
                     AnimatedVisibility(visible = !onProfile, enter = barEnter, exit = barExit) {
-                        CiderBottomArea(fold, miniVisible, destination, navigator, onExpandPlayer = expandPlayer, modifier = Modifier.fillMaxWidth(), reduceMotion = reduceMotion)
+                        com.rubengb.kalena.ui.material.PlayingColours {
+                            CiderBottomArea(fold, miniVisible, destination, navigator, onExpandPlayer = expandPlayer, modifier = Modifier.fillMaxWidth(), reduceMotion = reduceMotion)
+                        }
                     }
                 }
             } else if (layout == LayoutClass.COMPACT) {

@@ -564,8 +564,12 @@ private fun LyricsLines(lyrics: com.rubengb.kalena.domain.model.Lyrics?, transla
                 label = "lyA",
             )
             val scale = androidx.compose.animation.core.animateFloatAsState(if (synced && i == now && !waiting && prefs.lyricsHighlight) 1.03f else 1f, tween(500, easing = CubicBezierEasing(0.34f, 1.3f, 0.64f, 1f)), label = "lyS")
+            // The duet's second voice on the right, as Apple Music (3.6.95, Rubén, 15-dic).
+            val right = line.voice == 2
+            val align = if (right) androidx.compose.ui.text.style.TextAlign.End else androidx.compose.ui.text.style.TextAlign.Start
             Column(
-                Modifier
+                horizontalAlignment = if (right) Alignment.End else Alignment.Start,
+                modifier = Modifier
                     .fillMaxWidth()
                     .clickable(enabled = synced && line.startMs != null, role = Role.Button) { line.startMs?.let { container.player.seekTo(it) } }
                     .padding(vertical = 10.dp)
@@ -582,10 +586,10 @@ private fun LyricsLines(lyrics: com.rubengb.kalena.domain.model.Lyrics?, transla
                             val mid = (item.offset + item.size / 2f) - info.viewportStartOffset
                             minOf(((mid) / (h * 0.06f)).coerceIn(0f, 1f), ((h - mid) / (h * 0.2f)).coerceIn(0f, 1f))
                         }
-                        this.alpha = (if (wordNow) 1f else alpha.value) * edge; scaleX = scale.value; scaleY = scale.value; transformOrigin = TransformOrigin(0f, 0.5f)
+                        this.alpha = (if (wordNow) 1f else alpha.value) * edge; scaleX = scale.value; scaleY = scale.value; transformOrigin = TransformOrigin(if (right) 1f else 0f, 0.5f)
                     },
             ) {
-                val lineStyle = TextStyle(fontFamily = GoogleSansFlex, fontWeight = FontWeight(750), fontSize = 30.sp, lineHeight = 38.sp, letterSpacing = (-0.3).sp)
+                val lineStyle = TextStyle(fontFamily = GoogleSansFlex, fontWeight = FontWeight(750), fontSize = 30.sp, lineHeight = 38.sp, letterSpacing = (-0.3).sp, textAlign = align)
                 // Timed by words or syllables: the line being sung fills word by word (no glow).
                 // Galaxy: the whole line, as Spotify (Jorge, 10/11-nov), also in the full lyrics.
                 val words = if (prefs.lyricsKaraoke && synced && i == now && !waiting && lyrics?.sync == LyricsSync.WORD && !com.rubengb.kalena.ui.theme.Sonora.visual.galaxy) remember(lyrics, i) { lyrics.karaokeWords(i) } else emptyList()
@@ -620,7 +624,7 @@ private fun LyricsLines(lyrics: com.rubengb.kalena.domain.model.Lyrics?, transla
                     exit = androidx.compose.animation.shrinkVertically(tween(300)) + androidx.compose.animation.fadeOut(tween(300)),
                     label = "coros",
                 ) {
-                    val backStyle = TextStyle(fontFamily = GoogleSansFlex, fontWeight = FontWeight(650), fontSize = 30.sp * BACK_SIZE, lineHeight = 30.sp * BACK_SIZE * 1.3f)
+                    val backStyle = TextStyle(fontFamily = GoogleSansFlex, fontWeight = FontWeight(650), fontSize = 30.sp * BACK_SIZE, lineHeight = 30.sp * BACK_SIZE * 1.3f, textAlign = align)
                     val (backText, backCues) = remember(back.text, backWords) { com.rubengb.kalena.domain.model.Lyrics.unwrapBackground(back.text, backWords) }
                     if (backCues.isNotEmpty() && !com.rubengb.kalena.ui.theme.Sonora.visual.galaxy) com.rubengb.kalena.ui.player.KaraokeText(
                         text = backText,
@@ -641,7 +645,7 @@ private fun LyricsLines(lyrics: com.rubengb.kalena.domain.model.Lyrics?, transla
                     val wait = tr == null || tr == "…"
                     if (line.text.isNotBlank()) Text(
                         if (wait) "…" else tr.orEmpty(),
-                        style = TextStyle(fontFamily = GoogleSansFlex, fontWeight = FontWeight(500), fontSize = 18.sp, lineHeight = 24.sp),
+                        style = TextStyle(fontFamily = GoogleSansFlex, fontWeight = FontWeight(500), fontSize = 18.sp, lineHeight = 24.sp, textAlign = align),
                         color = Color.White.copy(alpha = if (wait) waitAlpha else 0.75f),
                         modifier = Modifier.padding(top = 2.dp),
                     )

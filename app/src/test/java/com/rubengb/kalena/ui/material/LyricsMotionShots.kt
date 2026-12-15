@@ -302,4 +302,53 @@ class LyricsMotionShots : MaterialShots() {
         assertTrue("on an empty line the line sung stays lit: $onEmpty", onEmpty.first > 200)
         assertTrue("in a pause nothing is lit and the coming line waits: $inPause", inPause.first < 50 && inPause.second > 200)
     }
+
+    /**
+     * Duets (3.6.95, Rubén, 15-dic): the second voice's lines on the right, as Apple Music, in
+     * Material's whole lyrics and in Galaxy's. Real «Señorita» lines (Camila, then Shawn Mendes).
+     */
+    @Test fun duetMaterial() = duet(galaxy = false)
+    @Test fun duetGalaxy() = duet(galaxy = true)
+
+    private fun duet(galaxy: Boolean) {
+        fun words(t: String, start: Long, end: Long): List<LyricCue> {
+            val ws = Regex("\\S+").findAll(t).toList()
+            val per = (end - start) / ws.size
+            return ws.mapIndexed { k, m -> LyricCue(m.range.first, m.range.last + 1, start + k * per, start + (k + 1) * per) }
+        }
+        val texts = listOf(
+            Triple("I love it when you call me señorita", 0L, 1),
+            Triple("I wish I could pretend I didn't need ya", 3_000L, 1),
+            Triple("Land in Miami, the air was hot from summer rain", 6_000L, 2),
+            Triple("Sweat dripping off me", 9_000L, 2),
+            Triple("Before I even knew her name, la-la-la", 11_000L, 2),
+            Triple("I love it when you call me señorita", 14_000L, 1),
+        )
+        val l = Lyrics(texts.map { (t, at, v) -> LyricLine(t, at, words(t, at, at + 2_600), voice = v) }, LyricsSync.WORD, "Prueba", edited = true) // edited: never replaced by the real ones from the internet
+        val s = song("Señorita", "Shawn Mendes, Camila Cabello")
+        playing(s)
+        position(7_200)
+        compose.mainClock.autoAdvance = false
+        if (galaxy) setGalaxy {
+            val c = LocalAppContainer.current
+            remember { inject(c.lyrics, s.id, l); 0 }
+            Box(Modifier.fillMaxSize()) { com.rubengb.kalena.ui.player.LyricsPanel(s) }
+        } else setMaterial(0xFFB0485C.toInt()) {
+            val c = LocalAppContainer.current
+            remember { inject(c.lyrics, s.id, l); 0 }
+            Box(Modifier.fillMaxSize()) { MaterialLyricsFull(s, from = { null }, onClosed = {}) }
+        }
+        repeat(120) { compose.mainClock.advanceTimeBy(16) }
+        val bmp = compose.onRoot().captureToImage().asAndroidBitmap()
+        if (System.getProperty("shots") != null) shot(if (galaxy) "lyrics_duo_galaxy" else "lyrics_duo")
+        // The lit line (Shawn's) is on the right: its lit pixels end near the right edge and start
+        // well after the left one.
+        var minX = bmp.width; var maxX = -1
+        for (y in (bmp.height * 0.1f).toInt() until (bmp.height * 0.7f).toInt() step 2) for (x in 0 until bmp.width step 2) {
+            val c = bmp.getPixel(x, y)
+            if ((((c shr 16) and 0xFF) * 3 + ((c shr 8) and 0xFF) * 6 + (c and 0xFF)) / 10 > 225) { minX = minOf(minX, x); maxX = maxOf(maxX, x) }
+        }
+        println("duet lit from $minX to $maxX of ${bmp.width}")
+        assertTrue("the second voice is on the right: $minX..$maxX of ${bmp.width}", maxX > bmp.width * 0.85f && minX > bmp.width * 0.08f) // main lines start at 6 %
+    }
 }
