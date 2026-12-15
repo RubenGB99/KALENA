@@ -6,7 +6,7 @@ Rubén trabajó Material el 15-dic («yo ayudo a mi hermano con Material»).
 - **Ya publicado:** la **3.6.92** de Leo (PR #408) lleva todo lo de la mañana: revisión completa (3.6.86),
   colores de Material con la regla «el color es el de la imagen que tienes delante» y pantallas sin imagen
   con **color fijo**, que eligió Rubén (3.6.90), y arreglos de la letra (3.6.91). Detalle en TECNICO.md.
-- **Hecho después, sin publicar: 3.6.95** (rama `leo/v3695`, encima de la 3.6.92). Falta **el OK de Leo**:
+- **Hecho después, sin publicar: 3.6.95** (PR #409, rama `leo/v3695`, encima de la 3.6.92). Falta **el OK de Leo**:
   1. **Botones de la página de artista del color del logo** (Rubén: «los botones van del color del logo y
      ya»; «si el logo es demasiado oscuro busca un tono más claro»). Todos los artistas con logo; sin logo,
      el color del nombre. El `keyColor` de Apple ya no decide (Adele: logo blanco).
