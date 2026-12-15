@@ -480,6 +480,8 @@ private fun LyricsLines(lyrics: com.rubengb.kalena.domain.model.Lyrics?, transla
     val density = LocalDensity.current
     val list = rememberLazyListState()
     var now by remember(lyrics) { mutableIntStateOf(-1) }
+    // In an instrumental pause: [now] is then the line coming after it, followed but not lit.
+    var waiting by remember(lyrics) { mutableStateOf(false) }
     var height by remember { mutableIntStateOf(0) }
     val synced = lyrics != null && lyrics.sync != LyricsSync.NONE
     // Ajustes → Letras, as in Galaxy (3.3.0): «Resaltar la línea actual», «Modo karaoke»,
@@ -489,10 +491,20 @@ private fun LyricsLines(lyrics: com.rubengb.kalena.domain.model.Lyrics?, transla
     LaunchedEffect(lyrics) {
         val l = lyrics ?: return@LaunchedEffect
         if (!synced) return@LaunchedEffect
+        val gaps = l.gaps()
         // Every frame (Rubén, 5-nov): every 120 ms, a new line lit up to an eighth of a second late.
         while (true) {
             withFrameNanos { }
-            val i = l.activeLineIndex(container.player.currentPositionNow())
+            val pos = container.player.currentPositionNow()
+            // As the card (15-dic review): the line being sung, not one timed early over it
+            // (previewLineIndex); an empty line is never «the line being sung» (the last sung one
+            // stays lit, not a blank row with every line dimmed); in a real pause, the one coming,
+            // followed but not lit.
+            val raw = l.previewLineIndex(pos)
+            val gap = com.rubengb.kalena.domain.model.Lyrics.gapAt(gaps, pos)
+            val i = gap?.beforeLine ?: if (raw < 0) raw else (raw downTo 0).firstOrNull { com.rubengb.kalena.domain.model.Lyrics.hasWords(l.lines[it].text) }
+                ?: l.lines.indexOfFirst { com.rubengb.kalena.domain.model.Lyrics.hasWords(it.text) }
+            waiting = gap != null
             if (i != now) {
                 now = i
                 // The line being sung 30 % from the top (spatial-slow spring).
@@ -534,7 +546,10 @@ private fun LyricsLines(lyrics: com.rubengb.kalena.domain.model.Lyrics?, transla
     ) {
         val lines = lyrics?.lines.orEmpty()
         itemsIndexed(lines, key = { i, _ -> i }) { i, line ->
-            val state = when { !synced -> 1; i == now -> 1; i < now -> 0; else -> -1 }
+            // Empty lines (the end of a line, a pause) take no room (15-dic review: blank rows of 58
+            // between the lines, and the view went to one when it was «the line being sung»).
+            if (synced && !com.rubengb.kalena.domain.model.Lyrics.hasWords(line.text)) return@itemsIndexed
+            val state = when { !synced -> 1; i == now && !waiting -> 1; i < now -> 0; else -> -1 }
             // Read in the drawing only (Jorge, 3-nov: smoothness): the lines no longer rebuild on
             // every frame of their fade and growth. No blur on the lines to come (Rubén, 3-nov).
             // The line being sung lights in 150 ms (its first word was sung grey through a 400 ms
@@ -542,13 +557,13 @@ private fun LyricsLines(lyrics: com.rubengb.kalena.domain.model.Lyrics?, transla
             // Timed by words, the line being sung is whole at once and its words still to come keep
             // the grey of the lines to come (KaraokeText's dim): its fade-in under that dim made it
             // darker than them for 150 ms (measured in LyricsMotionShots).
-            val wordNow = synced && i == now && lyrics?.sync == LyricsSync.WORD && prefs.lyricsKaraoke
+            val wordNow = synced && i == now && !waiting && lyrics?.sync == LyricsSync.WORD && prefs.lyricsKaraoke
             val alpha = androidx.compose.animation.core.animateFloatAsState(
                 if (!prefs.lyricsHighlight) 1f else when (state) { 1 -> 1f; 0 -> 0.5f; else -> 0.35f },
                 if (wordNow) androidx.compose.animation.core.snap() else tween(if (state == 1) 150 else 300),
                 label = "lyA",
             )
-            val scale = androidx.compose.animation.core.animateFloatAsState(if (synced && i == now && prefs.lyricsHighlight) 1.03f else 1f, tween(500, easing = CubicBezierEasing(0.34f, 1.3f, 0.64f, 1f)), label = "lyS")
+            val scale = androidx.compose.animation.core.animateFloatAsState(if (synced && i == now && !waiting && prefs.lyricsHighlight) 1.03f else 1f, tween(500, easing = CubicBezierEasing(0.34f, 1.3f, 0.64f, 1f)), label = "lyS")
             Column(
                 Modifier
                     .fillMaxWidth()
@@ -573,14 +588,14 @@ private fun LyricsLines(lyrics: com.rubengb.kalena.domain.model.Lyrics?, transla
                 val lineStyle = TextStyle(fontFamily = GoogleSansFlex, fontWeight = FontWeight(750), fontSize = 30.sp, lineHeight = 38.sp, letterSpacing = (-0.3).sp)
                 // Timed by words or syllables: the line being sung fills word by word (no glow).
                 // Galaxy: the whole line, as Spotify (Jorge, 10/11-nov), also in the full lyrics.
-                val words = if (prefs.lyricsKaraoke && synced && i == now && lyrics?.sync == LyricsSync.WORD && !com.rubengb.kalena.ui.theme.Sonora.visual.galaxy) remember(lyrics, i) { lyrics.karaokeWords(i) } else emptyList()
+                val words = if (prefs.lyricsKaraoke && synced && i == now && !waiting && lyrics?.sync == LyricsSync.WORD && !com.rubengb.kalena.ui.theme.Sonora.visual.galaxy) remember(lyrics, i) { lyrics.karaokeWords(i) } else emptyList()
                 // The voice's place, frame by frame, read only where the line is drawn (Jorge's video of
                 // 4-nov: the fill stuck on the first word and the line lit all at once at its end).
                 // The player's position is no state of its own: nothing redrew the line since #167
                 // took away the list's mask, which used to redraw everything on every frame.
                 val voice = remember(i) { androidx.compose.runtime.mutableLongStateOf(container.player.currentPositionNow()) }
                 // The background vocals' words, while this line is sung.
-                val backWords = if (synced && i == now && lyrics?.sync == LyricsSync.WORD && line.background != null) remember(lyrics, i) { lyrics.backgroundWords(i) } else emptyList()
+                val backWords = if (synced && i == now && !waiting && lyrics?.sync == LyricsSync.WORD && line.background != null) remember(lyrics, i) { lyrics.backgroundWords(i) } else emptyList()
                 if (words.isNotEmpty() || backWords.isNotEmpty()) LaunchedEffect(i) { while (true) androidx.compose.runtime.withFrameMillis { t -> voice.longValue = container.player.voicePosition(t) } }
                 if (words.isNotEmpty()) com.rubengb.kalena.ui.player.KaraokeText(
                     text = line.text,
@@ -599,7 +614,7 @@ private fun LyricsLines(lyrics: com.rubengb.kalena.domain.model.Lyrics?, transla
                 // own times. Before, Material's lyrics drew only the line.
                 val back = line.background
                 if (back != null && back.text.isNotBlank()) androidx.compose.animation.AnimatedVisibility(
-                    visible = !synced || i == now,
+                    visible = !synced || (i == now && !waiting),
                     enter = androidx.compose.animation.expandVertically(tween(350, easing = CubicBezierEasing(0.33f, 0f, 0.22f, 1f))) +
                         androidx.compose.animation.fadeIn(tween(300, delayMillis = 150)),
                     exit = androidx.compose.animation.shrinkVertically(tween(300)) + androidx.compose.animation.fadeOut(tween(300)),

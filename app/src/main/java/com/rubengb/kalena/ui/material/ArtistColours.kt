@@ -112,7 +112,11 @@ fun ArtistColours(photo: ArtworkRef?, apple: com.rubengb.kalena.data.artwork.App
     LaunchedEffect(key) {
         if (read == null && photo != null && key != null) read = runCatching { ArtistTint.read(context, photo, dark, key) }.getOrNull()
     }
-    val tint = fromApple ?: read
+    // First visit (nothing of Apple's in memory yet): a moment for Apple's answer before the photo's
+    // colours, so the page does not fade twice in a second (review of 3.6.90).
+    var waited by remember(key) { mutableStateOf(apple != null || keyColour != null || read != null) }
+    LaunchedEffect(key) { if (!waited) { kotlinx.coroutines.delay(700); waited = true } }
+    val tint = fromApple ?: read?.takeIf { waited }
     val base = MaterialTheme.colorScheme
     val spec = tween<Color>(350)
     val bg by animateColorAsState(tint?.let { Color(it.first) } ?: base.surface, spec, label = "artistBg")
@@ -125,13 +129,23 @@ fun ArtistColours(photo: ArtworkRef?, apple: com.rubengb.kalena.data.artwork.App
     val keyCol = remember(keyColour) { ArtistTint.appleColour(keyColour)?.let(::Color) }
     val button by animateColorAsState(keyCol?.takeIf { contrast(it, bg) >= 1.35f } ?: name, spec, label = "artistButton")
     val onButton = if (button.luminance() > 0.35f) Color(0xFF16161A) else Color.White
+    val chip = name.copy(alpha = 0.18f).compositeOver(bg)
+    // Apple's colour fills the buttons; text and icons only in it when they read (3:1), else the
+    // name's light colour (a navy key colour on a dark page left the name unreadable).
+    val onChip = if (contrast(button, chip) >= 3f) button else name
     val scheme = base.copy(
         surface = bg, background = bg, surfaceDim = bg, surfaceContainerLowest = bg,
         primary = button, onPrimary = onButton,
-        secondaryContainer = name.copy(alpha = 0.18f).compositeOver(bg), onSecondaryContainer = button,
+        secondaryContainer = chip, onSecondaryContainer = onChip,
     )
-    MaterialTheme(colorScheme = scheme, typography = MaterialTheme.typography, shapes = MaterialTheme.shapes, content = content)
+    val text = if (contrast(button, bg) >= 4.5f) button else name
+    androidx.compose.runtime.CompositionLocalProvider(LocalArtistText provides text) {
+        MaterialTheme(colorScheme = scheme, typography = MaterialTheme.typography, shapes = MaterialTheme.shapes, content = content)
+    }
 }
+
+/** The artist page's text accent (name, the song that plays): Apple's colour only where it reads. */
+val LocalArtistText = androidx.compose.runtime.staticCompositionLocalOf { Color.Unspecified }
 
 /** WCAG contrast between two colours (1 to 21). */
 private fun contrast(a: Color, b: Color): Float {

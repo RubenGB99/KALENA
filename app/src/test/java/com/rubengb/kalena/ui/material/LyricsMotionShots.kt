@@ -198,4 +198,108 @@ class LyricsMotionShots : MaterialShots() {
         assertTrue("while it is sung: $during", during > 0)
         assertTrue("not after: $after", after == 0)
     }
+
+    /**
+     * A held word grows while it is sung (Apple Music): its fill must still follow the voice on the
+     * screen, never run ahead of it and jump back at the next word (15-dic review: the fill grew
+     * with the word, up to a tenth of its width ahead). Frame by frame, the right edge of the lit
+     * text never goes back.
+     */
+    @Test fun heldWordFillNeverJumpsBack() = heldWordFill(galaxy = false)
+
+    /** The same in Galaxy's lyrics, where held words grow (glow, «Kalena» sync by words). */
+    @Test fun heldWordFillNeverJumpsBackGalaxy() = heldWordFill(galaxy = true)
+
+    private fun heldWordFill(galaxy: Boolean) {
+        val t = "Hooooold on to me tonight"
+        val held = Lyrics(
+            listOf(
+                LyricLine(t, 0L, listOf(LyricCue(0, 8, 0, 2_400), LyricCue(9, 11, 2_400, 2_700), LyricCue(12, 14, 2_700, 3_000), LyricCue(15, 17, 3_000, 3_300), LyricCue(18, 25, 3_300, 4_000))),
+                LyricLine("And never let me go", 5_000L, listOf(LyricCue(0, 3, 5_000, 5_400), LyricCue(4, 9, 5_400, 5_800), LyricCue(10, 13, 5_800, 6_200), LyricCue(14, 16, 6_200, 6_500), LyricCue(17, 19, 6_500, 7_000))),
+            ),
+            LyricsSync.WORD, "Prueba",
+        )
+        val s = song("SUPERESTRELLA", "Aitana")
+        playing(s)
+        position(0)
+        compose.mainClock.autoAdvance = false
+        if (galaxy) setGalaxy {
+            val c = LocalAppContainer.current
+            remember { inject(c.lyrics, s.id, held); 0 }
+            Box(Modifier.fillMaxSize()) { com.rubengb.kalena.ui.player.LyricsPanel(s) }
+        } else setMaterial(0xFF3F51B5.toInt()) {
+            val c = LocalAppContainer.current
+            remember { inject(c.lyrics, s.id, held); 0 }
+            Box(Modifier.fillMaxSize()) { MaterialLyricsFull(s, from = { null }, onClosed = {}) }
+        }
+        val tag = if (galaxy) "_galaxy" else ""
+        repeat(60) { compose.mainClock.advanceTimeBy(16) }
+        val edges = ArrayList<Pair<Long, Int>>()
+        var ms = 600L
+        while (ms <= 3_200L) {
+            position(ms)
+            compose.mainClock.advanceTimeBy(16)
+            if ((ms / 16) % 2 == 0L) {
+                val bmp = compose.onRoot().captureToImage().asAndroidBitmap()
+                var right = -1
+                for (y in (bmp.height * 0.08f).toInt() until (bmp.height * 0.6f).toInt() step 2) for (x in bmp.width - 1 downTo right + 1) {
+                    val c = bmp.getPixel(x, y)
+                    if ((((c shr 16) and 0xFF) * 3 + ((c shr 8) and 0xFF) * 6 + (c and 0xFF)) / 10 > 225) { right = x; break }
+                }
+                bmp.recycle()
+                edges += ms to right
+                if (System.getProperty("shots") != null && (ms / 16) % 10 == 0L) shot("lyrics_held$tag" + "_%05d".format(ms))
+            }
+            if ((ms / 16) % 30 == 0L) System.gc()
+            ms += 16
+        }
+        java.io.File(out, "lyrics_held$tag.txt").writeText(edges.joinToString("\n") { "${it.first} ${it.second}" })
+        val back = edges.zipWithNext().filter { (a, b) -> b.second < a.second - 4 }
+        assertTrue("the lit edge goes back: $back", back.isEmpty())
+    }
+
+    /**
+     * Empty lines and pauses in Material's whole lyrics (15-dic review): on an empty line the line
+     * just sung stays lit (it went dim, with nothing lit, and the view went to a blank row); in a
+     * real pause nothing is lit and the line coming waits dim.
+     */
+    @Test fun emptyLinesAndPauses() {
+        fun words(t: String, start: Long, end: Long): List<LyricCue> {
+            val ws = Regex("\\S+").findAll(t).toList()
+            val per = (end - start) / ws.size
+            return ws.mapIndexed { k, m -> LyricCue(m.range.first, m.range.last + 1, start + k * per, start + (k + 1) * per) }
+        }
+        val l = Lyrics(
+            listOf(
+                LyricLine("City lights are fading out", 0L, words("City lights are fading out", 0, 2_800)),
+                LyricLine("", 3_000L, emptyList()),
+                LyricLine("But I still hear your voice", 3_600L, words("But I still hear your voice", 3_600, 6_400)),
+                LyricLine("", 6_600L, emptyList()),
+                LyricLine("Every road I take tonight", 16_000L, words("Every road I take tonight", 16_000, 18_800)),
+            ),
+            LyricsSync.WORD, "Prueba",
+        )
+        val s = song("SUPERESTRELLA", "Aitana")
+        playing(s)
+        position(0)
+        compose.mainClock.autoAdvance = false
+        setMaterial(0xFF3F51B5.toInt()) {
+            val c = LocalAppContainer.current
+            remember { inject(c.lyrics, s.id, l); 0 }
+            Box(Modifier.fillMaxSize()) { MaterialLyricsFull(s, from = { null }, onClosed = {}) }
+        }
+        fun at(ms: Long): Pair<Int, Int> {
+            position(ms)
+            repeat(80) { compose.mainClock.advanceTimeBy(16) }
+            compose.onRoot().captureToImage()
+            return measure(0.08f, 0.6f)
+        }
+        val onEmpty = at(3_300)
+        if (System.getProperty("shots") != null) shot("lyrics_linea_vacia")
+        val inPause = at(10_000)
+        if (System.getProperty("shots") != null) shot("lyrics_pausa")
+        println("on an empty line (lit, dim) $onEmpty; in a pause $inPause")
+        assertTrue("on an empty line the line sung stays lit: $onEmpty", onEmpty.first > 200)
+        assertTrue("in a pause nothing is lit and the coming line waits: $inPause", inPause.first < 50 && inPause.second > 200)
+    }
 }
