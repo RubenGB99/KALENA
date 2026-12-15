@@ -6,6 +6,11 @@ versión y lo que cambia, sin detalles técnicos.
 
 ## Versiones nuevas
 
+### 3.6.95 — Duetos en la letra (15-dic)
+- En las canciones a dos voces (por ejemplo «Señorita»), las líneas del segundo cantante salen a la derecha,
+  como en Apple Music. Lo dicen las propias letras de Apple Music; las canciones de un solo cantante no cambian.
+  En Material y en Galaxy.
+
 ### 3.6.92 — Repaso de lo de Rubén (15-dic)
 - Página de artista de Material: el nombre y la canción que suena se leen siempre; el color de Apple va en
   los botones (con colores oscuros, como el azul de DJO, el nombre salía casi invisible).

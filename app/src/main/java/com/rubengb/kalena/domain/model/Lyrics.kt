@@ -17,6 +17,12 @@ data class LyricLine(
     val cues: List<LyricCue>,
     /** Background vocals sung over this line (Apple Music marks them apart), with their own times. */
     val background: LyricLine? = null,
+    /**
+     * Who sings it: 1, the main voice; 2, the other one of a duet (Apple Music's lyrics say so,
+     * `ttm:agent="v2"`), shown on the right as Apple Music does (Rubén, 15-dic, with his video of
+     * «Treat People With Kindness»; Señorita: Shawn Mendes' lines).
+     */
+    val voice: Int = 1,
 )
 
 /** Instrumental pause from [startMs] to [endMs], shown just before line [beforeLine]. */
@@ -328,6 +334,18 @@ data class Lyrics(
         private const val SAME_SONG_SHARE = 0.6
 
         /** Whether [a] and [b] say exactly the same (line by line, ignoring case, spaces and punctuation). */
+        /**
+         * [a] with who sings each line taken from [b], the same words (3.6.95): Jellyfin keeps the
+         * lyrics as an LRC file and reads them back without it, while Apple Music's copy on the
+         * device (lrc.red's) says it. [a] as it is when the words differ or [b] has one voice.
+         */
+        fun withVoicesOf(a: Lyrics, b: Lyrics?): Lyrics {
+            if (b == null || b.lines.none { it.voice != 1 } || a.lines.any { it.voice != 1 } || !sameText(a, b)) return a
+            fun key(t: String) = t.lowercase().replace(Regex("""[^\p{L}\p{N}]+"""), "")
+            val voices = b.lines.filter { key(it.text).isNotEmpty() }.map { it.voice }.iterator()
+            return a.copy(lines = a.lines.map { if (key(it.text).isNotEmpty() && voices.hasNext()) it.copy(voice = voices.next()) else it })
+        }
+
         fun sameText(a: Lyrics, b: Lyrics): Boolean {
             fun words(l: Lyrics) = l.lines.map { line -> line.text.lowercase().replace(Regex("""[^\p{L}\p{N}]+"""), "") }.filter { it.isNotEmpty() }
             return words(a) == words(b)

@@ -1,6 +1,13 @@
 {
   "versions": [
     {
+      "version": "3.6.95",
+      "date": "2026-12-15",
+      "changes": [
+        { "type": "novedad", "text": "Letra: en los duetos, las líneas de la segunda voz van a la derecha, como en Apple Music (lo dicen las letras de Apple que trae lrc.red). En Material y en Galaxy" }
+      ]
+    },
+    {
       "version": "3.6.92",
       "date": "2026-12-15",
       "changes": [
