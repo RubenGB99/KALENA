@@ -1,6 +1,15 @@
 {
   "versions": [
     {
+      "version": "3.6.86",
+      "date": "2026-12-15",
+      "changes": [
+        { "type": "arreglo", "text": "Títulos largos que se desplazan: la primera letra ya no sale medio borrada mientras el título está quieto" },
+        { "type": "arreglo", "text": "Ajustes → Diseño: ya no dice que Material sea siempre oscuro (también tiene tema claro)" },
+        { "type": "arreglo", "text": "Material, Perfil: la explicación de «Cambiar nombre visible» se lee entera en el móvil" }
+      ]
+    },
+    {
       "version": "3.6.85",
       "date": "2026-12-14",
       "changes": [

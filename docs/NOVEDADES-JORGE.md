@@ -6,6 +6,12 @@ versión y lo que cambia, sin detalles técnicos.
 
 ## Versiones nuevas
 
+### 3.6.86 — Arreglos de la revisión de Material (15-dic)
+- Títulos largos que se desplazan (en todos los estilos): la primera letra ya no sale medio borrada
+  mientras el título está quieto.
+- Ajustes → Diseño: ya no dice que Material sea siempre oscuro.
+- Material, Perfil: la explicación de «Cambiar nombre visible» ya no sale cortada en el móvil.
+
 ### 3.6.85 — Página de artista con color (14-dic)
 - Material: la página de artista toma el color de la parte de abajo de su foto, sin corte, y el nombre
   y los botones un tono claro de la foto. También con «Negro (AMOLED)».
