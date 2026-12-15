@@ -75,7 +75,9 @@ abstract class MaterialShots {
      * [playingSeed] (3.6.90): as the app since then — the screens in [seed] (a fixed palette), the
      * player in the song's own colours ([LocalSchemeBeforeBlack], [WithoutBlack]) and pages in theirs.
      */
-    protected fun setMaterial(seed: Int?, playingSeed: Int? = null, content: @Composable () -> Unit) {
+    protected fun setMaterial(seed: Int?, content: @Composable () -> Unit) = setMaterial(seed, null, content)
+
+    protected fun setMaterial(seed: Int?, playingSeed: Int?, content: @Composable () -> Unit) {
         compose.setContent {
             CompositionLocalProvider(LocalAppContainer provides container, com.rubengb.kalena.ui.navigation.LocalLayoutClass provides if (tablet) com.rubengb.kalena.ui.navigation.LayoutClass.EXPANDED else com.rubengb.kalena.ui.navigation.LayoutClass.COMPACT) {
                 val playingScheme = playingSeed?.let { androidx.compose.runtime.remember(it) { CoverScheme.colorScheme(it, dark = !lightTheme, picture = true) } }

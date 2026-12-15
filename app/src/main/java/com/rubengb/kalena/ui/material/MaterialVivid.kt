@@ -100,8 +100,7 @@ fun rememberCoverLights(art: ArtworkRef?, localPath: String? = null): List<Color
     val known = com.rubengb.kalena.ui.theme.rememberKnownArtworkColors(art, localPath)
     // While a new cover's are read, the last ones stay (no fall back to anything in between).
     var last by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf<List<Color>?>(null) }
-    // 3.6.90: led by its own colour (the same as its card and its page), then its dominant one.
-    val target = known?.let { listOf(stageTone(it.tone, 0.62f), stageTone(it.tone, 0.50f), stageTone(it.dominant, 0.42f)) } ?: last
+    val target = known?.let { listOf(stageTone(it.vibrant, 0.62f), stageTone(it.tone, 0.50f), stageTone(it.dominant, 0.42f)) } ?: last
     androidx.compose.runtime.SideEffect { if (target != null && target != last) last = target }
     if (target == null) return null
     val spec = androidx.compose.animation.core.tween<Color>(600)
