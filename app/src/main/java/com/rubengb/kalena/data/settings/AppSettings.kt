@@ -29,7 +29,7 @@ enum class ArtworkMotion(val label: String) { NONE("Sin animación"), PULSE("Enc
  */
 enum class PlayerStyle(val label: String, val description: String) {
     /**
-     * Material (3.0.0, Rubén 2-nov): Material 3 Expressive, dark, the colours of the cover that
+     * Material (3.0.0, Rubén 2-nov): Material 3 Expressive, the colours of the cover that
      * plays. It takes Inmersivo's place; the constant keeps its old name because it is what saved
      * settings and the watch (WearProtocol.IMMERSIVE) already know.
      */

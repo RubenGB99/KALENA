@@ -62,8 +62,11 @@ fun MarqueeText(text: AnnotatedString, style: TextStyle, color: Color, modifier:
         // Still at the start (the wait before it moves) the first letters are not faded: they were
         // half hidden at rest («I LUV IT», «HE KNOWS», 15-dic review). The left fade comes in as it
         // starts moving, and stays (the text keeps going round).
-        val leftFade = remember(text) { androidx.compose.animation.core.Animatable(0f) }
-        androidx.compose.runtime.LaunchedEffect(text) {
+        // basicMarquee starts again (and waits again) when the room or the text's size changes
+        // (turning the tablet, the player's panel, the mini folding): so does the fade.
+        val room = constraints.maxWidth
+        val leftFade = remember(text, style, room) { androidx.compose.animation.core.Animatable(0f) }
+        androidx.compose.runtime.LaunchedEffect(text, style, room) {
             kotlinx.coroutines.delay(MARQUEE_WAIT_MS.toLong())
             leftFade.animateTo(1f, androidx.compose.animation.core.tween(400))
         }
