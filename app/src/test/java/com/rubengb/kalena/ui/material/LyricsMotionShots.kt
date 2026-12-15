@@ -198,4 +198,53 @@ class LyricsMotionShots : MaterialShots() {
         assertTrue("while it is sung: $during", during > 0)
         assertTrue("not after: $after", after == 0)
     }
+
+    /**
+     * A held word grows while it is sung (Apple Music): its fill must still follow the voice on the
+     * screen, never run ahead of it and jump back at the next word (15-dic review: the fill grew
+     * with the word, up to a tenth of its width ahead). Frame by frame, the right edge of the lit
+     * text never goes back.
+     */
+    @Test fun heldWordFillNeverJumpsBack() {
+        val t = "Hooooold on to me tonight"
+        val held = Lyrics(
+            listOf(
+                LyricLine(t, 0L, listOf(LyricCue(0, 8, 0, 2_400), LyricCue(9, 11, 2_400, 2_700), LyricCue(12, 14, 2_700, 3_000), LyricCue(15, 17, 3_000, 3_300), LyricCue(18, 25, 3_300, 4_000))),
+                LyricLine("And never let me go", 5_000L, listOf(LyricCue(0, 3, 5_000, 5_400), LyricCue(4, 9, 5_400, 5_800), LyricCue(10, 13, 5_800, 6_200), LyricCue(14, 16, 6_200, 6_500), LyricCue(17, 19, 6_500, 7_000))),
+            ),
+            LyricsSync.WORD, "Prueba",
+        )
+        val s = song("SUPERESTRELLA", "Aitana")
+        playing(s)
+        position(0)
+        compose.mainClock.autoAdvance = false
+        setMaterial(0xFF3F51B5.toInt()) {
+            val c = LocalAppContainer.current
+            remember { inject(c.lyrics, s.id, held); 0 }
+            Box(Modifier.fillMaxSize()) { MaterialLyricsFull(s, from = { null }, onClosed = {}) }
+        }
+        repeat(60) { compose.mainClock.advanceTimeBy(16) }
+        val edges = ArrayList<Pair<Long, Int>>()
+        var ms = 600L
+        while (ms <= 3_200L) {
+            position(ms)
+            compose.mainClock.advanceTimeBy(16)
+            if ((ms / 16) % 2 == 0L) {
+                val bmp = compose.onRoot().captureToImage().asAndroidBitmap()
+                var right = -1
+                for (y in (bmp.height * 0.08f).toInt() until (bmp.height * 0.6f).toInt() step 2) for (x in bmp.width - 1 downTo right + 1) {
+                    val c = bmp.getPixel(x, y)
+                    if ((((c shr 16) and 0xFF) * 3 + ((c shr 8) and 0xFF) * 6 + (c and 0xFF)) / 10 > 225) { right = x; break }
+                }
+                bmp.recycle()
+                edges += ms to right
+                if (System.getProperty("shots") != null && (ms / 16) % 10 == 0L) shot("lyrics_held_%05d".format(ms))
+            }
+            if ((ms / 16) % 30 == 0L) System.gc()
+            ms += 16
+        }
+        java.io.File(out, "lyrics_held.txt").writeText(edges.joinToString("\n") { "${it.first} ${it.second}" })
+        val back = edges.zipWithNext().filter { (a, b) -> b.second < a.second - 4 }
+        assertTrue("the lit edge goes back: $back", back.isEmpty())
+    }
 }
