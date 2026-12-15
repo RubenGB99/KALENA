@@ -93,36 +93,28 @@ fun KaraokeText(
                     smooth(((now - w.startMs) / time).coerceIn(0f, 1f))
                 } ?: smooth(((f - g.start + 0.5f) / 2f).coerceIn(0f, 1f))
                 val held = if (glow && whole != null) heldStrength(whole) else 0f
+                // How lit this letter is (only lit letters glow).
+                val lit = ((x - left) / (right - left).coerceAtLeast(1f)).coerceIn(0f, 1f)
+                val halo = if (held > 0f) held * haloLevel(whole!!, now) * lit else 0f
                 val swell = if (held > 0f && motion) held * swellLevel(whole!!, now) else 0f
                 // Never into the space between words (Kalena showed «Rooftopdown», 13-oct).
                 val grow = 1f + min(SWELL_SCALE, g.maxGrow) * swell
-                // How lit this letter is (only lit letters glow), where the voice is on the screen.
-                val xHere = g.pivot.x + (x - g.pivot.x) / grow
-                val lit = ((xHere - left) / (right - left).coerceAtLeast(1f)).coerceIn(0f, 1f)
-                val halo = if (held > 0f) held * haloLevel(whole!!, now) * lit else 0f
                 val dy = lift * (1f - rise)
                 // Always an explicit shadow: identical letters share one measured layout, and a
                 // glow left on it would otherwise show on letters that should not glow.
                 val shadow = if (halo > 0.02f) Shadow(litColor.copy(alpha = (HALO_ALPHA * halo).coerceAtMost(1f)), Offset.Zero, fontPx * HALO_RADIUS * halo) else Shadow.None
                 val from = x - soft * (1f - FILL_LEAD)
                 val to = x + soft * FILL_LEAD
-                // A held word is drawn grown around its pivot: the fill's edge is where the voice is
-                // on the screen, so it is taken back into the word's own (unscaled) place. Before,
-                // the edge grew with the word and ran up to a tenth of its width ahead of (or behind)
-                // the voice, then jumped back at the next word (15-dic review).
-                val px = g.pivot.x
-                val fromHere = px + (from - px) / grow
-                val toHere = px + (to - px) / grow
                 scale(grow, grow, pivot = g.pivot) {
                     translate(left, g.top + dy) {
                         when {
                             // Alpha always explicit: a measured letter keeps the paint alpha of
                             // its previous draw otherwise (the dim one).
-                            right <= fromHere -> drawText(g.layout, color = litColor, alpha = 1f, shadow = shadow)
-                            left >= toHere -> drawText(g.layout, color = dimColor, alpha = 1f, shadow = Shadow.None)
+                            right <= from -> drawText(g.layout, color = litColor, alpha = 1f, shadow = shadow)
+                            left >= to -> drawText(g.layout, color = dimColor, alpha = 1f, shadow = Shadow.None)
                             else -> drawText(
                                 g.layout,
-                                brush = Brush.horizontalGradient(listOf(litColor, dimColor), startX = fromHere - left, endX = toHere - left),
+                                brush = Brush.horizontalGradient(listOf(litColor, dimColor), startX = from - left, endX = to - left),
                                 alpha = 1f,
                                 shadow = shadow,
                             )

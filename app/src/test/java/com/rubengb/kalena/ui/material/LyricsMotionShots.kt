@@ -205,7 +205,12 @@ class LyricsMotionShots : MaterialShots() {
      * with the word, up to a tenth of its width ahead). Frame by frame, the right edge of the lit
      * text never goes back.
      */
-    @Test fun heldWordFillNeverJumpsBack() {
+    @Test fun heldWordFillNeverJumpsBack() = heldWordFill(galaxy = false)
+
+    /** The same in Galaxy's lyrics, where held words grow (glow, «Kalena» sync by words). */
+    @Test fun heldWordFillNeverJumpsBackGalaxy() = heldWordFill(galaxy = true)
+
+    private fun heldWordFill(galaxy: Boolean) {
         val t = "Hooooold on to me tonight"
         val held = Lyrics(
             listOf(
@@ -218,11 +223,16 @@ class LyricsMotionShots : MaterialShots() {
         playing(s)
         position(0)
         compose.mainClock.autoAdvance = false
-        setMaterial(0xFF3F51B5.toInt()) {
+        if (galaxy) setGalaxy {
+            val c = LocalAppContainer.current
+            remember { inject(c.lyrics, s.id, held); 0 }
+            Box(Modifier.fillMaxSize()) { com.rubengb.kalena.ui.player.LyricsPanel(s) }
+        } else setMaterial(0xFF3F51B5.toInt()) {
             val c = LocalAppContainer.current
             remember { inject(c.lyrics, s.id, held); 0 }
             Box(Modifier.fillMaxSize()) { MaterialLyricsFull(s, from = { null }, onClosed = {}) }
         }
+        val tag = if (galaxy) "_galaxy" else ""
         repeat(60) { compose.mainClock.advanceTimeBy(16) }
         val edges = ArrayList<Pair<Long, Int>>()
         var ms = 600L
@@ -238,12 +248,12 @@ class LyricsMotionShots : MaterialShots() {
                 }
                 bmp.recycle()
                 edges += ms to right
-                if (System.getProperty("shots") != null && (ms / 16) % 10 == 0L) shot("lyrics_held_%05d".format(ms))
+                if (System.getProperty("shots") != null && (ms / 16) % 10 == 0L) shot("lyrics_held$tag" + "_%05d".format(ms))
             }
             if ((ms / 16) % 30 == 0L) System.gc()
             ms += 16
         }
-        java.io.File(out, "lyrics_held.txt").writeText(edges.joinToString("\n") { "${it.first} ${it.second}" })
+        java.io.File(out, "lyrics_held$tag.txt").writeText(edges.joinToString("\n") { "${it.first} ${it.second}" })
         val back = edges.zipWithNext().filter { (a, b) -> b.second < a.second - 4 }
         assertTrue("the lit edge goes back: $back", back.isEmpty())
     }
