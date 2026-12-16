@@ -11,6 +11,11 @@ versión y lo que cambia, sin detalles técnicos.
 - Página de artista: todo de su color (la canción que suena, en un tono de ese color); sin logo, botones blancos; el
   mismo color en móvil y tablet.
 
+### 3.7.0 — Las piezas nuevas de Material de Android 16 (16-dic)
+- Solo en Material (es aspecto, Galaxy no cambia): lo que carga es la forma que cambia de Google, las barras de
+  progreso son onduladas, Reproducir/Aleatorio van en grupo (el que pulsas se ensancha), aleatorio y repetir del
+  reproductor cambian de forma al encenderse y los menús ⋮ van por bloques.
+
 ### 3.6.96 — El gesto de atrás en artistas (16-dic)
 - Material: en artistas sin foto propia en Jellyfin (la foto la busca Kalena por el nombre), al hacer el gesto de atrás
   salía una copia pequeña de la foto arriba, encima de la grande. Ya no: la foto vuelve a su tarjeta como en los demás.

@@ -321,6 +321,36 @@ ver la lista de comprobación manual más abajo.
 - Reproductor, controles y letras: campos de `AppSettings` leídos por `FullPlayer`, `PlayerControls`
   y `LyricsView`. Tema «Negro» (AMOLED) y color dinámico (Material You, Android 12+).; cabecera de artista (`HeroPhoto`): en móvil la cabecera toma la forma de la foto (`aspectRatio(shape.coerceIn(1/1,24, 1))`, la forma se lee al cargarla y hasta entonces se supone cuadrada), así la foto la llena entera y sin nada añadido; en tablet, si la foto mide menos de `WIDE_FIT_BELOW` 1,5 de ancho/alto (leído con `onPicture` de `Artwork` o `onSuccess` de Coil; hasta que carga se supone 16:9 para la ancha de Apple o el fondo de Jellyfin y 1 para la foto), se dibuja entera a todo el alto de la franja (`fillMaxHeight` + `aspectRatio`) con los lados fundidos (máscara `DstIn` en capa `Offscreen`), y a los lados `EdgeSides`: la foto leída a 200 px (`EDGE_SOURCE_PX`), y por cada fila el color medio de su 3 % exterior de cada lado (`EDGE_COLUMN`), promediado con 10 filas arriba y abajo (`EDGE_SMOOTH`; `edgeColours`, probado en `EdgeColoursTest`), pintado en rectángulos hasta el borde de la pantalla y bajo el borde fundido de la foto (`SIDE_FADE` 0,08 con curva de salida rápida); las anchas se recortan como antes (`WIDE_KEEP_TOP`); el degradado (`drawHeroFade`, en la capa propia de la cabecera): desde `SHADOW_FROM` 0,4 el color de la página con `BlendMode.Luminosity` (la foto baja a su luminosidad sin perder tono ni saturación) y desde `TINT_FROM` 0,75 el color de la página normal, ambos con smoothstep de `FADE_STEPS` 10 paradas (`smoothFrom`); sin `Luminosity` (antes de Android 10) solo el color de la página desde `FADE_FROM` 0,5
 
+## 3.7.0 — Material 3 Expressive (16-dic)
+Rubén, 16-dic: «quiero los elementos Material nuevos y que sustituyan a los antiguos» y «cambia todo menos eso
+[la píldora de abajo] e impleméntalo bien». Solo estilo Material; Galaxy y Kalena no cambian.
+- `material3` 1.5.0 fijada en `libs.versions.toml` (el BOM 2026.09 traía la 1.4.0, sin estas piezas); opt-in
+  `ExperimentalMaterial3ExpressiveApi`. Cambio de la API: `FilterChip` en `PressableMaterial` con argumentos con nombre.
+- `ui/components/ExpressiveProgress.kt`: `Spinner` (Material: `LoadingIndicator`; si no, `CircularProgressIndicator`),
+  `LineProgress` (Material: `LinearWavyProgressIndicator`), `RingProgress` (`CircularWavyProgressIndicator`) y
+  `RefreshIndicator` (`PullToRefreshDefaults.LoadingIndicator`) en `PullToRefresh`. Todas las ruedecitas de la app
+  usan `Spinner` salvo el reproductor de Galaxy/Kalena (`PlayerControls`) y el Recap (diseño propio). Las barras
+  onduladas no llevan `height`/`clip` en Material (la onda necesita su alto).
+- `ActionGroup` + `GroupButton` (`MaterialKit.kt`): grupo de botones propio con el comportamiento de `ButtonGroup`
+  (el pulsado crece un 15 % con `motionScheme.fastSpatialSpec`) pero crece hacia el hueco libre de la fila y nunca
+  aprieta a los demás por debajo de su ancho intrínseco: el `ButtonGroup` de Google cortaba «Aleatorio» en «Alea»
+  (capturas `expresivo_pulsar_*`). El muelle de vuelta no baja de 0 (si no, el texto encogía). En álbum, playlist
+  (dos variantes) y artista; `MaterialButton`, `RoundButton` y `PlayBig` aceptan `interactionSource`.
+- `ExtraButton` (aleatorio, repetir…): el fondo encendido es un cuadrado redondeado (esquinas 14 dp; 24 apagado;
+  10 al pulsar) que crece desde el centro, con el muelle de antes; las animaciones del icono no cambian.
+- `MaterialMenu`: las entradas en grupos (`menuGroups`: escuchar / guardar / ir a / editar, por icono; «Quitar
+  descarga» con guardar; un menú con opción marcada, un solo grupo), cada grupo con `MenuDefaults.groupShape`,
+  separados `MenuDefaults.GroupSpacing`, cada entrada `MenuDefaults.itemShape`; la marcada en
+  `tertiaryContainer` con `selectedShape` e icono relleno. Mismo orden, misma animación de abrir y cerrar (sin
+  parpadeos: `AppAuditShots.playerMenuOpensAndCloses` y `menuEntryCloses`), desplazable si no cabe.
+  `KalenaMenu` en Material usa `MenuDefaults.standaloneGroupShape`.
+- `MotionScheme.expressive()` en el tema de Material (estándar con «Reducir movimiento»): solo mueve las piezas de
+  Google; las animaciones propias de Kalena (medidas y auditadas) no cambian.
+- No hecho en esta tanda (a proponer): búsqueda y cabeceras grandes nuevas, la barra nueva del reproductor (es una
+  opción de Ajustes y por la norma de Jorge iría a los dos estilos), el «+» con menú (solo tiene una acción) y el
+  corazón de favorito como botón con forma. Los filtros siguen siendo chips, como en Google.
+- Prueba `ExpressivePiecesShots` (piezas, menú, orden, pulsar el grupo, grupos del menú).
+
 ## 3.6.96 — El gesto de atrás en artistas sin foto propia (16-dic)
 Vídeos de Rubén del 16-dic, 01:21 (tablet, Ana Mena desde una tarjeta de Inicio) y 01:26 (móvil, Becky G desde
 «Artistas recientes»): con el gesto de atrás sujeto, una copia pequeña de la foto de la tarjeta se quedaba arriba
