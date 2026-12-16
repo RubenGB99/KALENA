@@ -130,9 +130,9 @@ fun MaterialMenu(open: Boolean, onDismiss: () -> Unit, entries: List<MenuEntry>,
             shown = true
             exit.snapTo(0f)
             enter.snapTo(0f)
-            enter.animateTo(1f, tween(220, easing = EmphasizedDecelerate))
+            enter.animateTo(1f, if (com.rubengb.kalena.ui.theme.MotionTrial.expressive) com.rubengb.kalena.ui.theme.MotionTrial.fastSpatial() else tween(220, easing = EmphasizedDecelerate))
         } else if (shown) {
-            exit.animateTo(1f, tween(120))
+            exit.animateTo(1f, if (com.rubengb.kalena.ui.theme.MotionTrial.expressive) com.rubengb.kalena.ui.theme.MotionTrial.fastEffects() else tween(120))
             shown = false
         }
     }
@@ -173,7 +173,7 @@ fun MaterialMenu(open: Boolean, onDismiss: () -> Unit, entries: List<MenuEntry>,
                     transformOrigin = if (fromRight) TransformOrigin(1f, 0f) else TransformOrigin(0f, 0f)
                     val s = (0.85f + 0.15f * e) * (1f - 0.1f * x)
                     scaleX = s; scaleY = s
-                    alpha = e * (1f - x)
+                    alpha = (e * (1f - x)).coerceIn(0f, 1f)
                 }
                 .padding(8.dp)
                 .widthIn(min = 200.dp)

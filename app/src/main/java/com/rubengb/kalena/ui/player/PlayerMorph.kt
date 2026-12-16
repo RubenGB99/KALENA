@@ -182,6 +182,7 @@ class PlayerMorph {
      * Galaxy and Tablet as before.
      */
     fun specFor(expand: Boolean): androidx.compose.animation.core.AnimationSpec<Float> = when {
+        com.rubengb.kalena.ui.theme.MotionTrial.expressive && sheet && reform && !reduceMotion -> com.rubengb.kalena.ui.theme.MotionTrial.defaultSpatial()
         !sheet -> Spec
         !reform -> if (expand) BitChordOpenSpec else BitChordCloseSpec
         reduceMotion -> androidx.compose.animation.core.tween(160)
