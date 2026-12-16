@@ -16,6 +16,8 @@ import androidx.compose.ui.unit.dp
 import com.rubengb.kalena.ui.components.LineProgress
 import com.rubengb.kalena.ui.components.RingProgress
 import com.rubengb.kalena.ui.components.Spinner
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performTouchInput
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -99,6 +101,19 @@ class ExpressivePiecesShots : MaterialShots() {
         }
         settle(600)
         if (System.getProperty("shots") != null) shot("expresivo_orden")
+    }
+
+    /** Pressing «Reproducir» in the group: it widens and «Aleatorio» makes room; let go, back. */
+    @Test fun groupPress() {
+        setMaterial(0xFF3D7F7E.toInt()) { Sheet() }
+        settle()
+        compose.mainClock.autoAdvance = false
+        val node = compose.onNodeWithText("Reproducir")
+        val shots = System.getProperty("shots") != null
+        node.performTouchInput { down(center) }
+        for (k in 0..14) { compose.mainClock.advanceTimeBy(16); if (shots) shot("expresivo_pulsar_%02d".format(k)) }
+        node.performTouchInput { up() }
+        for (k in 15..34) { compose.mainClock.advanceTimeBy(16); if (shots) shot("expresivo_pulsar_%02d".format(k)) }
     }
 
     /** Groups: same order, a new group where the kind changes; an order to choose is one group. */

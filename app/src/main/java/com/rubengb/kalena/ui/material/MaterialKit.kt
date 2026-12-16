@@ -3,6 +3,7 @@ package com.rubengb.kalena.ui.material
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -259,39 +260,52 @@ fun centredSide(width: androidx.compose.ui.unit.Dp, max: androidx.compose.ui.uni
 
 
 
-/**
- * One button of an [ActionGroup]: [content] draws it with the given press source and modifier (the
- * group's: it widens the pressed one); [label] and [icon] name it in the group's «more» menu when
- * the row has no room for it.
- */
+/** One button of an [ActionGroup]: [content] draws it with the given press source and modifier. */
 class GroupButton(val label: String, val icon: String, val onClick: () -> Unit, val content: @Composable (MutableInteractionSource, Modifier) -> Unit)
 
 /**
  * Material 3 Expressive's button group (Rubén, 16-dic: «quiero los elementos Material nuevos»):
- * the pressed button widens and its neighbours make room, as in Android 16. Does what the row of
- * buttons did; only how it moves changes.
+ * the pressed button widens on a spring (15 %, as Google's) and the others move aside to make room,
+ * as in Android 16. Unlike Google's, it widens into the row's free room and never squeezes the
+ * others below what their words need (Google's cut «Aleatorio» to «Alea» on a phone): with no room
+ * free it widens less. Does what the row of buttons did; only how it moves changes.
  */
 @Composable
 fun ActionGroup(buttons: List<GroupButton>, modifier: Modifier = Modifier, space: androidx.compose.ui.unit.Dp = 8.dp) {
-    androidx.compose.material3.ButtonGroup(
-        overflowIndicator = { menu ->
-            androidx.compose.material3.FilledTonalIconButton(onClick = { if (menu.isShowing) menu.dismiss() else menu.show() }) { MSym("more_vert") }
-        },
+    val reduce = com.rubengb.kalena.ui.theme.Sonora.visual.reduceMotion
+    val spec = MaterialTheme.motionScheme.fastSpatialSpec<Float>()
+    val sources = remember(buttons.size) { List(buttons.size) { MutableInteractionSource() } }
+    val grow = sources.map { s ->
+        val pressed by s.collectIsPressedAsState()
+        animateFloatAsState(if (pressed && !reduce) 1f else 0f, spec, label = "groupGrow")
+    }
+    androidx.compose.ui.layout.Layout(
+        content = { buttons.forEachIndexed { i, b -> b.content(sources[i], Modifier) } },
         modifier = modifier,
-        horizontalArrangement = Arrangement.spacedBy(space, Alignment.CenterHorizontally),
-    ) {
-        for (b in buttons) customItem(
-            buttonGroupContent = {
-                val source = remember { MutableInteractionSource() }
-                b.content(source, Modifier.animateWidth(source))
-            },
-            menuContent = { menu ->
-                androidx.compose.material3.DropdownMenuItem(
-                    text = { androidx.compose.material3.Text(b.label) },
-                    leadingIcon = { MSym(b.icon) },
-                    onClick = { menu.dismiss(); b.onClick() },
-                )
-            },
-        )
+    ) { measurables, constraints ->
+        val gap = space.roundToPx()
+        val natural = measurables.map { it.maxIntrinsicWidth(constraints.maxHeight) }
+        val room = if (constraints.hasBoundedWidth) constraints.maxWidth else natural.sum() + gap * (natural.size - 1)
+        var free = (room - natural.sum() - gap * (natural.size - 1)).coerceAtLeast(0)
+        val widths = natural.mapIndexed { i, w ->
+            // (Never below what it needs: the spring overshoots on its way back.)
+            val extra = (w * 0.15f * grow[i].value.coerceAtLeast(0f)).toInt().coerceAtMost(free)
+            free -= extra
+            w + extra
+        }
+        // Too narrow for them all (a narrow phone with large text): shared out, as before.
+        val total = widths.sum() + gap * (widths.size - 1)
+        val scale = if (total > room) (room - gap * (widths.size - 1)).toFloat() / widths.sum() else 1f
+        val placeables = measurables.mapIndexed { i, m ->
+            val w = (widths[i] * scale).toInt()
+            m.measure(androidx.compose.ui.unit.Constraints.fixedWidth(w).copy(minHeight = 0, maxHeight = constraints.maxHeight))
+        }
+        val height = placeables.maxOf { it.height }
+        val used = placeables.sumOf { it.width } + gap * (placeables.size - 1)
+        val width = maxOf(constraints.minWidth, used)
+        layout(width, height) {
+            var x = (width - used) / 2
+            placeables.forEach { p -> p.place(x, (height - p.height) / 2); x += p.width + gap }
+        }
     }
 }
