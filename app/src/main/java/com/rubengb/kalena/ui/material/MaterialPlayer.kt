@@ -582,11 +582,11 @@ fun MaterialPlayerScreen(
                     nextLabel = if (radio) "Emisora siguiente" else "Siguiente",
                 )
                 if (radio) {
-                    Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 16.dp), horizontalArrangement = Arrangement.SpaceAround) {
-                        ExtraButton("bedtime", com.rubengb.kalena.ui.player.sleepTimerLabel(sleep).replace("Temporizador de apagado", "Temporizador"), sleep != null) { showTimer = true }
-                        ExtraButton("speaker_group", "Kalena Connect", false) { showDevices = true }
-                        // No «Compartir» since Jorge's list of 8-nov.
-                    }
+                    // No «Compartir» since Jorge's list of 8-nov. Joined, as the songs' row (3.7.0).
+                    ConnectedRow(listOf(
+                        { seg, m -> ExtraButton("bedtime", com.rubengb.kalena.ui.player.sleepTimerLabel(sleep).replace("Temporizador de apagado", "Temporizador"), sleep != null, onClick = { showTimer = true }, modifier = m, segment = seg) },
+                        { seg, m -> ExtraButton("speaker_group", "Kalena Connect", false, onClick = { showDevices = true }, modifier = m, segment = seg) },
+                    ), Modifier.padding(start = 16.dp, end = 16.dp, top = 16.dp))
                     // 3.3.0, as Galaxy's radio on a tablet: the stations added, in a row; one touch
                     // and it sounds (the phone keeps its bigger logo, as Galaxy's).
                     if (com.rubengb.kalena.ui.navigation.LocalLayoutClass.current != com.rubengb.kalena.ui.navigation.LayoutClass.COMPACT) {

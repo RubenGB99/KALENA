@@ -25,6 +25,9 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.ui.draw.shadow
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -49,6 +52,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.media3.common.Player
@@ -161,18 +165,23 @@ fun MaterialExtras(
     val controlling by container.connect.controlling.collectAsStateWithLifecycle()
     val outLabel = controlling?.name ?: com.rubengb.kalena.ui.player.outputLabel(diagnostics.device?.kind, diagnostics.device?.name)
     androidx.compose.foundation.layout.Column(modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
-    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceAround, verticalAlignment = Alignment.CenterVertically) {
-        if (showShuffleRepeat) ExtraButton("shuffle", if (state.shuffle) "Desactivar aleatorio" else "Aleatorio", state.shuffle, ExtraMotion.SHUFFLE, onShuffle)
-        ExtraButton("speaker_group", "Kalena Connect", controlling != null, onClick = onOutput)
-        if (onQueue != null) ExtraButton("queue_music", "Cola", false, onClick = onQueue)
-        if (showShuffleRepeat) ExtraButton(
-            if (state.repeatMode == Player.REPEAT_MODE_ONE) "repeat_one" else "repeat",
-            when (state.repeatMode) { Player.REPEAT_MODE_OFF -> "Repetir"; Player.REPEAT_MODE_ALL -> "Repetir una"; else -> "No repetir" },
-            state.repeatMode != Player.REPEAT_MODE_OFF,
-            ExtraMotion.REPEAT,
-            onRepeat,
-        )
+    // Material 3 Expressive's connected buttons (Rubén, 16-dic: «que no quede nada sin cambiar al
+    // nuevo Material»): the row's buttons joined, 2 apart, tonal, the ends of the row round.
+    val extras = buildList<@Composable (Segment?, Modifier) -> Unit> {
+        if (showShuffleRepeat) add { seg, m -> ExtraButton("shuffle", if (state.shuffle) "Desactivar aleatorio" else "Aleatorio", state.shuffle, ExtraMotion.SHUFFLE, m, seg, onShuffle) }
+        add { seg, m -> ExtraButton("speaker_group", "Kalena Connect", controlling != null, onClick = onOutput, modifier = m, segment = seg) }
+        if (onQueue != null) add { seg, m -> ExtraButton("queue_music", "Cola", false, onClick = onQueue, modifier = m, segment = seg) }
+        if (showShuffleRepeat) add { seg, m ->
+            ExtraButton(
+                if (state.repeatMode == Player.REPEAT_MODE_ONE) "repeat_one" else "repeat",
+                when (state.repeatMode) { Player.REPEAT_MODE_OFF -> "Repetir"; Player.REPEAT_MODE_ALL -> "Repetir una"; else -> "No repetir" },
+                state.repeatMode != Player.REPEAT_MODE_OFF,
+                ExtraMotion.REPEAT,
+                m, seg, onRepeat,
+            )
+        }
     }
+    if (PlayerExtrasLook.floating) FloatingExtras(extras) else ConnectedRow(extras)
     if (settings.showOutputChip || controlling != null) {
         val scheme = MaterialTheme.colorScheme
         val text = if (controlling != null) "Sonando en $outLabel" else outLabel
@@ -200,7 +209,7 @@ enum class ExtraMotion { NONE, SHUFFLE, REPEAT }
  *  - every button gives a little under the finger (95 %).
  */
 @Composable
-fun ExtraButton(icon: String, label: String, on: Boolean, motion: ExtraMotion = ExtraMotion.NONE, onClick: () -> Unit) {
+fun ExtraButton(icon: String, label: String, on: Boolean, motion: ExtraMotion = ExtraMotion.NONE, modifier: Modifier = Modifier, segment: Segment? = null, onClick: () -> Unit) {
     val scheme = MaterialTheme.colorScheme
     val reduce = com.rubengb.kalena.ui.theme.Sonora.visual.reduceMotion
     val circle by animateFloatAsState(if (on) 1f else 0f, if (reduce) tween(120) else spring(dampingRatio = 0.55f, stiffness = 500f), label = "extraCircle")
@@ -211,6 +220,10 @@ fun ExtraButton(icon: String, label: String, on: Boolean, motion: ExtraMotion = 
     // Material 3 Expressive's toggle (Rubén, 16-dic: «quiero los elementos Material nuevos»): off
     // round, on a rounded square, and squarer still under the finger, as Android 16's buttons.
     val corner by animateFloatAsState(if (pressed) 10f else if (on) 14f else 24f, if (reduce) tween(120) else spring(dampingRatio = 0.6f, stiffness = 600f), label = "extraCorner")
+    if (segment != null) {
+        ConnectedExtra(icon, label, on, motion, onClick, modifier, segment, source, pressed)
+        return
+    }
     // Shuffle's shake and repeat's lap, started by a change (not on the first frame).
     val turn = remember { androidx.compose.animation.core.Animatable(0f) }
     val shake = remember { androidx.compose.animation.core.Animatable(0f) }
@@ -270,5 +283,129 @@ fun ExtraButton(icon: String, label: String, on: Boolean, motion: ExtraMotion = 
                 },
             )
         }
+    }
+}
+
+
+/** Where a button stands in a [ConnectedRow]: its outer corners are round, the inner ones small. */
+enum class Segment { ONLY, LEADING, MIDDLE, TRAILING }
+
+/**
+ * Material 3 Expressive's connected button group: [buttons] joined, 2 apart, as wide as each other,
+ * at most 360 wide and centred (the tablet's whole-screen player is wide).
+ */
+@Composable
+fun ConnectedRow(buttons: List<@Composable (Segment?, Modifier) -> Unit>, modifier: Modifier = Modifier) {
+    Row(
+        modifier.fillMaxWidth().wrapContentWidth(Alignment.CenterHorizontally).widthIn(max = 360.dp).fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(2.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        buttons.forEachIndexed { i, b ->
+            val seg = when {
+                buttons.size == 1 -> Segment.ONLY
+                i == 0 -> Segment.LEADING
+                i == buttons.lastIndex -> Segment.TRAILING
+                else -> Segment.MIDDLE
+            }
+            b(seg, Modifier.weight(1f))
+        }
+    }
+}
+
+/**
+ * One button of a [ConnectedRow]: tonal (secondary-container) off, primary on; its outer corners
+ * round (24), its inner ones 8, 4 under the finger and round all over when on — Google's connected
+ * toggle buttons. The icon keeps its motions (shuffle's shake, repeat's lap).
+ */
+@Composable
+private fun ConnectedExtra(
+    icon: String, label: String, on: Boolean, motion: ExtraMotion, onClick: () -> Unit, modifier: Modifier,
+    segment: Segment, source: MutableInteractionSource, pressed: Boolean,
+) {
+    val scheme = MaterialTheme.colorScheme
+    val reduce = com.rubengb.kalena.ui.theme.Sonora.visual.reduceMotion
+    val spec: androidx.compose.animation.core.AnimationSpec<Float> = if (reduce) tween(120) else MaterialTheme.motionScheme.fastSpatialSpec()
+    val inner by animateFloatAsState(if (on) 24f else if (pressed) 4f else 8f, spec, label = "segInner")
+    val leftOuter = segment == Segment.ONLY || segment == Segment.LEADING
+    val rightOuter = segment == Segment.ONLY || segment == Segment.TRAILING
+    val shape = RoundedCornerShape(
+        topStart = (if (leftOuter) 24f else inner).dp, bottomStart = (if (leftOuter) 24f else inner).dp,
+        topEnd = (if (rightOuter) 24f else inner).dp, bottomEnd = (if (rightOuter) 24f else inner).dp,
+    )
+    val bg by animateColorAsState(if (on) scheme.primary else scheme.secondaryContainer, label = "segBg")
+    val fg by animateColorAsState(if (on) scheme.onPrimary else scheme.onSecondaryContainer, label = "segFg")
+    // Shuffle's shake and repeat's lap, as [ExtraButton]'s.
+    val lap = remember { androidx.compose.animation.core.Animatable(0f) }
+    val shake = remember { androidx.compose.animation.core.Animatable(0f) }
+    var first by remember { mutableStateOf(true) }
+    LaunchedEffect(on, icon) {
+        if (first) { first = false; return@LaunchedEffect }
+        if (reduce) return@LaunchedEffect
+        when (motion) {
+            ExtraMotion.REPEAT -> { lap.snapTo(0f); lap.animateTo(1f, tween(520, easing = androidx.compose.animation.core.CubicBezierEasing(0.2f, 0f, 0f, 1f))) }
+            ExtraMotion.SHUFFLE -> if (on) { shake.snapTo(0f); shake.animateTo(1f, tween(460, easing = androidx.compose.animation.core.LinearEasing)); shake.snapTo(0f) }
+            ExtraMotion.NONE -> Unit
+        }
+    }
+    Box(
+        modifier
+            .height(48.dp)
+            .clip(shape)
+            .background(bg)
+            .clickable(interactionSource = source, indication = androidx.compose.material3.ripple(), role = Role.Button, onClick = onClick)
+            .semantics { contentDescription = label; if (motion != ExtraMotion.NONE || on) stateDescription = if (on) "Activado" else "Desactivado" },
+        contentAlignment = Alignment.Center,
+    ) {
+        androidx.compose.animation.AnimatedContent(
+            targetState = icon,
+            transitionSpec = {
+                (androidx.compose.animation.scaleIn(spring(dampingRatio = 0.5f, stiffness = 600f), initialScale = 0.6f) + androidx.compose.animation.fadeIn(tween(120))) togetherWith
+                    (androidx.compose.animation.scaleOut(tween(120), targetScale = 0.6f) + androidx.compose.animation.fadeOut(tween(100)))
+            },
+            label = "segIcon",
+        ) { name ->
+            MSym(
+                name, tint = fg, fill = on && motion == ExtraMotion.NONE,
+                modifier = Modifier.graphicsLayer {
+                    if (motion == ExtraMotion.REPEAT) rotationZ = 360f * lap.value
+                    if (motion == ExtraMotion.SHUFFLE && shake.value > 0f) {
+                        val t = shake.value
+                        val swing = kotlin.math.sin(t * 3f * 2f * Math.PI.toFloat()) * (1f - t)
+                        translationX = swing * 4.dp.toPx()
+                        rotationZ = swing * 10f
+                    }
+                },
+            )
+        }
+    }
+}
+
+
+/** Which of the two proposals of 16-dic the player's row of buttons shows (the shots draw both). */
+internal object PlayerExtrasLook { var floating = false }
+
+/**
+ * Proposal B (16-dic): the row's buttons in Material 3 Expressive's floating toolbar, a pill of
+ * surface-container-highest 64 high with a soft shadow; each button as [ExtraButton] (its own
+ * rounded square when on).
+ */
+@Composable
+private fun FloatingExtras(buttons: List<@Composable (Segment?, Modifier) -> Unit>) {
+    val scheme = MaterialTheme.colorScheme
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .wrapContentWidth(Alignment.CenterHorizontally)
+            .shadow(3.dp, RoundedCornerShape(32.dp))
+            .clip(RoundedCornerShape(32.dp))
+            .background(scheme.surfaceContainerHighest)
+            .height(64.dp)
+            .padding(horizontal = 8.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        // (Each drawn as the round one: no segment.)
+        buttons.forEach { b -> b(null, Modifier) }
     }
 }
