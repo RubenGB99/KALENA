@@ -208,6 +208,9 @@ fun ExtraButton(icon: String, label: String, on: Boolean, motion: ExtraMotion = 
     val source = remember { MutableInteractionSource() }
     val pressed by source.collectIsPressedAsState()
     val press by animateFloatAsState(if (pressed) 0.95f else 1f, spring(dampingRatio = 0.6f, stiffness = 800f), label = "extraPress")
+    // Material 3 Expressive's toggle (Rubén, 16-dic: «quiero los elementos Material nuevos»): off
+    // round, on a rounded square, and squarer still under the finger, as Android 16's buttons.
+    val corner by animateFloatAsState(if (pressed) 10f else if (on) 14f else 24f, if (reduce) tween(120) else spring(dampingRatio = 0.6f, stiffness = 600f), label = "extraCorner")
     // Shuffle's shake and repeat's lap, started by a change (not on the first frame).
     val turn = remember { androidx.compose.animation.core.Animatable(0f) }
     val shake = remember { androidx.compose.animation.core.Animatable(0f) }
@@ -229,8 +232,18 @@ fun ExtraButton(icon: String, label: String, on: Boolean, motion: ExtraMotion = 
         Modifier
             .size(48.dp)
             .graphicsLayer { scaleX = press; scaleY = press }
-            .clip(CircleShape)
-            .drawBehind { if (circle > 0.001f) drawCircle(scheme.primaryContainer, radius = size.minDimension / 2 * circle.coerceAtMost(1.08f)) }
+            .clip(RoundedCornerShape(corner.dp))
+            .drawBehind {
+                if (circle > 0.001f) {
+                    val side = size.minDimension * circle.coerceAtMost(1.08f)
+                    drawRoundRect(
+                        scheme.primaryContainer,
+                        topLeft = androidx.compose.ui.geometry.Offset((size.width - side) / 2, (size.height - side) / 2),
+                        size = androidx.compose.ui.geometry.Size(side, side),
+                        cornerRadius = androidx.compose.ui.geometry.CornerRadius(corner.dp.toPx() * side / size.minDimension),
+                    )
+                }
+            }
             .clickable(interactionSource = source, indication = androidx.compose.material3.ripple(bounded = true), role = Role.Button, onClick = onClick)
             .semantics { contentDescription = label },
         contentAlignment = Alignment.Center,

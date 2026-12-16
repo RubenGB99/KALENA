@@ -33,6 +33,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
@@ -338,10 +339,7 @@ fun MaterialCollectionPage(
                 }
             }
             item(key = "actions") {
-                Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 20.dp, bottom = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally)) {
-                    MaterialButton("Reproducir", "play_arrow", filled = true, onClick = { onPlay(0) }, iconFill = true)
-                    MaterialButton("Aleatorio", "shuffle", filled = false, onClick = onShuffle)
-                }
+                ActionGroup(playShuffle(onPlay, onShuffle), Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 20.dp, bottom = 8.dp))
             }
             if (notice != null) item(key = "notice") { NoticeLine(notice) }
             if (tools != null) item(key = "tools") { Box(Modifier.padding(horizontal = rowSide + 8.dp)) { tools() } }
@@ -572,10 +570,7 @@ private fun CollectionSplit(
                 )
                 Text(meta, style = MaterialTheme.typography.bodyMedium, color = scheme.onSurfaceVariant, textAlign = TextAlign.Center, modifier = Modifier.padding(top = 4.dp, start = 24.dp, end = 24.dp))
                 if (badges != null) Row(Modifier.padding(top = 8.dp, start = 24.dp, end = 24.dp), horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally), verticalAlignment = Alignment.CenterVertically) { badges() }
-                Row(Modifier.padding(top = 20.dp, start = 16.dp, end = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    MaterialButton("Reproducir", "play_arrow", filled = true, onClick = { onPlay(0) }, iconFill = true)
-                    MaterialButton("Aleatorio", "shuffle", filled = false, onClick = onShuffle)
-                }
+                ActionGroup(playShuffle(onPlay, onShuffle), Modifier.padding(top = 20.dp, start = 16.dp, end = 16.dp))
             }
             Box(Modifier.weight(1f).fillMaxSize()) {
             RefreshBox(onRefresh, refreshedWith) {
@@ -970,15 +965,15 @@ fun MaterialArtistPage(
         LazyColumn(Modifier.fillMaxSize(), state = list, contentPadding = contentPadding, flingBehavior = headerSnapFling(list, range)) {
             item(key = "head") { Spacer(Modifier.fillMaxWidth().height(headDp)) }
             item(key = "actions") {
-                Row(
+                ActionGroup(
+                    listOf(
+                        GroupButton("Aleatorio", "shuffle", onShuffle) { s, m -> RoundButton("shuffle", "Aleatorio", onShuffle, m, s) },
+                        GroupButton("Reproducir", "play_arrow", onPlay) { s, m -> PlayBig(onPlay, m, s) },
+                        GroupButton("Mezcla", "sensors", onMix) { s, m -> RoundButton("sensors", "Mezcla de $name: sus canciones y otras parecidas", onMix, m, s) },
+                    ),
                     Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 20.dp, bottom = 8.dp),
-                    horizontalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterHorizontally),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    RoundButton("shuffle", "Aleatorio", onShuffle)
-                    PlayBig(onPlay)
-                    RoundButton("sensors", "Mezcla de $name: sus canciones y otras parecidas", onMix)
-                }
+                    space = 12.dp,
+                )
             }
             // «N álbumes · N singles y EPs», as Galaxy's (3.3.0).
             if (summary != null) item(key = "summary") {
@@ -1087,14 +1082,14 @@ private const val LOGO_SWAP_MS = 360
 
 /** `.round-btn`: 56 round in secondary-container; pressed its corners go to 16 and it shrinks to 94 %. */
 @Composable
-private fun RoundButton(icon: String, label: String, onClick: () -> Unit) {
+private fun RoundButton(icon: String, label: String, onClick: () -> Unit, modifier: Modifier = Modifier, interactionSource: MutableInteractionSource? = null) {
     val scheme = MaterialTheme.colorScheme
-    val press = remember { MutableInteractionSource() }
+    val press = interactionSource ?: remember { MutableInteractionSource() }
     val pressed by press.collectIsPressedAsState()
     val corner by animateDpAsState(if (pressed) 16.dp else 28.dp, tween(250, easing = StandardEasing), label = "rbCorner")
     val scale by animateFloatAsState(if (pressed) 0.94f else 1f, tween(250, easing = StandardEasing), label = "rbScale")
     Box(
-        Modifier.size(56.dp).graphicsLayer { scaleX = scale; scaleY = scale }.clip(RoundedCornerShape(corner)).background(scheme.secondaryContainer)
+        modifier.height(56.dp).widthIn(min = 56.dp).graphicsLayer { scaleX = scale; scaleY = scale }.clip(RoundedCornerShape(corner)).background(scheme.secondaryContainer)
             .clickable(interactionSource = press, indication = androidx.compose.material3.ripple(), role = Role.Button, onClickLabel = label, onClick = onClick)
             .semantics { contentDescription = label },
         contentAlignment = Alignment.Center,
@@ -1103,14 +1098,14 @@ private fun RoundButton(icon: String, label: String, onClick: () -> Unit) {
 
 /** `.play-big`: 96 × 72 in primary, round (36); pressed 20 corners and 97 %. */
 @Composable
-private fun PlayBig(onClick: () -> Unit) {
+private fun PlayBig(onClick: () -> Unit, modifier: Modifier = Modifier, interactionSource: MutableInteractionSource? = null) {
     val scheme = MaterialTheme.colorScheme
-    val press = remember { MutableInteractionSource() }
+    val press = interactionSource ?: remember { MutableInteractionSource() }
     val pressed by press.collectIsPressedAsState()
     val corner by animateDpAsState(if (pressed) 20.dp else 36.dp, tween(250, easing = StandardEasing), label = "pbCorner")
     val scale by animateFloatAsState(if (pressed) 0.97f else 1f, tween(250, easing = StandardEasing), label = "pbScale")
     Box(
-        Modifier.width(96.dp).height(72.dp).graphicsLayer { scaleX = scale; scaleY = scale }.clip(RoundedCornerShape(corner)).background(scheme.primary)
+        modifier.widthIn(min = 96.dp).height(72.dp).graphicsLayer { scaleX = scale; scaleY = scale }.clip(RoundedCornerShape(corner)).background(scheme.primary)
             .clickable(interactionSource = press, indication = androidx.compose.material3.ripple(), role = Role.Button, onClickLabel = "Reproducir", onClick = onClick)
             .semantics { contentDescription = "Reproducir" },
         contentAlignment = Alignment.Center,
@@ -1196,3 +1191,10 @@ internal fun MaterialSortButton(label: String, entries: List<MenuEntry>) {
         MaterialMenu(open, { open = false }, entries, fromRight = false)
     }
 }
+
+
+/** Reproducir and Aleatorio of an album's or a playlist's page, as an [ActionGroup]. */
+private fun playShuffle(onPlay: (Int) -> Unit, onShuffle: () -> Unit) = listOf(
+    GroupButton("Reproducir", "play_arrow", { onPlay(0) }) { s, m -> MaterialButton("Reproducir", "play_arrow", filled = true, onClick = { onPlay(0) }, iconFill = true, modifier = m, interactionSource = s) },
+    GroupButton("Aleatorio", "shuffle", onShuffle) { s, m -> MaterialButton("Aleatorio", "shuffle", filled = false, onClick = onShuffle, modifier = m, interactionSource = s) },
+)

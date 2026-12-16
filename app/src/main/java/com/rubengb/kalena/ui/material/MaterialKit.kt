@@ -57,9 +57,9 @@ val EmphasizedAccelerate = CubicBezierEasing(0.3f, 0f, 0.8f, 0.15f)
  * in secondary-container.
  */
 @Composable
-fun MaterialButton(text: String, icon: String?, filled: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier, height: androidx.compose.ui.unit.Dp = 56.dp, iconFill: Boolean = false, sides: androidx.compose.ui.unit.Dp = 24.dp, enabled: Boolean = true) {
+fun MaterialButton(text: String, icon: String?, filled: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier, height: androidx.compose.ui.unit.Dp = 56.dp, iconFill: Boolean = false, sides: androidx.compose.ui.unit.Dp = 24.dp, enabled: Boolean = true, interactionSource: MutableInteractionSource? = null) {
     val scheme = MaterialTheme.colorScheme
-    val press = remember { MutableInteractionSource() }
+    val press = interactionSource ?: remember { MutableInteractionSource() }
     val pressed by press.collectIsPressedAsState()
     val corner by animateDpAsState(if (pressed) 12.dp else height / 2, tween(250, easing = StandardEasing), label = "btnCorner")
     // Not available: Material's disabled button (on-surface at 12 % with its words at 38 %).
@@ -209,3 +209,41 @@ val LocalExpandPlayer = androidx.compose.runtime.staticCompositionLocalOf<() -> 
 fun centredSide(width: androidx.compose.ui.unit.Dp, max: androidx.compose.ui.unit.Dp = 720.dp): androidx.compose.ui.unit.Dp =
     maxOf(16.dp, (width - max) / 2)
 
+
+
+/**
+ * One button of an [ActionGroup]: [content] draws it with the given press source and modifier (the
+ * group's: it widens the pressed one); [label] and [icon] name it in the group's «more» menu when
+ * the row has no room for it.
+ */
+class GroupButton(val label: String, val icon: String, val onClick: () -> Unit, val content: @Composable (MutableInteractionSource, Modifier) -> Unit)
+
+/**
+ * Material 3 Expressive's button group (Rubén, 16-dic: «quiero los elementos Material nuevos»):
+ * the pressed button widens and its neighbours make room, as in Android 16. Does what the row of
+ * buttons did; only how it moves changes.
+ */
+@Composable
+fun ActionGroup(buttons: List<GroupButton>, modifier: Modifier = Modifier, space: androidx.compose.ui.unit.Dp = 8.dp) {
+    androidx.compose.material3.ButtonGroup(
+        overflowIndicator = { menu ->
+            androidx.compose.material3.FilledTonalIconButton(onClick = { if (menu.isShowing) menu.dismiss() else menu.show() }) { MSym("more_vert") }
+        },
+        modifier = modifier,
+        horizontalArrangement = Arrangement.spacedBy(space, Alignment.CenterHorizontally),
+    ) {
+        for (b in buttons) customItem(
+            buttonGroupContent = {
+                val source = remember { MutableInteractionSource() }
+                b.content(source, Modifier.animateWidth(source))
+            },
+            menuContent = { menu ->
+                androidx.compose.material3.DropdownMenuItem(
+                    text = { androidx.compose.material3.Text(b.label) },
+                    leadingIcon = { MSym(b.icon) },
+                    onClick = { menu.dismiss(); b.onClick() },
+                )
+            },
+        )
+    }
+}
