@@ -7,7 +7,7 @@
         { "type": "novedad", "text": "Material: las piezas nuevas de Material de Android 16 (Material 3 Expressive). Lo que carga es el indicador nuevo de Google, una forma que va cambiando, también al bajar para actualizar una página" },
         { "type": "novedad", "text": "Material: las barras de progreso son onduladas (descargas, actualizaciones de Kalena, los 10 segundos de Identificar, mejorar letras)" },
         { "type": "novedad", "text": "Material: Reproducir y Aleatorio (álbumes y playlists) y Aleatorio, Reproducir y Mezcla (artistas) van en grupo: el botón que pulsas se ensancha con un pequeño rebote y los otros se apartan, sin cortarse nunca su texto" },
-        { "type": "novedad", "text": "Material: en el reproductor, Aleatorio y Repetir cambian de forma al encenderse (de redondo a cuadrado redondeado)" },
+        { "type": "novedad", "text": "Material: los botones de abajo del reproductor (aleatorio, Kalena Connect, cola y repetir; temporizador y Connect en la radio) van unidos en fila, como los de Google: el encendido se pinta del color principal y se redondea entero" },
         { "type": "novedad", "text": "Material: los menús de los tres puntos son los nuevos de Google: las opciones van en bloques (escuchar, guardar, ir a, editar) y la opción elegida de un orden se marca con una píldora de color" },
         { "type": "mejora", "text": "Material: las piezas de Google se mueven con el efecto muelle de Android 16 (con «Reducir movimiento», sin él)" },
         { "type": "cambio", "text": "«Calidad de audio» sale del menú de los tres puntos del reproductor (Material y Galaxy): se abre tocando la etiqueta de calidad de la canción" },

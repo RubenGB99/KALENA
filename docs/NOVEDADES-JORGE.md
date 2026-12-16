@@ -13,8 +13,8 @@ versión y lo que cambia, sin detalles técnicos.
 
 ### 3.7.0 — Las piezas nuevas de Material de Android 16 (16-dic)
 - Solo en Material (es aspecto, Galaxy no cambia): lo que carga es la forma que cambia de Google, las barras de
-  progreso son onduladas, Reproducir/Aleatorio van en grupo (el que pulsas se ensancha), aleatorio y repetir del
-  reproductor cambian de forma al encenderse y los menús ⋮ van por bloques.
+  progreso son onduladas, Reproducir/Aleatorio van en grupo (el que pulsas se ensancha), los botones de abajo del
+  reproductor van unidos en fila como los de Google y los menús ⋮ van por bloques.
 - **Galaxy también:** «Calidad de audio» sale del menú ⋮ del reproductor (lo pidió Rubén; por tu norma de que lo que
   se quita va a los dos estilos). La calidad se sigue abriendo tocando la etiqueta de calidad. Si en Galaxy la
   quieres en el menú, dilo y se vuelve a poner.

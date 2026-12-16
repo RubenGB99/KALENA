@@ -336,8 +336,13 @@ Rubén, 16-dic: «quiero los elementos Material nuevos y que sustituyan a los an
   aprieta a los demás por debajo de su ancho intrínseco: el `ButtonGroup` de Google cortaba «Aleatorio» en «Alea»
   (capturas `expresivo_pulsar_*`). El muelle de vuelta no baja de 0 (si no, el texto encogía). En álbum, playlist
   (dos variantes) y artista; `MaterialButton`, `RoundButton` y `PlayBig` aceptan `interactionSource`.
-- `ExtraButton` (aleatorio, repetir…): el fondo encendido es un cuadrado redondeado (esquinas 14 dp; 24 apagado;
-  10 al pulsar) que crece desde el centro, con el muelle de antes; las animaciones del icono no cambian.
+- Fila de abajo del reproductor (aleatorio, Connect, cola, repetir; en la radio temporizador y Connect): `ConnectedRow`
+  + `ExtraButton(segment = …)` → `ConnectedExtra` (Rubén eligió la opción A, «unidos», frente a la barra flotante, y
+  los colores de Google, 16-dic): botones de 48 dp, 2 dp entre ellos, como mucho 360 de ancho y centrados; esquinas
+  de fuera 24, de dentro 8 (4 al pulsar, 24 encendido, con `motionScheme.fastSpatialSpec`); apagado
+  `surfaceContainer`/`onSurfaceVariant`, encendido `primary`/`onPrimary` (los de `ToggleButtonDefaults`). Los iconos
+  conservan sus movimientos. `ExtraButton` sin `segment` (redondo, encendido en cuadrado redondeado de 14) queda para
+  otros usos. Capturas: `PlayerExtrasShots` / `PlayerExtrasTabletShots`.
 - `MaterialMenu`: las entradas en grupos (`menuGroups`: escuchar / guardar / ir a / editar, por icono; «Quitar
   descarga» con guardar; un menú con opción marcada, un solo grupo), cada grupo con `MenuDefaults.groupShape`,
   separados `MenuDefaults.GroupSpacing`, cada entrada `MenuDefaults.itemShape`; la marcada en

@@ -13,13 +13,12 @@ import org.junit.Test
 
 /**
  * The player's row of buttons (aleatorio, Kalena Connect, cola, repetir), Rubén, 16-dic: «¿cómo
- * quedarían cada una de esas 2 opciones?»: joined (A) and in a floating toolbar (B), shuffle on and
+ * quedarían cada una de esas 2 opciones?»; he chose A, joined, in Google's colours): shuffle on and
  * «repetir una» on, the phone and the tablet.
  */
 open class PlayerExtrasShots : MaterialShots() {
-    private fun render(name: String, floating: Boolean) {
+    private fun render(name: String) {
         assumeTrue(System.getProperty("shots") != null)
-        PlayerExtrasLook.floating = floating
         val f = com.rubengb.kalena.player.PlayerConnection::class.java.getDeclaredField("_state").apply { isAccessible = true }
         @Suppress("UNCHECKED_CAST")
         val flow = f.get(container.player) as kotlinx.coroutines.flow.MutableStateFlow<com.rubengb.kalena.player.PlayerUiState>
@@ -37,11 +36,9 @@ open class PlayerExtrasShots : MaterialShots() {
         }
         repeat(20) { compose.mainClock.advanceTimeBy(100) }
         shot(name + if (tablet) "_tab" else "")
-        PlayerExtrasLook.floating = false
     }
 
-    @Test fun joined() = render("botones_a_unidos", false)
-    @Test fun floating() = render("botones_b_flotante", true)
+    @Test fun joined() = render("botones_unidos")
 }
 
 class PlayerExtrasTabletShots : PlayerExtrasShots() { override val tablet = true }

@@ -166,7 +166,7 @@ fun MaterialExtras(
     val outLabel = controlling?.name ?: com.rubengb.kalena.ui.player.outputLabel(diagnostics.device?.kind, diagnostics.device?.name)
     androidx.compose.foundation.layout.Column(modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
     // Material 3 Expressive's connected buttons (Rubén, 16-dic: «que no quede nada sin cambiar al
-    // nuevo Material»): the row's buttons joined, 2 apart, tonal, the ends of the row round.
+    // nuevo Material»; he chose A, «unidos», on 16-dic): the row's buttons joined, 2 apart, the ends of the row round.
     val extras = buildList<@Composable (Segment?, Modifier) -> Unit> {
         if (showShuffleRepeat) add { seg, m -> ExtraButton("shuffle", if (state.shuffle) "Desactivar aleatorio" else "Aleatorio", state.shuffle, ExtraMotion.SHUFFLE, m, seg, onShuffle) }
         add { seg, m -> ExtraButton("speaker_group", "Kalena Connect", controlling != null, onClick = onOutput, modifier = m, segment = seg) }
@@ -181,7 +181,7 @@ fun MaterialExtras(
             )
         }
     }
-    if (PlayerExtrasLook.floating) FloatingExtras(extras) else ConnectedRow(extras)
+    ConnectedRow(extras)
     if (settings.showOutputChip || controlling != null) {
         val scheme = MaterialTheme.colorScheme
         val text = if (controlling != null) "Sonando en $outLabel" else outLabel
@@ -314,7 +314,7 @@ fun ConnectedRow(buttons: List<@Composable (Segment?, Modifier) -> Unit>, modifi
 }
 
 /**
- * One button of a [ConnectedRow]: tonal (secondary-container) off, primary on; its outer corners
+ * One button of a [ConnectedRow]: surface-container off, primary on (Google's toggle button); its outer corners
  * round (24), its inner ones 8, 4 under the finger and round all over when on — Google's connected
  * toggle buttons. The icon keeps its motions (shuffle's shake, repeat's lap).
  */
@@ -333,8 +333,10 @@ private fun ConnectedExtra(
         topStart = (if (leftOuter) 24f else inner).dp, bottomStart = (if (leftOuter) 24f else inner).dp,
         topEnd = (if (rightOuter) 24f else inner).dp, bottomEnd = (if (rightOuter) 24f else inner).dp,
     )
-    val bg by animateColorAsState(if (on) scheme.primary else scheme.secondaryContainer, label = "segBg")
-    val fg by animateColorAsState(if (on) scheme.onPrimary else scheme.onSecondaryContainer, label = "segFg")
+    // Google's toggle button colours (Rubén, 16-dic: «sí», as Google): off surface-container with
+    // on-surface-variant, on primary with on-primary.
+    val bg by animateColorAsState(if (on) scheme.primary else scheme.surfaceContainer, label = "segBg")
+    val fg by animateColorAsState(if (on) scheme.onPrimary else scheme.onSurfaceVariant, label = "segFg")
     // Shuffle's shake and repeat's lap, as [ExtraButton]'s.
     val lap = remember { androidx.compose.animation.core.Animatable(0f) }
     val shake = remember { androidx.compose.animation.core.Animatable(0f) }
@@ -381,31 +383,3 @@ private fun ConnectedExtra(
     }
 }
 
-
-/** Which of the two proposals of 16-dic the player's row of buttons shows (the shots draw both). */
-internal object PlayerExtrasLook { var floating = false }
-
-/**
- * Proposal B (16-dic): the row's buttons in Material 3 Expressive's floating toolbar, a pill of
- * surface-container-highest 64 high with a soft shadow; each button as [ExtraButton] (its own
- * rounded square when on).
- */
-@Composable
-private fun FloatingExtras(buttons: List<@Composable (Segment?, Modifier) -> Unit>) {
-    val scheme = MaterialTheme.colorScheme
-    Row(
-        Modifier
-            .fillMaxWidth()
-            .wrapContentWidth(Alignment.CenterHorizontally)
-            .shadow(3.dp, RoundedCornerShape(32.dp))
-            .clip(RoundedCornerShape(32.dp))
-            .background(scheme.surfaceContainerHighest)
-            .height(64.dp)
-            .padding(horizontal = 8.dp),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        // (Each drawn as the round one: no segment.)
-        buttons.forEach { b -> b(null, Modifier) }
-    }
-}
