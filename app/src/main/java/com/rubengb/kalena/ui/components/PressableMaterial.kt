@@ -155,7 +155,7 @@ fun FilterChip(
     interactionSource: MutableInteractionSource? = null,
 ) {
     val source = sourceOr(interactionSource)
-    androidx.compose.material3.FilterChip(selected, onClick, label, modifier.sinks(source), enabled, leadingIcon, trailingIcon, shape, colors, elevation, border, source)
+    androidx.compose.material3.FilterChip(selected = selected, onClick = onClick, label = label, modifier = modifier.sinks(source), enabled = enabled, leadingIcon = leadingIcon, trailingIcon = trailingIcon, shape = shape, colors = colors, elevation = elevation, border = border, interactionSource = source)
 }
 
 @Composable
