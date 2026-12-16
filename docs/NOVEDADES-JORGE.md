@@ -18,8 +18,9 @@ versión y lo que cambia, sin detalles técnicos.
 ### 3.6.95 — Duetos en la letra (15-dic)
 - En las canciones a dos voces (por ejemplo «Señorita»), las líneas del cantante principal salen a la izquierda y las de los demás a la derecha,
   como en Apple Music. Lo dicen las propias letras de Apple Music; las canciones de un solo cantante no cambian.
-  En Material y en Galaxy. **Jorge: en Galaxy cambia el aspecto de esas líneas; ¿le das el OK?** (si no, se
-  deja solo en Material).
+  En Material y en Galaxy: saber qué cantante canta cada frase es una función, no solo aspecto, y por tu norma
+  del 18-nov («si se añade algo que no tenga que ver con el aspecto se aplica en ambos estilos») va a los dos.
+  Salió publicada el 16-dic con el OK de Rubén. Si en Galaxy prefieres otra forma de verlo, dilo y se cambia.
 
 ### 3.6.92 — Repaso de lo de Rubén (15-dic)
 - Página de artista de Material: el nombre y la canción que suena se leen siempre; el color de Apple va en
