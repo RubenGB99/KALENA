@@ -957,6 +957,8 @@ private fun SongTitle(state: PlayerUiState, song: Song, radio: Boolean) {
     // (measured, 12-nov: for 150 ms «Leak It» and «Caught Up» were both there, «LeaCaught Up»).
     // And the change from the same frame as the song's (that frame had no title at all).
     val p = remember { Animatable(1f) }
+    // The slide on Material 3 Expressive's spatial spring (Rubén, 17-dic); the fades stay on [p].
+    val move = remember { Animatable(1f) }
     var starting by remember { mutableStateOf(false) }
     val reduce = com.rubengb.kalena.ui.theme.Sonora.visual.reduceMotion
     if (song.id == shown.id && song.title == shown.title) { if (song != shown) shown = song }
@@ -970,12 +972,14 @@ private fun SongTitle(state: PlayerUiState, song: Song, radio: Boolean) {
     LaunchedEffect(shown.id, shown.title) {
         if (!starting) return@LaunchedEffect
         p.snapTo(0f)
+        move.snapTo(0f)
         starting = false
+        launch { move.animateTo(1f, com.rubengb.kalena.ui.theme.Expressive.spatial()) }
         p.animateTo(1f, tween(300, easing = androidx.compose.animation.core.LinearEasing))
         old = null
     }
     val at = { if (starting) 0f else p.value }
-    val slide = { androidx.compose.animation.core.FastOutSlowInEasing.transform(at()) }
+    val slide = { if (starting) 0f else move.value }
     val outAlpha = { 1f - androidx.compose.animation.core.FastOutLinearInEasing.transform((at() / 0.3f).coerceIn(0f, 1f)) }
     val inAlpha = { androidx.compose.animation.core.LinearOutSlowInEasing.transform(((at() - 0.3f) / 0.7f).coerceIn(0f, 1f)) }
     val fav = rememberIsFavorite(shown.id, shown.isFavorite)

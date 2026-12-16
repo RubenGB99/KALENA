@@ -1393,6 +1393,15 @@ private fun AppNavHost(nav: NavHostController, navigator: AppNavigator, layout: 
     val mLitPopIn: EnterTransition = fadeIn(tween(230, delayMillis = 90, easing = backCurve)) + androidx.compose.animation.scaleIn(tween(320, easing = backCurve), initialScale = 0.96f)
     val mLitPopOut: ExitTransition = fadeOut(tween(90, easing = androidx.compose.animation.core.LinearEasing)) + androidx.compose.animation.scaleOut(tween(320, easing = backCurve), targetScale = 0.9f) +
         slideOutHorizontally(tween(320, easing = backCurve)) { it / 12 }
+    // Back with the arrow or the button (not the gesture, which follows the finger): Rubén, 17-dic,
+    // «se puede cambiar a Material y quedará mejor?». What moves goes on Material 3 Expressive's
+    // spatial spring; the fades keep their times (never two pages legible at once).
+    val mPopInSpring: EnterTransition = fadeIn(tween(320, easing = backCurve), initialAlpha = 0.5f) + androidx.compose.animation.scaleIn(com.rubengb.kalena.ui.theme.Expressive.spatial(), initialScale = 0.96f)
+    val mPopOutSpring: ExitTransition = fadeOut(tween(200, easing = backCurve)) + androidx.compose.animation.scaleOut(com.rubengb.kalena.ui.theme.Expressive.spatial(), targetScale = 0.9f) +
+        slideOutHorizontally(com.rubengb.kalena.ui.theme.Expressive.offset()) { it / 12 }
+    val mLitPopInSpring: EnterTransition = fadeIn(tween(230, delayMillis = 90, easing = backCurve)) + androidx.compose.animation.scaleIn(com.rubengb.kalena.ui.theme.Expressive.spatial(), initialScale = 0.96f)
+    val mLitPopOutSpring: ExitTransition = fadeOut(tween(90, easing = androidx.compose.animation.core.LinearEasing)) + androidx.compose.animation.scaleOut(com.rubengb.kalena.ui.theme.Expressive.spatial(), targetScale = 0.9f) +
+        slideOutHorizontally(com.rubengb.kalena.ui.theme.Expressive.offset()) { it / 12 }
     fun lit(dest: androidx.navigation.NavDestination) = mat && (dest.hasRoute(HomeRoute::class) || dest.hasRoute(SearchRoute::class) ||
         dest.hasRoute(LibraryRoute::class) || dest.hasRoute(ProfileRoute::class) || dest.hasRoute(RadioRoute::class) ||
         dest.hasRoute(SongsRoute::class) || dest.hasRoute(AlbumsRoute::class) || dest.hasRoute(ArtistsRoute::class) || dest.hasRoute(PlaylistsRoute::class))
@@ -1447,7 +1456,9 @@ private fun AppNavHost(nav: NavHostController, navigator: AppNavigator, layout: 
     fun gOut(e: ExitTransition) = if (dissolve) dissolveHold else e
     fun gPopIn(e: EnterTransition) = if (dissolve) dissolveUnder else e
     fun gPopOut(e: ExitTransition) = if (dissolve) dissolveOut else e
-    val popEnter: androidx.compose.animation.AnimatedContentTransitionScope<androidx.navigation.NavBackStackEntry>.() -> EnterTransition = {
+    fun popEnterOf(spring: Boolean): androidx.compose.animation.AnimatedContentTransitionScope<androidx.navigation.NavBackStackEntry>.() -> EnterTransition = {
+        val mPopIn = if (spring) mPopInSpring else mPopIn
+        val mLitPopIn = if (spring) mLitPopInSpring else mLitPopIn
         when {
             reduceMotion -> simpleIn
             lit(initialState.destination) && lit(targetState.destination) -> mLitPopIn
@@ -1459,7 +1470,9 @@ private fun AppNavHost(nav: NavHostController, navigator: AppNavigator, layout: 
             else -> if (mat) mPopIn else gPopIn(popIn)
         }
     }
-    val popExit: androidx.compose.animation.AnimatedContentTransitionScope<androidx.navigation.NavBackStackEntry>.() -> ExitTransition = {
+    fun popExitOf(spring: Boolean): androidx.compose.animation.AnimatedContentTransitionScope<androidx.navigation.NavBackStackEntry>.() -> ExitTransition = {
+        val mPopOut = if (spring) mPopOutSpring else mPopOut
+        val mLitPopOut = if (spring) mLitPopOutSpring else mLitPopOut
         when {
             reduceMotion -> simpleOut
             lit(initialState.destination) && lit(targetState.destination) -> mLitPopOut
@@ -1470,6 +1483,8 @@ private fun AppNavHost(nav: NavHostController, navigator: AppNavigator, layout: 
             else -> if (mat) mPopOut else gPopOut(popOut)
         }
     }
+    val popEnter = popEnterOf(spring = false)
+    val popExit = popExitOf(spring = false)
     val startSettings = LocalAppContainer.current.settings.current
     CompositionLocalProvider(LocalArtSpots provides cardTransform) {
     // The new Material's light behind the tabs (see [screen]'s lit): the colours of what plays, still.
@@ -1500,8 +1515,8 @@ private fun AppNavHost(nav: NavHostController, navigator: AppNavigator, layout: 
                 else -> if (mat) mPushOut else gOut(pushOut)
             }
         },
-        popEnterTransition = popEnter,
-        popExitTransition = popExit,
+        popEnterTransition = popEnterOf(spring = true),
+        popExitTransition = popExitOf(spring = true),
         // The back gesture plays the same pops, following the finger (Jorge, 4-nov, tablet: with
         // the defaults the page shrank to a window, stayed frozen and then vanished at once).
         predictivePopEnterTransition = { _ -> popEnter() },
