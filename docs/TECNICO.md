@@ -368,6 +368,11 @@ Rubén, 16-dic: «quiero los elementos Material nuevos y que sustituyan a los an
     muelle haría el 90 % del camino con el primer cuarto del gesto, medido en `CardBackShots`); el título del
     reproductor al cambiar de canción (eje compartido: nunca dos títulos a la vez); el progreso de la canción y de las
     descargas, el karaoke y lo que late o gira en bucle (son tiempo, no movimiento). Galaxy y Kalena, igual que antes.
+  - Después (Rubén, 17-dic, «ponlo como el nuevo Material original lo que se pueda poner»): volver atrás con la
+    flecha o el botón (`popEnterTransition`/`popExitTransition`, no el gesto, que usa `predictivePop*`) con
+    `spatial` en lo que se mueve; el título del reproductor al cambiar de canción desliza con `spatial` (los
+    fundidos siguen en `p`). El gesto de atrás lo termina la librería de navegación (2.10.2) a ritmo fijo al
+    soltar, como Google; no se toca.
   - `AppAuditShots.menuEntryCloses` pulsa «Añadir a una playlist» (con «Añadir a la cola» Robolectric enlazaba el
     servicio de reproducción sin componente y fallaba, también antes de este cambio).
   - Comprobado: `AppAuditShots` (10), `AppAuditTabletShots` (11), `PlayerAuditShots` y `PlayerAuditTabletShots`
