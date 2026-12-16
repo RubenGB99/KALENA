@@ -429,7 +429,8 @@ fun MaterialPlayerScreen(
         song,
         extra = listOf(
             MenuEntry("bedtime", com.rubengb.kalena.ui.player.sleepTimerLabel(sleep).replace("Temporizador de apagado", "Temporizador"), checked = sleep != null) { showTimer = true },
-            MenuEntry("high_quality", "Calidad de audio") { showQuality = true },
+            // No «Calidad de audio» here (Rubén, 16-dic: «quita lo de Calidad de audio del menú ese»):
+            // the quality's tag under the bar opens it.
         ),
     )
     if (!radio) songMenu.dialogs()

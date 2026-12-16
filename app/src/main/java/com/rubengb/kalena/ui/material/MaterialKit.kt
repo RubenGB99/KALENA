@@ -231,16 +231,16 @@ private fun menuKind(icon: String): Int = when (icon) {
 }
 
 /**
- * [entries] in groups: a new group where the kind changes ([menuKind]), keeping their order. A menu
- * where every entry is of one kind (an order to choose) is one group. «Quitar descarga» goes with
- * what you keep.
+ * [entries] in groups: a new group where the kind changes ([menuKind]), keeping their order. «Quitar descarga» goes with
+ * what you keep. An order to choose (its icons none of these) is one group; an entry that is on
+ * (the timer) stays in its own.
  */
 internal fun menuGroups(entries: List<MenuEntry>): List<List<MenuEntry>> {
     fun kind(e: MenuEntry) = if (e.icon == "delete" && e.label.contains("descarga", ignoreCase = true)) 1 else menuKind(e.icon)
     val out = ArrayList<MutableList<MenuEntry>>()
     var last = -1
     for (e in entries) {
-        val k = if (entries.any { it.checked }) 0 else kind(e)
+        val k = kind(e)
         if (out.isEmpty() || k != last) out += ArrayList<MenuEntry>()
         out.last() += e
         last = k

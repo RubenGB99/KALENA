@@ -124,8 +124,11 @@ class ExpressivePiecesShots : MaterialShots() {
         )
         val g = menuGroups(e)
         assertTrue("groups: ${g.map { it.map { x -> x.label } }}", g.map { it.map { x -> x.label } } == listOf(listOf("a", "b"), listOf("c", "Quitar descarga"), listOf("d"), listOf("e", "f")))
-        val sort = menuGroups(listOf(MenuEntry("x", "1", checked = true) {}, MenuEntry("album", "2") {}))
+        // An order: one group. The player's menu with the timer on: the timer apart, the rest as ever.
+        val sort = menuGroups(listOf(MenuEntry("sort_by_alpha", "1") {}, MenuEntry("schedule", "2", checked = true) {}, MenuEntry("calendar_month", "3") {}))
         assertTrue(sort.size == 1)
+        val timer = menuGroups(listOf(MenuEntry("bedtime", "t", checked = true) {}, MenuEntry("playlist_play", "a") {}, MenuEntry("favorite", "c") {}))
+        assertTrue("timer: ${timer.map { it.size }}", timer.map { it.size } == listOf(1, 1, 1))
         assertTrue(g.flatten() == e)
     }
 }

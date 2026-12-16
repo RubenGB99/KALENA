@@ -15,6 +15,9 @@ versión y lo que cambia, sin detalles técnicos.
 - Solo en Material (es aspecto, Galaxy no cambia): lo que carga es la forma que cambia de Google, las barras de
   progreso son onduladas, Reproducir/Aleatorio van en grupo (el que pulsas se ensancha), aleatorio y repetir del
   reproductor cambian de forma al encenderse y los menús ⋮ van por bloques.
+- **Galaxy también:** «Calidad de audio» sale del menú ⋮ del reproductor (lo pidió Rubén; por tu norma de que lo que
+  se quita va a los dos estilos). La calidad se sigue abriendo tocando la etiqueta de calidad. Si en Galaxy la
+  quieres en el menú, dilo y se vuelve a poner.
 
 ### 3.6.96 — El gesto de atrás en artistas (16-dic)
 - Material: en artistas sin foto propia en Jellyfin (la foto la busca Kalena por el nombre), al hacer el gesto de atrás

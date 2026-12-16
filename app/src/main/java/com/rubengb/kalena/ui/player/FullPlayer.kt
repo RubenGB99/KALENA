@@ -78,7 +78,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.HighQuality
 import androidx.compose.material.icons.rounded.Timer
 import androidx.compose.material.icons.rounded.PushPin
 import androidx.compose.material.icons.rounded.OpenInFull
@@ -232,8 +231,9 @@ fun FullPlayer(
     if (showActions && song.isRadio) RadioActionsSheet(song, onDismiss = { showActions = false }, onTimer = { showActions = false; showTimer = true })
     else if (showActions) SongActionsSheet(
         song, onDismiss = { showActions = false },
-        // «Calidad de audio» too (3.3.0, as Material's ⋮): the sheet with the file's details.
-        extraActions = sleepTimerActions { showTimer = true } + com.rubengb.kalena.ui.components.ExtraSongAction("Calidad de audio", androidx.compose.material.icons.Icons.Rounded.HighQuality) { showQuality = true },
+        // No «Calidad de audio» here since 3.7.0 (Rubén, 16-dic, «quita lo de Calidad de audio del menú
+        // ese»; in both styles, Jorge's rule of 18-nov): the quality in the header and under the title open it.
+        extraActions = sleepTimerActions { showTimer = true },
         quality = menuQuality,
     )
     if (showTimer) SleepTimerDialog(onDismiss = { showTimer = false })
