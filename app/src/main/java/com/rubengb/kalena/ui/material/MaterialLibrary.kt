@@ -664,7 +664,7 @@ fun MaterialLibraryScreen(
                             more = false,
                             tint = if (p.playlist == null) FAVORITES_TINT else rememberCardTint(p.playlist.artwork, p.playlist.localCoverPath, 0.70f),
                         ) {
-                            MaterialMenu(menu, { menu = false }, listOfNotNull(
+                            MaterialMenu(menu, { menu = false }, look = MenuLook.GROUPED, entries = listOfNotNull(
                                 MenuEntry(if (pinned) "keep_off" else "push_pin", if (pinned) "Desfijar" else "Fijar arriba") { togglePin(pinOf("playlist", p.id, p.name, p.playlist?.artwork, p.playlist?.localCoverPath)) },
                                 MenuEntry("play_arrow", "Reproducir") { playPlaylist(p.id, p.name) },
                                 if (p.id == FAVORITES_ID) null else MenuEntry(if (down) "delete" else "download", if (down) "Quitar descarga" else "Descargar") { toggleDownload(OfflineCollection.Type.PLAYLIST, p.id, p.name, null, p.playlist?.artwork) },
@@ -841,7 +841,7 @@ private fun AlbumCell(
         onMore = { menu = true },
         tint = rememberCardTint(art, local, 0.70f),
     ) {
-        MaterialMenu(menu, { menu = false }, listOf(
+        MaterialMenu(menu, { menu = false }, look = MenuLook.GROUPED, entries = listOf(
             MenuEntry(if (pinned) "keep_off" else "push_pin", if (pinned) "Desfijar" else "Fijar arriba") { togglePin(pinOf("album", id, title, art, local)) },
             MenuEntry("play_arrow", "Reproducir") { play(id, title) },
             MenuEntry(if (downloaded) "delete" else "download", if (downloaded) "Quitar descarga" else "Descargar") { toggleDownload(OfflineCollection.Type.ALBUM, id, title, subtitle, art) },

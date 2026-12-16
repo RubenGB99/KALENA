@@ -415,7 +415,7 @@ fun MaterialLyricsFull(
                 if (menu.isNotEmpty()) Box {
                     var open by remember { mutableStateOf(false) }
                     IconButton48("more_vert", "Más opciones", tint = Color.White) { open = true }
-                    MaterialMenu(open, { open = false }, menu)
+                    MaterialMenu(open, { open = false }, menu, look = MenuLook.GROUPED)
                 }
                 Box(
                     Modifier.size(48.dp).clip(CircleShape).clickable(role = Role.Button, onClickLabel = "Cerrar la letra", onClick = close),

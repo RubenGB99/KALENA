@@ -360,6 +360,18 @@ Rubén, 16-dic: «quiero los elementos Material nuevos y que sustituyan a los an
   16 dp de esquina. `ActionGroup`: anchos nunca negativos y `placeRelative`. Barras de Identificar y Mejorar letras
   sin el punto final en Galaxy/Kalena (`LineProgress(stopDot = false)`, como estaban). Inicio con el indicador nuevo
   al bajar para actualizar (`HomeScreen`, que Material también usa).
+- Menús y Ajustes sin nada repetido y ordenados (Rubén, 16-dic: «que no haya opciones ni nada duplicado» y «ordena
+  los menús y ajustes para que tengan sentido y las explicaciones… breve y clara»):
+  - `menuOrder`: un mismo orden en todos los menús por bloques (escuchar → guardar → ir a → cambiar → temporizador);
+    `GROUPED` también en los menús de álbum, playlist, artista, letra y pulsación larga de Biblioteca.
+  - Fuera lo repetido: «Me gusta» del ⋮ del reproductor si el corazón está junto al título (`heartShown`);
+    «Ir al artista» del ⋮ del álbum (lo abre el nombre bajo el título; Galaxy tampoco lo tenía); «Calidad de audio».
+    «Dónde aparece» con icono `devices` (va con los de cambiar).
+  - Ajustes: dos opciones se llamaban «Portadas animadas de Apple Music»; la de Biblioteca (la que las guarda) es
+    ahora «Guardar portadas animadas en Jellyfin». «Servidor» dentro de «Servidor» → «Nombre del servidor».
+    Explicaciones largas resumidas (lrc.red, Connect en el coche, barra compactada, registro del sonido, bit-perfect,
+    portadas animadas, paleta, mejorar letras, revisar la biblioteca, la nota de la barra de abajo…). Mismo texto
+    en `SettingsIndex` (el buscador).
 - Prueba `ExpressivePiecesShots` (piezas, menú, orden, pulsar el grupo, grupos del menú).
 
 ## 3.6.96 — El gesto de atrás en artistas sin foto propia (16-dic)

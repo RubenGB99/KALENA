@@ -18,6 +18,8 @@ versión y lo que cambia, sin detalles técnicos.
 - **Galaxy también:** «Calidad de audio» sale del menú ⋮ del reproductor (lo pidió Rubén; por tu norma de que lo que
   se quita va a los dos estilos). La calidad se sigue abriendo tocando la etiqueta de calidad. Si en Galaxy la
   quieres en el menú, dilo y se vuelve a poner.
+- **Ajustes (los dos estilos):** explicaciones más cortas, y dos opciones que se llamaban igual tienen nombre propio:
+  «Guardar portadas animadas en Jellyfin» (Biblioteca) y «Nombre del servidor» (Servidor).
 
 ### 3.6.96 — El gesto de atrás en artistas (16-dic)
 - Material: en artistas sin foto propia en Jellyfin (la foto la busca Kalena por el nombre), al hacer el gesto de atrás

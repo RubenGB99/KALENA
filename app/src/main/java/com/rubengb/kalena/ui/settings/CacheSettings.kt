@@ -127,7 +127,7 @@ fun CacheSettings(s: AppSettings, update: ((AppSettings) -> AppSettings) -> Unit
                     messenger.show(if (done) "Caché borrada: todo se vuelve a pedir a Jellyfin" else "No se ha podido borrar toda la caché")
                 }
             },
-            subtitle = "Portadas, fotos y datos se vuelven a pedir a Jellyfin. No toca descargas ni letras.",
+            subtitle = "Vuelve a pedir portadas, fotos y datos a Jellyfin. No toca descargas ni letras.",
         )
     }
 

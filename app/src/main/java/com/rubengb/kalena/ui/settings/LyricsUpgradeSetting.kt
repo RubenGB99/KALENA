@@ -77,7 +77,7 @@ internal fun LyricsUpgradeGroup(status: LyricsUpgrade.Status, container: () -> L
             SettingFocusTarget("Mejorar todas las letras") {
                 Line(
                     "Mejorar todas las letras",
-                    "Pone a cada canción la letra de lrc.red (por sílabas, si no palabra a palabra y si no por líneas) y la guarda en Jellyfin. Poco a poco y con Wi-Fi; las que edites a mano desde la 3.1.11 solo las cambia la de lrc.red por sílabas.",
+                    "Pone a cada canción la letra de lrc.red y la guarda en Jellyfin, poco a poco y con Wi-Fi. Las que editaste a mano solo cambian por una sincronizada por sílabas.",
                     onClick = if (material) null else begin,
                 )
             }

@@ -87,7 +87,7 @@ fun PaletteSetting(s: AppSettings, material: Boolean = false, update: ((AppSetti
     Column(Modifier.fillMaxWidth().padding(vertical = 12.dp)) {
         Text("Paleta de colores", style = MaterialTheme.typography.bodyLarge, color = Sonora.colors.textPrimary, modifier = Modifier.padding(horizontal = 16.dp))
         Text(
-            if (material) "Los colores de las pantallas sin portada propia (Inicio, Buscar, Biblioteca, Ajustes…). Los álbumes, artistas, playlists y el reproductor toman los de su imagen." else "Colores de acento, degradados y fondos animados.",
+            if (material) "El color de Inicio, Buscar, Biblioteca y Ajustes. Álbumes, artistas, playlists y el reproductor usan el de su imagen." else "Colores de acento, degradados y fondos animados.",
             style = MaterialTheme.typography.bodySmall,
             color = Sonora.colors.textSecondary,
             modifier = Modifier.padding(horizontal = 16.dp),
@@ -335,7 +335,7 @@ fun NavBarSetting(s: AppSettings, update: ((AppSettings) -> AppSettings) -> Unit
         if (i > 0) androidx.compose.material3.HorizontalDivider(color = Sonora.colors.divider)
         SettingClick("Posición ${i + 1} · página ${i / nav.PER_PAGE + 1}", section.label, onClick = { editing = i })
     }
-    SettingNote("Los cambios se ven al momento en la barra. Las posiciones 1 a 4 son la primera página y las 5 a 8 la segunda, que se ve deslizando los iconos de la barra; si las 5 a 8 están en «Nada», solo hay la primera. Con «Nada», esa posición queda vacía. Identificar canción puede estar en Buscar, como un botón arriba, o en la barra, en una de las posiciones. La app se abre en la primera sección (Identificar canción se abre siempre encima de otra). El perfil, con tu foto, está siempre al final. Si se pierde la conexión con Jellyfin, la barra muestra «Sin conexión», Radio y Perfil hasta que vuelva.")
+    SettingNote("Las posiciones 1 a 4 son la primera página de la barra y las 5 a 8 la segunda (se ve deslizando los iconos). «Nada» deja el hueco vacío. Kalena se abre en la primera sección y tu perfil va siempre al final.")
     if (whereIdentify) ChoiceDialog(
         title = "Identificar canción",
         options = listOf(true, false),

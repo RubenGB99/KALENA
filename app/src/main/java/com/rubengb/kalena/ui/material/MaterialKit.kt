@@ -162,7 +162,7 @@ fun MaterialMenu(open: Boolean, onDismiss: () -> Unit, entries: List<MenuEntry>,
         // cambian»): its entries in groups — what to listen to, what to keep, where to go, what to
         // edit — each a rounded block 2 apart, the ends of the menu rounder than the joins; the
         // chosen entry (an order) a pill in tertiary-container. Same entries, same order.
-        val groups = remember(entries, look) { if (look == MenuLook.GROUPED) menuGroups(entries) else listOf(entries) }
+        val groups = remember(entries, look) { if (look == MenuLook.GROUPED) menuGroups(menuOrder(entries)) else listOf(entries) }
         val pill = look == MenuLook.CHOICE
         Column(
             Modifier
@@ -234,13 +234,31 @@ fun MaterialMenu(open: Boolean, onDismiss: () -> Unit, entries: List<MenuEntry>,
  */
 enum class MenuLook { PLAIN, GROUPED, CHOICE }
 
-/** What a menu's entry is for, by its icon: to listen, to keep, to go somewhere, to change things. */
+/** What a menu's entry is for, by its icon: to listen, to keep, to go somewhere, to change things; the timer apart. */
 private fun menuKind(icon: String): Int = when (icon) {
     "play_arrow", "playlist_play", "queue_music", "playlist_add", "playlist_remove", "shuffle", "sensors" -> 0
     "favorite", "download", "push_pin", "keep_off" -> 1
     "album", "person" -> 2
-    "delete" -> 3
+    "bedtime" -> 4
     else -> 3
+}
+
+/**
+ * The order of a grouped menu (Rubén, 16-dic: «ordena los menús para que tengan sentido»), the same
+ * in every menu: to listen (play, next, queue, a playlist), to keep (favourite, download, pin), to go
+ * (album, artist), to change (edits, information; deleting last) and the timer. Entries of one rank
+ * keep their order.
+ */
+internal fun menuOrder(entries: List<MenuEntry>): List<MenuEntry> {
+    fun rank(e: MenuEntry): Int = when (e.icon) {
+        "play_arrow" -> 0; "shuffle" -> 1; "sensors" -> 2; "playlist_play" -> 3; "queue_music" -> 4; "playlist_add" -> 5; "playlist_remove" -> 6
+        "favorite" -> 10; "download" -> 11; "push_pin", "keep_off" -> 12
+        "album" -> 20; "person" -> 21
+        "delete" -> if (e.label.contains("descarga", ignoreCase = true)) 11 else 35
+        "bedtime" -> 40
+        else -> 30
+    }
+    return entries.sortedBy(::rank)
 }
 
 /**

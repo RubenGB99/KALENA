@@ -130,6 +130,16 @@ class ExpressivePiecesShots : MaterialShots() {
         val timer = menuGroups(listOf(MenuEntry("bedtime", "t", checked = true) {}, MenuEntry("playlist_play", "a") {}, MenuEntry("favorite", "c") {}))
         assertTrue("timer: ${timer.map { it.size }}", timer.map { it.size } == listOf(1, 1, 1))
         assertTrue(g.flatten() == e)
+        // An album's ⋮ as built (pin, download, playlist, favourite, queue, next, edit): to listen, to keep, to change.
+        val album = menuOrder(listOf(
+            MenuEntry("push_pin", "Fijar") {}, MenuEntry("download", "Descargar") {}, MenuEntry("playlist_add", "Playlist") {},
+            MenuEntry("favorite", "Favoritos") {}, MenuEntry("queue_music", "Cola") {}, MenuEntry("playlist_play", "A continuación") {},
+            MenuEntry("edit", "Editar") {},
+        ))
+        assertTrue("album: ${album.map { it.label }}", menuGroups(album).map { it.map { x -> x.label } } == listOf(listOf("A continuación", "Cola", "Playlist"), listOf("Favoritos", "Descargar", "Fijar"), listOf("Editar")))
+        // The player's: the timer last, on its own.
+        val player = menuOrder(listOf(MenuEntry("bedtime", "Temporizador") {}, MenuEntry("playlist_play", "a") {}, MenuEntry("info", "i") {}))
+        assertTrue(player.last().label == "Temporizador")
     }
 }
 

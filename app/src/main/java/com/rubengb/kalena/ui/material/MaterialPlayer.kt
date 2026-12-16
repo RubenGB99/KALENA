@@ -425,6 +425,8 @@ fun MaterialPlayerScreen(
     // 3.0.1: the ⋮ opens the prototype's menu (no more of the old sheet).
     // The timer's entry says how long is left when it is set, as Galaxy's (3.3.0).
     val sleep by container.sleepTimer.state.collectAsStateWithLifecycle()
+    // The heart beside the title (Ajustes → Reproductor → Botón de favorito): then «Me gusta» is not in ⋮.
+    val heartShown = com.rubengb.kalena.ui.theme.Sonora.visual.favorites && container.settings.settings.collectAsStateWithLifecycle().value.showFavoriteButton
     val songMenu = rememberSongMenu(
         song,
         extra = listOf(
@@ -519,7 +521,12 @@ fun MaterialPlayerScreen(
                 if (onToggleFull != null && !isFull()) Spacer(Modifier.width(48.dp))
                 Box {
                     IconButton48("more_vert", "Más opciones") { if (radio) showTimer = true else showActions = true }
-                    if (!radio) MaterialMenu(showActions, { showActions = false }, songMenu.entries, look = MenuLook.GROUPED)
+                    if (!radio) MaterialMenu(
+                        showActions, { showActions = false },
+                        // No «Me gusta» while the heart is beside the title (Rubén, 16-dic: nothing twice).
+                        songMenu.entries.filterNot { it.icon == "favorite" && heartShown },
+                        look = MenuLook.GROUPED,
+                    )
                 }
             }
             // Tablet's whole screen (wide): the cover on the left, the rest beside it, as the

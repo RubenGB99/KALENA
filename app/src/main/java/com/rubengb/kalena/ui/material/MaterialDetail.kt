@@ -358,7 +358,7 @@ fun MaterialCollectionPage(
         PageBar(onBack, scheme.onSurface, 0f) {
             if (menu.isNotEmpty()) Box {
                 BarIcon("more_vert", "Más opciones", scheme.onSurface, 0f, { menuOpen = true })
-                MaterialMenu(menuOpen, { menuOpen = false }, menu)
+                MaterialMenu(menuOpen, { menuOpen = false }, menu, look = MenuLook.GROUPED)
             }
         }
 
@@ -594,7 +594,7 @@ private fun CollectionSplit(
         PageBar(onBack, scheme.onSurface, 0f) {
             if (menu.isNotEmpty()) Box {
                 BarIcon("more_vert", "Más opciones", scheme.onSurface, 0f, { menuOpen = true })
-                MaterialMenu(menuOpen, { menuOpen = false }, menu)
+                MaterialMenu(menuOpen, { menuOpen = false }, menu, look = MenuLook.GROUPED)
             }
         }
     }
@@ -1012,7 +1012,7 @@ fun MaterialArtistPage(
                 )
                 if (menu.isNotEmpty()) Box {
                     BarIcon("more_vert", "Más opciones", Color.White, pill, { menuOpen = true })
-                    MaterialMenu(menuOpen, { menuOpen = false }, menu)
+                    MaterialMenu(menuOpen, { menuOpen = false }, menu, look = MenuLook.GROUPED)
                 }
             }
         }
