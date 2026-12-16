@@ -103,7 +103,7 @@ fun MaterialUpdatesScreen(contentPadding: PaddingValues) {
                     Row(Modifier.padding(top = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         if (newer != null) MaterialButton("Ver la versión ${newer.version}", "download", filled = true, onClick = { manager.present(newer) }, modifier = Modifier.weight(1f), height = 48.dp)
                         if (state is UpdateState.Checking) Box(Modifier.weight(1f).padding(vertical = 12.dp), contentAlignment = Alignment.Center) {
-                            CircularProgressIndicator(color = scheme.primary, strokeWidth = 3.dp, modifier = Modifier.size(24.dp))
+                            com.rubengb.kalena.ui.components.Spinner(color = scheme.primary, strokeWidth = 3.dp, modifier = Modifier.size(24.dp))
                         } else MaterialButton("Buscar", "refresh", filled = false, onClick = manager::checkNow, modifier = Modifier.weight(1f), height = 48.dp)
                     }
                 }
@@ -112,7 +112,7 @@ fun MaterialUpdatesScreen(contentPadding: PaddingValues) {
             val list = history
             if (list == null) item(key = "loading") {
                 Box(Modifier.fillMaxWidth().padding(32.dp), contentAlignment = Alignment.Center) {
-                    CircularProgressIndicator(color = scheme.primary, strokeWidth = 3.dp, modifier = Modifier.size(28.dp))
+                    com.rubengb.kalena.ui.components.Spinner(color = scheme.primary, strokeWidth = 3.dp, modifier = Modifier.size(28.dp))
                 }
             } else {
                 // (From the list itself: a value read out here would be the one before it loaded.)
@@ -277,7 +277,7 @@ fun MaterialUpdatePrompt(manager: com.rubengb.kalena.data.update.UpdateManager) 
                     }
                     item(key = "head") { MaterialSettingsHeading("Novedades") }
                     if (history == null) item(key = "loading") {
-                        Box(Modifier.fillMaxWidth().padding(24.dp), contentAlignment = Alignment.Center) { CircularProgressIndicator(color = scheme.primary, strokeWidth = 3.dp, modifier = Modifier.size(32.dp)) }
+                        Box(Modifier.fillMaxWidth().padding(24.dp), contentAlignment = Alignment.Center) { com.rubengb.kalena.ui.components.Spinner(color = scheme.primary, strokeWidth = 3.dp, modifier = Modifier.size(32.dp)) }
                     } else items(newer.ifEmpty { history.orEmpty().take(1) }, key = { it.version }) { v ->
                         VersionCard(v, latest = v.version == update.version, installed = false, initiallyOpen = v.version == update.version)
                     }
@@ -316,7 +316,7 @@ private fun MaterialInstallProgress(update: com.rubengb.kalena.data.update.AppUp
                 val target = if (state.total > 0) (state.bytes.toFloat() / state.total).coerceIn(0f, 1f) else 0f
                 val p by animateFloatAsState(target, tween(250), label = "updateRing")
                 Box(Modifier.size(180.dp), contentAlignment = Alignment.Center) {
-                    CircularProgressIndicator(progress = { p }, modifier = Modifier.fillMaxSize(), color = scheme.primary, trackColor = scheme.surfaceContainerHighest, strokeWidth = 10.dp)
+                    com.rubengb.kalena.ui.components.RingProgress(progress = { p }, modifier = Modifier.fillMaxSize(), color = scheme.primary, trackColor = scheme.surfaceContainerHighest, strokeWidth = 10.dp)
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
                         Text(if (state.total > 0) "${(target * 100).toInt()} %" else "…", style = MaterialTheme.typography.headlineMedium, color = scheme.onSurface)
                         fun mb(b: Long) = String.format(java.util.Locale("es", "ES"), "%.1f", b / 1_048_576.0)

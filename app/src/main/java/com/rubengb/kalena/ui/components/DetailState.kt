@@ -53,8 +53,11 @@ fun PullToRefresh(onRefresh: () -> Unit, refreshedWith: Any?, content: @androidx
             refreshing = false
         }
     }
+    val pull = androidx.compose.material3.pulltorefresh.rememberPullToRefreshState()
     androidx.compose.material3.pulltorefresh.PullToRefreshBox(
         isRefreshing = refreshing,
+        state = pull,
+        indicator = { RefreshIndicator(pull, refreshing) },
         onRefresh = {
             refreshing = true
             onRefresh()

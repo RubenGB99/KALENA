@@ -436,7 +436,7 @@ internal fun Timeline(
         if (history == null) {
             item(key = "loading") {
                 Box(Modifier.fillMaxWidth().padding(32.dp), contentAlignment = Alignment.Center) {
-                    CircularProgressIndicator(color = Sonora.colors.accent, strokeWidth = 2.5.dp, modifier = Modifier.size(26.dp))
+                    com.rubengb.kalena.ui.components.Spinner(color = Sonora.colors.accent, strokeWidth = 2.5.dp, modifier = Modifier.size(26.dp))
                 }
             }
         }

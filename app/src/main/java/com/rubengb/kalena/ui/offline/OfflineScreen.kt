@@ -116,7 +116,7 @@ fun OfflineScreen(contentPadding: PaddingValues) {
                         color = Sonora.colors.accent,
                     )
                     Spacer(Modifier.height(4.dp))
-                    LinearProgressIndicator(
+                    com.rubengb.kalena.ui.components.LineProgress(
                         progress = { progress.coerceIn(0f, 1f) },
                         modifier = Modifier.fillMaxWidth(),
                         color = Sonora.colors.accent,

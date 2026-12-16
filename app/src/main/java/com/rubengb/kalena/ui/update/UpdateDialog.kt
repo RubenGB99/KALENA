@@ -233,16 +233,16 @@ internal fun DownloadProgress(bytes: Long, total: Long, onCancel: () -> Unit) {
                 .padding(18.dp),
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                CircularProgressIndicator(color = colors.accent, strokeWidth = 2.5.dp, modifier = Modifier.size(22.dp))
+                com.rubengb.kalena.ui.components.Spinner(color = colors.accent, strokeWidth = 2.5.dp, modifier = Modifier.size(22.dp))
                 Spacer(Modifier.width(12.dp))
                 Text("Descargando…", style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold), color = colors.textPrimary)
             }
             Spacer(Modifier.height(14.dp))
-            LinearProgressIndicator(
+            com.rubengb.kalena.ui.components.LineProgress(
                 progress = { fraction },
                 color = colors.accent,
                 trackColor = colors.textPrimary.copy(alpha = 0.12f),
-                modifier = Modifier.fillMaxWidth().height(6.dp).clip(KalenaShapes.pill),
+                modifier = Modifier.fillMaxWidth().then(if (com.rubengb.kalena.ui.theme.Sonora.visual.material) Modifier else Modifier.height(6.dp).clip(KalenaShapes.pill)),
             )
             Spacer(Modifier.height(10.dp))
             Row {
@@ -278,7 +278,7 @@ internal fun Working(text: String) {
             .padding(18.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        CircularProgressIndicator(color = colors.accent, strokeWidth = 2.5.dp, modifier = Modifier.size(22.dp))
+        com.rubengb.kalena.ui.components.Spinner(color = colors.accent, strokeWidth = 2.5.dp, modifier = Modifier.size(22.dp))
         Spacer(Modifier.width(12.dp))
         Text(text, style = MaterialTheme.typography.bodyLarge, color = colors.textPrimary)
     }

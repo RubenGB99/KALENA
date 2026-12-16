@@ -77,7 +77,7 @@ fun RecapTestSheet(onDismiss: () -> Unit) {
             Spacer(Modifier.height(8.dp))
             val s = stats
             when {
-                loading -> CircularProgressIndicator(Modifier.padding(24.dp))
+                loading -> com.rubengb.kalena.ui.components.Spinner(Modifier.padding(24.dp))
                 s == null || s.isEmpty -> Text("Todavía no hay escuchas registradas en $year.", color = colors.textPrimary)
                 else -> RecapTestText(s)
             }

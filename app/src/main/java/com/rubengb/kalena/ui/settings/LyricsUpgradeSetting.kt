@@ -98,11 +98,10 @@ internal fun LyricsUpgradeGroup(status: LyricsUpgrade.Status, container: () -> L
         val p = if (counted) status.done.toFloat() / status.total else 0f
         val color = if (Sonora.visual.material) MaterialTheme.colorScheme.primary else Sonora.colors.accent
         val track = if (Sonora.visual.material) MaterialTheme.colorScheme.surfaceContainerHighest else Sonora.colors.textPrimary.copy(alpha = 0.12f)
-        LinearProgressIndicator(
+        com.rubengb.kalena.ui.components.LineProgress(
             progress = { p },
             color = color,
             trackColor = track,
-            drawStopIndicator = {},
             modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp).semantics { contentDescription = line },
         )
         Action(

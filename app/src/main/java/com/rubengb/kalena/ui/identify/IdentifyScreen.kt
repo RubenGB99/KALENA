@@ -666,12 +666,11 @@ private fun StateText(state: IdentifyUiState, wide: Boolean, onStart: () -> Unit
                     tween(150, easing = LinearEasing),
                     label = "listenProgress",
                 )
-                LinearProgressIndicator(
+                com.rubengb.kalena.ui.components.LineProgress(
                     progress = { progress },
-                    modifier = Modifier.width(220.dp).height(5.dp).clip(KalenaShapes.pill),
+                    modifier = Modifier.width(220.dp).then(if (com.rubengb.kalena.ui.theme.Sonora.visual.material) Modifier else Modifier.height(5.dp).clip(KalenaShapes.pill)),
                     color = Sonora.colors.accent,
                     trackColor = Sonora.colors.divider,
-                    drawStopIndicator = {},
                 )
                 Spacer(Modifier.height(22.dp))
                 CancelButton(onCancel)
@@ -679,8 +678,9 @@ private fun StateText(state: IdentifyUiState, wide: Boolean, onStart: () -> Unit
             IdentifyUiState.Identifying -> {
                 Status("Identificando…", "Un momento", big = wide)
                 Spacer(Modifier.height(18.dp))
-                LinearProgressIndicator(
-                    modifier = Modifier.width(220.dp).height(5.dp).clip(KalenaShapes.pill),
+                com.rubengb.kalena.ui.components.LineProgress(
+                    progress = null,
+                    modifier = Modifier.width(220.dp).then(if (com.rubengb.kalena.ui.theme.Sonora.visual.material) Modifier else Modifier.height(5.dp).clip(KalenaShapes.pill)),
                     color = Sonora.colors.accent,
                     trackColor = Sonora.colors.divider,
                 )
@@ -1005,7 +1005,7 @@ private fun InLibraryRow(song: Song, mine: MineActions) {
 @Composable
 private fun PreviewIcon(playing: Boolean, loading: Boolean, tint: Color = Sonora.colors.accent, described: Boolean = true) {
     when {
-        loading -> CircularProgressIndicator(color = tint, strokeWidth = 2.dp, modifier = Modifier.size(18.dp))
+        loading -> com.rubengb.kalena.ui.components.Spinner(color = tint, strokeWidth = 2.dp, modifier = Modifier.size(18.dp))
         playing -> Icon(Icons.Rounded.Stop, contentDescription = if (described) "Detener vista previa" else null, tint = tint)
         else -> Icon(Icons.Rounded.PlayArrow, contentDescription = if (described) "Escuchar vista previa" else null, tint = tint)
     }

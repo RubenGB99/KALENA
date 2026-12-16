@@ -329,7 +329,7 @@ fun AddToPlaylistSheet(songIds: List<String>, onDismiss: () -> Unit) {
             HorizontalDivider(color = Sonora.colors.divider)
             when {
                 error != null -> Text(error!!, color = Sonora.colors.danger, modifier = Modifier.padding(24.dp))
-                playlists == null -> Row(Modifier.fillMaxWidth().padding(24.dp)) { CircularProgressIndicator(Modifier.size(24.dp)) }
+                playlists == null -> Row(Modifier.fillMaxWidth().padding(24.dp)) { com.rubengb.kalena.ui.components.Spinner(Modifier.size(24.dp)) }
                 playlists!!.isEmpty() -> Text(
                     "Aún no tienes playlists en Jellyfin.",
                     color = Sonora.colors.textSecondary,

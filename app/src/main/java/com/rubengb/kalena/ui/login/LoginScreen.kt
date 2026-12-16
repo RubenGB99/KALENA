@@ -190,7 +190,7 @@ fun LoginScreen(expired: StoredSession?) {
                             shape = RoundedCornerShape(16.dp),
                         ) {
                             if (state.loading) {
-                                CircularProgressIndicator(color = Color.White, strokeWidth = 2.dp, modifier = Modifier.size(22.dp))
+                                com.rubengb.kalena.ui.components.Spinner(color = Color.White, strokeWidth = 2.dp, modifier = Modifier.size(22.dp))
                             } else {
                                 Text(if (state.expiredSession != null) "Continuar" else "Conectar", style = MaterialTheme.typography.titleMedium)
                             }

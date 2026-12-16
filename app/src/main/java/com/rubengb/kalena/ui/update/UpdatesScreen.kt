@@ -104,7 +104,7 @@ fun UpdatesScreen(contentPadding: PaddingValues) {
             val list = history
             if (list == null) item(key = "loading") {
                 Box(Modifier.fillMaxWidth().padding(32.dp), contentAlignment = Alignment.Center) {
-                    androidx.compose.material3.CircularProgressIndicator(color = colors.accent, strokeWidth = 3.dp, modifier = Modifier.size(28.dp))
+                    com.rubengb.kalena.ui.components.Spinner(color = colors.accent, strokeWidth = 3.dp, modifier = Modifier.size(28.dp))
                 }
             } else {
                 val newest = list.firstOrNull()?.version
@@ -173,7 +173,7 @@ private fun StatusCard(current: String, state: UpdateState, latest: AppUpdate?, 
                 modifier = Modifier.weight(1f),
             ) {
                 if (state is UpdateState.Checking) {
-                    androidx.compose.material3.CircularProgressIndicator(color = colors.textPrimary, strokeWidth = 2.dp, modifier = Modifier.size(18.dp))
+                    com.rubengb.kalena.ui.components.Spinner(color = colors.textPrimary, strokeWidth = 2.dp, modifier = Modifier.size(18.dp))
                 } else {
                     Icon(Icons.Rounded.Refresh, contentDescription = null, tint = colors.textPrimary, modifier = Modifier.size(18.dp))
                 }
