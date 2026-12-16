@@ -542,6 +542,35 @@ open class CardCoverShots : MaterialShots() {
     }
 
     /**
+     * Rubén's video of 16-dic, 01:21 (tablet, Ana Mena from a tile of Inicio): holding the back
+     * gesture on an artist's page, a small copy of their photo, the card's size, sat at the top of
+     * the page over the big one, and stayed there while the finger moved. Only one picture.
+     */
+    @Test fun artistGestureHeld() {
+        var dispatcher: OnBackPressedDispatcher? = null
+        scene(artist = true) { _, d -> dispatcher = d }
+        open()
+        repeat(60) { compose.mainClock.advanceTimeBy(16) }
+        compose.runOnIdle { dispatcher!!.dispatchOnBackStarted(BackEventCompat(10f, 1000f, 0f, BackEventCompat.EDGE_LEFT)) }
+        val frames = ArrayList<Frame>()
+        for (k in 0..40) {
+            val p = minOf(k, 20) * 0.02f
+            compose.runOnIdle { dispatcher!!.dispatchOnBackProgressed(BackEventCompat(10f + 900f * p, 1000f, p, BackEventCompat.EDGE_LEFT)) }
+            compose.mainClock.advanceTimeBy(16)
+            frames += frame(k * 16L)
+            if (System.getProperty("shots") != null && k % 4 == 0) shot("artist_gesture_${layoutClass}_%02d".format(k))
+            if (k % 20 == 0) System.gc()
+        }
+        java.io.File(out, "artist_gesture_${layoutClass}.txt").writeText(frames.joinToString("\n") { f -> "${f.ms} cover=${f.cover?.flattenToString()} blobs=${f.greenBlobs} window=${"%.3f".format(f.window)}" })
+        if (System.getProperty("photo") != null) return
+        assertTrue("held: never a second copy of the photo: ${frames.filter { it.greenBlobs > 1 }.map { it.ms }}", frames.all { it.greenBlobs <= 1 })
+        compose.runOnIdle { dispatcher!!.dispatchOnBackCancelled() }
+        val back = (0 until 40).map { compose.mainClock.advanceTimeBy(16); frame(it * 16L) }
+        assertTrue("cancelled: never a second copy: ${back.filter { it.greenBlobs > 1 }.map { it.ms }}", back.all { it.greenBlobs <= 1 })
+        assertTrue("cancelled: whole page again", back.last().window > 0.9f)
+    }
+
+    /**
      * Rubén's video of 11-nov, 15:47: opening an artist, a dark box grew out of the tile with no
      * photo in it and the photo came at the end. The card's picture is there (drawn); asked again
      * it is not (an artist's photo asked without its tag is not kept on disk, Apple's comes a while
