@@ -519,7 +519,7 @@ fun MaterialPlayerScreen(
                 if (onToggleFull != null && !isFull()) Spacer(Modifier.width(48.dp))
                 Box {
                     IconButton48("more_vert", "Más opciones") { if (radio) showTimer = true else showActions = true }
-                    if (!radio) MaterialMenu(showActions, { showActions = false }, songMenu.entries)
+                    if (!radio) MaterialMenu(showActions, { showActions = false }, songMenu.entries, look = MenuLook.GROUPED)
                 }
             }
             // Tablet's whole screen (wide): the cover on the left, the rest beside it, as the

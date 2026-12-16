@@ -102,6 +102,7 @@ internal fun LyricsUpgradeGroup(status: LyricsUpgrade.Status, container: () -> L
             progress = { p },
             color = color,
             trackColor = track,
+            stopDot = false,
             modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp).semantics { contentDescription = line },
         )
         Action(

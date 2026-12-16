@@ -352,8 +352,14 @@ Rubén, 16-dic: «quiero los elementos Material nuevos y que sustituyan a los an
 - «Calidad de audio» fuera del ⋮ del reproductor (Rubén, 16-dic: «quita lo de Calidad de audio del menú ese»), en
   Material (`MaterialPlayer`) y en Galaxy/Kalena (`FullPlayer`, norma de Jorge del 18-nov). Se abre con la etiqueta
   de calidad (Material: bajo la barra, si «Información técnica» está encendida; Galaxy: cabecera e info de la canción).
-- `menuGroups` ya no junta todo en un bloque cuando hay una entrada marcada (el temporizador encendido lo hacía):
-  los menús de orden quedan en un bloque porque sus iconos son todos del mismo tipo.
+- `MaterialMenu(look = …)` (revisión independiente del 16-dic: agrupar por icono troceaba los menús de orden y los de
+  álbum/playlist en 5-6 bloques): `GROUPED` solo en los menús de canción (`MaterialSongMenu`, Inicio, reproductor),
+  cuyas entradas ya vienen en ese orden; `CHOICE` en los de orden (un bloque, la elegida en píldora
+  `tertiaryContainer`); `PLAIN` en el resto (un bloque). En menús de acciones, lo encendido (temporizador, «Quitar de
+  Me gusta») sigue en `primary`, como antes. Sombra de 14 dp con un bloque, 6 dp con varios. `KalenaMenu` vuelve a
+  16 dp de esquina. `ActionGroup`: anchos nunca negativos y `placeRelative`. Barras de Identificar y Mejorar letras
+  sin el punto final en Galaxy/Kalena (`LineProgress(stopDot = false)`, como estaban). Inicio con el indicador nuevo
+  al bajar para actualizar (`HomeScreen`, que Material también usa).
 - Prueba `ExpressivePiecesShots` (piezas, menú, orden, pulsar el grupo, grupos del menú).
 
 ## 3.6.96 — El gesto de atrás en artistas sin foto propia (16-dic)

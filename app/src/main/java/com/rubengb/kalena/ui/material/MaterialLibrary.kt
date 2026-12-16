@@ -586,7 +586,7 @@ fun MaterialLibraryScreen(
                             MSym("swap_vert", size = 20.dp, tint = scheme.primary)
                             Text(sortLabel, style = MaterialTheme.typography.labelLarge, color = scheme.onSurface, maxLines = 1)
                         }
-                        MaterialMenu(sortOpen, { sortOpen = false }, sortEntries, fromRight = false)
+                        MaterialMenu(sortOpen, { sortOpen = false }, sortEntries, fromRight = false, look = MenuLook.CHOICE)
                     }
                     if (tab != LibraryTab.PLAYLISTS && !state.favoritesLocked && (favoritesShown || state.filter.favoritesOnly)) {
                         FilterChip("Favoritos", state.filter.favoritesOnly) { vm.toggleFavoritesOnly() }

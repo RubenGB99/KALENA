@@ -185,7 +185,7 @@ private fun WeekRow(i: Int, s: Song, onPlay: (Int) -> Unit) {
             Text(s.title, style = MaterialTheme.typography.bodyLarge, color = scheme.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis)
             Text(s.artistLine, style = MaterialTheme.typography.bodyMedium, color = scheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
-        Box { MaterialMenu(open, { open = false }, menu.entries) }
+        Box { MaterialMenu(open, { open = false }, menu.entries, look = MenuLook.GROUPED) }
     }
 }
 
@@ -306,7 +306,7 @@ private fun MaterialSongCard(s: Song, onPlay: () -> Unit) {
             Text(s.title, style = MaterialTheme.typography.titleSmall.copy(fontWeight = androidx.compose.ui.text.font.FontWeight(650)), color = onCard(tint), maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(start = 4.dp, end = 4.dp, top = 10.dp))
             Text(s.artistLine.ifBlank { " " }, style = MaterialTheme.typography.bodyMedium, color = onCard(tint, variant = true), maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(start = 4.dp, end = 4.dp, bottom = 4.dp))
         }
-        MaterialMenu(open, { open = false }, menu.entries)
+        MaterialMenu(open, { open = false }, menu.entries, look = MenuLook.GROUPED)
     }
 }
 

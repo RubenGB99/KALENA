@@ -1188,7 +1188,7 @@ internal fun MaterialSortButton(label: String, entries: List<MenuEntry>) {
             MSym("swap_vert", size = 20.dp, tint = scheme.primary)
             Text(label, style = MaterialTheme.typography.labelLarge, color = scheme.onSurface, maxLines = 1)
         }
-        MaterialMenu(open, { open = false }, entries, fromRight = false)
+        MaterialMenu(open, { open = false }, entries, fromRight = false, look = MenuLook.CHOICE)
     }
 }
 

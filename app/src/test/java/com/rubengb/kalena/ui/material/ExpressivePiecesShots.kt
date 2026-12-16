@@ -81,7 +81,7 @@ class ExpressivePiecesShots : MaterialShots() {
                     MenuEntry("person", "Ir al artista") {},
                     MenuEntry("lyrics", "Editar letra") {},
                     MenuEntry("info", "Información") {},
-                ))
+                ), look = MenuLook.GROUPED)
             }
         }
         settle(600)
@@ -96,7 +96,7 @@ class ExpressivePiecesShots : MaterialShots() {
                     MenuEntry("sort_by_alpha", "Nombre") {},
                     MenuEntry("schedule", "Añadido recientemente", checked = true) {},
                     MenuEntry("calendar_month", "Año") {},
-                ))
+                ), look = MenuLook.CHOICE)
             }
         }
         settle(600)

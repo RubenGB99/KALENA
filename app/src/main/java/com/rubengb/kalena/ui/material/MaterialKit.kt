@@ -111,7 +111,7 @@ data class MenuEntry(val icon: String, val label: String, val checked: Boolean =
  * fading in 120 ms. It stays 8 from the screen's sides and 96 above its bottom.
  */
 @Composable
-fun MaterialMenu(open: Boolean, onDismiss: () -> Unit, entries: List<MenuEntry>, fromRight: Boolean = true) {
+fun MaterialMenu(open: Boolean, onDismiss: () -> Unit, entries: List<MenuEntry>, fromRight: Boolean = true, look: MenuLook = MenuLook.PLAIN) {
     var shown by remember { mutableStateOf(open) }
     // Opening (0 → 1) and closing (0 → 1) apart. Before, one value went 0 → 1 to open and 1 → −1
     // to close, read as «opening» while above 0: closing it faded as an opening undone, then at 0
@@ -162,7 +162,8 @@ fun MaterialMenu(open: Boolean, onDismiss: () -> Unit, entries: List<MenuEntry>,
         // cambian»): its entries in groups — what to listen to, what to keep, where to go, what to
         // edit — each a rounded block 2 apart, the ends of the menu rounder than the joins; the
         // chosen entry (an order) a pill in tertiary-container. Same entries, same order.
-        val groups = remember(entries) { menuGroups(entries) }
+        val groups = remember(entries, look) { if (look == MenuLook.GROUPED) menuGroups(entries) else listOf(entries) }
+        val pill = look == MenuLook.CHOICE
         Column(
             Modifier
                 .graphicsLayer {
@@ -186,7 +187,9 @@ fun MaterialMenu(open: Boolean, onDismiss: () -> Unit, entries: List<MenuEntry>,
                 Column(
                     Modifier
                         .fillMaxWidth()
-                        .shadow(14.dp, groupShape, ambientColor = Color.Black.copy(alpha = 0.5f), spotColor = Color.Black.copy(alpha = 0.5f))
+                        // One deep shadow for one block; a lighter one each when they are several 2 apart
+                        // (the deep one darkened the edge of the block above; review of 16-dic).
+                        .shadow(if (groups.size == 1) 14.dp else 6.dp, groupShape, ambientColor = Color.Black.copy(alpha = 0.5f), spotColor = Color.Black.copy(alpha = 0.5f))
                         .clip(groupShape)
                         .background(scheme.surfaceContainerHighest)
                         .padding(4.dp),
@@ -194,13 +197,16 @@ fun MaterialMenu(open: Boolean, onDismiss: () -> Unit, entries: List<MenuEntry>,
                 ) {
                     group.forEachIndexed { i, e ->
                         val itemShapes = androidx.compose.material3.MenuDefaults.itemShape(i, group.size)
-                        val tint = if (e.checked) scheme.onTertiaryContainer else scheme.onSurfaceVariant
+                        // The chosen order: Material 3 Expressive's pill in tertiary-container. An entry that
+                        // is on in a menu of actions (the timer, «Quitar de Me gusta»): in primary, as before.
+                        val chosenPill = pill && e.checked
+                        val tint = if (chosenPill) scheme.onTertiaryContainer else if (e.checked) scheme.primary else scheme.onSurfaceVariant
                         Row(
                             Modifier
                                 .fillMaxWidth()
                                 .height(48.dp)
-                                .clip(if (e.checked) itemShapes.selectedShape else itemShapes.shape)
-                                .background(if (e.checked) scheme.tertiaryContainer else Color.Transparent)
+                                .clip(if (chosenPill) itemShapes.selectedShape else itemShapes.shape)
+                                .background(if (chosenPill) scheme.tertiaryContainer else Color.Transparent)
                                 .clickable(role = Role.Button) {
                                     if (!chosen[0]) {
                                         chosen[0] = true
@@ -211,8 +217,8 @@ fun MaterialMenu(open: Boolean, onDismiss: () -> Unit, entries: List<MenuEntry>,
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(12.dp),
                         ) {
-                            MSym(e.icon, tint = tint, fill = e.checked)
-                            Text(e.label, style = MaterialTheme.typography.bodyLarge, color = if (e.checked) scheme.onTertiaryContainer else scheme.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            MSym(e.icon, tint = tint, fill = chosenPill)
+                            Text(e.label, style = MaterialTheme.typography.bodyLarge, color = if (chosenPill) scheme.onTertiaryContainer else if (e.checked) scheme.primary else scheme.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         }
                     }
                 }
@@ -220,6 +226,13 @@ fun MaterialMenu(open: Boolean, onDismiss: () -> Unit, entries: List<MenuEntry>,
         }
     }
 }
+
+/**
+ * How a [MaterialMenu] looks: [PLAIN] one block (a page's or a card's menu); [GROUPED] in blocks by
+ * what they are for (a song's menu, whose entries already come in that order); [CHOICE] one block,
+ * the chosen entry a pill (an order to pick).
+ */
+enum class MenuLook { PLAIN, GROUPED, CHOICE }
 
 /** What a menu's entry is for, by its icon: to listen, to keep, to go somewhere, to change things. */
 private fun menuKind(icon: String): Int = when (icon) {
@@ -297,15 +310,16 @@ fun ActionGroup(buttons: List<GroupButton>, modifier: Modifier = Modifier, space
         val total = widths.sum() + gap * (widths.size - 1)
         val scale = if (total > room) (room - gap * (widths.size - 1)).toFloat() / widths.sum() else 1f
         val placeables = measurables.mapIndexed { i, m ->
-            val w = (widths[i] * scale).toInt()
+            // (Never below 0: a panel of almost no width while it opens; review of 16-dic.)
+            val w = (widths[i] * scale.coerceAtLeast(0f)).toInt().coerceAtLeast(0)
             m.measure(androidx.compose.ui.unit.Constraints.fixedWidth(w).copy(minHeight = 0, maxHeight = constraints.maxHeight))
         }
-        val height = placeables.maxOf { it.height }
+        val height = placeables.maxOfOrNull { it.height } ?: 0
         val used = placeables.sumOf { it.width } + gap * (placeables.size - 1)
         val width = maxOf(constraints.minWidth, used)
         layout(width, height) {
             var x = (width - used) / 2
-            placeables.forEach { p -> p.place(x, (height - p.height) / 2); x += p.width + gap }
+            placeables.forEach { p -> p.placeRelative(x, (height - p.height) / 2); x += p.width + gap }
         }
     }
 }

@@ -45,6 +45,7 @@ fun LineProgress(
     modifier: Modifier = Modifier,
     color: Color = Color.Unspecified,
     trackColor: Color = Color.Unspecified,
+    stopDot: Boolean = true,
 ) {
     if (Sonora.visual.material) {
         val c = if (color.isSpecified) color else WavyProgressIndicatorDefaults.indicatorColor
@@ -55,7 +56,9 @@ fun LineProgress(
         val c = if (color.isSpecified) color else ProgressIndicatorDefaults.linearColor
         val t = if (trackColor.isSpecified) trackColor else ProgressIndicatorDefaults.linearTrackColor
         if (progress == null) LinearProgressIndicator(modifier = modifier, color = c, trackColor = t)
-        else LinearProgressIndicator(progress = progress, modifier = modifier, color = c, trackColor = t)
+        // [stopDot] false: no dot at the end, as those bars were in Galaxy and Kalena.
+        else if (stopDot) LinearProgressIndicator(progress = progress, modifier = modifier, color = c, trackColor = t)
+        else LinearProgressIndicator(progress = progress, modifier = modifier, color = c, trackColor = t, drawStopIndicator = {})
     }
 }
 
@@ -68,7 +71,7 @@ fun RingProgress(progress: () -> Float, modifier: Modifier = Modifier, color: Co
 
 /** Pull-to-refresh's indicator: the loading indicator in its container in Material. */
 @Composable
-internal fun BoxScope.RefreshIndicator(state: androidx.compose.material3.pulltorefresh.PullToRefreshState, refreshing: Boolean) {
+fun BoxScope.RefreshIndicator(state: androidx.compose.material3.pulltorefresh.PullToRefreshState, refreshing: Boolean) {
     if (Sonora.visual.material) PullToRefreshDefaults.LoadingIndicator(state = state, isRefreshing = refreshing, modifier = Modifier.align(Alignment.TopCenter))
     else PullToRefreshDefaults.Indicator(state = state, isRefreshing = refreshing, modifier = Modifier.align(Alignment.TopCenter))
 }

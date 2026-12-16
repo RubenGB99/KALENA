@@ -671,6 +671,7 @@ private fun StateText(state: IdentifyUiState, wide: Boolean, onStart: () -> Unit
                     modifier = Modifier.width(220.dp).then(if (com.rubengb.kalena.ui.theme.Sonora.visual.material) Modifier else Modifier.height(5.dp).clip(KalenaShapes.pill)),
                     color = Sonora.colors.accent,
                     trackColor = Sonora.colors.divider,
+                    stopDot = false,
                 )
                 Spacer(Modifier.height(22.dp))
                 CancelButton(onCancel)
