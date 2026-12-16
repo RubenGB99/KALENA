@@ -210,7 +210,8 @@ fun KalenaMenu(expanded: Boolean, onDismissRequest: () -> Unit, header: SheetHea
             androidx.compose.material3.DropdownMenu(
                 expanded = expanded,
                 onDismissRequest = onDismissRequest,
-                shape = RoundedCornerShape(16.dp),
+                // Material 3 Expressive's menu shape (16-dic).
+                shape = androidx.compose.material3.MenuDefaults.standaloneGroupShape,
                 containerColor = MaterialTheme.colorScheme.surfaceContainerHighest,
                 shadowElevation = 10.dp,
                 modifier = Modifier.widthIn(min = 200.dp),

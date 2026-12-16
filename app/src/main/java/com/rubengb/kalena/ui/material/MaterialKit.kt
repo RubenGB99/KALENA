@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -156,6 +157,11 @@ fun MaterialMenu(open: Boolean, onDismiss: () -> Unit, entries: List<MenuEntry>,
     }
     val scheme = MaterialTheme.colorScheme
     Popup(popupPositionProvider = position, onDismissRequest = onDismiss, properties = PopupProperties(focusable = true)) {
+        // Material 3 Expressive's menu (Rubén, 16-dic: «los menús de los tres puntos también
+        // cambian»): its entries in groups — what to listen to, what to keep, where to go, what to
+        // edit — each a rounded block 2 apart, the ends of the menu rounder than the joins; the
+        // chosen entry (an order) a pill in tertiary-container. Same entries, same order.
+        val groups = remember(entries) { menuGroups(entries) }
         Column(
             Modifier
                 .graphicsLayer {
@@ -168,35 +174,79 @@ fun MaterialMenu(open: Boolean, onDismiss: () -> Unit, entries: List<MenuEntry>,
                     alpha = e * (1f - x)
                 }
                 .padding(8.dp)
-                .shadow(14.dp, RoundedCornerShape(16.dp), ambientColor = Color.Black.copy(alpha = 0.5f), spotColor = Color.Black.copy(alpha = 0.5f))
-                .clip(RoundedCornerShape(16.dp))
-                .background(scheme.surfaceContainerHighest)
                 .widthIn(min = 200.dp)
-                .width(androidx.compose.foundation.layout.IntrinsicSize.Max)
-                .padding(vertical = 6.dp),
+                .width(androidx.compose.foundation.layout.IntrinsicSize.Max),
+            verticalArrangement = Arrangement.spacedBy(androidx.compose.material3.MenuDefaults.GroupSpacing),
         ) {
-            entries.forEach { e ->
-                val tint = if (e.checked) scheme.primary else scheme.onSurfaceVariant
-                Row(
+            groups.forEachIndexed { gi, group ->
+                val groupShape = androidx.compose.material3.MenuDefaults.groupShape(gi, groups.size).shape
+                Column(
                     Modifier
                         .fillMaxWidth()
-                        .height(48.dp)
-                        .clickable(role = Role.Button) {
-                            if (!chosen[0]) {
-                                chosen[0] = true
-                                onDismiss(); e.onClick()
+                        .shadow(14.dp, groupShape, ambientColor = Color.Black.copy(alpha = 0.5f), spotColor = Color.Black.copy(alpha = 0.5f))
+                        .clip(groupShape)
+                        .background(scheme.surfaceContainerHighest)
+                        .padding(4.dp),
+                    verticalArrangement = Arrangement.spacedBy(2.dp),
+                ) {
+                    group.forEachIndexed { i, e ->
+                        val itemShapes = androidx.compose.material3.MenuDefaults.itemShape(i, group.size)
+                        val tint = if (e.checked) scheme.onTertiaryContainer else scheme.onSurfaceVariant
+                        Row(
+                            Modifier
+                                .fillMaxWidth()
+                                .height(48.dp)
+                                .clip(if (e.checked) itemShapes.selectedShape else itemShapes.shape)
+                                .background(if (e.checked) scheme.tertiaryContainer else Color.Transparent)
+                                .clickable(role = Role.Button) {
+                                    if (!chosen[0]) {
+                                        chosen[0] = true
+                                        onDismiss(); e.onClick()
+                                    }
+                                }
+                                .padding(horizontal = 12.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(12.dp),
+                        ) {
+                            MSym(e.icon, tint = tint, fill = e.checked)
+                            Text(e.label, style = MaterialTheme.typography.bodyLarge, color = if (e.checked) scheme.onTertiaryContainer else scheme.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
+                            if (e.checked) {
+                                Spacer(Modifier.weight(1f))
+                                MSym("check", tint = tint)
                             }
                         }
-                        .padding(horizontal = 16.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
-                ) {
-                    MSym(e.icon, tint = tint)
-                    Text(e.label, style = MaterialTheme.typography.bodyLarge, color = if (e.checked) scheme.primary else scheme.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    }
                 }
             }
         }
     }
+}
+
+/** What a menu's entry is for, by its icon: to listen, to keep, to go somewhere, to change things. */
+private fun menuKind(icon: String): Int = when (icon) {
+    "play_arrow", "playlist_play", "queue_music", "playlist_add", "playlist_remove", "shuffle", "sensors" -> 0
+    "favorite", "download", "push_pin", "keep_off" -> 1
+    "album", "person", "info" -> 2
+    "delete" -> 3
+    else -> 3
+}
+
+/**
+ * [entries] in groups: a new group where the kind changes ([menuKind]), keeping their order. A menu
+ * where every entry is of one kind (an order to choose) is one group. «Quitar descarga» goes with
+ * what you keep.
+ */
+internal fun menuGroups(entries: List<MenuEntry>): List<List<MenuEntry>> {
+    fun kind(e: MenuEntry) = if (e.icon == "delete" && e.label.contains("descarga", ignoreCase = true)) 1 else menuKind(e.icon)
+    val out = ArrayList<MutableList<MenuEntry>>()
+    var last = -1
+    for (e in entries) {
+        val k = if (entries.any { it.checked }) 0 else kind(e)
+        if (out.isEmpty() || k != last) out += ArrayList<MenuEntry>()
+        out.last() += e
+        last = k
+    }
+    return out
 }
 
 /** Opens the full player (provided by the scaffold). */
