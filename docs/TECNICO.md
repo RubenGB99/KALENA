@@ -351,9 +351,15 @@ Rubén, 16-dic: «quiero los elementos Material nuevos y que sustituyan a los an
   `KalenaMenu` en Material usa `MenuDefaults.standaloneGroupShape`.
 - `MotionScheme.expressive()` en el tema de Material (estándar con «Reducir movimiento»): solo mueve las piezas de
   Google; las animaciones propias de Kalena (medidas y auditadas) no cambian.
-- No hecho en esta tanda (a proponer): búsqueda y cabeceras grandes nuevas, la barra nueva del reproductor (es una
-  opción de Ajustes y por la norma de Jorge iría a los dos estilos), el «+» con menú (solo tiene una acción) y el
-  corazón de favorito como botón con forma. Los filtros siguen siendo chips, como en Google.
+- Títulos de Ajustes (todas sus páginas) y Actualizaciones: `MediumFlexibleTopAppBar` con
+  `exitUntilCollapsedScrollBehavior` (`MaterialPageBar(behavior = …)`, `SettingsTopBar(behavior = …)`), el título grande
+  bajo la flecha que encoge a la barra al subir la página. Capturas `FlexibleBarShots`.
+- Buscar: la barra usa `SearchBarDefaults.InputFieldHeight`, `inputFieldShape` y `colors().containerColor` de Google.
+- Ya eran del Material nuevo y no cambian: la barra de la canción (onda de Material 3 con el tirador de línea),
+  el deslizador de Ajustes (`MaterialSlider`, pista de 16 y tirador de 4 × 40), interruptores, hojas y pestañas.
+- Sin cambiar a propósito: la píldora de abajo (Rubén), los filtros (chips, como Google), el «+» de nueva playlist
+  (una sola acción) y el corazón de favorito. Lo que queda con piezas antiguas es de Galaxy/Kalena (pestañas de su
+  Biblioteca y Sin conexión, su reproductor) o el Recap (diseño propio).
 - «Calidad de audio» fuera del ⋮ del reproductor (Rubén, 16-dic: «quita lo de Calidad de audio del menú ese»), en
   Material (`MaterialPlayer`) y en Galaxy/Kalena (`FullPlayer`, norma de Jorge del 18-nov). Se abre con la etiqueta
   de calidad (Material: bajo la barra, si «Información técnica» está encendida; Galaxy: cabecera e info de la canción).

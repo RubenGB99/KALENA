@@ -267,8 +267,8 @@ fun <T> ChoiceDialog(
  * style as the album/artist pages) and the title.
  */
 @Composable
-fun SettingsTopBar(title: String, onBack: () -> Unit) {
-    if (Sonora.visual.material) { com.rubengb.kalena.ui.material.MaterialPageBar(title, onBack); return }
+fun SettingsTopBar(title: String, onBack: () -> Unit, behavior: androidx.compose.material3.TopAppBarScrollBehavior? = null) {
+    if (Sonora.visual.material) { com.rubengb.kalena.ui.material.MaterialPageBar(title, onBack, behavior); return }
     Row(
         Modifier.fillMaxWidth().padding(start = 12.dp, end = 16.dp, top = 8.dp, bottom = 8.dp),
         verticalAlignment = Alignment.CenterVertically,

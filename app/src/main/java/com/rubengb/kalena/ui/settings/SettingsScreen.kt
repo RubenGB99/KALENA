@@ -60,6 +60,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -132,9 +133,9 @@ fun SettingsScreen(contentPadding: PaddingValues, category: String? = null, focu
 
 /** Header with back arrow, shared by the main screen and every category. */
 @Composable
-private fun SettingsHeader(title: String) {
+private fun SettingsHeader(title: String, behavior: androidx.compose.material3.TopAppBarScrollBehavior? = null) {
     val navigator = LocalNavigator.current
-    SettingsTopBar(title, onBack = navigator::back)
+    SettingsTopBar(title, onBack = navigator::back, behavior = behavior)
 }
 
 /** One row of the main «Ajustes» list: a category and a summary of its current values. */
@@ -444,9 +445,11 @@ private fun SettingsCategoryScreen(category: SettingsCategory, contentPadding: P
         Dialog.NONE -> Unit
     }
 
-    // The back button stays at the top while the options scroll.
-    Column(Modifier.fillMaxSize().statusBarsPadding()) {
-        SettingsHeader(category.title)
+    // The back button stays at the top while the options scroll. In Material its title is big and
+    // shrinks into the bar as they go up (Material 3 Expressive's flexible bar, 3.7.0).
+    val bar = if (Sonora.visual.material) androidx.compose.material3.TopAppBarDefaults.exitUntilCollapsedScrollBehavior() else null
+    Column(Modifier.fillMaxSize().statusBarsPadding().then(if (bar != null) Modifier.nestedScroll(bar.nestedScrollConnection) else Modifier)) {
+        SettingsHeader(category.title, bar)
         Column(
             Modifier
                 .weight(1f)

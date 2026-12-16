@@ -45,6 +45,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.geometry.CornerRadius
@@ -87,7 +88,20 @@ private val Standard = CubicBezierEasing(0.2f, 0f, 0f, 1f)
 
 /** `.sp-bar`: the back arrow (48) and the page's title, 750 24/32. */
 @Composable
-fun MaterialPageBar(title: String, onBack: () -> Unit) {
+fun MaterialPageBar(title: String, onBack: () -> Unit, behavior: androidx.compose.material3.TopAppBarScrollBehavior? = null) {
+    // Material 3 Expressive's flexible top app bar (Rubén, 16-dic: «que no quede nada sin cambiar»):
+    // the title big under the arrow, shrinking into the bar beside it as the page goes up.
+    if (behavior != null) {
+        val scheme = MaterialTheme.colorScheme
+        androidx.compose.material3.MediumFlexibleTopAppBar(
+            title = { Text(title, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.semantics { heading() }) },
+            navigationIcon = { IconButton48("arrow_back", "Atrás", tint = scheme.onSurface, onClick = onBack) },
+            scrollBehavior = behavior,
+            windowInsets = androidx.compose.foundation.layout.WindowInsets(0, 0, 0, 0),
+            colors = androidx.compose.material3.TopAppBarDefaults.topAppBarColors(containerColor = scheme.surface, scrolledContainerColor = scheme.surface, titleContentColor = scheme.onSurface),
+        )
+        return
+    }
     Row(Modifier.fillMaxWidth().padding(start = 4.dp, end = 8.dp, top = 8.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
         IconButton48("arrow_back", "Atrás", tint = MaterialTheme.colorScheme.onSurface, onClick = onBack)
         Text(title, style = TextStyle(fontFamily = materialFamily, fontWeight = FontWeight(750), fontSize = 24.sp, lineHeight = 32.sp), color = MaterialTheme.colorScheme.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.semantics { heading() })
@@ -260,8 +274,9 @@ fun <T> MaterialSegmented(options: List<T>, selected: T, label: (T) -> String, o
 /** A settings page in style Material: the bar and a scrolling body with 16 at the sides. */
 @Composable
 fun MaterialSettingsPage(title: String, contentPadding: PaddingValues, onBack: () -> Unit, body: @Composable ColumnScope.() -> Unit) {
-    Column(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surface).statusBarsPadding()) {
-        MaterialPageBar(title, onBack)
+    val bar = androidx.compose.material3.TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
+    Column(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surface).statusBarsPadding().nestedScroll(bar.nestedScrollConnection)) {
+        MaterialPageBar(title, onBack, bar)
         // At most 720 wide, centred (on a tablet the rows went from edge to edge, 1250 wide: the
         // limit came after filling the screen and did nothing; audit of 13-nov).
         Column(

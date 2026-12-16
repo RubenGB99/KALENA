@@ -43,6 +43,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Color
@@ -78,8 +79,9 @@ fun MaterialUpdatesScreen(contentPadding: PaddingValues) {
     val current = manager.currentVersion
     val newer = latest?.takeIf { UpdateRules.compare(it.version, current) > 0 }
 
-    Column(Modifier.fillMaxSize().statusBarsPadding()) {
-        MaterialPageBar("Actualizaciones", navigator::back)
+    val bar = androidx.compose.material3.TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
+    Column(Modifier.fillMaxSize().statusBarsPadding().nestedScroll(bar.nestedScrollConnection)) {
+        MaterialPageBar("Actualizaciones", navigator::back, bar)
         androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxSize()) {
         val side = centredSide(maxWidth)
         LazyColumn(

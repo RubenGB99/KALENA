@@ -359,7 +359,10 @@ private fun SearchBar(
     val focusRequester = remember { FocusRequester() }
     val focus = LocalFocusManager.current
     Row(
-        modifier.fillMaxWidth().height(56.dp).clip(RoundedCornerShape(28.dp)).background(scheme.surfaceContainerHigh).clickable { focusRequester.requestFocus() },
+        // Google's own measures and colour for it (Material 3 Expressive, 3.7.0): its input field's height and shape,
+        // the search bar's container colour.
+        modifier.fillMaxWidth().height(androidx.compose.material3.SearchBarDefaults.InputFieldHeight).clip(androidx.compose.material3.SearchBarDefaults.inputFieldShape)
+            .background(androidx.compose.material3.SearchBarDefaults.colors().containerColor).clickable { focusRequester.requestFocus() },
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Box(

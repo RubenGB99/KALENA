@@ -13,6 +13,7 @@
         { "type": "cambio", "text": "«Calidad de audio» sale del menú de los tres puntos del reproductor (Material y Galaxy): se abre tocando la etiqueta de calidad de la canción" },
         { "type": "cambio", "text": "Menús sin opciones repetidas: «Me gusta» ya no está en el menú del reproductor si el corazón está junto al título, ni «Ir al artista» en el del álbum (lo abre el nombre del artista)" },
         { "type": "mejora", "text": "Material: todos los menús de tres puntos siguen el mismo orden (escuchar, guardar, ir a, editar)" },
+        { "type": "novedad", "text": "Material: en Ajustes y Actualizaciones el título es grande y se encoge en la barra de arriba al bajar por la página, como en Android 16" },
         { "type": "mejora", "text": "Ajustes más claros: explicaciones más cortas y sin dos opciones con el mismo nombre («Guardar portadas animadas en Jellyfin», «Nombre del servidor»)" }
       ]
     },
