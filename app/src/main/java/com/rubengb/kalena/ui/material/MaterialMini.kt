@@ -83,10 +83,10 @@ internal val EmphasizedDecelerate = CubicBezierEasing(0.05f, 0.7f, 0.1f, 1f)
 
 /** The prototype's springs (`SPRING` in src.html: stiffness k, damping ratio z, mass 1). */
 object MaterialSprings {
-    fun <T> spatial() = spring<T>(dampingRatio = 0.8f, stiffness = 380f)
-    fun <T> spatialFast() = spring<T>(dampingRatio = 0.6f, stiffness = 800f)
-    fun <T> spatialSlow() = spring<T>(dampingRatio = 0.8f, stiffness = 200f)
-    fun <T> effects() = spring<T>(dampingRatio = 1f, stiffness = 1600f)
+    fun <T> spatial() = com.rubengb.kalena.ui.theme.Expressive.spatial<T>()
+    fun <T> spatialFast() = com.rubengb.kalena.ui.theme.Expressive.fastSpatial<T>()
+    fun <T> spatialSlow() = com.rubengb.kalena.ui.theme.Expressive.slowSpatial<T>()
+    fun <T> effects() = com.rubengb.kalena.ui.theme.Expressive.effects<T>()
 }
 
 private fun lerpDp(a: Dp, b: Dp, t: Float): Dp = a + (b - a) * t
@@ -243,7 +243,7 @@ fun MaterialMiniPlayer(
                                 if (dxDp < 0) container.player.next() else container.player.previousSong()
                                 // On out of the pill the way it went (Jorge, 30-nov: it stayed half-way,
                                 // faded, with the pill half empty until the new song came in at once).
-                                if (cider && !reduceMotion) slideTo(sign(dxDp) * maxOf(pillBox.width, size.width.toFloat()), tween(200, easing = EmphasizedAccelerate))
+                                if (cider && !reduceMotion) slideTo(sign(dxDp) * maxOf(pillBox.width, size.width.toFloat()), com.rubengb.kalena.ui.theme.Expressive.fastSpatial())
                                 late?.cancel()
                                 late = scope.launch {
                                     delay(700)

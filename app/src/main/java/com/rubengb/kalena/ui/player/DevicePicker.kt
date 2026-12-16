@@ -306,7 +306,7 @@ private fun CurrentDeviceCard(
     val colors = Sonora.colors
     val context = LocalContext.current
     var expanded by rememberSaveable { mutableStateOf(false) }
-    val arrow by animateFloatAsState(if (expanded) 90f else 0f, tween(220), label = "connectArrow")
+    val arrow by animateFloatAsState(if (expanded) 90f else 0f, (if (com.rubengb.kalena.ui.theme.Sonora.visual.material) com.rubengb.kalena.ui.theme.Expressive.fastSpatial() else tween(220)), label = "connectArrow")
     Column(
         Modifier
             .padding(horizontal = 16.dp)
@@ -315,7 +315,7 @@ private fun CurrentDeviceCard(
             .background(colors.textPrimary.copy(alpha = 0.07f))
             .clickable(role = Role.Button, onClickLabel = if (expanded) "Ocultar opciones" else "Ver volumen y opciones") { expanded = !expanded }
             .padding(horizontal = 18.dp, vertical = 16.dp)
-            .animateContentSize(tween(220)),
+            .animateContentSize((if (com.rubengb.kalena.ui.theme.Sonora.visual.material) com.rubengb.kalena.ui.theme.Expressive.size() else tween(220))),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {

@@ -349,8 +349,33 @@ Rubén, 16-dic: «quiero los elementos Material nuevos y que sustituyan a los an
   `tertiaryContainer` con `selectedShape` e icono relleno. Mismo orden, misma animación de abrir y cerrar (sin
   parpadeos: `AppAuditShots.playerMenuOpensAndCloses` y `menuEntryCloses`), desplazable si no cabe.
   `KalenaMenu` en Material usa `MenuDefaults.standaloneGroupShape`.
-- `MotionScheme.expressive()` en el tema de Material (estándar con «Reducir movimiento»): solo mueve las piezas de
-  Google; las animaciones propias de Kalena (medidas y auditadas) no cambian.
+- `MotionScheme.expressive()` en el tema de Material (estándar con «Reducir movimiento») para las piezas de Google.
+- Todo el movimiento de Material con los muelles de Material 3 Expressive (Rubén, 16-dic: «quiero toda la experiencia
+  Material nueva, hasta las animaciones de todo»). `ui/theme/Expressive.kt`: los seis muelles de
+  `MotionScheme.expressive()` (leídos de material3 1.5.0): `fastSpatial` (0,6 / 800), `spatial` (0,8 / 380),
+  `slowSpatial` (0,8 / 200) para lo que se mueve, crece o cambia de forma; `fastEffects` (1 / 3800), `effects`
+  (1 / 1600), `slowEffects` (1 / 800) para color y opacidad. Sustituye a la prueba `MotionTrial` (borrada con
+  `MotionTrialShots`). `MaterialSprings` y `MaterialMotion` (los muelles de Cider) ahora devuelven estos.
+  - Reproductor que se abre y se cierra (`PlayerMorph.specFor`, solo `material`), menús ⋮ (`MaterialMenu`), hojas,
+    diálogos, barra de abajo y su plegado (`CiderBar`), pestañas (`MaterialTabs`), mini de la tablet, chips,
+    interruptores, radios, esquinas y escalas al pulsar (detalle, biblioteca, radio, Inicio), colores de página y de
+    portada (`ArtworkColors` en Material, `MaterialVivid`, `ArtistColours`), cola (`placementSpec`), letra (escala de
+    la línea, traducción), Buscar, Actualizaciones, Identificar y la lista de dispositivos (en Material).
+  - Páginas (`MainScaffold`): al abrir una página la nueva entra deslizando con `spatial` y la de debajo se aparta con
+    `spatial`; al cambiar de pestaña la nueva crece desde el 94 % con `spatial`. Los fundidos conservan sus tiempos
+    (la vieja se va en 90 ms y la nueva entra después) para que dos páginas no se lean una encima de otra.
+  - Sin cambiar a propósito: volver atrás y la tarjeta que se abre en álbum (siguen al dedo con el gesto de atrás: un
+    muelle haría el 90 % del camino con el primer cuarto del gesto, medido en `CardBackShots`); el título del
+    reproductor al cambiar de canción (eje compartido: nunca dos títulos a la vez); el progreso de la canción y de las
+    descargas, el karaoke y lo que late o gira en bucle (son tiempo, no movimiento). Galaxy y Kalena, igual que antes.
+  - `AppAuditShots.menuEntryCloses` pulsa «Añadir a una playlist» (con «Añadir a la cola» Robolectric enlazaba el
+    servicio de reproducción sin componente y fallaba, también antes de este cambio).
+  - Comprobado: `AppAuditShots` (10), `AppAuditTabletShots` (11), `PlayerAuditShots` y `PlayerAuditTabletShots`
+    (3 + 3), sin parpadeos ni saltos.
+- Retoques (Rubén eligió verlos, 16-dic): fila de abajo del reproductor como mucho del ancho de la de
+  anterior/reproducir/siguiente más 16 (264 dp) y 40 de alto, esquinas de fuera 20; la carga a pantalla completa
+  (`LoadingState`) con `ScreenSpinner` (`ContainedLoadingIndicator`, 56 dp); menús con 6 dp entre bloques y sombra
+  de 10 / 4 dp al 30 %.
 - Títulos de Ajustes (todas sus páginas) y Actualizaciones: `MediumFlexibleTopAppBar` con
   `exitUntilCollapsedScrollBehavior` (`MaterialPageBar(behavior = …)`, `SettingsTopBar(behavior = …)`), el título grande
   bajo la flecha que encoge a la barra al subir la página. Capturas `FlexibleBarShots`.

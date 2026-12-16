@@ -524,7 +524,7 @@ private fun LyricsLines(lyrics: com.rubengb.kalena.domain.model.Lyrics?, transla
     // The top edge fades out instead of cutting the lines in half under the header (Rubén, 10-nov:
     // «arriba cuando llega la letra se ve cortada… que se viese difuminado»). Only once the list
     // has moved: at rest the first line stands whole below it.
-    val topFade by androidx.compose.animation.core.animateFloatAsState(if (list.canScrollBackward) 1f else 0f, tween(250), label = "topFade")
+    val topFade by androidx.compose.animation.core.animateFloatAsState(if (list.canScrollBackward) 1f else 0f, com.rubengb.kalena.ui.theme.Expressive.effects(), label = "topFade")
     LazyColumn(
         modifier
             .onSizeChanged { height = it.height }
@@ -563,7 +563,7 @@ private fun LyricsLines(lyrics: com.rubengb.kalena.domain.model.Lyrics?, transla
                 if (wordNow) androidx.compose.animation.core.snap() else tween(if (state == 1) 150 else 300),
                 label = "lyA",
             )
-            val scale = androidx.compose.animation.core.animateFloatAsState(if (synced && i == now && !waiting && prefs.lyricsHighlight) 1.03f else 1f, tween(500, easing = CubicBezierEasing(0.34f, 1.3f, 0.64f, 1f)), label = "lyS")
+            val scale = androidx.compose.animation.core.animateFloatAsState(if (synced && i == now && !waiting && prefs.lyricsHighlight) 1.03f else 1f, com.rubengb.kalena.ui.theme.Expressive.spatial(), label = "lyS")
             // The duet's second voice on the right, as Apple Music (3.6.95, Rubén, 15-dic).
             val right = line.voice == 2
             val align = if (right) androidx.compose.ui.text.style.TextAlign.End else androidx.compose.ui.text.style.TextAlign.Start
@@ -619,9 +619,9 @@ private fun LyricsLines(lyrics: com.rubengb.kalena.domain.model.Lyrics?, transla
                 val back = line.background
                 if (back != null && back.text.isNotBlank()) androidx.compose.animation.AnimatedVisibility(
                     visible = !synced || (i == now && !waiting),
-                    enter = androidx.compose.animation.expandVertically(tween(350, easing = CubicBezierEasing(0.33f, 0f, 0.22f, 1f))) +
+                    enter = androidx.compose.animation.expandVertically(com.rubengb.kalena.ui.theme.Expressive.size()) +
                         androidx.compose.animation.fadeIn(tween(300, delayMillis = 150)),
-                    exit = androidx.compose.animation.shrinkVertically(tween(300)) + androidx.compose.animation.fadeOut(tween(300)),
+                    exit = androidx.compose.animation.shrinkVertically(com.rubengb.kalena.ui.theme.Expressive.size()) + androidx.compose.animation.fadeOut(com.rubengb.kalena.ui.theme.Expressive.fastEffects()),
                     label = "coros",
                 ) {
                     val backStyle = TextStyle(fontFamily = GoogleSansFlex, fontWeight = FontWeight(650), fontSize = 30.sp * BACK_SIZE, lineHeight = 30.sp * BACK_SIZE * 1.3f, textAlign = align)

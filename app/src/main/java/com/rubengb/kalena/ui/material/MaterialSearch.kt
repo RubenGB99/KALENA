@@ -132,8 +132,8 @@ fun MaterialSearchScreen(contentPadding: PaddingValues) {
             AnimatedVisibility(
                 visible = !searching,
                 // Timed as «Blur Focus» (Jorge, 9-dic), without the blur in Material.
-                enter = expandVertically(androidx.compose.animation.core.tween(com.rubengb.kalena.ui.components.FocusMotion.IN_MS)) + fadeIn(androidx.compose.animation.core.tween(com.rubengb.kalena.ui.components.FocusMotion.IN_MS)),
-                exit = shrinkVertically(androidx.compose.animation.core.tween(com.rubengb.kalena.ui.components.FocusMotion.OUT_MS)) + fadeOut(androidx.compose.animation.core.tween(com.rubengb.kalena.ui.components.FocusMotion.OUT_MS)),
+                enter = expandVertically(com.rubengb.kalena.ui.theme.Expressive.size()) + fadeIn(com.rubengb.kalena.ui.theme.Expressive.effects()),
+                exit = shrinkVertically(com.rubengb.kalena.ui.theme.Expressive.size()) + fadeOut(com.rubengb.kalena.ui.theme.Expressive.fastEffects()),
                 label = "searchTitle",
             ) {
                 Text("Buscar", style = MaterialTitles.screen(tablet), color = MaterialTheme.colorScheme.onSurface, modifier = Modifier.padding(start = 16.dp, top = 12.dp, bottom = 8.dp))

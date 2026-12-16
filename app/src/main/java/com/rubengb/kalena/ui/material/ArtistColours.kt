@@ -186,7 +186,7 @@ fun ArtistColours(photo: ArtworkRef?, apple: com.rubengb.kalena.data.artwork.App
         shownFrom = shownTo?.let { lerpScheme(shownFrom ?: outer, it, k.value) } ?: outer
         shownTo = own
         k.snapTo(0f)
-        k.animateTo(1f, tween(350))
+        k.animateTo(1f, com.rubengb.kalena.ui.theme.Expressive.effects())
     }
     val base = shownTo?.let { to -> if (k.value >= 1f) to else lerpScheme(shownFrom ?: outer, to, k.value) } ?: outer
     val spec = tween<Color>(350)

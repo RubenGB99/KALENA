@@ -117,14 +117,14 @@ internal fun rememberCiderFold(folded: Boolean, reduceMotion: Boolean): CiderFol
             return@LaunchedEffect
         }
         if (folded) {
-            launch { f.text.animateTo(0f, tween(80)) }
-            launch { f.bar.animateTo(1f, tween(220, easing = MaterialMotion.EaseStandard)) }
+            launch { f.text.animateTo(0f, com.rubengb.kalena.ui.theme.Expressive.fastEffects()) }
+            launch { f.bar.animateTo(1f, com.rubengb.kalena.ui.theme.Expressive.spatial()) }
             launch { f.cover.animateTo(1f, MaterialMotion.springSheet()) }
         } else {
             // (The cover rises first: widening at once, the bar's end went under it, over the profile.)
-            launch { delay(70); f.bar.animateTo(0f, spring(0.81f, 650f)) }
+            launch { delay(70); f.bar.animateTo(0f, com.rubengb.kalena.ui.theme.Expressive.spatial()) }
             launch { f.cover.animateTo(0f, MaterialMotion.springSheet()) }
-            launch { delay(120); f.text.animateTo(1f, tween(150)) }
+            launch { delay(120); f.text.animateTo(1f, com.rubengb.kalena.ui.theme.Expressive.effects()) }
         }
     }
     return f

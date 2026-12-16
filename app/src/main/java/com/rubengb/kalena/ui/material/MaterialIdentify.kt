@@ -66,11 +66,11 @@ fun MaterialIdentifyOrb(
     val active = listening || working
     val morph = remember { Morph(ExpressiveShapes.circle, ExpressiveShapes.cookie12) }
     // Round → cookie and back: Expressive's spatial spring (a little bounce).
-    val shapeK by animateFloatAsState(if (active) 1f else 0f, spring(dampingRatio = 0.55f, stiffness = 260f), label = "idShape")
+    val shapeK by animateFloatAsState(if (active) 1f else 0f, com.rubengb.kalena.ui.theme.Expressive.spatial(), label = "idShape")
     // What the microphone hears, smoothed so the button swells and settles instead of shaking.
     val heard by animateFloatAsState(if (listening && !reduceMotion) level.coerceIn(0f, 1f) else 0f, spring(dampingRatio = 0.7f, stiffness = 320f), label = "idLevel")
-    val colour by androidx.compose.animation.animateColorAsState(if (active) scheme.primaryContainer else scheme.surfaceContainerHighest, tween(300), label = "idColour")
-    val iconColour by androidx.compose.animation.animateColorAsState(if (active) scheme.onPrimaryContainer else scheme.onSurface, tween(300), label = "idIcon")
+    val colour by androidx.compose.animation.animateColorAsState(if (active) scheme.primaryContainer else scheme.surfaceContainerHighest, com.rubengb.kalena.ui.theme.Expressive.effects(), label = "idColour")
+    val iconColour by androidx.compose.animation.animateColorAsState(if (active) scheme.onPrimaryContainer else scheme.onSurface, com.rubengb.kalena.ui.theme.Expressive.effects(), label = "idIcon")
     // One clock, read only while drawing (no recomposition on every frame); the speed changes
     // without the shape jumping back to its start (independent review).
     val angleState = remember { androidx.compose.runtime.mutableFloatStateOf(0f) }
@@ -88,7 +88,7 @@ fun MaterialIdentifyOrb(
         }
     }
     // The rings come in and go softly as listening starts and ends.
-    val ringsOn by animateFloatAsState(if (listening && !reduceMotion) 1f else 0f, tween(if (listening) 400 else 300), label = "idRingsOn")
+    val ringsOn by animateFloatAsState(if (listening && !reduceMotion) 1f else 0f, com.rubengb.kalena.ui.theme.Expressive.effects(), label = "idRingsOn")
     val primary = scheme.primary
 
     val ringPath = remember(morph) { morph.toPath(1f, android.graphics.Path()).asComposePath() }

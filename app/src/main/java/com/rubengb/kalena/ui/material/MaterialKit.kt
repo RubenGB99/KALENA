@@ -63,7 +63,7 @@ fun MaterialButton(text: String, icon: String?, filled: Boolean, onClick: () -> 
     val scheme = MaterialTheme.colorScheme
     val press = interactionSource ?: remember { MutableInteractionSource() }
     val pressed by press.collectIsPressedAsState()
-    val corner by animateDpAsState(if (pressed) 12.dp else height / 2, tween(250, easing = StandardEasing), label = "btnCorner")
+    val corner by animateDpAsState(if (pressed) 12.dp else height / 2, com.rubengb.kalena.ui.theme.Expressive.fastSpatial(), label = "btnCorner")
     // Not available: Material's disabled button (on-surface at 12 % with its words at 38 %).
     val bg = if (!enabled) scheme.onSurface.copy(alpha = 0.12f) else if (filled) scheme.primary else scheme.secondaryContainer
     val fg = if (!enabled) scheme.onSurface.copy(alpha = 0.38f) else if (filled) scheme.onPrimary else scheme.onSecondaryContainer
@@ -124,15 +124,16 @@ fun MaterialMenu(open: Boolean, onDismiss: () -> Unit, entries: List<MenuEntry>,
     // One choice per opening: while it fades out (120 ms) a second tap on an entry did it again
     // («Añadir a la cola» twice; independent review, 15-nov).
     val chosen = remember { booleanArrayOf(false) }
+    val reduceMenu = com.rubengb.kalena.ui.theme.Sonora.visual.reduceMotion
     LaunchedEffect(open) {
         if (open) {
             chosen[0] = false
             shown = true
             exit.snapTo(0f)
             enter.snapTo(0f)
-            enter.animateTo(1f, if (com.rubengb.kalena.ui.theme.MotionTrial.expressive) com.rubengb.kalena.ui.theme.MotionTrial.fastSpatial() else tween(220, easing = EmphasizedDecelerate))
+            enter.animateTo(1f, if (reduceMenu) tween(220, easing = EmphasizedDecelerate) else com.rubengb.kalena.ui.theme.Expressive.fastSpatial())
         } else if (shown) {
-            exit.animateTo(1f, if (com.rubengb.kalena.ui.theme.MotionTrial.expressive) com.rubengb.kalena.ui.theme.MotionTrial.fastEffects() else tween(120))
+            exit.animateTo(1f, if (reduceMenu) tween(120) else com.rubengb.kalena.ui.theme.Expressive.fastEffects())
             shown = false
         }
     }

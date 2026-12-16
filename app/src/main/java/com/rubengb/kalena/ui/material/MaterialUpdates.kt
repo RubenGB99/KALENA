@@ -136,10 +136,10 @@ fun MaterialUpdatesScreen(contentPadding: PaddingValues) {
 private fun VersionCard(v: ChangelogVersion, latest: Boolean, installed: Boolean, initiallyOpen: Boolean) {
     val scheme = MaterialTheme.colorScheme
     var open by rememberSaveable(v.version) { mutableStateOf(initiallyOpen) }
-    val arrow by animateFloatAsState(if (open) 180f else 0f, tween(250), label = "versionArrow")
+    val arrow by animateFloatAsState(if (open) 180f else 0f, com.rubengb.kalena.ui.theme.Expressive.fastSpatial(), label = "versionArrow")
     val blocks = remember(v) { v.blocks() }
     Column(
-        Modifier.padding(top = 8.dp).fillMaxWidth().clip(RoundedCornerShape(24.dp)).background(scheme.surfaceContainer).animateContentSize(tween(250)),
+        Modifier.padding(top = 8.dp).fillMaxWidth().clip(RoundedCornerShape(24.dp)).background(scheme.surfaceContainer).animateContentSize(com.rubengb.kalena.ui.theme.Expressive.size()),
     ) {
         Row(
             Modifier.fillMaxWidth().clickable(role = Role.Button, onClickLabel = if (open) "Ocultar cambios" else "Ver cambios") { open = !open }.padding(start = 16.dp, end = 8.dp, top = 12.dp, bottom = 12.dp),
@@ -158,7 +158,7 @@ private fun VersionCard(v: ChangelogVersion, latest: Boolean, installed: Boolean
             }
             MSym("expand_more", tint = scheme.onSurfaceVariant, modifier = Modifier.rotate(arrow))
         }
-        AnimatedVisibility(open, enter = expandVertically(tween(300)) + fadeIn(tween(200)), exit = shrinkVertically(tween(250)) + fadeOut(tween(150))) {
+        AnimatedVisibility(open, enter = expandVertically(com.rubengb.kalena.ui.theme.Expressive.size()) + fadeIn(com.rubengb.kalena.ui.theme.Expressive.effects()), exit = shrinkVertically(com.rubengb.kalena.ui.theme.Expressive.size()) + fadeOut(com.rubengb.kalena.ui.theme.Expressive.fastEffects())) {
             Column(Modifier.padding(start = 16.dp, end = 16.dp, bottom = 16.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
                 blocks.forEach { Block(it) }
             }

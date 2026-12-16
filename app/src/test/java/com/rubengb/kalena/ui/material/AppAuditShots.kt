@@ -342,7 +342,9 @@ open class AppAuditShots : MaterialShots() {
         compose.onAllNodesWithContentDescription("Más opciones").onFirst().performClick()
         repeat(10) { compose.mainClock.advanceTimeBy(100) }
         val audit = FrameAudit(24)
-        compose.onAllNodesWithText("Añadir a la cola").onFirst().performClick()
+        // (Not «Añadir a la cola»: under Robolectric it binds the media service, which has no
+        // component there and throws; «Añadir a una playlist» closes the menu the same way.)
+        compose.onAllNodesWithText("Añadir a una playlist").onFirst().performClick()
         record("menu_entry", 30, audit)
         val b = audit.blinks()
         assertTrue("menu entry: blinks: $b", b.isEmpty())

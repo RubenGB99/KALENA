@@ -170,11 +170,11 @@ fun MaterialSettingRow(
 fun MaterialSwitch(on: Boolean) {
     val scheme = MaterialTheme.colorScheme
     val back = cubicOvershoot
-    val x by animateDpAsState(if (on) 22.dp else 6.dp, tween(300, easing = back), label = "swX")
-    val d by animateDpAsState(if (on) 24.dp else 16.dp, tween(300, easing = back), label = "swD")
-    val track by animateColorAsState(if (on) scheme.primary else scheme.surfaceContainerHighest, tween(200), label = "swTrack")
-    val border by animateColorAsState(if (on) scheme.primary else scheme.outlineVariant, tween(200), label = "swBorder")
-    val knob by animateColorAsState(if (on) scheme.onPrimary else scheme.outlineVariant, tween(200), label = "swKnob")
+    val x by animateDpAsState(if (on) 22.dp else 6.dp, com.rubengb.kalena.ui.theme.Expressive.fastSpatial(), label = "swX")
+    val d by animateDpAsState(if (on) 24.dp else 16.dp, com.rubengb.kalena.ui.theme.Expressive.fastSpatial(), label = "swD")
+    val track by animateColorAsState(if (on) scheme.primary else scheme.surfaceContainerHighest, com.rubengb.kalena.ui.theme.Expressive.effects(), label = "swTrack")
+    val border by animateColorAsState(if (on) scheme.primary else scheme.outlineVariant, com.rubengb.kalena.ui.theme.Expressive.effects(), label = "swBorder")
+    val knob by animateColorAsState(if (on) scheme.onPrimary else scheme.outlineVariant, com.rubengb.kalena.ui.theme.Expressive.effects(), label = "swKnob")
     Box(Modifier.size(52.dp, 32.dp).clip(RoundedCornerShape(16.dp)).background(track).border(2.dp, border, RoundedCornerShape(16.dp))) {
         Box(Modifier.align(Alignment.CenterStart).offset(x = x - 2.dp).size(d).clip(CircleShape).background(knob), contentAlignment = Alignment.Center) {
             if (on) MSym("check", size = 16.dp, tint = scheme.primary)
@@ -200,9 +200,9 @@ fun MaterialSwitchRow(title: String, summary: String?, on: Boolean, icon: String
 @Composable
 fun MaterialRadioDot(on: Boolean) {
     val scheme = MaterialTheme.colorScheme
-    val ring by animateColorAsState(if (on) scheme.primary else scheme.onSurfaceVariant, tween(200), label = "rdo")
+    val ring by animateColorAsState(if (on) scheme.primary else scheme.onSurfaceVariant, com.rubengb.kalena.ui.theme.Expressive.effects(), label = "rdo")
     val pop = remember { Animatable(if (on) 1f else 0f) }
-    LaunchedEffect(on) { if (on) { pop.snapTo(0f); pop.animateTo(1f, tween(250, easing = CubicBezierEasing(0.34f, 1.56f, 0.64f, 1f))) } else pop.snapTo(0f) }
+    LaunchedEffect(on) { if (on) { pop.snapTo(0f); pop.animateTo(1f, com.rubengb.kalena.ui.theme.Expressive.fastSpatial()) } else pop.snapTo(0f) }
     Box(Modifier.size(20.dp).border(2.dp, ring, CircleShape), contentAlignment = Alignment.Center) {
         if (on) Box(Modifier.size(10.dp).graphicsLayer { scaleX = pop.value; scaleY = pop.value }.clip(CircleShape).background(scheme.primary))
     }
@@ -256,7 +256,7 @@ fun <T> MaterialSegmented(options: List<T>, selected: T, label: (T) -> String, o
         options.forEachIndexed { i, o ->
             if (i > 0) Box(Modifier.width(1.dp).fillMaxSize().weight(0.001f).background(scheme.outlineVariant))
             val on = o == selected
-            val tick by animateDpAsState(if (on) 18.dp else 0.dp, tween(200), label = "segTick")
+            val tick by animateDpAsState(if (on) 18.dp else 0.dp, com.rubengb.kalena.ui.theme.Expressive.fastSpatial(), label = "segTick")
             Row(
                 Modifier.weight(1f).fillMaxSize().background(if (on) scheme.secondaryContainer else Color.Transparent)
                     .selectable(selected = on, role = Role.RadioButton) { onSelect(o) },
@@ -435,8 +435,8 @@ fun MaterialStyleSheet(onDismiss: () -> Unit) {
 @Composable
 private fun StyleCard(style: PlayerStyle, name: String, desc: String, on: Boolean, modifier: Modifier, onClick: () -> Unit) {
     val scheme = MaterialTheme.colorScheme
-    val bg by animateColorAsState(if (on) scheme.secondaryContainer else scheme.surfaceContainer, tween(200), label = "stileBg")
-    val ring by animateColorAsState(if (on) scheme.primary else Color.Transparent, tween(200), label = "stileRing")
+    val bg by animateColorAsState(if (on) scheme.secondaryContainer else scheme.surfaceContainer, com.rubengb.kalena.ui.theme.Expressive.effects(), label = "stileBg")
+    val ring by animateColorAsState(if (on) scheme.primary else Color.Transparent, com.rubengb.kalena.ui.theme.Expressive.effects(), label = "stileRing")
     Column(
         modifier.clip(RoundedCornerShape(24.dp)).background(bg).border(2.dp, ring, RoundedCornerShape(24.dp))
             .selectable(selected = on, role = Role.RadioButton, onClick = onClick).padding(12.dp),

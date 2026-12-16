@@ -422,12 +422,14 @@ fun MainScaffold(
     // their back arrow (Ajustes too since Jorge's note of 12-oct, evening: the bar covered options).
     val onProfile = !miniAllowed
     val reduceBarMotion = Sonora.visual.reduceMotion
-    val barEnter: EnterTransition = if (reduceBarMotion) EnterTransition.None else fadeIn(KalenaMotion.enter()) + slideInVertically(KalenaMotion.enter()) { it / 2 }
-    val barExit: ExitTransition = if (reduceBarMotion) ExitTransition.None else fadeOut(KalenaMotion.exit()) + slideOutVertically(KalenaMotion.exit()) { it / 2 }
+    // Material (Rubén, 16-dic): Material 3 Expressive's springs.
+    val barSprings = Sonora.visual.material
+    val barEnter: EnterTransition = if (reduceBarMotion) EnterTransition.None else if (barSprings) fadeIn(com.rubengb.kalena.ui.theme.Expressive.effects()) + slideInVertically(com.rubengb.kalena.ui.theme.Expressive.offset()) { it / 2 } else fadeIn(KalenaMotion.enter()) + slideInVertically(KalenaMotion.enter()) { it / 2 }
+    val barExit: ExitTransition = if (reduceBarMotion) ExitTransition.None else if (barSprings) fadeOut(com.rubengb.kalena.ui.theme.Expressive.fastEffects()) + slideOutVertically(com.rubengb.kalena.ui.theme.Expressive.offset()) { it / 2 } else fadeOut(KalenaMotion.exit()) + slideOutVertically(KalenaMotion.exit()) { it / 2 }
     // The room the bar takes at the bottom of the lists (none on those pages: they reach the bottom).
     val barSpace by animateDpAsState(
         if (onProfile) 0.dp else BAR_MARGIN + BAR_HEIGHT,
-        if (reduceBarMotion) snap() else tween(KalenaMotion.MEDIUM),
+        if (reduceBarMotion) snap() else if (barSprings) com.rubengb.kalena.ui.theme.Expressive.spatial() else tween(KalenaMotion.MEDIUM),
         label = "barSpace",
     )
 
@@ -1351,6 +1353,9 @@ private fun AppNavHost(nav: NavHostController, navigator: AppNavigator, layout: 
     val pushOut: ExitTransition = slideOutHorizontally(slide) { -it / 5 } + fadeOut(fade, targetAlpha = 0.5f)
     val popIn: EnterTransition = slideInHorizontally(slide) { -it / 5 } + fadeIn(fade, initialAlpha = 0.5f)
     val popOut: ExitTransition = slideOutHorizontally(slide) { it }
+    // Material 3 Expressive (Rubén, 16-dic): what moves (the new page sliding in, the tab growing
+    // from 94 %) goes on Google's spatial spring; the fades keep their times, so two pages are
+    // never read over each other; going back keeps its curve (it follows the finger).
     // Material (prototype): tabs — the old one out in 90 ms, the new from 94 % in 260 (90 later, standard
     // curve); pages (`openPage`) — in from 30 % fading in (420, emphasized-decelerate) while the one under
     // goes 12 % left fading out (300, emphasized-accelerate); back the other way (380 / 220).
@@ -1358,7 +1363,7 @@ private fun AppNavHost(nav: NavHostController, navigator: AppNavigator, layout: 
     val emDec = androidx.compose.animation.core.CubicBezierEasing(0.05f, 0.7f, 0.1f, 1f)
     val emAcc = androidx.compose.animation.core.CubicBezierEasing(0.3f, 0f, 0.8f, 0.15f)
     val std = androidx.compose.animation.core.CubicBezierEasing(0.2f, 0f, 0f, 1f)
-    val mTabIn: EnterTransition = fadeIn(tween(260, delayMillis = 90, easing = std)) + androidx.compose.animation.scaleIn(tween(260, delayMillis = 90, easing = std), initialScale = 0.94f)
+    val mTabIn: EnterTransition = fadeIn(tween(260, delayMillis = 90, easing = std)) + androidx.compose.animation.scaleIn(com.rubengb.kalena.ui.theme.Expressive.spatial(), initialScale = 0.94f)
     val mTabOut: ExitTransition = fadeOut(tween(90, easing = androidx.compose.animation.core.LinearEasing))
     // The prototype's 30 % and 12 % were of a phone (about 120 and 48 dp); on a tablet they were of
     // 1280: the page came 384 dp from the side, both pages read over each other for most of the way
@@ -1368,8 +1373,8 @@ private fun AppNavHost(nav: NavHostController, navigator: AppNavigator, layout: 
     // And the two pages never read over each other: the old one fades in the first 90 ms, the new
     // one after it, as Material 3's shared axis (and the player's title, 3.1.15). Measured on
     // Ajustes › Letras, 13-nov: from the 3rd to the 6th frame both were legible at once.
-    val mPushIn: EnterTransition = slideInHorizontally(tween(420, easing = emDec)) { minOf(it * 3 / 10, pushInMax) } + fadeIn(tween(330, delayMillis = 90, easing = emDec))
-    val mPushOut: ExitTransition = slideOutHorizontally(tween(300, easing = emAcc)) { -minOf(it * 12 / 100, pushOutMax) } + fadeOut(tween(90, easing = androidx.compose.animation.core.LinearEasing))
+    val mPushIn: EnterTransition = slideInHorizontally(com.rubengb.kalena.ui.theme.Expressive.offset()) { minOf(it * 3 / 10, pushInMax) } + fadeIn(tween(330, delayMillis = 90, easing = emDec))
+    val mPushOut: ExitTransition = slideOutHorizontally(com.rubengb.kalena.ui.theme.Expressive.offset()) { -minOf(it * 12 / 100, pushOutMax) } + fadeOut(tween(90, easing = androidx.compose.animation.core.LinearEasing))
     // Going back (button, arrow or the back gesture, which plays it following the finger: Rubén,
     // 3-nov, «que la pantalla se vaya desvaneciendo con alguna animación que tenga sentido, no que
     // se quede estática»): the page shrinks to 90 % and moves a little to the right as it fades,
@@ -1952,7 +1957,7 @@ private fun SlidingBubble(b: TabBubble, key: String?) {
 private fun Modifier.hideUnderKeyboard(): Modifier {
     val ime = WindowInsets.isImeVisible
     val shown by androidx.compose.animation.core.animateFloatAsState(
-        if (ime) 0f else 1f, tween(if (ime) 90 else 200), label = "underKeyboard",
+        if (ime) 0f else 1f, if (Sonora.visual.material) (if (ime) com.rubengb.kalena.ui.theme.Expressive.fastEffects() else com.rubengb.kalena.ui.theme.Expressive.effects()) else tween(if (ime) 90 else 200), label = "underKeyboard",
     )
     // Once faded, not placed at all: nothing of it takes a touch (its whole box, not only the pill).
     return this

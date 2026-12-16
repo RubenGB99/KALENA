@@ -862,10 +862,10 @@ internal fun IconButton48(icon: String, label: String, tint: Color = MaterialThe
 @Composable
 internal fun FilterChip(label: String, on: Boolean, onClick: () -> Unit) {
     val scheme = MaterialTheme.colorScheme
-    val tick by animateDpAsState(if (on) 18.dp else 0.dp, tween(250, easing = StandardEasing), label = "tick")
-    val start by animateDpAsState(if (on) 8.dp else 14.dp, tween(250, easing = StandardEasing), label = "chipStart")
-    val bg by animateColorAsState(if (on) scheme.secondaryContainer else Color.Transparent, tween(200), label = "chipBg")
-    val fg by animateColorAsState(if (on) scheme.onSecondaryContainer else scheme.onSurfaceVariant, tween(200), label = "chipFg")
+    val tick by animateDpAsState(if (on) 18.dp else 0.dp, com.rubengb.kalena.ui.theme.Expressive.fastSpatial(), label = "tick")
+    val start by animateDpAsState(if (on) 8.dp else 14.dp, com.rubengb.kalena.ui.theme.Expressive.fastSpatial(), label = "chipStart")
+    val bg by animateColorAsState(if (on) scheme.secondaryContainer else Color.Transparent, com.rubengb.kalena.ui.theme.Expressive.effects(), label = "chipBg")
+    val fg by animateColorAsState(if (on) scheme.onSecondaryContainer else scheme.onSurfaceVariant, com.rubengb.kalena.ui.theme.Expressive.effects(), label = "chipFg")
     Row(
         Modifier.height(32.dp).clip(RoundedCornerShape(8.dp)).background(bg)
             .then(if (on) Modifier else Modifier.border(1.dp, scheme.outlineVariant, RoundedCornerShape(8.dp)))
@@ -960,7 +960,7 @@ internal fun MaterialLineTabs(labels: List<String>, index: Int, onSelect: (Int) 
             Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp)) {
                 tabsShown.forEach { (k, label) ->
                     val sel = k == current
-                    val c by animateColorAsState(if (sel) scheme.primary else scheme.onSurfaceVariant, tween(200), label = "tabColour")
+                    val c by animateColorAsState(if (sel) scheme.primary else scheme.onSurfaceVariant, com.rubengb.kalena.ui.theme.Expressive.effects(), label = "tabColour")
                     Box(
                         Modifier.weight(1f).height(48.dp).clickable(role = Role.Tab) { onSelect(k) }.semantics { contentDescription = label + if (sel) ", seleccionada" else "" },
                         contentAlignment = Alignment.Center,
@@ -981,9 +981,9 @@ private fun PinTile(p: LibraryPins.Pin, pop: Boolean, onOpen: () -> Unit, onLong
     val round = p.kind == "artist"
     val press = remember { MutableInteractionSource() }
     val pressed by press.collectIsPressedAsState()
-    val corner by animateDpAsState(if (round) 42.dp else if (pressed) 32.dp else 20.dp, tween(300, easing = StandardEasing), label = "pinCorner")
+    val corner by animateDpAsState(if (round) 42.dp else if (pressed) 32.dp else 20.dp, com.rubengb.kalena.ui.theme.Expressive.fastSpatial(), label = "pinCorner")
     val appear = remember { Animatable(if (pop) 0f else 1f) }
-    LaunchedEffect(pop) { if (pop && appear.value < 1f) appear.animateTo(1f, tween(420, easing = CubicBezierEasing(0.34f, 1.56f, 0.64f, 1f))) }
+    LaunchedEffect(pop) { if (pop && appear.value < 1f) appear.animateTo(1f, com.rubengb.kalena.ui.theme.Expressive.fastSpatial()) }
     Column(
         Modifier.width(84.dp)
             .graphicsLayer { val s = 0.6f + 0.4f * appear.value; scaleX = s; scaleY = s; alpha = appear.value.coerceIn(0f, 1f) }
@@ -1044,7 +1044,7 @@ internal fun CoverCard(
     val scheme = MaterialTheme.colorScheme
     val press = remember { MutableInteractionSource() }
     val pressed by press.collectIsPressedAsState()
-    val corner by animateDpAsState(if (pressed) 32.dp else 20.dp, tween(300, easing = StandardEasing), label = "cardCorner")
+    val corner by animateDpAsState(if (pressed) 32.dp else 20.dp, com.rubengb.kalena.ui.theme.Expressive.fastSpatial(), label = "cardCorner")
     Column(
         // The whole card travels with its cover when its page opens or goes back (3.3.3).
         Modifier.cardShell().fillMaxWidth()

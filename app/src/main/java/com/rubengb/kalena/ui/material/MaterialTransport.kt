@@ -129,7 +129,7 @@ private fun GroupButton(
         else -> baseWidth - 8f
     }
     val width by animateFloatAsState(target, spring(dampingRatio = 0.6f, stiffness = 800f), label = "groupWidth")
-    val corner by animateDpAsState(if (pressed == index) 20.dp else 48.dp, tween(200, easing = StandardEasing), label = "groupCorner")
+    val corner by animateDpAsState(if (pressed == index) 20.dp else 48.dp, com.rubengb.kalena.ui.theme.Expressive.fastSpatial(), label = "groupCorner")
     val tint = if (enabled) content else content.copy(alpha = 0.38f)
     Box(
         Modifier
@@ -212,14 +212,14 @@ enum class ExtraMotion { NONE, SHUFFLE, REPEAT }
 fun ExtraButton(icon: String, label: String, on: Boolean, motion: ExtraMotion = ExtraMotion.NONE, modifier: Modifier = Modifier, segment: Segment? = null, onClick: () -> Unit) {
     val scheme = MaterialTheme.colorScheme
     val reduce = com.rubengb.kalena.ui.theme.Sonora.visual.reduceMotion
-    val circle by animateFloatAsState(if (on) 1f else 0f, if (reduce) tween(120) else spring(dampingRatio = 0.55f, stiffness = 500f), label = "extraCircle")
+    val circle by animateFloatAsState(if (on) 1f else 0f, if (reduce) tween(120) else com.rubengb.kalena.ui.theme.Expressive.fastSpatial(), label = "extraCircle")
     val tint by animateColorAsState(if (on) scheme.onPrimaryContainer else scheme.onSurfaceVariant, label = "extraTint")
     val source = remember { MutableInteractionSource() }
     val pressed by source.collectIsPressedAsState()
     val press by animateFloatAsState(if (pressed) 0.95f else 1f, spring(dampingRatio = 0.6f, stiffness = 800f), label = "extraPress")
     // Material 3 Expressive's toggle (Rubén, 16-dic: «quiero los elementos Material nuevos»): off
     // round, on a rounded square, and squarer still under the finger, as Android 16's buttons.
-    val corner by animateFloatAsState(if (pressed) 10f else if (on) 14f else 24f, if (reduce) tween(120) else spring(dampingRatio = 0.6f, stiffness = 600f), label = "extraCorner")
+    val corner by animateFloatAsState(if (pressed) 10f else if (on) 14f else 24f, if (reduce) tween(120) else com.rubengb.kalena.ui.theme.Expressive.fastSpatial(), label = "extraCorner")
     if (segment != null) {
         ConnectedExtra(icon, label, on, motion, onClick, modifier, segment, source, pressed)
         return
@@ -264,8 +264,8 @@ fun ExtraButton(icon: String, label: String, on: Boolean, motion: ExtraMotion = 
         androidx.compose.animation.AnimatedContent(
             targetState = icon,
             transitionSpec = {
-                (androidx.compose.animation.scaleIn(spring(dampingRatio = 0.5f, stiffness = 600f), initialScale = 0.6f) + androidx.compose.animation.fadeIn(tween(120))) togetherWith
-                    (androidx.compose.animation.scaleOut(tween(120), targetScale = 0.6f) + androidx.compose.animation.fadeOut(tween(100)))
+                (androidx.compose.animation.scaleIn(com.rubengb.kalena.ui.theme.Expressive.fastSpatial(), initialScale = 0.6f) + androidx.compose.animation.fadeIn(com.rubengb.kalena.ui.theme.Expressive.fastEffects())) togetherWith
+                    (androidx.compose.animation.scaleOut(com.rubengb.kalena.ui.theme.Expressive.fastEffects(), targetScale = 0.6f) + androidx.compose.animation.fadeOut(com.rubengb.kalena.ui.theme.Expressive.fastEffects()))
             },
             label = "extraIcon",
         ) { name ->
@@ -365,8 +365,8 @@ private fun ConnectedExtra(
         androidx.compose.animation.AnimatedContent(
             targetState = icon,
             transitionSpec = {
-                (androidx.compose.animation.scaleIn(spring(dampingRatio = 0.5f, stiffness = 600f), initialScale = 0.6f) + androidx.compose.animation.fadeIn(tween(120))) togetherWith
-                    (androidx.compose.animation.scaleOut(tween(120), targetScale = 0.6f) + androidx.compose.animation.fadeOut(tween(100)))
+                (androidx.compose.animation.scaleIn(com.rubengb.kalena.ui.theme.Expressive.fastSpatial(), initialScale = 0.6f) + androidx.compose.animation.fadeIn(com.rubengb.kalena.ui.theme.Expressive.fastEffects())) togetherWith
+                    (androidx.compose.animation.scaleOut(com.rubengb.kalena.ui.theme.Expressive.fastEffects(), targetScale = 0.6f) + androidx.compose.animation.fadeOut(com.rubengb.kalena.ui.theme.Expressive.fastEffects()))
             },
             label = "segIcon",
         ) { name ->

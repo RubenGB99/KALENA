@@ -893,7 +893,7 @@ private fun RadioStage(raw: Song, live: String?, side: androidx.compose.ui.unit.
     // The prototype's `.player.radio .stage`: the logo; when the cover of what plays is known, it
     // fades in over it (0.7 s) and the logo goes small to the bottom left (56, 16 corners).
     val cover = rememberRadioCover(live)
-    val shown by androidx.compose.animation.core.animateFloatAsState(if (cover != null) 1f else 0f, tween(700), label = "radioCover")
+    val shown by androidx.compose.animation.core.animateFloatAsState(if (cover != null) 1f else 0f, com.rubengb.kalena.ui.theme.Expressive.slowEffects(), label = "radioCover")
     var lastCover by remember { mutableStateOf<com.rubengb.kalena.domain.model.ArtworkRef?>(null) }
     if (cover != null) lastCover = cover
     Box(

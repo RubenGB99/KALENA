@@ -773,7 +773,7 @@ fun MaterialArtistPage(
         when {
             !logoShown -> logoFade.snapTo(0f)
             System.nanoTime() - logoSince < 80_000_000L -> logoFade.snapTo(1f)
-            else -> logoFade.animateTo(1f, androidx.compose.animation.core.tween(LOGO_SWAP_MS))
+            else -> logoFade.animateTo(1f, com.rubengb.kalena.ui.theme.Expressive.effects())
         }
     }
     val logoIn: () -> Float = { logoFade.value }
@@ -851,7 +851,7 @@ fun MaterialArtistPage(
                 when {
                     !wideShown -> wideFade.snapTo(0f)
                     System.nanoTime() - wideSince < 80_000_000L -> wideFade.snapTo(1f)
-                    else -> wideFade.animateTo(1f, androidx.compose.animation.core.tween(450, easing = androidx.compose.animation.core.FastOutSlowInEasing))
+                    else -> wideFade.animateTo(1f, com.rubengb.kalena.ui.theme.Expressive.slowEffects())
                 }
             }
             val wideDone = wideFade.value >= 1f
@@ -1002,7 +1002,7 @@ fun MaterialArtistPage(
         // The bar: white icons on dark circles that fade as the header goes; the heart pink when on.
         val pill = 1f - q()
         val beat = remember { Animatable(1f) }
-        LaunchedEffect(favorite) { if (beat.value == 1f && favorite) { beat.animateTo(1.3f, tween(130)); beat.animateTo(1f, tween(190, easing = CubicBezierEasing(0.34f, 1.56f, 0.64f, 1f))) } }
+        LaunchedEffect(favorite) { if (beat.value == 1f && favorite) { beat.animateTo(1.3f, com.rubengb.kalena.ui.theme.Expressive.fastSpatial()); beat.animateTo(1f, com.rubengb.kalena.ui.theme.Expressive.fastSpatial()) } }
         PageBar(onBack, Color.White, pill) {
             Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                 // Favoritos off: no heart (as Galaxy).
@@ -1086,8 +1086,8 @@ private fun RoundButton(icon: String, label: String, onClick: () -> Unit, modifi
     val scheme = MaterialTheme.colorScheme
     val press = interactionSource ?: remember { MutableInteractionSource() }
     val pressed by press.collectIsPressedAsState()
-    val corner by animateDpAsState(if (pressed) 16.dp else 28.dp, tween(250, easing = StandardEasing), label = "rbCorner")
-    val scale by animateFloatAsState(if (pressed) 0.94f else 1f, tween(250, easing = StandardEasing), label = "rbScale")
+    val corner by animateDpAsState(if (pressed) 16.dp else 28.dp, com.rubengb.kalena.ui.theme.Expressive.fastSpatial(), label = "rbCorner")
+    val scale by animateFloatAsState(if (pressed) 0.94f else 1f, com.rubengb.kalena.ui.theme.Expressive.fastSpatial(), label = "rbScale")
     Box(
         modifier.height(56.dp).widthIn(min = 56.dp).graphicsLayer { scaleX = scale; scaleY = scale }.clip(RoundedCornerShape(corner)).background(scheme.secondaryContainer)
             .clickable(interactionSource = press, indication = androidx.compose.material3.ripple(), role = Role.Button, onClickLabel = label, onClick = onClick)
@@ -1102,8 +1102,8 @@ private fun PlayBig(onClick: () -> Unit, modifier: Modifier = Modifier, interact
     val scheme = MaterialTheme.colorScheme
     val press = interactionSource ?: remember { MutableInteractionSource() }
     val pressed by press.collectIsPressedAsState()
-    val corner by animateDpAsState(if (pressed) 20.dp else 36.dp, tween(250, easing = StandardEasing), label = "pbCorner")
-    val scale by animateFloatAsState(if (pressed) 0.97f else 1f, tween(250, easing = StandardEasing), label = "pbScale")
+    val corner by animateDpAsState(if (pressed) 20.dp else 36.dp, com.rubengb.kalena.ui.theme.Expressive.fastSpatial(), label = "pbCorner")
+    val scale by animateFloatAsState(if (pressed) 0.97f else 1f, com.rubengb.kalena.ui.theme.Expressive.fastSpatial(), label = "pbScale")
     Box(
         modifier.widthIn(min = 96.dp).height(72.dp).graphicsLayer { scaleX = scale; scaleY = scale }.clip(RoundedCornerShape(corner)).background(scheme.primary)
             .clickable(interactionSource = press, indication = androidx.compose.material3.ripple(), role = Role.Button, onClickLabel = "Reproducir", onClick = onClick)

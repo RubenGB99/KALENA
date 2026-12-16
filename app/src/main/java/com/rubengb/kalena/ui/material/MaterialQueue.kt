@@ -226,7 +226,7 @@ private fun androidx.compose.foundation.lazy.LazyItemScope.Movable(
         Modifier.animateItem(
             fadeInSpec = null,
             fadeOutSpec = null,
-            placementSpec = if (held) null else androidx.compose.animation.core.spring(dampingRatio = 0.85f, stiffness = 500f, visibilityThreshold = androidx.compose.ui.unit.IntOffset(1, 1)),
+            placementSpec = if (held) null else com.rubengb.kalena.ui.theme.Expressive.spatial(androidx.compose.ui.unit.IntOffset(1, 1)),
         ).draggedRow(reorder, key)
             // Jorge, 9-nov: a background on the song held, so the others do not show through it.
             .then(if (held) Modifier.clip(RoundedCornerShape(16.dp)).background(scheme.surfaceContainerHighest) else Modifier),

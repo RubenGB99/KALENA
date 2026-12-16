@@ -32,7 +32,7 @@ fun MaterialAura(modifier: Modifier = Modifier, height: Dp = 520.dp, strength: F
     // The page's light follows the song that plays. The scheme moves in 12 steps (cheap for the
     // whole app); this big light, read on its own, glides between them instead (Jorge, 17-nov:
     // «el color de fondo cambia de golpe con cada canción»).
-    @Composable fun glide(c: Color): Color = androidx.compose.animation.animateColorAsState(c, androidx.compose.animation.core.tween(240, easing = androidx.compose.animation.core.LinearEasing), label = "aura").value
+    @Composable fun glide(c: Color): Color = androidx.compose.animation.animateColorAsState(c, com.rubengb.kalena.ui.theme.Expressive.effects(), label = "aura").value
     val own = listOf(glide(scheme.primary), glide(scheme.tertiary), glide(scheme.secondary))
     val lights = colours ?: own
     Canvas(modifier.fillMaxWidth().height(height)) {
@@ -67,7 +67,7 @@ fun rememberCardTint(art: ArtworkRef?, localPath: String? = null, amount: Float 
     // and the app's scheme), not the most vivid one, which could be a small detail (a red title).
     // [vivid]: the most vivid colour, as before (Coche, which is not touched).
     val target = known?.let { stageTone(if (vivid) it.vibrant else it.tone, if (light) 0.80f else 0.42f).copy(alpha = if (light) amount * 0.45f else amount).compositeOver(base) } ?: base
-    return androidx.compose.animation.animateColorAsState(target, androidx.compose.animation.core.tween(400), label = "cardTint").value
+    return androidx.compose.animation.animateColorAsState(target, com.rubengb.kalena.ui.theme.Expressive.slowEffects(), label = "cardTint").value
 }
 
 /**
@@ -121,7 +121,7 @@ fun MaterialCoverStage(lights: List<Color>?, modifier: Modifier = Modifier, heig
     // The cover's own colours fade in over the stand-in (what plays) when they are read after the
     // page opened, never at a stroke; known from the start, they are there from the first frame
     // (final review, 17-nov).
-    val shown by androidx.compose.animation.core.animateFloatAsState(if (lights != null) 1f else 0f, androidx.compose.animation.core.tween(450), label = "stage")
+    val shown by androidx.compose.animation.core.animateFloatAsState(if (lights != null) 1f else 0f, com.rubengb.kalena.ui.theme.Expressive.slowEffects(), label = "stage")
     androidx.compose.foundation.layout.Box(modifier.fillMaxWidth().height(height)) {
         if (lights == null || shown < 1f) StageLayer(null, height)
         if (lights != null) StageLayer(lights, height, Modifier.graphicsLayer { alpha = shown })

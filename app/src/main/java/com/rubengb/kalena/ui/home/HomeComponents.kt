@@ -291,12 +291,12 @@ private fun MaterialQuickTile(item: QuickItem, playing: Boolean, onClick: () -> 
     val pressed by press.collectIsPressedAsState()
     val corner by androidx.compose.animation.core.animateDpAsState(
         if (pressed) 28.dp else 16.dp,
-        androidx.compose.animation.core.spring(dampingRatio = 0.6f, stiffness = 900f),
+        com.rubengb.kalena.ui.theme.Expressive.fastSpatial(),
         label = "quickCorner",
     )
     // The new Material (Rubén, 16-nov: «con más color»): each pill in its own cover's colour.
     val tint = com.rubengb.kalena.ui.material.rememberCardTint(item.artwork, item.localCover, amount = 0.55f)
-    val bg by androidx.compose.animation.animateColorAsState(if (pressed) Color.White.copy(alpha = 0.10f).compositeOver(tint) else tint, androidx.compose.animation.core.tween(200), label = "quickBg")
+    val bg by androidx.compose.animation.animateColorAsState(if (pressed) Color.White.copy(alpha = 0.10f).compositeOver(tint) else tint, com.rubengb.kalena.ui.theme.Expressive.effects(), label = "quickBg")
     Row(
         modifier
             .height(56.dp)
@@ -345,10 +345,10 @@ private fun MaterialQuickTile(item: QuickItem, playing: Boolean, onClick: () -> 
 fun WideMixCard(mix: SmartMix, width: androidx.compose.ui.unit.Dp, onClick: () -> Unit) {
     val tint = com.rubengb.kalena.ui.material.rememberCoverLights(mix.covers.firstOrNull())?.let { com.rubengb.kalena.ui.material.stageTone(it[0], 0.42f) }
         ?: MaterialTheme.colorScheme.surfaceContainerHigh
-    val shownTint by androidx.compose.animation.animateColorAsState(tint, androidx.compose.animation.core.tween(400), label = "wideMixTint")
+    val shownTint by androidx.compose.animation.animateColorAsState(tint, com.rubengb.kalena.ui.theme.Expressive.slowEffects(), label = "wideMixTint")
     val press = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
     val pressed by press.collectIsPressedAsState()
-    val scale by androidx.compose.animation.core.animateFloatAsState(if (pressed) 0.98f else 1f, androidx.compose.animation.core.spring(dampingRatio = 0.55f, stiffness = 700f), label = "wideMixScale")
+    val scale by androidx.compose.animation.core.animateFloatAsState(if (pressed) 0.98f else 1f, com.rubengb.kalena.ui.theme.Expressive.fastSpatial(), label = "wideMixScale")
     Row(
         Modifier
             .width(width)
@@ -385,7 +385,7 @@ fun WideMixCard(mix: SmartMix, width: androidx.compose.ui.unit.Dp, onClick: () -
                 modifier = Modifier.padding(top = 4.dp),
             )
             Box(Modifier.weight(1f))
-            val corner by androidx.compose.animation.core.animateDpAsState(if (pressed) 14.dp else 26.dp, androidx.compose.animation.core.spring(dampingRatio = 0.6f, stiffness = 900f), label = "wideMixPlay")
+            val corner by androidx.compose.animation.core.animateDpAsState(if (pressed) 14.dp else 26.dp, com.rubengb.kalena.ui.theme.Expressive.fastSpatial(), label = "wideMixPlay")
             Box(
                 Modifier.align(Alignment.End).size(52.dp)
                     .clip(androidx.compose.foundation.shape.RoundedCornerShape(corner))
@@ -414,10 +414,10 @@ private fun MaterialMixCard(mix: SmartMix, onClick: () -> Unit) {
     // squares itself while pressed (Expressive's shape morph).
     val tint = com.rubengb.kalena.ui.material.rememberCoverLights(mix.covers.firstOrNull())?.let { com.rubengb.kalena.ui.material.stageTone(it[0], 0.42f) }
         ?: MaterialTheme.colorScheme.surfaceContainerHigh
-    val shownTint by androidx.compose.animation.animateColorAsState(tint, androidx.compose.animation.core.tween(400), label = "mixTint")
+    val shownTint by androidx.compose.animation.animateColorAsState(tint, com.rubengb.kalena.ui.theme.Expressive.slowEffects(), label = "mixTint")
     val press = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
     val pressed by press.collectIsPressedAsState()
-    val scale by androidx.compose.animation.core.animateFloatAsState(if (pressed) 0.96f else 1f, androidx.compose.animation.core.spring(dampingRatio = 0.55f, stiffness = 700f), label = "mixScale")
+    val scale by androidx.compose.animation.core.animateFloatAsState(if (pressed) 0.96f else 1f, com.rubengb.kalena.ui.theme.Expressive.fastSpatial(), label = "mixScale")
     Column(
         Modifier
             .width(212.dp)
@@ -446,7 +446,7 @@ private fun MaterialMixCard(mix: SmartMix, onClick: () -> Unit) {
                     Artwork(covers.firstOrNull(), contentDescription = null, modifier = Modifier.fillMaxSize(), size = ArtSize.MEDIUM, shape = tile, placeholderIcon = Icons.Rounded.AutoAwesome)
                 }
             }
-            val corner by androidx.compose.animation.core.animateDpAsState(if (pressed) 14.dp else 26.dp, androidx.compose.animation.core.spring(dampingRatio = 0.6f, stiffness = 900f), label = "mixPlay")
+            val corner by androidx.compose.animation.core.animateDpAsState(if (pressed) 14.dp else 26.dp, com.rubengb.kalena.ui.theme.Expressive.fastSpatial(), label = "mixPlay")
             Box(
                 Modifier.align(Alignment.BottomEnd).padding(8.dp).size(52.dp)
                     .clip(androidx.compose.foundation.shape.RoundedCornerShape(corner))
