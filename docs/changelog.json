@@ -1,6 +1,13 @@
 {
   "versions": [
     {
+      "version": "3.6.96",
+      "date": "2026-12-16",
+      "changes": [
+        { "type": "arreglo", "text": "Material: al hacer el gesto de atrás en la página de un artista sin foto propia en Jellyfin (la que se ve la encuentra Kalena por el nombre), ya no aparece una copia pequeña de su foto arriba, encima de la grande; la foto vuelve a su tarjeta como en los demás artistas. En móvil y tablet" }
+      ]
+    },
+    {
       "version": "3.6.95",
       "date": "2026-12-15",
       "changes": [

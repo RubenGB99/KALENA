@@ -11,6 +11,11 @@ versión y lo que cambia, sin detalles técnicos.
 - Página de artista: todo de su color (la canción que suena, en un tono de ese color); sin logo, botones blancos; el
   mismo color en móvil y tablet.
 
+### 3.6.96 — El gesto de atrás en artistas (16-dic)
+- Material: en artistas sin foto propia en Jellyfin (la foto la busca Kalena por el nombre), al hacer el gesto de atrás
+  salía una copia pequeña de la foto arriba, encima de la grande. Ya no: la foto vuelve a su tarjeta como en los demás.
+  Galaxy no cambia (no tiene esa animación).
+
 ### 3.6.95 — Página de artista (15-dic)
 - Material: los botones de la página de un artista van del color de su logo (si el logo es muy oscuro, un
   tono más claro para que se vea). Los nombres largos ya no salen cortados con «…»: se hacen más pequeños.
