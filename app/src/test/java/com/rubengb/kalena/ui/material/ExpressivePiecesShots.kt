@@ -1,0 +1,118 @@
+package com.rubengb.kalena.ui.material
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
+import com.rubengb.kalena.ui.components.LineProgress
+import com.rubengb.kalena.ui.components.RingProgress
+import com.rubengb.kalena.ui.components.Spinner
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+/**
+ * Material 3 Expressive's pieces in style Material (Rubén, 16-dic: «quiero los elementos Material
+ * nuevos y que sustituyan a los antiguos»): what loads, the bars, the button groups, the player's
+ * toggles and the ⋮ menu's groups, on one sheet; and Galaxy, which keeps its own.
+ */
+class ExpressivePiecesShots : MaterialShots() {
+    private fun settle(ms: Int = 1200) { repeat(ms / 16) { compose.mainClock.advanceTimeBy(16) }; compose.waitForIdle() }
+
+    @androidx.compose.runtime.Composable private fun Label(t: String) = Text(t, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+
+    @androidx.compose.runtime.Composable
+    private fun Sheet() {
+        val scheme = MaterialTheme.colorScheme
+        Column(Modifier.fillMaxWidth().padding(24.dp), verticalArrangement = Arrangement.spacedBy(20.dp)) {
+            Label("Cargando")
+            Row(horizontalArrangement = Arrangement.spacedBy(24.dp), verticalAlignment = Alignment.CenterVertically) {
+                Spinner(Modifier.size(48.dp))
+                Spinner(Modifier.size(24.dp))
+                RingProgress({ 0.62f }, Modifier.size(64.dp), color = scheme.primary, trackColor = scheme.surfaceContainerHighest)
+            }
+            Label("Barras")
+            LineProgress({ 0.55f }, Modifier.width(260.dp))
+            LineProgress(null, Modifier.width(260.dp))
+            Label("Botones")
+            ActionGroup(
+                listOf(
+                    GroupButton("Reproducir", "play_arrow", {}) { s, m -> MaterialButton("Reproducir", "play_arrow", filled = true, onClick = {}, iconFill = true, modifier = m, interactionSource = s) },
+                    GroupButton("Aleatorio", "shuffle", {}) { s, m -> MaterialButton("Aleatorio", "shuffle", filled = false, onClick = {}, modifier = m, interactionSource = s) },
+                ),
+                Modifier.fillMaxWidth(),
+            )
+            Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                ExtraButton("shuffle", "Aleatorio", on = false) {}
+                ExtraButton("shuffle", "Aleatorio", on = true) {}
+                ExtraButton("repeat", "Repetir", on = false) {}
+                ExtraButton("repeat_one", "Repetir una", on = true) {}
+            }
+        }
+    }
+
+    @Test fun pieces() {
+        setMaterial(0xFF3D7F7E.toInt()) { Sheet() }
+        settle()
+        if (System.getProperty("shots") != null) shot("expresivo_piezas")
+    }
+
+    @Test fun menu() {
+        setMaterial(0xFF3D7F7E.toInt()) {
+            Box(Modifier.fillMaxWidth().padding(top = 40.dp, end = 16.dp), contentAlignment = Alignment.TopEnd) {
+                Box(Modifier.size(48.dp))
+                MaterialMenu(true, {}, listOf(
+                    MenuEntry("playlist_play", "Reproducir a continuación") {},
+                    MenuEntry("queue_music", "Añadir a la cola") {},
+                    MenuEntry("playlist_add", "Añadir a una playlist") {},
+                    MenuEntry("favorite", "Me gusta") {},
+                    MenuEntry("download", "Descargar") {},
+                    MenuEntry("album", "Ir al álbum") {},
+                    MenuEntry("person", "Ir al artista") {},
+                    MenuEntry("lyrics", "Editar letra") {},
+                    MenuEntry("info", "Información") {},
+                ))
+            }
+        }
+        settle(600)
+        if (System.getProperty("shots") != null) shot("expresivo_menu")
+    }
+
+    @Test fun sortMenu() {
+        setMaterial(0xFF3D7F7E.toInt()) {
+            Box(Modifier.fillMaxWidth().padding(top = 40.dp, end = 16.dp), contentAlignment = Alignment.TopEnd) {
+                Box(Modifier.size(48.dp))
+                MaterialMenu(true, {}, listOf(
+                    MenuEntry("sort_by_alpha", "Nombre") {},
+                    MenuEntry("schedule", "Añadido recientemente", checked = true) {},
+                    MenuEntry("calendar_month", "Año") {},
+                ))
+            }
+        }
+        settle(600)
+        if (System.getProperty("shots") != null) shot("expresivo_orden")
+    }
+
+    /** Groups: same order, a new group where the kind changes; an order to choose is one group. */
+    @Test fun groups() {
+        val e = listOf(
+            MenuEntry("playlist_play", "a") {}, MenuEntry("queue_music", "b") {}, MenuEntry("favorite", "c") {},
+            MenuEntry("delete", "Quitar descarga") {}, MenuEntry("album", "d") {}, MenuEntry("edit", "e") {}, MenuEntry("info", "f") {},
+        )
+        val g = menuGroups(e)
+        assertTrue("groups: ${g.map { it.map { x -> x.label } }}", g.map { it.map { x -> x.label } } == listOf(listOf("a", "b"), listOf("c", "Quitar descarga"), listOf("d"), listOf("e", "f")))
+        val sort = menuGroups(listOf(MenuEntry("x", "1", checked = true) {}, MenuEntry("album", "2") {}))
+        assertTrue(sort.size == 1)
+        assertTrue(g.flatten() == e)
+    }
+}
+
+

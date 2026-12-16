@@ -14,8 +14,8 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
@@ -175,7 +175,9 @@ fun MaterialMenu(open: Boolean, onDismiss: () -> Unit, entries: List<MenuEntry>,
                 }
                 .padding(8.dp)
                 .widthIn(min = 200.dp)
-                .width(androidx.compose.foundation.layout.IntrinsicSize.Max),
+                .width(androidx.compose.foundation.layout.IntrinsicSize.Max)
+                // A long menu on a low screen (the tablet lying down) scrolls instead of being cut.
+                .verticalScroll(androidx.compose.foundation.rememberScrollState()),
             verticalArrangement = Arrangement.spacedBy(androidx.compose.material3.MenuDefaults.GroupSpacing),
         ) {
             groups.forEachIndexed { gi, group ->
@@ -209,11 +211,7 @@ fun MaterialMenu(open: Boolean, onDismiss: () -> Unit, entries: List<MenuEntry>,
                             horizontalArrangement = Arrangement.spacedBy(12.dp),
                         ) {
                             MSym(e.icon, tint = tint, fill = e.checked)
-                            Text(e.label, style = MaterialTheme.typography.bodyLarge, color = if (e.checked) scheme.onTertiaryContainer else scheme.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
-                            if (e.checked) {
-                                Spacer(Modifier.weight(1f))
-                                MSym("check", tint = tint)
-                            }
+                            Text(e.label, style = MaterialTheme.typography.bodyLarge, color = if (e.checked) scheme.onTertiaryContainer else scheme.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         }
                     }
                 }
