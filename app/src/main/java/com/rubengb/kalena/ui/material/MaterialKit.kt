@@ -226,7 +226,7 @@ fun MaterialMenu(open: Boolean, onDismiss: () -> Unit, entries: List<MenuEntry>,
 private fun menuKind(icon: String): Int = when (icon) {
     "play_arrow", "playlist_play", "queue_music", "playlist_add", "playlist_remove", "shuffle", "sensors" -> 0
     "favorite", "download", "push_pin", "keep_off" -> 1
-    "album", "person", "info" -> 2
+    "album", "person" -> 2
     "delete" -> 3
     else -> 3
 }
