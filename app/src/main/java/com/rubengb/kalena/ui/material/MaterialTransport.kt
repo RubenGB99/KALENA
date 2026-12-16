@@ -297,7 +297,9 @@ enum class Segment { ONLY, LEADING, MIDDLE, TRAILING }
 @Composable
 fun ConnectedRow(buttons: List<@Composable (Segment?, Modifier) -> Unit>, modifier: Modifier = Modifier) {
     Row(
-        modifier.fillMaxWidth().wrapContentWidth(Alignment.CenterHorizontally).widthIn(max = 360.dp).fillMaxWidth(),
+        // As wide as the row of previous, play and next above it (68 + 112 + 68 + 2 × 8), so the two
+        // read as one block (Rubén, 16-dic: «más premium»).
+        modifier.fillMaxWidth().wrapContentWidth(Alignment.CenterHorizontally).widthIn(max = ((MaterialTransportSize.side * 2 + MaterialTransportSize.play) + 16f).dp).fillMaxWidth(),
         horizontalArrangement = Arrangement.spacedBy(2.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -326,12 +328,12 @@ private fun ConnectedExtra(
     val scheme = MaterialTheme.colorScheme
     val reduce = com.rubengb.kalena.ui.theme.Sonora.visual.reduceMotion
     val spec: androidx.compose.animation.core.AnimationSpec<Float> = if (reduce) tween(120) else MaterialTheme.motionScheme.fastSpatialSpec()
-    val inner by animateFloatAsState(if (on) 24f else if (pressed) 4f else 8f, spec, label = "segInner")
+    val inner by animateFloatAsState(if (on) 20f else if (pressed) 4f else 8f, spec, label = "segInner")
     val leftOuter = segment == Segment.ONLY || segment == Segment.LEADING
     val rightOuter = segment == Segment.ONLY || segment == Segment.TRAILING
     val shape = RoundedCornerShape(
-        topStart = (if (leftOuter) 24f else inner).dp, bottomStart = (if (leftOuter) 24f else inner).dp,
-        topEnd = (if (rightOuter) 24f else inner).dp, bottomEnd = (if (rightOuter) 24f else inner).dp,
+        topStart = (if (leftOuter) 20f else inner).dp, bottomStart = (if (leftOuter) 20f else inner).dp,
+        topEnd = (if (rightOuter) 20f else inner).dp, bottomEnd = (if (rightOuter) 20f else inner).dp,
     )
     // Google's toggle button colours (Rubén, 16-dic: «sí», as Google): off surface-container with
     // on-surface-variant, on primary with on-primary.
@@ -352,7 +354,8 @@ private fun ConnectedExtra(
     }
     Box(
         modifier
-            .height(48.dp)
+            // 40 high (it was 48): lighter under the 76 of the row above.
+            .height(40.dp)
             .clip(shape)
             .background(bg)
             .clickable(interactionSource = source, indication = androidx.compose.material3.ripple(), role = Role.Button, onClick = onClick)

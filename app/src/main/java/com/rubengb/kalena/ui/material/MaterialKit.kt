@@ -180,7 +180,8 @@ fun MaterialMenu(open: Boolean, onDismiss: () -> Unit, entries: List<MenuEntry>,
                 .width(androidx.compose.foundation.layout.IntrinsicSize.Max)
                 // A long menu on a low screen (the tablet lying down) scrolls instead of being cut.
                 .verticalScroll(androidx.compose.foundation.rememberScrollState()),
-            verticalArrangement = Arrangement.spacedBy(androidx.compose.material3.MenuDefaults.GroupSpacing),
+            // A little more room between the blocks than Google's 2 (6): on the dark theme they ran together.
+            verticalArrangement = Arrangement.spacedBy(6.dp),
         ) {
             groups.forEachIndexed { gi, group ->
                 val groupShape = androidx.compose.material3.MenuDefaults.groupShape(gi, groups.size).shape
@@ -189,7 +190,7 @@ fun MaterialMenu(open: Boolean, onDismiss: () -> Unit, entries: List<MenuEntry>,
                         .fillMaxWidth()
                         // One deep shadow for one block; a lighter one each when they are several 2 apart
                         // (the deep one darkened the edge of the block above; review of 16-dic).
-                        .shadow(if (groups.size == 1) 14.dp else 6.dp, groupShape, ambientColor = Color.Black.copy(alpha = 0.5f), spotColor = Color.Black.copy(alpha = 0.5f))
+                        .shadow(if (groups.size == 1) 10.dp else 4.dp, groupShape, ambientColor = Color.Black.copy(alpha = 0.3f), spotColor = Color.Black.copy(alpha = 0.3f))
                         .clip(groupShape)
                         .background(scheme.surfaceContainerHighest)
                         .padding(4.dp),

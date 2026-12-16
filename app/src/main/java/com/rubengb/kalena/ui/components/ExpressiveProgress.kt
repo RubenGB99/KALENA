@@ -13,6 +13,8 @@ import androidx.compose.material3.pulltorefresh.PullToRefreshDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
+import androidx.compose.foundation.layout.size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.isSpecified
 import androidx.compose.ui.unit.Dp
@@ -36,6 +38,16 @@ fun Spinner(
     } else {
         CircularProgressIndicator(modifier = modifier, color = if (color.isSpecified) color else ProgressIndicatorDefaults.circularColor, strokeWidth = strokeWidth)
     }
+}
+
+/**
+ * A whole screen waiting: in Material, Google's loading indicator in its round container
+ * (`ContainedLoadingIndicator`, 48), as Android 16's apps; elsewhere the spinner.
+ */
+@Composable
+fun ScreenSpinner(modifier: Modifier = Modifier, color: Color = Color.Unspecified) {
+    if (Sonora.visual.material) androidx.compose.material3.ContainedLoadingIndicator(modifier = modifier.size(56.dp))
+    else Spinner(modifier.size(36.dp), color = color, strokeWidth = 3.dp)
 }
 
 /** A bar, [progress] null for a wait with no known end: wavy in Material. */

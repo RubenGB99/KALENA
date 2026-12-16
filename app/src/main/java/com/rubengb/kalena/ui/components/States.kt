@@ -52,7 +52,7 @@ import com.rubengb.kalena.ui.theme.Sonora
 @Composable
 fun LoadingState(modifier: Modifier = Modifier) {
     Box(modifier.fillMaxSize().padding(48.dp), contentAlignment = Alignment.Center) {
-        com.rubengb.kalena.ui.components.Spinner(color = Sonora.colors.accent, strokeWidth = 3.dp, modifier = Modifier.size(36.dp))
+        com.rubengb.kalena.ui.components.ScreenSpinner(color = Sonora.colors.accent)
     }
 }
 

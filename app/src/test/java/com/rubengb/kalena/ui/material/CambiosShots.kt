@@ -44,6 +44,15 @@ class CambiosShots : MaterialShots() {
         shot("cambio_carga")
     }
 
+    /** A whole screen loading. */
+    @Test fun cargaPantalla() {
+        assumeTrue(System.getProperty("shots") != null)
+        compose.mainClock.autoAdvance = false
+        setMaterial(0xFF3D7F7E.toInt()) { com.rubengb.kalena.ui.components.LoadingState() }
+        settle()
+        shot("retoque_carga")
+    }
+
     /** The ⋮ of a song, as one list before and in blocks now (the same entries). */
     @Test fun menu() {
         assumeTrue(System.getProperty("shots") != null)
