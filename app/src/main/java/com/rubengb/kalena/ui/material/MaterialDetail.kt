@@ -894,6 +894,11 @@ fun MaterialArtistPage(
                 size = ArtSize.SMALL, shape = if (circle) androidx.compose.foundation.shape.CircleShape else RoundedCornerShape(0.dp), monogram = initials, transparentPlaceholder = initials == null,
                 alignment = androidx.compose.ui.BiasAlignment(0f, -0.6f),
                 onPicture = readShape,
+                // Rubén's videos of 16-dic, 01:21 and 01:26 (Ana Mena on the tablet, Becky G on the
+                // phone): an artist with no photo of their own in Jellyfin (the one shown found by
+                // name) had no header picture for the page's way back into its card, so holding the
+                // back gesture a small copy of the card's picture sat at the top over this one.
+                spotId = artistId,
             )
             if (carried != null) {
                 val context = androidx.compose.ui.platform.LocalContext.current
@@ -919,6 +924,7 @@ fun MaterialArtistPage(
                 // Animated pictures in Jellyfin (an artist's «video») move here.
                 animate = true,
                 onPicture = readShape,
+                spotId = artistId,
             )
             // The wide picture over the Jellyfin one, once it is there (until then, that one as always):
             // its small copy, then the big one over it (the same picture, sharper).
