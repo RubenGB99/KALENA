@@ -326,7 +326,8 @@ open class AppAuditShots : MaterialShots() {
     }
 
     /**
-     * The same menu closing as one of its entries is chosen («Me gusta»): it blinked (1 → 0.44 →
+     * The same menu closing as one of its entries is chosen («Añadir a la cola»; «Me gusta» until 3.7.0,
+     * no longer in it while the heart is beside the title): it blinked (1 → 0.44 →
      * 0.77 → 0.37 → 0, 14-nov), see MaterialMenu.
      */
     @Test fun menuEntryCloses() {
@@ -341,7 +342,7 @@ open class AppAuditShots : MaterialShots() {
         compose.onAllNodesWithContentDescription("Más opciones").onFirst().performClick()
         repeat(10) { compose.mainClock.advanceTimeBy(100) }
         val audit = FrameAudit(24)
-        compose.onAllNodesWithText("Me gusta").onFirst().performClick()
+        compose.onAllNodesWithText("Añadir a la cola").onFirst().performClick()
         record("menu_entry", 30, audit)
         val b = audit.blinks()
         assertTrue("menu entry: blinks: $b", b.isEmpty())
