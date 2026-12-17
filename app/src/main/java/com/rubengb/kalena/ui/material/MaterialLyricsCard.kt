@@ -674,10 +674,13 @@ private fun LyricsLines(lyrics: com.rubengb.kalena.domain.model.Lyrics?, transla
             // The lines not being sung a little blurred, more the further they are, as Apple Music
             // (Rubén, 17-dic: «que se vea lo que no se está cantando como blurred para que destaque lo
             // que está cantando»; on 3-nov he had asked for none). Material only; Android 12 and up.
+            // Measured in his Apple Music video (blur of each line against the sharp one): the next
+            // line about 1,4 dp, two away about 2,8 dp, further more; «yo en Apple lo veo más borroso»:
+            // a little more than measured, growing faster with the distance.
             val blurOn = synced && prefs.lyricsHighlight && com.rubengb.kalena.ui.theme.Sonora.visual.material
             val depth = if (sungNow || now < 0) 0 else minOf(kotlin.math.abs(i - now), (heldNow.minOfOrNull { kotlin.math.abs(i - it) } ?: Int.MAX_VALUE))
             val blurDp = androidx.compose.animation.core.animateFloatAsState(
-                if (!blurOn || browsing.value) 0f else when (depth) { 0 -> 0f; 1 -> 1.5f; 2 -> 2.5f; else -> 3.5f },
+                if (!blurOn || browsing.value) 0f else when (depth) { 0 -> 0f; 1 -> 1.75f; 2 -> 3f; 3 -> 4.5f; else -> 6f },
                 com.rubengb.kalena.ui.theme.Expressive.effects(), label = "lyBlur",
             )
             val scale = androidx.compose.animation.core.animateFloatAsState(if (sungNow && prefs.lyricsHighlight) 1.03f else 1f, (if (com.rubengb.kalena.ui.theme.Sonora.visual.reduceMotion) androidx.compose.animation.core.snap() else com.rubengb.kalena.ui.theme.Expressive.spatial()), label = "lyS")
