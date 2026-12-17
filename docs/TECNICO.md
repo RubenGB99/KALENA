@@ -321,6 +321,20 @@ ver la lista de comprobación manual más abajo.
 - Reproductor, controles y letras: campos de `AppSettings` leídos por `FullPlayer`, `PlayerControls`
   y `LyricsView`. Tema «Negro» (AMOLED) y color dinámico (Material You, Android 12+).; cabecera de artista (`HeroPhoto`): en móvil la cabecera toma la forma de la foto (`aspectRatio(shape.coerceIn(1/1,24, 1))`, la forma se lee al cargarla y hasta entonces se supone cuadrada), así la foto la llena entera y sin nada añadido; en tablet, si la foto mide menos de `WIDE_FIT_BELOW` 1,5 de ancho/alto (leído con `onPicture` de `Artwork` o `onSuccess` de Coil; hasta que carga se supone 16:9 para la ancha de Apple o el fondo de Jellyfin y 1 para la foto), se dibuja entera a todo el alto de la franja (`fillMaxHeight` + `aspectRatio`) con los lados fundidos (máscara `DstIn` en capa `Offscreen`), y a los lados `EdgeSides`: la foto leída a 200 px (`EDGE_SOURCE_PX`), y por cada fila el color medio de su 3 % exterior de cada lado (`EDGE_COLUMN`), promediado con 10 filas arriba y abajo (`EDGE_SMOOTH`; `edgeColours`, probado en `EdgeColoursTest`), pintado en rectángulos hasta el borde de la pantalla y bajo el borde fundido de la foto (`SIDE_FADE` 0,08 con curva de salida rápida); las anchas se recortan como antes (`WIDE_KEEP_TOP`); el degradado (`drawHeroFade`, en la capa propia de la cabecera): desde `SHADOW_FROM` 0,4 el color de la página con `BlendMode.Luminosity` (la foto baja a su luminosidad sin perder tono ni saturación) y desde `TINT_FROM` 0,75 el color de la página normal, ambos con smoothstep de `FADE_STEPS` 10 paradas (`smoothFrom`); sin `Luminosity` (antes de Android 10) solo el color de la página desde `FADE_FROM` 0,5
 
+## 3.7.5 — Letra completa de Material como Apple Music (17-dic)
+- Rubén, 17-dic: «que se vea lo que no se está cantando como blurred» y, con sus vídeos de Apple Music (Android y
+  iPhone, «Así»), «algo así quiero para Material». Solo la letra completa de Material (`LyricsLines`):
+  - **Sube 0,5 s antes** (`SCROLL_LEAD_MS`): la línea a seguir se calcula en `pos + 500` (con las que aún suenan);
+    las líneas se encienden a su hora.
+  - **Cascada** (`LyricsCascade`): la lista va en `Expressive.spatial()` (`animateScrollBy`) y cada línea por
+    debajo de la nueva la sigue 40 ms más tarde por línea (hasta 6), dibujada por detrás lo que se retrasa
+    (`translationY`, nunca por delante). Medido en el iPhone a 60 fps: las de abajo llegan ~0,2 s después.
+  - **Difuminado** por distancia a la que se canta (`BlurEffect` en el `graphicsLayer`, Android 12+): 3 / 4,75 /
+    6 / 7 dp para 1 / 2 / 3 / más líneas; medido en el vídeo del iPhone como parte de la altura de la letra
+    (6,4 % la siguiente, 10,5 % dos más allá). Se quita al moverla con el dedo y vuelve 3 s después de soltar.
+    (El 3-nov Rubén pidió sin difuminar; ahora lo pide él.)
+- Sin comprobar: fluidez del difuminado en un móvil de verdad (muchas líneas con `RenderEffect`).
+
 ## 3.7.1 — Frase que sigue sonando tras otra ya acabada (17-dic)
 - Rubén (vídeo de «Treat People With Kindness» con la 3.7.0): «Maybe we can find a place to feel good» se quedaba a
   medio rellenar. El coro la canta debajo de «All together, now» y «One more time»; `Lyrics.heldFrom` dejaba de

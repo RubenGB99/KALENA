@@ -1,6 +1,6 @@
 {
   "versions": [
-    {"version": "3.7.1", "date": "2026-12-17", "changes": [{"type": "arreglo", "text": "Letra: una frase que sigue cantándose debajo de otras (el coro de «Treat People With Kindness») ya no se queda a medio rellenar ni se da por cantada antes de tiempo (Material y Galaxy)"}]},
+    {"version": "3.7.5", "date": "2026-12-17", "changes": [{"type": "mejora", "text": "Material: la letra completa se mueve como en Apple Music: sube medio segundo antes de cada frase, las líneas suben una detrás de otra y lo que no se canta se ve difuminado (nítido al moverla con el dedo)"}, {"type": "arreglo", "text": "Letra: una frase que sigue cantándose debajo de otras (el coro de «Treat People With Kindness») ya no se queda a medio rellenar ni se da por cantada antes de tiempo (Material y Galaxy)"}]},
     {
       "version": "3.7.0",
       "date": "2026-12-16",
