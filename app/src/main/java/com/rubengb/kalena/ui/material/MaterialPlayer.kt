@@ -1014,14 +1014,14 @@ private fun SongTitle(state: PlayerUiState, song: Song, radio: Boolean) {
             val uuid = Radio.uuidOf(state.current?.id ?: "")
             val pinned = stations.any { it.uuid == uuid }
             val messenger = com.rubengb.kalena.ui.navigation.LocalMessenger.current
-            IconButton48("push_pin", "Tus emisoras", fill = pinned, tint = scheme.onSurfaceVariant) {
+            IconButton48("push_pin", "Tus emisoras", fill = pinned, checked = pinned, tint = scheme.onSurfaceVariant) {
                 val st = (stations + container.radio.kalena.value).firstOrNull { it.uuid == uuid } ?: return@IconButton48
                 if (pinned) { container.radio.remove(st.uuid); messenger.show("${st.shownName} quitada de tus emisoras") }
                 else { container.radio.add(st); messenger.show("${st.shownName} añadida a tus emisoras") }
             }
         } else if (com.rubengb.kalena.ui.theme.Sonora.visual.favorites && favButton) {
             // Favoritos off, or «Botón de favorito» off in Ajustes → Reproductor: no heart (as Galaxy).
-            IconButton48("favorite", if (fav) "Quitar de Me gusta" else "Me gusta", fill = fav, tint = if (fav) scheme.primary else scheme.onSurfaceVariant) { toggleFav(shown.id, fav) }
+            IconButton48("favorite", if (fav) "Quitar de Me gusta" else "Me gusta", fill = fav, checked = fav, tint = if (fav) scheme.primary else scheme.onSurfaceVariant) { toggleFav(shown.id, fav) }
         }
     }
     @Suppress("UNUSED_VARIABLE") val unused = density

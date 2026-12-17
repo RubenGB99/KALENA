@@ -851,11 +851,46 @@ private fun AlbumCell(
 
 /** A 48 round icon button (prototype `.icon-btn`), the icon in on-surface-variant. */
 @Composable
-internal fun IconButton48(icon: String, label: String, tint: Color = MaterialTheme.colorScheme.onSurfaceVariant, fill: Boolean = false, onClick: () -> Unit) {
-    Box(
-        Modifier.size(48.dp).clip(CircleShape).clickable(role = Role.Button, onClickLabel = label, onClick = onClick).semantics { contentDescription = label },
-        contentAlignment = Alignment.Center,
-    ) { MSym(icon, tint = tint, fill = fill) }
+internal fun IconButton48(icon: String, label: String, tint: Color = MaterialTheme.colorScheme.onSurfaceVariant, fill: Boolean = false, checked: Boolean? = null, onClick: () -> Unit) {
+    // 3.8.0 (Rubén, 17-dic: «animaciones con sentido y oficiales de Material 3»): Material 3
+    // Expressive's own icon buttons. Pressed, the round touch area turns into a rounded square on its
+    // spring (IconButtonDefaults.shapes); one that is on or off ([checked]: «Me gusta», «Tus
+    // emisoras») is a toggle whose shape changes too when it turns on (toggleableShapes), and its
+    // symbol fills in, as Material Symbols do.
+    val reduce = com.rubengb.kalena.ui.theme.Sonora.visual.reduceMotion
+    // Turned on (a «Me gusta»), the symbol gives a little jump as it fills: it says it took.
+    val bump = androidx.compose.runtime.remember { androidx.compose.animation.core.Animatable(1f) }
+    var seen by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(checked) }
+    androidx.compose.runtime.LaunchedEffect(checked) {
+        if (checked == true && seen == false && !reduce) {
+            bump.snapTo(0.7f)
+            bump.animateTo(1f, androidx.compose.animation.core.spring(0.35f, 600f))
+        }
+        seen = checked
+    }
+    val symbol: @Composable () -> Unit = {
+        androidx.compose.animation.Crossfade(fill, Modifier.graphicsLayer { scaleX = bump.value; scaleY = bump.value }, animationSpec = if (reduce) androidx.compose.animation.core.snap() else com.rubengb.kalena.ui.theme.Expressive.fastEffects(), label = "fill") { f ->
+            MSym(icon, tint = tint, fill = f)
+        }
+    }
+    if (checked != null) {
+        androidx.compose.material3.IconToggleButton(
+            checked = checked,
+            onCheckedChange = { onClick() },
+            shapes = androidx.compose.material3.IconButtonDefaults.toggleableShapes(),
+            colors = androidx.compose.material3.IconButtonDefaults.iconToggleButtonColors(contentColor = tint, checkedContentColor = tint),
+            modifier = Modifier.size(48.dp).semantics { contentDescription = label },
+            content = symbol,
+        )
+    } else {
+        androidx.compose.material3.IconButton(
+            onClick = onClick,
+            shapes = androidx.compose.material3.IconButtonDefaults.shapes(),
+            colors = androidx.compose.material3.IconButtonDefaults.iconButtonColors(contentColor = tint),
+            modifier = Modifier.size(48.dp).semantics { contentDescription = label },
+            content = symbol,
+        )
+    }
 }
 
 /** The prototype's filter chip (`.fchip`): outlined, filled tonal with a tick when on (the tick widens in). */

@@ -16,6 +16,11 @@ import com.rubengb.kalena.ui.navigation.AppNavigator
 import com.rubengb.kalena.ui.navigation.LocalNavigator
 import org.junit.Assume.assumeTrue
 import org.junit.Test
+import androidx.compose.foundation.layout.padding
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.unit.dp
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import java.io.File
 
 /**
@@ -89,5 +94,26 @@ class WindowsMotionShots : com.rubengb.kalena.ui.material.MaterialShots() {
         film(800)
         compose.onNodeWithText("30").performTouchInput { down(center) }
         film(400)
+    }
+
+    /** The small round buttons (Material 3 Expressive's icon buttons): pressed and let go; the heart turned on and off. */
+    @Test fun iconButtons() {
+        open("botones") {
+            var fav by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
+            val scheme = androidx.compose.material3.MaterialTheme.colorScheme
+            androidx.compose.foundation.layout.Row(androidx.compose.ui.Modifier.padding(24.dp), horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(16.dp)) {
+                androidx.compose.foundation.layout.Box(androidx.compose.ui.Modifier.testTag("down")) { com.rubengb.kalena.ui.material.IconButton48("keyboard_arrow_down", "Cerrar") {} }
+                androidx.compose.foundation.layout.Box(androidx.compose.ui.Modifier.testTag("full")) { com.rubengb.kalena.ui.material.IconButton48("open_in_full", "Pantalla completa") {} }
+                androidx.compose.foundation.layout.Box(androidx.compose.ui.Modifier.testTag("more")) { com.rubengb.kalena.ui.material.IconButton48("more_vert", "Más") {} }
+                androidx.compose.foundation.layout.Box(androidx.compose.ui.Modifier.testTag("fav")) {
+                    com.rubengb.kalena.ui.material.IconButton48("favorite", "Me gusta", fill = fav, checked = fav, tint = if (fav) scheme.primary else scheme.onSurfaceVariant) { fav = !fav }
+                }
+            }
+        }
+        film(200)
+        press(compose.onNodeWithTag("down"), 300); film(300)
+        press(compose.onNodeWithTag("more"), 300); film(300)
+        press(compose.onNodeWithTag("fav"), 220); film(600)
+        press(compose.onNodeWithTag("fav"), 220); film(600)
     }
 }
