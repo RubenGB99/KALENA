@@ -131,11 +131,13 @@ fun MaterialProfileScreen(contentPadding: PaddingValues) {
         // rest in a centred column of 640, audit of 13-nov; on a phone the same).
         Row(Modifier.align(Alignment.CenterHorizontally).widthIn(max = 640.dp).fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
             Text("Perfil", style = MaterialTitles.screen(tablet), color = scheme.onSurface, modifier = Modifier.weight(1f))
-            Box(
-                Modifier.size(48.dp).clip(CircleShape).background(scheme.secondaryContainer)
-                    .clickable(role = Role.Button, onClickLabel = com.rubengb.kalena.ui.stats.StatsText.TITLE) { navigator.openStats() }
-                    .semantics { contentDescription = com.rubengb.kalena.ui.stats.StatsText.TITLE },
-                contentAlignment = Alignment.Center,
+            // 3.8.5: Material 3 Expressive's tonal icon button (squares up while pressed).
+            val statsPress = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
+            androidx.compose.material3.FilledTonalIconButton(
+                onClick = { navigator.openStats() },
+                shapes = androidx.compose.material3.IconButtonDefaults.shapes(),
+                interactionSource = statsPress,
+                modifier = with(com.rubengb.kalena.ui.components.KalenaPressScope) { Modifier.size(48.dp).pressOf(statsPress) }.semantics { contentDescription = com.rubengb.kalena.ui.stats.StatsText.TITLE },
             ) { MSym("bar_chart", tint = scheme.onSecondaryContainer) }
         }
         Column(Modifier.align(Alignment.CenterHorizontally).widthIn(max = 640.dp).padding(horizontal = 16.dp)) {

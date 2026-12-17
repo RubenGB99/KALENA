@@ -376,6 +376,15 @@ Repaso pedido por Rubén («yo no lo veo por terminado»); propuestas 1, 2 y 3 a
   - `MaterialLyricsPane`: el aviso sin letra se mantiene (`keptEmpty`) mientras se busca la letra de la siguiente
     canción; antes se iba y volvía en cada cambio (la auditoría `PlayerAuditTabletShots.swipedAllTheWayToTheNext` lo vio
     parpadear en la comprobación completa 50164931035).
+- **Parte 4: repaso del resto** (Rubén: «repasa y luego la auditoría y al final publicas»). Páginas de álbum,
+  artista y playlist, Radio, Estadísticas, Identificar y Ajustes ya estaban en Material 3 Expressive. Cambios:
+  - `VerticalBand` (ecualizador) = `VerticalSlider` oficial con `SliderDefaults.CenteredTrack` (relleno desde el
+    centro, asa que se estrecha al sujetarla), sin invertir. Captura: `EqualizerShots`.
+  - `OfflineEmpty` con `CookieShape` y `popIn(turn = false)`, como los demás avisos.
+  - `HeroRound` (Radio) en Material = `FilledIconButton` con `shapes`; Galaxy igual que antes. El botón de
+    estadísticas de Perfil = `FilledTonalIconButton` con `shapes`.
+  - `MaterialSettingsPage`: en tablet la barra (flecha y título) va dentro de la columna de 720 centrada, como
+    Perfil (auditoría del 13-nov).
 - Revisión independiente: el salto a mitad de animación y el umbral de 300 dp (nombre de ~74 dp) arreglados así;
   el aviso sin letra va en blanco como la letra (el cristal oscuro del panel), no en colores del tema; la ayuda de
   la cola ya no habla de deslizar (el gesto se puede cambiar en Ajustes).

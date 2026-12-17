@@ -243,7 +243,11 @@ fun <T> MaterialSegmented(options: List<T>, selected: T, label: (T) -> String, o
 fun MaterialSettingsPage(title: String, contentPadding: PaddingValues, onBack: () -> Unit, body: @Composable ColumnScope.() -> Unit) {
     val bar = androidx.compose.material3.TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
     Column(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surface).statusBarsPadding().nestedScroll(bar.nestedScrollConnection)) {
-        MaterialPageBar(title, onBack, bar)
+        // 3.8.5 (the review of the rest of Material): on the tablet the arrow and the title go over the
+        // centred column too (as Perfil, audit of 13-nov: not the title at the far left and the rest centred).
+        Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
+            Box(Modifier.widthIn(max = 720.dp).fillMaxWidth()) { MaterialPageBar(title, onBack, bar) }
+        }
         // At most 720 wide, centred (on a tablet the rows went from edge to edge, 1250 wide: the
         // limit came after filling the screen and did nothing; audit of 13-nov).
         Column(

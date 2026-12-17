@@ -109,27 +109,24 @@ fun MaterialEqualizer(caps: EqualizerCapabilities?, s: AppSettings, contentPaddi
     }
 }
 
-/** A band (`.band input[orient=vertical]`): the 16-wide track, primary from the middle to the level, a 40 × 4 thumb. */
+/**
+ * A band: 3.8.5 (Rubén, 17-dic: «lo que pueda llevar Material le pones el Material nuevo»), Material 3
+ * Expressive's own vertical slider, its track filled from the middle (CenteredTrack), the bar of a
+ * handle narrowing while held.
+ */
 @Composable
 private fun VerticalBand(value: Float, range: ClosedFloatingPointRange<Float>, enabled: Boolean, label: String, modifier: Modifier, onChange: (Float) -> Unit) {
-    val scheme = MaterialTheme.colorScheme
-    val span = range.endInclusive - range.start
-    fun at(y: Float, h: Float) = (range.endInclusive - (y / h).coerceIn(0f, 1f) * span)
-    Canvas(
-        modifier.width(40.dp)
-            .semantics { contentDescription = label; stateDescription = String.format(Locale.US, "%+.1f dB", value / 100f) }
-            .then(if (enabled) Modifier
-                .pointerInput(range) { detectTapGestures { o -> onChange(at(o.y, size.height.toFloat())) } }
-                .pointerInput(range) { detectVerticalDragGestures { ch, _ -> ch.consume(); onChange(at(ch.position.y, size.height.toFloat())) } }
-            else Modifier),
-    ) {
-        val w = 16.dp.toPx()
-        val x = (size.width - w) / 2
-        drawRoundRect(scheme.secondaryContainer, Offset(x, 0f), Size(w, size.height), CornerRadius(w / 2))
-        val f = ((value - range.start) / span).coerceIn(0f, 1f)
-        val y = (1f - f) * size.height
-        val mid = size.height / 2
-        drawRoundRect(scheme.primary, Offset(x, minOf(y, mid)), Size(w, kotlin.math.abs(mid - y).coerceAtLeast(1f)), CornerRadius(w / 2))
-        drawRoundRect(scheme.primary, Offset(0f, y - 2.dp.toPx()), Size(size.width, 4.dp.toPx()), CornerRadius(2.dp.toPx()))
-    }
+    val state = androidx.compose.runtime.remember(range) { androidx.compose.material3.SliderState(value.coerceIn(range.start, range.endInclusive), 0, range) }
+    androidx.compose.runtime.LaunchedEffect(value) { if (state.value != value) state.value = value.coerceIn(range.start, range.endInclusive) }
+    androidx.compose.material3.VerticalSlider(
+        state,
+        { v -> state.value = v; onChange(v) },
+        modifier.width(48.dp)
+            .semantics { contentDescription = label; stateDescription = String.format(Locale.US, "%+.1f dB", value / 100f) },
+        enabled,
+        {},
+        // Not reversed: in Material's vertical slider the top already is the highest level.
+        false,
+        track = { androidx.compose.material3.SliderDefaults.CenteredTrack(it, Modifier.width(16.dp)) },
+    )
 }
