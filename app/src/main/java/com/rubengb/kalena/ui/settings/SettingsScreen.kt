@@ -108,7 +108,7 @@ enum class SettingsCategory(val title: String, val icon: ImageVector, val symbol
     }
 }
 
-private enum class Dialog { NONE, SWIPE_RIGHT, SWIPE_LEFT, ENDPOINTS, MODE, WIFI_Q, MOBILE_Q, NORMALIZATION, THEME, HOME_HEADER, SCREEN_MODE, PLAYLIST_NAMES, APPLE_PHOTOS, MOTION_COVERS, PLAYS_RESET, COLLABORATIONS, GEMINI_KEY, CONNECTION_LOG, SOUND_LOG }
+private enum class Dialog { NONE, SWIPE_RIGHT, SWIPE_LEFT, ENDPOINTS, MODE, WIFI_Q, MOBILE_Q, NORMALIZATION, THEME, HOME_HEADER, SCREEN_MODE, PLAYLIST_NAMES, APPLE_PHOTOS, MOTION_COVERS, PLAYS_RESET, COLLABORATIONS, CONNECTION_LOG, SOUND_LOG }
 
 @Composable
 fun SettingsScreen(contentPadding: PaddingValues, category: String? = null, focus: String? = null) {
@@ -425,21 +425,6 @@ private fun SettingsCategoryScreen(category: SettingsCategory, contentPadding: P
                     dialog = Dialog.NONE
                     container.collaborations.dismiss()
                 },
-            )
-        }
-        Dialog.GEMINI_KEY -> {
-            val configured by container.geminiKey.configured.collectAsStateWithLifecycle(false)
-            GeminiKeyDialog(
-                configured,
-                onSave = { k ->
-                    dialog = Dialog.NONE
-                    scope.launch { container.geminiKey.save(k); messenger.show("Clave de Gemini guardada") }
-                },
-                onRemove = {
-                    dialog = Dialog.NONE
-                    scope.launch { container.geminiKey.clear(); messenger.show("Clave de Gemini quitada") }
-                },
-                onDismiss = { dialog = Dialog.NONE },
             )
         }
         Dialog.NONE -> Unit

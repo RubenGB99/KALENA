@@ -112,19 +112,12 @@ fun rememberLyricsState(song: Song): LyricsState {
         // Nothing of another song or version meanwhile.
         value = null
         if (!settled) return@produceState
-        // 3.0.0: the lines show as Gemini sends them, starting at the one being sung.
-        val streaming = launch { container.translator.partial(song.id, shown).collect { p -> if (p != null) value = p } }
-        val fromLine = shown.activeLineIndex(container.player.currentPositionNow()).coerceAtLeast(0)
-        val t = container.translator.translate(song.id, shown, fromLine)
-        streaming.cancel()
+        val t = container.translator.translate(song.id, shown)
         value = when (t) {
             is com.rubengb.kalena.data.lyrics.LyricsTranslator.Result.Done -> {
                 if (t.translation.alreadySpanish) messenger.show("La letra ya está en español")
                 t.translation.lines.takeUnless { t.translation.alreadySpanish }
             }
-            com.rubengb.kalena.data.lyrics.LyricsTranslator.Result.NoKey -> { messenger.show("No se ha podido traducir la letra ahora. Comprueba la conexión."); null }
-            com.rubengb.kalena.data.lyrics.LyricsTranslator.Result.KeyRefused -> { messenger.show("Google no acepta la clave de Gemini: revísala en Ajustes → Letras"); null }
-            com.rubengb.kalena.data.lyrics.LyricsTranslator.Result.DayUsedUp -> { messenger.show("Se han acabado las traducciones gratis de hoy. Mañana se renuevan"); null }
             is com.rubengb.kalena.data.lyrics.LyricsTranslator.Result.Failed -> { messenger.show(t.message); null }
         }
     }

@@ -28,14 +28,6 @@ class TranslationAlignTest {
     }
 
     @Test
-    fun googlesWaitIsReadFromTheError() {
-        val body = """{"error":{"code":429,"details":[{"@type":"type.googleapis.com/google.rpc.RetryInfo","retryDelay": "17s"}]}}"""
-        assertEquals(17_000L, LyricsTranslator.retryAfterMs(body))
-        assertEquals(1_500L, LyricsTranslator.retryAfterMs("\"retryDelay\":\"1.5s\""))
-        assertEquals(null, LyricsTranslator.retryAfterMs("{}"))
-    }
-
-    @Test
     fun theSameLinesWrittenAnotherWayKeepTheirTranslation() {
         assertEquals(LyricsTranslator.normalized("Hello, it's me!"), LyricsTranslator.normalized("hello  its me"))
         assertTrue(LyricsTranslator.normalized("Hello") != LyricsTranslator.normalized("Hola"))

@@ -20,8 +20,8 @@ class GoogleTranslationTest {
     private fun translator(server: MockWebServer): LyricsTranslator {
         val app = ApplicationProvider.getApplicationContext<Application>()
         val c = AppContainer(app)
-        return LyricsTranslator(c.bareClient, c.json, c.geminiKey, c.api, c.sessionManager, java.io.File(app.filesDir, "tr-" + System.nanoTime()), c.appScope,
-            baseUrl = server.url("/gemini/").toString(), translateUrl = server.url("/").toString())
+        return LyricsTranslator(c.bareClient, c.json, c.api, c.sessionManager, java.io.File(app.filesDir, "tr-" + System.nanoTime()), c.appScope,
+            translateUrl = server.url("/").toString())
     }
 
     @Test fun wholeLyricsInOneRequestBackByLine() = runBlocking {

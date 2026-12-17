@@ -36,7 +36,6 @@ class MaterialAuditShots : com.rubengb.kalena.ui.material.MaterialShots() {
     @Test fun albumEdit() = show("album_edit") { AlbumEditDialog(album, listOf(song("LA GRACIOSA", "Quevedo")), onDismiss = {}) }
     @Test fun stationEdit() = show("station_edit") { com.rubengb.kalena.ui.radio.EditStationDialog(station, onDismiss = {}) }
     @Test fun stationAdd() = show("station_add") { com.rubengb.kalena.ui.radio.AddByAddressDialog(onDismiss = {}) }
-    @Test fun gemini() = show("gemini") { com.rubengb.kalena.ui.settings.GeminiKeyDialog(false, {}, {}, {}) }
     @Test fun displayName() = show("display_name") { com.rubengb.kalena.ui.profile.EditDisplayNameDialog(onDismiss = {}) }
     @Test fun sleep() = show("sleep") { com.rubengb.kalena.ui.player.SleepTimerDialog(onDismiss = {}) }
     @Test fun credits() = show("credits") { com.rubengb.kalena.ui.settings.CreditsSheet(onDismiss = {}) }
