@@ -5,11 +5,11 @@ Se actualiza con cada versión: las nuevas se añaden arriba, en «Versiones nue
 versión y lo que cambia, sin detalles técnicos.
 
 
-## 3.7.1
+## Versiones nuevas
+
+### 3.7.1 — Letra que sigue sonando (17-dic)
 - **Letra (los dos estilos):** cuando el coro sigue cantando una frase por debajo de otras, ya no se queda a medio
   rellenar. En Galaxy, una frase de en medio que ya acabó no se queda encendida.
-
-## Versiones nuevas
 
 ### 3.6.95 — Colores de abajo (15-dic, noche)
 - Material: el minirreproductor y la barra de abajo van del color de la canción que suena (como el reproductor).
