@@ -206,6 +206,15 @@ fun MaterialLyricsCard(song: Song, onOpen: () -> Unit, modifier: Modifier = Modi
                 val roomPx = constraints.maxHeight
                 val trStyle = TextStyle(fontFamily = family, fontWeight = FontWeight(500), fontSize = 15.sp, lineHeight = 20.sp)
                 val dotsRowPx = with(LocalDensity.current) { lineStyle.lineHeight.roundToPx() }
+                // How far the card's lines go up while two are sung: the held one's height plus the new
+                // one's first row, past the card's room (0 with one line, or when both fit).
+                fun twoLift(b: List<Triple<String, TextStyle, Int>>): Int {
+                    val second = b.indexOfFirst { it.third == 3 }
+                    if (second < 0) return 0
+                    val above = b.take(second).sumOf { (t, st, _) -> measurer.measure(t, st, constraints = androidx.compose.ui.unit.Constraints(maxWidth = widthPx)).size.height }
+                    val firstRow = measurer.measure(b[second].first, b[second].second, constraints = androidx.compose.ui.unit.Constraints(maxWidth = widthPx)).let { it.getLineBottom(0).toInt() }
+                    return (above + firstRow - roomPx).coerceAtLeast(0)
+                }
                 val blocks = remember(i, l, tr, translate, widthPx, roomPx, waitingNow, firstNow) {
                     val out = ArrayList<Triple<String, TextStyle, Int>>()
                     var used = 0
@@ -229,12 +238,18 @@ fun MaterialLyricsCard(song: Song, onOpen: () -> Unit, modifier: Modifier = Modi
                     }
                     if (firstNow < i) {
                         // Two sung at once: the one still held on top, the new one under it, both
-                        // filling (role 3: lit as the sung one, but it was already in the card, so the
-                        // lines go up only by the top one when it ends).
+                        // filling at their own size (Rubén, 17-dic: not smaller); the card scrolls up
+                        // just enough to show the new one's first row ([twoLift]). Role 3: lit as the
+                        // sung one, not counted when the lines go up as the held one ends.
                         val held = l.lines.getOrNull(firstNow)?.text.orEmpty()
                         val newer = l.lines.getOrNull(i)?.text.orEmpty()
-                        if (add(0, held, lineStyle, 1, 14f) && add(3, newer, lineStyle, 1, 14f)) return@remember out
-                        out.clear(); used = 0
+                        if (com.rubengb.kalena.domain.model.Lyrics.hasWords(held) && com.rubengb.kalena.domain.model.Lyrics.hasWords(newer)) {
+                            fun fits(t: String) = measurer.measure(t, lineStyle, constraints = androidx.compose.ui.unit.Constraints(maxWidth = widthPx)).lineCount <= 2
+                            val small = lineStyle.copy(fontSize = 14.sp, lineHeight = 18.sp)
+                            out += Triple(held, if (fits(held)) lineStyle else small, 0)
+                            out += Triple(newer, if (fits(newer)) lineStyle else small, 3)
+                            return@remember out
+                        }
                     }
                     val now = l.lines.getOrNull(i)?.text.orEmpty()
                     if (!add(0, now, lineStyle, 2, 14f)) add(0, now, lineStyle.copy(fontSize = 14.sp, lineHeight = 18.sp), 4, 14f)
@@ -264,7 +279,8 @@ fun MaterialLyricsCard(song: Song, onOpen: () -> Unit, modifier: Modifier = Modi
                         val endOfPause = from < 0 && to == -1 - from
                         // How far the lines go up: what the sung line (and its translation) took, so
                         // the next one lands exactly where the sung one was, as a scroll.
-                        val up = was.filter { it.third != 2 && it.third != 3 }.sumOf { (text, st, _) -> measurer.measure(text, st, constraints = androidx.compose.ui.unit.Constraints(maxWidth = widthPx)).size.height }
+                        // (Less what they had already gone up while two were sung: no jump.)
+                        val up = was.filter { it.third != 2 && it.third != 3 }.sumOf { (text, st, _) -> measurer.measure(text, st, constraints = androidx.compose.ui.unit.Constraints(maxWidth = widthPx)).size.height } - twoLift(was)
                         val ease = tween<androidx.compose.ui.unit.IntOffset>(420, easing = EmphasizedDecelerate)
                         when {
                             reduce -> androidx.compose.animation.EnterTransition.None togetherWith androidx.compose.animation.ExitTransition.None
@@ -283,7 +299,8 @@ fun MaterialLyricsCard(song: Song, onOpen: () -> Unit, modifier: Modifier = Modi
                     },
                     label = "lyricCard",
                 ) { (shown, line, newest) ->
-                Column {
+                val lift by androidx.compose.animation.core.animateFloatAsState(twoLift(shown).toFloat(), if (reduce) androidx.compose.animation.core.snap() else com.rubengb.kalena.ui.theme.Expressive.spatial(), label = "twoLift")
+                Column(Modifier.graphicsLayer { translationY = -lift }) {
                     if (line < 0 && look == null) cardPause?.let { g ->
                         Box(Modifier.height(with(LocalDensity.current) { lineStyle.lineHeight.toDp() }), contentAlignment = Alignment.CenterStart) {
                             MaterialPauseDots(g, 8.dp)
