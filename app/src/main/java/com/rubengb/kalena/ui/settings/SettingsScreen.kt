@@ -1141,7 +1141,7 @@ internal fun MotionCoversDialog(onTrial: () -> Unit, onAll: () -> Unit, onDismis
             }
         },
         confirmButton = {
-            Row(horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp)) {
+            Row(horizontalArrangement = if (material) androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp) else androidx.compose.foundation.layout.Arrangement.Start) {
                 if (material) {
                     androidx.compose.material3.FilledTonalButton(onClick = onTrial, shapes = androidx.compose.material3.ButtonDefaults.shapes()) { Text("Probar con uno") }
                     com.rubengb.kalena.ui.material.MaterialDialogButton("Todos", onAll)

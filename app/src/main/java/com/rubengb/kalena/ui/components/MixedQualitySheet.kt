@@ -91,11 +91,12 @@ private fun MaterialMixedQuality(songs: List<Song>, files: Map<String, FileAudio
                 Text("Este álbum mezcla calidades", style = MaterialTheme.typography.bodyMedium, color = scheme.onSurfaceVariant)
             }
         }
+        val seen = com.rubengb.kalena.ui.material.rememberRiseSeen()
         LazyColumn(Modifier.fillMaxWidth().padding(top = 16.dp, bottom = 16.dp), verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(2.dp)) {
             items(songs.size, key = { songs[it].id }) { k ->
                 val song = songs[k]
                 Row(
-                    Modifier.riseIn(k).fillMaxWidth().clip(com.rubengb.kalena.ui.material.groupedShape(k == 0, k == songs.lastIndex, 0f, big = 24.dp))
+                    Modifier.riseIn(k, seen, song.id).fillMaxWidth().clip(com.rubengb.kalena.ui.material.groupedShape(k == 0, k == songs.lastIndex, 0f, big = 24.dp))
                         .background(scheme.surfaceContainerHigh).padding(12.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {

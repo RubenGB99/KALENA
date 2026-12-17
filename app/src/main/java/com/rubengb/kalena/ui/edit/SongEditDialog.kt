@@ -175,7 +175,7 @@ fun SongEditDialog(song: Song, onDismiss: () -> Unit, /** As if loaded (pictures
                     }
                 }
             }
-            MaterialSaveButton(visible = changed, enabled = changed && !saving, saving = saving, onClick = { confirming = true }, tag = "song_editor_save")
+            MaterialSaveButton(visible = changed || saving, enabled = changed && !saving, saving = saving, onClick = { confirming = true }, tag = "song_editor_save")
 
             if (confirming) {
                 ConfirmChanges(

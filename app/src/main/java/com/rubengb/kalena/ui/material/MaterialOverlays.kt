@@ -169,8 +169,11 @@ fun MaterialDialog(
             )
             Column(
                 Modifier
-                    .fillMaxWidth(0.88f)
+                    // 3.8.0: at most 380 wide on a tablet too (after fillMaxWidth the 88 % won and the
+                    // window went almost edge to edge, seen in the tablet captures).
+                    .padding(horizontal = 24.dp)
                     .widthIn(max = 380.dp)
+                    .fillMaxWidth()
                     .graphicsLayer {
                         val v = appear.value
                         val s = if (leaving) 0.95f + 0.05f * v else 0.85f + 0.15f * v

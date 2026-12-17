@@ -202,8 +202,12 @@ fun RollingText(text: String, up: Boolean, style: androidx.compose.ui.text.TextS
  * (at most 6 apart), when it is first shown: the blocks of a sheet arrive one after another.
  */
 @Composable
-fun Modifier.riseIn(index: Int): Modifier {
+fun Modifier.riseIn(index: Int, seen: MutableSet<Any>? = null, key: Any? = null): Modifier {
     if (com.rubengb.kalena.ui.theme.Sonora.visual.reduceMotion) return this
+    // In a scrolling list ([seen] and [key]): only the first time a row is shown, not again when it
+    // scrolls back into view (review of 3.8.0).
+    val first = androidx.compose.runtime.remember { seen == null || key == null || seen.add(key) }
+    if (!first) return this
     val progress = androidx.compose.runtime.remember { androidx.compose.animation.core.Animatable(0f) }
     androidx.compose.runtime.LaunchedEffect(Unit) {
         kotlinx.coroutines.delay(40L * index.coerceIn(0, 6))
@@ -231,3 +235,7 @@ fun Modifier.popIn(turn: Boolean = true): Modifier {
         alpha = p.coerceIn(0f, 1f)
     }
 }
+
+/** The rows of a list already shown, for [riseIn] (kept while the window is open). */
+@Composable
+fun rememberRiseSeen(): MutableSet<Any> = androidx.compose.runtime.remember { mutableSetOf() }

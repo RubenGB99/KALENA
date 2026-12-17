@@ -34,9 +34,11 @@ class MaterialAuditShots : com.rubengb.kalena.ui.material.MaterialShots() {
     private val station = com.rubengb.kalena.data.radio.RadioStation("kalena.x", "LOS40", "https://x")
 
     @Test fun albumEdit() = show("album_edit") { AlbumEditDialog(album, listOf(song("LA GRACIOSA", "Quevedo")), onDismiss = {}) }
-    @Test fun stationEdit() = show("station_edit") { com.rubengb.kalena.ui.radio.EditStationDialog(station, onDismiss = {}) }
-    @Test fun stationAdd() = show("station_add") { com.rubengb.kalena.ui.radio.AddByAddressDialog(onDismiss = {}) }
-    @Test fun displayName() = show("display_name") { com.rubengb.kalena.ui.profile.EditDisplayNameDialog(onDismiss = {}) }
+    // 3.8.0: a text field inside an AlertDialog never lets Robolectric go idle (it lays itself out
+    // forever in the dialog's window), so these three show the window's inside, the real code.
+    @Test fun stationEdit() = show("station_edit") { com.rubengb.kalena.ui.radio.MaterialEditStationBody(station, "LOS40", {}, "LOS40", working = false, canReset = false, onPick = {}, onReset = {}) }
+    @Test fun stationAdd() = show("station_add") { com.rubengb.kalena.ui.radio.MaterialAddStationBody("", {}, "", {}, null, trying = false) }
+    @Test fun displayName() = show("display_name") { com.rubengb.kalena.ui.profile.MaterialDisplayNameBody("Rubén") {} }
     @Test fun sleep() = show("sleep") { com.rubengb.kalena.ui.player.SleepTimerDialog(onDismiss = {}) }
     @Test fun credits() = show("credits") { com.rubengb.kalena.ui.settings.CreditsSheet(onDismiss = {}) }
     @Test fun goTo() = show("goto") { com.rubengb.kalena.ui.player.GoToSheet(song("LA GRACIOSA", "Quevedo"), onDismiss = {}) }

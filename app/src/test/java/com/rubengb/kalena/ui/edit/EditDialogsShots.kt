@@ -19,7 +19,7 @@ import org.junit.Test
  * The editors in Material (Rubén, 11-nov, 11:16: «todo lo que no esté en Material pasarlo a
  * Material»): Material's page bar (the arrow alone, no circle) and «Guardar».
  */
-class EditDialogsShots : com.rubengb.kalena.ui.material.MaterialShots() {
+open class EditDialogsShots : com.rubengb.kalena.ui.material.MaterialShots() {
     private fun show(name: String, save: Boolean = true, then: () -> Unit = {}, content: @androidx.compose.runtime.Composable () -> Unit) {
         fakeServerCovers()
         compose.mainClock.autoAdvance = false
@@ -64,3 +64,7 @@ class EditDialogsShots : com.rubengb.kalena.ui.material.MaterialShots() {
         AlbumEditDialog(album, listOf(song("LA GRACIOSA", "Quevedo")), onDismiss = {}, shown = AlbumInfo("EL BAIFO", "Quevedo", 2026))
     }
 }
+
+/** Review of 3.8.0: the lyrics editor's tools and «Guardar» on a 360 dp phone (many Samsungs). */
+@org.robolectric.annotation.Config(qualifiers = "w360dp-h780dp-xxhdpi")
+class EditDialogsNarrowShots : EditDialogsShots()

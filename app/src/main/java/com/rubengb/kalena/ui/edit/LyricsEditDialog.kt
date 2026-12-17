@@ -137,7 +137,7 @@ fun LyricsEditDialog(song: Song, onDismiss: () -> Unit, /** As if loaded (pictur
     val changed = replaced != null || (original != null && EditLine.fold(lines) != original!!.lines)
     val timed = base?.sync?.let { it != com.rubengb.kalena.domain.model.LyricsSync.NONE } == true
     /** New lyrics in the editor (from a tool): shown at once, saved with «Guardar». */
-    val use: (Lyrics) -> Unit = { l -> replaced = l; lines.clear(); lines.addAll(EditLine.flatten(l.lines)); loadError = null }
+    val use: (Lyrics) -> Unit = { l -> replaced = l; lines.clear(); lines.addAll(EditLine.flatten(l.lines)); loadError = null; selected = null }
     val close = { if (changed && !saving) leaving = true else onDismiss() }
 
     Dialog(onDismissRequest = close, properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {

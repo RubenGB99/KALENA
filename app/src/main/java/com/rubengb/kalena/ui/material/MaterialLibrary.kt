@@ -858,10 +858,14 @@ internal fun IconButton48(icon: String, label: String, tint: Color = MaterialThe
     // symbol fills in, as Material Symbols do.
     val reduce = com.rubengb.kalena.ui.theme.Sonora.visual.reduceMotion
     // Turned on (a «Me gusta»), the symbol gives a little jump as it fills: it says it took.
+    // Only when it was this tap that turned it on, not when another song (already liked) comes in.
     val bump = androidx.compose.runtime.remember { androidx.compose.animation.core.Animatable(1f) }
     var seen by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(checked) }
+    var tapped by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
     androidx.compose.runtime.LaunchedEffect(checked) {
-        if (checked == true && seen == false && !reduce) {
+        val mine = tapped
+        tapped = false
+        if (mine && checked == true && seen == false && !reduce) {
             bump.snapTo(0.7f)
             bump.animateTo(1f, androidx.compose.animation.core.spring(0.35f, 600f))
         }
@@ -875,7 +879,7 @@ internal fun IconButton48(icon: String, label: String, tint: Color = MaterialThe
     if (checked != null) {
         androidx.compose.material3.IconToggleButton(
             checked = checked,
-            onCheckedChange = { onClick() },
+            onCheckedChange = { tapped = true; onClick() },
             shapes = androidx.compose.material3.IconButtonDefaults.toggleableShapes(),
             colors = androidx.compose.material3.IconButtonDefaults.iconToggleButtonColors(contentColor = tint, checkedContentColor = tint),
             modifier = Modifier.size(48.dp).semantics { contentDescription = label },

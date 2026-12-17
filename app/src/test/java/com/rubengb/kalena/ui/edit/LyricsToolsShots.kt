@@ -15,7 +15,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.unit.dp
 
 /** Rubén, 17-dic («esas también habrá que cambiarlas»): «Sincronizar letra» and «Sincronizar» (tapping «Ahora»). */
-class LyricsToolsShots : com.rubengb.kalena.ui.material.MaterialShots() {
+open class LyricsToolsShots : com.rubengb.kalena.ui.material.MaterialShots() {
     internal fun show(name: String, content: @Composable () -> Unit) {
         assumeTrue(System.getProperty("shots") != null)
         compose.mainClock.autoAdvance = false
@@ -66,4 +66,10 @@ class LyricsToolsShots : com.rubengb.kalena.ui.material.MaterialShots() {
             MaterialLyricsSearchBody("Quevedo LA GRACIOSA", {}, {}, busy = false, problem = null, results = found, onPick = {})
         }
     }
+}
+
+/** 3.8.0: the same windows on a tablet held sideways. */
+@org.robolectric.annotation.Config(qualifiers = "w1280dp-h800dp-land-xhdpi")
+class LyricsToolsShotsTablet : LyricsToolsShots() {
+    override val tablet = true
 }

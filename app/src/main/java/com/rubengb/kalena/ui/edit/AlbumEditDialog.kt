@@ -164,7 +164,7 @@ fun AlbumEditDialog(album: Album, songs: List<Song>, onDismiss: () -> Unit, /** 
                     }
                 }
             }
-            MaterialSaveButton(visible = changed, enabled = changed && !saving, saving = saving, onClick = { confirming = true }, tag = "album_editor_save")
+            MaterialSaveButton(visible = changed || saving, enabled = changed && !saving, saving = saving, onClick = { confirming = true }, tag = "album_editor_save")
 
             if (confirming) {
                 val before = original!!

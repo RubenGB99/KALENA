@@ -103,10 +103,12 @@ internal fun MaterialLyricsEditorBody(
     onFile: () -> Unit,
 ) {
     val scheme = MaterialTheme.colorScheme
-    Box(Modifier.fillMaxSize()) {
+    androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxSize()) {
+        // On a narrow phone «Guardar» sits over the tool bar (ToolsBar): the last lines keep clear of both.
+        val narrow = maxWidth - 32.dp < (if (onSync != null) 362.dp else 306.dp)
         LazyColumn(
             Modifier.fillMaxSize().widthIn(max = 720.dp).align(Alignment.TopCenter),
-            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 120.dp),
+            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = if (narrow && changed) 194.dp else 120.dp),
             verticalArrangement = Arrangement.spacedBy(2.dp),
         ) {
             item {
@@ -268,7 +270,11 @@ private fun ToolsBar(
     onFile: () -> Unit,
 ) {
     val scheme = MaterialTheme.colorScheme
-    Row(modifier, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+    // The bar and «Guardar» side by side need ~394 dp (with «Sincronizar»); on narrower phones (360–384
+    // dp, many Samsungs) «Guardar» goes over the bar, at its right, instead of being squeezed (review).
+    androidx.compose.foundation.layout.BoxWithConstraints(modifier) {
+    val narrow = maxWidth < (if (onSync != null) 362.dp else 306.dp)
+    val bar = @Composable {
         Surface(shape = CircleShape, color = scheme.surfaceContainerHighest, shadowElevation = 6.dp, tonalElevation = 0.dp) {
             Row(Modifier.padding(horizontal = 6.dp, vertical = 6.dp), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
                 Tool(Icons.Rounded.ContentPaste, "Pegar", enabled, "lyrics_tool_paste", onPaste)
@@ -278,6 +284,8 @@ private fun ToolsBar(
                 Tool(Icons.Rounded.UploadFile, ".lrc", enabled, "lyrics_editor_file", onFile)
             }
         }
+    }
+    val save = @Composable {
         AnimatedVisibility(changed, enter = scaleIn(Expressive.fastSpatial()) + fadeIn(Expressive.fastEffects()), exit = scaleOut(Expressive.fastEffects()) + fadeOut(Expressive.fastEffects())) {
             val saveSource = androidx.compose.runtime.remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
             val savePress = com.rubengb.kalena.ui.material.pressAmount(saveSource)
@@ -293,6 +301,18 @@ private fun ToolsBar(
                 }
             }
         }
+    }
+    if (narrow) {
+        Column(Modifier.align(Alignment.BottomCenter), horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Box(Modifier.align(Alignment.End)) { save() }
+            bar()
+        }
+    } else {
+        Row(Modifier.align(Alignment.BottomCenter), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            bar()
+            save()
+        }
+    }
     }
 }
 

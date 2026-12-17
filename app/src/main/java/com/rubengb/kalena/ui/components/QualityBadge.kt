@@ -73,7 +73,7 @@ fun QualityPill(
     // Material 3.8.0: the logos and words in the tonal pill's colour, the words in Google Sans Flex.
     @Suppress("NAME_SHADOWING")
     val content = if (material) MaterialTheme.colorScheme.onSecondaryContainer else content
-    PillFrame(modifier, onClick, content, start = if (lead == TagLead.None) 12.dp else if (material) 9.dp else 6.dp) {
+    PillFrame(modifier, onClick, content, start = if (lead == TagLead.None) (if (material) 12.dp else 10.dp) else if (material) 9.dp else 6.dp) {
         val square = Modifier.size(CHIP).clip(RoundedCornerShape(3.dp))
         when (lead) {
             // The official logo, whole (Jorge: always the official images; Rubén: never cut), in its
@@ -115,7 +115,7 @@ fun QualityPill(
 fun AtmosTag(modifier: Modifier = Modifier, onClick: (() -> Unit)? = null, content: Color = Color.White) {
     @Suppress("NAME_SHADOWING")
     val content = if (com.rubengb.kalena.ui.theme.Sonora.visual.material) MaterialTheme.colorScheme.onSecondaryContainer else content
-    PillFrame(modifier, onClick, content, start = 12.dp) {
+    PillFrame(modifier, onClick, content, start = if (com.rubengb.kalena.ui.theme.Sonora.visual.material) 12.dp else 10.dp) {
         Box(Modifier.height(TAG_HEIGHT), contentAlignment = Alignment.Center) {
             Icon(
                 painterResource(R.drawable.ic_dolby_atmos),

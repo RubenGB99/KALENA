@@ -16,7 +16,7 @@ import org.junit.Assume.assumeTrue
 import org.junit.Test
 
 /** Rubén, 17-dic («esas también habrá que cambiarlas»): the small windows of the second batch. */
-class SmallWindowsShots : com.rubengb.kalena.ui.material.MaterialShots() {
+open class SmallWindowsShots : com.rubengb.kalena.ui.material.MaterialShots() {
     private fun show(name: String, content: @Composable () -> Unit) {
         assumeTrue(System.getProperty("shots") != null)
         compose.mainClock.autoAdvance = false
@@ -79,4 +79,10 @@ class SmallWindowsShots : com.rubengb.kalena.ui.material.MaterialShots() {
     @Test fun displayName() = show("display_name") {
         Window("Nombre visible", "person", "Guardar") { com.rubengb.kalena.ui.profile.MaterialDisplayNameBody("Rubén") {} }
     }
+}
+
+/** 3.8.0: the same windows on a tablet held sideways. */
+@org.robolectric.annotation.Config(qualifiers = "w1280dp-h800dp-land-xhdpi")
+class SmallWindowsShotsTablet : SmallWindowsShots() {
+    override val tablet = true
 }

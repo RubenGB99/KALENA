@@ -170,6 +170,7 @@ private fun MaterialReadyDialog(
                         Modifier.padding(top = 12.dp), symbol = "info",
                     )
                     Spacer(Modifier.height(12.dp))
+                    val seen = com.rubengb.kalena.ui.material.rememberRiseSeen()
                     LazyColumn(Modifier.heightIn(max = 340.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                         items(ready.candidates.size, key = { ready.candidates[it].id }) { k ->
                             val c = ready.candidates[k]
@@ -181,7 +182,7 @@ private fun MaterialReadyDialog(
                             val bg by androidx.compose.animation.animateColorAsState(if (keep) scheme.secondaryContainer else scheme.surfaceContainerHighest, com.rubengb.kalena.ui.theme.Expressive.effects(), label = "whole")
                             val fg = if (keep) scheme.onSecondaryContainer else scheme.onSurface
                             Row(
-                                Modifier.riseIn(k).fillMaxWidth().squeeze(press, 0.98f).clip(shape).background(bg)
+                                Modifier.riseIn(k, seen, c.id).fillMaxWidth().squeeze(press, 0.98f).clip(shape).background(bg)
                                     .toggleable(value = keep, interactionSource = source, indication = androidx.compose.material3.ripple(), role = Role.Checkbox) { if (keep) whole.remove(c.name) else whole.add(c.name) }
                                     .padding(horizontal = 14.dp, vertical = 10.dp),
                                 verticalAlignment = Alignment.CenterVertically,

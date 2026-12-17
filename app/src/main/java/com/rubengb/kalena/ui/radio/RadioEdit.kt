@@ -213,14 +213,14 @@ internal fun MaterialEditStationBody(
     Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(14.dp)) {
         androidx.compose.foundation.layout.Box(Modifier.size(132.dp)) {
             // A new logo fades and grows in over the old one.
-            androidx.compose.animation.Crossfade(preview.customLogo, Modifier.align(Alignment.Center), animationSpec = com.rubengb.kalena.ui.theme.Expressive.effects(), label = "logo") { _ ->
-                StationLogo(preview, Modifier.size(120.dp))
+            androidx.compose.animation.Crossfade(preview, Modifier.align(Alignment.Center), animationSpec = com.rubengb.kalena.ui.theme.Expressive.effects(), label = "logo") { shown ->
+                StationLogo(shown, Modifier.size(120.dp))
             }
             androidx.compose.material3.FilledIconButton(
                 onClick = onPick, enabled = !working, shapes = androidx.compose.material3.IconButtonDefaults.shapes(),
                 modifier = Modifier.align(Alignment.BottomEnd).size(48.dp),
             ) {
-                if (working) com.rubengb.kalena.ui.components.Spinner(Modifier.size(20.dp), color = scheme.onPrimary, strokeWidth = 2.dp)
+                if (working) com.rubengb.kalena.ui.components.Spinner(Modifier.size(20.dp), color = scheme.onSurface, strokeWidth = 2.dp)
                 else com.rubengb.kalena.ui.material.MSym("edit", tint = scheme.onPrimary)
             }
         }

@@ -98,7 +98,8 @@ fun PlaylistModesDialog(playlistId: String, name: String, onDismiss: () -> Unit)
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
                             Text(mode.label, style = MaterialTheme.typography.bodyLarge, color = fg, modifier = Modifier.weight(1f))
-                            com.rubengb.kalena.ui.material.PopSymbol(if (on) "check_circle" else "add_circle_outline", tint = if (on) fg else scheme.onSurfaceVariant)
+                            // The last one on cannot be taken off: its tick dimmed, as Galaxy's greyed box.
+                            com.rubengb.kalena.ui.material.PopSymbol(if (on) "check_circle" else "add_circle_outline", tint = if (locked) fg.copy(alpha = 0.45f) else if (on) fg else scheme.onSurfaceVariant)
                         }
                     }
                 }

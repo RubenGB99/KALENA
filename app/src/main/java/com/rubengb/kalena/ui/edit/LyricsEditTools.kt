@@ -331,14 +331,14 @@ internal fun MaterialLyricsSearchBody(
                     Spacer(Modifier.size(12.dp))
                     Text(problem, style = MaterialTheme.typography.bodyMedium, color = scheme.onSurfaceVariant)
                 }
-                else -> LazyColumn(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                else -> { val seen = com.rubengb.kalena.ui.material.rememberRiseSeen(); LazyColumn(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                     items(results.size, key = { results[it].source + results[it].key }) { k ->
                         val c = results[k]
                         // The results arrive one after another; pressed, one squeezes and rounds up.
                         val source = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
                         val press = com.rubengb.kalena.ui.material.pressAmount(source)
                         Row(
-                            Modifier.riseIn(k).fillMaxWidth().squeeze(press, 0.98f)
+                            Modifier.riseIn(k, seen, c.source + c.key).fillMaxWidth().squeeze(press, 0.98f)
                                 .clip(com.rubengb.kalena.ui.material.groupedShape(k == 0, k == results.lastIndex, press))
                                 .background(scheme.surfaceContainerHighest)
                                 .clickable(interactionSource = source, indication = androidx.compose.material3.ripple(), role = Role.Button, onClickLabel = "Usar esta letra") { onPick(c) }
@@ -361,7 +361,7 @@ internal fun MaterialLyricsSearchBody(
                             )
                         }
                     }
-                }
+                } }
             }
         }
     }

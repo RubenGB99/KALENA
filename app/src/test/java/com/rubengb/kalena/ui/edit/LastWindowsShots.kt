@@ -14,7 +14,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.unit.dp
 
 /** Rubén, 17-dic: the last windows of 3.8.0, the ones that already existed (before and after). */
-class LastWindowsShots : com.rubengb.kalena.ui.material.MaterialShots() {
+open class LastWindowsShots : com.rubengb.kalena.ui.material.MaterialShots() {
     internal fun show(name: String, content: @Composable () -> Unit) {
         assumeTrue(System.getProperty("shots") != null)
         fakeServerCovers()
@@ -71,4 +71,10 @@ class LastWindowsShots : com.rubengb.kalena.ui.material.MaterialShots() {
     @Test fun endpoints() = show("endpoints") {
         Window("Direcciones del servidor", "dns") { com.rubengb.kalena.ui.settings.MaterialEndpointsBody("http://192.168.1.100:8096", {}, "https://musica.example/jellyfin", {}) }
     }
+}
+
+/** 3.8.0: the same windows on a tablet held sideways. */
+@org.robolectric.annotation.Config(qualifiers = "w1280dp-h800dp-land-xhdpi")
+class LastWindowsShotsTablet : LastWindowsShots() {
+    override val tablet = true
 }
