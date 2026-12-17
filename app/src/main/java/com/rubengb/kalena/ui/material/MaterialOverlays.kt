@@ -70,14 +70,14 @@ fun MaterialSheet(onDismiss: () -> Unit, content: @Composable ColumnScope.(close
         if (!closing) {
             closing = true
             scope.launch {
-                launch { scrim.animateTo(0f, tween(200)) }
+                launch { scrim.animateTo(0f, com.rubengb.kalena.ui.theme.Expressive.effects()) }
                 y.animateTo(1f, MaterialSprings.spatialFast())
                 onDismiss()
             }
         }
     }
     LaunchedEffect(Unit) {
-        launch { scrim.animateTo(1f, tween(250)) }
+        launch { scrim.animateTo(1f, com.rubengb.kalena.ui.theme.Expressive.effects()) }
         y.animateTo(0f, MaterialSprings.spatial())
     }
     Dialog(onDismissRequest = close, properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
@@ -153,11 +153,11 @@ fun MaterialDialog(
     var leaving by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
     val scheme = MaterialTheme.colorScheme
-    LaunchedEffect(Unit) { appear.animateTo(1f, tween(320, easing = EmphasizedDecelerate)) }
+    LaunchedEffect(Unit) { appear.animateTo(1f, com.rubengb.kalena.ui.theme.Expressive.slowEffects()) }
     val close: (() -> Unit) -> Unit = { then ->
         if (!leaving) {
             leaving = true
-            scope.launch { appear.animateTo(0f, tween(150)); onDismiss(); then() }
+            scope.launch { appear.animateTo(0f, com.rubengb.kalena.ui.theme.Expressive.fastEffects()); onDismiss(); then() }
         }
     }
     Dialog(onDismissRequest = { close {} }, properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
@@ -217,11 +217,11 @@ fun BoxScope.MaterialToastHost(state: SnackbarHostState, bottom: androidx.compos
     LaunchedEffect(data) {
         if (data == null) return@LaunchedEffect
         shown = data.visuals.message
-        launch { alpha.animateTo(1f, tween(200)) }
-        launch { rise.animateTo(0f, tween(300, easing = StandardEasing)) }
+        launch { alpha.animateTo(1f, com.rubengb.kalena.ui.theme.Expressive.effects()) }
+        launch { rise.animateTo(0f, com.rubengb.kalena.ui.theme.Expressive.spatial()) }
         delay(2400)
-        launch { rise.animateTo(1f, tween(300, easing = StandardEasing)) }
-        alpha.animateTo(0f, tween(200))
+        launch { rise.animateTo(1f, com.rubengb.kalena.ui.theme.Expressive.spatial()) }
+        alpha.animateTo(0f, com.rubengb.kalena.ui.theme.Expressive.fastEffects())
         data.dismiss()
     }
     val text = shown ?: return

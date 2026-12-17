@@ -48,7 +48,7 @@ import org.junit.Test
  */
 open class CardCoverShots : MaterialShots() {
 
-    private class Frame(val ms: Long, val cover: android.graphics.Rect?, val greenBlobs: Int, val window: Float, val clean: Float = 1f)
+    private class Frame(val ms: Long, val cover: android.graphics.Rect?, val greenBlobs: Int, val window: Float, val clean: Float = 1f, val copies: Int = 1)
 
     // (Blue-grey: no colour of the pink scheme. It was 0xFF2A2020, which the new Material's rows of
     // songs, on surfaceContainer, matched: the open page read as a third of it «Inicio».)
@@ -112,6 +112,12 @@ open class CardCoverShots : MaterialShots() {
             val mx = maxOf(3, (big[3] - big[1]) / 5); val my = maxOf(3, (big[4] - big[2]) / 5)
             !(p[1] >= big[1] - mx && p[3] <= big[3] + mx && p[2] >= big[2] - my && p[4] <= big[4] + my)
         }
+        // Another picture (a card's size or more, 32 dp and up), not slivers the name cuts off the foot of the photo.
+        val minCopy = (32 * compose.onRoot().fetchSemanticsNode().layoutInfo.density.density / step).let { (it * it).toInt() }
+        val copies = if (big == null) 0 else 1 + patches.count { p -> p !== big && p[0] >= minCopy && run {
+            val mx = maxOf(3, (big[3] - big[1]) / 5); val my = maxOf(3, (big[4] - big[2]) / 5)
+            !(p[1] >= big[1] - mx && p[3] <= big[3] + mx && p[2] >= big[2] - my && p[4] <= big[4] + my)
+        } }
         // How much of the middle of the green box (a quarter in from each side) is the green picture:
         // the card's own picture flying is all green; the page's header flying instead has the
         // artist's name and its shade there.
@@ -120,12 +126,16 @@ open class CardCoverShots : MaterialShots() {
             val qx = (maxX - minX) / 4; val qy = (maxY - minY) / 4
             for (y in minY + qy..maxY - qy) for (x in minX + qx..maxX - qx) { inAll++; if (green[y][x]) inGreen++ }
         }
-        val f = Frame(ms, if (maxX < 0) null else android.graphics.Rect(minX * step, minY * step, (maxX + 1) * step, (maxY + 1) * step), blobs, notHome.toFloat() / (w * h), if (inAll == 0) 1f else inGreen.toFloat() / inAll)
+        val f = Frame(ms, if (maxX < 0) null else android.graphics.Rect(minX * step, minY * step, (maxX + 1) * step, (maxY + 1) * step), blobs, notHome.toFloat() / (w * h), if (inAll == 0) 1f else inGreen.toFloat() / inAll, copies)
         bmp.recycle()
         return f
     }
 
     private val artistList = androidx.compose.foundation.lazy.LazyListState()
+    /** The page as the app has it: in [com.rubengb.kalena.ui.material.ArtistColours], the tablet's photo its backdrop. */
+    private var realArtist = false
+    /** An artist with no photo of their own in Jellyfin (Kalena finds one by name): the page has no picture of theirs. */
+    private var noPhoto = false
 
     /** Whether Inicio's tile is laid out (the page behind composes as the gesture starts, not all at once). */
     private var tileShown by androidx.compose.runtime.mutableStateOf(true)
@@ -193,7 +203,8 @@ open class CardCoverShots : MaterialShots() {
                                 Artwork(ArtworkRef("zz_other", "t"), contentDescription = null, modifier = Modifier.offset(24.dp, 420.dp).size(56.dp), size = ArtSize.SMALL, shape = RoundedCornerShape(8.dp))
                                 if (tileShown)
                                 // A tile of «accesos rápidos»: a 56 cover with 8 corners.
-                                if (artist) Artwork(green, contentDescription = null, modifier = Modifier.offset(232.dp, 420.dp).size(56.dp).clickable { nav.navigate(ArtistRoute("zz_green")) }, size = ArtSize.SMALL, shape = androidx.compose.foundation.shape.CircleShape)
+                                if (artist && noPhoto) Artwork(null, contentDescription = null, modifier = Modifier.offset(232.dp, 420.dp).size(56.dp).clickable { nav.navigate(ArtistRoute("zz_green")) }, size = ArtSize.SMALL, shape = androidx.compose.foundation.shape.CircleShape, monogram = "Céline Dion", spotId = "zz_green")
+                                else if (artist) Artwork(green, contentDescription = null, modifier = Modifier.offset(232.dp, 420.dp).size(56.dp).clickable { nav.navigate(ArtistRoute("zz_green")) }, size = ArtSize.SMALL, shape = androidx.compose.foundation.shape.CircleShape)
                                 else if (marked) Box(Modifier.offset(cardX.dp, cardY.dp).size(cardW.dp, (cardW + 60).dp)) {
                                     com.rubengb.kalena.ui.material.CoverCard(
                                         title = "", subtitle = "61 canciones", pinned = false, downloaded = false,
@@ -211,6 +222,18 @@ open class CardCoverShots : MaterialShots() {
                     composable<ArtistRoute> { entry ->
                         CompositionLocalProvider(LocalEntryId provides entry.id) {
                             CardPage(entry, nav, transform) {
+                                if (noPhoto) com.rubengb.kalena.ui.material.MaterialArtistPage(
+                                    name = "Céline Dion", photo = null, face = null, topSongs = emptyList(), albums = emptyList(), favorite = false,
+                                    onBack = { nav.popBackStack() }, onFavorite = {}, onPlay = {}, onShuffle = {}, onMix = {}, onSong = {}, onAlbum = {}, menu = emptyList(),
+                                    contentPadding = PaddingValues(bottom = 2400.dp), listState = artistList, artistId = "zz_green",
+                                ) else
+                                if (realArtist) com.rubengb.kalena.ui.material.ArtistColours(green, logo = null) {
+                                com.rubengb.kalena.ui.material.MaterialArtistPage(
+                                    name = "Céline Dion", photo = green.copy(type = "Backdrop"), face = green, topSongs = emptyList(), albums = emptyList(), favorite = false,
+                                    onBack = { nav.popBackStack() }, onFavorite = {}, onPlay = {}, onShuffle = {}, onMix = {}, onSong = {}, onAlbum = {}, menu = emptyList(),
+                                    contentPadding = PaddingValues(bottom = 2400.dp), listState = artistList,
+                                )
+                                } else
                                 com.rubengb.kalena.ui.material.MaterialArtistPage(
                                     name = "Céline Dion", photo = green, face = green, topSongs = emptyList(), albums = emptyList(), favorite = false,
                                     onBack = { nav.popBackStack() }, onFavorite = {}, onPlay = {}, onShuffle = {}, onMix = {}, onSong = {}, onAlbum = {}, menu = emptyList(),
@@ -539,6 +562,58 @@ open class CardCoverShots : MaterialShots() {
         checkFlight("artist closing", closing.reversed())
         val end = closing.last()
         if (System.getProperty("photo") == null) assertTrue("artist closing ends in the circle: ${end.cover?.flattenToString()} window ${end.window}", end.window < 0.1f && end.cover!!.width() < 0.3f * compose.onRoot().captureToImage().width)
+    }
+
+    /**
+     * Rubén's video of 16-dic, 01:21 (tablet, Ana Mena from a tile of Inicio): holding the back
+     * gesture on an artist's page, a small copy of their photo, the card's size, sat at the top of
+     * the page over the big one, and stayed there while the finger moved. Only one picture.
+     */
+    @Test fun artistGestureHeldAsInTheApp() { realArtist = true; artistGestureHeld() }
+
+    @Test fun artistWithNoPhotoGestureHeld() {
+        noPhoto = true
+        // As on Rubén's server: Jellyfin has no photo on this artist's card, Kalena finds one by
+        // their name (another card of theirs: another id), green as the rest of this test.
+        val f = java.io.File(out, "covers/zz_green_byname.png").also { it.parentFile!!.mkdirs() }
+        val b = android.graphics.Bitmap.createBitmap(240, 240, android.graphics.Bitmap.Config.ARGB_8888)
+        b.eraseColor(android.graphics.Color.rgb(0, 230, 118))
+        f.outputStream().use { b.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it) }
+        val byName = container.artistPhotoByName
+        val known = byName.javaClass.getDeclaredField("known").apply { isAccessible = true }.get(byName) as java.util.concurrent.ConcurrentHashMap<String, Any>
+        val result = Class.forName("com.rubengb.kalena.data.artwork.ArtistPhotoByName\$Result").getDeclaredConstructor(ArtworkRef::class.java).apply { isAccessible = true }
+        for (k in listOf("céline dion", "b:céline dion")) known[k] = result.newInstance(ArtworkRef("zz_green_byname", "t"))
+        artistGestureHeld()
+    }
+
+    @Test fun artistGestureHeld() {
+        var dispatcher: OnBackPressedDispatcher? = null
+        var nav: NavHostController? = null
+        scene(artist = true) { n, d -> nav = n; dispatcher = d }
+        open()
+        repeat(60) { compose.mainClock.advanceTimeBy(16) }
+        // The page has its header picture for the way back (without one, a small copy of the card's
+        // picture stood at the top over it).
+        val page = compose.runOnIdle { nav!!.currentBackStackEntry!!.id }
+        compose.runOnIdle { dispatcher!!.dispatchOnBackStarted(BackEventCompat(10f, 1000f, 0f, BackEventCompat.EDGE_LEFT)) }
+        val frames = ArrayList<Frame>()
+        for (k in 0..40) {
+            val p = minOf(k, 30) * 0.02f
+            compose.runOnIdle { dispatcher!!.dispatchOnBackProgressed(BackEventCompat(10f + 900f * p, 1000f, p, BackEventCompat.EDGE_LEFT)) }
+            compose.mainClock.advanceTimeBy(16)
+            frames += frame(k * 16L)
+            if (System.getProperty("shots") != null && k % 4 == 0) shot("artist_gesture_${layoutClass}${if (realArtist) "_app" else if (noPhoto) "_sinfoto" else ""}_%02d".format(k))
+            if (k % 20 == 0) System.gc()
+        }
+        java.io.File(out, "artist_gesture_${layoutClass}${if (realArtist) "_app" else if (noPhoto) "_sinfoto" else ""}.txt").writeText(frames.joinToString("\n") { f -> "${f.ms} cover=${f.cover?.flattenToString()} blobs=${f.greenBlobs} copies=${f.copies} window=${"%.3f".format(f.window)}" })
+        assertTrue("the page's header picture is known", compose.runOnIdle { shownTransform!!.heroSpot(page, "zz_green") } != null)
+        if (System.getProperty("photo") != null) return
+        assertTrue("held: the photo is there: ${frames.filter { it.cover == null }.map { it.ms }}", frames.all { it.cover != null })
+        assertTrue("held: never a second copy of the photo: ${frames.filter { it.copies > 1 }.map { it.ms }}", frames.all { it.copies <= 1 })
+        compose.runOnIdle { dispatcher!!.dispatchOnBackCancelled() }
+        val back = (0 until 40).map { compose.mainClock.advanceTimeBy(16); frame(it * 16L) }
+        assertTrue("cancelled: never a second copy: ${back.filter { it.copies > 1 }.map { it.ms }}", back.all { it.copies <= 1 })
+        assertTrue("cancelled: whole page again", back.last().window > 0.9f)
     }
 
     /**

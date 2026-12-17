@@ -92,7 +92,7 @@ fun ApplePhotosDialog(
                     OutlinedTextField(query, { query = it }, placeholder = { Text("Buscar artista") }, singleLine = true, modifier = Modifier.fillMaxWidth())
                     val list = artists
                     if (list == null) {
-                        CircularProgressIndicator(Modifier.padding(16.dp))
+                        com.rubengb.kalena.ui.components.Spinner(Modifier.padding(16.dp))
                     } else {
                         val shown = list.filter { query.isBlank() || it.name.contains(query.trim(), ignoreCase = true) }
                         LazyColumn(Modifier.heightIn(max = 260.dp)) {

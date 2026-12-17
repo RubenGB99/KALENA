@@ -43,6 +43,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Color
@@ -78,8 +79,9 @@ fun MaterialUpdatesScreen(contentPadding: PaddingValues) {
     val current = manager.currentVersion
     val newer = latest?.takeIf { UpdateRules.compare(it.version, current) > 0 }
 
-    Column(Modifier.fillMaxSize().statusBarsPadding()) {
-        MaterialPageBar("Actualizaciones", navigator::back)
+    val bar = androidx.compose.material3.TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
+    Column(Modifier.fillMaxSize().statusBarsPadding().nestedScroll(bar.nestedScrollConnection)) {
+        MaterialPageBar("Actualizaciones", navigator::back, bar)
         androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxSize()) {
         val side = centredSide(maxWidth)
         LazyColumn(
@@ -103,7 +105,7 @@ fun MaterialUpdatesScreen(contentPadding: PaddingValues) {
                     Row(Modifier.padding(top = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         if (newer != null) MaterialButton("Ver la versión ${newer.version}", "download", filled = true, onClick = { manager.present(newer) }, modifier = Modifier.weight(1f), height = 48.dp)
                         if (state is UpdateState.Checking) Box(Modifier.weight(1f).padding(vertical = 12.dp), contentAlignment = Alignment.Center) {
-                            CircularProgressIndicator(color = scheme.primary, strokeWidth = 3.dp, modifier = Modifier.size(24.dp))
+                            com.rubengb.kalena.ui.components.Spinner(color = scheme.primary, strokeWidth = 3.dp, modifier = Modifier.size(24.dp))
                         } else MaterialButton("Buscar", "refresh", filled = false, onClick = manager::checkNow, modifier = Modifier.weight(1f), height = 48.dp)
                     }
                 }
@@ -112,7 +114,7 @@ fun MaterialUpdatesScreen(contentPadding: PaddingValues) {
             val list = history
             if (list == null) item(key = "loading") {
                 Box(Modifier.fillMaxWidth().padding(32.dp), contentAlignment = Alignment.Center) {
-                    CircularProgressIndicator(color = scheme.primary, strokeWidth = 3.dp, modifier = Modifier.size(28.dp))
+                    com.rubengb.kalena.ui.components.Spinner(color = scheme.primary, strokeWidth = 3.dp, modifier = Modifier.size(28.dp))
                 }
             } else {
                 // (From the list itself: a value read out here would be the one before it loaded.)
@@ -134,10 +136,10 @@ fun MaterialUpdatesScreen(contentPadding: PaddingValues) {
 private fun VersionCard(v: ChangelogVersion, latest: Boolean, installed: Boolean, initiallyOpen: Boolean) {
     val scheme = MaterialTheme.colorScheme
     var open by rememberSaveable(v.version) { mutableStateOf(initiallyOpen) }
-    val arrow by animateFloatAsState(if (open) 180f else 0f, tween(250), label = "versionArrow")
+    val arrow by animateFloatAsState(if (open) 180f else 0f, com.rubengb.kalena.ui.theme.Expressive.fastSpatial(), label = "versionArrow")
     val blocks = remember(v) { v.blocks() }
     Column(
-        Modifier.padding(top = 8.dp).fillMaxWidth().clip(RoundedCornerShape(24.dp)).background(scheme.surfaceContainer).animateContentSize(tween(250)),
+        Modifier.padding(top = 8.dp).fillMaxWidth().clip(RoundedCornerShape(24.dp)).background(scheme.surfaceContainer).animateContentSize(com.rubengb.kalena.ui.theme.Expressive.size()),
     ) {
         Row(
             Modifier.fillMaxWidth().clickable(role = Role.Button, onClickLabel = if (open) "Ocultar cambios" else "Ver cambios") { open = !open }.padding(start = 16.dp, end = 8.dp, top = 12.dp, bottom = 12.dp),
@@ -156,7 +158,7 @@ private fun VersionCard(v: ChangelogVersion, latest: Boolean, installed: Boolean
             }
             MSym("expand_more", tint = scheme.onSurfaceVariant, modifier = Modifier.rotate(arrow))
         }
-        AnimatedVisibility(open, enter = expandVertically(tween(300)) + fadeIn(tween(200)), exit = shrinkVertically(tween(250)) + fadeOut(tween(150))) {
+        AnimatedVisibility(open, enter = expandVertically(com.rubengb.kalena.ui.theme.Expressive.size()) + fadeIn(com.rubengb.kalena.ui.theme.Expressive.effects()), exit = shrinkVertically(com.rubengb.kalena.ui.theme.Expressive.size()) + fadeOut(com.rubengb.kalena.ui.theme.Expressive.fastEffects())) {
             Column(Modifier.padding(start = 16.dp, end = 16.dp, bottom = 16.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
                 blocks.forEach { Block(it) }
             }
@@ -277,7 +279,7 @@ fun MaterialUpdatePrompt(manager: com.rubengb.kalena.data.update.UpdateManager) 
                     }
                     item(key = "head") { MaterialSettingsHeading("Novedades") }
                     if (history == null) item(key = "loading") {
-                        Box(Modifier.fillMaxWidth().padding(24.dp), contentAlignment = Alignment.Center) { CircularProgressIndicator(color = scheme.primary, strokeWidth = 3.dp, modifier = Modifier.size(32.dp)) }
+                        Box(Modifier.fillMaxWidth().padding(24.dp), contentAlignment = Alignment.Center) { com.rubengb.kalena.ui.components.Spinner(color = scheme.primary, strokeWidth = 3.dp, modifier = Modifier.size(32.dp)) }
                     } else items(newer.ifEmpty { history.orEmpty().take(1) }, key = { it.version }) { v ->
                         VersionCard(v, latest = v.version == update.version, installed = false, initiallyOpen = v.version == update.version)
                     }
@@ -316,7 +318,7 @@ private fun MaterialInstallProgress(update: com.rubengb.kalena.data.update.AppUp
                 val target = if (state.total > 0) (state.bytes.toFloat() / state.total).coerceIn(0f, 1f) else 0f
                 val p by animateFloatAsState(target, tween(250), label = "updateRing")
                 Box(Modifier.size(180.dp), contentAlignment = Alignment.Center) {
-                    CircularProgressIndicator(progress = { p }, modifier = Modifier.fillMaxSize(), color = scheme.primary, trackColor = scheme.surfaceContainerHighest, strokeWidth = 10.dp)
+                    com.rubengb.kalena.ui.components.RingProgress(progress = { p }, modifier = Modifier.fillMaxSize(), color = scheme.primary, trackColor = scheme.surfaceContainerHighest, strokeWidth = 10.dp)
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
                         Text(if (state.total > 0) "${(target * 100).toInt()} %" else "…", style = MaterialTheme.typography.headlineMedium, color = scheme.onSurface)
                         fun mb(b: Long) = String.format(java.util.Locale("es", "ES"), "%.1f", b / 1_048_576.0)

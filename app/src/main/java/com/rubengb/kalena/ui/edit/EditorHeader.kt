@@ -59,7 +59,7 @@ internal fun EditorHeader(
             }
             actions()
             Spacer(Modifier.width(4.dp))
-            if (saving) CircularProgressIndicator(Modifier.padding(horizontal = 24.dp).size(24.dp), strokeWidth = 3.dp, color = scheme.primary)
+            if (saving) com.rubengb.kalena.ui.components.Spinner(Modifier.padding(horizontal = 24.dp).size(24.dp), strokeWidth = 3.dp, color = scheme.primary)
             else com.rubengb.kalena.ui.material.MaterialButton(
                 "Guardar", null, filled = true, onClick = onSave, height = 40.dp, enabled = saveEnabled,
                 modifier = if (saveTag != null) Modifier.testTag(saveTag) else Modifier,
@@ -83,7 +83,7 @@ internal fun EditorHeader(
             shape = RoundedCornerShape(16.dp),
             modifier = if (saveTag != null) Modifier.testTag(saveTag) else Modifier,
         ) {
-            if (saving) CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp, color = Sonora.colors.background)
+            if (saving) com.rubengb.kalena.ui.components.Spinner(Modifier.size(18.dp), strokeWidth = 2.dp, color = Sonora.colors.background)
             else Text("Guardar")
         }
     }

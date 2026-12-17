@@ -92,7 +92,7 @@ fun EditStationDialog(station: RadioStation, onDismiss: () -> Unit) {
                             TextButton(onClick = { picked?.delete(); picked = null; resetLogo = true }, enabled = !working) { Text("Logo original") }
                         }
                     }
-                    if (working) CircularProgressIndicator(Modifier.size(20.dp), color = Sonora.colors.accent, strokeWidth = 2.dp)
+                    if (working) com.rubengb.kalena.ui.components.Spinner(Modifier.size(20.dp), color = Sonora.colors.accent, strokeWidth = 2.dp)
                 }
                 OutlinedTextField(
                     value = name,
@@ -154,7 +154,7 @@ fun AddByAddressDialog(onDismiss: () -> Unit) {
                 )
                 if (trying) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        CircularProgressIndicator(Modifier.size(18.dp), color = Sonora.colors.accent, strokeWidth = 2.dp)
+                        com.rubengb.kalena.ui.components.Spinner(Modifier.size(18.dp), color = Sonora.colors.accent, strokeWidth = 2.dp)
                         Spacer(Modifier.width(10.dp))
                         Text("Probando la emisora…", style = MaterialTheme.typography.bodyMedium)
                     }

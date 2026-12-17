@@ -259,7 +259,7 @@ private fun Hero(station: RadioStation, cover: com.rubengb.kalena.domain.model.A
     val art = Radio.song(station).artwork
     // The song's cover, when known, fades in over the logo in 700 ms (prototype `.rhero .cv img`),
     // and is what is blurred behind; the logo stays in the small square.
-    val coverIn by androidx.compose.animation.core.animateFloatAsState(if (cover != null) 1f else 0f, androidx.compose.animation.core.tween(700), label = "heroCover")
+    val coverIn by androidx.compose.animation.core.animateFloatAsState(if (cover != null) 1f else 0f, com.rubengb.kalena.ui.theme.Expressive.slowEffects(), label = "heroCover")
     var lastCover by remember { mutableStateOf(cover) }
     LaunchedEffect(cover) { if (cover != null) lastCover = cover }
     // Phone: a little bigger (Jorge, 11-nov).
@@ -393,7 +393,7 @@ private fun HeroPlay(playing: Boolean, size: androidx.compose.ui.unit.Dp, onPlay
     val galaxy = com.rubengb.kalena.ui.theme.Sonora.visual.galaxy
     val press = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
     val pressed by press.collectIsPressedAsState()
-    val corner by androidx.compose.animation.core.animateDpAsState(if (pressed) size * 0.29f else size / 2, androidx.compose.animation.core.tween(250, easing = androidx.compose.animation.core.CubicBezierEasing(0.2f, 0f, 0f, 1f)), label = "ppCorner")
+    val corner by androidx.compose.animation.core.animateDpAsState(if (pressed) size * 0.29f else size / 2, com.rubengb.kalena.ui.theme.Expressive.fastSpatial(), label = "ppCorner")
     Box(
         // Galaxy: its translucent circle with a light icon, as the mini-player's (Jorge, 4-nov).
         Modifier.size(size).clip(RoundedCornerShape(corner))
@@ -417,7 +417,7 @@ private fun StationLogo(s: RadioStation, on: Boolean, playing: Boolean, onPlay: 
     val pressed by press.collectIsPressedAsState()
     val ease = androidx.compose.animation.core.tween<androidx.compose.ui.unit.Dp>(300, easing = androidx.compose.animation.core.CubicBezierEasing(0.2f, 0f, 0f, 1f))
     val corner by androidx.compose.animation.core.animateDpAsState(if (pressed) 36.dp else 24.dp, ease, label = "logoCorner")
-    val scale by androidx.compose.animation.core.animateFloatAsState(if (pressed) 0.96f else 1f, androidx.compose.animation.core.tween(300, easing = androidx.compose.animation.core.CubicBezierEasing(0.2f, 0f, 0f, 1f)), label = "logoScale")
+    val scale by androidx.compose.animation.core.animateFloatAsState(if (pressed) 0.96f else 1f, com.rubengb.kalena.ui.theme.Expressive.fastSpatial(), label = "logoScale")
     Box(
         modifier.aspectRatio(1f).graphicsLayer { scaleX = scale; scaleY = scale }
             .then(if (on) Modifier.border(3.dp, scheme.primary, RoundedCornerShape(corner + 6.dp)).padding(6.dp) else Modifier)

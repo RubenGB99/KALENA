@@ -425,16 +425,37 @@ fun MaterialPlayerScreen(
     // 3.0.1: the ⋮ opens the prototype's menu (no more of the old sheet).
     // The timer's entry says how long is left when it is set, as Galaxy's (3.3.0).
     val sleep by container.sleepTimer.state.collectAsStateWithLifecycle()
+    // The heart beside the title (Ajustes → Reproductor → Botón de favorito): then «Me gusta» is not in ⋮.
+    val heartShown = com.rubengb.kalena.ui.theme.Sonora.visual.favorites && container.settings.settings.collectAsStateWithLifecycle().value.showFavoriteButton
     val songMenu = rememberSongMenu(
         song,
         extra = listOf(
             MenuEntry("bedtime", com.rubengb.kalena.ui.player.sleepTimerLabel(sleep).replace("Temporizador de apagado", "Temporizador"), checked = sleep != null) { showTimer = true },
-            MenuEntry("high_quality", "Calidad de audio") { showQuality = true },
+            // No «Calidad de audio» here (Rubén, 16-dic: «quita lo de Calidad de audio del menú ese»):
+            // the quality's tag under the bar opens it.
         ),
     )
     if (!radio) songMenu.dialogs()
     if (showQueue) MaterialQueueSheet(state, onDismiss = { showQueue = false })
-    androidx.activity.compose.BackHandler(enabled = !lyricsOpen) { onCollapse() }
+    // Android's predictive back (prototype for Leo, 15-dic): while the back swipe is held the player
+    // already starts closing, following the finger, the mini-player showing under it, as Google's
+    // own apps; let go, it closes; turned back, it opens again where it was.
+    val reduceMotion = morph.reduceMotion
+    // Gone from the screen mid-gesture (the tablet's panel ⇄ whole screen, the song over): not the
+    // user turning back, so the player is not opened again (the review of 17-dic).
+    val backOnScreen = remember { booleanArrayOf(true) }
+    androidx.compose.runtime.DisposableEffect(Unit) { backOnScreen[0] = true; onDispose { backOnScreen[0] = false } }
+    androidx.activity.compose.PredictiveBackHandler(enabled = !lyricsOpen) { events ->
+        try {
+            if (!reduceMotion) events.collect { e ->
+                morph.progress.snapTo(1f - BACK_PEEK * androidx.compose.animation.core.LinearOutSlowInEasing.transform(e.progress))
+            } else events.collect { }
+            onCollapse()
+        } catch (c: kotlin.coroutines.cancellation.CancellationException) {
+            if (backOnScreen[0]) morph.settle(true, 0f)
+            throw c
+        }
+    }
 
     // Drag down anywhere (not on the buttons, the wave or a sideways swipe of the cover) to close.
     val travel = { morph.travelPx.coerceAtLeast(1f) }
@@ -518,7 +539,12 @@ fun MaterialPlayerScreen(
                 if (onToggleFull != null && !isFull()) Spacer(Modifier.width(48.dp))
                 Box {
                     IconButton48("more_vert", "Más opciones") { if (radio) showTimer = true else showActions = true }
-                    if (!radio) MaterialMenu(showActions, { showActions = false }, songMenu.entries)
+                    if (!radio) MaterialMenu(
+                        showActions, { showActions = false },
+                        // No «Me gusta» while the heart is beside the title (Rubén, 16-dic: nothing twice).
+                        songMenu.entries.filterNot { it.icon == "favorite" && heartShown },
+                        look = MenuLook.GROUPED,
+                    )
                 }
             }
             // Tablet's whole screen (wide): the cover on the left, the rest beside it, as the
@@ -574,11 +600,11 @@ fun MaterialPlayerScreen(
                     nextLabel = if (radio) "Emisora siguiente" else "Siguiente",
                 )
                 if (radio) {
-                    Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 16.dp), horizontalArrangement = Arrangement.SpaceAround) {
-                        ExtraButton("bedtime", com.rubengb.kalena.ui.player.sleepTimerLabel(sleep).replace("Temporizador de apagado", "Temporizador"), sleep != null) { showTimer = true }
-                        ExtraButton("speaker_group", "Kalena Connect", false) { showDevices = true }
-                        // No «Compartir» since Jorge's list of 8-nov.
-                    }
+                    // No «Compartir» since Jorge's list of 8-nov. Joined, as the songs' row (3.7.0).
+                    ConnectedRow(listOf(
+                        { seg, m -> ExtraButton("bedtime", com.rubengb.kalena.ui.player.sleepTimerLabel(sleep).replace("Temporizador de apagado", "Temporizador"), sleep != null, onClick = { showTimer = true }, modifier = m, segment = seg) },
+                        { seg, m -> ExtraButton("speaker_group", "Kalena Connect", false, onClick = { showDevices = true }, modifier = m, segment = seg) },
+                    ), Modifier.padding(start = 16.dp, end = 16.dp, top = 16.dp))
                     // 3.3.0, as Galaxy's radio on a tablet: the stations added, in a row; one touch
                     // and it sounds (the phone keeps its bigger logo, as Galaxy's).
                     if (com.rubengb.kalena.ui.navigation.LocalLayoutClass.current != com.rubengb.kalena.ui.navigation.LayoutClass.COMPACT) {
@@ -885,7 +911,7 @@ private fun RadioStage(raw: Song, live: String?, side: androidx.compose.ui.unit.
     // The prototype's `.player.radio .stage`: the logo; when the cover of what plays is known, it
     // fades in over it (0.7 s) and the logo goes small to the bottom left (56, 16 corners).
     val cover = rememberRadioCover(live)
-    val shown by androidx.compose.animation.core.animateFloatAsState(if (cover != null) 1f else 0f, tween(700), label = "radioCover")
+    val shown by androidx.compose.animation.core.animateFloatAsState(if (cover != null) 1f else 0f, com.rubengb.kalena.ui.theme.Expressive.slowEffects(), label = "radioCover")
     var lastCover by remember { mutableStateOf<com.rubengb.kalena.domain.model.ArtworkRef?>(null) }
     if (cover != null) lastCover = cover
     Box(
@@ -949,6 +975,8 @@ private fun SongTitle(state: PlayerUiState, song: Song, radio: Boolean) {
     // (measured, 12-nov: for 150 ms «Leak It» and «Caught Up» were both there, «LeaCaught Up»).
     // And the change from the same frame as the song's (that frame had no title at all).
     val p = remember { Animatable(1f) }
+    // The slide on Material 3 Expressive's spatial spring (Rubén, 17-dic); the fades stay on [p].
+    val move = remember { Animatable(1f) }
     var starting by remember { mutableStateOf(false) }
     val reduce = com.rubengb.kalena.ui.theme.Sonora.visual.reduceMotion
     if (song.id == shown.id && song.title == shown.title) { if (song != shown) shown = song }
@@ -962,12 +990,14 @@ private fun SongTitle(state: PlayerUiState, song: Song, radio: Boolean) {
     LaunchedEffect(shown.id, shown.title) {
         if (!starting) return@LaunchedEffect
         p.snapTo(0f)
+        move.snapTo(0f)
         starting = false
+        launch { move.animateTo(1f, com.rubengb.kalena.ui.theme.Expressive.spatial()) }
         p.animateTo(1f, tween(300, easing = androidx.compose.animation.core.LinearEasing))
         old = null
     }
     val at = { if (starting) 0f else p.value }
-    val slide = { androidx.compose.animation.core.FastOutSlowInEasing.transform(at()) }
+    val slide = { if (starting) 0f else move.value }
     val outAlpha = { 1f - androidx.compose.animation.core.FastOutLinearInEasing.transform((at() / 0.3f).coerceIn(0f, 1f)) }
     val inAlpha = { androidx.compose.animation.core.LinearOutSlowInEasing.transform(((at() - 0.3f) / 0.7f).coerceIn(0f, 1f)) }
     val fav = rememberIsFavorite(shown.id, shown.isFavorite)
@@ -1285,3 +1315,6 @@ private const val GHOST_GONE = 0.12f
 /** The player's content comes in over the growing box between these (3.5.1). */
 private const val PLAYER_IN_FROM = 0.08f
 private const val PLAYER_IN_TO = 0.45f
+
+/** How far the player closes while Android's back swipe is held (of the whole mini ⇄ full way). */
+private const val BACK_PEEK = 0.22f

@@ -56,7 +56,7 @@ fun CollaborationsDialog(
                 Column {
                     Text("Buscando en Jellyfin los artistas con varios nombres juntos…")
                     Spacer(Modifier.height(16.dp))
-                    LinearProgressIndicator(Modifier.fillMaxWidth(), color = Sonora.colors.accent)
+                    com.rubengb.kalena.ui.components.LineProgress(null, Modifier.fillMaxWidth(), color = Sonora.colors.accent)
                 }
             },
             confirmButton = {},

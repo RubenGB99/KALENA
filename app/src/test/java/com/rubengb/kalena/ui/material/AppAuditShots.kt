@@ -326,7 +326,8 @@ open class AppAuditShots : MaterialShots() {
     }
 
     /**
-     * The same menu closing as one of its entries is chosen («Me gusta»): it blinked (1 → 0.44 →
+     * The same menu closing as one of its entries is chosen («Añadir a la cola»; «Me gusta» until 3.7.0,
+     * no longer in it while the heart is beside the title): it blinked (1 → 0.44 →
      * 0.77 → 0.37 → 0, 14-nov), see MaterialMenu.
      */
     @Test fun menuEntryCloses() {
@@ -341,7 +342,9 @@ open class AppAuditShots : MaterialShots() {
         compose.onAllNodesWithContentDescription("Más opciones").onFirst().performClick()
         repeat(10) { compose.mainClock.advanceTimeBy(100) }
         val audit = FrameAudit(24)
-        compose.onAllNodesWithText("Me gusta").onFirst().performClick()
+        // (Not «Añadir a la cola»: under Robolectric it binds the media service, which has no
+        // component there and throws; «Añadir a una playlist» closes the menu the same way.)
+        compose.onAllNodesWithText("Añadir a una playlist").onFirst().performClick()
         record("menu_entry", 30, audit)
         val b = audit.blinks()
         assertTrue("menu entry: blinks: $b", b.isEmpty())
@@ -406,6 +409,44 @@ open class AppAuditShots : MaterialShots() {
         compose.runOnUiThread { back!!.onBackPressed() }
         val c = record("app_player_close", 50, closing)
         check("player closing", c, closing)
+    }
+
+    /**
+     * Android's predictive back on the player (prototype for Leo, 15-dic): held, the player starts
+     * closing with the swipe; turned back, it opens again; let go, it closes. No blinks, no jumps.
+     */
+    @Test fun playerPredictiveBack() {
+        fakeServerCovers()
+        val photo = System.getProperty("photo") != null
+        playing(song("Prueba Azul", "Kalena Pruebas").copy(artwork = if (photo) com.rubengb.kalena.domain.model.ArtworkRef("zz_green", "t") else art("audit_now_blue", 215f)), isPlaying = false)
+        val open = MutableStateFlow(0)
+        compose.mainClock.autoAdvance = false
+        var back: androidx.activity.OnBackPressedDispatcher? = null
+        setMaterial(0xFFE91E63.toInt()) {
+            back = androidx.activity.compose.LocalOnBackPressedDispatcherOwner.current?.onBackPressedDispatcher
+            MainScaffold(layoutClass, open, mode)
+        }
+        repeat(30) { Thread.sleep(20); org.robolectric.shadows.ShadowLooper.idleMainLooper(); compose.mainClock.advanceTimeBy(100) }
+        compose.runOnIdle { open.value = 1 }
+        repeat(30) { compose.mainClock.advanceTimeBy(100) }
+        fun event(p: Float) = androidx.activity.BackEventCompat(p * 300f, 1000f, p, androidx.activity.BackEventCompat.EDGE_LEFT)
+        fun swipe(name: String, cancel: Boolean) {
+            val audit = FrameAudit(24)
+            compose.runOnUiThread { back!!.dispatchOnBackStarted(event(0f)) }
+            val frames = ArrayList<android.graphics.Rect?>()
+            // 30 frames of the finger going in, then letting go (or turning back).
+            for (k in 1..30) {
+                compose.runOnUiThread { back!!.dispatchOnBackProgressed(event(k / 30f)) }
+                frames += record("${name}_hold_%02d".format(k), 1, audit)
+            }
+            compose.runOnUiThread { if (cancel) back!!.dispatchOnBackCancelled() else back!!.onBackPressed() }
+            frames += record("${name}_let", 40, audit)
+            check(name, frames, audit)
+        }
+        swipe("app_player_back_cancel", cancel = true)
+        repeat(10) { compose.mainClock.advanceTimeBy(100) }
+        assertTrue("turned back, the player is open again", compose.onAllNodesWithContentDescription("Cerrar el reproductor").fetchSemanticsNodes().isNotEmpty() || mode == com.rubengb.kalena.data.settings.ScreenMode.TABLET)
+        swipe("app_player_back_commit", cancel = false)
     }
 }
 

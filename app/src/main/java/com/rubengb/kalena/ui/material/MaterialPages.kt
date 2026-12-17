@@ -130,7 +130,7 @@ fun MaterialAlbumScreen(albumId: String, contentPadding: PaddingValues) {
             MenuEntry("queue_music", "Añadir a la cola") { container.player.addToQueue(d.songs, ctx); messenger.show("Añadido a la cola") },
             MenuEntry("playlist_play", "Reproducir a continuación") { container.player.playNext(d.songs, ctx); messenger.show("Sonará a continuación") },
             if (profile?.isAdministrator == true) MenuEntry("edit", "Editar álbum") { editAlbum = true } else null,
-            openWho?.let { MenuEntry("person", "Ir al artista", onClick = it) },
+            // No «Ir al artista» (Rubén, 16-dic: nothing twice): the artist's name under the title opens it.
         ),
     )
     sheets()
@@ -235,7 +235,7 @@ fun MaterialPlaylistScreen(playlistId: String, contentPadding: PaddingValues) {
         extra = listOfNotNull(
             if (d.songs.isNotEmpty()) MenuEntry("reorder", "Editar orden y canciones") { editing = true } else null,
             MenuEntry("edit", "Renombrar") { renaming = true },
-            MenuEntry("playlist_play", "Dónde aparece") { choosingModes = true },
+            MenuEntry("devices", "Dónde aparece") { choosingModes = true },
             MenuEntry("image", "Cambiar portada") {
                 pickImage.launch(androidx.activity.result.PickVisualMediaRequest(androidx.activity.result.contract.ActivityResultContracts.PickVisualMedia.ImageOnly))
             },

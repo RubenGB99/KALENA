@@ -77,7 +77,7 @@ internal fun LyricsUpgradeGroup(status: LyricsUpgrade.Status, container: () -> L
             SettingFocusTarget("Mejorar todas las letras") {
                 Line(
                     "Mejorar todas las letras",
-                    "Pone a cada canción la letra de lrc.red (por sílabas, si no palabra a palabra y si no por líneas) y la guarda en Jellyfin. Poco a poco y con Wi-Fi; las que edites a mano desde la 3.1.11 solo las cambia la de lrc.red por sílabas.",
+                    "Pone a cada canción la letra de lrc.red y la guarda en Jellyfin, poco a poco y con Wi-Fi. Las que editaste a mano solo cambian por una sincronizada por sílabas.",
                     onClick = if (material) null else begin,
                 )
             }
@@ -98,11 +98,11 @@ internal fun LyricsUpgradeGroup(status: LyricsUpgrade.Status, container: () -> L
         val p = if (counted) status.done.toFloat() / status.total else 0f
         val color = if (Sonora.visual.material) MaterialTheme.colorScheme.primary else Sonora.colors.accent
         val track = if (Sonora.visual.material) MaterialTheme.colorScheme.surfaceContainerHighest else Sonora.colors.textPrimary.copy(alpha = 0.12f)
-        LinearProgressIndicator(
+        com.rubengb.kalena.ui.components.LineProgress(
             progress = { p },
             color = color,
             trackColor = track,
-            drawStopIndicator = {},
+            stopDot = false,
             modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp).semantics { contentDescription = line },
         )
         Action(

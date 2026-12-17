@@ -124,7 +124,7 @@ fun AlbumEditDialog(album: Album, songs: List<Song>, onDismiss: () -> Unit, /** 
                 val current = info
                 when {
                     loadError != null -> Message(loadError!!)
-                    current == null -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator(color = Sonora.colors.accent) }
+                    current == null -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { com.rubengb.kalena.ui.components.Spinner(color = Sonora.colors.accent) }
                     else -> Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
                         Column(
                             Modifier.widthIn(max = 720.dp).fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp, vertical = 12.dp),

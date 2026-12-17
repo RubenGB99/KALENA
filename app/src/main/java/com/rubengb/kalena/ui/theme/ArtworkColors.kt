@@ -143,19 +143,23 @@ private fun rememberColors(key: String?, data: Any?, fallback: ArtworkColors): A
         paletteCache.put(key, colors)
         target = colors
     }
-    val dominant by animateColorAsState(target.dominant, tween(600), label = "dominant")
-    val vibrant by animateColorAsState(target.vibrant, tween(600), label = "vibrant")
-    val dark by animateColorAsState(target.dark, tween(600), label = "dark")
-    val tone by animateColorAsState(target.tone, tween(600), label = "tone")
+    // Material (Rubén, 16-dic): colour changes on Material 3 Expressive's slow effects spring.
+    val expressive = Sonora.visual.material && !Sonora.visual.reduceMotion
+    fun fade(ms: Int): androidx.compose.animation.core.FiniteAnimationSpec<androidx.compose.ui.graphics.Color> =
+        if (expressive) com.rubengb.kalena.ui.theme.Expressive.slowEffects() else tween(ms)
+    val dominant by animateColorAsState(target.dominant, fade(600), label = "dominant")
+    val vibrant by animateColorAsState(target.vibrant, fade(600), label = "vibrant")
+    val dark by animateColorAsState(target.dark, fade(600), label = "dark")
+    val tone by animateColorAsState(target.tone, fade(600), label = "tone")
     // New song: the glows fade to the new picture's colours.
-    val glow0 by animateColorAsState(target.glows[0], tween(GLOW_FADE_MS), label = "glow0")
-    val glow1 by animateColorAsState(target.glows[1], tween(GLOW_FADE_MS), label = "glow1")
-    val glow2 by animateColorAsState(target.glows[2], tween(GLOW_FADE_MS), label = "glow2")
-    val bar0 by animateColorAsState(target.bars[0], tween(GLOW_FADE_MS), label = "bar0")
-    val bar1 by animateColorAsState(target.bars[1], tween(GLOW_FADE_MS), label = "bar1")
-    val bar2 by animateColorAsState(target.bars[2], tween(GLOW_FADE_MS), label = "bar2")
-    val bar3 by animateColorAsState(target.bars[3], tween(GLOW_FADE_MS), label = "bar3")
-    val signature by animateColorAsState(target.bars[0], tween(600), label = "signature")
+    val glow0 by animateColorAsState(target.glows[0], fade(GLOW_FADE_MS), label = "glow0")
+    val glow1 by animateColorAsState(target.glows[1], fade(GLOW_FADE_MS), label = "glow1")
+    val glow2 by animateColorAsState(target.glows[2], fade(GLOW_FADE_MS), label = "glow2")
+    val bar0 by animateColorAsState(target.bars[0], fade(GLOW_FADE_MS), label = "bar0")
+    val bar1 by animateColorAsState(target.bars[1], fade(GLOW_FADE_MS), label = "bar1")
+    val bar2 by animateColorAsState(target.bars[2], fade(GLOW_FADE_MS), label = "bar2")
+    val bar3 by animateColorAsState(target.bars[3], fade(GLOW_FADE_MS), label = "bar3")
+    val signature by animateColorAsState(target.bars[0], fade(600), label = "signature")
     return ArtworkColors(dominant, vibrant, dark, tone, listOf(glow0, glow1, glow2), listOf(bar0, bar1, bar2, bar3), signature)
 }
 

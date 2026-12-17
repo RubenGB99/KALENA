@@ -132,8 +132,8 @@ fun MaterialSearchScreen(contentPadding: PaddingValues) {
             AnimatedVisibility(
                 visible = !searching,
                 // Timed as «Blur Focus» (Jorge, 9-dic), without the blur in Material.
-                enter = expandVertically(androidx.compose.animation.core.tween(com.rubengb.kalena.ui.components.FocusMotion.IN_MS)) + fadeIn(androidx.compose.animation.core.tween(com.rubengb.kalena.ui.components.FocusMotion.IN_MS)),
-                exit = shrinkVertically(androidx.compose.animation.core.tween(com.rubengb.kalena.ui.components.FocusMotion.OUT_MS)) + fadeOut(androidx.compose.animation.core.tween(com.rubengb.kalena.ui.components.FocusMotion.OUT_MS)),
+                enter = expandVertically(com.rubengb.kalena.ui.theme.Expressive.size()) + fadeIn(com.rubengb.kalena.ui.theme.Expressive.effects()),
+                exit = shrinkVertically(com.rubengb.kalena.ui.theme.Expressive.size()) + fadeOut(com.rubengb.kalena.ui.theme.Expressive.fastEffects()),
                 label = "searchTitle",
             ) {
                 Text("Buscar", style = MaterialTitles.screen(tablet), color = MaterialTheme.colorScheme.onSurface, modifier = Modifier.padding(start = 16.dp, top = 12.dp, bottom = 8.dp))
@@ -359,7 +359,10 @@ private fun SearchBar(
     val focusRequester = remember { FocusRequester() }
     val focus = LocalFocusManager.current
     Row(
-        modifier.fillMaxWidth().height(56.dp).clip(RoundedCornerShape(28.dp)).background(scheme.surfaceContainerHigh).clickable { focusRequester.requestFocus() },
+        // Google's own measures and colour for it (Material 3 Expressive, 3.7.0): its input field's height and shape,
+        // the search bar's container colour.
+        modifier.fillMaxWidth().height(androidx.compose.material3.SearchBarDefaults.InputFieldHeight).clip(androidx.compose.material3.SearchBarDefaults.inputFieldShape)
+            .background(androidx.compose.material3.SearchBarDefaults.colors().containerColor).clickable { focusRequester.requestFocus() },
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Box(

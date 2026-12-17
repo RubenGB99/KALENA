@@ -195,7 +195,7 @@ internal fun LyricsSearchDialog(song: Song, onDismiss: () -> Unit, onPick: (Lyri
                 )
                 Box(Modifier.fillMaxWidth().heightIn(min = 120.dp, max = 380.dp).padding(top = 8.dp)) {
                     when {
-                        busy -> CircularProgressIndicator(color = Sonora.colors.accent, modifier = Modifier.align(Alignment.Center))
+                        busy -> com.rubengb.kalena.ui.components.Spinner(color = Sonora.colors.accent, modifier = Modifier.align(Alignment.Center))
                         problem != null -> Text(problem!!, style = MaterialTheme.typography.bodyMedium, color = secondaryText(), modifier = Modifier.align(Alignment.Center), textAlign = TextAlign.Center)
                         else -> LazyColumn {
                             items(results.orEmpty(), key = { it.source + it.key }) { c ->

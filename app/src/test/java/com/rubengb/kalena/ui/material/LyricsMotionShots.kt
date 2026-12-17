@@ -1,5 +1,8 @@
 package com.rubengb.kalena.ui.material
 
+import androidx.compose.ui.unit.dp
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.remember
@@ -300,7 +303,160 @@ class LyricsMotionShots : MaterialShots() {
         if (System.getProperty("shots") != null) shot("lyrics_pausa")
         println("on an empty line (lit, dim) $onEmpty; in a pause $inPause")
         assertTrue("on an empty line the line sung stays lit: $onEmpty", onEmpty.first > 200)
-        assertTrue("in a pause nothing is lit and the coming line waits: $inPause", inPause.first < 50 && inPause.second > 200)
+        // (Since 17-dic the «•••» fill in the pause: a few hundred lit pixels, never a line's thousands.)
+        assertTrue("in a pause no line is lit and the coming line waits: $inPause", inPause.first < onEmpty.first / 10 && inPause.second > 200)
+    }
+
+    /**
+     * A real lyric (a lrc.red TTML on this machine, never in the repository: env KALENA_REAL_TTML,
+     * with KALENA_REAL_FROM / KALENA_REAL_TO in ms), filmed in the card and the whole lyrics every
+     * 160 ms of the song. Skipped without it.
+     */
+    @Test fun realLyricsCard() = realLyrics(full = false)
+    @Test fun realLyricsFull() = realLyrics(full = true)
+
+    private fun realLyrics(full: Boolean) {
+        val path = System.getenv("KALENA_REAL_TTML")
+        org.junit.Assume.assumeTrue(path != null)
+        val l = com.rubengb.kalena.data.repository.OnlineLyrics.parseTtml(java.io.File(path!!).readText(), com.rubengb.kalena.data.repository.OnlineLyrics.LRC_RED)!!.cleaned()
+        val from = System.getenv("KALENA_REAL_FROM")!!.toLong()
+        val to = System.getenv("KALENA_REAL_TO")!!.toLong()
+        val s = song("Real", "Harry Styles")
+        playing(s)
+        position(from - 600)
+        compose.mainClock.autoAdvance = false
+        setMaterial(0xFF3F51B5.toInt()) {
+            val c = LocalAppContainer.current
+            remember { inject(c.lyrics, s.id, l); 0 }
+            Box(Modifier.fillMaxSize()) {
+                if (full) MaterialLyricsFull(s, from = { null }, onClosed = {})
+                else Box(Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 200.dp)) { MaterialLyricsCard(s, onOpen = {}) }
+            }
+        }
+        val name = if (full) "real_letra" else "real_tarjeta"
+        var k = 0
+        var ms = from
+        while (ms <= to) {
+            position(ms)
+            repeat(if (k == 0) 80 else 10) { compose.mainClock.advanceTimeBy(16) }
+            compose.onRoot().captureToImage()
+            if (System.getProperty("shots") != null) shot("%s_%03d".format(name, k))
+            k++; ms += 160
+        }
+    }
+
+    /**
+     * Two lines sung at once (Rubén, 17-dic, Apple Music's «Treat People With Kindness»): the held
+     * line and the new one both lit and filling, in the card and in the whole lyrics; when the held
+     * one ends only the new one stays. Frames every 160 ms of the song.
+     */
+    @Test fun twoLinesAtOnceCard() = twoLines(full = false)
+    @Test fun twoLinesAtOnceFull() = twoLines(full = true)
+
+    private fun twoLines(full: Boolean) {
+        fun words(t: String, start: Long, end: Long): List<LyricCue> {
+            val ws = Regex("\\S+").findAll(t).toList()
+            val per = (end - start) / ws.size
+            return ws.mapIndexed { k, m -> LyricCue(m.range.first, m.range.last + 1, start + k * per, start + (k + 1) * per) }
+        }
+        // «kindness» held until 7,2 s while the choir's line starts at 5,0 s.
+        val a = "Maybe we can find a place to feel good"
+        val l = Lyrics(
+            listOf(
+                LyricLine("Treat people with kindness", 0L, words("Treat people with kindness", 0, 900)),
+                LyricLine(a, 1_000L, words(a.dropLast(5), 1_000, 4_000) + LyricCue(a.length - 4, a.length, 4_000, 7_200)),
+                LyricLine("And we can treat people with kindness", 5_000L, words("And we can treat people with kindness", 5_000, 8_400)),
+                LyricLine("Treat people with kindness", 8_600L, words("Treat people with kindness", 8_600, 10_400)),
+            ),
+            LyricsSync.WORD, "Prueba",
+        )
+        val s = song("Treat People With Kindness", "Harry Styles")
+        playing(s)
+        position(3_000)
+        compose.mainClock.autoAdvance = false
+        setMaterial(0xFF3F51B5.toInt()) {
+            val c = LocalAppContainer.current
+            remember { inject(c.lyrics, s.id, l); 0 }
+            Box(Modifier.fillMaxSize()) {
+                if (full) MaterialLyricsFull(s, from = { null }, onClosed = {})
+                else Box(Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 200.dp)) { MaterialLyricsCard(s, onOpen = {}) }
+            }
+        }
+        val name = if (full) "dos_letra" else "dos_tarjeta"
+        var k = 0
+        var ms = 3_600L
+        while (ms <= 9_200L) {
+            position(ms)
+            repeat(if (k == 0) 80 else 10) { compose.mainClock.advanceTimeBy(16) }
+            compose.onRoot().captureToImage()
+            if (System.getProperty("shots") != null) shot("%s_%02d".format(name, k))
+            k++; ms += 160
+        }
+    }
+
+    /**
+     * Material's «•••» in an instrumental pause (Rubén, 17-dic): in the card and in the whole lyrics,
+     * filling over the pause, gone when the next line is sung. Frames every 400 ms of the song.
+     */
+    @Test fun pauseDotsCard() = pauseDots(full = false)
+    @Test fun pauseDotsFull() = pauseDots(full = true)
+
+    private fun pauseDots(full: Boolean) {
+        fun words(t: String, start: Long, end: Long): List<LyricCue> {
+            val ws = Regex("\\S+").findAll(t).toList()
+            val per = (end - start) / ws.size
+            return ws.mapIndexed { k, m -> LyricCue(m.range.first, m.range.last + 1, start + k * per, start + (k + 1) * per) }
+        }
+        val l = Lyrics(
+            listOf(
+                LyricLine("City lights are fading out", 0L, words("City lights are fading out", 0, 2_800)),
+                LyricLine("But I still hear your voice", 3_000L, words("But I still hear your voice", 3_000, 6_400)),
+                LyricLine("", 6_600L, emptyList()),
+                LyricLine("Every road I take tonight", 16_000L, words("Every road I take tonight", 16_000, 18_800)),
+                LyricLine("Leads me back to you", 19_000L, words("Leads me back to you", 19_000, 21_000)),
+            ),
+            LyricsSync.WORD, "Prueba",
+        )
+        val s = song("SUPERESTRELLA", "Aitana")
+        playing(s)
+        position(5_000)
+        compose.mainClock.autoAdvance = false
+        setMaterial(0xFF3F51B5.toInt()) {
+            val c = LocalAppContainer.current
+            remember { inject(c.lyrics, s.id, l); 0 }
+            Box(Modifier.fillMaxSize()) {
+                if (full) MaterialLyricsFull(s, from = { null }, onClosed = {})
+                else Box(Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 200.dp)) { MaterialLyricsCard(s, onOpen = {}) }
+            }
+        }
+        val name = if (full) "pausa_letra" else "pausa_tarjeta"
+        // Into the pause and out of it, frame by frame: nothing blinks, no line twice (review, 17-dic).
+        if (!full) {
+            val audit = com.rubengb.kalena.ui.FrameAudit(24)
+            for ((tag, at) in listOf("entra" to 6_700L, "sale" to 16_050L)) {
+                position(at - 300)
+                repeat(40) { compose.mainClock.advanceTimeBy(16) }
+                position(at)
+                for (f in 0 until 36) {
+                    compose.mainClock.advanceTimeBy(16)
+                    compose.onRoot().captureToImage().asAndroidBitmap().let { audit.add(it); it.recycle() }
+                    if (System.getProperty("shots") != null) shot("%s_%s_%02d".format(name, tag, f))
+                }
+            }
+            val b = audit.blinks()
+            assertTrue("card into / out of a pause: blinks $b", b.isEmpty())
+            position(5_600)
+            repeat(40) { compose.mainClock.advanceTimeBy(16) }
+        }
+        var k = 0
+        var ms = 5_600L
+        while (ms <= 17_200L) {
+            position(ms)
+            repeat(if (k == 0) 80 else 6) { compose.mainClock.advanceTimeBy(16) }
+            compose.onRoot().captureToImage()
+            if (System.getProperty("shots") != null) shot("%s_%02d".format(name, k))
+            k++; ms += 400
+        }
     }
 
     /**

@@ -60,6 +60,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -132,9 +133,9 @@ fun SettingsScreen(contentPadding: PaddingValues, category: String? = null, focu
 
 /** Header with back arrow, shared by the main screen and every category. */
 @Composable
-private fun SettingsHeader(title: String) {
+private fun SettingsHeader(title: String, behavior: androidx.compose.material3.TopAppBarScrollBehavior? = null) {
     val navigator = LocalNavigator.current
-    SettingsTopBar(title, onBack = navigator::back)
+    SettingsTopBar(title, onBack = navigator::back, behavior = behavior)
 }
 
 /** One row of the main «Ajustes» list: a category and a summary of its current values. */
@@ -292,7 +293,7 @@ private fun SettingsCategoryScreen(category: SettingsCategory, contentPadding: P
         // «Portadas animadas de Apple Music» (3.6.0, Jorge, 24-nov): one to see first, or all.
         Dialog.MOTION_COVERS -> androidx.compose.material3.AlertDialog(
             onDismissRequest = { dialog = Dialog.NONE },
-            title = { Text("Portadas animadas de Apple Music") },
+            title = { Text("Guardar portadas animadas en Jellyfin") },
             text = {
                 Text(
                     "Kalena pone como portada de cada álbum de Jellyfin su portada animada de Apple Music (unos 8 segundos que se repiten sin saltos) " +
@@ -444,9 +445,11 @@ private fun SettingsCategoryScreen(category: SettingsCategory, contentPadding: P
         Dialog.NONE -> Unit
     }
 
-    // The back button stays at the top while the options scroll.
-    Column(Modifier.fillMaxSize().statusBarsPadding()) {
-        SettingsHeader(category.title)
+    // The back button stays at the top while the options scroll. In Material its title is big and
+    // shrinks into the bar as they go up (Material 3 Expressive's flexible bar, 3.7.0).
+    val bar = if (Sonora.visual.material) androidx.compose.material3.TopAppBarDefaults.exitUntilCollapsedScrollBehavior() else null
+    Column(Modifier.fillMaxSize().statusBarsPadding().then(if (bar != null) Modifier.nestedScroll(bar.nestedScrollConnection) else Modifier)) {
+        SettingsHeader(category.title, bar)
         Column(
             Modifier
                 .weight(1f)
@@ -498,7 +501,7 @@ private fun SettingsCategoryScreen(category: SettingsCategory, contentPadding: P
                         if (Build.VERSION.SDK_INT >= 34) {
                             SettingSwitch(
                                 "Bit-perfect USB",
-                                "El sonido sin tocar en un DAC USB. Apaga ecualizador, volumen igualado y crossfade.",
+                                "Sonido sin tocar en un DAC USB (sin ecualizador, igualar volumen ni crossfade).",
                                 s.bitPerfect,
                                 { v -> update { it.copy(bitPerfect = v) } },
                             )
@@ -511,7 +514,7 @@ private fun SettingsCategoryScreen(category: SettingsCategory, contentPadding: P
                             "Registro del sonido",
                             null,
                             onClick = { dialog = Dialog.SOUND_LOG },
-                            subtitle = "Qué pasó con el sonido de cada canción: cortes, silencios y por dónde salió. Sirve para encontrar fallos.",
+                            subtitle = "Cortes y silencios de cada canción, para encontrar fallos.",
                         )
                     }
                 }
@@ -520,7 +523,7 @@ private fun SettingsCategoryScreen(category: SettingsCategory, contentPadding: P
                     SettingsGroup("Al acabar") {
                         SettingSwitch(
                             "Reproducción automática",
-                            "Cuando se acaba lo que escuchas, sigue con música parecida de tu biblioteca.",
+                            "Al acabar la cola, sigue con música parecida de tu biblioteca.",
                             s.continueWithInstantMix,
                             { v -> update { it.copy(continueWithInstantMix = v) } },
                         )
@@ -545,7 +548,7 @@ private fun SettingsCategoryScreen(category: SettingsCategory, contentPadding: P
                     if (rememberSettingsSearchContext().car) SettingsGroup("Coche") {
                         SettingSwitch(
                             "Kalena Connect en el coche",
-                            "Apagado, mientras estás en Coche este aparato queda fuera de Connect: no trae la música de los otros, no sigue a los auriculares y no se le ve ni se le controla desde ellos.",
+                            "Apagado, en modo Coche este aparato no sale en Connect ni se controla desde los demás.",
                             s.carConnect,
                             { v -> update { it.copy(carConnect = v) } },
                         )
@@ -559,7 +562,7 @@ private fun SettingsCategoryScreen(category: SettingsCategory, contentPadding: P
                     SettingsGroup("Favoritos") {
                         SettingSwitch(
                             "Favoritos",
-                            "El corazón y las secciones de favoritos. Apagado se ocultan, sin borrarlos.",
+                            "El corazón y las secciones de favoritos. Apagado se ocultan (no se borran).",
                             s.favorites,
                             { v -> update { it.copy(favorites = v) } },
                         )
@@ -573,7 +576,7 @@ private fun SettingsCategoryScreen(category: SettingsCategory, contentPadding: P
                     SettingsGroup("De dónde salen") {
                         SettingSwitch(
                             "Buscar letras en lrc.red",
-                            "Busca la letra en lrc.red: por sílabas, si no palabra a palabra y si no por líneas, y la pone en lugar de la de Jellyfin. Si lrc.red no la tiene, se queda la de Jellyfin. Solo envía título y artista.",
+                            "Usa la letra de lrc.red, mejor sincronizada, en vez de la de Jellyfin. Solo envía título y artista.",
                             s.onlineLyrics,
                             { v ->
                                 update { it.copy(onlineLyrics = v) }
@@ -632,7 +635,7 @@ private fun SettingsCategoryScreen(category: SettingsCategory, contentPadding: P
                             subtitle = "Móvil, Tablet o Coche.",
                         )
                         Divider()
-                        SettingSwitch("Portadas animadas", "Las portadas animadas se mueven en el reproductor, el álbum y la Biblioteca.", s.animatedCovers, { v -> update { it.copy(animatedCovers = v) } })
+                        SettingSwitch("Portadas animadas", "Se mueven en el reproductor, el álbum y la Biblioteca.", s.animatedCovers, { v -> update { it.copy(animatedCovers = v) } })
                         Divider()
                         // Jorge, 12-nov: the albums' moving covers from Apple Music, found by Kalena.
                         SettingClick(
@@ -642,7 +645,7 @@ private fun SettingsCategoryScreen(category: SettingsCategory, contentPadding: P
                                 val all = com.rubengb.kalena.data.settings.AppleMotion.entries
                                 update { it.copy(appleMotion = all[(all.indexOf(it.appleMotion) + 1) % all.size]) }
                             },
-                            subtitle = "Las de los álbumes que la tienen en Apple Music, en el reproductor. Toca para cambiar.",
+                            subtitle = "Las de Apple Music, en el reproductor. Toca para cambiar.",
                         )
                         Divider()
                         SettingSwitch("Reducir movimiento", "Menos animaciones en toda la app.", s.reduceMotion, { v -> update { it.copy(reduceMotion = v) } })
@@ -652,7 +655,7 @@ private fun SettingsCategoryScreen(category: SettingsCategory, contentPadding: P
                     if (s.playerStyle == com.rubengb.kalena.data.settings.PlayerStyle.IMMERSIVE) SettingsGroup("Páginas de artista") {
                         SettingSwitch(
                             "Vídeo del artista en el móvil",
-                            "Su vídeo de Apple Music arriba de la página, sin sonido. En la tablet sale siempre.",
+                            "Su vídeo de Apple Music, sin sonido, arriba de la página. En tablet, siempre.",
                             s.artistVideoPhone,
                             { v -> update { it.copy(artistVideoPhone = v) } },
                         )
@@ -681,7 +684,7 @@ private fun SettingsCategoryScreen(category: SettingsCategory, contentPadding: P
                         NavBarSetting(s) { t -> update(t) }
                         Divider()
                         // Jorge's list of 26-oct, point 2.
-                        SettingSwitch("Compactar barras al desplazar", "Al bajar por una lista, las barras de abajo se encogen. Desactivado, se quedan siempre enteras.", s.collapseBars, { on ->
+                        SettingSwitch("Compactar barras al desplazar", "Al bajar por una lista, las barras de abajo se encogen.", s.collapseBars, { on ->
                             update { it.copy(collapseBars = on) }
                         })
                         // Jorge's list of 8-nov: what the button on the left of the folded bar is.
@@ -693,7 +696,7 @@ private fun SettingsCategoryScreen(category: SettingsCategory, contentPadding: P
                                 "Botón de la izquierda al compactar",
                                 if (left == null) "La página en la que estás" else "Interactivo: ${left.label}",
                                 onClick = { choosing = true },
-                                subtitle = "Con la barra compactada: el icono de la página en la que estás, o siempre una sección que eliges y te lleva a ella.",
+                                subtitle = "Al encogerse la barra: la página en la que estás o una sección fija.",
                             )
                             if (choosing) {
                                 val sections = NavSection.shown(s.navSlots).filter { it != NavSection.IDENTIFY }
@@ -760,8 +763,10 @@ private fun SettingsCategoryScreen(category: SettingsCategory, contentPadding: P
                             Divider()
                             val motion by container.motionCovers.progress.collectAsStateWithLifecycle()
                             val m = motion
+                            // Its own name since 3.7.0 (Rubén, 16-dic: nothing twice in Ajustes): «Diseño»
+                            // has «Portadas animadas de Apple Music», which ones to show.
                             SettingClick(
-                                "Portadas animadas de Apple Music",
+                                "Guardar portadas animadas en Jellyfin",
                                 if (m?.running == true && m.total > 0) "${m.done}/${m.total}" else null,
                                 onClick = { if (m?.running == true) container.motionCovers.stop() else dialog = Dialog.MOTION_COVERS },
                                 subtitle = motionCoversSubtitle(m, s.appleSync),
@@ -769,7 +774,7 @@ private fun SettingsCategoryScreen(category: SettingsCategory, contentPadding: P
                             Divider()
                             SettingSwitch(
                                 "Mantener al día con Apple Music",
-                                "Cada semana, con Wi-Fi, pone lo que falte o haya cambiado en Apple Music.",
+                                "Cada semana, con Wi-Fi, añade lo nuevo de Apple Music.",
                                 s.appleSync,
                                 { v -> update { it.copy(appleSync = v) } },
                             )
@@ -821,13 +826,13 @@ private fun SettingsCategoryScreen(category: SettingsCategory, contentPadding: P
                             enabled = EndpointPolicy.availableModes(lan, wan).size > 1,
                         )
                         Divider()
-                        SettingClick("Servidor", (session as? com.rubengb.kalena.data.session.SessionState.Active)?.session?.serverName ?: "—", onClick = {})
+                        SettingClick("Nombre del servidor", (session as? com.rubengb.kalena.data.session.SessionState.Active)?.session?.serverName ?: "—", onClick = {})
                         Divider()
                         SettingClick(
                             "Últimos intentos de conexión",
                             null,
                             onClick = { dialog = Dialog.CONNECTION_LOG },
-                            subtitle = "Qué dirección se probó, qué pasó y cuánto tardó. Sirve para ver por qué no conecta.",
+                            subtitle = "Qué dirección se probó y qué pasó, para ver por qué no conecta.",
                         )
                         if (wan != null && !wan.isHttps) {
                             SettingNote("⚠ La dirección exterior usa HTTP sin cifrar: tu token de Jellyfin y tu música viajan sin protección por Internet. Se recomienda HTTPS (por ejemplo con un proxy inverso).")
@@ -1096,7 +1101,7 @@ private fun LibraryReportRow() {
             }
         },
         subtitle = when (st) {
-            null -> "Busca en toda tu biblioteca lo que no sale bien (álbumes, portadas animadas, fotos, logos y letras) y lo deja en un informe para enviar. Solo lleva nombres."
+            null -> "Busca lo que no sale bien (álbumes, portadas, fotos, logos, letras) y hace un informe para enviar. Solo lleva nombres."
             is com.rubengb.kalena.data.library.LibraryReport.State.Running -> "${st.stage.removeSuffix("…")}… Toca para parar."
             is com.rubengb.kalena.data.library.LibraryReport.State.Done -> "${st.summary} Toca para enviar el informe."
             is com.rubengb.kalena.data.library.LibraryReport.State.Failed -> st.message

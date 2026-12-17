@@ -149,6 +149,9 @@ fun SonoraTheme(
         ) {
             MaterialTheme(
                 colorScheme = m,
+                // Material 3 Expressive's springy motion for Google's own pieces (Rubén, 16-dic):
+                // its button groups, toggles, menus and indicators; the plain one with «Reducir movimiento».
+                motionScheme = if (visual.reduceMotion) androidx.compose.material3.MotionScheme.standard() else androidx.compose.material3.MotionScheme.expressive(),
                 typography = typography,
                 shapes = com.rubengb.kalena.ui.material.MaterialShapes,
             ) {

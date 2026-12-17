@@ -1,4 +1,19 @@
-# Relevo — dónde se quedó el trabajo (16-dic)
+# Relevo — dónde se quedó el trabajo (17-dic)
+
+## ★ AHORA (17-dic, madrugada) — 3.7.0 sin publicar, rama `leo/v370` (lleva la 3.6.96)
+- Hecho con Rubén: Material 3 Expressive entero (piezas, menús por bloques, botones unidos, retoques),
+  todo el movimiento de Material con los muelles de Google (también atrás con flecha y título del
+  reproductor), los «•••» de las pausas en la letra de Material y dos frases cantadas a la vez encendidas
+  juntas (Material y barra de Galaxy). Detalle: TECNICO.md, sección 3.7.0.
+- **Pendiente de Rubén:** grabará mañana «Golden» (Harry Styles, está en lrc.red) en Kalena y en Apple Music.
+  Con «La Falda» (Judeline, no está en lrc.red) Kalena iba igual de fluida pero 0,15–0,3 s tarde al empezar
+  cada frase y hasta 0,5 s a mitad (medido alineando los vídeos por el sonido). Si con «Golden» sigue tarde, es
+  el reloj de Kalena y hay que arreglarlo; si no, era la letra. Idea apuntada: Apple sube la letra ~0,5 s antes
+  de cada frase; Kalena al empezarla.
+- Después (17-dic): gesto de atrás de Android en el reproductor de Material y tarjeta de letra con dos frases sin
+  encoger. Revisión independiente hecha y arreglada; Galaxy antes/después igual (294 capturas, solo la hora);
+  comprobación **completa pasada** (run 49954619108, commit eb63b228). **PR #412** (lleva la 3.6.96, PR #411).
+- **Falta solo el OK expreso para publicar.** Al publicar: cerrar #411 sin fusionar (va dentro de #412).
 
 ## ★ LEER PRIMERO — para Leo y para el hermano de Rubén (15-dic, tarde)
 

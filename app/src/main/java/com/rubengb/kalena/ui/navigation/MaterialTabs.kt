@@ -61,9 +61,9 @@ private fun lerpDp(a: Dp, b: Dp, t: Float): Dp = a + (b - a) * t
 @Composable
 internal fun MaterialTabItem(item: TopLevel, selected: Boolean, navigator: AppNavigator, modifier: Modifier, fold: () -> Float = { 0f }) {
     val scheme = MaterialTheme.colorScheme
-    val grow by animateFloatAsState(if (selected) 1f else if (item.isProfile) 0.4f else 0f, tween(350, easing = Standard), label = "pillGrow")
-    val shown by animateFloatAsState(if (selected) 1f else 0f, tween(200), label = "pillShown")
-    val tint by animateColorAsState(if (selected) scheme.onSecondaryContainer else scheme.onSurfaceVariant, tween(200), label = "tabTint")
+    val grow by animateFloatAsState(if (selected) 1f else if (item.isProfile) 0.4f else 0f, com.rubengb.kalena.ui.theme.Expressive.spatial(), label = "pillGrow")
+    val shown by animateFloatAsState(if (selected) 1f else 0f, com.rubengb.kalena.ui.theme.Expressive.effects(), label = "pillShown")
+    val tint by animateColorAsState(if (selected) scheme.onSecondaryContainer else scheme.onSurfaceVariant, com.rubengb.kalena.ui.theme.Expressive.effects(), label = "tabTint")
     val f = fold().coerceIn(0f, 1f)
     Column(
         modifier

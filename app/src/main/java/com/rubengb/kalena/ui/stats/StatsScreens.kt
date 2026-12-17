@@ -201,7 +201,7 @@ fun rangeLine(period: StatsPeriod, today: java.time.LocalDate) = period.range(to
 @Composable
 private fun Loading(c: StatsColors) {
     Box(Modifier.fillMaxWidth().padding(top = 64.dp), contentAlignment = Alignment.Center) {
-        CircularProgressIndicator(color = c.accent, strokeWidth = 3.dp, modifier = Modifier.size(36.dp).semantics { contentDescription = "Cargando estadísticas" })
+        com.rubengb.kalena.ui.components.Spinner(color = c.accent, strokeWidth = 3.dp, modifier = Modifier.size(36.dp).semantics { contentDescription = "Cargando estadísticas" })
     }
 }
 

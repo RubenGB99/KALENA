@@ -183,7 +183,7 @@ fun LyricsEditDialog(song: Song, onDismiss: () -> Unit, /** As if loaded (pictur
                 )
                 when {
                     loadError != null -> Message(loadError!!)
-                    base == null -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator(color = Sonora.colors.accent) }
+                    base == null -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { com.rubengb.kalena.ui.components.Spinner(color = Sonora.colors.accent) }
                     else -> Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
                         LazyColumn(Modifier.widthIn(max = 720.dp).fillMaxSize(), contentPadding = PaddingValues(bottom = 24.dp)) {
                             item {

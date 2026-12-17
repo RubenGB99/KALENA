@@ -264,7 +264,7 @@ internal fun MaterialTabletBottom(
     }
     // `.tablet #mini { transition: opacity .25s }`, gone while the side is open.
     val miniAlpha by androidx.compose.animation.core.animateFloatAsState(
-        if (showMini && !sideOpen) 1f else 0f, androidx.compose.animation.core.tween(250), label = "tabletMini",
+        if (showMini && !sideOpen) 1f else 0f, com.rubengb.kalena.ui.theme.Expressive.effects(), label = "tabletMini",
     )
 
     Layout(

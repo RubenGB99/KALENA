@@ -90,7 +90,7 @@ fun RadioScreen(contentPadding: PaddingValues) {
         }
         when {
             stations.isEmpty() && seeding -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                CircularProgressIndicator(color = Sonora.colors.accent)
+                com.rubengb.kalena.ui.components.Spinner(color = Sonora.colors.accent)
             }
             stations.isEmpty() -> MessageState(
                 Icons.Rounded.Radio,

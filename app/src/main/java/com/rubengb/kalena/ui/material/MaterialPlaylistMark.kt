@@ -47,8 +47,8 @@ fun MaterialPlaylistMark(
     val vivid = com.rubengb.kalena.ui.theme.rememberArtworkColors(ref, localPath, fallback = com.rubengb.kalena.ui.theme.LogoFallbackColors).vibrant
     val (_, chroma, hue) = com.rubengb.kalena.ui.theme.oklchOf(vivid.toArgb())
     val c = chroma.coerceAtMost(0.16f)
-    val light by animateColorAsState(Color(com.rubengb.kalena.ui.theme.rgbOfOklch(0.84f, c * 0.8f, hue)), tween(400), label = "markLight")
-    val deep by animateColorAsState(Color(com.rubengb.kalena.ui.theme.rgbOfOklch(0.3f, c * 0.7f, hue)), tween(400), label = "markDeep")
+    val light by animateColorAsState(Color(com.rubengb.kalena.ui.theme.rgbOfOklch(0.84f, c * 0.8f, hue)), com.rubengb.kalena.ui.theme.Expressive.slowEffects(), label = "markLight")
+    val deep by animateColorAsState(Color(com.rubengb.kalena.ui.theme.rgbOfOklch(0.3f, c * 0.7f, hue)), com.rubengb.kalena.ui.theme.Expressive.slowEffects(), label = "markDeep")
     BoxWithConstraints(modifier.fillMaxSize().clearAndSetSemantics {}) {
         val w = maxWidth
         val stroke = (w * 0.012f).coerceIn(1.5.dp, 3.dp)

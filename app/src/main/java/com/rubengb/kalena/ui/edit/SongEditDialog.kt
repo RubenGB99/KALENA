@@ -123,7 +123,7 @@ fun SongEditDialog(song: Song, onDismiss: () -> Unit, /** As if loaded (pictures
                 EditorHeader("Editar canción", song.title, onBack = close, saveEnabled = changed && !saving, saving = saving, onSave = { confirming = true }, saveTag = "song_editor_save")
                 when {
                     loadError != null -> Message(loadError!!)
-                    info == null -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator(color = Sonora.colors.accent) }
+                    info == null -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { com.rubengb.kalena.ui.components.Spinner(color = Sonora.colors.accent) }
                     else -> Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
                         Box(Modifier.widthIn(max = 720.dp).fillMaxSize()) {
                             InfoTab(

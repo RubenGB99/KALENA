@@ -1,5 +1,6 @@
 package com.rubengb.kalena.ui.home
 
+import com.rubengb.kalena.ui.components.RefreshIndicator
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 
@@ -152,7 +153,9 @@ fun HomeScreen(contentPadding: PaddingValues) {
     }
 
     com.rubengb.kalena.ui.navigation.ScrollToTopOnRequest { vm.listState.animateScrollToItem(0) }
-    PullToRefreshBox(isRefreshing = state.refreshing, onRefresh = vm::refresh, modifier = Modifier.fillMaxSize()) {
+    // Material 3 Expressive's loading indicator in Material (16-dic), as the pages'.
+    val pull = androidx.compose.material3.pulltorefresh.rememberPullToRefreshState()
+    PullToRefreshBox(isRefreshing = state.refreshing, onRefresh = vm::refresh, modifier = Modifier.fillMaxSize(), state = pull, indicator = { RefreshIndicator(pull, state.refreshing) }) {
         val favoritesOn = Sonora.visual.favorites
         // The new Material (Rubén, 16-nov): the colours of what plays as a light at the top of
         // Inicio, standing still behind the page: MainScaffold's, behind every tab (its route is lit).

@@ -86,7 +86,7 @@ fun MaterialAddToPlaylist(
         SheetRow("Nueva playlist", null, onNew, lead = { SheetIcon("add") })
         when {
             error != null -> Text(error, style = MaterialTheme.typography.bodyMedium, color = scheme.error, modifier = Modifier.padding(16.dp))
-            playlists == null -> Box(Modifier.fillMaxWidth().padding(24.dp), contentAlignment = Alignment.Center) { CircularProgressIndicator(Modifier.size(28.dp), color = scheme.primary) }
+            playlists == null -> Box(Modifier.fillMaxWidth().padding(24.dp), contentAlignment = Alignment.Center) { com.rubengb.kalena.ui.components.Spinner(Modifier.size(28.dp), color = scheme.primary) }
             playlists.isEmpty() -> Text("Aún no tienes playlists.", style = MaterialTheme.typography.bodyMedium, color = scheme.onSurfaceVariant, modifier = Modifier.padding(16.dp))
             else -> LazyColumn(Modifier.heightIn(max = 420.dp)) {
                 items(playlists, key = { it.id }) { p ->

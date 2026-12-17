@@ -111,7 +111,7 @@ fun SongMenuButton(menu: SongMenu, open: Boolean, onOpenChange: (Boolean) -> Uni
     menu.dialogs()
     Box {
         IconButton48("more_vert", "Más opciones") { onOpenChange(true) }
-        MaterialMenu(open, { onOpenChange(false) }, menu.entries)
+        MaterialMenu(open, { onOpenChange(false) }, menu.entries, look = MenuLook.GROUPED)
     }
 }
 

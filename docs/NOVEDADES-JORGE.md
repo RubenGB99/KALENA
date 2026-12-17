@@ -11,6 +11,28 @@ versión y lo que cambia, sin detalles técnicos.
 - Página de artista: todo de su color (la canción que suena, en un tono de ese color); sin logo, botones blancos; el
   mismo color en móvil y tablet.
 
+### 3.7.0 — Las piezas nuevas de Material de Android 16 (16-dic)
+- Solo en Material (es aspecto, Galaxy no cambia): lo que carga es la forma que cambia de Google, las barras de
+  progreso son onduladas, Reproducir/Aleatorio van en grupo (el que pulsas se ensancha), los botones de abajo del
+  reproductor van unidos en fila como los de Google y los menús ⋮ van por bloques. Y todo Material se mueve con los
+  muelles de Android 16 (abrir el reproductor, menús, páginas, pestañas, botones). Galaxy sigue con su movimiento.
+- **Letra:** cuando se cantan dos frases a la vez, se encienden y rellenan las dos. La letra completa de Galaxy ya lo
+  hacía; ahora también la de Material (letra completa y tarjeta del reproductor). La barra de letra de Galaxy no
+  cambia (es aspecto: si la quieres igual, dilo). Y en Material salen los tres puntos de las partes instrumentales,
+  como en Galaxy.
+- **Material:** el gesto de atrás de Android en el reproductor (se encoge siguiendo el dedo). Galaxy sigue cerrándose
+  al soltar; si lo quieres también, dilo.
+- **Galaxy también:** «Calidad de audio» sale del menú ⋮ del reproductor (lo pidió Rubén; por tu norma de que lo que
+  se quita va a los dos estilos). La calidad se sigue abriendo tocando la etiqueta de calidad. Si en Galaxy la
+  quieres en el menú, dilo y se vuelve a poner.
+- **Ajustes (los dos estilos):** explicaciones más cortas, y dos opciones que se llamaban igual tienen nombre propio:
+  «Guardar portadas animadas en Jellyfin» (Biblioteca) y «Nombre del servidor» (Servidor).
+
+### 3.6.96 — El gesto de atrás en artistas (16-dic)
+- Material: en artistas sin foto propia en Jellyfin (la foto la busca Kalena por el nombre), al hacer el gesto de atrás
+  salía una copia pequeña de la foto arriba, encima de la grande. Ya no: la foto vuelve a su tarjeta como en los demás.
+  Galaxy no cambia (no tiene esa animación).
+
 ### 3.6.95 — Página de artista (15-dic)
 - Material: los botones de la página de un artista van del color de su logo (si el logo es muy oscuro, un
   tono más claro para que se vea). Los nombres largos ya no salen cortados con «…»: se hacen más pequeños.

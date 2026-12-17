@@ -100,7 +100,7 @@ private fun MaterialSongContent(
         val detail = shown ?: state.data
         if (detail == null) {
             Box(Modifier.fillMaxWidth().padding(top = 64.dp), contentAlignment = Alignment.Center) {
-                if (state.loading) CircularProgressIndicator(color = scheme.primary, strokeWidth = 3.dp, modifier = Modifier.size(32.dp))
+                if (state.loading) com.rubengb.kalena.ui.components.Spinner(color = scheme.primary, strokeWidth = 3.dp, modifier = Modifier.size(32.dp))
                 else Column(horizontalAlignment = Alignment.CenterHorizontally) {
                     Text(state.error?.message ?: "No se ha podido cargar la canción", style = MaterialTheme.typography.bodyLarge, color = scheme.onSurfaceVariant, textAlign = TextAlign.Center, modifier = Modifier.padding(horizontal = 32.dp))
                     MaterialButton("Reintentar", "refresh", filled = false, onClick = vm::load, modifier = Modifier.padding(top = 16.dp), height = 48.dp)

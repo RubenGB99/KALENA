@@ -106,9 +106,9 @@ fun MaterialOfflineScreen(contentPadding: PaddingValues) {
                     if (waiting) "${pending.size} pendientes · esperando una red Wi-Fi" else "Descargando ${pending.size}…",
                     style = MaterialTheme.typography.labelLarge, color = scheme.primary,
                 )
-                LinearProgressIndicator(
+                com.rubengb.kalena.ui.components.LineProgress(
                     progress = { progress.coerceIn(0f, 1f) },
-                    modifier = Modifier.fillMaxWidth().padding(top = 6.dp).height(4.dp).clip(RoundedCornerShape(2.dp)),
+                    modifier = Modifier.fillMaxWidth().padding(top = 6.dp),
                     color = scheme.primary, trackColor = scheme.secondaryContainer,
                 )
             }

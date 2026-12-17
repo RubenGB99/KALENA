@@ -321,6 +321,125 @@ ver la lista de comprobación manual más abajo.
 - Reproductor, controles y letras: campos de `AppSettings` leídos por `FullPlayer`, `PlayerControls`
   y `LyricsView`. Tema «Negro» (AMOLED) y color dinámico (Material You, Android 12+).; cabecera de artista (`HeroPhoto`): en móvil la cabecera toma la forma de la foto (`aspectRatio(shape.coerceIn(1/1,24, 1))`, la forma se lee al cargarla y hasta entonces se supone cuadrada), así la foto la llena entera y sin nada añadido; en tablet, si la foto mide menos de `WIDE_FIT_BELOW` 1,5 de ancho/alto (leído con `onPicture` de `Artwork` o `onSuccess` de Coil; hasta que carga se supone 16:9 para la ancha de Apple o el fondo de Jellyfin y 1 para la foto), se dibuja entera a todo el alto de la franja (`fillMaxHeight` + `aspectRatio`) con los lados fundidos (máscara `DstIn` en capa `Offscreen`), y a los lados `EdgeSides`: la foto leída a 200 px (`EDGE_SOURCE_PX`), y por cada fila el color medio de su 3 % exterior de cada lado (`EDGE_COLUMN`), promediado con 10 filas arriba y abajo (`EDGE_SMOOTH`; `edgeColours`, probado en `EdgeColoursTest`), pintado en rectángulos hasta el borde de la pantalla y bajo el borde fundido de la foto (`SIDE_FADE` 0,08 con curva de salida rápida); las anchas se recortan como antes (`WIDE_KEEP_TOP`); el degradado (`drawHeroFade`, en la capa propia de la cabecera): desde `SHADOW_FROM` 0,4 el color de la página con `BlendMode.Luminosity` (la foto baja a su luminosidad sin perder tono ni saturación) y desde `TINT_FROM` 0,75 el color de la página normal, ambos con smoothstep de `FADE_STEPS` 10 paradas (`smoothFrom`); sin `Luminosity` (antes de Android 10) solo el color de la página desde `FADE_FROM` 0,5
 
+## 3.7.0 — Material 3 Expressive (16-dic)
+Rubén, 16-dic: «quiero los elementos Material nuevos y que sustituyan a los antiguos» y «cambia todo menos eso
+[la píldora de abajo] e impleméntalo bien». Solo estilo Material; Galaxy y Kalena no cambian.
+- `material3` 1.5.0 fijada en `libs.versions.toml` (el BOM 2026.09 traía la 1.4.0, sin estas piezas); opt-in
+  `ExperimentalMaterial3ExpressiveApi`. Cambio de la API: `FilterChip` en `PressableMaterial` con argumentos con nombre.
+- `ui/components/ExpressiveProgress.kt`: `Spinner` (Material: `LoadingIndicator`; si no, `CircularProgressIndicator`),
+  `LineProgress` (Material: `LinearWavyProgressIndicator`), `RingProgress` (`CircularWavyProgressIndicator`) y
+  `RefreshIndicator` (`PullToRefreshDefaults.LoadingIndicator`) en `PullToRefresh`. Todas las ruedecitas de la app
+  usan `Spinner` salvo el reproductor de Galaxy/Kalena (`PlayerControls`) y el Recap (diseño propio). Las barras
+  onduladas no llevan `height`/`clip` en Material (la onda necesita su alto).
+- `ActionGroup` + `GroupButton` (`MaterialKit.kt`): grupo de botones propio con el comportamiento de `ButtonGroup`
+  (el pulsado crece un 15 % con `motionScheme.fastSpatialSpec`) pero crece hacia el hueco libre de la fila y nunca
+  aprieta a los demás por debajo de su ancho intrínseco: el `ButtonGroup` de Google cortaba «Aleatorio» en «Alea»
+  (capturas `expresivo_pulsar_*`). El muelle de vuelta no baja de 0 (si no, el texto encogía). En álbum, playlist
+  (dos variantes) y artista; `MaterialButton`, `RoundButton` y `PlayBig` aceptan `interactionSource`.
+- Fila de abajo del reproductor (aleatorio, Connect, cola, repetir; en la radio temporizador y Connect): `ConnectedRow`
+  + `ExtraButton(segment = …)` → `ConnectedExtra` (Rubén eligió la opción A, «unidos», frente a la barra flotante, y
+  los colores de Google, 16-dic): botones de 48 dp, 2 dp entre ellos, como mucho 360 de ancho y centrados; esquinas
+  de fuera 24, de dentro 8 (4 al pulsar, 24 encendido, con `motionScheme.fastSpatialSpec`); apagado
+  `surfaceContainer`/`onSurfaceVariant`, encendido `primary`/`onPrimary` (los de `ToggleButtonDefaults`). Los iconos
+  conservan sus movimientos. `ExtraButton` sin `segment` (redondo, encendido en cuadrado redondeado de 14) queda para
+  otros usos. Capturas: `PlayerExtrasShots` / `PlayerExtrasTabletShots`.
+- `MaterialMenu`: las entradas en grupos (`menuGroups`: escuchar / guardar / ir a / editar, por icono; «Quitar
+  descarga» con guardar; un menú con opción marcada, un solo grupo), cada grupo con `MenuDefaults.groupShape`,
+  separados `MenuDefaults.GroupSpacing`, cada entrada `MenuDefaults.itemShape`; la marcada en
+  `tertiaryContainer` con `selectedShape` e icono relleno. Mismo orden, misma animación de abrir y cerrar (sin
+  parpadeos: `AppAuditShots.playerMenuOpensAndCloses` y `menuEntryCloses`), desplazable si no cabe.
+  `KalenaMenu` en Material usa `MenuDefaults.standaloneGroupShape`.
+- `MotionScheme.expressive()` en el tema de Material (estándar con «Reducir movimiento») para las piezas de Google.
+- Todo el movimiento de Material con los muelles de Material 3 Expressive (Rubén, 16-dic: «quiero toda la experiencia
+  Material nueva, hasta las animaciones de todo»). `ui/theme/Expressive.kt`: los seis muelles de
+  `MotionScheme.expressive()` (leídos de material3 1.5.0): `fastSpatial` (0,6 / 800), `spatial` (0,8 / 380),
+  `slowSpatial` (0,8 / 200) para lo que se mueve, crece o cambia de forma; `fastEffects` (1 / 3800), `effects`
+  (1 / 1600), `slowEffects` (1 / 800) para color y opacidad. Sustituye a la prueba `MotionTrial` (borrada con
+  `MotionTrialShots`). `MaterialSprings` y `MaterialMotion` (los muelles de Cider) ahora devuelven estos.
+  - Reproductor que se abre y se cierra (`PlayerMorph.specFor`, solo `material`), menús ⋮ (`MaterialMenu`), hojas,
+    diálogos, barra de abajo y su plegado (`CiderBar`), pestañas (`MaterialTabs`), mini de la tablet, chips,
+    interruptores, radios, esquinas y escalas al pulsar (detalle, biblioteca, radio, Inicio), colores de página y de
+    portada (`ArtworkColors` en Material, `MaterialVivid`, `ArtistColours`), cola (`placementSpec`), letra (escala de
+    la línea, traducción), Buscar, Actualizaciones, Identificar y la lista de dispositivos (en Material).
+  - Páginas (`MainScaffold`): al abrir una página la nueva entra deslizando con `spatial` y la de debajo se aparta con
+    `spatial`; al cambiar de pestaña la nueva crece desde el 94 % con `spatial`. Los fundidos conservan sus tiempos
+    (la vieja se va en 90 ms y la nueva entra después) para que dos páginas no se lean una encima de otra.
+  - Sin cambiar a propósito: volver atrás y la tarjeta que se abre en álbum (siguen al dedo con el gesto de atrás: un
+    muelle haría el 90 % del camino con el primer cuarto del gesto, medido en `CardBackShots`); el título del
+    reproductor al cambiar de canción (eje compartido: nunca dos títulos a la vez); el progreso de la canción y de las
+    descargas, el karaoke y lo que late o gira en bucle (son tiempo, no movimiento). Galaxy y Kalena, igual que antes.
+  - Después (Rubén, 17-dic, «ponlo como el nuevo Material original lo que se pueda poner»): volver atrás con la
+    flecha o el botón (`popEnterTransition`/`popExitTransition`, no el gesto, que usa `predictivePop*`) con
+    `spatial` en lo que se mueve; el título del reproductor al cambiar de canción desliza con `spatial` (los
+    fundidos siguen en `p`). El gesto de atrás lo termina la librería de navegación (2.10.2) a ritmo fijo al
+    soltar, como Google; no se toca.
+  - Letra de Material (Rubén, 17-dic): en las pausas instrumentales, los «•••» que se llenan (`MaterialPauseDots`,
+    los `InterludeDots` de Galaxy con los colores de la letra) en la letra completa, encima de la línea que viene,
+    y en la tarjeta del reproductor (solo Material, `look == null`), encima de la que viene en gris. Y dos frases
+    cantadas a la vez (Apple Music, «Treat People With Kindness»): con `Lyrics.heldFrom` (como la letra de
+    Galaxy) se encienden y rellenan todas las que se cantan; la letra completa sigue a la primera que aún suena;
+    la tarjeta (solo Material: la barra de Galaxy no cambia) pone las dos más nuevas una encima de otra a su
+    tamaño (rol 3 en los bloques, que no cuenta para el desplazamiento) y sube lo justo para ver la primera fila de
+    la nueva (`twoLift`, muelle `spatial`; al acabar la primera, el paso resta lo ya subido, `liftNow`). Entrar en
+    una pausa y salir de ella con los «•••» desliza por la fila de los puntos (`dotsRowPx`), sin la línea dos veces.
+    Gesto de atrás de Android en el reproductor de Material (`PredictiveBackHandler`, `BACK_PEEK` 0,22; si el
+    reproductor deja la pantalla a mitad de gesto no se vuelve a abrir). Revisión independiente del 17-dic: 3
+    fallos de la tarjeta, los puntos casi invisibles con tema claro en la letra completa (ahora blancos), Galaxy y
+    «Reducir movimiento», arreglados. Pruebas `LyricsMotionShots.pauseDots*` (con auditoría fotograma a fotograma
+    al entrar y salir de la pausa), `twoLines*`, `realLyrics*` (letra real, fuera del repositorio) y
+    `AppAuditShots.playerPredictiveBack` (móvil y tablet).
+  - `AppAuditShots.menuEntryCloses` pulsa «Añadir a una playlist» (con «Añadir a la cola» Robolectric enlazaba el
+    servicio de reproducción sin componente y fallaba, también antes de este cambio).
+  - Comprobado: `AppAuditShots` (10), `AppAuditTabletShots` (11), `PlayerAuditShots` y `PlayerAuditTabletShots`
+    (3 + 3), sin parpadeos ni saltos.
+- Retoques (Rubén eligió verlos, 16-dic): fila de abajo del reproductor como mucho del ancho de la de
+  anterior/reproducir/siguiente más 16 (264 dp) y 40 de alto, esquinas de fuera 20; la carga a pantalla completa
+  (`LoadingState`) con `ScreenSpinner` (`ContainedLoadingIndicator`, 56 dp); menús con 6 dp entre bloques y sombra
+  de 10 / 4 dp al 30 %.
+- Títulos de Ajustes (todas sus páginas) y Actualizaciones: `MediumFlexibleTopAppBar` con
+  `exitUntilCollapsedScrollBehavior` (`MaterialPageBar(behavior = …)`, `SettingsTopBar(behavior = …)`), el título grande
+  bajo la flecha que encoge a la barra al subir la página. Capturas `FlexibleBarShots`.
+- Buscar: la barra usa `SearchBarDefaults.InputFieldHeight`, `inputFieldShape` y `colors().containerColor` de Google.
+- Ya eran del Material nuevo y no cambian: la barra de la canción (onda de Material 3 con el tirador de línea),
+  el deslizador de Ajustes (`MaterialSlider`, pista de 16 y tirador de 4 × 40), interruptores, hojas y pestañas.
+- Sin cambiar a propósito: la píldora de abajo (Rubén), los filtros (chips, como Google), el «+» de nueva playlist
+  (una sola acción) y el corazón de favorito. Lo que queda con piezas antiguas es de Galaxy/Kalena (pestañas de su
+  Biblioteca y Sin conexión, su reproductor) o el Recap (diseño propio).
+- «Calidad de audio» fuera del ⋮ del reproductor (Rubén, 16-dic: «quita lo de Calidad de audio del menú ese»), en
+  Material (`MaterialPlayer`) y en Galaxy/Kalena (`FullPlayer`, norma de Jorge del 18-nov). Se abre con la etiqueta
+  de calidad (Material: bajo la barra, si «Información técnica» está encendida; Galaxy: cabecera e info de la canción).
+- `MaterialMenu(look = …)` (revisión independiente del 16-dic: agrupar por icono troceaba los menús de orden y los de
+  álbum/playlist en 5-6 bloques): `GROUPED` solo en los menús de canción (`MaterialSongMenu`, Inicio, reproductor),
+  cuyas entradas ya vienen en ese orden; `CHOICE` en los de orden (un bloque, la elegida en píldora
+  `tertiaryContainer`); `PLAIN` en el resto (un bloque). En menús de acciones, lo encendido (temporizador, «Quitar de
+  Me gusta») sigue en `primary`, como antes. Sombra de 14 dp con un bloque, 6 dp con varios. `KalenaMenu` vuelve a
+  16 dp de esquina. `ActionGroup`: anchos nunca negativos y `placeRelative`. Barras de Identificar y Mejorar letras
+  sin el punto final en Galaxy/Kalena (`LineProgress(stopDot = false)`, como estaban). Inicio con el indicador nuevo
+  al bajar para actualizar (`HomeScreen`, que Material también usa).
+- Menús y Ajustes sin nada repetido y ordenados (Rubén, 16-dic: «que no haya opciones ni nada duplicado» y «ordena
+  los menús y ajustes para que tengan sentido y las explicaciones… breve y clara»):
+  - `menuOrder`: un mismo orden en todos los menús por bloques (escuchar → guardar → ir a → cambiar → temporizador);
+    `GROUPED` también en los menús de álbum, playlist, artista, letra y pulsación larga de Biblioteca.
+  - Fuera lo repetido: «Me gusta» del ⋮ del reproductor si el corazón está junto al título (`heartShown`);
+    «Ir al artista» del ⋮ del álbum (lo abre el nombre bajo el título; Galaxy tampoco lo tenía); «Calidad de audio».
+    «Dónde aparece» con icono `devices` (va con los de cambiar).
+  - Ajustes: dos opciones se llamaban «Portadas animadas de Apple Music»; la de Biblioteca (la que las guarda) es
+    ahora «Guardar portadas animadas en Jellyfin». «Servidor» dentro de «Servidor» → «Nombre del servidor».
+    Explicaciones largas resumidas (lrc.red, Connect en el coche, barra compactada, registro del sonido, bit-perfect,
+    portadas animadas, paleta, mejorar letras, revisar la biblioteca, la nota de la barra de abajo…). Mismo texto
+    en `SettingsIndex` (el buscador).
+- Prueba `ExpressivePiecesShots` (piezas, menú, orden, pulsar el grupo, grupos del menú).
+
+## 3.6.96 — El gesto de atrás en artistas sin foto propia (16-dic)
+Vídeos de Rubén del 16-dic, 01:21 (tablet, Ana Mena desde una tarjeta de Inicio) y 01:26 (móvil, Becky G desde
+«Artistas recientes»): con el gesto de atrás sujeto, una copia pequeña de la foto de la tarjeta se quedaba arriba
+de la página, encima de la grande. Causa: un artista sin foto propia en Jellyfin (la que se ve la busca Kalena
+por el nombre) no tiene `ArtworkRef`, así que la cabecera de `MaterialArtistPage` no registraba ningún `artSpot`;
+`CardTransform.hero()` no la encontraba con la página ya abierta y usaba el sitio de reserva (la tarjeta, a su
+tamaño, arriba). Arreglo: las dos imágenes de la cabecera pasan `spotId = artistId`. Prueba nueva:
+`CardCoverShots`/`CardCoverTabletShots.artistGestureHeld`, `artistGestureHeldAsInTheApp` y
+`artistWithNoPhotoGestureHeld` (gesto sujeto y soltado; la cabecera se encuentra; una sola foto).
+
 ## 3.6.95 — Botones del color del logo y nombre del artista entero (15-dic)
 - Rubén (15-dic): «los botones van del color del logo y ya»; «si el logo es demasiado oscuro busca un tono más
   claro». `ArtistTint.logoColour` (media de los píxeles dibujados del PNG del logo, alfa ≥ 153, caché de 64) en
