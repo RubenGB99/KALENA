@@ -240,11 +240,10 @@ fun MaterialLibraryScreen(
             onConfirm = { text.toIntOrNull()?.takeIf { text.length == 4 }?.let(vm::setYear) ?: messenger.show("Escribe un año de cuatro cifras") },
             onDismiss = { yearDialog = false },
             body = {
-                androidx.compose.material3.OutlinedTextField(
-                    value = text, onValueChange = { v -> text = v.filter { it.isDigit() }.take(4) }, singleLine = true,
-                    label = { Text("Año (p. ej. 1997)") },
+                // 3.8.0: a soft block, as the other windows' fields.
+                MaterialDialogField(
+                    text, { v -> text = v.filter { it.isDigit() }.take(4) }, label = "Año (p. ej. 1997)",
                     keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = androidx.compose.ui.text.input.KeyboardType.Number),
-                    modifier = Modifier.fillMaxWidth(),
                 )
             },
         )

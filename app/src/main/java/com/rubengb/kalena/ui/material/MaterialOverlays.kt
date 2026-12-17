@@ -181,13 +181,15 @@ fun MaterialDialog(
                     .semantics { liveRegion = LiveRegionMode.Polite },
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
-                if (icon != null) MSym(icon, size = 28.dp, tint = scheme.primary)
-                Text(title, style = MaterialTheme.typography.headlineSmall.copy(fontWeight = androidx.compose.ui.text.font.FontWeight(600)), color = scheme.onSurface, textAlign = TextAlign.Center, modifier = Modifier.padding(top = if (icon != null) 12.dp else 0.dp, bottom = 8.dp))
+                // 3.8.0 (Rubén, 17-dic): its picture in a cookie that pops in, as the other windows'.
+                if (icon != null) MaterialDialogIcon(icon, danger = danger)
+                Text(title, style = MaterialTheme.typography.headlineSmall.copy(fontWeight = androidx.compose.ui.text.font.FontWeight(600)), color = scheme.onSurface, textAlign = TextAlign.Center, modifier = Modifier.padding(top = if (icon != null) 16.dp else 0.dp, bottom = 8.dp))
                 if (text != null) Text(text, style = MaterialTheme.typography.bodyMedium, color = scheme.onSurfaceVariant, modifier = Modifier.fillMaxWidth())
                 body?.invoke()
-                Row(Modifier.fillMaxWidth().padding(top = 20.dp), horizontalArrangement = Arrangement.spacedBy(4.dp, Alignment.End)) {
+                Row(Modifier.fillMaxWidth().padding(top = 20.dp, bottom = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End), verticalAlignment = Alignment.CenterVertically) {
                     if (dismiss != null) TextButton(dismiss, scheme.primary) { close {} }
-                    TextButton(confirm, if (danger) scheme.error else scheme.primary) { close(onConfirm) }
+                    // 3.8.0: the main action filled (red when it removes), its corners tightening under the finger.
+                    MaterialDialogButton(confirm, { close(onConfirm) }, danger = danger)
                 }
             }
         }

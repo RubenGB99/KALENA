@@ -1,5 +1,9 @@
 package com.rubengb.kalena.ui.components
 
+import com.rubengb.kalena.ui.material.riseIn
+import com.rubengb.kalena.ui.material.popIn
+import androidx.compose.ui.draw.clip
+import androidx.compose.foundation.background
 import androidx.compose.material.icons.rounded.GraphicEq
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -33,6 +37,10 @@ import com.rubengb.kalena.ui.theme.Sonora
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun MixedQualitySheet(songs: List<Song>, files: Map<String, FileAudioInfo>, onDismiss: () -> Unit) {
+    if (Sonora.visual.material) {
+        MaterialMixedQuality(songs, files, onDismiss)
+        return
+    }
     KalenaSheet(onDismiss, SheetHeader.Plain(androidx.compose.material.icons.Icons.Rounded.GraphicEq, "Calidad de las canciones")) {
         Column(Modifier.navigationBarsPadding()) {
             if (!LocalSheetTinted.current) Text(
@@ -60,6 +68,47 @@ fun MixedQualitySheet(songs: List<Song>, files: Map<String, FileAudioInfo>, onDi
                 }
             }
             Spacer(Modifier.height(16.dp))
+        }
+    }
+}
+
+/**
+ * Material 3 Expressive (Rubén, 17-dic): a shaped picture by the title and each song in a block of
+ * its own with its cover, the blocks arriving one after another, each with its tonal quality tag.
+ */
+@Composable
+private fun MaterialMixedQuality(songs: List<Song>, files: Map<String, FileAudioInfo>, onDismiss: () -> Unit) {
+    val scheme = MaterialTheme.colorScheme
+    com.rubengb.kalena.ui.material.MaterialSheet(onDismiss) { _ ->
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            androidx.compose.foundation.layout.Box(
+                Modifier.popIn().size(52.dp).clip(com.rubengb.kalena.ui.material.CookieShape).background(scheme.primaryContainer),
+                contentAlignment = Alignment.Center,
+            ) { com.rubengb.kalena.ui.material.MSym("graphic_eq", tint = scheme.onPrimaryContainer) }
+            Spacer(Modifier.width(14.dp))
+            Column {
+                Text("Calidad de las canciones", style = MaterialTheme.typography.headlineSmall, color = scheme.onSurface)
+                Text("Este álbum mezcla calidades", style = MaterialTheme.typography.bodyMedium, color = scheme.onSurfaceVariant)
+            }
+        }
+        LazyColumn(Modifier.fillMaxWidth().padding(top = 16.dp, bottom = 16.dp), verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(2.dp)) {
+            items(songs.size, key = { songs[it].id }) { k ->
+                val song = songs[k]
+                Row(
+                    Modifier.riseIn(k).fillMaxWidth().clip(com.rubengb.kalena.ui.material.groupedShape(k == 0, k == songs.lastIndex, 0f, big = 24.dp))
+                        .background(scheme.surfaceContainerHigh).padding(12.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Artwork(song.artwork, contentDescription = null, modifier = Modifier.size(56.dp), shape = RoundedCornerShape(12.dp))
+                    Spacer(Modifier.width(14.dp))
+                    Column(Modifier.weight(1f)) {
+                        Text(song.title, style = MaterialTheme.typography.titleMedium, color = scheme.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Text(song.artistLine, style = MaterialTheme.typography.bodyMedium, color = scheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Spacer(Modifier.height(8.dp))
+                        QualityTag(files[song.id], null)
+                    }
+                }
+            }
         }
     }
 }

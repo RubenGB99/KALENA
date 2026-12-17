@@ -1,6 +1,7 @@
 package com.rubengb.kalena.ui.settings
 
 import androidx.compose.material3.AlertDialog
+import androidx.compose.ui.unit.dp
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Text
 import com.rubengb.kalena.ui.components.TextButton
@@ -146,16 +147,28 @@ fun CacheSettings(s: AppSettings, update: ((AppSettings) -> AppSettings) -> Unit
         )
         "remove_all" -> AlertDialog(
             onDismissRequest = { dialog = null },
+            // Material 3 Expressive (Rubén, 17-dic): a red picture, what stays in a card, a red «Eliminar».
+            icon = if (com.rubengb.kalena.ui.theme.Sonora.visual.material) { { com.rubengb.kalena.ui.material.MaterialDialogIcon("delete_sweep", danger = true) } } else null,
             title = { com.rubengb.kalena.ui.theme.FrostedBackdrop(); Text("¿Eliminar todas las descargas?") },
-            text = { Text("Se borran del móvil las canciones descargadas. Tu música sigue en Jellyfin.") },
+            text = {
+                if (com.rubengb.kalena.ui.theme.Sonora.visual.material) {
+                    androidx.compose.foundation.layout.Column(verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(10.dp)) {
+                        Text("Se borran del móvil las canciones descargadas.", style = androidx.compose.material3.MaterialTheme.typography.bodyMedium)
+                        com.rubengb.kalena.ui.material.MaterialDialogNote("Tu música sigue en Jellyfin.")
+                    }
+                } else Text("Se borran del móvil las canciones descargadas. Tu música sigue en Jellyfin.")
+            },
             confirmButton = {
-                TextButton(onClick = {
+                val remove = {
                     dialog = null
                     scope.launch {
                         container.offline.removeAll()
                         messenger.show("Descargas eliminadas")
                     }
-                }) { Text("Eliminar") }
+                    Unit
+                }
+                if (com.rubengb.kalena.ui.theme.Sonora.visual.material) com.rubengb.kalena.ui.material.MaterialDialogButton("Eliminar", remove, danger = true)
+                else TextButton(onClick = remove) { Text("Eliminar") }
             },
             dismissButton = { TextButton(onClick = { dialog = null }) { Text("Cancelar") } },
         )

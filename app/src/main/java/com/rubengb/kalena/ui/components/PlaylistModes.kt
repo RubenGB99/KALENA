@@ -1,5 +1,10 @@
 package com.rubengb.kalena.ui.components
 
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.ui.draw.clip
+import androidx.compose.foundation.background
+import androidx.compose.foundation.selection.toggleable
+import com.rubengb.kalena.ui.material.squeeze
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -74,7 +79,30 @@ fun PlaylistModesDialog(playlistId: String, name: String, onDismiss: () -> Unit)
                 style = MaterialTheme.typography.bodyMedium,
                 modifier = Modifier.padding(bottom = 8.dp),
             )
-            ScreenMode.entries.forEach { mode ->
+            if (Sonora.visual.material) {
+                // 3.8.0 (Rubén, 17-dic): each mode a block that lights up with a tick when it is on.
+                Column(verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(2.dp)) {
+                    ScreenMode.entries.forEachIndexed { k, mode ->
+                        val on = mode in picked
+                        val locked = on && picked.size == 1
+                        val scheme = MaterialTheme.colorScheme
+                        val source = androidx.compose.runtime.remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
+                        val press = com.rubengb.kalena.ui.material.pressAmount(source)
+                        val bg by androidx.compose.animation.animateColorAsState(if (on) scheme.secondaryContainer else scheme.surfaceContainerHighest, com.rubengb.kalena.ui.theme.Expressive.effects(), label = "mode")
+                        val fg = if (on) scheme.onSecondaryContainer else scheme.onSurface
+                        Row(
+                            Modifier.fillMaxWidth().heightIn(min = 56.dp).squeeze(press, 0.98f)
+                                .clip(com.rubengb.kalena.ui.material.groupedShape(k == 0, k == ScreenMode.entries.lastIndex, press)).background(bg)
+                                .toggleable(value = on, enabled = !locked, interactionSource = source, indication = androidx.compose.material3.ripple(), role = Role.Checkbox) { touched = true; picked = if (on) picked - mode else picked + mode }
+                                .padding(horizontal = 16.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Text(mode.label, style = MaterialTheme.typography.bodyLarge, color = fg, modifier = Modifier.weight(1f))
+                            com.rubengb.kalena.ui.material.PopSymbol(if (on) "check_circle" else "add_circle_outline", tint = if (on) fg else scheme.onSurfaceVariant)
+                        }
+                    }
+                }
+            } else ScreenMode.entries.forEach { mode ->
                 val on = mode in picked
                 // The last one ticked stays: a playlist in no mode would be lost.
                 val locked = on && picked.size == 1
