@@ -42,6 +42,13 @@ class MaterialAuditShots : com.rubengb.kalena.ui.material.MaterialShots() {
     @Test fun credits() = show("credits") { com.rubengb.kalena.ui.settings.CreditsSheet(onDismiss = {}) }
     @Test fun goTo() = show("goto") { com.rubengb.kalena.ui.player.GoToSheet(song("LA GRACIOSA", "Quevedo"), onDismiss = {}) }
     @Test fun quality() = show("quality") { com.rubengb.kalena.ui.player.QualitySheet(song("LA GRACIOSA", "Quevedo"), onDismiss = {}) }
+    // Rubén, 17-dic: with the data of a real FLAC (24 bits, 96 kHz, Dolby Atmos too).
+    @Test fun qualityFull() = show("quality_full") {
+        com.rubengb.kalena.ui.player.QualitySheet(song("LA GRACIOSA", "Quevedo"), onDismiss = {}, shown = com.rubengb.kalena.domain.model.FileAudioInfo(
+            codec = "flac", container = "flac", profile = null, bitrate = 4_608_000, bitDepth = 24, sampleRate = 96_000, channels = 2,
+            channelLayout = "stereo", spatial = com.rubengb.kalena.domain.model.SpatialFormat.NONE, sizeBytes = 120_000_000,
+        ))
+    }
     @Test fun applePhotos() = show("apple_photos") { com.rubengb.kalena.ui.settings.ApplePhotosDialog(setOf(com.rubengb.kalena.data.settings.ApplePicture.PHOTO, com.rubengb.kalena.data.settings.ApplePicture.LOGO), { emptyList() }, { _, _ -> }, {}) }
     // Rubén, 17-dic: «Elegir artistas» open, with a search list and two chosen. Only the window's inside:
     // a text field inside an AlertDialog never lets Robolectric go idle (the same as gemini, stationAdd…).
