@@ -373,6 +373,9 @@ Repaso pedido por Rubén («yo no lo veo por terminado»); propuestas 1, 2 y 3 a
     Kalena (`KalenaPressScope.pressOf`), para que uno sin fondo también se note.
   - Revisión independiente (parte 3): la falta de reacción al pulsar y el cambio de aspecto en Galaxy por las
     importaciones salieron de ella y están arreglados. `MotionDemoShots`: fotogramas de las piezas moviéndose.
+  - `MaterialLyricsPane`: el aviso sin letra se mantiene (`keptEmpty`) mientras se busca la letra de la siguiente
+    canción; antes se iba y volvía en cada cambio (la auditoría `PlayerAuditTabletShots.swipedAllTheWayToTheNext` lo vio
+    parpadear en la comprobación completa 50164931035).
 - Revisión independiente: el salto a mitad de animación y el umbral de 300 dp (nombre de ~74 dp) arreglados así;
   el aviso sin letra va en blanco como la letra (el cristal oscuro del panel), no en colores del tema; la ayuda de
   la cola ya no habla de deslizar (el gesto se puede cambiar en Ajustes).

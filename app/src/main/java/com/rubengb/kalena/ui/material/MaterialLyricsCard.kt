@@ -519,10 +519,14 @@ fun MaterialLyricsPane(song: Song, modifier: Modifier = Modifier) {
     val lyrics = rememberLyricsState(song)
     val found = (lyrics.result as? LyricsResult.Found)?.lyrics
     val translateOn by container.translator.enabled.collectAsStateWithLifecycle()
+    var keptEmpty by remember { mutableStateOf(false) }
+    if (lyrics.result != null) keptEmpty = found == null
     Box(modifier.clip(RoundedCornerShape(28.dp)).background(Color.Black.copy(alpha = 0.32f))) {
         if (found != null) LyricsLines(found, if (translateOn) lyrics.translation else null, translateOn, Modifier.fillMaxSize())
         // 3.8.5 (Rubén, 17-dic, the review): with no lyrics, a picture and a word, not a loose line.
-        else if (lyrics.result != null) MaterialPaneEmpty("lyrics", "Esta canción no tiene letra", "No hay letra ni en tu servidor ni en internet.", Modifier.align(Alignment.Center),
+        // Kept while the next song's lyrics are looked up (it does not go and come back on each song
+        // without lyrics: the tablet's swipe audit saw it blink).
+        else if (lyrics.result != null || keptEmpty) MaterialPaneEmpty("lyrics", "Esta canción no tiene letra", "No hay letra ni en tu servidor ni en internet.", Modifier.align(Alignment.Center),
             // As the lyrics themselves: white on the pane's dark glass, whatever the theme.
             titleColor = Color.White, helpColor = Color.White.copy(alpha = 0.7f))
     }
