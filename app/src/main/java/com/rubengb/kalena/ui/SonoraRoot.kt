@@ -106,9 +106,12 @@ fun SonoraRoot(
         val fixed = when {
             wallpaper -> remember(context, materialDark) { if (materialDark) androidx.compose.material3.dynamicDarkColorScheme(context) else androidx.compose.material3.dynamicLightColorScheme(context) }
             else -> {
-                val seed = (if (palette == AccentPalette.CUSTOM) settings.customColors else if (palette == AccentPalette.ARTWORK) AccentPalette.KALENA.colors else palette.colors).firstOrNull()
-                    ?: AccentPalette.KALENA.colors.first()
-                remember(seed, materialDark) { com.rubengb.kalena.ui.material.CoverScheme.colorScheme(seed.toInt(), dark = materialDark) }
+                // Rubén, 17-dic: «el cian no puede ser el color cuando no suena nada, quiero que sea verde
+                // oscurillo» → «Verde musgo»: with «Según la portada» and nothing playing, moss green.
+                val seed = if (palette == AccentPalette.ARTWORK) MATERIAL_IDLE_SEED
+                    else (if (palette == AccentPalette.CUSTOM) settings.customColors else palette.colors).firstOrNull()?.toInt()
+                    ?: AccentPalette.KALENA.colors.first().toInt()
+                remember(seed, materialDark) { com.rubengb.kalena.ui.material.CoverScheme.colorScheme(seed, dark = materialDark) }
             }
         }
         // Changing the palette fades to it, as before (rememberCoverColorScheme with a fixed scheme).
@@ -301,3 +304,6 @@ private fun CoverReader(container: com.rubengb.kalena.di.AppContainer, onCover: 
     val art = playing.current?.artwork
     androidx.compose.runtime.SideEffect { onCover(art) }
 }
+
+/** Material with «Según la portada» and nothing playing: moss green (Rubén, 17-dic, «Verde musgo»). */
+internal const val MATERIAL_IDLE_SEED: Int = 0xFF4A6B2A.toInt()

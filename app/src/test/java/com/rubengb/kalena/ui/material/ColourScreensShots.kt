@@ -20,6 +20,8 @@ import java.io.File
 class ColourScreensShots : MaterialShots() {
     private fun seedOf(name: String): Int {
         if (name == "cian") return 0xFF3D7F7E.toInt()
+        // Rubén, 17-dic: «el cian no puede ser el color cuando no suena nada, quiero que sea verde oscurillo».
+        when (name) { "bosque" -> return 0xFF2F6B3F.toInt(); "musgo" -> return com.rubengb.kalena.ui.MATERIAL_IDLE_SEED; "esmeralda" -> return 0xFF1E5C45.toInt() }
         val dir = (System.getProperty("portadas") ?: System.getenv("PORTADAS"))?.let(::File)
         assumeTrue(dir != null && File(dir, "$name.png").isFile && System.getProperty("shots") != null)
         return com.rubengb.kalena.ui.theme.toneOf(BitmapFactory.decodeFile(File(dir, "$name.png").path))!!
@@ -40,6 +42,9 @@ class ColourScreensShots : MaterialShots() {
     }
 
     @Test fun cian() = settings("cian")
+    @Test fun bosque() = settings("bosque")
+    @Test fun musgo() = settings("musgo")
+    @Test fun esmeralda() = settings("esmeralda")
     @Test fun futurenostalgia() = settings("futurenostalgia")
     @Test fun lafalda() = settings("lafalda")
     @Test fun tpwk() = settings("tpwk")
