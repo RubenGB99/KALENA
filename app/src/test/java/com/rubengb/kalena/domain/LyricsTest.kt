@@ -121,4 +121,15 @@ class LyricsTest {
         assertEquals("mundo", line.text.substring(line.cues[1].startChar, line.cues[1].endChar))
         assertEquals(1_500L, line.cues[1].startMs)
     }
+
+    /** Rubén, 17-dic, «Treat People With Kindness»: a line in between that ended does not drop an older one still sung. */
+    @Test fun heldLinesSkipALineThatAlreadyEnded() {
+        // «Maybe…» sung until 9 s; «All together, now» ends at 6 s; «One more time» starts at 7 s.
+        val ends = listOf<Long?>(9_000L, 6_000L, 10_000L)
+        assertEquals(listOf(0), Lyrics.heldLines(ends, 2, 7_000L))
+        assertEquals(0, Lyrics.heldFrom(ends, 2, 7_000L))
+        assertEquals(listOf(0, 1), Lyrics.heldLines(ends, 2, 5_000L))
+        assertEquals(emptyList<Int>(), Lyrics.heldLines(ends, 2, 9_500L))
+        assertEquals(2, Lyrics.heldFrom(ends, 2, 9_500L))
+    }
 }

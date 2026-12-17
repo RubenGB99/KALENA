@@ -393,7 +393,9 @@ private fun SyncedLyrics(
                 } else {
                     // With highlighting off every line looks the same (the view still follows the song).
                     val inPause = activeGap != null
-                    val isActive = highlight && !inPause && index in firstLit..activeIndex
+                    // (A line in between that has already ended is not lit: Lyrics.heldLines, 17-dic.)
+                    val isActive = highlight && !inPause && index in firstLit..activeIndex &&
+                        (index == activeIndex || ends.getOrNull(index)?.let { it > position } == true)
                     // How many lines away from the ones being sung (or from the pause).
                     val depth = when {
                         !highlight || browsing || isActive -> 0

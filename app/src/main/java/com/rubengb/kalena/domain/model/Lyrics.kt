@@ -420,14 +420,18 @@ data class Lyrics(
          * last word is held while the next one starts stays lit with it (Apple Music keeps both
          * lit and waits for the held word to end before moving on). [ends] from [sungEnds].
          */
-        fun heldFrom(ends: List<Long?>, active: Int, positionMs: Long): Int {
-            var first = active
-            for (i in active - 1 downTo maxOf(0, active - MAX_HELD_LINES)) {
-                val end = ends.getOrNull(i) ?: break
-                if (end > positionMs) first = i else break
-            }
-            return first
-        }
+        fun heldFrom(ends: List<Long?>, active: Int, positionMs: Long): Int =
+            heldLines(ends, active, positionMs).firstOrNull() ?: active
+
+        /**
+         * The earlier lines still being sung at [positionMs] (at most [MAX_HELD_LINES] back from
+         * [active]), oldest first. A line in between that has already ended does not stop the search
+         * (Rubén, 17-dic, «Treat People With Kindness»: the choir's «Maybe we can find a place to feel
+         * good» goes on under «All together, now» and «One more time», which ends first; the old
+         * search stopped at the ended one and left «Maybe…» half filled, marked as sung).
+         */
+        fun heldLines(ends: List<Long?>, active: Int, positionMs: Long): List<Int> =
+            (maxOf(0, active - MAX_HELD_LINES) until active).filter { i -> ends.getOrNull(i)?.let { it > positionMs } == true }
 
         /** At most this many earlier lines stay lit with the current one. */
         private const val MAX_HELD_LINES = 2

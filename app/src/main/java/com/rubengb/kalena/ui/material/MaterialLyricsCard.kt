@@ -144,7 +144,7 @@ fun MaterialLyricsCard(song: Song, onOpen: () -> Unit, modifier: Modifier = Modi
             if (gap != null && gap != cardPause) cardPause = gap
             // (Material's card only: Galaxy's bar keeps its look, the review of 17-dic. At most the
             // two newest: the card has room for two.)
-            val f = if (w || l.sync != LyricsSync.WORD || look != null) i else maxOf(com.rubengb.kalena.domain.model.Lyrics.heldFrom(ends, i, pos), i - 1)
+            val f = if (w || l.sync != LyricsSync.WORD || look != null) i else com.rubengb.kalena.domain.model.Lyrics.heldLines(ends, i, pos).lastOrNull() ?: i
             if (i != index || w != waiting || f != first) { index = i; waiting = w; first = f }
         }
     }
@@ -547,6 +547,8 @@ private fun LyricsLines(lyrics: com.rubengb.kalena.domain.model.Lyrics?, transla
     // Lines sung at once (Rubén, 17-dic): from [firstLit] to [now], all lit and filling, as Apple
     // Music and Galaxy's lyrics ([Lyrics.heldFrom]).
     var firstLit by remember(lyrics) { mutableIntStateOf(-1) }
+    // The earlier lines still sung (a line in between may have ended: it is not lit).
+    var heldNow by remember(lyrics) { mutableStateOf(emptyList<Int>()) }
     var height by remember { mutableIntStateOf(0) }
     val synced = lyrics != null && lyrics.sync != LyricsSync.NONE
     // Ajustes → Letras, as in Galaxy (3.3.0): «Resaltar la línea actual», «Modo karaoke»,
@@ -572,7 +574,9 @@ private fun LyricsLines(lyrics: com.rubengb.kalena.domain.model.Lyrics?, transla
                 ?: l.lines.indexOfFirst { com.rubengb.kalena.domain.model.Lyrics.hasWords(it.text) }
             waiting = gap != null
             if (gap != pauseNow) { pauseNow = gap; if (gap != null) lastPause = gap }
-            val f = if (gap != null || i < 0 || l.sync != LyricsSync.WORD) i else com.rubengb.kalena.domain.model.Lyrics.heldFrom(ends, i, pos)
+            val held = if (gap != null || i < 0 || l.sync != LyricsSync.WORD) emptyList() else com.rubengb.kalena.domain.model.Lyrics.heldLines(ends, i, pos)
+            val f = held.firstOrNull() ?: i
+            if (held != heldNow) heldNow = held
             if (i != now) now = i
             // The view follows the first line still sung (as Galaxy's): the newer one lights under it.
             if (f != firstLit) {
@@ -620,7 +624,7 @@ private fun LyricsLines(lyrics: com.rubengb.kalena.domain.model.Lyrics?, transla
             // Empty lines (the end of a line, a pause) take no room (15-dic review: blank rows of 58
             // between the lines, and the view went to one when it was «the line being sung»).
             if (synced && !com.rubengb.kalena.domain.model.Lyrics.hasWords(line.text)) return@itemsIndexed
-            val sungNow = synced && !waiting && i <= now && i >= minOf(firstLit, now) && i >= 0
+            val sungNow = synced && !waiting && i >= 0 && (i == now || i in heldNow)
             val state = when { !synced -> 1; sungNow -> 1; i < now -> 0; else -> -1 }
             // Read in the drawing only (Jorge, 3-nov: smoothness): the lines no longer rebuild on
             // every frame of their fade and growth. No blur on the lines to come (Rubén, 3-nov).

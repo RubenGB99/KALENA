@@ -4,6 +4,11 @@ Resumen en lenguaje sencillo de lo que se cambia o añade en Kalena, para compar
 Se actualiza con cada versión: las nuevas se añaden arriba, en «Versiones nuevas», con el número de
 versión y lo que cambia, sin detalles técnicos.
 
+
+## 3.7.1
+- **Letra (los dos estilos):** cuando el coro sigue cantando una frase por debajo de otras, ya no se queda a medio
+  rellenar. En Galaxy, una frase de en medio que ya acabó no se queda encendida.
+
 ## Versiones nuevas
 
 ### 3.6.95 — Colores de abajo (15-dic, noche)
