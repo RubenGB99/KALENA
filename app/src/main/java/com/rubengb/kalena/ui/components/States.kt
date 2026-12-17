@@ -85,6 +85,8 @@ fun MessageState(
     modifier: Modifier = Modifier,
     // The car's screens keep this look in every style (Coche is not touched).
     plain: Boolean = false,
+    // Material: over the player's blurred cover (the lyrics' side), white ink as the lyrics themselves.
+    onGlass: Boolean = false,
 ) {
     // 3.8.5 (Rubén, 17-dic, the review of Biblioteca and Buscar): Material's as the player's empty
     // sides: the symbol in a cookie, the title, the line, and «Reintentar» as a filled button.
@@ -96,14 +98,14 @@ fun MessageState(
             verticalArrangement = Arrangement.Center,
         ) {
             Box(
-                Modifier.popIn().size(72.dp)
+                Modifier.popIn(turn = false).size(72.dp)
                     .clip(com.rubengb.kalena.ui.material.CookieShape).background(scheme.secondaryContainer),
                 contentAlignment = Alignment.Center,
             ) { Icon(icon, contentDescription = null, tint = scheme.onSecondaryContainer, modifier = Modifier.size(32.dp)) }
             Spacer(Modifier.height(14.dp))
-            Text(title, style = MaterialTheme.typography.titleMedium, color = scheme.onSurface, textAlign = TextAlign.Center)
+            Text(title, style = MaterialTheme.typography.titleMedium, color = if (onGlass) Color.White else scheme.onSurface, textAlign = TextAlign.Center)
             Spacer(Modifier.height(4.dp))
-            Text(message, style = MaterialTheme.typography.bodyMedium, color = scheme.onSurfaceVariant, textAlign = TextAlign.Center)
+            Text(message, style = MaterialTheme.typography.bodyMedium, color = if (onGlass) Color.White.copy(alpha = 0.7f) else scheme.onSurfaceVariant, textAlign = TextAlign.Center)
             if (actionLabel != null && onAction != null) {
                 Spacer(Modifier.height(20.dp))
                 com.rubengb.kalena.ui.material.MaterialDialogButton(actionLabel, onAction)

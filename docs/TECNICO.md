@@ -341,10 +341,17 @@ Repaso pedido por Rubén («yo no lo veo por terminado»); propuestas 1, 2 y 3 a
   - `MessageState` (`components/States.kt`, lo usan `ErrorState` y `EmptyState`): en Material, galleta de 72 dp
     con `popIn` y el icono, título, texto y «Reintentar» con `MaterialDialogButton` (relleno). Galaxy y Kalena igual
     que antes; las pantallas del Coche pasan `plain = true` y no cambian en ningún estilo.
-  - `MaterialSearchScreen`: en tablet toda la página va en una columna centrada de 752 dp (la barra de 720 + 16 a
-    cada lado), como Ajustes y Perfil; «Explorar» con 16 dp de margen como lo demás.
-  - `MaterialLibraryScreen`: en el móvil «Visualización» (`grid_view`) va en la cabecera antes de Descargas;
-    en la fila de filtros solo en tablet o mientras se busca dentro de Biblioteca.
+  - `MaterialSearchScreen`: en tablet el contenido va en una columna centrada de 752 dp (la barra de 720 + 16 a
+    cada lado), como Ajustes: `BoxWithConstraints` da `side`, que es margen del título y la barra y
+    `contentPadding` de las listas (siguen desplazándose de borde a borde); «Explorar» con 16 dp como lo demás;
+    «Sin resultados» pasa a `EmptyState` con `SearchOff`.
+  - `MaterialLibraryScreen`: en el móvil «Visualización» (`grid_view`) va siempre en la cabecera (también con la
+    búsqueda de Biblioteca abierta, así nunca cambia de fila); en la fila de filtros solo en tablet. El título
+    «Biblioteca» con `maxLines = 1` y `TextAutoSize` (mínimo 20 sp): con cuatro botones en un móvil estrecho o letra
+    grande se encoge, no se parte.
+  - `MessageState`: `popIn(turn = false)` (sin giro al volver a salir) y `onGlass` (texto blanco) para los avisos
+    de `LyricsView` sobre la carátula difuminada.
+  - Revisión independiente (parte 2): esos cuatro puntos salen de ella.
 - Revisión independiente: el salto a mitad de animación y el umbral de 300 dp (nombre de ~74 dp) arreglados así;
   el aviso sin letra va en blanco como la letra (el cristal oscuro del panel), no en colores del tema; la ayuda de
   la cola ya no habla de deslizar (el gesto se puede cambiar en Ajustes).

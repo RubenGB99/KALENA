@@ -147,11 +147,12 @@ fun LyricsPanel(song: Song, modifier: Modifier = Modifier, contentPadding: Paddi
             null,
             null,
             modifier,
+            onGlass = true,
         )
         is LyricsResult.Error -> MessageState(Icons.Rounded.FormatQuote, "No se pudo cargar la letra", r.error.message, "Reintentar", {
             container.lyrics.invalidate(song.id)
             result = null
-        }, modifier)
+        }, modifier, onGlass = true)
         is LyricsResult.Found -> SyncedLyrics(
             lyrics = r.lyrics,
             textScale = settings.lyricsTextScale,

@@ -499,8 +499,13 @@ fun MaterialLibraryScreen(
                         onClose = { searching = false; vm.setSearch("") },
                         modifier = Modifier.weight(1f),
                     )
+                    // On the phone «Visualización» stays up here while searching too (it never changes row).
+                    if (!tablet) IconButton48("grid_view", "Visualización") { viewSheet = true }
                 } else {
-                    Text(if (favorites) "Favoritos" else tabsShown.singleOrNull()?.takeIf { only != null }?.second ?: "Biblioteca", style = MaterialTitles.screen(tablet), color = scheme.onSurface, modifier = Modifier.weight(1f).semantics { heading() })
+                    Text(if (favorites) "Favoritos" else tabsShown.singleOrNull()?.takeIf { only != null }?.second ?: "Biblioteca", style = MaterialTitles.screen(tablet), color = scheme.onSurface, maxLines = 1, softWrap = false,
+                        // With four buttons on a narrow phone (or large text) the title shrinks, never breaks.
+                        autoSize = androidx.compose.foundation.text.TextAutoSize.StepBased(minFontSize = 20.sp, maxFontSize = MaterialTitles.screen(tablet).fontSize),
+                        modifier = Modifier.weight(1f).semantics { heading() })
                     if (ownSearch) IconButton48("search", "Buscar en la biblioteca") { searching = true }
                     // 3.8.5 (Rubén, 17-dic, the review): on the phone «Visualización» goes up here, so the
                     // filters (Favoritos, Año, Descargadas) fit whole in their row and none looks cut.
@@ -599,7 +604,7 @@ fun MaterialLibraryScreen(
                     }
                     FilterChip("Descargadas", onlyDown) { onlyDown = !onlyDown }
                 }
-                if (tablet || searching) IconButton48("grid_view", "Visualización") { viewSheet = true }
+                if (tablet) IconButton48("grid_view", "Visualización") { viewSheet = true }
             }
         }
         // The list of the tab shown.

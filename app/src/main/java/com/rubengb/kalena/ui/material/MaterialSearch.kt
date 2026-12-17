@@ -1,5 +1,8 @@
 package com.rubengb.kalena.ui.material
 
+import androidx.compose.material.icons.rounded.SearchOff
+import androidx.compose.foundation.layout.calculateEndPadding
+import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.expandVertically
@@ -128,11 +131,18 @@ fun MaterialSearchScreen(contentPadding: PaddingValues) {
     }
     val remember: (RecentSearches.Item) -> Unit = { item -> scope.launch { container.recentSearches.add(item) } }
 
-    // 3.8.5 (Rubén, 17-dic, the review of Buscar): on the tablet the whole page is one centred column as
-    // wide as the search bar (as Ajustes and Perfil), so «Borrar todo» and «Ver todo» end where the bar ends.
-    androidx.compose.foundation.layout.Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
-    Column(Modifier.fillMaxHeight().then(if (tablet) Modifier.widthIn(max = 752.dp) else Modifier).fillMaxWidth()) {
-        Column(Modifier.statusBarsPadding()) {
+    // 3.8.5 (Rubén, 17-dic, the review of Buscar): on the tablet the page's content is one centred column as
+    // wide as the search bar (as Ajustes), so «Borrar todo» and «Ver todo» end where the bar ends; the lists
+    // still scroll from edge to edge (the margins are their padding, not a narrower list).
+    androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxSize()) {
+    val side = if (tablet) ((maxWidth - 752.dp) / 2).coerceAtLeast(0.dp) else 0.dp
+    val ld = androidx.compose.ui.platform.LocalLayoutDirection.current
+    val listPadding = PaddingValues(
+        start = contentPadding.calculateStartPadding(ld) + side, top = contentPadding.calculateTopPadding(),
+        end = contentPadding.calculateEndPadding(ld) + side, bottom = contentPadding.calculateBottomPadding(),
+    )
+    Column(Modifier.fillMaxSize()) {
+        Column(Modifier.statusBarsPadding().padding(horizontal = side)) {
             AnimatedVisibility(
                 visible = !searching,
                 // Timed as «Blur Focus» (Jorge, 9-dic), without the blur in Material.
@@ -176,7 +186,7 @@ fun MaterialSearchScreen(contentPadding: PaddingValues) {
         var filter by remember { mutableStateOf(Filter.ALL) }
         if (k.kind == "start") {
             // Before writing: what was opened from a search and what was identified.
-            LazyColumn(Modifier.fillMaxSize(), contentPadding = contentPadding) {
+            LazyColumn(Modifier.fillMaxSize(), contentPadding = listPadding) {
                 if (recents.isNotEmpty()) {
                     item(key = "recents_head") { Heading("Recientes", action = "Borrar todo") { scope.launch { container.recentSearches.clear() } } }
                     item(key = "recents") {
@@ -235,7 +245,7 @@ fun MaterialSearchScreen(contentPadding: PaddingValues) {
             return@Column
         }
         if (results == null) {
-            if (state.error != null) com.rubengb.kalena.ui.components.ErrorState(state.error!!, onRetry = vm::retry) else com.rubengb.kalena.ui.components.ListSkeleton()
+            if (state.error != null) com.rubengb.kalena.ui.components.ErrorState(state.error!!, onRetry = vm::retry, modifier = Modifier.padding(horizontal = side)) else com.rubengb.kalena.ui.components.ListSkeleton(Modifier.padding(horizontal = side))
             return@Column
         }
         val shown = Filter.entries.filter {
@@ -247,18 +257,19 @@ fun MaterialSearchScreen(contentPadding: PaddingValues) {
                 Filter.PLAYLISTS -> results.playlists.isNotEmpty()
             }
         }
-        Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Row(Modifier.padding(horizontal = side).fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             shown.forEach { f -> FilterChip(f.label, on = filter == f) { filter = f } }
         }
         if (results.isEmpty) {
-            Column(Modifier.fillMaxWidth().padding(top = 48.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                Text("Sin resultados", style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.onSurface)
-                Text("No hay nada en tu biblioteca que coincida con «${results.query}».", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(16.dp))
-            }
+            // 3.8.5: as the other empty states (the cookie with its symbol).
+            com.rubengb.kalena.ui.components.EmptyState(
+                "Sin resultados", "No hay nada en tu biblioteca que coincida con «${results.query}».",
+                Modifier.padding(horizontal = side), icon = androidx.compose.material.icons.Icons.Rounded.SearchOff,
+            )
             return@Column
         }
         val all = filter == Filter.ALL
-        LazyColumn(Modifier.fillMaxSize(), contentPadding = contentPadding) {
+        LazyColumn(Modifier.fillMaxSize(), contentPadding = listPadding) {
             // The best match first: an artist whose name is what was written, else the first song.
             if (all) {
                 val q = results.query.trim().lowercase()
