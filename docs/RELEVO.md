@@ -13,7 +13,7 @@
 - Después (17-dic): gesto de atrás de Android en el reproductor de Material y tarjeta de letra con dos frases sin
   encoger. Revisión independiente hecha y arreglada; Galaxy antes/después igual (294 capturas, solo la hora);
   comprobación **completa pasada** (run 49954619108, commit eb63b228). **PR #412** (lleva la 3.6.96, PR #411).
-- **Falta solo el OK expreso para publicar.** Al publicar: cerrar #411 sin fusionar (va dentro de #412).
+- **Publicada el 17-dic** con el OK de Rubén (PR #412, run 50016722025). Pendiente: la grabación de «Golden» de Rubén (¿letra tarde?).
 
 ## ★ LEER PRIMERO — para Leo y para el hermano de Rubén (15-dic, tarde)
 
