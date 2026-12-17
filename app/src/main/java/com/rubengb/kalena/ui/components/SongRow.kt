@@ -252,6 +252,10 @@ fun SongSwipe(
     }
 
     var rowWidth by remember { mutableIntStateOf(0) }
+    // 3.8.0 (Rubén's video of 17-dic: one swipe put Golden in the queue dozens of times): Material
+    // 1.5.0 asks confirmValueChange again on every frame while the row goes back, so the action
+    // would run each time. It runs once per swipe; the row back in place allows the next one.
+    var done by remember { mutableStateOf(false) }
     lateinit var state: SwipeToDismissBoxState
     state = rememberSwipeToDismissBoxState(
         confirmValueChange = { value ->
@@ -259,10 +263,10 @@ fun SongSwipe(
             // quick flick that barely moves it (fast enough for the box to want to settle) or a
             // scroll drifting sideways does nothing.
             val dragged = runCatching { abs(state.requireOffset()) }.getOrDefault(0f)
-            if (rowWidth > 0 && dragged >= rowWidth * SWIPE_FRACTION) {
+            if (!done && rowWidth > 0 && dragged >= rowWidth * SWIPE_FRACTION) {
                 when (value) {
-                    SwipeToDismissBoxValue.StartToEnd -> perform(right)
-                    SwipeToDismissBoxValue.EndToStart -> perform(left)
+                    SwipeToDismissBoxValue.StartToEnd -> { done = true; perform(right) }
+                    SwipeToDismissBoxValue.EndToStart -> { done = true; perform(left) }
                     SwipeToDismissBoxValue.Settled -> Unit
                 }
             }
@@ -270,6 +274,12 @@ fun SongSwipe(
         },
         positionalThreshold = { distance -> distance * SWIPE_FRACTION },
     )
+    // Back in place (nearly): the next swipe may act again.
+    LaunchedEffect(state) {
+        snapshotFlow { runCatching { abs(state.requireOffset()) }.getOrDefault(0f) < 1f }
+            .distinctUntilChanged()
+            .collect { home -> if (home) done = false }
+    }
     // A tick when the swipe goes past the point where letting go does the action.
     LaunchedEffect(state) {
         snapshotFlow { rowWidth > 0 && runCatching { abs(state.requireOffset()) }.getOrDefault(0f) >= rowWidth * SWIPE_FRACTION }

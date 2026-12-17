@@ -1,5 +1,6 @@
 package com.rubengb.kalena.ui.material
 
+import androidx.compose.foundation.layout.height
 import com.rubengb.kalena.ui.components.draggedRow
 import com.rubengb.kalena.ui.components.reorderHandle
 import androidx.compose.foundation.background
@@ -101,16 +102,55 @@ fun MaterialAddToPlaylist(
     }
 }
 
-/** The sleep timer: some minutes, the end of the song, or off ([onPick]: null off, −1 end of song). */
+/**
+ * The sleep timer: some minutes, the end of the song, or off ([onPick]: null off, −1 end of song).
+ * Material 3 Expressive (Rubén, 17-dic, «feas y sosas»): the minutes as a row of joined buttons (as
+ * the player's), big numbers; the end of the song and «Apagar» in a group of blocks.
+ */
 @Composable
 fun MaterialSleepTimer(on: Boolean, onPick: (Int?) -> Unit, onDismiss: () -> Unit) {
     val scheme = MaterialTheme.colorScheme
     MaterialSheet(onDismiss) { close ->
-        Text("Temporizador", style = MaterialTheme.typography.headlineSmall, color = scheme.onSurface)
-        Text("La música se para sola.", style = MaterialTheme.typography.bodyMedium, color = scheme.onSurfaceVariant, modifier = Modifier.padding(top = 4.dp, bottom = 12.dp))
-        SleepTimer.MINUTES.forEach { m -> SheetRow("$m minutos", null, { onPick(m); close() }, lead = { SheetIcon("timer") }) }
-        SheetRow("Al acabar la canción", null, { onPick(-1); close() }, lead = { SheetIcon("music_note") })
-        if (on) SheetRow("Apagar el temporizador", null, { onPick(null); close() }, lead = { SheetIcon("timer_off") })
+        androidx.compose.foundation.layout.Row(verticalAlignment = Alignment.CenterVertically) {
+            Box(Modifier.popIn().size(56.dp).clip(CookieShape).background(scheme.primaryContainer), contentAlignment = Alignment.Center) {
+                MSym("bedtime", tint = scheme.onPrimaryContainer, size = 28.dp)
+            }
+            androidx.compose.foundation.layout.Spacer(Modifier.size(16.dp))
+            Column {
+                Text("Temporizador", style = MaterialTheme.typography.headlineSmall, color = scheme.onSurface)
+                Text("La música se para sola.", style = MaterialTheme.typography.bodyMedium, color = scheme.onSurfaceVariant)
+            }
+        }
+        Text("Dentro de…", style = MaterialTheme.typography.labelLarge, color = scheme.primary, modifier = Modifier.padding(top = 20.dp, bottom = 8.dp, start = 4.dp))
+        androidx.compose.foundation.layout.Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(3.dp)) {
+            val all = SleepTimer.MINUTES
+            all.forEachIndexed { i, m ->
+                // Pressed, it widens a little, squeezes and its inner corners round up (the button group's).
+                val source = androidx.compose.runtime.remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
+                val press = pressAmount(source)
+                Column(
+                    Modifier.weight(1f + 0.25f * press).height(72.dp).squeeze(press)
+                        .clip(groupedShape(i == 0, i == all.lastIndex, press, vertical = false))
+                        .background(scheme.secondaryContainer)
+                        .clickable(interactionSource = source, indication = androidx.compose.material3.ripple(), role = Role.Button, onClickLabel = "$m minutos") { onPick(m); close() },
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.Center,
+                ) {
+                    Text("$m", style = MaterialTheme.typography.titleLarge.copy(fontWeight = androidx.compose.ui.text.font.FontWeight(700)), color = scheme.onSecondaryContainer)
+                    Text("min", style = MaterialTheme.typography.labelSmall, color = scheme.onSecondaryContainer)
+                }
+            }
+        }
+        MaterialSettingsGroup {
+            val endSource = androidx.compose.runtime.remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
+            MaterialSettingRow("Al acabar la canción", "Se para cuando termine la que suena", icon = "music_note", modifier = Modifier.squeeze(pressAmount(endSource), 0.98f).clickable(interactionSource = endSource, indication = androidx.compose.material3.ripple(), role = Role.Button) { onPick(-1); close() }, end = null)
+            if (on) {
+                MaterialRowDivider()
+                val offSource = androidx.compose.runtime.remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
+                MaterialSettingRow("Apagar el temporizador", null, icon = "timer_off", modifier = Modifier.squeeze(pressAmount(offSource), 0.98f).clickable(interactionSource = offSource, indication = androidx.compose.material3.ripple(), role = Role.Button) { onPick(null); close() }, end = null)
+            }
+        }
+        androidx.compose.foundation.layout.Spacer(Modifier.height(8.dp))
     }
 }
 

@@ -1,5 +1,8 @@
 package com.rubengb.kalena.ui.settings
 
+import androidx.compose.foundation.layout.size
+import androidx.compose.ui.draw.clip
+import androidx.compose.foundation.background
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Column
@@ -67,8 +70,17 @@ fun LyricsFontSetting(enabled: Boolean) {
     if (!open) return
     AlertDialog(
         onDismissRequest = { open = false },
+        icon = if (Sonora.visual.material) { { com.rubengb.kalena.ui.material.MaterialDialogIcon("text_fields") } } else null,
         title = { com.rubengb.kalena.ui.theme.FrostedBackdrop(); Text("Tipografía de las letras") },
-        text = {
+        text = if (Sonora.visual.material) {
+            {
+                MaterialLyricsFontBody(
+                    nameOf = { slot -> fonts[slot]?.name },
+                    onPick = { slot -> choosing = slot; picker.launch(arrayOf("*/*")) },
+                    onRemove = { slot -> scope.launch { container.lyricsFonts.remove(slot) } },
+                )
+            }
+        } else { {
             Column(Modifier.verticalScroll(rememberScrollState())) {
                 val families = LocalLyricsFamilies.current
                 LyricsFontSlot.entries.forEach { slot ->
@@ -135,7 +147,55 @@ fun LyricsFontSetting(enabled: Boolean) {
                     modifier = Modifier.fillMaxWidth(),
                 )
             }
-        },
+        } },
         confirmButton = { TextButton(onClick = { open = false }) { Text("Cerrar") } },
     )
+}
+
+/**
+ * Material 3 Expressive (Rubén, 17-dic, «feas y sosas… más intuitivas»): each font in a block of
+ * its own with the sample big, its buttons tonal, and the note in a card.
+ */
+@Composable
+internal fun MaterialLyricsFontBody(nameOf: (LyricsFontSlot) -> String?, onPick: (LyricsFontSlot) -> Unit, onRemove: (LyricsFontSlot) -> Unit) {
+    val scheme = MaterialTheme.colorScheme
+    val families = LocalLyricsFamilies.current
+    Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(2.dp)) {
+        LyricsFontSlot.entries.forEachIndexed { k, slot ->
+            val big = slot == LyricsFontSlot.BIG
+            val chosen = nameOf(slot)
+            Column(
+                Modifier.fillMaxWidth().clip(com.rubengb.kalena.ui.material.groupedShape(k == 0, k == LyricsFontSlot.entries.lastIndex, 0f))
+                    .background(scheme.surfaceContainerHighest).padding(16.dp),
+            ) {
+                Text(if (big) "Letra grande" else "Letra pequeña", style = MaterialTheme.typography.labelLarge, color = scheme.primary)
+                Text(if (big) "La letra completa" else "La vista previa bajo la portada y los coros", style = MaterialTheme.typography.bodySmall, color = scheme.onSurfaceVariant)
+                Text(
+                    "A never-ending midnight sun",
+                    style = lyricsStyle(TextStyle(fontSize = if (big) 24.sp else 16.sp, fontWeight = if (big) FontWeight.ExtraBold else FontWeight.Bold), families),
+                    color = scheme.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.padding(vertical = 8.dp),
+                )
+                Text(chosen ?: if (big) "Inter Display (incluida)" else "Inter (incluida)", style = MaterialTheme.typography.bodySmall, color = scheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Row(Modifier.padding(top = 10.dp), horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp)) {
+                    androidx.compose.material3.FilledTonalButton(onClick = { onPick(slot) }, shapes = androidx.compose.material3.ButtonDefaults.shapes()) {
+                        Icon(Icons.Rounded.FolderOpen, contentDescription = null, modifier = Modifier.size(18.dp))
+                        Spacer(Modifier.width(6.dp))
+                        Text("Elegir archivo…")
+                    }
+                    com.rubengb.kalena.ui.material.GrowIn(chosen != null) {
+                        androidx.compose.material3.OutlinedButton(onClick = { onRemove(slot) }, shapes = androidx.compose.material3.ButtonDefaults.shapes()) {
+                            Icon(Icons.Rounded.Close, contentDescription = null, modifier = Modifier.size(18.dp))
+                            Spacer(Modifier.width(6.dp))
+                            Text("Quitar")
+                        }
+                    }
+                }
+            }
+        }
+        com.rubengb.kalena.ui.material.MaterialDialogNote(
+            "Un archivo .ttf u .otf para cada una, mejor en negrita. Solo en este dispositivo y solo para las letras. Sin archivos, Inter, una fuente libre muy parecida a la de Apple Music.",
+            Modifier.padding(top = 12.dp),
+        )
+    }
 }

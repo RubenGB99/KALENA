@@ -1,5 +1,8 @@
 package com.rubengb.kalena.ui.material
 
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectTapGestures
@@ -45,7 +48,23 @@ fun MaterialEqualizer(caps: EqualizerCapabilities?, s: AppSettings, contentPaddi
     val scheme = MaterialTheme.colorScheme
     MaterialSettingsPage("Ecualizador", contentPadding, onBack) {
         if (caps == null) {
-            MaterialSettingsNote("Todavía no se ha detectado el ecualizador de tu dispositivo. Empieza a reproducir una canción y vuelve aquí. Si sigue sin aparecer, tu dispositivo no ofrece un ecualizador a las apps.")
+            // Material 3 Expressive (17-dic): a picture and the explanation in a card, not a lone text.
+            Column(
+                Modifier.fillMaxWidth().padding(top = 8.dp).clip(RoundedCornerShape(28.dp)).background(scheme.surfaceContainer).padding(24.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                Box(Modifier.popIn().size(88.dp).clip(CookieShape).background(scheme.primaryContainer), contentAlignment = Alignment.Center) {
+                    MSym("graphic_eq", tint = scheme.onPrimaryContainer, size = 40.dp)
+                }
+                Spacer(Modifier.size(16.dp))
+                Text("Pon una canción", style = MaterialTheme.typography.titleLarge, color = scheme.onSurface)
+                Spacer(Modifier.size(8.dp))
+                Text(
+                    "El ecualizador de tu móvil aparece cuando suena algo. Si sigue sin salir, tu móvil no lo ofrece a las apps.",
+                    style = MaterialTheme.typography.bodyMedium, color = scheme.onSurfaceVariant,
+                    textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                )
+            }
             return@MaterialSettingsPage
         }
         val on = s.eqEnabled && !s.bitPerfect

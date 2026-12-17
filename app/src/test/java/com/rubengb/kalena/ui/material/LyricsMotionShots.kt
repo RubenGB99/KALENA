@@ -334,14 +334,15 @@ class LyricsMotionShots : MaterialShots() {
             }
         }
         val name = if (full) "real_letra" else "real_tarjeta"
+        val step = System.getenv("KALENA_REAL_STEP")?.toLong() ?: 160L
         var k = 0
         var ms = from
         while (ms <= to) {
             position(ms)
-            repeat(if (k == 0) 80 else 10) { compose.mainClock.advanceTimeBy(16) }
+            repeat(if (k == 0) 80 else (step / 16).toInt()) { compose.mainClock.advanceTimeBy(16) }
             compose.onRoot().captureToImage()
             if (System.getProperty("shots") != null) shot("%s_%03d".format(name, k))
-            k++; ms += 160
+            k++; ms += step
         }
     }
 
@@ -352,6 +353,53 @@ class LyricsMotionShots : MaterialShots() {
      */
     @Test fun twoLinesAtOnceCard() = twoLines(full = false)
     @Test fun twoLinesAtOnceFull() = twoLines(full = true)
+
+    /**
+     * Rubén, 17-dic, «Treat People With Kindness»: «Maybe…» goes on under «All together, now»,
+     * which ends before «One more time» starts; «Maybe…» keeps filling (it was left half filled).
+     */
+    @Test fun heldPastAnEndedLineCard() = heldPastEnded(full = false)
+    @Test fun heldPastAnEndedLineFull() = heldPastEnded(full = true)
+
+    private fun heldPastEnded(full: Boolean) {
+        fun words(t: String, start: Long, end: Long): List<LyricCue> {
+            val ws = Regex("\\S+").findAll(t).toList()
+            val per = (end - start) / ws.size
+            return ws.mapIndexed { k, m -> LyricCue(m.range.first, m.range.last + 1, start + k * per, start + (k + 1) * per) }
+        }
+        val l = Lyrics(
+            listOf(
+                LyricLine("All we ever want is auto all of the time", 0L, words("All we ever want is auto all of the time", 0, 2_000)),
+                LyricLine("Maybe we can find a place to feel good", 2_200L, words("Maybe we can find a place to feel good", 2_200, 9_000)),
+                LyricLine("All together, now", 4_000L, words("All together, now", 4_000, 6_000)),
+                LyricLine("One more time, oh, yeah", 7_000L, words("One more time, oh, yeah", 7_000, 9_800)),
+                LyricLine("And we can treat people with kindness", 10_000L, words("And we can treat people with kindness", 10_000, 12_000)),
+            ),
+            LyricsSync.WORD, "Prueba",
+        )
+        val s = song("Treat People With Kindness", "Harry Styles")
+        playing(s)
+        position(3_000)
+        compose.mainClock.autoAdvance = false
+        setMaterial(0xFF3F51B5.toInt()) {
+            val c = LocalAppContainer.current
+            remember { inject(c.lyrics, s.id, l); 0 }
+            Box(Modifier.fillMaxSize()) {
+                if (full) MaterialLyricsFull(s, from = { null }, onClosed = {})
+                else Box(Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 200.dp)) { MaterialLyricsCard(s, onOpen = {}) }
+            }
+        }
+        val name = if (full) "sigue_letra" else "sigue_tarjeta"
+        var k = 0
+        var ms = 3_000L
+        while (ms <= 10_400L) {
+            position(ms)
+            repeat(if (k == 0) 80 else 10) { compose.mainClock.advanceTimeBy(16) }
+            compose.onRoot().captureToImage()
+            if (System.getProperty("shots") != null) shot("%s_%02d".format(name, k))
+            k++; ms += 200
+        }
+    }
 
     private fun twoLines(full: Boolean) {
         fun words(t: String, start: Long, end: Long): List<LyricCue> {

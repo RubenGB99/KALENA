@@ -240,11 +240,10 @@ fun MaterialLibraryScreen(
             onConfirm = { text.toIntOrNull()?.takeIf { text.length == 4 }?.let(vm::setYear) ?: messenger.show("Escribe un año de cuatro cifras") },
             onDismiss = { yearDialog = false },
             body = {
-                androidx.compose.material3.OutlinedTextField(
-                    value = text, onValueChange = { v -> text = v.filter { it.isDigit() }.take(4) }, singleLine = true,
-                    label = { Text("Año (p. ej. 1997)") },
+                // 3.8.0: a soft block, as the other windows' fields.
+                MaterialDialogField(
+                    text, { v -> text = v.filter { it.isDigit() }.take(4) }, label = "Año (p. ej. 1997)",
                     keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = androidx.compose.ui.text.input.KeyboardType.Number),
-                    modifier = Modifier.fillMaxWidth(),
                 )
             },
         )
@@ -851,11 +850,50 @@ private fun AlbumCell(
 
 /** A 48 round icon button (prototype `.icon-btn`), the icon in on-surface-variant. */
 @Composable
-internal fun IconButton48(icon: String, label: String, tint: Color = MaterialTheme.colorScheme.onSurfaceVariant, fill: Boolean = false, onClick: () -> Unit) {
-    Box(
-        Modifier.size(48.dp).clip(CircleShape).clickable(role = Role.Button, onClickLabel = label, onClick = onClick).semantics { contentDescription = label },
-        contentAlignment = Alignment.Center,
-    ) { MSym(icon, tint = tint, fill = fill) }
+internal fun IconButton48(icon: String, label: String, tint: Color = MaterialTheme.colorScheme.onSurfaceVariant, fill: Boolean = false, checked: Boolean? = null, onClick: () -> Unit) {
+    // 3.8.0 (Rubén, 17-dic: «animaciones con sentido y oficiales de Material 3»): Material 3
+    // Expressive's own icon buttons. Pressed, the round touch area turns into a rounded square on its
+    // spring (IconButtonDefaults.shapes); one that is on or off ([checked]: «Me gusta», «Tus
+    // emisoras») is a toggle whose shape changes too when it turns on (toggleableShapes), and its
+    // symbol fills in, as Material Symbols do.
+    val reduce = com.rubengb.kalena.ui.theme.Sonora.visual.reduceMotion
+    // Turned on (a «Me gusta»), the symbol gives a little jump as it fills: it says it took.
+    // Only when it was this tap that turned it on, not when another song (already liked) comes in.
+    val bump = androidx.compose.runtime.remember { androidx.compose.animation.core.Animatable(1f) }
+    var seen by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(checked) }
+    var tapped by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
+    androidx.compose.runtime.LaunchedEffect(checked) {
+        val mine = tapped
+        tapped = false
+        if (mine && checked == true && seen == false && !reduce) {
+            bump.snapTo(0.7f)
+            bump.animateTo(1f, androidx.compose.animation.core.spring(0.35f, 600f))
+        }
+        seen = checked
+    }
+    val symbol: @Composable () -> Unit = {
+        androidx.compose.animation.Crossfade(fill, Modifier.graphicsLayer { scaleX = bump.value; scaleY = bump.value }, animationSpec = if (reduce) androidx.compose.animation.core.snap() else com.rubengb.kalena.ui.theme.Expressive.fastEffects(), label = "fill") { f ->
+            MSym(icon, tint = tint, fill = f)
+        }
+    }
+    if (checked != null) {
+        androidx.compose.material3.IconToggleButton(
+            checked = checked,
+            onCheckedChange = { tapped = true; onClick() },
+            shapes = androidx.compose.material3.IconButtonDefaults.toggleableShapes(),
+            colors = androidx.compose.material3.IconButtonDefaults.iconToggleButtonColors(contentColor = tint, checkedContentColor = tint),
+            modifier = Modifier.size(48.dp).semantics { contentDescription = label },
+            content = symbol,
+        )
+    } else {
+        androidx.compose.material3.IconButton(
+            onClick = onClick,
+            shapes = androidx.compose.material3.IconButtonDefaults.shapes(),
+            colors = androidx.compose.material3.IconButtonDefaults.iconButtonColors(contentColor = tint),
+            modifier = Modifier.size(48.dp).semantics { contentDescription = label },
+            content = symbol,
+        )
+    }
 }
 
 /** The prototype's filter chip (`.fchip`): outlined, filled tonal with a tick when on (the tick widens in). */

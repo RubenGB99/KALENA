@@ -1,5 +1,6 @@
 package com.rubengb.kalena.ui.components
 
+import com.rubengb.kalena.ui.material.squeeze
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -68,8 +69,11 @@ fun QualityPill(
     onClick: (() -> Unit)? = null,
     content: Color = Color.White,
 ) {
-    val shape = RoundedCornerShape(50)
-    PillFrame(modifier, onClick, content, start = if (lead == TagLead.None) 10.dp else 6.dp) {
+    val material = com.rubengb.kalena.ui.theme.Sonora.visual.material
+    // Material 3.8.0: the logos and words in the tonal pill's colour, the words in Google Sans Flex.
+    @Suppress("NAME_SHADOWING")
+    val content = if (material) MaterialTheme.colorScheme.onSecondaryContainer else content
+    PillFrame(modifier, onClick, content, start = if (lead == TagLead.None) (if (material) 12.dp else 10.dp) else if (material) 9.dp else 6.dp) {
         val square = Modifier.size(CHIP).clip(RoundedCornerShape(3.dp))
         when (lead) {
             // The official logo, whole (Jorge: always the official images; Rubén: never cut), in its
@@ -98,8 +102,8 @@ fun QualityPill(
         if (lead != TagLead.None) Spacer(Modifier.width(7.dp))
         Text(
             text,
-            style = MaterialTheme.typography.labelMedium.copy(fontFeatureSettings = "tnum"),
-            color = content.copy(alpha = 0.92f),
+            style = if (material) MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight(600)) else MaterialTheme.typography.labelMedium.copy(fontFeatureSettings = "tnum"),
+            color = if (material) content else content.copy(alpha = 0.92f),
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
         )
@@ -109,7 +113,9 @@ fun QualityPill(
 /** The Dolby Atmos logo alone in the pill, in [content] colour (white, or black on light; never gold). */
 @Composable
 fun AtmosTag(modifier: Modifier = Modifier, onClick: (() -> Unit)? = null, content: Color = Color.White) {
-    PillFrame(modifier, onClick, content, start = 10.dp) {
+    @Suppress("NAME_SHADOWING")
+    val content = if (com.rubengb.kalena.ui.theme.Sonora.visual.material) MaterialTheme.colorScheme.onSecondaryContainer else content
+    PillFrame(modifier, onClick, content, start = if (com.rubengb.kalena.ui.theme.Sonora.visual.material) 12.dp else 10.dp) {
         Box(Modifier.height(TAG_HEIGHT), contentAlignment = Alignment.Center) {
             Icon(
                 painterResource(R.drawable.ic_dolby_atmos),
@@ -168,23 +174,27 @@ private fun PillFrame(
     start: androidx.compose.ui.unit.Dp,
     inside: @Composable androidx.compose.foundation.layout.RowScope.() -> Unit,
 ) {
-    // Material (prototype): a small framed tag (corners 8), no fill, the scheme's outline.
+    // Material 3.8.0 (Rubén, 17-dic: «estilo Material pero manteniendo los logos»): a tonal pill, no
+    // outline (the prototype's framed tag before); pressed, it squeezes and its corners tighten.
     val material = com.rubengb.kalena.ui.theme.Sonora.visual.material
-    val shape = if (material) RoundedCornerShape(8.dp) else RoundedCornerShape(50)
+    val source = androidx.compose.runtime.remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
+    val press = if (material && onClick != null) com.rubengb.kalena.ui.material.pressAmount(source) else 0f
+    val shape = if (material) RoundedCornerShape(14.dp - 6.dp * press) else RoundedCornerShape(50)
     val glass = LocalGlassPills.current
     Row(
         modifier = modifier
+            .then(if (material) Modifier.squeeze(press, 0.94f) else Modifier)
             .clip(shape)
-            .background(if (material) Color.Transparent else content.copy(alpha = if (glass) GLASS_FILL else TAG_FILL))
+            .background(if (material) androidx.compose.material3.MaterialTheme.colorScheme.secondaryContainer else content.copy(alpha = if (glass) GLASS_FILL else TAG_FILL))
             .then(
                 when {
-                    material -> Modifier.border(1.dp, androidx.compose.material3.MaterialTheme.colorScheme.outlineVariant, shape)
+                    material -> Modifier
                     glass -> Modifier
                     else -> Modifier.border(1.dp, content.copy(alpha = TAG_EDGE), shape)
                 },
             )
-            .then(if (onClick != null) Modifier.clickable(role = Role.Button, onClickLabel = "Ver detalles de calidad", onClick = onClick) else Modifier)
-            .height(TAG_HEIGHT)
+            .then(if (onClick != null) Modifier.clickable(interactionSource = source, indication = if (material) androidx.compose.material3.ripple() else androidx.compose.foundation.LocalIndication.current, role = Role.Button, onClickLabel = "Ver detalles de calidad", onClick = onClick) else Modifier)
+            .height(if (material) 28.dp else TAG_HEIGHT)
             // Far enough in that the square sits clear of the pill's rounded end.
             .padding(start = start, end = 10.dp),
         verticalAlignment = Alignment.CenterVertically,

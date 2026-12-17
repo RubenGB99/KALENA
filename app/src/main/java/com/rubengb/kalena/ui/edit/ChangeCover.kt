@@ -1,5 +1,11 @@
 package com.rubengb.kalena.ui.edit
 
+import com.rubengb.kalena.ui.material.popIn
+import androidx.compose.ui.unit.dp
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.ui.draw.clip
+import androidx.compose.foundation.background
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
@@ -61,42 +67,71 @@ fun rememberChangeCover(
     }
 
     picked?.let { uri ->
-        AlertDialog(
-            onDismissRequest = { picked = null },
-            title = { com.rubengb.kalena.ui.theme.FrostedBackdrop(); Text(if (artist) "¿Cambiar la foto?" else "¿Cambiar la carátula?") },
-            text = {
-                val big = info?.takeIf { it.big }
-                Text(
-                    (if (artist) "La foto actual se perderá. La nueva se guarda en Jellyfin y Kalena la usará siempre en lugar de la de Apple Music." else "La carátula actual se perderá. La nueva se guarda en Jellyfin y se verá en todas tus apps.") +
-                        (big?.let { "\n\nLa imagen es muy grande (${it.megabytes} MB) y se sube tal cual para que siga animada. ¿Subirla igualmente?" } ?: ""),
-                )
-            },
-            confirmButton = {
-                // Not before the picture has been looked at (its size is asked about first).
-                TextButton(enabled = checked, onClick = {
-                    picked = null
-                    scope.launch {
-                        val image = runCatching { withContext(Dispatchers.IO) { com.rubengb.kalena.data.edit.CoverImages.read(context, uri, 1200) } }.getOrNull()
-                        val r = if (image == null) Outcome.Failure(AppError.Unknown) else container.songEditor.setCover(itemId, image, song)
-                        when (r) {
-                            is Outcome.Success -> {
-                                if (song) container.saveCustomCovers()
-                                if (artist) {
-                                    com.rubengb.kalena.data.edit.CustomArtistPhotos.ids = com.rubengb.kalena.data.edit.CustomArtistPhotos.ids + itemId
-                                    container.saveCustomArtistPhotos()
-                                }
-                                container.library.invalidate()
-                                container.player.refreshNowPlaying()
-                                messenger.show(if (artist) "Foto cambiada" else "Carátula cambiada")
-                                onDone()
+        ChangeCoverDialog(
+            uri = uri, artist = artist, big = info?.takeIf { it.big }?.megabytes, checked = checked,
+            onDismiss = { picked = null },
+            onConfirm = {
+                picked = null
+                scope.launch {
+                    val image = runCatching { withContext(Dispatchers.IO) { com.rubengb.kalena.data.edit.CoverImages.read(context, uri, 1200) } }.getOrNull()
+                    val r = if (image == null) Outcome.Failure(AppError.Unknown) else container.songEditor.setCover(itemId, image, song)
+                    when (r) {
+                        is Outcome.Success -> {
+                            if (song) container.saveCustomCovers()
+                            if (artist) {
+                                com.rubengb.kalena.data.edit.CustomArtistPhotos.ids = com.rubengb.kalena.data.edit.CustomArtistPhotos.ids + itemId
+                                container.saveCustomArtistPhotos()
                             }
-                            is Outcome.Failure -> messenger.show(r.error.message)
+                            container.library.invalidate()
+                            container.player.refreshNowPlaying()
+                            messenger.show(if (artist) "Foto cambiada" else "Carátula cambiada")
+                            onDone()
                         }
+                        is Outcome.Failure -> messenger.show(r.error.message)
                     }
-                }) { Text("Cambiar") }
+                }
             },
-            dismissButton = { TextButton(onClick = { picked = null }) { Text("Cancelar") } },
         )
     }
     return { pick.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }
+}
+
+/**
+ * «¿Cambiar la carátula?» once a picture is chosen. Material 3 Expressive (Rubén, 17-dic): the
+ * picture chosen is shown, so it is seen before it replaces the one there.
+ */
+@Composable
+internal fun ChangeCoverDialog(uri: Any, artist: Boolean, big: Any?, checked: Boolean, onDismiss: () -> Unit, onConfirm: () -> Unit) {
+    val material = com.rubengb.kalena.ui.theme.Sonora.visual.material
+    val title = if (artist) "¿Cambiar la foto?" else "¿Cambiar la carátula?"
+    val text = if (artist) "La foto actual se perderá. La nueva se guarda en Jellyfin y Kalena la usará siempre en lugar de la de Apple Music." else "La carátula actual se perderá. La nueva se guarda en Jellyfin y se verá en todas tus apps."
+    val bigText = big?.let { "La imagen es muy grande ($it MB) y se sube tal cual para que siga animada. ¿Subirla igualmente?" }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { com.rubengb.kalena.ui.theme.FrostedBackdrop(); Text(title) },
+        text = if (material) {
+            {
+                androidx.compose.foundation.layout.Column(horizontalAlignment = androidx.compose.ui.Alignment.CenterHorizontally) {
+                    coil3.compose.AsyncImage(
+                        model = uri, contentDescription = "La imagen elegida",
+                        contentScale = androidx.compose.ui.layout.ContentScale.Crop,
+                        // It pops in as the window opens.
+                        modifier = androidx.compose.ui.Modifier.popIn(turn = false).size(168.dp)
+                            .clip(if (artist) androidx.compose.foundation.shape.CircleShape else androidx.compose.foundation.shape.RoundedCornerShape(28.dp))
+                            .background(androidx.compose.material3.MaterialTheme.colorScheme.surfaceContainerHighest),
+                    )
+                    Text(text, style = androidx.compose.material3.MaterialTheme.typography.bodyMedium, modifier = androidx.compose.ui.Modifier.padding(top = 16.dp))
+                    bigText?.let { com.rubengb.kalena.ui.material.MaterialDialogNote(it, androidx.compose.ui.Modifier.padding(top = 12.dp), symbol = "warning", warning = true) }
+                }
+            }
+        } else {
+            { Text(text + (bigText?.let { "\n\n$it" } ?: "")) }
+        },
+        confirmButton = {
+            // Not before the picture has been looked at (its size is asked about first).
+            if (material) com.rubengb.kalena.ui.material.MaterialDialogButton("Cambiar", onConfirm, enabled = checked)
+            else TextButton(enabled = checked, onClick = onConfirm) { Text("Cambiar") }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancelar") } },
+    )
 }

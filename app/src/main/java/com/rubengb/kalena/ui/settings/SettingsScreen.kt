@@ -108,7 +108,7 @@ enum class SettingsCategory(val title: String, val icon: ImageVector, val symbol
     }
 }
 
-private enum class Dialog { NONE, SWIPE_RIGHT, SWIPE_LEFT, ENDPOINTS, MODE, WIFI_Q, MOBILE_Q, NORMALIZATION, THEME, HOME_HEADER, SCREEN_MODE, PLAYLIST_NAMES, APPLE_PHOTOS, MOTION_COVERS, PLAYS_RESET, COLLABORATIONS, GEMINI_KEY, CONNECTION_LOG, SOUND_LOG }
+private enum class Dialog { NONE, SWIPE_RIGHT, SWIPE_LEFT, ENDPOINTS, MODE, WIFI_Q, MOBILE_Q, NORMALIZATION, THEME, HOME_HEADER, SCREEN_MODE, PLAYLIST_NAMES, APPLE_PHOTOS, MOTION_COVERS, PLAYS_RESET, COLLABORATIONS, CONNECTION_LOG, SOUND_LOG }
 
 @Composable
 fun SettingsScreen(contentPadding: PaddingValues, category: String? = null, focus: String? = null) {
@@ -291,49 +291,12 @@ private fun SettingsCategoryScreen(category: SettingsCategory, contentPadding: P
         Dialog.CONNECTION_LOG -> ConnectionLogDialog(container.endpoints.log, onDismiss = { dialog = Dialog.NONE })
         Dialog.SOUND_LOG -> SoundLogDialog(container.soundLog, onDismiss = { dialog = Dialog.NONE })
         // «Portadas animadas de Apple Music» (3.6.0, Jorge, 24-nov): one to see first, or all.
-        Dialog.MOTION_COVERS -> androidx.compose.material3.AlertDialog(
-            onDismissRequest = { dialog = Dialog.NONE },
-            title = { Text("Guardar portadas animadas en Jellyfin") },
-            text = {
-                Text(
-                    "Kalena pone como portada de cada álbum de Jellyfin su portada animada de Apple Music (unos 8 segundos que se repiten sin saltos) " +
-                        "y su primer fotograma como «Miniatura», como cuando se ponen a mano. Solo en los álbumes cuya portada es la misma imagen " +
-                        "que la de Apple Music y no se mueve ya. Cada álbum tarda un poco y ocupa hasta 10 MB en el servidor: mejor con Wi-Fi y cargando.\n\n" +
-                        "«Probar con uno» pone solo la primera que encuentre, para verla antes de hacer las demás.",
-                )
-            },
-            confirmButton = {
-                Row {
-                    androidx.compose.material3.TextButton(onClick = {
-                        dialog = Dialog.NONE
-                        container.motionCovers.start(trial = true)
-                    }) { Text("Probar con uno") }
-                    androidx.compose.material3.TextButton(onClick = {
-                        dialog = Dialog.NONE
-                        container.motionCovers.start(trial = false)
-                    }) { Text("Todos") }
-                }
-            },
-            dismissButton = { androidx.compose.material3.TextButton(onClick = { dialog = Dialog.NONE }) { Text("Cancelar") } },
+        Dialog.MOTION_COVERS -> MotionCoversDialog(
+            onTrial = { dialog = Dialog.NONE; container.motionCovers.start(trial = true) },
+            onAll = { dialog = Dialog.NONE; container.motionCovers.start(trial = false) },
+            onDismiss = { dialog = Dialog.NONE },
         )
-        Dialog.PLAYS_RESET -> androidx.compose.material3.AlertDialog(
-            onDismissRequest = { dialog = Dialog.NONE },
-            title = { Text("¿Reiniciar todas las reproducciones?") },
-            text = {
-                Text(
-                    "Todas tus canciones y artistas volverán a 0 reproducciones en Jellyfin («Reproducciones», «Más escuchadas» y «Escuchado recientemente» quedan vacíos) " +
-                        "y se borrará el historial de Kalena (estadísticas, «En este día» y Kalena Recap), en todos tus dispositivos. " +
-                        "Tu música, playlists y favoritos no se tocan. No se puede deshacer.",
-                )
-            },
-            confirmButton = {
-                androidx.compose.material3.TextButton(onClick = {
-                    dialog = Dialog.NONE
-                    container.playsReset.start()
-                }) { Text("Reiniciar") }
-            },
-            dismissButton = { androidx.compose.material3.TextButton(onClick = { dialog = Dialog.NONE }) { Text("Cancelar") } },
-        )
+        Dialog.PLAYS_RESET -> PlaysResetDialog(onReset = { dialog = Dialog.NONE; container.playsReset.start() }, onDismiss = { dialog = Dialog.NONE })
         Dialog.ENDPOINTS -> EndpointsDialog(active?.lanUrl.orEmpty(), active?.wanUrl.orEmpty(), onDismiss = { dialog = Dialog.NONE }) { l, w ->
             scope.launch {
                 when (val r = container.sessionManager.updateEndpoints(l, w)) {
@@ -425,21 +388,6 @@ private fun SettingsCategoryScreen(category: SettingsCategory, contentPadding: P
                     dialog = Dialog.NONE
                     container.collaborations.dismiss()
                 },
-            )
-        }
-        Dialog.GEMINI_KEY -> {
-            val configured by container.geminiKey.configured.collectAsStateWithLifecycle(false)
-            GeminiKeyDialog(
-                configured,
-                onSave = { k ->
-                    dialog = Dialog.NONE
-                    scope.launch { container.geminiKey.save(k); messenger.show("Clave de Gemini guardada") }
-                },
-                onRemove = {
-                    dialog = Dialog.NONE
-                    scope.launch { container.geminiKey.clear(); messenger.show("Clave de Gemini quitada") }
-                },
-                onDismiss = { dialog = Dialog.NONE },
             )
         }
         Dialog.NONE -> Unit
@@ -972,16 +920,19 @@ private fun SoundLogDialog(log: com.rubengb.kalena.player.audio.SoundLog, onDism
     }
     AlertDialog(
         onDismissRequest = onDismiss,
+        icon = if (Sonora.visual.material) { { com.rubengb.kalena.ui.material.MaterialDialogIcon("graphic_eq") } } else null,
         title = { com.rubengb.kalena.ui.theme.FrostedBackdrop(); Text("Registro del sonido") },
         text = {
             if (entries.isEmpty()) {
-                Text("Todavía no hay nada: se apunta mientras suena la música.", color = Sonora.colors.textSecondary)
+                if (Sonora.visual.material) com.rubengb.kalena.ui.material.MaterialDialogNote("Todavía no hay nada: se apunta mientras suena la música.")
+                else Text("Todavía no hay nada: se apunta mientras suena la música.", color = Sonora.colors.textSecondary)
             } else {
-                androidx.compose.foundation.lazy.LazyColumn(Modifier.fillMaxWidth().heightIn(max = 420.dp)) {
+                // Material 3.8.0 (Rubén, 17-dic): the entries in a soft block, the times in the theme's colour.
+                androidx.compose.foundation.lazy.LazyColumn(Modifier.fillMaxWidth().heightIn(max = 420.dp).then(logBlock())) {
                     items(entries.size) { i ->
                         val e = entries[i]
                         Column(Modifier.padding(vertical = 4.dp)) {
-                            Text(format.format(java.util.Date(e.at)), style = MaterialTheme.typography.labelSmall, color = Sonora.colors.textSecondary)
+                            Text(format.format(java.util.Date(e.at)), style = MaterialTheme.typography.labelSmall, color = if (Sonora.visual.material) MaterialTheme.colorScheme.primary else Sonora.colors.textSecondary)
                             Text(e.text, style = MaterialTheme.typography.bodySmall)
                         }
                     }
@@ -989,13 +940,16 @@ private fun SoundLogDialog(log: com.rubengb.kalena.player.audio.SoundLog, onDism
             }
         },
         confirmButton = {
-            if (entries.isNotEmpty()) TextButton(onClick = {
+            val share = {
                 val send = android.content.Intent(android.content.Intent.ACTION_SEND)
                     .setType("text/plain")
                     .putExtra(android.content.Intent.EXTRA_SUBJECT, "Registro del sonido de Kalena")
                     .putExtra(android.content.Intent.EXTRA_TEXT, text)
                 context.startActivity(android.content.Intent.createChooser(send, "Enviar el registro").addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK))
-            }) { Text("Enviar") } else TextButton(onClick = onDismiss) { Text("Cerrar") }
+            }
+            if (entries.isNotEmpty()) {
+                if (Sonora.visual.material) com.rubengb.kalena.ui.material.MaterialDialogButton("Enviar", share) else TextButton(onClick = share) { Text("Enviar") }
+            } else TextButton(onClick = onDismiss) { Text("Cerrar") }
         },
         dismissButton = {
             if (entries.isNotEmpty()) Row {
@@ -1014,16 +968,18 @@ private fun ConnectionLogDialog(log: com.rubengb.kalena.data.network.ConnectionL
     val text = entries.joinToString("\n") { format.format(java.util.Date(it.at)) + "  " + it.text }
     AlertDialog(
         onDismissRequest = onDismiss,
+        icon = if (Sonora.visual.material) { { com.rubengb.kalena.ui.material.MaterialDialogIcon("history") } } else null,
         title = { com.rubengb.kalena.ui.theme.FrostedBackdrop(); Text("Últimos intentos de conexión") },
         text = {
             if (entries.isEmpty()) {
-                Text("Todavía nada desde que se abrió Kalena.", color = Sonora.colors.textSecondary)
+                if (Sonora.visual.material) com.rubengb.kalena.ui.material.MaterialDialogNote("Todavía nada desde que se abrió Kalena.")
+                else Text("Todavía nada desde que se abrió Kalena.", color = Sonora.colors.textSecondary)
             } else {
-                androidx.compose.foundation.lazy.LazyColumn(Modifier.fillMaxWidth().heightIn(max = 420.dp)) {
+                androidx.compose.foundation.lazy.LazyColumn(Modifier.fillMaxWidth().heightIn(max = 420.dp).then(logBlock())) {
                     items(entries.size) { i ->
                         val e = entries[i]
                         Row(Modifier.padding(vertical = 4.dp)) {
-                            Text(format.format(java.util.Date(e.at)), style = MaterialTheme.typography.labelMedium, color = Sonora.colors.textSecondary)
+                            Text(format.format(java.util.Date(e.at)), style = MaterialTheme.typography.labelMedium, color = if (Sonora.visual.material) MaterialTheme.colorScheme.primary else Sonora.colors.textSecondary)
                             Spacer(Modifier.width(10.dp))
                             Text(e.text, style = MaterialTheme.typography.bodySmall)
                         }
@@ -1047,8 +1003,11 @@ private fun EndpointsDialog(lan: String, wan: String, onDismiss: () -> Unit, onS
     var w by remember { mutableStateOf(wan) }
     AlertDialog(
         onDismissRequest = onDismiss,
+        icon = if (Sonora.visual.material) { { com.rubengb.kalena.ui.material.MaterialDialogIcon("dns") } } else null,
         title = { com.rubengb.kalena.ui.theme.FrostedBackdrop(); Text("Direcciones del servidor") },
-        text = {
+        text = if (Sonora.visual.material) {
+            { MaterialEndpointsBody(l, { l = it }, w, { w = it }) }
+        } else { {
             Column(Modifier.fillMaxWidth()) {
                 OutlinedTextField(
                     value = l, onValueChange = { l = it }, singleLine = true,
@@ -1070,8 +1029,11 @@ private fun EndpointsDialog(lan: String, wan: String, onDismiss: () -> Unit, onS
                     color = Sonora.colors.textSecondary,
                 )
             }
+        } },
+        confirmButton = {
+            if (Sonora.visual.material) com.rubengb.kalena.ui.material.MaterialDialogButton("Guardar", { onSave(l, w) }, enabled = l.isNotBlank() || w.isNotBlank())
+            else TextButton(onClick = { onSave(l, w) }, enabled = l.isNotBlank() || w.isNotBlank()) { Text("Guardar") }
         },
-        confirmButton = { TextButton(onClick = { onSave(l, w) }, enabled = l.isNotBlank() || w.isNotBlank()) { Text("Guardar") } },
         dismissButton = { TextButton(onClick = onDismiss) { Text("Cancelar") } },
     )
 }
@@ -1142,5 +1104,99 @@ private fun motionCoversSubtitle(m: com.rubengb.kalena.data.artwork.MotionCovers
         m.done < m.total -> "Parado en ${m.done} de ${m.total}: ${pluralEs(m.made, "puesta", "puestas")}. Toca para seguir."
         else -> "Hecho: ${pluralEs(m.made, "portada animada puesta", "portadas animadas puestas")}.$unchecked" +
             if (keepUp) " Las de los álbumes nuevos se ponen solas con «Mantener al día»." else ""
+    }
+}
+
+/**
+ * «Guardar portadas animadas en Jellyfin» (3.6.0, Jorge, 24-nov): one to see first, or all.
+ * Material 3 Expressive (Rubén, 17-dic): a picture over the title, what it does and what it costs
+ * in cards, «Probar con uno» tonal and «Todos» filled.
+ */
+@Composable
+internal fun MotionCoversDialog(onTrial: () -> Unit, onAll: () -> Unit, onDismiss: () -> Unit) {
+    val material = Sonora.visual.material
+    androidx.compose.material3.AlertDialog(
+        onDismissRequest = onDismiss,
+        icon = if (material) { { com.rubengb.kalena.ui.material.MaterialDialogIcon("animation") } } else null,
+        title = { Text("Guardar portadas animadas en Jellyfin", textAlign = if (material) androidx.compose.ui.text.style.TextAlign.Center else null) },
+        text = {
+            if (material) {
+                androidx.compose.foundation.layout.Column(verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(10.dp)) {
+                    Text(
+                        "Kalena pone como portada de cada álbum de Jellyfin su portada animada de Apple Music (unos 8 segundos que se repiten sin saltos) " +
+                            "y su primer fotograma como «Miniatura», como cuando se ponen a mano.",
+                        style = androidx.compose.material3.MaterialTheme.typography.bodyMedium,
+                    )
+                    com.rubengb.kalena.ui.material.MaterialDialogNote("Solo en los álbumes cuya portada es la misma imagen que la de Apple Music y no se mueve ya.")
+                    com.rubengb.kalena.ui.material.MaterialDialogNote("Cada álbum tarda un poco y ocupa hasta 10 MB en el servidor: mejor con Wi-Fi y cargando.", symbol = "warning", warning = true)
+                    Text("«Probar con uno» pone solo la primera que encuentre, para verla antes de hacer las demás.", style = androidx.compose.material3.MaterialTheme.typography.bodySmall, color = androidx.compose.material3.MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+            } else {
+                Text(
+                    "Kalena pone como portada de cada álbum de Jellyfin su portada animada de Apple Music (unos 8 segundos que se repiten sin saltos) " +
+                        "y su primer fotograma como «Miniatura», como cuando se ponen a mano. Solo en los álbumes cuya portada es la misma imagen " +
+                        "que la de Apple Music y no se mueve ya. Cada álbum tarda un poco y ocupa hasta 10 MB en el servidor: mejor con Wi-Fi y cargando.\n\n" +
+                        "«Probar con uno» pone solo la primera que encuentre, para verla antes de hacer las demás.",
+                )
+            }
+        },
+        confirmButton = {
+            Row(horizontalArrangement = if (material) androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp) else androidx.compose.foundation.layout.Arrangement.Start) {
+                if (material) {
+                    androidx.compose.material3.FilledTonalButton(onClick = onTrial, shapes = androidx.compose.material3.ButtonDefaults.shapes()) { Text("Probar con uno") }
+                    com.rubengb.kalena.ui.material.MaterialDialogButton("Todos", onAll)
+                } else {
+                    androidx.compose.material3.TextButton(onClick = onTrial) { Text("Probar con uno") }
+                    androidx.compose.material3.TextButton(onClick = onAll) { Text("Todos") }
+                }
+            }
+        },
+        dismissButton = { androidx.compose.material3.TextButton(onClick = onDismiss) { Text("Cancelar") } },
+    )
+}
+
+/**
+ * «¿Reiniciar todas las reproducciones?». Material 3 Expressive (Rubén, 17-dic): a red picture,
+ * what stays in a card, «No se puede deshacer» marked, and a red «Reiniciar».
+ */
+@Composable
+internal fun PlaysResetDialog(onReset: () -> Unit, onDismiss: () -> Unit) {
+    val material = Sonora.visual.material
+    val what = "Todas tus canciones y artistas volverán a 0 reproducciones en Jellyfin («Reproducciones», «Más escuchadas» y «Escuchado recientemente» quedan vacíos) " +
+        "y se borrará el historial de Kalena (estadísticas, «En este día» y Kalena Recap), en todos tus dispositivos."
+    androidx.compose.material3.AlertDialog(
+        onDismissRequest = onDismiss,
+        icon = if (material) { { com.rubengb.kalena.ui.material.MaterialDialogIcon("restart_alt", danger = true) } } else null,
+        title = { Text("¿Reiniciar todas las reproducciones?", textAlign = if (material) androidx.compose.ui.text.style.TextAlign.Center else null) },
+        text = {
+            if (material) {
+                androidx.compose.foundation.layout.Column(verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(10.dp)) {
+                    Text(what, style = androidx.compose.material3.MaterialTheme.typography.bodyMedium)
+                    com.rubengb.kalena.ui.material.MaterialDialogNote("Tu música, playlists y favoritos no se tocan.")
+                    com.rubengb.kalena.ui.material.MaterialDialogNote("No se puede deshacer.", symbol = "warning", warning = true)
+                }
+            } else Text("$what Tu música, playlists y favoritos no se tocan. No se puede deshacer.")
+        },
+        confirmButton = {
+            if (material) com.rubengb.kalena.ui.material.MaterialDialogButton("Reiniciar", onReset, danger = true)
+            else androidx.compose.material3.TextButton(onClick = onReset) { Text("Reiniciar") }
+        },
+        dismissButton = { androidx.compose.material3.TextButton(onClick = onDismiss) { Text("Cancelar") } },
+    )
+}
+
+/** Material 3.8.0: the logs' entries in a soft block (nothing in the other styles). */
+@Composable
+private fun logBlock(): Modifier =
+    if (Sonora.visual.material) Modifier.clip(androidx.compose.foundation.shape.RoundedCornerShape(20.dp)).background(MaterialTheme.colorScheme.surfaceContainerHighest).padding(horizontal = 14.dp, vertical = 8.dp)
+    else Modifier
+
+/** Material 3 Expressive (Rubén, 17-dic): the two addresses as soft blocks and the note in a card. */
+@Composable
+internal fun MaterialEndpointsBody(lan: String, onLan: (String) -> Unit, wan: String, onWan: (String) -> Unit) {
+    Column(Modifier.fillMaxWidth(), verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(10.dp)) {
+        com.rubengb.kalena.ui.material.MaterialDialogField(lan, onLan, label = "Casa (Wi-Fi / LAN)", placeholder = "http://192.168.1.100:8096", keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri))
+        com.rubengb.kalena.ui.material.MaterialDialogField(wan, onWan, label = "Exterior (datos / WAN)", placeholder = "https://midominio.example/jellyfin", keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri))
+        com.rubengb.kalena.ui.material.MaterialDialogNote("Se comprueba que ambas direcciones pertenezcan al mismo servidor Jellyfin.")
     }
 }

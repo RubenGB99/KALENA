@@ -144,7 +144,7 @@ fun MaterialLyricsCard(song: Song, onOpen: () -> Unit, modifier: Modifier = Modi
             if (gap != null && gap != cardPause) cardPause = gap
             // (Material's card only: Galaxy's bar keeps its look, the review of 17-dic. At most the
             // two newest: the card has room for two.)
-            val f = if (w || l.sync != LyricsSync.WORD || look != null) i else maxOf(com.rubengb.kalena.domain.model.Lyrics.heldFrom(ends, i, pos), i - 1)
+            val f = if (w || l.sync != LyricsSync.WORD || look != null) i else com.rubengb.kalena.domain.model.Lyrics.heldLines(ends, i, pos).lastOrNull() ?: i
             if (i != index || w != waiting || f != first) { index = i; waiting = w; first = f }
         }
     }
@@ -547,12 +547,43 @@ private fun LyricsLines(lyrics: com.rubengb.kalena.domain.model.Lyrics?, transla
     // Lines sung at once (Rubén, 17-dic): from [firstLit] to [now], all lit and filling, as Apple
     // Music and Galaxy's lyrics ([Lyrics.heldFrom]).
     var firstLit by remember(lyrics) { mutableIntStateOf(-1) }
+    // The earlier lines still sung (a line in between may have ended: it is not lit).
+    var heldNow by remember(lyrics) { mutableStateOf(emptyList<Int>()) }
     var height by remember { mutableIntStateOf(0) }
     val synced = lyrics != null && lyrics.sync != LyricsSync.NONE
     // Ajustes → Letras, as in Galaxy (3.3.0): «Resaltar la línea actual», «Modo karaoke»,
     // «Desplazamiento suave».
     val prefs by container.settings.settings.collectAsStateWithLifecycle()
     val smooth = prefs.lyricsSmoothScroll
+    val reduceLines = com.rubengb.kalena.ui.theme.Sonora.visual.reduceMotion
+    // Apple Music's way of going to the next line (Rubén, 17-dic, «algo así quiero para Material»,
+    // measured in his video at 30 frames a second): the lines do not go up as one block; each one
+    // follows the one above it a little later (the lower, the later), on Material 3 Expressive's
+    // spatial spring.
+    val cascade = remember(lyrics) { LyricsCascade() }
+    // Each line's place among the lines with words (empty ones take no room): the blur's distance and
+    // the cascade's delay count lines on screen, as Galaxy's rank (review of 17-dic).
+    val rank = remember(lyrics) {
+        var r = 0
+        lyrics?.lines.orEmpty().map { line -> if (com.rubengb.kalena.domain.model.Lyrics.hasWords(line.text)) r++ else r }
+    }
+    val cascadeClock = remember { androidx.compose.runtime.mutableLongStateOf(0L) }
+    // Moving the lyrics by hand: no blur while reading them (as Apple), until 3 s after letting go.
+    val browsing = remember { mutableStateOf(false) }
+    LaunchedEffect(list) {
+        var job: kotlinx.coroutines.Job? = null
+        list.interactionSource.interactions.collect { it ->
+            when (it) {
+                is androidx.compose.foundation.interaction.DragInteraction.Start -> {
+                    job?.cancel(); browsing.value = true
+                    // The finger takes the list: what the lines still lag goes in 150 ms (no jump).
+                    cascade.settle(cascadeClock.longValue)
+                }
+                is androidx.compose.foundation.interaction.DragInteraction.Stop, is androidx.compose.foundation.interaction.DragInteraction.Cancel ->
+                    job = launch { kotlinx.coroutines.delay(3_000); browsing.value = false }
+            }
+        }
+    }
     LaunchedEffect(lyrics) {
         val l = lyrics ?: return@LaunchedEffect
         if (!synced) return@LaunchedEffect
@@ -560,7 +591,8 @@ private fun LyricsLines(lyrics: com.rubengb.kalena.domain.model.Lyrics?, transla
         val ends = l.sungEnds()
         // Every frame (Rubén, 5-nov): every 120 ms, a new line lit up to an eighth of a second late.
         while (true) {
-            withFrameNanos { }
+            val frameMs = withFrameNanos { it / 1_000_000 }
+            cascadeClock.longValue = if (cascade.active(frameMs)) frameMs else 0L
             val pos = container.player.currentPositionNow()
             // As the card (15-dic review): the line being sung, not one timed early over it
             // (previewLineIndex); an empty line is never «the line being sung» (the last sung one
@@ -572,9 +604,18 @@ private fun LyricsLines(lyrics: com.rubengb.kalena.domain.model.Lyrics?, transla
                 ?: l.lines.indexOfFirst { com.rubengb.kalena.domain.model.Lyrics.hasWords(it.text) }
             waiting = gap != null
             if (gap != pauseNow) { pauseNow = gap; if (gap != null) lastPause = gap }
-            val f = if (gap != null || i < 0 || l.sync != LyricsSync.WORD) i else com.rubengb.kalena.domain.model.Lyrics.heldFrom(ends, i, pos)
+            val held = if (gap != null || i < 0 || l.sync != LyricsSync.WORD) emptyList() else com.rubengb.kalena.domain.model.Lyrics.heldLines(ends, i, pos)
+            if (held != heldNow) heldNow = held
             if (i != now) now = i
             // The view follows the first line still sung (as Galaxy's): the newer one lights under it.
+            // Half a second ahead, as Apple Music (Rubén, 17-dic, measured in his videos: Apple goes up
+            // ~0,5 s before the line is sung, so the eye is there when it starts); a line still held
+            // then keeps the view. The lines light at the real time.
+            val ahead = pos + SCROLL_LEAD_MS
+            val gapA = com.rubengb.kalena.domain.model.Lyrics.gapAt(gaps, ahead)
+            val rawA = l.previewLineIndex(ahead)
+            val iA = gapA?.beforeLine ?: if (rawA < 0) rawA else (rawA downTo 0).firstOrNull { com.rubengb.kalena.domain.model.Lyrics.hasWords(l.lines[it].text) } ?: i
+            val f = (if (gapA != null || iA < 0 || l.sync != LyricsSync.WORD) null else com.rubengb.kalena.domain.model.Lyrics.heldLines(ends, iA, ahead).firstOrNull()) ?: iA
             if (f != firstLit) {
                 firstLit = f
                 val i = f
@@ -582,10 +623,18 @@ private fun LyricsLines(lyrics: com.rubengb.kalena.domain.model.Lyrics?, transla
                 if (i >= 0) launch {
                     val info = list.layoutInfo.visibleItemsInfo.firstOrNull { it.index == i }
                     val target = (height * 0.3f).toInt()
-                    if (info != null && smooth) {
+                    // The cascade only going down the song with room to go (review of 17-dic: at the top
+                    // of the list the jump cannot happen, and going back the lines would overlap).
+                    val delta0 = (info?.offset ?: 0) - target
+                    if (info != null && smooth && !reduceLines && delta0 > 0 && list.canScrollForward) {
                         val delta = (info.offset - target).toFloat()
-                        list.animateScrollBy(delta, MaterialSprings.spatialSlow())
-                    } else list.scrollToItem(i, -target)
+                        val at = cascadeClock.longValue.takeIf { it > 0 } ?: withFrameNanos { it / 1_000_000 }
+                        cascade.add(delta, rank.getOrElse(i) { i }, at)
+                        cascadeClock.longValue = at
+                        list.animateScrollBy(delta, com.rubengb.kalena.ui.theme.Expressive.spatial())
+                    } else if (info != null && smooth) {
+                        list.animateScrollBy((info.offset - target).toFloat(), MaterialSprings.spatialSlow())
+                    } else { cascade.clear(); list.scrollToItem(i, -target) }
                 }
             }
         }
@@ -620,7 +669,7 @@ private fun LyricsLines(lyrics: com.rubengb.kalena.domain.model.Lyrics?, transla
             // Empty lines (the end of a line, a pause) take no room (15-dic review: blank rows of 58
             // between the lines, and the view went to one when it was «the line being sung»).
             if (synced && !com.rubengb.kalena.domain.model.Lyrics.hasWords(line.text)) return@itemsIndexed
-            val sungNow = synced && !waiting && i <= now && i >= minOf(firstLit, now) && i >= 0
+            val sungNow = synced && !waiting && i >= 0 && (i == now || i in heldNow)
             val state = when { !synced -> 1; sungNow -> 1; i < now -> 0; else -> -1 }
             // Read in the drawing only (Jorge, 3-nov: smoothness): the lines no longer rebuild on
             // every frame of their fade and growth. No blur on the lines to come (Rubén, 3-nov).
@@ -634,6 +683,19 @@ private fun LyricsLines(lyrics: com.rubengb.kalena.domain.model.Lyrics?, transla
                 if (!prefs.lyricsHighlight) 1f else when (state) { 1 -> 1f; 0 -> 0.5f; else -> 0.35f },
                 if (wordNow) androidx.compose.animation.core.snap() else tween(if (state == 1) 150 else 300),
                 label = "lyA",
+            )
+            // The lines not being sung a little blurred, more the further they are, as Apple Music
+            // (Rubén, 17-dic: «que se vea lo que no se está cantando como blurred para que destaque lo
+            // que está cantando»; on 3-nov he had asked for none). Material only; Android 12 and up.
+            // Measured in his iPhone's Apple Music video (RPReplay, 17-dic, «Así»; blur of each line
+            // against the sharp one, as a share of the letters' height): the next line 6,4 %, two away
+            // 10,5 %, further a little more (his Android video blurred about half of that).
+            val blurOn = synced && prefs.lyricsHighlight && com.rubengb.kalena.ui.theme.Sonora.visual.material
+            fun rk(x: Int) = rank.getOrElse(x) { x }
+            val depth = if (sungNow || now < 0) 0 else minOf(kotlin.math.abs(rk(i) - rk(now)), (heldNow.minOfOrNull { kotlin.math.abs(rk(i) - rk(it)) } ?: Int.MAX_VALUE))
+            val blurDp = androidx.compose.animation.core.animateFloatAsState(
+                if (!blurOn || browsing.value) 0f else when (depth) { 0 -> 0f; 1 -> 3f; 2 -> 4.75f; 3 -> 6f; else -> 7f },
+                com.rubengb.kalena.ui.theme.Expressive.effects(), label = "lyBlur",
             )
             val scale = androidx.compose.animation.core.animateFloatAsState(if (sungNow && prefs.lyricsHighlight) 1.03f else 1f, (if (com.rubengb.kalena.ui.theme.Sonora.visual.reduceMotion) androidx.compose.animation.core.snap() else com.rubengb.kalena.ui.theme.Expressive.spatial()), label = "lyS")
             // The duet's second voice on the right, as Apple Music (3.6.95, Rubén, 15-dic).
@@ -666,6 +728,8 @@ private fun LyricsLines(lyrics: com.rubengb.kalena.domain.model.Lyrics?, transla
                         // it in an off-screen copy redrawn on every frame, and Material's letra went at
                         // 60 frames a second where Galaxy's goes at 120 (Jorge's videos, 4-nov).
                         .graphicsLayer {
+                            val r = blurDp.value.dp.toPx()
+                            renderEffect = if (r < 0.5f) null else androidx.compose.ui.graphics.BlurEffect(r, r, androidx.compose.ui.graphics.TileMode.Decal)
                             val info = list.layoutInfo
                             val item = info.visibleItemsInfo.firstOrNull { it.index == i }
                             val h = (info.viewportEndOffset - info.viewportStartOffset).toFloat()
@@ -674,6 +738,8 @@ private fun LyricsLines(lyrics: com.rubengb.kalena.domain.model.Lyrics?, transla
                                 minOf(((mid) / (h * 0.06f)).coerceIn(0f, 1f), ((h - mid) / (h * 0.2f)).coerceIn(0f, 1f))
                             }
                             this.alpha = (if (wordNow) 1f else alpha.value) * edge; scaleX = scale.value; scaleY = scale.value; transformOrigin = TransformOrigin(if (right) 1f else 0f, 0.5f)
+                            val c = cascadeClock.longValue
+                            translationY = if (c == 0L) 0f else cascade.offset(rank.getOrElse(i) { i }, c)
                         },
                 ) {
                     val lineStyle = TextStyle(fontFamily = GoogleSansFlex, fontWeight = FontWeight(750), fontSize = 30.sp, lineHeight = 38.sp, letterSpacing = (-0.3).sp, textAlign = align)
@@ -783,4 +849,65 @@ private fun MaterialPauseDots(gap: com.rubengb.kalena.domain.model.LyricGap, dot
         litColor = lit ?: scheme.onSurface,
         motion = !com.rubengb.kalena.ui.theme.Sonora.visual.reduceMotion,
     )
+}
+
+/** How far ahead of the singing the whole lyrics go up to the next line (Apple Music, 17-dic). */
+private const val SCROLL_LEAD_MS = 500L
+
+/**
+ * The lines catching up one after another when the lyrics go to the next line (Apple Music, 17-dic).
+ * The list goes on Material 3 Expressive's spatial spring (0,8 / 380); each line below the one it
+ * goes to follows it [STAGGER_MS] later per line (up to 6), drawn behind by what it lags.
+ */
+private class LyricsCascade {
+    private class Jump(val px: Float, val anchor: Int, val atMs: Long)
+    private val jumps = ArrayList<Jump>()
+
+    fun add(px: Float, anchor: Int, atMs: Long) {
+        if (kotlin.math.abs(px) < 1f) return
+        jumps.removeAll { atMs - it.atMs > LAST_MS }
+        if (settleAt != 0L) { jumps.clear(); settleAt = 0L }
+        jumps += Jump(px, anchor, atMs)
+    }
+
+    private var settleAt = 0L
+
+    fun clear() { jumps.clear(); settleAt = 0L }
+
+    /** The finger takes the list: the lag left goes in [SETTLE_MS]. */
+    fun settle(nowMs: Long) { if (jumps.isNotEmpty() && nowMs > 0 && settleAt == 0L) settleAt = nowMs }
+
+    fun active(nowMs: Long): Boolean {
+        jumps.removeAll { nowMs - it.atMs > LAST_MS }
+        if (settleAt != 0L && nowMs - settleAt > SETTLE_MS) clear()
+        return jumps.isNotEmpty()
+    }
+
+    fun offset(index: Int, nowMs: Long): Float {
+        var y = 0f
+        for (j in jumps) {
+            val delay = (index - j.anchor).coerceIn(0, 6) * STAGGER_MS
+            val t = (nowMs - j.atMs - delay) / 1000f
+            // The list itself goes on the same spring ([left] of the jump's own time); a lower line
+            // lags behind it by what its delay leaves (never ahead: lines above go with the list).
+            val tList = (nowMs - j.atMs) / 1000f
+            val lagged = if (t <= 0f) 1f else left(t)
+            y += j.px * (lagged - left(tList))
+        }
+        return if (settleAt == 0L) y else y * (1f - (nowMs - settleAt) / SETTLE_MS.toFloat()).coerceIn(0f, 1f)
+    }
+
+    /** What is left of the way at [t] s on a spring of damping 0,8 and stiffness 380 (can go below 0). */
+    private fun left(t: Float): Float {
+        val w = kotlin.math.sqrt(380f)
+        val z = 0.8f
+        val wd = w * kotlin.math.sqrt(1 - z * z)
+        return kotlin.math.exp(-z * w * t) * (kotlin.math.cos(wd * t) + (z * w / wd) * kotlin.math.sin(wd * t))
+    }
+
+    private companion object {
+        const val STAGGER_MS = 40
+        const val LAST_MS = 1_400L
+        const val SETTLE_MS = 150L
+    }
 }

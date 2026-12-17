@@ -1,5 +1,10 @@
 package com.rubengb.kalena.ui.settings
 
+import com.rubengb.kalena.ui.material.riseIn
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.size
+import androidx.compose.ui.draw.clip
+import androidx.compose.foundation.background
 import androidx.compose.material.icons.rounded.Description
 import androidx.compose.material.icons.rounded.Info
 import androidx.compose.foundation.layout.Column
@@ -44,6 +49,15 @@ const val ABOUT_DESCRIPTION =
 @Composable
 fun CreditsSheet(onDismiss: () -> Unit) {
     com.rubengb.kalena.ui.components.KalenaSheet(onDismiss, com.rubengb.kalena.ui.components.SheetHeader.Plain(androidx.compose.material.icons.Icons.Rounded.Info, "Créditos")) {
+        if (Sonora.visual.material) {
+            // Material 3 Expressive (17-dic): each credit a block with its own symbol.
+            Column(Modifier.fillMaxWidth().padding(bottom = 16.dp), verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(3.dp)) {
+                MaterialCredit("person", "Autores", "RubenGB y JorgeLion", first = true, index = 0)
+                MaterialCredit("library_music", "Jellyfin", "El servidor multimedia libre donde vive tu música (jellyfin.org).", index = 1)
+                MaterialCredit("graphic_eq", "Shazam", "Reconoce las canciones en «Identificar canción». La huella de la grabación se calcula en el móvil como hacen SongRec y shazamio (licencia MIT); solo se envía esa huella.", last = true, index = 2)
+            }
+            return@KalenaSheet
+        }
         Column(Modifier.fillMaxWidth().padding(horizontal = 24.dp).padding(bottom = 32.dp)) {
             if (!com.rubengb.kalena.ui.components.LocalSheetTinted.current) SheetTitle("Créditos")
             Credit("Autores", "RubenGB y JorgeLion")
@@ -121,5 +135,27 @@ private fun Credit(title: String, text: String) {
     Column(Modifier.fillMaxWidth().padding(vertical = 8.dp)) {
         Text(title, style = MaterialTheme.typography.titleSmall, color = Sonora.colors.textPrimary)
         Text(text, style = MaterialTheme.typography.bodyMedium, color = Sonora.colors.textSecondary)
+    }
+}
+
+@Composable
+private fun MaterialCredit(icon: String, title: String, text: String, first: Boolean = false, last: Boolean = false, index: Int = 0) {
+    val scheme = MaterialTheme.colorScheme
+    val big = 24.dp
+    val small = 6.dp
+    androidx.compose.foundation.layout.Row(
+        // Material 3 Expressive: the blocks arrive one after another.
+        Modifier.riseIn(index).fillMaxWidth()
+            .clip(androidx.compose.foundation.shape.RoundedCornerShape(topStart = if (first) big else small, topEnd = if (first) big else small, bottomStart = if (last) big else small, bottomEnd = if (last) big else small))
+            .background(scheme.surfaceContainerHigh).padding(16.dp),
+    ) {
+        androidx.compose.foundation.layout.Box(Modifier.size(40.dp).clip(androidx.compose.foundation.shape.CircleShape).background(scheme.primaryContainer), contentAlignment = androidx.compose.ui.Alignment.Center) {
+            com.rubengb.kalena.ui.material.MSym(icon, tint = scheme.onPrimaryContainer)
+        }
+        Spacer(Modifier.width(16.dp))
+        Column(Modifier.weight(1f)) {
+            Text(title, style = MaterialTheme.typography.titleMedium, color = scheme.onSurface)
+            Text(text, style = MaterialTheme.typography.bodyMedium, color = scheme.onSurfaceVariant)
+        }
     }
 }

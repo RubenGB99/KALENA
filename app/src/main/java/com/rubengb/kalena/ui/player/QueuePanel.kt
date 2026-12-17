@@ -445,13 +445,21 @@ private fun QueueRow(
     lighter: Boolean = false,
 ) {
     var width by remember { mutableIntStateOf(0) }
-    val dismiss = rememberSwipeToDismissBoxState(
+    // 3.8.0: Material 1.5.0 asks confirmValueChange again on every frame while the row goes back
+    // (one swipe queued a song dozens of times, Rubén's video of 17-dic): removed once per swipe.
+    var removed by remember { androidx.compose.runtime.mutableStateOf(false) }
+    lateinit var dismiss: androidx.compose.material3.SwipeToDismissBoxState
+    dismiss = rememberSwipeToDismissBoxState(
         confirmValueChange = { value ->
-            if (value == SwipeToDismissBoxValue.EndToStart) onRemove?.invoke()
+            if (value == SwipeToDismissBoxValue.EndToStart && !removed) { removed = true; onRemove?.invoke() }
             false
         },
         positionalThreshold = { it * 0.4f },
     )
+    androidx.compose.runtime.LaunchedEffect(dismiss) {
+        androidx.compose.runtime.snapshotFlow { runCatching { abs(dismiss.requireOffset()) }.getOrDefault(0f) < 1f }
+            .collect { home -> if (home) removed = false }
+    }
     SwipeToDismissBox(
         state = dismiss,
         modifier = modifier.onSizeChanged { width = it.width },

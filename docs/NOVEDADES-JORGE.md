@@ -4,7 +4,27 @@ Resumen en lenguaje sencillo de lo que se cambia o añade en Kalena, para compar
 Se actualiza con cada versión: las nuevas se añaden arriba, en «Versiones nuevas», con el número de
 versión y lo que cambia, sin detalles técnicos.
 
+
 ## Versiones nuevas
+
+### 3.8.0 — Ventanas nuevas de Material (17-dic)
+- **Material (aspecto, Galaxy no cambia):** todas las ventanas y hojas que quedaban del Material de antes (editores,
+  temporizador, sincronizar y buscar letra, Fotos y logos de Apple, colaboraciones, emisoras, avisos de Ajustes,
+  Tipografía, Visualización…) tienen el estilo nuevo de Android 16 y se mueven como él. La etiqueta de calidad es una
+  píldora de color con sus logos. Sin nada sonando, Material va en verde musgo. Si quieres algo de esto en Galaxy, dilo.
+- **Los dos estilos:** deslizar una canción para ponerla en la cola la añadía muchas veces (y deslizar en la cola para
+  quitar una quitaba varias); ya va una vez por gesto.
+- **Los dos estilos:** se quita Gemini para traducir letras; se traduce con el traductor de Google, como ya se hacía
+  primero.
+
+### 3.7.5 — Letra como Apple Music (17-dic)
+- **Material:** la letra completa sube medio segundo antes de cada frase, las líneas suben una detrás de otra y lo
+  que no se canta se ve difuminado (nítido al moverla con el dedo). Es aspecto: Galaxy no cambia; si lo quieres
+  también en Galaxy, dilo.
+- **Material:** las pantallas sin portada propia (Inicio, Biblioteca, Buscar, Ajustes, Perfil) van del color de la
+  canción que suena, como el minirreproductor y la barra; sin nada sonando, el de Kalena. Galaxy no cambia.
+- **Letra (los dos estilos):** cuando el coro sigue cantando una frase por debajo de otras, ya no se queda a medio
+  rellenar. En Galaxy, una frase de en medio que ya acabó no se queda encendida.
 
 ### 3.6.95 — Colores de abajo (15-dic, noche)
 - Material: el minirreproductor y la barra de abajo van del color de la canción que suena (como el reproductor).

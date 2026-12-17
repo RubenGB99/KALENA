@@ -1014,14 +1014,14 @@ private fun SongTitle(state: PlayerUiState, song: Song, radio: Boolean) {
             val uuid = Radio.uuidOf(state.current?.id ?: "")
             val pinned = stations.any { it.uuid == uuid }
             val messenger = com.rubengb.kalena.ui.navigation.LocalMessenger.current
-            IconButton48("push_pin", "Tus emisoras", fill = pinned, tint = scheme.onSurfaceVariant) {
+            IconButton48("push_pin", "Tus emisoras", fill = pinned, checked = pinned, tint = scheme.onSurfaceVariant) {
                 val st = (stations + container.radio.kalena.value).firstOrNull { it.uuid == uuid } ?: return@IconButton48
                 if (pinned) { container.radio.remove(st.uuid); messenger.show("${st.shownName} quitada de tus emisoras") }
                 else { container.radio.add(st); messenger.show("${st.shownName} añadida a tus emisoras") }
             }
         } else if (com.rubengb.kalena.ui.theme.Sonora.visual.favorites && favButton) {
             // Favoritos off, or «Botón de favorito» off in Ajustes → Reproductor: no heart (as Galaxy).
-            IconButton48("favorite", if (fav) "Quitar de Me gusta" else "Me gusta", fill = fav, tint = if (fav) scheme.primary else scheme.onSurfaceVariant) { toggleFav(shown.id, fav) }
+            IconButton48("favorite", if (fav) "Quitar de Me gusta" else "Me gusta", fill = fav, checked = fav, tint = if (fav) scheme.primary else scheme.onSurfaceVariant) { toggleFav(shown.id, fav) }
         }
     }
     @Suppress("UNUSED_VARIABLE") val unused = density
@@ -1214,25 +1214,31 @@ internal fun QualityBadge(file: FileAudioInfo?, state: PlayerUiState, onClick: (
     val hiRes = !atmos && !r360 && AudioQualityFormatter.tagIsHiRes(file, state.delivery)
     val lossless = !atmos && !r360 && !hiRes && AudioQualityFormatter.tagChip(file, state.delivery) == null
     val label = when { atmos -> "Dolby Atmos"; r360 -> tag; hiRes -> tag; lossless -> "Lossless"; else -> tag }
+    // 3.8.0 (Rubén, 17-dic: «estilo Material pero manteniendo los logos»): a tonal pill of Material
+    // 3 Expressive, no outline, the logos and words in its colour, the words in Google Sans Flex
+    // (no fixed-width digits); pressed, it squeezes and its corners tighten.
+    val source = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
+    val press = pressAmount(source)
+    val ink = scheme.onSecondaryContainer
     Row(
-        Modifier.padding(top = 2.dp).height(26.dp).clip(RoundedCornerShape(8.dp)).border(1.dp, scheme.outlineVariant, RoundedCornerShape(8.dp))
-            .clickable(role = Role.Button, onClickLabel = "Calidad de audio", onClick = onClick).padding(start = if (atmos) 10.dp else 8.dp, end = 10.dp)
+        Modifier.padding(top = 2.dp).height(28.dp).squeeze(press, 0.94f).clip(RoundedCornerShape(14.dp - 6.dp * press)).background(scheme.secondaryContainer)
+            .clickable(interactionSource = source, indication = androidx.compose.material3.ripple(), role = Role.Button, onClickLabel = "Calidad de audio", onClick = onClick).padding(start = if (atmos) 12.dp else 9.dp, end = 12.dp)
             .semantics { contentDescription = "Calidad: " + (if (hiRes) "Hi-Res Audio, " else "") + label },
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(6.dp),
     ) {
         when {
             atmos -> androidx.compose.material3.Icon(
-                androidx.compose.ui.res.painterResource(com.rubengb.kalena.R.drawable.ic_dolby_atmos), contentDescription = null, tint = scheme.onSurface,
+                androidx.compose.ui.res.painterResource(com.rubengb.kalena.R.drawable.ic_dolby_atmos), contentDescription = null, tint = ink,
                 // Centred on its letters: the tail of the «y» hangs below them (as Galaxy's tag).
                 modifier = Modifier.offset(y = 12.dp * (124f / 537f) / 2).height(12.dp).width(12.dp * (3778f / 537f)),
             )
-            r360 -> androidx.compose.material3.Icon(androidx.compose.ui.res.painterResource(com.rubengb.kalena.R.drawable.ic_360_reality_audio), contentDescription = null, tint = scheme.onSurface, modifier = Modifier.size(16.dp))
-            hiRes -> androidx.compose.material3.Icon(androidx.compose.ui.res.painterResource(com.rubengb.kalena.R.drawable.ic_hires_audio), contentDescription = null, tint = scheme.onSurface, modifier = Modifier.size(16.dp))
-            lossless -> MSym("graphic_eq", size = 18.dp, tint = scheme.primary)
+            r360 -> androidx.compose.material3.Icon(androidx.compose.ui.res.painterResource(com.rubengb.kalena.R.drawable.ic_360_reality_audio), contentDescription = null, tint = ink, modifier = Modifier.size(16.dp))
+            hiRes -> androidx.compose.material3.Icon(androidx.compose.ui.res.painterResource(com.rubengb.kalena.R.drawable.ic_hires_audio), contentDescription = null, tint = ink, modifier = Modifier.size(16.dp))
+            lossless -> MSym("graphic_eq", size = 18.dp, tint = ink)
             else -> Unit
         }
-        if (!atmos) Text(label, style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight(500), letterSpacing = 0.2.sp, fontFeatureSettings = "tnum"), color = scheme.onSurfaceVariant, maxLines = 1)
+        if (!atmos) Text(label, style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight(600)), color = ink, maxLines = 1)
     }
 }
 

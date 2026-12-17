@@ -1,5 +1,8 @@
 package com.rubengb.kalena.ui.library
 
+import com.rubengb.kalena.ui.material.popIn
+import androidx.compose.ui.semantics.role
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.rounded.GridView
 import androidx.compose.foundation.background
 import com.rubengb.kalena.ui.theme.KalenaShapes
@@ -315,6 +318,10 @@ private fun GalaxyOverlayWide(
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun ViewOptionsSheet(section: ViewSection, config: ViewConfig, onChange: (ViewConfig) -> Unit, onDismiss: () -> Unit) {
+    if (Sonora.visual.material) {
+        MaterialViewOptionsSheet(section, config, onChange, onDismiss)
+        return
+    }
     val chipColors = FilterChipDefaults.filterChipColors(
         selectedContainerColor = Sonora.colors.accent.copy(alpha = 0.22f),
         selectedLabelColor = Sonora.colors.textPrimary,
@@ -392,6 +399,91 @@ fun ViewOptionsSheet(section: ViewSection, config: ViewConfig, onChange: (ViewCo
                 "Se guarda solo para ${section.label.lowercase()}.",
                 style = MaterialTheme.typography.bodySmall,
                 color = Sonora.colors.textTertiary,
+            )
+        }
+    }
+}
+
+/**
+ * Material 3 Expressive (Rubén, 17-dic, «feas y sosas… más intuitivas»; «animaciones con sentido y
+ * oficiales de Material 3»): Material's own toggle buttons, which change shape when chosen and
+ * under the finger; the columns and the spacing as connected button groups.
+ */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun MaterialViewOptionsSheet(section: ViewSection, config: ViewConfig, onChange: (ViewConfig) -> Unit, onDismiss: () -> Unit) {
+    val scheme = MaterialTheme.colorScheme
+    @Composable
+    fun Label(text: String) = Text(text, style = MaterialTheme.typography.labelLarge, color = scheme.primary, modifier = Modifier.padding(top = 18.dp, bottom = 8.dp, start = 4.dp))
+    @Composable
+    fun <T> Connected(options: List<T>, selected: T, label: (T) -> String, onPick: (T) -> Unit) {
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(androidx.compose.material3.ButtonGroupDefaults.ConnectedSpaceBetween)) {
+            options.forEachIndexed { i, o ->
+                androidx.compose.material3.ToggleButton(
+                    checked = o == selected,
+                    onCheckedChange = { onPick(o) },
+                    shapes = when (i) {
+                        0 -> androidx.compose.material3.ButtonGroupDefaults.connectedLeadingButtonShapes()
+                        options.lastIndex -> androidx.compose.material3.ButtonGroupDefaults.connectedTrailingButtonShapes()
+                        else -> androidx.compose.material3.ButtonGroupDefaults.connectedMiddleButtonShapes()
+                    },
+                    // A longer word («Auto», «Compacto») gets the room it needs.
+                    modifier = Modifier.weight(if (label(o).length > 2) 1.8f else 1f).semantics { role = androidx.compose.ui.semantics.Role.RadioButton },
+                    contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 8.dp),
+                ) { Text(label(o), maxLines = 1, softWrap = false) }
+            }
+        }
+    }
+    com.rubengb.kalena.ui.material.MaterialSheet(onDismiss) { _ ->
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Box(Modifier.popIn().size(52.dp).clip(com.rubengb.kalena.ui.material.CookieShape).background(scheme.primaryContainer), contentAlignment = Alignment.Center) {
+                com.rubengb.kalena.ui.material.MSym("grid_view", tint = scheme.onPrimaryContainer)
+            }
+            Spacer(Modifier.width(14.dp))
+            Column {
+                Text("Visualización", style = MaterialTheme.typography.headlineSmall, color = scheme.onSurface)
+                Text(section.label, style = MaterialTheme.typography.bodyMedium, color = scheme.onSurfaceVariant)
+            }
+        }
+        Column(Modifier.verticalScroll(androidx.compose.foundation.rememberScrollState())) {
+            Label("Modo")
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                section.modes.forEach { mode ->
+                    androidx.compose.material3.ToggleButton(
+                        checked = config.mode == mode,
+                        onCheckedChange = { onChange(section.sanitize(config.copy(mode = mode))) },
+                        modifier = Modifier.semantics { role = androidx.compose.ui.semantics.Role.RadioButton },
+                    ) { Text(mode.label) }
+                }
+            }
+            if (section == ViewSection.PLAYLISTS) {
+                val store = com.rubengb.kalena.ui.navigation.LocalAppContainer.current.playlistOrder
+                val order by store.order.collectAsState()
+                Label("Orden")
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    com.rubengb.kalena.data.repository.PlaylistSort.entries.forEach { sort ->
+                        androidx.compose.material3.ToggleButton(
+                            checked = order.sort == sort, onCheckedChange = { store.setSort(sort) },
+                            modifier = Modifier.semantics { role = androidx.compose.ui.semantics.Role.RadioButton },
+                        ) { Text(sort.label) }
+                    }
+                }
+                com.rubengb.kalena.ui.material.GrowIn(order.sort == com.rubengb.kalena.data.repository.PlaylistSort.CUSTOM) {
+                    com.rubengb.kalena.ui.material.MaterialDialogNote("Mantén pulsada una playlist y arrástrala a su sitio. Las nuevas se colocan al final.", Modifier.padding(top = 8.dp))
+                }
+            }
+            com.rubengb.kalena.ui.material.GrowIn(config.mode.isGrid) {
+                Column {
+                    Label("Columnas")
+                    Connected((0..config.mode.maxColumns).toList(), config.columns, { if (it == 0) "Auto" else it.toString() }) { n -> onChange(config.copy(columns = n)) }
+                    Label("Espaciado")
+                    Connected(GridSpacing.entries, config.spacing, { it.label }) { sp -> onChange(config.copy(spacing = sp)) }
+                }
+            }
+            Text(
+                "Se guarda solo para ${section.label.lowercase()}.",
+                style = MaterialTheme.typography.bodySmall, color = scheme.onSurfaceVariant,
+                modifier = Modifier.padding(top = 16.dp, bottom = 16.dp, start = 4.dp),
             )
         }
     }

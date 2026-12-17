@@ -106,9 +106,12 @@ fun SonoraRoot(
         val fixed = when {
             wallpaper -> remember(context, materialDark) { if (materialDark) androidx.compose.material3.dynamicDarkColorScheme(context) else androidx.compose.material3.dynamicLightColorScheme(context) }
             else -> {
-                val seed = (if (palette == AccentPalette.CUSTOM) settings.customColors else if (palette == AccentPalette.ARTWORK) AccentPalette.KALENA.colors else palette.colors).firstOrNull()
-                    ?: AccentPalette.KALENA.colors.first()
-                remember(seed, materialDark) { com.rubengb.kalena.ui.material.CoverScheme.colorScheme(seed.toInt(), dark = materialDark) }
+                // Rubén, 17-dic: «el cian no puede ser el color cuando no suena nada, quiero que sea verde
+                // oscurillo» → «Verde musgo»: with «Según la portada» and nothing playing, moss green.
+                val seed = if (palette == AccentPalette.ARTWORK) MATERIAL_IDLE_SEED
+                    else (if (palette == AccentPalette.CUSTOM) settings.customColors else palette.colors).firstOrNull()?.toInt()
+                    ?: AccentPalette.KALENA.colors.first().toInt()
+                remember(seed, materialDark) { com.rubengb.kalena.ui.material.CoverScheme.colorScheme(seed, dark = materialDark) }
             }
         }
         // Changing the palette fades to it, as before (rememberCoverColorScheme with a fixed scheme).
@@ -123,7 +126,12 @@ fun SonoraRoot(
     // «Negro (AMOLED)» (Rubén, 14-dic): the background black; the player keeps the one before (WithoutBlack).
     val materialBlack = material && settings.theme == com.rubengb.kalena.data.settings.ThemeMode.BLACK
     // Remembered: a new object on every recomposition rebuilt the whole app (MaterialTheme's colours are static).
-    val materialScheme = remember(schemeBeforeBlack, materialBlack) { schemeBeforeBlack?.amoled(materialBlack) }
+    // Rubén, 17-dic («¿por qué Material siempre está en color cian?» → «colores de la canción que
+    // suena»): with «Según la portada», the screens with no picture of their own (Inicio, Biblioteca,
+    // Buscar, Ajustes, Perfil) take the colours of what plays, as the mini-player and the bottom bar;
+    // with nothing playing, the palette's. A palette chosen in Ajustes keeps its colour.
+    val appScheme = if (material && settings.materialPalette == AccentPalette.ARTWORK) playingScheme else schemeBeforeBlack
+    val materialScheme = remember(appScheme, materialBlack) { appScheme?.amoled(materialBlack) }
     val materialFamily = remember(settings.materialFont, importedFonts) {
         settings.materialFont?.let { fontFamilyFor(it, importedFonts) } ?: com.rubengb.kalena.ui.material.GoogleSansFlex
     }
@@ -296,3 +304,6 @@ private fun CoverReader(container: com.rubengb.kalena.di.AppContainer, onCover: 
     val art = playing.current?.artwork
     androidx.compose.runtime.SideEffect { onCover(art) }
 }
+
+/** Material with «Según la portada» and nothing playing: moss green (Rubén, 17-dic, «Verde musgo»). */
+internal const val MATERIAL_IDLE_SEED: Int = 0xFF4A6B2A.toInt()

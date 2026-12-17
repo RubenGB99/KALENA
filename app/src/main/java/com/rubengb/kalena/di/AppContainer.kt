@@ -177,10 +177,9 @@ class AppContainer(private val app: Application) {
     val lyricsOffsets = com.rubengb.kalena.data.repository.LyricsOffsets(api, sessionManager, app.getSharedPreferences("lyrics_offsets", android.content.Context.MODE_PRIVATE), appScope)
     /** «Mejorar todas las letras» (3.1.3). */
     val lyricsUpgrade by lazy { com.rubengb.kalena.data.lyrics.LyricsUpgrade(File(app.filesDir, "lyrics-upgrade"), json, library::songsByPlays, lyrics::upgrade, internetAsked = { lyrics.internetAsked.get() }) }
-    /** «Traducir letras»: the person's free Gemini key, encrypted on this device only. */
-    val geminiKey by lazy { com.rubengb.kalena.data.lyrics.GeminiKeyStore(app, KeystoreCipher(alias = "kalena_gemini_key")) }
+    /** «Traducir letras»: Google Translate (Gemini went in 3.8.0, Rubén, 17-dic). */
     val translator by lazy {
-        com.rubengb.kalena.data.lyrics.LyricsTranslator(bareClient, json, geminiKey, api, sessionManager, File(app.filesDir, "lyrics-translations"), appScope)
+        com.rubengb.kalena.data.lyrics.LyricsTranslator(bareClient, json, api, sessionManager, File(app.filesDir, "lyrics-translations"), appScope)
     }
     /** Artist and album pages as Apple Music shows them (logo, header picture, colours). */
     /** The cover of what a station says is on (Radio's card in Material and Galaxy). */
@@ -415,6 +414,11 @@ class AppContainer(private val app: Application) {
         val customArtists = File(app.filesDir, "custom_artist_photos.txt")
         com.rubengb.kalena.data.edit.CustomArtistPhotos.ids =
             runCatching { customArtists.takeIf { it.exists() }?.readLines()?.filter { it.isNotBlank() }?.toSet() }.getOrNull().orEmpty()
+        // Gemini went in 3.8.0 (Rubén, 17-dic): a key saved before is wiped from the device.
+        appScope.launch(Dispatchers.IO) {
+            runCatching { File(app.filesDir, "datastore/gemini.preferences_pb").delete() }
+            runCatching { java.security.KeyStore.getInstance("AndroidKeyStore").apply { load(null) }.takeIf { it.containsAlias("kalena_gemini_key") }?.deleteEntry("kalena_gemini_key") }
+        }
         com.rubengb.kalena.offline.OfflineArtwork.init(File(app.filesDir, "offline/artwork"))
         com.rubengb.kalena.ui.library.LibraryOrderStore.init(app)
         // «Quitar imágenes de Apple Music» (3.6.9): what this device knows at once, then the user's other devices'.

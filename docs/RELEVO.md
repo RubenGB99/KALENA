@@ -1,5 +1,13 @@
 # Relevo — dónde se quedó el trabajo (17-dic)
 
+## ★ AHORA (17-dic, tarde) — 3.8.0 sin publicar, rama `leo/v380`, PR #415 (lleva la 3.7.5, PR #414)
+- Todas las ventanas y hojas de Material en Material 3 Expressive con su movimiento, botones de icono
+  oficiales, etiqueta de calidad nueva, verde musgo, Gemini fuera y el arreglo de deslizar a la cola.
+- Comprobado en la sesión: pruebas de funcionamiento, auditorías de móvil y tablet y todas las capturas;
+  revisión independiente hecha y arreglada. Comprobación completa lanzada: run 50121132509.
+- `CardCoverSplitShots` falla solo con `-Pphoto` (también en 3.7.0); sin foto pasa.
+- Siguiente: si la completa pasa, pedir a Rubén el OK para publicar; al publicar, cerrar el PR #414.
+
 ## ★ AHORA (17-dic, madrugada) — 3.7.0 sin publicar, rama `leo/v370` (lleva la 3.6.96)
 - Hecho con Rubén: Material 3 Expressive entero (piezas, menús por bloques, botones unidos, retoques),
   todo el movimiento de Material con los muelles de Google (también atrás con flecha y título del
@@ -13,7 +21,7 @@
 - Después (17-dic): gesto de atrás de Android en el reproductor de Material y tarjeta de letra con dos frases sin
   encoger. Revisión independiente hecha y arreglada; Galaxy antes/después igual (294 capturas, solo la hora);
   comprobación **completa pasada** (run 49954619108, commit eb63b228). **PR #412** (lleva la 3.6.96, PR #411).
-- **Publicada el 17-dic** con el OK de Rubén (PR #412, run 50016722025). Pendiente: la grabación de «Golden» de Rubén (¿letra tarde?).
+- **Publicada el 17-dic** con el OK de Rubén (PR #412, run 50016722025). Lo de la letra tarde era la letra de «La Falda» (con «Treat People With Kindness» va a tiempo). Siguiente: 3.7.5 (rama `leo/v371`, PR #414).
 
 ## ★ LEER PRIMERO — para Leo y para el hermano de Rubén (15-dic, tarde)
 

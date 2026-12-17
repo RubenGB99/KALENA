@@ -1,5 +1,11 @@
 package com.rubengb.kalena.ui.player
 
+import com.rubengb.kalena.ui.material.popIn
+import com.rubengb.kalena.ui.material.riseIn
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.size
+import androidx.compose.ui.draw.clip
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -35,13 +41,13 @@ import com.rubengb.kalena.ui.theme.Sonora
  * with a USB DAC). The file's full technical data is in the song's page. Nothing is estimated.
  */
 @Composable
-fun QualitySheet(song: Song, onDismiss: () -> Unit) {
+fun QualitySheet(song: Song, onDismiss: () -> Unit, /** As if Jellyfin had sent it (the tests). */ shown: FileAudioInfo? = null) {
     val container = LocalAppContainer.current
     val diagnostics by container.playerState.diagnostics.collectAsStateWithLifecycle()
     var loaded by remember(song.id) { mutableStateOf<FileAudioInfo?>(null) }
     var fileLoaded by remember(song.id) { mutableStateOf(false) }
     LaunchedEffect(song.id) {
-        loaded = try {
+        loaded = shown ?: try {
             container.library.fileInfo(song.id)
         } catch (e: Exception) {
             if (e is kotlinx.coroutines.CancellationException) throw e
@@ -61,37 +67,75 @@ fun QualitySheet(song: Song, onDismiss: () -> Unit) {
         val scheme = MaterialTheme.colorScheme
         val playerState by container.player.state.collectAsStateWithLifecycle()
         com.rubengb.kalena.ui.material.MaterialSheet(onDismiss) { _ ->
-            Text("Calidad de audio", style = MaterialTheme.typography.headlineSmall, color = scheme.onSurface)
-            Text(song.title, style = MaterialTheme.typography.bodyMedium, color = scheme.onSurfaceVariant, modifier = Modifier.padding(top = 4.dp, bottom = 12.dp))
+            // Material 3 Expressive (Rubén, 17-dic, «feas y sosas… más bonita visualmente»): a shaped
+            // picture by the title, each fact in its own block with its icon, and a card when Jellyfin
+            // says nothing.
+            androidx.compose.foundation.layout.Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                androidx.compose.foundation.layout.Box(
+                    Modifier.popIn().size(52.dp).clip(com.rubengb.kalena.ui.material.CookieShape).background(scheme.primaryContainer),
+                    contentAlignment = androidx.compose.ui.Alignment.Center,
+                ) { com.rubengb.kalena.ui.material.MSym("high_quality", tint = scheme.onPrimaryContainer) }
+                Spacer(Modifier.width(14.dp))
+                Column(Modifier.weight(1f)) {
+                    Text("Calidad de audio", style = MaterialTheme.typography.headlineSmall, color = scheme.onSurface)
+                    Text(song.title, style = MaterialTheme.typography.bodyMedium, color = scheme.onSurfaceVariant, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+                }
+            }
+            Spacer(Modifier.height(16.dp))
             com.rubengb.kalena.ui.material.QualityBadge(file, playerState) {}
             val f = file
+            // (label, value, icon)
             val rows = buildList {
                 if (f != null) {
-                    add("Códec" to (AudioQualityFormatter.codecName(f.codec, f.container) ?: unknown))
-                    f.sampleRate?.let { add("Frecuencia de muestreo" to AudioQualityFormatter.formatSampleRate(it)) }
-                    f.bitDepth?.let { add("Profundidad de bits" to "$it bits") }
-                    f.bitrate?.let { add("Bitrate" to AudioQualityFormatter.formatBitrate(it)) }
-                    AudioQualityFormatter.channelsLabel(f.channels, null)?.let { add("Canales" to it) }
+                    add(Triple("Códec", AudioQualityFormatter.codecName(f.codec, f.container) ?: unknown, "audiotrack"))
+                    f.sampleRate?.let { add(Triple("Frecuencia de muestreo", AudioQualityFormatter.formatSampleRate(it), "graphic_eq")) }
+                    f.bitDepth?.let { add(Triple("Profundidad de bits", "$it bits", "bar_chart")) }
+                    f.bitrate?.let { add(Triple("Bitrate", AudioQualityFormatter.formatBitrate(it), "speed")) }
+                    AudioQualityFormatter.channelsLabel(f.channels, null)?.let { add(Triple("Canales", it, "speaker")) }
                     when (f.spatial) {
-                        SpatialFormat.DOLBY_ATMOS -> add("Formato inmersivo" to "Dolby Atmos")
-                        SpatialFormat.DTS_X -> add("Formato inmersivo" to "DTS:X")
-                        SpatialFormat.REALITY_360 -> add("Formato inmersivo" to "360 Reality Audio")
+                        SpatialFormat.DOLBY_ATMOS -> add(Triple("Formato inmersivo", "Dolby Atmos", "spatial_audio"))
+                        SpatialFormat.DTS_X -> add(Triple("Formato inmersivo", "DTS:X", "spatial_audio"))
+                        SpatialFormat.REALITY_360 -> add(Triple("Formato inmersivo", "360 Reality Audio", "spatial_audio"))
                         SpatialFormat.NONE -> Unit
                     }
                     // Jorge's Housewife (3.6.51): the file brings more than one sound; this device plays one.
-                    if (f.audioStreams > 1) add("Pistas de audio" to "${f.audioStreams} en el archivo (suena la que este aparato puede reproducir)")
+                    if (f.audioStreams > 1) add(Triple("Pistas de audio", "${f.audioStreams} en el archivo (suena la que este aparato puede reproducir)", "album"))
                 }
             }
-            Column(Modifier.padding(top = 12.dp)) {
+            Column(Modifier.padding(top = 12.dp), verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(2.dp)) {
                 when {
-                    rows.isNotEmpty() -> com.rubengb.kalena.ui.material.MaterialSettingsGroup {
-                        rows.forEachIndexed { i, (k, v) ->
-                            if (i > 0) com.rubengb.kalena.ui.material.MaterialRowDivider()
-                            com.rubengb.kalena.ui.material.MaterialSettingRow(k, v, end = null)
+                    rows.isNotEmpty() -> rows.forEachIndexed { i, (k, v, icon) ->
+                        val big = 24.dp
+                        val small = 6.dp
+                        val first = i == 0
+                        val last = i == rows.lastIndex
+                        androidx.compose.foundation.layout.Row(
+                            Modifier.riseIn(i).fillMaxWidth()
+                                .clip(androidx.compose.foundation.shape.RoundedCornerShape(topStart = if (first) big else small, topEnd = if (first) big else small, bottomStart = if (last) big else small, bottomEnd = if (last) big else small))
+                                .background(scheme.surfaceContainerHigh).padding(horizontal = 16.dp, vertical = 12.dp),
+                            verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
+                        ) {
+                            androidx.compose.foundation.layout.Box(Modifier.size(40.dp).clip(androidx.compose.foundation.shape.CircleShape).background(scheme.primaryContainer), contentAlignment = androidx.compose.ui.Alignment.Center) {
+                                com.rubengb.kalena.ui.material.MSym(icon, tint = scheme.onPrimaryContainer)
+                            }
+                            Spacer(Modifier.width(16.dp))
+                            Column(Modifier.weight(1f)) {
+                                Text(k, style = MaterialTheme.typography.bodySmall, color = scheme.onSurfaceVariant)
+                                Text(v, style = MaterialTheme.typography.titleMedium, color = scheme.onSurface)
+                            }
                         }
                     }
-                    fileLoaded -> Text("Jellyfin no ha proporcionado información técnica de este archivo.", style = MaterialTheme.typography.bodyMedium, color = scheme.onSurfaceVariant)
-                    else -> Text("Cargando…", style = MaterialTheme.typography.bodyMedium, color = scheme.onSurfaceVariant)
+                    else -> androidx.compose.foundation.layout.Row(
+                        Modifier.fillMaxWidth().clip(androidx.compose.foundation.shape.RoundedCornerShape(24.dp)).background(scheme.surfaceContainerHigh).padding(16.dp),
+                        verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
+                    ) {
+                        com.rubengb.kalena.ui.material.MSym("info", tint = scheme.onSurfaceVariant)
+                        Spacer(Modifier.width(12.dp))
+                        Text(
+                            if (fileLoaded) "Jellyfin no ha dado los datos técnicos de este archivo." else "Cargando…",
+                            style = MaterialTheme.typography.bodyMedium, color = scheme.onSurfaceVariant,
+                        )
+                    }
                 }
             }
         }

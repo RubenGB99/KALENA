@@ -91,6 +91,8 @@ fun LyricsEditDialog(song: Song, onDismiss: () -> Unit, /** As if loaded (pictur
     var searching by remember { mutableStateOf(false) }
     var tapSync by remember { mutableStateOf(false) }
     var added by remember { mutableStateOf<Int?>(null) }
+    // Material (17-dic): the line whose actions are open under it.
+    var selected by remember { mutableStateOf<Int?>(null) }
 
     LaunchedEffect(song.id) {
         if (shown != null) { original = shown; lines.addAll(EditLine.flatten(shown.lines)); return@LaunchedEffect }
@@ -135,7 +137,7 @@ fun LyricsEditDialog(song: Song, onDismiss: () -> Unit, /** As if loaded (pictur
     val changed = replaced != null || (original != null && EditLine.fold(lines) != original!!.lines)
     val timed = base?.sync?.let { it != com.rubengb.kalena.domain.model.LyricsSync.NONE } == true
     /** New lyrics in the editor (from a tool): shown at once, saved with «Guardar». */
-    val use: (Lyrics) -> Unit = { l -> replaced = l; lines.clear(); lines.addAll(EditLine.flatten(l.lines)); loadError = null }
+    val use: (Lyrics) -> Unit = { l -> replaced = l; lines.clear(); lines.addAll(EditLine.flatten(l.lines)); loadError = null; selected = null }
     val close = { if (changed && !saving) leaving = true else onDismiss() }
 
     Dialog(onDismissRequest = close, properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
@@ -167,19 +169,38 @@ fun LyricsEditDialog(song: Song, onDismiss: () -> Unit, /** As if loaded (pictur
                         }
                     }
                 }
+                val onPaste = {
+                    val copied = context.getSystemService(android.content.ClipboardManager::class.java)?.primaryClip?.takeIf { it.itemCount > 0 }?.getItemAt(0)?.coerceToText(context)?.toString().orEmpty()
+                    if (copied.isBlank()) messenger.show("No hay ninguna letra copiada") else textDialog = "Pegar la letra" to copied
+                }
+                val onWrite = { textDialog = "Escribir la letra" to (base?.takeIf { lines.isNotEmpty() }?.let { LrcWriter.write(it.copy(lines = EditLine.fold(lines))) }.orEmpty()) }
+                val onSync: (() -> Unit)? = if (lines.any { it.line.text.isNotBlank() }) ({ tapSync = true }) else null
+                val toolsEnabled = !saving && (base != null || loadError != null)
+                if (Sonora.visual.material) {
+                    MaterialLyricsEditorBody(
+                        songTitle = listOfNotNull(song.title, song.artists.firstOrNull()?.name?.takeIf { it.isNotBlank() }).joinToString(" · "),
+                        lines = lines, timed = timed, loadError = loadError, loading = base == null && loadError == null,
+                        selected = selected, onSelect = { selected = it }, onBack = close,
+                        changed = changed, saving = saving, saveEnabled = changed && !saving && lines.any { it.line.text.isNotBlank() }, onSave = save,
+                        onEdit = { editing = it },
+                        onAddBelow = { i -> added = EditLine.insertAfter(lines, i, timed); editing = added; selected = null },
+                        canCoro = { EditLine.canBeCoro(lines, it) },
+                        onCoro = { EditLine.toggleCoro(lines, it) },
+                        onDelete = { i -> lines.removeAt(i); EditLine.normalize(lines); selected = null },
+                        toolsEnabled = toolsEnabled, onPaste = onPaste, onWrite = onWrite, onSearch = { searching = true }, onSync = onSync,
+                        onFile = { pickFile.launch(arrayOf("*/*")) },
+                    )
+                } else {
                 EditorHeader("Editar letra", song.title, onBack = close, saveEnabled = changed && !saving && lines.any { it.line.text.isNotBlank() }, saving = saving, onSave = save, saveTag = "lyrics_editor_save")
                 LyricsToolRow(
-                    onPaste = {
-                        val copied = context.getSystemService(android.content.ClipboardManager::class.java)?.primaryClip?.takeIf { it.itemCount > 0 }?.getItemAt(0)?.coerceToText(context)?.toString().orEmpty()
-                        if (copied.isBlank()) messenger.show("No hay ninguna letra copiada") else textDialog = "Pegar la letra" to copied
-                    },
-                    onWrite = { textDialog = "Escribir la letra" to (base?.takeIf { lines.isNotEmpty() }?.let { LrcWriter.write(it.copy(lines = EditLine.fold(lines))) }.orEmpty()) },
+                    onPaste = onPaste,
+                    onWrite = onWrite,
                     onSearch = { searching = true },
-                    onSync = if (lines.any { it.line.text.isNotBlank() }) ({ tapSync = true }) else null,
+                    onSync = onSync,
                     // Any type: Android rarely knows .lrc files by their type.
                     onFile = { pickFile.launch(arrayOf("*/*")) },
                     // Not while the song's lyrics load: they would land after the new ones.
-                    enabled = !saving && (base != null || loadError != null),
+                    enabled = toolsEnabled,
                 )
                 when {
                     loadError != null -> Message(loadError!!)
@@ -236,6 +257,7 @@ fun LyricsEditDialog(song: Song, onDismiss: () -> Unit, /** As if loaded (pictur
                         }
                     }
                 }
+                }
             }
 
             editing?.let { index ->
@@ -243,20 +265,28 @@ fun LyricsEditDialog(song: Song, onDismiss: () -> Unit, /** As if loaded (pictur
                 val dropAdded = { if (added == index && lines.getOrNull(index)?.line?.text.isNullOrBlank()) lines.removeAt(index); added = null; editing = null }
                 AlertDialog(
                     onDismissRequest = dropAdded,
+                    icon = if (Sonora.visual.material) { { com.rubengb.kalena.ui.material.MaterialDialogIcon(if (added == index) "add" else "edit") } } else null,
                     title = { com.rubengb.kalena.ui.theme.FrostedBackdrop(); Text(if (added == index) "Nueva línea" else "Corregir la línea") },
-                    text = {
+                    text = if (Sonora.visual.material) {
+                        {
+                            // Material 3 Expressive (Rubén, 17-dic): a soft block without a line round it.
+                            com.rubengb.kalena.ui.material.MaterialDialogField(text, { text = it.replace('\n', ' ') }, Modifier.testTag("lyrics_editor_line"), singleLine = false)
+                        }
+                    } else { {
                         OutlinedTextField(
                             value = text,
                             onValueChange = { text = it.replace('\n', ' ') },
                             colors = fieldColors(),
                             modifier = Modifier.fillMaxWidth().testTag("lyrics_editor_line"),
                         )
-                    },
+                    } },
                     confirmButton = {
-                        TextButton(onClick = {
+                        val accept = {
                             lines.getOrNull(index)?.let { lines[index] = it.copy(line = LrcWriter.retext(it.line, text)) }
                             if (text.isBlank()) dropAdded() else { added = null; editing = null }
-                        }) { Text("Aceptar") }
+                        }
+                        if (Sonora.visual.material) com.rubengb.kalena.ui.material.MaterialDialogButton("Aceptar", accept)
+                        else TextButton(onClick = accept) { Text("Aceptar") }
                     },
                     dismissButton = { TextButton(onClick = dropAdded) { Text("Cancelar") } },
                 )
@@ -271,13 +301,7 @@ fun LyricsEditDialog(song: Song, onDismiss: () -> Unit, /** As if loaded (pictur
                 TapSyncDialog(song, sung, onDismiss = { tapSync = false }, onDone = { use(tappedLyrics(it)); tapSync = false; messenger.show("Listo: revisa la letra y pulsa Guardar") })
             }
             if (leaving) {
-                AlertDialog(
-                    onDismissRequest = { leaving = false },
-                    title = { com.rubengb.kalena.ui.theme.FrostedBackdrop(); Text("¿Salir sin guardar?") },
-                    text = { Text("Los cambios que has hecho en la letra no se guardarán.") },
-                    confirmButton = { TextButton(onClick = { leaving = false; onDismiss() }) { Text("Salir", color = Sonora.colors.danger) } },
-                    dismissButton = { TextButton(onClick = { leaving = false }) { Text("Seguir editando") } },
-                )
+                LeaveWithoutSaving("Los cambios que has hecho en la letra no se guardarán.", onLeave = { leaving = false; onDismiss() }, onStay = { leaving = false })
             }
         }
     }

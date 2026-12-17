@@ -392,7 +392,8 @@ fun CreatePlaylistDialog(onDismiss: () -> Unit, onCreate: (String) -> Unit, init
         com.rubengb.kalena.ui.material.MaterialDialog(
             icon = "playlist_add", title = title, text = null, confirm = "Guardar",
             onConfirm = { if (name.isNotBlank()) onCreate(name) }, onDismiss = onDismiss,
-            body = { OutlinedTextField(value = name, onValueChange = { name = it }, singleLine = true, label = { Text("Nombre") }, shape = RoundedCornerShape(12.dp), modifier = Modifier.fillMaxWidth()) },
+            // 3.8.0: a soft block, as the other windows' fields.
+            body = { com.rubengb.kalena.ui.material.MaterialDialogField(name, { name = it }, label = "Nombre") },
         )
         return
     }

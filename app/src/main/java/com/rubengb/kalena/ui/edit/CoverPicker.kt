@@ -1,5 +1,10 @@
 package com.rubengb.kalena.ui.edit
 
+import com.rubengb.kalena.ui.material.popIn
+import com.rubengb.kalena.ui.material.squeeze
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.clickable
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
@@ -60,13 +65,59 @@ internal fun CoverPicker(
         }
     }
     big?.let { (uri, info) ->
+        val material = com.rubengb.kalena.ui.theme.Sonora.visual.material
         androidx.compose.material3.AlertDialog(
             onDismissRequest = { big = null },
+            icon = if (material) { { com.rubengb.kalena.ui.material.MaterialDialogIcon("warning") } } else null,
             title = { com.rubengb.kalena.ui.theme.FrostedBackdrop(); Text("La imagen es muy grande") },
-            text = { Text("Pesa ${info.megabytes} MB y se sube tal cual para que siga animada. ¿Subirla igualmente?") },
-            confirmButton = { TextButton(onClick = { big = null; onPick(uri) }) { Text("Subir") } },
+            text = {
+                // Material 3 Expressive (Rubén, 17-dic): the picture itself, so it is seen before it goes up.
+                if (material) androidx.compose.foundation.layout.Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    coil3.compose.AsyncImage(
+                        model = uri, contentDescription = "La imagen elegida", contentScale = ContentScale.Crop,
+                        modifier = Modifier.popIn(turn = false).size(148.dp).clip(RoundedCornerShape(24.dp)),
+                    )
+                    Text("Pesa ${info.megabytes} MB y se sube tal cual para que siga animada. ¿Subirla igualmente?", modifier = Modifier.padding(top = 14.dp))
+                } else Text("Pesa ${info.megabytes} MB y se sube tal cual para que siga animada. ¿Subirla igualmente?")
+            },
+            confirmButton = {
+                if (material) com.rubengb.kalena.ui.material.MaterialDialogButton("Subir", { big = null; onPick(uri) })
+                else TextButton(onClick = { big = null; onPick(uri) }) { Text("Subir") }
+            },
             dismissButton = { TextButton(onClick = { big = null }) { Text("Elegir otra") } },
         )
+    }
+    if (com.rubengb.kalena.ui.theme.Sonora.visual.material) {
+        // Material 3 Expressive (17-dic): the cover big in the middle with a round button on its corner
+        // to change it, and what it is under it.
+        val scheme = androidx.compose.material3.MaterialTheme.colorScheme
+        Column(Modifier.fillMaxWidth().padding(top = 4.dp, bottom = 16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+            androidx.compose.foundation.layout.Box {
+                // Pressed (the cover or its button), the cover squeezes and rounds up; a new one fades in.
+                val coverSource = androidx.compose.runtime.remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
+                val buttonSource = androidx.compose.runtime.remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
+                val press = maxOf(com.rubengb.kalena.ui.material.pressAmount(coverSource), com.rubengb.kalena.ui.material.pressAmount(buttonSource))
+                val shape = RoundedCornerShape(32.dp + 16.dp * press)
+                val modifier = Modifier.size(208.dp).squeeze(press, 0.95f).clip(shape)
+                    .clickable(interactionSource = coverSource, indication = androidx.compose.material3.ripple(), role = androidx.compose.ui.semantics.Role.Button, onClickLabel = "Cambiar portada") { pick.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }
+                androidx.compose.animation.Crossfade(picked, animationSpec = com.rubengb.kalena.ui.theme.Expressive.slowEffects(), label = "newCover") { now ->
+                    if (now != null) coil3.compose.AsyncImage(model = now, contentDescription = "Portada nueva", contentScale = ContentScale.Crop, modifier = modifier)
+                    else Artwork(current, contentDescription = "Portada", modifier = modifier, size = ArtSize.LARGE, shape = shape)
+                }
+                androidx.compose.material3.Surface(
+                    shape = androidx.compose.foundation.shape.CircleShape, color = scheme.primary, shadowElevation = 4.dp,
+                    modifier = Modifier.align(Alignment.BottomEnd).offset(x = 8.dp, y = 8.dp).size(56.dp).squeeze(com.rubengb.kalena.ui.material.pressAmount(buttonSource), 0.88f)
+                        .clickable(interactionSource = buttonSource, indication = androidx.compose.material3.ripple(), role = androidx.compose.ui.semantics.Role.Button, onClickLabel = if (picked != null) "Elegir otra" else "Cambiar portada") { pick.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) },
+                ) {
+                    androidx.compose.foundation.layout.Box(contentAlignment = Alignment.Center) {
+                        Icon(Icons.Rounded.Image, contentDescription = null, tint = scheme.onPrimary)
+                    }
+                }
+            }
+            Spacer(Modifier.height(12.dp))
+            Column(horizontalAlignment = Alignment.CenterHorizontally) { footer() }
+        }
+        return
     }
     Row(Modifier.fillMaxWidth().padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
         if (picked != null) {

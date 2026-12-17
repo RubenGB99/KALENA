@@ -1,5 +1,6 @@
 package com.rubengb.kalena.ui.edit
 
+import com.rubengb.kalena.ui.material.riseIn
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -23,6 +24,8 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Info
+import androidx.compose.ui.draw.clip
 import androidx.compose.material.icons.rounded.Restore
 import androidx.compose.material3.AlertDialog
 import com.rubengb.kalena.ui.components.Button
@@ -172,6 +175,7 @@ fun SongEditDialog(song: Song, onDismiss: () -> Unit, /** As if loaded (pictures
                     }
                 }
             }
+            MaterialSaveButton(visible = changed || saving, enabled = changed && !saving, saving = saving, onClick = { confirming = true }, tag = "song_editor_save")
 
             if (confirming) {
                 ConfirmChanges(
@@ -217,13 +221,7 @@ fun SongEditDialog(song: Song, onDismiss: () -> Unit, /** As if loaded (pictures
                 )
             }
             if (leaving) {
-                AlertDialog(
-                    onDismissRequest = { leaving = false },
-                    title = { com.rubengb.kalena.ui.theme.FrostedBackdrop(); Text("¿Salir sin guardar?") },
-                    text = { Text("Los cambios que has hecho no se guardarán.") },
-                    confirmButton = { TextButton(onClick = { leaving = false; onDismiss() }) { Text("Salir", color = Sonora.colors.danger) } },
-                    dismissButton = { TextButton(onClick = { leaving = false }) { Text("Seguir editando") } },
-                )
+                LeaveWithoutSaving("Los cambios que has hecho no se guardarán.", onLeave = { leaving = false; onDismiss() }, onStay = { leaving = false })
             }
         }
     }
@@ -240,7 +238,7 @@ internal fun Message(text: String) {
 
 @Composable
 private fun InfoTab(info: SongInfo, cover: @Composable () -> Unit, onChange: (SongInfo) -> Unit, canRestore: Boolean, onRestore: () -> Unit) {
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp, vertical = 12.dp)) {
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = if (Sonora.visual.material) 16.dp else 20.dp, vertical = 12.dp).padding(bottom = if (Sonora.visual.material) 96.dp else 0.dp)) {
         cover()
         Field("Título", info.title, "edit_title") { onChange(info.copy(title = it)) }
         Field("Artistas", info.artists.joinToString("; "), "edit_artists", hint = "Si son varios, sepáralos con «;»") {
@@ -270,6 +268,10 @@ private fun InfoTab(info: SongInfo, cover: @Composable () -> Unit, onChange: (So
 
 @Composable
 internal fun Field(label: String, value: String, tag: String, hint: String? = null, onChange: (String) -> Unit) {
+    if (Sonora.visual.material) {
+        MaterialBlockField(label, value, Modifier.fillMaxWidth().testTag(tag), hint = hint, onChange = onChange)
+        return
+    }
     OutlinedTextField(
         value = value,
         onValueChange = onChange,
@@ -283,6 +285,10 @@ internal fun Field(label: String, value: String, tag: String, hint: String? = nu
 
 @Composable
 internal fun NumberField(label: String, value: Int?, modifier: Modifier, onChange: (Int?) -> Unit) {
+    if (Sonora.visual.material) {
+        MaterialBlockField(label, value?.toString().orEmpty(), modifier, number = true) { t -> onChange(t.filter(Char::isDigit).take(4).toIntOrNull()) }
+        return
+    }
     OutlinedTextField(
         value = value?.toString().orEmpty(),
         onValueChange = { t -> val digits = t.filter(Char::isDigit).take(4); onChange(digits.toIntOrNull()) },
@@ -308,6 +314,20 @@ internal fun fieldColors() =
 
 @Composable
 internal fun Note(text: String) {
+    if (Sonora.visual.material) {
+        val scheme = MaterialTheme.colorScheme
+        Row(
+            Modifier.fillMaxWidth().padding(vertical = 8.dp).clip(RoundedCornerShape(24.dp)).background(scheme.secondaryContainer).padding(horizontal = 16.dp, vertical = 14.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Box(Modifier.size(36.dp).clip(androidx.compose.foundation.shape.CircleShape).background(scheme.secondary), contentAlignment = Alignment.Center) {
+                Icon(Icons.Rounded.Info, contentDescription = null, tint = scheme.onSecondary, modifier = Modifier.size(20.dp))
+            }
+            Spacer(Modifier.width(12.dp))
+            Text(text, style = MaterialTheme.typography.bodyMedium, color = scheme.onSecondaryContainer)
+        }
+        return
+    }
     Text(text, style = MaterialTheme.typography.bodySmall, color = Sonora.colors.textTertiary, modifier = Modifier.padding(horizontal = 4.dp, vertical = 8.dp))
 }
 
@@ -327,10 +347,14 @@ private fun describeChanges(before: SongInfo, after: SongInfo): List<String> = b
 
 @Composable
 internal fun ConfirmChanges(infoChanges: List<String>, onDismiss: () -> Unit, onConfirm: () -> Unit) {
+    val material = Sonora.visual.material
     AlertDialog(
         onDismissRequest = onDismiss,
+        icon = if (material) { { com.rubengb.kalena.ui.material.MaterialDialogIcon("upload") } } else null,
         title = { com.rubengb.kalena.ui.theme.FrostedBackdrop(); Text("¿Guardar en Jellyfin?") },
-        text = {
+        text = if (material) {
+            { MaterialChangesBody(infoChanges) }
+        } else { {
             Column(Modifier.verticalScroll(rememberScrollState())) {
                 infoChanges.forEach { Text("• $it", style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(vertical = 2.dp)) }
                 Spacer(Modifier.padding(4.dp))
@@ -340,9 +364,58 @@ internal fun ConfirmChanges(infoChanges: List<String>, onDismiss: () -> Unit, on
                     color = Sonora.colors.textSecondary,
                 )
             }
+        } },
+        confirmButton = {
+            if (material) com.rubengb.kalena.ui.material.MaterialDialogButton("Guardar", onConfirm, Modifier.testTag("song_editor_confirm"))
+            else TextButton(onClick = onConfirm, modifier = Modifier.testTag("song_editor_confirm")) { Text("Guardar") }
         },
-        confirmButton = { TextButton(onClick = onConfirm, modifier = Modifier.testTag("song_editor_confirm")) { Text("Guardar") } },
         dismissButton = { TextButton(onClick = onDismiss) { Text("Revisar") } },
+    )
+}
+
+/**
+ * Material 3 Expressive (Rubén, 17-dic): each change in a block of its own, arriving one after
+ * another, and what it means in a card.
+ */
+@Composable
+internal fun MaterialChangesBody(infoChanges: List<String>) {
+    val scheme = MaterialTheme.colorScheme
+    Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+        infoChanges.forEachIndexed { k, change ->
+            Row(
+                Modifier.riseIn(k).fillMaxWidth().clip(com.rubengb.kalena.ui.material.groupedShape(k == 0, k == infoChanges.lastIndex, 0f))
+                    .background(scheme.surfaceContainerHighest).padding(horizontal = 14.dp, vertical = 10.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                com.rubengb.kalena.ui.material.MSym("edit", tint = scheme.primary, size = 18.dp)
+                Spacer(Modifier.width(10.dp))
+                Text(change, style = MaterialTheme.typography.bodyMedium, color = scheme.onSurface)
+            }
+        }
+        com.rubengb.kalena.ui.material.MaterialDialogNote(
+            "Se cambia en tu servidor y lo verás en todas las apps. Siempre podrás recuperar lo original desde aquí.",
+            Modifier.padding(top = 12.dp),
+        )
+    }
+}
+
+/**
+ * «¿Salir sin guardar?» of the editors. Material 3 Expressive (Rubén, 17-dic): a red picture and a
+ * red «Salir», «Seguir editando» beside it.
+ */
+@Composable
+internal fun LeaveWithoutSaving(text: String, onLeave: () -> Unit, onStay: () -> Unit) {
+    val material = Sonora.visual.material
+    AlertDialog(
+        onDismissRequest = onStay,
+        icon = if (material) { { com.rubengb.kalena.ui.material.MaterialDialogIcon("close", danger = true) } } else null,
+        title = { com.rubengb.kalena.ui.theme.FrostedBackdrop(); Text("¿Salir sin guardar?") },
+        text = { Text(text) },
+        confirmButton = {
+            if (material) com.rubengb.kalena.ui.material.MaterialDialogButton("Salir", onLeave, danger = true)
+            else TextButton(onClick = onLeave) { Text("Salir", color = Sonora.colors.danger) }
+        },
+        dismissButton = { TextButton(onClick = onStay) { Text("Seguir editando") } },
     )
 }
 
@@ -412,3 +485,29 @@ private fun screenHeight(view: android.view.View): Int =
         view.display?.getRealMetrics(metrics)
         metrics.heightPixels.takeIf { it > 0 } ?: view.rootView.height
     }
+
+/**
+ * A field of Material's editors (17-dic): a rounded block with its name small on top, as Android 16's
+ * Settings; the block lights up while it is being written.
+ */
+@Composable
+internal fun MaterialBlockField(label: String, value: String, modifier: Modifier, hint: String? = null, number: Boolean = false, onChange: (String) -> Unit) {
+    androidx.compose.material3.TextField(
+        value = value,
+        onValueChange = onChange,
+        label = { Text(label, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+        supportingText = hint?.let { h -> @Composable { Text(h) } },
+        singleLine = true,
+        keyboardOptions = if (number) KeyboardOptions(keyboardType = KeyboardType.Number) else KeyboardOptions.Default,
+        shape = RoundedCornerShape(16.dp),
+        colors = androidx.compose.material3.TextFieldDefaults.colors(
+            focusedContainerColor = MaterialTheme.colorScheme.surfaceContainerHighest,
+            unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainer,
+            focusedIndicatorColor = androidx.compose.ui.graphics.Color.Transparent,
+            unfocusedIndicatorColor = androidx.compose.ui.graphics.Color.Transparent,
+            focusedSupportingTextColor = MaterialTheme.colorScheme.onSurfaceVariant,
+            unfocusedSupportingTextColor = MaterialTheme.colorScheme.onSurfaceVariant,
+        ),
+        modifier = modifier.padding(vertical = 3.dp),
+    )
+}
