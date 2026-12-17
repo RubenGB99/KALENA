@@ -70,8 +70,14 @@ open class HomeShots : MaterialShots() {
             Triple("Believer", ContextType.ALBUM, 285f), Triple("Camila Cabello", ContextType.ARTIST, 330f), Triple("FOUR", ContextType.ALBUM, 30f),
             Triple("Safe and Sound", ContextType.ALBUM, 160f), Triple("Cadena 100", ContextType.PLAYLIST, 320f),
         ).mapIndexed { i, (t, k, h) -> QuickItem(if (k == ContextType.PLAYLIST) "radio:q$i" else "q$i", k, t, null, null, localCover = cover("q$i", h)) }
-        val mixes = listOf("Camila Cabello, Dua Lipa, Aitana y más" to 200f, "Imagine Dragons, Coldplay, The Weeknd" to 280f).mapIndexed { k, (who, h) ->
-            com.rubengb.kalena.data.repository.SmartMix("m$k", "Mezcla ${k + 1}", who, com.rubengb.kalena.data.repository.MixSource.Favorites, covers = List(4) { j -> art("mx$k$j", (h + j * 50) % 360) })
+        // 3.8.5: the mixes the app really makes (LibraryRepository: the day's, favourites, one per decade).
+        val mixes = listOf(
+            Triple("Mezcla del día", "Canciones al azar de toda tu biblioteca", 200f),
+            Triple("Tus favoritas al azar", "Tus canciones con corazón, mezcladas", 280f),
+            Triple("Viaje a los 2010", "Canciones al azar de 2010 a 2019", 120f),
+            Triple("Viaje a los 2000", "Canciones al azar de 2000 a 2009", 30f),
+        ).mapIndexed { k, (name, who, h) ->
+            com.rubengb.kalena.data.repository.SmartMix("m$k", name, who, com.rubengb.kalena.data.repository.MixSource.Favorites, covers = List(4) { j -> art("mx$k$j", (h + j * 50) % 360) })
         }
         val feed = com.rubengb.kalena.data.repository.HomeFeed(
             quickAccess = quick,

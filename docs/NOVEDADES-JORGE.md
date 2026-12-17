@@ -7,6 +7,11 @@ versión y lo que cambia, sin detalles técnicos.
 
 ## Versiones nuevas
 
+### 3.8.5 — Repaso de Material: tablet e Inicio (17-dic)
+- **Material (aspecto, Galaxy no cambia):** en la tablet, «Letra» y «Cola» del reproductor a pantalla completa son
+  botones unidos con icono; cuando no hay letra o la cola está vacía se ve un dibujo con una explicación; en Inicio
+  de la tablet caben tres «Mezclas del día» a lo ancho. Lleva dentro el arreglo de la 3.8.1.
+
 ### 3.8.1 — Arreglo del gesto de atrás en artistas (17-dic)
 - **Material:** al sujetar el gesto de atrás en la página de un artista ya no se queda una copia pequeña de su foto
   arriba. Galaxy no usa esta animación.

@@ -321,6 +321,20 @@ ver la lista de comprobación manual más abajo.
 - Reproductor, controles y letras: campos de `AppSettings` leídos por `FullPlayer`, `PlayerControls`
   y `LyricsView`. Tema «Negro» (AMOLED) y color dinámico (Material You, Android 12+).; cabecera de artista (`HeroPhoto`): en móvil la cabecera toma la forma de la foto (`aspectRatio(shape.coerceIn(1/1,24, 1))`, la forma se lee al cargarla y hasta entonces se supone cuadrada), así la foto la llena entera y sin nada añadido; en tablet, si la foto mide menos de `WIDE_FIT_BELOW` 1,5 de ancho/alto (leído con `onPicture` de `Artwork` o `onSuccess` de Coil; hasta que carga se supone 16:9 para la ancha de Apple o el fondo de Jellyfin y 1 para la foto), se dibuja entera a todo el alto de la franja (`fillMaxHeight` + `aspectRatio`) con los lados fundidos (máscara `DstIn` en capa `Offscreen`), y a los lados `EdgeSides`: la foto leída a 200 px (`EDGE_SOURCE_PX`), y por cada fila el color medio de su 3 % exterior de cada lado (`EDGE_COLUMN`), promediado con 10 filas arriba y abajo (`EDGE_SMOOTH`; `edgeColours`, probado en `EdgeColoursTest`), pintado en rectángulos hasta el borde de la pantalla y bajo el borde fundido de la foto (`SIDE_FADE` 0,08 con curva de salida rápida); las anchas se recortan como antes (`WIDE_KEEP_TOP`); el degradado (`drawHeroFade`, en la capa propia de la cabecera): desde `SHADOW_FROM` 0,4 el color de la página con `BlendMode.Luminosity` (la foto baja a su luminosidad sin perder tono ni saturación) y desde `TINT_FROM` 0,75 el color de la página normal, ambos con smoothstep de `FADE_STEPS` 10 paradas (`smoothFrom`); sin `Luminosity` (antes de Android 10) solo el color de la página desde `FADE_FROM` 0,5
 
+## 3.8.5 — Repaso de Material, parte 1: reproductor de tablet e Inicio (17-dic)
+Repaso pedido por Rubén («yo no lo veo por terminado»); propuestas 1, 2 y 3 aprobadas con un «Si». Incluye la 3.8.1 (abajo).
+- **«Letra / Cola» a pantalla completa (tablet):** `MaterialSidePane` cambia las dos píldoras de texto por dos
+  `ToggleButton` de Material 3 Expressive unidos (`ButtonGroupDefaults.connectedLeading/TrailingButtonShapes`,
+  separación `ConnectedSpaceBetween`), 280 dp en total, con los iconos `lyrics` y `queue_music`; siguen con
+  `Role.Tab` para la accesibilidad.
+- **Avisos vacíos:** `MaterialPaneEmpty(symbol, title, help)` (en `MaterialLyricsCard.kt`): icono en galleta
+  `CookieShape` 72 dp con `popIn`, título `titleMedium` y ayuda `bodyMedium`. Lo usan el panel de letra sin letra
+  («No hay letra ni en tu servidor ni en internet.»; mientras carga sigue sin nada) y la cola sin más canciones
+  (móvil y tablet). Captura: `PaneEmptyShots`.
+- **«Mezclas del día» en tablet:** `cardW` sale de `across` = 3 si cada tarjeta tiene al menos 300 dp, si no 2
+  (horizontal 1280 dp → 3 de 410 dp; vertical 800 dp → 2). `HomeShots` usa ahora las mezclas que hace la app
+  (del día, favoritas, dos décadas).
+
 ## 3.8.1 — Otra vez la copia pequeña del artista con el gesto de atrás (17-dic)
 Vídeo de Rubén del 17-dic, 20:26 (móvil, Ana Mena desde «Artista del día» de Inicio): con el gesto de atrás
 sujeto, una copia pequeña de la foto de la tarjeta, a su tamaño, se quedaba arriba de la página (también al

@@ -1,5 +1,6 @@
 package com.rubengb.kalena.ui.material
 
+import androidx.compose.ui.semantics.role
 import com.rubengb.kalena.ui.theme.playerCoverCornerPx
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.animateFloat
@@ -1291,16 +1292,22 @@ private fun MaterialSidePane(state: PlayerUiState, song: com.rubengb.kalena.doma
     val tab = if (lyrics) chosen else 1
     val scheme = MaterialTheme.colorScheme
     Column(modifier) {
+        // 3.8.5 (Rubén, 17-dic, the review): Material 3 Expressive's connected toggle buttons, each
+        // with its symbol, the chosen one filled and shaped as the official group does.
         if (lyrics) Row(Modifier.fillMaxWidth().padding(bottom = 12.dp), horizontalArrangement = Arrangement.Center) {
-            listOf("Letra", "Cola").forEachIndexed { i, label ->
-                val sel = tab == i
-                val bg by androidx.compose.animation.animateColorAsState(if (sel) scheme.secondaryContainer else Color.Transparent, MaterialMotion.springColor(), label = "paneTab")
-                Box(
-                    Modifier.padding(horizontal = 4.dp).clip(RoundedCornerShape(50)).background(bg)
-                        .selectable(selected = sel, role = Role.Tab) { chosen = i }
-                        .padding(horizontal = 22.dp, vertical = 10.dp),
-                ) {
-                    Text(label, style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight(600)), color = if (sel) scheme.onSecondaryContainer else scheme.onSurfaceVariant)
+            Row(Modifier.width(280.dp), horizontalArrangement = Arrangement.spacedBy(androidx.compose.material3.ButtonGroupDefaults.ConnectedSpaceBetween)) {
+                listOf("Letra" to "lyrics", "Cola" to "queue_music").forEachIndexed { i, (label, symbol) ->
+                    val sel = tab == i
+                    androidx.compose.material3.ToggleButton(
+                        checked = sel,
+                        onCheckedChange = { chosen = i },
+                        shapes = if (i == 0) androidx.compose.material3.ButtonGroupDefaults.connectedLeadingButtonShapes() else androidx.compose.material3.ButtonGroupDefaults.connectedTrailingButtonShapes(),
+                        modifier = Modifier.weight(1f).semantics { role = Role.Tab },
+                    ) {
+                        MSym(symbol, tint = androidx.compose.material3.LocalContentColor.current, size = 18.dp)
+                        androidx.compose.foundation.layout.Spacer(Modifier.width(8.dp))
+                        Text(label)
+                    }
                 }
             }
         }
