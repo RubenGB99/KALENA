@@ -212,17 +212,20 @@ internal fun MaterialEditStationBody(
     val scheme = MaterialTheme.colorScheme
     Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(14.dp)) {
         androidx.compose.foundation.layout.Box(Modifier.size(132.dp)) {
-            StationLogo(preview, Modifier.size(120.dp).align(Alignment.Center))
+            // A new logo fades and grows in over the old one.
+            androidx.compose.animation.Crossfade(preview.customLogo, Modifier.align(Alignment.Center), animationSpec = com.rubengb.kalena.ui.theme.Expressive.effects(), label = "logo") { _ ->
+                StationLogo(preview, Modifier.size(120.dp))
+            }
             androidx.compose.material3.FilledIconButton(
-                onClick = onPick, enabled = !working,
+                onClick = onPick, enabled = !working, shapes = androidx.compose.material3.IconButtonDefaults.shapes(),
                 modifier = Modifier.align(Alignment.BottomEnd).size(48.dp),
             ) {
                 if (working) com.rubengb.kalena.ui.components.Spinner(Modifier.size(20.dp), color = scheme.onPrimary, strokeWidth = 2.dp)
                 else com.rubengb.kalena.ui.material.MSym("edit", tint = scheme.onPrimary)
             }
         }
-        if (canReset) {
-            androidx.compose.material3.FilledTonalButton(onClick = onReset, enabled = !working) {
+        com.rubengb.kalena.ui.material.GrowIn(canReset) {
+            androidx.compose.material3.FilledTonalButton(onClick = onReset, enabled = !working, shapes = androidx.compose.material3.ButtonDefaults.shapes()) {
                 com.rubengb.kalena.ui.material.MSym("restart_alt", tint = androidx.compose.material3.LocalContentColor.current, size = 18.dp)
                 Spacer(Modifier.width(8.dp))
                 Text("Logo original")
@@ -243,9 +246,11 @@ internal fun MaterialAddStationBody(name: String, onName: (String) -> Unit, addr
             supporting = problem ?: "La que usa su web o su app para sonar.", isError = problem != null,
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri),
         )
-        if (trying) {
-            Text("Probando la emisora…", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            com.rubengb.kalena.ui.components.LineProgress(null, Modifier.fillMaxWidth())
+        com.rubengb.kalena.ui.material.GrowIn(trying) {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text("Probando la emisora…", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                com.rubengb.kalena.ui.components.LineProgress(null, Modifier.fillMaxWidth())
+            }
         }
     }
 }

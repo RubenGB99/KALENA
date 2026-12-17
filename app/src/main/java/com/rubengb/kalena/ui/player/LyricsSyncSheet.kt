@@ -1,5 +1,7 @@
 package com.rubengb.kalena.ui.player
 
+import com.rubengb.kalena.ui.material.popIn
+import com.rubengb.kalena.ui.material.squeeze
 import androidx.compose.ui.platform.testTag
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.foundation.layout.height
@@ -51,7 +53,7 @@ fun LyricsSyncSheet(song: Song, onDismiss: () -> Unit) {
             // the line being sung in a card and the four steps as joined buttons (as the timer's).
             Row(verticalAlignment = Alignment.CenterVertically) {
                 androidx.compose.foundation.layout.Box(
-                    Modifier.size(52.dp).clip(com.rubengb.kalena.ui.material.CookieShape).background(scheme.primaryContainer),
+                    Modifier.popIn().size(52.dp).clip(com.rubengb.kalena.ui.material.CookieShape).background(scheme.primaryContainer),
                     contentAlignment = Alignment.Center,
                 ) { com.rubengb.kalena.ui.material.MSym("sync", tint = scheme.onPrimaryContainer) }
                 androidx.compose.foundation.layout.Spacer(Modifier.width(14.dp))
@@ -130,16 +132,20 @@ private fun ColumnScope.MaterialSyncBody(song: Song) {
     // The offset, big: «0,5 s» and under it «antes» / «después» / «como viene».
     Column(
         Modifier.fillMaxWidth().clip(androidx.compose.foundation.shape.RoundedCornerShape(28.dp))
-            .background(if (offset == 0L) scheme.surfaceContainerHigh else scheme.primaryContainer)
+            .background(androidx.compose.animation.animateColorAsState(if (offset == 0L) scheme.surfaceContainerHigh else scheme.primaryContainer, com.rubengb.kalena.ui.theme.Expressive.effects(), label = "syncCard").value)
             .padding(vertical = 18.dp, horizontal = 16.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         val fg = if (offset == 0L) scheme.onSurface else scheme.onPrimaryContainer
         val amount = if (offset == 0L) "0,0 s" else "%.1f s".format(java.util.Locale.forLanguageTag("es-ES"), kotlin.math.abs(offset) / 1000.0)
-        Text(amount, style = MaterialTheme.typography.displaySmall, color = fg, modifier = Modifier.testTag("lyrics_sync_amount"))
-        Text(
+        // The amount rolls to its new value: up when the lyrics go later, down when earlier.
+        var before by remember { mutableLongStateOf(offset) }
+        val later = offset >= before
+        androidx.compose.runtime.SideEffect { before = offset }
+        com.rubengb.kalena.ui.material.RollingText(amount, later, MaterialTheme.typography.displaySmall, fg, Modifier.testTag("lyrics_sync_amount"))
+        com.rubengb.kalena.ui.material.RollingText(
             when { offset == 0L -> "La letra va como viene"; offset < 0 -> "La letra sale antes"; else -> "La letra sale después" },
-            style = MaterialTheme.typography.bodyMedium, color = fg.copy(alpha = 0.85f),
+            later, MaterialTheme.typography.bodyMedium, fg.copy(alpha = 0.85f),
         )
     }
     if (playing) {
@@ -154,7 +160,8 @@ private fun ColumnScope.MaterialSyncBody(song: Song) {
                     .background(scheme.surfaceContainerHigh).padding(16.dp),
             ) {
                 Text("Suena ahora", style = MaterialTheme.typography.labelMedium, color = scheme.primary)
-                Text(line, style = MaterialTheme.typography.titleLarge, color = scheme.onSurface, maxLines = 2, modifier = Modifier.padding(top = 4.dp).heightIn(min = 56.dp))
+                // Each new line rises in as the old one leaves.
+                com.rubengb.kalena.ui.material.RollingText(line, true, MaterialTheme.typography.titleLarge, scheme.onSurface, Modifier.padding(top = 4.dp).heightIn(min = 56.dp))
             }
         }
     }
@@ -167,17 +174,15 @@ private fun ColumnScope.MaterialSyncBody(song: Song) {
     val steps = listOf(Triple("0,5", "antes", -500L), Triple("0,1", "antes", -100L), Triple("0,1", "después", 100L), Triple("0,5", "después", 500L))
     Row(Modifier.fillMaxWidth().padding(top = 12.dp), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
         steps.forEachIndexed { k, (n, word, by) ->
-            val big = 20.dp
-            val small = 6.dp
-            val shape = androidx.compose.foundation.shape.RoundedCornerShape(
-                topStart = if (k == 0) big else small, bottomStart = if (k == 0) big else small,
-                topEnd = if (k == steps.lastIndex) big else small, bottomEnd = if (k == steps.lastIndex) big else small,
-            )
+            // Pressed: wider, squeezed, inner corners rounded up (the button group's).
+            val source = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
+            val press = com.rubengb.kalena.ui.material.pressAmount(source)
+            val shape = com.rubengb.kalena.ui.material.groupedShape(k == 0, k == steps.lastIndex, press, vertical = false)
             val bg = if (by < 0) scheme.secondaryContainer else scheme.tertiaryContainer
             val fg = if (by < 0) scheme.onSecondaryContainer else scheme.onTertiaryContainer
             Column(
-                Modifier.weight(1f).height(76.dp).clip(shape).background(bg)
-                    .clickable(role = androidx.compose.ui.semantics.Role.Button, onClickLabel = "$n segundos $word") { container.lyricsOffsets.move(song.id, by) }
+                Modifier.weight(1f + 0.25f * press).height(76.dp).squeeze(press).clip(shape).background(bg)
+                    .clickable(interactionSource = source, indication = androidx.compose.material3.ripple(), role = androidx.compose.ui.semantics.Role.Button, onClickLabel = "$n segundos $word") { container.lyricsOffsets.move(song.id, by) }
                     .testTag("lyrics_sync_$by"),
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.Center,
@@ -188,10 +193,11 @@ private fun ColumnScope.MaterialSyncBody(song: Song) {
             }
         }
     }
-    if (offset != 0L) {
+    com.rubengb.kalena.ui.material.GrowIn(offset != 0L, Modifier.align(Alignment.CenterHorizontally)) {
         FilledTonalButton(
             onClick = { container.lyricsOffsets.set(song.id, 0L) },
-            modifier = Modifier.align(Alignment.CenterHorizontally).padding(top = 12.dp),
+            shapes = androidx.compose.material3.ButtonDefaults.shapes(),
+            modifier = Modifier.padding(top = 12.dp),
         ) {
             com.rubengb.kalena.ui.material.MSym("restart_alt", tint = LocalContentColor.current)
             androidx.compose.foundation.layout.Spacer(Modifier.width(8.dp))

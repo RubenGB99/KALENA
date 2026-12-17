@@ -112,7 +112,7 @@ fun MaterialSleepTimer(on: Boolean, onPick: (Int?) -> Unit, onDismiss: () -> Uni
     val scheme = MaterialTheme.colorScheme
     MaterialSheet(onDismiss) { close ->
         androidx.compose.foundation.layout.Row(verticalAlignment = Alignment.CenterVertically) {
-            Box(Modifier.size(56.dp).clip(CookieShape).background(scheme.primaryContainer), contentAlignment = Alignment.Center) {
+            Box(Modifier.popIn().size(56.dp).clip(CookieShape).background(scheme.primaryContainer), contentAlignment = Alignment.Center) {
                 MSym("bedtime", tint = scheme.onPrimaryContainer, size = 28.dp)
             }
             androidx.compose.foundation.layout.Spacer(Modifier.size(16.dp))
@@ -125,15 +125,14 @@ fun MaterialSleepTimer(on: Boolean, onPick: (Int?) -> Unit, onDismiss: () -> Uni
         androidx.compose.foundation.layout.Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(3.dp)) {
             val all = SleepTimer.MINUTES
             all.forEachIndexed { i, m ->
-                val first = i == 0
-                val last = i == all.lastIndex
-                val big = 20.dp
-                val small = 6.dp
+                // Pressed, it widens a little, squeezes and its inner corners round up (the button group's).
+                val source = androidx.compose.runtime.remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
+                val press = pressAmount(source)
                 Column(
-                    Modifier.weight(1f).height(72.dp)
-                        .clip(RoundedCornerShape(topStart = if (first) big else small, bottomStart = if (first) big else small, topEnd = if (last) big else small, bottomEnd = if (last) big else small))
+                    Modifier.weight(1f + 0.25f * press).height(72.dp).squeeze(press)
+                        .clip(groupedShape(i == 0, i == all.lastIndex, press, vertical = false))
                         .background(scheme.secondaryContainer)
-                        .clickable(role = Role.Button, onClickLabel = "$m minutos") { onPick(m); close() },
+                        .clickable(interactionSource = source, indication = androidx.compose.material3.ripple(), role = Role.Button, onClickLabel = "$m minutos") { onPick(m); close() },
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.Center,
                 ) {
@@ -143,10 +142,12 @@ fun MaterialSleepTimer(on: Boolean, onPick: (Int?) -> Unit, onDismiss: () -> Uni
             }
         }
         MaterialSettingsGroup {
-            MaterialSettingRow("Al acabar la canción", "Se para cuando termine la que suena", icon = "music_note", modifier = Modifier.clickable(role = Role.Button) { onPick(-1); close() }, end = null)
+            val endSource = androidx.compose.runtime.remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
+            MaterialSettingRow("Al acabar la canción", "Se para cuando termine la que suena", icon = "music_note", modifier = Modifier.squeeze(pressAmount(endSource), 0.98f).clickable(interactionSource = endSource, indication = androidx.compose.material3.ripple(), role = Role.Button) { onPick(-1); close() }, end = null)
             if (on) {
                 MaterialRowDivider()
-                MaterialSettingRow("Apagar el temporizador", null, icon = "timer_off", modifier = Modifier.clickable(role = Role.Button) { onPick(null); close() }, end = null)
+                val offSource = androidx.compose.runtime.remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
+                MaterialSettingRow("Apagar el temporizador", null, icon = "timer_off", modifier = Modifier.squeeze(pressAmount(offSource), 0.98f).clickable(interactionSource = offSource, indication = androidx.compose.material3.ripple(), role = Role.Button) { onPick(null); close() }, end = null)
             }
         }
         androidx.compose.foundation.layout.Spacer(Modifier.height(8.dp))

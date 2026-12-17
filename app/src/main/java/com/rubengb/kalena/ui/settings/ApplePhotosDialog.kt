@@ -1,5 +1,6 @@
 package com.rubengb.kalena.ui.settings
 
+import com.rubengb.kalena.ui.material.squeeze
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.background
 import androidx.compose.foundation.selection.selectable
@@ -147,7 +148,7 @@ fun ApplePhotosDialog(
                 )
             }
             if (Sonora.visual.material) {
-                androidx.compose.material3.Button(onClick = start, enabled = ready, modifier = Modifier.testTag("apple_photos_start")) { Text("Cambiar") }
+                androidx.compose.material3.Button(onClick = start, enabled = ready, shapes = androidx.compose.material3.ButtonDefaults.shapes(), modifier = Modifier.testTag("apple_photos_start")) { Text("Cambiar") }
             } else TextButton(
                 enabled = ready,
                 onClick = {
@@ -191,23 +192,22 @@ internal fun MaterialApplePhotosBody(
             val all = ApplePicture.entries
             all.forEachIndexed { i, k ->
                 val on = k in kinds
-                val big = 20.dp; val small = 6.dp
-                val shape = androidx.compose.foundation.shape.RoundedCornerShape(
-                    topStart = if (i == 0) big else small, bottomStart = if (i == 0) big else small,
-                    topEnd = if (i == all.lastIndex) big else small, bottomEnd = if (i == all.lastIndex) big else small,
-                )
+                // Pressed: wider, squeezed, inner corners rounded up (the button group's); the tick pops in.
+                val source = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
+                val press = com.rubengb.kalena.ui.material.pressAmount(source)
+                val shape = com.rubengb.kalena.ui.material.groupedShape(i == 0, i == all.lastIndex, press, vertical = false)
                 val bg by androidx.compose.animation.animateColorAsState(if (on) scheme.primaryContainer else scheme.surfaceContainerHighest, com.rubengb.kalena.ui.theme.Expressive.effects(), label = "kind")
                 val fg = if (on) scheme.onPrimaryContainer else scheme.onSurfaceVariant
                 Column(
-                    Modifier.weight(1f).heightIn(min = 96.dp)
+                    Modifier.weight(1f + 0.2f * press).heightIn(min = 96.dp).squeeze(press)
                         .clip(shape).background(bg)
-                        .toggleable(value = on, role = Role.Checkbox) { onKind(k) }
+                        .toggleable(value = on, interactionSource = source, indication = androidx.compose.material3.ripple(), role = Role.Checkbox) { onKind(k) }
                         .testTag("apple_kind_${k.name}")
                         .padding(horizontal = 6.dp, vertical = 12.dp),
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = androidx.compose.foundation.layout.Arrangement.Center,
                 ) {
-                    com.rubengb.kalena.ui.material.MSym(if (on) "check_circle" else when (k) { ApplePicture.PHOTO -> "person"; ApplePicture.WIDE -> "image"; ApplePicture.LOGO -> "text_fields" }, tint = fg)
+                    com.rubengb.kalena.ui.material.PopSymbol(if (on) "check_circle" else when (k) { ApplePicture.PHOTO -> "person"; ApplePicture.WIDE -> "image"; ApplePicture.LOGO -> "text_fields" }, tint = fg)
                     Spacer(Modifier.padding(top = 6.dp))
                     Text(
                         when (k) { ApplePicture.PHOTO -> "Foto"; ApplePicture.WIDE -> "Fondo ancho"; ApplePicture.LOGO -> "Logo" },
@@ -228,17 +228,15 @@ internal fun MaterialApplePhotosBody(
         Column(verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(2.dp)) {
             options.forEachIndexed { i, (title, summary, icon) ->
                 val on = who == i
-                val big = 20.dp; val small = 6.dp
-                val shape = androidx.compose.foundation.shape.RoundedCornerShape(
-                    topStart = if (i == 0) big else small, topEnd = if (i == 0) big else small,
-                    bottomStart = if (i == options.lastIndex) big else small, bottomEnd = if (i == options.lastIndex) big else small,
-                )
+                val source = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
+                val press = com.rubengb.kalena.ui.material.pressAmount(source)
+                val shape = com.rubengb.kalena.ui.material.groupedShape(i == 0, i == options.lastIndex, press)
                 val bg by androidx.compose.animation.animateColorAsState(if (on) scheme.secondaryContainer else scheme.surfaceContainerHighest, com.rubengb.kalena.ui.theme.Expressive.effects(), label = "who")
                 val fg = if (on) scheme.onSecondaryContainer else scheme.onSurface
                 Row(
-                    Modifier.fillMaxWidth().heightIn(min = 64.dp)
+                    Modifier.fillMaxWidth().heightIn(min = 64.dp).squeeze(press, 0.98f)
                         .clip(shape).background(bg)
-                        .selectable(selected = on, role = Role.RadioButton) { onWho(i) }
+                        .selectable(selected = on, interactionSource = source, indication = androidx.compose.material3.ripple(), role = Role.RadioButton) { onWho(i) }
                         .testTag("apple_who_$i")
                         .padding(horizontal = 16.dp, vertical = 10.dp),
                     verticalAlignment = Alignment.CenterVertically,
@@ -249,11 +247,17 @@ internal fun MaterialApplePhotosBody(
                         Text(title, style = MaterialTheme.typography.bodyLarge, color = fg)
                         Text(summary, style = MaterialTheme.typography.bodySmall, color = if (on) fg.copy(alpha = 0.8f) else scheme.onSurfaceVariant)
                     }
-                    if (on) com.rubengb.kalena.ui.material.MSym("check", tint = fg)
+                    androidx.compose.animation.AnimatedVisibility(
+                        on,
+                        enter = androidx.compose.animation.scaleIn(com.rubengb.kalena.ui.theme.Expressive.spatial(), initialScale = 0.3f) + androidx.compose.animation.fadeIn(com.rubengb.kalena.ui.theme.Expressive.fastEffects()),
+                        exit = androidx.compose.animation.scaleOut(com.rubengb.kalena.ui.theme.Expressive.fastSpatial(), targetScale = 0.3f) + androidx.compose.animation.fadeOut(com.rubengb.kalena.ui.theme.Expressive.fastEffects()),
+                    ) { com.rubengb.kalena.ui.material.MSym("check", tint = fg) }
                 }
             }
         }
-        if (who == 2) {
+        // «Elegir artistas» grows in under the options instead of appearing at once.
+        com.rubengb.kalena.ui.material.GrowIn(who == 2) {
+          Column {
             Spacer(Modifier.padding(top = 10.dp))
             androidx.compose.material3.TextField(
                 query, onQuery,
@@ -272,11 +276,14 @@ internal fun MaterialApplePhotosBody(
                 com.rubengb.kalena.ui.components.Spinner(Modifier.padding(16.dp))
             } else {
                 val shown = list.filter { query.isBlank() || it.name.contains(query.trim(), ignoreCase = true) }
-                if (chosen.isNotEmpty()) {
-                    Text(
-                        if (chosen.size == 1) "1 artista elegido" else "${chosen.size} artistas elegidos",
-                        style = MaterialTheme.typography.labelMedium, color = scheme.primary,
-                        modifier = Modifier.padding(start = 4.dp, top = 8.dp),
+                com.rubengb.kalena.ui.material.GrowIn(chosen.isNotEmpty()) {
+                    // The count rolls to its new number.
+                    var last by remember { androidx.compose.runtime.mutableIntStateOf(chosen.size) }
+                    val up = chosen.size >= last
+                    androidx.compose.runtime.SideEffect { last = chosen.size }
+                    com.rubengb.kalena.ui.material.RollingText(
+                        if (chosen.size == 1) "1 artista elegido" else "${chosen.size} artistas elegidos", up,
+                        MaterialTheme.typography.labelMedium, scheme.primary, Modifier.padding(start = 4.dp, top = 8.dp),
                     )
                 }
                 LazyColumn(Modifier.heightIn(max = 260.dp).padding(top = 6.dp)) {
@@ -291,11 +298,12 @@ internal fun MaterialApplePhotosBody(
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
                             Text(a.name, color = if (on) scheme.onSecondaryContainer else scheme.onSurface, maxLines = 1, modifier = Modifier.weight(1f))
-                            com.rubengb.kalena.ui.material.MSym(if (on) "check_circle" else "add_circle_outline", tint = if (on) scheme.onSecondaryContainer else scheme.onSurfaceVariant)
+                            com.rubengb.kalena.ui.material.PopSymbol(if (on) "check_circle" else "add_circle_outline", tint = if (on) scheme.onSecondaryContainer else scheme.onSurfaceVariant)
                         }
                     }
                 }
             }
+          }
         }
         Spacer(Modifier.padding(top = 16.dp))
         Row(

@@ -1,5 +1,7 @@
 package com.rubengb.kalena.ui.edit
 
+import com.rubengb.kalena.ui.material.popIn
+import com.rubengb.kalena.ui.material.squeeze
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.expandVertically
@@ -149,13 +151,17 @@ internal fun MaterialLyricsEditorBody(
                         val small = 6.dp
                         val top by animateDpAsState(if (first || open) big else small, Expressive.fastSpatial(), label = "lineTop")
                         val bottom by animateDpAsState(if (last || open) big else small, Expressive.fastSpatial(), label = "lineBottom")
+                        // Pressed, the line squeezes a little.
+                        val lineSource = androidx.compose.runtime.remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
+                        val linePress = com.rubengb.kalena.ui.material.pressAmount(lineSource)
                         Column(
                             Modifier
                                 .fillMaxWidth()
+                                .squeeze(linePress, 0.98f)
                                 .padding(vertical = if (open) 6.dp else 0.dp)
                                 .clip(RoundedCornerShape(topStart = top, topEnd = top, bottomStart = bottom, bottomEnd = bottom))
                                 .background(if (open) scheme.surfaceContainerHighest else scheme.surfaceContainer)
-                                .clickable(role = Role.Button, onClickLabel = if (open) "Cerrar" else "Opciones de la línea") { onSelect(if (open) null else i) }
+                                .clickable(interactionSource = lineSource, indication = androidx.compose.material3.ripple(), role = Role.Button, onClickLabel = if (open) "Cerrar" else "Opciones de la línea") { onSelect(if (open) null else i) }
                                 .testTag("lyrics_line_$i"),
                         ) {
                             Row(
@@ -211,12 +217,16 @@ internal fun MaterialLyricsEditorBody(
 
 @Composable
 private fun LineAction(icon: ImageVector, label: String, bg: Color, fg: Color, modifier: Modifier, tag: String? = null, onClick: () -> Unit) {
+    // Pressed: squeezed and its corners tighten (Material 3 Expressive).
+    val source = androidx.compose.runtime.remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
+    val press = com.rubengb.kalena.ui.material.pressAmount(source)
     Column(
         modifier
             .height(64.dp)
-            .clip(RoundedCornerShape(18.dp))
+            .squeeze(press, 0.94f)
+            .clip(RoundedCornerShape(18.dp - 8.dp * press))
             .background(bg)
-            .clickable(role = Role.Button, onClick = onClick)
+            .clickable(interactionSource = source, indication = androidx.compose.material3.ripple(), role = Role.Button, onClick = onClick)
             .then(if (tag != null) Modifier.testTag(tag) else Modifier),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center,
@@ -234,7 +244,7 @@ private fun EmptyCard(text: String) {
         Modifier.fillMaxWidth().padding(top = 24.dp).clip(RoundedCornerShape(28.dp)).background(scheme.surfaceContainer).padding(24.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        Box(Modifier.size(72.dp).clip(com.rubengb.kalena.ui.material.CookieShape).background(scheme.primaryContainer), contentAlignment = Alignment.Center) {
+        Box(Modifier.popIn().size(72.dp).clip(com.rubengb.kalena.ui.material.CookieShape).background(scheme.primaryContainer), contentAlignment = Alignment.Center) {
             Icon(Icons.Rounded.Lyrics, contentDescription = null, tint = scheme.onPrimaryContainer, modifier = Modifier.size(34.dp))
         }
         Spacer(Modifier.height(16.dp))
@@ -269,11 +279,13 @@ private fun ToolsBar(
             }
         }
         AnimatedVisibility(changed, enter = scaleIn(Expressive.fastSpatial()) + fadeIn(Expressive.fastEffects()), exit = scaleOut(Expressive.fastEffects()) + fadeOut(Expressive.fastEffects())) {
+            val saveSource = androidx.compose.runtime.remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
+            val savePress = com.rubengb.kalena.ui.material.pressAmount(saveSource)
             Surface(
-                shape = RoundedCornerShape(20.dp),
+                shape = RoundedCornerShape(20.dp + 12.dp * savePress),
                 color = if (saveEnabled) scheme.primary else scheme.surfaceContainerHighest,
                 shadowElevation = 6.dp,
-                modifier = Modifier.size(64.dp).clickable(enabled = saveEnabled, role = Role.Button, onClickLabel = "Guardar", onClick = onSave).testTag("lyrics_editor_save"),
+                modifier = Modifier.size(64.dp).squeeze(savePress, 0.92f).clickable(interactionSource = saveSource, indication = androidx.compose.material3.ripple(), enabled = saveEnabled, role = Role.Button, onClickLabel = "Guardar", onClick = onSave).testTag("lyrics_editor_save"),
             ) {
                 Box(contentAlignment = Alignment.Center) {
                     if (saving) com.rubengb.kalena.ui.components.Spinner(Modifier.size(28.dp), color = scheme.onPrimary)
@@ -287,11 +299,14 @@ private fun ToolsBar(
 @Composable
 private fun Tool(icon: ImageVector, label: String, enabled: Boolean, tag: String, onClick: () -> Unit) {
     val scheme = MaterialTheme.colorScheme
+    val source = androidx.compose.runtime.remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
+    val press = com.rubengb.kalena.ui.material.pressAmount(source)
     Column(
         Modifier
             .width(54.dp)
+            .squeeze(press, 0.9f)
             .clip(RoundedCornerShape(20.dp))
-            .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
+            .clickable(interactionSource = source, indication = androidx.compose.material3.ripple(), enabled = enabled, role = Role.Button, onClick = onClick)
             .padding(vertical = 6.dp)
             .testTag(tag),
         horizontalAlignment = Alignment.CenterHorizontally,

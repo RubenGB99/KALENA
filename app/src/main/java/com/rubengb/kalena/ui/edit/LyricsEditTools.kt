@@ -1,5 +1,8 @@
 package com.rubengb.kalena.ui.edit
 
+import com.rubengb.kalena.ui.material.squeeze
+import com.rubengb.kalena.ui.material.riseIn
+import androidx.compose.animation.togetherWith
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -156,7 +159,7 @@ internal fun LyricsTextDialog(initial: String, title: String, onDismiss: () -> U
                 val parsed = LrcParser.fromFile(text)
                 if (parsed == null) problem = "No hay ninguna línea de letra." else onApply(parsed)
             }
-            if (Sonora.visual.material) androidx.compose.material3.Button(onClick = use, modifier = Modifier.testTag("lyrics_text_use")) { Text("Usar") }
+            if (Sonora.visual.material) androidx.compose.material3.Button(onClick = use, shapes = androidx.compose.material3.ButtonDefaults.shapes(), modifier = Modifier.testTag("lyrics_text_use")) { Text("Usar") }
             else TextButton(onClick = use, modifier = Modifier.testTag("lyrics_text_use")) { Text("Usar") }
         },
         dismissButton = { TextButton(onClick = onDismiss) { Text("Cancelar") } },
@@ -304,7 +307,7 @@ internal fun MaterialLyricsSearchBody(
             value = query, onValueChange = onQuery, singleLine = true,
             leadingIcon = { Icon(Icons.Rounded.Search, contentDescription = null, tint = scheme.onSurfaceVariant) },
             trailingIcon = {
-                androidx.compose.material3.FilledIconButton(onClick = onSearch, enabled = !busy, modifier = Modifier.padding(end = 4.dp)) {
+                androidx.compose.material3.FilledIconButton(onClick = onSearch, enabled = !busy, shapes = androidx.compose.material3.IconButtonDefaults.shapes(), modifier = Modifier.padding(end = 4.dp)) {
                     Icon(Icons.AutoMirrored.Rounded.ArrowForward, contentDescription = "Buscar")
                 }
             },
@@ -331,13 +334,14 @@ internal fun MaterialLyricsSearchBody(
                 else -> LazyColumn(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                     items(results.size, key = { results[it].source + results[it].key }) { k ->
                         val c = results[k]
-                        val big = 20.dp
-                        val small = 6.dp
+                        // The results arrive one after another; pressed, one squeezes and rounds up.
+                        val source = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
+                        val press = com.rubengb.kalena.ui.material.pressAmount(source)
                         Row(
-                            Modifier.fillMaxWidth()
-                                .clip(RoundedCornerShape(topStart = if (k == 0) big else small, topEnd = if (k == 0) big else small, bottomStart = if (k == results.lastIndex) big else small, bottomEnd = if (k == results.lastIndex) big else small))
+                            Modifier.riseIn(k).fillMaxWidth().squeeze(press, 0.98f)
+                                .clip(com.rubengb.kalena.ui.material.groupedShape(k == 0, k == results.lastIndex, press))
                                 .background(scheme.surfaceContainerHighest)
-                                .clickable(role = Role.Button, onClickLabel = "Usar esta letra") { onPick(c) }
+                                .clickable(interactionSource = source, indication = androidx.compose.material3.ripple(), role = Role.Button, onClickLabel = "Usar esta letra") { onPick(c) }
                                 .padding(horizontal = 14.dp, vertical = 12.dp),
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
@@ -415,15 +419,29 @@ internal fun TapSyncDialog(song: Song, lines: List<LyricLine>, onDismiss: () -> 
                     color = scheme.primary, trackColor = scheme.surfaceContainerHighest,
                 )
                 Spacer(Modifier.weight(1f))
-                Column(
-                    Modifier.widthIn(max = 640.dp).fillMaxWidth().clip(RoundedCornerShape(32.dp)).background(scheme.primaryContainer).padding(24.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                ) {
-                    Text("Línea ${minOf(i + 1, lines.size)} de ${lines.size}", style = MaterialTheme.typography.labelLarge, color = scheme.onPrimaryContainer.copy(alpha = 0.8f))
-                    Text(
-                        lines.getOrNull(i)?.text.orEmpty(), style = MaterialTheme.typography.headlineMedium, color = scheme.onPrimaryContainer, textAlign = TextAlign.Center,
-                        modifier = Modifier.padding(top = 8.dp),
-                    )
+                // Each tap: the line goes up and away and the next one rises in (back with «Atrás»).
+                var shownLine by remember { mutableStateOf(i) }
+                val forward = i >= shownLine
+                androidx.compose.runtime.SideEffect { shownLine = i }
+                androidx.compose.animation.AnimatedContent(
+                    i,
+                    transitionSpec = {
+                        val dir = if (forward) 1 else -1
+                        (androidx.compose.animation.slideInVertically(com.rubengb.kalena.ui.theme.Expressive.offset()) { h -> dir * h / 3 } + androidx.compose.animation.fadeIn(com.rubengb.kalena.ui.theme.Expressive.effects()) + androidx.compose.animation.scaleIn(com.rubengb.kalena.ui.theme.Expressive.spatial(), initialScale = 0.92f))
+                            .togetherWith(androidx.compose.animation.slideOutVertically(com.rubengb.kalena.ui.theme.Expressive.offset()) { h -> -dir * h / 3 } + androidx.compose.animation.fadeOut(com.rubengb.kalena.ui.theme.Expressive.fastEffects()) + androidx.compose.animation.scaleOut(com.rubengb.kalena.ui.theme.Expressive.fastSpatial(), targetScale = 0.92f))
+                    },
+                    label = "tapLine",
+                ) { at ->
+                    Column(
+                        Modifier.widthIn(max = 640.dp).fillMaxWidth().clip(RoundedCornerShape(32.dp)).background(scheme.primaryContainer).padding(24.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                    ) {
+                        Text("Línea ${minOf(at + 1, lines.size)} de ${lines.size}", style = MaterialTheme.typography.labelLarge, color = scheme.onPrimaryContainer.copy(alpha = 0.8f))
+                        Text(
+                            lines.getOrNull(at)?.text.orEmpty(), style = MaterialTheme.typography.headlineMedium, color = scheme.onPrimaryContainer, textAlign = TextAlign.Center,
+                            modifier = Modifier.padding(top = 8.dp),
+                        )
+                    }
                 }
                 lines.getOrNull(i + 1)?.let {
                     Text(
@@ -444,9 +462,12 @@ internal fun TapSyncDialog(song: Song, lines: List<LyricLine>, onDismiss: () -> 
             }
             Spacer(Modifier.weight(1f))
             }
+            // Material 3 Expressive: pressed, «Ahora» squeezes and its corners tighten.
+            val nowSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
+            val nowPress = if (material) com.rubengb.kalena.ui.material.pressAmount(nowSource) else 0f
             Box(
-                Modifier.widthIn(max = 480.dp).fillMaxWidth().height(96.dp).clip(RoundedCornerShape(48.dp)).background(accent)
-                    .clickable(enabled = started && i < lines.size, role = Role.Button) {
+                Modifier.widthIn(max = 480.dp).fillMaxWidth().height(96.dp).squeeze(nowPress, 0.95f).clip(RoundedCornerShape(48.dp - 28.dp * nowPress)).background(accent)
+                    .clickable(interactionSource = nowSource, indication = if (material) androidx.compose.material3.ripple() else androidx.compose.foundation.LocalIndication.current, enabled = started && i < lines.size, role = Role.Button) {
                         // Never before the one above (a double tap): a tenth after it at least.
                         val t = maxOf(position, (times.lastOrNull() ?: -100L) + 100L)
                         times += t
@@ -465,7 +486,7 @@ internal fun TapSyncDialog(song: Song, lines: List<LyricLine>, onDismiss: () -> 
                 }
             }
             if (material) {
-                androidx.compose.material3.FilledTonalButton(onClick = back, enabled = times.isNotEmpty(), modifier = Modifier.padding(top = 12.dp)) {
+                androidx.compose.material3.FilledTonalButton(onClick = back, enabled = times.isNotEmpty(), shapes = androidx.compose.material3.ButtonDefaults.shapes(), modifier = Modifier.padding(top = 12.dp)) {
                     com.rubengb.kalena.ui.material.MSym("replay", tint = androidx.compose.material3.LocalContentColor.current)
                     Spacer(Modifier.size(8.dp))
                     Text("Atrás, la anterior otra vez")

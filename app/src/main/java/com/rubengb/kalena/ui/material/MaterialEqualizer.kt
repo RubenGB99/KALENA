@@ -53,7 +53,7 @@ fun MaterialEqualizer(caps: EqualizerCapabilities?, s: AppSettings, contentPaddi
                 Modifier.fillMaxWidth().padding(top = 8.dp).clip(RoundedCornerShape(28.dp)).background(scheme.surfaceContainer).padding(24.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
-                Box(Modifier.size(88.dp).clip(CookieShape).background(scheme.primaryContainer), contentAlignment = Alignment.Center) {
+                Box(Modifier.popIn().size(88.dp).clip(CookieShape).background(scheme.primaryContainer), contentAlignment = Alignment.Center) {
                     MSym("graphic_eq", tint = scheme.onPrimaryContainer, size = 40.dp)
                 }
                 Spacer(Modifier.size(16.dp))

@@ -1,5 +1,6 @@
 package com.rubengb.kalena.ui.edit
 
+import com.rubengb.kalena.ui.material.squeeze
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.clickable
@@ -77,15 +78,21 @@ internal fun CoverPicker(
         val scheme = androidx.compose.material3.MaterialTheme.colorScheme
         Column(Modifier.fillMaxWidth().padding(top = 4.dp, bottom = 16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
             androidx.compose.foundation.layout.Box {
-                val shape = RoundedCornerShape(32.dp)
-                val modifier = Modifier.size(208.dp).clip(shape)
-                    .clickable(role = androidx.compose.ui.semantics.Role.Button, onClickLabel = "Cambiar portada") { pick.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }
-                if (picked != null) coil3.compose.AsyncImage(model = picked, contentDescription = "Portada nueva", contentScale = ContentScale.Crop, modifier = modifier)
-                else Artwork(current, contentDescription = "Portada", modifier = modifier, size = ArtSize.LARGE, shape = shape)
+                // Pressed (the cover or its button), the cover squeezes and rounds up; a new one fades in.
+                val coverSource = androidx.compose.runtime.remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
+                val buttonSource = androidx.compose.runtime.remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
+                val press = maxOf(com.rubengb.kalena.ui.material.pressAmount(coverSource), com.rubengb.kalena.ui.material.pressAmount(buttonSource))
+                val shape = RoundedCornerShape(32.dp + 16.dp * press)
+                val modifier = Modifier.size(208.dp).squeeze(press, 0.95f).clip(shape)
+                    .clickable(interactionSource = coverSource, indication = androidx.compose.material3.ripple(), role = androidx.compose.ui.semantics.Role.Button, onClickLabel = "Cambiar portada") { pick.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }
+                androidx.compose.animation.Crossfade(picked, animationSpec = com.rubengb.kalena.ui.theme.Expressive.slowEffects(), label = "newCover") { now ->
+                    if (now != null) coil3.compose.AsyncImage(model = now, contentDescription = "Portada nueva", contentScale = ContentScale.Crop, modifier = modifier)
+                    else Artwork(current, contentDescription = "Portada", modifier = modifier, size = ArtSize.LARGE, shape = shape)
+                }
                 androidx.compose.material3.Surface(
                     shape = androidx.compose.foundation.shape.CircleShape, color = scheme.primary, shadowElevation = 4.dp,
-                    modifier = Modifier.align(Alignment.BottomEnd).offset(x = 8.dp, y = 8.dp).size(56.dp)
-                        .clickable(role = androidx.compose.ui.semantics.Role.Button, onClickLabel = if (picked != null) "Elegir otra" else "Cambiar portada") { pick.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) },
+                    modifier = Modifier.align(Alignment.BottomEnd).offset(x = 8.dp, y = 8.dp).size(56.dp).squeeze(com.rubengb.kalena.ui.material.pressAmount(buttonSource), 0.88f)
+                        .clickable(interactionSource = buttonSource, indication = androidx.compose.material3.ripple(), role = androidx.compose.ui.semantics.Role.Button, onClickLabel = if (picked != null) "Elegir otra" else "Cambiar portada") { pick.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) },
                 ) {
                     androidx.compose.foundation.layout.Box(contentAlignment = Alignment.Center) {
                         Icon(Icons.Rounded.Image, contentDescription = null, tint = scheme.onPrimary)

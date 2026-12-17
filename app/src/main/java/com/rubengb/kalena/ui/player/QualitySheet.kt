@@ -1,5 +1,7 @@
 package com.rubengb.kalena.ui.player
 
+import com.rubengb.kalena.ui.material.popIn
+import com.rubengb.kalena.ui.material.riseIn
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.size
 import androidx.compose.ui.draw.clip
@@ -70,7 +72,7 @@ fun QualitySheet(song: Song, onDismiss: () -> Unit, /** As if Jellyfin had sent 
             // says nothing.
             androidx.compose.foundation.layout.Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
                 androidx.compose.foundation.layout.Box(
-                    Modifier.size(52.dp).clip(com.rubengb.kalena.ui.material.CookieShape).background(scheme.primaryContainer),
+                    Modifier.popIn().size(52.dp).clip(com.rubengb.kalena.ui.material.CookieShape).background(scheme.primaryContainer),
                     contentAlignment = androidx.compose.ui.Alignment.Center,
                 ) { com.rubengb.kalena.ui.material.MSym("high_quality", tint = scheme.onPrimaryContainer) }
                 Spacer(Modifier.width(14.dp))
@@ -108,7 +110,7 @@ fun QualitySheet(song: Song, onDismiss: () -> Unit, /** As if Jellyfin had sent 
                         val first = i == 0
                         val last = i == rows.lastIndex
                         androidx.compose.foundation.layout.Row(
-                            Modifier.fillMaxWidth()
+                            Modifier.riseIn(i).fillMaxWidth()
                                 .clip(androidx.compose.foundation.shape.RoundedCornerShape(topStart = if (first) big else small, topEnd = if (first) big else small, bottomStart = if (last) big else small, bottomEnd = if (last) big else small))
                                 .background(scheme.surfaceContainerHigh).padding(horizontal = 16.dp, vertical = 12.dp),
                             verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,

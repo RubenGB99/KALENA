@@ -1,5 +1,6 @@
 package com.rubengb.kalena.ui.edit
 
+import com.rubengb.kalena.ui.material.squeeze
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
@@ -114,11 +115,14 @@ internal fun androidx.compose.foundation.layout.BoxScope.MaterialSaveButton(visi
         enter = androidx.compose.animation.scaleIn(com.rubengb.kalena.ui.theme.Expressive.fastSpatial()) + androidx.compose.animation.fadeIn(com.rubengb.kalena.ui.theme.Expressive.fastEffects()),
         exit = androidx.compose.animation.scaleOut(com.rubengb.kalena.ui.theme.Expressive.fastEffects()) + androidx.compose.animation.fadeOut(com.rubengb.kalena.ui.theme.Expressive.fastEffects()),
     ) {
+        // Pressed: squeezed and its corners round up (Material 3 Expressive).
+        val source = androidx.compose.runtime.remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
+        val press = com.rubengb.kalena.ui.material.pressAmount(source)
         androidx.compose.material3.Surface(
-            shape = RoundedCornerShape(20.dp),
+            shape = RoundedCornerShape(20.dp + 12.dp * press),
             color = if (enabled) scheme.primary else scheme.surfaceContainerHighest,
             shadowElevation = 6.dp,
-            modifier = Modifier.height(64.dp).clickable(enabled = enabled && !saving, role = Role.Button, onClick = onClick).then(if (tag != null) Modifier.testTag(tag) else Modifier),
+            modifier = Modifier.height(64.dp).squeeze(press, 0.94f).clickable(interactionSource = source, indication = androidx.compose.material3.ripple(), enabled = enabled && !saving, role = Role.Button, onClick = onClick).then(if (tag != null) Modifier.testTag(tag) else Modifier),
         ) {
             Row(Modifier.padding(horizontal = 24.dp), verticalAlignment = Alignment.CenterVertically) {
                 val fg = if (enabled) scheme.onPrimary else scheme.onSurfaceVariant

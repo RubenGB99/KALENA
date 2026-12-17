@@ -1,5 +1,6 @@
 package com.rubengb.kalena.ui.settings
 
+import com.rubengb.kalena.ui.material.riseIn
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.size
 import androidx.compose.ui.draw.clip
@@ -51,9 +52,9 @@ fun CreditsSheet(onDismiss: () -> Unit) {
         if (Sonora.visual.material) {
             // Material 3 Expressive (17-dic): each credit a block with its own symbol.
             Column(Modifier.fillMaxWidth().padding(bottom = 16.dp), verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(3.dp)) {
-                MaterialCredit("person", "Autores", "RubenGB y JorgeLion", first = true)
-                MaterialCredit("library_music", "Jellyfin", "El servidor multimedia libre donde vive tu música (jellyfin.org).")
-                MaterialCredit("graphic_eq", "Shazam", "Reconoce las canciones en «Identificar canción». La huella de la grabación se calcula en el móvil como hacen SongRec y shazamio (licencia MIT); solo se envía esa huella.", last = true)
+                MaterialCredit("person", "Autores", "RubenGB y JorgeLion", first = true, index = 0)
+                MaterialCredit("library_music", "Jellyfin", "El servidor multimedia libre donde vive tu música (jellyfin.org).", index = 1)
+                MaterialCredit("graphic_eq", "Shazam", "Reconoce las canciones en «Identificar canción». La huella de la grabación se calcula en el móvil como hacen SongRec y shazamio (licencia MIT); solo se envía esa huella.", last = true, index = 2)
             }
             return@KalenaSheet
         }
@@ -138,12 +139,13 @@ private fun Credit(title: String, text: String) {
 }
 
 @Composable
-private fun MaterialCredit(icon: String, title: String, text: String, first: Boolean = false, last: Boolean = false) {
+private fun MaterialCredit(icon: String, title: String, text: String, first: Boolean = false, last: Boolean = false, index: Int = 0) {
     val scheme = MaterialTheme.colorScheme
     val big = 24.dp
     val small = 6.dp
     androidx.compose.foundation.layout.Row(
-        Modifier.fillMaxWidth()
+        // Material 3 Expressive: the blocks arrive one after another.
+        Modifier.riseIn(index).fillMaxWidth()
             .clip(androidx.compose.foundation.shape.RoundedCornerShape(topStart = if (first) big else small, topEnd = if (first) big else small, bottomStart = if (last) big else small, bottomEnd = if (last) big else small))
             .background(scheme.surfaceContainerHigh).padding(16.dp),
     ) {

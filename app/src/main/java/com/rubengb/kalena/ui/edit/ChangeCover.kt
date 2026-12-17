@@ -1,5 +1,6 @@
 package com.rubengb.kalena.ui.edit
 
+import com.rubengb.kalena.ui.material.popIn
 import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -114,7 +115,8 @@ internal fun ChangeCoverDialog(uri: Any, artist: Boolean, big: Any?, checked: Bo
                     coil3.compose.AsyncImage(
                         model = uri, contentDescription = "La imagen elegida",
                         contentScale = androidx.compose.ui.layout.ContentScale.Crop,
-                        modifier = androidx.compose.ui.Modifier.size(168.dp)
+                        // It pops in as the window opens.
+                        modifier = androidx.compose.ui.Modifier.popIn(turn = false).size(168.dp)
                             .clip(if (artist) androidx.compose.foundation.shape.CircleShape else androidx.compose.foundation.shape.RoundedCornerShape(28.dp))
                             .background(androidx.compose.material3.MaterialTheme.colorScheme.surfaceContainerHighest),
                     )

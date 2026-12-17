@@ -1,5 +1,8 @@
 package com.rubengb.kalena.ui.settings
 
+import androidx.compose.animation.togetherWith
+import com.rubengb.kalena.ui.material.riseIn
+import com.rubengb.kalena.ui.material.squeeze
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.selection.toggleable
@@ -171,23 +174,26 @@ private fun MaterialReadyDialog(
                         items(ready.candidates.size, key = { ready.candidates[it].id }) { k ->
                             val c = ready.candidates[k]
                             val keep = c.name in whole
-                            val big = 20.dp
-                            val small = 6.dp
-                            val shape = androidx.compose.foundation.shape.RoundedCornerShape(
-                                topStart = if (k == 0) big else small, topEnd = if (k == 0) big else small,
-                                bottomStart = if (k == ready.candidates.lastIndex) big else small, bottomEnd = if (k == ready.candidates.lastIndex) big else small,
-                            )
+                            // Pressed, it squeezes and rounds up; the tick pops in, the names swap with a fade.
+                            val source = androidx.compose.runtime.remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
+                            val press = com.rubengb.kalena.ui.material.pressAmount(source)
+                            val shape = com.rubengb.kalena.ui.material.groupedShape(k == 0, k == ready.candidates.lastIndex, press)
                             val bg by androidx.compose.animation.animateColorAsState(if (keep) scheme.secondaryContainer else scheme.surfaceContainerHighest, com.rubengb.kalena.ui.theme.Expressive.effects(), label = "whole")
                             val fg = if (keep) scheme.onSecondaryContainer else scheme.onSurface
                             Row(
-                                Modifier.fillMaxWidth().clip(shape).background(bg)
-                                    .toggleable(value = keep, role = Role.Checkbox) { if (keep) whole.remove(c.name) else whole.add(c.name) }
+                                Modifier.riseIn(k).fillMaxWidth().squeeze(press, 0.98f).clip(shape).background(bg)
+                                    .toggleable(value = keep, interactionSource = source, indication = androidx.compose.material3.ripple(), role = Role.Checkbox) { if (keep) whole.remove(c.name) else whole.add(c.name) }
                                     .padding(horizontal = 14.dp, vertical = 10.dp),
                                 verticalAlignment = Alignment.CenterVertically,
                             ) {
                                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                                     Text(c.name, style = MaterialTheme.typography.bodyLarge, color = fg)
-                                    if (keep) {
+                                    androidx.compose.animation.AnimatedContent(keep, transitionSpec = {
+                                        (androidx.compose.animation.fadeIn(com.rubengb.kalena.ui.theme.Expressive.effects()) + androidx.compose.animation.scaleIn(com.rubengb.kalena.ui.theme.Expressive.spatial(), initialScale = 0.9f))
+                                            .togetherWith(androidx.compose.animation.fadeOut(com.rubengb.kalena.ui.theme.Expressive.fastEffects()))
+                                            .using(androidx.compose.animation.SizeTransform(clip = false))
+                                    }, label = "whole") { one ->
+                                    if (one) {
                                         Text("Un solo artista", style = MaterialTheme.typography.labelMedium, color = fg.copy(alpha = 0.85f))
                                     } else {
                                         Row(Modifier.horizontalScroll(androidx.compose.foundation.rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -199,9 +205,10 @@ private fun MaterialReadyDialog(
                                             }
                                         }
                                     }
+                                    }
                                 }
                                 Spacer(Modifier.width(8.dp))
-                                com.rubengb.kalena.ui.material.MSym(if (keep) "check_circle" else "group", tint = if (keep) fg else scheme.onSurfaceVariant)
+                                com.rubengb.kalena.ui.material.PopSymbol(if (keep) "check_circle" else "group", tint = if (keep) fg else scheme.onSurfaceVariant)
                             }
                         }
                     }
