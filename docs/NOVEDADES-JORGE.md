@@ -12,7 +12,7 @@ versión y lo que cambia, sin detalles técnicos.
   botones unidos con icono; cuando no hay letra o la cola está vacía se ve un dibujo con una explicación; en Inicio
   de la tablet caben tres «Mezclas del día» a lo ancho. Los avisos de «No se ha podido cargar» y de listas
   vacías llevan un dibujo y un botón relleno; Buscar en la tablet va en una columna centrada; en Biblioteca del móvil
-  el botón de visualización sube a la cabecera. Lleva dentro el arreglo de la 3.8.1. El Coche no cambia.
+  el botón de visualización sube a la cabecera; las búsquedas recientes son píldoras con la imagen. Lleva dentro el arreglo de la 3.8.1. El Coche no cambia.
 
 ### 3.8.1 — Arreglo del gesto de atrás en artistas (17-dic)
 - **Material:** al sujetar el gesto de atrás en la página de un artista ya no se queda una copia pequeña de su foto

@@ -352,6 +352,9 @@ Repaso pedido por Rubén («yo no lo veo por terminado»); propuestas 1, 2 y 3 a
   - `MessageState`: `popIn(turn = false)` (sin giro al volver a salir) y `onGlass` (texto blanco) para los avisos
     de `LyricsView` sobre la carátula difuminada.
   - Revisión independiente (parte 2): esos cuatro puntos salen de ella.
+  - `RecentChip` (Rubén: «las búsquedas con la imagen del artista, álbum o canción en una píldora de Material»):
+    píldora tonal de 40 dp (`CircleShape`, `surfaceContainerHigh`, sin borde), imagen de 32 dp redonda para
+    artistas y con esquinas de 10 dp para álbumes y canciones. `SearchShots` guarda los recientes con imagen.
 - Revisión independiente: el salto a mitad de animación y el umbral de 300 dp (nombre de ~74 dp) arreglados así;
   el aviso sin letra va en blanco como la letra (el cristal oscuro del panel), no en colores del tema; la ayuda de
   la cola ya no habla de deslizar (el gesto se puede cambiar en Ajustes).

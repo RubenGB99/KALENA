@@ -430,14 +430,16 @@ private fun Heading(title: String, action: String? = null, onAction: () -> Unit 
 @Composable
 private fun RecentChip(item: RecentSearches.Item, onClick: () -> Unit, onRemove: () -> Unit) {
     val scheme = MaterialTheme.colorScheme
+    // 3.8.5 (Rubén, 17-dic: «las búsquedas con la imagen del artista, álbum o canción en una píldora de
+    // Material»): a tonal pill, its picture at the start (round for an artist, a soft square otherwise).
     Row(
-        Modifier.height(36.dp).clip(RoundedCornerShape(8.dp)).border(1.dp, scheme.outlineVariant, RoundedCornerShape(8.dp)).clickable(role = Role.Button, onClick = onClick),
+        Modifier.height(40.dp).clip(CircleShape).background(scheme.surfaceContainerHigh).clickable(role = Role.Button, onClick = onClick),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Spacer(Modifier.width(4.dp))
-        Artwork(item.artwork, contentDescription = null, modifier = Modifier.size(26.dp), size = ArtSize.SMALL, shape = if (item.kind == "artist") CircleShape else RoundedCornerShape(6.dp), monogram = if (item.kind == "artist") item.title else null)
+        Artwork(item.artwork, contentDescription = null, modifier = Modifier.size(32.dp), size = ArtSize.SMALL, shape = if (item.kind == "artist") CircleShape else RoundedCornerShape(10.dp), monogram = if (item.kind == "artist") item.title else null)
         Text(item.title, style = MaterialTheme.typography.labelLarge, color = scheme.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(start = 8.dp).widthIn(max = 160.dp))
-        Box(Modifier.size(32.dp).clip(CircleShape).clickable(role = Role.Button, onClick = onRemove).semantics { contentDescription = "Quitar ${item.title}" }, contentAlignment = Alignment.Center) {
+        Box(Modifier.padding(end = 4.dp).size(32.dp).clip(CircleShape).clickable(role = Role.Button, onClick = onRemove).semantics { contentDescription = "Quitar ${item.title}" }, contentAlignment = Alignment.Center) {
             Icon(Icons.Rounded.Close, contentDescription = null, tint = scheme.onSurfaceVariant, modifier = Modifier.size(18.dp))
         }
     }
