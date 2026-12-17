@@ -10,8 +10,10 @@
   cada frase y hasta 0,5 s a mitad (medido alineando los vídeos por el sonido). Si con «Golden» sigue tarde, es
   el reloj de Kalena y hay que arreglarlo; si no, era la letra. Idea apuntada: Apple sube la letra ~0,5 s antes
   de cada frase; Kalena al empezarla.
-- Antes de publicar: revisión independiente, comprobación ligera y luego `completa`, comparar Galaxy antes y
-  después, un PR para la 3.7.0 y el OK expreso.
+- Después (17-dic): gesto de atrás de Android en el reproductor de Material y tarjeta de letra con dos frases sin
+  encoger. Revisión independiente hecha y arreglada; Galaxy antes/después igual (294 capturas, solo la hora);
+  comprobación **completa pasada** (run 49954619108, commit eb63b228). **PR #412** (lleva la 3.6.96, PR #411).
+- **Falta solo el OK expreso para publicar.** Al publicar: cerrar #411 sin fusionar (va dentro de #412).
 
 ## ★ LEER PRIMERO — para Leo y para el hermano de Rubén (15-dic, tarde)
 
