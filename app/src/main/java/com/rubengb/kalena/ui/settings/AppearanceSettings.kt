@@ -82,7 +82,10 @@ fun PaletteSetting(s: AppSettings, material: Boolean = false, update: ((AppSetti
     // 3.6.90 (Rubén, 15-dic): in Material the palette colours the screens with no picture of their own;
     // pages and the player always take their picture's. «Según la portada» is not offered there (a
     // stored one counts as Kalena's).
-    val current = if (material) s.materialPalette.let { if (it == AccentPalette.ARTWORK) AccentPalette.KALENA else it } else s.palette
+    // Rubén, 17-dic («Si»): Material offers «Según la portada» again, first and marked when it is the one
+    // in use (it showed «Kalena» marked while the app followed the song, and once another colour was
+    // chosen there was no way back).
+    val current = if (material) s.materialPalette else s.palette
     SettingFocusTarget("Paleta de colores") {
     Column(Modifier.fillMaxWidth().padding(vertical = 12.dp)) {
         Text("Paleta de colores", style = MaterialTheme.typography.bodyLarge, color = Sonora.colors.textPrimary, modifier = Modifier.padding(horizontal = 16.dp))
@@ -94,7 +97,8 @@ fun PaletteSetting(s: AppSettings, material: Boolean = false, update: ((AppSetti
         )
         Spacer(Modifier.height(12.dp))
         LazyRow(contentPadding = PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-            items(AccentPalette.entries.filter { (it != AccentPalette.WALLPAPER || android.os.Build.VERSION.SDK_INT >= 31) && !(material && it == AccentPalette.ARTWORK) }) { palette ->
+            val offered = AccentPalette.entries.filter { it != AccentPalette.WALLPAPER || android.os.Build.VERSION.SDK_INT >= 31 }
+            items(if (material) offered.sortedBy { it != AccentPalette.ARTWORK } else offered) { palette ->
                 val colors = when (palette) {
                     AccentPalette.CUSTOM -> s.customColors
                     else -> palette.colors
@@ -168,7 +172,10 @@ fun PaletteSetting(s: AppSettings, material: Boolean = false, update: ((AppSetti
         }
         if (current == AccentPalette.ARTWORK || current == AccentPalette.WALLPAPER) {
             Text(
-                if (current == AccentPalette.ARTWORK) "Los colores cambian con la portada de la canción que suena."
+                if (current == AccentPalette.ARTWORK) {
+                    if (material) "Los colores cambian con la portada de la canción que suena. Si no suena nada, verde musgo."
+                    else "Los colores cambian con la portada de la canción que suena."
+                }
                 else "Colores del sistema según tu fondo de pantalla (Material You).",
                 style = MaterialTheme.typography.bodySmall,
                 color = Sonora.colors.textTertiary,
