@@ -13,7 +13,7 @@
 - Después (17-dic): gesto de atrás de Android en el reproductor de Material y tarjeta de letra con dos frases sin
   encoger. Revisión independiente hecha y arreglada; Galaxy antes/después igual (294 capturas, solo la hora);
   comprobación **completa pasada** (run 49954619108, commit eb63b228). **PR #412** (lleva la 3.6.96, PR #411).
-- **Publicada el 17-dic** con el OK de Rubén (PR #412, run 50016722025). Pendiente: la grabación de «Golden» de Rubén (¿letra tarde?).
+- **Publicada el 17-dic** con el OK de Rubén (PR #412, run 50016722025). Lo de la letra tarde era la letra de «La Falda» (con «Treat People With Kindness» va a tiempo). Siguiente: 3.7.5 (rama `leo/v371`, PR #414).
 
 ## ★ LEER PRIMERO — para Leo y para el hermano de Rubén (15-dic, tarde)
 

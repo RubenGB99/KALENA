@@ -7,7 +7,10 @@ versión y lo que cambia, sin detalles técnicos.
 
 ## Versiones nuevas
 
-### 3.7.1 — Letra que sigue sonando (17-dic)
+### 3.7.5 — Letra como Apple Music (17-dic)
+- **Material:** la letra completa sube medio segundo antes de cada frase, las líneas suben una detrás de otra y lo
+  que no se canta se ve difuminado (nítido al moverla con el dedo). Es aspecto: Galaxy no cambia; si lo quieres
+  también en Galaxy, dilo.
 - **Letra (los dos estilos):** cuando el coro sigue cantando una frase por debajo de otras, ya no se queda a medio
   rellenar. En Galaxy, una frase de en medio que ya acabó no se queda encendida.
 
