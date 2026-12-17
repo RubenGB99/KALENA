@@ -646,6 +646,15 @@ private fun LyricsLines(lyrics: com.rubengb.kalena.domain.model.Lyrics?, transla
                 if (wordNow) androidx.compose.animation.core.snap() else tween(if (state == 1) 150 else 300),
                 label = "lyA",
             )
+            // The lines not being sung a little blurred, more the further they are, as Apple Music
+            // (Rubén, 17-dic: «que se vea lo que no se está cantando como blurred para que destaque lo
+            // que está cantando»; on 3-nov he had asked for none). Material only; Android 12 and up.
+            val blurOn = synced && prefs.lyricsHighlight && com.rubengb.kalena.ui.theme.Sonora.visual.material
+            val depth = if (sungNow || now < 0) 0 else minOf(kotlin.math.abs(i - now), (heldNow.minOfOrNull { kotlin.math.abs(i - it) } ?: Int.MAX_VALUE))
+            val blurDp = androidx.compose.animation.core.animateFloatAsState(
+                if (!blurOn) 0f else when (depth) { 0 -> 0f; 1 -> 1.5f; 2 -> 2.5f; else -> 3.5f },
+                com.rubengb.kalena.ui.theme.Expressive.effects(), label = "lyBlur",
+            )
             val scale = androidx.compose.animation.core.animateFloatAsState(if (sungNow && prefs.lyricsHighlight) 1.03f else 1f, (if (com.rubengb.kalena.ui.theme.Sonora.visual.reduceMotion) androidx.compose.animation.core.snap() else com.rubengb.kalena.ui.theme.Expressive.spatial()), label = "lyS")
             // The duet's second voice on the right, as Apple Music (3.6.95, Rubén, 15-dic).
             val right = line.voice == 2
@@ -677,6 +686,8 @@ private fun LyricsLines(lyrics: com.rubengb.kalena.domain.model.Lyrics?, transla
                         // it in an off-screen copy redrawn on every frame, and Material's letra went at
                         // 60 frames a second where Galaxy's goes at 120 (Jorge's videos, 4-nov).
                         .graphicsLayer {
+                            val r = blurDp.value.dp.toPx()
+                            renderEffect = if (r < 0.5f) null else androidx.compose.ui.graphics.BlurEffect(r, r, androidx.compose.ui.graphics.TileMode.Decal)
                             val info = list.layoutInfo
                             val item = info.visibleItemsInfo.firstOrNull { it.index == i }
                             val h = (info.viewportEndOffset - info.viewportStartOffset).toFloat()
