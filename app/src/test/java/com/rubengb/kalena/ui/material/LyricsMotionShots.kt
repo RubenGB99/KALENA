@@ -334,14 +334,15 @@ class LyricsMotionShots : MaterialShots() {
             }
         }
         val name = if (full) "real_letra" else "real_tarjeta"
+        val step = System.getenv("KALENA_REAL_STEP")?.toLong() ?: 160L
         var k = 0
         var ms = from
         while (ms <= to) {
             position(ms)
-            repeat(if (k == 0) 80 else 10) { compose.mainClock.advanceTimeBy(16) }
+            repeat(if (k == 0) 80 else (step / 16).toInt()) { compose.mainClock.advanceTimeBy(16) }
             compose.onRoot().captureToImage()
             if (System.getProperty("shots") != null) shot("%s_%03d".format(name, k))
-            k++; ms += 160
+            k++; ms += step
         }
     }
 

@@ -555,6 +555,25 @@ private fun LyricsLines(lyrics: com.rubengb.kalena.domain.model.Lyrics?, transla
     // «Desplazamiento suave».
     val prefs by container.settings.settings.collectAsStateWithLifecycle()
     val smooth = prefs.lyricsSmoothScroll
+    val reduceLines = com.rubengb.kalena.ui.theme.Sonora.visual.reduceMotion
+    // Apple Music's way of going to the next line (Rubén, 17-dic, «algo así quiero para Material»,
+    // measured in his video at 30 frames a second): the lines do not go up as one block; each one
+    // follows the one above it a little later (the lower, the later), on Material 3 Expressive's
+    // spatial spring.
+    val cascade = remember { LyricsCascade() }
+    val cascadeClock = remember { androidx.compose.runtime.mutableLongStateOf(0L) }
+    // Moving the lyrics by hand: no blur while reading them (as Apple), until 3 s after letting go.
+    val browsing = remember { mutableStateOf(false) }
+    LaunchedEffect(list) {
+        var job: kotlinx.coroutines.Job? = null
+        list.interactionSource.interactions.collect { it ->
+            when (it) {
+                is androidx.compose.foundation.interaction.DragInteraction.Start -> { job?.cancel(); browsing.value = true }
+                is androidx.compose.foundation.interaction.DragInteraction.Stop, is androidx.compose.foundation.interaction.DragInteraction.Cancel ->
+                    job = launch { kotlinx.coroutines.delay(3_000); browsing.value = false }
+            }
+        }
+    }
     LaunchedEffect(lyrics) {
         val l = lyrics ?: return@LaunchedEffect
         if (!synced) return@LaunchedEffect
@@ -562,7 +581,8 @@ private fun LyricsLines(lyrics: com.rubengb.kalena.domain.model.Lyrics?, transla
         val ends = l.sungEnds()
         // Every frame (Rubén, 5-nov): every 120 ms, a new line lit up to an eighth of a second late.
         while (true) {
-            withFrameNanos { }
+            val frameMs = withFrameNanos { it / 1_000_000 }
+            cascadeClock.longValue = if (cascade.active(frameMs)) frameMs else 0L
             val pos = container.player.currentPositionNow()
             // As the card (15-dic review): the line being sung, not one timed early over it
             // (previewLineIndex); an empty line is never «the line being sung» (the last sung one
@@ -593,9 +613,14 @@ private fun LyricsLines(lyrics: com.rubengb.kalena.domain.model.Lyrics?, transla
                 if (i >= 0) launch {
                     val info = list.layoutInfo.visibleItemsInfo.firstOrNull { it.index == i }
                     val target = (height * 0.3f).toInt()
-                    if (info != null && smooth) {
+                    if (info != null && smooth && !reduceLines) {
                         val delta = (info.offset - target).toFloat()
-                        list.animateScrollBy(delta, MaterialSprings.spatialSlow())
+                        val at = cascadeClock.longValue.takeIf { it > 0 } ?: withFrameNanos { it / 1_000_000 }
+                        cascade.add(delta, i, at)
+                        cascadeClock.longValue = at
+                        list.animateScrollBy(delta, com.rubengb.kalena.ui.theme.Expressive.spatial())
+                    } else if (info != null && smooth) {
+                        list.animateScrollBy((info.offset - target).toFloat(), MaterialSprings.spatialSlow())
                     } else list.scrollToItem(i, -target)
                 }
             }
@@ -652,7 +677,7 @@ private fun LyricsLines(lyrics: com.rubengb.kalena.domain.model.Lyrics?, transla
             val blurOn = synced && prefs.lyricsHighlight && com.rubengb.kalena.ui.theme.Sonora.visual.material
             val depth = if (sungNow || now < 0) 0 else minOf(kotlin.math.abs(i - now), (heldNow.minOfOrNull { kotlin.math.abs(i - it) } ?: Int.MAX_VALUE))
             val blurDp = androidx.compose.animation.core.animateFloatAsState(
-                if (!blurOn) 0f else when (depth) { 0 -> 0f; 1 -> 1.5f; 2 -> 2.5f; else -> 3.5f },
+                if (!blurOn || browsing.value) 0f else when (depth) { 0 -> 0f; 1 -> 1.5f; 2 -> 2.5f; else -> 3.5f },
                 com.rubengb.kalena.ui.theme.Expressive.effects(), label = "lyBlur",
             )
             val scale = androidx.compose.animation.core.animateFloatAsState(if (sungNow && prefs.lyricsHighlight) 1.03f else 1f, (if (com.rubengb.kalena.ui.theme.Sonora.visual.reduceMotion) androidx.compose.animation.core.snap() else com.rubengb.kalena.ui.theme.Expressive.spatial()), label = "lyS")
@@ -696,6 +721,8 @@ private fun LyricsLines(lyrics: com.rubengb.kalena.domain.model.Lyrics?, transla
                                 minOf(((mid) / (h * 0.06f)).coerceIn(0f, 1f), ((h - mid) / (h * 0.2f)).coerceIn(0f, 1f))
                             }
                             this.alpha = (if (wordNow) 1f else alpha.value) * edge; scaleX = scale.value; scaleY = scale.value; transformOrigin = TransformOrigin(if (right) 1f else 0f, 0.5f)
+                            val c = cascadeClock.longValue
+                            translationY = if (c == 0L) 0f else cascade.offset(i, c)
                         },
                 ) {
                     val lineStyle = TextStyle(fontFamily = GoogleSansFlex, fontWeight = FontWeight(750), fontSize = 30.sp, lineHeight = 38.sp, letterSpacing = (-0.3).sp, textAlign = align)
@@ -809,3 +836,51 @@ private fun MaterialPauseDots(gap: com.rubengb.kalena.domain.model.LyricGap, dot
 
 /** How far ahead of the singing the whole lyrics go up to the next line (Apple Music, 17-dic). */
 private const val SCROLL_LEAD_MS = 500L
+
+/**
+ * The lines catching up one after another when the lyrics go to the next line (Apple Music, 17-dic).
+ * The list goes on Material 3 Expressive's spatial spring (0,8 / 380); each line below the one it
+ * goes to follows it [STAGGER_MS] later per line (up to 6), drawn behind by what it lags.
+ */
+private class LyricsCascade {
+    private class Jump(val px: Float, val anchor: Int, val atMs: Long)
+    private val jumps = ArrayList<Jump>()
+
+    fun add(px: Float, anchor: Int, atMs: Long) {
+        if (kotlin.math.abs(px) < 1f) return
+        jumps.removeAll { atMs - it.atMs > LAST_MS }
+        jumps += Jump(px, anchor, atMs)
+    }
+
+    fun active(nowMs: Long): Boolean {
+        jumps.removeAll { nowMs - it.atMs > LAST_MS }
+        return jumps.isNotEmpty()
+    }
+
+    fun offset(index: Int, nowMs: Long): Float {
+        var y = 0f
+        for (j in jumps) {
+            val delay = (index - j.anchor).coerceIn(0, 6) * STAGGER_MS
+            val t = (nowMs - j.atMs - delay) / 1000f
+            // The list itself goes on the same spring ([left] of the jump's own time); a lower line
+            // lags behind it by what its delay leaves (never ahead: lines above go with the list).
+            val tList = (nowMs - j.atMs) / 1000f
+            val lagged = if (t <= 0f) 1f else left(t)
+            y += j.px * (lagged - left(tList))
+        }
+        return y
+    }
+
+    /** What is left of the way at [t] s on a spring of damping 0,8 and stiffness 380 (can go below 0). */
+    private fun left(t: Float): Float {
+        val w = kotlin.math.sqrt(380f)
+        val z = 0.8f
+        val wd = w * kotlin.math.sqrt(1 - z * z)
+        return kotlin.math.exp(-z * w * t) * (kotlin.math.cos(wd * t) + (z * w / wd) * kotlin.math.sin(wd * t))
+    }
+
+    private companion object {
+        const val STAGGER_MS = 40
+        const val LAST_MS = 1_400L
+    }
+}
