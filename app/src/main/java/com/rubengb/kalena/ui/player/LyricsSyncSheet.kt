@@ -1,5 +1,13 @@
 package com.rubengb.kalena.ui.player
 
+import androidx.compose.ui.platform.testTag
+import androidx.compose.material3.LocalContentColor
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.size
+import androidx.compose.ui.draw.clip
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
@@ -38,9 +46,21 @@ import com.rubengb.kalena.ui.theme.Sonora
 fun LyricsSyncSheet(song: Song, onDismiss: () -> Unit) {
     if (Sonora.visual.material) {
         com.rubengb.kalena.ui.material.MaterialSheet(onDismiss) { _ ->
-            Text("Sincronizar letra", style = MaterialTheme.typography.headlineSmall, color = MaterialTheme.colorScheme.onSurface)
-            Text(song.title, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 4.dp, bottom = 12.dp))
-            Column(Modifier.verticalScroll(rememberScrollState())) { SyncBody(song) }
+            val scheme = MaterialTheme.colorScheme
+            // Material 3 Expressive (Rubén, 17-dic): a shaped picture by the title, the offset big,
+            // the line being sung in a card and the four steps as joined buttons (as the timer's).
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                androidx.compose.foundation.layout.Box(
+                    Modifier.size(52.dp).clip(com.rubengb.kalena.ui.material.CookieShape).background(scheme.primaryContainer),
+                    contentAlignment = Alignment.Center,
+                ) { com.rubengb.kalena.ui.material.MSym("sync", tint = scheme.onPrimaryContainer) }
+                androidx.compose.foundation.layout.Spacer(Modifier.width(14.dp))
+                Column(Modifier.weight(1f)) {
+                    Text("Sincronizar letra", style = MaterialTheme.typography.headlineSmall, color = scheme.onSurface)
+                    Text(song.title, style = MaterialTheme.typography.bodyMedium, color = scheme.onSurfaceVariant, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+                }
+            }
+            Column(Modifier.verticalScroll(rememberScrollState()).padding(top = 16.dp)) { MaterialSyncBody(song) }
         }
     } else {
         com.rubengb.kalena.ui.components.KalenaSheet(onDismiss, com.rubengb.kalena.ui.components.SheetHeader.Picture(song.artwork, "Sincronizar letra", song.title)) {
@@ -97,6 +117,92 @@ private fun StepRow(label: String, steps: List<Pair<String, Long>>, onStep: (Lon
         Text(label, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurface, modifier = Modifier.weight(1f))
         steps.forEach { (text, by) -> FilledTonalButton(onClick = { onStep(by) }) { Text(text) } }
     }
+}
+
+@Composable
+private fun ColumnScope.MaterialSyncBody(song: Song) {
+    val container = LocalAppContainer.current
+    val offsets by container.lyricsOffsets.offsets.collectAsStateWithLifecycle()
+    val offset = offsets[song.id] ?: 0L
+    val state by container.player.state.collectAsStateWithLifecycle()
+    val playing = state.current?.id == song.id
+    val scheme = MaterialTheme.colorScheme
+    // The offset, big: «0,5 s» and under it «antes» / «después» / «como viene».
+    Column(
+        Modifier.fillMaxWidth().clip(androidx.compose.foundation.shape.RoundedCornerShape(28.dp))
+            .background(if (offset == 0L) scheme.surfaceContainerHigh else scheme.primaryContainer)
+            .padding(vertical = 18.dp, horizontal = 16.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        val fg = if (offset == 0L) scheme.onSurface else scheme.onPrimaryContainer
+        val amount = if (offset == 0L) "0,0 s" else "%.1f s".format(java.util.Locale.forLanguageTag("es-ES"), kotlin.math.abs(offset) / 1000.0)
+        Text(amount, style = MaterialTheme.typography.displaySmall, color = fg, modifier = Modifier.testTag("lyrics_sync_amount"))
+        Text(
+            when { offset == 0L -> "La letra va como viene"; offset < 0 -> "La letra sale antes"; else -> "La letra sale después" },
+            style = MaterialTheme.typography.bodyMedium, color = fg.copy(alpha = 0.85f),
+        )
+    }
+    if (playing) {
+        val shown = rememberPreviewLyrics(song)?.takeIf { it.first == song.id }?.second
+        if (shown != null) {
+            var position by remember { mutableLongStateOf(container.player.currentPositionNow()) }
+            LaunchedEffect(shown) { while (true) withFrameMillis { t -> position = container.player.voicePosition(t) } }
+            val i = shown.activeLineIndex(position)
+            val line = (i downTo 0).firstOrNull { shown.lines[it].text.isNotBlank() }?.let { shown.lines[it].text } ?: "…"
+            Column(
+                Modifier.fillMaxWidth().padding(top = 8.dp).clip(androidx.compose.foundation.shape.RoundedCornerShape(28.dp))
+                    .background(scheme.surfaceContainerHigh).padding(16.dp),
+            ) {
+                Text("Suena ahora", style = MaterialTheme.typography.labelMedium, color = scheme.primary)
+                Text(line, style = MaterialTheme.typography.titleLarge, color = scheme.onSurface, maxLines = 2, modifier = Modifier.padding(top = 4.dp).heightIn(min = 56.dp))
+            }
+        }
+    }
+    Text(
+        if (playing) "Mira la línea mientras suena y ajústala hasta que salga a la vez que la voz."
+        else "Pon la canción para ver el cambio mientras suena.",
+        style = MaterialTheme.typography.bodyMedium, color = scheme.onSurfaceVariant, modifier = Modifier.padding(top = 12.dp),
+    )
+    // Four joined buttons: earlier on the left, later on the right.
+    val steps = listOf(Triple("0,5", "antes", -500L), Triple("0,1", "antes", -100L), Triple("0,1", "después", 100L), Triple("0,5", "después", 500L))
+    Row(Modifier.fillMaxWidth().padding(top = 12.dp), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+        steps.forEachIndexed { k, (n, word, by) ->
+            val big = 20.dp
+            val small = 6.dp
+            val shape = androidx.compose.foundation.shape.RoundedCornerShape(
+                topStart = if (k == 0) big else small, bottomStart = if (k == 0) big else small,
+                topEnd = if (k == steps.lastIndex) big else small, bottomEnd = if (k == steps.lastIndex) big else small,
+            )
+            val bg = if (by < 0) scheme.secondaryContainer else scheme.tertiaryContainer
+            val fg = if (by < 0) scheme.onSecondaryContainer else scheme.onTertiaryContainer
+            Column(
+                Modifier.weight(1f).height(76.dp).clip(shape).background(bg)
+                    .clickable(role = androidx.compose.ui.semantics.Role.Button, onClickLabel = "$n segundos $word") { container.lyricsOffsets.move(song.id, by) }
+                    .testTag("lyrics_sync_$by"),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.Center,
+            ) {
+                com.rubengb.kalena.ui.material.MSym(if (by < 0) "fast_rewind" else "fast_forward", tint = fg)
+                Text("$n s", style = MaterialTheme.typography.titleMedium, color = fg)
+                Text(word, style = MaterialTheme.typography.labelSmall, color = fg.copy(alpha = 0.85f))
+            }
+        }
+    }
+    if (offset != 0L) {
+        FilledTonalButton(
+            onClick = { container.lyricsOffsets.set(song.id, 0L) },
+            modifier = Modifier.align(Alignment.CenterHorizontally).padding(top = 12.dp),
+        ) {
+            com.rubengb.kalena.ui.material.MSym("restart_alt", tint = LocalContentColor.current)
+            androidx.compose.foundation.layout.Spacer(Modifier.width(8.dp))
+            Text("Dejarla como venía")
+        }
+    }
+    Text(
+        "Se guarda para esta canción en todos tus dispositivos.",
+        style = MaterialTheme.typography.bodySmall, color = scheme.onSurfaceVariant, textAlign = TextAlign.Center,
+        modifier = Modifier.fillMaxWidth().padding(top = 12.dp, bottom = 16.dp),
+    )
 }
 
 /** «Como viene», «0,5 s antes», «1,2 s después». */
