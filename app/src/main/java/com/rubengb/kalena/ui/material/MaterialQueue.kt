@@ -190,7 +190,7 @@ fun MaterialQueueSheet(
             if (upcoming.isEmpty()) {
                 item(key = "n:empty") {
                     // 3.8.5 (Rubén, 17-dic, the review): a picture and a word, not a loose line.
-                    MaterialPaneEmpty("queue_music", "No hay más canciones en la cola", "Añade canciones desde su menú ⋮ o deslizándolas.", Modifier.fillMaxWidth())
+                    MaterialPaneEmpty("queue_music", "No hay más canciones en la cola", "Añade canciones desde su menú ⋮.", Modifier.fillMaxWidth())
                 }
             }
             items(next, key = ::queueKey) { e -> Movable(e, upcoming, reorder, onMore = { sheetSong = e.song }) }

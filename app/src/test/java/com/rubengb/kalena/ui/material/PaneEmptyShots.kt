@@ -25,7 +25,7 @@ class PaneEmptyShots : MaterialShots() {
         setMaterial(0xFF3F51B5.toInt()) {
             Box(Modifier.fillMaxSize().background(androidx.compose.material3.MaterialTheme.colorScheme.surface), contentAlignment = Alignment.Center) {
                 Box(Modifier.padding(24.dp).size(580.dp, 620.dp).clip(RoundedCornerShape(28.dp)).background(Color.Black.copy(alpha = 0.32f))) {
-                    MaterialPaneEmpty("lyrics", "Esta canción no tiene letra", "No hay letra ni en tu servidor ni en internet.", Modifier.align(Alignment.Center))
+                    MaterialPaneEmpty("lyrics", "Esta canción no tiene letra", "No hay letra ni en tu servidor ni en internet.", Modifier.align(Alignment.Center), titleColor = Color.White, helpColor = Color.White.copy(alpha = 0.7f))
                 }
             }
         }

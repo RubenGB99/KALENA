@@ -525,7 +525,9 @@ fun MaterialLyricsPane(song: Song, modifier: Modifier = Modifier) {
     Box(modifier.clip(RoundedCornerShape(28.dp)).background(Color.Black.copy(alpha = 0.32f))) {
         if (found != null) LyricsLines(found, if (translateOn) lyrics.translation else null, translateOn, Modifier.fillMaxSize())
         // 3.8.5 (Rubén, 17-dic, the review): with no lyrics, a picture and a word, not a loose line.
-        else if (lyrics.result != null) MaterialPaneEmpty("lyrics", "Esta canción no tiene letra", "No hay letra ni en tu servidor ni en internet.", Modifier.align(Alignment.Center))
+        else if (lyrics.result != null) MaterialPaneEmpty("lyrics", "Esta canción no tiene letra", "No hay letra ni en tu servidor ni en internet.", Modifier.align(Alignment.Center),
+            // As the lyrics themselves: white on the pane's dark glass, whatever the theme.
+            titleColor = Color.White, helpColor = Color.White.copy(alpha = 0.7f))
     }
 }
 
@@ -913,13 +915,16 @@ private class LyricsCascade {
  * a line of help, centred (3.8.5, as Ajustes' empty equalizer).
  */
 @Composable
-internal fun MaterialPaneEmpty(symbol: String, title: String, help: String?, modifier: Modifier = Modifier) {
+internal fun MaterialPaneEmpty(
+    symbol: String, title: String, help: String?, modifier: Modifier = Modifier,
+    titleColor: Color = MaterialTheme.colorScheme.onSurface, helpColor: Color = MaterialTheme.colorScheme.onSurfaceVariant,
+) {
     val scheme = MaterialTheme.colorScheme
     androidx.compose.foundation.layout.Column(modifier.padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
         Box(Modifier.popIn().size(72.dp).clip(CookieShape).background(scheme.secondaryContainer), contentAlignment = Alignment.Center) {
             MSym(symbol, tint = scheme.onSecondaryContainer, size = 32.dp)
         }
-        androidx.compose.material3.Text(title, style = MaterialTheme.typography.titleMedium, color = scheme.onSurface, modifier = Modifier.padding(top = 14.dp), textAlign = androidx.compose.ui.text.style.TextAlign.Center)
-        if (help != null) androidx.compose.material3.Text(help, style = MaterialTheme.typography.bodyMedium, color = scheme.onSurfaceVariant, modifier = Modifier.padding(top = 4.dp), textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+        androidx.compose.material3.Text(title, style = MaterialTheme.typography.titleMedium, color = titleColor, modifier = Modifier.padding(top = 14.dp), textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+        if (help != null) androidx.compose.material3.Text(help, style = MaterialTheme.typography.bodyMedium, color = helpColor, modifier = Modifier.padding(top = 4.dp), textAlign = androidx.compose.ui.text.style.TextAlign.Center)
     }
 }

@@ -331,9 +331,15 @@ Repaso pedido por Rubén («yo no lo veo por terminado»); propuestas 1, 2 y 3 a
   `CookieShape` 72 dp con `popIn`, título `titleMedium` y ayuda `bodyMedium`. Lo usan el panel de letra sin letra
   («No hay letra ni en tu servidor ni en internet.»; mientras carga sigue sin nada) y la cola sin más canciones
   (móvil y tablet). Captura: `PaneEmptyShots`.
-- **«Mezclas del día» en tablet:** `cardW` sale de `across` = 3 si cada tarjeta tiene al menos 300 dp, si no 2
-  (horizontal 1280 dp → 3 de 410 dp; vertical 800 dp → 2). `HomeShots` usa ahora las mezclas que hace la app
-  (del día, favoritas, dos décadas).
+- **«Mezclas del día» en tablet:** `cardW` sale de `across` = 3 si cada tarjeta tiene al menos 380 dp (deja
+  ~150 dp al nombre junto al mosaico de 180), si no 2: horizontal 1280 dp con el panel cerrado → 3 de 410 dp; con el
+  panel abierto (896 dp) o en vertical (800 dp) → 2. Se decide con el ancho al que llegará la ventana
+  (`LocalWidthToCome`, que da `MainScaffold`: el panel por lo que le queda a `morph.progress` hasta su
+  `targetValue`), así la fila no salta de tres a dos a mitad de la animación del panel. `HomeShots` usa ahora las
+  mezclas que hace la app (del día, favoritas, dos décadas).
+- Revisión independiente: el salto a mitad de animación y el umbral de 300 dp (nombre de ~74 dp) arreglados así;
+  el aviso sin letra va en blanco como la letra (el cristal oscuro del panel), no en colores del tema; la ayuda de
+  la cola ya no habla de deslizar (el gesto se puede cambiar en Ajustes).
 
 ## 3.8.1 — Otra vez la copia pequeña del artista con el gesto de atrás (17-dic)
 Vídeo de Rubén del 17-dic, 20:26 (móvil, Ana Mena desde «Artista del día» de Inicio): con el gesto de atrás
