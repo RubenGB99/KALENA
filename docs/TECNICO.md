@@ -373,6 +373,13 @@ Rubén, 16-dic: «quiero los elementos Material nuevos y que sustituyan a los an
     `spatial` en lo que se mueve; el título del reproductor al cambiar de canción desliza con `spatial` (los
     fundidos siguen en `p`). El gesto de atrás lo termina la librería de navegación (2.10.2) a ritmo fijo al
     soltar, como Google; no se toca.
+  - Letra de Material (Rubén, 17-dic): en las pausas instrumentales, los «•••» que se llenan (`MaterialPauseDots`,
+    los `InterludeDots` de Galaxy con los colores de la letra) en la letra completa, encima de la línea que viene,
+    y en la tarjeta del reproductor (solo Material, `look == null`), encima de la que viene en gris. Y dos frases
+    cantadas a la vez (Apple Music, «Treat People With Kindness»): con `Lyrics.heldFrom` (como la letra de
+    Galaxy) se encienden y rellenan todas las que se cantan; la letra completa sigue a la primera que aún suena;
+    la tarjeta las pone una encima de otra, cada una en una línea (más pequeñas si hace falta, rol 3 en los
+    bloques, que no cuenta para el desplazamiento). Pruebas `LyricsMotionShots.pauseDots*` y `twoLines*`.
   - `AppAuditShots.menuEntryCloses` pulsa «Añadir a una playlist» (con «Añadir a la cola» Robolectric enlazaba el
     servicio de reproducción sin componente y fallaba, también antes de este cambio).
   - Comprobado: `AppAuditShots` (10), `AppAuditTabletShots` (11), `PlayerAuditShots` y `PlayerAuditTabletShots`

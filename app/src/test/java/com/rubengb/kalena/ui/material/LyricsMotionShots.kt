@@ -308,6 +308,55 @@ class LyricsMotionShots : MaterialShots() {
     }
 
     /**
+     * Two lines sung at once (Rubén, 17-dic, Apple Music's «Treat People With Kindness»): the held
+     * line and the new one both lit and filling, in the card and in the whole lyrics; when the held
+     * one ends only the new one stays. Frames every 160 ms of the song.
+     */
+    @Test fun twoLinesAtOnceCard() = twoLines(full = false)
+    @Test fun twoLinesAtOnceFull() = twoLines(full = true)
+
+    private fun twoLines(full: Boolean) {
+        fun words(t: String, start: Long, end: Long): List<LyricCue> {
+            val ws = Regex("\\S+").findAll(t).toList()
+            val per = (end - start) / ws.size
+            return ws.mapIndexed { k, m -> LyricCue(m.range.first, m.range.last + 1, start + k * per, start + (k + 1) * per) }
+        }
+        // «kindness» held until 7,2 s while the choir's line starts at 5,0 s.
+        val a = "Maybe we can find a place to feel good"
+        val l = Lyrics(
+            listOf(
+                LyricLine("Treat people with kindness", 0L, words("Treat people with kindness", 0, 900)),
+                LyricLine(a, 1_000L, words(a.dropLast(5), 1_000, 4_000) + LyricCue(a.length - 4, a.length, 4_000, 7_200)),
+                LyricLine("And we can treat people with kindness", 5_000L, words("And we can treat people with kindness", 5_000, 8_400)),
+                LyricLine("Treat people with kindness", 8_600L, words("Treat people with kindness", 8_600, 10_400)),
+            ),
+            LyricsSync.WORD, "Prueba",
+        )
+        val s = song("Treat People With Kindness", "Harry Styles")
+        playing(s)
+        position(3_000)
+        compose.mainClock.autoAdvance = false
+        setMaterial(0xFF3F51B5.toInt()) {
+            val c = LocalAppContainer.current
+            remember { inject(c.lyrics, s.id, l); 0 }
+            Box(Modifier.fillMaxSize()) {
+                if (full) MaterialLyricsFull(s, from = { null }, onClosed = {})
+                else Box(Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 200.dp)) { MaterialLyricsCard(s, onOpen = {}) }
+            }
+        }
+        val name = if (full) "dos_letra" else "dos_tarjeta"
+        var k = 0
+        var ms = 3_600L
+        while (ms <= 9_200L) {
+            position(ms)
+            repeat(if (k == 0) 80 else 10) { compose.mainClock.advanceTimeBy(16) }
+            compose.onRoot().captureToImage()
+            if (System.getProperty("shots") != null) shot("%s_%02d".format(name, k))
+            k++; ms += 160
+        }
+    }
+
+    /**
      * Material's «•••» in an instrumental pause (Rubén, 17-dic): in the card and in the whole lyrics,
      * filling over the pause, gone when the next line is sung. Frames every 400 ms of the song.
      */
