@@ -1,12 +1,12 @@
 # Relevo — dónde se quedó el trabajo (17-dic)
 
-## ★ AHORA (17-dic, tarde) — 3.8.0 sin publicar, rama `leo/v380`, PR #415 (lleva la 3.7.5, PR #414)
+## ★ AHORA (17-dic, noche) — 3.8.0 publicada con el OK de Rubén (PR #415, run 50132839945; lleva la 3.7.5)
 - Todas las ventanas y hojas de Material en Material 3 Expressive con su movimiento, botones de icono
   oficiales, etiqueta de calidad nueva, verde musgo, Gemini fuera y el arreglo de deslizar a la cola.
 - Comprobado en la sesión: pruebas de funcionamiento, auditorías de móvil y tablet y todas las capturas;
   revisión independiente hecha y arreglada. Comprobación completa lanzada: run 50121132509.
 - `CardCoverSplitShots` falla solo con `-Pphoto` (también en 3.7.0); sin foto pasa.
-- Siguiente: si la completa pasa, pedir a Rubén el OK para publicar; al publicar, cerrar el PR #414.
+- Publicada: completa run 50121132509, publicación run 50132839945; PR #414 cerrado sin fusionar.
 
 ## ★ AHORA (17-dic, madrugada) — 3.7.0 sin publicar, rama `leo/v370` (lleva la 3.6.96)
 - Hecho con Rubén: Material 3 Expressive entero (piezas, menús por bloques, botones unidos, retoques),
