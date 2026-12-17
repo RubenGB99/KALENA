@@ -336,8 +336,11 @@ fun EditDisplayNameDialog(onDismiss: () -> Unit) {
         var text by remember { mutableStateOf(settings.localDisplayName ?: profile?.name.orEmpty()) }
         AlertDialog(
             onDismissRequest = { onDismiss() },
+            icon = if (Sonora.visual.material) { { com.rubengb.kalena.ui.material.MaterialDialogIcon("person") } } else null,
             title = { com.rubengb.kalena.ui.theme.FrostedBackdrop(); Text("Nombre visible") },
-            text = {
+            text = if (Sonora.visual.material) {
+                { MaterialDisplayNameBody(text) { text = it } }
+            } else { {
                 Column {
                     Text(
                         "Se muestra solo en esta app. Tu nombre de usuario de Jellyfin no cambia.",
@@ -347,12 +350,14 @@ fun EditDisplayNameDialog(onDismiss: () -> Unit) {
                     Spacer(Modifier.height(8.dp))
                     OutlinedTextField(value = text, onValueChange = { text = it }, singleLine = true)
                 }
-            },
+            } },
             confirmButton = {
-                TextButton(onClick = {
+                val save = {
                     scope.launch { container.users.setLocalDisplayName(text) }
                     onDismiss()
-                }) { Text("Guardar") }
+                }
+                if (Sonora.visual.material) com.rubengb.kalena.ui.material.MaterialDialogButton("Guardar", save)
+                else TextButton(onClick = save) { Text("Guardar") }
             },
             dismissButton = {
                 TextButton(onClick = {
@@ -361,6 +366,15 @@ fun EditDisplayNameDialog(onDismiss: () -> Unit) {
                 }) { Text("Usar el de Jellyfin") }
             },
         )
+    }
+}
+
+/** Material 3 Expressive (Rubén, 17-dic): the name as a soft block and the note in a card. */
+@Composable
+internal fun MaterialDisplayNameBody(text: String, onText: (String) -> Unit) {
+    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        com.rubengb.kalena.ui.material.MaterialDialogField(text, onText, label = "Nombre")
+        com.rubengb.kalena.ui.material.MaterialDialogNote("Se muestra solo en esta app. Tu nombre de usuario de Jellyfin no cambia.")
     }
 }
 

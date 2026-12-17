@@ -79,7 +79,16 @@ fun EditStationDialog(station: RadioStation, onDismiss: () -> Unit) {
     AlertDialog(
         onDismissRequest = { picked?.delete(); onDismiss() },
         title = { com.rubengb.kalena.ui.theme.FrostedBackdrop(); Text("Editar emisora") },
-        text = {
+        text = if (Sonora.visual.material) {
+            {
+                MaterialEditStationBody(
+                    preview = preview, name = name, onName = { name = it }, originalName = station.name, working = working,
+                    canReset = station.customLogo != null || picked != null,
+                    onPick = { pick.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) },
+                    onReset = { picked?.delete(); picked = null; resetLogo = true },
+                )
+            }
+        } else { {
             Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     StationLogo(preview, Modifier.size(72.dp))
@@ -108,13 +117,15 @@ fun EditStationDialog(station: RadioStation, onDismiss: () -> Unit) {
                     color = Sonora.colors.textSecondary,
                 )
             }
-        },
+        } },
         confirmButton = {
-            TextButton(enabled = !working, onClick = {
+            val save = {
                 container.radio.edit(station.uuid, name, logo = picked, resetLogo = resetLogo)
                 messenger.show("Emisora guardada")
                 onDismiss()
-            }) { Text("Guardar") }
+            }
+            if (Sonora.visual.material) com.rubengb.kalena.ui.material.MaterialDialogButton("Guardar", save, enabled = !working)
+            else TextButton(enabled = !working, onClick = save) { Text("Guardar") }
         },
         dismissButton = { TextButton(onClick = { picked?.delete(); onDismiss() }) { Text("Cancelar") } },
     )
@@ -137,8 +148,11 @@ fun AddByAddressDialog(onDismiss: () -> Unit) {
     val web = address.trim().let { it.startsWith("https://") || it.startsWith("http://") }
     AlertDialog(
         onDismissRequest = onDismiss,
+        icon = if (Sonora.visual.material) { { com.rubengb.kalena.ui.material.MaterialDialogIcon("radio") } } else null,
         title = { com.rubengb.kalena.ui.theme.FrostedBackdrop(); Text("Añadir con dirección") },
-        text = {
+        text = if (Sonora.visual.material) {
+            { MaterialAddStationBody(name, { name = it }, address, { address = it; problem = null }, problem, trying) }
+        } else { {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 OutlinedTextField(value = name, onValueChange = { name = it }, singleLine = true, label = { Text("Nombre") }, modifier = Modifier.fillMaxWidth())
                 OutlinedTextField(
@@ -160,9 +174,9 @@ fun AddByAddressDialog(onDismiss: () -> Unit) {
                     }
                 }
             }
-        },
+        } },
         confirmButton = {
-            TextButton(enabled = !trying && name.isNotBlank() && web, onClick = {
+            val add: () -> Unit = {
                 trying = true
                 scope.launch {
                     val sounds = withContext(Dispatchers.IO) { Radio.soundsLikeRadio(container.bareClient, address) }
@@ -177,10 +191,63 @@ fun AddByAddressDialog(onDismiss: () -> Unit) {
                         onDismiss()
                     }
                 }
-            }) { Text("Probar y añadir") }
+            }
+            val ok = !trying && name.isNotBlank() && web
+            if (Sonora.visual.material) com.rubengb.kalena.ui.material.MaterialDialogButton("Probar y añadir", add, enabled = ok)
+            else TextButton(enabled = ok, onClick = add) { Text("Probar y añadir") }
         },
         dismissButton = { TextButton(onClick = onDismiss) { Text("Cancelar") } },
     )
+}
+
+/**
+ * Material 3 Expressive (Rubén, 17-dic): the logo big with a round button to change it at its
+ * corner, the name as a soft block, the note in a card.
+ */
+@Composable
+internal fun MaterialEditStationBody(
+    preview: RadioStation, name: String, onName: (String) -> Unit, originalName: String, working: Boolean,
+    canReset: Boolean, onPick: () -> Unit, onReset: () -> Unit,
+) {
+    val scheme = MaterialTheme.colorScheme
+    Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(14.dp)) {
+        androidx.compose.foundation.layout.Box(Modifier.size(132.dp)) {
+            StationLogo(preview, Modifier.size(120.dp).align(Alignment.Center))
+            androidx.compose.material3.FilledIconButton(
+                onClick = onPick, enabled = !working,
+                modifier = Modifier.align(Alignment.BottomEnd).size(48.dp),
+            ) {
+                if (working) com.rubengb.kalena.ui.components.Spinner(Modifier.size(20.dp), color = scheme.onPrimary, strokeWidth = 2.dp)
+                else com.rubengb.kalena.ui.material.MSym("edit", tint = scheme.onPrimary)
+            }
+        }
+        if (canReset) {
+            androidx.compose.material3.FilledTonalButton(onClick = onReset, enabled = !working) {
+                com.rubengb.kalena.ui.material.MSym("restart_alt", tint = androidx.compose.material3.LocalContentColor.current, size = 18.dp)
+                Spacer(Modifier.width(8.dp))
+                Text("Logo original")
+            }
+        }
+        com.rubengb.kalena.ui.material.MaterialDialogField(name, onName, label = "Nombre", supporting = "Vacío: «$originalName»")
+        com.rubengb.kalena.ui.material.MaterialDialogNote("Solo en este dispositivo. En la búsqueda sigue saliendo con su nombre original.")
+    }
+}
+
+/** Material 3 Expressive (Rubén, 17-dic): the two fields as soft blocks; trying it, a wavy bar. */
+@Composable
+internal fun MaterialAddStationBody(name: String, onName: (String) -> Unit, address: String, onAddress: (String) -> Unit, problem: String?, trying: Boolean) {
+    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        com.rubengb.kalena.ui.material.MaterialDialogField(name, onName, label = "Nombre")
+        com.rubengb.kalena.ui.material.MaterialDialogField(
+            address, onAddress, label = "Dirección del directo", placeholder = "https://…",
+            supporting = problem ?: "La que usa su web o su app para sonar.", isError = problem != null,
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri),
+        )
+        if (trying) {
+            Text("Probando la emisora…", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            com.rubengb.kalena.ui.components.LineProgress(null, Modifier.fillMaxWidth())
+        }
+    }
 }
 
 /**
