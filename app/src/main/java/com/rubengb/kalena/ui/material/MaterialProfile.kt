@@ -195,9 +195,8 @@ fun MaterialProfileScreen(contentPadding: PaddingValues) {
                 Row1(Icons.Rounded.Info, "Acerca de Kalena", "Versión ${com.rubengb.kalena.BuildConfig.VERSION_NAME}") { navigator.openSettings(SettingsCategory.ABOUT.name) }
             }
             // 3.8.5: Material 3 Expressive's text button (its corners tighten while pressed).
-            androidx.compose.material3.TextButton(
+            com.rubengb.kalena.ui.components.TextButton(
                 onClick = { confirmLogout = true },
-                shapes = androidx.compose.material3.ButtonDefaults.shapes(),
                 modifier = Modifier.align(Alignment.CenterHorizontally).padding(top = 16.dp),
             ) {
                 Icon(Icons.AutoMirrored.Rounded.Logout, contentDescription = null, tint = scheme.primary, modifier = Modifier.size(20.dp))

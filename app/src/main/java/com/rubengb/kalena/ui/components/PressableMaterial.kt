@@ -191,3 +191,25 @@ fun Tab(
     val source = sourceOr(interactionSource)
     androidx.compose.material3.Tab(selected, onClick, modifier.sinks(source), enabled, text, icon, selectedContentColor, unselectedContentColor, source)
 }
+
+/**
+ * 3.8.5: a text button that is Material 3 Expressive's (with Kalena's press) only in Material; in Galaxy
+ * and Kalena exactly Material's plain one, as those screens had it (their look is not changed).
+ */
+@Composable
+fun StyleTextButton(
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+    content: @Composable RowScope.() -> Unit,
+) {
+    if (com.rubengb.kalena.ui.theme.Sonora.visual.material) TextButton(onClick = onClick, modifier = modifier, enabled = enabled, content = content)
+    else androidx.compose.material3.TextButton(onClick = onClick, modifier = modifier, enabled = enabled, content = content)
+}
+
+
+/** For Material 3's own buttons inside Material's screens: `with(KalenaPressScope) { Modifier.pressOf(source) }` (Kalena's press). */
+object KalenaPressScope {
+    @Composable
+    fun Modifier.pressOf(source: MutableInteractionSource): Modifier = this.indication(source, LocalIndication.current)
+}

@@ -272,7 +272,7 @@ private fun QueueHeading(title: String, subtitle: String? = null, action: String
             Text(title, style = MaterialTheme.typography.titleMedium, color = scheme.onSurface)
             subtitle?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = scheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis) }
         }
-        if (action != null) TextButton(action, scheme.primary, onAction)
+        if (action != null) TextButton(action, scheme.primary, compact = true, onClick = onAction)
     }
 }
 

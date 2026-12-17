@@ -403,10 +403,12 @@ private fun SearchBar(
         }
         if (query.isNotEmpty()) IconButton48("close", "Borrar") { onQuery("") }
         // 3.8.5: Material 3 Expressive's tonal icon button (its circle squares up while pressed).
+        val idPress = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
         if (onIdentify != null) androidx.compose.material3.FilledTonalIconButton(
             onClick = onIdentify,
             shapes = androidx.compose.material3.IconButtonDefaults.shapes(),
-            modifier = Modifier.padding(end = 6.dp).size(44.dp).semantics { contentDescription = "Identificar canción" },
+            interactionSource = idPress,
+            modifier = with(com.rubengb.kalena.ui.components.KalenaPressScope) { Modifier.padding(end = 6.dp).size(44.dp).pressOf(idPress) }.semantics { contentDescription = "Identificar canción" },
         ) { Icon(Icons.Rounded.GraphicEq, contentDescription = null) }
     }
 }
@@ -415,7 +417,7 @@ private fun SearchBar(
 private fun Heading(title: String, action: String? = null, onAction: () -> Unit = {}) {
     Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 8.dp, top = 16.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
         Text(title, style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.onSurface, modifier = Modifier.weight(1f))
-        if (action != null) TextButton(action, MaterialTheme.colorScheme.primary, onAction)
+        if (action != null) TextButton(action, MaterialTheme.colorScheme.primary, compact = true, onClick = onAction)
     }
 }
 

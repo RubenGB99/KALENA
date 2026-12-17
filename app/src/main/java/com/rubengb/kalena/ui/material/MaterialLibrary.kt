@@ -884,13 +884,16 @@ internal fun IconButton48(icon: String, label: String, tint: Color = MaterialThe
             MSym(icon, tint = tint, fill = f)
         }
     }
+    // Kalena's press too (Material's ripple is off in the app; a clear button shows no shape change).
+    val press = androidx.compose.runtime.remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
     if (checked != null) {
         androidx.compose.material3.IconToggleButton(
             checked = checked,
+            interactionSource = press,
             onCheckedChange = { tapped = true; onClick() },
             shapes = androidx.compose.material3.IconButtonDefaults.toggleableShapes(),
             colors = androidx.compose.material3.IconButtonDefaults.iconToggleButtonColors(contentColor = tint, checkedContentColor = tint),
-            modifier = Modifier.size(48.dp).semantics { contentDescription = label },
+            modifier = with(com.rubengb.kalena.ui.components.KalenaPressScope) { Modifier.size(48.dp).pressOf(press) }.semantics { contentDescription = label },
             content = symbol,
         )
     } else {
@@ -898,7 +901,8 @@ internal fun IconButton48(icon: String, label: String, tint: Color = MaterialThe
             onClick = onClick,
             shapes = androidx.compose.material3.IconButtonDefaults.shapes(),
             colors = androidx.compose.material3.IconButtonDefaults.iconButtonColors(contentColor = tint),
-            modifier = Modifier.size(48.dp).semantics { contentDescription = label },
+            interactionSource = press,
+            modifier = with(com.rubengb.kalena.ui.components.KalenaPressScope) { Modifier.size(48.dp).pressOf(press) }.semantics { contentDescription = label },
             content = symbol,
         )
     }
@@ -1114,10 +1118,12 @@ internal fun CoverCard(
                 )
             }
             Box(Modifier.align(Alignment.TopEnd).padding(4.dp)) {
+                val morePress = androidx.compose.runtime.remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
                 if (more) androidx.compose.material3.IconButton(
                     onClick = onMore,
                     shapes = androidx.compose.material3.IconButtonDefaults.shapes(),
-                    modifier = Modifier.size(40.dp).semantics { contentDescription = "Más opciones" },
+                    interactionSource = morePress,
+                    modifier = with(com.rubengb.kalena.ui.components.KalenaPressScope) { Modifier.size(40.dp).pressOf(morePress) }.semantics { contentDescription = "Más opciones" },
                 ) {
                     // White with a soft shadow of its own, so it reads on light covers (measured: CardMoreShots).
                     MSym("more_vert", tint = Color.White, weight = 500, shadow = OverPictureShadow)

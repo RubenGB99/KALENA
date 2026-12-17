@@ -198,14 +198,16 @@ private val COVER: Dp = 240.dp
 private fun RoundAction(icon: String, label: String, on: Boolean = false, onClick: () -> Unit) {
     val scheme = MaterialTheme.colorScheme
     // 3.8.5: Material 3 Expressive's filled icon button, 56 (pressed, the circle squares up).
+    val press = androidx.compose.runtime.remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
     androidx.compose.material3.FilledIconButton(
         onClick = onClick,
         shapes = androidx.compose.material3.IconButtonDefaults.shapes(),
+        interactionSource = press,
         colors = androidx.compose.material3.IconButtonDefaults.filledIconButtonColors(
             containerColor = if (on) scheme.primary else scheme.secondaryContainer,
             contentColor = if (on) scheme.onPrimary else scheme.onSecondaryContainer,
         ),
-        modifier = Modifier.size(56.dp).semantics { contentDescription = label },
+        modifier = with(com.rubengb.kalena.ui.components.KalenaPressScope) { Modifier.size(56.dp).pressOf(press) }.semantics { contentDescription = label },
     ) { MSym(icon, fill = on, tint = if (on) scheme.onPrimary else scheme.onSecondaryContainer) }
 }
 

@@ -355,6 +355,24 @@ Repaso pedido por Rubén («yo no lo veo por terminado»); propuestas 1, 2 y 3 a
   - `RecentChip` (Rubén: «las búsquedas con la imagen del artista, álbum o canción en una píldora de Material»):
     píldora tonal de 40 dp (`CircleShape`, `surfaceContainerHigh`, sin borde), imagen de 32 dp redonda para
     artistas y con esquinas de 10 dp para álbumes y canciones. `SearchShots` guarda los recientes con imagen.
+- **Parte 3: piezas oficiales de Material 3 Expressive** (Rubén: «lo que pueda llevar Material le pones el
+  Material nuevo con sus animaciones»). Solo con `Sonora.visual.material`:
+  - `MaterialSwitch` = `Switch` oficial (`onCheckedChange = null`, el `interactionSource` de la fila, así el
+    círculo crece al pulsar la fila); `MaterialSlider` = `Slider` oficial (barra gruesa, asa que se estrecha
+    al sujetarla, puntos de cada paso; `steps` significa lo mismo que antes); `MaterialRadioDot` = `RadioButton`.
+  - `PressableMaterial`: `Button`, `TextButton`, `OutlinedButton`, `FilledTonalButton` e `IconButton` usan en
+    Material la variante con `shapes` (se vuelven más cuadrados al pulsar) cuando no llevan forma propia.
+    `StyleTextButton` (M3E solo en Material, el de siempre en Galaxy y Kalena) en los diálogos de
+    colaboraciones, Fotos de Apple y quitar imágenes de Apple. Galaxy no cambia.
+  - Botones hechos a mano pasados a los oficiales con `shapes`: el de texto de `MaterialOverlays` (y su
+    variante `compact` de 32 dp para «Borrar todo», «Ver todo», «Mostrar todos»), los iconos de la barra de
+    las páginas (`BarIcon`), el ⋮ de las tarjetas de Biblioteca, cerrar la letra, borrar en las búsquedas,
+    identificar en Buscar (`FilledTonalIconButton`), las acciones redondas de Canción (`FilledIconButton` 56),
+    «Cerrar sesión» y «Listo».
+  - Material quita el «ripple» de Material en toda la app: los botones oficiales llevan además la pulsación de
+    Kalena (`KalenaPressScope.pressOf`), para que uno sin fondo también se note.
+  - Revisión independiente (parte 3): la falta de reacción al pulsar y el cambio de aspecto en Galaxy por las
+    importaciones salieron de ella y están arreglados. `MotionDemoShots`: fotogramas de las piezas moviéndose.
 - Revisión independiente: el salto a mitad de animación y el umbral de 300 dp (nombre de ~74 dp) arreglados así;
   el aviso sin letra va en blanco como la letra (el cristal oscuro del panel), no en colores del tema; la ayuda de
   la cola ya no habla de deslizar (el gesto se puede cambiar en Ajustes).

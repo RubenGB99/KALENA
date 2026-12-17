@@ -1,5 +1,6 @@
 package com.rubengb.kalena.ui.material
 
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
@@ -206,13 +207,15 @@ fun MaterialDialog(
  * animaciones»), Material 3 Expressive's own, whose corners tighten while pressed (ButtonDefaults.shapes).
  */
 @Composable
-fun TextButton(label: String, color: Color, onClick: () -> Unit) {
-    androidx.compose.material3.TextButton(
+fun TextButton(label: String, color: Color, compact: Boolean = false, onClick: () -> Unit) {
+    // Through Kalena's wrapper: the shape change and Kalena's press (Material's ripple is off in the app).
+    // [compact]: a heading's action («Borrar todo», «Ver todo»), 32 high (Material 3 Expressive's
+    // extra-small button), so the heading is no taller than the others.
+    com.rubengb.kalena.ui.components.TextButton(
         onClick = onClick,
-        shapes = androidx.compose.material3.ButtonDefaults.shapes(),
         colors = androidx.compose.material3.ButtonDefaults.textButtonColors(contentColor = color),
-        contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 12.dp),
-        modifier = Modifier.height(40.dp),
+        contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = if (compact) 10.dp else 12.dp),
+        modifier = if (compact) Modifier.height(32.dp).defaultMinSize(minWidth = 1.dp, minHeight = 1.dp) else Modifier.height(40.dp),
     ) { Text(label, style = MaterialTheme.typography.labelLarge) }
 }
 

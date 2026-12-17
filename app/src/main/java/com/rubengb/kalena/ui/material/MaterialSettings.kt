@@ -161,11 +161,7 @@ fun MaterialSettingRow(
     }
 }
 
-/**
- * The prototype's Material 3 switch: 52 × 32, a 2 border; off, surface-container-highest with a
- * 16 handle in outline-variant at the left; on, primary with a 24 handle in on-primary showing a
- * tick. The handle moves on the prototype's overshooting curve (300 ms), the colours in 200.
- */
+/** Material 3's switch, the row toggling it (3.8.5: the official one). */
 @Composable
 fun MaterialSwitch(on: Boolean, interactionSource: androidx.compose.foundation.interaction.MutableInteractionSource? = null) {
     // 3.8.5 (Rubén, 17-dic: «lo que pueda llevar Material le pones el Material nuevo con sus animaciones»):
@@ -177,9 +173,6 @@ fun MaterialSwitch(on: Boolean, interactionSource: androidx.compose.foundation.i
         thumbContent = if (on) { { MSym("check", size = androidx.compose.material3.SwitchDefaults.IconSize, tint = MaterialTheme.colorScheme.primary) } } else null,
     )
 }
-
-/** `cubic-bezier(.34, 1.3, .64, 1)`: the switch's handle overshoots a little. */
-private val cubicOvershoot = CubicBezierEasing(0.34f, 1.3f, 0.64f, 1f)
 
 /** A row with a switch at its end; the whole row toggles it. */
 @Composable
@@ -194,7 +187,7 @@ fun MaterialSwitchRow(title: String, summary: String?, on: Boolean, icon: String
     )
 }
 
-/** `.rdo`: a 20 ring (2) in on-surface-variant; chosen, in primary with a dot popping in. */
+/** Material 3's radio button, the row choosing it (3.8.5: the official one). */
 @Composable
 fun MaterialRadioDot(on: Boolean) {
     // 3.8.5: Material 3's own radio button (its dot grows in), the row choosing it.
@@ -207,10 +200,7 @@ fun MaterialChoiceRow(title: String, summary: String?, on: Boolean, onClick: () 
     MaterialSettingRow(title, summary, null, Modifier.selectable(selected = on, role = Role.RadioButton, onClick = onClick), end = { MaterialRadioDot(on) })
 }
 
-/**
- * The prototype's slider: a 16-high track (8 corners), primary up to the value and
- * secondary-container after; the thumb a 4 × 40 bar in primary ringed by 6 of the group's colour.
- */
+/** Material 3 Expressive's slider (3.8.5: the official one). */
 @Composable
 fun MaterialSlider(value: Float, range: ClosedFloatingPointRange<Float>, steps: Int, onChange: (Float) -> Unit, label: String, modifier: Modifier = Modifier, enabled: Boolean = true) {
     // 3.8.5 (Rubén, 17-dic): Material 3 Expressive's own slider: the thick track, the bar of a handle

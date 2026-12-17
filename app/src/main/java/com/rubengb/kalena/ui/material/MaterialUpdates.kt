@@ -197,7 +197,7 @@ private fun Block(b: ChangeBlock) {
             }
         }
         if (b.items.size > 4) Box(Modifier.padding(start = 4.dp, top = 6.dp)) {
-            TextButton(if (all) "Mostrar menos" else "Mostrar todos (${b.items.size})", scheme.primary) { all = !all }
+            TextButton(if (all) "Mostrar menos" else "Mostrar todos (${b.items.size})", scheme.primary, compact = true) { all = !all }
         }
     }
 }
