@@ -502,6 +502,9 @@ fun MaterialLibraryScreen(
                 } else {
                     Text(if (favorites) "Favoritos" else tabsShown.singleOrNull()?.takeIf { only != null }?.second ?: "Biblioteca", style = MaterialTitles.screen(tablet), color = scheme.onSurface, modifier = Modifier.weight(1f).semantics { heading() })
                     if (ownSearch) IconButton48("search", "Buscar en la biblioteca") { searching = true }
+                    // 3.8.5 (Rubén, 17-dic, the review): on the phone «Visualización» goes up here, so the
+                    // filters (Favoritos, Año, Descargadas) fit whole in their row and none looks cut.
+                    if (!tablet) IconButton48("grid_view", "Visualización") { viewSheet = true }
                     // Descargas, as Galaxy's button (3.3.0).
                     if (only == null && !favorites) IconButton48("download", "Descargas") { navigator.openOffline() }
                     if (!favorites && (only == null || only == LibraryTab.PLAYLISTS)) IconButton48("add", "Nueva playlist") { newPlaylist = true }
@@ -596,7 +599,7 @@ fun MaterialLibraryScreen(
                     }
                     FilterChip("Descargadas", onlyDown) { onlyDown = !onlyDown }
                 }
-                IconButton48("grid_view", "Visualización") { viewSheet = true }
+                if (tablet || searching) IconButton48("grid_view", "Visualización") { viewSheet = true }
             }
         }
         // The list of the tab shown.

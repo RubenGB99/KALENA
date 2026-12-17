@@ -96,12 +96,12 @@ fun CarHomeScreen(contentPadding: PaddingValues) {
         // Only the ones chosen for Coche (Jorge, 8-dic).
         val list = shown?.let(here)
         when {
-            list == null && error != null -> item(key = "error") { ErrorState(error!!, onRetry = { reload++ }) }
+            list == null && error != null -> item(key = "error") { ErrorState(error!!, onRetry = { reload++ }, plain = true) }
             list == null -> items(4, key = { "sk$it" }) {
                 SkeletonBox(Modifier.fillMaxWidth().height(ROW), androidx.compose.foundation.shape.RoundedCornerShape(22.dp))
             }
             list.isEmpty() -> item(key = "empty") {
-                EmptyState("Sin playlists", "Crea tus playlists en Kalena o en Jellyfin y aparecerán aquí.")
+                EmptyState("Sin playlists", "Crea tus playlists en Kalena o en Jellyfin y aparecerán aquí.", plain = true)
             }
             // Jorge, 8-dic (a capture of the tablet's Material «Playlists»): big covers in a grid, the
             // name on the cover with the K, an edge of the cover's colour and the songs under it.

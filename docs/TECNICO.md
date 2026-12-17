@@ -337,6 +337,14 @@ Repaso pedido por Rubén («yo no lo veo por terminado»); propuestas 1, 2 y 3 a
   (`LocalWidthToCome`, que da `MainScaffold`: el panel por lo que le queda a `morph.progress` hasta su
   `targetValue`), así la fila no salta de tres a dos a mitad de la animación del panel. `HomeShots` usa ahora las
   mezclas que hace la app (del día, favoritas, dos décadas).
+- **Parte 2 (Biblioteca y Buscar), con el «lo que veas mejor» de Rubén:**
+  - `MessageState` (`components/States.kt`, lo usan `ErrorState` y `EmptyState`): en Material, galleta de 72 dp
+    con `popIn` y el icono, título, texto y «Reintentar» con `MaterialDialogButton` (relleno). Galaxy y Kalena igual
+    que antes; las pantallas del Coche pasan `plain = true` y no cambian en ningún estilo.
+  - `MaterialSearchScreen`: en tablet toda la página va en una columna centrada de 752 dp (la barra de 720 + 16 a
+    cada lado), como Ajustes y Perfil; «Explorar» con 16 dp de margen como lo demás.
+  - `MaterialLibraryScreen`: en el móvil «Visualización» (`grid_view`) va en la cabecera antes de Descargas;
+    en la fila de filtros solo en tablet o mientras se busca dentro de Biblioteca.
 - Revisión independiente: el salto a mitad de animación y el umbral de 300 dp (nombre de ~74 dp) arreglados así;
   el aviso sin letra va en blanco como la letra (el cristal oscuro del panel), no en colores del tema; la ayuda de
   la cola ya no habla de deslizar (el gesto se puede cambiar en Ajustes).

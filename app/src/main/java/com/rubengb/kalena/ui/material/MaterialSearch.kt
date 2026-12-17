@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -127,7 +128,10 @@ fun MaterialSearchScreen(contentPadding: PaddingValues) {
     }
     val remember: (RecentSearches.Item) -> Unit = { item -> scope.launch { container.recentSearches.add(item) } }
 
-    Column(Modifier.fillMaxSize()) {
+    // 3.8.5 (Rubén, 17-dic, the review of Buscar): on the tablet the whole page is one centred column as
+    // wide as the search bar (as Ajustes and Perfil), so «Borrar todo» and «Ver todo» end where the bar ends.
+    androidx.compose.foundation.layout.Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
+    Column(Modifier.fillMaxHeight().then(if (tablet) Modifier.widthIn(max = 752.dp) else Modifier).fillMaxWidth()) {
         Column(Modifier.statusBarsPadding()) {
             AnimatedVisibility(
                 visible = !searching,
@@ -153,7 +157,7 @@ fun MaterialSearchScreen(contentPadding: PaddingValues) {
                 onIdentify = if (container.settings.settings.collectAsStateWithLifecycle().value.identifyInSearch ?: true) {
                     { (navigator as? AppNavigator)?.openIdentify() }
                 } else null,
-                // At most 720 wide (Material 3's search bar; on the tablet it took the whole width).
+                // At most 720 wide (Material 3's search bar): the tablet's column is 752 with its 16 each side.
                 modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp).widthIn(max = 720.dp),
             )
         }
@@ -214,7 +218,7 @@ fun MaterialSearchScreen(contentPadding: PaddingValues) {
                                 // Biblioteca › Álbumes, newest added first.
                                 c.id == "recent" -> { MaterialLibraryLaunch.albumsByAdded = true; navigator.openLibrary() }
                             }
-                        }, modifier = Modifier.padding(horizontal = if (tablet) 24.dp else 16.dp))
+                        }, modifier = Modifier.padding(horizontal = 16.dp))
                     }
                 }
                 if (recents.isEmpty() && identified.isEmpty() && categories.isEmpty()) {
@@ -335,6 +339,7 @@ fun MaterialSearchScreen(contentPadding: PaddingValues) {
         }
         }
         }
+    }
     }
 }
 
