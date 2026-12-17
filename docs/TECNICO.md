@@ -321,6 +321,54 @@ ver la lista de comprobación manual más abajo.
 - Reproductor, controles y letras: campos de `AppSettings` leídos por `FullPlayer`, `PlayerControls`
   y `LyricsView`. Tema «Negro» (AMOLED) y color dinámico (Material You, Android 12+).; cabecera de artista (`HeroPhoto`): en móvil la cabecera toma la forma de la foto (`aspectRatio(shape.coerceIn(1/1,24, 1))`, la forma se lee al cargarla y hasta entonces se supone cuadrada), así la foto la llena entera y sin nada añadido; en tablet, si la foto mide menos de `WIDE_FIT_BELOW` 1,5 de ancho/alto (leído con `onPicture` de `Artwork` o `onSuccess` de Coil; hasta que carga se supone 16:9 para la ancha de Apple o el fondo de Jellyfin y 1 para la foto), se dibuja entera a todo el alto de la franja (`fillMaxHeight` + `aspectRatio`) con los lados fundidos (máscara `DstIn` en capa `Offscreen`), y a los lados `EdgeSides`: la foto leída a 200 px (`EDGE_SOURCE_PX`), y por cada fila el color medio de su 3 % exterior de cada lado (`EDGE_COLUMN`), promediado con 10 filas arriba y abajo (`EDGE_SMOOTH`; `edgeColours`, probado en `EdgeColoursTest`), pintado en rectángulos hasta el borde de la pantalla y bajo el borde fundido de la foto (`SIDE_FADE` 0,08 con curva de salida rápida); las anchas se recortan como antes (`WIDE_KEEP_TOP`); el degradado (`drawHeroFade`, en la capa propia de la cabecera): desde `SHADOW_FROM` 0,4 el color de la página con `BlendMode.Luminosity` (la foto baja a su luminosidad sin perder tono ni saturación) y desde `TINT_FROM` 0,75 el color de la página normal, ambos con smoothstep de `FADE_STEPS` 10 paradas (`smoothFrom`); sin `Luminosity` (antes de Android 10) solo el color de la página desde `FADE_FROM` 0,5
 
+## 3.8.0 — Ventanas y hojas en Material 3 Expressive (17-dic)
+Rubén, 17-dic: «feas y sosas… una renovación más bonita visualmente y más intuitivas»; «añadir a todas
+esas ventanas las animaciones de botones… todas las que hemos cambiado»; «animaciones con sentido y
+oficiales de Material 3». Lleva dentro la 3.7.5 (sin publicar). Solo aspecto de Material salvo lo marcado.
+- **Piezas comunes** (`ui/material/MaterialDialogs.kt`): `MaterialDialogIcon` (símbolo en `CookieShape`,
+  rojo con `danger`, entra con `popIn`), `MaterialDialogField` (TextField sin borde, 16 dp,
+  surfaceContainerHighest), `MaterialDialogNote` (tarjeta con símbolo; `warning` en tertiaryContainer),
+  `MaterialDialogButton` (Button con `ButtonDefaults.shapes()`, rojo con `danger`). Movimiento:
+  `pressAmount` (0→1 con `Expressive.fastSpatial`, 0 con «Reducir movimiento»), `groupedShape` (esquinas
+  20/6; pulsado, las de dentro suben a 20), `squeeze`, `PopSymbol`, `GrowIn`, `RollingText`, `riseIn(i)`
+  (40 ms por bloque, tope 6) y `popIn(turn)`. `MaterialDialog` (`MaterialOverlays.kt`) usa el icono y el
+  botón nuevos y da `LocalContentColor` al cuerpo; `MaterialSheet` también (el texto sin color salía negro).
+- **Pantallas**: editores (`MaterialLyricsEditorBody`, `MaterialBlockField`, `MaterialSaveButton`,
+  `CoverPicker`), temporizador (botones unidos que se ensanchan), «Ir a…», créditos, calidad de audio
+  (`QualitySheet(shown=)` para pruebas), ecualizador sin datos, Fotos y logos de Apple
+  (`MaterialApplePhotosBody`), Sincronizar letra (`MaterialSyncBody`, cifra que rueda), Sincronizar al toque
+  (`TapSyncDialog(play=)`, barra y tarjeta que cambia de línea), Pegar/Escribir/Buscar letra
+  (`MaterialLyricsTextBody`, `MaterialLyricsSearchBody`), colaboraciones, quitar imágenes de Apple
+  (`RemoveApplePicturesDialog`), cambiar carátula (`ChangeCoverDialog`, enseña la imagen), emisoras
+  (`MaterialEditStationBody`, `MaterialAddStationBody`), nombre visible, portadas animadas y reiniciar
+  reproducciones (`MotionCoversDialog`, `PlaysResetDialog`), registros, direcciones (`MaterialEndpointsBody`),
+  eliminar descargas, tipografía de las letras (`MaterialLyricsFontBody`), Visualización
+  (`ToggleButton` oficiales y grupos conectados `ButtonGroupDefaults.connected*ButtonShapes`), «Dónde
+  aparece», «Calidad de las canciones», «¿Salir sin guardar?» (`LeaveWithoutSaving`), «¿Guardar en
+  Jellyfin?» (`MaterialChangesBody`), corregir línea, imagen muy grande, Tipografía
+  (`MaterialFontChooser`), Elige un color (`SwatchDialog`) y Nueva playlist.
+- **Botones de icono** (`IconButton48`): `IconButton(shapes = IconButtonDefaults.shapes())`; con
+  `checked`, `IconToggleButton(shapes = toggleableShapes())`; el símbolo se funde al rellenarse y salta
+  (0,7→1, muelle 0,35/600) al encender Me gusta.
+- **Etiqueta de calidad** (`QualityBadge` del reproductor y `QualityTag`/`PillFrame` en Material):
+  píldora secondaryContainer de 28 dp, sin borde, logos y texto en onSecondaryContainer, labelLarge 600
+  (Google Sans Flex, sin «tnum»); pulsada se aprieta.
+- **Color sin nada sonando** (`SonoraRoot`): `MATERIAL_IDLE_SEED` = 0xFF4A6B2A (verde musgo, elegido por
+  Rubén entre tres) con «Según la portada»; la paleta de Material vuelve a ofrecer «Según la portada»,
+  primera y marcada (antes salía «Kalena» marcada y no había vuelta atrás tras elegir otra).
+- **Gemini fuera** (función, los dos estilos): `LyricsTranslator` solo usa Google Translate; quitados
+  `GeminiKeyStore`, `GeminiKeyDialog`, la respuesta en streaming y sus pruebas; `AppContainer` borra al
+  arrancar `datastore/gemini.preferences_pb` y la clave `kalena_gemini_key` del Keystore.
+- **Arreglo (los dos estilos)**: con Material 1.5.0, `SwipeToDismissBoxState.confirmValueChange` se
+  llama en cada fotograma mientras la fila vuelve: deslizar «A la cola» añadía la canción ~14 veces y
+  quitar de la cola quitaba ~13. `SongSwipe`, `QueueRow` (Material) y `QueuePanel` (Galaxy) actúan una
+  vez por gesto y se rearman al volver la fila a su sitio. `SongSwipeOnceTest`.
+- **Pruebas nuevas de capturas**: `LyricsToolsShots`, `SmallWindowsShots`, `LastWindowsShots`,
+  `LeftoverWindowsShots`, `BadgeCompareShots`, `WindowsMotionShots` (fotograma a fotograma),
+  `ColourScreensShots` (verdes). Las ventanas `AlertDialog` con un campo de texto no dejan a Robolectric
+  quedarse quieto (bucle de colocación del campo con foco en la ventana del diálogo): su interior se
+  fotografía fuera de la ventana.
+
 ## 3.7.5 — Letra completa de Material como Apple Music (17-dic)
 - Rubén, 17-dic: «que se vea lo que no se está cantando como blurred» y, con sus vídeos de Apple Music (Android y
   iPhone, «Así»), «algo así quiero para Material». Solo la letra completa de Material (`LyricsLines`):
