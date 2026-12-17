@@ -521,6 +521,12 @@ fun MaterialLyricsPane(song: Song, modifier: Modifier = Modifier) {
     val translateOn by container.translator.enabled.collectAsStateWithLifecycle()
     var keptEmpty by remember { mutableStateOf(false) }
     if (lyrics.result != null) keptEmpty = found == null
+    // Kept only a moment (a quick lookup does not blink); a slow one goes blank instead of saying
+    // «no tiene letra» of a song that may have it (independent review).
+    androidx.compose.runtime.LaunchedEffect(song.id) {
+        kotlinx.coroutines.delay(400)
+        if (lyrics.result == null) keptEmpty = false
+    }
     Box(modifier.clip(RoundedCornerShape(28.dp)).background(Color.Black.copy(alpha = 0.32f))) {
         if (found != null) LyricsLines(found, if (translateOn) lyrics.translation else null, translateOn, Modifier.fillMaxSize())
         // 3.8.5 (Rubén, 17-dic, the review): with no lyrics, a picture and a word, not a loose line.

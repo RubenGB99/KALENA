@@ -127,6 +127,13 @@ private fun VerticalBand(value: Float, range: ClosedFloatingPointRange<Float>, e
         {},
         // Not reversed: in Material's vertical slider the top already is the highest level.
         false,
-        track = { androidx.compose.material3.SliderDefaults.CenteredTrack(it, Modifier.width(16.dp)) },
+        // Off or on a preset, the bands keep their colours (the column is dimmed when it is off), as before.
+        colors = androidx.compose.material3.SliderDefaults.colors().let { c ->
+            c.copy(
+                disabledThumbColor = c.thumbColor, disabledActiveTrackColor = c.activeTrackColor, disabledInactiveTrackColor = c.inactiveTrackColor,
+                disabledActiveTickColor = c.activeTickColor, disabledInactiveTickColor = c.inactiveTickColor,
+            )
+        },
+        track = { androidx.compose.material3.SliderDefaults.CenteredTrack(it, Modifier.width(16.dp), enabled = true) },
     )
 }

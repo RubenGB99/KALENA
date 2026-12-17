@@ -12,7 +12,7 @@ open class EqualizerShots : MaterialShots() {
     @Test fun bands() {
         assumeTrue(System.getProperty("shots") != null)
         compose.mainClock.autoAdvance = false
-        val caps = com.rubengb.kalena.player.audio.EqualizerCapabilities(listOf(60_000, 230_000, 910_000, 3_600_000, 14_000_000), -1500, 1500, listOf("Normal", "Rock", "Pop"))
+        val caps = com.rubengb.kalena.player.audio.EqualizerCapabilities(listOf(60, 230, 910, 3600, 14000), -1500, 1500, listOf("Normal", "Rock", "Pop"))
         setMaterial(0xFF3D7F7E.toInt()) {
             var s by remember { mutableStateOf(com.rubengb.kalena.data.settings.AppSettings(eqEnabled = true, eqPreset = -1, eqBandLevels = listOf(600, 300, -200, 450, 900))) }
             MaterialEqualizer(caps, s, androidx.compose.foundation.layout.PaddingValues(), onBack = {}) { f -> s = f(s) }

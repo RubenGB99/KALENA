@@ -385,6 +385,10 @@ Repaso pedido por Rubén («yo no lo veo por terminado»); propuestas 1, 2 y 3 a
     estadísticas de Perfil = `FilledTonalIconButton` con `shapes`.
   - `MaterialSettingsPage`: en tablet la barra (flecha y título) va dentro de la columna de 720 centrada, como
     Perfil (auditoría del 13-nov).
+  - Revisión independiente (parte 4): etiquetas de la prueba del ecualizador en Hz; las bandas apagadas o con un
+    preajuste conservan sus colores (`colors` con los de desactivado iguales a los normales); el aviso sin letra
+    solo se mantiene 400 ms al cambiar de canción (si la búsqueda tarda, queda en blanco y no dice «no tiene
+    letra» de una que quizá la tiene); `SettingsTopBar` también va sobre la columna de 720 en la tablet.
 - Revisión independiente: el salto a mitad de animación y el umbral de 300 dp (nombre de ~74 dp) arreglados así;
   el aviso sin letra va en blanco como la letra (el cristal oscuro del panel), no en colores del tema; la ayuda de
   la cola ya no habla de deslizar (el gesto se puede cambiar en Ajustes).

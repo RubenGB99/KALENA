@@ -1,5 +1,6 @@
 package com.rubengb.kalena.ui.settings
 
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.rememberScrollState
@@ -268,7 +269,13 @@ fun <T> ChoiceDialog(
  */
 @Composable
 fun SettingsTopBar(title: String, onBack: () -> Unit, behavior: androidx.compose.material3.TopAppBarScrollBehavior? = null) {
-    if (Sonora.visual.material) { com.rubengb.kalena.ui.material.MaterialPageBar(title, onBack, behavior); return }
+    if (Sonora.visual.material) {
+        // 3.8.5: on the tablet over the centred 720 column of the page, as Ajustes and Perfil.
+        androidx.compose.foundation.layout.Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
+            androidx.compose.foundation.layout.Box(Modifier.widthIn(max = 720.dp).fillMaxWidth()) { com.rubengb.kalena.ui.material.MaterialPageBar(title, onBack, behavior) }
+        }
+        return
+    }
     Row(
         Modifier.fillMaxWidth().padding(start = 12.dp, end = 16.dp, top = 8.dp, bottom = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
