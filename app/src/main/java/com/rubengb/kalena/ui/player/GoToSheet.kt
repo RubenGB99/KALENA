@@ -1,5 +1,8 @@
 package com.rubengb.kalena.ui.player
 
+import androidx.compose.foundation.layout.Box
+import androidx.compose.ui.draw.clip
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -75,6 +78,26 @@ fun GoToSheet(song: Song, onDismiss: () -> Unit) {
 
 @Composable
 private fun GoToRow(title: String, subtitle: String, picture: @Composable (Modifier) -> Unit, onClick: () -> Unit) {
+    if (Sonora.visual.material) {
+        // Material 3 Expressive (17-dic): each place a block of its own, the picture bigger and an arrow.
+        val scheme = MaterialTheme.colorScheme
+        Row(
+            Modifier.fillMaxWidth().padding(vertical = 2.dp).clip(androidx.compose.foundation.shape.RoundedCornerShape(20.dp))
+                .background(scheme.surfaceContainerHigh).clickable(role = Role.Button, onClick = onClick).padding(12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            picture(Modifier.size(56.dp))
+            Spacer(Modifier.width(16.dp))
+            Column(Modifier.weight(1f)) {
+                Text(title, style = MaterialTheme.typography.titleMedium, color = scheme.onSurface, maxLines = 1)
+                Text(subtitle, style = MaterialTheme.typography.bodyMedium, color = scheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            }
+            Box(Modifier.size(40.dp).clip(androidx.compose.foundation.shape.CircleShape).background(scheme.secondaryContainer), contentAlignment = Alignment.Center) {
+                com.rubengb.kalena.ui.material.MSym("chevron_right", tint = scheme.onSecondaryContainer)
+            }
+        }
+        return
+    }
     Row(
         Modifier
             .fillMaxWidth()
