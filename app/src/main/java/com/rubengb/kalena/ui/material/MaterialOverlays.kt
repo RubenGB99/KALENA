@@ -118,7 +118,8 @@ fun MaterialSheet(onDismiss: () -> Unit, content: @Composable ColumnScope.(close
                     .padding(start = 20.dp, end = 20.dp, top = 8.dp, bottom = 24.dp),
             ) {
                 Box(Modifier.align(Alignment.CenterHorizontally).padding(top = 8.dp, bottom = 16.dp).width(32.dp).height(4.dp).clip(RoundedCornerShape(2.dp)).background(MaterialTheme.colorScheme.outlineVariant))
-                content(close)
+                // Text without a colour of its own takes the sheet's, never black.
+                androidx.compose.runtime.CompositionLocalProvider(androidx.compose.material3.LocalContentColor provides MaterialTheme.colorScheme.onSurface) { content(close) }
             }
         }
     }
@@ -185,7 +186,8 @@ fun MaterialDialog(
                 if (icon != null) MaterialDialogIcon(icon, danger = danger)
                 Text(title, style = MaterialTheme.typography.headlineSmall.copy(fontWeight = androidx.compose.ui.text.font.FontWeight(600)), color = scheme.onSurface, textAlign = TextAlign.Center, modifier = Modifier.padding(top = if (icon != null) 16.dp else 0.dp, bottom = 8.dp))
                 if (text != null) Text(text, style = MaterialTheme.typography.bodyMedium, color = scheme.onSurfaceVariant, modifier = Modifier.fillMaxWidth())
-                body?.invoke()
+                // Text in the body without a colour of its own takes the window's (it came out black: Rubén, 17-dic).
+                if (body != null) androidx.compose.runtime.CompositionLocalProvider(androidx.compose.material3.LocalContentColor provides scheme.onSurfaceVariant) { body() }
                 Row(Modifier.fillMaxWidth().padding(top = 20.dp, bottom = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End), verticalAlignment = Alignment.CenterVertically) {
                     if (dismiss != null) TextButton(dismiss, scheme.primary) { close {} }
                     // 3.8.0: the main action filled (red when it removes), its corners tightening under the finger.
