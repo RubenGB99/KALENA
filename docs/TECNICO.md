@@ -321,6 +321,17 @@ ver la lista de comprobación manual más abajo.
 - Reproductor, controles y letras: campos de `AppSettings` leídos por `FullPlayer`, `PlayerControls`
   y `LyricsView`. Tema «Negro» (AMOLED) y color dinámico (Material You, Android 12+).; cabecera de artista (`HeroPhoto`): en móvil la cabecera toma la forma de la foto (`aspectRatio(shape.coerceIn(1/1,24, 1))`, la forma se lee al cargarla y hasta entonces se supone cuadrada), así la foto la llena entera y sin nada añadido; en tablet, si la foto mide menos de `WIDE_FIT_BELOW` 1,5 de ancho/alto (leído con `onPicture` de `Artwork` o `onSuccess` de Coil; hasta que carga se supone 16:9 para la ancha de Apple o el fondo de Jellyfin y 1 para la foto), se dibuja entera a todo el alto de la franja (`fillMaxHeight` + `aspectRatio`) con los lados fundidos (máscara `DstIn` en capa `Offscreen`), y a los lados `EdgeSides`: la foto leída a 200 px (`EDGE_SOURCE_PX`), y por cada fila el color medio de su 3 % exterior de cada lado (`EDGE_COLUMN`), promediado con 10 filas arriba y abajo (`EDGE_SMOOTH`; `edgeColours`, probado en `EdgeColoursTest`), pintado en rectángulos hasta el borde de la pantalla y bajo el borde fundido de la foto (`SIDE_FADE` 0,08 con curva de salida rápida); las anchas se recortan como antes (`WIDE_KEEP_TOP`); el degradado (`drawHeroFade`, en la capa propia de la cabecera): desde `SHADOW_FROM` 0,4 el color de la página con `BlendMode.Luminosity` (la foto baja a su luminosidad sin perder tono ni saturación) y desde `TINT_FROM` 0,75 el color de la página normal, ambos con smoothstep de `FADE_STEPS` 10 paradas (`smoothFrom`); sin `Luminosity` (antes de Android 10) solo el color de la página desde `FADE_FROM` 0,5
 
+## 3.8.1 — Otra vez la copia pequeña del artista con el gesto de atrás (17-dic)
+Vídeo de Rubén del 17-dic, 20:26 (móvil, Ana Mena desde «Artista del día» de Inicio): con el gesto de atrás
+sujeto, una copia pequeña de la foto de la tarjeta, a su tamaño, se quedaba arriba de la página (también al
+soltarlo), como en la 3.6.96. Es lo que hace `CardTransform.hero()` cuando no encuentra la foto de la cabecera
+(`heroSpot` por la página y el id de la tarjeta). Reproducido en prueba con el id de la cabecera escrito de otra
+forma que el de la tarjeta. Arreglo: los ids se comparan con `sameItem` (sin guiones y sin distinguir
+mayúsculas, como `Mappers.sameId`) en todas las comparaciones de `CardTransform`, y en una página de artista,
+si aun así no se encuentra, se usa su foto más grande (`biggestSpot`, la cabecera) en vez de la copia arriba.
+Prueba nueva: `CardCoverShots`/`CardCoverTabletShots.artistWithAnotherIdGestureHeld`. No se ha podido
+confirmar con los datos de Rubén cuál de los dos casos le pasa a Ana Mena; los dos quedan cubiertos.
+
 ## 3.8.0 — Ventanas y hojas en Material 3 Expressive (17-dic)
 Rubén, 17-dic: «feas y sosas… una renovación más bonita visualmente y más intuitivas»; «añadir a todas
 esas ventanas las animaciones de botones… todas las que hemos cambiado»; «animaciones con sentido y

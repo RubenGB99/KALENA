@@ -7,6 +7,10 @@ versión y lo que cambia, sin detalles técnicos.
 
 ## Versiones nuevas
 
+### 3.8.1 — Arreglo del gesto de atrás en artistas (17-dic)
+- **Material:** al sujetar el gesto de atrás en la página de un artista ya no se queda una copia pequeña de su foto
+  arriba. Galaxy no usa esta animación.
+
 ### 3.8.0 — Ventanas nuevas de Material (17-dic)
 - **Material (aspecto, Galaxy no cambia):** todas las ventanas y hojas que quedaban del Material de antes (editores,
   temporizador, sincronizar y buscar letra, Fotos y logos de Apple, colaboraciones, emisoras, avisos de Ajustes,
