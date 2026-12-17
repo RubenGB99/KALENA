@@ -1,5 +1,8 @@
 package com.rubengb.kalena.ui.material
 
+import androidx.compose.ui.unit.dp
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.remember
@@ -300,7 +303,55 @@ class LyricsMotionShots : MaterialShots() {
         if (System.getProperty("shots") != null) shot("lyrics_pausa")
         println("on an empty line (lit, dim) $onEmpty; in a pause $inPause")
         assertTrue("on an empty line the line sung stays lit: $onEmpty", onEmpty.first > 200)
-        assertTrue("in a pause nothing is lit and the coming line waits: $inPause", inPause.first < 50 && inPause.second > 200)
+        // (Since 17-dic the «•••» fill in the pause: a few hundred lit pixels, never a line's thousands.)
+        assertTrue("in a pause no line is lit and the coming line waits: $inPause", inPause.first < onEmpty.first / 10 && inPause.second > 200)
+    }
+
+    /**
+     * Material's «•••» in an instrumental pause (Rubén, 17-dic): in the card and in the whole lyrics,
+     * filling over the pause, gone when the next line is sung. Frames every 400 ms of the song.
+     */
+    @Test fun pauseDotsCard() = pauseDots(full = false)
+    @Test fun pauseDotsFull() = pauseDots(full = true)
+
+    private fun pauseDots(full: Boolean) {
+        fun words(t: String, start: Long, end: Long): List<LyricCue> {
+            val ws = Regex("\\S+").findAll(t).toList()
+            val per = (end - start) / ws.size
+            return ws.mapIndexed { k, m -> LyricCue(m.range.first, m.range.last + 1, start + k * per, start + (k + 1) * per) }
+        }
+        val l = Lyrics(
+            listOf(
+                LyricLine("City lights are fading out", 0L, words("City lights are fading out", 0, 2_800)),
+                LyricLine("But I still hear your voice", 3_000L, words("But I still hear your voice", 3_000, 6_400)),
+                LyricLine("", 6_600L, emptyList()),
+                LyricLine("Every road I take tonight", 16_000L, words("Every road I take tonight", 16_000, 18_800)),
+                LyricLine("Leads me back to you", 19_000L, words("Leads me back to you", 19_000, 21_000)),
+            ),
+            LyricsSync.WORD, "Prueba",
+        )
+        val s = song("SUPERESTRELLA", "Aitana")
+        playing(s)
+        position(5_000)
+        compose.mainClock.autoAdvance = false
+        setMaterial(0xFF3F51B5.toInt()) {
+            val c = LocalAppContainer.current
+            remember { inject(c.lyrics, s.id, l); 0 }
+            Box(Modifier.fillMaxSize()) {
+                if (full) MaterialLyricsFull(s, from = { null }, onClosed = {})
+                else Box(Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 200.dp)) { MaterialLyricsCard(s, onOpen = {}) }
+            }
+        }
+        val name = if (full) "pausa_letra" else "pausa_tarjeta"
+        var k = 0
+        var ms = 5_600L
+        while (ms <= 17_200L) {
+            position(ms)
+            repeat(if (k == 0) 80 else 6) { compose.mainClock.advanceTimeBy(16) }
+            compose.onRoot().captureToImage()
+            if (System.getProperty("shots") != null) shot("%s_%02d".format(name, k))
+            k++; ms += 400
+        }
     }
 
     /**

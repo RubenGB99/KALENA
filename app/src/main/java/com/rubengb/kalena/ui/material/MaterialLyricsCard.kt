@@ -118,6 +118,8 @@ fun MaterialLyricsCard(song: Song, onOpen: () -> Unit, modifier: Modifier = Modi
     var index by remember(song.id) { mutableIntStateOf(-2) }
     // In an instrumental pause: [index] is then the line that comes after it, shown dimmed only.
     var waiting by remember(song.id) { mutableStateOf(false) }
+    // The last pause (its «•••» in Material's card, kept while the card leaves it).
+    var cardPause by remember(song.id) { mutableStateOf<com.rubengb.kalena.domain.model.LyricGap?>(null) }
     LaunchedEffect(found) {
         val l = found ?: return@LaunchedEffect
         val gaps = l.gaps()
@@ -135,6 +137,7 @@ fun MaterialLyricsCard(song: Song, onOpen: () -> Unit, modifier: Modifier = Modi
             val gap = if (l.sync == LyricsSync.NONE) null else com.rubengb.kalena.domain.model.Lyrics.gapAt(gaps, pos)
             val i = gap?.beforeLine ?: (raw downTo 0).firstOrNull { com.rubengb.kalena.domain.model.Lyrics.hasWords(l.lines[it].text) } ?: firstSung
             val w = gap != null
+            if (gap != null && gap != cardPause) cardPause = gap
             if (i != index || w != waiting) { index = i; waiting = w }
         }
     }
@@ -196,6 +199,7 @@ fun MaterialLyricsCard(song: Song, onOpen: () -> Unit, modifier: Modifier = Modi
                 val widthPx = constraints.maxWidth
                 val roomPx = constraints.maxHeight
                 val trStyle = TextStyle(fontFamily = family, fontWeight = FontWeight(500), fontSize = 15.sp, lineHeight = 20.sp)
+                val dotsRowPx = with(LocalDensity.current) { lineStyle.lineHeight.roundToPx() }
                 val blocks = remember(i, l, tr, translate, widthPx, roomPx, waitingNow) {
                     val out = ArrayList<Triple<String, TextStyle, Int>>()
                     var used = 0
@@ -210,7 +214,9 @@ fun MaterialLyricsCard(song: Song, onOpen: () -> Unit, modifier: Modifier = Modi
                         }
                     }
                     if (waitingNow) {
-                        // A pause: only the line that comes after it, dimmed.
+                        // A pause: only the line that comes after it, dimmed; in Material under the
+                        // «•••» filling (Rubén, 17-dic), which take the first line's room.
+                        if (look == null) used = dotsRowPx
                         val coming = l.lines.getOrNull(i)?.text.orEmpty()
                         if (!add(2, coming, lineStyle, 2, 14f)) add(2, coming, lineStyle.copy(fontSize = 14.sp, lineHeight = 18.sp), 4, 14f)
                         return@remember out
@@ -263,6 +269,11 @@ fun MaterialLyricsCard(song: Song, onOpen: () -> Unit, modifier: Modifier = Modi
                     label = "lyricCard",
                 ) { (shown, line) ->
                 Column {
+                    if (line < 0 && look == null) cardPause?.let { g ->
+                        Box(Modifier.height(with(LocalDensity.current) { lineStyle.lineHeight.toDp() }), contentAlignment = Alignment.CenterStart) {
+                            MaterialPauseDots(g, 8.dp)
+                        }
+                    }
                     shown.forEach { (text, st, role) ->
                         val isNow = role == 0
                         val isTr = role == 1
@@ -482,6 +493,9 @@ private fun LyricsLines(lyrics: com.rubengb.kalena.domain.model.Lyrics?, transla
     var now by remember(lyrics) { mutableIntStateOf(-1) }
     // In an instrumental pause: [now] is then the line coming after it, followed but not lit.
     var waiting by remember(lyrics) { mutableStateOf(false) }
+    // The pause going on (its «•••») and the last one, kept while they leave.
+    var pauseNow by remember(lyrics) { mutableStateOf<com.rubengb.kalena.domain.model.LyricGap?>(null) }
+    var lastPause by remember(lyrics) { mutableStateOf<com.rubengb.kalena.domain.model.LyricGap?>(null) }
     var height by remember { mutableIntStateOf(0) }
     val synced = lyrics != null && lyrics.sync != LyricsSync.NONE
     // Ajustes → Letras, as in Galaxy (3.3.0): «Resaltar la línea actual», «Modo karaoke»,
@@ -505,6 +519,7 @@ private fun LyricsLines(lyrics: com.rubengb.kalena.domain.model.Lyrics?, transla
             val i = gap?.beforeLine ?: if (raw < 0) raw else (raw downTo 0).firstOrNull { com.rubengb.kalena.domain.model.Lyrics.hasWords(l.lines[it].text) }
                 ?: l.lines.indexOfFirst { com.rubengb.kalena.domain.model.Lyrics.hasWords(it.text) }
             waiting = gap != null
+            if (gap != pauseNow) { pauseNow = gap; if (gap != null) lastPause = gap }
             if (i != now) {
                 now = i
                 // The line being sung 30 % from the top (spatial-slow spring).
@@ -567,88 +582,104 @@ private fun LyricsLines(lyrics: com.rubengb.kalena.domain.model.Lyrics?, transla
             // The duet's second voice on the right, as Apple Music (3.6.95, Rubén, 15-dic).
             val right = line.voice == 2
             val align = if (right) androidx.compose.ui.text.style.TextAlign.End else androidx.compose.ui.text.style.TextAlign.Start
-            Column(
-                horizontalAlignment = if (right) Alignment.End else Alignment.Start,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clickable(enabled = synced && line.startMs != null, role = Role.Button) { line.startMs?.let { container.player.seekTo(it) } }
-                    .padding(vertical = 10.dp)
-                    // Clean, as Material: no blur on the lines to come and no glow (Rubén, 3-nov).
-                    // The fade top and bottom (the prototype's mask: clear → solid in the first 6 %,
-                    // solid → clear in the last 20 %), line by line: masking the whole list kept
-                    // it in an off-screen copy redrawn on every frame, and Material's letra went at
-                    // 60 frames a second where Galaxy's goes at 120 (Jorge's videos, 4-nov).
-                    .graphicsLayer {
-                        val info = list.layoutInfo
-                        val item = info.visibleItemsInfo.firstOrNull { it.index == i }
-                        val h = (info.viewportEndOffset - info.viewportStartOffset).toFloat()
-                        val edge = if (item == null || h <= 0f) 1f else {
-                            val mid = (item.offset + item.size / 2f) - info.viewportStartOffset
-                            minOf(((mid) / (h * 0.06f)).coerceIn(0f, 1f), ((h - mid) / (h * 0.2f)).coerceIn(0f, 1f))
-                        }
-                        this.alpha = (if (wordNow) 1f else alpha.value) * edge; scaleX = scale.value; scaleY = scale.value; transformOrigin = TransformOrigin(if (right) 1f else 0f, 0.5f)
-                    },
-            ) {
-                val lineStyle = TextStyle(fontFamily = GoogleSansFlex, fontWeight = FontWeight(750), fontSize = 30.sp, lineHeight = 38.sp, letterSpacing = (-0.3).sp, textAlign = align)
-                // Timed by words or syllables: the line being sung fills word by word (no glow).
-                // Galaxy: the whole line, as Spotify (Jorge, 10/11-nov), also in the full lyrics.
-                val words = if (prefs.lyricsKaraoke && synced && i == now && !waiting && lyrics?.sync == LyricsSync.WORD && !com.rubengb.kalena.ui.theme.Sonora.visual.galaxy) remember(lyrics, i) { lyrics.karaokeWords(i) } else emptyList()
-                // The voice's place, frame by frame, read only where the line is drawn (Jorge's video of
-                // 4-nov: the fill stuck on the first word and the line lit all at once at its end).
-                // The player's position is no state of its own: nothing redrew the line since #167
-                // took away the list's mask, which used to redraw everything on every frame.
-                val voice = remember(i) { androidx.compose.runtime.mutableLongStateOf(container.player.currentPositionNow()) }
-                // The background vocals' words, while this line is sung.
-                val backWords = if (synced && i == now && !waiting && lyrics?.sync == LyricsSync.WORD && line.background != null) remember(lyrics, i) { lyrics.backgroundWords(i) } else emptyList()
-                if (words.isNotEmpty() || backWords.isNotEmpty()) LaunchedEffect(i) { while (true) androidx.compose.runtime.withFrameMillis { t -> voice.longValue = container.player.voicePosition(t) } }
-                if (words.isNotEmpty()) com.rubengb.kalena.ui.player.KaraokeText(
-                    text = line.text,
-                    sungChars = { com.rubengb.kalena.domain.model.Lyrics.sungChars(words, line.text.length, voice.longValue) },
-                    style = lineStyle,
-                    dimColor = Color.White.copy(alpha = 0.35f),
-                    words = words,
-                    positionMs = { voice.longValue },
-                    motion = !com.rubengb.kalena.ui.theme.Sonora.visual.reduceMotion,
-                    glow = false,
-                )
-                else Text(line.text, style = lineStyle, color = Color.White)
-                // Background vocals («coros», Rubén 10-nov, 15:30: they never showed in Material):
-                // under their line while it is sung, as Galaxy and Apple Music show them: smaller,
-                // without the parentheses, much quieter than the line, lit word by word with their
-                // own times. Before, Material's lyrics drew only the line.
-                val back = line.background
-                if (back != null && back.text.isNotBlank()) androidx.compose.animation.AnimatedVisibility(
-                    visible = !synced || (i == now && !waiting),
-                    enter = androidx.compose.animation.expandVertically(com.rubengb.kalena.ui.theme.Expressive.size()) +
-                        androidx.compose.animation.fadeIn(tween(300, delayMillis = 150)),
-                    exit = androidx.compose.animation.shrinkVertically(com.rubengb.kalena.ui.theme.Expressive.size()) + androidx.compose.animation.fadeOut(com.rubengb.kalena.ui.theme.Expressive.fastEffects()),
-                    label = "coros",
+            // An instrumental pause in Material (Rubén, 17-dic, «los tres puntos de la instrumental
+            // llenándose», as Galaxy's): the «•••» filling over the pause, just above the line
+            // coming, outside its dimming.
+            Column(Modifier.fillMaxWidth(), horizontalAlignment = if (right) Alignment.End else Alignment.Start) {
+                if (synced && com.rubengb.kalena.ui.theme.Sonora.visual.material) {
+                    val inPause = i == now && waiting && pauseNow != null
+                    androidx.compose.animation.AnimatedVisibility(
+                        visible = inPause,
+                        enter = androidx.compose.animation.expandVertically(com.rubengb.kalena.ui.theme.Expressive.size()) + androidx.compose.animation.fadeIn(com.rubengb.kalena.ui.theme.Expressive.effects()),
+                        exit = androidx.compose.animation.shrinkVertically(com.rubengb.kalena.ui.theme.Expressive.size()) + androidx.compose.animation.fadeOut(com.rubengb.kalena.ui.theme.Expressive.fastEffects()),
+                        label = "pauseDots",
+                    ) {
+                        lastPause?.let { g -> MaterialPauseDots(g, 13.dp, Modifier.padding(top = 14.dp, bottom = 2.dp)) }
+                    }
+                }
+                Column(
+                    horizontalAlignment = if (right) Alignment.End else Alignment.Start,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clickable(enabled = synced && line.startMs != null, role = Role.Button) { line.startMs?.let { container.player.seekTo(it) } }
+                        .padding(vertical = 10.dp)
+                        // Clean, as Material: no blur on the lines to come and no glow (Rubén, 3-nov).
+                        // The fade top and bottom (the prototype's mask: clear → solid in the first 6 %,
+                        // solid → clear in the last 20 %), line by line: masking the whole list kept
+                        // it in an off-screen copy redrawn on every frame, and Material's letra went at
+                        // 60 frames a second where Galaxy's goes at 120 (Jorge's videos, 4-nov).
+                        .graphicsLayer {
+                            val info = list.layoutInfo
+                            val item = info.visibleItemsInfo.firstOrNull { it.index == i }
+                            val h = (info.viewportEndOffset - info.viewportStartOffset).toFloat()
+                            val edge = if (item == null || h <= 0f) 1f else {
+                                val mid = (item.offset + item.size / 2f) - info.viewportStartOffset
+                                minOf(((mid) / (h * 0.06f)).coerceIn(0f, 1f), ((h - mid) / (h * 0.2f)).coerceIn(0f, 1f))
+                            }
+                            this.alpha = (if (wordNow) 1f else alpha.value) * edge; scaleX = scale.value; scaleY = scale.value; transformOrigin = TransformOrigin(if (right) 1f else 0f, 0.5f)
+                        },
                 ) {
-                    val backStyle = TextStyle(fontFamily = GoogleSansFlex, fontWeight = FontWeight(650), fontSize = 30.sp * BACK_SIZE, lineHeight = 30.sp * BACK_SIZE * 1.3f, textAlign = align)
-                    val (backText, backCues) = remember(back.text, backWords) { com.rubengb.kalena.domain.model.Lyrics.unwrapBackground(back.text, backWords) }
-                    if (backCues.isNotEmpty() && !com.rubengb.kalena.ui.theme.Sonora.visual.galaxy) com.rubengb.kalena.ui.player.KaraokeText(
-                        text = backText,
-                        sungChars = { com.rubengb.kalena.domain.model.Lyrics.sungChars(backCues, backText.length, voice.longValue) },
-                        style = backStyle,
-                        modifier = Modifier.padding(top = 8.dp),
-                        dimColor = Color.White.copy(alpha = BACK_DIM),
-                        litColor = Color.White.copy(alpha = BACK_LIT),
-                        words = backCues,
+                    val lineStyle = TextStyle(fontFamily = GoogleSansFlex, fontWeight = FontWeight(750), fontSize = 30.sp, lineHeight = 38.sp, letterSpacing = (-0.3).sp, textAlign = align)
+                    // Timed by words or syllables: the line being sung fills word by word (no glow).
+                    // Galaxy: the whole line, as Spotify (Jorge, 10/11-nov), also in the full lyrics.
+                    val words = if (prefs.lyricsKaraoke && synced && i == now && !waiting && lyrics?.sync == LyricsSync.WORD && !com.rubengb.kalena.ui.theme.Sonora.visual.galaxy) remember(lyrics, i) { lyrics.karaokeWords(i) } else emptyList()
+                    // The voice's place, frame by frame, read only where the line is drawn (Jorge's video of
+                    // 4-nov: the fill stuck on the first word and the line lit all at once at its end).
+                    // The player's position is no state of its own: nothing redrew the line since #167
+                    // took away the list's mask, which used to redraw everything on every frame.
+                    val voice = remember(i) { androidx.compose.runtime.mutableLongStateOf(container.player.currentPositionNow()) }
+                    // The background vocals' words, while this line is sung.
+                    val backWords = if (synced && i == now && !waiting && lyrics?.sync == LyricsSync.WORD && line.background != null) remember(lyrics, i) { lyrics.backgroundWords(i) } else emptyList()
+                    if (words.isNotEmpty() || backWords.isNotEmpty()) LaunchedEffect(i) { while (true) androidx.compose.runtime.withFrameMillis { t -> voice.longValue = container.player.voicePosition(t) } }
+                    if (words.isNotEmpty()) com.rubengb.kalena.ui.player.KaraokeText(
+                        text = line.text,
+                        sungChars = { com.rubengb.kalena.domain.model.Lyrics.sungChars(words, line.text.length, voice.longValue) },
+                        style = lineStyle,
+                        dimColor = Color.White.copy(alpha = 0.35f),
+                        words = words,
                         positionMs = { voice.longValue },
                         motion = !com.rubengb.kalena.ui.theme.Sonora.visual.reduceMotion,
                         glow = false,
                     )
-                    else Text(backText, style = backStyle, color = Color.White.copy(alpha = BACK_LIT), modifier = Modifier.padding(top = 8.dp))
-                }
-                if (translateOn) {
-                    val tr = translation?.getOrNull(i)
-                    val wait = tr == null || tr == "…"
-                    if (line.text.isNotBlank()) Text(
-                        if (wait) "…" else tr.orEmpty(),
-                        style = TextStyle(fontFamily = GoogleSansFlex, fontWeight = FontWeight(500), fontSize = 18.sp, lineHeight = 24.sp, textAlign = align),
-                        color = Color.White.copy(alpha = if (wait) waitAlpha else 0.75f),
-                        modifier = Modifier.padding(top = 2.dp),
-                    )
+                    else Text(line.text, style = lineStyle, color = Color.White)
+                    // Background vocals («coros», Rubén 10-nov, 15:30: they never showed in Material):
+                    // under their line while it is sung, as Galaxy and Apple Music show them: smaller,
+                    // without the parentheses, much quieter than the line, lit word by word with their
+                    // own times. Before, Material's lyrics drew only the line.
+                    val back = line.background
+                    if (back != null && back.text.isNotBlank()) androidx.compose.animation.AnimatedVisibility(
+                        visible = !synced || (i == now && !waiting),
+                        enter = androidx.compose.animation.expandVertically(com.rubengb.kalena.ui.theme.Expressive.size()) +
+                            androidx.compose.animation.fadeIn(tween(300, delayMillis = 150)),
+                        exit = androidx.compose.animation.shrinkVertically(com.rubengb.kalena.ui.theme.Expressive.size()) + androidx.compose.animation.fadeOut(com.rubengb.kalena.ui.theme.Expressive.fastEffects()),
+                        label = "coros",
+                    ) {
+                        val backStyle = TextStyle(fontFamily = GoogleSansFlex, fontWeight = FontWeight(650), fontSize = 30.sp * BACK_SIZE, lineHeight = 30.sp * BACK_SIZE * 1.3f, textAlign = align)
+                        val (backText, backCues) = remember(back.text, backWords) { com.rubengb.kalena.domain.model.Lyrics.unwrapBackground(back.text, backWords) }
+                        if (backCues.isNotEmpty() && !com.rubengb.kalena.ui.theme.Sonora.visual.galaxy) com.rubengb.kalena.ui.player.KaraokeText(
+                            text = backText,
+                            sungChars = { com.rubengb.kalena.domain.model.Lyrics.sungChars(backCues, backText.length, voice.longValue) },
+                            style = backStyle,
+                            modifier = Modifier.padding(top = 8.dp),
+                            dimColor = Color.White.copy(alpha = BACK_DIM),
+                            litColor = Color.White.copy(alpha = BACK_LIT),
+                            words = backCues,
+                            positionMs = { voice.longValue },
+                            motion = !com.rubengb.kalena.ui.theme.Sonora.visual.reduceMotion,
+                            glow = false,
+                        )
+                        else Text(backText, style = backStyle, color = Color.White.copy(alpha = BACK_LIT), modifier = Modifier.padding(top = 8.dp))
+                    }
+                    if (translateOn) {
+                        val tr = translation?.getOrNull(i)
+                        val wait = tr == null || tr == "…"
+                        if (line.text.isNotBlank()) Text(
+                            if (wait) "…" else tr.orEmpty(),
+                            style = TextStyle(fontFamily = GoogleSansFlex, fontWeight = FontWeight(500), fontSize = 18.sp, lineHeight = 24.sp, textAlign = align),
+                            color = Color.White.copy(alpha = if (wait) waitAlpha else 0.75f),
+                            modifier = Modifier.padding(top = 2.dp),
+                        )
+                    }
                 }
             }
         }
@@ -673,3 +704,26 @@ private const val BACK_LIT = 0.47f
 @Composable
 private fun Modifier.liquidGlassOver(shape: androidx.compose.ui.graphics.Shape): Modifier =
     liquidGlass(shape, state = LocalPlayerHaze.current)
+
+
+/**
+ * Material's «•••» of an instrumental pause (Rubén, 17-dic): Galaxy's dots
+ * ([com.rubengb.kalena.ui.player.InterludeDots], each filling a third of the pause, the last
+ * 600 ms swelling away) in the lyrics' colours, redrawn every frame from the player's position.
+ */
+@Composable
+private fun MaterialPauseDots(gap: com.rubengb.kalena.domain.model.LyricGap, dot: androidx.compose.ui.unit.Dp, modifier: Modifier = Modifier) {
+    val container = LocalAppContainer.current
+    val scheme = MaterialTheme.colorScheme
+    val at = remember { androidx.compose.runtime.mutableLongStateOf(container.player.currentPositionNow()) }
+    LaunchedEffect(gap) { while (true) androidx.compose.runtime.withFrameMillis { at.longValue = container.player.currentPositionNow() } }
+    com.rubengb.kalena.ui.player.InterludeDots(
+        gap = gap,
+        positionMs = { at.longValue },
+        dot = dot,
+        modifier = modifier,
+        dimColor = scheme.onSurface.copy(alpha = 0.22f),
+        litColor = scheme.onSurface,
+        motion = !com.rubengb.kalena.ui.theme.Sonora.visual.reduceMotion,
+    )
+}
