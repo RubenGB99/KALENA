@@ -308,6 +308,44 @@ class LyricsMotionShots : MaterialShots() {
     }
 
     /**
+     * A real lyric (a lrc.red TTML on this machine, never in the repository: env KALENA_REAL_TTML,
+     * with KALENA_REAL_FROM / KALENA_REAL_TO in ms), filmed in the card and the whole lyrics every
+     * 160 ms of the song. Skipped without it.
+     */
+    @Test fun realLyricsCard() = realLyrics(full = false)
+    @Test fun realLyricsFull() = realLyrics(full = true)
+
+    private fun realLyrics(full: Boolean) {
+        val path = System.getenv("KALENA_REAL_TTML")
+        org.junit.Assume.assumeTrue(path != null)
+        val l = com.rubengb.kalena.data.repository.OnlineLyrics.parseTtml(java.io.File(path!!).readText(), com.rubengb.kalena.data.repository.OnlineLyrics.LRC_RED)!!.cleaned()
+        val from = System.getenv("KALENA_REAL_FROM")!!.toLong()
+        val to = System.getenv("KALENA_REAL_TO")!!.toLong()
+        val s = song("Real", "Harry Styles")
+        playing(s)
+        position(from - 600)
+        compose.mainClock.autoAdvance = false
+        setMaterial(0xFF3F51B5.toInt()) {
+            val c = LocalAppContainer.current
+            remember { inject(c.lyrics, s.id, l); 0 }
+            Box(Modifier.fillMaxSize()) {
+                if (full) MaterialLyricsFull(s, from = { null }, onClosed = {})
+                else Box(Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 200.dp)) { MaterialLyricsCard(s, onOpen = {}) }
+            }
+        }
+        val name = if (full) "real_letra" else "real_tarjeta"
+        var k = 0
+        var ms = from
+        while (ms <= to) {
+            position(ms)
+            repeat(if (k == 0) 80 else 10) { compose.mainClock.advanceTimeBy(16) }
+            compose.onRoot().captureToImage()
+            if (System.getProperty("shots") != null) shot("%s_%03d".format(name, k))
+            k++; ms += 160
+        }
+    }
+
+    /**
      * Two lines sung at once (Rubén, 17-dic, Apple Music's «Treat People With Kindness»): the held
      * line and the new one both lit and filling, in the card and in the whole lyrics; when the held
      * one ends only the new one stays. Frames every 160 ms of the song.
