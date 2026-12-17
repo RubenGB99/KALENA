@@ -1,9 +1,18 @@
 package com.rubengb.kalena.ui.edit
 
+import androidx.compose.material.icons.rounded.Check
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.semantics.Role
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -46,24 +55,22 @@ internal fun EditorHeader(
     actions: @Composable RowScope.() -> Unit = {},
 ) {
     if (Sonora.visual.material) {
+        // Material 3 Expressive (Rubén, 17-dic, as «Editar letra»): the arrow, a big title and what is
+        // edited under it; «Guardar» is the big button at the bottom ([MaterialSaveButton]).
         val scheme = MaterialTheme.colorScheme
-        Row(Modifier.fillMaxWidth().padding(start = 4.dp, end = 16.dp, top = 8.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-            com.rubengb.kalena.ui.material.IconButton48("arrow_back", "Atrás", tint = scheme.onSurface, onClick = onBack)
-            Spacer(Modifier.width(4.dp))
-            Column(Modifier.weight(1f)) {
-                Text(
-                    title, style = TextStyle(fontFamily = com.rubengb.kalena.ui.material.materialFamily, fontWeight = FontWeight(750), fontSize = 24.sp, lineHeight = 32.sp),
-                    color = scheme.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.semantics { heading() },
-                )
-                Text(subtitle, style = MaterialTheme.typography.bodyMedium, color = scheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Column(Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, bottom = 12.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Box(Modifier.padding(top = 8.dp).size(48.dp).clip(CircleShape).clickable(role = Role.Button, onClickLabel = "Atrás", onClick = onBack), contentAlignment = Alignment.Center) {
+                    com.rubengb.kalena.ui.material.MSym("arrow_back", tint = scheme.onSurface)
+                }
+                Spacer(Modifier.weight(1f))
+                actions()
             }
-            actions()
-            Spacer(Modifier.width(4.dp))
-            if (saving) com.rubengb.kalena.ui.components.Spinner(Modifier.padding(horizontal = 24.dp).size(24.dp), strokeWidth = 3.dp, color = scheme.primary)
-            else com.rubengb.kalena.ui.material.MaterialButton(
-                "Guardar", null, filled = true, onClick = onSave, height = 40.dp, enabled = saveEnabled,
-                modifier = if (saveTag != null) Modifier.testTag(saveTag) else Modifier,
+            Text(
+                title, style = TextStyle(fontFamily = com.rubengb.kalena.ui.material.materialFamily, fontWeight = FontWeight(750), fontSize = 34.sp, lineHeight = 40.sp),
+                color = scheme.onSurface, modifier = Modifier.padding(start = 8.dp, top = 12.dp).semantics { heading() },
             )
+            Text(subtitle, style = MaterialTheme.typography.titleMedium, color = scheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(start = 8.dp, top = 2.dp))
         }
         return
     }
@@ -92,3 +99,34 @@ internal fun EditorHeader(
 /** The editors' background: Material's surface, or Galaxy's. */
 @Composable
 internal fun editorBackground(): Color = if (Sonora.visual.material) MaterialTheme.colorScheme.surface else Sonora.colors.background
+
+/**
+ * «Guardar» in Material's editors (17-dic): a big button at the bottom, there only when something
+ * changed (no switched-off button at the top that may or may not work).
+ */
+@Composable
+internal fun androidx.compose.foundation.layout.BoxScope.MaterialSaveButton(visible: Boolean, enabled: Boolean, saving: Boolean, onClick: () -> Unit, tag: String? = null) {
+    if (!Sonora.visual.material) return
+    val scheme = MaterialTheme.colorScheme
+    androidx.compose.animation.AnimatedVisibility(
+        visible,
+        modifier = Modifier.align(Alignment.BottomEnd).navigationBarsPadding().imePadding().padding(16.dp),
+        enter = androidx.compose.animation.scaleIn(com.rubengb.kalena.ui.theme.Expressive.fastSpatial()) + androidx.compose.animation.fadeIn(com.rubengb.kalena.ui.theme.Expressive.fastEffects()),
+        exit = androidx.compose.animation.scaleOut(com.rubengb.kalena.ui.theme.Expressive.fastEffects()) + androidx.compose.animation.fadeOut(com.rubengb.kalena.ui.theme.Expressive.fastEffects()),
+    ) {
+        androidx.compose.material3.Surface(
+            shape = RoundedCornerShape(20.dp),
+            color = if (enabled) scheme.primary else scheme.surfaceContainerHighest,
+            shadowElevation = 6.dp,
+            modifier = Modifier.height(64.dp).clickable(enabled = enabled && !saving, role = Role.Button, onClick = onClick).then(if (tag != null) Modifier.testTag(tag) else Modifier),
+        ) {
+            Row(Modifier.padding(horizontal = 24.dp), verticalAlignment = Alignment.CenterVertically) {
+                val fg = if (enabled) scheme.onPrimary else scheme.onSurfaceVariant
+                if (saving) com.rubengb.kalena.ui.components.Spinner(Modifier.size(24.dp), color = fg)
+                else androidx.compose.material3.Icon(androidx.compose.material.icons.Icons.Rounded.Check, contentDescription = null, tint = fg, modifier = Modifier.size(24.dp))
+                Spacer(Modifier.width(12.dp))
+                Text("Guardar", style = MaterialTheme.typography.titleMedium, color = fg)
+            }
+        }
+    }
+}

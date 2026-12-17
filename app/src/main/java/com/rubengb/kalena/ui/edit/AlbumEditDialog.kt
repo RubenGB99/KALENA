@@ -127,7 +127,7 @@ fun AlbumEditDialog(album: Album, songs: List<Song>, onDismiss: () -> Unit, /** 
                     current == null -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { com.rubengb.kalena.ui.components.Spinner(color = Sonora.colors.accent) }
                     else -> Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
                         Column(
-                            Modifier.widthIn(max = 720.dp).fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp, vertical = 12.dp),
+                            Modifier.widthIn(max = 720.dp).fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = if (Sonora.visual.material) 16.dp else 20.dp, vertical = 12.dp).padding(bottom = if (Sonora.visual.material) 96.dp else 0.dp),
                         ) {
                             CoverPicker(current = album.artwork, picked = pickedCover, onPick = { pickedCover = it }) {
                                 Text(
@@ -141,7 +141,7 @@ fun AlbumEditDialog(album: Album, songs: List<Song>, onDismiss: () -> Unit, /** 
                             Field("Artista del álbum", current.albumArtist, "album_edit_artist") { info = current.copy(albumArtist = it) }
                             NumberField("Año", current.year, Modifier.fillMaxWidth()) { info = current.copy(year = it) }
                             Note(
-                                "Se guarda en tu Jellyfin y cambia también en sus ${songIds.size} canciones, así que lo verás igual en todas las apps. " +
+                                "Se guarda en tu Jellyfin y cambia también en ${if (songIds.size == 1) "su canción" else "sus ${songIds.size} canciones"}, así que lo verás igual en todas las apps. " +
                                     "El álbum y sus canciones quedan bloqueados para que los escaneos no deshagan tus cambios. Los archivos no se modifican.",
                             )
                             if (canRestore) {
@@ -164,6 +164,7 @@ fun AlbumEditDialog(album: Album, songs: List<Song>, onDismiss: () -> Unit, /** 
                     }
                 }
             }
+            MaterialSaveButton(visible = changed, enabled = changed && !saving, saving = saving, onClick = { confirming = true }, tag = "album_editor_save")
 
             if (confirming) {
                 val before = original!!
@@ -175,7 +176,7 @@ fun AlbumEditDialog(album: Album, songs: List<Song>, onDismiss: () -> Unit, /** 
                         item("Artista del álbum", before.albumArtist, after.albumArtist)
                         item("Año", before.year?.toString().orEmpty(), after.year?.toString().orEmpty())
                         if (pickedCover != null) add("Portada: una nueva")
-                        if (infoChanged) add("También en sus ${songIds.size} canciones")
+                        if (infoChanged) add(if (songIds.size == 1) "También en su canción" else "También en sus ${songIds.size} canciones")
                     },
                     onDismiss = { confirming = false },
                     onConfirm = {

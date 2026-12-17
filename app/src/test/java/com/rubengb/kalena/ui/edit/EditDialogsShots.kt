@@ -6,6 +6,7 @@ import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTextReplacement
 import androidx.navigation.compose.rememberNavController
 import com.rubengb.kalena.data.edit.AlbumInfo
 import com.rubengb.kalena.data.edit.SongInfo
@@ -20,6 +21,7 @@ import org.junit.Test
  */
 class EditDialogsShots : com.rubengb.kalena.ui.material.MaterialShots() {
     private fun show(name: String, save: Boolean = true, then: () -> Unit = {}, content: @androidx.compose.runtime.Composable () -> Unit) {
+        fakeServerCovers()
         compose.mainClock.autoAdvance = false
         setMaterial(0xFFB4635A.toInt()) {
             val nav = rememberNavController()
@@ -32,6 +34,8 @@ class EditDialogsShots : com.rubengb.kalena.ui.material.MaterialShots() {
         repeat(10) { compose.mainClock.advanceTimeBy(100) }
         if (System.getProperty("shots") != null) shot(name)
     }
+    /** The real cover of -Pphoto (see fakeServerCovers). */
+    private val photo = com.rubengb.kalena.domain.model.ArtworkRef("zz_green", "t")
     private val lyrics = com.rubengb.kalena.data.repository.LrcParser.parse(
         "[00:04.34]En ese corazón cabe poquita gente\n[00:08.10]como en La Graciosa\n[00:12.00]Y yo quiero ser de ahí\n[00:15.80](Ser de ahí)\n" +
             "[00:19.20]Donde el mar se queda quieto\n[00:23.00]y las casas son de arena\n[00:26.70]Si me das la mano\n[00:30.10]te enseño la isla entera\n[00:33.90]La Graciosa, La Graciosa", "lrc.red",
@@ -47,11 +51,16 @@ class EditDialogsShots : com.rubengb.kalena.ui.material.MaterialShots() {
         repeat(5) { compose.mainClock.advanceTimeBy(100) }
         compose.onNodeWithText("Borrar").performClick()
     }) { LyricsEditDialog(song("LA GRACIOSA", "Quevedo"), onDismiss = {}, shown = lyrics) }
-    @Test fun songEditor() = show("m_edit_song") {
-        SongEditDialog(song("LA GRACIOSA", "Quevedo"), onDismiss = {}, shown = SongInfo("LA GRACIOSA", listOf("Quevedo", "Elvis Crespo"), "Quevedo", "EL BAIFO", 2026, 12, 1))
+    @Test fun songEditor() = show("m_edit_song", save = false) {
+        SongEditDialog(song("LA GRACIOSA", "Quevedo").copy(artwork = photo), onDismiss = {}, shown = SongInfo("LA GRACIOSA", listOf("Quevedo", "Elvis Crespo"), "Quevedo", "EL BAIFO", 2026, 12, 1))
     }
-    @Test fun albumEditor() = show("m_edit_album") {
-        val album = com.rubengb.kalena.domain.model.Album("al1", "EL BAIFO", listOf(com.rubengb.kalena.domain.model.ArtistRef("q", "Quevedo")), 2026, 12, null, null, false, null)
+    @Test fun songEditorChanged() = show("m_edit_song_cambiada", save = false, then = {
+        compose.onNodeWithTag("edit_title").performTextReplacement("LA GRACIOSA (Remix)")
+    }) {
+        SongEditDialog(song("LA GRACIOSA", "Quevedo").copy(artwork = photo), onDismiss = {}, shown = SongInfo("LA GRACIOSA", listOf("Quevedo", "Elvis Crespo"), "Quevedo", "EL BAIFO", 2026, 12, 1))
+    }
+    @Test fun albumEditor() = show("m_edit_album", save = false) {
+        val album = com.rubengb.kalena.domain.model.Album("al1", "EL BAIFO", listOf(com.rubengb.kalena.domain.model.ArtistRef("q", "Quevedo")), 2026, 12, null, null, false, null).copy(artwork = photo)
         AlbumEditDialog(album, listOf(song("LA GRACIOSA", "Quevedo")), onDismiss = {}, shown = AlbumInfo("EL BAIFO", "Quevedo", 2026))
     }
 }
