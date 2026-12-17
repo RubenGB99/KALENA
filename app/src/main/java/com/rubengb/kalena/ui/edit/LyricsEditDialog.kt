@@ -91,6 +91,8 @@ fun LyricsEditDialog(song: Song, onDismiss: () -> Unit, /** As if loaded (pictur
     var searching by remember { mutableStateOf(false) }
     var tapSync by remember { mutableStateOf(false) }
     var added by remember { mutableStateOf<Int?>(null) }
+    // Material (17-dic): the line whose actions are open under it.
+    var selected by remember { mutableStateOf<Int?>(null) }
 
     LaunchedEffect(song.id) {
         if (shown != null) { original = shown; lines.addAll(EditLine.flatten(shown.lines)); return@LaunchedEffect }
@@ -167,19 +169,38 @@ fun LyricsEditDialog(song: Song, onDismiss: () -> Unit, /** As if loaded (pictur
                         }
                     }
                 }
+                val onPaste = {
+                    val copied = context.getSystemService(android.content.ClipboardManager::class.java)?.primaryClip?.takeIf { it.itemCount > 0 }?.getItemAt(0)?.coerceToText(context)?.toString().orEmpty()
+                    if (copied.isBlank()) messenger.show("No hay ninguna letra copiada") else textDialog = "Pegar la letra" to copied
+                }
+                val onWrite = { textDialog = "Escribir la letra" to (base?.takeIf { lines.isNotEmpty() }?.let { LrcWriter.write(it.copy(lines = EditLine.fold(lines))) }.orEmpty()) }
+                val onSync: (() -> Unit)? = if (lines.any { it.line.text.isNotBlank() }) ({ tapSync = true }) else null
+                val toolsEnabled = !saving && (base != null || loadError != null)
+                if (Sonora.visual.material) {
+                    MaterialLyricsEditorBody(
+                        songTitle = listOfNotNull(song.title, song.artists.firstOrNull()?.name?.takeIf { it.isNotBlank() }).joinToString(" · "),
+                        lines = lines, timed = timed, loadError = loadError, loading = base == null && loadError == null,
+                        selected = selected, onSelect = { selected = it }, onBack = close,
+                        changed = changed, saving = saving, saveEnabled = changed && !saving && lines.any { it.line.text.isNotBlank() }, onSave = save,
+                        onEdit = { editing = it },
+                        onAddBelow = { i -> added = EditLine.insertAfter(lines, i, timed); editing = added; selected = null },
+                        canCoro = { EditLine.canBeCoro(lines, it) },
+                        onCoro = { EditLine.toggleCoro(lines, it) },
+                        onDelete = { i -> lines.removeAt(i); EditLine.normalize(lines); selected = null },
+                        toolsEnabled = toolsEnabled, onPaste = onPaste, onWrite = onWrite, onSearch = { searching = true }, onSync = onSync,
+                        onFile = { pickFile.launch(arrayOf("*/*")) },
+                    )
+                } else {
                 EditorHeader("Editar letra", song.title, onBack = close, saveEnabled = changed && !saving && lines.any { it.line.text.isNotBlank() }, saving = saving, onSave = save, saveTag = "lyrics_editor_save")
                 LyricsToolRow(
-                    onPaste = {
-                        val copied = context.getSystemService(android.content.ClipboardManager::class.java)?.primaryClip?.takeIf { it.itemCount > 0 }?.getItemAt(0)?.coerceToText(context)?.toString().orEmpty()
-                        if (copied.isBlank()) messenger.show("No hay ninguna letra copiada") else textDialog = "Pegar la letra" to copied
-                    },
-                    onWrite = { textDialog = "Escribir la letra" to (base?.takeIf { lines.isNotEmpty() }?.let { LrcWriter.write(it.copy(lines = EditLine.fold(lines))) }.orEmpty()) },
+                    onPaste = onPaste,
+                    onWrite = onWrite,
                     onSearch = { searching = true },
-                    onSync = if (lines.any { it.line.text.isNotBlank() }) ({ tapSync = true }) else null,
+                    onSync = onSync,
                     // Any type: Android rarely knows .lrc files by their type.
                     onFile = { pickFile.launch(arrayOf("*/*")) },
                     // Not while the song's lyrics load: they would land after the new ones.
-                    enabled = !saving && (base != null || loadError != null),
+                    enabled = toolsEnabled,
                 )
                 when {
                     loadError != null -> Message(loadError!!)
@@ -235,6 +256,7 @@ fun LyricsEditDialog(song: Song, onDismiss: () -> Unit, /** As if loaded (pictur
                             }
                         }
                     }
+                }
                 }
             }
 
