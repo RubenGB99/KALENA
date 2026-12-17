@@ -196,11 +196,9 @@ private fun Block(b: ChangeBlock) {
                 Text(item.text, style = MaterialTheme.typography.bodyMedium, color = scheme.onSurface, modifier = Modifier.padding(start = 12.dp).widthIn(max = 640.dp))
             }
         }
-        if (b.items.size > 4) Text(
-            if (all) "Mostrar menos" else "Mostrar todos (${b.items.size})",
-            style = MaterialTheme.typography.labelLarge, color = scheme.primary,
-            modifier = Modifier.padding(start = 4.dp, top = 6.dp).clip(RoundedCornerShape(16.dp)).clickable(role = Role.Button) { all = !all }.padding(horizontal = 8.dp, vertical = 6.dp),
-        )
+        if (b.items.size > 4) Box(Modifier.padding(start = 4.dp, top = 6.dp)) {
+            TextButton(if (all) "Mostrar menos" else "Mostrar todos (${b.items.size})", scheme.primary) { all = !all }
+        }
     }
 }
 

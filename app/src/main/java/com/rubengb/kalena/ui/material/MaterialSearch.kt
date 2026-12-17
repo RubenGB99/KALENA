@@ -401,15 +401,13 @@ private fun SearchBar(
                 modifier = Modifier.fillMaxWidth().focusRequester(focusRequester).onFocusChanged { onFocus(it.isFocused) },
             )
         }
-        if (query.isNotEmpty()) Box(
-            Modifier.size(48.dp).clip(CircleShape).clickable(role = Role.Button) { onQuery("") }.semantics { contentDescription = "Borrar" },
-            contentAlignment = Alignment.Center,
-        ) { Icon(Icons.Rounded.Close, contentDescription = null, tint = scheme.onSurfaceVariant) }
-        if (onIdentify != null) Box(
-            Modifier.padding(end = 6.dp).size(44.dp).clip(CircleShape).background(scheme.secondaryContainer).clickable(role = Role.Button, onClick = onIdentify)
-                .semantics { contentDescription = "Identificar canción" },
-            contentAlignment = Alignment.Center,
-        ) { Icon(Icons.Rounded.GraphicEq, contentDescription = null, tint = scheme.onSecondaryContainer) }
+        if (query.isNotEmpty()) IconButton48("close", "Borrar") { onQuery("") }
+        // 3.8.5: Material 3 Expressive's tonal icon button (its circle squares up while pressed).
+        if (onIdentify != null) androidx.compose.material3.FilledTonalIconButton(
+            onClick = onIdentify,
+            shapes = androidx.compose.material3.IconButtonDefaults.shapes(),
+            modifier = Modifier.padding(end = 6.dp).size(44.dp).semantics { contentDescription = "Identificar canción" },
+        ) { Icon(Icons.Rounded.GraphicEq, contentDescription = null) }
     }
 }
 
@@ -417,12 +415,7 @@ private fun SearchBar(
 private fun Heading(title: String, action: String? = null, onAction: () -> Unit = {}) {
     Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 8.dp, top = 16.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
         Text(title, style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.onSurface, modifier = Modifier.weight(1f))
-        if (action != null) Text(
-            action,
-            style = MaterialTheme.typography.labelLarge,
-            color = MaterialTheme.colorScheme.primary,
-            modifier = Modifier.clip(RoundedCornerShape(16.dp)).clickable(role = Role.Button, onClick = onAction).padding(horizontal = 10.dp, vertical = 6.dp),
-        )
+        if (action != null) TextButton(action, MaterialTheme.colorScheme.primary, onAction)
     }
 }
 

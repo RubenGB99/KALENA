@@ -197,10 +197,15 @@ private val COVER: Dp = 240.dp
 @Composable
 private fun RoundAction(icon: String, label: String, on: Boolean = false, onClick: () -> Unit) {
     val scheme = MaterialTheme.colorScheme
-    Box(
-        Modifier.size(56.dp).clip(CircleShape).background(if (on) scheme.primary else scheme.secondaryContainer)
-            .clickable(role = Role.Button, onClickLabel = label, onClick = onClick).semantics { contentDescription = label },
-        contentAlignment = Alignment.Center,
+    // 3.8.5: Material 3 Expressive's filled icon button, 56 (pressed, the circle squares up).
+    androidx.compose.material3.FilledIconButton(
+        onClick = onClick,
+        shapes = androidx.compose.material3.IconButtonDefaults.shapes(),
+        colors = androidx.compose.material3.IconButtonDefaults.filledIconButtonColors(
+            containerColor = if (on) scheme.primary else scheme.secondaryContainer,
+            contentColor = if (on) scheme.onPrimary else scheme.onSecondaryContainer,
+        ),
+        modifier = Modifier.size(56.dp).semantics { contentDescription = label },
     ) { MSym(icon, fill = on, tint = if (on) scheme.onPrimary else scheme.onSecondaryContainer) }
 }
 

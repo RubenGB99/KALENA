@@ -17,10 +17,10 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.FilledTonalButton
+import com.rubengb.kalena.ui.components.FilledTonalButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
+import com.rubengb.kalena.ui.components.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -194,7 +194,7 @@ private fun ColumnScope.MaterialSyncBody(song: Song) {
         }
     }
     com.rubengb.kalena.ui.material.GrowIn(offset != 0L, Modifier.align(Alignment.CenterHorizontally)) {
-        FilledTonalButton(
+        androidx.compose.material3.FilledTonalButton(
             onClick = { container.lyricsOffsets.set(song.id, 0L) },
             shapes = androidx.compose.material3.ButtonDefaults.shapes(),
             modifier = Modifier.padding(top = 12.dp),

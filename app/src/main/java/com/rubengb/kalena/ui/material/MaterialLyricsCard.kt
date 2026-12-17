@@ -476,10 +476,7 @@ fun MaterialLyricsFull(
                     IconButton48("more_vert", "Más opciones", tint = Color.White) { open = true }
                     MaterialMenu(open, { open = false }, menu, look = MenuLook.GROUPED)
                 }
-                Box(
-                    Modifier.size(48.dp).clip(CircleShape).clickable(role = Role.Button, onClickLabel = "Cerrar la letra", onClick = close),
-                    contentAlignment = Alignment.Center,
-                ) { MSym("keyboard_arrow_down", tint = Color.White) }
+                IconButton48("keyboard_arrow_down", "Cerrar la letra", tint = Color.White, onClick = close)
             }
             LyricsLines(found, if (translateOn) lyrics.translation else null, translateOn, Modifier.weight(1f).graphicsLayer { alpha = ((p.value - 0.2f) / 0.5f).coerceIn(0f, 1f) })
             // 3.3.0 (Jorge, 18-nov: the same functions as Galaxy, whose open lyrics keep the bar and

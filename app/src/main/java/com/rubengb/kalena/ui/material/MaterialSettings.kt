@@ -167,19 +167,15 @@ fun MaterialSettingRow(
  * tick. The handle moves on the prototype's overshooting curve (300 ms), the colours in 200.
  */
 @Composable
-fun MaterialSwitch(on: Boolean) {
-    val scheme = MaterialTheme.colorScheme
-    val back = cubicOvershoot
-    val x by animateDpAsState(if (on) 22.dp else 6.dp, com.rubengb.kalena.ui.theme.Expressive.fastSpatial(), label = "swX")
-    val d by animateDpAsState(if (on) 24.dp else 16.dp, com.rubengb.kalena.ui.theme.Expressive.fastSpatial(), label = "swD")
-    val track by animateColorAsState(if (on) scheme.primary else scheme.surfaceContainerHighest, com.rubengb.kalena.ui.theme.Expressive.effects(), label = "swTrack")
-    val border by animateColorAsState(if (on) scheme.primary else scheme.outlineVariant, com.rubengb.kalena.ui.theme.Expressive.effects(), label = "swBorder")
-    val knob by animateColorAsState(if (on) scheme.onPrimary else scheme.outlineVariant, com.rubengb.kalena.ui.theme.Expressive.effects(), label = "swKnob")
-    Box(Modifier.size(52.dp, 32.dp).clip(RoundedCornerShape(16.dp)).background(track).border(2.dp, border, RoundedCornerShape(16.dp))) {
-        Box(Modifier.align(Alignment.CenterStart).offset(x = x - 2.dp).size(d).clip(CircleShape).background(knob), contentAlignment = Alignment.Center) {
-            if (on) MSym("check", size = 16.dp, tint = scheme.primary)
-        }
-    }
+fun MaterialSwitch(on: Boolean, interactionSource: androidx.compose.foundation.interaction.MutableInteractionSource? = null) {
+    // 3.8.5 (Rubén, 17-dic: «lo que pueda llevar Material le pones el Material nuevo con sus animaciones»):
+    // Material 3's own switch (the handle grows when on and while pressed, with its tick), not a drawing of it.
+    androidx.compose.material3.Switch(
+        checked = on,
+        onCheckedChange = null,
+        interactionSource = interactionSource,
+        thumbContent = if (on) { { MSym("check", size = androidx.compose.material3.SwitchDefaults.IconSize, tint = MaterialTheme.colorScheme.primary) } } else null,
+    )
 }
 
 /** `cubic-bezier(.34, 1.3, .64, 1)`: the switch's handle overshoots a little. */
@@ -188,24 +184,21 @@ private val cubicOvershoot = CubicBezierEasing(0.34f, 1.3f, 0.64f, 1f)
 /** A row with a switch at its end; the whole row toggles it. */
 @Composable
 fun MaterialSwitchRow(title: String, summary: String?, on: Boolean, icon: String? = null, enabled: Boolean = true, onChange: (Boolean) -> Unit) {
+    val source = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
     MaterialSettingRow(
         title, summary, icon,
-        modifier = Modifier.toggleable(value = on, enabled = enabled, role = Role.Switch, onValueChange = onChange),
+        // The row's press reaches the switch, whose handle grows as Material's does.
+        modifier = Modifier.toggleable(value = on, enabled = enabled, role = Role.Switch, interactionSource = source, indication = androidx.compose.foundation.LocalIndication.current, onValueChange = onChange),
         enabled = enabled,
-        end = { MaterialSwitch(on) },
+        end = { MaterialSwitch(on, source) },
     )
 }
 
 /** `.rdo`: a 20 ring (2) in on-surface-variant; chosen, in primary with a dot popping in. */
 @Composable
 fun MaterialRadioDot(on: Boolean) {
-    val scheme = MaterialTheme.colorScheme
-    val ring by animateColorAsState(if (on) scheme.primary else scheme.onSurfaceVariant, com.rubengb.kalena.ui.theme.Expressive.effects(), label = "rdo")
-    val pop = remember { Animatable(if (on) 1f else 0f) }
-    LaunchedEffect(on) { if (on) { pop.snapTo(0f); pop.animateTo(1f, com.rubengb.kalena.ui.theme.Expressive.fastSpatial()) } else pop.snapTo(0f) }
-    Box(Modifier.size(20.dp).border(2.dp, ring, CircleShape), contentAlignment = Alignment.Center) {
-        if (on) Box(Modifier.size(10.dp).graphicsLayer { scaleX = pop.value; scaleY = pop.value }.clip(CircleShape).background(scheme.primary))
-    }
+    // 3.8.5: Material 3's own radio button (its dot grows in), the row choosing it.
+    androidx.compose.material3.RadioButton(selected = on, onClick = null)
 }
 
 /** A row of a list of choices (`.srow.radio`): its texts and the dot. */
@@ -220,32 +213,16 @@ fun MaterialChoiceRow(title: String, summary: String?, on: Boolean, onClick: () 
  */
 @Composable
 fun MaterialSlider(value: Float, range: ClosedFloatingPointRange<Float>, steps: Int, onChange: (Float) -> Unit, label: String, modifier: Modifier = Modifier, enabled: Boolean = true) {
-    val scheme = MaterialTheme.colorScheme
-    val span = range.endInclusive - range.start
-    fun snap(f: Float): Float {
-        val raw = range.start + f.coerceIn(0f, 1f) * span
-        if (steps <= 0) return raw
-        val n = steps + 1
-        return range.start + (((raw - range.start) / span) * n).roundToInt() / n.toFloat() * span
-    }
-    Canvas(
-        modifier.fillMaxWidth().height(40.dp)
-            .semantics { contentDescription = label; stateDescription = value.roundToInt().toString() }
-            .then(if (enabled) Modifier
-                .pointerInput(range) { detectTapGestures { o -> onChange(snap(o.x / size.width)) } }
-                .pointerInput(range) { detectHorizontalDragGestures { ch, _ -> ch.consume(); onChange(snap(ch.position.x / size.width)) } }
-            else Modifier),
-    ) {
-        val f = ((value - range.start) / span).coerceIn(0f, 1f)
-        val h = 16.dp.toPx()
-        val top = (size.height - h) / 2
-        val x = 2.dp.toPx() + f * (size.width - 4.dp.toPx())
-        drawRoundRect(scheme.secondaryContainer, Offset(0f, top), androidx.compose.ui.geometry.Size(size.width, h), CornerRadius(h / 2))
-        if (x > 0f) drawRoundRect(scheme.primary, Offset(0f, top), androidx.compose.ui.geometry.Size(x, h), CornerRadius(h / 2))
-        val ring = 6.dp.toPx()
-        drawRoundRect(scheme.surfaceContainer, Offset(x - 2.dp.toPx() - ring, 0f), androidx.compose.ui.geometry.Size(4.dp.toPx() + 2 * ring, size.height), CornerRadius(2.dp.toPx() + ring))
-        drawRoundRect(scheme.primary, Offset(x - 2.dp.toPx(), 0f), androidx.compose.ui.geometry.Size(4.dp.toPx(), size.height), CornerRadius(2.dp.toPx()))
-    }
+    // 3.8.5 (Rubén, 17-dic): Material 3 Expressive's own slider: the thick track, the bar of a handle
+    // that narrows while held, the gap around it and the stop dots of each step.
+    androidx.compose.material3.Slider(
+        value = value.coerceIn(range.start, range.endInclusive),
+        onValueChange = onChange,
+        valueRange = range,
+        steps = steps.coerceAtLeast(0),
+        enabled = enabled,
+        modifier = modifier.fillMaxWidth().semantics { contentDescription = label },
+    )
 }
 
 /** `.seg`: segmented buttons (40 high, an outline, the chosen one in secondary-container with a tick). */
@@ -370,10 +347,7 @@ fun MaterialSettingsSearchBar(query: String, onQuery: (String) -> Unit, modifier
                 modifier = Modifier.fillMaxWidth().focusRequester(focusRequester),
             )
         }
-        if (query.isNotEmpty()) Box(
-            Modifier.size(48.dp).clip(CircleShape).clickable(role = Role.Button) { onQuery("") }.semantics { contentDescription = "Borrar búsqueda" },
-            contentAlignment = Alignment.Center,
-        ) { MSym("close", tint = scheme.onSurfaceVariant) }
+        if (query.isNotEmpty()) IconButton48("close", "Borrar búsqueda") { onQuery("") }
     }
 }
 

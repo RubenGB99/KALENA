@@ -1114,10 +1114,10 @@ internal fun CoverCard(
                 )
             }
             Box(Modifier.align(Alignment.TopEnd).padding(4.dp)) {
-                if (more) Box(
-                    Modifier.size(40.dp).clip(CircleShape).clickable(role = Role.Button, onClickLabel = "Más opciones", onClick = onMore)
-                        .semantics { contentDescription = "Más opciones" },
-                    contentAlignment = Alignment.Center,
+                if (more) androidx.compose.material3.IconButton(
+                    onClick = onMore,
+                    shapes = androidx.compose.material3.IconButtonDefaults.shapes(),
+                    modifier = Modifier.size(40.dp).semantics { contentDescription = "Más opciones" },
                 ) {
                     // White with a soft shadow of its own, so it reads on light covers (measured: CardMoreShots).
                     MSym("more_vert", tint = Color.White, weight = 500, shadow = OverPictureShadow)

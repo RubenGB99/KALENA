@@ -194,9 +194,11 @@ fun MaterialProfileScreen(contentPadding: PaddingValues) {
                 Row1(Icons.Rounded.SystemUpdate, "Actualizaciones", upStatus ?: "Versión ${updates.currentVersion}", dot = newer) { navigator.openUpdates() }
                 Row1(Icons.Rounded.Info, "Acerca de Kalena", "Versión ${com.rubengb.kalena.BuildConfig.VERSION_NAME}") { navigator.openSettings(SettingsCategory.ABOUT.name) }
             }
-            Row(
-                Modifier.align(Alignment.CenterHorizontally).padding(top = 16.dp).clip(RoundedCornerShape(20.dp)).clickable(role = Role.Button) { confirmLogout = true }.padding(horizontal = 16.dp, vertical = 10.dp),
-                verticalAlignment = Alignment.CenterVertically,
+            // 3.8.5: Material 3 Expressive's text button (its corners tighten while pressed).
+            androidx.compose.material3.TextButton(
+                onClick = { confirmLogout = true },
+                shapes = androidx.compose.material3.ButtonDefaults.shapes(),
+                modifier = Modifier.align(Alignment.CenterHorizontally).padding(top = 16.dp),
             ) {
                 Icon(Icons.AutoMirrored.Rounded.Logout, contentDescription = null, tint = scheme.primary, modifier = Modifier.size(20.dp))
                 Text("Cerrar sesión", style = MaterialTheme.typography.labelLarge, color = scheme.primary, modifier = Modifier.padding(start = 8.dp))
