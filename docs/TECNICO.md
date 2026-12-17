@@ -378,8 +378,16 @@ Rubén, 16-dic: «quiero los elementos Material nuevos y que sustituyan a los an
     y en la tarjeta del reproductor (solo Material, `look == null`), encima de la que viene en gris. Y dos frases
     cantadas a la vez (Apple Music, «Treat People With Kindness»): con `Lyrics.heldFrom` (como la letra de
     Galaxy) se encienden y rellenan todas las que se cantan; la letra completa sigue a la primera que aún suena;
-    la tarjeta las pone una encima de otra, cada una en una línea (más pequeñas si hace falta, rol 3 en los
-    bloques, que no cuenta para el desplazamiento). Pruebas `LyricsMotionShots.pauseDots*` y `twoLines*`.
+    la tarjeta (solo Material: la barra de Galaxy no cambia) pone las dos más nuevas una encima de otra a su
+    tamaño (rol 3 en los bloques, que no cuenta para el desplazamiento) y sube lo justo para ver la primera fila de
+    la nueva (`twoLift`, muelle `spatial`; al acabar la primera, el paso resta lo ya subido, `liftNow`). Entrar en
+    una pausa y salir de ella con los «•••» desliza por la fila de los puntos (`dotsRowPx`), sin la línea dos veces.
+    Gesto de atrás de Android en el reproductor de Material (`PredictiveBackHandler`, `BACK_PEEK` 0,22; si el
+    reproductor deja la pantalla a mitad de gesto no se vuelve a abrir). Revisión independiente del 17-dic: 3
+    fallos de la tarjeta, los puntos casi invisibles con tema claro en la letra completa (ahora blancos), Galaxy y
+    «Reducir movimiento», arreglados. Pruebas `LyricsMotionShots.pauseDots*` (con auditoría fotograma a fotograma
+    al entrar y salir de la pausa), `twoLines*`, `realLyrics*` (letra real, fuera del repositorio) y
+    `AppAuditShots.playerPredictiveBack` (móvil y tablet).
   - `AppAuditShots.menuEntryCloses` pulsa «Añadir a una playlist» (con «Añadir a la cola» Robolectric enlazaba el
     servicio de reproducción sin componente y fallaba, también antes de este cambio).
   - Comprobado: `AppAuditShots` (10), `AppAuditTabletShots` (11), `PlayerAuditShots` y `PlayerAuditTabletShots`

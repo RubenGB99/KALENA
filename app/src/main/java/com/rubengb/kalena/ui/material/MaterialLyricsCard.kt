@@ -142,7 +142,9 @@ fun MaterialLyricsCard(song: Song, onOpen: () -> Unit, modifier: Modifier = Modi
             val i = gap?.beforeLine ?: (raw downTo 0).firstOrNull { com.rubengb.kalena.domain.model.Lyrics.hasWords(l.lines[it].text) } ?: firstSung
             val w = gap != null
             if (gap != null && gap != cardPause) cardPause = gap
-            val f = if (w || l.sync != LyricsSync.WORD) i else com.rubengb.kalena.domain.model.Lyrics.heldFrom(ends, i, pos)
+            // (Material's card only: Galaxy's bar keeps its look, the review of 17-dic. At most the
+            // two newest: the card has room for two.)
+            val f = if (w || l.sync != LyricsSync.WORD || look != null) i else maxOf(com.rubengb.kalena.domain.model.Lyrics.heldFrom(ends, i, pos), i - 1)
             if (i != index || w != waiting || f != first) { index = i; waiting = w; first = f }
         }
     }
@@ -208,6 +210,8 @@ fun MaterialLyricsCard(song: Song, onOpen: () -> Unit, modifier: Modifier = Modi
                 val dotsRowPx = with(LocalDensity.current) { lineStyle.lineHeight.roundToPx() }
                 // How far the card's lines go up while two are sung: the held one's height plus the new
                 // one's first row, past the card's room (0 with one line, or when both fit).
+                // The lift as drawn now (the newest content's spring), for the lines going up without a jump.
+                val liftNow = remember { androidx.compose.runtime.mutableFloatStateOf(0f) }
                 fun twoLift(b: List<Triple<String, TextStyle, Int>>): Int {
                     val second = b.indexOfFirst { it.third == 3 }
                     if (second < 0) return 0
@@ -280,11 +284,21 @@ fun MaterialLyricsCard(song: Song, onOpen: () -> Unit, modifier: Modifier = Modi
                         // How far the lines go up: what the sung line (and its translation) took, so
                         // the next one lands exactly where the sung one was, as a scroll.
                         // (Less what they had already gone up while two were sung: no jump.)
-                        val up = was.filter { it.third != 2 && it.third != 3 }.sumOf { (text, st, _) -> measurer.measure(text, st, constraints = androidx.compose.ui.unit.Constraints(maxWidth = widthPx)).size.height } - twoLift(was)
+                        val up = was.filter { it.third != 2 && it.third != 3 }.sumOf { (text, st, _) -> measurer.measure(text, st, constraints = androidx.compose.ui.unit.Constraints(maxWidth = widthPx)).size.height } - liftNow.floatValue.toInt()
+                        // Material's «•••» row in a pause (the review of 17-dic): into a pause the coming line
+                        // stays where it was (row 2 under the dots); out of it the dots go up and the line
+                        // waiting is lit in the same place.
+                        val dots = if (look == null) dotsRowPx else 0
+                        val intoPause = to < 0 && next && dots > 0
                         val ease = tween<androidx.compose.ui.unit.IntOffset>(420, easing = EmphasizedDecelerate)
                         when {
                             reduce -> androidx.compose.animation.EnterTransition.None togetherWith androidx.compose.animation.ExitTransition.None
+                            endOfPause && dots > 0 -> androidx.compose.animation.slideInVertically(ease) { dots } togetherWith
+                                (androidx.compose.animation.slideOutVertically(ease) { -dots } + androidx.compose.animation.fadeOut(tween(220)))
                             endOfPause -> androidx.compose.animation.fadeIn(tween(220)) togetherWith androidx.compose.animation.fadeOut(tween(220), targetAlpha = 1f)
+                            intoPause && up - dots > 0 -> androidx.compose.animation.slideInVertically(ease) { up - dots } togetherWith
+                                (androidx.compose.animation.slideOutVertically(ease) { -(up - dots) } + androidx.compose.animation.fadeOut(tween(220)))
+                            intoPause -> androidx.compose.animation.fadeIn(tween(220)) togetherWith androidx.compose.animation.fadeOut(tween(220))
                             // The next line (Rubén, 5-nov: the old and the new ones crossed over each
                             // other in the same place): everything goes up one line together.
                             // The new lines come in whole (the line going up is in both, in the same
@@ -300,6 +314,7 @@ fun MaterialLyricsCard(song: Song, onOpen: () -> Unit, modifier: Modifier = Modi
                     label = "lyricCard",
                 ) { (shown, line, newest) ->
                 val lift by androidx.compose.animation.core.animateFloatAsState(twoLift(shown).toFloat(), if (reduce) androidx.compose.animation.core.snap() else com.rubengb.kalena.ui.theme.Expressive.spatial(), label = "twoLift")
+                if (shown === blocks) androidx.compose.runtime.SideEffect { liftNow.floatValue = lift }
                 Column(Modifier.graphicsLayer { translationY = -lift }) {
                     if (line < 0 && look == null) cardPause?.let { g ->
                         Box(Modifier.height(with(LocalDensity.current) { lineStyle.lineHeight.toDp() }), contentAlignment = Alignment.CenterStart) {
@@ -620,7 +635,7 @@ private fun LyricsLines(lyrics: com.rubengb.kalena.domain.model.Lyrics?, transla
                 if (wordNow) androidx.compose.animation.core.snap() else tween(if (state == 1) 150 else 300),
                 label = "lyA",
             )
-            val scale = androidx.compose.animation.core.animateFloatAsState(if (sungNow && prefs.lyricsHighlight) 1.03f else 1f, com.rubengb.kalena.ui.theme.Expressive.spatial(), label = "lyS")
+            val scale = androidx.compose.animation.core.animateFloatAsState(if (sungNow && prefs.lyricsHighlight) 1.03f else 1f, (if (com.rubengb.kalena.ui.theme.Sonora.visual.reduceMotion) androidx.compose.animation.core.snap() else com.rubengb.kalena.ui.theme.Expressive.spatial()), label = "lyS")
             // The duet's second voice on the right, as Apple Music (3.6.95, Rubén, 15-dic).
             val right = line.voice == 2
             val align = if (right) androidx.compose.ui.text.style.TextAlign.End else androidx.compose.ui.text.style.TextAlign.Start
@@ -632,11 +647,11 @@ private fun LyricsLines(lyrics: com.rubengb.kalena.domain.model.Lyrics?, transla
                     val inPause = i == now && waiting && pauseNow != null
                     androidx.compose.animation.AnimatedVisibility(
                         visible = inPause,
-                        enter = androidx.compose.animation.expandVertically(com.rubengb.kalena.ui.theme.Expressive.size()) + androidx.compose.animation.fadeIn(com.rubengb.kalena.ui.theme.Expressive.effects()),
-                        exit = androidx.compose.animation.shrinkVertically(com.rubengb.kalena.ui.theme.Expressive.size()) + androidx.compose.animation.fadeOut(com.rubengb.kalena.ui.theme.Expressive.fastEffects()),
+                        enter = if (com.rubengb.kalena.ui.theme.Sonora.visual.reduceMotion) androidx.compose.animation.EnterTransition.None else androidx.compose.animation.expandVertically(com.rubengb.kalena.ui.theme.Expressive.size()) + androidx.compose.animation.fadeIn(com.rubengb.kalena.ui.theme.Expressive.effects()),
+                        exit = if (com.rubengb.kalena.ui.theme.Sonora.visual.reduceMotion) androidx.compose.animation.ExitTransition.None else androidx.compose.animation.shrinkVertically(com.rubengb.kalena.ui.theme.Expressive.size()) + androidx.compose.animation.fadeOut(com.rubengb.kalena.ui.theme.Expressive.fastEffects()),
                         label = "pauseDots",
                     ) {
-                        lastPause?.let { g -> MaterialPauseDots(g, 13.dp, Modifier.padding(top = 14.dp, bottom = 2.dp)) }
+                        lastPause?.let { g -> MaterialPauseDots(g, 13.dp, Modifier.padding(top = 14.dp, bottom = 2.dp), lit = Color.White) }
                     }
                 }
                 Column(
@@ -754,7 +769,7 @@ private fun Modifier.liquidGlassOver(shape: androidx.compose.ui.graphics.Shape):
  * 600 ms swelling away) in the lyrics' colours, redrawn every frame from the player's position.
  */
 @Composable
-private fun MaterialPauseDots(gap: com.rubengb.kalena.domain.model.LyricGap, dot: androidx.compose.ui.unit.Dp, modifier: Modifier = Modifier) {
+private fun MaterialPauseDots(gap: com.rubengb.kalena.domain.model.LyricGap, dot: androidx.compose.ui.unit.Dp, modifier: Modifier = Modifier, lit: Color? = null) {
     val container = LocalAppContainer.current
     val scheme = MaterialTheme.colorScheme
     val at = remember { androidx.compose.runtime.mutableLongStateOf(container.player.currentPositionNow()) }
@@ -764,8 +779,8 @@ private fun MaterialPauseDots(gap: com.rubengb.kalena.domain.model.LyricGap, dot
         positionMs = { at.longValue },
         dot = dot,
         modifier = modifier,
-        dimColor = scheme.onSurface.copy(alpha = 0.22f),
-        litColor = scheme.onSurface,
+        dimColor = (lit ?: scheme.onSurface).copy(alpha = 0.22f),
+        litColor = lit ?: scheme.onSurface,
         motion = !com.rubengb.kalena.ui.theme.Sonora.visual.reduceMotion,
     )
 }

@@ -441,6 +441,10 @@ fun MaterialPlayerScreen(
     // already starts closing, following the finger, the mini-player showing under it, as Google's
     // own apps; let go, it closes; turned back, it opens again where it was.
     val reduceMotion = morph.reduceMotion
+    // Gone from the screen mid-gesture (the tablet's panel ⇄ whole screen, the song over): not the
+    // user turning back, so the player is not opened again (the review of 17-dic).
+    val backOnScreen = remember { booleanArrayOf(true) }
+    androidx.compose.runtime.DisposableEffect(Unit) { backOnScreen[0] = true; onDispose { backOnScreen[0] = false } }
     androidx.activity.compose.PredictiveBackHandler(enabled = !lyricsOpen) { events ->
         try {
             if (!reduceMotion) events.collect { e ->
@@ -448,7 +452,7 @@ fun MaterialPlayerScreen(
             } else events.collect { }
             onCollapse()
         } catch (c: kotlin.coroutines.cancellation.CancellationException) {
-            morph.settle(true, 0f)
+            if (backOnScreen[0]) morph.settle(true, 0f)
             throw c
         }
     }

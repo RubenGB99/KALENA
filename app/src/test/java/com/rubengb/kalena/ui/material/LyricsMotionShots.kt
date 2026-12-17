@@ -430,6 +430,24 @@ class LyricsMotionShots : MaterialShots() {
             }
         }
         val name = if (full) "pausa_letra" else "pausa_tarjeta"
+        // Into the pause and out of it, frame by frame: nothing blinks, no line twice (review, 17-dic).
+        if (!full) {
+            val audit = com.rubengb.kalena.ui.FrameAudit(24)
+            for ((tag, at) in listOf("entra" to 6_700L, "sale" to 16_050L)) {
+                position(at - 300)
+                repeat(40) { compose.mainClock.advanceTimeBy(16) }
+                position(at)
+                for (f in 0 until 36) {
+                    compose.mainClock.advanceTimeBy(16)
+                    compose.onRoot().captureToImage().asAndroidBitmap().let { audit.add(it); it.recycle() }
+                    if (System.getProperty("shots") != null) shot("%s_%s_%02d".format(name, tag, f))
+                }
+            }
+            val b = audit.blinks()
+            assertTrue("card into / out of a pause: blinks $b", b.isEmpty())
+            position(5_600)
+            repeat(40) { compose.mainClock.advanceTimeBy(16) }
+        }
         var k = 0
         var ms = 5_600L
         while (ms <= 17_200L) {
