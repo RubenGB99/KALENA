@@ -1,6 +1,10 @@
 package com.rubengb.kalena.ui.settings
 
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.background
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -30,6 +34,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.platform.testTag
 import com.rubengb.kalena.data.artwork.ArtistPhotos
 import com.rubengb.kalena.data.settings.ApplePicture
 import com.rubengb.kalena.domain.model.Artist
@@ -58,7 +63,18 @@ fun ApplePhotosDialog(
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text("Fotos y logos de Apple Music") },
-        text = {
+        text = if (Sonora.visual.material) {
+            {
+                MaterialApplePhotosBody(
+                    kinds = kinds, onKind = { k -> kinds = if (k in kinds) kinds - k else kinds + k },
+                    who = who, onWho = { who = it },
+                    query = query, onQuery = { query = it },
+                    artists = artists, chosen = chosen,
+                    onArtist = { id -> chosen = if (id in chosen) chosen - id else chosen + id },
+                )
+            }
+        } else {
+          {
             Column(Modifier.verticalScroll(rememberScrollState())) {
                 Text("Qué cambiar", style = MaterialTheme.typography.titleSmall, color = Sonora.colors.textPrimary)
                 ApplePicture.entries.forEach { k ->
@@ -117,9 +133,22 @@ fun ApplePhotosDialog(
                     color = Sonora.colors.textSecondary,
                 )
             }
+          }
         },
         confirmButton = {
-            TextButton(
+            val start = {
+                onStart(
+                    kinds,
+                    when (who) {
+                        0 -> ArtistPhotos.Who.WithoutPhoto
+                        1 -> ArtistPhotos.Who.All
+                        else -> ArtistPhotos.Who.Chosen(chosen)
+                    },
+                )
+            }
+            if (Sonora.visual.material) {
+                androidx.compose.material3.Button(onClick = start, enabled = ready, modifier = Modifier.testTag("apple_photos_start")) { Text("Cambiar") }
+            } else TextButton(
                 enabled = ready,
                 onClick = {
                     onStart(
@@ -136,3 +165,150 @@ fun ApplePhotosDialog(
         dismissButton = { TextButton(onClick = onDismiss) { Text("Cancelar") } },
     )
 }
+
+/**
+ * Rubén, 17-dic («feas y sosas… más bonita visualmente y más intuitivas»), Material 3 Expressive:
+ * what to change as three joined tiles that light up, whose as grouped blocks (the chosen one
+ * coloured, with a tick), the search as a pill and the warning in a card. Galaxy keeps its ticks.
+ */
+@Composable
+internal fun MaterialApplePhotosBody(
+    kinds: Set<ApplePicture>,
+    onKind: (ApplePicture) -> Unit,
+    who: Int,
+    onWho: (Int) -> Unit,
+    query: String,
+    onQuery: (String) -> Unit,
+    artists: List<Artist>?,
+    chosen: Set<String>,
+    onArtist: (String) -> Unit,
+) {
+    val scheme = MaterialTheme.colorScheme
+    Column(Modifier.verticalScroll(rememberScrollState())) {
+        Text("Qué cambiar", style = MaterialTheme.typography.labelLarge, color = scheme.primary)
+        Spacer(Modifier.padding(top = 8.dp))
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(2.dp)) {
+            val all = ApplePicture.entries
+            all.forEachIndexed { i, k ->
+                val on = k in kinds
+                val big = 20.dp; val small = 6.dp
+                val shape = androidx.compose.foundation.shape.RoundedCornerShape(
+                    topStart = if (i == 0) big else small, bottomStart = if (i == 0) big else small,
+                    topEnd = if (i == all.lastIndex) big else small, bottomEnd = if (i == all.lastIndex) big else small,
+                )
+                val bg by androidx.compose.animation.animateColorAsState(if (on) scheme.primaryContainer else scheme.surfaceContainerHighest, com.rubengb.kalena.ui.theme.Expressive.effects(), label = "kind")
+                val fg = if (on) scheme.onPrimaryContainer else scheme.onSurfaceVariant
+                Column(
+                    Modifier.weight(1f).heightIn(min = 96.dp)
+                        .clip(shape).background(bg)
+                        .toggleable(value = on, role = Role.Checkbox) { onKind(k) }
+                        .testTag("apple_kind_${k.name}")
+                        .padding(horizontal = 6.dp, vertical = 12.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = androidx.compose.foundation.layout.Arrangement.Center,
+                ) {
+                    com.rubengb.kalena.ui.material.MSym(if (on) "check_circle" else when (k) { ApplePicture.PHOTO -> "person"; ApplePicture.WIDE -> "image"; ApplePicture.LOGO -> "text_fields" }, tint = fg)
+                    Spacer(Modifier.padding(top = 6.dp))
+                    Text(
+                        when (k) { ApplePicture.PHOTO -> "Foto"; ApplePicture.WIDE -> "Fondo ancho"; ApplePicture.LOGO -> "Logo" },
+                        style = MaterialTheme.typography.labelLarge, color = fg,
+                        textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                    )
+                }
+            }
+        }
+        Spacer(Modifier.padding(top = 16.dp))
+        Text("A quién", style = MaterialTheme.typography.labelLarge, color = scheme.primary)
+        Spacer(Modifier.padding(top = 8.dp))
+        val options = listOf(
+            Triple("Solo los que les falta", "Sin foto o sin logo de Apple", "person"),
+            Triple("Todos los artistas", "Cambia también los que ya tienen", "group"),
+            Triple("Elegir artistas", "Tú dices cuáles", "search"),
+        )
+        Column(verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(2.dp)) {
+            options.forEachIndexed { i, (title, summary, icon) ->
+                val on = who == i
+                val big = 20.dp; val small = 6.dp
+                val shape = androidx.compose.foundation.shape.RoundedCornerShape(
+                    topStart = if (i == 0) big else small, topEnd = if (i == 0) big else small,
+                    bottomStart = if (i == options.lastIndex) big else small, bottomEnd = if (i == options.lastIndex) big else small,
+                )
+                val bg by androidx.compose.animation.animateColorAsState(if (on) scheme.secondaryContainer else scheme.surfaceContainerHighest, com.rubengb.kalena.ui.theme.Expressive.effects(), label = "who")
+                val fg = if (on) scheme.onSecondaryContainer else scheme.onSurface
+                Row(
+                    Modifier.fillMaxWidth().heightIn(min = 64.dp)
+                        .clip(shape).background(bg)
+                        .selectable(selected = on, role = Role.RadioButton) { onWho(i) }
+                        .testTag("apple_who_$i")
+                        .padding(horizontal = 16.dp, vertical = 10.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    com.rubengb.kalena.ui.material.MSym(icon, tint = if (on) fg else scheme.onSurfaceVariant)
+                    Spacer(Modifier.width(14.dp))
+                    Column(Modifier.weight(1f)) {
+                        Text(title, style = MaterialTheme.typography.bodyLarge, color = fg)
+                        Text(summary, style = MaterialTheme.typography.bodySmall, color = if (on) fg.copy(alpha = 0.8f) else scheme.onSurfaceVariant)
+                    }
+                    if (on) com.rubengb.kalena.ui.material.MSym("check", tint = fg)
+                }
+            }
+        }
+        if (who == 2) {
+            Spacer(Modifier.padding(top = 10.dp))
+            androidx.compose.material3.TextField(
+                query, onQuery,
+                placeholder = { Text("Buscar artista") },
+                leadingIcon = { com.rubengb.kalena.ui.material.MSym("search", tint = scheme.onSurfaceVariant) },
+                singleLine = true,
+                shape = androidx.compose.foundation.shape.RoundedCornerShape(28.dp),
+                colors = androidx.compose.material3.TextFieldDefaults.colors(
+                    focusedContainerColor = scheme.surfaceContainerHighest, unfocusedContainerColor = scheme.surfaceContainerHighest,
+                    focusedIndicatorColor = androidx.compose.ui.graphics.Color.Transparent, unfocusedIndicatorColor = androidx.compose.ui.graphics.Color.Transparent,
+                ),
+                modifier = Modifier.fillMaxWidth(),
+            )
+            val list = artists
+            if (list == null) {
+                com.rubengb.kalena.ui.components.Spinner(Modifier.padding(16.dp))
+            } else {
+                val shown = list.filter { query.isBlank() || it.name.contains(query.trim(), ignoreCase = true) }
+                if (chosen.isNotEmpty()) {
+                    Text(
+                        if (chosen.size == 1) "1 artista elegido" else "${chosen.size} artistas elegidos",
+                        style = MaterialTheme.typography.labelMedium, color = scheme.primary,
+                        modifier = Modifier.padding(start = 4.dp, top = 8.dp),
+                    )
+                }
+                LazyColumn(Modifier.heightIn(max = 260.dp).padding(top = 6.dp)) {
+                    items(shown, key = { it.id }) { a ->
+                        val on = a.id in chosen
+                        Row(
+                            Modifier.fillMaxWidth().heightIn(min = 52.dp)
+                                .clip(androidx.compose.foundation.shape.RoundedCornerShape(16.dp))
+                                .background(if (on) scheme.secondaryContainer else androidx.compose.ui.graphics.Color.Transparent)
+                                .toggleable(value = on, role = Role.Checkbox) { onArtist(a.id) }
+                                .padding(horizontal = 12.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Text(a.name, color = if (on) scheme.onSecondaryContainer else scheme.onSurface, maxLines = 1, modifier = Modifier.weight(1f))
+                            com.rubengb.kalena.ui.material.MSym(if (on) "check_circle" else "add_circle_outline", tint = if (on) scheme.onSecondaryContainer else scheme.onSurfaceVariant)
+                        }
+                    }
+                }
+            }
+        }
+        Spacer(Modifier.padding(top = 16.dp))
+        Row(
+            Modifier.fillMaxWidth().clip(androidx.compose.foundation.shape.RoundedCornerShape(20.dp)).background(scheme.surfaceContainerHighest).padding(14.dp),
+        ) {
+            com.rubengb.kalena.ui.material.MSym("info", tint = scheme.onSurfaceVariant)
+            Spacer(Modifier.width(12.dp))
+            Text(
+                "Solo cambia los artistas que se llaman igual en Apple Music y tienen allí alguno de sus álbumes. " +
+                    "Lo que se cambie no se puede recuperar desde Kalena. Con muchos artistas tarda un rato; puedes seguir usando Kalena mientras.",
+                style = MaterialTheme.typography.bodySmall, color = scheme.onSurfaceVariant,
+            )
+        }
+    }
+}
+

@@ -8,6 +8,13 @@ import com.rubengb.kalena.ui.navigation.AppNavigator
 import com.rubengb.kalena.ui.navigation.LocalNavigator
 import org.junit.Assume.assumeTrue
 import org.junit.Test
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.padding
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
 
 /** Rubén, 11-nov, 11:16: «todo lo que no esté en Material pasarlo a Material». What each window looks like in Material. */
 class MaterialAuditShots : com.rubengb.kalena.ui.material.MaterialShots() {
@@ -35,7 +42,26 @@ class MaterialAuditShots : com.rubengb.kalena.ui.material.MaterialShots() {
     @Test fun credits() = show("credits") { com.rubengb.kalena.ui.settings.CreditsSheet(onDismiss = {}) }
     @Test fun goTo() = show("goto") { com.rubengb.kalena.ui.player.GoToSheet(song("LA GRACIOSA", "Quevedo"), onDismiss = {}) }
     @Test fun quality() = show("quality") { com.rubengb.kalena.ui.player.QualitySheet(song("LA GRACIOSA", "Quevedo"), onDismiss = {}) }
-    @Test fun applePhotos() = show("apple_photos") { com.rubengb.kalena.ui.settings.ApplePhotosDialog(emptySet(), { emptyList() }, { _, _ -> }, {}) }
+    @Test fun applePhotos() = show("apple_photos") { com.rubengb.kalena.ui.settings.ApplePhotosDialog(setOf(com.rubengb.kalena.data.settings.ApplePicture.PHOTO, com.rubengb.kalena.data.settings.ApplePicture.LOGO), { emptyList() }, { _, _ -> }, {}) }
+    // Rubén, 17-dic: «Elegir artistas» open, with a search list and two chosen. Only the window's inside:
+    // a text field inside an AlertDialog never lets Robolectric go idle (the same as gemini, stationAdd…).
+    @Test fun applePhotosChoose() {
+        val names = listOf("Harry Styles", "Taylor Swift", "Sabrina Carpenter", "Dua Lipa", "Bad Bunny", "Rosalía", "Aitana", "Olivia Rodrigo")
+        val list = names.mapIndexed { i, n -> com.rubengb.kalena.domain.model.Artist("a$i", n, null, null, null, false) }
+        show("apple_photos_choose") {
+            val scheme = androidx.compose.material3.MaterialTheme.colorScheme
+            androidx.compose.foundation.layout.Column(
+                androidx.compose.ui.Modifier.padding(24.dp).clip(androidx.compose.foundation.shape.RoundedCornerShape(28.dp)).background(scheme.surfaceContainerHigh).padding(24.dp),
+            ) {
+                androidx.compose.material3.Text("Fotos y logos de Apple Music", style = androidx.compose.material3.MaterialTheme.typography.headlineSmall, color = scheme.onSurface)
+                androidx.compose.foundation.layout.Spacer(androidx.compose.ui.Modifier.padding(top = 16.dp))
+                com.rubengb.kalena.ui.settings.MaterialApplePhotosBody(
+                    kinds = setOf(com.rubengb.kalena.data.settings.ApplePicture.PHOTO), onKind = {}, who = 2, onWho = {},
+                    query = "", onQuery = {}, artists = list, chosen = setOf("a0", "a3"), onArtist = {},
+                )
+            }
+        }
+    }
     @Test fun update() {
         container.updates.present(com.rubengb.kalena.data.update.AppUpdate("3.1.8", listOf("Una novedad", "Otra"), "https://x/k.apk", 40_000_000))
         show("update") { com.rubengb.kalena.ui.update.UpdateScreen(container.updates) }
