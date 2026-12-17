@@ -265,20 +265,28 @@ fun LyricsEditDialog(song: Song, onDismiss: () -> Unit, /** As if loaded (pictur
                 val dropAdded = { if (added == index && lines.getOrNull(index)?.line?.text.isNullOrBlank()) lines.removeAt(index); added = null; editing = null }
                 AlertDialog(
                     onDismissRequest = dropAdded,
+                    icon = if (Sonora.visual.material) { { com.rubengb.kalena.ui.material.MaterialDialogIcon(if (added == index) "add" else "edit") } } else null,
                     title = { com.rubengb.kalena.ui.theme.FrostedBackdrop(); Text(if (added == index) "Nueva línea" else "Corregir la línea") },
-                    text = {
+                    text = if (Sonora.visual.material) {
+                        {
+                            // Material 3 Expressive (Rubén, 17-dic): a soft block without a line round it.
+                            com.rubengb.kalena.ui.material.MaterialDialogField(text, { text = it.replace('\n', ' ') }, Modifier.testTag("lyrics_editor_line"), singleLine = false)
+                        }
+                    } else { {
                         OutlinedTextField(
                             value = text,
                             onValueChange = { text = it.replace('\n', ' ') },
                             colors = fieldColors(),
                             modifier = Modifier.fillMaxWidth().testTag("lyrics_editor_line"),
                         )
-                    },
+                    } },
                     confirmButton = {
-                        TextButton(onClick = {
+                        val accept = {
                             lines.getOrNull(index)?.let { lines[index] = it.copy(line = LrcWriter.retext(it.line, text)) }
                             if (text.isBlank()) dropAdded() else { added = null; editing = null }
-                        }) { Text("Aceptar") }
+                        }
+                        if (Sonora.visual.material) com.rubengb.kalena.ui.material.MaterialDialogButton("Aceptar", accept)
+                        else TextButton(onClick = accept) { Text("Aceptar") }
                     },
                     dismissButton = { TextButton(onClick = dropAdded) { Text("Cancelar") } },
                 )
@@ -293,13 +301,7 @@ fun LyricsEditDialog(song: Song, onDismiss: () -> Unit, /** As if loaded (pictur
                 TapSyncDialog(song, sung, onDismiss = { tapSync = false }, onDone = { use(tappedLyrics(it)); tapSync = false; messenger.show("Listo: revisa la letra y pulsa Guardar") })
             }
             if (leaving) {
-                AlertDialog(
-                    onDismissRequest = { leaving = false },
-                    title = { com.rubengb.kalena.ui.theme.FrostedBackdrop(); Text("¿Salir sin guardar?") },
-                    text = { Text("Los cambios que has hecho en la letra no se guardarán.") },
-                    confirmButton = { TextButton(onClick = { leaving = false; onDismiss() }) { Text("Salir", color = Sonora.colors.danger) } },
-                    dismissButton = { TextButton(onClick = { leaving = false }) { Text("Seguir editando") } },
-                )
+                LeaveWithoutSaving("Los cambios que has hecho en la letra no se guardarán.", onLeave = { leaving = false; onDismiss() }, onStay = { leaving = false })
             }
         }
     }

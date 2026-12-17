@@ -1,5 +1,9 @@
 package com.rubengb.kalena.ui.settings
 
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.graphics.graphicsLayer
+import com.rubengb.kalena.ui.material.riseIn
+import com.rubengb.kalena.ui.material.squeeze
 import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -202,19 +206,26 @@ fun PaletteSetting(s: AppSettings, material: Boolean = false, update: ((AppSetti
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun SwatchDialog(onPick: (Long) -> Unit, onDismiss: () -> Unit) {
+internal fun SwatchDialog(onPick: (Long) -> Unit, onDismiss: () -> Unit) {
+    val material = Sonora.visual.material
     AlertDialog(
         onDismissRequest = onDismiss,
+        icon = if (material) { { com.rubengb.kalena.ui.material.MaterialDialogIcon("palette") } } else null,
         title = { com.rubengb.kalena.ui.theme.FrostedBackdrop(); Text("Elige un color") },
         text = {
             FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Swatches.forEach { c ->
+                Swatches.forEachIndexed { k, c ->
+                    // Material 3 Expressive (Rubén, 17-dic): bigger, they arrive one after another and,
+                    // pressed, turn from a circle into a rounded square.
+                    val source = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
+                    val press = if (material) com.rubengb.kalena.ui.material.pressAmount(source) else 0f
                     Box(
                         Modifier
-                            .size(40.dp)
-                            .clip(CircleShape)
+                            .then(if (material) Modifier.riseIn(k) else Modifier)
+                            .size(if (material) 48.dp else 40.dp)
+                            .clip(if (material) RoundedCornerShape(50 - (35 * press).toInt()) else CircleShape)
                             .background(Color(c))
-                            .clickable(role = Role.Button) { onPick(c) }
+                            .clickable(interactionSource = source, indication = if (material) androidx.compose.material3.ripple() else androidx.compose.foundation.LocalIndication.current, role = Role.Button) { onPick(c) }
                     )
                 }
             }
@@ -256,8 +267,17 @@ fun FontSetting(s: AppSettings, material: Boolean = false, update: ((AppSettings
     if (open) {
         AlertDialog(
             onDismissRequest = { open = false },
+            icon = if (material) { { com.rubengb.kalena.ui.material.MaterialDialogIcon("text_fields") } } else null,
             title = { com.rubengb.kalena.ui.theme.FrostedBackdrop(); Text("Tipografía") },
-            text = {
+            text = if (material) {
+                {
+                    MaterialFontChooser(
+                        current = current, imported = imported, pick = ::pick,
+                        onImport = { picker.launch(arrayOf("font/ttf", "font/otf", "font/sfnt", "application/x-font-ttf", "application/x-font-otf", "application/vnd.ms-opentype", "application/octet-stream")) },
+                        onClear = { scope.launch { container.fonts.clear(); if (current == FontChoice.CUSTOM) pick(null) } },
+                    )
+                }
+            } else { {
                 Column(Modifier.verticalScroll(rememberScrollState())) {
                     (if (material) listOf<FontChoice?>(null) + FontChoice.entries else FontChoice.entries).forEach { choice ->
                         val available = choice != FontChoice.CUSTOM || imported.isNotEmpty()
@@ -314,8 +334,84 @@ fun FontSetting(s: AppSettings, material: Boolean = false, update: ((AppSettings
                         modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
                     )
                 }
-            },
+            } },
             confirmButton = { TextButton(onClick = { open = false }) { Text("Cerrar") } },
+        )
+    }
+}
+
+/**
+ * Material 3 Expressive (Rubén, 17-dic, «feas y sosas… más intuitivas»): each typeface a block with
+ * its name and sample in itself, the chosen one coloured with a tick that pops in, pressed ones
+ * squeezing; import and remove as buttons with shape; the note in a card.
+ */
+@Composable
+internal fun MaterialFontChooser(
+    current: FontChoice?,
+    imported: List<com.rubengb.kalena.data.fonts.ImportedFont>,
+    pick: (FontChoice?) -> Unit,
+    onImport: () -> Unit,
+    onClear: () -> Unit,
+) {
+    val scheme = MaterialTheme.colorScheme
+    val choices = listOf<FontChoice?>(null) + FontChoice.entries
+    Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+        choices.forEachIndexed { k, choice ->
+            val available = choice != FontChoice.CUSTOM || imported.isNotEmpty()
+            val family = remember(choice, imported) { choice?.let { fontFamilyFor(it, imported) } ?: com.rubengb.kalena.ui.material.GoogleSansFlex }
+            val on = current == choice
+            val source = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
+            val press = com.rubengb.kalena.ui.material.pressAmount(source)
+            val bg by androidx.compose.animation.animateColorAsState(if (on) scheme.secondaryContainer else scheme.surfaceContainerHighest, com.rubengb.kalena.ui.theme.Expressive.effects(), label = "font")
+            val fg = if (on) scheme.onSecondaryContainer else scheme.onSurface
+            Row(
+                Modifier.fillMaxWidth().squeeze(press, 0.98f)
+                    .clip(com.rubengb.kalena.ui.material.groupedShape(k == 0, k == choices.lastIndex, press)).background(bg)
+                    .selectable(selected = on, enabled = available, interactionSource = source, indication = androidx.compose.material3.ripple(), role = Role.RadioButton) { pick(choice) }
+                    .padding(horizontal = 16.dp, vertical = 12.dp)
+                    .graphicsLayer { alpha = if (available) 1f else 0.5f },
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Column(Modifier.weight(1f)) {
+                    Text(choice?.label ?: "Google Sans Flex", style = TextStyle(fontFamily = family, fontSize = 18.sp), color = fg)
+                    Text(
+                        when {
+                            choice == FontChoice.CUSTOM && imported.isEmpty() -> "Importa tus archivos .ttf/.otf primero"
+                            choice == null -> "La de Material · Aa Bb Cc 0123"
+                            else -> "Kalena · Aa Bb Cc 0123"
+                        },
+                        style = TextStyle(fontFamily = family, fontSize = 13.sp),
+                        color = if (on) fg.copy(alpha = 0.85f) else scheme.onSurfaceVariant,
+                    )
+                }
+                androidx.compose.animation.AnimatedVisibility(
+                    on,
+                    enter = androidx.compose.animation.scaleIn(com.rubengb.kalena.ui.theme.Expressive.spatial(), initialScale = 0.3f) + androidx.compose.animation.fadeIn(com.rubengb.kalena.ui.theme.Expressive.fastEffects()),
+                    exit = androidx.compose.animation.scaleOut(com.rubengb.kalena.ui.theme.Expressive.fastSpatial(), targetScale = 0.3f) + androidx.compose.animation.fadeOut(com.rubengb.kalena.ui.theme.Expressive.fastEffects()),
+                ) { com.rubengb.kalena.ui.material.MSym("check_circle", tint = fg) }
+            }
+        }
+        Row(Modifier.padding(top = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            androidx.compose.material3.FilledTonalButton(onClick = onImport, shapes = androidx.compose.material3.ButtonDefaults.shapes()) {
+                Icon(Icons.Rounded.Add, contentDescription = null, modifier = Modifier.size(18.dp))
+                Spacer(Modifier.width(6.dp))
+                Text("Importar fuentes…")
+            }
+            com.rubengb.kalena.ui.material.GrowIn(imported.isNotEmpty()) {
+                androidx.compose.material3.OutlinedButton(onClick = onClear, shapes = androidx.compose.material3.ButtonDefaults.shapes()) {
+                    Icon(Icons.Rounded.Close, contentDescription = null, modifier = Modifier.size(18.dp))
+                    Spacer(Modifier.width(6.dp))
+                    Text("Quitar")
+                }
+            }
+        }
+        if (imported.isNotEmpty()) {
+            Text(imported.joinToString(" · ") { it.displayName }, style = MaterialTheme.typography.bodySmall, color = scheme.onSurfaceVariant, modifier = Modifier.padding(top = 6.dp, start = 4.dp))
+        }
+        com.rubengb.kalena.ui.material.MaterialDialogNote(
+            "Puedes importar fuentes que tengas con licencia (por ejemplo TT Norms Pro): elige todos los pesos a la vez (Regular, Medium, Bold…). " +
+                "Se guardan solo en este dispositivo. Figtree, Plus Jakarta Sans, Outfit y Manrope son fuentes libres (SIL Open Font License).",
+            Modifier.padding(top = 12.dp),
         )
     }
 }

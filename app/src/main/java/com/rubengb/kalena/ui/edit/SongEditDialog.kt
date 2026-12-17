@@ -1,5 +1,6 @@
 package com.rubengb.kalena.ui.edit
 
+import com.rubengb.kalena.ui.material.riseIn
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -220,13 +221,7 @@ fun SongEditDialog(song: Song, onDismiss: () -> Unit, /** As if loaded (pictures
                 )
             }
             if (leaving) {
-                AlertDialog(
-                    onDismissRequest = { leaving = false },
-                    title = { com.rubengb.kalena.ui.theme.FrostedBackdrop(); Text("¿Salir sin guardar?") },
-                    text = { Text("Los cambios que has hecho no se guardarán.") },
-                    confirmButton = { TextButton(onClick = { leaving = false; onDismiss() }) { Text("Salir", color = Sonora.colors.danger) } },
-                    dismissButton = { TextButton(onClick = { leaving = false }) { Text("Seguir editando") } },
-                )
+                LeaveWithoutSaving("Los cambios que has hecho no se guardarán.", onLeave = { leaving = false; onDismiss() }, onStay = { leaving = false })
             }
         }
     }
@@ -352,10 +347,14 @@ private fun describeChanges(before: SongInfo, after: SongInfo): List<String> = b
 
 @Composable
 internal fun ConfirmChanges(infoChanges: List<String>, onDismiss: () -> Unit, onConfirm: () -> Unit) {
+    val material = Sonora.visual.material
     AlertDialog(
         onDismissRequest = onDismiss,
+        icon = if (material) { { com.rubengb.kalena.ui.material.MaterialDialogIcon("upload") } } else null,
         title = { com.rubengb.kalena.ui.theme.FrostedBackdrop(); Text("¿Guardar en Jellyfin?") },
-        text = {
+        text = if (material) {
+            { MaterialChangesBody(infoChanges) }
+        } else { {
             Column(Modifier.verticalScroll(rememberScrollState())) {
                 infoChanges.forEach { Text("• $it", style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(vertical = 2.dp)) }
                 Spacer(Modifier.padding(4.dp))
@@ -365,9 +364,58 @@ internal fun ConfirmChanges(infoChanges: List<String>, onDismiss: () -> Unit, on
                     color = Sonora.colors.textSecondary,
                 )
             }
+        } },
+        confirmButton = {
+            if (material) com.rubengb.kalena.ui.material.MaterialDialogButton("Guardar", onConfirm, Modifier.testTag("song_editor_confirm"))
+            else TextButton(onClick = onConfirm, modifier = Modifier.testTag("song_editor_confirm")) { Text("Guardar") }
         },
-        confirmButton = { TextButton(onClick = onConfirm, modifier = Modifier.testTag("song_editor_confirm")) { Text("Guardar") } },
         dismissButton = { TextButton(onClick = onDismiss) { Text("Revisar") } },
+    )
+}
+
+/**
+ * Material 3 Expressive (Rubén, 17-dic): each change in a block of its own, arriving one after
+ * another, and what it means in a card.
+ */
+@Composable
+internal fun MaterialChangesBody(infoChanges: List<String>) {
+    val scheme = MaterialTheme.colorScheme
+    Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+        infoChanges.forEachIndexed { k, change ->
+            Row(
+                Modifier.riseIn(k).fillMaxWidth().clip(com.rubengb.kalena.ui.material.groupedShape(k == 0, k == infoChanges.lastIndex, 0f))
+                    .background(scheme.surfaceContainerHighest).padding(horizontal = 14.dp, vertical = 10.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                com.rubengb.kalena.ui.material.MSym("edit", tint = scheme.primary, size = 18.dp)
+                Spacer(Modifier.width(10.dp))
+                Text(change, style = MaterialTheme.typography.bodyMedium, color = scheme.onSurface)
+            }
+        }
+        com.rubengb.kalena.ui.material.MaterialDialogNote(
+            "Se cambia en tu servidor y lo verás en todas las apps. Siempre podrás recuperar lo original desde aquí.",
+            Modifier.padding(top = 12.dp),
+        )
+    }
+}
+
+/**
+ * «¿Salir sin guardar?» of the editors. Material 3 Expressive (Rubén, 17-dic): a red picture and a
+ * red «Salir», «Seguir editando» beside it.
+ */
+@Composable
+internal fun LeaveWithoutSaving(text: String, onLeave: () -> Unit, onStay: () -> Unit) {
+    val material = Sonora.visual.material
+    AlertDialog(
+        onDismissRequest = onStay,
+        icon = if (material) { { com.rubengb.kalena.ui.material.MaterialDialogIcon("close", danger = true) } } else null,
+        title = { com.rubengb.kalena.ui.theme.FrostedBackdrop(); Text("¿Salir sin guardar?") },
+        text = { Text(text) },
+        confirmButton = {
+            if (material) com.rubengb.kalena.ui.material.MaterialDialogButton("Salir", onLeave, danger = true)
+            else TextButton(onClick = onLeave) { Text("Salir", color = Sonora.colors.danger) }
+        },
+        dismissButton = { TextButton(onClick = onStay) { Text("Seguir editando") } },
     )
 }
 

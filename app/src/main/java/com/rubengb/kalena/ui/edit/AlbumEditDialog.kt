@@ -199,13 +199,7 @@ fun AlbumEditDialog(album: Album, songs: List<Song>, onDismiss: () -> Unit, /** 
                 )
             }
             if (leaving) {
-                AlertDialog(
-                    onDismissRequest = { leaving = false },
-                    title = { com.rubengb.kalena.ui.theme.FrostedBackdrop(); Text("¿Salir sin guardar?") },
-                    text = { Text("Los cambios que has hecho no se guardarán.") },
-                    confirmButton = { TextButton(onClick = { leaving = false; onDismiss() }) { Text("Salir", color = Sonora.colors.danger) } },
-                    dismissButton = { TextButton(onClick = { leaving = false }) { Text("Seguir editando") } },
-                )
+                LeaveWithoutSaving("Los cambios que has hecho no se guardarán.", onLeave = { leaving = false; onDismiss() }, onStay = { leaving = false })
             }
         }
     }

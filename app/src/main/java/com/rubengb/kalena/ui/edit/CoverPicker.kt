@@ -1,5 +1,6 @@
 package com.rubengb.kalena.ui.edit
 
+import com.rubengb.kalena.ui.material.popIn
 import com.rubengb.kalena.ui.material.squeeze
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
@@ -64,11 +65,25 @@ internal fun CoverPicker(
         }
     }
     big?.let { (uri, info) ->
+        val material = com.rubengb.kalena.ui.theme.Sonora.visual.material
         androidx.compose.material3.AlertDialog(
             onDismissRequest = { big = null },
+            icon = if (material) { { com.rubengb.kalena.ui.material.MaterialDialogIcon("warning") } } else null,
             title = { com.rubengb.kalena.ui.theme.FrostedBackdrop(); Text("La imagen es muy grande") },
-            text = { Text("Pesa ${info.megabytes} MB y se sube tal cual para que siga animada. ¿Subirla igualmente?") },
-            confirmButton = { TextButton(onClick = { big = null; onPick(uri) }) { Text("Subir") } },
+            text = {
+                // Material 3 Expressive (Rubén, 17-dic): the picture itself, so it is seen before it goes up.
+                if (material) androidx.compose.foundation.layout.Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    coil3.compose.AsyncImage(
+                        model = uri, contentDescription = "La imagen elegida", contentScale = ContentScale.Crop,
+                        modifier = Modifier.popIn(turn = false).size(148.dp).clip(RoundedCornerShape(24.dp)),
+                    )
+                    Text("Pesa ${info.megabytes} MB y se sube tal cual para que siga animada. ¿Subirla igualmente?", modifier = Modifier.padding(top = 14.dp))
+                } else Text("Pesa ${info.megabytes} MB y se sube tal cual para que siga animada. ¿Subirla igualmente?")
+            },
+            confirmButton = {
+                if (material) com.rubengb.kalena.ui.material.MaterialDialogButton("Subir", { big = null; onPick(uri) })
+                else TextButton(onClick = { big = null; onPick(uri) }) { Text("Subir") }
+            },
             dismissButton = { TextButton(onClick = { big = null }) { Text("Elegir otra") } },
         )
     }
