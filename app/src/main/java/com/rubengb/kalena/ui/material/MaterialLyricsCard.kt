@@ -575,10 +575,17 @@ private fun LyricsLines(lyrics: com.rubengb.kalena.domain.model.Lyrics?, transla
             waiting = gap != null
             if (gap != pauseNow) { pauseNow = gap; if (gap != null) lastPause = gap }
             val held = if (gap != null || i < 0 || l.sync != LyricsSync.WORD) emptyList() else com.rubengb.kalena.domain.model.Lyrics.heldLines(ends, i, pos)
-            val f = held.firstOrNull() ?: i
             if (held != heldNow) heldNow = held
             if (i != now) now = i
             // The view follows the first line still sung (as Galaxy's): the newer one lights under it.
+            // Half a second ahead, as Apple Music (Rubén, 17-dic, measured in his videos: Apple goes up
+            // ~0,5 s before the line is sung, so the eye is there when it starts); a line still held
+            // then keeps the view. The lines light at the real time.
+            val ahead = pos + SCROLL_LEAD_MS
+            val gapA = com.rubengb.kalena.domain.model.Lyrics.gapAt(gaps, ahead)
+            val rawA = l.previewLineIndex(ahead)
+            val iA = gapA?.beforeLine ?: if (rawA < 0) rawA else (rawA downTo 0).firstOrNull { com.rubengb.kalena.domain.model.Lyrics.hasWords(l.lines[it].text) } ?: i
+            val f = (if (gapA != null || iA < 0 || l.sync != LyricsSync.WORD) null else com.rubengb.kalena.domain.model.Lyrics.heldLines(ends, iA, ahead).firstOrNull()) ?: iA
             if (f != firstLit) {
                 firstLit = f
                 val i = f
@@ -788,3 +795,6 @@ private fun MaterialPauseDots(gap: com.rubengb.kalena.domain.model.LyricGap, dot
         motion = !com.rubengb.kalena.ui.theme.Sonora.visual.reduceMotion,
     )
 }
+
+/** How far ahead of the singing the whole lyrics go up to the next line (Apple Music, 17-dic). */
+private const val SCROLL_LEAD_MS = 500L
