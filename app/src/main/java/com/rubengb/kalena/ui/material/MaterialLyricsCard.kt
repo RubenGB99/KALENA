@@ -560,7 +560,13 @@ private fun LyricsLines(lyrics: com.rubengb.kalena.domain.model.Lyrics?, transla
     // measured in his video at 30 frames a second): the lines do not go up as one block; each one
     // follows the one above it a little later (the lower, the later), on Material 3 Expressive's
     // spatial spring.
-    val cascade = remember { LyricsCascade() }
+    val cascade = remember(lyrics) { LyricsCascade() }
+    // Each line's place among the lines with words (empty ones take no room): the blur's distance and
+    // the cascade's delay count lines on screen, as Galaxy's rank (review of 17-dic).
+    val rank = remember(lyrics) {
+        var r = 0
+        lyrics?.lines.orEmpty().map { line -> if (com.rubengb.kalena.domain.model.Lyrics.hasWords(line.text)) r++ else r }
+    }
     val cascadeClock = remember { androidx.compose.runtime.mutableLongStateOf(0L) }
     // Moving the lyrics by hand: no blur while reading them (as Apple), until 3 s after letting go.
     val browsing = remember { mutableStateOf(false) }
@@ -568,7 +574,11 @@ private fun LyricsLines(lyrics: com.rubengb.kalena.domain.model.Lyrics?, transla
         var job: kotlinx.coroutines.Job? = null
         list.interactionSource.interactions.collect { it ->
             when (it) {
-                is androidx.compose.foundation.interaction.DragInteraction.Start -> { job?.cancel(); browsing.value = true }
+                is androidx.compose.foundation.interaction.DragInteraction.Start -> {
+                    job?.cancel(); browsing.value = true
+                    // The finger takes the list: what the lines still lag goes in 150 ms (no jump).
+                    cascade.settle(cascadeClock.longValue)
+                }
                 is androidx.compose.foundation.interaction.DragInteraction.Stop, is androidx.compose.foundation.interaction.DragInteraction.Cancel ->
                     job = launch { kotlinx.coroutines.delay(3_000); browsing.value = false }
             }
@@ -613,15 +623,18 @@ private fun LyricsLines(lyrics: com.rubengb.kalena.domain.model.Lyrics?, transla
                 if (i >= 0) launch {
                     val info = list.layoutInfo.visibleItemsInfo.firstOrNull { it.index == i }
                     val target = (height * 0.3f).toInt()
-                    if (info != null && smooth && !reduceLines) {
+                    // The cascade only going down the song with room to go (review of 17-dic: at the top
+                    // of the list the jump cannot happen, and going back the lines would overlap).
+                    val delta0 = (info?.offset ?: 0) - target
+                    if (info != null && smooth && !reduceLines && delta0 > 0 && list.canScrollForward) {
                         val delta = (info.offset - target).toFloat()
                         val at = cascadeClock.longValue.takeIf { it > 0 } ?: withFrameNanos { it / 1_000_000 }
-                        cascade.add(delta, i, at)
+                        cascade.add(delta, rank.getOrElse(i) { i }, at)
                         cascadeClock.longValue = at
                         list.animateScrollBy(delta, com.rubengb.kalena.ui.theme.Expressive.spatial())
                     } else if (info != null && smooth) {
                         list.animateScrollBy((info.offset - target).toFloat(), MaterialSprings.spatialSlow())
-                    } else list.scrollToItem(i, -target)
+                    } else { cascade.clear(); list.scrollToItem(i, -target) }
                 }
             }
         }
@@ -678,7 +691,8 @@ private fun LyricsLines(lyrics: com.rubengb.kalena.domain.model.Lyrics?, transla
             // against the sharp one, as a share of the letters' height): the next line 6,4 %, two away
             // 10,5 %, further a little more (his Android video blurred about half of that).
             val blurOn = synced && prefs.lyricsHighlight && com.rubengb.kalena.ui.theme.Sonora.visual.material
-            val depth = if (sungNow || now < 0) 0 else minOf(kotlin.math.abs(i - now), (heldNow.minOfOrNull { kotlin.math.abs(i - it) } ?: Int.MAX_VALUE))
+            fun rk(x: Int) = rank.getOrElse(x) { x }
+            val depth = if (sungNow || now < 0) 0 else minOf(kotlin.math.abs(rk(i) - rk(now)), (heldNow.minOfOrNull { kotlin.math.abs(rk(i) - rk(it)) } ?: Int.MAX_VALUE))
             val blurDp = androidx.compose.animation.core.animateFloatAsState(
                 if (!blurOn || browsing.value) 0f else when (depth) { 0 -> 0f; 1 -> 3f; 2 -> 4.75f; 3 -> 6f; else -> 7f },
                 com.rubengb.kalena.ui.theme.Expressive.effects(), label = "lyBlur",
@@ -725,7 +739,7 @@ private fun LyricsLines(lyrics: com.rubengb.kalena.domain.model.Lyrics?, transla
                             }
                             this.alpha = (if (wordNow) 1f else alpha.value) * edge; scaleX = scale.value; scaleY = scale.value; transformOrigin = TransformOrigin(if (right) 1f else 0f, 0.5f)
                             val c = cascadeClock.longValue
-                            translationY = if (c == 0L) 0f else cascade.offset(i, c)
+                            translationY = if (c == 0L) 0f else cascade.offset(rank.getOrElse(i) { i }, c)
                         },
                 ) {
                     val lineStyle = TextStyle(fontFamily = GoogleSansFlex, fontWeight = FontWeight(750), fontSize = 30.sp, lineHeight = 38.sp, letterSpacing = (-0.3).sp, textAlign = align)
@@ -852,11 +866,20 @@ private class LyricsCascade {
     fun add(px: Float, anchor: Int, atMs: Long) {
         if (kotlin.math.abs(px) < 1f) return
         jumps.removeAll { atMs - it.atMs > LAST_MS }
+        if (settleAt != 0L) { jumps.clear(); settleAt = 0L }
         jumps += Jump(px, anchor, atMs)
     }
 
+    private var settleAt = 0L
+
+    fun clear() { jumps.clear(); settleAt = 0L }
+
+    /** The finger takes the list: the lag left goes in [SETTLE_MS]. */
+    fun settle(nowMs: Long) { if (jumps.isNotEmpty() && nowMs > 0 && settleAt == 0L) settleAt = nowMs }
+
     fun active(nowMs: Long): Boolean {
         jumps.removeAll { nowMs - it.atMs > LAST_MS }
+        if (settleAt != 0L && nowMs - settleAt > SETTLE_MS) clear()
         return jumps.isNotEmpty()
     }
 
@@ -871,7 +894,7 @@ private class LyricsCascade {
             val lagged = if (t <= 0f) 1f else left(t)
             y += j.px * (lagged - left(tList))
         }
-        return y
+        return if (settleAt == 0L) y else y * (1f - (nowMs - settleAt) / SETTLE_MS.toFloat()).coerceIn(0f, 1f)
     }
 
     /** What is left of the way at [t] s on a spring of damping 0,8 and stiffness 380 (can go below 0). */
@@ -885,5 +908,6 @@ private class LyricsCascade {
     private companion object {
         const val STAGGER_MS = 40
         const val LAST_MS = 1_400L
+        const val SETTLE_MS = 150L
     }
 }

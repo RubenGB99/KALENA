@@ -123,7 +123,12 @@ fun SonoraRoot(
     // «Negro (AMOLED)» (Rubén, 14-dic): the background black; the player keeps the one before (WithoutBlack).
     val materialBlack = material && settings.theme == com.rubengb.kalena.data.settings.ThemeMode.BLACK
     // Remembered: a new object on every recomposition rebuilt the whole app (MaterialTheme's colours are static).
-    val materialScheme = remember(schemeBeforeBlack, materialBlack) { schemeBeforeBlack?.amoled(materialBlack) }
+    // Rubén, 17-dic («¿por qué Material siempre está en color cian?» → «colores de la canción que
+    // suena»): with «Según la portada», the screens with no picture of their own (Inicio, Biblioteca,
+    // Buscar, Ajustes, Perfil) take the colours of what plays, as the mini-player and the bottom bar;
+    // with nothing playing, the palette's. A palette chosen in Ajustes keeps its colour.
+    val appScheme = if (material && settings.materialPalette == AccentPalette.ARTWORK) playingScheme else schemeBeforeBlack
+    val materialScheme = remember(appScheme, materialBlack) { appScheme?.amoled(materialBlack) }
     val materialFamily = remember(settings.materialFont, importedFonts) {
         settings.materialFont?.let { fontFamilyFor(it, importedFonts) } ?: com.rubengb.kalena.ui.material.GoogleSansFlex
     }

@@ -333,7 +333,15 @@ ver la lista de comprobación manual más abajo.
     6 / 7 dp para 1 / 2 / 3 / más líneas; medido en el vídeo del iPhone como parte de la altura de la letra
     (6,4 % la siguiente, 10,5 % dos más allá). Se quita al moverla con el dedo y vuelve 3 s después de soltar.
     (El 3-nov Rubén pidió sin difuminar; ahora lo pide él.)
-- Sin comprobar: fluidez del difuminado en un móvil de verdad (muchas líneas con `RenderEffect`).
+- Revisión independiente (17-dic), arreglada: cascada solo bajando y con sitio (`canScrollForward`; arriba del
+  todo o hacia atrás las líneas se cruzaban), distancias por `rank` (las líneas vacías no cuentan), `clear()` al
+  saltar con `scrollToItem` y `remember(lyrics)`, y con el dedo lo que falta se va en 150 ms (`settle`).
+- **Color de la canción** (Rubén, 17-dic: «¿por qué Material siempre está en color cian?» → «colores de la
+  canción que suena»): con la paleta «Según la portada», el tema de la app (`SonoraRoot`, `appScheme`) es el
+  `playingScheme` (sin nada sonando, el fijo de Kalena); con otra paleta elegida, la paleta. Antes las pantallas
+  sin portada iban siempre con el fijo (3.6.90). `ColourScreensShots` (portadas reales fuera del repositorio).
+- Sin comprobar: fluidez del difuminado en un móvil de verdad (muchas líneas con `RenderEffect`), y el coste de
+  repintar toda la app en el cambio de color de cada canción (12 pasos).
 
 ## 3.7.1 — Frase que sigue sonando tras otra ya acabada (17-dic)
 - Rubén (vídeo de «Treat People With Kindness» con la 3.7.0): «Maybe we can find a place to feel good» se quedaba a

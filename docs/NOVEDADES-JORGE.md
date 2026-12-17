@@ -11,6 +11,8 @@ versión y lo que cambia, sin detalles técnicos.
 - **Material:** la letra completa sube medio segundo antes de cada frase, las líneas suben una detrás de otra y lo
   que no se canta se ve difuminado (nítido al moverla con el dedo). Es aspecto: Galaxy no cambia; si lo quieres
   también en Galaxy, dilo.
+- **Material:** las pantallas sin portada propia (Inicio, Biblioteca, Buscar, Ajustes, Perfil) van del color de la
+  canción que suena, como el minirreproductor y la barra; sin nada sonando, el de Kalena. Galaxy no cambia.
 - **Letra (los dos estilos):** cuando el coro sigue cantando una frase por debajo de otras, ya no se queda a medio
   rellenar. En Galaxy, una frase de en medio que ya acabó no se queda encendida.
 
