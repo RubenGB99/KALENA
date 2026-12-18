@@ -121,9 +121,9 @@ fun CarLibraryScreen(contentPadding: PaddingValues) {
             if (artistsTab) {
                 val list = artists
                 when {
-                    list == null && err != null -> item(key = "error", span = { GridItemSpan(maxLineSpan) }) { ErrorState(err, onRetry = { reload++ }) }
+                    list == null && err != null -> item(key = "error", span = { GridItemSpan(maxLineSpan) }) { ErrorState(err, onRetry = { reload++ }, plain = true) }
                     list == null -> items(8, key = { "ska$it" }) { SkeletonBox(Modifier.fillMaxWidth().aspectRatio(1f), CircleShape) }
-                    list.isEmpty() -> item(key = "empty", span = { GridItemSpan(maxLineSpan) }) { EmptyState("Sin artistas", "Los artistas de tu biblioteca aparecerán aquí.") }
+                    list.isEmpty() -> item(key = "empty", span = { GridItemSpan(maxLineSpan) }) { EmptyState("Sin artistas", "Los artistas de tu biblioteca aparecerán aquí.", plain = true) }
                     else -> items(list, key = { "ar" + it.id }) { artist ->
                         Tile(artist.name, null, round = true, onClick = { navigator.openArtist(artist.id) }) {
                             Artwork(artist.artwork, null, Modifier.fillMaxSize(), size = ArtSize.MEDIUM, shape = CircleShape, placeholderIcon = Icons.Rounded.Person)
@@ -133,9 +133,9 @@ fun CarLibraryScreen(contentPadding: PaddingValues) {
             } else {
                 val list = albums
                 when {
-                    list == null && err != null -> item(key = "error", span = { GridItemSpan(maxLineSpan) }) { ErrorState(err, onRetry = { reload++ }) }
+                    list == null && err != null -> item(key = "error", span = { GridItemSpan(maxLineSpan) }) { ErrorState(err, onRetry = { reload++ }, plain = true) }
                     list == null -> items(8, key = { "skb$it" }) { SkeletonBox(Modifier.fillMaxWidth().aspectRatio(1f), KalenaShapes.art) }
-                    list.isEmpty() -> item(key = "empty", span = { GridItemSpan(maxLineSpan) }) { EmptyState("Sin álbumes", "Los álbumes de tu biblioteca aparecerán aquí.") }
+                    list.isEmpty() -> item(key = "empty", span = { GridItemSpan(maxLineSpan) }) { EmptyState("Sin álbumes", "Los álbumes de tu biblioteca aparecerán aquí.", plain = true) }
                     else -> items(list, key = { "al" + it.id }) { album ->
                         Tile(album.title, album.artists.joinToString(", ") { it.name }, round = false, onClick = { navigator.openAlbum(album.id) }) {
                             Artwork(album.artwork, null, Modifier.fillMaxSize(), size = ArtSize.MEDIUM, shape = KalenaShapes.art, placeholderIcon = Icons.Rounded.Album)

@@ -47,7 +47,9 @@ fun IconButton(
     content: @Composable () -> Unit,
 ) {
     val source = sourceOr(interactionSource)
-    androidx.compose.material3.IconButton(onClick = onClick, modifier = modifier.sinks(source), enabled = enabled, colors = colors, interactionSource = source, content = content)
+    // 3.8.5: in Material, Material 3 Expressive's icon button (pressed, the circle squares up).
+    if (com.rubengb.kalena.ui.theme.Sonora.visual.material) androidx.compose.material3.IconButton(onClick = onClick, shapes = IconButtonDefaults.shapes(), modifier = modifier.sinks(source), enabled = enabled, colors = colors, interactionSource = source, content = content)
+    else androidx.compose.material3.IconButton(onClick = onClick, modifier = modifier.sinks(source), enabled = enabled, colors = colors, interactionSource = source, content = content)
 }
 
 @Composable
@@ -64,7 +66,11 @@ fun TextButton(
     content: @Composable RowScope.() -> Unit,
 ) {
     val source = sourceOr(interactionSource)
-    androidx.compose.material3.TextButton(onClick, modifier.sinks(source), enabled, shape, colors, elevation, border, contentPadding, source, content)
+    // 3.8.5 (Rubén, 17-dic): in Material, Material 3 Expressive's button, whose corners tighten while pressed.
+    if (com.rubengb.kalena.ui.theme.Sonora.visual.material && shape == ButtonDefaults.textShape) androidx.compose.material3.TextButton(
+        onClick = onClick, shapes = ButtonDefaults.shapes(), modifier = modifier.sinks(source), enabled = enabled, colors = colors,
+        elevation = elevation, border = border, contentPadding = contentPadding, interactionSource = source, content = content,
+    ) else androidx.compose.material3.TextButton(onClick, modifier.sinks(source), enabled, shape, colors, elevation, border, contentPadding, source, content)
 }
 
 @Composable
@@ -81,7 +87,11 @@ fun Button(
     content: @Composable RowScope.() -> Unit,
 ) {
     val source = sourceOr(interactionSource)
-    androidx.compose.material3.Button(onClick, modifier.sinks(source), enabled, shape, colors, elevation, border, contentPadding, source, content)
+    // 3.8.5 (Rubén, 17-dic): in Material, Material 3 Expressive's button, whose corners tighten while pressed.
+    if (com.rubengb.kalena.ui.theme.Sonora.visual.material && shape == ButtonDefaults.shape) androidx.compose.material3.Button(
+        onClick = onClick, shapes = ButtonDefaults.shapes(), modifier = modifier.sinks(source), enabled = enabled, colors = colors,
+        elevation = elevation, border = border, contentPadding = contentPadding, interactionSource = source, content = content,
+    ) else androidx.compose.material3.Button(onClick, modifier.sinks(source), enabled, shape, colors, elevation, border, contentPadding, source, content)
 }
 
 @Composable
@@ -98,7 +108,11 @@ fun OutlinedButton(
     content: @Composable RowScope.() -> Unit,
 ) {
     val source = sourceOr(interactionSource)
-    androidx.compose.material3.OutlinedButton(onClick, modifier.sinks(source), enabled, shape, colors, elevation, border, contentPadding, source, content)
+    // 3.8.5 (Rubén, 17-dic): in Material, Material 3 Expressive's button, whose corners tighten while pressed.
+    if (com.rubengb.kalena.ui.theme.Sonora.visual.material && shape == ButtonDefaults.outlinedShape) androidx.compose.material3.OutlinedButton(
+        onClick = onClick, shapes = ButtonDefaults.shapes(), modifier = modifier.sinks(source), enabled = enabled, colors = colors,
+        elevation = elevation, border = border, contentPadding = contentPadding, interactionSource = source, content = content,
+    ) else androidx.compose.material3.OutlinedButton(onClick, modifier.sinks(source), enabled, shape, colors, elevation, border, contentPadding, source, content)
 }
 
 @Composable
@@ -115,7 +129,11 @@ fun FilledTonalButton(
     content: @Composable RowScope.() -> Unit,
 ) {
     val source = sourceOr(interactionSource)
-    androidx.compose.material3.FilledTonalButton(onClick, modifier.sinks(source), enabled, shape, colors, elevation, border, contentPadding, source, content)
+    // 3.8.5 (Rubén, 17-dic): in Material, Material 3 Expressive's button, whose corners tighten while pressed.
+    if (com.rubengb.kalena.ui.theme.Sonora.visual.material && shape == ButtonDefaults.filledTonalShape) androidx.compose.material3.FilledTonalButton(
+        onClick = onClick, shapes = ButtonDefaults.shapes(), modifier = modifier.sinks(source), enabled = enabled, colors = colors,
+        elevation = elevation, border = border, contentPadding = contentPadding, interactionSource = source, content = content,
+    ) else androidx.compose.material3.FilledTonalButton(onClick, modifier.sinks(source), enabled, shape, colors, elevation, border, contentPadding, source, content)
 }
 
 @Composable
@@ -172,4 +190,26 @@ fun Tab(
 ) {
     val source = sourceOr(interactionSource)
     androidx.compose.material3.Tab(selected, onClick, modifier.sinks(source), enabled, text, icon, selectedContentColor, unselectedContentColor, source)
+}
+
+/**
+ * 3.8.5: a text button that is Material 3 Expressive's (with Kalena's press) only in Material; in Galaxy
+ * and Kalena exactly Material's plain one, as those screens had it (their look is not changed).
+ */
+@Composable
+fun StyleTextButton(
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+    content: @Composable RowScope.() -> Unit,
+) {
+    if (com.rubengb.kalena.ui.theme.Sonora.visual.material) TextButton(onClick = onClick, modifier = modifier, enabled = enabled, content = content)
+    else androidx.compose.material3.TextButton(onClick = onClick, modifier = modifier, enabled = enabled, content = content)
+}
+
+
+/** For Material 3's own buttons inside Material's screens: `with(KalenaPressScope) { Modifier.pressOf(source) }` (Kalena's press). */
+object KalenaPressScope {
+    @Composable
+    fun Modifier.pressOf(source: MutableInteractionSource): Modifier = this.indication(source, LocalIndication.current)
 }

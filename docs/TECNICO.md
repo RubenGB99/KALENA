@@ -321,6 +321,89 @@ ver la lista de comprobación manual más abajo.
 - Reproductor, controles y letras: campos de `AppSettings` leídos por `FullPlayer`, `PlayerControls`
   y `LyricsView`. Tema «Negro» (AMOLED) y color dinámico (Material You, Android 12+).; cabecera de artista (`HeroPhoto`): en móvil la cabecera toma la forma de la foto (`aspectRatio(shape.coerceIn(1/1,24, 1))`, la forma se lee al cargarla y hasta entonces se supone cuadrada), así la foto la llena entera y sin nada añadido; en tablet, si la foto mide menos de `WIDE_FIT_BELOW` 1,5 de ancho/alto (leído con `onPicture` de `Artwork` o `onSuccess` de Coil; hasta que carga se supone 16:9 para la ancha de Apple o el fondo de Jellyfin y 1 para la foto), se dibuja entera a todo el alto de la franja (`fillMaxHeight` + `aspectRatio`) con los lados fundidos (máscara `DstIn` en capa `Offscreen`), y a los lados `EdgeSides`: la foto leída a 200 px (`EDGE_SOURCE_PX`), y por cada fila el color medio de su 3 % exterior de cada lado (`EDGE_COLUMN`), promediado con 10 filas arriba y abajo (`EDGE_SMOOTH`; `edgeColours`, probado en `EdgeColoursTest`), pintado en rectángulos hasta el borde de la pantalla y bajo el borde fundido de la foto (`SIDE_FADE` 0,08 con curva de salida rápida); las anchas se recortan como antes (`WIDE_KEEP_TOP`); el degradado (`drawHeroFade`, en la capa propia de la cabecera): desde `SHADOW_FROM` 0,4 el color de la página con `BlendMode.Luminosity` (la foto baja a su luminosidad sin perder tono ni saturación) y desde `TINT_FROM` 0,75 el color de la página normal, ambos con smoothstep de `FADE_STEPS` 10 paradas (`smoothFrom`); sin `Luminosity` (antes de Android 10) solo el color de la página desde `FADE_FROM` 0,5
 
+## 3.8.5 — Repaso de Material, parte 1: reproductor de tablet e Inicio (17-dic)
+Repaso pedido por Rubén («yo no lo veo por terminado»); propuestas 1, 2 y 3 aprobadas con un «Si». Incluye la 3.8.1 (abajo).
+- **«Letra / Cola» a pantalla completa (tablet):** `MaterialSidePane` cambia las dos píldoras de texto por dos
+  `ToggleButton` de Material 3 Expressive unidos (`ButtonGroupDefaults.connectedLeading/TrailingButtonShapes`,
+  separación `ConnectedSpaceBetween`), 280 dp en total, con los iconos `lyrics` y `queue_music`; siguen con
+  `Role.Tab` para la accesibilidad.
+- **Avisos vacíos:** `MaterialPaneEmpty(symbol, title, help)` (en `MaterialLyricsCard.kt`): icono en galleta
+  `CookieShape` 72 dp con `popIn`, título `titleMedium` y ayuda `bodyMedium`. Lo usan el panel de letra sin letra
+  («No hay letra ni en tu servidor ni en internet.»; mientras carga sigue sin nada) y la cola sin más canciones
+  (móvil y tablet). Captura: `PaneEmptyShots`.
+- **«Mezclas del día» en tablet:** `cardW` sale de `across` = 3 si cada tarjeta tiene al menos 380 dp (deja
+  ~150 dp al nombre junto al mosaico de 180), si no 2: horizontal 1280 dp con el panel cerrado → 3 de 410 dp; con el
+  panel abierto (896 dp) o en vertical (800 dp) → 2. Se decide con el ancho al que llegará la ventana
+  (`LocalWidthToCome`, que da `MainScaffold`: el panel por lo que le queda a `morph.progress` hasta su
+  `targetValue`), así la fila no salta de tres a dos a mitad de la animación del panel. `HomeShots` usa ahora las
+  mezclas que hace la app (del día, favoritas, dos décadas).
+- **Parte 2 (Biblioteca y Buscar), con el «lo que veas mejor» de Rubén:**
+  - `MessageState` (`components/States.kt`, lo usan `ErrorState` y `EmptyState`): en Material, galleta de 72 dp
+    con `popIn` y el icono, título, texto y «Reintentar» con `MaterialDialogButton` (relleno). Galaxy y Kalena igual
+    que antes; las pantallas del Coche pasan `plain = true` y no cambian en ningún estilo.
+  - `MaterialSearchScreen`: en tablet el contenido va en una columna centrada de 752 dp (la barra de 720 + 16 a
+    cada lado), como Ajustes: `BoxWithConstraints` da `side`, que es margen del título y la barra y
+    `contentPadding` de las listas (siguen desplazándose de borde a borde); «Explorar» con 16 dp como lo demás;
+    «Sin resultados» pasa a `EmptyState` con `SearchOff`.
+  - `MaterialLibraryScreen`: en el móvil «Visualización» (`grid_view`) va siempre en la cabecera (también con la
+    búsqueda de Biblioteca abierta, así nunca cambia de fila); en la fila de filtros solo en tablet. El título
+    «Biblioteca» con `maxLines = 1` y `TextAutoSize` (mínimo 20 sp): con cuatro botones en un móvil estrecho o letra
+    grande se encoge, no se parte.
+  - `MessageState`: `popIn(turn = false)` (sin giro al volver a salir) y `onGlass` (texto blanco) para los avisos
+    de `LyricsView` sobre la carátula difuminada.
+  - Revisión independiente (parte 2): esos cuatro puntos salen de ella.
+  - `RecentChip` (Rubén: «las búsquedas con la imagen del artista, álbum o canción en una píldora de Material»):
+    píldora tonal de 40 dp (`CircleShape`, `surfaceContainerHigh`, sin borde), imagen de 32 dp redonda para
+    artistas y con esquinas de 10 dp para álbumes y canciones. `SearchShots` guarda los recientes con imagen.
+- **Parte 3: piezas oficiales de Material 3 Expressive** (Rubén: «lo que pueda llevar Material le pones el
+  Material nuevo con sus animaciones»). Solo con `Sonora.visual.material`:
+  - `MaterialSwitch` = `Switch` oficial (`onCheckedChange = null`, el `interactionSource` de la fila, así el
+    círculo crece al pulsar la fila); `MaterialSlider` = `Slider` oficial (barra gruesa, asa que se estrecha
+    al sujetarla, puntos de cada paso; `steps` significa lo mismo que antes); `MaterialRadioDot` = `RadioButton`.
+  - `PressableMaterial`: `Button`, `TextButton`, `OutlinedButton`, `FilledTonalButton` e `IconButton` usan en
+    Material la variante con `shapes` (se vuelven más cuadrados al pulsar) cuando no llevan forma propia.
+    `StyleTextButton` (M3E solo en Material, el de siempre en Galaxy y Kalena) en los diálogos de
+    colaboraciones, Fotos de Apple y quitar imágenes de Apple. Galaxy no cambia.
+  - Botones hechos a mano pasados a los oficiales con `shapes`: el de texto de `MaterialOverlays` (y su
+    variante `compact` de 32 dp para «Borrar todo», «Ver todo», «Mostrar todos»), los iconos de la barra de
+    las páginas (`BarIcon`), el ⋮ de las tarjetas de Biblioteca, cerrar la letra, borrar en las búsquedas,
+    identificar en Buscar (`FilledTonalIconButton`), las acciones redondas de Canción (`FilledIconButton` 56),
+    «Cerrar sesión» y «Listo».
+  - Material quita el «ripple» de Material en toda la app: los botones oficiales llevan además la pulsación de
+    Kalena (`KalenaPressScope.pressOf`), para que uno sin fondo también se note.
+  - Revisión independiente (parte 3): la falta de reacción al pulsar y el cambio de aspecto en Galaxy por las
+    importaciones salieron de ella y están arreglados. `MotionDemoShots`: fotogramas de las piezas moviéndose.
+  - `MaterialLyricsPane`: el aviso sin letra se mantiene (`keptEmpty`) mientras se busca la letra de la siguiente
+    canción; antes se iba y volvía en cada cambio (la auditoría `PlayerAuditTabletShots.swipedAllTheWayToTheNext` lo vio
+    parpadear en la comprobación completa 50164931035).
+- **Parte 4: repaso del resto** (Rubén: «repasa y luego la auditoría y al final publicas»). Páginas de álbum,
+  artista y playlist, Radio, Estadísticas, Identificar y Ajustes ya estaban en Material 3 Expressive. Cambios:
+  - `VerticalBand` (ecualizador) = `VerticalSlider` oficial con `SliderDefaults.CenteredTrack` (relleno desde el
+    centro, asa que se estrecha al sujetarla), sin invertir. Captura: `EqualizerShots`.
+  - `OfflineEmpty` con `CookieShape` y `popIn(turn = false)`, como los demás avisos.
+  - `HeroRound` (Radio) en Material = `FilledIconButton` con `shapes`; Galaxy igual que antes. El botón de
+    estadísticas de Perfil = `FilledTonalIconButton` con `shapes`.
+  - `MaterialSettingsPage`: en tablet la barra (flecha y título) va dentro de la columna de 720 centrada, como
+    Perfil (auditoría del 13-nov).
+  - Revisión independiente (parte 4): etiquetas de la prueba del ecualizador en Hz; las bandas apagadas o con un
+    preajuste conservan sus colores (`colors` con los de desactivado iguales a los normales); el aviso sin letra
+    solo se mantiene 400 ms al cambiar de canción (si la búsqueda tarda, queda en blanco y no dice «no tiene
+    letra» de una que quizá la tiene); `SettingsTopBar` también va sobre la columna de 720 en la tablet.
+- Revisión independiente: el salto a mitad de animación y el umbral de 300 dp (nombre de ~74 dp) arreglados así;
+  el aviso sin letra va en blanco como la letra (el cristal oscuro del panel), no en colores del tema; la ayuda de
+  la cola ya no habla de deslizar (el gesto se puede cambiar en Ajustes).
+
+## 3.8.1 — Otra vez la copia pequeña del artista con el gesto de atrás (17-dic)
+Vídeo de Rubén del 17-dic, 20:26 (móvil, Ana Mena desde «Artista del día» de Inicio): con el gesto de atrás
+sujeto, una copia pequeña de la foto de la tarjeta, a su tamaño, se quedaba arriba de la página (también al
+soltarlo), como en la 3.6.96. Es lo que hace `CardTransform.hero()` cuando no encuentra la foto de la cabecera
+(`heroSpot` por la página y el id de la tarjeta). Reproducido en prueba con el id de la cabecera escrito de otra
+forma que el de la tarjeta. Arreglo: los ids se comparan con `sameItem` (sin guiones y sin distinguir
+mayúsculas, como `Mappers.sameId`) en todas las comparaciones de `CardTransform`, y en una página de artista,
+si aun así no se encuentra, se usa su foto más grande (`biggestSpot`, la cabecera) en vez de la copia arriba.
+Prueba nueva: `CardCoverShots`/`CardCoverTabletShots.artistWithAnotherIdGestureHeld`. No se ha podido
+confirmar con los datos de Rubén cuál de los dos casos le pasa a Ana Mena; los dos quedan cubiertos.
+
 ## 3.8.0 — Ventanas y hojas en Material 3 Expressive (17-dic)
 Rubén, 17-dic: «feas y sosas… una renovación más bonita visualmente y más intuitivas»; «añadir a todas
 esas ventanas las animaciones de botones… todas las que hemos cambiado»; «animaciones con sentido y

@@ -160,7 +160,8 @@ fun MaterialOfflineScreen(contentPadding: PaddingValues) {
 private fun OfflineEmpty(icon: String, title: String, body: String) {
     val scheme = MaterialTheme.colorScheme
     Column(Modifier.fillMaxWidth().padding(horizontal = 32.dp).padding(top = 64.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-        Box(Modifier.size(96.dp).clip(CircleShape).background(scheme.secondaryContainer), contentAlignment = Alignment.Center) {
+        // 3.8.5: the cookie, as every other empty state of Material.
+        Box(Modifier.popIn(turn = false).size(96.dp).clip(CookieShape).background(scheme.secondaryContainer), contentAlignment = Alignment.Center) {
             MSym(icon, size = 40.dp, tint = scheme.onSecondaryContainer)
         }
         Text(title, style = MaterialTheme.typography.titleLarge, color = scheme.onSurface, textAlign = TextAlign.Center, modifier = Modifier.padding(top = 20.dp))

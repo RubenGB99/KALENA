@@ -131,11 +131,13 @@ fun MaterialProfileScreen(contentPadding: PaddingValues) {
         // rest in a centred column of 640, audit of 13-nov; on a phone the same).
         Row(Modifier.align(Alignment.CenterHorizontally).widthIn(max = 640.dp).fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
             Text("Perfil", style = MaterialTitles.screen(tablet), color = scheme.onSurface, modifier = Modifier.weight(1f))
-            Box(
-                Modifier.size(48.dp).clip(CircleShape).background(scheme.secondaryContainer)
-                    .clickable(role = Role.Button, onClickLabel = com.rubengb.kalena.ui.stats.StatsText.TITLE) { navigator.openStats() }
-                    .semantics { contentDescription = com.rubengb.kalena.ui.stats.StatsText.TITLE },
-                contentAlignment = Alignment.Center,
+            // 3.8.5: Material 3 Expressive's tonal icon button (squares up while pressed).
+            val statsPress = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
+            androidx.compose.material3.FilledTonalIconButton(
+                onClick = { navigator.openStats() },
+                shapes = androidx.compose.material3.IconButtonDefaults.shapes(),
+                interactionSource = statsPress,
+                modifier = with(com.rubengb.kalena.ui.components.KalenaPressScope) { Modifier.size(48.dp).pressOf(statsPress) }.semantics { contentDescription = com.rubengb.kalena.ui.stats.StatsText.TITLE },
             ) { MSym("bar_chart", tint = scheme.onSecondaryContainer) }
         }
         Column(Modifier.align(Alignment.CenterHorizontally).widthIn(max = 640.dp).padding(horizontal = 16.dp)) {
@@ -194,9 +196,10 @@ fun MaterialProfileScreen(contentPadding: PaddingValues) {
                 Row1(Icons.Rounded.SystemUpdate, "Actualizaciones", upStatus ?: "Versión ${updates.currentVersion}", dot = newer) { navigator.openUpdates() }
                 Row1(Icons.Rounded.Info, "Acerca de Kalena", "Versión ${com.rubengb.kalena.BuildConfig.VERSION_NAME}") { navigator.openSettings(SettingsCategory.ABOUT.name) }
             }
-            Row(
-                Modifier.align(Alignment.CenterHorizontally).padding(top = 16.dp).clip(RoundedCornerShape(20.dp)).clickable(role = Role.Button) { confirmLogout = true }.padding(horizontal = 16.dp, vertical = 10.dp),
-                verticalAlignment = Alignment.CenterVertically,
+            // 3.8.5: Material 3 Expressive's text button (its corners tighten while pressed).
+            com.rubengb.kalena.ui.components.TextButton(
+                onClick = { confirmLogout = true },
+                modifier = Modifier.align(Alignment.CenterHorizontally).padding(top = 16.dp),
             ) {
                 Icon(Icons.AutoMirrored.Rounded.Logout, contentDescription = null, tint = scheme.primary, modifier = Modifier.size(20.dp))
                 Text("Cerrar sesión", style = MaterialTheme.typography.labelLarge, color = scheme.primary, modifier = Modifier.padding(start = 8.dp))

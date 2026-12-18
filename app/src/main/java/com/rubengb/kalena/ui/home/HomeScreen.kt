@@ -531,7 +531,13 @@ internal fun androidx.compose.foundation.lazy.LazyListScope.materialHome(
             // across the row; more slide sideways.
             if (!compact) androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxWidth()) {
                 val gap = 8.dp // Carousel caps Material spacing at 8
-                val cardW = (maxWidth - 32.dp - gap) / 2
+                // 3.8.5 (Rubén, 17-dic, the review: half of each wide card was empty): three across
+                // when each still has 380 dp (the mosaic and the name beside it), else two.
+                // Decided on the width the window will settle at (the player's panel may be opening),
+                // so the row never jumps from three to two halfway; 380 dp leaves the name ~150 dp.
+                val settled = maxWidth + LocalWidthToCome.current
+                val across = if ((settled - 32.dp - gap * 2) / 3 >= 380.dp) 3 else 2
+                val cardW = (maxWidth - 32.dp - gap * (across - 1)) / across
                 Carousel(mixes, key = { it.key }, spacing = gap) { WideMixCard(it, cardW, onClick = { onPlayMix(it) }) }
             } else Carousel(mixes, key = { it.key }) { SmartMixCard(it, onClick = { onPlayMix(it) }) }
         }
@@ -698,3 +704,6 @@ private fun GalaxyFeatureCard(art: com.rubengb.kalena.domain.model.ArtworkRef?, 
         }
     }
 }
+
+/** 3.8.5: how much the window's width will still change before the player's panel settles (MainScaffold). */
+val LocalWidthToCome = androidx.compose.runtime.compositionLocalOf { 0.dp }

@@ -18,6 +18,7 @@ import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import com.rubengb.kalena.ui.theme.KalenaShapes
+import com.rubengb.kalena.ui.material.popIn
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -57,7 +58,7 @@ fun LoadingState(modifier: Modifier = Modifier) {
 }
 
 @Composable
-fun ErrorState(error: AppError, onRetry: (() -> Unit)?, modifier: Modifier = Modifier) {
+fun ErrorState(error: AppError, onRetry: (() -> Unit)?, modifier: Modifier = Modifier, plain: Boolean = false) {
     MessageState(
         icon = Icons.Rounded.CloudOff,
         title = "No se ha podido cargar",
@@ -65,12 +66,13 @@ fun ErrorState(error: AppError, onRetry: (() -> Unit)?, modifier: Modifier = Mod
         actionLabel = if (onRetry != null) "Reintentar" else null,
         onAction = onRetry,
         modifier = modifier,
+        plain = plain,
     )
 }
 
 @Composable
-fun EmptyState(title: String, message: String, modifier: Modifier = Modifier, icon: ImageVector = Icons.Rounded.LibraryMusic) {
-    MessageState(icon, title, message, null, null, modifier)
+fun EmptyState(title: String, message: String, modifier: Modifier = Modifier, icon: ImageVector = Icons.Rounded.LibraryMusic, plain: Boolean = false) {
+    MessageState(icon, title, message, null, null, modifier, plain)
 }
 
 @Composable
@@ -81,7 +83,36 @@ fun MessageState(
     actionLabel: String?,
     onAction: (() -> Unit)?,
     modifier: Modifier = Modifier,
+    // The car's screens keep this look in every style (Coche is not touched).
+    plain: Boolean = false,
+    // Material: over the player's blurred cover (the lyrics' side), white ink as the lyrics themselves.
+    onGlass: Boolean = false,
 ) {
+    // 3.8.5 (Rubén, 17-dic, the review of Biblioteca and Buscar): Material's as the player's empty
+    // sides: the symbol in a cookie, the title, the line, and «Reintentar» as a filled button.
+    if (Sonora.visual.material && !plain) {
+        val scheme = MaterialTheme.colorScheme
+        Column(
+            modifier = modifier.fillMaxWidth().padding(horizontal = 32.dp, vertical = 48.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.Center,
+        ) {
+            Box(
+                Modifier.popIn(turn = false).size(72.dp)
+                    .clip(com.rubengb.kalena.ui.material.CookieShape).background(scheme.secondaryContainer),
+                contentAlignment = Alignment.Center,
+            ) { Icon(icon, contentDescription = null, tint = scheme.onSecondaryContainer, modifier = Modifier.size(32.dp)) }
+            Spacer(Modifier.height(14.dp))
+            Text(title, style = MaterialTheme.typography.titleMedium, color = if (onGlass) Color.White else scheme.onSurface, textAlign = TextAlign.Center)
+            Spacer(Modifier.height(4.dp))
+            Text(message, style = MaterialTheme.typography.bodyMedium, color = if (onGlass) Color.White.copy(alpha = 0.7f) else scheme.onSurfaceVariant, textAlign = TextAlign.Center)
+            if (actionLabel != null && onAction != null) {
+                Spacer(Modifier.height(20.dp))
+                com.rubengb.kalena.ui.material.MaterialDialogButton(actionLabel, onAction)
+            }
+        }
+        return
+    }
     Column(
         modifier = modifier.fillMaxWidth().padding(horizontal = 32.dp, vertical = 48.dp),
         horizontalAlignment = Alignment.CenterHorizontally,

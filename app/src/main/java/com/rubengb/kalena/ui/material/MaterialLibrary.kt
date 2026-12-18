@@ -499,9 +499,17 @@ fun MaterialLibraryScreen(
                         onClose = { searching = false; vm.setSearch("") },
                         modifier = Modifier.weight(1f),
                     )
+                    // On the phone «Visualización» stays up here while searching too (it never changes row).
+                    if (!tablet) IconButton48("grid_view", "Visualización") { viewSheet = true }
                 } else {
-                    Text(if (favorites) "Favoritos" else tabsShown.singleOrNull()?.takeIf { only != null }?.second ?: "Biblioteca", style = MaterialTitles.screen(tablet), color = scheme.onSurface, modifier = Modifier.weight(1f).semantics { heading() })
+                    Text(if (favorites) "Favoritos" else tabsShown.singleOrNull()?.takeIf { only != null }?.second ?: "Biblioteca", style = MaterialTitles.screen(tablet), color = scheme.onSurface, maxLines = 1, softWrap = false,
+                        // With four buttons on a narrow phone (or large text) the title shrinks, never breaks.
+                        autoSize = androidx.compose.foundation.text.TextAutoSize.StepBased(minFontSize = 20.sp, maxFontSize = MaterialTitles.screen(tablet).fontSize),
+                        modifier = Modifier.weight(1f).semantics { heading() })
                     if (ownSearch) IconButton48("search", "Buscar en la biblioteca") { searching = true }
+                    // 3.8.5 (Rubén, 17-dic, the review): on the phone «Visualización» goes up here, so the
+                    // filters (Favoritos, Año, Descargadas) fit whole in their row and none looks cut.
+                    if (!tablet) IconButton48("grid_view", "Visualización") { viewSheet = true }
                     // Descargas, as Galaxy's button (3.3.0).
                     if (only == null && !favorites) IconButton48("download", "Descargas") { navigator.openOffline() }
                     if (!favorites && (only == null || only == LibraryTab.PLAYLISTS)) IconButton48("add", "Nueva playlist") { newPlaylist = true }
@@ -596,7 +604,7 @@ fun MaterialLibraryScreen(
                     }
                     FilterChip("Descargadas", onlyDown) { onlyDown = !onlyDown }
                 }
-                IconButton48("grid_view", "Visualización") { viewSheet = true }
+                if (tablet) IconButton48("grid_view", "Visualización") { viewSheet = true }
             }
         }
         // The list of the tab shown.
@@ -876,13 +884,16 @@ internal fun IconButton48(icon: String, label: String, tint: Color = MaterialThe
             MSym(icon, tint = tint, fill = f)
         }
     }
+    // Kalena's press too (Material's ripple is off in the app; a clear button shows no shape change).
+    val press = androidx.compose.runtime.remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
     if (checked != null) {
         androidx.compose.material3.IconToggleButton(
             checked = checked,
+            interactionSource = press,
             onCheckedChange = { tapped = true; onClick() },
             shapes = androidx.compose.material3.IconButtonDefaults.toggleableShapes(),
             colors = androidx.compose.material3.IconButtonDefaults.iconToggleButtonColors(contentColor = tint, checkedContentColor = tint),
-            modifier = Modifier.size(48.dp).semantics { contentDescription = label },
+            modifier = with(com.rubengb.kalena.ui.components.KalenaPressScope) { Modifier.size(48.dp).pressOf(press) }.semantics { contentDescription = label },
             content = symbol,
         )
     } else {
@@ -890,7 +901,8 @@ internal fun IconButton48(icon: String, label: String, tint: Color = MaterialThe
             onClick = onClick,
             shapes = androidx.compose.material3.IconButtonDefaults.shapes(),
             colors = androidx.compose.material3.IconButtonDefaults.iconButtonColors(contentColor = tint),
-            modifier = Modifier.size(48.dp).semantics { contentDescription = label },
+            interactionSource = press,
+            modifier = with(com.rubengb.kalena.ui.components.KalenaPressScope) { Modifier.size(48.dp).pressOf(press) }.semantics { contentDescription = label },
             content = symbol,
         )
     }
@@ -1106,10 +1118,12 @@ internal fun CoverCard(
                 )
             }
             Box(Modifier.align(Alignment.TopEnd).padding(4.dp)) {
-                if (more) Box(
-                    Modifier.size(40.dp).clip(CircleShape).clickable(role = Role.Button, onClickLabel = "Más opciones", onClick = onMore)
-                        .semantics { contentDescription = "Más opciones" },
-                    contentAlignment = Alignment.Center,
+                val morePress = androidx.compose.runtime.remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
+                if (more) androidx.compose.material3.IconButton(
+                    onClick = onMore,
+                    shapes = androidx.compose.material3.IconButtonDefaults.shapes(),
+                    interactionSource = morePress,
+                    modifier = with(com.rubengb.kalena.ui.components.KalenaPressScope) { Modifier.size(40.dp).pressOf(morePress) }.semantics { contentDescription = "Más opciones" },
                 ) {
                     // White with a soft shadow of its own, so it reads on light covers (measured: CardMoreShots).
                     MSym("more_vert", tint = Color.White, weight = 500, shadow = OverPictureShadow)

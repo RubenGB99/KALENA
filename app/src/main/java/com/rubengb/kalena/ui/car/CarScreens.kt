@@ -98,7 +98,7 @@ fun CarNowPlayingScreen(contentPadding: PaddingValues) {
         if (galaxy) GalaxyBackdrop(cover.glows, GalaxyLayout.TABLET, motion = !reduceMotion && state.isPlaying)
         if (song == null) {
             Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                EmptyState("No suena nada", "Elige una playlist, una emisora o algo de Recientes y sonará aquí.")
+                EmptyState("No suena nada", "Elige una playlist, una emisora o algo de Recientes y sonará aquí.", plain = true)
             }
             return@Box
         }
@@ -292,9 +292,9 @@ fun CarRecentScreen(contentPadding: PaddingValues) {
     CarListPage("Recientes", contentPadding) {
         val list = albums
         when {
-            list == null && error != null -> item(key = "error") { ErrorState(error!!, onRetry = { reload++ }) }
+            list == null && error != null -> item(key = "error") { ErrorState(error!!, onRetry = { reload++ }, plain = true) }
             list == null -> items(4, key = { "sk$it" }) { SkeletonBox(Modifier.fillMaxWidth().height(ROW), RoundedCornerShape(ROW_RADIUS)) }
-            list.isEmpty() -> item(key = "empty") { EmptyState("Nada reciente", "Lo que escuches aparecerá aquí.") }
+            list.isEmpty() -> item(key = "empty") { EmptyState("Nada reciente", "Lo que escuches aparecerá aquí.", plain = true) }
             else -> items(list, key = { it.id }) { album ->
                 CarRow(
                     album.artwork,

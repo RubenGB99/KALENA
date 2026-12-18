@@ -375,6 +375,20 @@ private fun HeroControls(playing: Boolean, onPlay: () -> Unit, full: Boolean = t
 
 @Composable
 private fun HeroRound(icon: String, label: String, big: Boolean = false, small: Boolean = false, onClick: () -> Unit) {
+    // 3.8.5: in Material, Material 3 Expressive's icon button (squares up while pressed); Galaxy as it was.
+    if (!com.rubengb.kalena.ui.theme.Sonora.visual.galaxy) {
+        val press = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
+        androidx.compose.material3.FilledIconButton(
+            onClick = onClick,
+            shapes = androidx.compose.material3.IconButtonDefaults.shapes(),
+            colors = androidx.compose.material3.IconButtonDefaults.filledIconButtonColors(
+                containerColor = if (big) Color.Transparent else Color.White.copy(alpha = 0.14f), contentColor = Color.White,
+            ),
+            interactionSource = press,
+            modifier = with(com.rubengb.kalena.ui.components.KalenaPressScope) { Modifier.size(if (small) 40.dp else 48.dp).pressOf(press) }.semantics { contentDescription = label },
+        ) { MSym(icon, size = if (small) 30.dp else if (big) 36.dp else 24.dp, fill = big, tint = Color.White) }
+        return
+    }
     Box(
         Modifier.size(if (small) 40.dp else 48.dp)
             .then(

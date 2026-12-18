@@ -729,6 +729,12 @@ fun MainScaffold(
                     // The bar and the mini-player float inside the content window.
                     // Inmersivo (Rubén's reform, 26-oct): the library narrows with the panel as it unfolds.
                     val tabletReform = !galaxyStyle
+                    // 3.8.5: how much wider (or narrower) the window will be once the panel stops moving, so
+                    // what lays itself out by its width (Inicio's mixes) picks its end layout once, not halfway.
+                    androidx.compose.runtime.CompositionLocalProvider(
+                        com.rubengb.kalena.ui.home.LocalWidthToCome provides
+                            if (materialStyle) panelWidth * (morph.progress.value.coerceIn(0f, 1f) - morph.progress.targetValue.coerceIn(0f, 1f)) else 0.dp,
+                    ) {
                     Box(
                         Modifier
                             .fillMaxHeight()
@@ -760,6 +766,7 @@ fun MainScaffold(
                         Box(Modifier.fillMaxSize().hazeSource(hazeState)) {
                             AppNavHost(nav, navigator, layout, bottomPadding, startRoute)
                         }
+                    }
                     }
                     Column(
                         Modifier

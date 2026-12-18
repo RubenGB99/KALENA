@@ -136,6 +136,9 @@ open class CardCoverShots : MaterialShots() {
     private var realArtist = false
     /** An artist with no photo of their own in Jellyfin (Kalena finds one by name): the page has no picture of theirs. */
     private var noPhoto = false
+    private var wideToo: String? = null
+    /** The page's id written another way than the card's (as Jellyfin may: with or without dashes). */
+    private var pageId = "zz_green"
 
     /** Whether Inicio's tile is laid out (the page behind composes as the gesture starts, not all at once). */
     private var tileShown by androidx.compose.runtime.mutableStateOf(true)
@@ -225,7 +228,8 @@ open class CardCoverShots : MaterialShots() {
                                 if (noPhoto) com.rubengb.kalena.ui.material.MaterialArtistPage(
                                     name = "Céline Dion", photo = null, face = null, topSongs = emptyList(), albums = emptyList(), favorite = false,
                                     onBack = { nav.popBackStack() }, onFavorite = {}, onPlay = {}, onShuffle = {}, onMix = {}, onSong = {}, onAlbum = {}, menu = emptyList(),
-                                    contentPadding = PaddingValues(bottom = 2400.dp), listState = artistList, artistId = "zz_green",
+                                    contentPadding = PaddingValues(bottom = 2400.dp), listState = artistList, artistId = pageId,
+                                    wide = wideToo,
                                 ) else
                                 if (realArtist) com.rubengb.kalena.ui.material.ArtistColours(green, logo = null) {
                                 com.rubengb.kalena.ui.material.MaterialArtistPage(
@@ -584,6 +588,12 @@ open class CardCoverShots : MaterialShots() {
         val result = Class.forName("com.rubengb.kalena.data.artwork.ArtistPhotoByName\$Result").getDeclaredConstructor(ArtworkRef::class.java).apply { isAccessible = true }
         for (k in listOf("céline dion", "b:céline dion")) known[k] = result.newInstance(ArtworkRef("zz_green_byname", "t"))
         artistGestureHeld()
+    }
+
+    /** Rubén's video of 17-dic: whatever the header's id, the card's picture flies into the header, no small copy on top. */
+    @Test fun artistWithAnotherIdGestureHeld() {
+        pageId = "zz_gr-een"
+        artistWithNoPhotoGestureHeld()
     }
 
     @Test fun artistGestureHeld() {

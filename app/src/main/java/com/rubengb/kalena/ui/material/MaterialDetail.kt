@@ -186,10 +186,14 @@ private fun PageBar(onBack: () -> Unit, tint: Color, pill: Float, end: @Composab
  */
 @Composable
 private fun BarIcon(icon: String, label: String, tint: Color, @Suppress("UNUSED_PARAMETER") pill: Float, onClick: () -> Unit, fill: Boolean = false, iconModifier: Modifier = Modifier) {
-    Box(
-        Modifier.size(48.dp).clip(CircleShape).clickable(role = Role.Button, onClickLabel = label, onClick = onClick)
-            .semantics { contentDescription = label },
-        contentAlignment = Alignment.Center,
+    // 3.8.5: Material 3 Expressive's icon button (pressed, the circle squares up on its spring).
+    val press = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
+    androidx.compose.material3.IconButton(
+        onClick = onClick,
+        shapes = androidx.compose.material3.IconButtonDefaults.shapes(),
+        colors = androidx.compose.material3.IconButtonDefaults.iconButtonColors(contentColor = tint),
+        interactionSource = press,
+        modifier = with(com.rubengb.kalena.ui.components.KalenaPressScope) { Modifier.size(48.dp).pressOf(press) }.semantics { contentDescription = label },
     ) { MSym(icon, tint = tint, fill = fill, modifier = iconModifier) }
 }
 

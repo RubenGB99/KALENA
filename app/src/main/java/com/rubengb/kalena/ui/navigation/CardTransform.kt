@@ -220,13 +220,13 @@ class CardTransform {
      */
     internal fun hides(spot: ArtSpot): Boolean {
         val t = travelling ?: return false
-        if (t.fromEntry != spot.entryId || t.itemId != spot.itemId) return false
+        if (t.fromEntry != spot.entryId || !sameItem(t.itemId, spot.itemId)) return false
         return liveSpot(t) === spot
     }
 
     /** The card [origin] came from: of the covers of its album on its page, the nearest to where it was. */
     private fun liveSpot(origin: CardOrigin): ArtSpot? = spots.values
-        .filter { it.entryId == origin.fromEntry && it.itemId == origin.itemId }
+        .filter { it.entryId == origin.fromEntry && sameItem(it.itemId, origin.itemId) }
         .mapNotNull { s -> s.rect()?.let { s to it } }
         .minByOrNull { (_, r) -> distance(r, origin.rect.center) }
         ?.first
@@ -289,7 +289,7 @@ class CardTransform {
             return if (i.width > 0f && i.height > 0f) i.width * i.height else 0f
         }
         val (spot, rect) = (spots.values + left[back.id].orEmpty())
-            .filter { it.entryId == back.id && it.itemId == item }
+            .filter { it.entryId == back.id && sameItem(it.itemId, item) }
             .mapNotNull { s -> (s.rect() ?: s.lastRect)?.let { s to it } }
             // Wholly (or mostly) on screen; of those, the biggest.
             .filter { (_, r) -> visible(r) >= 0.6f * r.width * r.height }
@@ -331,7 +331,7 @@ class CardTransform {
         if (tap == Offset.Unspecified || System.currentTimeMillis() - tapAt > tapFreshMs) return false
         val reach = TAP_REACH_DP * density
         val candidates = spots.values
-            .filter { it.entryId == initial.id && it.itemId == item }
+            .filter { it.entryId == initial.id && sameItem(it.itemId, item) }
             .mapNotNull { s -> s.rect()?.let { s to it } }
             .map { (s, r) -> Triple(s, r, distance(r, tap)) }
         // The nearest within reach; else, when that album, artist or playlist has only one cover on
@@ -374,7 +374,7 @@ class CardTransform {
     internal fun returnRectIn(origin: CardOrigin, page: LayoutCoordinates): Rect? {
         if (!page.isAttached) return null
         val live = spots.values
-            .filter { it.entryId == origin.fromEntry && it.itemId == origin.itemId }
+            .filter { it.entryId == origin.fromEntry && sameItem(it.itemId, origin.itemId) }
             .mapNotNull { s -> s.coordinates?.takeIf { it.isAttached && it.size.width > 0 && it.size.height > 0 } }
             .minByOrNull { c -> distance(Rect(c.positionInRoot(), Size(c.size.width.toFloat(), c.size.height.toFloat())), origin.rect.center) }
         if (live != null) return page.localBoundingBoxOf(live, clipBounds = false)
@@ -386,7 +386,13 @@ class CardTransform {
 
     /** The page's own header cover of [itemId] (its biggest), where it is laid out and its corner. */
     internal fun heroSpot(entryId: String, itemId: String): ArtSpot? = spots.values
-        .filter { it.entryId == entryId && it.itemId == itemId && it.coordinates?.isAttached == true }
+        .filter { it.entryId == entryId && sameItem(it.itemId, itemId) && it.coordinates?.isAttached == true }
+        .maxByOrNull { s -> s.coordinates!!.size.let { it.width.toLong() * it.height } }
+        ?.takeIf { s -> s.coordinates!!.size.let { it.width > 0 && it.height > 0 } }
+
+    /** The biggest picture laid out on page [entryId] (an artist's header). */
+    internal fun biggestSpot(entryId: String): ArtSpot? = spots.values
+        .filter { it.entryId == entryId && it.coordinates?.isAttached == true }
         .maxByOrNull { s -> s.coordinates!!.size.let { it.width.toLong() * it.height } }
         ?.takeIf { s -> s.coordinates!!.size.let { it.width > 0 && it.height > 0 } }
 
@@ -402,7 +408,7 @@ class CardTransform {
 
     /** The page's own header picture of [itemId] (its biggest cover of it), if laid out. */
     internal fun heroOf(entryId: String, itemId: String): Pair<Rect, Float>? = spots.values
-        .filter { it.entryId == entryId && it.itemId == itemId }
+        .filter { it.entryId == entryId && sameItem(it.itemId, itemId) }
         .mapNotNull { s -> s.rect()?.let { it to radiusOf(s.shape, it.size) } }
         .maxByOrNull { it.first.width * it.first.height }
 
@@ -812,7 +818,9 @@ private fun MaterialCardPage(
     /** Where the page's header cover is (page coordinates) and its corner, laid out or not yet. */
     fun hero(page: LayoutCoordinates, w: Float, h: Float): Triple<Rect, Float, Boolean>? {
         if (transform == null || origin == null || kind == null) return null
-        transform.heroSpot(entryId, origin.itemId)?.let { spot ->
+        // An artist's page whose header goes by another id (one found by name, a photo of another
+        // card of theirs): its biggest picture, the header, rather than a small copy at the top.
+        (transform.heroSpot(entryId, origin.itemId) ?: if (kind == PageKind.ARTIST) transform.biggestSpot(entryId) else null)?.let { spot ->
             val r = page.localBoundingBoxOf(spot.coordinates!!, clipBounds = false)
             // Its own shape's corner when the page does not round it (the tablet's artist circle:
             // Jorge's video of 18-nov, the picture flew there square and then turned round).
@@ -1144,3 +1152,12 @@ private fun androidx.compose.ui.graphics.GraphicsLayerScope.boxMorph(active: Boo
     shape = BoxShape(Rect(0f, 0f, size.width, r.height / scale), radius / scale)
     clip = true
 }
+
+/**
+ * The same album, artist or playlist (3.8.0, Rubén's video of 17-dic: Ana Mena from «Artista del
+ * día»): Jellyfin writes an id with dashes in some answers and without them in others, so the
+ * page's header, read with the other way of writing it, was not found and a small copy of the card's
+ * picture stood at the top of the page while holding the back gesture.
+ */
+internal fun sameItem(a: String?, b: String?): Boolean =
+    a == b || (a != null && b != null && a.replace("-", "").equals(b.replace("-", ""), ignoreCase = true))

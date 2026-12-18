@@ -1,5 +1,8 @@
 package com.rubengb.kalena.ui.material
 
+import androidx.compose.material.icons.rounded.SearchOff
+import androidx.compose.foundation.layout.calculateEndPadding
+import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.expandVertically
@@ -17,6 +20,7 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -127,8 +131,18 @@ fun MaterialSearchScreen(contentPadding: PaddingValues) {
     }
     val remember: (RecentSearches.Item) -> Unit = { item -> scope.launch { container.recentSearches.add(item) } }
 
+    // 3.8.5 (Rubén, 17-dic, the review of Buscar): on the tablet the page's content is one centred column as
+    // wide as the search bar (as Ajustes), so «Borrar todo» and «Ver todo» end where the bar ends; the lists
+    // still scroll from edge to edge (the margins are their padding, not a narrower list).
+    androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxSize()) {
+    val side = if (tablet) ((maxWidth - 752.dp) / 2).coerceAtLeast(0.dp) else 0.dp
+    val ld = androidx.compose.ui.platform.LocalLayoutDirection.current
+    val listPadding = PaddingValues(
+        start = contentPadding.calculateStartPadding(ld) + side, top = contentPadding.calculateTopPadding(),
+        end = contentPadding.calculateEndPadding(ld) + side, bottom = contentPadding.calculateBottomPadding(),
+    )
     Column(Modifier.fillMaxSize()) {
-        Column(Modifier.statusBarsPadding()) {
+        Column(Modifier.statusBarsPadding().padding(horizontal = side)) {
             AnimatedVisibility(
                 visible = !searching,
                 // Timed as «Blur Focus» (Jorge, 9-dic), without the blur in Material.
@@ -153,7 +167,7 @@ fun MaterialSearchScreen(contentPadding: PaddingValues) {
                 onIdentify = if (container.settings.settings.collectAsStateWithLifecycle().value.identifyInSearch ?: true) {
                     { (navigator as? AppNavigator)?.openIdentify() }
                 } else null,
-                // At most 720 wide (Material 3's search bar; on the tablet it took the whole width).
+                // At most 720 wide (Material 3's search bar): the tablet's column is 752 with its 16 each side.
                 modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp).widthIn(max = 720.dp),
             )
         }
@@ -172,7 +186,7 @@ fun MaterialSearchScreen(contentPadding: PaddingValues) {
         var filter by remember { mutableStateOf(Filter.ALL) }
         if (k.kind == "start") {
             // Before writing: what was opened from a search and what was identified.
-            LazyColumn(Modifier.fillMaxSize(), contentPadding = contentPadding) {
+            LazyColumn(Modifier.fillMaxSize(), contentPadding = listPadding) {
                 if (recents.isNotEmpty()) {
                     item(key = "recents_head") { Heading("Recientes", action = "Borrar todo") { scope.launch { container.recentSearches.clear() } } }
                     item(key = "recents") {
@@ -214,7 +228,7 @@ fun MaterialSearchScreen(contentPadding: PaddingValues) {
                                 // Biblioteca › Álbumes, newest added first.
                                 c.id == "recent" -> { MaterialLibraryLaunch.albumsByAdded = true; navigator.openLibrary() }
                             }
-                        }, modifier = Modifier.padding(horizontal = if (tablet) 24.dp else 16.dp))
+                        }, modifier = Modifier.padding(horizontal = 16.dp))
                     }
                 }
                 if (recents.isEmpty() && identified.isEmpty() && categories.isEmpty()) {
@@ -231,7 +245,7 @@ fun MaterialSearchScreen(contentPadding: PaddingValues) {
             return@Column
         }
         if (results == null) {
-            if (state.error != null) com.rubengb.kalena.ui.components.ErrorState(state.error!!, onRetry = vm::retry) else com.rubengb.kalena.ui.components.ListSkeleton()
+            if (state.error != null) com.rubengb.kalena.ui.components.ErrorState(state.error!!, onRetry = vm::retry, modifier = Modifier.padding(horizontal = side)) else com.rubengb.kalena.ui.components.ListSkeleton(Modifier.padding(horizontal = side))
             return@Column
         }
         val shown = Filter.entries.filter {
@@ -243,18 +257,19 @@ fun MaterialSearchScreen(contentPadding: PaddingValues) {
                 Filter.PLAYLISTS -> results.playlists.isNotEmpty()
             }
         }
-        Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Row(Modifier.padding(horizontal = side).fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             shown.forEach { f -> FilterChip(f.label, on = filter == f) { filter = f } }
         }
         if (results.isEmpty) {
-            Column(Modifier.fillMaxWidth().padding(top = 48.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                Text("Sin resultados", style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.onSurface)
-                Text("No hay nada en tu biblioteca que coincida con «${results.query}».", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(16.dp))
-            }
+            // 3.8.5: as the other empty states (the cookie with its symbol).
+            com.rubengb.kalena.ui.components.EmptyState(
+                "Sin resultados", "No hay nada en tu biblioteca que coincida con «${results.query}».",
+                Modifier.padding(horizontal = side), icon = androidx.compose.material.icons.Icons.Rounded.SearchOff,
+            )
             return@Column
         }
         val all = filter == Filter.ALL
-        LazyColumn(Modifier.fillMaxSize(), contentPadding = contentPadding) {
+        LazyColumn(Modifier.fillMaxSize(), contentPadding = listPadding) {
             // The best match first: an artist whose name is what was written, else the first song.
             if (all) {
                 val q = results.query.trim().lowercase()
@@ -336,6 +351,7 @@ fun MaterialSearchScreen(contentPadding: PaddingValues) {
         }
         }
     }
+    }
 }
 
 /** What Buscar shows, with the results of that moment (for [com.rubengb.kalena.ui.components.FocusSwap]). */
@@ -385,15 +401,15 @@ private fun SearchBar(
                 modifier = Modifier.fillMaxWidth().focusRequester(focusRequester).onFocusChanged { onFocus(it.isFocused) },
             )
         }
-        if (query.isNotEmpty()) Box(
-            Modifier.size(48.dp).clip(CircleShape).clickable(role = Role.Button) { onQuery("") }.semantics { contentDescription = "Borrar" },
-            contentAlignment = Alignment.Center,
-        ) { Icon(Icons.Rounded.Close, contentDescription = null, tint = scheme.onSurfaceVariant) }
-        if (onIdentify != null) Box(
-            Modifier.padding(end = 6.dp).size(44.dp).clip(CircleShape).background(scheme.secondaryContainer).clickable(role = Role.Button, onClick = onIdentify)
-                .semantics { contentDescription = "Identificar canción" },
-            contentAlignment = Alignment.Center,
-        ) { Icon(Icons.Rounded.GraphicEq, contentDescription = null, tint = scheme.onSecondaryContainer) }
+        if (query.isNotEmpty()) IconButton48("close", "Borrar") { onQuery("") }
+        // 3.8.5: Material 3 Expressive's tonal icon button (its circle squares up while pressed).
+        val idPress = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
+        if (onIdentify != null) androidx.compose.material3.FilledTonalIconButton(
+            onClick = onIdentify,
+            shapes = androidx.compose.material3.IconButtonDefaults.shapes(),
+            interactionSource = idPress,
+            modifier = with(com.rubengb.kalena.ui.components.KalenaPressScope) { Modifier.padding(end = 6.dp).size(44.dp).pressOf(idPress) }.semantics { contentDescription = "Identificar canción" },
+        ) { Icon(Icons.Rounded.GraphicEq, contentDescription = null) }
     }
 }
 
@@ -401,12 +417,7 @@ private fun SearchBar(
 private fun Heading(title: String, action: String? = null, onAction: () -> Unit = {}) {
     Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 8.dp, top = 16.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
         Text(title, style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.onSurface, modifier = Modifier.weight(1f))
-        if (action != null) Text(
-            action,
-            style = MaterialTheme.typography.labelLarge,
-            color = MaterialTheme.colorScheme.primary,
-            modifier = Modifier.clip(RoundedCornerShape(16.dp)).clickable(role = Role.Button, onClick = onAction).padding(horizontal = 10.dp, vertical = 6.dp),
-        )
+        if (action != null) TextButton(action, MaterialTheme.colorScheme.primary, compact = true, onClick = onAction)
     }
 }
 
@@ -414,14 +425,16 @@ private fun Heading(title: String, action: String? = null, onAction: () -> Unit 
 @Composable
 private fun RecentChip(item: RecentSearches.Item, onClick: () -> Unit, onRemove: () -> Unit) {
     val scheme = MaterialTheme.colorScheme
+    // 3.8.5 (Rubén, 17-dic: «las búsquedas con la imagen del artista, álbum o canción en una píldora de
+    // Material»): a tonal pill, its picture at the start (round for an artist, a soft square otherwise).
     Row(
-        Modifier.height(36.dp).clip(RoundedCornerShape(8.dp)).border(1.dp, scheme.outlineVariant, RoundedCornerShape(8.dp)).clickable(role = Role.Button, onClick = onClick),
+        Modifier.height(40.dp).clip(CircleShape).background(scheme.surfaceContainerHigh).clickable(role = Role.Button, onClick = onClick),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Spacer(Modifier.width(4.dp))
-        Artwork(item.artwork, contentDescription = null, modifier = Modifier.size(26.dp), size = ArtSize.SMALL, shape = if (item.kind == "artist") CircleShape else RoundedCornerShape(6.dp), monogram = if (item.kind == "artist") item.title else null)
+        Artwork(item.artwork, contentDescription = null, modifier = Modifier.size(32.dp), size = ArtSize.SMALL, shape = if (item.kind == "artist") CircleShape else RoundedCornerShape(10.dp), monogram = if (item.kind == "artist") item.title else null)
         Text(item.title, style = MaterialTheme.typography.labelLarge, color = scheme.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(start = 8.dp).widthIn(max = 160.dp))
-        Box(Modifier.size(32.dp).clip(CircleShape).clickable(role = Role.Button, onClick = onRemove).semantics { contentDescription = "Quitar ${item.title}" }, contentAlignment = Alignment.Center) {
+        Box(Modifier.padding(end = 4.dp).size(32.dp).clip(CircleShape).clickable(role = Role.Button, onClick = onRemove).semantics { contentDescription = "Quitar ${item.title}" }, contentAlignment = Alignment.Center) {
             Icon(Icons.Rounded.Close, contentDescription = null, tint = scheme.onSurfaceVariant, modifier = Modifier.size(18.dp))
         }
     }

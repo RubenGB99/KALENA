@@ -17,8 +17,11 @@ open class SearchShots : MaterialShots() {
         assumeTrue(System.getProperty("shots") != null)
         runBlocking {
             container.recentSearches.clear()
-            listOf("artist" to "Imagine Dragons", "album" to "Romance", "song" to "Shameless", "artist" to "Aitana").forEachIndexed { i, (k, t) ->
-                container.recentSearches.add(RecentSearches.Item(k, "r$i", t))
+            // 3.8.5: with their pictures, as the app keeps them.
+            fakeServerCovers()
+            listOf(Triple("artist", "Imagine Dragons", 280f), Triple("album", "Romance", 350f), Triple("song", "Shameless", 200f), Triple("artist", "Aitana", 30f)).forEachIndexed { i, (k, t, h) ->
+                val a = art("rec$i", h)
+                container.recentSearches.add(RecentSearches.Item(k, "r$i", t, a.itemId, a.tag))
             }
             listOf("Believer" to "Imagine Dragons", "Flowers" to "Miley Cyrus", "Levitating" to "Dua Lipa").forEach { (t, a) ->
                 container.identifyHistory.add(RecognizedSong(t, a), null)
