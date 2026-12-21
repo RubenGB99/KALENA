@@ -673,7 +673,7 @@ fun MaterialLibraryScreen(
                             onLong = if (canDrag && isList) null else ({ menu = true }),
                             onMore = { menu = true },
                             more = false,
-                            tint = if (p.playlist == null) FAVORITES_TINT else rememberCardTint(p.playlist.artwork, p.playlist.localCoverPath, 0.70f),
+                            tint = if (p.playlist == null) MaterialTheme.colorScheme.surfaceContainerHigh else rememberCardTint(p.playlist.artwork, p.playlist.localCoverPath, 0.70f),
                         ) {
                             MaterialMenu(menu, { menu = false }, look = MenuLook.GROUPED, entries = listOfNotNull(
                                 MenuEntry(if (pinned) "keep_off" else "push_pin", if (pinned) "Desfijar" else "Fijar arriba") { togglePin(pinOf("playlist", p.id, p.name, p.playlist?.artwork, p.playlist?.localCoverPath)) },
@@ -1104,7 +1104,6 @@ private fun PinTile(p: LibraryPins.Pin, pop: Boolean, onOpen: () -> Unit, onLong
 }
 
 /** «Favoritas»' card colour (its cover's purple, made deep as [rememberCardTint]'s). */
-private val FAVORITES_TINT by lazy { stageTone(Color(0xFF9B1FD0), 0.42f) }
 
 /** «Favoritas»' cover: the prototype's purple-to-pink square with a white heart. */
 @Composable

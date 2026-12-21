@@ -1,5 +1,8 @@
 package com.rubengb.kalena.ui.settings
 
+import com.rubengb.kalena.ui.material.chosen
+import com.rubengb.kalena.ui.material.onChosen
+
 import com.rubengb.kalena.ui.material.squeeze
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.background
@@ -231,8 +234,8 @@ internal fun MaterialApplePhotosBody(
                 val source = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
                 val press = com.rubengb.kalena.ui.material.pressAmount(source)
                 val shape = com.rubengb.kalena.ui.material.groupedShape(i == 0, i == options.lastIndex, press)
-                val bg by androidx.compose.animation.animateColorAsState(if (on) scheme.secondaryContainer else scheme.surfaceContainerHighest, com.rubengb.kalena.ui.theme.Expressive.effects(), label = "who")
-                val fg = if (on) scheme.onSecondaryContainer else scheme.onSurface
+                val bg by androidx.compose.animation.animateColorAsState(if (on) scheme.chosen else scheme.surfaceContainerHighest, com.rubengb.kalena.ui.theme.Expressive.effects(), label = "who")
+                val fg = if (on) scheme.onChosen else scheme.onSurface
                 Row(
                     Modifier.fillMaxWidth().heightIn(min = 64.dp).squeeze(press, 0.98f)
                         .clip(shape).background(bg)
@@ -292,13 +295,13 @@ internal fun MaterialApplePhotosBody(
                         Row(
                             Modifier.fillMaxWidth().heightIn(min = 52.dp)
                                 .clip(androidx.compose.foundation.shape.RoundedCornerShape(16.dp))
-                                .background(if (on) scheme.secondaryContainer else androidx.compose.ui.graphics.Color.Transparent)
+                                .background(if (on) scheme.chosen else androidx.compose.ui.graphics.Color.Transparent)
                                 .toggleable(value = on, role = Role.Checkbox) { onArtist(a.id) }
                                 .padding(horizontal = 12.dp),
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
-                            Text(a.name, color = if (on) scheme.onSecondaryContainer else scheme.onSurface, maxLines = 1, modifier = Modifier.weight(1f))
-                            com.rubengb.kalena.ui.material.PopSymbol(if (on) "check_circle" else "add_circle_outline", tint = if (on) scheme.onSecondaryContainer else scheme.onSurfaceVariant)
+                            Text(a.name, color = if (on) scheme.onChosen else scheme.onSurface, maxLines = 1, modifier = Modifier.weight(1f))
+                            com.rubengb.kalena.ui.material.PopSymbol(if (on) "check_circle" else "add_circle_outline", tint = if (on) scheme.onChosen else scheme.onSurfaceVariant)
                         }
                     }
                 }

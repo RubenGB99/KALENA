@@ -54,9 +54,10 @@ private val DISPLAY_FROM = 20.sp
 @Composable
 @ReadOnlyComposable
 fun lyricsStyle(style: TextStyle, secondary: Boolean = false): TextStyle =
-    // Style Material (prototype): Google Sans Flex, 750 for the lines, 600 for what goes under them.
+    // Style Material: its own typeface (Kalena's since 3.9.0, Rubén: «las letras de las canciones también
+    // con la nueva fuente»), 750 for the lines, 600 for what goes under them.
     if (LocalVisualPrefs.current.material) style.copy(
-        fontFamily = com.rubengb.kalena.ui.material.GoogleSansFlex,
+        fontFamily = com.rubengb.kalena.ui.material.LocalMaterialFamily.current,
         fontWeight = if (secondary) FontWeight(600) else FontWeight(750),
         letterSpacing = (-0.3).sp,
         fontSynthesis = FontSynthesis.None,

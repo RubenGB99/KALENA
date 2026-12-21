@@ -39,7 +39,7 @@ val GoogleSansFlex = FontFamily(
  * Kalena's own typeface (3.9.0, Rubén, 21-dic: of four characters seen in the real app he chose «las
  * portadas mandan», with calm colours and a touch of the cover; then «letra nueva en todo»): Bricolage
  * Grotesque (OFL, docs/licencias) for every text, each weight its own file. Material's default;
- * another typeface can still be chosen in Ajustes → Diseño. The lyrics keep their own (Ajustes → Letras).
+ * another typeface can still be chosen in Ajustes → Diseño. The songs' lyrics in Material take it too.
  */
 val KalenaFamily = FontFamily(
     Font(R.font.bricolage_grotesque_regular, FontWeight(400)),

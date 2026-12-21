@@ -1,5 +1,8 @@
 package com.rubengb.kalena.ui.settings
 
+import com.rubengb.kalena.ui.material.chosen
+import com.rubengb.kalena.ui.material.onChosen
+
 import androidx.compose.animation.togetherWith
 import com.rubengb.kalena.ui.material.riseIn
 import com.rubengb.kalena.ui.material.squeeze
@@ -179,8 +182,8 @@ private fun MaterialReadyDialog(
                             val source = androidx.compose.runtime.remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
                             val press = com.rubengb.kalena.ui.material.pressAmount(source)
                             val shape = com.rubengb.kalena.ui.material.groupedShape(k == 0, k == ready.candidates.lastIndex, press)
-                            val bg by androidx.compose.animation.animateColorAsState(if (keep) scheme.secondaryContainer else scheme.surfaceContainerHighest, com.rubengb.kalena.ui.theme.Expressive.effects(), label = "whole")
-                            val fg = if (keep) scheme.onSecondaryContainer else scheme.onSurface
+                            val bg by androidx.compose.animation.animateColorAsState(if (keep) scheme.chosen else scheme.surfaceContainerHighest, com.rubengb.kalena.ui.theme.Expressive.effects(), label = "whole")
+                            val fg = if (keep) scheme.onChosen else scheme.onSurface
                             Row(
                                 Modifier.riseIn(k, seen, c.id).fillMaxWidth().squeeze(press, 0.98f).clip(shape).background(bg)
                                     .toggleable(value = keep, interactionSource = source, indication = androidx.compose.material3.ripple(), role = Role.Checkbox) { if (keep) whole.remove(c.name) else whole.add(c.name) }

@@ -94,7 +94,7 @@ private fun MaterialSongContent(
     // The new Material (16-nov): the song's page over its cover's colours, as its album's and the
     // player (until they are known, what plays; then they fade in, MaterialCoverStage).
     Box(Modifier.fillMaxSize()) {
-    MaterialCoverStage(rememberCoverLights((shown ?: state.data)?.song?.artwork), height = 640.dp)
+    // (3.9.0: no cover's lights behind the page any more, see MaterialAura.)
     Column(Modifier.fillMaxSize().statusBarsPadding()) {
         MaterialPageBar("Canción", navigator::back)
         val detail = shown ?: state.data

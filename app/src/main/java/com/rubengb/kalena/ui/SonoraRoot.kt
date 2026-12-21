@@ -103,7 +103,8 @@ fun SonoraRoot(
         // with no picture of their own keep the palette's colour (Kalena's for «Según la portada»);
         // the player takes what plays (playingScheme, see WithoutBlack) and pages their own cover.
         val fixed = when {
-            wallpaper -> remember(context, materialDark) { if (materialDark) androidx.compose.material3.dynamicDarkColorScheme(context) else androidx.compose.material3.dynamicLightColorScheme(context) }
+            // (3.9.0: Kalena's calm greys round the wallpaper's colours too.)
+            wallpaper -> remember(context, materialDark) { com.rubengb.kalena.ui.material.CoverScheme.calm(if (materialDark) androidx.compose.material3.dynamicDarkColorScheme(context) else androidx.compose.material3.dynamicLightColorScheme(context), materialDark) }
             else -> {
                 // Rubén, 17-dic: «el cian no puede ser el color cuando no suena nada, quiero que sea verde
                 // oscurillo» → «Verde musgo»: with «Según la portada» and nothing playing, moss green.

@@ -32,6 +32,9 @@ open class SettingsShots : MaterialShots() {
 
     @Test fun lyrics() = render("settings_lyrics", "LYRICS")
 
+    /** 3.9.0: the longest title («Descargas y espacio») in Kalena's bigger titles. */
+    @Test fun downloads() = render("settings_downloads", "CACHE")
+
     @Test fun styleSheet() {
         assumeTrue(System.getProperty("shots") != null)
         compose.mainClock.autoAdvance = false

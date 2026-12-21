@@ -189,7 +189,9 @@ fun MaterialPlayerOverlay(
     // the whole screen (Rubén's video of 13-nov, 01:43: «esa ventana más clara porque sale?»).
     // The mini-player in the song's colours again (Rubén, 15-dic, PlayingColours): the box starts in them.
     val miniColour = androidx.compose.material3.MaterialTheme.colorScheme.surfaceContainerHighest
-    val playerTop = androidx.compose.material3.MaterialTheme.colorScheme.surfaceContainerHigh
+    // (3.9.0: the player's page is one calm surface, no gradient: a lighter top showed as a box while
+    // the tablet's player went to the whole screen.)
+    val playerTop = androidx.compose.material3.MaterialTheme.colorScheme.surface
     val playerBottom = androidx.compose.material3.MaterialTheme.colorScheme.surface
     // How far the finger travels for the whole way: from the mini-player's cover to the big one's.
     LaunchedEffect(artPanel, artFull, morph.miniArt, origin, size) {
@@ -510,9 +512,7 @@ fun MaterialPlayerScreen(
             .background(scheme.surface)
             .then(dragClose),
     ) {
-        // The new Material (Rubén, 16-nov: «con más color»): the cover's own lights behind the
-        // player, the three of its picture (they move to the next song's with the scheme).
-        MaterialCoverStage(rememberCoverLights(song.artwork))
+        // (3.9.0: no cover's lights behind the player any more, see MaterialAura.)
         Column(Modifier.fillMaxSize().then(if (edgeInsets) Modifier.statusBarsPadding().navigationBarsPadding() else Modifier).padding(top = 8.dp, bottom = 16.dp)) {
             // The bar.
             Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {

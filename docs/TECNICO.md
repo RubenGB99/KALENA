@@ -321,6 +321,33 @@ ver la lista de comprobación manual más abajo.
 - Reproductor, controles y letras: campos de `AppSettings` leídos por `FullPlayer`, `PlayerControls`
   y `LyricsView`. Tema «Negro» (AMOLED) y color dinámico (Material You, Android 12+).; cabecera de artista (`HeroPhoto`): en móvil la cabecera toma la forma de la foto (`aspectRatio(shape.coerceIn(1/1,24, 1))`, la forma se lee al cargarla y hasta entonces se supone cuadrada), así la foto la llena entera y sin nada añadido; en tablet, si la foto mide menos de `WIDE_FIT_BELOW` 1,5 de ancho/alto (leído con `onPicture` de `Artwork` o `onSuccess` de Coil; hasta que carga se supone 16:9 para la ancha de Apple o el fondo de Jellyfin y 1 para la foto), se dibuja entera a todo el alto de la franja (`fillMaxHeight` + `aspectRatio`) con los lados fundidos (máscara `DstIn` en capa `Offscreen`), y a los lados `EdgeSides`: la foto leída a 200 px (`EDGE_SOURCE_PX`), y por cada fila el color medio de su 3 % exterior de cada lado (`EDGE_COLUMN`), promediado con 10 filas arriba y abajo (`EDGE_SMOOTH`; `edgeColours`, probado en `EdgeColoursTest`), pintado en rectángulos hasta el borde de la pantalla y bajo el borde fundido de la foto (`SIDE_FADE` 0,08 con curva de salida rápida); las anchas se recortan como antes (`WIDE_KEEP_TOP`); el degradado (`drawHeroFade`, en la capa propia de la cabecera): desde `SHADOW_FROM` 0,4 el color de la página con `BlendMode.Luminosity` (la foto baja a su luminosidad sin perder tono ni saturación) y desde `TINT_FROM` 0,75 el color de la página normal, ambos con smoothstep de `FADE_STEPS` 10 paradas (`smoothFrom`); sin `Luminosity` (antes de Android 10) solo el color de la página desde `FADE_FROM` 0,5
 
+## 3.9.0 — La marca de Kalena en Material (21-dic)
+Rubén, 21-dic: «cambiar el diseño de las pantallas principales de Material y hacer rebranding más personalizado y
+que pegue bien entre móvil, tablet y Windows». Primer paso, la identidad; luego, pantalla a pantalla. Se le
+enseñaron, con capturas de la app de verdad (rama `leo/marca-propuesta`, portadas reales), cuatro caracteres
+(«Las portadas mandan», «Vivo y con color», «Oscuro y premium», «Minimalista»); eligió el 1 «pero de otra forma… me
+cansa tanto color por todos lados», y de dos versiones calmadas, la 6 («con un toque»); después, «letra nueva en todo».
+- **Letra:** `KalenaFamily` (`MaterialTheme.kt`) = Bricolage Grotesque (OFL, `docs/licencias/BricolageGrotesque-OFL.txt`,
+  `res/font/bricolage_grotesque_*.ttf`, latin, de @fontsource convertida a TTF) en todos los grosores; predeterminada
+  de Material (`materialFont == null`; en Ajustes → Diseño se llama «Kalena»; Google Sans Flex ya no se elige). Los
+  títulos (`displaySmall`, `headlineMedium/Small`, `titleLarge`, `MaterialTitles.screen`) un 30 % más grandes y
+  −0,03 em (`kalenaTitle`, solo con la letra de Kalena). Las letras de las canciones de Material también (Rubén, «las
+  letras de las canciones también con la nueva fuente»: `MaterialLyricsCard`, `LyricsLines`, `lyricsStyle` con
+  `LocalMaterialFamily`); Galaxy sigue con las suyas.
+- **Colores tranquilos:** `CoverScheme.calm()` sobre todo esquema de Material (`colorScheme`, también la paleta
+  «Fondo de pantalla»): superficies, líneas y secundarios en grises neutros (claro y oscuro); `primary`/`tertiary` y
+  sus contenedores siguen de la portada o la paleta. Lo elegido (pestaña de la barra, interruptores de la cola, modos
+  de playlist, colaboraciones, fotos de Apple) se marca con `ColorScheme.chosen`/`onChosen` = `primaryContainer` en
+  Material (revisión: gris sobre gris no se veía); `secondaryContainer` sigue gris (el botón «Aleatorio», como en la
+  captura que eligió Rubén; ponerlo de color hacía cambiar su tono al abrir una página). `outline` (tercer color de texto) a 4,5 : 1. Sin luz:
+  `MaterialAura` y `MaterialCoverStage` vacías (y quitadas del reproductor, la canción y la página de colección);
+  `rememberCardTint` gris salvo `vivid` (Coche); mezclas y «Favoritas» en gris; el artista con la página en gris y los
+  botones del color de su logo (`ArtistColours`). La caja del reproductor, lisa (`playerTop` = `surface`: con el
+  degradado, al pasar del panel a pantalla completa en la tablet asomaba una ventana más clara; la auditoría lo vio
+  ahora que el fondo es gris y se puede medir).
+- Galaxy, Coche, el reloj (usa `primary`, que no cambia), el widget y Windows no cambian.
+- Pruebas: `CoverSchemeTest` (superficies grises, el resto como antes); suite entera y auditorías de animación.
+
 ## 3.8.17 — Sin «Negro (AMOLED)» en Material (21-dic)
 Rubén, 21-dic, al empezar el cambio de marca de Material: «el modo amoled quítalo». En Material, Ajustes → Tema ofrece
 Según el sistema / Oscuro / Claro; un `ThemeMode.BLACK` guardado se lee y se muestra como «Oscuro»

@@ -7,6 +7,11 @@ versión y lo que cambia, sin detalles técnicos.
 
 ## Versiones nuevas
 
+### 3.9.0 — La marca de Kalena en Material (21-dic)
+- **Material (aspecto; Galaxy no cambia):** letra nueva en toda la app (Bricolage Grotesque) con títulos más grandes;
+  colores tranquilos: fondos, tarjetas y mezclas en grises y el color solo en las portadas y en lo importante (botón de
+  reproducir, lo elegido). Sin la luz de color detrás de las pantallas. Lo eligió Rubén entre varias propuestas.
+
 ### 3.8.17 — Material sin tema negro (21-dic)
 - **Material:** se quita el tema «Negro (AMOLED)» (lo pidió Rubén); quien lo tuviera pasa a «Oscuro». **Galaxy no cambia:**
   conserva su tema negro.

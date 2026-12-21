@@ -1,5 +1,8 @@
 package com.rubengb.kalena.ui.navigation
 
+import com.rubengb.kalena.ui.material.chosen
+import com.rubengb.kalena.ui.material.onChosen
+
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.CubicBezierEasing
@@ -63,7 +66,7 @@ internal fun MaterialTabItem(item: TopLevel, selected: Boolean, navigator: AppNa
     val scheme = MaterialTheme.colorScheme
     val grow by animateFloatAsState(if (selected) 1f else if (item.isProfile) 0.4f else 0f, com.rubengb.kalena.ui.theme.Expressive.spatial(), label = "pillGrow")
     val shown by animateFloatAsState(if (selected) 1f else 0f, com.rubengb.kalena.ui.theme.Expressive.effects(), label = "pillShown")
-    val tint by animateColorAsState(if (selected) scheme.onSecondaryContainer else scheme.onSurfaceVariant, com.rubengb.kalena.ui.theme.Expressive.effects(), label = "tabTint")
+    val tint by animateColorAsState(if (selected) scheme.onChosen else scheme.onSurfaceVariant, com.rubengb.kalena.ui.theme.Expressive.effects(), label = "tabTint")
     val f = fold().coerceIn(0f, 1f)
     Column(
         modifier
@@ -77,7 +80,7 @@ internal fun MaterialTabItem(item: TopLevel, selected: Boolean, navigator: AppNa
         // the look as it was): the icons as big as Galaxy's (30, the photo 40), the pill with them.
         if (item.isProfile) {
             Box(Modifier.size(48.dp), contentAlignment = Alignment.Center) {
-                Box(Modifier.fillMaxSize().graphicsLayer { scaleX = grow; scaleY = grow; alpha = shown }.clip(CircleShape).background(scheme.secondaryContainer))
+                Box(Modifier.fillMaxSize().graphicsLayer { scaleX = grow; scaleY = grow; alpha = shown }.clip(CircleShape).background(scheme.chosen))
                 com.rubengb.kalena.ui.profile.UserAvatar(size = 40.dp, decorative = true)
             }
         } else {
@@ -85,7 +88,7 @@ internal fun MaterialTabItem(item: TopLevel, selected: Boolean, navigator: AppNa
             val h = if (selected) lerpDp(40.dp, 48.dp, f) else 40.dp
             val r = lerpDp(20.dp, 24.dp, f)
             Box(Modifier.width(w).height(h), contentAlignment = Alignment.Center) {
-                Box(Modifier.fillMaxSize().graphicsLayer { scaleX = grow; alpha = shown }.clip(RoundedCornerShape(r)).background(scheme.secondaryContainer))
+                Box(Modifier.fillMaxSize().graphicsLayer { scaleX = grow; alpha = shown }.clip(RoundedCornerShape(r)).background(scheme.chosen))
                 // Material Symbols, as the prototype: outlined, the chosen one filled at weight 500.
                 val sym = materialSymbolOf(item)
                 if (sym != null) com.rubengb.kalena.ui.material.MSym(sym, size = 30.dp, fill = selected, weight = if (selected) 500 else 400, tint = tint)

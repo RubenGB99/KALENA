@@ -108,7 +108,8 @@ fun MaterialLyricsCard(song: Song, onOpen: () -> Unit, modifier: Modifier = Modi
     // Galaxy's colours through the same names (the rest of the card reads `scheme`).
     // The new Material (16-nov): over the cover's colour, a veil of it (light through), not a dark slab.
     val scheme = if (look == null) m3.copy(surfaceContainer = if (LocalMaterialDark.current) Color.White.copy(alpha = 0.10f) else Color.Black.copy(alpha = 0.05f)) else m3.copy(onSurface = look.fg, onSurfaceVariant = look.fgVariant, surfaceContainer = look.background)
-    val family = if (look == null) GoogleSansFlex else look.family ?: androidx.compose.ui.text.font.FontFamily.Default
+    // 3.9.0 (Rubén, 21-dic: «las letras de las canciones también con la nueva fuente»): Material's own.
+    val family = if (look == null) materialFamily else look.family ?: androidx.compose.ui.text.font.FontFamily.Default
     val container = LocalAppContainer.current
     val lyrics = rememberLyricsState(song)
     val found = (lyrics.result as? LyricsResult.Found)?.lyrics?.takeIf { l -> l.lines.any { com.rubengb.kalena.domain.model.Lyrics.hasWords(it.text) } }
@@ -791,7 +792,7 @@ private fun LyricsLines(lyrics: com.rubengb.kalena.domain.model.Lyrics?, transla
                             translationY = if (c == 0L) 0f else cascade.offset(rank.getOrElse(i) { i }, c)
                         },
                 ) {
-                    val lineStyle = TextStyle(fontFamily = GoogleSansFlex, fontWeight = FontWeight(750), fontSize = 30.sp, lineHeight = 38.sp, letterSpacing = (-0.3).sp, textAlign = align)
+                    val lineStyle = TextStyle(fontFamily = materialFamily, fontWeight = FontWeight(750), fontSize = 30.sp, lineHeight = 38.sp, letterSpacing = (-0.3).sp, textAlign = align)
                     // Timed by words or syllables: the line being sung fills word by word (no glow).
                     // Galaxy: the whole line, as Spotify (Jorge, 10/11-nov), also in the full lyrics.
                     val words = if (prefs.lyricsKaraoke && sungNow && lyrics?.sync == LyricsSync.WORD && !com.rubengb.kalena.ui.theme.Sonora.visual.galaxy) remember(lyrics, i) { lyrics.karaokeWords(i) } else emptyList()
@@ -826,7 +827,7 @@ private fun LyricsLines(lyrics: com.rubengb.kalena.domain.model.Lyrics?, transla
                         exit = androidx.compose.animation.shrinkVertically(com.rubengb.kalena.ui.theme.Expressive.size()) + androidx.compose.animation.fadeOut(com.rubengb.kalena.ui.theme.Expressive.fastEffects()),
                         label = "coros",
                     ) {
-                        val backStyle = TextStyle(fontFamily = GoogleSansFlex, fontWeight = FontWeight(650), fontSize = 30.sp * BACK_SIZE, lineHeight = 30.sp * BACK_SIZE * 1.3f, textAlign = align)
+                        val backStyle = TextStyle(fontFamily = materialFamily, fontWeight = FontWeight(650), fontSize = 30.sp * BACK_SIZE, lineHeight = 30.sp * BACK_SIZE * 1.3f, textAlign = align)
                         val (backText, backCues) = remember(back.text, backWords) { com.rubengb.kalena.domain.model.Lyrics.unwrapBackground(back.text, backWords) }
                         if (backCues.isNotEmpty() && !com.rubengb.kalena.ui.theme.Sonora.visual.galaxy) com.rubengb.kalena.ui.player.KaraokeText(
                             text = backText,
@@ -847,7 +848,7 @@ private fun LyricsLines(lyrics: com.rubengb.kalena.domain.model.Lyrics?, transla
                         val wait = tr == null || tr == "…"
                         if (line.text.isNotBlank()) Text(
                             if (wait) "…" else tr.orEmpty(),
-                            style = TextStyle(fontFamily = GoogleSansFlex, fontWeight = FontWeight(500), fontSize = 18.sp, lineHeight = 24.sp, textAlign = align),
+                            style = TextStyle(fontFamily = materialFamily, fontWeight = FontWeight(500), fontSize = 18.sp, lineHeight = 24.sp, textAlign = align),
                             color = Color.White.copy(alpha = if (wait) waitAlpha else 0.75f),
                             modifier = Modifier.padding(top = 2.dp),
                         )

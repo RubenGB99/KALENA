@@ -281,21 +281,7 @@ fun MaterialCollectionPage(
     androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxSize().background(scheme.surface)) {
         val rowSide = if (tablet) ((maxWidth - 720.dp) / 2).coerceAtLeast(0.dp) else 0.dp
         val split = collectionSplit(tablet, maxWidth, maxHeight)
-        // The new Material (Rubén, 16-nov: «con más color»): the cover's lights behind its page,
-        // going up with the header (read while drawing; two panes: standing still).
-        MaterialCoverStage(
-            rememberCoverLights(cover, localCover),
-            // Up with the header and gone with it (the review of 16-nov: once the header left the
-            // list it jumped 2000 px with part of it still in sight).
-            Modifier.graphicsLayer {
-                if (!split) {
-                    val scrolled = list.headerScroll(heroPx)
-                    translationY = -scrolled.coerceAtMost(heroPx)
-                    alpha = 1f - clamp01(scrolled / range())
-                }
-            },
-            height = 720.dp,
-        )
+        // (3.9.0: no cover's lights behind the page any more, see MaterialAura.)
         if (split) {
             CollectionSplit(
                 title, who, meta, cover, localCover, songs, onBack, onPlay, onShuffle, onWho, menu, contentPadding,
