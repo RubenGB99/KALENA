@@ -278,7 +278,14 @@ fun MaterialLyricsCard(song: Song, onOpen: () -> Unit, modifier: Modifier = Modi
                         val to = targetState.second
                         // Into a pause: the line coming (under the sung one) goes up to the top, as a scroll.
                         val toLine = if (to < 0) -1 - to else to
-                        val next = from >= 0 && toLine > from && (from + 1 until toLine).all { !com.rubengb.kalena.domain.model.Lyrics.hasWords(l.lines.getOrNull(it)?.text.orEmpty()) }
+                        // (3.8.6: also lines that started with the new one, within a frame — a duet's two
+                        // voices —, skipped by the card: a slide up, not a seek's fade.)
+                        val toStart = l.lines.getOrNull(toLine)?.startMs
+                        val next = from >= 0 && toLine > from && (from + 1 until toLine).all { k ->
+                            val ln = l.lines.getOrNull(k)
+                            !com.rubengb.kalena.domain.model.Lyrics.hasWords(ln?.text.orEmpty()) ||
+                                (toStart != null && ln?.startMs != null && ln.startMs >= toStart - 50)
+                        }
                         // Out of a pause into the line that was waiting (same place): a cross-fade where
                         // it is, never empty in between (the review of 11-dic).
                         val endOfPause = from < 0 && to == -1 - from

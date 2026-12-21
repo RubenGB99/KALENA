@@ -329,6 +329,8 @@ raro de cojones». Eligió, viendo el vídeo de la prueba con el código real, l
   cualquier cambio de frase. Nada cambia en la letra completa (`MaterialLyricsFull`), que sigue con las dos a la
   vez, ni en la barra de Galaxy.
 - `LyricsMotionShots.heldPastAnEndedLineCard`: `KALENA_CARD_STEP` (ms) para grabarla como vídeo.
+- El código de dos frases en la tarjeta (`twoLift`, papel 3) se queda pero ya no se usa. Revisión independiente:
+  dos frases que empiezan a la vez (dúos) ya no hacen el fundido de un salto: la tarjeta sube a la nueva.
 
 ## 3.8.5 — Repaso de Material, parte 1: reproductor de tablet e Inicio (17-dic)
 Repaso pedido por Rubén («yo no lo veo por terminado»); propuestas 1, 2 y 3 aprobadas con un «Si». Incluye la 3.8.1 (abajo).
