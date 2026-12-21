@@ -93,7 +93,12 @@ data class VisualPrefs(
     val galaxy: Boolean = false,
     /** Style Material (3.0.0): Material 3 Expressive with the playing cover's colours (Móvil and Tablet). */
     val material: Boolean = false,
-)
+    /** Coche (it keeps its look in every style): what Galaxy takes from Material (21-dic) stays out of it. */
+    val car: Boolean = false,
+) {
+    /** Galaxy, not in the car: where what Galaxy takes from Material on 21-dic (Jorge) applies. */
+    val galaxyNew: Boolean get() = galaxy && !car
+}
 
 val LocalSonoraColors = staticCompositionLocalOf { DarkSonoraColors }
 val LocalVisualPrefs = compositionLocalOf { VisualPrefs() }

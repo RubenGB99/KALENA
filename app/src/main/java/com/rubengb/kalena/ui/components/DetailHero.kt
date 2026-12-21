@@ -377,7 +377,7 @@ private fun ColumnScope.HeroTexts(
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier.align(horizontal).semantics { heading() },
             // Galaxy (Jorge, 21-dic, as Material's artist name): a long title gets smaller until it fits, not «…».
-            autoSize = if (Sonora.visual.galaxy) androidx.compose.foundation.text.TextAutoSize.StepBased(
+            autoSize = if (Sonora.visual.galaxyNew) androidx.compose.foundation.text.TextAutoSize.StepBased(
                 minFontSize = 16.sp, maxFontSize = MaterialTheme.typography.headlineMedium.fontSize, stepSize = 0.5.sp,
             ) else null,
         )

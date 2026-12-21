@@ -221,7 +221,7 @@ fun QueuePanel(
             if (next.isEmpty() && auto.isEmpty()) {
                 item(key = "n:empty") {
                     // Galaxy (Jorge, 21-dic): the empty queue as Material's, a picture, a title and what to do.
-                    if (com.rubengb.kalena.ui.theme.Sonora.visual.galaxy) com.rubengb.kalena.ui.components.MessageState(
+                    if (com.rubengb.kalena.ui.theme.Sonora.visual.galaxyNew) com.rubengb.kalena.ui.components.MessageState(
                         androidx.compose.material.icons.Icons.AutoMirrored.Rounded.QueueMusic,
                         "No hay más canciones en la cola", "Añade canciones desde su menú ⋮.", null, null,
                         Modifier.fillMaxWidth(), onGlass = true,

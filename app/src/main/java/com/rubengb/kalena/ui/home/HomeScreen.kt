@@ -269,7 +269,7 @@ private fun androidx.compose.foundation.lazy.LazyListScope.homeSection(
                     // Galaxy's tablet (Jorge, 21-dic, as Material's of 3.8.5): three wide mixes across the row
                     // when each still has 380 dp, else two; decided on the width the window will settle at
                     // (the player's panel may be opening), so the row never jumps halfway.
-                    if (columns > 2 && com.rubengb.kalena.ui.theme.Sonora.visual.galaxy) androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxWidth()) {
+                    if (columns > 2 && com.rubengb.kalena.ui.theme.Sonora.visual.galaxyNew) androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxWidth()) {
                         val gap = 14.dp
                         val settled = maxWidth + LocalWidthToCome.current
                         val across = if ((settled - 40.dp - gap * 2) / 3 >= 380.dp) 3 else 2

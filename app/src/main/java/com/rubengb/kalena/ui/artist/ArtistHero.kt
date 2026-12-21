@@ -618,7 +618,7 @@ private fun ArtistName(artist: Artist, look: ArtistLook?) {
             textAlign = TextAlign.Center,
             modifier = Modifier.semantics { heading() },
             // Galaxy (Jorge, 21-dic, as Material's of 3.6.95): a long name gets smaller until it fits, not «…».
-            autoSize = if (com.rubengb.kalena.ui.theme.Sonora.visual.galaxy) androidx.compose.foundation.text.TextAutoSize.StepBased(
+            autoSize = if (com.rubengb.kalena.ui.theme.Sonora.visual.galaxyNew) androidx.compose.foundation.text.TextAutoSize.StepBased(
                 minFontSize = 18.sp, maxFontSize = style.fontSize, stepSize = 0.5.sp,
             ) else null,
         )

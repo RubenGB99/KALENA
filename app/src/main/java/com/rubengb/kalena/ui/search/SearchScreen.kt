@@ -174,7 +174,7 @@ fun SearchScreen(contentPadding: PaddingValues) {
     // Galaxy's tablet (Jorge, 21-dic, as Material's of 3.8.5): Buscar in a centred column as wide as a
     // 720 dp bar (with its 20 dp sides), not from edge to edge.
     Box(Modifier.fillMaxSize(), contentAlignment = androidx.compose.ui.Alignment.TopCenter) {
-    Column(if (tablet && Sonora.visual.galaxy) Modifier.fillMaxHeight().widthIn(max = GALAXY_SEARCH_W).fillMaxWidth() else Modifier.fillMaxSize()) {
+    Column(if (tablet && Sonora.visual.galaxyNew) Modifier.fillMaxHeight().widthIn(max = GALAXY_SEARCH_W).fillMaxWidth() else Modifier.fillMaxSize()) {
         Column(Modifier.statusBarsPadding().padding(top = 8.dp)) {
             val identifyHere = container.settings.settings.collectAsStateWithLifecycle().value.identifyInSearch ?: Sonora.visual.material
             // Title ⇄ bar (Jorge, 9-dic, «Blur Focus»): while searching the title goes, blurring, and

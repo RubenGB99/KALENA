@@ -271,13 +271,23 @@ private fun SyncedLyrics(
     // Entry the view follows: the pause playing, or the first line still being sung. Half a second
     // ahead, as Apple Music and Material's (3.7.5; Jorge, 21-dic, «letra como Apple Music»): the view
     // is already there when the line starts; the lines light at their real time.
-    val followed by remember(lyrics, highlight) {
+    // Galaxy only, not in the car; in a pause the view stays on its «•••» to its end (no early jump past
+    // them, review of 21-dic). The where-to (an index) is worked out apart, so the list's entries are
+    // searched only when it changes, not on every frame.
+    val lead = Sonora.visual.galaxyNew
+    val aheadLine by remember(lyrics, highlight, lead) {
         derivedStateOf {
+            if (!lead || activeGap != null) return@derivedStateOf null
             val ahead = position + SCROLL_LEAD_MS
-            val gapA = Lyrics.gapAt(gaps, ahead)
+            if (Lyrics.gapAt(gaps, ahead) != null) return@derivedStateOf null
             val activeA = lyrics.activeLineIndex(ahead)
-            val litA = if (highlight && gapA == null) Lyrics.heldFrom(ends, activeA, ahead) else activeA
-            gapA?.let { g -> entries.indexOfFirst { it is LyricEntry.Pause && it.gap == g } }
+            if (highlight) Lyrics.heldFrom(ends, activeA, ahead) else activeA
+        }
+    }
+    val followed by remember(lyrics) {
+        derivedStateOf {
+            val litA = aheadLine ?: firstLit
+            activeGap?.let { g -> entries.indexOfFirst { it is LyricEntry.Pause && it.gap == g } }
                 ?: entries.indexOfLast { it is LyricEntry.Line && it.index <= litA }
         }
     }
@@ -410,6 +420,8 @@ private fun SyncedLyrics(
                         line = line,
                         isActive = isActive,
                         depth = depth,
+                        // In a pause, the line coming stays sharp (as Material's, review of 21-dic).
+                        blurDepth = if (inPause && index > activeIndex && activeIndex >= 0 && rank[index] - rank[activeIndex] == 1) 0 else depth,
                         karaokeWords = if (karaoke && isActive) remember(lyrics, index) { lyrics.karaokeWords(index) } else null,
                         backgroundWords = if (karaoke && isActive) remember(lyrics, index) { lyrics.backgroundWords(index) } else null,
                         wordSync = lyrics.sync == LyricsSync.WORD,
@@ -504,6 +516,8 @@ private fun SyncedLine(
     line: LyricLine,
     isActive: Boolean,
     depth: Int,
+    /** How far it is for the blur (the line coming in a pause is sharp). */
+    blurDepth: Int = depth,
     karaokeWords: List<com.rubengb.kalena.domain.model.KaraokeWord>?,
     backgroundWords: List<com.rubengb.kalena.domain.model.KaraokeWord>?,
     wordSync: Boolean,
@@ -529,9 +543,9 @@ private fun SyncedLine(
     // Galaxy (Jorge, 21-dic, «letra como Apple Music»): the lines not being sung a little blurred, more
     // the further away, as Material's (3.7.5, measured on Rubén's iPhone video); sharp while you move the
     // lyrics by hand (depth 0 then). Android 12 and up.
-    val blurOn = Sonora.visual.galaxy && !uniform
+    val blurOn = Sonora.visual.galaxyNew && !uniform
     val blur by animateFloatAsState(
-        if (!blurOn) 0f else when (depth) { 0 -> 0f; 1 -> 3f; 2 -> 4.75f; 3 -> 6f; else -> 7f },
+        if (!blurOn) 0f else when (blurDepth) { 0 -> 0f; 1 -> 3f; 2 -> 4.75f; 3 -> 6f; else -> 7f },
         tween(if (reduceMotion) 0 else 350), label = "lineBlur",
     )
     val blurred = Modifier.graphicsLayer {
