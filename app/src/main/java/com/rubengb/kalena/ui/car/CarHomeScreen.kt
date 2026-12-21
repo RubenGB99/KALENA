@@ -107,12 +107,15 @@ fun CarHomeScreen(contentPadding: PaddingValues) {
             // name on the cover with the K, an edge of the cover's colour and the songs under it.
             // In rows of [columns] so the page stays a list (the order chosen is kept; moving them
             // by hand is done in the menu's «Orden» or on the phone).
-            else -> items(list.chunked(columns), key = { row -> row.first().id }) { row ->
+            // Fewer playlists than fit across: they share the whole width (Jorge, 21-dic, a photo of the car with
+            // three covers and the right side empty: «que se adapte al ancho»).
+            else -> items(list.chunked(minOf(columns, list.size)), key = { row -> row.first().id }) { row ->
+                val across = minOf(columns, list.size)
                 Row(Modifier.fillMaxWidth().animateItem(), horizontalArrangement = Arrangement.spacedBy(TILE_GAP)) {
                     row.forEach { playlist ->
                         CarPlaylistTile(playlist, Modifier.weight(1f)) { navigator.openPlaylist(playlist.id) }
                     }
-                    repeat(columns - row.size) { Spacer(Modifier.weight(1f)) }
+                    repeat(across - row.size) { Spacer(Modifier.weight(1f)) }
                 }
             }
         }
