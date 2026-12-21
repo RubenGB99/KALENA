@@ -132,7 +132,7 @@ fun SonoraRoot(
     val appScheme = if (material && settings.materialPalette == AccentPalette.ARTWORK) playingScheme else schemeBeforeBlack
     val materialScheme = appScheme
     val materialFamily = remember(settings.materialFont, importedFonts) {
-        settings.materialFont?.let { fontFamilyFor(it, importedFonts) } ?: com.rubengb.kalena.ui.material.GoogleSansFlex
+        settings.materialFont?.let { fontFamilyFor(it, importedFonts) } ?: com.rubengb.kalena.ui.material.KalenaFamily
     }
     SonoraTheme(
         themeMode = settings.theme,

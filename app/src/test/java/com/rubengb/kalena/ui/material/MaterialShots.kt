@@ -133,6 +133,13 @@ abstract class MaterialShots {
     /** A cover drawn here (a diagonal gradient of [hue] with rings), saved as a file the app's Artwork can show. */
     protected fun cover(name: String, hue: Float): String {
         val f = File(out, "covers/$name.png").also { it.parentFile!!.mkdirs() }
+        // Real covers for pictures to show (KALENA_REAL_COVERS, a folder of pictures on this machine,
+        // never in the repository) in place of the drawn ones; only with -Pshots.
+        val pool = System.getProperty("shots")?.let { System.getenv("KALENA_REAL_COVERS") }?.let(::File)?.listFiles()?.filter { it.extension == "png" }?.sortedBy { it.name }
+        if (!pool.isNullOrEmpty()) {
+            pool[Math.floorMod(name.hashCode(), pool.size)].copyTo(f, overwrite = true)
+            return f.absolutePath
+        }
         if (!f.exists()) {
             val b = Bitmap.createBitmap(240, 240, Bitmap.Config.ARGB_8888)
             val c = android.graphics.Canvas(b)

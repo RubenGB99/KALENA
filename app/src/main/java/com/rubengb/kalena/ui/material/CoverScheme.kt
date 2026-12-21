@@ -76,7 +76,35 @@ object CoverScheme {
         else com.materialkolor.scheme.SchemeTonalSpot(Hct.fromInt(seed), isDark = true, contrastLevel = 0.0, specVersion = ColorSpec.SpecVersion.SPEC_2021)
 
     /** The scheme as Compose's [ColorScheme], every role Material 3 components read. */
-    fun colorScheme(seed: Int?, vivid: Boolean = true, dark: Boolean = true, picture: Boolean = false): ColorScheme {
+    fun colorScheme(seed: Int?, vivid: Boolean = true, dark: Boolean = true, picture: Boolean = false): ColorScheme =
+        calm(coverColorScheme(seed, vivid, dark, picture), dark)
+
+    /**
+     * Kalena's calm colours (3.9.0, Rubén, 21-dic: «me cansa tanto color por todos lados»): the
+     * surfaces, cards and lines are neutral greys, so the covers are the colour; only what is chosen
+     * or pressed (the primary and third colours: Reproducir, play, the chosen tab, the bar) keeps the
+     * cover's (or the palette's) touch.
+     */
+    fun calm(m: ColorScheme, dark: Boolean): ColorScheme {
+        fun c(v: Long) = Color(v)
+        return if (!dark) m.copy(
+            background = c(0xFFF7F7F7), surface = c(0xFFF7F7F7), surfaceDim = c(0xFFE3E3E3), surfaceBright = c(0xFFF7F7F7),
+            surfaceContainerLowest = c(0xFFFFFFFF), surfaceContainerLow = c(0xFFF1F1F1), surfaceContainer = c(0xFFECECEC),
+            surfaceContainerHigh = c(0xFFE6E6E6), surfaceContainerHighest = c(0xFFE0E0E0), surfaceVariant = c(0xFFE4E4E4),
+            onSurface = c(0xFF141414), onSurfaceVariant = c(0xFF5E5E5E), outline = c(0xFF8F8F8F), outlineVariant = c(0xFFD5D5D5),
+            onBackground = c(0xFF141414), inverseSurface = c(0xFF2A2A2A), inverseOnSurface = c(0xFFF0F0F0),
+            secondary = c(0xFF505050), onSecondary = c(0xFFFFFFFF), secondaryContainer = c(0xFFDCDCDC), onSecondaryContainer = c(0xFF1A1A1A),
+        ) else m.copy(
+            background = c(0xFF0E0E0E), surface = c(0xFF0E0E0E), surfaceDim = c(0xFF0E0E0E), surfaceBright = c(0xFF2A2A2A),
+            surfaceContainerLowest = c(0xFF090909), surfaceContainerLow = c(0xFF141414), surfaceContainer = c(0xFF191919),
+            surfaceContainerHigh = c(0xFF202020), surfaceContainerHighest = c(0xFF282828), surfaceVariant = c(0xFF232323),
+            onSurface = c(0xFFF0F0F0), onSurfaceVariant = c(0xFFAEAEAE), outline = c(0xFF606060), outlineVariant = c(0xFF2C2C2C),
+            onBackground = c(0xFFF0F0F0), inverseSurface = c(0xFFE6E6E6), inverseOnSurface = c(0xFF1A1A1A),
+            secondary = c(0xFFBDBDBD), onSecondary = c(0xFF1A1A1A), secondaryContainer = c(0xFF2C2C2C), onSecondaryContainer = c(0xFFEDEDED),
+        )
+    }
+
+    private fun coverColorScheme(seed: Int?, vivid: Boolean, dark: Boolean, picture: Boolean): ColorScheme {
         val s = dynamicScheme(seed, vivid, dark, picture)
         fun c(argb: Int) = Color(argb)
         val base = darkColorScheme(

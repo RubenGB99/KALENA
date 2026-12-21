@@ -260,9 +260,9 @@ fun FontSetting(s: AppSettings, material: Boolean = false, update: ((AppSettings
     }
     SettingClick(
         "Tipografía",
-        current?.label ?: "Google Sans Flex",
+        current?.label ?: "Kalena",
         onClick = { open = true },
-        subtitle = if (current == null) "La de Material (predeterminada)" else if (material && current == FontChoice.FIGTREE) "Geométrica y limpia" else current.description,
+        subtitle = if (current == null) "La de Kalena (predeterminada)" else if (material && current == FontChoice.FIGTREE) "Geométrica y limpia" else current.description,
     )
     if (open) {
         AlertDialog(
@@ -281,7 +281,7 @@ fun FontSetting(s: AppSettings, material: Boolean = false, update: ((AppSettings
                 Column(Modifier.verticalScroll(rememberScrollState())) {
                     (if (material) listOf<FontChoice?>(null) + FontChoice.entries else FontChoice.entries).forEach { choice ->
                         val available = choice != FontChoice.CUSTOM || imported.isNotEmpty()
-                        val family = remember(choice, imported) { choice?.let { fontFamilyFor(it, imported) } ?: com.rubengb.kalena.ui.material.GoogleSansFlex }
+                        val family = remember(choice, imported) { choice?.let { fontFamilyFor(it, imported) } ?: com.rubengb.kalena.ui.material.KalenaFamily }
                         Row(
                             Modifier
                                 .fillMaxWidth()
@@ -292,7 +292,7 @@ fun FontSetting(s: AppSettings, material: Boolean = false, update: ((AppSettings
                             RadioButton(selected = current == choice, onClick = null, enabled = available, colors = RadioButtonDefaults.colors(selectedColor = Sonora.colors.accent))
                             Spacer(Modifier.width(12.dp))
                             Column(Modifier.weight(1f)) {
-                                Text(choice?.label ?: "Google Sans Flex", style = TextStyle(fontFamily = family, fontSize = 17.sp), color = Sonora.colors.textPrimary)
+                                Text(choice?.label ?: "Kalena", style = TextStyle(fontFamily = family, fontSize = 17.sp), color = Sonora.colors.textPrimary)
                                 Text(
                                     if (choice == FontChoice.CUSTOM && imported.isEmpty()) "Importa tus archivos .ttf/.otf primero" else "Kalena · Aa Bb Cc 0123",
                                     style = TextStyle(fontFamily = family, fontSize = 13.sp),
@@ -358,7 +358,7 @@ internal fun MaterialFontChooser(
     Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(2.dp)) {
         choices.forEachIndexed { k, choice ->
             val available = choice != FontChoice.CUSTOM || imported.isNotEmpty()
-            val family = remember(choice, imported) { choice?.let { fontFamilyFor(it, imported) } ?: com.rubengb.kalena.ui.material.GoogleSansFlex }
+            val family = remember(choice, imported) { choice?.let { fontFamilyFor(it, imported) } ?: com.rubengb.kalena.ui.material.KalenaFamily }
             val on = current == choice
             val source = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
             val press = com.rubengb.kalena.ui.material.pressAmount(source)
@@ -373,7 +373,7 @@ internal fun MaterialFontChooser(
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Column(Modifier.weight(1f)) {
-                    Text(choice?.label ?: "Google Sans Flex", style = TextStyle(fontFamily = family, fontSize = 18.sp), color = fg)
+                    Text(choice?.label ?: "Kalena", style = TextStyle(fontFamily = family, fontSize = 18.sp), color = fg)
                     Text(
                         when {
                             choice == FontChoice.CUSTOM && imported.isEmpty() -> "Importa tus archivos .ttf/.otf primero"
