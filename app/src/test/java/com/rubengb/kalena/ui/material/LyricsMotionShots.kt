@@ -390,14 +390,16 @@ class LyricsMotionShots : MaterialShots() {
             }
         }
         val name = if (full) "sigue_letra" else "sigue_tarjeta"
+        // KALENA_CARD_STEP (ms): smaller steps to film it as a video (3.8.6).
+        val step = System.getenv("KALENA_CARD_STEP")?.toLong() ?: 200L
         var k = 0
         var ms = 3_000L
         while (ms <= 10_400L) {
             position(ms)
-            repeat(if (k == 0) 80 else 10) { compose.mainClock.advanceTimeBy(16) }
+            repeat(if (k == 0) 80 else (step / 16).toInt().coerceAtLeast(1)) { compose.mainClock.advanceTimeBy(16) }
             compose.onRoot().captureToImage()
-            if (System.getProperty("shots") != null) shot("%s_%02d".format(name, k))
-            k++; ms += 200
+            if (System.getProperty("shots") != null) shot("%s_%03d".format(name, k))
+            k++; ms += step
         }
     }
 

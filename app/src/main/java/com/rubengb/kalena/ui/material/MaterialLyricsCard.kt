@@ -126,7 +126,6 @@ fun MaterialLyricsCard(song: Song, onOpen: () -> Unit, modifier: Modifier = Modi
     LaunchedEffect(found) {
         val l = found ?: return@LaunchedEffect
         val gaps = l.gaps()
-        val ends = l.sungEnds()
         val firstSung = l.lines.indexOfFirst { com.rubengb.kalena.domain.model.Lyrics.hasWords(it.text) }.coerceAtLeast(0)
         // Every frame (Rubén, 5-nov): checked every 100 ms, a new line showed up to a tenth late.
         while (true) {
@@ -142,9 +141,11 @@ fun MaterialLyricsCard(song: Song, onOpen: () -> Unit, modifier: Modifier = Modi
             val i = gap?.beforeLine ?: (raw downTo 0).firstOrNull { com.rubengb.kalena.domain.model.Lyrics.hasWords(l.lines[it].text) } ?: firstSung
             val w = gap != null
             if (gap != null && gap != cardPause) cardPause = gap
-            // (Material's card only: Galaxy's bar keeps its look, the review of 17-dic. At most the
-            // two newest: the card has room for two.)
-            val f = if (w || l.sync != LyricsSync.WORD || look != null) i else com.rubengb.kalena.domain.model.Lyrics.heldLines(ends, i, pos).lastOrNull() ?: i
+            // 3.8.6 (Rubén, 18-dic, video of the tablet: «lo de que vayan las frases a la vez se ve feo y
+            // raro de cojones»): the card shows only the line that has just started, with the next one
+            // dimmed under it; a line still held from before leaves as on any change of line. The two at
+            // once stay in the whole lyrics, where there is room for them.
+            val f = i
             if (i != index || w != waiting || f != first) { index = i; waiting = w; first = f }
         }
     }

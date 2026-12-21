@@ -7,6 +7,10 @@ versión y lo que cambia, sin detalles técnicos.
 
 ## Versiones nuevas
 
+### 3.8.6 — Vista previa de la letra (21-dic)
+- **Material (aspecto, Galaxy no cambia):** en la tarjeta pequeña de la letra del reproductor ya no se rellenan dos
+  frases a la vez: sale solo la que acaba de empezar y la siguiente apagada. La letra completa sigue igual.
+
 ### 3.8.5 — Repaso de Material: tablet e Inicio (17-dic)
 - **Material (aspecto, Galaxy no cambia):** en la tablet, «Letra» y «Cola» del reproductor a pantalla completa son
   botones unidos con icono; cuando no hay letra o la cola está vacía se ve un dibujo con una explicación; en Inicio
