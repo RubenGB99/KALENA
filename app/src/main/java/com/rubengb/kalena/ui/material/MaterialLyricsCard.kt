@@ -126,7 +126,6 @@ fun MaterialLyricsCard(song: Song, onOpen: () -> Unit, modifier: Modifier = Modi
     LaunchedEffect(found) {
         val l = found ?: return@LaunchedEffect
         val gaps = l.gaps()
-        val ends = l.sungEnds()
         val firstSung = l.lines.indexOfFirst { com.rubengb.kalena.domain.model.Lyrics.hasWords(it.text) }.coerceAtLeast(0)
         // Every frame (Rubén, 5-nov): checked every 100 ms, a new line showed up to a tenth late.
         while (true) {
@@ -142,9 +141,11 @@ fun MaterialLyricsCard(song: Song, onOpen: () -> Unit, modifier: Modifier = Modi
             val i = gap?.beforeLine ?: (raw downTo 0).firstOrNull { com.rubengb.kalena.domain.model.Lyrics.hasWords(l.lines[it].text) } ?: firstSung
             val w = gap != null
             if (gap != null && gap != cardPause) cardPause = gap
-            // (Material's card only: Galaxy's bar keeps its look, the review of 17-dic. At most the
-            // two newest: the card has room for two.)
-            val f = if (w || l.sync != LyricsSync.WORD || look != null) i else com.rubengb.kalena.domain.model.Lyrics.heldLines(ends, i, pos).lastOrNull() ?: i
+            // 3.8.6 (Rubén, 18-dic, video of the tablet: «lo de que vayan las frases a la vez se ve feo y
+            // raro de cojones»): the card shows only the line that has just started, with the next one
+            // dimmed under it; a line still held from before leaves as on any change of line. The two at
+            // once stay in the whole lyrics, where there is room for them.
+            val f = i
             if (i != index || w != waiting || f != first) { index = i; waiting = w; first = f }
         }
     }
@@ -277,7 +278,14 @@ fun MaterialLyricsCard(song: Song, onOpen: () -> Unit, modifier: Modifier = Modi
                         val to = targetState.second
                         // Into a pause: the line coming (under the sung one) goes up to the top, as a scroll.
                         val toLine = if (to < 0) -1 - to else to
-                        val next = from >= 0 && toLine > from && (from + 1 until toLine).all { !com.rubengb.kalena.domain.model.Lyrics.hasWords(l.lines.getOrNull(it)?.text.orEmpty()) }
+                        // (3.8.6: also lines that started with the new one, within a frame — a duet's two
+                        // voices —, skipped by the card: a slide up, not a seek's fade.)
+                        val toStart = l.lines.getOrNull(toLine)?.startMs
+                        val next = from >= 0 && toLine > from && (from + 1 until toLine).all { k ->
+                            val ln = l.lines.getOrNull(k)
+                            !com.rubengb.kalena.domain.model.Lyrics.hasWords(ln?.text.orEmpty()) ||
+                                (toStart != null && ln?.startMs != null && ln.startMs >= toStart - 50)
+                        }
                         // Out of a pause into the line that was waiting (same place): a cross-fade where
                         // it is, never empty in between (the review of 11-dic).
                         val endOfPause = from < 0 && to == -1 - from
