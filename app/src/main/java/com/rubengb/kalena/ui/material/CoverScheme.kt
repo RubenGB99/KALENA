@@ -217,7 +217,7 @@ internal fun lerpScheme(a: ColorScheme, b: ColorScheme, f: Float): ColorScheme {
 val LocalMaterialDark = androidx.compose.runtime.staticCompositionLocalOf { true }
 
 /**
- * The scheme of what plays, without «Negro (AMOLED)»: the player's ([WithoutBlack]) and, since
+ * The scheme of what plays: the player's ([WithoutBlack]) and, since
  * 3.6.95, the bottom bar's and the mini-player's ([PlayingColours]); nothing playing, the screens'.
  * Since 3.6.90 the screens keep a fixed colour: a dynamic local, so a new song recomposes only
  * these, not every screen.
@@ -225,9 +225,8 @@ val LocalMaterialDark = androidx.compose.runtime.staticCompositionLocalOf { true
 val LocalSchemeBeforeBlack = androidx.compose.runtime.compositionLocalOf<ColorScheme?> { null }
 
 /**
- * [content] in the colours of what plays, without «Negro (AMOLED)»: the player keeps its own (Rubén,
- * 14-dic: «el fondo negro que no se aplique en este»; 15-dic: the rest of the app a fixed colour,
- * the player the cover's).
+ * [content] in the colours of what plays: the player keeps its own (Rubén, 15-dic: the rest of the
+ * app a fixed colour, the player the cover's). The names say «Black» from «Negro (AMOLED)», gone in 3.8.17.
  */
 @Composable
 fun WithoutBlack(content: @Composable () -> Unit) {

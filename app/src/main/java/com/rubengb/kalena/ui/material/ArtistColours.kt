@@ -30,7 +30,7 @@ import kotlinx.coroutines.withContext
 /**
  * An artist page's colours (3.6.85, Jorge, 14-dic, with Apple Music's artist pages): the page the
  * colour of the foot of the photo, so the photo runs into it with no edge, and the name and its
- * buttons one light colour of the photo. The same with «Negro (AMOLED)» (Rubén's choice).
+ * buttons one light colour of the photo.
  */
 object ArtistTint {
     private const val GOOGLE_BLUE = 0xFF4285F4.toInt()

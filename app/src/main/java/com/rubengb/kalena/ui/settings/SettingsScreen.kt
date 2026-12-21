@@ -149,9 +149,15 @@ data class SettingsHomeGroup(val title: String, val rows: List<SettingsHomeRow>)
  * Material are not two apps): Música, Aspecto and Cuenta. Each style draws it its own way —
  * Galaxy in [SettingsHome], Material in `MaterialSettingsHome`.
  */
-/** 3.8.17: Material has no «Negro (AMOLED)» (Rubén, 21-dic): a theme saved as it reads, and is, «Oscuro». */
-internal fun com.rubengb.kalena.data.settings.AppSettings.shownTheme(): ThemeMode =
-    if (playerStyle == com.rubengb.kalena.data.settings.PlayerStyle.IMMERSIVE && theme == ThemeMode.BLACK) ThemeMode.DARK else theme
+/**
+ * 3.8.17: Material has no «Negro (AMOLED)» (Rubén, 21-dic): a theme saved as it reads, and is,
+ * «Oscuro». Coche (not Material's look, not touched) keeps it: [car] is the screen in Coche.
+ */
+internal fun com.rubengb.kalena.data.settings.AppSettings.materialNoBlack(car: Boolean) =
+    playerStyle == com.rubengb.kalena.data.settings.PlayerStyle.IMMERSIVE && !car
+
+internal fun com.rubengb.kalena.data.settings.AppSettings.shownTheme(car: Boolean = false): ThemeMode =
+    if (materialNoBlack(car) && theme == ThemeMode.BLACK) ThemeMode.DARK else theme
 
 @Composable
 fun settingsHomeGroups(): List<SettingsHomeGroup> {
@@ -159,7 +165,9 @@ fun settingsHomeGroups(): List<SettingsHomeGroup> {
     val s by container.settings.settings.collectAsStateWithLifecycle()
     val connection by container.endpoints.state.collectAsStateWithLifecycle()
     val stations by container.radio.stations.collectAsStateWithLifecycle()
-    val modeLabel = s.effectiveScreenMode(androidx.compose.ui.platform.LocalConfiguration.current.smallestScreenWidthDp >= 600).label
+    val mode = s.effectiveScreenMode(androidx.compose.ui.platform.LocalConfiguration.current.smallestScreenWidthDp >= 600)
+    val modeLabel = mode.label
+    val modeCar = mode == com.rubengb.kalena.data.settings.ScreenMode.CAR
     return listOf(
         SettingsHomeGroup(
             "Música",
@@ -183,7 +191,7 @@ fun settingsHomeGroups(): List<SettingsHomeGroup> {
         SettingsHomeGroup(
             "Aspecto",
             listOf(
-                SettingsHomeRow(SettingsCategory.APPEARANCE, "${s.playerStyle.label} · ${s.shownTheme().label} · $modeLabel"),
+                SettingsHomeRow(SettingsCategory.APPEARANCE, "${s.playerStyle.label} · ${s.shownTheme(modeCar).label} · $modeLabel"),
                 SettingsHomeRow(SettingsCategory.PLAYER, "Portada, controles y barra de progreso"),
                 SettingsHomeRow(
                     SettingsCategory.HOME,
@@ -336,7 +344,7 @@ private fun SettingsCategoryScreen(category: SettingsCategory, contentPadding: P
         Dialog.THEME -> ChoiceDialog(
             // 3.8.17 (Rubén, 21-dic: «el modo amoled quítalo»): Material has no «Negro (AMOLED)»; Galaxy
             // (Jorge's) keeps it.
-            "Tema", if (s.playerStyle == com.rubengb.kalena.data.settings.PlayerStyle.IMMERSIVE) ThemeMode.entries - ThemeMode.BLACK else ThemeMode.entries, s.shownTheme(), { it.label },
+            "Tema", if (s.materialNoBlack(screenMode == com.rubengb.kalena.data.settings.ScreenMode.CAR)) ThemeMode.entries - ThemeMode.BLACK else ThemeMode.entries, s.shownTheme(screenMode == com.rubengb.kalena.data.settings.ScreenMode.CAR), { it.label },
             onSelect = { t -> update { it.copy(theme = t) } }, onDismiss = { dialog = Dialog.NONE },
         )
         Dialog.SCREEN_MODE -> ChoiceDialog(
@@ -565,7 +573,7 @@ private fun SettingsCategoryScreen(category: SettingsCategory, contentPadding: P
                         // también en Material»); since 3.3.0 the theme too (Jorge, 18-nov: claro y oscuro).
                         val materialStyle = s.playerStyle == com.rubengb.kalena.data.settings.PlayerStyle.IMMERSIVE
                         Divider()
-                        SettingClick("Tema", s.shownTheme().label, onClick = { dialog = Dialog.THEME }, subtitle = "Claro, oscuro o como el sistema.")
+                        SettingClick("Tema", s.shownTheme(screenMode == com.rubengb.kalena.data.settings.ScreenMode.CAR).label, onClick = { dialog = Dialog.THEME }, subtitle = "Claro, oscuro o como el sistema.")
                         Divider()
                         PaletteSetting(s, material = materialStyle) { t -> update(t) }
                         Divider()

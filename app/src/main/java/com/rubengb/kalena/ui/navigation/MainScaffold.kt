@@ -1004,7 +1004,7 @@ fun MainScaffold(
             if (morph.isOpen && player.hasMedia && materialStyle) {
                 // Material: the prototype's own player, its opening and closing (MaterialPlayer.kt);
                 // on the tablet into the side panel, and from there to the whole screen.
-                // «Negro (AMOLED)» is not for the player: it keeps the cover's colours (Rubén, 14-dic).
+                // The player in the colours of what plays (the screens may keep a palette's).
                 com.rubengb.kalena.ui.material.WithoutBlack {
                 com.rubengb.kalena.ui.material.MaterialPlayerOverlay(
                     onCollapse = { playerExpanded = false },

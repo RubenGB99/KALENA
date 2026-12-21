@@ -14,5 +14,7 @@ class NoAmoledInMaterialTest {
         assertEquals(ThemeMode.LIGHT, material.copy(theme = ThemeMode.LIGHT).shownTheme())
         val other = PlayerStyle.entries.first { it != PlayerStyle.IMMERSIVE }
         assertEquals(ThemeMode.BLACK, material.copy(playerStyle = other).shownTheme())
+        // Coche keeps its black (not Material's look; the review of 21-dic).
+        assertEquals(ThemeMode.BLACK, material.shownTheme(car = true))
     }
 }

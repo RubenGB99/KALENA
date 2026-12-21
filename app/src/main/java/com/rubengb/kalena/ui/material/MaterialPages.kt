@@ -425,7 +425,7 @@ fun MaterialArtistScreen(artistId: String, contentPadding: PaddingValues) {
     }
     MaterialPageTheme(ar.artwork) {
     // The page the colour of the foot of the photo, the name and its buttons one light colour of
-    // it (Jorge, 14-dic, Apple Music's artist pages); with «Negro (AMOLED)» too.
+    // it (Jorge, 14-dic, Apple Music's artist pages).
     // 3.6.90: with Apple's video or wide picture on top, the colours Apple picked for it (Rubén, 15-dic).
     ArtistColours(
         com.rubengb.kalena.ui.artist.heroJellyfinPicture(ar, LocalLayoutClass.current != LayoutClass.COMPACT) ?: ar.artwork,

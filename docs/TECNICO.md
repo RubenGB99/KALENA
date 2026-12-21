@@ -327,7 +327,8 @@ Según el sistema / Oscuro / Claro; un `ThemeMode.BLACK` guardado se lee y se mu
 (`AppSettings.shownTheme()`, en `SettingsScreen`; `SonoraRoot` ya lo trataba como oscuro). Se quita todo su código:
 `LocalMaterialBlack`, `ColorScheme.amoled()`, las salidas de `MaterialAura`/`MaterialCoverStage` y las capturas
 `*BlackShots`. `WithoutBlack`/`LocalSchemeBeforeBlack` siguen (dan al reproductor los colores de lo que suena).
-Galaxy y Kalena (de Jorge) mantienen su «Negro (AMOLED)» (`BlackSonoraColors`). Prueba: `NoAmoledInMaterialTest`.
+Galaxy y Kalena (de Jorge) mantienen su «Negro (AMOLED)» (`BlackSonoraColors`), y también Coche (no es el aspecto
+de Material: en Coche el selector sigue ofreciéndolo, revisión independiente del 21-dic). Prueba: `NoAmoledInMaterialTest`.
 
 ## 3.8.16 — Pestañas de la Biblioteca en píldora (21-dic)
 Rubén, 21-dic (captura de la tablet): «optimizar la barra esta en móvil y tablet, queda fea». En la tablet la caja
