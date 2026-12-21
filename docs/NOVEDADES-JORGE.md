@@ -7,6 +7,21 @@ versión y lo que cambia, sin detalles técnicos.
 
 ## Versiones nuevas
 
+### 3.9.0 — Galaxy con lo nuevo de Material, y el coche (21-dic)
+- **Galaxy (lo que pediste, con su aspecto):**
+  - El **gesto de atrás** de Android en el reproductor: se encoge siguiendo el dedo y, si te arrepientes,
+    vuelve. En el móvil, atrás con la letra o la cola abiertas las cierra sin cerrar el reproductor.
+  - **Menús en el orden de Material** (escuchar, guardar, ir a, editar).
+  - **Letra como Apple Music:** sube medio segundo antes de cada frase y lo que no se canta sale algo
+    difuminado (nítido mientras la mueves con el dedo). Las líneas en cascada ya las tenía.
+  - **Avisos con dibujo** (sin conexión, listas vacías, sin letra, cola vacía): el icono en un círculo, la
+    explicación y «Reintentar».
+  - **Nombre de artista** muy largo: se hace más pequeño en vez de cortarse con «…».
+  - **Tablet:** Buscar en una columna centrada y tres «Mezclas del día» anchas en Inicio.
+  - Las búsquedas recientes con foto ya las tenía Galaxy (Material las copió de Galaxy).
+- **Coche:** Kalena Connect pasa de la barra lateral al **Perfil** (con interruptor); la Radio ya **no
+  enseña «Descubre más»**; y si hay menos playlists que una fila, **ocupan todo el ancho**.
+
 ### 3.8.5 — Repaso de Material: tablet e Inicio (17-dic)
 - **Material (aspecto, Galaxy no cambia):** en la tablet, «Letra» y «Cola» del reproductor a pantalla completa son
   botones unidos con icono; cuando no hay letra o la cola está vacía se ve un dibujo con una explicación; en Inicio
