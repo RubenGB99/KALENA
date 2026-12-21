@@ -559,6 +559,9 @@ private fun LyricsLines(lyrics: com.rubengb.kalena.domain.model.Lyrics?, transla
     // Ajustes → Letras, as in Galaxy (3.3.0): «Resaltar la línea actual», «Modo karaoke»,
     // «Desplazamiento suave».
     val prefs by container.settings.settings.collectAsStateWithLifecycle()
+    // «Aspecto de la letra» (Jorge, 21-dic): as Spotify, on a card of the song's colour, smaller, every
+    // line easy to read (no blur), followed at its time (no half second ahead).
+    val spotify = prefs.lyricsLook == com.rubengb.kalena.data.settings.LyricsLook.SPOTIFY
     val smooth = prefs.lyricsSmoothScroll
     val reduceLines = com.rubengb.kalena.ui.theme.Sonora.visual.reduceMotion
     // Apple Music's way of going to the next line (Rubén, 17-dic, «algo así quiero para Material»,
@@ -616,7 +619,7 @@ private fun LyricsLines(lyrics: com.rubengb.kalena.domain.model.Lyrics?, transla
             // Half a second ahead, as Apple Music (Rubén, 17-dic, measured in his videos: Apple goes up
             // ~0,5 s before the line is sung, so the eye is there when it starts); a line still held
             // then keeps the view. The lines light at the real time.
-            val ahead = pos + SCROLL_LEAD_MS
+            val ahead = pos + if (spotify) 0L else SCROLL_LEAD_MS
             val gapA = com.rubengb.kalena.domain.model.Lyrics.gapAt(gaps, ahead)
             val rawA = l.previewLineIndex(ahead)
             val iA = gapA?.beforeLine ?: if (rawA < 0) rawA else (rawA downTo 0).firstOrNull { com.rubengb.kalena.domain.model.Lyrics.hasWords(l.lines[it].text) } ?: i
@@ -650,8 +653,10 @@ private fun LyricsLines(lyrics: com.rubengb.kalena.domain.model.Lyrics?, transla
     // «arriba cuando llega la letra se ve cortada… que se viese difuminado»). Only once the list
     // has moved: at rest the first line stands whole below it.
     val topFade by androidx.compose.animation.core.animateFloatAsState(if (list.canScrollBackward) 1f else 0f, com.rubengb.kalena.ui.theme.Expressive.effects(), label = "topFade")
+    val spotifyCard = androidx.compose.ui.graphics.lerp(MaterialTheme.colorScheme.primary, Color.Black, 0.55f)
     LazyColumn(
         modifier
+            .then(if (spotify) Modifier.clip(RoundedCornerShape(24.dp)).background(spotifyCard) else Modifier)
             .onSizeChanged { height = it.height }
             .testTag("lyricsList")
             .graphicsLayer { compositingStrategy = androidx.compose.ui.graphics.CompositingStrategy.Offscreen }
@@ -685,7 +690,7 @@ private fun LyricsLines(lyrics: com.rubengb.kalena.domain.model.Lyrics?, transla
             // darker than them for 150 ms (measured in LyricsMotionShots).
             val wordNow = sungNow && lyrics?.sync == LyricsSync.WORD && prefs.lyricsKaraoke
             val alpha = androidx.compose.animation.core.animateFloatAsState(
-                if (!prefs.lyricsHighlight) 1f else when (state) { 1 -> 1f; 0 -> 0.5f; else -> 0.35f },
+                if (!prefs.lyricsHighlight) 1f else when (state) { 1 -> 1f; 0 -> if (spotify) 0.62f else 0.5f; else -> if (spotify) 0.62f else 0.35f },
                 if (wordNow) androidx.compose.animation.core.snap() else tween(if (state == 1) 150 else 300),
                 label = "lyA",
             )
@@ -695,7 +700,7 @@ private fun LyricsLines(lyrics: com.rubengb.kalena.domain.model.Lyrics?, transla
             // Measured in his iPhone's Apple Music video (RPReplay, 17-dic, «Así»; blur of each line
             // against the sharp one, as a share of the letters' height): the next line 6,4 %, two away
             // 10,5 %, further a little more (his Android video blurred about half of that).
-            val blurOn = synced && prefs.lyricsHighlight && com.rubengb.kalena.ui.theme.Sonora.visual.material
+            val blurOn = synced && prefs.lyricsHighlight && !spotify && com.rubengb.kalena.ui.theme.Sonora.visual.material
             fun rk(x: Int) = rank.getOrElse(x) { x }
             val depth = if (sungNow || now < 0) 0 else minOf(kotlin.math.abs(rk(i) - rk(now)), (heldNow.minOfOrNull { kotlin.math.abs(rk(i) - rk(it)) } ?: Int.MAX_VALUE))
             val blurDp = androidx.compose.animation.core.animateFloatAsState(
@@ -747,7 +752,7 @@ private fun LyricsLines(lyrics: com.rubengb.kalena.domain.model.Lyrics?, transla
                             translationY = if (c == 0L) 0f else cascade.offset(rank.getOrElse(i) { i }, c)
                         },
                 ) {
-                    val lineStyle = TextStyle(fontFamily = GoogleSansFlex, fontWeight = FontWeight(750), fontSize = 30.sp, lineHeight = 38.sp, letterSpacing = (-0.3).sp, textAlign = align)
+                    val lineStyle = TextStyle(fontFamily = GoogleSansFlex, fontWeight = FontWeight(750), fontSize = if (spotify) 24.sp else 30.sp, lineHeight = if (spotify) 31.sp else 38.sp, letterSpacing = (-0.3).sp, textAlign = align)
                     // Timed by words or syllables: the line being sung fills word by word (no glow).
                     // Galaxy: the whole line, as Spotify (Jorge, 10/11-nov), also in the full lyrics.
                     val words = if (prefs.lyricsKaraoke && sungNow && lyrics?.sync == LyricsSync.WORD && !com.rubengb.kalena.ui.theme.Sonora.visual.galaxy) remember(lyrics, i) { lyrics.karaokeWords(i) } else emptyList()

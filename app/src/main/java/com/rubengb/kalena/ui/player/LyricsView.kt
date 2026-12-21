@@ -153,7 +153,28 @@ fun LyricsPanel(song: Song, modifier: Modifier = Modifier, contentPadding: Paddi
             container.lyrics.invalidate(song.id)
             result = null
         }, modifier, onGlass = true)
-        is LyricsResult.Found -> SyncedLyrics(
+        is LyricsResult.Found -> if (settings.lyricsLook == com.rubengb.kalena.data.settings.LyricsLook.SPOTIFY) {
+            // «Aspecto de la letra» as Spotify (Jorge, 21-dic): on a card of the cover's colour.
+            val tint = com.rubengb.kalena.ui.theme.rememberArtworkColors(song.artwork).dominant
+            val card by androidx.compose.animation.animateColorAsState(androidx.compose.ui.graphics.lerp(tint, Color.Black, 0.45f), tween(400), label = "spotifyCard")
+            androidx.compose.foundation.layout.Box(modifier.clip(androidx.compose.foundation.shape.RoundedCornerShape(20.dp)).background(card)) {
+                SyncedLyrics(
+                    lyrics = r.lyrics,
+                    textScale = settings.lyricsTextScale * SPOTIFY_SCALE,
+                    reduceMotion = settings.reduceMotion || !settings.lyricsSmoothScroll,
+                    highlight = settings.lyricsHighlight,
+                    karaoke = settings.lyricsKaraoke && r.lyrics.sync == LyricsSync.WORD && !com.rubengb.kalena.ui.theme.Sonora.visual.galaxy,
+                    positionNow = { container.player.currentPositionNow() },
+                    positionAt = { container.player.voicePosition(it) },
+                    isPlaying = { container.player.state.value.isPlaying },
+                    onSeek = { container.player.seekTo(it) },
+                    modifier = Modifier.padding(horizontal = 16.dp),
+                    contentPadding = contentPadding,
+                    translation = translation,
+                    spotify = true,
+                )
+            }
+        } else SyncedLyrics(
             lyrics = r.lyrics,
             textScale = settings.lyricsTextScale,
             reduceMotion = settings.reduceMotion || !settings.lyricsSmoothScroll,
@@ -177,6 +198,9 @@ private val ACTIVE_LINE_TOP = 24.dp
 
 /** How long before a line the view goes to it (Apple Music, measured by Rubén on 17-dic; Material's `SCROLL_LEAD_MS`). */
 private const val SCROLL_LEAD_MS = 500L
+
+/** «Aspecto de la letra» as Spotify: the text this much of Apple's size (Spotify's on the same tablet, Jorge's video of 21-dic). */
+private const val SPOTIFY_SCALE = 0.72f
 
 /** Background vocals: their size against the line's, and their distance from it (Apple Music). */
 private const val BACKGROUND_SIZE = 0.65f
@@ -241,6 +265,8 @@ private fun SyncedLyrics(
     contentPadding: PaddingValues,
     /** «Traducir letras»: the Spanish of each line (by index), or null. */
     translation: List<String?>? = null,
+    /** «Aspecto de la letra» as Spotify: every line easy to read, no blur, no half second ahead. */
+    spotify: Boolean = false,
 ) {
     val listState = rememberLazyListState()
     // Frame-accurate position only while this panel is visible.
@@ -274,7 +300,7 @@ private fun SyncedLyrics(
     // Galaxy only, not in the car; in a pause the view stays on its «•••» to its end (no early jump past
     // them, review of 21-dic). The where-to (an index) is worked out apart, so the list's entries are
     // searched only when it changes, not on every frame.
-    val lead = Sonora.visual.galaxyNew
+    val lead = Sonora.visual.galaxyNew && !spotify
     val aheadLine by remember(lyrics, highlight, lead) {
         derivedStateOf {
             if (!lead || activeGap != null) return@derivedStateOf null
@@ -432,6 +458,7 @@ private fun SyncedLyrics(
                         onClick = { line.startMs?.let(onSeek) },
                         uniform = !highlight,
                         translation = translation?.getOrNull(index),
+                        spotify = spotify,
                     )
                 }
               }
@@ -528,10 +555,13 @@ private fun SyncedLine(
     onClick: () -> Unit,
     uniform: Boolean = false,
     translation: String? = null,
+    spotify: Boolean = false,
 ) {
     val targetAlpha = when {
         uniform -> 0.85f
         isActive -> 1f
+        // As Spotify (Jorge, 21-dic): the other lines all alike and easy to read.
+        spotify -> 0.62f
         else -> depthAlpha(depth)
     }
     val color by animateColorAsState(Color.White.copy(alpha = targetAlpha), tween(if (reduceMotion) 0 else 350), label = "lineColor")
@@ -543,7 +573,7 @@ private fun SyncedLine(
     // Galaxy (Jorge, 21-dic, «letra como Apple Music»): the lines not being sung a little blurred, more
     // the further away, as Material's (3.7.5, measured on Rubén's iPhone video); sharp while you move the
     // lyrics by hand (depth 0 then). Android 12 and up.
-    val blurOn = Sonora.visual.galaxyNew && !uniform
+    val blurOn = Sonora.visual.galaxyNew && !uniform && !spotify
     val blur by animateFloatAsState(
         if (!blurOn) 0f else when (blurDepth) { 0 -> 0f; 1 -> 3f; 2 -> 4.75f; 3 -> 6f; else -> 7f },
         tween(if (reduceMotion) 0 else 350), label = "lineBlur",

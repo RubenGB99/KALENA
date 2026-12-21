@@ -22,7 +22,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.rubengb.kalena.ui.theme.Sonora
 
-private enum class PlayerDialog { NONE, SIZE, SHAPE, MOTION, CONTROLS, PROGRESS_STYLE, LYRICS_SIZE, LYRICS_POSITION }
+private enum class PlayerDialog { NONE, SIZE, SHAPE, MOTION, CONTROLS, PROGRESS_STYLE, LYRICS_SIZE, LYRICS_POSITION, LYRICS_LOOK }
 
 /** "Reproductor": cover, background and controls of the full player. */
 @Composable
@@ -121,6 +121,14 @@ fun LyricsLookSettings(s: AppSettings, update: ((AppSettings) -> AppSettings) ->
             enabled = s.showLyrics,
         ); div()
     }
+    // Jorge, 21-dic: the two looks of the lyrics, in both styles.
+    SettingClick(
+        "Aspecto de la letra",
+        s.lyricsLook.label,
+        onClick = { dialog = PlayerDialog.LYRICS_LOOK },
+        subtitle = "Como Apple Music: grande y lo que no suena difuminado. Como Spotify: sobre el color de la portada, más pequeña y todo legible.",
+        enabled = s.showLyrics,
+    ); div()
     SettingSwitch("Resaltar la línea actual", "La línea que suena, más brillante que las demás.", s.lyricsHighlight, { v -> update { it.copy(lyricsHighlight = v) } }, enabled = s.showLyrics); div()
     // Galaxy draws the lyrics line by line, as Spotify (Jorge, 10-nov): no karaoke to choose there.
     if (!com.rubengb.kalena.ui.theme.Sonora.visual.galaxy) {
@@ -139,6 +147,8 @@ fun LyricsLookSettings(s: AppSettings, update: ((AppSettings) -> AppSettings) ->
             onSelect = { v -> update { it.copy(lyricsTextScale = v.scale) } }, onDismiss = { dialog = PlayerDialog.NONE })
         PlayerDialog.LYRICS_POSITION -> ChoiceDialog("Posición de las letras", LyricsPosition.entries, s.lyricsPosition, { it.label },
             onSelect = { v -> update { it.copy(lyricsPosition = v) } }, onDismiss = { dialog = PlayerDialog.NONE })
+        PlayerDialog.LYRICS_LOOK -> ChoiceDialog("Aspecto de la letra", com.rubengb.kalena.data.settings.LyricsLook.entries, s.lyricsLook, { it.label },
+            onSelect = { v -> update { it.copy(lyricsLook = v) } }, onDismiss = { dialog = PlayerDialog.NONE })
         else -> Unit
     }
 }

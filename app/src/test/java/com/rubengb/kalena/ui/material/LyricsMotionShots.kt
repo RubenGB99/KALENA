@@ -511,6 +511,40 @@ class LyricsMotionShots : MaterialShots() {
      * Duets (3.6.95, Rubén, 15-dic): the second voice's lines on the right, as Apple Music, in
      * Material's whole lyrics and in Galaxy's. Real «Señorita» lines (Camila, then Shawn Mendes).
      */
+    /** «Aspecto de la letra» (Jorge, 21-dic): Apple Music's and Spotify's, in Galaxy and Material. */
+    @Test fun lookAppleGalaxy() = look(galaxy = true, spotify = false)
+    @Test fun lookSpotifyGalaxy() = look(galaxy = true, spotify = true)
+    @Test fun lookAppleMaterial() = look(galaxy = false, spotify = false)
+    @Test fun lookSpotifyMaterial() = look(galaxy = false, spotify = true)
+
+    private fun look(galaxy: Boolean, spotify: Boolean) {
+        val texts = listOf("I'll be damned if I say it out loud", "It's closing in by the minute", "And we don't wanna admit it",
+            "Can't get high on a love we burnt out", "Oh, we're far from where we started", "I can see it in your eyes",
+            "All your pain, I wish I could take it all", "Take it, take it all away, my love", "Go easy while you can", "It's only getting harder")
+        val l = Lyrics(texts.mapIndexed { i, t -> LyricLine(t, i * 3_000L, emptyList()) }, LyricsSync.LINE, "Prueba", edited = true)
+        val s = song("Go Easy", "Dua Lipa")
+        playing(s)
+        position(15_500)
+        kotlinx.coroutines.runBlocking {
+            container.settings.update { it.copy(lyricsLook = if (spotify) com.rubengb.kalena.data.settings.LyricsLook.SPOTIFY else com.rubengb.kalena.data.settings.LyricsLook.APPLE) }
+        }
+        compose.mainClock.autoAdvance = false
+        if (galaxy) setGalaxy {
+            val c = LocalAppContainer.current
+            remember { inject(c.lyrics, s.id, l); 0 }
+            Box(Modifier.fillMaxSize()) { com.rubengb.kalena.ui.player.LyricsPanel(s) }
+        } else setMaterial(0xFFB0485C.toInt()) {
+            val c = LocalAppContainer.current
+            remember { inject(c.lyrics, s.id, l); 0 }
+            Box(Modifier.fillMaxSize()) { MaterialLyricsFull(s, from = { null }, onClosed = {}) }
+        }
+        repeat(120) { compose.mainClock.advanceTimeBy(16) }
+        assertTrue(compose.onAllNodesWithText("I can see it in your eyes").fetchSemanticsNodes().isNotEmpty())
+        if (System.getProperty("shots") != null) shot("letra_${if (spotify) "spotify" else "apple"}_${if (galaxy) "galaxy" else "material"}")
+        // The setting back to its default, for the tests after this one.
+        kotlinx.coroutines.runBlocking { container.settings.update { it.copy(lyricsLook = com.rubengb.kalena.data.settings.LyricsLook.APPLE) } }
+    }
+
     @Test fun duetMaterial() = duet(galaxy = false)
     @Test fun duetGalaxy() = duet(galaxy = true)
 

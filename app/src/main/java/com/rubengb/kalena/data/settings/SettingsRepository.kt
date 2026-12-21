@@ -142,6 +142,7 @@ class SettingsRepository(context: Context, scope: CoroutineScope, private val js
             showLyrics = this[SHOW_LYRICS] ?: d.showLyrics,
             lyricsPosition = enumOr(this[LYRICS_POSITION], d.lyricsPosition),
             lyricsHighlight = this[LYRICS_HIGHLIGHT] ?: d.lyricsHighlight,
+            lyricsLook = enumOr(this[LYRICS_LOOK], d.lyricsLook),
             lyricsSmoothScroll = this[LYRICS_SMOOTH] ?: d.lyricsSmoothScroll,
             lyricsKaraoke = this[LYRICS_KARAOKE] ?: d.lyricsKaraoke,
             onlineLyrics = this[ONLINE_LYRICS] ?: d.onlineLyrics,
@@ -241,6 +242,7 @@ class SettingsRepository(context: Context, scope: CoroutineScope, private val js
         this[SHOW_LYRICS] = s.showLyrics
         this[LYRICS_POSITION] = s.lyricsPosition.name
         this[LYRICS_HIGHLIGHT] = s.lyricsHighlight
+        this[LYRICS_LOOK] = s.lyricsLook.name
         this[LYRICS_SMOOTH] = s.lyricsSmoothScroll
         this[LYRICS_KARAOKE] = s.lyricsKaraoke
         this[ONLINE_LYRICS] = s.onlineLyrics
@@ -340,6 +342,7 @@ class SettingsRepository(context: Context, scope: CoroutineScope, private val js
         val SHOW_LYRICS = booleanPreferencesKey("show_lyrics")
         val LYRICS_POSITION = stringPreferencesKey("lyrics_position")
         val LYRICS_HIGHLIGHT = booleanPreferencesKey("lyrics_highlight")
+        val LYRICS_LOOK = stringPreferencesKey("lyrics_look")
         val LYRICS_SMOOTH = booleanPreferencesKey("lyrics_smooth")
         val LYRICS_KARAOKE = booleanPreferencesKey("lyrics_karaoke")
         val ONLINE_LYRICS = booleanPreferencesKey("online_lyrics")
