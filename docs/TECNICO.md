@@ -354,6 +354,16 @@ ver la lista de comprobación manual más abajo.
 - Revisión independiente (21-dic): 3 graves (coche/Kalena tocados, segundo atrás, icono blanco en tema claro) y
   menores (adelanto en coche, coste por fotograma, pausas, línea que viene difuminada, letra/cola con atrás)
   arreglados; apuntados sin cambiar: autoajuste con 2-3 líneas, columna de Buscar.
+## 3.8.6 — La vista previa de la letra, una frase cada vez (21-dic)
+Rubén, 18-dic, vídeo de la tablet con «Treat People With Kindness»: «lo de que vayan las frases a la vez se ve feo y
+raro de cojones». Eligió, viendo el vídeo de la prueba con el código real, la opción 1:
+- `MaterialLyricsCard`: `first` es siempre `index` (ya no `Lyrics.heldLines`): la tarjeta muestra solo la frase que
+  acaba de empezar, rellenándose, y la siguiente apagada debajo; la que sigue sonando de antes sube y se va como en
+  cualquier cambio de frase. Nada cambia en la letra completa (`MaterialLyricsFull`), que sigue con las dos a la
+  vez, ni en la barra de Galaxy.
+- `LyricsMotionShots.heldPastAnEndedLineCard`: `KALENA_CARD_STEP` (ms) para grabarla como vídeo.
+- El código de dos frases en la tarjeta (`twoLift`, papel 3) se queda pero ya no se usa. Revisión independiente:
+  dos frases que empiezan a la vez (dúos) ya no hacen el fundido de un salto: la tarjeta sube a la nueva.
 
 ## 3.8.5 — Repaso de Material, parte 1: reproductor de tablet e Inicio (17-dic)
 Repaso pedido por Rubén («yo no lo veo por terminado»); propuestas 1, 2 y 3 aprobadas con un «Si». Incluye la 3.8.1 (abajo).

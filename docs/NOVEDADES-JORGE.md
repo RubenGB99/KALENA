@@ -24,6 +24,9 @@ versión y lo que cambia, sin detalles técnicos.
   texto, el fondo se queda como está.
 - **Coche:** Kalena Connect pasa de la barra lateral al **Perfil** (con interruptor); la Radio ya **no
   enseña «Descubre más»**; y si hay menos playlists que una fila, **ocupan todo el ancho**.
+### 3.8.6 — Vista previa de la letra (21-dic)
+- **Material (aspecto, Galaxy no cambia):** en la tarjeta pequeña de la letra del reproductor ya no se rellenan dos
+  frases a la vez: sale solo la que acaba de empezar y la siguiente apagada. La letra completa sigue igual.
 
 ### 3.8.5 — Repaso de Material: tablet e Inicio (17-dic)
 - **Material (aspecto, Galaxy no cambia):** en la tablet, «Letra» y «Cola» del reproductor a pantalla completa son

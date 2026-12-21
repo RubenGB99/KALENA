@@ -348,7 +348,8 @@ class LyricsMotionShots : MaterialShots() {
 
     /**
      * Two lines sung at once (Rubén, 17-dic, Apple Music's «Treat People With Kindness»): the held
-     * line and the new one both lit and filling, in the card and in the whole lyrics; when the held
+     * line and the new one both lit and filling in the whole lyrics (3.8.6: the card goes to the new
+     * line, as on any change of line, Rubén 18-dic); when the held
      * one ends only the new one stays. Frames every 160 ms of the song.
      */
     @Test fun twoLinesAtOnceCard() = twoLines(full = false)
@@ -390,14 +391,16 @@ class LyricsMotionShots : MaterialShots() {
             }
         }
         val name = if (full) "sigue_letra" else "sigue_tarjeta"
+        // KALENA_CARD_STEP (ms): smaller steps to film it as a video (3.8.6).
+        val step = System.getenv("KALENA_CARD_STEP")?.toLong() ?: 200L
         var k = 0
         var ms = 3_000L
         while (ms <= 10_400L) {
             position(ms)
-            repeat(if (k == 0) 80 else 10) { compose.mainClock.advanceTimeBy(16) }
+            repeat(if (k == 0) 80 else (step / 16).toInt().coerceAtLeast(1)) { compose.mainClock.advanceTimeBy(16) }
             compose.onRoot().captureToImage()
-            if (System.getProperty("shots") != null) shot("%s_%02d".format(name, k))
-            k++; ms += 200
+            if (System.getProperty("shots") != null) shot("%s_%03d".format(name, k))
+            k++; ms += step
         }
     }
 
