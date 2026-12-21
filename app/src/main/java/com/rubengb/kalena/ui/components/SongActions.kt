@@ -66,7 +66,13 @@ fun downloadStartedMessage(wifiOnly: Boolean): String =
     if (wifiOnly) "Descarga añadida (se hará con Wi-Fi)" else "Descarga añadida"
 
 /** Extra action shown in the song sheet by a specific screen (e.g. "remove from playlist"). */
-data class ExtraSongAction(val label: String, val icon: ImageVector, val action: () -> Unit)
+data class ExtraSongAction(
+    val label: String,
+    val icon: ImageVector,
+    /** With what you listen to («Quitar de esta playlist»), right after «Añadir a una playlist», as Material's order. */
+    val listen: Boolean = false,
+    val action: () -> Unit,
+)
 
 /**
  * Bottom sheet with every action available for a song, reachable from any list, the player,
@@ -154,6 +160,12 @@ fun SongActionsSheet(
                 onDismiss()
             }
             SheetAction(Icons.AutoMirrored.Rounded.PlaylistAdd, "Añadir a una playlist") { showPlaylistPicker = true }
+            extraActions.filter { it.listen }.forEach { extra ->
+                SheetAction(extra.icon, extra.label) {
+                    extra.action()
+                    onDismiss()
+                }
+            }
             val offlineSongs by container.offline.songs.collectAsStateWithLifecycle()
             val offlineState = offlineSongs[song.id]
             if (offlineState != null) {
@@ -190,9 +202,6 @@ fun SongActionsSheet(
                     navigator.openArtist(withPages.first().id!!)
                 }
             }
-            if (canEdit) {
-                SheetAction(Icons.Rounded.Edit, "Editar canción") { showEditor = true }
-            }
             if (canEditLyrics) {
                 SheetAction(Icons.Rounded.FormatQuote, "Editar letra") { showLyricsEditor = true }
             }
@@ -200,11 +209,15 @@ fun SongActionsSheet(
             if (notInCar && song.hasLyrics != false && !com.rubengb.kalena.data.radio.Radio.isRadio(song.id)) {
                 SheetAction(Icons.Rounded.Sync, "Sincronizar letra") { showLyricsSync = true }
             }
+            // «Editar canción» after the lyrics', as Material's (Jorge, 21-dic: the same order in both styles).
+            if (canEdit) {
+                SheetAction(Icons.Rounded.Edit, "Editar canción") { showEditor = true }
+            }
             SheetAction(Icons.Rounded.Info, "Ver canción e información técnica") {
                 onDismiss()
                 navigator.openSong(song.id)
             }
-            extraActions.forEach { extra ->
+            extraActions.filterNot { it.listen }.forEach { extra ->
                 SheetAction(extra.icon, extra.label) {
                     extra.action()
                     onDismiss()

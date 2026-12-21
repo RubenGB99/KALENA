@@ -22,7 +22,6 @@ import androidx.compose.animation.expandVertically
 import com.rubengb.kalena.ui.components.pressScale
 import com.rubengb.kalena.ui.components.FavoriteIcon
 import com.rubengb.kalena.ui.components.pillEntrance
-import androidx.activity.compose.BackHandler
 import com.rubengb.kalena.ui.theme.KalenaShapes
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.Crossfade
@@ -185,7 +184,10 @@ fun FullPlayer(
     val state by container.player.state.collectAsStateWithLifecycle()
     // A radio station: what it says is on, as title and artist (Jorge's list of 26-oct).
     val song = state.current?.let { com.rubengb.kalena.data.radio.Radio.shown(it, state.liveTitle) }
-    if (docked == null) BackHandler(onBack = onCollapse)
+    // Android's predictive back, as Material's player (3.7.0; Jorge, 21-dic, «la única diferencia es el
+    // aspecto»): held, the player already starts closing with the finger, the mini-player under it; let
+    // go, it closes; turned back, it opens again where it was. The tablet's side panel keeps a plain back.
+    if (docked == null) GalaxyPredictiveBack(onCollapse)
     if (song == null) {
         LaunchedEffect(Unit) { onCollapse() }
         return
@@ -2030,4 +2032,30 @@ object PlayerOpening {
     @Volatile private var next: PlayerPanel? = null
     fun ask(panel: PlayerPanel) { next = panel }
     fun take(): PlayerPanel? = next.also { next = null }
+}
+
+/** How far the player shrinks while the back swipe is held (Material's `BACK_PEEK`, 3.7.0). */
+private const val GALAXY_BACK_PEEK = 0.22f
+
+/**
+ * The full player's predictive back (Galaxy and Kalena; Material has its own in `MaterialPlayer`).
+ * Gone from the screen mid-gesture (panel ⇄ whole screen, the song over): not the user turning back,
+ * so the player is not opened again.
+ */
+@Composable
+private fun GalaxyPredictiveBack(onCollapse: () -> Unit) {
+    val morph = LocalPlayerMorph.current
+    val onScreen = remember { booleanArrayOf(true) }
+    androidx.compose.runtime.DisposableEffect(Unit) { onScreen[0] = true; onDispose { onScreen[0] = false } }
+    androidx.activity.compose.PredictiveBackHandler { events ->
+        try {
+            if (!morph.reduceMotion) events.collect { e ->
+                morph.progress.snapTo(1f - GALAXY_BACK_PEEK * androidx.compose.animation.core.LinearOutSlowInEasing.transform(e.progress))
+            } else events.collect { }
+            onCollapse()
+        } catch (c: kotlin.coroutines.cancellation.CancellationException) {
+            if (onScreen[0]) morph.settle(true, 0f)
+            throw c
+        }
+    }
 }

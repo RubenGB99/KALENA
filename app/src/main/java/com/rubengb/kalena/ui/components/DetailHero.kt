@@ -53,6 +53,7 @@ import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.rubengb.kalena.domain.model.ArtworkRef
 import com.rubengb.kalena.ui.navigation.LayoutClass
 import com.rubengb.kalena.ui.navigation.LocalLayoutClass
@@ -375,6 +376,10 @@ private fun ColumnScope.HeroTexts(
             maxLines = 3,
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier.align(horizontal).semantics { heading() },
+            // Galaxy (Jorge, 21-dic, as Material's artist name): a long title gets smaller until it fits, not «…».
+            autoSize = if (Sonora.visual.galaxy) androidx.compose.foundation.text.TextAutoSize.StepBased(
+                minFontSize = 16.sp, maxFontSize = MaterialTheme.typography.headlineMedium.fontSize, stepSize = 0.5.sp,
+            ) else null,
         )
     }
     if (!subtitle.isNullOrBlank()) {

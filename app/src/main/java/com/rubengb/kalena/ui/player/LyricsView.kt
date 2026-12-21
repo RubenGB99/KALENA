@@ -175,6 +175,9 @@ fun LyricsPanel(song: Song, modifier: Modifier = Modifier, contentPadding: Paddi
 /** Where the line being sung starts, below the top of the lyrics (measured on Apple Music). */
 private val ACTIVE_LINE_TOP = 24.dp
 
+/** How long before a line the view goes to it (Apple Music, measured by Rubén on 17-dic; Material's `SCROLL_LEAD_MS`). */
+private const val SCROLL_LEAD_MS = 500L
+
 /** Background vocals: their size against the line's, and their distance from it (Apple Music). */
 private const val BACKGROUND_SIZE = 0.65f
 private val BACKGROUND_GAP = 14.dp
@@ -199,7 +202,7 @@ private val SIDE_BLEED = 20.dp
 /**
  * How lines away from the one being sung look in Apple Music (Rubén's recordings of 12-oct):
  * each line further away is dimmer, the next one as dim as the unsung part of the current line.
- * Apple also blurs the far ones a little; Kalena does not (Jorge, and Rubén on 12-oct).
+ * Apple also blurs the far ones a little: Galaxy too since 21-dic (Jorge; on 12-oct he had asked for none).
  */
 private fun depthAlpha(depth: Int): Float = 0.34f * Math.pow(0.8, (depth - 1).coerceAtLeast(0).toDouble()).toFloat()
 
@@ -265,11 +268,17 @@ private fun SyncedLyrics(
     val firstLit by remember(lyrics, highlight) {
         derivedStateOf { if (highlight && activeGap == null) Lyrics.heldFrom(ends, activeIndex, position) else activeIndex }
     }
-    // Entry the view follows: the pause playing, or the first line still being sung.
-    val followed by remember(lyrics) {
+    // Entry the view follows: the pause playing, or the first line still being sung. Half a second
+    // ahead, as Apple Music and Material's (3.7.5; Jorge, 21-dic, «letra como Apple Music»): the view
+    // is already there when the line starts; the lines light at their real time.
+    val followed by remember(lyrics, highlight) {
         derivedStateOf {
-            activeGap?.let { g -> entries.indexOfFirst { it is LyricEntry.Pause && it.gap == g } }
-                ?: entries.indexOfLast { it is LyricEntry.Line && it.index <= firstLit }
+            val ahead = position + SCROLL_LEAD_MS
+            val gapA = Lyrics.gapAt(gaps, ahead)
+            val activeA = lyrics.activeLineIndex(ahead)
+            val litA = if (highlight && gapA == null) Lyrics.heldFrom(ends, activeA, ahead) else activeA
+            gapA?.let { g -> entries.indexOfFirst { it is LyricEntry.Pause && it.gap == g } }
+                ?: entries.indexOfLast { it is LyricEntry.Line && it.index <= litA }
         }
     }
     // Place of each line among the shown lines (how far apart two lines look); a line that is not
@@ -517,6 +526,19 @@ private fun SyncedLine(
     val align = if (right) androidx.compose.ui.text.style.TextAlign.End else androidx.compose.ui.text.style.TextAlign.Start
     // The line being sung is a touch bigger, growing from its own edge (Apple Music: +2 %).
     val scale by animateFloatAsState(if (isActive && !reduceMotion) 1.02f else 1f, tween(350), label = "lineScale")
+    // Galaxy (Jorge, 21-dic, «letra como Apple Music»): the lines not being sung a little blurred, more
+    // the further away, as Material's (3.7.5, measured on Rubén's iPhone video); sharp while you move the
+    // lyrics by hand (depth 0 then). Android 12 and up.
+    val blurOn = Sonora.visual.galaxy && !uniform
+    val blur by animateFloatAsState(
+        if (!blurOn) 0f else when (depth) { 0 -> 0f; 1 -> 3f; 2 -> 4.75f; 3 -> 6f; else -> 7f },
+        tween(if (reduceMotion) 0 else 350), label = "lineBlur",
+    )
+    val blurred = Modifier.graphicsLayer {
+        val r = blur.dp.toPx()
+        renderEffect = if (r < 0.5f || android.os.Build.VERSION.SDK_INT < 31) null
+            else androidx.compose.ui.graphics.BlurEffect(r, r, androidx.compose.ui.graphics.TileMode.Decal)
+    }
     val grow = Modifier.graphicsLayer {
         scaleX = scale
         scaleY = scale
@@ -530,7 +552,8 @@ private fun SyncedLine(
         Modifier
             .fillMaxWidth()
             .clickable(enabled = line.startMs != null, role = Role.Button, onClickLabel = "Ir a esta línea", onClick = onClick)
-            .padding(vertical = 16.dp),
+            .padding(vertical = 16.dp)
+            .then(blurred),
         horizontalAlignment = if (right) Alignment.End else Alignment.Start,
     ) {
         // Bold, as Apple's (stem against cap height), with its line spacing.

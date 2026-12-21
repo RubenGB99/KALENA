@@ -33,7 +33,7 @@ fun sleepTimerActions(onOpen: () -> Unit): List<ExtraSongAction> {
     val largeScreen = androidx.compose.ui.platform.LocalConfiguration.current.smallestScreenWidthDp >= 600
     if (settings.effectiveScreenMode(largeScreen) == ScreenMode.CAR) return emptyList()
     val timer by container.sleepTimer.state.collectAsStateWithLifecycle()
-    return listOf(ExtraSongAction(sleepTimerLabel(timer), Icons.Rounded.Timer, onOpen))
+    return listOf(ExtraSongAction(sleepTimerLabel(timer), Icons.Rounded.Timer, action = onOpen))
 }
 
 internal fun sleepTimerLabel(timer: SleepTimer.State?): String = when {

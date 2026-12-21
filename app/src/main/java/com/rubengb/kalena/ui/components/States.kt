@@ -19,6 +19,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import com.rubengb.kalena.ui.theme.KalenaShapes
 import com.rubengb.kalena.ui.material.popIn
+import com.rubengb.kalena.ui.theme.glass
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -109,6 +110,32 @@ fun MessageState(
             if (actionLabel != null && onAction != null) {
                 Spacer(Modifier.height(20.dp))
                 com.rubengb.kalena.ui.material.MaterialDialogButton(actionLabel, onAction)
+            }
+        }
+        return
+    }
+    // Galaxy (Jorge, 21-dic, «avisos con dibujo», as Material's of 3.8.5): the symbol in a glass circle that
+    // pops in, the title, the line and «Reintentar»; over the player (onGlass) in white ink.
+    if (Sonora.visual.galaxy && !plain) {
+        Column(
+            modifier = modifier.fillMaxWidth().padding(horizontal = 32.dp, vertical = 48.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.Center,
+        ) {
+            Box(
+                Modifier.popIn(turn = false).size(72.dp).glass(CircleShape),
+                contentAlignment = Alignment.Center,
+            ) { Icon(icon, contentDescription = null, tint = if (onGlass) Color.White else Sonora.colors.textPrimary, modifier = Modifier.size(32.dp)) }
+            Spacer(Modifier.height(14.dp))
+            Text(title, style = MaterialTheme.typography.titleMedium, color = if (onGlass) Color.White else Sonora.colors.textPrimary, textAlign = TextAlign.Center)
+            Spacer(Modifier.height(4.dp))
+            Text(message, style = MaterialTheme.typography.bodyMedium, color = if (onGlass) Color.White.copy(alpha = 0.7f) else Sonora.colors.textSecondary, textAlign = TextAlign.Center)
+            if (actionLabel != null && onAction != null) {
+                Spacer(Modifier.height(20.dp))
+                androidx.compose.material3.Button(
+                    onClick = onAction,
+                    colors = androidx.compose.material3.ButtonDefaults.buttonColors(containerColor = Sonora.colors.accent, contentColor = Color.White),
+                ) { Text(actionLabel) }
             }
         }
         return

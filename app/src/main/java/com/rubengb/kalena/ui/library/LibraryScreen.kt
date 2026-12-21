@@ -897,13 +897,6 @@ internal fun WithCardMenu(menu: CardMenu, enabled: Boolean = true, modifier: Mod
     Box(modifier) {
         content(if (enabled) ({ haptics.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.LongPress); open = true }) else null)
         com.rubengb.kalena.ui.components.KalenaMenu(expanded = open, onDismissRequest = { open = false }, header = null) {
-            menu.onPin?.let { pin ->
-                DropdownMenuItem(
-                    text = { Text(if (menu.pinned) "Desfijar" else "Fijar arriba") },
-                    leadingIcon = { Icon(Icons.Rounded.PushPin, contentDescription = null) },
-                    onClick = { open = false; pin() },
-                )
-            }
             DropdownMenuItem(
                 text = { Text("Reproducir") },
                 leadingIcon = { Icon(Icons.Rounded.PlayArrow, contentDescription = null) },
@@ -914,6 +907,14 @@ internal fun WithCardMenu(menu: CardMenu, enabled: Boolean = true, modifier: Mod
                     text = { Text(if (menu.downloaded) "Quitar descarga" else "Descargar") },
                     leadingIcon = { Icon(if (menu.downloaded) Icons.Rounded.DeleteOutline else Icons.Rounded.DownloadDone, contentDescription = null) },
                     onClick = { open = false; down() },
+                )
+            }
+            // Fijar last, as Material's menus (escuchar → guardar; Jorge, 21-dic: the same order in both styles).
+            menu.onPin?.let { pin ->
+                DropdownMenuItem(
+                    text = { Text(if (menu.pinned) "Desfijar" else "Fijar arriba") },
+                    leadingIcon = { Icon(Icons.Rounded.PushPin, contentDescription = null) },
+                    onClick = { open = false; pin() },
                 )
             }
         }

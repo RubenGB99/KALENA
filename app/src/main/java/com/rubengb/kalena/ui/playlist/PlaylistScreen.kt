@@ -244,7 +244,7 @@ fun PlaylistScreen(playlistId: String, contentPadding: PaddingValues, showBack: 
         SongActionsSheet(
             song,
             onDismiss = { sheetSong = null },
-            extraActions = listOf(ExtraSongAction("Quitar de esta playlist", Icons.Rounded.RemoveCircleOutline) { vm.remove(song, messenger::show) }),
+            extraActions = listOf(ExtraSongAction("Quitar de esta playlist", Icons.Rounded.RemoveCircleOutline, listen = true) { vm.remove(song, messenger::show) }),
         )
     }
     // Where the playlist shows: Móvil, Tablet, Coche (Jorge, 8-dic; both styles).
@@ -329,6 +329,18 @@ fun PlaylistScreen(playlistId: String, contentPadding: PaddingValues, showBack: 
                                         mark = com.rubengb.kalena.ui.components.CoverMark(playlist.name),
                                     ),
                                 ) {
+                                    // Material's order (guardar → cambiar → eliminar; Jorge, 21-dic).
+                                    com.rubengb.kalena.ui.components.OfflineCollectionMenuItem(
+                                        com.rubengb.kalena.offline.OfflineCollection(
+                                            id = playlist.id,
+                                            type = com.rubengb.kalena.offline.OfflineCollection.Type.PLAYLIST,
+                                            title = playlist.name,
+                                            subtitle = "Playlist",
+                                            artwork = playlist.artwork,
+                                            localCover = playlist.localCoverPath,
+                                        ),
+                                        detail.songs,
+                                    ) { menu = false }
                                     if (Sonora.visual.galaxy) com.rubengb.kalena.ui.components.PinMenuItem(
                                         com.rubengb.kalena.data.library.LibraryPins.Pin("playlist", playlist.id, playlist.name, playlist.artwork?.itemId, playlist.artwork?.tag, localPath = playlist.localCoverPath),
                                     ) { menu = false }
@@ -365,17 +377,6 @@ fun PlaylistScreen(playlistId: String, contentPadding: PaddingValues, showBack: 
                                             },
                                         )
                                     }
-                                    com.rubengb.kalena.ui.components.OfflineCollectionMenuItem(
-                                        com.rubengb.kalena.offline.OfflineCollection(
-                                            id = playlist.id,
-                                            type = com.rubengb.kalena.offline.OfflineCollection.Type.PLAYLIST,
-                                            title = playlist.name,
-                                            subtitle = "Playlist",
-                                            artwork = playlist.artwork,
-                                            localCover = playlist.localCoverPath,
-                                        ),
-                                        detail.songs,
-                                    ) { menu = false }
                                     DropdownMenuItem(
                                         text = { Text("Eliminar playlist", color = Sonora.colors.danger) },
                                         leadingIcon = { Icon(Icons.Rounded.Delete, null, tint = Sonora.colors.danger) },
