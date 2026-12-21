@@ -40,6 +40,38 @@ class GestureTest : MaterialShots() {
         assertEquals("a tap does not go through the song", held, ticks.size)
     }
 
+    /** A resting finger keeps sending small moves (real screens): held, it still goes through the song. */
+    @Test fun holdWithAShakyFingerStillRepeats() {
+        var taps = 0
+        val ticks = ArrayList<Long>()
+        setMaterial(0xFF3F51B5.toInt()) {
+            Box(Modifier.size(80.dp).semantics { contentDescription = "Siguiente" }.holdToRepeat { ticks += it }.clickable { taps++ })
+        }
+        compose.onNodeWithContentDescription("Siguiente").performTouchInput {
+            down(center)
+            repeat(100) { k -> advanceEventTime(16); moveTo(center + androidx.compose.ui.geometry.Offset(if (k % 2 == 0) 1f else -1f, 0f)) }
+            up()
+        }
+        compose.waitForIdle()
+        assertEquals("held: no tap", 0, taps)
+        assertTrue("held with small moves: it went through the song ($ticks)", ticks.size >= 3)
+    }
+
+    /** A drag that starts on the button and moves away is not a hold (nor a tap). */
+    @Test fun aDragIsNotAHold() {
+        val ticks = ArrayList<Long>()
+        setMaterial(0xFF3F51B5.toInt()) {
+            Box(Modifier.size(200.dp).semantics { contentDescription = "Siguiente" }.holdToRepeat { ticks += it })
+        }
+        compose.onNodeWithContentDescription("Siguiente").performTouchInput {
+            down(center)
+            repeat(10) { k -> advanceEventTime(16); moveTo(center + androidx.compose.ui.geometry.Offset(0f, (k + 1) * 12f)) }
+            advanceEventTime(1_200); up()
+        }
+        compose.waitForIdle()
+        assertTrue("dragged away: no going through the song ($ticks)", ticks.isEmpty())
+    }
+
     /** Held, an album card opens its menu (Material's card), with play, shuffle, next, queue, download, artist. */
     @Test fun albumHeldOpensItsMenu() {
         setMaterial(0xFF3F51B5.toInt()) {

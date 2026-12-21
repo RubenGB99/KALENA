@@ -342,8 +342,17 @@ Las funciones van a Material y a Galaxy (norma de Jorge del 18-nov), cada una co
   `AppAuditTabletShots.dragDownFromTheCoverCloses`.
 - **Tocar la portada en la letra completa la cierra (Material).** La portada de 44 y el título de arriba de
   `MaterialLyricsFull` cierran la letra, como ya hacía Galaxy (`MiniHeader.onCover`).
-- Pruebas: `GestureTest` (mantener: avisos y sin pulsación; un toque sigue siendo un toque; el menú en Material y
-  en Galaxy).
+- Pruebas: `GestureTest` (mantener: avisos y sin pulsación; un toque sigue siendo un toque; con el dedo temblando
+  sigue avanzando; un arrastre no es mantener; el menú en Material y en Galaxy), `dragDownFromTheCoverCloses` y
+  `AppAuditTabletShots.dragOnTheSidePaneKeepsThePlayer` (desplazar la cola a pantalla completa no cierra el reproductor).
+- Revisión independiente, arreglado: las acciones del menú hablan con el reproductor en el hilo principal
+  (`appScope` va en segundo plano: se cerraba la app); «Descargar» guarda el álbum o la playlist entera
+  (`downloadCollection`, como sus páginas); «No tiene canciones» si está vacía; el arrastre para cerrar solo acepta
+  un toque ya tomado si empieza en la portada (no en la letra, la cola, los botones ni la onda), con el «touch slop»
+  y comparando lo bajado con lo desplazado de lado, y nada con la letra completa abierta; mantener cuenta el tiempo
+  del propio toque (un dedo quieto manda movimientos cada 8-16 ms) y se cancela si el dedo se mueve antes;
+  no avanza si la duración no se sabe, ni en la radio ni en el Coche (`scrub`); la Búsqueda de Material también tiene
+  el menú al mantener pulsado (`Tile`).
 
 ## 3.8.6 — La vista previa de la letra, una frase cada vez (21-dic)
 Rubén, 18-dic, vídeo de la tablet con «Treat People With Kindness»: «lo de que vayan las frases a la vez se ve feo y

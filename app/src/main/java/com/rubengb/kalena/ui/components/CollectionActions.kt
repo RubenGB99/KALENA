@@ -58,7 +58,8 @@ fun CollectionActionsSheet(item: CollectionRef, onDismiss: () -> Unit) {
     )
     fun withSongs(shuffleArtist: Boolean = false, then: (List<Song>) -> Unit) {
         onDismiss()
-        scope.launch {
+        // On the main thread: the player (Media3's controller) is only spoken to there (the review).
+        scope.launch(kotlinx.coroutines.Dispatchers.Main) {
             val songs = runCatching {
                 when (item.kind) {
                     CollectionRef.Kind.ALBUM -> container.library.albumSongs(item.id)
@@ -66,7 +67,11 @@ fun CollectionActionsSheet(item: CollectionRef, onDismiss: () -> Unit) {
                     CollectionRef.Kind.ARTIST -> container.library.artistSongs(item.id, shuffleArtist)
                 }
             }.getOrNull()
-            if (songs.isNullOrEmpty()) messenger.show("No se ha podido cargar") else then(songs)
+            when {
+                songs == null -> messenger.show("No se ha podido cargar")
+                songs.isEmpty() -> messenger.show("No tiene canciones")
+                else -> then(songs)
+            }
         }
     }
     KalenaSheet(onDismiss, SheetHeader.Picture(item.artwork, item.title, item.subtitle)) {
@@ -96,7 +101,13 @@ fun CollectionActionsSheet(item: CollectionRef, onDismiss: () -> Unit) {
             }
             if (item.kind != CollectionRef.Kind.ARTIST) SheetAction(Icons.Rounded.Download, "Descargar para escuchar sin conexión") {
                 withSongs { songs ->
-                    scope.launch { container.offline.downloadSongs(songs) }
+                    // As a whole (shown in Descargas as the album or playlist), as their pages do.
+                    val c = com.rubengb.kalena.offline.OfflineCollection(
+                        id = item.id,
+                        type = if (item.kind == CollectionRef.Kind.ALBUM) com.rubengb.kalena.offline.OfflineCollection.Type.ALBUM else com.rubengb.kalena.offline.OfflineCollection.Type.PLAYLIST,
+                        title = item.title, subtitle = item.subtitle, artwork = item.artwork,
+                    )
+                    scope.launch(kotlinx.coroutines.Dispatchers.Main) { container.offline.downloadCollection(c, songs) }
                     messenger.show(downloadStartedMessage(container.settings.current.downloadWifiOnly))
                 }
             }

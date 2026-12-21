@@ -22,35 +22,59 @@ import com.rubengb.kalena.ui.navigation.LocalAppContainer
 fun Modifier.holdToScrub(forward: Boolean, enabled: Boolean = true): Modifier = if (!enabled) this else composed {
     val player = LocalAppContainer.current.player
     holdToRepeat(enabled) { held ->
+        val length = player.state.value.durationMs
+        // Nothing to go through (a station, a length not known yet).
+        if (length <= 0L) return@holdToRepeat
         val step = if (held > 2_000L) 3_000L else 1_500L
         val now = player.currentPositionNow()
-        val length = player.state.value.durationMs
         val to = if (forward) (now + step).coerceAtMost((length - 1_000L).coerceAtLeast(0L)) else (now - step).coerceAtLeast(0L)
         player.seekTo(to)
     }
 }
 
 /**
- * Held past the long-press time (one soft vibration), [onTick] every [everyMs] with how long it has
- * been held, until let go; then nothing else of that touch reaches what is under it (no tap). A
- * quick tap passes through untouched.
+ * Held past the long-press time without moving (one soft vibration), [onTick] every [everyMs] with
+ * how long it has been held, until let go; then nothing else of that touch reaches what is under it
+ * (no tap). A quick tap, or a finger that moves away first (a drag), passes through untouched.
+ * Timed by the touch's own clock: a resting finger keeps sending small moves (every 8-16 ms on a
+ * real screen), which must not hold the ticks back (the review of 21-dic).
  */
 fun Modifier.holdToRepeat(enabled: Boolean = true, everyMs: Long = 250L, onTick: (heldMs: Long) -> Unit): Modifier = if (!enabled) this else composed {
     val haptic = LocalHapticFeedback.current
     val tick = rememberUpdatedState(onTick)
     pointerInput(everyMs) {
         awaitEachGesture {
-            awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
-            val up = withTimeoutOrNull(viewConfiguration.longPressTimeoutMillis) { waitForUpOrCancellation(PointerEventPass.Initial) }
-            if (up != null) return@awaitEachGesture
+            val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
+            val longPress = viewConfiguration.longPressTimeoutMillis
+            val slop = viewConfiguration.touchSlop
+            // Until the long-press time: let go (a tap) or moved past the slop (a drag): not ours.
+            var started = down.uptimeMillis + longPress
+            val held = withTimeoutOrNull(longPress) {
+                while (true) {
+                    val e = awaitPointerEvent(PointerEventPass.Initial)
+                    val c = e.changes.firstOrNull { it.id == down.id } ?: return@withTimeoutOrNull false
+                    if (!c.pressed || c.isConsumed) return@withTimeoutOrNull false
+                    if ((c.position - down.position).getDistance() > slop) return@withTimeoutOrNull false
+                    if (c.uptimeMillis >= started) { started = c.uptimeMillis; return@withTimeoutOrNull true }
+                }
+                @Suppress("UNREACHABLE_CODE") false
+            } ?: true
+            if (!held) return@awaitEachGesture
             haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-            var held = 0L
+            var heldMs = 0L
+            var nextTick = started + everyMs
+            var clock = started
             while (true) {
-                val event = withTimeoutOrNull(everyMs) { awaitPointerEvent(PointerEventPass.Initial) }
-                if (event == null) { held += everyMs; tick.value(held); continue }
-                // Everything of this touch is ours now: the button under it does not count a tap.
-                event.changes.forEach { it.consume() }
-                if (event.changes.none { it.pressed }) break
+                val event = withTimeoutOrNull((nextTick - clock).coerceAtLeast(1L)) { awaitPointerEvent(PointerEventPass.Initial) }
+                if (event == null) {
+                    clock = nextTick
+                } else {
+                    // Everything of this touch is ours now: the button under it does not count a tap.
+                    event.changes.forEach { it.consume() }
+                    clock = maxOf(clock, event.changes.maxOf { it.uptimeMillis })
+                    if (event.changes.none { it.pressed }) break
+                }
+                while (clock >= nextTick) { heldMs += everyMs; tick.value(heldMs); nextTick += everyMs }
             }
         }
     }

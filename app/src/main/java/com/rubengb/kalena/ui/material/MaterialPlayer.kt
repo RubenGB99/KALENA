@@ -458,17 +458,22 @@ fun MaterialPlayerScreen(
     }
 
     // Drag down anywhere (not on the buttons, the wave or a sideways swipe of the cover) to close.
+    // 3.8.10 (Rubén, 21-dic: «que funcione incluso si lo hago desde la portada»): also from the cover,
+    // whose tap takes the touch first: there (only there) a touch already taken still counts, and it
+    // is ours once it has gone down past the touch slop more than sideways (sideways is the cover's
+    // swipe). Nothing while the whole lyrics are open over the player (their own drag closes them).
     val travel = { morph.travelPx.coerceAtLeast(1f) }
-    val dragClose = Modifier.pointerInput(Unit) {
+    val coverArea = remember { arrayOfNulls<Rect>(1) }
+    val dragClose = Modifier.pointerInput(lyricsOpen) {
+        if (lyricsOpen) return@pointerInput
         val tracker = VelocityTracker()
         awaitEachGesture {
-            // 3.8.10 (Rubén, 21-dic: «que funcione incluso si lo hago desde la portada»): a down already
-            // taken by something under it (the cover's tap, a button) still counts; what decides is the
-            // move: one going sideways (the cover's swipe, the wave) or a list scrolling is theirs
-            // (consumed below: we let go); one going down first is ours.
             val down = awaitFirstDown(requireUnconsumed = false)
+            val onCover = down.isConsumed
+            if (onCover && coverArea[0]?.contains(down.position) != true) return@awaitEachGesture
             tracker.resetTracking()
             var total = 0f
+            var sideways = 0f
             var live = false
             while (true) {
                 val e = awaitPointerEvent()
@@ -480,11 +485,12 @@ fun MaterialPlayerScreen(
                 tracker.addPosition(c.uptimeMillis, c.position)
                 if (!live) {
                     total += dy
-                    if (total >= 6.dp.toPx() && abs(total) > abs(dx)) live = true else continue
+                    sideways += dx
+                    val ours = if (onCover) total >= viewConfiguration.touchSlop && total > abs(sideways) else total >= 6.dp.toPx() && abs(total) > abs(dx)
+                    if (ours) live = true else continue
                 }
                 c.consume()
                 morph.dragByNow(scope, dy)
-                total += 0f
             }
             if (live) {
                 val v = tracker.calculateVelocity().y
@@ -571,10 +577,10 @@ fun MaterialPlayerScreen(
                 BoxWithConstraints(m.padding(horizontal = if (phone) 16.dp else 24.dp, vertical = if (narrow) 0.dp else 8.dp), contentAlignment = Alignment.Center) {
                     val side = minOf(maxWidth, maxHeight, if (phone) maxWidth - 16.dp else if (maxWidth > 500.dp) 560.dp else if (narrow) maxWidth else 360.dp)
                     androidx.compose.runtime.SideEffect { coverSide = side; com.rubengb.kalena.ui.player.CoverSideMemo[sideKey] = side }
-                    if (radio) RadioStage(raw, state.liveTitle, side, hideArt, onArt)
+                    if (radio) RadioStage(raw, state.liveTitle, side, hideArt, { coverArea[0] = it; onArt(it) })
                     // Tapping the cover opens its album (or the song), as Galaxy's (3.3.0); the
                     // tablet's side panel stays open beside the page.
-                    else CoverCarousel(state, side, hideArt, onArt, onCover = {
+                    else CoverCarousel(state, side, hideArt, { coverArea[0] = it; onArt(it) }, onCover = {
                         val now = state.current
                         if (now != null) {
                             if (onToggleFull == null || isFull()) onCollapse()

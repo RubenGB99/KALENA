@@ -27,7 +27,7 @@ open class AppAuditShots : MaterialShots() {
     /** The screen mode as on the device: a tablet runs Kalena in «Tablet» (the player in the side panel). */
     protected open val mode = com.rubengb.kalena.data.settings.ScreenMode.MOBILE
 
-    private fun blueBox(bmp: android.graphics.Bitmap): android.graphics.Rect? {
+    protected fun blueBox(bmp: android.graphics.Bitmap): android.graphics.Rect? {
         var r: android.graphics.Rect? = null
         for (y in 0 until bmp.height step 4) for (x in 0 until bmp.width step 4) {
             val c = bmp.getPixel(x, y)
@@ -486,6 +486,38 @@ class AppAuditTabletShots : AppAuditShots() {
      * Jorge, 23-nov: the whole screen as Galaxy's — «Letra» and «Cola» beside the cover, no ∨ (its
      * own button goes back to the side panel).
      */
+    /**
+     * 3.8.10 (the review): dragging down on the whole screen's lyrics / queue side (to scroll them) does
+     * not take the player with it; only the cover (and the rest outside the lists) does.
+     */
+    @Test fun dragOnTheSidePaneKeepsThePlayer() {
+        fakeServerCovers()
+        val now = song("Prueba Azul", "Kalena Pruebas").copy(artwork = art("audit_now_blue", 215f))
+        queue(listOf(now) + (1..30).map { song("Canción $it", "Kalena Pruebas") }, 0, isPlaying = false)
+        val open = MutableStateFlow(0)
+        compose.mainClock.autoAdvance = false
+        setMaterial(0xFFE91E63.toInt()) { MainScaffold(layoutClass, open, mode) }
+        repeat(30) { Thread.sleep(20); org.robolectric.shadows.ShadowLooper.idleMainLooper(); compose.mainClock.advanceTimeBy(100) }
+        compose.runOnIdle { open.value = 1 }
+        repeat(20) { compose.mainClock.advanceTimeBy(100) }
+        compose.onNodeWithContentDescription("Pantalla completa").performClick()
+        repeat(20) { compose.mainClock.advanceTimeBy(100) }
+        compose.onAllNodesWithText("Cola").onFirst().performClick()
+        repeat(10) { compose.mainClock.advanceTimeBy(100) }
+        val before = blueBox(compose.onRoot().captureToImage().asAndroidBitmap())!!
+        val bmpW = compose.onRoot().captureToImage().width
+        // On the side pane (right half, a third down): a slow drag down, as scrolling it.
+        val x = bmpW * 0.75f; val y = before.top + 300f
+        compose.onRoot().performTouchInput {
+            down(androidx.compose.ui.geometry.Offset(x, y))
+            repeat(30) { k -> advanceEventTime(16); moveTo(androidx.compose.ui.geometry.Offset(x, y + (k + 1) * 8f)) }
+            up()
+        }
+        repeat(20) { compose.mainClock.advanceTimeBy(100) }
+        val after = blueBox(compose.onRoot().captureToImage().asAndroidBitmap())
+        assertTrue("dragging the side pane keeps the player: $before → $after", after != null && after.width() * after.height() > before.width() * before.height() * 3 / 4)
+    }
+
     @Test fun fullScreenTabsNoMinimise() {
         fakeServerCovers()
         playing(song("Prueba Azul", "Kalena Pruebas").copy(artwork = art("audit_now_blue", 215f)), isPlaying = false)
