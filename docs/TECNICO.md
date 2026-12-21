@@ -321,6 +321,14 @@ ver la lista de comprobación manual más abajo.
 - Reproductor, controles y letras: campos de `AppSettings` leídos por `FullPlayer`, `PlayerControls`
   y `LyricsView`. Tema «Negro» (AMOLED) y color dinámico (Material You, Android 12+).; cabecera de artista (`HeroPhoto`): en móvil la cabecera toma la forma de la foto (`aspectRatio(shape.coerceIn(1/1,24, 1))`, la forma se lee al cargarla y hasta entonces se supone cuadrada), así la foto la llena entera y sin nada añadido; en tablet, si la foto mide menos de `WIDE_FIT_BELOW` 1,5 de ancho/alto (leído con `onPicture` de `Artwork` o `onSuccess` de Coil; hasta que carga se supone 16:9 para la ancha de Apple o el fondo de Jellyfin y 1 para la foto), se dibuja entera a todo el alto de la franja (`fillMaxHeight` + `aspectRatio`) con los lados fundidos (máscara `DstIn` en capa `Offscreen`), y a los lados `EdgeSides`: la foto leída a 200 px (`EDGE_SOURCE_PX`), y por cada fila el color medio de su 3 % exterior de cada lado (`EDGE_COLUMN`), promediado con 10 filas arriba y abajo (`EDGE_SMOOTH`; `edgeColours`, probado en `EdgeColoursTest`), pintado en rectángulos hasta el borde de la pantalla y bajo el borde fundido de la foto (`SIDE_FADE` 0,08 con curva de salida rápida); las anchas se recortan como antes (`WIDE_KEEP_TOP`); el degradado (`drawHeroFade`, en la capa propia de la cabecera): desde `SHADOW_FROM` 0,4 el color de la página con `BlendMode.Luminosity` (la foto baja a su luminosidad sin perder tono ni saturación) y desde `TINT_FROM` 0,75 el color de la página normal, ambos con smoothstep de `FADE_STEPS` 10 paradas (`smoothFrom`); sin `Luminosity` (antes de Android 10) solo el color de la página desde `FADE_FROM` 0,5
 
+## 3.8.17 — Sin «Negro (AMOLED)» en Material (21-dic)
+Rubén, 21-dic, al empezar el cambio de marca de Material: «el modo amoled quítalo». En Material, Ajustes → Tema ofrece
+Según el sistema / Oscuro / Claro; un `ThemeMode.BLACK` guardado se lee y se muestra como «Oscuro»
+(`AppSettings.shownTheme()`, en `SettingsScreen`; `SonoraRoot` ya lo trataba como oscuro). Se quita todo su código:
+`LocalMaterialBlack`, `ColorScheme.amoled()`, las salidas de `MaterialAura`/`MaterialCoverStage` y las capturas
+`*BlackShots`. `WithoutBlack`/`LocalSchemeBeforeBlack` siguen (dan al reproductor los colores de lo que suena).
+Galaxy y Kalena (de Jorge) mantienen su «Negro (AMOLED)» (`BlackSonoraColors`). Prueba: `NoAmoledInMaterialTest`.
+
 ## 3.8.16 — Pestañas de la Biblioteca en píldora (21-dic)
 Rubén, 21-dic (captura de la tablet): «optimizar la barra esta en móvil y tablet, queda fea». En la tablet la caja
 oscura iba de borde a borde con las cuatro pestañas a la izquierda (180 cada una) y media caja vacía; en el móvil,

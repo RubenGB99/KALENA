@@ -26,8 +26,6 @@ import com.rubengb.kalena.domain.model.ArtworkRef
  */
 @Composable
 fun MaterialAura(modifier: Modifier = Modifier, height: Dp = 520.dp, strength: Float = 1f, colours: List<Color>? = null) {
-    // «Negro (AMOLED)»: the background stays black, no light of the cover behind (Rubén, 14-dic).
-    if (LocalMaterialBlack.current) return
     val scheme = MaterialTheme.colorScheme
     // The page's light follows the song that plays. The scheme moves in 12 steps (cheap for the
     // whole app); this big light, read on its own, glides between them instead (Jorge, 17-nov:
@@ -117,7 +115,6 @@ fun rememberCoverLights(art: ArtworkRef?, localPath: String? = null): List<Color
  */
 @Composable
 fun MaterialCoverStage(lights: List<Color>?, modifier: Modifier = Modifier, height: Dp = 820.dp) {
-    if (LocalMaterialBlack.current) return
     // The cover's own colours fade in over the stand-in (what plays) when they are read after the
     // page opened, never at a stroke; known from the start, they are there from the first frame
     // (final review, 17-nov).

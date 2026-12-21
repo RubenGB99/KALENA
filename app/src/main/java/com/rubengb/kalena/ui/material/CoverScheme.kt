@@ -217,13 +217,6 @@ internal fun lerpScheme(a: ColorScheme, b: ColorScheme, f: Float): ColorScheme {
 val LocalMaterialDark = androidx.compose.runtime.staticCompositionLocalOf { true }
 
 /**
- * «Negro (AMOLED)» in Ajustes → Tema (Rubén, 14-dic: «me gusta que sea colorido pero está too mucho
- * de colores, el fondo que sea negro AMOLED»): only the background goes black, the player's too; cards,
- * bars and menus keep the cover's tint, and the accents its colour.
- */
-val LocalMaterialBlack = androidx.compose.runtime.staticCompositionLocalOf { false }
-
-/**
  * The scheme of what plays, without «Negro (AMOLED)»: the player's ([WithoutBlack]) and, since
  * 3.6.95, the bottom bar's and the mini-player's ([PlayingColours]); nothing playing, the screens'.
  * Since 3.6.90 the screens keep a fixed colour: a dynamic local, so a new song recomposes only
@@ -247,7 +240,6 @@ fun WithoutBlack(content: @Composable () -> Unit) {
         shapes = androidx.compose.material3.MaterialTheme.shapes,
     ) {
         androidx.compose.runtime.CompositionLocalProvider(
-            LocalMaterialBlack provides false,
             com.rubengb.kalena.ui.theme.LocalSonoraColors provides colors,
             content = content,
         )
@@ -271,10 +263,6 @@ fun PlayingColours(content: @Composable () -> Unit) {
         content = content,
     )
 }
-
-/** [this] with a pure black background when [black] (see [LocalMaterialBlack]). */
-fun ColorScheme.amoled(black: Boolean): ColorScheme =
-    if (!black) this else copy(background = Color.Black, surface = Color.Black, surfaceDim = Color.Black, surfaceContainerLowest = Color.Black)
 
 /** Pages take their own cover's colours (always in Material since 3.6.90; before, only with «Según la portada»). */
 val LocalCoverFollows = androidx.compose.runtime.staticCompositionLocalOf { false }
@@ -314,7 +302,7 @@ fun MaterialPageTheme(cover: ArtworkRef?, content: @Composable () -> Unit) {
         target == null -> outer
         step >= PAGE_STEPS || from == null -> target
         else -> lerpScheme(from!!, target, step.toFloat() / PAGE_STEPS)
-    }.amoled(LocalMaterialBlack.current)
+    }
     androidx.compose.material3.MaterialTheme(
         colorScheme = scheme,
         typography = androidx.compose.material3.MaterialTheme.typography,

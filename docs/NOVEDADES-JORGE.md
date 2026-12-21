@@ -7,6 +7,10 @@ versión y lo que cambia, sin detalles técnicos.
 
 ## Versiones nuevas
 
+### 3.8.17 — Material sin tema negro (21-dic)
+- **Material:** se quita el tema «Negro (AMOLED)» (lo pidió Rubén); quien lo tuviera pasa a «Oscuro». **Galaxy no cambia:**
+  conserva su tema negro.
+
 ### 3.8.16 — Pestañas de la Biblioteca (21-dic)
 - **Material (aspecto, Galaxy no cambia):** Playlists / Artistas / Álbumes / Canciones van en una píldora como la barra
   de abajo, con la pestaña elegida rellena de color; en la tablet centrada y del tamaño justo (antes una caja de lado a
