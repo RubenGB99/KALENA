@@ -7,6 +7,14 @@ versión y lo que cambia, sin detalles técnicos.
 
 ## Versiones nuevas
 
+### 3.8.16 — Pestañas de la Biblioteca (21-dic)
+- **Material (aspecto, Galaxy no cambia):** Playlists / Artistas / Álbumes / Canciones van en una píldora como la barra
+  de abajo, con la pestaña elegida rellena de color; en la tablet centrada y del tamaño justo (antes una caja de lado a
+  lado con las pestañas a la izquierda). Lo eligió Rubén entre dos opciones.
+- **Arreglo en los dos estilos:** abrir un álbum desde «Más de…» de otro álbum (o un artista desde otro artista, una
+  playlist desde otra) ya no pone la pantalla en negro un momento: se abre encima con su animación y «atrás» vuelve
+  al anterior.
+
 ### 3.8.15 — Letras sincronizadas más precisas (21-dic)
 - **En los dos estilos, sin cambiar el aspecto:** tocar un verso o saltar en la canción mueve la letra al momento,
   también en saltos cortos hacia atrás; tocar un verso vuelve a seguir la canción en el acto; las letras con algún

@@ -25,6 +25,8 @@ import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.wrapContentSize
@@ -453,7 +455,6 @@ fun MaterialLibraryScreen(
     // He chose «degradado»: nothing shows round the card, and under it the list fades out as it goes
     // up (cleared from the layer, so the page's own light shows there, whatever its colour).
     var tabsH by remember { androidx.compose.runtime.mutableIntStateOf(0) }
-    val tabsSide = if (tablet) 24.dp else 16.dp
     LazyColumn(
         Modifier.fillMaxSize().statusBarsPadding().materialDragArea(playlistDrag)
             .graphicsLayer { compositingStrategy = if (tabsStuck) androidx.compose.ui.graphics.CompositingStrategy.Offscreen else androidx.compose.ui.graphics.CompositingStrategy.Auto }
@@ -461,12 +462,13 @@ fun MaterialLibraryScreen(
                 drawContent()
                 if (tabsStuck && tabsH > 0) {
                     val h = tabsH.toFloat()
-                    val side = tabsSide.toPx()
                     val fade = 28.dp.toPx()
+                    // (3.8.16: round the pill, the same shape it is drawn with.)
+                    val pill = pillRect(size.width, h, tabsShown.size, tablet, this)
                     val around = androidx.compose.ui.graphics.Path().apply {
                         op(
                             androidx.compose.ui.graphics.Path().apply { addRect(androidx.compose.ui.geometry.Rect(0f, 0f, size.width, h)) },
-                            androidx.compose.ui.graphics.Path().apply { addRoundRect(androidx.compose.ui.geometry.RoundRect(side, 0f, size.width - side, h, androidx.compose.ui.geometry.CornerRadius(24.dp.toPx()))) },
+                            androidx.compose.ui.graphics.Path().apply { addRoundRect(pill) },
                             androidx.compose.ui.graphics.PathOperation.Difference,
                         )
                     }
@@ -537,7 +539,7 @@ fun MaterialLibraryScreen(
             }
         }
         if (tabsShown.size > 1) stickyHeader(key = "tabs") {
-            Box(Modifier.onSizeChanged { tabsH = it.height }) { LibraryTabs(tabsShown, tab, onSelect = selectTab, tablet = tablet, stuck = tabsStuck) }
+            Box(Modifier.onSizeChanged { tabsH = it.height }) { LibraryTabs(tabsShown, tab, onSelect = selectTab, tablet = tablet) }
         }
         item(key = "tools") {
             // The order of the section shown, its own (3.3.0: Galaxy's options, «Recientes» kept),
@@ -934,38 +936,70 @@ internal fun FilterChip(label: String, on: Boolean, onClick: () -> Unit) {
  * equal tabs 48 high (title-m 15, the chosen one in primary), and the indicator (3 high, at most
  * 72 wide, 24 narrower than its tab, rounded on top) moving on the spatial-fast spring.
  */
+/** The pill's size (3.8.16): [PILL_H] high, [PILL_V] above and below it; in the tablet at most [PILL_TAB_W] for each tab. */
+private val PILL_H = 52.dp
+private val PILL_V = 6.dp
+private const val PILL_TAB_W = 150
+
+/**
+ * Where the pill is in the tabs' row, [width] × [height] px (3.8.16): to clear the list round it
+ * while the tabs are stuck at the top, the same shape the pill is drawn with.
+ */
+private fun pillRect(width: Float, height: Float, tabs: Int, tablet: Boolean, density: androidx.compose.ui.unit.Density): androidx.compose.ui.geometry.RoundRect = with(density) {
+    val side = (if (tablet) 24.dp else 16.dp).toPx()
+    val room = width - 2 * side
+    val w = if (tablet) minOf(room, (PILL_TAB_W * tabs + 8).dp.toPx()) else room
+    val left = side + (room - w) / 2
+    val top = (height - PILL_H.toPx()) / 2
+    androidx.compose.ui.geometry.RoundRect(left, top, left + w, top + PILL_H.toPx(), androidx.compose.ui.geometry.CornerRadius(PILL_H.toPx() / 2))
+}
+
 @Composable
-private fun LibraryTabs(tabsShown: List<Pair<LibraryTab, String>>, current: LibraryTab, onSelect: (LibraryTab) -> Unit, tablet: Boolean, stuck: Boolean) {
-    // The new Material (16-nov): over the tab's light while they scroll with the page; their own
-    // colour only once they stay at the top, with the list going under them.
+private fun LibraryPillTabs(labels: List<String>, index: Int, onSelect: (Int) -> Unit, tablet: Boolean) {
     val scheme = MaterialTheme.colorScheme
-    // (At once: with a fade, the cards' names showed through the tabs' for 200 ms, review of 16-nov.)
-    // Jorge, 17-nov: stuck at the top they were a dark band from edge to edge with square corners,
-    // unlike the rest of Material. Now a rounded card inside the page's margins (drawn behind
-    // them: the tabs themselves do not move when they stick), without the line under them.
+    val density = LocalDensity.current
     val side = if (tablet) 24.dp else 16.dp
-    val card = scheme.surfaceContainer
-    // The card floats inside the margins, as the bar at the bottom (Jorge did not want a band from
-    // edge to edge); the tabs, their indicator and ripples clipped to it (independent review).
-    val inCard = remember(side) {
-        object : androidx.compose.ui.graphics.Shape {
-            override fun createOutline(size: Size, layoutDirection: androidx.compose.ui.unit.LayoutDirection, density: androidx.compose.ui.unit.Density): androidx.compose.ui.graphics.Outline {
-                val s = with(density) { side.toPx() }
-                return androidx.compose.ui.graphics.Outline.Rounded(androidx.compose.ui.geometry.RoundRect(s, 0f, size.width - s, size.height, androidx.compose.ui.geometry.CornerRadius(with(density) { 24.dp.toPx() })))
+    var width by remember { mutableFloatStateOf(0f) }
+    val x = remember { Animatable(-1f) }
+    val pad = with(density) { 4.dp.toPx() }
+    val each = if (width > 0f) (width - 2 * pad) / labels.size else 0f
+    LaunchedEffect(index, width) {
+        if (width <= 0f) return@LaunchedEffect
+        val ix = pad + each * index
+        if (x.value < 0f) x.snapTo(ix) else x.animateTo(ix, MaterialSprings.spatialFast())
+    }
+    Box(Modifier.fillMaxWidth().padding(horizontal = side, vertical = PILL_V), contentAlignment = Alignment.Center) {
+        Box(
+            (if (tablet) Modifier.widthIn(max = (PILL_TAB_W * labels.size + 8).dp).fillMaxWidth() else Modifier.fillMaxWidth())
+                .height(PILL_H).clip(CircleShape).background(scheme.surfaceContainerHigh)
+                .onGloballyPositioned { width = it.size.width.toFloat() }
+                .drawBehind {
+                    if (x.value >= 0f && each > 0f) {
+                        val h = size.height - 2 * pad
+                        drawRoundRect(scheme.secondaryContainer, topLeft = Offset(x.value, pad), size = Size(each, h), cornerRadius = androidx.compose.ui.geometry.CornerRadius(h / 2))
+                    }
+                },
+        ) {
+            Row(Modifier.fillMaxSize().padding(4.dp)) {
+                labels.forEachIndexed { i, label ->
+                    val sel = i == index
+                    val c by animateColorAsState(if (sel) scheme.onSecondaryContainer else scheme.onSurfaceVariant, com.rubengb.kalena.ui.theme.Expressive.effects(), label = "pillTab")
+                    Box(
+                        Modifier.weight(1f).fillMaxHeight().clip(CircleShape).clickable(role = Role.Tab) { onSelect(i) }
+                            .semantics { contentDescription = label + if (sel) ", seleccionada" else "" },
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Text(label, style = MaterialTheme.typography.titleMedium.copy(fontSize = 15.sp, fontWeight = if (sel) androidx.compose.ui.text.font.FontWeight.SemiBold else androidx.compose.ui.text.font.FontWeight.Medium), color = c, maxLines = 1)
+                    }
+                }
             }
         }
     }
-    Box(
-        Modifier.fillMaxWidth().drawBehind {
-            if (stuck) {
-                drawRoundRect(card, topLeft = Offset(side.toPx(), 0f), size = Size(size.width - 2 * side.toPx(), size.height), cornerRadius = androidx.compose.ui.geometry.CornerRadius(24.dp.toPx()))
-            }
-        },
-    ) {
-        Box(if (stuck) Modifier.clip(inCard) else Modifier) {
-            MaterialLineTabs(tabsShown.map { it.second }, tabsShown.indexOfFirst { it.first == current }, { onSelect(tabsShown[it].first) }, tablet, background = Color.Transparent, line = !stuck)
-        }
-    }
+}
+
+@Composable
+private fun LibraryTabs(tabsShown: List<Pair<LibraryTab, String>>, current: LibraryTab, onSelect: (LibraryTab) -> Unit, tablet: Boolean) {
+    LibraryPillTabs(tabsShown.map { it.second }, tabsShown.indexOfFirst { it.first == current }, { onSelect(tabsShown[it].first) }, tablet)
 }
 
 /** [LibraryTabs] for any list of [labels] (also «Sin conexión», 3.1.3). */

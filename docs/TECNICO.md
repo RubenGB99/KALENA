@@ -321,6 +321,25 @@ ver la lista de comprobación manual más abajo.
 - Reproductor, controles y letras: campos de `AppSettings` leídos por `FullPlayer`, `PlayerControls`
   y `LyricsView`. Tema «Negro» (AMOLED) y color dinámico (Material You, Android 12+).; cabecera de artista (`HeroPhoto`): en móvil la cabecera toma la forma de la foto (`aspectRatio(shape.coerceIn(1/1,24, 1))`, la forma se lee al cargarla y hasta entonces se supone cuadrada), así la foto la llena entera y sin nada añadido; en tablet, si la foto mide menos de `WIDE_FIT_BELOW` 1,5 de ancho/alto (leído con `onPicture` de `Artwork` o `onSuccess` de Coil; hasta que carga se supone 16:9 para la ancha de Apple o el fondo de Jellyfin y 1 para la foto), se dibuja entera a todo el alto de la franja (`fillMaxHeight` + `aspectRatio`) con los lados fundidos (máscara `DstIn` en capa `Offscreen`), y a los lados `EdgeSides`: la foto leída a 200 px (`EDGE_SOURCE_PX`), y por cada fila el color medio de su 3 % exterior de cada lado (`EDGE_COLUMN`), promediado con 10 filas arriba y abajo (`EDGE_SMOOTH`; `edgeColours`, probado en `EdgeColoursTest`), pintado en rectángulos hasta el borde de la pantalla y bajo el borde fundido de la foto (`SIDE_FADE` 0,08 con curva de salida rápida); las anchas se recortan como antes (`WIDE_KEEP_TOP`); el degradado (`drawHeroFade`, en la capa propia de la cabecera): desde `SHADOW_FROM` 0,4 el color de la página con `BlendMode.Luminosity` (la foto baja a su luminosidad sin perder tono ni saturación) y desde `TINT_FROM` 0,75 el color de la página normal, ambos con smoothstep de `FADE_STEPS` 10 paradas (`smoothFrom`); sin `Luminosity` (antes de Android 10) solo el color de la página desde `FADE_FROM` 0,5
 
+## 3.8.16 — Pestañas de la Biblioteca en píldora (21-dic)
+Rubén, 21-dic (captura de la tablet): «optimizar la barra esta en móvil y tablet, queda fea». En la tablet la caja
+oscura iba de borde a borde con las cuatro pestañas a la izquierda (180 cada una) y media caja vacía; en el móvil,
+pegada arriba, «Canciones» rozaba el borde y la rayita iba pegada al borde de abajo. Se le enseñaron dos opciones con
+capturas del código real y eligió la A. `LibraryPillTabs` (`MaterialLibrary.kt`): píldora de 52 de alto
+(`surfaceContainerHigh`) con 6 arriba y abajo; la pestaña elegida rellena (`secondaryContainer`, texto
+`onSecondaryContainer` en seminegrita) y el relleno se desliza con `spatialFast`; en el móvil entre los márgenes de
+16, en la tablet como mucho 150 por pestaña y centrada. Igual arriba y pegada (ya no hay dos aspectos). El recorte de
+la lista alrededor cuando está pegada (Jorge, 18-nov, «degradado») sigue la forma de la píldora (`pillRect`).
+«Sin conexión» sigue con sus pestañas de raya (`MaterialLineTabs`), no se pidió. Galaxy no cambia.
+Prueba: `LibraryTabsPillShots` (móvil, tablet horizontal y vertical: una fila, centrada, junta en la tablet, tocar
+elige, pegada arriba).
+- **Arreglo: una página del mismo tipo sobre otra** (vídeo de Rubén del 21-dic, tablet: de «Más de…» de un álbum a
+  otro, sin animación, la página en negro ~0,2 s y la nueva de golpe). `AppNavigator.go` navegaba con
+  `launchSingleTop`: con la página de arriba del mismo tipo (álbum sobre álbum), la librería reutilizaba esa entrada
+  con el id nuevo (mismo `id` de entrada): ni transición ni vuelo desde la tarjeta, la página vacía mientras cargaba, y
+  «atrás» se saltaba el primer álbum. Ahora otro álbum, artista, playlist o canción se abre encima (como ya hacían las
+  estadísticas); el mismo otra vez (doble toque), una vez. En los dos estilos (es función). Prueba: `PageOverPageTest`.
+
 ## 3.8.15 — Letras sincronizadas: precisión y lectura a mano (21-dic)
 Rubén, 21-dic: «renueva… un sistema de letras sincronizadas de calidad profesional, tomando como referencia…
 Apple Music, pero conservando la identidad visual de Kalena». Sin cambios de aspecto. Lo que se encontró y se hizo:
