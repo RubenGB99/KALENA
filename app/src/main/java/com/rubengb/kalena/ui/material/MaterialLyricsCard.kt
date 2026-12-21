@@ -559,8 +559,8 @@ private fun LyricsLines(lyrics: com.rubengb.kalena.domain.model.Lyrics?, transla
     // Ajustes → Letras, as in Galaxy (3.3.0): «Resaltar la línea actual», «Modo karaoke»,
     // «Desplazamiento suave».
     val prefs by container.settings.settings.collectAsStateWithLifecycle()
-    // «Aspecto de la letra» (Jorge, 21-dic): as Spotify, on a card of the song's colour, smaller, every
-    // line easy to read (no blur), followed at its time (no half second ahead).
+    // «Aspecto de la letra» (Jorge, 21-dic): as Spotify, only the text — smaller, every line easy to read
+    // (no blur), followed at its time (no half second ahead); the background stays as it is.
     val spotify = prefs.lyricsLook == com.rubengb.kalena.data.settings.LyricsLook.SPOTIFY
     val smooth = prefs.lyricsSmoothScroll
     val reduceLines = com.rubengb.kalena.ui.theme.Sonora.visual.reduceMotion
@@ -653,10 +653,8 @@ private fun LyricsLines(lyrics: com.rubengb.kalena.domain.model.Lyrics?, transla
     // «arriba cuando llega la letra se ve cortada… que se viese difuminado»). Only once the list
     // has moved: at rest the first line stands whole below it.
     val topFade by androidx.compose.animation.core.animateFloatAsState(if (list.canScrollBackward) 1f else 0f, com.rubengb.kalena.ui.theme.Expressive.effects(), label = "topFade")
-    val spotifyCard = androidx.compose.ui.graphics.lerp(MaterialTheme.colorScheme.primary, Color.Black, 0.55f)
     LazyColumn(
         modifier
-            .then(if (spotify) Modifier.clip(RoundedCornerShape(24.dp)).background(spotifyCard) else Modifier)
             .onSizeChanged { height = it.height }
             .testTag("lyricsList")
             .graphicsLayer { compositingStrategy = androidx.compose.ui.graphics.CompositingStrategy.Offscreen }

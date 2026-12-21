@@ -344,6 +344,11 @@ ver la lista de comprobación manual más abajo.
   sus 2 / 3 líneas (Material usa una sola línea).
 - **Tablet:** Buscar en columna de 760 dp (`GALAXY_SEARCH_W`; las listas no van de borde a borde como en
   Material); «Mezclas del día» con `GalaxyWideMixCard` (cristal, mosaico, botón ▶), tres si caben de 380 dp.
+- **Aspecto de la letra** (Jorge, 21-dic, vídeos de Spotify y de Kalena): `AppSettings.lyricsLook`
+  (`LyricsLook.APPLE` por defecto / `SPOTIFY`, clave `lyrics_look`), en Ajustes → Letras (`PlayerLookSettings`,
+  los dos estilos) y en el buscador de Ajustes. Spotify = solo el texto (Jorge: «no cambiar el fondo ni la
+  tarjeta»): Galaxy al 72 % del tamaño (`SPOTIFY_SCALE`), Material 24 sp en vez de 30; las líneas que no suenan
+  todas al 62 %, sin difuminado ni adelanto de medio segundo. Capturas: `LyricsMotionShots.look*`.
 - **Coche** (Jorge, con fotos de su coche): Connect fuera de `CarRail` y en `ProfileScreen` (`CarConnectAction`,
   interruptor, solo con `Sonora.visual.car`); Radio sin «Descubre más»; playlists `chunked(minOf(columns, n))`.
 - Revisión independiente (21-dic): 3 graves (coche/Kalena tocados, segundo atrás, icono blanco en tema claro) y

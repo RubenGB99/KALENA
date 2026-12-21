@@ -137,6 +137,7 @@ fun LyricsPanel(song: Song, modifier: Modifier = Modifier, contentPadding: Paddi
     var result by remember(song.id, lyricsState.result) { mutableStateOf(lyricsState.result) }
     val translation = lyricsState.translation
     val settings by container.settings.settings.collectAsStateWithLifecycle()
+    val spotifyLook = settings.lyricsLook == com.rubengb.kalena.data.settings.LyricsLook.SPOTIFY
     when (val r = result) {
         null -> LyricsSkeleton(modifier.padding(horizontal = 8.dp))
         is LyricsResult.NotFound -> MessageState(
@@ -153,30 +154,10 @@ fun LyricsPanel(song: Song, modifier: Modifier = Modifier, contentPadding: Paddi
             container.lyrics.invalidate(song.id)
             result = null
         }, modifier, onGlass = true)
-        is LyricsResult.Found -> if (settings.lyricsLook == com.rubengb.kalena.data.settings.LyricsLook.SPOTIFY) {
-            // «Aspecto de la letra» as Spotify (Jorge, 21-dic): on a card of the cover's colour.
-            val tint = com.rubengb.kalena.ui.theme.rememberArtworkColors(song.artwork).dominant
-            val card by androidx.compose.animation.animateColorAsState(androidx.compose.ui.graphics.lerp(tint, Color.Black, 0.45f), tween(400), label = "spotifyCard")
-            androidx.compose.foundation.layout.Box(modifier.clip(androidx.compose.foundation.shape.RoundedCornerShape(20.dp)).background(card)) {
-                SyncedLyrics(
-                    lyrics = r.lyrics,
-                    textScale = settings.lyricsTextScale * SPOTIFY_SCALE,
-                    reduceMotion = settings.reduceMotion || !settings.lyricsSmoothScroll,
-                    highlight = settings.lyricsHighlight,
-                    karaoke = settings.lyricsKaraoke && r.lyrics.sync == LyricsSync.WORD && !com.rubengb.kalena.ui.theme.Sonora.visual.galaxy,
-                    positionNow = { container.player.currentPositionNow() },
-                    positionAt = { container.player.voicePosition(it) },
-                    isPlaying = { container.player.state.value.isPlaying },
-                    onSeek = { container.player.seekTo(it) },
-                    modifier = Modifier.padding(horizontal = 16.dp),
-                    contentPadding = contentPadding,
-                    translation = translation,
-                    spotify = true,
-                )
-            }
-        } else SyncedLyrics(
+        is LyricsResult.Found -> SyncedLyrics(
             lyrics = r.lyrics,
-            textScale = settings.lyricsTextScale,
+            // «Aspecto de la letra» as Spotify (Jorge, 21-dic): only the text changes, the background stays.
+            textScale = settings.lyricsTextScale * if (spotifyLook) SPOTIFY_SCALE else 1f,
             reduceMotion = settings.reduceMotion || !settings.lyricsSmoothScroll,
             highlight = settings.lyricsHighlight,
             // Karaoke only with real word timings: line-synced lyrics are never filled by estimate.
@@ -189,6 +170,7 @@ fun LyricsPanel(song: Song, modifier: Modifier = Modifier, contentPadding: Paddi
             modifier = modifier,
             contentPadding = contentPadding,
             translation = translation,
+            spotify = spotifyLook,
         )
     }
 }

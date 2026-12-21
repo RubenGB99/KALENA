@@ -19,6 +19,9 @@ versión y lo que cambia, sin detalles técnicos.
   - **Nombre de artista** muy largo: se hace más pequeño en vez de cortarse con «…».
   - **Tablet:** Buscar en una columna centrada y tres «Mezclas del día» anchas en Inicio.
   - Las búsquedas recientes con foto ya las tenía Galaxy (Material las copió de Galaxy).
+- **Letra, en los dos estilos:** Ajustes → Letras → **«Aspecto de la letra»**: como Apple Music (la de
+  siempre) o como Spotify (algo más pequeña, todas las líneas bien legibles y sin difuminar). Solo cambia el
+  texto, el fondo se queda como está.
 - **Coche:** Kalena Connect pasa de la barra lateral al **Perfil** (con interruptor); la Radio ya **no
   enseña «Descubre más»**; y si hay menos playlists que una fila, **ocupan todo el ancho**.
 
