@@ -81,3 +81,12 @@ class LibraryTabsPillShotsTablet : LibraryTabsPillShots() {
 class LibraryTabsPillShotsTabletPortrait : LibraryTabsPillShots() {
     override val tablet = true
 }
+
+/** The light theme: the chosen tab's fill must show on the pill (review of 21-dic). */
+class LibraryTabsPillShotsLight : LibraryTabsPillShots() {
+    override val lightTheme = true
+}
+
+/** A narrow phone with big text: the names fit (smaller), never cut (review of 21-dic). */
+@org.robolectric.annotation.Config(qualifiers = "w360dp-h740dp-xxhdpi", fontScale = 1.3f)
+class LibraryTabsPillShotsBigText : LibraryTabsPillShots()

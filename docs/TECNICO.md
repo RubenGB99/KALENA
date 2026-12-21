@@ -331,8 +331,12 @@ capturas del código real y eligió la A. `LibraryPillTabs` (`MaterialLibrary.kt
 16, en la tablet como mucho 150 por pestaña y centrada. Igual arriba y pegada (ya no hay dos aspectos). El recorte de
 la lista alrededor cuando está pegada (Jorge, 18-nov, «degradado») sigue la forma de la píldora (`pillRect`).
 «Sin conexión» sigue con sus pestañas de raya (`MaterialLineTabs`), no se pidió. Galaxy no cambia.
-Prueba: `LibraryTabsPillShots` (móvil, tablet horizontal y vertical: una fila, centrada, junta en la tablet, tocar
-elige, pegada arriba).
+Revisión independiente (21-dic), arreglada: el relleno se dibuja con el tamaño de la propia píldora (estaba 1-2
+fotogramas tarde cada vez que se mostraba la página); `pillRect` en píxeles enteros como la maqueta; un solo tamaño de
+letra para las cuatro, el mayor (hasta 15) en que caben todas (móvil estrecho o letra grande: nunca cortadas);
+`selectable` con `Role.Tab` y `selectableGroup` para TalkBack.
+Prueba: `LibraryTabsPillShots` (móvil, tablet horizontal y vertical, tema claro, móvil de 360 con letra a 1,3: una
+fila, centrada, junta en la tablet, tocar elige, pegada arriba).
 - **Arreglo: una página del mismo tipo sobre otra** (vídeo de Rubén del 21-dic, tablet: de «Más de…» de un álbum a
   otro, sin animación, la página en negro ~0,2 s y la nueva de golpe). `AppNavigator.go` navegaba con
   `launchSingleTop`: con la página de arriba del mismo tipo (álbum sobre álbum), la librería reutilizaba esa entrada
