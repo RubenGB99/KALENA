@@ -282,6 +282,8 @@ private fun SyncedLyrics(
     // Only the finger counts (the view's own scrolling does not): while reading on your own and
     // 4 s after, the view stays where you left it and every line looks the same; then it goes back.
     var browsing by remember { mutableStateOf(false) }
+    // A new song: followed from the start, even if the last lyrics were being read by hand (3.8.15).
+    LaunchedEffect(lyrics) { browsing = false }
     LaunchedEffect(listState) {
         var settle: kotlinx.coroutines.Job? = null
         listState.interactionSource.interactions.collect { i ->
@@ -408,7 +410,8 @@ private fun SyncedLyrics(
                         positionProvider = { position },
                         fontSize = baseSize,
                         reduceMotion = reduceMotion,
-                        onClick = { line.startMs?.let(onSeek) },
+                        // A tap plays from the verse and the view follows the song again at once (3.8.15, both styles).
+                        onClick = { line.startMs?.let { onSeek(it); browsing = false } },
                         uniform = !highlight,
                         translation = translation?.getOrNull(index),
                     )

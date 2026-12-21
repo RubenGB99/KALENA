@@ -53,6 +53,13 @@ class VoiceClock {
         return shown.toLong()
     }
 
+    /**
+     * The song was moved on purpose (a seek: a tap on a verse, the wave, the lock screen; a new song):
+     * the next frame takes the player's place as it is, also a little back (3.8.15: a tap on the verse
+     * just before stayed on the later one up to 1,5 s, waiting for the song to catch up).
+     */
+    fun jump() { shown = Double.NaN; lastFrameMs = Long.MIN_VALUE }
+
     companion object {
         const val SNAP_MS = 350f
         const val PULL_MS = 300f

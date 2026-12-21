@@ -129,8 +129,9 @@ fun MaterialLyricsCard(song: Song, onOpen: () -> Unit, modifier: Modifier = Modi
         val firstSung = l.lines.indexOfFirst { com.rubengb.kalena.domain.model.Lyrics.hasWords(it.text) }.coerceAtLeast(0)
         // Every frame (Rubén, 5-nov): checked every 100 ms, a new line showed up to a tenth late.
         while (true) {
-            withFrameNanos { }
-            val pos = container.player.currentPositionNow()
+            val frameMs = withFrameNanos { it / 1_000_000 }
+            // 3.8.15: the same clock as the words (see LyricsLines).
+            val pos = container.player.voicePosition(frameMs)
             // The line being sung, not one timed early over it (Jorge's Housewife, 8-dic).
             val raw = if (l.sync == LyricsSync.NONE) 0 else l.previewLineIndex(pos).coerceAtLeast(0)
             // Empty lines (the end of a line, or a pause) are never «the line being sung» (Jorge,
@@ -601,6 +602,20 @@ private fun LyricsLines(lyrics: com.rubengb.kalena.domain.model.Lyrics?, transla
             }
         }
     }
+    // 3.8.15: back from reading by hand (3 s after letting go, or a tap on a verse): the view glides
+    // back to the line being sung, once, on the slow spatial spring (no jump).
+    LaunchedEffect(browsing.value) {
+        if (browsing.value || !synced) return@LaunchedEffect
+        val i = firstLit
+        if (i < 0) return@LaunchedEffect
+        val target = (height * 0.3f).toInt()
+        cascade.clear()
+        val info = list.layoutInfo.visibleItemsInfo.firstOrNull { it.index == i }
+        if (info != null) list.animateScrollBy((info.offset - target).toFloat(), MaterialSprings.spatialSlow())
+        else list.animateScrollToItem(i, -target)
+    }
+    // A new song: its lyrics are followed from the start, even if the last ones were being read by hand.
+    LaunchedEffect(lyrics) { browsing.value = false }
     LaunchedEffect(lyrics) {
         val l = lyrics ?: return@LaunchedEffect
         if (!synced) return@LaunchedEffect
@@ -610,7 +625,11 @@ private fun LyricsLines(lyrics: com.rubengb.kalena.domain.model.Lyrics?, transla
         while (true) {
             val frameMs = withFrameNanos { it / 1_000_000 }
             cascadeClock.longValue = if (cascade.active(frameMs)) frameMs else 0L
-            val pos = container.player.currentPositionNow()
+            // 3.8.15 (Rubén, 21-dic: «la posición real del reproductor como única fuente de verdad»): the
+            // line by the same clock as its words (the player's place, smoothed frame by frame), not
+            // the raw guess that jumps up to 0,2 s every 3 s (the line lit before its first word, or
+            // went off and on again).
+            val pos = container.player.voicePosition(frameMs)
             // As the card (15-dic review): the line being sung, not one timed early over it
             // (previewLineIndex); an empty line is never «the line being sung» (the last sung one
             // stays lit, not a blank row with every line dimmed); in a real pause, the one coming,
@@ -636,8 +655,11 @@ private fun LyricsLines(lyrics: com.rubengb.kalena.domain.model.Lyrics?, transla
             if (f != firstLit) {
                 firstLit = f
                 val i = f
-                // The line being sung 30 % from the top (spatial-slow spring).
-                if (i >= 0) launch {
+                // The line being sung 30 % from the top (spatial-slow spring). 3.8.15 (Rubén, 21-dic:
+                // «permite desplazarse manualmente sin que el desplazamiento automático interfiera»):
+                // not while the lyrics are moved by hand (and 3 s after); then [browsing]'s own effect
+                // brings the view back to the line, once.
+                if (i >= 0 && !browsing.value) launch {
                     val info = list.layoutInfo.visibleItemsInfo.firstOrNull { it.index == i }
                     val target = (height * 0.3f).toInt()
                     // The cascade only going down the song with room to go (review of 17-dic: at the top
@@ -737,7 +759,8 @@ private fun LyricsLines(lyrics: com.rubengb.kalena.domain.model.Lyrics?, transla
                     horizontalAlignment = if (right) Alignment.End else Alignment.Start,
                     modifier = Modifier
                         .fillMaxWidth()
-                        .clickable(enabled = synced && line.startMs != null, role = Role.Button) { line.startMs?.let { container.player.seekTo(it) } }
+                        // A tap plays from the verse; the view follows the song again at once (3.8.15).
+                        .clickable(enabled = synced && line.startMs != null, role = Role.Button) { line.startMs?.let { container.player.seekTo(it); browsing.value = false } }
                         .padding(vertical = 10.dp)
                         // Clean, as Material: no blur on the lines to come and no glow (Rubén, 3-nov).
                         // The fade top and bottom (the prototype's mask: clear → solid in the first 6 %,

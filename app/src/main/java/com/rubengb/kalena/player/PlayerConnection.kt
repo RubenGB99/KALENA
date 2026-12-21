@@ -149,6 +149,12 @@ class PlayerConnection(
     private val songCache = HashMap<String, Pair<String, Song>>()
 
     private val listener = object : Player.Listener {
+        // 3.8.15: a seek from anywhere (notification, watch, the player's own skip back) or a new song:
+        // the lyrics' clock takes the new place at once, back or forwards.
+        override fun onPositionDiscontinuity(oldPosition: Player.PositionInfo, newPosition: Player.PositionInfo, reason: Int) {
+            if (reason != Player.DISCONTINUITY_REASON_INTERNAL) voiceClock.jump()
+        }
+
         override fun onEvents(player: Player, events: Player.Events) {
             val queueChanged = events.containsAny(
                 Player.EVENT_TIMELINE_CHANGED,
@@ -482,6 +488,7 @@ class PlayerConnection(
      * current item does not count as seekable and a plain seek was silently ignored.
      */
     fun seekTo(positionMs: Long) {
+        voiceClock.jump()
         remoteOrNull()?.let {
             it.seekTo(positionMs)
             remotePosition.value = positionMs.coerceAtLeast(0)
