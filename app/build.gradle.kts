@@ -110,8 +110,6 @@ android {
             if (project.hasProperty("shots")) {
                 test.systemProperty("shots", "1")
                 if (project.hasProperty("photo")) test.systemProperty("photo", project.property("photo") as String)
-                // PROPUESTA (21-dic): -Pfonteverywhere, Kalena's typeface also for the text.
-                if (project.hasProperty("fonteverywhere")) test.systemProperty("fonteverywhere", "1")
                 test.systemProperty("shots.dir", project.layout.buildDirectory.dir("material-shots").get().asFile.absolutePath)
             }
         }

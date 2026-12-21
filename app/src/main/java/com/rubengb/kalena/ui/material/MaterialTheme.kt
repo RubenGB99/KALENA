@@ -37,24 +37,11 @@ val GoogleSansFlex = FontFamily(
 
 /**
  * Kalena's own typeface (3.9.0, Rubén, 21-dic: of four characters seen in the real app he chose «las
- * portadas mandan», with calm colours and a touch of the cover): Google Sans Flex for the text
- * (400–580) and Bricolage Grotesque ExtraBold (OFL, docs/licencias) for everything bold: titles,
- * names, the chosen tab. Material's default; another typeface can still be chosen in Ajustes → Diseño.
+ * portadas mandan», with calm colours and a touch of the cover; then «letra nueva en todo»): Bricolage
+ * Grotesque (OFL, docs/licencias) for every text, each weight its own file. Material's default;
+ * another typeface can still be chosen in Ajustes → Diseño. The lyrics keep their own (Ajustes → Letras).
  */
-val KalenaFamily: FontFamily get() = if (kalenaFontEverywhere) BricolageEverywhere else KalenaTitles
-
-private val KalenaTitles = FontFamily(
-    listOf(flex(400, 18f), flex(500, 18f), flex(580, 16f)) +
-        listOf(600, 620, 700, 750, 760, 800, 900).map { w -> Font(R.font.bricolage_grotesque_extrabold, FontWeight(w)) },
-)
-
-/**
- * PROPUESTA (21-dic, Rubén: «¿cómo quedaría con la nueva fuente por todas partes?»): Bricolage
- * Grotesque also for the text, each weight its own. Only for the pictures; goes when he decides.
- */
-var kalenaFontEverywhere = false
-
-private val BricolageEverywhere = FontFamily(
+val KalenaFamily = FontFamily(
     Font(R.font.bricolage_grotesque_regular, FontWeight(400)),
     Font(R.font.bricolage_grotesque_medium, FontWeight(500)),
     Font(R.font.bricolage_grotesque_medium, FontWeight(580)),
@@ -72,7 +59,7 @@ val LocalMaterialFamily = androidx.compose.runtime.staticCompositionLocalOf { Ka
 
 /** Kalena's titles are bigger and tighter (3.9.0): only in its own typeface. */
 private fun TextStyle.kalenaTitle(f: FontFamily): TextStyle =
-    if (f !== KalenaFamily && f !== KalenaTitles && f !== BricolageEverywhere) this else copy(fontSize = fontSize * 1.3f, lineHeight = lineHeight * 1.3f, letterSpacing = (-0.03).em)
+    if (f !== KalenaFamily) this else copy(fontSize = fontSize * 1.3f, lineHeight = lineHeight * 1.3f, letterSpacing = (-0.03).em)
 
 val materialFamily: FontFamily
     @androidx.compose.runtime.Composable @androidx.compose.runtime.ReadOnlyComposable get() = LocalMaterialFamily.current
