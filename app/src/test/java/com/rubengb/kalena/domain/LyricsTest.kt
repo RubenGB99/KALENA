@@ -139,7 +139,7 @@ class LyricsTest {
         val raw = Lyrics(listOf(l("uno", 1_000), l("tres", 9_000), l("dos", 5_000), l("", null), l("cuatro", 12_000), l("cuatro bis", 12_000)), LyricsSync.LINE, "test")
         assertEquals("uno", raw.lines[raw.activeLineIndex(6_000)].text) // before: stuck on «uno» until «tres»
         val ok = raw.cleaned()
-        assertEquals(listOf("uno", "dos", "tres", "", "cuatro", "cuatro bis"), ok.lines.map { it.text })
+        assertEquals(listOf("uno", "dos", "", "tres", "cuatro", "cuatro bis"), ok.lines.map { it.text }) // the untimed line stays after «dos», as written
         assertEquals("dos", ok.lines[ok.activeLineIndex(6_000)].text)
         assertEquals("tres", ok.lines[ok.activeLineIndex(10_000)].text)
         // Same time: the order written is kept, the last one is the line being sung.
@@ -149,5 +149,8 @@ class LyricsTest {
         // An untimed line stays with the line before it.
         val untimed = Lyrics(listOf(l("b", 4_000), l("(b2)", null), l("a", 2_000)), LyricsSync.LINE, "t").inTimeOrder()
         assertEquals(listOf("a", "b", "(b2)"), untimed.lines.map { it.text })
+        // …also after a line out of place (the review of 21-dic: it went with the latest one).
+        val after = Lyrics(listOf(l("b", 4_000), l("a", 2_000), l("(a2)", null)), LyricsSync.LINE, "t").inTimeOrder()
+        assertEquals(listOf("a", "(a2)", "b"), after.lines.map { it.text })
     }
 }

@@ -70,12 +70,14 @@ data class Lyrics(
      */
     fun inTimeOrder(): Lyrics {
         if (sync == LyricsSync.NONE || lines.size < 2) return this
-        var last = Long.MIN_VALUE
+        var previous = Long.MIN_VALUE // the key of the line before (an untimed line goes with it)
+        var most = Long.MIN_VALUE // the latest start so far (to see the lyrics are out of order)
         var ordered = true
         val keys = LongArray(lines.size) { i ->
-            val k = lines[i].startMs ?: last
-            if (k < last) ordered = false
-            last = maxOf(last, k)
+            val k = lines[i].startMs ?: previous
+            if (k < most) ordered = false
+            most = maxOf(most, k)
+            previous = k
             k
         }
         if (ordered) return this

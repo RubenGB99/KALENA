@@ -149,10 +149,11 @@ class PlayerConnection(
     private val songCache = HashMap<String, Pair<String, Song>>()
 
     private val listener = object : Player.Listener {
-        // 3.8.15: a seek from anywhere (notification, watch, the player's own skip back) or a new song:
-        // the lyrics' clock takes the new place at once, back or forwards.
+        // 3.8.15: a seek from anywhere (notification, watch, the lock screen): the lyrics follow it at
+        // once, also a little back. Not the player's own small corrections (SEEK_ADJUSTMENT, INTERNAL);
+        // a new song is followed anyway (a way back of more than 1,5 s).
         override fun onPositionDiscontinuity(oldPosition: Player.PositionInfo, newPosition: Player.PositionInfo, reason: Int) {
-            if (reason != Player.DISCONTINUITY_REASON_INTERNAL) voiceClock.jump()
+            if (reason == Player.DISCONTINUITY_REASON_SEEK) voiceClock.jump()
         }
 
         override fun onEvents(player: Player, events: Player.Events) {

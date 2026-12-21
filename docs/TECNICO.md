@@ -321,6 +321,34 @@ ver la lista de comprobación manual más abajo.
 - Reproductor, controles y letras: campos de `AppSettings` leídos por `FullPlayer`, `PlayerControls`
   y `LyricsView`. Tema «Negro» (AMOLED) y color dinámico (Material You, Android 12+).; cabecera de artista (`HeroPhoto`): en móvil la cabecera toma la forma de la foto (`aspectRatio(shape.coerceIn(1/1,24, 1))`, la forma se lee al cargarla y hasta entonces se supone cuadrada), así la foto la llena entera y sin nada añadido; en tablet, si la foto mide menos de `WIDE_FIT_BELOW` 1,5 de ancho/alto (leído con `onPicture` de `Artwork` o `onSuccess` de Coil; hasta que carga se supone 16:9 para la ancha de Apple o el fondo de Jellyfin y 1 para la foto), se dibuja entera a todo el alto de la franja (`fillMaxHeight` + `aspectRatio`) con los lados fundidos (máscara `DstIn` en capa `Offscreen`), y a los lados `EdgeSides`: la foto leída a 200 px (`EDGE_SOURCE_PX`), y por cada fila el color medio de su 3 % exterior de cada lado (`EDGE_COLUMN`), promediado con 10 filas arriba y abajo (`EDGE_SMOOTH`; `edgeColours`, probado en `EdgeColoursTest`), pintado en rectángulos hasta el borde de la pantalla y bajo el borde fundido de la foto (`SIDE_FADE` 0,08 con curva de salida rápida); las anchas se recortan como antes (`WIDE_KEEP_TOP`); el degradado (`drawHeroFade`, en la capa propia de la cabecera): desde `SHADOW_FROM` 0,4 el color de la página con `BlendMode.Luminosity` (la foto baja a su luminosidad sin perder tono ni saturación) y desde `TINT_FROM` 0,75 el color de la página normal, ambos con smoothstep de `FADE_STEPS` 10 paradas (`smoothFrom`); sin `Luminosity` (antes de Android 10) solo el color de la página desde `FADE_FROM` 0,5
 
+## 3.8.15 — Letras sincronizadas: precisión y lectura a mano (21-dic)
+Rubén, 21-dic: «renueva… un sistema de letras sincronizadas de calidad profesional, tomando como referencia…
+Apple Music, pero conservando la identidad visual de Kalena». Sin cambios de aspecto. Lo que se encontró y se hizo:
+- **Un solo reloj.** La línea de la letra completa y de la vista previa de Material salía de `currentPositionNow()`
+  (salta hasta ~0,2 s cada 3 s, lo que da el controlador) y las palabras de `voicePosition` (el `VoiceClock`
+  suavizado): la línea podía encenderse antes que su primera palabra o apagarse y encenderse. Ahora las dos usan
+  `voicePosition(frameMs)` con el tiempo del fotograma. Galaxy ya iba con un solo reloj.
+- **Saltos al momento.** `VoiceClock` se queda quieto ante un retroceso de menos de 1,5 s (es el reproductor
+  rezagado, Jorge 11-dic); eso hacía que tocar el verso anterior, o un salto corto atrás, no se viera hasta 1,5 s
+  después. `VoiceClock.jump()` (el siguiente fotograma toma la posición tal cual) se llama en `PlayerConnection.seekTo`
+  y en `onPositionDiscontinuity` (salvo `INTERNAL`): notificación, reloj, otro dispositivo, cambio de canción.
+- **Leer a mano (Material).** `browsing` ya quitaba el desenfoque al arrastrar; ahora además el seguimiento no mueve la
+  lista mientras se arrastra ni 3 s después; al acabar, un efecto la lleva a la línea que suena con el muelle lento
+  (`spatialSlow`), una vez. Tocar un verso salta ahí y pone `browsing = false` (en Galaxy también). Al cambiar de
+  canción se reinicia.
+- **Letras desordenadas.** `Lyrics.inTimeOrder()` (dentro de `cleaned()`): orden estable por tiempo; una línea sin
+  tiempo va con la de antes. `activeLineIndex` recorre hasta la primera que empieza después, así que un verso fuera
+  de sitio paraba la letra. Las marcas por palabra no se inventan: con datos solo por línea se sigue rellenando por línea.
+- **Revisión independiente (21-dic), arreglada:** `jump()` abre una ventana de 1 s (no un solo fotograma): la posición
+  nueva puede llegar unos fotogramas tarde (otro dispositivo); dentro de ella se sigue un retroceso de 400 ms o más, y
+  los reajustes del reproductor (menos) siguen sin verse hacia atrás; el oyente solo atiende `DISCONTINUITY_REASON_SEEK`.
+  `inTimeOrder` pone la línea sin tiempo con la de antes tal como está escrita (no con la más tardía). La vuelta tras
+  leer a mano la hace el mismo bucle que sigue la canción (un solo dueño del desplazamiento), respeta «Desplazamiento
+  suave» y reducir movimiento, y antes de la primera línea vuelve arriba.
+- Pruebas: `VoiceClockTest.aSeekALittleBackIsShownAtOnce`, `LyricsTest.linesOutOfOrderAreSungInOrder`,
+  `LyricsMotionShots.readingByHandIsNotFought` (falla con el código anterior); `emptyLinesAndPauses` hace avanzar la
+  canción fotograma a fotograma (con el reloj único, una posición quieta «sonando» no es real).
+
 ## 3.8.10 — Gestos (21-dic)
 Rubén, 21-dic: «le faltan gestos a Kalena que tienen muchas apps de música conocidas»; eligió estos cuatro.
 Las funciones van a Material y a Galaxy (norma de Jorge del 18-nov), cada una con su aspecto.

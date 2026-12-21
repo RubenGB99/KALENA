@@ -7,6 +7,13 @@ versión y lo que cambia, sin detalles técnicos.
 
 ## Versiones nuevas
 
+### 3.8.15 — Letras sincronizadas más precisas (21-dic)
+- **En los dos estilos, sin cambiar el aspecto:** tocar un verso o saltar en la canción mueve la letra al momento,
+  también en saltos cortos hacia atrás; tocar un verso vuelve a seguir la canción en el acto; las letras con algún
+  verso fuera de orden ya no se quedan paradas.
+- **Material:** la frase se enciende con su primera palabra (mismo reloj); al mover la letra con el dedo ya no
+  tira de ti hacia la frase que suena, y vuelve sola 3 s después de soltar (como ya hacía Galaxy).
+
 ### 3.8.10 — Gestos (21-dic)
 - **En los dos estilos (Galaxy incluido, son funciones):** mantener pulsado un álbum, una playlist o un artista abre
   su menú (reproducir, aleatorio, a continuación, a la cola, descargar, ir al artista); mantener pulsado ⏭ o ⏮ en el

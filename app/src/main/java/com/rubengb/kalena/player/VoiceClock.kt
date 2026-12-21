@@ -21,12 +21,16 @@ class VoiceClock {
     // In fractions of a ms: frames of 16,67 ms rounded down would make it run 4 % slow.
     private var shown = Double.NaN
     private var lastFrameMs = Long.MIN_VALUE
+    // After a seek (3.8.15): until this frame time a way back of [JUMP_BACK_MS] or more is followed.
+    private var backOpenUntil = Long.MIN_VALUE
+    private var jumpPending = false
 
     /** The place to draw for the frame at [frameMs] (a monotonic frame time) when the player says [reported]. */
     fun at(frameMs: Long, reported: Long, playing: Boolean, speed: Float = 1f): Long {
         if (frameMs == lastFrameMs) return shown.toLong() // every line drawn in a frame, the same place
         val dt = if (lastFrameMs == Long.MIN_VALUE) 0L else (frameMs - lastFrameMs).coerceAtLeast(0L)
         lastFrameMs = frameMs
+        if (jumpPending) { jumpPending = false; backOpenUntil = frameMs + JUMP_WINDOW_MS }
         if (shown.isNaN()) { shown = reported.toDouble(); return reported }
         // Jorge, 11-dic (video, the «e» of «house» unfilled and filled again): every way back to the
         // player's word went back with it when the player was a little behind — a pause, a frame
@@ -34,7 +38,10 @@ class VoiceClock {
         // [BACK_SNAP_MS]) is never shown: the place waits there until the song catches up. Only a
         // real jump back (a seek, a new song) is followed.
         val behind = shown - reported
-        val smallBack = behind > 0 && behind < BACK_SNAP_MS
+        // Just after a seek a way back of [JUMP_BACK_MS] or more is the seek itself (a tap on the verse
+        // before, the same verse again), shown at once; less is still the player settling, waited out.
+        val seekBack = frameMs < backOpenUntil && behind >= JUMP_BACK_MS
+        val smallBack = behind > 0 && behind < BACK_SNAP_MS && !seekBack
         if (!playing || dt > MAX_FRAME_GAP_MS) {
             if (!smallBack) shown = reported.toDouble()
             return shown.toLong()
@@ -54,14 +61,19 @@ class VoiceClock {
     }
 
     /**
-     * The song was moved on purpose (a seek: a tap on a verse, the wave, the lock screen; a new song):
-     * the next frame takes the player's place as it is, also a little back (3.8.15: a tap on the verse
-     * just before stayed on the later one up to 1,5 s, waiting for the song to catch up).
+     * The song was moved on purpose (a seek: a tap on a verse, the wave, the lock screen): for
+     * [JUMP_WINDOW_MS] from the next frame, a way back of [JUMP_BACK_MS] or more is followed at once
+     * (3.8.15: a tap on the verse just before stayed on the later one up to 1,5 s, waiting for the song
+     * to catch up). A window, not one frame: the new place may come a few frames later (another
+     * device, the controller), and the player's own settling after it (under [JUMP_BACK_MS]) is still
+     * never shown going back (the review of 21-dic).
      */
-    fun jump() { shown = Double.NaN; lastFrameMs = Long.MIN_VALUE }
+    fun jump() { jumpPending = true }
 
     companion object {
         const val SNAP_MS = 350f
+        const val JUMP_WINDOW_MS = 1_000L
+        const val JUMP_BACK_MS = 400.0
         const val PULL_MS = 300f
         const val MAX_LEAN = 0.25f
         /** Frames this far apart (the screen was off, the app away): start again from the player. */

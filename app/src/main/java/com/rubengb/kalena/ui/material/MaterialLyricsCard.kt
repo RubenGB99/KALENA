@@ -602,18 +602,6 @@ private fun LyricsLines(lyrics: com.rubengb.kalena.domain.model.Lyrics?, transla
             }
         }
     }
-    // 3.8.15: back from reading by hand (3 s after letting go, or a tap on a verse): the view glides
-    // back to the line being sung, once, on the slow spatial spring (no jump).
-    LaunchedEffect(browsing.value) {
-        if (browsing.value || !synced) return@LaunchedEffect
-        val i = firstLit
-        if (i < 0) return@LaunchedEffect
-        val target = (height * 0.3f).toInt()
-        cascade.clear()
-        val info = list.layoutInfo.visibleItemsInfo.firstOrNull { it.index == i }
-        if (info != null) list.animateScrollBy((info.offset - target).toFloat(), MaterialSprings.spatialSlow())
-        else list.animateScrollToItem(i, -target)
-    }
     // A new song: its lyrics are followed from the start, even if the last ones were being read by hand.
     LaunchedEffect(lyrics) { browsing.value = false }
     LaunchedEffect(lyrics) {
@@ -621,6 +609,10 @@ private fun LyricsLines(lyrics: com.rubengb.kalena.domain.model.Lyrics?, transla
         if (!synced) return@LaunchedEffect
         val gaps = l.gaps()
         val ends = l.sungEnds()
+        // 3.8.15: back from reading by hand (3 s after letting go, or a tap on a verse): the view goes
+        // back to the line being sung once, from here (the only place that moves the view, so the way
+        // back and a new line never pull against each other: the review of 21-dic).
+        var wasBrowsing = browsing.value
         // Every frame (Rubén, 5-nov): every 120 ms, a new line lit up to an eighth of a second late.
         while (true) {
             val frameMs = withFrameNanos { it / 1_000_000 }
@@ -652,14 +644,31 @@ private fun LyricsLines(lyrics: com.rubengb.kalena.domain.model.Lyrics?, transla
             val rawA = l.previewLineIndex(ahead)
             val iA = gapA?.beforeLine ?: if (rawA < 0) rawA else (rawA downTo 0).firstOrNull { com.rubengb.kalena.domain.model.Lyrics.hasWords(l.lines[it].text) } ?: i
             val f = (if (gapA != null || iA < 0 || l.sync != LyricsSync.WORD) null else com.rubengb.kalena.domain.model.Lyrics.heldLines(ends, iA, ahead).firstOrNull()) ?: iA
-            if (f != firstLit) {
+            val reading = browsing.value
+            val back = wasBrowsing && !reading
+            wasBrowsing = reading
+            if (back) {
+                // Back from reading: a glide on the slow spatial spring (or a plain move with «Desplazamiento
+                // suave» off or reduced motion), to the line sung or, before the first one, to the top.
+                firstLit = f
+                val i = f.coerceAtLeast(0)
+                launch {
+                    cascade.clear()
+                    val target = if (f < 0) 0 else (height * 0.3f).toInt()
+                    val info = list.layoutInfo.visibleItemsInfo.firstOrNull { it.index == i }
+                    when {
+                        !smooth || reduceLines -> list.scrollToItem(i, -target)
+                        info != null -> list.animateScrollBy((info.offset - target).toFloat(), MaterialSprings.spatialSlow())
+                        else -> list.animateScrollToItem(i, -target)
+                    }
+                }
+            } else if (f != firstLit) {
                 firstLit = f
                 val i = f
                 // The line being sung 30 % from the top (spatial-slow spring). 3.8.15 (Rubén, 21-dic:
                 // «permite desplazarse manualmente sin que el desplazamiento automático interfiera»):
-                // not while the lyrics are moved by hand (and 3 s after); then [browsing]'s own effect
-                // brings the view back to the line, once.
-                if (i >= 0 && !browsing.value) launch {
+                // not while the lyrics are moved by hand (and 3 s after); then the way back above.
+                if (i >= 0 && !reading) launch {
                     val info = list.layoutInfo.visibleItemsInfo.firstOrNull { it.index == i }
                     val target = (height * 0.3f).toInt()
                     // The cascade only going down the song with room to go (review of 17-dic: at the top
