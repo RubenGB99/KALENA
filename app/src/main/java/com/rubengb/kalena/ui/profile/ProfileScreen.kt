@@ -1,5 +1,8 @@
 package com.rubengb.kalena.ui.profile
 
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.material.icons.rounded.Phonelink
+import androidx.compose.material.icons.rounded.PhonelinkOff
 import androidx.activity.compose.rememberLauncherForActivityResult
 import com.rubengb.kalena.ui.theme.KalenaShapes
 import androidx.activity.result.PickVisualMediaRequest
@@ -256,6 +259,12 @@ fun ProfileScreen(contentPadding: PaddingValues) {
             Column(Modifier.padding(horizontal = 20.dp).fillMaxWidth().glass(KalenaShapes.container)) {
                 // The same rows as Material's Perfil (Jorge, 4-nov: Perfil and Ajustes alike in both).
                 ProfileAction(Icons.Rounded.Edit, "Cambiar nombre visible") { editingName = true }
+                // Coche (Jorge, 21-dic: «el botón de Connect ponlo en perfil»): Kalena Connect on or off,
+                // here instead of at the foot of the car's side bar.
+                if (Sonora.visual.car) {
+                    HorizontalDivider(color = Sonora.colors.divider)
+                    CarConnectAction()
+                }
                 // No Estilo or Calidad de audio here (Jorge, 4-nov): both are in Ajustes.
                 HorizontalDivider(color = Sonora.colors.divider)
                 ProfileAction(Icons.Rounded.Settings, "Ajustes") { navigator.openSettings() }
@@ -420,6 +429,31 @@ private fun UpdatesAction(onClick: () -> Unit) {
                 color = if (newer) Sonora.colors.accent else Sonora.colors.textSecondary,
             )
         }
+    }
+}
+
+/** Coche: «Kalena Connect» with its switch (off, this device is out of Connect altogether). */
+@Composable
+private fun CarConnectAction() {
+    val container = LocalAppContainer.current
+    val settings by container.settings.settings.collectAsStateWithLifecycle()
+    val scope = rememberCoroutineScope()
+    val on = settings.carConnect
+    val toggle = { scope.launch { container.settings.update { it.copy(carConnect = !it.carConnect) } }; Unit }
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .toggleable(value = on, role = Role.Switch, onValueChange = { toggle() })
+            .padding(horizontal = 16.dp, vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(if (on) Icons.Rounded.Phonelink else Icons.Rounded.PhonelinkOff, contentDescription = null, tint = Sonora.colors.textSecondary)
+        Spacer(Modifier.width(16.dp))
+        Column(Modifier.weight(1f)) {
+            Text("Kalena Connect", style = MaterialTheme.typography.bodyLarge, color = Sonora.colors.textPrimary)
+            Text(if (on) "Activado" else "Desactivado: este aparato no sale en Connect", style = MaterialTheme.typography.bodySmall, color = Sonora.colors.textSecondary)
+        }
+        androidx.compose.material3.Switch(checked = on, onCheckedChange = null)
     }
 }
 

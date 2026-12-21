@@ -155,16 +155,7 @@ private fun CarRail(navigator: AppNavigator, tabRoute: Any?, onProfile: Boolean)
         RailItem(Icons.Rounded.Radio, "Radio", tabRoute == RadioRoute, compact = compact) { navigator.openTab(RadioRoute) }
         RailItem(Icons.Rounded.History, "Recientes", tabRoute == CarRecentRoute, compact = compact) { navigator.openTab(CarRecentRoute) }
         Spacer(if (compact) Modifier.height(8.dp) else Modifier.weight(1f))
-        // Kalena Connect, only for the car: off, this device is out of it altogether.
-        val on = settings.carConnect
-        RailItem(
-            if (on) Icons.Rounded.Phonelink else Icons.Rounded.PhonelinkOff,
-            "Connect",
-            selected = false,
-            state = if (on) "Activado" else "Desactivado",
-            dimmed = !on,
-            compact = compact,
-        ) { scope.launch { container.settings.update { it.copy(carConnect = !it.carConnect) } } }
+        // Kalena Connect moved to Perfil (Jorge, 21-dic: «el botón de Connect ponlo en perfil»).
         RailItem(null, "Perfil", onProfile, compact = compact) {
             // Profile is a page over the tab: again, back to the tab.
             if (onProfile) navigator.back() else navigator.openProfile()
