@@ -550,8 +550,12 @@ fun MainScaffold(
     val offlineCollections by container.offline.collections.collectAsStateWithLifecycle()
     val offlineCollectionIds = remember(offlineCollections) { offlineCollections.map { it.id }.toSet() }
 
+    val collectionMenu = androidx.compose.runtime.remember { com.rubengb.kalena.ui.components.CollectionMenuState() }
     CompositionLocalProvider(
         LocalNavigator provides navigator,
+        // 3.8.10: albums, playlists and artists held open their menu (CollectionActions; the sheet
+        // itself drawn where the other locals are already given).
+        com.rubengb.kalena.ui.components.LocalCollectionMenu provides collectionMenu.open,
         LocalLayoutClass provides layout,
         LocalHazeState provides hazeState,
         LocalOfflineMode provides offlineMode,
@@ -562,6 +566,7 @@ fun MainScaffold(
         com.rubengb.kalena.ui.components.LocalPlaylistSongCounts provides playlistSongCounts,
         com.rubengb.kalena.ui.components.LocalDownloadedCollections provides offlineCollectionIds,
     ) {
+        com.rubengb.kalena.ui.components.CollectionMenuSheet(collectionMenu)
         Box(
             Modifier
                 .fillMaxSize()

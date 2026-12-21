@@ -1,5 +1,6 @@
 package com.rubengb.kalena.ui.material
 
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -120,13 +121,16 @@ fun MaterialShelfHead(title: String, action: String? = null, onAction: () -> Uni
 
 /** The prototype's album card: 148 wide, cover 16 corners, title-m 14/20 and the artist. */
 @Composable
-fun MaterialAlbumCard(title: String, subtitle: String?, art: ArtworkRef?, onClick: () -> Unit) {
+fun MaterialAlbumCard(title: String, subtitle: String?, art: ArtworkRef?, collection: com.rubengb.kalena.ui.components.CollectionRef? = null, onClick: () -> Unit) {
+    // 3.8.10 (Rubén, 21-dic): held, the album's (playlist's) menu.
+    val menu = com.rubengb.kalena.ui.components.LocalCollectionMenu.current
+    val longClick: (() -> Unit)? = if (collection != null && menu != null) ({ menu(collection) }) else null
     // The new Material (Rubén, 16-nov): the cover inside a card of its own colour, its name under it.
     val tint = rememberCardTint(art, amount = 0.70f)
     Column(
         // The whole card travels with its cover when its page opens or goes back (3.3.3).
         Modifier.then(com.rubengb.kalena.ui.navigation.cardShellOrNot()).width(164.dp).clip(RoundedCornerShape(24.dp)).background(tint)
-            .clickable(role = Role.Button, onClick = onClick).padding(8.dp).semantics(mergeDescendants = true) {},
+            .combinedClickable(role = Role.Button, onClick = onClick, onLongClick = longClick, onLongClickLabel = if (longClick != null) "Más opciones" else null).padding(8.dp).semantics(mergeDescendants = true) {},
     ) {
         Artwork(art, contentDescription = null, modifier = Modifier.size(148.dp), size = ArtSize.MEDIUM, shape = RoundedCornerShape(18.dp), placeholderIcon = Icons.Rounded.Album)
         Text(title, style = MaterialTheme.typography.titleSmall.copy(fontWeight = androidx.compose.ui.text.font.FontWeight(650)), color = onCard(tint), maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(start = 4.dp, end = 4.dp, top = 10.dp))
@@ -141,7 +145,7 @@ fun LazyListScope.materialAlbumShelf(key: String, title: String, albums: List<Al
         Column(Modifier.padding(bottom = 8.dp)) {
             MaterialShelfHead(title)
             LazyRow(contentPadding = PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                items(albums, key = { key + it.id }) { a -> MaterialAlbumCard(a.title, a.artistLine.ifBlank { null }, a.artwork) { onOpen(a) } }
+                items(albums, key = { key + it.id }) { a -> MaterialAlbumCard(a.title, a.artistLine.ifBlank { null }, a.artwork, a.asCollectionRef()) { onOpen(a) } }
             }
         }
     }
@@ -261,8 +265,11 @@ fun LazyListScope.materialArtistShelf(key: String, title: String, artists: List<
             MaterialShelfHead(title)
             LazyRow(contentPadding = PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 items(artists, key = { key + it.id }) { a ->
+                    val artistMenu = com.rubengb.kalena.ui.components.LocalCollectionMenu.current
                     Column(
-                        Modifier.width(128.dp).clip(RoundedCornerShape(20.dp)).clickable(role = Role.Button) { onOpen(a) }.padding(vertical = 4.dp).semantics(mergeDescendants = true) {},
+                        Modifier.width(128.dp).clip(RoundedCornerShape(20.dp))
+                            .combinedClickable(role = Role.Button, onClick = { onOpen(a) }, onLongClick = artistMenu?.let { m -> { m(a.asCollectionRef()) } }, onLongClickLabel = "Más opciones")
+                            .padding(vertical = 4.dp).semantics(mergeDescendants = true) {},
                         horizontalAlignment = Alignment.CenterHorizontally,
                     ) {
                         Artwork(a.artwork ?: ArtworkRef(a.id, null), contentDescription = null, modifier = Modifier.size(120.dp), size = ArtSize.MEDIUM, shape = CircleShape, placeholderIcon = Icons.Rounded.Person, monogram = a.name)
@@ -335,3 +342,6 @@ fun MaterialRecapEntry() {
         MSym("chevron_right", tint = scheme.onSurfaceVariant)
     }
 }
+
+private fun Album.asCollectionRef() = com.rubengb.kalena.ui.components.CollectionRef(com.rubengb.kalena.ui.components.CollectionRef.Kind.ALBUM, id, title, artistLine.ifBlank { null }, artwork, artists.firstOrNull()?.id)
+private fun Artist.asCollectionRef() = com.rubengb.kalena.ui.components.CollectionRef(com.rubengb.kalena.ui.components.CollectionRef.Kind.ARTIST, id, name, null, artwork)

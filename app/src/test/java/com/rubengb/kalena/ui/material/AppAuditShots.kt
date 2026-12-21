@@ -412,6 +412,36 @@ open class AppAuditShots : MaterialShots() {
     }
 
     /**
+     * 3.8.10 (Rubén, 21-dic: «deslizar hacia abajo el reproductor para minimizarlo… que funcione
+     * incluso si lo hago desde la portada de la canción»): a swipe down that starts on the cover
+     * closes the player to the mini-player (phone; the tablet's panel).
+     */
+    @Test fun dragDownFromTheCoverCloses() {
+        fakeServerCovers()
+        playing(song("Prueba Azul", "Kalena Pruebas").copy(artwork = art("audit_now_blue", 215f)), isPlaying = false)
+        val open = MutableStateFlow(0)
+        compose.mainClock.autoAdvance = false
+        setMaterial(0xFFE91E63.toInt()) { MainScaffold(layoutClass, open, mode) }
+        repeat(30) { Thread.sleep(20); org.robolectric.shadows.ShadowLooper.idleMainLooper(); compose.mainClock.advanceTimeBy(100) }
+        compose.runOnIdle { open.value = 1 }
+        repeat(20) { compose.mainClock.advanceTimeBy(100) }
+        val before = blueBox(compose.onRoot().captureToImage().asAndroidBitmap())!!
+        if (System.getProperty("shots") != null) shot("app_drag_cover_before_$layoutClass")
+        val cx = before.exactCenterX(); val cy = before.exactCenterY()
+        compose.onRoot().performTouchInput {
+            down(androidx.compose.ui.geometry.Offset(cx, cy))
+            repeat(20) { k -> advanceEventTime(16); moveTo(androidx.compose.ui.geometry.Offset(cx, cy + (k + 1) * 30f)) }
+            up()
+        }
+        repeat(20) { compose.mainClock.advanceTimeBy(100) }
+        if (System.getProperty("shots") != null) shot("app_drag_cover_after_$layoutClass")
+        val after = blueBox(compose.onRoot().captureToImage().asAndroidBitmap())
+        val a0 = before.width() * before.height()
+        val a1 = after?.let { it.width() * it.height() } ?: 0
+        assertTrue("dragged down from the cover, the player closes: cover $before → $after", a1 < a0 / 4)
+    }
+
+    /**
      * Android's predictive back on the player (prototype for Leo, 15-dic): held, the player starts
      * closing with the swipe; turned back, it opens again; let go, it closes. No blinks, no jumps.
      */

@@ -995,7 +995,7 @@ fun MaterialArtistPage(
                 item(key = "al_h") { MaterialShelfHead("Álbumes") }
                 item(key = "al") {
                     LazyRow(contentPadding = PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        items(albums, key = { it.id }) { a -> MaterialAlbumCard(a.title, a.year?.toString(), a.artwork) { onAlbum(a) } }
+                        items(albums, key = { it.id }) { a -> MaterialAlbumCard(a.title, a.year?.toString(), a.artwork, com.rubengb.kalena.ui.components.CollectionRef(com.rubengb.kalena.ui.components.CollectionRef.Kind.ALBUM, a.id, a.title, a.artistLine.ifBlank { null }, a.artwork, a.artists.firstOrNull()?.id)) { onAlbum(a) } }
                     }
                 }
             }

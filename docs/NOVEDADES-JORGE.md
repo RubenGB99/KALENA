@@ -7,6 +7,13 @@ versión y lo que cambia, sin detalles técnicos.
 
 ## Versiones nuevas
 
+### 3.8.10 — Gestos (21-dic)
+- **En los dos estilos (Galaxy incluido, son funciones):** mantener pulsado un álbum, una playlist o un artista abre
+  su menú (reproducir, aleatorio, a continuación, a la cola, descargar, ir al artista); mantener pulsado ⏭ o ⏮ en el
+  reproductor avanza o retrocede rápido dentro de la canción.
+- **Solo Material (en Galaxy ya funcionaba así):** bajar el reproductor desde la portada lo minimiza; tocar la
+  portada arriba de la letra a pantalla completa la cierra.
+
 ### 3.8.6 — Vista previa de la letra (21-dic)
 - **Material (aspecto, Galaxy no cambia):** en la tarjeta pequeña de la letra del reproductor ya no se rellenan dos
   frases a la vez: sale solo la que acaba de empezar y la siguiente apagada. La letra completa sigue igual.

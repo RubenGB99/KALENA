@@ -473,8 +473,12 @@ fun MaterialLyricsFull(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
             ) {
-                Artwork(song.artwork, contentDescription = null, modifier = Modifier.size(44.dp), size = ArtSize.SMALL, shape = RoundedCornerShape(10.dp))
-                Column(Modifier.weight(1f)) {
+                // 3.8.10 (Rubén, 21-dic: «tocar la portada con las lyrics a pantalla completa para cerrar
+                // la pantalla de las lyrics»): the cover (and the title beside it) close them, as in Galaxy.
+                val coverPress = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
+                val tapClose = Modifier.clickable(interactionSource = coverPress, indication = androidx.compose.foundation.LocalIndication.current, role = Role.Button, onClickLabel = "Cerrar la letra", onClick = close)
+                Artwork(song.artwork, contentDescription = null, modifier = Modifier.size(44.dp).clip(RoundedCornerShape(10.dp)).then(tapClose), size = ArtSize.SMALL, shape = RoundedCornerShape(10.dp))
+                Column(Modifier.weight(1f).clickable(interactionSource = coverPress, indication = null, role = Role.Button, onClickLabel = "Cerrar la letra", onClick = close)) {
                     Text(song.title, style = MaterialTheme.typography.titleMedium, color = Color.White, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
                     Text(song.artistLine, style = MaterialTheme.typography.bodyMedium, color = Color.White.copy(alpha = 0.75f), maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
                 }

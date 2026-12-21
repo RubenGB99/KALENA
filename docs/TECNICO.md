@@ -321,6 +321,30 @@ ver la lista de comprobación manual más abajo.
 - Reproductor, controles y letras: campos de `AppSettings` leídos por `FullPlayer`, `PlayerControls`
   y `LyricsView`. Tema «Negro» (AMOLED) y color dinámico (Material You, Android 12+).; cabecera de artista (`HeroPhoto`): en móvil la cabecera toma la forma de la foto (`aspectRatio(shape.coerceIn(1/1,24, 1))`, la forma se lee al cargarla y hasta entonces se supone cuadrada), así la foto la llena entera y sin nada añadido; en tablet, si la foto mide menos de `WIDE_FIT_BELOW` 1,5 de ancho/alto (leído con `onPicture` de `Artwork` o `onSuccess` de Coil; hasta que carga se supone 16:9 para la ancha de Apple o el fondo de Jellyfin y 1 para la foto), se dibuja entera a todo el alto de la franja (`fillMaxHeight` + `aspectRatio`) con los lados fundidos (máscara `DstIn` en capa `Offscreen`), y a los lados `EdgeSides`: la foto leída a 200 px (`EDGE_SOURCE_PX`), y por cada fila el color medio de su 3 % exterior de cada lado (`EDGE_COLUMN`), promediado con 10 filas arriba y abajo (`EDGE_SMOOTH`; `edgeColours`, probado en `EdgeColoursTest`), pintado en rectángulos hasta el borde de la pantalla y bajo el borde fundido de la foto (`SIDE_FADE` 0,08 con curva de salida rápida); las anchas se recortan como antes (`WIDE_KEEP_TOP`); el degradado (`drawHeroFade`, en la capa propia de la cabecera): desde `SHADOW_FROM` 0,4 el color de la página con `BlendMode.Luminosity` (la foto baja a su luminosidad sin perder tono ni saturación) y desde `TINT_FROM` 0,75 el color de la página normal, ambos con smoothstep de `FADE_STEPS` 10 paradas (`smoothFrom`); sin `Luminosity` (antes de Android 10) solo el color de la página desde `FADE_FROM` 0,5
 
+## 3.8.10 — Gestos (21-dic)
+Rubén, 21-dic: «le faltan gestos a Kalena que tienen muchas apps de música conocidas»; eligió estos cuatro.
+Las funciones van a Material y a Galaxy (norma de Jorge del 18-nov), cada una con su aspecto.
+- **Mantener pulsado un álbum, playlist o artista → su menú.** `components/CollectionActions.kt`: `CollectionRef`,
+  `CollectionActionsSheet` (en la hoja de cada estilo, como el menú de una canción; en Galaxy con su cabecera):
+  Reproducir, Aleatorio, Reproducir a continuación, Añadir a la cola, Descargar (no en artistas) e Ir al artista
+  (álbumes); las canciones se piden al elegir (`albumSongs`/`playlistSongs`/`artistSongs`, en `appScope`).
+  `MainScaffold` da `LocalCollectionMenu` y dibuja `CollectionMenuSheet` dentro de sus locales. Lo usan
+  `AlbumCard`, `ArtistCard` y `PlaylistCard` (Galaxy: Inicio, artista, álbum, Buscar) y `MaterialAlbumCard`
+  (`collection`) y la fila de artistas de Material (Inicio, «Más de…», álbumes del artista, playlists de Inicio).
+  La Biblioteca de Material sigue fijando arriba con el mantener pulsado (lo suyo).
+- **Mantener ⏭/⏮ → avanzar/retroceder.** `components/HoldToScrub.kt`: `holdToRepeat` (pasado el tiempo de
+  pulsación larga, una vibración y un aviso cada 250 ms hasta soltar; ese toque ya no cuenta como pulsación) y
+  `holdToScrub` (1,5 s cada 250 ms, 3 s pasados 2 s; no pasa del final menos 1 s ni de 0). En `MaterialTransport`
+  (no en la radio: `scrub = !radio`) y en `PlayerControls` (Galaxy y Kalena).
+- **Bajar el reproductor desde la portada (Material).** `dragClose` usa `awaitFirstDown(requireUnconsumed =
+  false)`: el toque de la portada (o de un botón) ya no lo impide; lo que decide es el movimiento (de lado o una
+  lista que se desplaza siguen siendo suyos). En Galaxy ya funcionaba. Prueba: `AppAuditShots` y
+  `AppAuditTabletShots.dragDownFromTheCoverCloses`.
+- **Tocar la portada en la letra completa la cierra (Material).** La portada de 44 y el título de arriba de
+  `MaterialLyricsFull` cierran la letra, como ya hacía Galaxy (`MiniHeader.onCover`).
+- Pruebas: `GestureTest` (mantener: avisos y sin pulsación; un toque sigue siendo un toque; el menú en Material y
+  en Galaxy).
+
 ## 3.8.6 — La vista previa de la letra, una frase cada vez (21-dic)
 Rubén, 18-dic, vídeo de la tablet con «Treat People With Kindness»: «lo de que vayan las frases a la vez se ve feo y
 raro de cojones». Eligió, viendo el vídeo de la prueba con el código real, la opción 1:

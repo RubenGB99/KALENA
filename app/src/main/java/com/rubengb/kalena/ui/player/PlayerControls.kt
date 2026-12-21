@@ -1,5 +1,6 @@
 package com.rubengb.kalena.ui.player
 
+import com.rubengb.kalena.ui.components.holdToScrub
 import com.rubengb.kalena.ui.theme.LocalPlayerHaze
 import com.rubengb.kalena.ui.theme.liquidGlass
 import androidx.compose.animation.core.animateFloatAsState
@@ -268,7 +269,7 @@ fun TransportControls(
         }
         androidx.compose.material3.IconButton(
             onClick = { if (!galaxy) prevTaps++; onPrevious() },
-            modifier = Modifier.size(skip).pressScale(prevSource).then(if (galaxy) Modifier.galaxyGlass { prevFlash() } else Modifier),
+            modifier = Modifier.size(skip).pressScale(prevSource).then(if (galaxy) Modifier.galaxyGlass { prevFlash() } else Modifier).holdToScrub(forward = false, enabled = state.hasMedia),
             interactionSource = prevSource,
         ) {
             SkipIcon(
@@ -308,7 +309,7 @@ fun TransportControls(
         }
         androidx.compose.material3.IconButton(
             onClick = { if (!galaxy) nextTaps++; onNext() },
-            modifier = Modifier.size(skip).pressScale(nextSource).then(if (galaxy) Modifier.galaxyGlass { nextFlash() } else Modifier),
+            modifier = Modifier.size(skip).pressScale(nextSource).then(if (galaxy) Modifier.galaxyGlass { nextFlash() } else Modifier).holdToScrub(forward = true, enabled = state.hasMedia),
             enabled = state.hasNext,
             interactionSource = nextSource,
         ) {
@@ -412,7 +413,7 @@ private fun ColouredTransport(
         }
         androidx.compose.material3.IconButton(
             onClick = { prevTaps++; onPrevious() },
-            modifier = Modifier.size(skip).pressScale(prevSource),
+            modifier = Modifier.size(skip).pressScale(prevSource).holdToScrub(forward = false, enabled = state.hasMedia),
             interactionSource = prevSource,
         ) {
             SkipIcon(next = false, trigger = prevTaps, tint = Color.White, modifier = Modifier.size(skipIcon).semantics { contentDescription = "Anterior" })
@@ -449,7 +450,7 @@ private fun ColouredTransport(
         }
         androidx.compose.material3.IconButton(
             onClick = { nextTaps++; onNext() },
-            modifier = Modifier.size(skip).pressScale(nextSource),
+            modifier = Modifier.size(skip).pressScale(nextSource).holdToScrub(forward = true, enabled = state.hasMedia),
             enabled = state.hasNext,
             interactionSource = nextSource,
         ) {

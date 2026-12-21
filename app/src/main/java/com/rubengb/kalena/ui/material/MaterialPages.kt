@@ -188,7 +188,7 @@ fun MaterialAlbumScreen(albumId: String, contentPadding: PaddingValues) {
                     androidx.compose.foundation.lazy.LazyRow(contentPadding = PaddingValues(horizontal = 16.dp + LocalCollectionSide.current), horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp)) {
                         items(d.moreFromArtist.size, key = { d.moreFromArtist[it].id }) { k ->
                             val m = d.moreFromArtist[k]
-                            MaterialAlbumCard(m.title, m.year?.toString(), m.artwork) { navigator.openAlbum(m.id) }
+                            MaterialAlbumCard(m.title, m.year?.toString(), m.artwork, com.rubengb.kalena.ui.components.CollectionRef(com.rubengb.kalena.ui.components.CollectionRef.Kind.ALBUM, m.id, m.title, m.artistLine.ifBlank { null }, m.artwork, m.artists.firstOrNull()?.id)) { navigator.openAlbum(m.id) }
                         }
                     }
                 }

@@ -462,7 +462,11 @@ fun MaterialPlayerScreen(
     val dragClose = Modifier.pointerInput(Unit) {
         val tracker = VelocityTracker()
         awaitEachGesture {
-            val down = awaitFirstDown(requireUnconsumed = true)
+            // 3.8.10 (Rubén, 21-dic: «que funcione incluso si lo hago desde la portada»): a down already
+            // taken by something under it (the cover's tap, a button) still counts; what decides is the
+            // move: one going sideways (the cover's swipe, the wave) or a list scrolling is theirs
+            // (consumed below: we let go); one going down first is ours.
+            val down = awaitFirstDown(requireUnconsumed = false)
             tracker.resetTracking()
             var total = 0f
             var live = false
@@ -598,6 +602,7 @@ fun MaterialPlayerScreen(
                     modifier = Modifier.padding(start = 24.dp, end = 24.dp, top = 16.dp),
                     previousLabel = if (radio) "Emisora anterior" else "Anterior",
                     nextLabel = if (radio) "Emisora siguiente" else "Siguiente",
+                    scrub = !radio,
                 )
                 if (radio) {
                     // No «Compartir» since Jorge's list of 8-nov. Joined, as the songs' row (3.7.0).
