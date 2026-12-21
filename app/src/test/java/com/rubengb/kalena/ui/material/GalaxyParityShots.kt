@@ -37,6 +37,8 @@ open class GalaxyParityShots : MaterialShots() {
 
     @Test fun longArtistName() {
         val artist = Artist("ar1", "King Gizzard & The Lizard Wizard and Friends", art("ar1", 120f), null, null, false)
+        // The tablet's header has glows that never stop (never idle): the clock by hand.
+        compose.mainClock.autoAdvance = false
         setGalaxy {
             Column(Modifier.statusBarsPadding()) {
                 com.rubengb.kalena.ui.artist.ArtistHero(
