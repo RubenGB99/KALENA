@@ -73,8 +73,7 @@ fun EqualizerScreen(contentPadding: PaddingValues) {
         if (caps == null) {
             SettingsGroup("Estado") {
                 SettingNote(
-                    "Todavía no se ha detectado el ecualizador de tu dispositivo. Empieza a reproducir una canción y vuelve aquí. " +
-                        "Si sigue sin aparecer, tu dispositivo no ofrece un ecualizador del sistema a las apps."
+                    "No se ha detectado el ecualizador. Reproduce una canción y vuelve. Si no aparece, tu dispositivo no lo ofrece."
                 )
             }
             return@Column
@@ -82,7 +81,7 @@ fun EqualizerScreen(contentPadding: PaddingValues) {
         SettingsGroup("General") {
             SettingSwitch(
                 "Activar ecualizador",
-                if (s.bitPerfect) "Desactivado porque el modo bit-perfect está activo" else "${caps.bandCenters.size} bandas reportadas por tu dispositivo",
+                if (s.bitPerfect) "Desactivado porque el modo bit-perfect está activo" else "${caps.bandCenters.size} bandas",
                 s.eqEnabled && !s.bitPerfect,
                 { v -> update { it.copy(eqEnabled = v) } },
                 enabled = !s.bitPerfect,
@@ -134,7 +133,7 @@ fun EqualizerScreen(contentPadding: PaddingValues) {
                     },
                 )
             }
-            SettingNote("Para editar las bandas elige «Personalizado». El ecualizador lo aplica Android; con él activo la salida no es bit-perfect.")
+            SettingNote("Elige «Personalizado» para editar las bandas. Con el ecualizador activo, la salida no es bit-perfect.")
         }
         Spacer(Modifier.height(16.dp))
     }

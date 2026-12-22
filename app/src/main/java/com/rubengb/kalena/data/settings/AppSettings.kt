@@ -78,12 +78,6 @@ enum class ScreenMode(val label: String, val description: String) {
     CAR("Coche", "En horizontal y muy sencilla: tus playlists, el reproductor y tu perfil."),
 }
 
-/** How the player is shown in Tablet mode. */
-enum class TabletPlayerView(val label: String) {
-    FULL("Pantalla completa"),
-    PANEL("Panel lateral"),
-}
-
 /** How the Kalena logo is shown at the top of Home. */
 enum class HomeHeaderStyle(val label: String) {
     LOGO_ONLY("Solo logo"),
@@ -325,8 +319,6 @@ data class AppSettings(
     val materialHomeHeader: HomeHeaderStyle = HomeHeaderStyle.LOGO_CENTERED,
     /** Chosen screen mode; null = not chosen yet (Móvil on phones, Tablet on large screens). */
     val screenMode: ScreenMode? = null,
-    /** Tablet mode: player on the whole screen or as a panel docked on the right. */
-    val tabletPlayerView: TabletPlayerView = TabletPlayerView.FULL,
     /** Version the user chose not to be reminded about ("No recordar"). */
     val skippedUpdate: String? = null,
     val palette: AccentPalette = AccentPalette.KALENA,
@@ -368,8 +360,6 @@ data class AppSettings(
     val controlsSize: ControlsSize = ControlsSize.NORMAL,
     val showShuffleRepeat: Boolean = true,
     val showFavoriteButton: Boolean = true,
-    /** Inmersivo (Rubén's reform, 26-oct): play/pause, the other controls and the bar in the cover's colour. */
-    val coverColorControls: Boolean = true,
     val showOutputChip: Boolean = true,
     val showTechInfo: Boolean = true,
     val showProgressBar: Boolean = true,
@@ -389,8 +379,6 @@ data class AppSettings(
     val artistVideoPhone: Boolean = false,
     /** «Estilo del reproductor»: Inmersivo by default, so nobody finds the screen changed. */
     val playerStyle: PlayerStyle = PlayerStyle.IMMERSIVE,
-    /** Unused since 3.6.45 (the reset can be done again; it was once only). */
-    val playsResetDone: Boolean = false,
     /** Administrators: Apple Music's artist photos and logos kept up to date in Jellyfin (weekly and on each artist's page). */
     val appleSync: Boolean = true,
     /** Which of Apple's pictures are put in Jellyfin, by hand and by «Mantener al día» (point 11). */

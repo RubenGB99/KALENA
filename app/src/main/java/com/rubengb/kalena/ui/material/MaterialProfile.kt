@@ -246,7 +246,11 @@ private fun Stat(value: String, label: String, modifier: Modifier, index: Int) {
             value, style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight(750), color = fg), maxLines = 1,
             autoSize = androidx.compose.foundation.text.TextAutoSize.StepBased(minFontSize = 13.sp, maxFontSize = MaterialTheme.typography.titleLarge.fontSize, stepSize = 0.5.sp),
         )
-        Text(label, style = MaterialTheme.typography.bodySmall, color = fg.copy(alpha = 0.8f), maxLines = 2)
+        // One line always (Rubén, 22-dic: «canciones» broke into «cancione / s»): a little smaller when it does not fit.
+        androidx.compose.foundation.text.BasicText(
+            label, style = MaterialTheme.typography.bodySmall.copy(color = fg.copy(alpha = 0.8f)), maxLines = 1, softWrap = false,
+            autoSize = androidx.compose.foundation.text.TextAutoSize.StepBased(minFontSize = 9.sp, maxFontSize = MaterialTheme.typography.bodySmall.fontSize, stepSize = 0.25.sp),
+        )
     }
 }
 

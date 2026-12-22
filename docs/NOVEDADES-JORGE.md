@@ -7,6 +7,12 @@ versión y lo que cambia, sin detalles técnicos.
 
 ## Versiones nuevas
 
+### 3.10.5 — Ajustes más claros (22-dic)
+- Las explicaciones de Ajustes son más cortas; las que solo repetían el nombre de la opción se han quitado.
+- Se quita «Controles con el color de la portada», que ya no hacía nada.
+- En Material, «Botones aleatorio y repetir» ya funciona (antes los botones salían siempre). En Galaxy no cambia nada.
+- Perfil de Material: «canciones» ya no se parte en dos líneas.
+
 ### 3.10.0 — Inicio nuevo, como una app de streaming (22-dic)
 - **Inicio, en los dos estilos (Galaxy con su aspecto de siempre):** secciones hechas con lo que escuchas en
   el servidor, que cambian cada vez que vuelves a la app:

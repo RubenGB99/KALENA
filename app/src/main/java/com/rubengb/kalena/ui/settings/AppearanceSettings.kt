@@ -438,7 +438,7 @@ fun NavBarSetting(s: AppSettings, update: ((AppSettings) -> AppSettings) -> Unit
         if (i > 0) androidx.compose.material3.HorizontalDivider(color = Sonora.colors.divider)
         SettingClick("Posición ${i + 1} · página ${i / nav.PER_PAGE + 1}", section.label, onClick = { editing = i })
     }
-    SettingNote("Las posiciones 1 a 4 son la primera página de la barra y las 5 a 8 la segunda (se ve deslizando los iconos). «Nada» deja el hueco vacío. Kalena se abre en la primera sección y tu perfil va siempre al final.")
+    SettingNote("Posiciones 1–4: primera página de la barra; 5–8: segunda. La app se abre en la primera sección y el perfil va siempre al final.")
     if (whereIdentify) ChoiceDialog(
         title = "Identificar canción",
         options = listOf(true, false),

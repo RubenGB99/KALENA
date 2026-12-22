@@ -113,7 +113,6 @@ class SettingsRepository(context: Context, scope: CoroutineScope, private val js
             homeHeader = enumOr(this[HOME_HEADER], d.homeHeader),
             materialHomeHeader = enumOr(this[MATERIAL_HOME_HEADER], d.materialHomeHeader),
             screenMode = this[SCREEN_MODE]?.let { n -> ScreenMode.entries.firstOrNull { it.name == n } },
-            tabletPlayerView = enumOr(this[TABLET_PLAYER_VIEW], d.tabletPlayerView),
             skippedUpdate = this[UPDATE_SKIPPED],
             palette = enumOr(this[PALETTE], d.palette),
             customColors = this[CUSTOM_COLORS]?.split(',')?.mapNotNull { it.trim().toLongOrNull() }?.takeIf { it.isNotEmpty() }
@@ -137,7 +136,6 @@ class SettingsRepository(context: Context, scope: CoroutineScope, private val js
             controlsSize = enumOr(this[CONTROLS_SIZE], d.controlsSize),
             showShuffleRepeat = this[SHOW_SHUFFLE_REPEAT] ?: d.showShuffleRepeat,
             showFavoriteButton = this[SHOW_FAVORITE] ?: d.showFavoriteButton,
-            coverColorControls = this[COVER_COLOR_CONTROLS] ?: d.coverColorControls,
             showOutputChip = this[SHOW_OUTPUT] ?: d.showOutputChip,
             showTechInfo = this[SHOW_TECH] ?: d.showTechInfo,
             showProgressBar = this[SHOW_PROGRESS] ?: d.showProgressBar,
@@ -151,7 +149,6 @@ class SettingsRepository(context: Context, scope: CoroutineScope, private val js
             onlineLyrics = this[ONLINE_LYRICS] ?: d.onlineLyrics,
             artistVideoPhone = this[ARTIST_VIDEO_PHONE] ?: d.artistVideoPhone,
             playerStyle = enumOr(this[PLAYER_STYLE], d.playerStyle),
-            playsResetDone = this[PLAYS_RESET_DONE] ?: d.playsResetDone,
             appleSync = this[APPLE_SYNC] ?: d.appleSync,
             applePictures = this[APPLE_PICTURES]?.mapNotNull { n -> ApplePicture.entries.firstOrNull { it.name == n } }?.toSet() ?: d.applePictures,
             saveOnlineLyrics = this[SAVE_ONLINE_LYRICS] ?: d.saveOnlineLyrics,
@@ -210,7 +207,6 @@ class SettingsRepository(context: Context, scope: CoroutineScope, private val js
         this[MATERIAL_HOME_HEADER] = s.materialHomeHeader.name
         val mode = s.screenMode
         if (mode == null) remove(SCREEN_MODE) else this[SCREEN_MODE] = mode.name
-        this[TABLET_PLAYER_VIEW] = s.tabletPlayerView.name
         val skipped = s.skippedUpdate
         if (skipped == null) remove(UPDATE_SKIPPED) else this[UPDATE_SKIPPED] = skipped
         this[PALETTE] = s.palette.name
@@ -238,7 +234,6 @@ class SettingsRepository(context: Context, scope: CoroutineScope, private val js
         this[CONTROLS_SIZE] = s.controlsSize.name
         this[SHOW_SHUFFLE_REPEAT] = s.showShuffleRepeat
         this[SHOW_FAVORITE] = s.showFavoriteButton
-        this[COVER_COLOR_CONTROLS] = s.coverColorControls
         this[SHOW_OUTPUT] = s.showOutputChip
         this[SHOW_TECH] = s.showTechInfo
         this[SHOW_PROGRESS] = s.showProgressBar
@@ -254,7 +249,6 @@ class SettingsRepository(context: Context, scope: CoroutineScope, private val js
         this[ARTIST_VIDEO_PHONE] = s.artistVideoPhone
         remove(IMMERSIVE_MODE)
         this[PLAYER_STYLE] = s.playerStyle.name
-        this[PLAYS_RESET_DONE] = s.playsResetDone
         this[APPLE_SYNC] = s.appleSync
         this[APPLE_PICTURES] = s.applePictures.map { it.name }.toSet()
         this[SAVE_ONLINE_LYRICS] = s.saveOnlineLyrics
@@ -312,7 +306,6 @@ class SettingsRepository(context: Context, scope: CoroutineScope, private val js
         val HOME_HEADER = stringPreferencesKey("home_header")
         val MATERIAL_HOME_HEADER = stringPreferencesKey("material_home_header")
         val SCREEN_MODE = stringPreferencesKey("screen_mode")
-        val TABLET_PLAYER_VIEW = stringPreferencesKey("tablet_player_view")
         val UPDATE_SKIPPED = stringPreferencesKey("update_skipped")
         val PALETTE = stringPreferencesKey("accent_palette")
         val PALETTE_DEFAULT_KALENA = booleanPreferencesKey("palette_default_kalena")
@@ -339,7 +332,6 @@ class SettingsRepository(context: Context, scope: CoroutineScope, private val js
         val CONTROLS_SIZE = stringPreferencesKey("controls_size")
         val SHOW_SHUFFLE_REPEAT = booleanPreferencesKey("show_shuffle_repeat")
         val SHOW_FAVORITE = booleanPreferencesKey("show_favorite")
-        val COVER_COLOR_CONTROLS = booleanPreferencesKey("cover_color_controls")
         val SHOW_OUTPUT = booleanPreferencesKey("show_output")
         val SHOW_TECH = booleanPreferencesKey("show_tech")
         val SHOW_PROGRESS = booleanPreferencesKey("show_progress")
@@ -356,7 +348,6 @@ class SettingsRepository(context: Context, scope: CoroutineScope, private val js
         val APPLE_MOTION = stringPreferencesKey("apple_motion")
         val IMMERSIVE_MODE = booleanPreferencesKey("immersive_mode")
         val PLAYER_STYLE = stringPreferencesKey("player_style")
-        val PLAYS_RESET_DONE = booleanPreferencesKey("plays_reset_done")
         val APPLE_SYNC = booleanPreferencesKey("apple_sync")
         val APPLE_PICTURES = stringSetPreferencesKey("apple_pictures")
         val SAVE_ONLINE_LYRICS = booleanPreferencesKey("save_online_lyrics")
