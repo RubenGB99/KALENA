@@ -235,7 +235,7 @@ fun HomeScreen(contentPadding: PaddingValues) {
     }
 }
 
-private fun androidx.compose.foundation.lazy.LazyListScope.homeSection(
+internal fun androidx.compose.foundation.lazy.LazyListScope.homeSection(
     section: HomeSection,
     feed: HomeFeed,
     /** «Favoritos» on (off: no favourites section nor «Tus favoritas al azar»). */
@@ -276,6 +276,58 @@ private fun androidx.compose.foundation.lazy.LazyListScope.homeSection(
                         val cardW = (maxWidth - 40.dp - gap * (across - 1)) / across
                         Carousel(mixes, key = { it.key }, spacing = gap) { GalaxyWideMixCard(it, cardW, onClick = { onPlayMix(it) }) }
                     } else Carousel(mixes, key = { it.key }) { SmartMixCard(it, onClick = { onPlayMix(it) }) }
+                    Spacer(Modifier.height(16.dp))
+                }
+            }
+        }
+        // 22-dic, Inicio «tipo app de streaming» (Rubén): the same sections as Material, in Galaxy's look.
+        HomeSection.DISCOVER -> feed.discover?.let { d ->
+            item(key = "discover") {
+                Column {
+                    SectionHeader(section.title, subtitle = "Canciones sin escuchar, según tu estilo")
+                    Carousel(listOf(d), key = { it.key }) { SmartMixCard(it, onClick = { onPlayMix(it) }) }
+                    Spacer(Modifier.height(16.dp))
+                }
+            }
+        }
+        HomeSection.NEW_FOR_YOU -> if (feed.newForYou.isNotEmpty()) {
+            item(key = "new_for_you") {
+                Column {
+                    SectionHeader(section.title, subtitle = "Últimas incorporaciones de tus artistas")
+                    Carousel(feed.newForYou, key = { "nfy" + it.id }) { AlbumCard(it, onClick = { navigatorAlbum(it.id) }) }
+                    Spacer(Modifier.height(16.dp))
+                }
+            }
+        }
+        HomeSection.ESSENTIALS -> if (feed.essentials.isNotEmpty()) {
+            item(key = "essentials") {
+                Column {
+                    SectionHeader(section.title, subtitle = "Los éxitos de tus artistas más escuchados")
+                    Carousel(feed.essentials.map { essentialsMix(it) }, key = { it.key }) { SmartMixCard(it, onClick = { onPlayMix(it) }) }
+                    Spacer(Modifier.height(16.dp))
+                }
+            }
+        }
+        HomeSection.RADIOS -> if (feed.radios.isNotEmpty()) {
+            item(key = "radios") {
+                Column {
+                    SectionHeader(section.title, subtitle = "Emisoras basadas en tu música")
+                    Carousel(feed.radios.map { it.mix }, key = { it.key }) { SmartMixCard(it, onClick = { onPlayMix(it) }) }
+                    Spacer(Modifier.height(16.dp))
+                }
+            }
+        }
+        HomeSection.FORGOTTEN_FAVORITES -> if (feed.forgottenFavorites.isNotEmpty()) {
+            item(key = "forgotten_favs") {
+                Column {
+                    SectionHeader(section.title, subtitle = "Canciones que hace tiempo que no escuchas")
+                    Carousel(feed.forgottenFavorites, key = { "ff" + it.id }) { song ->
+                        SongCard(
+                            song,
+                            onClick = { onSongClick(feed.forgottenFavorites, feed.forgottenFavorites.indexOf(song), PlaybackContext(ContextType.QUEUE, title = section.title)) },
+                            onLongClick = { onSongMore(song) },
+                        )
+                    }
                     Spacer(Modifier.height(16.dp))
                 }
             }
@@ -520,7 +572,7 @@ internal fun androidx.compose.foundation.lazy.LazyListScope.materialHome(
     onAlbum: (String) -> Unit,
     onArtist: (String) -> Unit,
     onStation: (com.rubengb.kalena.data.radio.RadioStation) -> Unit,
-    sections: Set<HomeSection> = HomeSection.entries.toSet(),
+    sections: Set<HomeSection> = HomeSection.entries.toSet() - HomeSection.OLD,
     favorites: Boolean = true,
     onPlaySongs: (List<Song>, Int, PlaybackContext) -> Unit = { _, _, _ -> },
     onPlaylist: (String) -> Unit = {},
@@ -531,47 +583,84 @@ internal fun androidx.compose.foundation.lazy.LazyListScope.materialHome(
     if (on(HomeSection.QUICK_ACCESS) && feed.quickAccess.isNotEmpty()) item(key = "quick") {
         Box(Modifier.padding(top = 8.dp, bottom = 4.dp)) { QuickAccessGrid(feed.quickAccess, if (compact) 2 else 4, playingContextId, onQuick) }
     }
-    // «Favoritos» off: no «Tus favoritas al azar» (as Galaxy).
+    // 22-dic, Inicio «tipo app de streaming, con la música de tu servidor» (Rubén), the look he chose
+    // («me quedo con la de Apple Music»): HomeSection's order. «Favoritos» off: no «Tus favoritas al azar».
     val mixes = if (favorites) feed.smartMixes else feed.smartMixes.filter { it.source !is MixSource.Favorites }
-    if (on(HomeSection.SMART_MIXES) && mixes.isNotEmpty()) item(key = "mixes") {
+    val made = listOfNotNull(feed.discover?.takeIf { on(HomeSection.DISCOVER) }) + (if (on(HomeSection.SMART_MIXES)) mixes else emptyList())
+    if (made.isNotEmpty()) item(key = "made_for_you") {
         Column(Modifier.padding(bottom = 8.dp)) {
-            com.rubengb.kalena.ui.material.MaterialShelfHead("Mezclas del día")
-            // The tablet (Jorge, 23-nov: two mixes left most of the row empty): wide cards, two
-            // across the row; more slide sideways.
-            if (!compact) androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxWidth()) {
-                val gap = 8.dp // Carousel caps Material spacing at 8
-                // 3.8.5 (Rubén, 17-dic, the review: half of each wide card was empty): three across
-                // when each still has 380 dp (the mosaic and the name beside it), else two.
-                // Decided on the width the window will settle at (the player's panel may be opening),
-                // so the row never jumps from three to two halfway; 380 dp leaves the name ~150 dp.
-                val settled = maxWidth + LocalWidthToCome.current
-                val across = if ((settled - 32.dp - gap * 2) / 3 >= 380.dp) 3 else 2
-                val cardW = (maxWidth - 32.dp - gap * (across - 1)) / across
-                Carousel(mixes, key = { it.key }, spacing = gap) { WideMixCard(it, cardW, onClick = { onPlayMix(it) }) }
-            } else Carousel(mixes, key = { it.key }) { SmartMixCard(it, onClick = { onPlayMix(it) }) }
+            com.rubengb.kalena.ui.material.ForYouHead("Hecho para ti", "Mezclas personalizadas de tu biblioteca")
+            com.rubengb.kalena.ui.material.MadeForYouCarousel(made, compact, onPlayMix)
         }
     }
     // Kalena Recap, in its season (Galaxy has it at the top; here under the mixes, never above the pills).
     item(key = "recap") { com.rubengb.kalena.ui.material.MaterialRecapEntry() }
+    if (on(HomeSection.NEW_FOR_YOU) && feed.newForYou.isNotEmpty()) item(key = "new_for_you") {
+        Column(Modifier.padding(bottom = 8.dp)) {
+            com.rubengb.kalena.ui.material.ForYouHead("Novedades para ti", "Últimas incorporaciones de tus artistas")
+            com.rubengb.kalena.ui.material.TwoRowAlbums(feed.newForYou, compact, onAlbum)
+        }
+    }
+    if (on(HomeSection.ESSENTIALS) && feed.essentials.isNotEmpty()) item(key = "essentials") {
+        Column(Modifier.padding(bottom = 8.dp)) {
+            com.rubengb.kalena.ui.material.ForYouHead("Esenciales de tus artistas", "Los éxitos de tus artistas más escuchados")
+            com.rubengb.kalena.ui.material.EssentialsRow(feed.essentials, compact) { a -> onPlayMix(essentialsMix(a)) }
+        }
+    }
+    if (on(HomeSection.RADIOS) && feed.radios.isNotEmpty()) item(key = "radios") {
+        Column(Modifier.padding(bottom = 8.dp)) {
+            com.rubengb.kalena.ui.material.ForYouHead("Radios para ti", "Emisoras basadas en tu música")
+            com.rubengb.kalena.ui.material.RadiosRow(feed.radios, compact) { onPlayMix(it.mix) }
+        }
+    }
     if (on(HomeSection.WEEK) && extras.week.isNotEmpty()) item(key = "week") {
         Column(Modifier.padding(bottom = 8.dp)) {
-            com.rubengb.kalena.ui.material.MaterialShelfHead("Tu semana")
+            com.rubengb.kalena.ui.material.ForYouHead("Tu semana", "Lo más escuchado en los últimos 7 días")
             com.rubengb.kalena.ui.material.MaterialWeekList(extras.week, onPlayWeek)
         }
     }
+    if (on(HomeSection.FORGOTTEN_FAVORITES) && feed.forgottenFavorites.isNotEmpty()) item(key = "forgotten_favs") {
+        Column(Modifier.padding(bottom = 8.dp)) {
+            com.rubengb.kalena.ui.material.ForYouHead("Favoritos olvidados", "Canciones que hace tiempo que no escuchas")
+            com.rubengb.kalena.ui.material.SongPages(feed.forgottenFavorites, compact) { i ->
+                onPlaySongs(feed.forgottenFavorites, i, PlaybackContext(ContextType.QUEUE, title = "Favoritos olvidados"))
+            }
+        }
+    }
+    extras.onThisDay?.takeIf { on(HomeSection.ON_THIS_DAY) }?.let { day ->
+        item(key = "otd") {
+            Column(Modifier.padding(bottom = 8.dp)) {
+                com.rubengb.kalena.ui.material.ForYouHead("Un día como hoy")
+                com.rubengb.kalena.ui.material.MaterialOnThisDay(day) { onAlbum(day.albumId) }
+            }
+        }
+    }
+    if (on(HomeSection.PLAYLISTS) && feed.playlists.isNotEmpty()) item(key = "playlists") {
+        Column(Modifier.padding(bottom = 8.dp)) {
+            com.rubengb.kalena.ui.material.ForYouHead(HomeSection.PLAYLISTS.title, action = "Ver todo", onAction = onSeeAllPlaylists)
+            androidx.compose.foundation.lazy.LazyRow(
+                contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 16.dp),
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                items(feed.playlists.size, key = { "pl" + feed.playlists[it].id }) { i ->
+                    val p = feed.playlists[i]
+                    com.rubengb.kalena.ui.material.MaterialAlbumCard(p.name, p.songCount?.let { n -> if (n == 1) "1 canción" else "$n canciones" }, p.artwork, com.rubengb.kalena.ui.components.CollectionRef(com.rubengb.kalena.ui.components.CollectionRef.Kind.PLAYLIST, p.id, p.name, null, p.artwork)) { onPlaylist(p.id) }
+                }
+            }
+        }
+    }
+    if (on(HomeSection.STATIONS) && stations.isNotEmpty()) item(key = "stations") {
+        Column(Modifier.padding(bottom = 8.dp)) {
+            com.rubengb.kalena.ui.material.ForYouHead("Tus emisoras")
+            com.rubengb.kalena.ui.material.MaterialStationsRow(stations, onStation)
+        }
+    }
+    // The old sections, only if turned on again in Ajustes (off since 22-dic).
     if (on(HomeSection.RECENT_ALBUMS)) {
         val inGrid = if (on(HomeSection.QUICK_ACCESS)) feed.quickAccess.map { it.id }.toSet() else emptySet()
         materialAlbumShelf("again", HomeSection.RECENT_ALBUMS.title, feed.recentAlbums.filter { it.id !in inGrid }) { onAlbum(it.id) }
     }
     if (on(HomeSection.RECENTLY_ADDED)) materialAlbumShelf("new", "Nuevo en tu biblioteca", feed.recentlyAdded) { onAlbum(it.id) }
-    extras.onThisDay?.takeIf { on(HomeSection.ON_THIS_DAY) }?.let { day ->
-        item(key = "otd") {
-            Column(Modifier.padding(bottom = 8.dp)) {
-                com.rubengb.kalena.ui.material.MaterialShelfHead("Un día como hoy")
-                com.rubengb.kalena.ui.material.MaterialOnThisDay(day) { onAlbum(day.albumId) }
-            }
-        }
-    }
     com.rubengb.kalena.ui.material.HomeDay.ofTheDay(feed.recentArtists, java.time.LocalDate.now())?.takeIf { on(HomeSection.ARTIST_OF_DAY) }?.let { artist ->
         item(key = "spot") {
             Column(Modifier.padding(bottom = 8.dp)) {
@@ -593,33 +682,17 @@ internal fun androidx.compose.foundation.lazy.LazyListScope.materialHome(
             onPlaySongs(feed.favoriteSongs, i, PlaybackContext(ContextType.FAVORITES, title = "Favoritos"))
         }
     }
-    if (on(HomeSection.PLAYLISTS) && feed.playlists.isNotEmpty()) item(key = "playlists") {
-        Column(Modifier.padding(bottom = 8.dp)) {
-            com.rubengb.kalena.ui.material.MaterialShelfHead(HomeSection.PLAYLISTS.title, action = "Ver todo", onAction = onSeeAllPlaylists)
-            androidx.compose.foundation.lazy.LazyRow(
-                contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 16.dp),
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
-            ) {
-                items(feed.playlists.size, key = { "pl" + feed.playlists[it].id }) { i ->
-                    val p = feed.playlists[i]
-                    com.rubengb.kalena.ui.material.MaterialAlbumCard(p.name, p.songCount?.let { n -> if (n == 1) "1 canción" else "$n canciones" }, p.artwork, com.rubengb.kalena.ui.components.CollectionRef(com.rubengb.kalena.ui.components.CollectionRef.Kind.PLAYLIST, p.id, p.name, null, p.artwork)) { onPlaylist(p.id) }
-                }
-            }
-        }
-    }
     if (on(HomeSection.FORGOTTEN)) materialAlbumShelf("forgotten", HomeSection.FORGOTTEN.title, feed.forgotten) { onAlbum(it.id) }
     if (on(HomeSection.DECADE)) feed.decade?.let { d ->
         materialAlbumShelf("decade", "Viaje en el tiempo: ${d.label.lowercase()}", d.albums) { onAlbum(it.id) }
     }
     if (on(HomeSection.REDISCOVER)) materialAlbumShelf("redisc", "Redescubre", feed.rediscover) { onAlbum(it.id) }
     if (on(HomeSection.UNDISCOVERED)) materialAlbumShelf("unplayed", "Sin estrenar", feed.undiscovered) { onAlbum(it.id) }
-    if (on(HomeSection.STATIONS) && stations.isNotEmpty()) item(key = "stations") {
-        Column(Modifier.padding(bottom = 8.dp)) {
-            com.rubengb.kalena.ui.material.MaterialShelfHead("Tus emisoras")
-            com.rubengb.kalena.ui.material.MaterialStationsRow(stations, onStation)
-        }
-    }
 }
+
+/** «Esenciales de…» of an artist, as a mix to play (both styles). */
+internal fun essentialsMix(a: com.rubengb.kalena.domain.model.Artist) =
+    SmartMix("ess_" + a.id, "Esenciales de ${a.name}", "Sus mejores canciones", MixSource.Essentials(a.id), listOfNotNull(a.artwork))
 
 /**
  * Material's own sections in Galaxy's look (3.3.0, Jorge 18-nov: the same in both styles): «Tu

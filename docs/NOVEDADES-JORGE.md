@@ -7,7 +7,7 @@ versión y lo que cambia, sin detalles técnicos.
 
 ## Versiones nuevas
 
-### 3.9.6 — La letra «Como Spotify», más Spotify (22-dic)
+### 3.10.1 — La letra «Como Spotify», más Spotify, y tu revisión en vídeo (22-dic)
 - Comparada con tu vídeo de Spotify al lado: la línea que suena ahora es **más grande** que las demás,
   las líneas van **más juntas** y en un **tono claro del color de la portada**, la línea se ilumina **entera
   de golpe** (no palabra a palabra) y se queda **hacia el centro**. El fondo sigue igual. Galaxy y Material.
@@ -15,6 +15,23 @@ versión y lo que cambia, sin detalles técnicos.
   un instante después de abrirla (Galaxy), y el nombre de lo **fijado** en Biblioteca va en dos líneas en vez
   de «Grand Theft…».
 
+### 3.10.0 — Inicio nuevo, como una app de streaming (22-dic)
+- **Inicio, en los dos estilos (Galaxy con su aspecto de siempre):** secciones hechas con lo que escuchas en
+  el servidor, que cambian cada vez que vuelves a la app:
+  - **Tus mezclas:** una por cada estilo que escuchas (por ejemplo «Mezcla de Camila Cabello, con Aitana,
+    Dua Lipa…»). Sustituyen a «Mezcla del día».
+  - **Descubre en tu biblioteca:** canciones que aún no has puesto, de tu estilo.
+  - **Novedades para ti:** lo último que ha llegado de tus artistas.
+  - **Esenciales de tus artistas:** sus mejores canciones, listas para poner.
+  - **Radios para ti:** empiezan por un artista o una canción y siguen con música parecida.
+  - **Favoritos olvidados:** canciones que ponías mucho y hace tiempo que no suenan.
+- Las secciones de antes quedan apagadas; se pueden volver a encender en Ajustes → Inicio.
+- **Página del artista (los dos estilos):** las canciones salen ordenadas por reproducciones, las más
+  escuchadas primero (antes, del álbum más nuevo al más viejo). Dentro de los álbumes, su orden de siempre.
+- **Arreglo:** una canción escuchada casi entera (90 % o más) y saltada antes de terminar no contaba como
+  reproducción; ahora sí.
+- **Material** tiene un aspecto nuevo en Inicio (lo eligió Rubén). **Galaxy no cambia de aspecto:** solo gana
+  las secciones nuevas con sus tarjetas de siempre.
 ### 3.9.5 — Galaxy con lo nuevo de Material, el coche y el aspecto de la letra (21/22-dic)
 - **Galaxy (lo que pediste, con su aspecto):**
   - El **gesto de atrás** de Android en el reproductor: se encoge siguiendo el dedo y, si te arrepientes,

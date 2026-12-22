@@ -94,8 +94,19 @@ enum class HomeHeaderStyle(val label: String) {
 
 /** Home sections, in display order. Every one is built from real Jellyfin data. */
 enum class HomeSection(val title: String, val description: String? = null) {
-    QUICK_ACCESS("Accesos rápidos", "Lo último que has escuchado, en una rejilla"),
-    SMART_MIXES("Tus mezclas", "Mezcla del día, favoritas y una década"),
+    // 22-dic, Inicio «tipo app de streaming» (Rubén): this order is Inicio's, in both styles; the
+    // ones after STATIONS are the old sections, hidden at first (they repeated «lo último»).
+    QUICK_ACCESS("Accesos rápidos", "Lo último que has escuchado"),
+    SMART_MIXES("Tus mezclas", "Mezclas por estilo, favoritas y décadas"),
+    DISCOVER("Descubre en tu biblioteca", "Canciones sin escuchar, según tu estilo"),
+    NEW_FOR_YOU("Novedades para ti", "Últimas incorporaciones de tus artistas"),
+    ESSENTIALS("Esenciales de tus artistas", "Los éxitos de tus artistas más escuchados"),
+    RADIOS("Radios para ti", "Emisoras basadas en tu música"),
+    WEEK("Tu semana", "Lo más escuchado en los últimos 7 días"),
+    FORGOTTEN_FAVORITES("Favoritos olvidados", "Canciones que hace tiempo que no escuchas"),
+    ON_THIS_DAY("Un día como hoy", "Lo que escuchabas este día otro año"),
+    PLAYLISTS("Tus playlists"),
+    STATIONS("Tus emisoras", "Las emisoras que has añadido"),
     RECENT_ALBUMS("Vuelve a escuchar"),
     FORGOTTEN("Hace tiempo que no suenan", "Álbumes que escuchaste hace mucho"),
     UNDISCOVERED("Aún por descubrir", "Álbumes con canciones que nunca has puesto"),
@@ -104,14 +115,16 @@ enum class HomeSection(val title: String, val description: String? = null) {
     RECENT_ARTISTS("Artistas recientes"),
     MOST_PLAYED("Lo que más escuchas"),
     FAVORITES("Tus favoritos"),
-    PLAYLISTS("Tus playlists"),
     REDISCOVER("Álbumes al azar"),
     RECENT_PLAYED("Canciones recientes"),
     // 3.3.0 (Jorge, 18-nov: lo mismo en Galaxy y Material): Material's own, now in both and switchable.
-    WEEK("Tu semana", "Lo que más has escuchado estos 7 días"),
-    ON_THIS_DAY("Un día como hoy", "Lo que escuchabas este día otro año"),
     ARTIST_OF_DAY("Artista del día", "Uno de tus artistas recientes, cada día otro"),
-    STATIONS("Tus emisoras", "Las emisoras que has añadido"),
+    ;
+
+    companion object {
+        /** The old sections, off at first since Inicio «tipo app de streaming» (22-dic). */
+        val OLD = setOf(RECENT_ALBUMS, FORGOTTEN, UNDISCOVERED, DECADE, RECENTLY_ADDED, RECENT_ARTISTS, MOST_PLAYED, FAVORITES, REDISCOVER, RECENT_PLAYED, ARTIST_OF_DAY)
+    }
 }
 
 /**
@@ -306,7 +319,7 @@ data class AppSettings(
     val playlistNames: PlaylistNameStyle = PlaylistNameStyle.COVER_AND_BELOW,
     /** What the Biblioteca page shows; all by default (hidden ones are saved, so new ones appear). */
     val librarySections: Set<LibrarySection> = LibrarySection.entries.toSet(),
-    val homeSections: Set<HomeSection> = HomeSection.entries.toSet() - HomeSection.RECENT_PLAYED,
+    val homeSections: Set<HomeSection> = HomeSection.entries.toSet() - HomeSection.OLD,
     val homeHeader: HomeHeaderStyle = HomeHeaderStyle.LEFT,
     /** Inicio's header in style Material: its own, the K in the middle by default (Rubén's prototype). */
     val materialHomeHeader: HomeHeaderStyle = HomeHeaderStyle.LOGO_CENTERED,
