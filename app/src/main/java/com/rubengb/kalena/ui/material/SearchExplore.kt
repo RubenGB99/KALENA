@@ -73,9 +73,11 @@ object SearchExploreData {
     @Volatile var decades: List<ExploreItem>? = null
     /** When they were read: read again (behind what is shown) after half an hour, empty or not. */
     @Volatile var readAt = 0L
+    /** Which of Apple Music's genre sortings the genres shown come from (3.12.0). */
+    @Volatile var genresVersion = -1
     fun stale() = System.currentTimeMillis() - readAt > 30 * 60_000L
     /** Signing out or changing server: another library. */
-    fun clear() { genres = null; decades = null; readAt = 0L }
+    fun clear() { genres = null; decades = null; readAt = 0L; genresVersion = -1 }
 }
 
 /** The genres and decades for Buscar (both styles), and whether they are still being read the first time. */
@@ -95,18 +97,17 @@ fun rememberExploreData(): ExploreState {
         }
         reading = false
     }
-    // 3.12.0: the genres by Apple Music. Opening Buscar looks at the albums not looked at yet; while
-    // it goes, the genres are read again every 25 albums, and once more at the end.
+    // 3.12.0: the genres by Apple Music. Opening Buscar looks at the albums not looked at yet. The
+    // genres are read again on coming in when more is known, never in front of you (cards that
+    // move while you are about to touch one; review of 3.12.0).
     val sorting by container.appleGenres.progress.collectAsState()
-    LaunchedEffect(Unit) { container.appleGenres.start() }
-    val step = sorting?.done?.div(25)
-    var wasSorting by remember { mutableStateOf(false) }
-    LaunchedEffect(step, sorting == null) {
-        if (sorting != null) wasSorting = true
-        if ((sorting != null && step != null && step > 0) || (sorting == null && wasSorting)) {
-            runCatching { container.library.exploreGenres() }.onSuccess { genres = it; SearchExploreData.genres = it; SearchExploreData.readAt = System.currentTimeMillis() }
-            if (sorting == null) wasSorting = false
+    LaunchedEffect(Unit) {
+        container.appleGenres.start()
+        val known = container.appleGenres.version.value
+        if (SearchExploreData.genres != null && SearchExploreData.genresVersion != known) {
+            runCatching { container.library.exploreGenres() }.onSuccess { genres = it; SearchExploreData.genres = it }
         }
+        SearchExploreData.genresVersion = known
     }
     return ExploreState(genres, decades, reading, sorting?.let { "Ordenando con Apple Music · ${it.done} de ${it.total} álbumes" })
 }

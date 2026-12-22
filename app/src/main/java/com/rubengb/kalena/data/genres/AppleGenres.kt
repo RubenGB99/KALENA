@@ -37,6 +37,8 @@ class AppleGenres(
     private val scope: CoroutineScope,
     /** The server's id: what was found on one server is not taken for another. */
     private val server: () -> String?,
+    /** Whether Kalena is in front: in the background (music playing) it waits, to leave Apple to what is shown. */
+    private val inFront: () -> Boolean = { true },
 ) {
     /** One album: when it was looked at, whether Apple has it, its artist, and each song's genre (Apple's, or the file's). */
     @Serializable
@@ -50,26 +52,31 @@ class AppleGenres(
 
     private val _progress = MutableStateFlow<Progress?>(null)
     val progress: StateFlow<Progress?> = _progress.asStateFlow()
+    /** Grows each time what is known is saved: Buscar reads the genres again when it changed. */
+    private val _version = MutableStateFlow(0)
+    val version: StateFlow<Int> = _version.asStateFlow()
     private val lock = Mutex()
     private var job: Job? = null
     private var memory: Pair<String, Index>? = null
 
-    private fun key() = "${server().orEmpty()}:apple-genres"
+    /** Per server and Apple country (its genres' names are in the country's language). */
+    private fun key(): String? = server()?.let { "$it:${java.util.Locale.getDefault().country.lowercase()}:apple-genres" }
 
-    private suspend fun index(): Index = lock.withLock {
-        val k = key()
+    private suspend fun index(k: String): Index = lock.withLock {
         memory?.takeIf { it.first == k }?.second
             ?: (store?.get(k, Index.serializer()) ?: Index()).also { memory = k to it }
     }
 
-    private suspend fun save(index: Index) = lock.withLock {
-        val k = key()
-        memory = k to index
-        store?.put(k, Index.serializer(), index)
+    private suspend fun save(k: String, index: Index) {
+        lock.withLock {
+            memory = k to index
+            store?.put(k, Index.serializer(), index)
+        }
+        _version.value++
     }
 
-    /** Each song's genre known so far (song id → genre in Spanish). */
-    suspend fun songGenres(): Map<String, String> = resolve(index())
+    /** Each song's genre known so far (song id → genre). */
+    suspend fun songGenres(): Map<String, String> = key()?.let { resolve(index(it)) }.orEmpty()
 
     /** Goes through the albums not looked at yet (or not found, after two days), in the background. */
     fun start() {
@@ -77,50 +84,64 @@ class AppleGenres(
         job = scope.launch { runCatching { runAll() } }
     }
 
+    /** Signing out or changing server: stops, and forgets what was held in memory. */
+    fun cancel() {
+        job?.cancel()
+        job = null
+        memory = null
+        _progress.value = null
+    }
+
     private suspend fun runAll() {
+        // The server is fixed for the whole run: a change half-way stops it (never mixing two).
+        val k = key() ?: return
         val albums = try { library.allAlbums() } catch (e: CancellationException) { throw e } catch (_: Exception) { return }
-        var index = index()
+        val index = HashMap(index(k).albums)
         val now = System.currentTimeMillis()
-        val pending = albums.filter { a ->
-            val kept = index.albums[a.id]
-            kept == null || (!kept.found && now - kept.at > RETRY_MISSING_MS)
-        }
-        // Albums no longer in the library are forgotten.
         val ids = albums.mapTo(HashSet()) { it.id }
-        if (index.albums.keys.any { it !in ids }) index = Index(index.albums.filterKeys { it in ids }).also { save(it) }
+        // Albums no longer in the library are forgotten.
+        val gone = index.keys.filter { it !in ids }
+        gone.forEach { index.remove(it) }
+        if (gone.isNotEmpty()) save(k, Index(HashMap(index)))
+        val pending = albums.filter { a -> index[a.id].let { it == null || (!it.found && now - it.at > RETRY_MISSING_MS) } }
         if (pending.isEmpty()) { _progress.value = null; return }
         var done = albums.size - pending.size
         _progress.value = Progress(done, albums.size)
         var unsaved = 0
-        var waits = 0
-        for (album in pending) {
-            val artist = album.artistLine
-            val result = try {
-                Result.success(looks.albumTracks(album.title, artist))
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                Result.failure(e)
+        var fails = 0
+        try {
+            for (album in pending) {
+                // Only while Kalena is in front, and on the same server.
+                while (!inFront()) delay(30_000)
+                if (key() != k) return
+                // Jellyfin first: a question to Apple is not spent on an album that cannot be read.
+                val songs = try { library.albumSongsGenres(album.id) } catch (e: CancellationException) { throw e } catch (_: Exception) {
+                    if (++fails > 5) return
+                    delay(PAUSE_MS)
+                    continue
+                }
+                val apple = try {
+                    looks.albumTracks(album.title, album.artistLine)
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (_: Exception) {
+                    // Apple did not answer (too many questions, no connection): a minute's rest, and
+                    // after a few in a row, left for the next time. Never taken for «not found».
+                    if (++fails > 5) return
+                    delay(60_000)
+                    continue
+                }
+                fails = 0
+                index[album.id] = Album(now(), apple != null, album.artistLine.lowercase(), match(songs, apple))
+                done++
+                _progress.value = Progress(done, albums.size)
+                if (++unsaved >= 10) { save(k, Index(HashMap(index))); unsaved = 0 }
+                delay(PAUSE_MS)
             }
-            if (result.isFailure) {
-                // Apple did not answer (too many questions, no connection): a minute's rest, and
-                // after a few in a row, left for the next time.
-                if (++waits > 5) break
-                delay(60_000)
-                continue
-            }
-            waits = 0
-            val apple = result.getOrNull()
-            val songs = runCatching { library.albumSongsGenres(album.id) }.getOrNull() ?: continue
-            val entry = Album(now(), apple != null, artist.lowercase(), match(songs, apple))
-            index = Index(index.albums + (album.id to entry))
-            done++
-            _progress.value = Progress(done, albums.size)
-            if (++unsaved >= 10) { save(index); unsaved = 0 }
-            delay(PAUSE_MS)
+        } finally {
+            if (unsaved > 0 && key() == k) kotlinx.coroutines.withContext(kotlinx.coroutines.NonCancellable) { save(k, Index(HashMap(index))) }
+            _progress.value = null
         }
-        save(index)
-        _progress.value = null
     }
 
     private fun now() = System.currentTimeMillis()
@@ -139,8 +160,10 @@ class AppleGenres(
             if (apple == null) return songs.associate { it.id to it.fileGenre?.let(::spanish) }
             val sameCount = apple.tracks.size == songs.size
             return songs.associate { s ->
-                val byName = apple.tracks.firstOrNull { AppleLooks.same(it.name, s.name) }
-                    ?: apple.tracks.firstOrNull { AppleLooks.same(it.name.withoutExtras(), s.name.withoutExtras()) }
+                // By name, on the same disc first (two «Intro», one per disc).
+                val disc = apple.tracks.filter { it.disc == (s.disc ?: 1) }.ifEmpty { apple.tracks }
+                val byName = disc.firstOrNull { AppleLooks.same(it.name, s.name) }
+                    ?: disc.firstOrNull { AppleLooks.same(it.name.withoutExtras(), s.name.withoutExtras()) }
                 val byNumber = if (sameCount) apple.tracks.firstOrNull { it.disc == (s.disc ?: 1) && it.number == s.number } else null
                 s.id to ((byName ?: byNumber)?.genre ?: apple.genre)?.let(::spanish)
             }
@@ -154,7 +177,8 @@ class AppleGenres(
             }
             val out = HashMap<String, String>()
             index.albums.values.forEach { a ->
-                val artists = byArtist[a.artist]?.maxByOrNull { it.value }?.key
+                // Compilations: «Varios artistas» is no artist to take a genre from.
+                val artists = if (a.artist in VARIOUS) null else byArtist[a.artist]?.maxByOrNull { it.value }?.key
                 a.songs.forEach { (id, g) ->
                     val genre = if (a.found) g else artists ?: g
                     if (genre != null) out[id] = genre
@@ -163,20 +187,20 @@ class AppleGenres(
             return out
         }
 
-        private fun String.withoutExtras(): String = replace(Regex("""\([^)]*\)|\[[^\]]*]"""), " ").substringBefore(" - ").trim()
+        private fun String.withoutExtras(): String = replace(Regex("""\([^)]*\)|\[[^\]]*]"""), " ").substringBefore(" - ")
+            .replace(Regex("""\s(feat\.?|ft\.?|with)\s.*$""", RegexOption.IGNORE_CASE), "").trim()
+
+        private val VARIOUS = setOf("varios artistas", "various artists", "va", "varios", "various")
 
         /** Apple's genre names (in English in its public search) as Kalena shows them. */
-        internal fun spanish(genre: String): String = NAMES[genre.trim()] ?: genre.trim()
+        internal fun spanish(genre: String): String = genre.trim().let { g -> NAMES.entries.firstOrNull { it.key.equals(g, ignoreCase = true) }?.value ?: g }
 
+        /** English names (files, or another country) as Apple Music Spain names them (measured 22-dic). */
         private val NAMES = mapOf(
-            "Alternative" to "Alternativa", "Electronic" to "Electrónica", "Latin" to "Latina", "Hip-Hop/Rap" to "Hip-hop/Rap",
-            "R&B/Soul" to "R&B/Soul", "Singer/Songwriter" to "Cantautor", "Soundtrack" to "Bandas sonoras", "Classical" to "Clásica",
-            "Christian" to "Cristiana", "Christian & Gospel" to "Cristiana y góspel", "Children's Music" to "Infantil", "Holiday" to "Navidad",
-            "Pop Latino" to "Pop latino", "Urbano latino" to "Urbano latino", "Música Mexicana" to "Música mexicana", "Dance" to "Dance",
-            "Hard Rock" to "Hard rock", "Indie Pop" to "Indie pop", "Indie Rock" to "Indie rock", "Pop in Spanish" to "Pop en español",
-            "Rock y Alternativo" to "Rock y alternativo", "Pop/Rock" to "Pop/Rock", "World" to "Músicas del mundo", "Vocal" to "Vocal",
-            "Easy Listening" to "Easy listening", "Instrumental" to "Instrumental", "Comedy" to "Humor", "Spoken Word" to "Hablado",
-            "Fitness & Workout" to "Para entrenar", "Anime" to "Anime", "K-Pop" to "K-pop", "J-Pop" to "J-pop",
+            "Alternative" to "Alternativa", "Electronic" to "Electrónica", "Electronica" to "Electrónica", "Latin" to "Música latina",
+            "Hip-Hop/Rap" to "Hip-hop/Rap", "Hip-Hop" to "Hip-hop/Rap", "Hip Hop" to "Hip-hop/Rap", "Rap" to "Hip-hop/Rap",
+            "Classical" to "Clásica", "Pop Latino" to "Pop latino", "Pop in Spanish" to "Pop en español", "Regional Mexican" to "Música mexicana",
+            "Urbano Latino" to "Urbano latino", "R&B" to "R&B/Soul", "Soul" to "R&B/Soul", "RnB" to "R&B/Soul", "Kpop" to "K-Pop", "K-pop" to "K-Pop",
         )
     }
 }

@@ -251,16 +251,17 @@ class AppleLooks(client: OkHttpClient, private val json: Json, private val store
      * files' genres are often wrong). Null: the album is not in Apple Music. Throws when Apple could
      * not be asked (no connection, too many questions): that is not «not found».
      */
-    suspend fun albumTracks(title: String, artist: String): AppleAlbumTracks? = network.withPermit {
-        val found = findAlbum(title, artist) ?: return@withPermit null
-        val id = found.str("collectionId") ?: return@withPermit null
+    suspend fun albumTracks(title: String, artist: String): AppleAlbumTracks? = withContext(Background) {
+        val found = findAlbum(title, artist) ?: return@withContext null
+        val id = found.str("collectionId") ?: return@withContext null
         val url = "https://itunes.apple.com/lookup".toHttpUrl().newBuilder()
             .addQueryParameter("id", id).addQueryParameter("entity", "song")
             .addQueryParameter("limit", "200").addQueryParameter("country", country)
             .build()
         val tracks = get(url.toString())?.let { body ->
             (json.parseToJsonElement(body).jsonObject["results"] as? JsonArray).orEmpty().mapNotNull { it as? JsonObject }
-                .filter { it.str("wrapperType") == "track" }
+                // Songs only (Apple lists the album's music videos as tracks too).
+                .filter { it.str("wrapperType") == "track" && it.str("kind") == "song" }
                 .map { t ->
                     AppleTrack(
                         disc = t.str("discNumber")?.toIntOrNull() ?: 1, number = t.str("trackNumber")?.toIntOrNull() ?: 0,
@@ -268,7 +269,36 @@ class AppleLooks(client: OkHttpClient, private val json: Json, private val store
                     )
                 }
         }.orEmpty()
+        // An album Apple has, with no songs: Apple did not really answer (too many questions). Not «found».
+        if (tracks.isEmpty()) throw java.io.IOException("Apple: album without songs")
         AppleAlbumTracks(found.str("primaryGenreName"), tracks)
+    }
+
+    /**
+     * Apple's public search answers «too many» after some twenty questions a minute (measured
+     * 22-dic). Every question is counted ([asked], the last minute's); one asked for something
+     * in the background ([Background], the genres of 3.12.0) waits while the minute has [BACKGROUND_SHARE]
+     * already, so what is being looked at (moving covers, logos…) keeps the rest.
+     */
+    private val asked = java.util.ArrayDeque<Long>()
+
+    private suspend fun pace() {
+        val background = kotlin.coroutines.coroutineContext[Background.Key] != null
+        while (true) {
+            val wait = synchronized(asked) {
+                val now = System.currentTimeMillis()
+                while (asked.isNotEmpty() && now - asked.first() > 60_000L) asked.removeFirst()
+                if (!background || asked.size < BACKGROUND_SHARE) { asked.addLast(now); 0L }
+                else 60_000L - (now - asked.first()) + 250L
+            }
+            if (wait <= 0L) return
+            kotlinx.coroutines.delay(wait)
+        }
+    }
+
+    /** Marks the questions to Apple asked in the background ([pace]). */
+    object Background : kotlin.coroutines.AbstractCoroutineContextElement(Key) {
+        object Key : kotlin.coroutines.CoroutineContext.Key<Background>
     }
 
     // ------------------------------------------------------------------------------ Cache
@@ -451,10 +481,12 @@ class AppleLooks(client: OkHttpClient, private val json: Json, private val store
     }
 
     private suspend fun get(url: String): String? = withContext(Dispatchers.IO) {
+        pace()
         val request = Request.Builder().url(url).header("User-Agent", BROWSER).build()
         client.newCall(request).execute().use { r ->
             when {
-                r.isSuccessful -> r.body?.string()
+                // An empty answer is Apple's «too many questions», never «nothing found».
+                r.isSuccessful -> r.body?.string()?.takeIf { it.isNotBlank() } ?: throw java.io.IOException("Apple: empty answer")
                 r.code == 404 -> null
                 else -> throw java.io.IOException("HTTP ${r.code}")
             }
@@ -463,6 +495,8 @@ class AppleLooks(client: OkHttpClient, private val json: Json, private val store
 
     companion object {
         const val FOUND_KEEP_MS = 30L * 24 * 3_600_000
+        /** Of the some twenty questions a minute Apple allows, those the background may take. */
+        const val BACKGROUND_SHARE = 10
         /** «Mantener al día con Apple Music»: what Apple has is looked at again after a week. */
         const val WEEK_MS = 7L * 24 * 3_600_000
         /** Not in Apple Music: looked for again after two days (an artist can arrive, or the match improve). */

@@ -340,6 +340,19 @@ cada canción».
 - `LibraryRepository`: `exploreGenres`, la página de género y `MixSource.Genre` agrupan una lista ligera de todas
   las canciones (`liteSongs`, 10 min) por el género de Apple (o el del archivo mientras no se ha mirado). El id
   de un género es ahora su nombre. Prueba `AppleGenresTest`; captura `buscar_generos_apple`.
+- Comprobado contra Apple de verdad (22-dic): MOTOMAMI → «Pop Latino», Un Verano Sin Ti → «Latin», SOS → «R&B/Soul»,
+  Alpha → «Dance», Hit Me Hard and Soft → «Alternative» (con país US; en España llegan en español: medidos
+  «Alternativa», «Clásica», «Música latina», «Urbano latino», «Pop en español», «K-Pop», «Dance», «Metal»…).
+- Revisión independiente, arreglado: todas las preguntas a Apple pasan por un contador del último minuto
+  (`AppleLooks.pace`); las del recorrido (`AppleLooks.Background`) esperan si ya van 10 en ese minuto, para dejar
+  sitio a lo que se está viendo; una respuesta vacía es un fallo («demasiadas preguntas»), nunca «no está», y un
+  álbum encontrado sin canciones también; solo canciones (`kind=song`, no vídeos). El recorrido fija el servidor
+  al empezar, para si cambia, se cancela al cerrar sesión, pide antes las canciones a Jellyfin, solo avanza con
+  Kalena delante y no copia el índice entero en cada álbum. Lista ligera (`LiteSong`) con candado y «generación»
+  (una lectura tardía tras cerrar sesión no se guarda), agrupado fuera del hilo principal. Los géneros se releen
+  al entrar en Buscar si se sabe más (`version`), nunca delante del usuario. Nombres: los del archivo pasan por
+  los de Apple España y se igualan mayúsculas; los recopilatorios («Varios artistas») no toman género de artista;
+  emparejado por nombre en el mismo disco y sin «feat.».
 
 ## 3.11.1 — La música se para al cerrar Kalena (22-dic)
 Rubén, 22-dic: «al cerrar Kalena que deje de sonar la música, me molesta que siga sonando si he cerrado la

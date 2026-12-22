@@ -228,6 +228,9 @@ class AppContainer(private val app: Application) {
     val appleGenres = com.rubengb.kalena.data.genres.AppleGenres(
         library, appleLooks, JsonDiskCache(File(app.filesDir, "apple-genres"), json), appScope,
         server = { sessionManager.activeSession()?.serverId },
+        inFront = {
+            runCatching { androidx.lifecycle.ProcessLifecycleOwner.get().lifecycle.currentState.isAtLeast(androidx.lifecycle.Lifecycle.State.STARTED) }.getOrDefault(true)
+        },
     ).also { g -> library.appleSongGenres = { g.songGenres() } }
 
     val motionCovers = com.rubengb.kalena.data.artwork.MotionCovers(
@@ -414,6 +417,7 @@ class AppContainer(private val app: Application) {
             // Buscar's genres, decades and shortcuts were the old library's (review of 3.11.0).
             com.rubengb.kalena.ui.material.SearchExploreData.clear()
             library.forgetLiteSongs()
+            appleGenres.cancel()
             com.rubengb.kalena.ui.material.SearchCategories.kept = null
             settings.update { it.copy(localPlaylistCovers = emptyMap(), localAvatarPath = null, localDisplayName = null) }
         }

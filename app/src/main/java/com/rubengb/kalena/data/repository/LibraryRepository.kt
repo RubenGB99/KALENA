@@ -39,6 +39,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.builtins.ListSerializer
 import retrofit2.HttpException
@@ -862,32 +863,55 @@ class LibraryRepository(
      */
     @Volatile var appleSongGenres: (suspend () -> Map<String, String>)? = null
 
-    /** Every song, light: id, name, the file's genres, plays, album, picture (kept a few minutes). */
-    @Volatile private var lite: Pair<Long, List<com.rubengb.kalena.data.jellyfin.dto.BaseItemDto>>? = null
+    /** A song as Buscar's genres need it: small, so a whole library fits ([liteSongs]). */
+    private class LiteSong(val id: String, val name: String, val plays: Int, val fileGenre: String?, val artwork: com.rubengb.kalena.domain.model.ArtworkRef?)
+
+    /** Every song, light (kept half an hour); [liteGeneration] grows when signing out, so a late read is not kept. */
+    @Volatile private var lite: Pair<Long, List<LiteSong>>? = null
+    @Volatile private var liteGeneration = 0
+    private val liteLock = kotlinx.coroutines.sync.Mutex()
 
     /** Signing out or changing server. */
-    fun forgetLiteSongs() { lite = null }
+    fun forgetLiteSongs() { liteGeneration++; lite = null }
 
-    private suspend fun liteSongs(): List<com.rubengb.kalena.data.jellyfin.dto.BaseItemDto> {
-        lite?.takeIf { System.currentTimeMillis() - it.first < 10 * 60_000L }?.let { return it.second }
-        val all = api.items(query().types(ItemQuery.AUDIO).recursive().fields(ItemQuery.F_GENRES).images(listOf("Primary")).limit(50000).build()).items
-        lite = System.currentTimeMillis() to all
-        return all
+    private suspend fun liteSongs(): List<LiteSong> = liteLock.withLock {
+        lite?.takeIf { System.currentTimeMillis() - it.first < 30 * 60_000L }?.let { return@withLock it.second }
+        val generation = liteGeneration
+        val all = withContext(kotlinx.coroutines.Dispatchers.Default) {
+            api.items(query().types(ItemQuery.AUDIO).recursive().fields(ItemQuery.F_GENRES).images(listOf("Primary")).set("enableTotalRecordCount", "false").limit(200000).build())
+                .items.map { d -> LiteSong(d.id, d.name.orEmpty(), d.userData?.playCount ?: 0, d.genres?.firstOrNull()?.trim()?.takeIf { it.isNotEmpty() }, d.toSong().artwork) }
+        }
+        if (generation == liteGeneration) lite = System.currentTimeMillis() to all
+        all
     }
 
-    /** The songs of each genre: Apple Music's genre of the song, else the file's first one. */
-    private suspend fun songsByGenre(): Map<String, List<com.rubengb.kalena.data.jellyfin.dto.BaseItemDto>> {
+    /**
+     * The songs of each genre: Apple Music's genre of the song, else the file's first one, named
+     * as Apple names it in Spain and, if one of Apple's genres differs only in capitals, as that one.
+     */
+    private suspend fun songsByGenre(): Map<String, List<LiteSong>> {
         val apple = runCatching { appleSongGenres?.invoke() }.getOrNull().orEmpty()
-        return liteSongs().groupBy { apple[it.id] ?: it.genres?.firstOrNull()?.trim()?.takeIf { g -> g.isNotEmpty() } ?: "" }.filterKeys { it.isNotEmpty() }
+        val songs = liteSongs()
+        return withContext(kotlinx.coroutines.Dispatchers.Default) {
+            val names = apple.values.toSet().associateBy { it.lowercase() }
+            songs.groupBy { s ->
+                apple[s.id] ?: s.fileGenre?.let { f ->
+                    val g = com.rubengb.kalena.data.genres.AppleGenres.spanish(f)
+                    names[g.lowercase()] ?: g.replaceFirstChar { it.uppercaseChar() }
+                } ?: ""
+            }.filterKeys { it.isNotEmpty() }
+        }
     }
 
-    private fun mostHeard(songs: List<com.rubengb.kalena.data.jellyfin.dto.BaseItemDto>) =
-        songs.sortedWith(compareByDescending<com.rubengb.kalena.data.jellyfin.dto.BaseItemDto> { it.userData?.playCount ?: 0 }.thenBy { it.name.orEmpty().lowercase() })
+    private fun mostHeard(songs: List<LiteSong>) = songs.sortedWith(compareByDescending<LiteSong> { it.plays }.thenBy { it.name.lowercase() })
+
+    /** Four different covers among the most heard. */
+    private fun coversOfLite(songs: List<LiteSong>) = songs.mapNotNull { it.artwork }.distinctBy { it.itemId }.take(4)
 
     /** The library's genres with most songs ([max]), each with four covers of what is heard most in it. */
     suspend fun exploreGenres(max: Int = 12): List<ExploreItem> =
         songsByGenre().entries.sortedByDescending { it.value.size }.take(max).map { (name, songs) ->
-            ExploreItem("genre", name, name, coversOf(mostHeard(songs).take(12).map { it.toSong() }), songs.size)
+            ExploreItem("genre", name, name, coversOfLite(mostHeard(songs).take(12)), songs.size)
         }
 
     /** A library album's songs with the file's first genre, for [com.rubengb.kalena.data.genres.AppleGenres]. */
