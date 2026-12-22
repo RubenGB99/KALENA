@@ -224,6 +224,12 @@ class AppContainer(private val app: Application) {
     }
 
     /** «Portadas animadas de Apple Music» saved in Jellyfin as animated WebP (3.6.0). */
+    /** 3.12.0: each song's genre as Apple Music gives it (Buscar's genres). */
+    val appleGenres = com.rubengb.kalena.data.genres.AppleGenres(
+        library, appleLooks, JsonDiskCache(File(app.filesDir, "apple-genres"), json), appScope,
+        server = { sessionManager.activeSession()?.serverId },
+    ).also { g -> library.appleSongGenres = { g.songGenres() } }
+
     val motionCovers = com.rubengb.kalena.data.artwork.MotionCovers(
         api, library, appleLooks, animatedCovers,
         JsonDiskCache(File(app.filesDir, "apple-motion-uploads"), json),
@@ -407,6 +413,7 @@ class AppContainer(private val app: Application) {
             noApplePictures.clear()
             // Buscar's genres, decades and shortcuts were the old library's (review of 3.11.0).
             com.rubengb.kalena.ui.material.SearchExploreData.clear()
+            library.forgetLiteSongs()
             com.rubengb.kalena.ui.material.SearchCategories.kept = null
             settings.update { it.copy(localPlaylistCovers = emptyMap(), localAvatarPath = null, localDisplayName = null) }
         }

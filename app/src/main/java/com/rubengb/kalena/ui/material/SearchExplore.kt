@@ -1,5 +1,6 @@
 package com.rubengb.kalena.ui.material
 
+import androidx.compose.runtime.collectAsState
 import kotlinx.coroutines.launch
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -79,7 +80,7 @@ object SearchExploreData {
 
 /** The genres and decades for Buscar (both styles), and whether they are still being read the first time. */
 @Composable
-fun rememberExploreData(): Triple<List<ExploreItem>, List<ExploreItem>, Boolean> {
+fun rememberExploreData(): ExploreState {
     val container = com.rubengb.kalena.ui.navigation.LocalAppContainer.current
     var genres by remember { mutableStateOf(SearchExploreData.genres ?: emptyList()) }
     var decades by remember { mutableStateOf(SearchExploreData.decades ?: emptyList()) }
@@ -94,8 +95,24 @@ fun rememberExploreData(): Triple<List<ExploreItem>, List<ExploreItem>, Boolean>
         }
         reading = false
     }
-    return Triple(genres, decades, reading)
+    // 3.12.0: the genres by Apple Music. Opening Buscar looks at the albums not looked at yet; while
+    // it goes, the genres are read again every 25 albums, and once more at the end.
+    val sorting by container.appleGenres.progress.collectAsState()
+    LaunchedEffect(Unit) { container.appleGenres.start() }
+    val step = sorting?.done?.div(25)
+    var wasSorting by remember { mutableStateOf(false) }
+    LaunchedEffect(step, sorting == null) {
+        if (sorting != null) wasSorting = true
+        if ((sorting != null && step != null && step > 0) || (sorting == null && wasSorting)) {
+            runCatching { container.library.exploreGenres() }.onSuccess { genres = it; SearchExploreData.genres = it; SearchExploreData.readAt = System.currentTimeMillis() }
+            if (sorting == null) wasSorting = false
+        }
+    }
+    return ExploreState(genres, decades, reading, sorting?.let { "Ordenando con Apple Music · ${it.done} de ${it.total} álbumes" })
 }
+
+/** Buscar's genres and decades; [reading]: the first time; [sorting]: the genres being sorted by Apple Music. */
+data class ExploreState(val genres: List<ExploreItem>, val decades: List<ExploreItem>, val reading: Boolean, val sorting: String?)
 
 @Composable
 internal fun ExploreHead(title: String) {
@@ -128,7 +145,7 @@ fun SearchExplore(
     columns: Int, genres: List<ExploreItem>, decades: List<ExploreItem>, shortcuts: List<SearchCategory>, onExplore: (ExploreItem) -> Unit, onShortcut: (SearchCategory) -> Unit,
     // Galaxy (Jorge, 18-nov: «la única diferencia entre Galaxy y Material sea el aspecto»): its own headings and 20 dp margins.
     gutter: Dp = 16.dp, head: @Composable (String) -> Unit = { ExploreHead(it) },
-    animate: Boolean = true, reading: Boolean = false,
+    animate: Boolean = true, reading: Boolean = false, sorting: String? = null,
 ) {
     @Composable fun Entrance(order: Int, content: @Composable () -> Unit) = com.rubengb.kalena.ui.material.Entrance(order, animate, content)
     Column {
@@ -145,6 +162,11 @@ fun SearchExplore(
         }
         if (genres.isNotEmpty()) {
             Entrance(0) { head("Géneros") }
+            // While Apple Music's genres are being looked at (the first time it takes a while).
+            if (sorting != null) Text(
+                sorting, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(start = gutter, end = gutter, bottom = 12.dp),
+            )
             Column(Modifier.padding(horizontal = gutter).fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 genres.chunked(columns).forEachIndexed { r, row ->
                     Entrance(r + 1) {

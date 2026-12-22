@@ -7,6 +7,9 @@ versión y lo que cambia, sin detalles técnicos.
 
 ## Versiones nuevas
 
+### 3.12.0 — Géneros de Apple Music (22-dic)
+- Los géneros de Buscar ya no salen de las etiquetas de los archivos (que a veces están mal): Kalena busca cada álbum en Apple Music y usa el primer género que Apple da a cada canción. La primera vez tarda un rato (se ve cuántos álbumes van); luego solo mira los nuevos. No cambia nada en Jellyfin. En Galaxy también.
+
 ### 3.11.1 — Cerrar Kalena para la música (22-dic)
 - Si cierras Kalena desde las apps recientes, la música se para. Antes seguía sonando. Solo sigue si estás con Android Auto.
 

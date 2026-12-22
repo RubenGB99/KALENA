@@ -89,6 +89,10 @@ data class AlbumLook(val cover: AppleArt? = null)
  * What Apple Music shows at the end of an album (Rubén, 23-oct): the day it came out
  * («2011-01-21T08:00:00Z»), its ℗ line and its record label.
  */
+/** An album's songs in Apple Music with their first genre ([AppleLooks.albumTracks]). */
+data class AppleAlbumTracks(val genre: String?, val tracks: List<AppleTrack>)
+data class AppleTrack(val disc: Int, val number: Int, val name: String, val genre: String?)
+
 @Serializable
 data class AlbumFooter(val releaseDate: String? = null, val copyright: String? = null, val label: String? = null)
 
@@ -239,6 +243,32 @@ class AppleLooks(client: OkHttpClient, private val json: Json, private val store
             found.str("collectionId")?.let { id -> footerLabel(headerItem("album/$id", "containerDetailTracklistFooterLockup")) }
         }.getOrNull()
         AlbumFooter(releaseDate = found.str("releaseDate"), copyright = found.str("copyright"), label = label)
+    }
+
+    /**
+     * The songs of the album [title] by [artist] as Apple Music has them, each with its first
+     * genre (3.12.0, Rubén, 22-dic: «el primer género que asigne Apple Music a cada canción»; the
+     * files' genres are often wrong). Null: the album is not in Apple Music. Throws when Apple could
+     * not be asked (no connection, too many questions): that is not «not found».
+     */
+    suspend fun albumTracks(title: String, artist: String): AppleAlbumTracks? = network.withPermit {
+        val found = findAlbum(title, artist) ?: return@withPermit null
+        val id = found.str("collectionId") ?: return@withPermit null
+        val url = "https://itunes.apple.com/lookup".toHttpUrl().newBuilder()
+            .addQueryParameter("id", id).addQueryParameter("entity", "song")
+            .addQueryParameter("limit", "200").addQueryParameter("country", country)
+            .build()
+        val tracks = get(url.toString())?.let { body ->
+            (json.parseToJsonElement(body).jsonObject["results"] as? JsonArray).orEmpty().mapNotNull { it as? JsonObject }
+                .filter { it.str("wrapperType") == "track" }
+                .map { t ->
+                    AppleTrack(
+                        disc = t.str("discNumber")?.toIntOrNull() ?: 1, number = t.str("trackNumber")?.toIntOrNull() ?: 0,
+                        name = t.str("trackName").orEmpty(), genre = t.str("primaryGenreName"),
+                    )
+                }
+        }.orEmpty()
+        AppleAlbumTracks(found.str("primaryGenreName"), tracks)
     }
 
     // ------------------------------------------------------------------------------ Cache

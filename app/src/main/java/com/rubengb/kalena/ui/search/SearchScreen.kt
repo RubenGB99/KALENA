@@ -157,7 +157,7 @@ fun SearchScreen(contentPadding: PaddingValues) {
         }.getOrDefault(emptyList())
     }
     // 22-dic (Buscar «tipo app de streaming», in both styles): the library's genres and decades.
-    val (genres, decades, exploreReading) = com.rubengb.kalena.ui.material.rememberExploreData()
+    val (genres, decades, exploreReading, genreSorting) = com.rubengb.kalena.ui.material.rememberExploreData()
     androidx.compose.runtime.LaunchedEffect(Unit) {
         runCatching { container.recentSearches.load() }
         runCatching { container.identifyHistory.load() }
@@ -271,7 +271,7 @@ fun SearchScreen(contentPadding: PaddingValues) {
                         com.rubengb.kalena.ui.material.SearchExplore(
                             if (tablet) 4 else 2, genres, decades, emptyList(),
                             onExplore = { e -> appNavigator?.openExplore(e.kind, e.id, e.title) }, onShortcut = {},
-                            gutter = 20.dp, head = { SectionHeader(it) }, animate = !explored, reading = exploreReading,
+                            gutter = 20.dp, head = { SectionHeader(it) }, animate = !explored, reading = exploreReading, sorting = genreSorting,
                         )
                     }
                     if (identified.isNotEmpty()) {

@@ -118,7 +118,7 @@ fun MaterialSearchScreen(contentPadding: PaddingValues) {
         }.getOrDefault(emptyList())
     }
     // The library's genres and decades (22-dic), worked out once while Kalena is open.
-    val (genres, decades, exploreReading) = rememberExploreData()
+    val (genres, decades, exploreReading, genreSorting) = rememberExploreData()
     val identified by container.identifyHistory.items.collectAsStateWithLifecycle()
     val player by container.player.state.collectAsStateWithLifecycle()
     val scope = rememberCoroutineScope()
@@ -227,7 +227,7 @@ fun MaterialSearchScreen(contentPadding: PaddingValues) {
                 // 22-dic (Rubén, Buscar «tipo app de streaming»): the library's genres and decades, and the shortcuts.
                 if (genres.isNotEmpty() || decades.isNotEmpty() || categories.isNotEmpty() || exploreReading) item(key = "explore") {
                     SearchExplore(
-                        if (tablet) 4 else 2, genres, decades, categories, animate = !explored, reading = exploreReading,
+                        if (tablet) 4 else 2, genres, decades, categories, animate = !explored, reading = exploreReading, sorting = genreSorting,
                         onExplore = { e -> (navigator as? AppNavigator)?.openExplore(e.kind, e.id, e.title) },
                         onShortcut = { c ->
                             when {

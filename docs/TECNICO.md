@@ -321,6 +321,26 @@ ver la lista de comprobación manual más abajo.
 - Reproductor, controles y letras: campos de `AppSettings` leídos por `FullPlayer`, `PlayerControls`
   y `LyricsView`. Tema «Negro» (AMOLED) y color dinámico (Material You, Android 12+).; cabecera de artista (`HeroPhoto`): en móvil la cabecera toma la forma de la foto (`aspectRatio(shape.coerceIn(1/1,24, 1))`, la forma se lee al cargarla y hasta entonces se supone cuadrada), así la foto la llena entera y sin nada añadido; en tablet, si la foto mide menos de `WIDE_FIT_BELOW` 1,5 de ancho/alto (leído con `onPicture` de `Artwork` o `onSuccess` de Coil; hasta que carga se supone 16:9 para la ancha de Apple o el fondo de Jellyfin y 1 para la foto), se dibuja entera a todo el alto de la franja (`fillMaxHeight` + `aspectRatio`) con los lados fundidos (máscara `DstIn` en capa `Offscreen`), y a los lados `EdgeSides`: la foto leída a 200 px (`EDGE_SOURCE_PX`), y por cada fila el color medio de su 3 % exterior de cada lado (`EDGE_COLUMN`), promediado con 10 filas arriba y abajo (`EDGE_SMOOTH`; `edgeColours`, probado en `EdgeColoursTest`), pintado en rectángulos hasta el borde de la pantalla y bajo el borde fundido de la foto (`SIDE_FADE` 0,08 con curva de salida rápida); las anchas se recortan como antes (`WIDE_KEEP_TOP`); el degradado (`drawHeroFade`, en la capa propia de la cabecera): desde `SHADOW_FROM` 0,4 el color de la página con `BlendMode.Luminosity` (la foto baja a su luminosidad sin perder tono ni saturación) y desde `TINT_FROM` 0,75 el color de la página normal, ambos con smoothstep de `FADE_STEPS` 10 paradas (`smoothFrom`); sin `Luminosity` (antes de Android 10) solo el color de la página desde `FADE_FROM` 0,5
 
+## 3.12.0 — Géneros de Apple Music (22-dic)
+Rubén, 22-dic: los géneros «que lo rastree… y los separe de forma más inteligente en vez de los metadatos
+de la canción, porque hay canciones que tienen mal el género»; y «el primer género que asigne Apple Music a
+cada canción».
+- `AppleLooks.albumTracks(title, artist)`: el álbum en Apple (`findAlbum`, el mismo que las portadas animadas) y
+  `lookup?id=…&entity=song`: cada canción con su `primaryGenreName` (en `country=es` ya viene en español:
+  «Urbano latino», «Pop en español», «Música latina», «Alternativa»…; `AppleGenres.spanish` traduce los que
+  lleguen en inglés).
+- `data/genres/AppleGenres`: recorre los álbumes (`allAlbums`) que no ha mirado (o no encontrados, a los 2 días),
+  uno cada 4 s (la búsqueda pública de Apple corta a unas 20 preguntas por minuto: medido el 22-dic, respuestas
+  vacías al pasar de ~1 por segundo); si Apple no contesta, 1 minuto de pausa y, tras 5 seguidos, lo deja para la
+  próxima. Cada canción: la de Apple con el mismo nombre (también sin «(feat. …)»), si no la del mismo disco y
+  número (solo si el álbum tiene las mismas canciones), si no el género del álbum. Álbum que no está en Apple:
+  el género más habitual de su artista; si no, el del archivo. Se guarda por servidor (`apple-genres`); álbumes
+  borrados se olvidan. No toca archivos ni Jellyfin. Arranca al abrir Buscar (`rememberExploreData`), que relee
+  los géneros cada 25 álbumes y al acabar, y enseña «Ordenando con Apple Music · X de Y álbumes».
+- `LibraryRepository`: `exploreGenres`, la página de género y `MixSource.Genre` agrupan una lista ligera de todas
+  las canciones (`liteSongs`, 10 min) por el género de Apple (o el del archivo mientras no se ha mirado). El id
+  de un género es ahora su nombre. Prueba `AppleGenresTest`; captura `buscar_generos_apple`.
+
 ## 3.11.1 — La música se para al cerrar Kalena (22-dic)
 Rubén, 22-dic: «al cerrar Kalena que deje de sonar la música, me molesta que siga sonando si he cerrado la
 aplicación». `PlaybackService.onTaskRemoved` guarda la cola y llama a `pauseAllPlayersAndStopSelf()`
