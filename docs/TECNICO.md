@@ -323,7 +323,8 @@ ver la lista de comprobación manual más abajo.
 
 ## 3.10.3 — «Como Spotify» más suave (22-dic)
 - Jorge (captura de tablet, Go Easy): «le veo mucha diferencia la línea que suena del resto». `SPOTIFY_ACTIVE_GROW`
-  1,2 → 1,08 (Galaxy y Material); `spotifyInk` 62 % → 38 % del color, aclarado hasta luminancia 0,55 (antes 0,42).
+  1,2 → 1,08 (Galaxy y Material). Las que no suenan, «en un gris apagado» (Jorge): blanco al 45 %
+  (`SPOTIFY_REST_ALPHA`), sin el color de la canción (se quita `spotifyInk`).
 
 ## 3.10.2 — «Como Spotify» sin retraso ni empujones (22-dic)
 - Vídeo de Jorge (48014, móvil Galaxy, Go Easy), medido: la línea nueva se encendía y la vista subía ~1,4 s

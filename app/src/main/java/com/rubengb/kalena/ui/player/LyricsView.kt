@@ -14,7 +14,6 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.ui.graphics.luminance
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
@@ -141,7 +140,9 @@ fun LyricsPanel(song: Song, modifier: Modifier = Modifier, contentPadding: Paddi
     val spotifyLook = settings.lyricsLook == com.rubengb.kalena.data.settings.LyricsLook.SPOTIFY
     // As Spotify, the lines not sung in a light tone of the cover (Jorge's video of 22-dic, Spotify's
     // peach on Go Easy's orange); only the text, the background stays.
-    val spotifyTint = if (spotifyLook) spotifyInk(com.rubengb.kalena.ui.theme.rememberArtworkColors(song.artwork).vibrant) else Color.White
+    // As Spotify, the lines not being sung in a muted grey (Jorge, 22-dic: «las que no suenan ponla en un gris
+    // apagado»; the song's colour, at 3.10.2, was too far from the line sung).
+    val spotifyTint = Color.White
     when (val r = result) {
         null -> LyricsSkeleton(modifier.padding(horizontal = 8.dp))
         is LyricsResult.NotFound -> MessageState(
@@ -195,16 +196,8 @@ private const val SPOTIFY_ACTIVE_GROW = 1.08f
 /** As Spotify: where the line being sung sits, as a share of the height from the top (Jorge's video: ~0,4). */
 private const val SPOTIFY_LINE_AT = 0.38f
 
-/**
- * As Spotify, the colour of the lines not being sung: a soft tone of the song's colour (38 %; 62 % at 3.10.2
- * was too far from the line sung, Jorge 22-dic), lifted toward white until it reads well (luminance 0,55).
- */
-fun spotifyInk(tone: Color): Color {
-    var c = androidx.compose.ui.graphics.lerp(Color.White, tone, 0.38f)
-    var k = 0
-    while (c.luminance() < 0.55f && k < 8) { c = androidx.compose.ui.graphics.lerp(c, Color.White, 0.18f); k++ }
-    return c
-}
+/** As Spotify: the lines not being sung, white at this much: a muted grey on the dark player (Jorge, 22-dic). */
+const val SPOTIFY_REST_ALPHA = 0.45f
 
 /** Background vocals: their size against the line's, and their distance from it (Apple Music). */
 private const val BACKGROUND_SIZE = 0.65f
@@ -576,8 +569,8 @@ private fun SyncedLine(
     val targetAlpha = when {
         uniform -> 0.85f
         isActive -> 1f
-        // As Spotify (Jorge, 21/22-dic): the other lines all alike, easy to read, in the cover's tone.
-        spotify -> 0.92f
+        // As Spotify (Jorge, 22-dic): the other lines all alike, in a muted grey.
+        spotify -> SPOTIFY_REST_ALPHA
         else -> depthAlpha(depth)
     }
     val color by animateColorAsState((if (spotify && !isActive) spotifyTint else Color.White).copy(alpha = targetAlpha), tween(if (reduceMotion) 0 else 350), label = "lineColor")

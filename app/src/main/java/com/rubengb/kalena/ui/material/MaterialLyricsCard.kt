@@ -577,7 +577,8 @@ private fun LyricsLines(lyrics: com.rubengb.kalena.domain.model.Lyrics?, transla
     // (no blur), followed at its time (no half second ahead); the background stays as it is.
     val spotify = prefs.lyricsLook == com.rubengb.kalena.data.settings.LyricsLook.SPOTIFY
     // As Spotify, the lines not sung in a light tone of the song's colour (Jorge's video of 22-dic).
-    val spotifyTint = com.rubengb.kalena.ui.player.spotifyInk(MaterialTheme.colorScheme.primary)
+    // As Spotify, the lines not being sung in a muted grey (Jorge, 22-dic).
+    val spotifyTint = Color.White
     val smooth = prefs.lyricsSmoothScroll
     val reduceLines = com.rubengb.kalena.ui.theme.Sonora.visual.reduceMotion
     // Apple Music's way of going to the next line (Rubén, 17-dic, «algo así quiero para Material»,
@@ -736,7 +737,7 @@ private fun LyricsLines(lyrics: com.rubengb.kalena.domain.model.Lyrics?, transla
             // darker than them for 150 ms (measured in LyricsMotionShots).
             val wordNow = sungNow && lyrics?.sync == LyricsSync.WORD && prefs.lyricsKaraoke && !spotify
             val alpha = androidx.compose.animation.core.animateFloatAsState(
-                if (!prefs.lyricsHighlight) 1f else when (state) { 1 -> 1f; 0 -> if (spotify) 0.92f else 0.5f; else -> if (spotify) 0.92f else 0.35f },
+                if (!prefs.lyricsHighlight) 1f else when (state) { 1 -> 1f; 0 -> if (spotify) com.rubengb.kalena.ui.player.SPOTIFY_REST_ALPHA else 0.5f; else -> if (spotify) com.rubengb.kalena.ui.player.SPOTIFY_REST_ALPHA else 0.35f },
                 if (wordNow) androidx.compose.animation.core.snap() else tween(if (state == 1) 150 else 300),
                 label = "lyA",
             )
