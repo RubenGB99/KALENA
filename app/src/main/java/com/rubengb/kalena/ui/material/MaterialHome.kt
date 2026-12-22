@@ -158,7 +158,7 @@ fun MaterialAlbumCard(title: String, subtitle: String?, art: ArtworkRef?, collec
         val side = if (homeTrial == 1) 196.dp else 156.dp
         Column(
             Modifier.then(com.rubengb.kalena.ui.navigation.cardShellOrNot()).width(side).clip(RoundedCornerShape(20.dp))
-                .combinedClickable(role = Role.Button, onClick = onClick, onLongClick = longClick, onLongClickLabel = if (longClick != null) "Más opciones" else null).semantics(mergeDescendants = true) {},
+                .combinedClickable(role = Role.Button, onClick = onClick, onLongClick = longClick, onLongClickLabel = if (longClick != null) "Más opciones" else null).padding(bottom = 10.dp).semantics(mergeDescendants = true) {},
         ) {
             Artwork(art, contentDescription = null, modifier = Modifier.size(side), size = ArtSize.MEDIUM, shape = RoundedCornerShape(if (homeTrial == 1) 22.dp else 16.dp), placeholderIcon = Icons.Rounded.Album)
             Text(title, style = (if (homeTrial == 1) MaterialTheme.typography.titleMedium else MaterialTheme.typography.titleSmall).copy(fontWeight = androidx.compose.ui.text.font.FontWeight(700)), color = MaterialTheme.colorScheme.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(start = 2.dp, end = 2.dp, top = 10.dp))
@@ -201,7 +201,7 @@ fun MaterialWeekList(songs: List<Song>, onPlay: (Int) -> Unit) {
         LazyRow(contentPadding = PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             items(songs.size, key = { "wk" + songs[it].id }) { i ->
                 val s = songs[i]
-                Column(Modifier.width(196.dp).clip(RoundedCornerShape(20.dp)).clickable(role = Role.Button) { onPlay(i) }.semantics(mergeDescendants = true) {}) {
+                Column(Modifier.width(196.dp).clip(RoundedCornerShape(20.dp)).clickable(role = Role.Button) { onPlay(i) }.padding(bottom = 10.dp).semantics(mergeDescendants = true) {}) {
                     Box {
                         Artwork(s.artwork, contentDescription = null, modifier = Modifier.size(196.dp), size = ArtSize.MEDIUM, shape = RoundedCornerShape(22.dp))
                         Box(Modifier.matchParentSize().clip(RoundedCornerShape(22.dp)).background(androidx.compose.ui.graphics.Brush.verticalGradient(0.55f to androidx.compose.ui.graphics.Color.Transparent, 1f to androidx.compose.ui.graphics.Color.Black.copy(alpha = 0.55f))))
