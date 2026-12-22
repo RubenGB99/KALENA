@@ -117,7 +117,7 @@ fun MaterialProfileScreen(contentPadding: PaddingValues) {
     }
     if (confirmLogout) com.rubengb.kalena.ui.components.ConfirmDialog(
         title = "¿Cerrar sesión?",
-        message = "Saldrás de tu servidor de Jellyfin en este dispositivo. Se borran la caché, la cola y lo personalizado en él.",
+        message = "Se borrarán la caché, la cola y la configuración de este dispositivo.",
         confirmLabel = "Cerrar sesión",
         onConfirm = { container.appScope.launch { container.sessionManager.logout { container.api.logout() } } },
         onDismiss = { confirmLogout = false },
@@ -177,7 +177,7 @@ fun MaterialProfileScreen(contentPadding: PaddingValues) {
             // The same figures as Galaxy's Perfil (Jorge, 4-nov): the month's hours, songs, albums and artists.
             MaterialProfileStats(com.rubengb.kalena.ui.profile.monthHours(plays), counts?.songs, counts?.albums, counts?.artists)
             Group(Modifier.padding(top = 8.dp)) {
-                Row1(Icons.Rounded.Edit, "Cambiar nombre visible", "Solo en esta app; tu usuario de Jellyfin no cambia") { editingName = true }
+                Row1(Icons.Rounded.Edit, "Cambiar nombre visible", "No cambia tu usuario de Jellyfin") { editingName = true }
                 // No Estilo or Calidad de audio here (Jorge, 4-nov): both are in Ajustes.
             }
             Group(Modifier.padding(top = 8.dp)) {

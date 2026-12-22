@@ -326,6 +326,10 @@ Rubén, 22-dic: «la explicación… más profesional y breve… hay veces que l
 tonto» y «elimina los ajustes que se hayan quedado obsoletos porque ya no se usan o no se pueden usar».
 - 77 explicaciones de Ajustes y del ecualizador repasadas (doc «Kalena — repaso de textos explicativos»):
   34 quitadas (repetían el título o lo que enseña el valor) y 43 acortadas; también en `SettingsIndex`.
+- Y 31 textos más fuera de esas filas (Estilo, Paleta, Perfil de Material, Buscar de Material, letras,
+  sincronizar letra, editar, ecualizador de Material, actualizaciones, Inicio vacío, Identificar). Los
+  archivos solo de Galaxy (`ProfileScreen`, `PlaylistScreen`, `LibraryScreen`, `SearchScreen`,
+  `OfflineScreen`) no se tocan: su texto es de Jorge.
 - Quitados: «Controles con el color de la portada» (`coverColorControls`: solo actuaba con `reform`, que es
   `false` desde el 28-oct) y los datos muertos `tabletPlayerView` (+ `TabletPlayerView`) y `playsResetDone`
   (sin pantalla ni uso). Sus claves guardadas se ignoran.

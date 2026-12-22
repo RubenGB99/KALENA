@@ -81,8 +81,8 @@ private fun ColumnScope.SyncBody(song: Song) {
     val scheme = MaterialTheme.colorScheme
     Text(syncLabel(offset), style = MaterialTheme.typography.titleMedium, color = scheme.onSurface, modifier = Modifier.padding(bottom = 4.dp))
     Text(
-        if (playing) "Mira la línea de abajo mientras suena y ajústala hasta que salga a la vez que la voz."
-        else "Pon la canción para ver el cambio mientras suena.",
+        if (playing) "Ajusta hasta que la línea coincida con la voz."
+        else "Reproduce la canción para ver el ajuste.",
         style = MaterialTheme.typography.bodyMedium, color = scheme.onSurfaceVariant,
     )
     if (playing) {
@@ -166,8 +166,8 @@ private fun ColumnScope.MaterialSyncBody(song: Song) {
         }
     }
     Text(
-        if (playing) "Mira la línea mientras suena y ajústala hasta que salga a la vez que la voz."
-        else "Pon la canción para ver el cambio mientras suena.",
+        if (playing) "Ajusta hasta que la línea coincida con la voz."
+        else "Reproduce la canción para ver el ajuste.",
         style = MaterialTheme.typography.bodyMedium, color = scheme.onSurfaceVariant, modifier = Modifier.padding(top = 12.dp),
     )
     // Four joined buttons: earlier on the left, later on the right.

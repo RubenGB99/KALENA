@@ -95,10 +95,10 @@ object SettingsIndex {
         SettingsEntry(CACHE, "Letras sin conexión", "Guardar la letra de lo que suena", "Aunque no abras la letra."),
         SettingsEntry(CACHE, "Letras sin conexión", "Borrar letras guardadas", "No afecta a las descargas."),
         // Diseño
-        SettingsEntry(APPEARANCE, "Apariencia", "Estilo", "Cómo se ven el reproductor y las páginas de álbum, artista y playlist en el móvil y la tablet."),
+        SettingsEntry(APPEARANCE, "Apariencia", "Estilo", null),
         SettingsEntry(APPEARANCE, "Apariencia", "Tema", null),
-        SettingsEntry(APPEARANCE, "Apariencia", "Paleta de colores", "Colores de acento, degradados y fondos animados; en Material, el color de las pantallas sin portada propia."),
-        SettingsEntry(APPEARANCE, "Apariencia", "Tipografía", "La letra de toda la app; también fuentes importadas."),
+        SettingsEntry(APPEARANCE, "Apariencia", "Paleta de colores", "En Material, para las pantallas sin portada propia."),
+        SettingsEntry(APPEARANCE, "Apariencia", "Tipografía", "Incluye fuentes importadas."),
         SettingsEntry(APPEARANCE, "Pantalla y movimiento", "Modo de pantalla", null),
         SettingsEntry(APPEARANCE, "Pantalla y movimiento", "Portadas animadas", null),
         SettingsEntry(APPEARANCE, "Pantalla y movimiento", "Portadas animadas de Apple Music", "Las de Apple Music, en el reproductor."),
@@ -122,20 +122,20 @@ object SettingsIndex {
         SettingsEntry(HOME, "Inicio", section.title, section.description ?: "Una sección de Inicio.", shown = { it.settings.favorites || section != HomeSection.FAVORITES })
     } + listOf(
         SettingsEntry(HOME, "Barra de abajo", "Identificar canción", "Dónde está: en Buscar o en la barra."),
-        SettingsEntry(HOME, "Barra de abajo", "Posición 1 · página 1", "Las secciones de la barra de abajo y su orden."),
+        SettingsEntry(HOME, "Barra de abajo", "Posición 1 · página 1", null),
         SettingsEntry(HOME, "Barra de abajo", "Compactar barras al desplazar", null),
         SettingsEntry(HOME, "Barra de abajo", "Botón de la izquierda al compactar", null, shown = { it.settings.collapseBars }),
         SettingsEntry(HOME, "Playlists", "Nombre de las playlists", null),
     ) + LibrarySection.entries.map { section ->
         SettingsEntry(LIBRARY, "Pestañas", section.title, section.description ?: "Una pestaña de la Biblioteca.", shown = { !section.materialOnly || it.settings.playerStyle == PlayerStyle.IMMERSIVE || it.settings.playerStyle == PlayerStyle.GALAXY })
     } + listOf(
-        SettingsEntry(LIBRARY, "Revisar", "Revisar la biblioteca", "Busca en toda tu biblioteca lo que no sale bien y lo deja en un informe para enviar.", shown = { immersive(it) || it.settings.playerStyle == PlayerStyle.GALAXY }),
+        SettingsEntry(LIBRARY, "Revisar", "Revisar la biblioteca", "Detecta problemas en álbumes, portadas, fotos, logos y letras y genera un informe (solo incluye nombres).", shown = { immersive(it) || it.settings.playerStyle == PlayerStyle.GALAXY }),
         SettingsEntry(LIBRARY, "Apple Music y colaboraciones", "Fotos y logos de Apple Music", "Guarda en el servidor las fotos y logos de Apple Music de tus artistas.", shown = admin),
-        SettingsEntry(LIBRARY, "Apple Music y colaboraciones", "Guardar portadas animadas en Jellyfin", "Pone en Jellyfin las portadas animadas de tus álbumes.", shown = admin),
+        SettingsEntry(LIBRARY, "Apple Music y colaboraciones", "Guardar portadas animadas en Jellyfin", "Guarda en el servidor las portadas animadas de Apple Music.", shown = admin),
         SettingsEntry(LIBRARY, "Apple Music y colaboraciones", "Mantener al día con Apple Music", "Semanalmente, con Wi-Fi.", shown = admin),
         SettingsEntry(LIBRARY, "Apple Music y colaboraciones", "Separar colaboraciones", "Un artista por nombre en las canciones con varios juntos, cada uno con su página.", shown = admin),
         // Servidor
-        SettingsEntry(CONNECTION, "Servidor", "Estado", "Si Kalena está conectada a Jellyfin. Toca para volver a comprobar."),
+        SettingsEntry(CONNECTION, "Servidor", "Estado", "Toca para comprobar."),
         SettingsEntry(CONNECTION, "Servidor", "Direcciones del servidor", "La dirección de casa y la exterior."),
         SettingsEntry(CONNECTION, "Servidor", "Elegir dirección", "Casa, exterior o automática."),
         SettingsEntry(CONNECTION, "Servidor", "Nombre del servidor", "El nombre de tu servidor de Jellyfin."),

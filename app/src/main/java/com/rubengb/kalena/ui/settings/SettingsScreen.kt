@@ -582,7 +582,7 @@ private fun SettingsCategoryScreen(category: SettingsCategory, contentPadding: P
                             Divider()
                             Text(
                                 // «Siempre es oscuro» removed (15-dic review): Material has had light theme since 3.3.0.
-                                "La paleta y la tipografía son solo de Material: las de Galaxy se quedan como las tengas.",
+                                "La paleta y la tipografía solo afectan a Material.",
                                 style = MaterialTheme.typography.bodySmall,
                                 color = Sonora.colors.textSecondary,
                                 modifier = Modifier.padding(16.dp),
@@ -1106,7 +1106,7 @@ private fun motionCoversSubtitle(m: com.rubengb.kalena.data.artwork.MotionCovers
     val now = m?.album?.let { " · «$it»" }.orEmpty()
     val unchecked = if (m != null && m.failed > 0) " ${pluralEs(m.failed, "álbum no se pudo comprobar", "álbumes no se pudieron comprobar")} (sin respuesta de Apple o de Jellyfin)." else ""
     return when {
-        m == null -> "Pone en Jellyfin la portada animada de Apple Music de tus álbumes, como cuando las pones a mano."
+        m == null -> "Guarda en el servidor las portadas animadas de Apple Music."
         m.error != null -> m.error
         m.running && m.total == 0 -> "Leyendo tus álbumes…"
         m.running && m.trial -> "Buscando un álbum con portada animada… (${m.done}/${m.total})$now. Toca para parar."

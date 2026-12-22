@@ -698,7 +698,7 @@ private fun StateText(state: IdentifyUiState, wide: Boolean, onStart: () -> Unit
             )
             is IdentifyUiState.NeedsPermission -> Status(
                 "Kalena necesita el micrófono",
-                "Para identificar una canción, Kalena escucha unos segundos con el micrófono. El audio no se guarda ni se graba.",
+                "Kalena escucha unos segundos con el micrófono. El audio no se guarda.",
                 icon = Icons.Rounded.MicOff,
                 action = if (state.permanentlyDenied) "Abrir ajustes" else "Permitir micrófono",
                 onAction = onStart,

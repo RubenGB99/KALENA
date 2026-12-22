@@ -174,7 +174,7 @@ fun HomeScreen(contentPadding: PaddingValues) {
                         item(key = "empty") {
                             EmptyState(
                                 "Tu biblioteca está vacía",
-                                "Cuando Jellyfin tenga música (o empieces a escuchar), aparecerá aquí.",
+                                "Aquí aparecerá tu música.",
                             )
                         }
                     }

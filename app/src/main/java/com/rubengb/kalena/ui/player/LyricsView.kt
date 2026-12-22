@@ -143,8 +143,8 @@ fun LyricsPanel(song: Song, modifier: Modifier = Modifier, contentPadding: Paddi
         is LyricsResult.NotFound -> MessageState(
             Icons.Rounded.FormatQuote,
             "Sin letra",
-            if (settings.onlineLyrics) "Ni Jellyfin ni las fuentes de internet tienen la letra de esta canción."
-            else "Jellyfin no tiene la letra de esta canción. Puedes añadir archivos .lrc junto a tus canciones o activar la búsqueda en internet en Ajustes → Letras.",
+            if (settings.onlineLyrics) "No se ha encontrado la letra."
+            else "Sin letra en el servidor. Activa la búsqueda en internet en Ajustes → Letras.",
             null,
             null,
             modifier,

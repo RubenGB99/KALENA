@@ -359,7 +359,7 @@ internal fun ConfirmChanges(infoChanges: List<String>, onDismiss: () -> Unit, on
                 infoChanges.forEach { Text("• $it", style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(vertical = 2.dp)) }
                 Spacer(Modifier.padding(4.dp))
                 Text(
-                    "Se cambia en tu servidor y lo verás en todas las apps. Siempre podrás recuperar lo original desde aquí.",
+                    "Se guarda en el servidor. Puedes restaurar el original desde aquí.",
                     style = MaterialTheme.typography.bodySmall,
                     color = Sonora.colors.textSecondary,
                 )
@@ -393,7 +393,7 @@ internal fun MaterialChangesBody(infoChanges: List<String>) {
             }
         }
         com.rubengb.kalena.ui.material.MaterialDialogNote(
-            "Se cambia en tu servidor y lo verás en todas las apps. Siempre podrás recuperar lo original desde aquí.",
+            "Se guarda en el servidor. Puedes restaurar el original desde aquí.",
             Modifier.padding(top = 12.dp),
         )
     }

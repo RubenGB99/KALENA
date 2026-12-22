@@ -236,7 +236,7 @@ fun MaterialSearchScreen(contentPadding: PaddingValues) {
                 if (recents.isEmpty() && identified.isEmpty() && categories.isEmpty()) {
                     item(key = "hint") {
                         Text(
-                            "Busca canciones, álbumes, artistas o playlists de tu biblioteca, o pulsa la onda para identificar lo que suena.",
+                            "Busca en tu biblioteca o toca la onda para identificar una canción.",
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             modifier = Modifier.padding(horizontal = 16.dp, vertical = 24.dp),

@@ -60,7 +60,7 @@ fun MaterialEqualizer(caps: EqualizerCapabilities?, s: AppSettings, contentPaddi
                 Text("Pon una canción", style = MaterialTheme.typography.titleLarge, color = scheme.onSurface)
                 Spacer(Modifier.size(8.dp))
                 Text(
-                    "El ecualizador de tu móvil aparece cuando suena algo. Si sigue sin salir, tu móvil no lo ofrece a las apps.",
+                    "El ecualizador aparece al reproducir algo. Si no aparece, tu dispositivo no lo ofrece.",
                     style = MaterialTheme.typography.bodyMedium, color = scheme.onSurfaceVariant,
                     textAlign = androidx.compose.ui.text.style.TextAlign.Center,
                 )
@@ -104,7 +104,7 @@ fun MaterialEqualizer(caps: EqualizerCapabilities?, s: AppSettings, contentPaddi
                     }
                 }
             }
-            MaterialSettingsNote("Para mover las bandas elige «Personalizado». El ecualizador lo aplica Android; con él activo la salida no es bit-perfect.")
+            MaterialSettingsNote("Elige «Personalizado» para mover las bandas. Con el ecualizador activo, la salida no es bit-perfect.")
         }
     }
 }
