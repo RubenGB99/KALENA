@@ -518,6 +518,11 @@ internal fun androidx.compose.foundation.lazy.LazyListScope.materialHome(
     onSeeAllPlaylists: () -> Unit = {},
 ) {
     fun on(s: HomeSection) = s in sections
+    if (com.rubengb.kalena.ui.material.homeTrial in 7..10) {
+        val mixesShown = if (favorites) feed.smartMixes else feed.smartMixes.filter { it.source !is MixSource.Favorites }
+        conceptHome(com.rubengb.kalena.ui.material.homeTrial, feed, extras, mixesShown, compact, playingContextId, onQuick, onPlayMix, onPlayWeek, onAlbum, onArtist)
+        return
+    }
     // Prototype `.recent`: 8 above, 4 below. Nothing goes above it (Rubén, 15-nov).
     if (on(HomeSection.QUICK_ACCESS) && feed.quickAccess.isNotEmpty()) item(key = "quick") {
         Box(Modifier.padding(top = 8.dp, bottom = 4.dp)) { QuickAccessGrid(feed.quickAccess, if (compact) 2 else 4, playingContextId, onQuick) }
