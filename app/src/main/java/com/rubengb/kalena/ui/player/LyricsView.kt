@@ -189,21 +189,20 @@ private const val SCROLL_LEAD_MS = 500L
 /** «Aspecto de la letra» as Spotify: the text this much of Apple's size (Spotify's on the same tablet, Jorge's video of 21-dic). */
 private const val SPOTIFY_SCALE = 0.8f
 
-/** As Spotify: the line being sung this much bigger (measured on Spotify in Jorge's video of 22-dic: ~1,2 times the other lines). */
-private const val SPOTIFY_ACTIVE_GROW = 1.2f
+/** As Spotify: the line being sung a little bigger (1,2 at 3.10.1; Jorge, 22-dic: «le veo mucha diferencia»). */
+private const val SPOTIFY_ACTIVE_GROW = 1.08f
 
 /** As Spotify: where the line being sung sits, as a share of the height from the top (Jorge's video: ~0,4). */
 private const val SPOTIFY_LINE_AT = 0.38f
 
 /**
- * As Spotify, the colour of the lines not being sung: clearly the song's colour (Spotify's peach on an orange
- * cover), not near-white as at 32 % (Jorge's video of 22-dic: the line sung hardly stood out), lifted toward
- * white only as far as it takes to read well on the dark player.
+ * As Spotify, the colour of the lines not being sung: a soft tone of the song's colour (38 %; 62 % at 3.10.2
+ * was too far from the line sung, Jorge 22-dic), lifted toward white until it reads well (luminance 0,55).
  */
 fun spotifyInk(tone: Color): Color {
-    var c = androidx.compose.ui.graphics.lerp(Color.White, tone, 0.62f)
+    var c = androidx.compose.ui.graphics.lerp(Color.White, tone, 0.38f)
     var k = 0
-    while (c.luminance() < 0.42f && k < 8) { c = androidx.compose.ui.graphics.lerp(c, Color.White, 0.18f); k++ }
+    while (c.luminance() < 0.55f && k < 8) { c = androidx.compose.ui.graphics.lerp(c, Color.White, 0.18f); k++ }
     return c
 }
 

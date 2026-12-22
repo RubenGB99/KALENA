@@ -915,7 +915,7 @@ private fun MaterialPauseDots(gap: com.rubengb.kalena.domain.model.LyricGap, dot
 private const val SCROLL_LEAD_MS = 500L
 
 /** «Aspecto de la letra» as Spotify: the line being sung ~1,2 times the others (Jorge's video of 22-dic). */
-private const val SPOTIFY_ACTIVE_GROW = 1.2f
+private const val SPOTIFY_ACTIVE_GROW = 1.08f
 
 /** As Spotify: the line being sung at about two fifths of the height. */
 private const val SPOTIFY_LINE_AT = 0.38f
