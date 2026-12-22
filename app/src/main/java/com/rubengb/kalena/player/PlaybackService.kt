@@ -192,11 +192,16 @@ class PlaybackService : MediaLibraryService() {
         return super.onStartCommand(intent, flags, startId)
     }
 
+    /**
+     * Kalena closed from the recent apps: the music stops too (Rubén, 22-dic: «al cerrar Kalena que
+     * deje de sonar la música, me molesta que siga sonando si he cerrado la aplicación»). Only with
+     * Android Auto connected does it go on: the phone's apps get closed while driving.
+     */
     override fun onTaskRemoved(rootIntent: Intent?) {
-        if (!player.playWhenReady || player.mediaItemCount == 0) {
-            saveNow()
-            stopSelf()
-        }
+        saveNow()
+        val car = session.connectedControllers.any { it.packageName in CloseRules.CAR_PACKAGES }
+        if (CloseRules.keepPlaying(carConnected = car, playing = player.playWhenReady && player.mediaItemCount > 0)) return
+        pauseAllPlayersAndStopSelf()
     }
 
     override fun onDestroy() {
@@ -1200,4 +1205,12 @@ class PlaybackService : MediaLibraryService() {
             PlaybackException.ERROR_CODE_DECODING_FAILED,
         )
     }
+}
+
+/** What happens to the music when Kalena is closed from the recent apps. */
+internal object CloseRules {
+    /** Android Auto (the phone's projection and the car's own Android Automotive host). */
+    val CAR_PACKAGES = setOf("com.google.android.projection.gearhead", "com.google.android.apps.automotive.templates.host")
+
+    fun keepPlaying(carConnected: Boolean, playing: Boolean) = carConnected && playing
 }

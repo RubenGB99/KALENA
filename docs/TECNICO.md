@@ -321,6 +321,13 @@ ver la lista de comprobación manual más abajo.
 - Reproductor, controles y letras: campos de `AppSettings` leídos por `FullPlayer`, `PlayerControls`
   y `LyricsView`. Tema «Negro» (AMOLED) y color dinámico (Material You, Android 12+).; cabecera de artista (`HeroPhoto`): en móvil la cabecera toma la forma de la foto (`aspectRatio(shape.coerceIn(1/1,24, 1))`, la forma se lee al cargarla y hasta entonces se supone cuadrada), así la foto la llena entera y sin nada añadido; en tablet, si la foto mide menos de `WIDE_FIT_BELOW` 1,5 de ancho/alto (leído con `onPicture` de `Artwork` o `onSuccess` de Coil; hasta que carga se supone 16:9 para la ancha de Apple o el fondo de Jellyfin y 1 para la foto), se dibuja entera a todo el alto de la franja (`fillMaxHeight` + `aspectRatio`) con los lados fundidos (máscara `DstIn` en capa `Offscreen`), y a los lados `EdgeSides`: la foto leída a 200 px (`EDGE_SOURCE_PX`), y por cada fila el color medio de su 3 % exterior de cada lado (`EDGE_COLUMN`), promediado con 10 filas arriba y abajo (`EDGE_SMOOTH`; `edgeColours`, probado en `EdgeColoursTest`), pintado en rectángulos hasta el borde de la pantalla y bajo el borde fundido de la foto (`SIDE_FADE` 0,08 con curva de salida rápida); las anchas se recortan como antes (`WIDE_KEEP_TOP`); el degradado (`drawHeroFade`, en la capa propia de la cabecera): desde `SHADOW_FROM` 0,4 el color de la página con `BlendMode.Luminosity` (la foto baja a su luminosidad sin perder tono ni saturación) y desde `TINT_FROM` 0,75 el color de la página normal, ambos con smoothstep de `FADE_STEPS` 10 paradas (`smoothFrom`); sin `Luminosity` (antes de Android 10) solo el color de la página desde `FADE_FROM` 0,5
 
+## 3.11.1 — La música se para al cerrar Kalena (22-dic)
+Rubén, 22-dic: «al cerrar Kalena que deje de sonar la música, me molesta que siga sonando si he cerrado la
+aplicación». `PlaybackService.onTaskRemoved` guarda la cola y llama a `pauseAllPlayersAndStopSelf()`
+(antes solo se paraba si no sonaba nada). Excepción: con Android Auto conectado a la sesión
+(`CloseRules.CAR_PACKAGES`) y sonando, sigue (al conducir se cierran apps del móvil). Prueba `CloseRulesTest`.
+El reloj recibe el «parado» al momento (`onDestroy`, desde la 3.6.10).
+
 ## 3.11.0 — Buscar tipo app de streaming (22-dic)
 Rubén, 22-dic: Buscar «tipo app de streaming» con su servidor; de las propuestas, «la que creas que queda
 mejor con todo lo actual pero le añades animaciones correspondientes para que no sea muy tosco al entrar o
