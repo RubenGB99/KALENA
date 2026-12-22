@@ -74,7 +74,7 @@ object SettingsIndex {
         SettingsEntry(LYRICS, "Cómo se ven", "Tamaño de la letra", null, shown = notMaterial),
         SettingsEntry(LYRICS, "Cómo se ven", "Tipografía de las letras", null, shown = notMaterial),
         SettingsEntry(LYRICS, "Cómo se ven", "Posición de las letras", "En tablet u horizontal.", shown = notMaterial),
-        SettingsEntry(LYRICS, "Cómo se ven", "Aspecto de la letra", "Como Apple Music o como Spotify."),
+        SettingsEntry(LYRICS, "Cómo se ven", "Aspecto de la letra", "Apple Music: lo que no suena, difuminado. Spotify: el resto en el tono de la portada."),
         SettingsEntry(LYRICS, "Cómo se ven", "Resaltar la línea actual", null),
         SettingsEntry(LYRICS, "Cómo se ven", "Modo karaoke", "Palabra a palabra, si la letra lo incluye.", shown = { !it.galaxy }),
         SettingsEntry(LYRICS, "Cómo se ven", "Desplazamiento suave", null),

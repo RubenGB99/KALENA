@@ -402,7 +402,7 @@ private fun PinnedRow(onOpen: (LibraryTarget) -> Unit) {
         items(pins.size, key = { pins[it].kind + pins[it].id }) { i ->
             val p = pins[i]
             Column(
-                Modifier.width(64.dp).clickable(role = androidx.compose.ui.semantics.Role.Button) {
+                Modifier.width(72.dp).clickable(role = androidx.compose.ui.semantics.Role.Button) {
                     onOpen(when (p.kind) { "artist" -> LibraryTarget.Artist(p.id); "album" -> LibraryTarget.Album(p.id); else -> LibraryTarget.Playlist(p.id) })
                 },
                 horizontalAlignment = Alignment.CenterHorizontally,
@@ -426,7 +426,8 @@ private fun PinnedRow(onOpen: (LibraryTarget) -> Unit) {
                         Icon(androidx.compose.material.icons.Icons.Rounded.PushPin, contentDescription = null, tint = Sonora.colors.accent, modifier = Modifier.size(12.dp))
                     }
                 }
-                Text(p.title, style = MaterialTheme.typography.labelSmall, color = if (com.rubengb.kalena.ui.theme.Sonora.visual.galaxy) Sonora.colors.textSecondary else scheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 4.dp))
+                // Two lines, centred: one cut «Grand Theft…» where the name has to be read (Jorge's video, 22-dic).
+                Text(p.title, style = MaterialTheme.typography.labelSmall, color = if (com.rubengb.kalena.ui.theme.Sonora.visual.galaxy) Sonora.colors.textSecondary else scheme.onSurfaceVariant, maxLines = 2, overflow = TextOverflow.Ellipsis, textAlign = androidx.compose.ui.text.style.TextAlign.Center, minLines = 2, modifier = Modifier.padding(top = 4.dp))
             }
         }
     }
