@@ -210,6 +210,10 @@ fun MaterialSearchScreen(contentPadding: PaddingValues) {
                         }
                     }
                 }
+                // PROPUESTA (22-dic): géneros, décadas y atajos; Identificadas al final.
+                if (searchTrial > 0) item(key = "explore") {
+                    SearchExplore(searchTrial, if (tablet) 4 else 2, categories) {}
+                }
                 if (identified.isNotEmpty()) {
                     item(key = "identified_head") { Heading("Identificadas", action = "Ver todo") { (navigator as? AppNavigator)?.openIdentify() } }
                     // Two with the same time (the history merged from two devices, or the tests' seeded one) crashed the list: the place goes in the key too.
@@ -220,7 +224,7 @@ fun MaterialSearchScreen(contentPadding: PaddingValues) {
                     }
                 }
                 // Rubén's brief of 15-nov (piece 26): categories made from his library, the ones he chose.
-                if (categories.isNotEmpty()) {
+                if (categories.isNotEmpty() && searchTrial == 0) {
                     item(key = "categories_head") { Heading("Explorar") }
                     item(key = "categories") {
                         SearchCategoryGrid(categories, columns = if (tablet) 4 else 2, onOpen = { c ->
