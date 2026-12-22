@@ -7,6 +7,9 @@ versión y lo que cambia, sin detalles técnicos.
 
 ## Versiones nuevas
 
+### 3.11.1 — Cerrar Kalena para la música (22-dic)
+- Si cierras Kalena desde las apps recientes, la música se para. Antes seguía sonando. Solo sigue si estás con Android Auto.
+
 ### 3.11.0 — Buscar nuevo (22-dic)
 - Antes de escribir, Buscar enseña tus géneros y tus décadas (sacados de tu biblioteca). Al tocar uno se abre su página, que sale de la propia tarjeta: lo más escuchado, sus álbumes y artistas, y botones Reproducir y Aleatorio.
 - Mientras escribes salen sugerencias (artistas, álbumes, canciones y playlists). La flecha ↖ completa la búsqueda; «Ver todos los resultados» enseña todo.
