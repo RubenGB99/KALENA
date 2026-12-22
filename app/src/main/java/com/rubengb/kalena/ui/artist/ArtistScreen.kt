@@ -208,11 +208,16 @@ fun ArtistScreen(artistId: String, contentPadding: PaddingValues, showBack: Bool
                 // Galaxy (Jorge, 12-nov, as Material since 3.1.12): every song of the artist, also
                 // the others' they take part in, newest album first, each with all its artists under
                 // it, as Spotify; elsewhere the most heard.
-                val ownSongs by androidx.compose.runtime.produceState<List<com.rubengb.kalena.domain.model.Song>?>(null, artist.id, galaxy) {
-                    // 3.10.0 (Rubén, 22-dic): the most heard first.
-                    value = if (!galaxy) null else runCatching { container.library.artistSongsMostPlayed(artist.id) }.getOrNull()
+                // Galaxy: the artist's own songs, the most heard first (3.10.0, Rubén, 22-dic). Until they arrive
+                // no songs are shown: the top songs first and these a moment later swapped the list in front of you
+                // (Jorge's tablet video, 22-dic). If they cannot be read, the top songs.
+                val ownSongs by androidx.compose.runtime.produceState<Pair<Boolean, List<com.rubengb.kalena.domain.model.Song>?>>(false to null, artist.id, galaxy) {
+                    value = true to (if (!galaxy) null else runCatching { container.library.artistSongsMostPlayed(artist.id) }.getOrNull())
                 }
-                val songs = ownSongs?.takeIf { it.isNotEmpty() } ?: detail.topSongs
+                val songs = when {
+                    galaxy && !ownSongs.first -> emptyList()
+                    else -> ownSongs.second?.takeIf { it.isNotEmpty() } ?: detail.topSongs
+                }
                 LazyColumn(
                     Modifier.fillMaxSize().then(
                         if (galaxy || apple) Modifier.background(page) else Modifier,

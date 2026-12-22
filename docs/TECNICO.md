@@ -392,6 +392,21 @@ tonto» y «elimina los ajustes que se hayan quedado obsoletos porque ya no se u
   (mín. 8 sp). Galaxy: cada cifra su parte de la fila y el número se encoge (sin abreviar). Capturas
   `ProfileStatsShots`.
 
+## 3.10.1 — «Como Spotify», medida contra Spotify, y la revisión en vídeo de Jorge (22-dic)
+- Vídeo de Jorge (22-dic, tablet partida: Kalena Material con «Como Spotify» y Spotify al lado, «Go Easy»):
+  Spotify tiene la línea activa ~1,2× las demás, las líneas a ~1,85× el tamaño de letra, las no activas en un
+  melocotón (tono de la portada), la línea entera de golpe y la activa a ~0,4 de la altura.
+- Galaxy (`LyricsView`): `SPOTIFY_SCALE` 0,8, `SPOTIFY_ACTIVE_GROW` 1,2 (tamaño de letra animado, no zoom,
+  para que parta líneas), interlineado 1,2, relleno 7 dp, no activas `spotifyTint` (blanco con un 32 % del
+  `vibrant` de la portada) al 92 %, sin `wordSync`, sin el 1,02, la activa a `SPOTIFY_LINE_AT` 0,38.
+- Material (`LyricsLines`): 26 sp (activa ×1,2), relleno 5 dp, no activas `lerp(blanco, primary, 0,32)`,
+  sin karaoke por palabras, la activa al 38 % de la altura.
+- Revisión visual de Jorge (22-dic, vídeos 24908 móvil Galaxy y 24911 tablet; fotograma a fotograma a 60 fps,
+  sin fotogramas sueltos): `ArtistScreen` (Galaxy) no enseña las `topSongs` mientras llegan las suyas
+  (`artistSongsNewestFirst`): antes la lista cambiaba a los ~100 ms; `PinnedRow` 72 dp, nombre en 2 líneas
+  centradas (`minLines` 2). Apuntado sin cambiar: al cerrar el panel de la tablet la carátula vuela al
+  minirreproductor y el panel se encoge aparte; «Starting From Zero» trae la carátula de «Flower In A
+  Hurricane» (dato de Jellyfin).
 ## 3.10.0 — Inicio «tipo app de streaming, con la música de tu servidor» (22-dic)
 Rubén, 22-dic: «secciones más tipo de app de música de streaming pero adaptado a una de música de
 servidor… con contenido que tenga sentido, que se actualice cada vez que entras». Eligió el aspecto
