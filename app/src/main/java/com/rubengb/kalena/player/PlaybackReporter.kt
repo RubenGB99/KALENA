@@ -36,6 +36,15 @@ class PlaybackReporter(
 
     private data class Tracked(val song: Song, val playSessionId: String, val transcoded: Boolean)
 
+    /**
+     * Where the song being left was when the player moved on (3.10.0, Rubén 22-dic: «que al escuchar
+     * la canción al 90 %-100 % cuente como reproducción»). By the time [onMediaItemTransition] comes,
+     * [Player.currentPosition] is already the next song's (about 0), so a song skipped at 95 % was
+     * reported as left at the start and never counted; the player tells where the old one was in
+     * [onPositionDiscontinuity], which comes first.
+     */
+    private var leftAt: Pair<String, Long>? = null
+
     fun start() {
         player.addListener(this)
         player.currentMediaItem?.let { begin(it) }
@@ -54,10 +63,12 @@ class PlaybackReporter(
         ) {
             return // Same song, only its metadata/queue changed.
         }
+        val left = leftAt?.takeIf { it.first == previous?.song?.id }?.second
+        leftAt = null
         if (previous != null && previous.song.id == mediaItem?.mediaId && reason == Player.MEDIA_ITEM_TRANSITION_REASON_REPEAT) {
             finish(completed = true)
         } else {
-            finish(completed = reason == Player.MEDIA_ITEM_TRANSITION_REASON_AUTO)
+            finish(completed = reason == Player.MEDIA_ITEM_TRANSITION_REASON_AUTO, positionMs = left)
         }
         mediaItem?.let { begin(it) }
     }
@@ -69,7 +80,10 @@ class PlaybackReporter(
 
     /** A seek is reported at once, so other devices (Kalena Connect) see the new position. */
     override fun onPositionDiscontinuity(oldPosition: Player.PositionInfo, newPosition: Player.PositionInfo, reason: Int) {
-        if (reason == Player.DISCONTINUITY_REASON_SEEK) report { sink, event -> sink.onProgress(event) }
+        // Leaving the song (skipped, removed from the queue…): where it was, for [finish].
+        val old = oldPosition.mediaItem?.mediaId
+        if (old != null && old == current?.song?.id && old != newPosition.mediaItem?.mediaId) leftAt = old to oldPosition.positionMs
+        if (reason == Player.DISCONTINUITY_REASON_SEEK && old == newPosition.mediaItem?.mediaId) report { sink, event -> sink.onProgress(event) }
     }
 
     /** Shuffle and repeat too, so a device following this one (Kalena Connect) shows them at once. */
@@ -98,9 +112,9 @@ class PlaybackReporter(
         if (player.isPlaying) startProgressLoop()
     }
 
-    private fun finish(completed: Boolean) {
+    private fun finish(completed: Boolean, positionMs: Long? = null) {
         val tracked = current ?: return
-        val event = eventFor(tracked, if (completed) tracked.song.durationMs else player.currentPosition)
+        val event = eventFor(tracked, if (completed) tracked.song.durationMs else positionMs ?: player.currentPosition)
         current = null
         ioScope.launch(serial) { sinks.forEach { it.onStop(event, completed) } }
     }

@@ -421,7 +421,8 @@ fun MaterialArtistScreen(artistId: String, contentPadding: PaddingValues) {
     // ponen el nombre de los colaboradores en la canción»; from 11-nov, Jorge's way, only theirs,
     // so an artist who only takes part in others' songs had an empty page: Swae Lee, rusowsky).
     val allSongs by androidx.compose.runtime.produceState<List<com.rubengb.kalena.domain.model.Song>>(emptyList(), ar.id) {
-        value = runCatching { container.library.artistSongsNewestFirst(ar.id) }.getOrDefault(emptyList())
+        // 3.10.0 (Rubén, 22-dic): the most heard first.
+        value = runCatching { container.library.artistSongsMostPlayed(ar.id) }.getOrDefault(emptyList())
     }
     MaterialPageTheme(ar.artwork) {
     // The page the colour of the foot of the photo, the name and its buttons one light colour of

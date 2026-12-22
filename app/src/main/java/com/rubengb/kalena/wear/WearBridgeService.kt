@@ -208,6 +208,11 @@ class WearBridgeService : WearableListenerService() {
     /** Inicio as the phone last had it (its mixes are played and drawn from it). */
     @Volatile private var feed: com.rubengb.kalena.data.repository.HomeFeed? = null
     @Volatile private var feedAt = 0L
+    /**
+     * Every mix the watch has been sent (3.10.0): the style mixes change each time Inicio is read,
+     * so one the watch still shows may not be in the newest one; it still plays.
+     */
+    private val seenMixes = java.util.concurrent.ConcurrentHashMap<String, com.rubengb.kalena.data.repository.SmartMix>()
 
     /**
      * Inicio: the one read in the last few minutes at once; if not, fresh if it comes in a few
@@ -220,7 +225,7 @@ class WearBridgeService : WearableListenerService() {
         val ended = withTimeoutOrNull(HOME_WAIT_MS) {
             container.library.homeFeed().collect { r ->
                 last = r
-                if (r is com.rubengb.kalena.core.Outcome.Success) feed = r.value
+                if (r is com.rubengb.kalena.core.Outcome.Success) { feed = r.value; r.value.smartMixes.forEach { seenMixes[it.key] = it } }
             }
             true
         } == true
@@ -259,7 +264,7 @@ class WearBridgeService : WearableListenerService() {
     /** A mix of Inicio by its key (from Inicio as it was last read; read again if it is not there). */
     private suspend fun mix(key: String): com.rubengb.kalena.data.repository.SmartMix? {
         fun find(f: com.rubengb.kalena.data.repository.HomeFeed?) = f?.smartMixes?.firstOrNull { it.key == key }
-        return find(feed) ?: find(homeFeed())
+        return find(feed) ?: seenMixes[key] ?: find(homeFeed()) ?: seenMixes[key]
     }
 
     /**
@@ -416,7 +421,7 @@ class WearBridgeService : WearableListenerService() {
             WearKind.PLAYLIST -> playlistSongs(item.id) to PlaybackContext(ContextType.PLAYLIST, item.id, item.title)
             WearKind.ALBUM -> albumSongs(item.id) to PlaybackContext(ContextType.ALBUM, item.id, item.title)
             // From a song of their screen on the watch: in that screen's order (13-oct).
-            WearKind.ARTIST -> (if (request.newestFirst) artistSongs(item.id) else library.artistSongs(item.id, shuffle = false).distinctBy { it.id }) to
+            WearKind.ARTIST -> (if (request.newestFirst) artistSongs(item.id) else library.artistSongsAlbumOrder(item.id).distinctBy { it.id }) to
                 PlaybackContext(ContextType.ARTIST, item.id, item.title)
             WearKind.SONG -> listOf(library.song(item.id).song) to PlaybackContext(ContextType.SONG, item.id, item.title)
             // A mix of Inicio (watch 1.8.0): built now, as when it is touched on the phone.
