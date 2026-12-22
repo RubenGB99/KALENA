@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
@@ -140,7 +141,7 @@ fun LyricsPanel(song: Song, modifier: Modifier = Modifier, contentPadding: Paddi
     val spotifyLook = settings.lyricsLook == com.rubengb.kalena.data.settings.LyricsLook.SPOTIFY
     // As Spotify, the lines not sung in a light tone of the cover (Jorge's video of 22-dic, Spotify's
     // peach on Go Easy's orange); only the text, the background stays.
-    val spotifyTint = if (spotifyLook) androidx.compose.ui.graphics.lerp(Color.White, com.rubengb.kalena.ui.theme.rememberArtworkColors(song.artwork).vibrant, 0.32f) else Color.White
+    val spotifyTint = if (spotifyLook) spotifyInk(com.rubengb.kalena.ui.theme.rememberArtworkColors(song.artwork).vibrant) else Color.White
     when (val r = result) {
         null -> LyricsSkeleton(modifier.padding(horizontal = 8.dp))
         is LyricsResult.NotFound -> MessageState(
@@ -193,6 +194,18 @@ private const val SPOTIFY_ACTIVE_GROW = 1.2f
 
 /** As Spotify: where the line being sung sits, as a share of the height from the top (Jorge's video: ~0,4). */
 private const val SPOTIFY_LINE_AT = 0.38f
+
+/**
+ * As Spotify, the colour of the lines not being sung: clearly the song's colour (Spotify's peach on an orange
+ * cover), not near-white as at 32 % (Jorge's video of 22-dic: the line sung hardly stood out), lifted toward
+ * white only as far as it takes to read well on the dark player.
+ */
+fun spotifyInk(tone: Color): Color {
+    var c = androidx.compose.ui.graphics.lerp(Color.White, tone, 0.62f)
+    var k = 0
+    while (c.luminance() < 0.42f && k < 8) { c = androidx.compose.ui.graphics.lerp(c, Color.White, 0.18f); k++ }
+    return c
+}
 
 /** Background vocals: their size against the line's, and their distance from it (Apple Music). */
 private const val BACKGROUND_SIZE = 0.65f
@@ -285,8 +298,10 @@ private fun SyncedLyrics(
     val activeGap by remember(lyrics) { derivedStateOf { Lyrics.gapAt(gaps, position) } }
     // A line whose last word is still held stays lit with the next one, and the view waits for it.
     val ends = remember(lyrics) { lyrics.sungEnds() }
-    val firstLit by remember(lyrics, highlight) {
-        derivedStateOf { if (highlight && activeGap == null) Lyrics.heldFrom(ends, activeIndex, position) else activeIndex }
+    val firstLit by remember(lyrics, highlight, spotify) {
+        // As Spotify (Jorge's video of 22-dic): one line lit and the view goes to it as soon as it starts, no
+        // waiting for the last word of the one before (it went ~1,4 s late).
+        derivedStateOf { if (highlight && activeGap == null && !spotify) Lyrics.heldFrom(ends, activeIndex, position) else activeIndex }
     }
     // Entry the view follows: the pause playing, or the first line still being sung. Half a second
     // ahead, as Apple Music and Material's (3.7.5; Jorge, 21-dic, «letra como Apple Music»): the view
@@ -587,11 +602,15 @@ private fun SyncedLine(
         renderEffect = if (r < 0.5f || android.os.Build.VERSION.SDK_INT < 31) null
             else androidx.compose.ui.graphics.BlurEffect(r, r, androidx.compose.ui.graphics.TileMode.Decal)
     }
-    val grow = Modifier.graphicsLayer {
-        scaleX = scale
-        scaleY = scale
-        transformOrigin = androidx.compose.ui.graphics.TransformOrigin(if (right) 1f else 0f, 0.5f)
-    }
+    // As Spotify, the line being sung grows as a picture (laid out at the others' size and a little narrower,
+    // so grown it still fits): growing by its size pushed the lines under it down (Jorge's video of 22-dic).
+    val grow = Modifier
+        .then(if (spotify) Modifier.fillMaxWidth(1f / SPOTIFY_ACTIVE_GROW) else Modifier)
+        .graphicsLayer {
+            scaleX = scale * spotifyGrow
+            scaleY = scale * spotifyGrow
+            transformOrigin = androidx.compose.ui.graphics.TransformOrigin(if (right) 1f else 0f, 0.5f)
+        }
     val text: AnnotatedString = if (isActive && wordSync && line.cues.isNotEmpty()) {
         wordHighlighted(line, positionProvider())
     } else AnnotatedString(line.text.ifBlank { "♪" })
@@ -605,7 +624,7 @@ private fun SyncedLine(
         horizontalAlignment = if (right) Alignment.End else Alignment.Start,
     ) {
         // Bold, as Apple's (stem against cap height), with its line spacing.
-        val size = fontSize * spotifyGrow
+        val size = fontSize
         val lineStyle = com.rubengb.kalena.ui.theme.lyricsStyle(MaterialTheme.typography.headlineSmall.copy(fontSize = size, lineHeight = size * if (spotify) 1.2f else 1.3f, fontWeight = FontWeight.Bold, textAlign = align))
         if (!karaokeWords.isNullOrEmpty()) {
             // Karaoke: the line lights up word by word with the voice.
