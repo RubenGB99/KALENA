@@ -110,6 +110,8 @@ android {
             if (project.hasProperty("shots")) {
                 test.systemProperty("shots", "1")
                 if (project.hasProperty("photo")) test.systemProperty("photo", project.property("photo") as String)
+                // PROPUESTA DE INICIO (22-dic): -Phometrial=1|2.
+                if (project.hasProperty("hometrial")) test.systemProperty("hometrial", project.property("hometrial") as String)
                 test.systemProperty("shots.dir", project.layout.buildDirectory.dir("material-shots").get().asFile.absolutePath)
             }
         }

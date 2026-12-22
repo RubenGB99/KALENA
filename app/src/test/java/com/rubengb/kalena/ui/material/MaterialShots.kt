@@ -76,6 +76,7 @@ abstract class MaterialShots {
     protected fun setMaterial(seed: Int?, content: @Composable () -> Unit) = setMaterial(seed, null, content)
 
     protected fun setMaterial(seed: Int?, playingSeed: Int?, content: @Composable () -> Unit) {
+        homeTrial = System.getProperty("hometrial")?.toIntOrNull() ?: 0
         compose.setContent {
             CompositionLocalProvider(LocalAppContainer provides container, com.rubengb.kalena.ui.navigation.LocalLayoutClass provides if (tablet) com.rubengb.kalena.ui.navigation.LayoutClass.EXPANDED else com.rubengb.kalena.ui.navigation.LayoutClass.COMPACT) {
                 val playingScheme = playingSeed?.let { androidx.compose.runtime.remember(it) { CoverScheme.colorScheme(it, dark = !lightTheme, picture = true) } }
