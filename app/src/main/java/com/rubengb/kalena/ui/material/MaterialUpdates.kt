@@ -286,7 +286,7 @@ fun MaterialUpdatePrompt(manager: com.rubengb.kalena.data.update.UpdateManager) 
                     when (val s = state) {
                         is UpdateState.NeedsPermission -> {
                             Text(
-                                "Para instalarla, Android necesita que permitas a Kalena instalar apps. Solo una vez; después vuelve aquí y sigue sola.",
+                                "Permite a Kalena instalar apps (solo la primera vez). Después la instalación continúa sola.",
                                 style = MaterialTheme.typography.bodyMedium, color = scheme.onSurfaceVariant, modifier = Modifier.padding(bottom = 12.dp),
                             )
                             MaterialButton("Permitir en Ajustes", "settings", filled = true, onClick = { context.startActivity(manager.permissionIntent()) }, modifier = Modifier.fillMaxWidth())

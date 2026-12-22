@@ -7,6 +7,13 @@ versión y lo que cambia, sin detalles técnicos.
 
 ## Versiones nuevas
 
+### 3.10.5 — Ajustes más claros (22-dic)
+- Las explicaciones de Ajustes son más cortas; las que solo repetían el nombre de la opción se han quitado.
+- Se quita «Controles con el color de la portada», que ya no hacía nada.
+- En Material, «Botones aleatorio y repetir» ya funciona (antes los botones salían siempre). En Galaxy no cambia nada.
+- Perfil de Material: «canciones» ya no se parte en dos líneas, y las cifras grandes se abrevian (12,3 mil,
+  1,2 M). En Galaxy, un número muy largo se encoge para no
+  desplazar a los demás (sin cambiar su aspecto).
 ### 3.10.2 — La letra «Como Spotify», sin retraso ni empujones (22-dic)
 - Lo de tu vídeo de Go Easy: la letra **sube a la línea nueva en cuanto empieza** (iba casi un segundo y
   medio tarde), la línea que suena **crece sin empujar** a las de debajo, y las demás van **en el color de

@@ -426,12 +426,12 @@ private fun SettingsCategoryScreen(category: SettingsCategory, contentPadding: P
             when (category) {
                 SettingsCategory.SOUND -> {
                     SettingsGroup("Calidad") {
-                        SettingClick("Con Wi-Fi", s.wifiQuality.label, onClick = { dialog = Dialog.WIFI_Q }, subtitle = "«Original» es el archivo tal cual, sin pérdida.")
+                        SettingClick("Con Wi-Fi", s.wifiQuality.label, onClick = { dialog = Dialog.WIFI_Q }, subtitle = "«Original»: el archivo sin recomprimir.")
                         Divider()
-                        SettingClick("Con datos móviles", s.mobileQuality.label, onClick = { dialog = Dialog.MOBILE_Q }, subtitle = "Menos calidad gasta menos datos.")
+                        SettingClick("Con datos móviles", s.mobileQuality.label, onClick = { dialog = Dialog.MOBILE_Q }, subtitle = null)
                     }
                     SettingsGroup("Volumen y paso entre canciones") {
-                        SettingClick("Igualar volumen", s.normalization.label, onClick = { dialog = Dialog.NORMALIZATION }, subtitle = "Que todas las canciones suenen igual de fuerte.")
+                        SettingClick("Igualar volumen", s.normalization.label, onClick = { dialog = Dialog.NORMALIZATION }, subtitle = "Normaliza el volumen entre canciones.")
                         Divider()
                         SettingSlider(
                             title = "Crossfade",
@@ -440,12 +440,12 @@ private fun SettingsCategoryScreen(category: SettingsCategory, contentPadding: P
                             range = 0f..12f,
                             steps = 11,
                             onChange = { v -> update { it.copy(crossfadeSeconds = v.toInt()) } },
-                            subtitle = "Funde el final de una canción con la siguiente.",
+                            subtitle = null,
                             enabled = !s.bitPerfect,
                         )
                         SettingSwitch(
                             "Respetar álbumes continuos",
-                            "Sin fundido en álbumes sin pausas y conciertos.",
+                            "Sin fundido en álbumes sin pausas y directos.",
                             s.crossfadeSkipContinuousAlbums,
                             { v -> update { it.copy(crossfadeSkipContinuousAlbums = v) } },
                             enabled = s.crossfadeEnabled,
@@ -457,18 +457,18 @@ private fun SettingsCategoryScreen(category: SettingsCategory, contentPadding: P
                             if (s.eqEnabled) "Activado" else "Desactivado",
                             onClick = navigator::openEqualizer,
                             enabled = !s.bitPerfect,
-                            subtitle = if (s.bitPerfect) "No disponible con bit-perfect." else "Ajusta graves, medios y agudos.",
+                            subtitle = if (s.bitPerfect) "No disponible con bit-perfect." else null,
                         )
                         Divider()
                         if (Build.VERSION.SDK_INT >= 34) {
                             SettingSwitch(
                                 "Bit-perfect USB",
-                                "Sonido sin tocar en un DAC USB (sin ecualizador, igualar volumen ni crossfade).",
+                                "Salida sin procesar a un DAC USB. Desactiva ecualizador, normalización y crossfade.",
                                 s.bitPerfect,
                                 { v -> update { it.copy(bitPerfect = v) } },
                             )
                         } else {
-                            SettingNote("Bit-perfect USB necesita Android 14 o superior.")
+                            SettingNote("Requiere Android 14 o superior.")
                         }
                         Divider()
                         // 3.6.13 (Jorge, 5-dic: micro cortes, y canciones sin sonido en el coche).
@@ -476,7 +476,7 @@ private fun SettingsCategoryScreen(category: SettingsCategory, contentPadding: P
                             "Registro del sonido",
                             null,
                             onClick = { dialog = Dialog.SOUND_LOG },
-                            subtitle = "Cortes y silencios de cada canción, para encontrar fallos.",
+                            subtitle = "Diagnóstico de cortes y silencios.",
                         )
                     }
                 }
@@ -485,7 +485,7 @@ private fun SettingsCategoryScreen(category: SettingsCategory, contentPadding: P
                     SettingsGroup("Al acabar") {
                         SettingSwitch(
                             "Reproducción automática",
-                            "Al acabar la cola, sigue con música parecida de tu biblioteca.",
+                            "Al terminar la cola, continúa con música similar.",
                             s.continueWithInstantMix,
                             { v -> update { it.copy(continueWithInstantMix = v) } },
                         )
@@ -493,14 +493,14 @@ private fun SettingsCategoryScreen(category: SettingsCategory, contentPadding: P
                     SettingsGroup("Auriculares") {
                         SettingSwitch(
                             "Reanudar al reconectar",
-                            "Si se desconectan, la música vuelve sola al conectarlos (hasta 30 min).",
+                            "Reanuda al reconectar los auriculares (hasta 30 min).",
                             s.resumeOnHeadsetReconnect,
                             { v -> update { it.copy(resumeOnHeadsetReconnect = v) } },
                         )
                         Divider()
                         SettingSwitch(
                             "Seguir la música con los auriculares",
-                            "Al pasarlos desde otro dispositivo con Kalena, la música sigue aquí.",
+                            "Continúa aquí lo que sonaba en otro dispositivo al cambiar los auriculares.",
                             s.followHeadphones,
                             { v -> update { it.copy(followHeadphones = v) } },
                         )
@@ -510,21 +510,21 @@ private fun SettingsCategoryScreen(category: SettingsCategory, contentPadding: P
                     if (rememberSettingsSearchContext().car) SettingsGroup("Coche") {
                         SettingSwitch(
                             "Kalena Connect en el coche",
-                            "Apagado, en modo Coche este aparato no sale en Connect ni se controla desde los demás.",
+                            "Desactivado, en modo Coche este dispositivo no aparece en Connect.",
                             s.carConnect,
                             { v -> update { it.copy(carConnect = v) } },
                         )
                     }
                     // Jorge's note of 16-oct, point 9.
                     SettingsGroup("Gestos en las listas") {
-                        SettingClick("Deslizar a la derecha", s.swipeRight.label, onClick = { dialog = Dialog.SWIPE_RIGHT }, subtitle = "Al deslizar una canción hacia la derecha.")
+                        SettingClick("Deslizar a la derecha", s.swipeRight.label, onClick = { dialog = Dialog.SWIPE_RIGHT }, subtitle = null)
                         Divider()
-                        SettingClick("Deslizar a la izquierda", s.swipeLeft.label, onClick = { dialog = Dialog.SWIPE_LEFT }, subtitle = "Al deslizar una canción hacia la izquierda.")
+                        SettingClick("Deslizar a la izquierda", s.swipeLeft.label, onClick = { dialog = Dialog.SWIPE_LEFT }, subtitle = null)
                     }
                     SettingsGroup("Favoritos") {
                         SettingSwitch(
                             "Favoritos",
-                            "El corazón y las secciones de favoritos. Apagado se ocultan (no se borran).",
+                            "Desactivado, se ocultan sin borrarse.",
                             s.favorites,
                             { v -> update { it.copy(favorites = v) } },
                         )
@@ -538,7 +538,7 @@ private fun SettingsCategoryScreen(category: SettingsCategory, contentPadding: P
                     SettingsGroup("De dónde salen") {
                         SettingSwitch(
                             "Buscar letras en lrc.red",
-                            "Usa la letra de lrc.red, mejor sincronizada, en vez de la de Jellyfin. Solo envía título y artista.",
+                            "Letras mejor sincronizadas. Solo se envían título y artista.",
                             s.onlineLyrics,
                             { v ->
                                 update { it.copy(onlineLyrics = v) }
@@ -549,7 +549,7 @@ private fun SettingsCategoryScreen(category: SettingsCategory, contentPadding: P
                             Divider()
                             SettingSwitch(
                                 "Guardar en Jellyfin",
-                                "Si la encontrada es mejor, se guarda allí para todos tus dispositivos.",
+                                "Guarda en el servidor las letras mejoradas.",
                                 s.saveOnlineLyrics,
                                 { v -> update { it.copy(saveOnlineLyrics = v) } },
                             )
@@ -573,7 +573,7 @@ private fun SettingsCategoryScreen(category: SettingsCategory, contentPadding: P
                         // también en Material»); since 3.3.0 the theme too (Jorge, 18-nov: claro y oscuro).
                         val materialStyle = s.playerStyle == com.rubengb.kalena.data.settings.PlayerStyle.IMMERSIVE
                         Divider()
-                        SettingClick("Tema", s.shownTheme(screenMode == com.rubengb.kalena.data.settings.ScreenMode.CAR).label, onClick = { dialog = Dialog.THEME }, subtitle = "Claro, oscuro o como el sistema.")
+                        SettingClick("Tema", s.shownTheme(screenMode == com.rubengb.kalena.data.settings.ScreenMode.CAR).label, onClick = { dialog = Dialog.THEME }, subtitle = null)
                         Divider()
                         PaletteSetting(s, material = materialStyle) { t -> update(t) }
                         Divider()
@@ -582,7 +582,7 @@ private fun SettingsCategoryScreen(category: SettingsCategory, contentPadding: P
                             Divider()
                             Text(
                                 // «Siempre es oscuro» removed (15-dic review): Material has had light theme since 3.3.0.
-                                "La paleta y la tipografía son solo de Material: las de Galaxy se quedan como las tengas.",
+                                "La paleta y la tipografía solo afectan a Material.",
                                 style = MaterialTheme.typography.bodySmall,
                                 color = Sonora.colors.textSecondary,
                                 modifier = Modifier.padding(16.dp),
@@ -594,10 +594,10 @@ private fun SettingsCategoryScreen(category: SettingsCategory, contentPadding: P
                             "Modo de pantalla",
                             screenMode.label,
                             onClick = { dialog = Dialog.SCREEN_MODE },
-                            subtitle = "Móvil, Tablet o Coche.",
+                            subtitle = null,
                         )
                         Divider()
-                        SettingSwitch("Portadas animadas", "Se mueven en el reproductor, el álbum y la Biblioteca.", s.animatedCovers, { v -> update { it.copy(animatedCovers = v) } })
+                        SettingSwitch("Portadas animadas", null, s.animatedCovers, { v -> update { it.copy(animatedCovers = v) } })
                         Divider()
                         // Jorge, 12-nov: the albums' moving covers from Apple Music, found by Kalena.
                         SettingClick(
@@ -607,17 +607,17 @@ private fun SettingsCategoryScreen(category: SettingsCategory, contentPadding: P
                                 val all = com.rubengb.kalena.data.settings.AppleMotion.entries
                                 update { it.copy(appleMotion = all[(all.indexOf(it.appleMotion) + 1) % all.size]) }
                             },
-                            subtitle = "Las de Apple Music, en el reproductor. Toca para cambiar.",
+                            subtitle = null,
                         )
                         Divider()
-                        SettingSwitch("Reducir movimiento", "Menos animaciones en toda la app.", s.reduceMotion, { v -> update { it.copy(reduceMotion = v) } })
+                        SettingSwitch("Reducir movimiento", null, s.reduceMotion, { v -> update { it.copy(reduceMotion = v) } })
                     }
                     // «Páginas como Apple Music» and «Modo inmersivo» are gone (Jorge's note of 16-oct,
                     // point 3): Inmersivo always has them, Galaxy never.
                     if (s.playerStyle == com.rubengb.kalena.data.settings.PlayerStyle.IMMERSIVE) SettingsGroup("Páginas de artista") {
                         SettingSwitch(
                             "Vídeo del artista en el móvil",
-                            "Su vídeo de Apple Music, sin sonido, arriba de la página. En tablet, siempre.",
+                            "Sin sonido. En tablet se muestra siempre.",
                             s.artistVideoPhone,
                             { v -> update { it.copy(artistVideoPhone = v) } },
                         )
@@ -632,7 +632,7 @@ private fun SettingsCategoryScreen(category: SettingsCategory, contentPadding: P
 
                 SettingsCategory.HOME -> {
                     SettingsGroup("Inicio") {
-                        SettingClick("Logo de Kalena", (if (s.playerStyle == com.rubengb.kalena.data.settings.PlayerStyle.IMMERSIVE) s.materialHomeHeader else s.homeHeader).label, onClick = { dialog = Dialog.HOME_HEADER }, subtitle = "Cómo se ve arriba de Inicio.")
+                        SettingClick("Logo de Kalena", (if (s.playerStyle == com.rubengb.kalena.data.settings.PlayerStyle.IMMERSIVE) s.materialHomeHeader else s.homeHeader).label, onClick = { dialog = Dialog.HOME_HEADER }, subtitle = null)
                         // With «Favoritos» off, its Home section goes too (Jorge, 11-nov): it is hidden
                         // there anyway, and its switch here only confused.
                         HomeSection.entries.filter { s.favorites || it != HomeSection.FAVORITES }.forEach { section ->
@@ -646,7 +646,7 @@ private fun SettingsCategoryScreen(category: SettingsCategory, contentPadding: P
                         NavBarSetting(s) { t -> update(t) }
                         Divider()
                         // Jorge's list of 26-oct, point 2.
-                        SettingSwitch("Compactar barras al desplazar", "Al bajar por una lista, las barras de abajo se encogen.", s.collapseBars, { on ->
+                        SettingSwitch("Compactar barras al desplazar", null, s.collapseBars, { on ->
                             update { it.copy(collapseBars = on) }
                         })
                         // Jorge's list of 8-nov: what the button on the left of the folded bar is.
@@ -658,7 +658,7 @@ private fun SettingsCategoryScreen(category: SettingsCategory, contentPadding: P
                                 "Botón de la izquierda al compactar",
                                 if (left == null) "La página en la que estás" else "Interactivo: ${left.label}",
                                 onClick = { choosing = true },
-                                subtitle = "Al encogerse la barra: la página en la que estás o una sección fija.",
+                                subtitle = null,
                             )
                             if (choosing) {
                                 val sections = NavSection.shown(s.navSlots).filter { it != NavSection.IDENTIFY }
@@ -674,7 +674,7 @@ private fun SettingsCategoryScreen(category: SettingsCategory, contentPadding: P
                         }
                     }
                     SettingsGroup("Playlists") {
-                        SettingClick("Nombre de las playlists", s.playlistNames.label, onClick = { dialog = Dialog.PLAYLIST_NAMES }, subtitle = "Sobre la portada, debajo o en los dos sitios.")
+                        SettingClick("Nombre de las playlists", s.playlistNames.label, onClick = { dialog = Dialog.PLAYLIST_NAMES }, subtitle = null)
                     }
                 }
 
@@ -714,7 +714,7 @@ private fun SettingsCategoryScreen(category: SettingsCategory, contentPadding: P
                                 if (p?.running == true && p.total > 0) "${p.done}/${p.total}" else null,
                                 onClick = { if (p?.running == true) container.artistPhotos.stop() else dialog = Dialog.APPLE_PHOTOS },
                                 subtitle = when {
-                                    p == null -> "Pone en Jellyfin las fotos y logos de tus artistas de Apple Music."
+                                    p == null -> "Guarda en el servidor las fotos y logos de Apple Music de tus artistas."
                                     p.error != null -> p.error
                                     p.running && p.total == 0 -> "Leyendo tus artistas…"
                                     p.running -> "Cambiando… ${pluralEs(p.photos, "foto", "fotos")} y ${pluralEs(p.logos, "logo", "logos")} hasta ahora. Toca para parar."
@@ -736,7 +736,7 @@ private fun SettingsCategoryScreen(category: SettingsCategory, contentPadding: P
                             Divider()
                             SettingSwitch(
                                 "Mantener al día con Apple Music",
-                                "Cada semana, con Wi-Fi, añade lo nuevo de Apple Music.",
+                                "Semanalmente, con Wi-Fi.",
                                 s.appleSync,
                                 { v -> update { it.copy(appleSync = v) } },
                             )
@@ -756,8 +756,8 @@ private fun SettingsCategoryScreen(category: SettingsCategory, contentPadding: P
                                 subtitle = when (c) {
                                     is com.rubengb.kalena.data.library.CollaborationSplitter.State.Running -> when {
                                         c.total == 0 -> "Buscando las canciones afectadas…"
-                                        c.waiting -> "Jellyfin está terminando de separar los artistas. No hace falta quedarse en esta pantalla."
-                                        else -> "Pidiendo a Jellyfin que vuelva a leer las canciones… No hace falta quedarse en esta pantalla."
+                                        c.waiting -> "Jellyfin está terminando de separar los artistas. Puedes salir de esta pantalla."
+                                        else -> "Pidiendo a Jellyfin que vuelva a leer las canciones… Puedes salir de esta pantalla."
                                     }
                                     is com.rubengb.kalena.data.library.CollaborationSplitter.State.Done -> c.error
                                         ?: "Hecho: ${pluralEs(c.artists, "artista separado", "artistas separados")} en ${pluralEs(c.songs, "canción", "canciones")}. La música nueva se separa sola."
@@ -771,7 +771,7 @@ private fun SettingsCategoryScreen(category: SettingsCategory, contentPadding: P
 
                 SettingsCategory.CONNECTION -> {
                     SettingsGroup("Servidor") {
-                        SettingClick("Estado", connectionText(connection), onClick = { container.endpoints.refresh() }, subtitle = "Toca para volver a comprobar.")
+                        SettingClick("Estado", connectionText(connection), onClick = { container.endpoints.refresh() }, subtitle = "Toca para comprobar.")
                         Divider()
                         SettingClick(
                             "Direcciones del servidor",
@@ -784,7 +784,7 @@ private fun SettingsCategoryScreen(category: SettingsCategory, contentPadding: P
                             "Elegir dirección",
                             modeLabel(EndpointPolicy.effectiveMode(s.networkMode, lan, wan)),
                             onClick = { dialog = Dialog.MODE },
-                            subtitle = "Cuál usar: la de casa, la exterior o la que responda.",
+                            subtitle = "Casa, exterior o automática.",
                             enabled = EndpointPolicy.availableModes(lan, wan).size > 1,
                         )
                         Divider()
@@ -794,10 +794,10 @@ private fun SettingsCategoryScreen(category: SettingsCategory, contentPadding: P
                             "Últimos intentos de conexión",
                             null,
                             onClick = { dialog = Dialog.CONNECTION_LOG },
-                            subtitle = "Qué dirección se probó y qué pasó, para ver por qué no conecta.",
+                            subtitle = "Diagnóstico de conexión.",
                         )
                         if (wan != null && !wan.isHttps) {
-                            SettingNote("⚠ La dirección exterior usa HTTP sin cifrar: tu token de Jellyfin y tu música viajan sin protección por Internet. Se recomienda HTTPS (por ejemplo con un proxy inverso).")
+                            SettingNote("⚠ La dirección exterior usa HTTP sin cifrar: el token y la música viajan sin protección. Usa HTTPS (por ejemplo, con un proxy inverso).")
                         }
                     }
                     // «Reiniciar reproducciones» (Rubén, 15-oct; 3.6.45, Jorge, 7-dic: always there,
@@ -818,9 +818,9 @@ private fun SettingsCategoryScreen(category: SettingsCategory, contentPadding: P
                                 onClick = { if (r?.running != true) dialog = Dialog.PLAYS_RESET },
                                 subtitle = when {
                                     r?.running == true && r.total == 0 -> "Buscando las canciones escuchadas…"
-                                    r?.running == true -> "Reiniciando… No hace falta quedarse en esta pantalla."
+                                    r?.running == true -> "Reiniciando… Puedes salir de esta pantalla."
                                     r?.error != null -> r.error
-                                    else -> "Pone a 0 las reproducciones de canciones y artistas y borra el historial de Kalena (estadísticas y Kalena Recap)."
+                                    else -> "Pone a 0 las reproducciones y borra el historial de Kalena (estadísticas y Recap)."
                                 },
                             )
                         }
@@ -872,7 +872,7 @@ private fun LyricsOfflineSettings(s: AppSettings, update: ((AppSettings) -> AppS
 
     SettingSwitch(
         "Guardar letras en el dispositivo",
-        "Guarda las letras que ves para tenerlas sin conexión.",
+        "Para verlas sin conexión.",
         s.lyricsCacheEnabled,
         { on ->
             update { it.copy(lyricsCacheEnabled = on) }
@@ -885,7 +885,7 @@ private fun LyricsOfflineSettings(s: AppSettings, update: ((AppSettings) -> AppS
     Divider()
     SettingSwitch(
         "Guardar la letra de lo que suena",
-        "Guarda la letra de cada canción que suena, aunque no la abras.",
+        "Aunque no abras la letra.",
         s.lyricsAutoSave,
         { v -> update { it.copy(lyricsAutoSave = v) } },
         enabled = s.lyricsCacheEnabled,
@@ -901,13 +901,12 @@ private fun LyricsOfflineSettings(s: AppSettings, update: ((AppSettings) -> AppS
                 messenger.show("Letras guardadas borradas")
             }
         },
-        subtitle = "Las de tus descargas no se borran.",
+        subtitle = "No afecta a las descargas.",
         enabled = saved.first > 0,
     )
     SettingNote(
-        "Las letras de tus canciones descargadas siempre están disponibles sin conexión " +
-            "(${pluralEs(pinned.first, "letra", "letras")}) y se borran al eliminar la descarga. " +
-            "Se guardan como máximo ${com.rubengb.kalena.di.AppContainer.LYRICS_CACHE_MAX} letras más; al llegar al límite se borran las que llevan más tiempo sin usarse.",
+        "Las letras de las descargas (${pinned.first}) siempre están disponibles sin conexión. " +
+            "Se guardan hasta ${com.rubengb.kalena.di.AppContainer.LYRICS_CACHE_MAX} más; al llegar al límite se borran las menos usadas.",
     )
 }
 
@@ -1077,7 +1076,7 @@ private fun LibraryReportRow() {
             }
         },
         subtitle = when (st) {
-            null -> "Busca lo que no sale bien (álbumes, portadas, fotos, logos, letras) y hace un informe para enviar. Solo lleva nombres."
+            null -> "Detecta problemas en álbumes, portadas, fotos, logos y letras y genera un informe (solo incluye nombres)."
             is com.rubengb.kalena.data.library.LibraryReport.State.Running -> "${st.stage.removeSuffix("…")}… Toca para parar."
             is com.rubengb.kalena.data.library.LibraryReport.State.Done -> "${st.summary} Toca para enviar el informe."
             is com.rubengb.kalena.data.library.LibraryReport.State.Failed -> st.message
@@ -1085,7 +1084,7 @@ private fun LibraryReportRow() {
     )
     if (st is com.rubengb.kalena.data.library.LibraryReport.State.Done || st is com.rubengb.kalena.data.library.LibraryReport.State.Failed) {
         Divider()
-        SettingClick("Revisar otra vez", null, onClick = { container.libraryReport.start() }, subtitle = "Vuelve a repasarla entera (lo ya buscado en Apple Music va rápido).")
+        SettingClick("Revisar otra vez", null, onClick = { container.libraryReport.start() }, subtitle = null)
     }
 }
 
@@ -1107,7 +1106,7 @@ private fun motionCoversSubtitle(m: com.rubengb.kalena.data.artwork.MotionCovers
     val now = m?.album?.let { " · «$it»" }.orEmpty()
     val unchecked = if (m != null && m.failed > 0) " ${pluralEs(m.failed, "álbum no se pudo comprobar", "álbumes no se pudieron comprobar")} (sin respuesta de Apple o de Jellyfin)." else ""
     return when {
-        m == null -> "Pone en Jellyfin la portada animada de Apple Music de tus álbumes, como cuando las pones a mano."
+        m == null -> "Guarda en el servidor las portadas animadas de Apple Music."
         m.error != null -> m.error
         m.running && m.total == 0 -> "Leyendo tus álbumes…"
         m.running && m.trial -> "Buscando un álbum con portada animada… (${m.done}/${m.total})$now. Toca para parar."

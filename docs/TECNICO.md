@@ -321,6 +321,27 @@ ver la lista de comprobación manual más abajo.
 - Reproductor, controles y letras: campos de `AppSettings` leídos por `FullPlayer`, `PlayerControls`
   y `LyricsView`. Tema «Negro» (AMOLED) y color dinámico (Material You, Android 12+).; cabecera de artista (`HeroPhoto`): en móvil la cabecera toma la forma de la foto (`aspectRatio(shape.coerceIn(1/1,24, 1))`, la forma se lee al cargarla y hasta entonces se supone cuadrada), así la foto la llena entera y sin nada añadido; en tablet, si la foto mide menos de `WIDE_FIT_BELOW` 1,5 de ancho/alto (leído con `onPicture` de `Artwork` o `onSuccess` de Coil; hasta que carga se supone 16:9 para la ancha de Apple o el fondo de Jellyfin y 1 para la foto), se dibuja entera a todo el alto de la franja (`fillMaxHeight` + `aspectRatio`) con los lados fundidos (máscara `DstIn` en capa `Offscreen`), y a los lados `EdgeSides`: la foto leída a 200 px (`EDGE_SOURCE_PX`), y por cada fila el color medio de su 3 % exterior de cada lado (`EDGE_COLUMN`), promediado con 10 filas arriba y abajo (`EDGE_SMOOTH`; `edgeColours`, probado en `EdgeColoursTest`), pintado en rectángulos hasta el borde de la pantalla y bajo el borde fundido de la foto (`SIDE_FADE` 0,08 con curva de salida rápida); las anchas se recortan como antes (`WIDE_KEEP_TOP`); el degradado (`drawHeroFade`, en la capa propia de la cabecera): desde `SHADOW_FROM` 0,4 el color de la página con `BlendMode.Luminosity` (la foto baja a su luminosidad sin perder tono ni saturación) y desde `TINT_FROM` 0,75 el color de la página normal, ambos con smoothstep de `FADE_STEPS` 10 paradas (`smoothFrom`); sin `Luminosity` (antes de Android 10) solo el color de la página desde `FADE_FROM` 0,5
 
+## 3.10.5 — Textos de Ajustes y ajustes obsoletos (22-dic)
+Rubén, 22-dic: «la explicación… más profesional y breve… hay veces que leo una explicación y me siento
+tonto» y «elimina los ajustes que se hayan quedado obsoletos porque ya no se usan o no se pueden usar».
+- 77 explicaciones de Ajustes y del ecualizador repasadas (doc «Kalena — repaso de textos explicativos»):
+  34 quitadas (repetían el título o lo que enseña el valor) y 43 acortadas; también en `SettingsIndex`.
+- Y 31 textos más fuera de esas filas (Estilo, Paleta, Perfil de Material, Buscar de Material, letras,
+  sincronizar letra, editar, ecualizador de Material, actualizaciones, Inicio vacío, Identificar). Los
+  archivos solo de Galaxy (`ProfileScreen`, `PlaylistScreen`, `LibraryScreen`, `SearchScreen`,
+  `OfflineScreen`) no se tocan: su texto es de Jorge.
+- Quitados: «Controles con el color de la portada» (`coverColorControls`: solo actuaba con `reform`, que es
+  `false` desde el 28-oct) y los datos muertos `tabletPlayerView` (+ `TabletPlayerView`) y `playsResetDone`
+  (sin pantalla ni uso). Sus claves guardadas se ignoran.
+- Material: `MaterialExtras(showShuffleRepeat = look.showShuffleRepeat)` (antes `true` fijo: el ajuste no hacía
+  nada en Material; paridad con Galaxy).
+- Perfil de Material: la etiqueta de cada cifra en una línea, con tamaño automático (Rubén: «canciones»
+  partido en «cancione / s»).
+- Cifras del Perfil (Rubén: «que no se distorsione el recuadro» y «mejor abreviado en los dos
+  sitios»): `MaterialProfileStats`, cuatro cajas iguales (alto común, línea del número fija), con
+  `shortCount` (≥10.000 → «12,3 mil», ≥1.000.000 → «1,2 M») en móvil y tablet; si no caben, se encogen
+  (mín. 8 sp). Galaxy: cada cifra su parte de la fila y el número se encoge (sin abreviar). Capturas
+  `ProfileStatsShots`.
 ## 3.10.2 — «Como Spotify» sin retraso ni empujones (22-dic)
 - Vídeo de Jorge (48014, móvil Galaxy, Go Easy), medido: la línea nueva se encendía y la vista subía ~1,4 s
   después (esperaba al último sonido de la anterior, `heldFrom`/`heldLines`); al crecer por tamaño de letra

@@ -546,7 +546,7 @@ fun MaterialLyricsPane(song: Song, modifier: Modifier = Modifier) {
         // 3.8.5 (Rubén, 17-dic, the review): with no lyrics, a picture and a word, not a loose line.
         // Kept while the next song's lyrics are looked up (it does not go and come back on each song
         // without lyrics: the tablet's swipe audit saw it blink).
-        else if (lyrics.result != null || keptEmpty) MaterialPaneEmpty("lyrics", "Esta canción no tiene letra", "No hay letra ni en tu servidor ni en internet.", Modifier.align(Alignment.Center),
+        else if (lyrics.result != null || keptEmpty) MaterialPaneEmpty("lyrics", "Esta canción no tiene letra", "No se ha encontrado la letra.", Modifier.align(Alignment.Center),
             // As the lyrics themselves: white on the pane's dark glass, whatever the theme.
             titleColor = Color.White, helpColor = Color.White.copy(alpha = 0.7f))
     }

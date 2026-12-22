@@ -66,7 +66,7 @@ fun LyricsFontSetting(enabled: Boolean) {
     }
     val value = if (fonts.big == null && fonts.small == null) "Inter (incluida)"
     else "Grande: ${fonts.big?.name ?: "Inter Display"} · Pequeña: ${fonts.small?.name ?: "Inter"}"
-    SettingClick("Tipografía de las letras", value, onClick = { open = true }, subtitle = "Solo para las letras; el resto de Kalena usa la de Diseño.", enabled = enabled)
+    SettingClick("Tipografía de las letras", value, onClick = { open = true }, subtitle = null, enabled = enabled)
     if (!open) return
     AlertDialog(
         onDismissRequest = { open = false },

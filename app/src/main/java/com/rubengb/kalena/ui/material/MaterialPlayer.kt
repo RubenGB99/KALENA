@@ -628,7 +628,8 @@ fun MaterialPlayerScreen(
                         onOutput = { showDevices = true },
                         onQueue = { showQueue = true },
                         onRepeat = container.player::cycleRepeat,
-                        showShuffleRepeat = true,
+                        // 22-dic (Rubén: ajustes que no se pueden usar): «Botones aleatorio y repetir» also here.
+                        showShuffleRepeat = look.showShuffleRepeat,
                         modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 16.dp),
                     )
                 }
