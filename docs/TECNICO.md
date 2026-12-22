@@ -333,6 +333,11 @@ tonto» y «elimina los ajustes que se hayan quedado obsoletos porque ya no se u
   nada en Material; paridad con Galaxy).
 - Perfil de Material: la etiqueta de cada cifra en una línea, con tamaño automático (Rubén: «canciones»
   partido en «cancione / s»).
+- Cifras del Perfil (Rubén: «que no se distorsione el recuadro» y «en móvil abreviado y en tablet sin
+  abreviar»): `MaterialProfileStats`, cuatro cajas iguales (alto común, línea del número fija); en COMPACT
+  `shortCount` (≥10.000 → «12,3 mil», ≥1.000.000 → «1,2 M»), en tablet enteras; si no caben, se encogen
+  (mín. 8 sp). Galaxy: cada cifra su parte de la fila y el número se encoge (sin abreviar). Capturas
+  `ProfileStatsShots`.
 
 ## 3.10.0 — Inicio «tipo app de streaming, con la música de tu servidor» (22-dic)
 Rubén, 22-dic: «secciones más tipo de app de música de streaming pero adaptado a una de música de

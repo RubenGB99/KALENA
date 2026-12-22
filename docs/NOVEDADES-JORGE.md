@@ -11,7 +11,9 @@ versión y lo que cambia, sin detalles técnicos.
 - Las explicaciones de Ajustes son más cortas; las que solo repetían el nombre de la opción se han quitado.
 - Se quita «Controles con el color de la portada», que ya no hacía nada.
 - En Material, «Botones aleatorio y repetir» ya funciona (antes los botones salían siempre). En Galaxy no cambia nada.
-- Perfil de Material: «canciones» ya no se parte en dos líneas.
+- Perfil de Material: «canciones» ya no se parte en dos líneas, y las cifras grandes se abrevian en el móvil
+  (12,3 mil, 1,2 M); en la tablet se ven enteras. En Galaxy, un número muy largo se encoge para no
+  desplazar a los demás (sin cambiar su aspecto).
 
 ### 3.10.0 — Inicio nuevo, como una app de streaming (22-dic)
 - **Inicio, en los dos estilos (Galaxy con su aspecto de siempre):** secciones hechas con lo que escuchas en

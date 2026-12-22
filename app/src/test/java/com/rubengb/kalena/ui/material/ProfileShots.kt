@@ -10,6 +10,8 @@ import kotlinx.coroutines.runBlocking
 import org.junit.Assume.assumeTrue
 import org.junit.Test
 import java.time.YearMonth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.ui.unit.dp
 
 /** Perfil and «Tu mes en Kalena» in style Material. */
 open class ProfileShots : MaterialShots() {
@@ -37,5 +39,26 @@ open class ProfileShots : MaterialShots() {
 
 @org.robolectric.annotation.Config(qualifiers = "w1280dp-h800dp-land-xhdpi")
 class ProfileShotsTablet : ProfileShots() {
+    override val tablet = true
+}
+
+/** 22-dic (Rubén): very big numbers shrink and the four boxes keep their size, phone and tablet. */
+open class ProfileStatsShots : MaterialShots() {
+    @Test fun bigNumbers() {
+        setMaterial(0xFF3D7F7E.toInt()) {
+            androidx.compose.foundation.layout.Column(androidx.compose.ui.Modifier.padding(16.dp)) {
+                MaterialProfileStats("0,8 h", 178, 69, 36)
+                MaterialProfileStats("12,5 h", 12_345, 1_234, 9_876)
+                MaterialProfileStats("12,5 h", 1_234_567, 98_765, 12_345)
+                MaterialProfileStats("120 h", 987_654_321, 1_234_567, 99_999)
+            }
+        }
+        compose.waitForIdle()
+        if (System.getProperty("shots") != null) shot("profile_stats")
+    }
+}
+
+@org.robolectric.annotation.Config(qualifiers = "w1280dp-h800dp-land-xhdpi")
+class ProfileStatsShotsTablet : ProfileStatsShots() {
     override val tablet = true
 }
