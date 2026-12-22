@@ -126,7 +126,7 @@ fun LyricsLookSettings(s: AppSettings, update: ((AppSettings) -> AppSettings) ->
         "Aspecto de la letra",
         s.lyricsLook.label,
         onClick = { dialog = PlayerDialog.LYRICS_LOOK },
-        subtitle = "Como Apple Music: grande y lo que no suena difuminado. Como Spotify: sobre el color de la portada, más pequeña y todo legible.",
+        subtitle = "Como Apple Music: grande y lo que no suena difuminado. Como Spotify: la línea que suena más grande, el resto en el tono de la portada y todo legible.",
         enabled = s.showLyrics,
     ); div()
     SettingSwitch("Resaltar la línea actual", "La línea que suena, más brillante que las demás.", s.lyricsHighlight, { v -> update { it.copy(lyricsHighlight = v) } }, enabled = s.showLyrics); div()

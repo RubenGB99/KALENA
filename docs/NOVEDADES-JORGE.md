@@ -7,6 +7,14 @@ versión y lo que cambia, sin detalles técnicos.
 
 ## Versiones nuevas
 
+### 3.10.1 — La letra «Como Spotify», más Spotify, y tu revisión en vídeo (22-dic)
+- Comparada con tu vídeo de Spotify al lado: la línea que suena ahora es **más grande** que las demás,
+  las líneas van **más juntas** y en un **tono claro del color de la portada**, la línea se ilumina **entera
+  de golpe** (no palabra a palabra) y se queda **hacia el centro**. El fondo sigue igual. Galaxy y Material.
+- Arreglos de tu revisión en vídeo (móvil y tablet): la página de un artista ya no **cambia sus canciones**
+  un instante después de abrirla (Galaxy), y el nombre de lo **fijado** en Biblioteca va en dos líneas en vez
+  de «Grand Theft…».
+
 ### 3.10.0 — Inicio nuevo, como una app de streaming (22-dic)
 - **Inicio, en los dos estilos (Galaxy con su aspecto de siempre):** secciones hechas con lo que escuchas en
   el servidor, que cambian cada vez que vuelves a la app:

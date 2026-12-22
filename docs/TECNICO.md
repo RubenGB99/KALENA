@@ -321,6 +321,21 @@ ver la lista de comprobación manual más abajo.
 - Reproductor, controles y letras: campos de `AppSettings` leídos por `FullPlayer`, `PlayerControls`
   y `LyricsView`. Tema «Negro» (AMOLED) y color dinámico (Material You, Android 12+).; cabecera de artista (`HeroPhoto`): en móvil la cabecera toma la forma de la foto (`aspectRatio(shape.coerceIn(1/1,24, 1))`, la forma se lee al cargarla y hasta entonces se supone cuadrada), así la foto la llena entera y sin nada añadido; en tablet, si la foto mide menos de `WIDE_FIT_BELOW` 1,5 de ancho/alto (leído con `onPicture` de `Artwork` o `onSuccess` de Coil; hasta que carga se supone 16:9 para la ancha de Apple o el fondo de Jellyfin y 1 para la foto), se dibuja entera a todo el alto de la franja (`fillMaxHeight` + `aspectRatio`) con los lados fundidos (máscara `DstIn` en capa `Offscreen`), y a los lados `EdgeSides`: la foto leída a 200 px (`EDGE_SOURCE_PX`), y por cada fila el color medio de su 3 % exterior de cada lado (`EDGE_COLUMN`), promediado con 10 filas arriba y abajo (`EDGE_SMOOTH`; `edgeColours`, probado en `EdgeColoursTest`), pintado en rectángulos hasta el borde de la pantalla y bajo el borde fundido de la foto (`SIDE_FADE` 0,08 con curva de salida rápida); las anchas se recortan como antes (`WIDE_KEEP_TOP`); el degradado (`drawHeroFade`, en la capa propia de la cabecera): desde `SHADOW_FROM` 0,4 el color de la página con `BlendMode.Luminosity` (la foto baja a su luminosidad sin perder tono ni saturación) y desde `TINT_FROM` 0,75 el color de la página normal, ambos con smoothstep de `FADE_STEPS` 10 paradas (`smoothFrom`); sin `Luminosity` (antes de Android 10) solo el color de la página desde `FADE_FROM` 0,5
 
+## 3.10.1 — «Como Spotify», medida contra Spotify, y la revisión en vídeo de Jorge (22-dic)
+- Vídeo de Jorge (22-dic, tablet partida: Kalena Material con «Como Spotify» y Spotify al lado, «Go Easy»):
+  Spotify tiene la línea activa ~1,2× las demás, las líneas a ~1,85× el tamaño de letra, las no activas en un
+  melocotón (tono de la portada), la línea entera de golpe y la activa a ~0,4 de la altura.
+- Galaxy (`LyricsView`): `SPOTIFY_SCALE` 0,8, `SPOTIFY_ACTIVE_GROW` 1,2 (tamaño de letra animado, no zoom,
+  para que parta líneas), interlineado 1,2, relleno 7 dp, no activas `spotifyTint` (blanco con un 32 % del
+  `vibrant` de la portada) al 92 %, sin `wordSync`, sin el 1,02, la activa a `SPOTIFY_LINE_AT` 0,38.
+- Material (`LyricsLines`): 26 sp (activa ×1,2), relleno 5 dp, no activas `lerp(blanco, primary, 0,32)`,
+  sin karaoke por palabras, la activa al 38 % de la altura.
+- Revisión visual de Jorge (22-dic, vídeos 24908 móvil Galaxy y 24911 tablet; fotograma a fotograma a 60 fps,
+  sin fotogramas sueltos): `ArtistScreen` (Galaxy) no enseña las `topSongs` mientras llegan las suyas
+  (`artistSongsNewestFirst`): antes la lista cambiaba a los ~100 ms; `PinnedRow` 72 dp, nombre en 2 líneas
+  centradas (`minLines` 2). Apuntado sin cambiar: al cerrar el panel de la tablet la carátula vuela al
+  minirreproductor y el panel se encoge aparte; «Starting From Zero» trae la carátula de «Flower In A
+  Hurricane» (dato de Jellyfin).
 ## 3.10.0 — Inicio «tipo app de streaming, con la música de tu servidor» (22-dic)
 Rubén, 22-dic: «secciones más tipo de app de música de streaming pero adaptado a una de música de
 servidor… con contenido que tenga sentido, que se actualice cada vez que entras». Eligió el aspecto
