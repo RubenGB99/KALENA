@@ -94,7 +94,7 @@ fun LazyListScope.materialEssentials(artists: List<Artist>, onPlay: (Artist) -> 
             ForYouHead("Esenciales de tus artistas", "Lo mejor de quien más escuchas, listo para poner")
             LazyRow(contentPadding = PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 items(artists, key = { "ess" + it.id }) { a ->
-                    TaggedCard(a.artwork ?: ArtworkRef(a.id, null), round = true, monogram = a.name, tag = "Esenciales", title = a.name, subtitle = "Lo mejor suyo") { onPlay(a) }
+                    TaggedCard(a.artwork ?: ArtworkRef(a.id, null), round = true, monogram = a.name, tag = "Esenciales", title = a.name, subtitle = "Sus mejores canciones") { onPlay(a) }
                 }
             }
         }

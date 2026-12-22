@@ -521,6 +521,12 @@ internal fun androidx.compose.foundation.lazy.LazyListScope.materialHome(
     onSeeAllPlaylists: () -> Unit = {},
 ) {
     fun on(s: HomeSection) = s in sections
+    if (com.rubengb.kalena.ui.material.homeTrial in 11..13) {
+        val shown = if (favorites) feed.smartMixes else feed.smartMixes.filter { it.source !is MixSource.Favorites }
+        lookHome(com.rubengb.kalena.ui.material.homeTrial, feed, extras, shown, stations, compact, playingContextId, onQuick, onPlayMix, onPlayWeek,
+            { songs, i -> onPlaySongs(songs, i, PlaybackContext(ContextType.QUEUE, title = "Favoritos olvidados")) }, onAlbum, onStation)
+        return
+    }
     if (com.rubengb.kalena.ui.material.homeTrial in 7..10) {
         val mixesShown = if (favorites) feed.smartMixes else feed.smartMixes.filter { it.source !is MixSource.Favorites }
         conceptHome(com.rubengb.kalena.ui.material.homeTrial, feed, extras, mixesShown, compact, playingContextId, onQuick, onPlayMix, onPlayWeek, onAlbum, onArtist)
