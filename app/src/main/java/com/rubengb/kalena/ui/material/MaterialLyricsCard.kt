@@ -576,6 +576,8 @@ private fun LyricsLines(lyrics: com.rubengb.kalena.domain.model.Lyrics?, transla
     // «Aspecto de la letra» (Jorge, 21-dic): as Spotify, only the text — smaller, every line easy to read
     // (no blur), followed at its time (no half second ahead); the background stays as it is.
     val spotify = prefs.lyricsLook == com.rubengb.kalena.data.settings.LyricsLook.SPOTIFY
+    // As Spotify, the lines not sung in a light tone of the song's colour (Jorge's video of 22-dic).
+    val spotifyTint = androidx.compose.ui.graphics.lerp(Color.White, MaterialTheme.colorScheme.primary, 0.32f)
     val smooth = prefs.lyricsSmoothScroll
     val reduceLines = com.rubengb.kalena.ui.theme.Sonora.visual.reduceMotion
     // Apple Music's way of going to the next line (Rubén, 17-dic, «algo así quiero para Material»,
@@ -658,7 +660,7 @@ private fun LyricsLines(lyrics: com.rubengb.kalena.domain.model.Lyrics?, transla
                 val i = f.coerceAtLeast(0)
                 launch {
                     cascade.clear()
-                    val target = if (f < 0) 0 else (height * 0.3f).toInt()
+                    val target = if (f < 0) 0 else (height * if (spotify) SPOTIFY_LINE_AT else 0.3f).toInt()
                     val info = list.layoutInfo.visibleItemsInfo.firstOrNull { it.index == i }
                     when {
                         !smooth || reduceLines -> list.scrollToItem(i, -target)
@@ -674,7 +676,7 @@ private fun LyricsLines(lyrics: com.rubengb.kalena.domain.model.Lyrics?, transla
                 // not while the lyrics are moved by hand (and 3 s after); then the way back above.
                 if (i >= 0 && !reading) launch {
                     val info = list.layoutInfo.visibleItemsInfo.firstOrNull { it.index == i }
-                    val target = (height * 0.3f).toInt()
+                    val target = (height * if (spotify) SPOTIFY_LINE_AT else 0.3f).toInt()
                     // The cascade only going down the song with room to go (review of 17-dic: at the top
                     // of the list the jump cannot happen, and going back the lines would overlap).
                     val delta0 = (info?.offset ?: 0) - target
@@ -730,9 +732,9 @@ private fun LyricsLines(lyrics: com.rubengb.kalena.domain.model.Lyrics?, transla
             // Timed by words, the line being sung is whole at once and its words still to come keep
             // the grey of the lines to come (KaraokeText's dim): its fade-in under that dim made it
             // darker than them for 150 ms (measured in LyricsMotionShots).
-            val wordNow = sungNow && lyrics?.sync == LyricsSync.WORD && prefs.lyricsKaraoke
+            val wordNow = sungNow && lyrics?.sync == LyricsSync.WORD && prefs.lyricsKaraoke && !spotify
             val alpha = androidx.compose.animation.core.animateFloatAsState(
-                if (!prefs.lyricsHighlight) 1f else when (state) { 1 -> 1f; 0 -> if (spotify) 0.62f else 0.5f; else -> if (spotify) 0.62f else 0.35f },
+                if (!prefs.lyricsHighlight) 1f else when (state) { 1 -> 1f; 0 -> if (spotify) 0.92f else 0.5f; else -> if (spotify) 0.92f else 0.35f },
                 if (wordNow) androidx.compose.animation.core.snap() else tween(if (state == 1) 150 else 300),
                 label = "lyA",
             )
@@ -749,7 +751,9 @@ private fun LyricsLines(lyrics: com.rubengb.kalena.domain.model.Lyrics?, transla
                 if (!blurOn || browsing.value) 0f else when (depth) { 0 -> 0f; 1 -> 3f; 2 -> 4.75f; 3 -> 6f; else -> 7f },
                 com.rubengb.kalena.ui.theme.Expressive.effects(), label = "lyBlur",
             )
-            val scale = androidx.compose.animation.core.animateFloatAsState(if (sungNow && prefs.lyricsHighlight) 1.03f else 1f, (if (com.rubengb.kalena.ui.theme.Sonora.visual.reduceMotion) androidx.compose.animation.core.snap() else com.rubengb.kalena.ui.theme.Expressive.spatial()), label = "lyS")
+            // As Spotify (Jorge's video of 22-dic): the line being sung clearly bigger, by its size (it wraps).
+            val spotifyGrow by androidx.compose.animation.core.animateFloatAsState(if (spotify && sungNow && prefs.lyricsHighlight) SPOTIFY_ACTIVE_GROW else 1f, tween(250), label = "lySpotifyGrow")
+            val scale = androidx.compose.animation.core.animateFloatAsState(if (sungNow && prefs.lyricsHighlight && !spotify) 1.03f else 1f, (if (com.rubengb.kalena.ui.theme.Sonora.visual.reduceMotion) androidx.compose.animation.core.snap() else com.rubengb.kalena.ui.theme.Expressive.spatial()), label = "lyS")
             // The duet's second voice on the right, as Apple Music (3.6.95, Rubén, 15-dic).
             val right = line.voice == 2
             val align = if (right) androidx.compose.ui.text.style.TextAlign.End else androidx.compose.ui.text.style.TextAlign.Start
@@ -774,7 +778,7 @@ private fun LyricsLines(lyrics: com.rubengb.kalena.domain.model.Lyrics?, transla
                         .fillMaxWidth()
                         // A tap plays from the verse; the view follows the song again at once (3.8.15).
                         .clickable(enabled = synced && line.startMs != null, role = Role.Button) { line.startMs?.let { container.player.seekTo(it); browsing.value = false } }
-                        .padding(vertical = 10.dp)
+                        .padding(vertical = if (spotify) 5.dp else 10.dp)
                         // Clean, as Material: no blur on the lines to come and no glow (Rubén, 3-nov).
                         // The fade top and bottom (the prototype's mask: clear → solid in the first 6 %,
                         // solid → clear in the last 20 %), line by line: masking the whole list kept
@@ -795,10 +799,10 @@ private fun LyricsLines(lyrics: com.rubengb.kalena.domain.model.Lyrics?, transla
                             translationY = if (c == 0L) 0f else cascade.offset(rank.getOrElse(i) { i }, c)
                         },
                 ) {
-                    val lineStyle = TextStyle(fontFamily = materialFamily, fontWeight = FontWeight(750), fontSize = if (spotify) 24.sp else 30.sp, lineHeight = if (spotify) 31.sp else 38.sp, letterSpacing = (-0.3).sp, textAlign = align)
+                    val lineStyle = TextStyle(fontFamily = materialFamily, fontWeight = FontWeight(750), fontSize = if (spotify) (26f * spotifyGrow).sp else 30.sp, lineHeight = if (spotify) (31f * spotifyGrow).sp else 38.sp, letterSpacing = (-0.3).sp, textAlign = align)
                     // Timed by words or syllables: the line being sung fills word by word (no glow).
                     // Galaxy: the whole line, as Spotify (Jorge, 10/11-nov), also in the full lyrics.
-                    val words = if (prefs.lyricsKaraoke && sungNow && lyrics?.sync == LyricsSync.WORD && !com.rubengb.kalena.ui.theme.Sonora.visual.galaxy) remember(lyrics, i) { lyrics.karaokeWords(i) } else emptyList()
+                    val words = if (prefs.lyricsKaraoke && sungNow && !spotify && lyrics?.sync == LyricsSync.WORD && !com.rubengb.kalena.ui.theme.Sonora.visual.galaxy) remember(lyrics, i) { lyrics.karaokeWords(i) } else emptyList()
                     // The voice's place, frame by frame, read only where the line is drawn (Jorge's video of
                     // 4-nov: the fill stuck on the first word and the line lit all at once at its end).
                     // The player's position is no state of its own: nothing redrew the line since #167
@@ -817,7 +821,7 @@ private fun LyricsLines(lyrics: com.rubengb.kalena.domain.model.Lyrics?, transla
                         motion = !com.rubengb.kalena.ui.theme.Sonora.visual.reduceMotion,
                         glow = false,
                     )
-                    else Text(line.text, style = lineStyle, color = Color.White)
+                    else Text(line.text, style = lineStyle, color = if (spotify && !sungNow) spotifyTint else Color.White)
                     // Background vocals («coros», Rubén 10-nov, 15:30: they never showed in Material):
                     // under their line while it is sung, as Galaxy and Apple Music show them: smaller,
                     // without the parentheses, much quieter than the line, lit word by word with their
@@ -906,6 +910,12 @@ private fun MaterialPauseDots(gap: com.rubengb.kalena.domain.model.LyricGap, dot
 
 /** How far ahead of the singing the whole lyrics go up to the next line (Apple Music, 17-dic). */
 private const val SCROLL_LEAD_MS = 500L
+
+/** «Aspecto de la letra» as Spotify: the line being sung ~1,2 times the others (Jorge's video of 22-dic). */
+private const val SPOTIFY_ACTIVE_GROW = 1.2f
+
+/** As Spotify: the line being sung at about two fifths of the height. */
+private const val SPOTIFY_LINE_AT = 0.38f
 
 /**
  * The lines catching up one after another when the lyrics go to the next line (Apple Music, 17-dic).

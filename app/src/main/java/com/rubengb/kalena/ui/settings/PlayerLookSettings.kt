@@ -116,7 +116,7 @@ fun LyricsLookSettings(s: AppSettings, update: ((AppSettings) -> AppSettings) ->
         "Aspecto de la letra",
         s.lyricsLook.label,
         onClick = { dialog = PlayerDialog.LYRICS_LOOK },
-        subtitle = null,
+        subtitle = "Apple Music: lo que no suena, difuminado. Spotify: el resto en el tono de la portada.",
         enabled = s.showLyrics,
     ); div()
     SettingSwitch("Resaltar la línea actual", null, s.lyricsHighlight, { v -> update { it.copy(lyricsHighlight = v) } }, enabled = s.showLyrics); div()

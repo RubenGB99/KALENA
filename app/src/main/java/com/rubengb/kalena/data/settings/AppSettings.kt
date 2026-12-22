@@ -63,7 +63,7 @@ enum class LyricsPosition(val label: String) { RIGHT("A la derecha"), LEFT("A la
 enum class LyricsLook(val label: String) {
     /** Big, the line being sung lit, the others dimmer and blurred (Galaxy and Material until 3.9.0). */
     APPLE("Como Apple Music"),
-    /** On a card of the cover's colour, a little smaller, every line easy to read, no blur. */
+    /** Only the text (Jorge, 21-dic): the line being sung bigger, the others in the cover's tone, all easy to read, no blur. */
     SPOTIFY("Como Spotify"),
 }
 
