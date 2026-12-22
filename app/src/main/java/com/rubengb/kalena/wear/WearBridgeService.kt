@@ -208,6 +208,11 @@ class WearBridgeService : WearableListenerService() {
     /** Inicio as the phone last had it (its mixes are played and drawn from it). */
     @Volatile private var feed: com.rubengb.kalena.data.repository.HomeFeed? = null
     @Volatile private var feedAt = 0L
+    /**
+     * Every mix the watch has been sent (3.10.0): the style mixes change each time Inicio is read,
+     * so one the watch still shows may not be in the newest one; it still plays.
+     */
+    private val seenMixes = java.util.concurrent.ConcurrentHashMap<String, com.rubengb.kalena.data.repository.SmartMix>()
 
     /**
      * Inicio: the one read in the last few minutes at once; if not, fresh if it comes in a few
@@ -220,7 +225,7 @@ class WearBridgeService : WearableListenerService() {
         val ended = withTimeoutOrNull(HOME_WAIT_MS) {
             container.library.homeFeed().collect { r ->
                 last = r
-                if (r is com.rubengb.kalena.core.Outcome.Success) feed = r.value
+                if (r is com.rubengb.kalena.core.Outcome.Success) { feed = r.value; r.value.smartMixes.forEach { seenMixes[it.key] = it } }
             }
             true
         } == true
@@ -259,7 +264,7 @@ class WearBridgeService : WearableListenerService() {
     /** A mix of Inicio by its key (from Inicio as it was last read; read again if it is not there). */
     private suspend fun mix(key: String): com.rubengb.kalena.data.repository.SmartMix? {
         fun find(f: com.rubengb.kalena.data.repository.HomeFeed?) = f?.smartMixes?.firstOrNull { it.key == key }
-        return find(feed) ?: find(homeFeed())
+        return find(feed) ?: seenMixes[key] ?: find(homeFeed()) ?: seenMixes[key]
     }
 
     /**

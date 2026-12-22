@@ -47,7 +47,24 @@ class HomeViewModel(
     val state: StateFlow<HomeUiState> = _state.asStateFlow()
     private var loadJob: Job? = null
 
+    /**
+     * «Que se actualice cada vez que entras» (Rubén, 22-dic): coming back to the app after a while
+     * away (a minute or more) brings Inicio anew: other mixes, radios, forgotten favourites…
+     */
+    private val comeBack = object : androidx.lifecycle.DefaultLifecycleObserver {
+        private var leftAt = 0L
+        override fun onStop(owner: androidx.lifecycle.LifecycleOwner) { leftAt = System.currentTimeMillis() }
+        override fun onStart(owner: androidx.lifecycle.LifecycleOwner) {
+            if (leftAt != 0L && System.currentTimeMillis() - leftAt >= 60_000) load(silent = true)
+        }
+    }
+
+    override fun onCleared() {
+        runCatching { androidx.lifecycle.ProcessLifecycleOwner.get().lifecycle.removeObserver(comeBack) }
+    }
+
     init {
+        runCatching { androidx.lifecycle.ProcessLifecycleOwner.get().lifecycle.addObserver(comeBack) }
         load()
         viewModelScope.launch {
             sync.events.collect { event ->
@@ -67,7 +84,7 @@ class HomeViewModel(
         loadJob = viewModelScope.launch {
             if (userInitiated) _state.update { it.copy(refreshing = true) }
             _state.update { it.copy(lastQueue = persistence.load()) }
-            library.homeFeed().collect { result ->
+            library.homeFeed(reshuffle = userInitiated).collect { result ->
                 when (result) {
                     is Outcome.Success -> {
                         com.rubengb.kalena.ui.components.IntroTrace.note("inicio")

@@ -35,6 +35,7 @@ import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.sync.withLock
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.builtins.ListSerializer
@@ -57,6 +58,12 @@ internal data class HomeCache(
     val forgotten: List<BaseItemDto> = emptyList(),
     /** Random never-played songs (source of "Aún por descubrir"). */
     val undiscovered: List<BaseItemDto> = emptyList(),
+    /** 22-dic: the songs heard most (with their genres and last play), source of [ForYou]. */
+    val top: List<BaseItemDto> = emptyList(),
+    /** The most heard artists, as Jellyfin has them (their photo). */
+    val topArtists: List<BaseItemDto> = emptyList(),
+    /** Picks what changes each time Inicio is opened; kept, so the copy on the phone shows the same. */
+    val seed: Long = 0,
 )
 
 /**
@@ -83,18 +90,26 @@ class LibraryRepository(
     /** Inicio as it was last seen (from the phone, never the server), or null. */
     suspend fun cachedHomeFeed(): HomeFeed? = cache.get(HOME_KEY, HomeCache.serializer())?.toFeed()
 
-    fun homeFeed(): Flow<Outcome<HomeFeed>> = flow {
+    /**
+     * [reshuffle] (pulled to refresh): new picks now. Otherwise (3.10.0, the review) the fresh read
+     * keeps the picks of the copy on the phone, so nothing changes under the user's eyes a moment
+     * after Inicio shows; the copy is kept with new ones, which the next time Inicio is opened shows
+     * («que se actualice cada vez que entras», Rubén 22-dic). Worked out off the main thread.
+     */
+    fun homeFeed(reshuffle: Boolean = false): Flow<Outcome<HomeFeed>> = flow {
         val cached = cache.get(HOME_KEY, HomeCache.serializer())
         if (cached != null) emit(Outcome.Success(cached.toFeed()))
         val fresh = outcome { fetchHome() }
         if (fresh is Outcome.Success) cache.put(HOME_KEY, HomeCache.serializer(), fresh.value)
         emit(
             when (fresh) {
-                is Outcome.Success -> Outcome.Success(fresh.value.toFeed())
+                is Outcome.Success -> Outcome.Success(
+                    (if (reshuffle || cached == null) fresh.value else fresh.value.copy(seed = cached.seed)).toFeed()
+                )
                 is Outcome.Failure -> fresh
             }
         )
-    }
+    }.flowOn(kotlinx.coroutines.Dispatchers.Default)
 
     private suspend fun fetchHome(): HomeCache = coroutineScope {
         firstError = null
@@ -107,7 +122,7 @@ class LibraryRepository(
             safe {
                 api.items(
                     query().types(ItemQuery.MUSIC_ALBUM).recursive().sort(ItemQuery.DATE_CREATED, descending = true)
-                        .limit(20).images().build()
+                        .limit(60).images().build()
                 ).items
             }
         }
@@ -139,7 +154,16 @@ class LibraryRepository(
             safe { api.items(songQuery().sort(ItemQuery.DATE_PLAYED).filters("IsPlayed").limit(200).build()).items }
         }
         val undiscovered = async {
-            safe { api.items(songQuery().sort(ItemQuery.RANDOM).filters("IsUnplayed").limit(150).build()).items }
+            safe {
+                api.items(songQuery().fields(*ItemQuery.SONG_FIELDS, ItemQuery.F_GENRES).sort(ItemQuery.RANDOM)
+                    .filters("IsUnplayed").limit(200).build()).items
+            }
+        }
+        val top = async {
+            safe {
+                api.items(songQuery().fields(*ItemQuery.SONG_FIELDS, ItemQuery.F_GENRES)
+                    .sort(ItemQuery.PLAY_COUNT, ItemQuery.NAME, descending = true).filters("IsPlayed").limit(300).build()).items
+            }
         }
         val recentItems = recent.await()
         val artistIds = recentItems.asSequence()
@@ -158,6 +182,12 @@ class LibraryRepository(
         val recentAlbumItems = if (recentAlbumIds.isEmpty()) emptyList() else safe {
             api.items(query().ids(recentAlbumIds).images().build()).items
         }
+        val topItems = top.await()
+        val topIds = ForYou.artists(topItems.map { heard(it) }).take(16).map { it.id }
+        val topArtists = if (topIds.isEmpty()) emptyList() else safe {
+            val byId = api.items(query().ids(topIds).images().build()).items.associateBy { it.id }
+            topIds.mapNotNull { byId[it] }
+        }
         val all = listOf(recentItems, added.await(), favSongs.await(), favAlbums.await(), playlists.await(), most.await(), rediscover.await())
         val error = firstError
         if (all.all { it.isEmpty() } && error != null) throw error
@@ -175,8 +205,17 @@ class LibraryRepository(
             genres = emptyList(),
             forgotten = forgotten.await(),
             undiscovered = undiscovered.await(),
+            top = topItems,
+            topArtists = topArtists,
+            seed = kotlin.random.Random.nextLong(),
         )
     }
+
+    private fun heard(dto: BaseItemDto) = ForYou.Heard(
+        dto.toSong(),
+        dto.genres.orEmpty(),
+        dto.userData?.lastPlayedDate?.let { runCatching { java.time.OffsetDateTime.parse(it).toInstant().toEpochMilli() }.getOrNull() },
+    )
 
     @Volatile private var firstError: Exception? = null
 
@@ -224,7 +263,7 @@ class LibraryRepository(
             }
             if (favoriteSongModels.isNotEmpty() || favoriteAlbumModels.isNotEmpty()) {
                 val art = (favoriteAlbumModels.mapNotNull { it.artwork } + favoriteSongModels.mapNotNull { it.artwork }).distinct().take(4)
-                add(SmartMix("favorites", "Tus favoritas al azar", "Tus canciones con corazón, mezcladas", MixSource.Favorites, art))
+                add(SmartMix("favorites", "Tus favoritas al azar", "Tus canciones favoritas", MixSource.Favorites, art))
             }
         }
 
@@ -238,24 +277,57 @@ class LibraryRepository(
             .entries.shuffled().firstOrNull()
             ?.let { (start, albums) -> DecadePick(start, albums) }
         val decadeMix = decade?.let {
-            SmartMix("decade_${it.startYear}", "Viaje a ${it.label.lowercase()}", "Canciones al azar de ${it.startYear} a ${it.startYear + 9}", MixSource.Decade(it.startYear), it.albums.mapNotNull { a -> a.artwork }.take(4))
+            SmartMix("decade_${it.startYear}", "Viaje a ${it.label.lowercase()}", "Canciones de ${it.startYear} a ${it.startYear + 9}", MixSource.Decade(it.startYear), it.albums.mapNotNull { a -> a.artwork }.take(4))
         }
+
+        // 22-dic, Inicio «tipo app de streaming» (ForYou): worked out from what has really been heard.
+        val rnd = kotlin.random.Random(seed)
+        val heardTop = top.map { heard(it) }
+        val ranked = ForYou.artists(heardTop)
+        val photo = topArtists.associateBy { it.id }
+        val coversOf = heardTop.groupBy { h -> h.song.artists.firstOrNull()?.id }
+        val styleMixes = ForYou.styleGroups(ranked, rnd).map { group ->
+            val (title, sub) = ForYou.groupTitle(group)
+            val art = group.flatMap { r -> coversOf[r.id].orEmpty().mapNotNull { it.song.artwork } }.distinctBy { it.itemId }
+            SmartMix("style_" + group.first().id, title, sub, MixSource.Style(group.map { it.id }), art.take(4))
+        }
+        val essentials = ranked.take(12).mapNotNull { r -> photo[r.id]?.toArtist() }.shuffled(rnd).take(8)
+            .sortedBy { a -> ranked.indexOfFirst { it.id == a.id } }
+        val radios = buildList {
+            ranked.take(15).shuffled(rnd).take(3).forEach { r ->
+                add(RadioPick(r.id, "Radio de ${r.name}", "Artistas similares", photo[r.id]?.toArtist()?.artwork ?: coversOf[r.id]?.firstOrNull()?.song?.artwork, fromArtist = true))
+            }
+            (favoriteSongModels + mostPlayedSongs).distinctBy { it.id }.shuffled(rnd).take(3).forEach { s ->
+                add(RadioPick(s.id, "Radio de «${s.title}»", "Canciones similares", s.artwork, fromArtist = false))
+            }
+        }.shuffled(rnd)
+        val discoverSongs = ForYou.discover(undiscovered.map { heard(it) }, ranked, rnd)
+        val discover = discoverSongs.takeIf { it.size >= 10 }?.let { songs ->
+            SmartMix("discover", "Descubre en tu biblioteca", "${songs.size} canciones sin escuchar, según tu estilo", MixSource.Songs(songs.map { it.id }), songs.mapNotNull { it.artwork }.distinctBy { it.itemId }.take(4))
+        }
+        // «Mezcla del día» was songs at random with no reason: the style mixes take its place.
+        val mixesShown = if (styleMixes.isEmpty()) smart else styleMixes + smart.filter { it.source != MixSource.Daily }
 
         return HomeFeed(
             quickAccess = quick,
-            smartMixes = smart + listOfNotNull(decadeMix),
+            smartMixes = mixesShown + listOfNotNull(decadeMix),
             forgotten = forgottenAlbums,
             undiscovered = undiscoveredAlbums,
             decade = decade,
             recentSongs = recentSongs.take(20),
             recentAlbums = recentAlbums,
             recentArtists = artists,
-            recentlyAdded = added.map { it.toAlbum() },
+            recentlyAdded = added.take(20).map { it.toAlbum() },
             favoriteSongs = favoriteSongModels,
             favoriteAlbums = favoriteAlbumModels,
             playlists = playlistModels,
             mostPlayed = mostPlayedSongs,
             rediscover = randomAlbums.take(16),
+            newForYou = ForYou.newForYou(added.map { it.toAlbum() }, ranked),
+            essentials = essentials,
+            radios = radios,
+            forgottenFavorites = ForYou.forgotten(heardTop, System.currentTimeMillis(), rnd),
+            discover = discover,
         )
     }
 
@@ -293,6 +365,25 @@ class LibraryRepository(
             (if (mood == null) picked else picked.filter { mood.fits(it.genres.orEmpty()) })
                 .take(MIX_SIZE).map { it.toSong() }
         }
+        is MixSource.Style -> {
+            // Half theirs, half music like theirs (Jellyfin's Instant Mix of the first of them).
+            val theirs = api.items(songQuery().artistIds(*source.artistIds.toTypedArray()).sort(ItemQuery.RANDOM).limit(MIX_SIZE).build()).items.map { it.toSong() }
+            val like = runCatching { instantMix(source.artistIds.first()) }.getOrDefault(emptyList())
+                .filter { s -> s.artists.none { it.id in source.artistIds } }.shuffled()
+            val half = MIX_SIZE / 2
+            val a = theirs.take(maxOf(half, MIX_SIZE - like.size)); val b = like.take(MIX_SIZE - a.size)
+            buildList { for (i in 0 until maxOf(a.size, b.size)) { a.getOrNull(i)?.let(::add); b.getOrNull(i)?.let(::add) } }.distinctBy { it.id }
+        }
+        is MixSource.Essentials -> {
+            val all = api.items(songQuery().artistIds(source.artistId).sort(ItemQuery.PLAY_COUNT, ItemQuery.NAME, descending = true).limit(200).build()).items.map { it.toSong() }
+            val (heard, never) = all.partition { it.playCount > 0 }
+            (heard.take(30) + never.shuffled()).distinctBy { it.title.lowercase() }.take(40)
+        }
+        is MixSource.Radio -> {
+            val start = if (source.fromArtist) emptyList() else runCatching { songsByIds(listOf(source.itemId)) }.getOrDefault(emptyList())
+            (start + instantMix(source.itemId)).distinctBy { it.id }
+        }
+        is MixSource.Songs -> songsByIds(source.ids)
         is MixSource.Decade -> api.items(
             songQuery().years(*(source.startYear until source.startYear + 10).toList().toIntArray()).sort(ItemQuery.RANDOM).limit(MIX_SIZE).build()
         ).items.map { it.toSong() }
