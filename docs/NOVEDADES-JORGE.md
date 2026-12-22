@@ -7,6 +7,11 @@ versión y lo que cambia, sin detalles técnicos.
 
 ## Versiones nuevas
 
+### 3.10.3 — «Como Spotify», más suave (22-dic)
+- Lo que me dijiste con la captura de la tablet: había **demasiada diferencia** entre la línea que suena y
+  el resto. Ahora la que suena es solo **un poco más grande** y las demás van en un **tono más suave** del
+  color de la canción. Galaxy y Material.
+
 ### 3.10.2 — La letra «Como Spotify», sin retraso ni empujones (22-dic)
 - Lo de tu vídeo de Go Easy: la letra **sube a la línea nueva en cuanto empieza** (iba casi un segundo y
   medio tarde), la línea que suena **crece sin empujar** a las de debajo, y las demás van **en el color de
