@@ -173,9 +173,15 @@ internal fun CiderTabs(
         if (pressed >= 0) squish.animateTo(0.92f, MaterialMotion.springSquishIn()) else squish.animateTo(1f, MaterialMotion.springSquishOut())
     }
     val indicator = scheme.chosen
+    // PROPUESTA (22-dic, rediseño de la barra): 1 y 2, la píldora tras el icono con nombres; 3, un punto.
+    val trial = if (vertical) 0 else BarTrial.style
     Layout(
         contents = listOf<@Composable () -> Unit>(
-            { Box(Modifier.fillMaxSize().graphicsLayer { scaleX = squish.value; scaleY = squish.value; alpha = shown.value }.clip(CircleShape).background(indicator)) },
+            {
+                if (trial != 3) Box(Modifier.fillMaxSize().graphicsLayer { scaleX = squish.value; scaleY = squish.value; alpha = shown.value }
+                    .clip(if (trial == 0) CircleShape else androidx.compose.foundation.shape.RoundedCornerShape(50)).background(indicator))
+                else Box(Modifier.fillMaxSize())
+            },
             {
                 tabs.forEachIndexed { i, item ->
                     val sel = i == (if (here >= 0) here else lastHere[0])
@@ -189,12 +195,14 @@ internal fun CiderTabs(
                             .semantics { contentDescription = item.label },
                         contentAlignment = Alignment.Center,
                     ) {
+                        if (trial == 0) {
                         if (item.isProfile) com.rubengb.kalena.ui.profile.UserAvatar(size = 32.dp, decorative = true)
                         else {
                             val sym = materialSymbolOf(item)
                             if (sym != null) com.rubengb.kalena.ui.material.MSym(sym, size = 26.dp, fill = sel, weight = if (sel) 500 else 400, tint = tint)
                             else Icon(if (sel) item.selectedIcon else item.icon, contentDescription = null, tint = tint, modifier = Modifier.size(26.dp))
                         }
+                        } else TrialTab(item, sel, trial, tint)
                     }
                 }
             },
@@ -208,10 +216,13 @@ internal fun CiderTabs(
         val placeables = tabM.map {
             if (vertical) it.measure(Constraints.fixed(c.maxWidth, cell.roundToInt())) else it.measure(Constraints.fixed(cell.roundToInt(), c.maxHeight))
         }
-        val indP = indM.first().measure(Constraints.fixed(ind, ind))
+        val indW = if (trial == 1 || trial == 2) 56.dp.roundToPx() else ind
+        val indH = if (trial == 1 || trial == 2) 30.dp.roundToPx() else ind
+        val indY = if (trial == 1 || trial == 2) (cross - indH) / 2 - 9.dp.roundToPx() else (cross - ind) / 2
+        val indP = indM.first().measure(Constraints.fixed(indW, indH))
         layout(c.maxWidth, c.maxHeight) {
-            val pos = at.value * cell + (cell - ind) / 2f
-            if (vertical) indP.place((cross - ind) / 2, pos.roundToInt()) else indP.place(pos.roundToInt(), (cross - ind) / 2)
+            val pos = at.value * cell + (cell - indW) / 2f
+            if (vertical) indP.place((cross - ind) / 2, pos.roundToInt()) else indP.place(pos.roundToInt(), indY)
             placeables.forEachIndexed { i, p -> if (vertical) p.place(0, (i * cell).roundToInt()) else p.place((i * cell).roundToInt(), 0) }
         }
     }
@@ -542,6 +553,34 @@ internal fun CiderRailMini(
                 alpha = (a * 1.6f).coerceIn(0f, 1f)
                 translationY = (1f - a) * px(20f)
             }
+        }
+    }
+}
+
+/** PROPUESTA (22-dic, Rubén: «me gustaría darle un rediseño a la barra de abajo»). Solo capturas de esta rama. */
+object BarTrial { @Volatile var style = 0 }
+
+@Composable
+private fun TrialTab(item: TopLevel, sel: Boolean, trial: Int, tint: androidx.compose.ui.graphics.Color) {
+    val scheme = MaterialTheme.colorScheme
+    androidx.compose.foundation.layout.Column(horizontalAlignment = Alignment.CenterHorizontally) {
+        val size = if (trial == 3) 28.dp else 24.dp
+        val color = if (trial == 3) (if (sel) scheme.primary else scheme.onSurfaceVariant) else tint
+        Box(Modifier.size(width = 56.dp, height = 30.dp), contentAlignment = Alignment.Center) {
+            if (item.isProfile) com.rubengb.kalena.ui.profile.UserAvatar(size = if (trial == 3) 30.dp else 26.dp, decorative = true)
+            else {
+                val sym = materialSymbolOf(item)
+                if (sym != null) com.rubengb.kalena.ui.material.MSym(sym, size = size, fill = sel, weight = if (sel) 600 else if (trial == 3) 300 else 400, tint = color)
+                else Icon(if (sel) item.selectedIcon else item.icon, contentDescription = null, tint = color, modifier = Modifier.size(size))
+            }
+        }
+        when (trial) {
+            3 -> Box(Modifier.padding(top = 4.dp).size(5.dp).clip(CircleShape).background(if (sel) scheme.primary else androidx.compose.ui.graphics.Color.Transparent))
+            else -> if (trial == 1 || sel) androidx.compose.material3.Text(
+                if (item.isProfile) "Perfil" else item.label,
+                style = MaterialTheme.typography.labelSmall.copy(fontWeight = androidx.compose.ui.text.font.FontWeight(if (sel) 760 else 560)),
+                color = if (sel) scheme.onSurface else scheme.onSurfaceVariant, maxLines = 1, modifier = Modifier.padding(top = 2.dp),
+            ) else Box(Modifier.height(16.dp))
         }
     }
 }
