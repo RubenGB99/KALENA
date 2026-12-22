@@ -90,11 +90,15 @@ internal fun Entrance(order: Int, content: @Composable () -> Unit) {
 
 /** «Géneros», «Décadas» and «Atajos», before writing. */
 @Composable
-fun SearchExplore(columns: Int, genres: List<ExploreItem>, decades: List<ExploreItem>, shortcuts: List<SearchCategory>, onExplore: (ExploreItem) -> Unit, onShortcut: (SearchCategory) -> Unit) {
+fun SearchExplore(
+    columns: Int, genres: List<ExploreItem>, decades: List<ExploreItem>, shortcuts: List<SearchCategory>, onExplore: (ExploreItem) -> Unit, onShortcut: (SearchCategory) -> Unit,
+    // Galaxy (Jorge, 18-nov: «la única diferencia entre Galaxy y Material sea el aspecto»): its own headings and 20 dp margins.
+    gutter: Dp = 16.dp, head: @Composable (String) -> Unit = { ExploreHead(it) },
+) {
     Column {
         if (genres.isNotEmpty()) {
-            Entrance(0) { ExploreHead("Géneros") }
-            Column(Modifier.padding(horizontal = 16.dp).fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Entrance(0) { head("Géneros") }
+            Column(Modifier.padding(horizontal = gutter).fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 genres.chunked(columns).forEachIndexed { r, row ->
                     Entrance(r + 1) {
                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -106,17 +110,28 @@ fun SearchExplore(columns: Int, genres: List<ExploreItem>, decades: List<Explore
             }
         }
         if (decades.isNotEmpty()) {
-            Entrance(3) { ExploreHead("Décadas") }
-            Entrance(4) {
-                LazyRow(contentPadding = PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    items(decades, key = { it.key }) { d -> DecadeCard(d, if (columns > 2) 200.dp else 148.dp) { onExplore(d) } }
+            Entrance(3) { head("Décadas") }
+            // Phone: a row that scrolls to the screen's edge. Tablet: the column's grid, as the genres
+            // (a row there was cut at the column's edge, mid-card).
+            if (columns > 2) Column(Modifier.padding(horizontal = gutter).fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                decades.chunked(columns).forEachIndexed { r, row ->
+                    Entrance(4 + r) {
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                            row.forEach { d -> DecadeCard(d, Modifier.weight(1f).aspectRatio(1f)) { onExplore(d) } }
+                            repeat(columns - row.size) { Box(Modifier.weight(1f)) }
+                        }
+                    }
+                }
+            } else Entrance(4) {
+                LazyRow(contentPadding = PaddingValues(horizontal = gutter), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    items(decades, key = { it.key }) { d -> DecadeCard(d, Modifier.size(148.dp)) { onExplore(d) } }
                 }
             }
         }
         if (shortcuts.isNotEmpty()) {
-            Entrance(5) { ExploreHead("Atajos") }
+            Entrance(5) { head("Atajos") }
             Entrance(6) {
-                LazyRow(contentPadding = PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                LazyRow(contentPadding = PaddingValues(horizontal = gutter), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     items(shortcuts, key = { it.id }) { c ->
                         Column(
                             Modifier.width(if (columns > 2) 168.dp else 132.dp).clip(RoundedCornerShape(12.dp)).clickable(role = Role.Button) { onShortcut(c) }
@@ -149,9 +164,9 @@ private fun GenreCard(g: ExploreItem, modifier: Modifier, onClick: () -> Unit) {
 
 /** A decade: four of its covers, darkened, and the decade written big on them. */
 @Composable
-private fun DecadeCard(d: ExploreItem, side: Dp, onClick: () -> Unit) {
+private fun DecadeCard(d: ExploreItem, modifier: Modifier, onClick: () -> Unit) {
     Box(
-        Modifier.size(side).clip(RoundedCornerShape(14.dp)).clickable(role = Role.Button, onClick = onClick)
+        modifier.clip(RoundedCornerShape(14.dp)).clickable(role = Role.Button, onClick = onClick)
             .semantics(mergeDescendants = true) { contentDescription = "Década ${d.title}" },
     ) {
         ExploreMosaic(d, Modifier.fillMaxSize(), RoundedCornerShape(14.dp))
@@ -176,6 +191,30 @@ internal fun ExploreMosaic(d: ExploreItem, modifier: Modifier, shape: androidx.c
 
 /** A suggestion while writing: what it is, its picture, and what it opens. */
 data class Suggestion(val kind: String, val title: String, val detail: String?, val art: ArtworkRef?, val open: () -> Unit)
+
+/**
+ * The suggestions of [results] (both styles): two artists, two albums, four songs and a playlist, the
+ * names that begin with what was written first. [keep] puts what is opened in «Recientes».
+ */
+fun suggestionsOf(
+    results: com.rubengb.kalena.data.repository.SearchResults,
+    keep: (com.rubengb.kalena.data.search.RecentSearches.Item) -> Unit,
+    navigator: com.rubengb.kalena.ui.navigation.Navigator,
+    play: (List<com.rubengb.kalena.domain.model.Song>, Int) -> Unit,
+): List<Suggestion> {
+    val q = results.query.trim().lowercase()
+    val list = buildList {
+        results.artists.take(2).forEach { a -> add(Suggestion("Artista", a.name, null, a.artwork) {
+            keep(com.rubengb.kalena.data.search.RecentSearches.Item("artist", a.id, a.name, a.artwork?.itemId, a.artwork?.tag, a.artwork?.type ?: "Primary")); navigator.openArtist(a.id) }) }
+        results.albums.take(2).forEach { a -> add(Suggestion("Álbum", a.title, a.artistLine.ifBlank { null }, a.artwork) {
+            keep(com.rubengb.kalena.data.search.RecentSearches.Item("album", a.id, a.title, a.artwork?.itemId, a.artwork?.tag)); navigator.openAlbum(a.id) }) }
+        results.songs.take(4).forEachIndexed { i, s -> add(Suggestion("Canción", s.title, s.artistLine, s.artwork) {
+            keep(com.rubengb.kalena.data.search.RecentSearches.Item("song", s.id, s.title, s.artwork?.itemId, s.artwork?.tag, albumId = s.albumId)); play(results.songs, i) }) }
+        results.playlists.take(1).forEach { p -> add(Suggestion("Playlist", p.name, null, p.artwork) {
+            keep(com.rubengb.kalena.data.search.RecentSearches.Item("playlist", p.id, p.name, p.artwork?.itemId, p.artwork?.tag)); navigator.openPlaylist(p.id) }) }
+    }
+    return list.sortedBy { if (it.title.lowercase().startsWith(q)) 0 else 1 }
+}
 
 /**
  * Suggestions while writing (as Spotify's): the artists, albums and songs whose name has what was

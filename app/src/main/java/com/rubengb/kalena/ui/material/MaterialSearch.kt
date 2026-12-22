@@ -259,20 +259,9 @@ fun MaterialSearchScreen(contentPadding: PaddingValues) {
         if (results != null && k.kind.startsWith("suggest:")) {
             LazyColumn(Modifier.fillMaxSize(), contentPadding = listPadding) {
                 item(key = "suggest") {
-                    val q = results.query
-                    val list = buildList {
-                        results.artists.take(2).forEach { a -> add(Suggestion("Artista", a.name, null, a.artwork) {
-                            remember(RecentSearches.Item("artist", a.id, a.name, a.artwork?.itemId, a.artwork?.tag, a.artwork?.type ?: "Primary")); navigator.openArtist(a.id) }) }
-                        results.albums.take(2).forEach { a -> add(Suggestion("Álbum", a.title, a.artistLine.ifBlank { null }, a.artwork) {
-                            remember(RecentSearches.Item("album", a.id, a.title, a.artwork?.itemId, a.artwork?.tag)); navigator.openAlbum(a.id) }) }
-                        results.songs.take(4).forEachIndexed { i, s -> add(Suggestion("Canción", s.title, s.artistLine, s.artwork) {
-                            remember(RecentSearches.Item("song", s.id, s.title, s.artwork?.itemId, s.artwork?.tag, albumId = s.albumId))
-                            container.player.play(results.songs, i, PlaybackContext(ContextType.SEARCH, title = "Búsqueda: $q"), keepShuffle = true) }) }
-                        results.playlists.take(1).forEach { p -> add(Suggestion("Playlist", p.name, null, p.artwork) {
-                            remember(RecentSearches.Item("playlist", p.id, p.name, p.artwork?.itemId, p.artwork?.tag)); navigator.openPlaylist(p.id) }) }
+                    val sorted = suggestionsOf(results, remember, navigator) { songs, i ->
+                        container.player.play(songs, i, PlaybackContext(ContextType.SEARCH, title = "Búsqueda: ${results.query}"), keepShuffle = true)
                     }
-                    // The written part first: names that begin with it, then those that have it.
-                    val sorted = list.sortedBy { if (it.title.lowercase().startsWith(q.trim().lowercase())) 0 else 1 }
                     SearchSuggestions(state.query, sorted, onComplete = { vm.onQuery(it) })
                 }
                 item(key = "all") {

@@ -20,7 +20,7 @@ import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.ui.unit.dp
 
-/** PROPUESTA (22-dic): Buscar con géneros, décadas, sugerencias y la página de un género, en tres looks. */
+/** Buscar (22-dic): géneros, décadas, sugerencias y la página de un género, en Material y en Galaxy. */
 open class SearchExploreShots : MaterialShots() {
     private fun data() {
         fakeServerCovers()
@@ -87,7 +87,7 @@ open class SearchExploreShots : MaterialShots() {
         shot("buscar_sugerencias")
     }
 
-    @Test fun genrePage() {
+    private fun page(galaxy: Boolean, name: String) {
         assumeTrue(System.getProperty("shots") != null)
         data()
         val g = SearchExploreData.genres!!.first()
@@ -97,16 +97,33 @@ open class SearchExploreShots : MaterialShots() {
             .mapIndexed { i, (t, a) -> com.rubengb.kalena.domain.model.Album("ga$i", t, listOf(ArtistRef("a$i", a)), 2024, 10, null, art("ga$i", (i * 80f + 20f) % 360), false, null) }
         val artists = listOf("Camila Cabello", "Dua Lipa", "Tate McRae", "Shawn Mendes", "Aitana")
             .mapIndexed { i, n -> com.rubengb.kalena.domain.model.Artist("ar$i", n, art("ar$i", (i * 50f) % 360), null, null, false) }
-        setMaterial(0xFF3D7F7E.toInt()) {
+        val content: @androidx.compose.runtime.Composable () -> Unit = {
             val nav = rememberNavController()
             val navigator = remember(nav) { AppNavigator(nav) {} }
             CompositionLocalProvider(LocalNavigator provides navigator) {
                 AsTab { ExplorePageContent(g, com.rubengb.kalena.data.repository.ExplorePage(songs, albums, artists, g.count), androidx.compose.foundation.layout.PaddingValues()) }
             }
         }
+        if (galaxy) setGalaxy(content) else setMaterial(0xFF3D7F7E.toInt(), content)
         repeat(20) { compose.mainClock.advanceTimeBy(100) }
         compose.waitForIdle()
-        shot("buscar_genero")
+        shot(name)
+    }
+
+    @Test fun genrePage() = page(false, "buscar_genero")
+    @Test fun galaxyGenrePage() = page(true, "galaxy_buscar_genero")
+
+    @Test fun galaxyIdle() {
+        assumeTrue(System.getProperty("shots") != null)
+        data()
+        compose.mainClock.autoAdvance = false
+        setGalaxy {
+            val nav = rememberNavController()
+            val navigator = remember(nav) { AppNavigator(nav) {} }
+            CompositionLocalProvider(LocalNavigator provides navigator) { com.rubengb.kalena.ui.search.SearchScreen(androidx.compose.foundation.layout.PaddingValues()) }
+        }
+        repeat(30) { compose.mainClock.advanceTimeBy(100) }
+        shot("galaxy_buscar")
     }
 }
 
