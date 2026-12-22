@@ -330,6 +330,12 @@ ver la lista de comprobación manual más abajo.
   `vibrant` de la portada) al 92 %, sin `wordSync`, sin el 1,02, la activa a `SPOTIFY_LINE_AT` 0,38.
 - Material (`LyricsLines`): 26 sp (activa ×1,2), relleno 5 dp, no activas `lerp(blanco, primary, 0,32)`,
   sin karaoke por palabras, la activa al 38 % de la altura.
+- Revisión visual de Jorge (22-dic, vídeos 24908 móvil Galaxy y 24911 tablet; fotograma a fotograma a 60 fps,
+  sin fotogramas sueltos): `ArtistScreen` (Galaxy) no enseña las `topSongs` mientras llegan las suyas
+  (`artistSongsNewestFirst`): antes la lista cambiaba a los ~100 ms; `PinnedRow` 72 dp, nombre en 2 líneas
+  centradas (`minLines` 2). Apuntado sin cambiar: al cerrar el panel de la tablet la carátula vuela al
+  minirreproductor y el panel se encoge aparte; «Starting From Zero» trae la carátula de «Flower In A
+  Hurricane» (dato de Jellyfin).
 
 ## 3.9.5 — Galaxy con lo de Material (3.6.95–3.8.5), el coche y el aspecto de la letra (21/22-dic)
 - Jorge, 21-dic: lo de Rubén que no es aspecto, a Galaxy (norma del 18-nov), y de aspecto lo que eligió.

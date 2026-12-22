@@ -11,6 +11,9 @@ versión y lo que cambia, sin detalles técnicos.
 - Comparada con tu vídeo de Spotify al lado: la línea que suena ahora es **más grande** que las demás,
   las líneas van **más juntas** y en un **tono claro del color de la portada**, la línea se ilumina **entera
   de golpe** (no palabra a palabra) y se queda **hacia el centro**. El fondo sigue igual. Galaxy y Material.
+- Arreglos de tu revisión en vídeo (móvil y tablet): la página de un artista ya no **cambia sus canciones**
+  un instante después de abrirla (Galaxy), y el nombre de lo **fijado** en Biblioteca va en dos líneas en vez
+  de «Grand Theft…».
 
 ### 3.9.5 — Galaxy con lo nuevo de Material, el coche y el aspecto de la letra (21/22-dic)
 - **Galaxy (lo que pediste, con su aspecto):**
