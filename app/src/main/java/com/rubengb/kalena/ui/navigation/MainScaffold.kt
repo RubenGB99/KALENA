@@ -630,6 +630,23 @@ fun MainScaffold(
                             .consumeWindowInsets(PaddingValues(top = statusTop * sideK(), bottom = navInsets.calculateBottomPadding() * sideK()))
                             .clip(androidx.compose.foundation.shape.RoundedCornerShape(28.dp * sideK()))
                             .clipToBounds()
+                            // PROPUESTA (22-dic, Rubén: «que no se vea un corte brusco» junto al reproductor):
+                            // the page's last stretch fades into the dark.
+                            .then(
+                                if (PanelEdgeTrial.style == 1) Modifier
+                                    .graphicsLayer { compositingStrategy = androidx.compose.ui.graphics.CompositingStrategy.Offscreen }
+                                    .drawWithContent {
+                                        drawContent()
+                                        val w = PanelEdgeTrial.fade.toPx() * sideK()
+                                        if (w > 0f) drawRect(
+                                            androidx.compose.ui.graphics.Brush.horizontalGradient(
+                                                0f to Color.Black, 1f to Color.Transparent, startX = size.width - w, endX = size.width,
+                                            ),
+                                            blendMode = androidx.compose.ui.graphics.BlendMode.DstIn,
+                                        )
+                                    }
+                                else Modifier,
+                            )
                             .nestedScroll(fold.connection)
                             .hazeSource(hazeState),
                     ) {
@@ -2039,3 +2056,9 @@ internal fun Modifier.blurLayer(radiusPx: androidx.compose.ui.unit.Density.() ->
 
 private const val DISSOLVE_MS = 300
 private val DISSOLVE_BLUR = 18.dp
+
+/** PROPUESTA (22-dic): cómo acaba la página junto al reproductor en tablet (Material). 0: como ahora; 1: se funde. */
+object PanelEdgeTrial {
+    @Volatile var style = 0
+    var fade = 56.dp
+}
