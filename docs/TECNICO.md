@@ -353,6 +353,10 @@ cada canción».
   al entrar en Buscar si se sabe más (`version`), nunca delante del usuario. Nombres: los del archivo pasan por
   los de Apple España y se igualan mayúsculas; los recopilatorios («Varios artistas») no toman género de artista;
   emparejado por nombre en el mismo disco y sin «feat.».
+## 3.11.2 — «Como Spotify» más suave (22-dic)
+- Jorge (captura de tablet, Go Easy): «le veo mucha diferencia la línea que suena del resto». `SPOTIFY_ACTIVE_GROW`
+  1,2 → 1,08 (Galaxy y Material). Las que no suenan, «en un gris apagado» (Jorge): blanco al 45 %
+  (`SPOTIFY_REST_ALPHA`), sin el color de la canción (se quita `spotifyInk`).
 
 ## 3.11.1 — La música se para al cerrar Kalena (22-dic)
 Rubén, 22-dic: «al cerrar Kalena que deje de sonar la música, me molesta que siga sonando si he cerrado la
