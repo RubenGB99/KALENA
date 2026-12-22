@@ -316,6 +316,8 @@ class CardTransform {
             d.hasRoute(AlbumRoute::class) -> entry.toRoute<AlbumRoute>().id
             d.hasRoute(ArtistRoute::class) -> entry.toRoute<ArtistRoute>().id
             d.hasRoute(PlaylistRoute::class) -> entry.toRoute<PlaylistRoute>().id
+            // Buscar's genres and decades (22-dic): their card's picture carries the same key.
+            d.hasRoute(ExploreRoute::class) -> entry.toRoute<ExploreRoute>().let { "explore:${it.kind}:${it.id}" }
             else -> null
         }
     }
@@ -400,7 +402,7 @@ class CardTransform {
     internal fun kindOf(entry: NavBackStackEntry): PageKind? {
         val d = entry.destination
         return when {
-            d.hasRoute(AlbumRoute::class) || d.hasRoute(PlaylistRoute::class) -> PageKind.COLLECTION
+            d.hasRoute(AlbumRoute::class) || d.hasRoute(PlaylistRoute::class) || d.hasRoute(ExploreRoute::class) -> PageKind.COLLECTION
             d.hasRoute(ArtistRoute::class) -> PageKind.ARTIST
             else -> null
         }

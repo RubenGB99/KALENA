@@ -7,6 +7,11 @@ versión y lo que cambia, sin detalles técnicos.
 
 ## Versiones nuevas
 
+### 3.11.0 — Buscar nuevo (22-dic)
+- Antes de escribir, Buscar enseña tus géneros y tus décadas (sacados de tu biblioteca). Al tocar uno se abre su página, que sale de la propia tarjeta: lo más escuchado, sus álbumes y artistas, y botones Reproducir y Aleatorio.
+- Mientras escribes salen sugerencias (artistas, álbumes, canciones y playlists). La flecha ↖ completa la búsqueda; «Ver todos los resultados» enseña todo.
+- **En Galaxy también**, con su aspecto (cabeceras, márgenes, colores y letra de Galaxy). Tu «Explorar» se queda igual. Jorge: mira las capturas y dime si te gusta cómo queda en Galaxy.
+
 ### 3.10.5 — Ajustes más claros (22-dic)
 - Las explicaciones de Ajustes son más cortas; las que solo repetían el nombre de la opción se han quitado.
 - Se quita «Controles con el color de la portada», que ya no hacía nada.
