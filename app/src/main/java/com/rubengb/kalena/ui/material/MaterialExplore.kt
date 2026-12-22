@@ -1,0 +1,192 @@
+package com.rubengb.kalena.ui.material
+
+import androidx.compose.animation.Crossfade
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Person
+import androidx.compose.material.icons.rounded.SearchOff
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.produceState
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.rubengb.kalena.core.Outcome
+import com.rubengb.kalena.core.outcome
+import com.rubengb.kalena.data.repository.ExploreItem
+import com.rubengb.kalena.data.repository.ExplorePage
+import com.rubengb.kalena.data.repository.MixSource
+import com.rubengb.kalena.domain.model.ContextType
+import com.rubengb.kalena.domain.model.PlaybackContext
+import com.rubengb.kalena.ui.components.ArtSize
+import com.rubengb.kalena.ui.components.Artwork
+import com.rubengb.kalena.ui.navigation.LayoutClass
+import com.rubengb.kalena.ui.navigation.LocalAppContainer
+import com.rubengb.kalena.ui.navigation.LocalLayoutClass
+import com.rubengb.kalena.ui.navigation.LocalMessenger
+import com.rubengb.kalena.ui.navigation.LocalNavigator
+import kotlinx.coroutines.launch
+
+/**
+ * A genre's or decade's page (Buscar, Rubén 22-dic): its four covers, its name, «Reproducir mezcla»
+ * and «Aleatorio», then what is heard most in it, its albums and its artists. It opens out of its
+ * card (CardTransform) and its sections come in one after another once read («que no sea muy tosco
+ * al entrar o salir»); the tablet keeps one centred column, as Buscar.
+ */
+@Composable
+fun ExploreScreen(kind: String, id: String, title: String, contentPadding: PaddingValues) {
+    val container = LocalAppContainer.current
+    val known = (if (kind == "genre") SearchExploreData.genres else SearchExploreData.decades)?.firstOrNull { it.id == id }
+    val item = known ?: ExploreItem(kind, id, title, emptyList())
+    val page by produceState<ExplorePage?>(null, kind, id) {
+        value = runCatching { container.library.explorePage(kind, id) }.getOrNull() ?: ExplorePage(emptyList(), emptyList(), emptyList(), 0)
+    }
+    ExplorePageContent(item, page, contentPadding)
+}
+
+/** The page itself (also what the captures draw, with a page given). */
+@Composable
+fun ExplorePageContent(item: ExploreItem, page: ExplorePage?, contentPadding: PaddingValues) {
+    val container = LocalAppContainer.current
+    val navigator = LocalNavigator.current
+    val messenger = LocalMessenger.current
+    val scope = rememberCoroutineScope()
+    val player by container.player.state.collectAsStateWithLifecycle()
+    val tablet = LocalLayoutClass.current != LayoutClass.COMPACT
+    val scheme = MaterialTheme.colorScheme
+    val source = if (item.kind == "genre") MixSource.Genre(item.id) else MixSource.Decade(item.id.toIntOrNull() ?: 2020)
+    val play: (Boolean) -> Unit = { shuffle ->
+        scope.launch {
+            when (val r = outcome { container.library.mixSongs(source) }) {
+                is Outcome.Success -> if (r.value.isEmpty()) messenger.show("No hay canciones de «${item.title}»")
+                else container.player.play(r.value, 0, PlaybackContext(ContextType.MIX, null, item.title), shuffle = shuffle)
+                is Outcome.Failure -> messenger.show(r.error.message)
+            }
+        }
+    }
+    BoxWithConstraints(Modifier.fillMaxSize()) {
+        val side = if (tablet) ((maxWidth - 752.dp) / 2).coerceAtLeast(0.dp) else 0.dp
+        LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(start = side, end = side, bottom = contentPadding.calculateBottomPadding() + 24.dp)) {
+            item(key = "hero") {
+                Column(Modifier.fillMaxWidth().statusBarsPadding().padding(top = 56.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                    // As an album's cover: a square, the four covers two by two (the card's picture lands on the first).
+                    ExploreMosaic(item, Modifier.size(if (tablet) 280.dp else 240.dp), RoundedCornerShape(20.dp))
+                    Text(
+                        if (item.kind == "decade") "DÉCADA" else "GÉNERO",
+                        style = MaterialTheme.typography.labelMedium.copy(letterSpacing = 1.sp, fontWeight = FontWeight(700)), color = scheme.onSurfaceVariant,
+                        modifier = Modifier.padding(top = 20.dp),
+                    )
+                    Text(item.title, style = MaterialTheme.typography.displaySmall.copy(fontWeight = FontWeight(800)), color = scheme.onSurface, textAlign = TextAlign.Center,
+                        maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(horizontal = 24.dp))
+                    val count = page?.count?.takeIf { it > 0 } ?: item.count
+                    if (count > 0) Text(if (count == 1) "1 canción" else "$count canciones", style = MaterialTheme.typography.bodyMedium, color = scheme.onSurfaceVariant)
+                    Row(Modifier.padding(top = 16.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        PillButton("play_arrow", "Reproducir", scheme.primary, scheme.onPrimary) { play(false) }
+                        PillButton("shuffle", "Aleatorio", scheme.secondaryContainer, scheme.onSecondaryContainer) { play(true) }
+                    }
+                }
+            }
+            item(key = "body") {
+                // Read: the sections come in one after another; meanwhile, the list's skeleton.
+                Crossfade(page, animationSpec = tween(240), label = "explore") { p ->
+                    if (p == null) com.rubengb.kalena.ui.components.ListSkeleton(Modifier.padding(top = 24.dp))
+                    else Column {
+                        if (p.songs.isNotEmpty()) {
+                            Entrance(0) { ExploreHead("Lo más escuchado") }
+                            p.songs.forEachIndexed { i, s ->
+                                Entrance(1 + i / 3) {
+                                    MaterialSongRow(
+                                        s, s.artistLine, current = player.current?.id == s.id,
+                                        onPlay = { container.player.play(p.songs, i, PlaybackContext(ContextType.MIX, null, item.title), keepShuffle = true) },
+                                        modifier = Modifier.padding(horizontal = 12.dp),
+                                    )
+                                }
+                            }
+                        }
+                        if (p.albums.isNotEmpty()) {
+                            Entrance(5) { ExploreHead("Álbumes") }
+                            Entrance(6) {
+                                LazyRow(contentPadding = PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                                    items(p.albums, key = { "al" + it.id }) { a ->
+                                        MaterialAlbumCard(a.title, a.artistLine.ifBlank { null }, a.artwork,
+                                            com.rubengb.kalena.ui.components.CollectionRef(com.rubengb.kalena.ui.components.CollectionRef.Kind.ALBUM, a.id, a.title, a.artistLine.ifBlank { null }, a.artwork, a.artists.firstOrNull()?.id)) { navigator.openAlbum(a.id) }
+                                    }
+                                }
+                            }
+                        }
+                        if (p.artists.isNotEmpty()) {
+                            Entrance(7) { ExploreHead("Artistas") }
+                            Entrance(8) {
+                                LazyRow(contentPadding = PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                                    items(p.artists, key = { "ar" + it.id }) { a ->
+                                        Column(
+                                            Modifier.width(112.dp).clip(RoundedCornerShape(16.dp)).clickable(role = Role.Button) { navigator.openArtist(a.id) }
+                                                .semantics(mergeDescendants = true) { contentDescription = a.name },
+                                            horizontalAlignment = Alignment.CenterHorizontally,
+                                        ) {
+                                            Artwork(a.artwork, contentDescription = null, modifier = Modifier.size(112.dp), size = ArtSize.MEDIUM, shape = CircleShape, placeholderIcon = Icons.Rounded.Person, monogram = a.name)
+                                            Text(a.name, style = MaterialTheme.typography.titleSmall, color = scheme.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 6.dp))
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                        if (p.songs.isEmpty() && p.albums.isEmpty()) {
+                            com.rubengb.kalena.ui.components.EmptyState("Sin canciones", "No hay música de «${item.title}» en tu biblioteca.", icon = Icons.Rounded.SearchOff)
+                        }
+                    }
+                }
+            }
+        }
+        // Back, as on an album's page (Material 3 Expressive's icon button).
+        androidx.compose.material3.IconButton(
+            onClick = navigator::back, shapes = androidx.compose.material3.IconButtonDefaults.shapes(),
+            modifier = Modifier.statusBarsPadding().padding(4.dp).size(48.dp).semantics { contentDescription = "Atrás" },
+        ) { MSym("arrow_back", tint = scheme.onSurface) }
+    }
+}
+
+@Composable
+private fun PillButton(symbol: String, label: String, bg: androidx.compose.ui.graphics.Color, fg: androidx.compose.ui.graphics.Color, onClick: () -> Unit) {
+    Row(
+        Modifier.height(48.dp).clip(CircleShape).background(bg).clickable(role = Role.Button, onClick = onClick).padding(horizontal = 22.dp),
+        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        MSym(symbol, tint = fg, fill = true)
+        Text(label, style = MaterialTheme.typography.titleSmall, color = fg)
+    }
+}

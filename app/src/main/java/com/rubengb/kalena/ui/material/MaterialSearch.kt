@@ -115,6 +115,13 @@ fun MaterialSearchScreen(contentPadding: PaddingValues) {
             SearchCategories.propose(container.library.allAlbums(), container.library.playlists()).also { if (it.isNotEmpty()) SearchCategories.kept = it }
         }.getOrDefault(emptyList())
     }
+    // The library's genres and decades (22-dic), worked out once while Kalena is open.
+    val genres by androidx.compose.runtime.produceState(SearchExploreData.genres ?: emptyList()) {
+        if (SearchExploreData.genres == null) value = runCatching { container.library.exploreGenres() }.getOrDefault(emptyList()).also { if (it.isNotEmpty()) SearchExploreData.genres = it }
+    }
+    val decades by androidx.compose.runtime.produceState(SearchExploreData.decades ?: emptyList()) {
+        if (SearchExploreData.decades == null) value = runCatching { container.library.exploreDecades() }.getOrDefault(emptyList()).also { if (it.isNotEmpty()) SearchExploreData.decades = it }
+    }
     val identified by container.identifyHistory.items.collectAsStateWithLifecycle()
     val player by container.player.state.collectAsStateWithLifecycle()
     val scope = rememberCoroutineScope()
@@ -179,6 +186,8 @@ fun MaterialSearchScreen(contentPadding: PaddingValues) {
         val kind = when {
             !searching || state.query.trim().length < 2 -> "start"
             now == null -> if (state.error != null) "error" else "loading"
+            // 22-dic (as Spotify): while writing, suggestions; with the keyboard closed («Buscar»), all the results.
+            focused && !now.isEmpty -> "suggest:" + now.query
             else -> "results:" + now.query
         }
         com.rubengb.kalena.ui.components.FocusSwap(MShown(kind, now), Modifier.fillMaxSize()) { k ->
@@ -210,9 +219,20 @@ fun MaterialSearchScreen(contentPadding: PaddingValues) {
                         }
                     }
                 }
-                // PROPUESTA (22-dic): géneros, décadas y atajos; Identificadas al final.
-                if (searchTrial > 0) item(key = "explore") {
-                    SearchExplore(searchTrial, if (tablet) 4 else 2, categories) {}
+                // 22-dic (Rubén, Buscar «tipo app de streaming»): the library's genres and decades, and the shortcuts.
+                if (genres.isNotEmpty() || decades.isNotEmpty() || categories.isNotEmpty()) item(key = "explore") {
+                    SearchExplore(
+                        if (tablet) 4 else 2, genres, decades, categories,
+                        onExplore = { e -> (navigator as? AppNavigator)?.openExplore(e.kind, e.id, e.title) },
+                        onShortcut = { c ->
+                            when {
+                                c.id.startsWith("playlist:") -> navigator.openPlaylist(c.id.removePrefix("playlist:"))
+                                c.id == "favorites" -> (navigator as? AppNavigator)?.openFavorites()
+                                // Biblioteca › Álbumes, newest added first.
+                                c.id == "recent" -> { MaterialLibraryLaunch.albumsByAdded = true; navigator.openLibrary() }
+                            }
+                        },
+                    )
                 }
                 if (identified.isNotEmpty()) {
                     item(key = "identified_head") { Heading("Identificadas", action = "Ver todo") { (navigator as? AppNavigator)?.openIdentify() } }
@@ -223,21 +243,7 @@ fun MaterialSearchScreen(contentPadding: PaddingValues) {
                         })
                     }
                 }
-                // Rubén's brief of 15-nov (piece 26): categories made from his library, the ones he chose.
-                if (categories.isNotEmpty() && searchTrial == 0) {
-                    item(key = "categories_head") { Heading("Explorar") }
-                    item(key = "categories") {
-                        SearchCategoryGrid(categories, columns = if (tablet) 4 else 2, onOpen = { c ->
-                            when {
-                                c.id.startsWith("playlist:") -> navigator.openPlaylist(c.id.removePrefix("playlist:"))
-                                c.id == "favorites" -> (navigator as? AppNavigator)?.openFavorites()
-                                // Biblioteca › Álbumes, newest added first.
-                                c.id == "recent" -> { MaterialLibraryLaunch.albumsByAdded = true; navigator.openLibrary() }
-                            }
-                        }, modifier = Modifier.padding(horizontal = 16.dp))
-                    }
-                }
-                if (recents.isEmpty() && identified.isEmpty() && categories.isEmpty()) {
+                if (recents.isEmpty() && identified.isEmpty() && categories.isEmpty() && genres.isEmpty()) {
                     item(key = "hint") {
                         Text(
                             "Busca en tu biblioteca o toca la onda para identificar una canción.",
@@ -245,6 +251,38 @@ fun MaterialSearchScreen(contentPadding: PaddingValues) {
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             modifier = Modifier.padding(horizontal = 16.dp, vertical = 24.dp),
                         )
+                    }
+                }
+            }
+            return@Column
+        }
+        if (results != null && k.kind.startsWith("suggest:")) {
+            LazyColumn(Modifier.fillMaxSize(), contentPadding = listPadding) {
+                item(key = "suggest") {
+                    val q = results.query
+                    val list = buildList {
+                        results.artists.take(2).forEach { a -> add(Suggestion("Artista", a.name, null, a.artwork) {
+                            remember(RecentSearches.Item("artist", a.id, a.name, a.artwork?.itemId, a.artwork?.tag, a.artwork?.type ?: "Primary")); navigator.openArtist(a.id) }) }
+                        results.albums.take(2).forEach { a -> add(Suggestion("Álbum", a.title, a.artistLine.ifBlank { null }, a.artwork) {
+                            remember(RecentSearches.Item("album", a.id, a.title, a.artwork?.itemId, a.artwork?.tag)); navigator.openAlbum(a.id) }) }
+                        results.songs.take(4).forEachIndexed { i, s -> add(Suggestion("Canción", s.title, s.artistLine, s.artwork) {
+                            remember(RecentSearches.Item("song", s.id, s.title, s.artwork?.itemId, s.artwork?.tag, albumId = s.albumId))
+                            container.player.play(results.songs, i, PlaybackContext(ContextType.SEARCH, title = "Búsqueda: $q"), keepShuffle = true) }) }
+                        results.playlists.take(1).forEach { p -> add(Suggestion("Playlist", p.name, null, p.artwork) {
+                            remember(RecentSearches.Item("playlist", p.id, p.name, p.artwork?.itemId, p.artwork?.tag)); navigator.openPlaylist(p.id) }) }
+                    }
+                    // The written part first: names that begin with it, then those that have it.
+                    val sorted = list.sortedBy { if (it.title.lowercase().startsWith(q.trim().lowercase())) 0 else 1 }
+                    SearchSuggestions(state.query, sorted, onComplete = { vm.onQuery(it) })
+                }
+                item(key = "all") {
+                    // «Ver todos los resultados»: the keyboard goes and every result shows.
+                    Row(
+                        Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).clickable { focus.clearFocus() }.padding(horizontal = 16.dp, vertical = 14.dp),
+                        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp),
+                    ) {
+                        MSym("search", tint = MaterialTheme.colorScheme.primary)
+                        Text("Ver todos los resultados de «${results.query}»", style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.primary, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
                 }
             }
