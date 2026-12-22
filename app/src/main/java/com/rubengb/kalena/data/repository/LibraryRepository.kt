@@ -770,9 +770,30 @@ class LibraryRepository(
     suspend fun playlistSongs(playlistId: String): List<Song> = playlistSongDtos(playlistId).map { it.toSong() }
 
     suspend fun artistSongs(artistId: String, shuffle: Boolean): List<Song> {
-        val q = songQuery().artistIds(artistId).limit(MAX_QUEUE)
-        if (shuffle) q.sort(ItemQuery.RANDOM)
-        else q.sort(ItemQuery.PRODUCTION_YEAR, ItemQuery.ALBUM, ItemQuery.PARENT_INDEX, ItemQuery.INDEX)
+        if (!shuffle) return artistSongsMostPlayed(artistId)
+        return api.items(songQuery().artistIds(artistId).limit(MAX_QUEUE).sort(ItemQuery.RANDOM).build()).items.map { it.toSong() }
+    }
+
+    /** By album, the oldest first (the watch's «Reproducir» of an artist, as before 3.10.0). */
+    suspend fun artistSongsAlbumOrder(artistId: String): List<Song> = api.items(
+        songQuery().artistIds(artistId).limit(MAX_QUEUE).sort(ItemQuery.PRODUCTION_YEAR, ItemQuery.ALBUM, ItemQuery.PARENT_INDEX, ItemQuery.INDEX).build()
+    ).items.map { it.toSong() }
+
+    /**
+     * Every song of an artist (also where they only take part, «feat.»), the most heard first; the
+     * same plays, the newest first (3.10.0, Rubén 22-dic: «las canciones dentro de la página de
+     * artistas las quiero ordenadas por reproducciones, exceptuando en álbumes»). The artist page's
+     * «Canciones» in both styles, and its «Reproducir».
+     */
+    suspend fun artistSongsMostPlayed(artistId: String): List<Song> {
+        val q = songQuery().artistIds(artistId).limit(MAX_QUEUE).sortEach(
+            ItemQuery.PLAY_COUNT to true,
+            ItemQuery.PREMIERE_DATE to true,
+            ItemQuery.PRODUCTION_YEAR to true,
+            ItemQuery.ALBUM to false,
+            ItemQuery.PARENT_INDEX to false,
+            ItemQuery.INDEX to false,
+        )
         return api.items(q.build()).items.map { it.toSong() }
     }
 

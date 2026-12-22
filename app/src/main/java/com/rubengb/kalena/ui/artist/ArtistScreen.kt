@@ -209,7 +209,8 @@ fun ArtistScreen(artistId: String, contentPadding: PaddingValues, showBack: Bool
                 // the others' they take part in, newest album first, each with all its artists under
                 // it, as Spotify; elsewhere the most heard.
                 val ownSongs by androidx.compose.runtime.produceState<List<com.rubengb.kalena.domain.model.Song>?>(null, artist.id, galaxy) {
-                    value = if (!galaxy) null else runCatching { container.library.artistSongsNewestFirst(artist.id) }.getOrNull()
+                    // 3.10.0 (Rubén, 22-dic): the most heard first.
+                    value = if (!galaxy) null else runCatching { container.library.artistSongsMostPlayed(artist.id) }.getOrNull()
                 }
                 val songs = ownSongs?.takeIf { it.isNotEmpty() } ?: detail.topSongs
                 LazyColumn(

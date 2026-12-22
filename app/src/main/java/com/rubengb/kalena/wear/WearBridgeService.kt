@@ -421,7 +421,7 @@ class WearBridgeService : WearableListenerService() {
             WearKind.PLAYLIST -> playlistSongs(item.id) to PlaybackContext(ContextType.PLAYLIST, item.id, item.title)
             WearKind.ALBUM -> albumSongs(item.id) to PlaybackContext(ContextType.ALBUM, item.id, item.title)
             // From a song of their screen on the watch: in that screen's order (13-oct).
-            WearKind.ARTIST -> (if (request.newestFirst) artistSongs(item.id) else library.artistSongs(item.id, shuffle = false).distinctBy { it.id }) to
+            WearKind.ARTIST -> (if (request.newestFirst) artistSongs(item.id) else library.artistSongsAlbumOrder(item.id).distinctBy { it.id }) to
                 PlaybackContext(ContextType.ARTIST, item.id, item.title)
             WearKind.SONG -> listOf(library.song(item.id).song) to PlaybackContext(ContextType.SONG, item.id, item.title)
             // A mix of Inicio (watch 1.8.0): built now, as when it is touched on the phone.

@@ -346,6 +346,15 @@ servidor… con contenido que tenga sentido, que se actualice cada vez que entra
 - **Galaxy (`homeSection`):** las mismas secciones con sus piezas (SectionHeader, Carousel, AlbumCard,
   SmartMixCard, SongCard).
 - Textos más breves (Rubén: «más profesional y breve»).
+- **Canciones del artista por reproducciones** (Rubén, 22-dic: «ordenadas por reproducciones, exceptuando en
+  álbumes»): `artistSongsMostPlayed` (PlayCount desc; empate, la más nueva) en «Canciones» de la página del
+  artista (Material `MaterialPages`, Galaxy `ArtistScreen`) y en su «Reproducir» (`artistSongs(shuffle=false)`).
+  El reloj sigue por álbumes (`artistSongsAlbumOrder`). Los álbumes, en su orden.
+- **Reproducción al 90 %** (Rubén, 22-dic: «que al escuchar la canción al 90 %-100 % cuente»): al saltar,
+  `PlaybackReporter.finish` leía `player.currentPosition`, que en `onMediaItemTransition` ya es la de la
+  siguiente (≈0), así que una canción saltada al 95 % se daba por dejada al principio y no contaba (ni en
+  Jellyfin ni en el historial de Recap). Ahora guarda dónde iba en `onPositionDiscontinuity` (llega antes) y
+  usa esa posición. Prueba: `SkipNearEndTest`.
 
 ## 3.9.5 — Galaxy con lo de Material (3.6.95–3.8.5), el coche y el aspecto de la letra (21/22-dic)
 - Jorge, 21-dic: lo de Rubén que no es aspecto, a Galaxy (norma del 18-nov), y de aspecto lo que eligió.
