@@ -48,6 +48,34 @@ class ProposalTabletShots : MaterialShots() {
     @Test fun barsAfter() = app("bars_2_nuevo", sideBySide = true, openPlayer = false)
     @Test fun panelAfter() = app("panel_fondo_nuevo", sideBySide = true, openPlayer = true)
 
+    // 3.12.1: el borde de la página junto al reproductor, con un Inicio guardado.
+    private fun edge(name: String, style: Int, fade: Int) {
+        // An Inicio kept on the phone (the server does not answer in the tests): albums and songs.
+        fakeServerCovers()
+        fun dto(id: String, name: String, type: String, artist: String, h: Float) = run {
+            art(id, h)
+            com.rubengb.kalena.data.jellyfin.dto.BaseItemDto(
+                id = id, name = name, type = type, albumArtist = artist, artists = listOf(artist),
+                albumArtists = listOf(com.rubengb.kalena.data.jellyfin.dto.NameGuidPair(name = artist, id = "a" + artist.hashCode())),
+                artistItems = listOf(com.rubengb.kalena.data.jellyfin.dto.NameGuidPair(name = artist, id = "a" + artist.hashCode())),
+                imageTags = mapOf("Primary" to "t"), albumId = id, albumPrimaryImageTag = "t",
+            )
+        }
+        val albums = listOf("FOUR (Deluxe)" to "One Direction", "Short n' Sweet (Deluxe)" to "Sabrina Carpenter", "LOOM" to "Imagine Dragons", "So Close To What" to "Tate McRae",
+            "Housewife" to "Tate McRae", "C,XOXO" to "Camila Cabello", "Radical Optimism" to "Dua Lipa", "Future Nostalgia" to "Dua Lipa", "Fine Line" to "Harry Styles", "Alpha" to "Aitana")
+            .mapIndexed { i, (t, a) -> dto("hal$i", t, "MusicAlbum", a, i * 36f) }
+        val songs = listOf("Act My Age" to "One Direction", "Espresso" to "Sabrina Carpenter", "Sports car" to "Tate McRae", "Levitating" to "Dua Lipa", "Shameless" to "Camila Cabello", "Night Changes" to "One Direction", "Believer" to "Imagine Dragons", "greedy" to "Tate McRae")
+            .mapIndexed { i, (t, a) -> dto("hso$i", t, "Audio", a, i * 45f + 20f).copy(albumId = "hal${i % 10}") }
+        kotlinx.coroutines.runBlocking {
+            container.cache.put("home", com.rubengb.kalena.data.repository.HomeCache.serializer(), com.rubengb.kalena.data.repository.HomeCache(
+                recent = albums.take(8), added = albums.reversed(), mostPlayed = songs, rediscover = albums.shuffled(kotlin.random.Random(3)), top = songs, favoriteAlbums = albums.take(6),
+            ))
+        }
+        app(name, sideBySide = true, openPlayer = true)
+    }
+    // 3.12.1: the page fades out beside the player (Rubén chose «A», 56 dp).
+    @Test fun edgeFade() = edge("borde_fundido", 1, 56)
+
     private fun artist(name: String, circle: Boolean) {
         assumeTrue(System.getProperty("shots") != null)
         ArtistHeaderTrial.circle = circle

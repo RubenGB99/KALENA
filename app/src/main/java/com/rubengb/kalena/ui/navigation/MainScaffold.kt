@@ -630,6 +630,19 @@ fun MainScaffold(
                             .consumeWindowInsets(PaddingValues(top = statusTop * sideK(), bottom = navInsets.calculateBottomPadding() * sideK()))
                             .clip(androidx.compose.foundation.shape.RoundedCornerShape(28.dp * sideK()))
                             .clipToBounds()
+                            // 3.12.1 (Rubén, 22-dic: «que no se vea un corte brusco» junto al reproductor; eligió
+                            // la A): the page's last 56 dp fade into the dark, as the player opens beside it.
+                            .graphicsLayer { compositingStrategy = if (sideK() > 0f) androidx.compose.ui.graphics.CompositingStrategy.Offscreen else androidx.compose.ui.graphics.CompositingStrategy.Auto }
+                            .drawWithContent {
+                                drawContent()
+                                val w = PANEL_EDGE_FADE.toPx() * sideK()
+                                if (w > 0f) drawRect(
+                                    androidx.compose.ui.graphics.Brush.horizontalGradient(
+                                        0f to Color.Black, 1f to Color.Transparent, startX = size.width - w, endX = size.width,
+                                    ),
+                                    blendMode = androidx.compose.ui.graphics.BlendMode.DstIn,
+                                )
+                            }
                             .nestedScroll(fold.connection)
                             .hazeSource(hazeState),
                     ) {
@@ -1050,6 +1063,8 @@ internal val BAR_HEIGHT = 64.dp
 
 /** Space between the content and the integrated player (Tablet). */
 private val PANEL_GAP = 8.dp
+/** 3.12.1: how wide the page fades out beside Material's player on the tablet. */
+private val PANEL_EDGE_FADE = 56.dp
 
 /** Tablet: space between the screen edges and the tab bar / mini-player. */
 private val TABLET_BAR_INSET = 20.dp

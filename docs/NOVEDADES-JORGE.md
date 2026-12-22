@@ -7,6 +7,9 @@ versión y lo que cambia, sin detalles técnicos.
 
 ## Versiones nuevas
 
+### 3.12.1 — Borde suave junto al reproductor (22-dic)
+- Solo Material, en tablet: con el reproductor abierto al lado, lo que llega al borde de la página se funde con el fondo en vez de cortarse de golpe. Galaxy no cambia.
+
 ### 3.12.0 — Géneros de Apple Music (22-dic)
 - Los géneros de Buscar ya no salen de las etiquetas de los archivos (que a veces están mal): Kalena busca cada álbum en Apple Music y usa el primer género que Apple da a cada canción. La primera vez tarda un rato (se ve cuántos álbumes van); luego solo mira los nuevos. No cambia nada en Jellyfin. En Galaxy también.
 ### 3.11.2 — «Como Spotify», más suave (22-dic)
