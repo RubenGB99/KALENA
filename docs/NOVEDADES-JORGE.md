@@ -7,6 +7,23 @@ versión y lo que cambia, sin detalles técnicos.
 
 ## Versiones nuevas
 
+### 3.9.5 — Galaxy con lo nuevo de Material, el coche y el aspecto de la letra (21/22-dic)
+- **Galaxy (lo que pediste, con su aspecto):**
+  - El **gesto de atrás** de Android en el reproductor: se encoge siguiendo el dedo y, si te arrepientes,
+    vuelve. En el móvil, atrás con la letra o la cola abiertas las cierra sin cerrar el reproductor.
+  - **Menús en el orden de Material** (escuchar, guardar, ir a, editar).
+  - **Letra como Apple Music:** sube medio segundo antes de cada frase y lo que no se canta sale algo
+    difuminado (nítido mientras la mueves con el dedo). Las líneas en cascada ya las tenía.
+  - **Avisos con dibujo** (sin conexión, listas vacías, sin letra, cola vacía): el icono en un círculo, la
+    explicación y «Reintentar».
+  - **Nombre de artista** muy largo: se hace más pequeño en vez de cortarse con «…».
+  - **Tablet:** Buscar en una columna centrada y tres «Mezclas del día» anchas en Inicio.
+  - Las búsquedas recientes con foto ya las tenía Galaxy (Material las copió de Galaxy).
+- **Letra, en los dos estilos:** Ajustes → Letras → **«Aspecto de la letra»**: como Apple Music (la de
+  siempre) o como Spotify (algo más pequeña, todas las líneas bien legibles y sin difuminar). Solo cambia el
+  texto, el fondo se queda como está.
+- **Coche:** Kalena Connect pasa de la barra lateral al **Perfil** (con interruptor); la Radio ya **no
+  enseña «Descubre más»**; y si hay menos playlists que una fila, **ocupan todo el ancho**.
 ### 3.9.0 — La marca de Kalena en Material (21-dic)
 - **Material (aspecto; Galaxy no cambia):** letra nueva en toda la app (Bricolage Grotesque) con títulos más grandes;
   colores tranquilos: fondos, tarjetas y mezclas en grises y el color solo en las portadas y en lo importante (botón de

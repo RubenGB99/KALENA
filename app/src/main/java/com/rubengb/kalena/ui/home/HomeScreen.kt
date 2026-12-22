@@ -266,7 +266,16 @@ private fun androidx.compose.foundation.lazy.LazyListScope.homeSection(
             if (mixes.isNotEmpty()) item(key = "smart_mixes") {
                 Column {
                     SectionHeader(section.title, subtitle = "Creadas al momento con tu propia música")
-                    Carousel(mixes, key = { it.key }) { SmartMixCard(it, onClick = { onPlayMix(it) }) }
+                    // Galaxy's tablet (Jorge, 21-dic, as Material's of 3.8.5): three wide mixes across the row
+                    // when each still has 380 dp, else two; decided on the width the window will settle at
+                    // (the player's panel may be opening), so the row never jumps halfway.
+                    if (columns > 2 && com.rubengb.kalena.ui.theme.Sonora.visual.galaxyNew) androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxWidth()) {
+                        val gap = 14.dp
+                        val settled = maxWidth + LocalWidthToCome.current
+                        val across = if ((settled - 40.dp - gap * 2) / 3 >= 380.dp) 3 else 2
+                        val cardW = (maxWidth - 40.dp - gap * (across - 1)) / across
+                        Carousel(mixes, key = { it.key }, spacing = gap) { GalaxyWideMixCard(it, cardW, onClick = { onPlayMix(it) }) }
+                    } else Carousel(mixes, key = { it.key }) { SmartMixCard(it, onClick = { onPlayMix(it) }) }
                     Spacer(Modifier.height(16.dp))
                 }
             }

@@ -1,5 +1,6 @@
 package com.rubengb.kalena.ui.player
 
+import androidx.compose.material.icons.automirrored.rounded.QueueMusic
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -219,7 +220,12 @@ fun QueuePanel(
             }
             if (next.isEmpty() && auto.isEmpty()) {
                 item(key = "n:empty") {
-                    Text(
+                    // Galaxy (Jorge, 21-dic): the empty queue as Material's, a picture, a title and what to do.
+                    if (com.rubengb.kalena.ui.theme.Sonora.visual.galaxyNew) com.rubengb.kalena.ui.components.MessageState(
+                        androidx.compose.material.icons.Icons.AutoMirrored.Rounded.QueueMusic,
+                        "No hay más canciones en la cola", "Añade canciones desde su menú ⋮.", null, null,
+                        Modifier.fillMaxWidth(), onGlass = true,
+                    ) else Text(
                         "No hay más canciones en la cola.",
                         style = MaterialTheme.typography.bodyMedium,
                         color = Color.White.copy(alpha = 0.55f),

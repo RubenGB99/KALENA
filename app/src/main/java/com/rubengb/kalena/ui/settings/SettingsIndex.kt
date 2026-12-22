@@ -74,6 +74,7 @@ object SettingsIndex {
         SettingsEntry(LYRICS, "Cómo se ven", "Tamaño de la letra", "Lo grande que se ve el texto.", shown = notMaterial),
         SettingsEntry(LYRICS, "Cómo se ven", "Tipografía de las letras", "Solo para las letras; el resto de Kalena usa la de Diseño.", shown = notMaterial),
         SettingsEntry(LYRICS, "Cómo se ven", "Posición de las letras", "En la tablet o en horizontal, a qué lado de los controles va.", shown = notMaterial),
+        SettingsEntry(LYRICS, "Cómo se ven", "Aspecto de la letra", "Como Apple Music o como Spotify."),
         SettingsEntry(LYRICS, "Cómo se ven", "Resaltar la línea actual", "La línea que suena, más brillante que las demás."),
         SettingsEntry(LYRICS, "Cómo se ven", "Modo karaoke", "Ilumina la letra palabra a palabra cuando la letra lo permite.", shown = { !it.galaxy }),
         SettingsEntry(LYRICS, "Cómo se ven", "Desplazamiento suave", "Anima el paso de una línea a otra."),

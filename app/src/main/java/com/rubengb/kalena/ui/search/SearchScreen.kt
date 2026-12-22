@@ -25,6 +25,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
@@ -170,7 +171,10 @@ fun SearchScreen(contentPadding: PaddingValues) {
     val focusManager = androidx.compose.ui.platform.LocalFocusManager.current
     // Back leaves the search and brings the title back (as in Material; the review of 9-dic).
     androidx.activity.compose.BackHandler(enabled = searching) { vm.onQuery(""); focusManager.clearFocus() }
-    Column(Modifier.fillMaxSize()) {
+    // Galaxy's tablet (Jorge, 21-dic, as Material's of 3.8.5): Buscar in a centred column as wide as a
+    // 720 dp bar (with its 20 dp sides), not from edge to edge.
+    Box(Modifier.fillMaxSize(), contentAlignment = androidx.compose.ui.Alignment.TopCenter) {
+    Column(if (tablet && Sonora.visual.galaxyNew) Modifier.fillMaxHeight().widthIn(max = GALAXY_SEARCH_W).fillMaxWidth() else Modifier.fillMaxSize()) {
         Column(Modifier.statusBarsPadding().padding(top = 8.dp)) {
             val identifyHere = container.settings.settings.collectAsStateWithLifecycle().value.identifyInSearch ?: Sonora.visual.material
             // Title ⇄ bar (Jorge, 9-dic, «Blur Focus»): while searching the title goes, blurring, and
@@ -389,6 +393,7 @@ fun SearchScreen(contentPadding: PaddingValues) {
         }
         }
     }
+    }
 }
 
 /** What Buscar shows, with the results of that moment (for [com.rubengb.kalena.ui.components.FocusSwap]). */
@@ -491,3 +496,6 @@ private fun GalaxyTopHit(art: com.rubengb.kalena.domain.model.ArtworkRef?, kind:
         }
     }
 }
+
+/** Galaxy's tablet: how wide Buscar's column is (a 720 dp bar and its 20 dp sides). */
+private val GALAXY_SEARCH_W = 760.dp

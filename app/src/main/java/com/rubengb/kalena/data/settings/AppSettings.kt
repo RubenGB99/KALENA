@@ -59,6 +59,14 @@ enum class PlaylistNameStyle(val label: String, val description: String, val onC
 enum class LyricsSize(val label: String, val scale: Float) { SMALL("Pequeño", 0.8f), NORMAL("Normal", 1f), LARGE("Grande", 1.25f) }
 enum class LyricsPosition(val label: String) { RIGHT("A la derecha"), LEFT("A la izquierda") }
 
+/** How the lyrics look (Jorge, 21-dic, with videos of both): as Apple Music or as Spotify. */
+enum class LyricsLook(val label: String) {
+    /** Big, the line being sung lit, the others dimmer and blurred (Galaxy and Material until 3.9.0). */
+    APPLE("Como Apple Music"),
+    /** On a card of the cover's colour, a little smaller, every line easy to read, no blur. */
+    SPOTIFY("Como Spotify"),
+}
+
 /**
  * Screen mode. MOBILE is the classic interface locked in portrait; TABLET is landscape with the
  * mini-player and the tab bar side by side at the bottom; CAR is a simple landscape screen
@@ -357,6 +365,7 @@ data class AppSettings(
     val showLyrics: Boolean = true,
     val lyricsPosition: LyricsPosition = LyricsPosition.RIGHT,
     val lyricsHighlight: Boolean = true,
+    val lyricsLook: LyricsLook = LyricsLook.APPLE,
     val lyricsSmoothScroll: Boolean = true,
     /** Karaoke: the line being sung lights up word by word (full lyrics and preview). */
     val lyricsKaraoke: Boolean = true,

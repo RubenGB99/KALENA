@@ -100,7 +100,6 @@ fun CarRadioScreen(contentPadding: PaddingValues) {
         val list = if (stations.any { it.uuid == s.uuid }) stations else listOf(s)
         container.player.playRadio(list, list.indexOfFirst { it.uuid == s.uuid }.coerceAtLeast(0))
     }
-    val discover = kalena.filter { k -> stations.none { it.uuid == k.uuid } }
     val bottom = contentPadding.calculateBottomPadding()
 
     Row(Modifier.fillMaxSize().background(if (galaxy) GalaxyBlack else colors.background)) {
@@ -111,7 +110,7 @@ fun CarRadioScreen(contentPadding: PaddingValues) {
             verticalArrangement = Arrangement.Center,
         ) {
             if (hero == null) {
-                Text("Añade emisoras de «Descubre más» con el +.", style = MaterialTheme.typography.titleMedium, color = colors.textSecondary, textAlign = TextAlign.Center)
+                Text("Añade emisoras desde Radio en el móvil.", style = MaterialTheme.typography.titleMedium, color = colors.textSecondary, textAlign = TextAlign.Center)
             } else {
                 val live = if (heroOn) player.liveTitle?.let(RadioLive::split) else null
                 // The song's cover once it is found, else the station's logo (as the phone's).
@@ -167,7 +166,7 @@ fun CarRadioScreen(contentPadding: PaddingValues) {
             item(key = "mine", span = { GridItemSpan(maxLineSpan) }) { Head("Tus emisoras") }
             if (stations.isEmpty()) {
                 item(key = "mine_empty", span = { GridItemSpan(maxLineSpan) }) {
-                    Text("Todavía no tienes emisoras: añádelas de «Descubre más» con el +.", style = MaterialTheme.typography.titleMedium, color = colors.textSecondary)
+                    Text("Todavía no tienes emisoras: añádelas desde Radio en el móvil.", style = MaterialTheme.typography.titleMedium, color = colors.textSecondary)
                 }
             } else {
                 items(stations, key = { "m" + it.uuid }) { s ->
@@ -186,28 +185,7 @@ fun CarRadioScreen(contentPadding: PaddingValues) {
                     )
                 }
             }
-            if (discover.isNotEmpty()) {
-                item(key = "more", span = { GridItemSpan(maxLineSpan) }) { Head("Descubre más") }
-                items(discover, key = { "d" + it.uuid }) { s ->
-                    Box {
-                        Logo(s, on = s.uuid == playingUuid, modifier = Modifier.clip(RoundedCornerShape(16.dp)).clickable(role = Role.Button, onClickLabel = "Escuchar") { play(s) })
-                        Box(
-                            Modifier
-                                .align(Alignment.TopEnd)
-                                .offset(x = 6.dp, y = (-6).dp)
-                                .size(44.dp)
-                                .clip(CircleShape)
-                                .background(if (galaxy) Color.White else colors.accent)
-                                .clickable(role = Role.Button) {
-                                    container.radio.add(s)
-                                    messenger.show("${s.shownName} añadida a tus emisoras")
-                                }
-                                .semantics { contentDescription = "Añadir ${s.shownName} a tus emisoras" },
-                            contentAlignment = Alignment.Center,
-                        ) { Icon(Icons.Rounded.Add, null, tint = if (galaxy) GalaxyBlack else Color.White, modifier = Modifier.size(28.dp)) }
-                    }
-                }
-            }
+            // No «Descubre más» in the car (Jorge, 21-dic: «descubre más quítalo»): stations are added from the phone.
         }
     }
 }

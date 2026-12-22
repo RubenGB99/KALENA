@@ -61,6 +61,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import coil3.compose.AsyncImage
 import coil3.request.ImageRequest
 import coil3.asDrawable
@@ -604,17 +605,22 @@ private fun ArtistName(artist: Artist, look: ArtistLook?) {
                 .semantics { heading(); contentDescription = artist.name },
         )
     } else {
+        val style = MaterialTheme.typography.displaySmall.copy(
+            fontWeight = FontWeight.Bold,
+            shadow = Shadow(Color.Black.copy(alpha = 0.35f), blurRadius = 16f),
+        )
         Text(
             artist.name,
-            style = MaterialTheme.typography.displaySmall.copy(
-                fontWeight = FontWeight.Bold,
-                shadow = Shadow(Color.Black.copy(alpha = 0.35f), blurRadius = 16f),
-            ),
+            style = style,
             color = Color.White,
             maxLines = 2,
             overflow = TextOverflow.Ellipsis,
             textAlign = TextAlign.Center,
             modifier = Modifier.semantics { heading() },
+            // Galaxy (Jorge, 21-dic, as Material's of 3.6.95): a long name gets smaller until it fits, not «…».
+            autoSize = if (com.rubengb.kalena.ui.theme.Sonora.visual.galaxyNew) androidx.compose.foundation.text.TextAutoSize.StepBased(
+                minFontSize = 18.sp, maxFontSize = style.fontSize, stepSize = 0.5.sp,
+            ) else null,
         )
     }
 }

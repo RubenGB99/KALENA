@@ -321,6 +321,39 @@ ver la lista de comprobación manual más abajo.
 - Reproductor, controles y letras: campos de `AppSettings` leídos por `FullPlayer`, `PlayerControls`
   y `LyricsView`. Tema «Negro» (AMOLED) y color dinámico (Material You, Android 12+).; cabecera de artista (`HeroPhoto`): en móvil la cabecera toma la forma de la foto (`aspectRatio(shape.coerceIn(1/1,24, 1))`, la forma se lee al cargarla y hasta entonces se supone cuadrada), así la foto la llena entera y sin nada añadido; en tablet, si la foto mide menos de `WIDE_FIT_BELOW` 1,5 de ancho/alto (leído con `onPicture` de `Artwork` o `onSuccess` de Coil; hasta que carga se supone 16:9 para la ancha de Apple o el fondo de Jellyfin y 1 para la foto), se dibuja entera a todo el alto de la franja (`fillMaxHeight` + `aspectRatio`) con los lados fundidos (máscara `DstIn` en capa `Offscreen`), y a los lados `EdgeSides`: la foto leída a 200 px (`EDGE_SOURCE_PX`), y por cada fila el color medio de su 3 % exterior de cada lado (`EDGE_COLUMN`), promediado con 10 filas arriba y abajo (`EDGE_SMOOTH`; `edgeColours`, probado en `EdgeColoursTest`), pintado en rectángulos hasta el borde de la pantalla y bajo el borde fundido de la foto (`SIDE_FADE` 0,08 con curva de salida rápida); las anchas se recortan como antes (`WIDE_KEEP_TOP`); el degradado (`drawHeroFade`, en la capa propia de la cabecera): desde `SHADOW_FROM` 0,4 el color de la página con `BlendMode.Luminosity` (la foto baja a su luminosidad sin perder tono ni saturación) y desde `TINT_FROM` 0,75 el color de la página normal, ambos con smoothstep de `FADE_STEPS` 10 paradas (`smoothFrom`); sin `Luminosity` (antes de Android 10) solo el color de la página desde `FADE_FROM` 0,5
 
+## 3.9.5 — Galaxy con lo de Material (3.6.95–3.8.5), el coche y el aspecto de la letra (21/22-dic)
+- Jorge, 21-dic: lo de Rubén que no es aspecto, a Galaxy (norma del 18-nov), y de aspecto lo que eligió.
+  `VisualPrefs.car` (de `SonoraRoot`, el modo Coche) y `galaxyNew = galaxy && !car`: nada de esto llega al coche.
+- **Gesto de atrás** (`FullPlayer.GalaxyPredictiveBack`): `PredictiveBackHandler` como el de Material
+  (`GALAXY_BACK_PEEK` 0,22), `enabled = morph.progress.targetValue == 1f` (un segundo atrás mientras se cierra lo
+  dejaba a medias; Material tiene el mismo patrón y no se ha tocado). Fuera de Galaxy, `BackHandler` como antes.
+  Móvil: `BackHandler` de letra/cola (`panel != NONE`) registrado después, cierra solo eso (Material: `!lyricsOpen`).
+  Prueba: `AppAuditShots.galaxyPlayerPredictiveBack` (en tablet el reproductor abre en panel y no lo ejercita).
+- **Menús** en el orden de `menuOrder`: `SongActionsSheet` («Editar canción» tras letra y sincronizar;
+  `ExtraSongAction.listen` pone «Quitar de esta playlist» tras «Añadir a una playlist»), álbum (a continuación,
+  cola, playlist, descarga, fijar, editar), playlist (descarga, fijar, editar…, eliminar), `WithCardMenu`
+  (reproducir, descarga, fijar). Sin condición de estilo (en Coche estas opciones casi no salen).
+- **Letra** (`LyricsView.SyncedLyrics`): `SCROLL_LEAD_MS` 500 para la vista (`aheadLine` en su propio
+  `derivedStateOf`; en una pausa la vista se queda en sus «•••»); difuminado por distancia en `SyncedLine`
+  (`blurDepth`: 3 / 4,75 / 6 / 7 dp, Android 12+, `BlurEffect` en `graphicsLayer`; la línea que viene en una pausa,
+  nítida). Sin medir: los fps con el difuminado en un móvil de gama media (la lista ya va en capa aparte por su máscara).
+- **Avisos** (`MessageState`, rama `galaxyNew`): icono 32 en círculo de cristal 72 con `popIn`; sobre el
+  reproductor (`onGlass`) velo blanco 14 % (el cristal se vuelve blanco en tema claro). Cola vacía de Galaxy con
+  `MessageState`.
+- **Nombre** (`ArtistHero.ArtistName`, `DetailHero.HeroTexts`): `TextAutoSize.StepBased` (18 / 16 sp mínimo) con
+  sus 2 / 3 líneas (Material usa una sola línea).
+- **Tablet:** Buscar en columna de 760 dp (`GALAXY_SEARCH_W`; las listas no van de borde a borde como en
+  Material); «Mezclas del día» con `GalaxyWideMixCard` (cristal, mosaico, botón ▶), tres si caben de 380 dp.
+- **Aspecto de la letra** (Jorge, 21-dic, vídeos de Spotify y de Kalena): `AppSettings.lyricsLook`
+  (`LyricsLook.APPLE` por defecto / `SPOTIFY`, clave `lyrics_look`), en Ajustes → Letras (`PlayerLookSettings`,
+  los dos estilos) y en el buscador de Ajustes. Spotify = solo el texto (Jorge: «no cambiar el fondo ni la
+  tarjeta»): Galaxy al 72 % del tamaño (`SPOTIFY_SCALE`), Material 24 sp en vez de 30; las líneas que no suenan
+  todas al 62 %, sin difuminado ni adelanto de medio segundo. Capturas: `LyricsMotionShots.look*`.
+- **Coche** (Jorge, con fotos de su coche): Connect fuera de `CarRail` y en `ProfileScreen` (`CarConnectAction`,
+  interruptor, solo con `Sonora.visual.car`); Radio sin «Descubre más»; playlists `chunked(minOf(columns, n))`.
+- Revisión independiente (21-dic): 3 graves (coche/Kalena tocados, segundo atrás, icono blanco en tema claro) y
+  menores (adelanto en coche, coste por fotograma, pausas, línea que viene difuminada, letra/cola con atrás)
+  arreglados; apuntados sin cambiar: autoajuste con 2-3 líneas, columna de Buscar.
 ## 3.9.0 — La marca de Kalena en Material (21-dic)
 Rubén, 21-dic: «cambiar el diseño de las pantallas principales de Material y hacer rebranding más personalizado y
 que pegue bien entre móvil, tablet y Windows». Primer paso, la identidad; luego, pantalla a pantalla. Se le

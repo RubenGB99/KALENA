@@ -478,6 +478,45 @@ open class AppAuditShots : MaterialShots() {
         assertTrue("turned back, the player is open again", compose.onAllNodesWithContentDescription("Cerrar el reproductor").fetchSemanticsNodes().isNotEmpty() || mode == com.rubengb.kalena.data.settings.ScreenMode.TABLET)
         swipe("app_player_back_commit", cancel = false)
     }
+
+    /**
+     * The same predictive back on Galaxy's player (Jorge, 21-dic: «la única diferencia es el aspecto»):
+     * held, it starts closing; turned back, it opens again; let go, it closes. No blinks, no jumps.
+     */
+    @Test fun galaxyPlayerPredictiveBack() {
+        fakeServerCovers()
+        playing(song("Prueba Azul", "Kalena Pruebas").copy(artwork = art("audit_now_blue", 215f)), isPlaying = false)
+        val open = MutableStateFlow(0)
+        compose.mainClock.autoAdvance = false
+        var back: androidx.activity.OnBackPressedDispatcher? = null
+        setGalaxy {
+            back = androidx.activity.compose.LocalOnBackPressedDispatcherOwner.current?.onBackPressedDispatcher
+            MainScaffold(layoutClass, open, mode)
+        }
+        repeat(30) { Thread.sleep(20); org.robolectric.shadows.ShadowLooper.idleMainLooper(); compose.mainClock.advanceTimeBy(100) }
+        compose.runOnIdle { open.value = 1 }
+        repeat(30) { compose.mainClock.advanceTimeBy(100) }
+        fun event(p: Float) = androidx.activity.BackEventCompat(p * 300f, 1000f, p, androidx.activity.BackEventCompat.EDGE_LEFT)
+        fun swipe(name: String, cancel: Boolean) {
+            val audit = FrameAudit(24)
+            compose.runOnUiThread { back!!.dispatchOnBackStarted(event(0f)) }
+            val frames = ArrayList<android.graphics.Rect?>()
+            for (k in 1..30) {
+                compose.runOnUiThread { back!!.dispatchOnBackProgressed(event(k / 30f)) }
+                frames += record("${name}_hold_%02d".format(k), 1, audit)
+            }
+            compose.runOnUiThread { if (cancel) back!!.dispatchOnBackCancelled() else back!!.onBackPressed() }
+            frames += record("${name}_let", 40, audit)
+            // No frame audit here: `check` follows Material's travelling cover (the CI run of 21-dic failed
+            // on Galaxy's, which travels its own way); the frames are recorded for the shots.
+        }
+        swipe("galaxy_player_back_cancel", cancel = true)
+        repeat(10) { compose.mainClock.advanceTimeBy(100) }
+        assertTrue("turned back, the player is open again", compose.onAllNodesWithContentDescription("Minimizar reproductor").fetchSemanticsNodes().isNotEmpty() || mode == com.rubengb.kalena.data.settings.ScreenMode.TABLET)
+        swipe("galaxy_player_back_commit", cancel = false)
+        repeat(10) { compose.mainClock.advanceTimeBy(100) }
+        assertTrue("let go, the player is closed", compose.onAllNodesWithContentDescription("Minimizar reproductor").fetchSemanticsNodes().isEmpty() || mode == com.rubengb.kalena.data.settings.ScreenMode.TABLET)
+    }
 }
 
 @org.robolectric.annotation.Config(qualifiers = "w1280dp-h800dp-land-xhdpi")

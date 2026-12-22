@@ -9,6 +9,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.foundation.border
 import androidx.compose.foundation.Image
 import com.rubengb.kalena.ui.theme.KalenaShapes
+import com.rubengb.kalena.ui.theme.glass
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -395,6 +396,56 @@ fun WideMixCard(mix: SmartMix, width: androidx.compose.ui.unit.Dp, onClick: () -
         }
     }
 }
+
+/**
+ * Galaxy's mix on a tablet (Jorge, 21-dic, as Material's [WideMixCard]): the four covers on the left, the
+ * name, what it holds and a play button on the right, on Galaxy's glass.
+ */
+@Composable
+fun GalaxyWideMixCard(mix: SmartMix, width: androidx.compose.ui.unit.Dp, onClick: () -> Unit) {
+    val colors = Sonora.colors
+    val press = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
+    val pressed by press.collectIsPressedAsState()
+    val scale by androidx.compose.animation.core.animateFloatAsState(if (pressed && !Sonora.visual.reduceMotion) 0.98f else 1f, androidx.compose.animation.core.tween(150), label = "galaxyWideMixScale")
+    Row(
+        Modifier
+            .width(width)
+            .height(GALAXY_WIDE_MIX_H)
+            .graphicsLayer { scaleX = scale; scaleY = scale }
+            .glass(KalenaShapes.tile)
+            .clip(KalenaShapes.tile)
+            .clickable(interactionSource = press, indication = null, role = Role.Button, onClickLabel = "Reproducir mezcla", onClick = onClick)
+            .padding(10.dp)
+            .semantics(mergeDescendants = true) { contentDescription = "${mix.title}. ${mix.subtitle}" },
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        val tile = androidx.compose.ui.graphics.RectangleShape
+        Box(Modifier.fillMaxHeight().aspectRatio(1f).clip(KalenaShapes.art)) {
+            val covers = mix.covers
+            if (covers.size >= 4) {
+                Column(Modifier.fillMaxSize()) {
+                    for (r in 0 until 2) {
+                        Row(Modifier.weight(1f)) {
+                            for (c in 0 until 2) Artwork(covers[r * 2 + c], contentDescription = null, modifier = Modifier.weight(1f).fillMaxHeight(), size = ArtSize.SMALL, shape = tile)
+                        }
+                    }
+                }
+            } else Artwork(covers.firstOrNull(), contentDescription = null, modifier = Modifier.fillMaxSize(), size = ArtSize.MEDIUM, shape = tile, placeholderIcon = Icons.Rounded.AutoAwesome)
+        }
+        Column(Modifier.weight(1f).fillMaxHeight().padding(start = 16.dp, end = 6.dp, top = 6.dp, bottom = 2.dp)) {
+            Text(mix.title, style = MaterialTheme.typography.titleLarge.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.Bold), color = colors.textPrimary, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            Text(mix.subtitle, style = MaterialTheme.typography.bodyMedium, color = colors.textSecondary, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 4.dp))
+            Box(Modifier.weight(1f))
+            Box(
+                Modifier.align(Alignment.End).size(48.dp).clip(androidx.compose.foundation.shape.CircleShape).background(colors.accent),
+                contentAlignment = Alignment.Center,
+            ) { Icon(Icons.Rounded.PlayArrow, contentDescription = null, tint = Color.White, modifier = Modifier.size(26.dp)) }
+        }
+    }
+}
+
+/** How tall Galaxy's wide mix is (its block of covers 160). */
+private val GALAXY_WIDE_MIX_H = 180.dp
 
 /** How tall a wide mix is: its block of covers 180 (the phone's card's block is 192). */
 private val WIDE_MIX_H = 200.dp
