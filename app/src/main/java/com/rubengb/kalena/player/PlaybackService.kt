@@ -93,6 +93,7 @@ class PlaybackService : MediaLibraryService() {
     private val searchResults = HashMap<String, List<MediaItem>>()
 
     override fun onCreate() {
+        CloseRules.closedByUser = false
         super.onCreate()
         container = (application as KalenaApp).container
         val settings = container.settings.current
@@ -198,9 +199,17 @@ class PlaybackService : MediaLibraryService() {
      * Android Auto connected does it go on: the phone's apps get closed while driving.
      */
     override fun onTaskRemoved(rootIntent: Intent?) {
+        // Only Kalena's own window: the widget's playlists open a little task of their own that
+        // closes at once, and that must not stop what it has just started (review of 3.11.1).
+        if (!CloseRules.isKalenaClosed(rootIntent?.component?.className)) return
         saveNow()
         val car = session.connectedControllers.any { it.packageName in CloseRules.CAR_PACKAGES }
         if (CloseRules.keepPlaying(carConnected = car, playing = player.playWhenReady && player.mediaItemCount > 0)) return
+        CloseRules.closedByUser = true
+        // Kalena's own connections to the service (the screen's, the watch's, the widget's, Kalena
+        // Connect's) let go, so the service really ends: notification gone, the watch told at once.
+        container.player.release()
+        container.connect.releaseServiceController()
         pauseAllPlayersAndStopSelf()
     }
 
@@ -1209,8 +1218,14 @@ class PlaybackService : MediaLibraryService() {
 
 /** What happens to the music when Kalena is closed from the recent apps. */
 internal object CloseRules {
-    /** Android Auto (the phone's projection and the car's own Android Automotive host). */
-    val CAR_PACKAGES = setOf("com.google.android.projection.gearhead", "com.google.android.apps.automotive.templates.host")
+    /** Android Auto on the phone, and the media centre of a car with Android built in. */
+    val CAR_PACKAGES = setOf("com.google.android.projection.gearhead", "com.android.car.media")
+
+    /** Set when Kalena was closed: the Recap, closing with it, does not play the music again. */
+    @Volatile var closedByUser = false
+
+    /** Kalena's window was closed (not the widget's little task); unknown counts as Kalena's. */
+    fun isKalenaClosed(rootActivity: String?) = rootActivity == null || rootActivity == "com.rubengb.kalena.MainActivity"
 
     fun keepPlaying(carConnected: Boolean, playing: Boolean) = carConnected && playing
 }

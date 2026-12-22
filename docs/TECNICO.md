@@ -325,7 +325,12 @@ ver la lista de comprobación manual más abajo.
 Rubén, 22-dic: «al cerrar Kalena que deje de sonar la música, me molesta que siga sonando si he cerrado la
 aplicación». `PlaybackService.onTaskRemoved` guarda la cola y llama a `pauseAllPlayersAndStopSelf()`
 (antes solo se paraba si no sonaba nada). Excepción: con Android Auto conectado a la sesión
-(`CloseRules.CAR_PACKAGES`) y sonando, sigue (al conducir se cierran apps del móvil). Prueba `CloseRulesTest`.
+(`CloseRules.CAR_PACKAGES`: Android Auto y `com.android.car.media`) y sonando, sigue. Revisión independiente,
+arreglado: solo cuenta la tarea de `MainActivity` (la de las playlists del widget, `WidgetPlayActivity` con
+`taskAffinity=""`, se cierra sola y paraba lo que acababa de poner: `CloseRules.isKalenaClosed`); se sueltan las
+conexiones propias al servicio (`container.player.release()`, `KalenaConnect.releaseServiceController()`) para
+que llegue `onDestroy` (notificación fuera, «parado» al reloj); y el Recap, cerrado con Kalena, ya no reanuda
+la música (`CloseRules.closedByUser`). Prueba `CloseRulesTest`.
 El reloj recibe el «parado» al momento (`onDestroy`, desde la 3.6.10).
 
 ## 3.11.0 — Buscar tipo app de streaming (22-dic)

@@ -1488,6 +1488,13 @@ class KalenaConnect(
      * be closed while another device sends orders). It is kept for a minute after the last order,
      * so orders that follow each other are carried out at once.
      */
+    /** Kalena closed (3.11.1): this controller lets go of the service at once, so it can end. */
+    fun releaseServiceController() {
+        releaseJob?.cancel()
+        serviceController?.release()
+        serviceController = null
+    }
+
     private suspend fun withService(block: (MediaController) -> Unit) {
         releaseJob?.cancel()
         val c = serviceController?.takeIf { it.isConnected } ?: run {
