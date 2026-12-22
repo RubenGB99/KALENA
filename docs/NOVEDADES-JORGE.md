@@ -7,6 +7,11 @@ versión y lo que cambia, sin detalles técnicos.
 
 ## Versiones nuevas
 
+### 3.11.2 — «Como Spotify», más suave (22-dic)
+- Lo que me dijiste con la captura de la tablet: había **demasiada diferencia** entre la línea que suena y
+  el resto. Ahora la que suena es solo **un poco más grande** y las demás van en un **gris apagado**.
+  Galaxy y Material.
+
 ### 3.11.1 — Cerrar Kalena para la música (22-dic)
 - Si cierras Kalena desde las apps recientes, la música se para. Antes seguía sonando. Solo sigue si estás con Android Auto.
 
