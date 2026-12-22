@@ -70,12 +70,13 @@ open class HomeShots : MaterialShots() {
             Triple("Believer", ContextType.ALBUM, 285f), Triple("Camila Cabello", ContextType.ARTIST, 330f), Triple("FOUR", ContextType.ALBUM, 30f),
             Triple("Safe and Sound", ContextType.ALBUM, 160f), Triple("Cadena 100", ContextType.PLAYLIST, 320f),
         ).mapIndexed { i, (t, k, h) -> QuickItem(if (k == ContextType.PLAYLIST) "radio:q$i" else "q$i", k, t, null, null, localCover = cover("q$i", h)) }
-        // 3.8.5: the mixes the app really makes (LibraryRepository: the day's, favourites, one per decade).
+        // 22-dic: the mixes the app makes now (ForYou: one per style the user hears, favourites, a decade).
         val mixes = listOf(
-            Triple("Mezcla del día", "Canciones al azar de toda tu biblioteca", 200f),
+            Triple("Mezcla de Camila Cabello", "Con Aitana, Dua Lipa y Tate McRae", 200f),
+            Triple("Mezcla de Imagine Dragons", "Con OneRepublic, Coldplay y Linkin Park", 120f),
+            Triple("Mezcla de One Direction", "Con Shawn Mendes y Harry Styles", 30f),
             Triple("Tus favoritas al azar", "Tus canciones con corazón, mezcladas", 280f),
-            Triple("Viaje a los 2010", "Canciones al azar de 2010 a 2019", 120f),
-            Triple("Viaje a los 2000", "Canciones al azar de 2000 a 2009", 30f),
+            Triple("Viaje a los 2010", "Canciones al azar de 2010 a 2019", 320f),
         ).mapIndexed { k, (name, who, h) ->
             com.rubengb.kalena.data.repository.SmartMix("m$k", name, who, com.rubengb.kalena.data.repository.MixSource.Favorites, covers = List(4) { j -> art("mx$k$j", (h + j * 50) % 360) })
         }
@@ -86,6 +87,19 @@ open class HomeShots : MaterialShots() {
             rediscover = listOf(album("ma", "Made In The A.M.", "One Direction", 15f), album("fo", "FOUR", "One Direction", 40f), album("ti", "In A Tidal Wave", "Capital Cities", 160f)),
             undiscovered = listOf(album("sm", "Smoke + Mirrors", "Imagine Dragons", 60f), album("sw", "Shawn Mendes", "Shawn Mendes", 100f)),
             recentArtists = listOf(com.rubengb.kalena.domain.model.Artist("aid", "Imagine Dragons", art("aid", 50f), null, null, false)),
+            newForYou = listOf(album("cx", "C,XOXO", "Camila Cabello", 190f), album("su", "SUPERESTRELLA", "Aitana", 230f), album("sh", "Shawn Mendes", "Shawn Mendes", 110f), album("ss", "So Close To What", "Tate McRae", 300f), album("ra", "Radical Optimism", "Dua Lipa", 260f)),
+            essentials = listOf("Camila Cabello", "Imagine Dragons", "Aitana", "One Direction", "Dua Lipa", "Shawn Mendes").mapIndexed { i, n ->
+                com.rubengb.kalena.domain.model.Artist("ea$i", n, art("ea$i", (i * 60f + 10f) % 360), null, null, false)
+            },
+            radios = listOf(
+                com.rubengb.kalena.data.repository.RadioPick("ra1", "Radio de Tate McRae", "", art("ra1", 300f), true),
+                com.rubengb.kalena.data.repository.RadioPick("ra2", "Radio de «Believer»", "", art("ra2", 285f), false),
+                com.rubengb.kalena.data.repository.RadioPick("ra3", "Radio de Aitana", "", art("ra3", 230f), true),
+                com.rubengb.kalena.data.repository.RadioPick("ra4", "Radio de «Night Changes»", "", art("ra4", 40f), false),
+            ),
+            forgottenFavorites = listOf("Señorita" to "Shawn Mendes", "Thunder" to "Imagine Dragons", "Mon Amour" to "Aitana", "Story of My Life" to "One Direction", "Havana" to "Camila Cabello")
+                .mapIndexed { i, (t, a) -> song(t, a).copy(artwork = art("ff$i", (i * 50f + 90f) % 360)) },
+            discover = com.rubengb.kalena.data.repository.SmartMix("discover", "Descubre en tu biblioteca", "50 canciones que aún no has puesto", com.rubengb.kalena.data.repository.MixSource.Songs(emptyList()), List(4) { j -> art("dc$j", (j * 90f + 45f) % 360) }),
         )
         val week = listOf("Shameless" to "Camila Cabello", "I LUV IT (feat. Playboi Carti)" to "Camila Cabello", "Believer" to "Imagine Dragons", "Night Changes" to "One Direction", "Safe and Sound" to "Capital Cities")
             .mapIndexed { i, (t, a) -> song(t, a).copy(artwork = art("w$i", (i * 70f + 340f) % 360)) }
@@ -106,8 +120,8 @@ open class HomeShots : MaterialShots() {
             }
             }
         }
-        for ((part, px) in listOf("whole_0" to 0f, "whole_1" to 1900f, "whole_2" to 1900f, "whole_3" to 1900f)) {
-            if (px > 0f) compose.runOnIdle { kotlinx.coroutines.runBlocking<Unit> { st.dispatchRawDelta(px) } }
+        for ((part, px) in listOf("whole_0" to 0f, "whole_1" to 1900f, "whole_2" to 1900f, "whole_3" to 1900f, "whole_4" to 1900f)) {
+            if (px > 0f) compose.runOnIdle { kotlinx.coroutines.runBlocking<Unit> { st.dispatchRawDelta(if (tablet) 1400f else px) } }
             compose.waitForIdle()
             repeat(25) { Thread.sleep(120); org.robolectric.shadows.ShadowLooper.idleMainLooper(); compose.mainClock.advanceTimeBy(100); compose.waitForIdle() }
             shot(part)

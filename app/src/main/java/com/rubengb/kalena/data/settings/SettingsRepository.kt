@@ -105,7 +105,10 @@ class SettingsRepository(context: Context, scope: CoroutineScope, private val js
             reduceMotion = this[REDUCE_MOTION] ?: d.reduceMotion,
             librarySections = this[LIBRARY_HIDDEN]?.let { hidden -> LibrarySection.entries.filter { it.name !in hidden }.toSet() }
                 ?: d.librarySections,
-            homeSections = this[HOME_HIDDEN]?.let { hidden -> HomeSection.entries.filter { it.name !in hidden }.toSet() }
+            // 22-dic, Inicio «tipo app de streaming»: the old sections go off once for everybody
+            // (they can be turned on again in Ajustes); from then on, what the user chose.
+            homeSections = (this[HOME_HIDDEN_2] ?: this[HOME_HIDDEN]?.let { it + HomeSection.OLD.map { s -> s.name } })
+                ?.let { hidden -> HomeSection.entries.filter { it.name !in hidden }.toSet() }
                 ?: d.homeSections,
             homeHeader = enumOr(this[HOME_HEADER], d.homeHeader),
             materialHomeHeader = enumOr(this[MATERIAL_HOME_HEADER], d.materialHomeHeader),
@@ -200,7 +203,8 @@ class SettingsRepository(context: Context, scope: CoroutineScope, private val js
         this[REDUCE_MOTION] = s.reduceMotion
         remove(LEGACY_HOME_SECTIONS)
         this[LIBRARY_HIDDEN] = LibrarySection.entries.filter { it !in s.librarySections }.map { it.name }.toSet()
-        this[HOME_HIDDEN] = HomeSection.entries.filter { it !in s.homeSections }.map { it.name }.toSet()
+        remove(HOME_HIDDEN)
+        this[HOME_HIDDEN_2] = HomeSection.entries.filter { it !in s.homeSections }.map { it.name }.toSet()
         this[HOME_HEADER] = s.homeHeader.name
         this[MATERIAL_HOME_HEADER] = s.materialHomeHeader.name
         val mode = s.screenMode
@@ -301,6 +305,7 @@ class SettingsRepository(context: Context, scope: CoroutineScope, private val js
         /** Old format (enabled sections); replaced by HOME_HIDDEN so new sections appear by default. */
         val LEGACY_HOME_SECTIONS = stringSetPreferencesKey("home_sections")
         val HOME_HIDDEN = stringSetPreferencesKey("home_hidden")
+        val HOME_HIDDEN_2 = stringSetPreferencesKey("home_hidden_2")
         val LIBRARY_HIDDEN = stringSetPreferencesKey("library_hidden")
         val HOME_HEADER = stringPreferencesKey("home_header")
         val MATERIAL_HOME_HEADER = stringPreferencesKey("material_home_header")

@@ -69,6 +69,25 @@ sealed interface MixSource {
     data class Genres(val ids: List<String>, val mood: Mood? = null) : MixSource
     /** Random songs released in a decade. */
     data class Decade(val startYear: Int) : MixSource
+    /** «Tus mezclas» (22-dic): songs of a group of the user's artists of one style, and music like theirs. */
+    data class Style(val artistIds: List<String>) : MixSource
+    /** «Esenciales de…» (22-dic): an artist's most heard songs first, then the rest of theirs. */
+    data class Essentials(val artistId: String) : MixSource
+    /** «Radios para ti» (22-dic): Jellyfin's own Instant Mix from an artist or a song. */
+    data class Radio(val itemId: String) : MixSource
+    /** Songs already chosen («Descubre en tu biblioteca»), in this order. */
+    data class Songs(val ids: List<String>) : MixSource
+}
+
+/** A station of «Radios para ti»: an artist or a song the music starts from. */
+data class RadioPick(
+    val itemId: String,
+    val title: String,
+    val subtitle: String,
+    val artwork: ArtworkRef?,
+    val fromArtist: Boolean,
+) {
+    val mix: SmartMix get() = SmartMix("radio_$itemId", title, subtitle, MixSource.Radio(itemId), listOfNotNull(artwork))
 }
 
 /** A mix built on the fly from the user's own library (no invented recommendations). */
@@ -152,6 +171,12 @@ data class HomeFeed(
     val playlists: List<Playlist> = emptyList(),
     val mostPlayed: List<Song> = emptyList(),
     val rediscover: List<Album> = emptyList(),
+    /** 22-dic, Inicio «tipo app de streaming» (see [ForYou]). */
+    val newForYou: List<Album> = emptyList(),
+    val essentials: List<Artist> = emptyList(),
+    val radios: List<RadioPick> = emptyList(),
+    val forgottenFavorites: List<Song> = emptyList(),
+    val discover: SmartMix? = null,
 ) {
     val isEmpty: Boolean
         get() = recentSongs.isEmpty() && recentlyAdded.isEmpty() && playlists.isEmpty() && rediscover.isEmpty() &&
