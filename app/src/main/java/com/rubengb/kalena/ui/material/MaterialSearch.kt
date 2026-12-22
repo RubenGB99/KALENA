@@ -225,7 +225,8 @@ fun MaterialSearchScreen(contentPadding: PaddingValues) {
                     }
                 }
                 // 22-dic (Rubén, Buscar «tipo app de streaming»): the library's genres and decades, and the shortcuts.
-                if (genres.isNotEmpty() || decades.isNotEmpty() || categories.isNotEmpty() || exploreReading) item(key = "explore") {
+                if (SearchProposal.variant != 0) item(key = "proposal") { SearchProposalContent(SearchProposal.variant, tablet) }
+                else if (genres.isNotEmpty() || decades.isNotEmpty() || categories.isNotEmpty() || exploreReading) item(key = "explore") {
                     SearchExplore(
                         if (tablet) 4 else 2, genres, decades, categories, animate = !explored, reading = exploreReading,
                         onExplore = { e -> (navigator as? AppNavigator)?.openExplore(e.kind, e.id, e.title) },

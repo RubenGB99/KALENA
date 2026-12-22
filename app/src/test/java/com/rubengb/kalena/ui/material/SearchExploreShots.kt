@@ -57,6 +57,34 @@ open class SearchExploreShots : MaterialShots() {
         shot("buscar")
     }
 
+    // PROPUESTA (22-dic): tres contenidos distintos para Buscar.
+    private fun proposal(v: Int) {
+        assumeTrue(System.getProperty("shots") != null)
+        data()
+        val names = listOf("Tate McRae", "Dua Lipa", "Camila Cabello", "Shawn Mendes", "Aitana", "Harry Styles", "Sabrina Carpenter", "Lola Índigo", "Olivia Rodrigo", "Bad Bunny", "Quevedo", "Rosalía")
+        SearchProposal.topArtists = names.mapIndexed { i, n -> com.rubengb.kalena.domain.model.Artist("ta$i", n, art("ta$i", (i * 31f) % 360), null, null, false) }
+        SearchProposal.rareArtists = listOf("Coldplay", "Adele", "Lorde", "Paramore", "Beret", "Vetusta Morla").mapIndexed { i, n -> com.rubengb.kalena.domain.model.Artist("ra$i", n, art("ra$i", (i * 53f) % 360), null, null, false) }
+        fun albums(p: String, l: List<Pair<String, String>>) = l.mapIndexed { i, (t, a) -> com.rubengb.kalena.domain.model.Album("$p$i", t, listOf(ArtistRef("x$i", a)), 2020, 10, null, art("$p$i", (i * 47f) % 360), false, null) }
+        SearchProposal.forgotten = albums("fo", listOf("Future Nostalgia" to "Dua Lipa", "Fine Line" to "Harry Styles", "Romance" to "Camila Cabello", "Think Later" to "Tate McRae", "Emails I Can't Send" to "Sabrina Carpenter"))
+        SearchProposal.added = albums("ad", listOf("So Close To What" to "Tate McRae", "Short n' Sweet" to "Sabrina Carpenter", "C,XOXO" to "Camila Cabello", "Radical Optimism" to "Dua Lipa", "Alpha" to "Aitana"))
+        SearchProposal.unheard = listOf("Sports car" to "Tate McRae", "Juno" to "Sabrina Carpenter", "Illusion" to "Dua Lipa", "Chanel" to "Camila Cabello", "Superestrella" to "Aitana")
+            .mapIndexed { i, (t, a) -> song(t, a).copy(id = "un$i", artwork = art("un$i", (i * 61f) % 360)) }
+        SearchProposal.variant = v
+        try {
+            compose.mainClock.autoAdvance = false
+            setMaterial(0xFF3D7F7E.toInt()) {
+                val nav = rememberNavController()
+                val navigator = remember(nav) { AppNavigator(nav) {} }
+                CompositionLocalProvider(LocalNavigator provides navigator) { AsTab { MaterialSearchScreen(androidx.compose.foundation.layout.PaddingValues()) } }
+            }
+            repeat(30) { compose.mainClock.advanceTimeBy(100) }
+            shot("propuesta_$v")
+        } finally { SearchProposal.variant = 0 }
+    }
+    @Test fun proposal1() = proposal(1)
+    @Test fun proposal2() = proposal(2)
+    @Test fun proposal3() = proposal(3)
+
     @Test fun suggestions() {
         assumeTrue(System.getProperty("shots") != null)
         fakeServerCovers()
