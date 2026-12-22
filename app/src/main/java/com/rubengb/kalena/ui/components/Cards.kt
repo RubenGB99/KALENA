@@ -112,7 +112,8 @@ fun AlbumCard(
     Column(
         modifier = modifier
             .width(width)
-            .combinedClickable(onClick = onClick, onLongClick = onLongClick, role = Role.Button)
+            // 3.8.10: held, its menu (unless the screen gives its own).
+            .combinedClickable(onClick = onClick, onLongClick = onLongClick ?: LocalCollectionMenu.current?.let { m -> { m(album.asCollection()) } }, onLongClickLabel = "Más opciones", role = Role.Button)
             .semantics(mergeDescendants = true) {}
     ) {
         Artwork(
@@ -144,7 +145,7 @@ fun ArtistCard(
     Column(
         modifier = modifier
             .width(width)
-            .combinedClickable(onClick = onClick, role = Role.Button)
+            .combinedClickable(onClick = onClick, onLongClick = LocalCollectionMenu.current?.let { m -> { m(artist.asCollection()) } }, onLongClickLabel = "Más opciones", role = Role.Button)
             .semantics(mergeDescendants = true) {},
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
@@ -178,7 +179,7 @@ fun PlaylistCard(
     Column(
         modifier = modifier
             .width(width)
-            .combinedClickable(onClick = onClick, role = Role.Button)
+            .combinedClickable(onClick = onClick, onLongClick = LocalCollectionMenu.current?.let { m -> { m(playlist.asCollection()) } }, onLongClickLabel = "Más opciones", role = Role.Button)
             .semantics(mergeDescendants = true) {}
     ) {
         Artwork(

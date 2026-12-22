@@ -593,7 +593,7 @@ internal fun androidx.compose.foundation.lazy.LazyListScope.materialHome(
             ) {
                 items(feed.playlists.size, key = { "pl" + feed.playlists[it].id }) { i ->
                     val p = feed.playlists[i]
-                    com.rubengb.kalena.ui.material.MaterialAlbumCard(p.name, p.songCount?.let { n -> if (n == 1) "1 canción" else "$n canciones" }, p.artwork) { onPlaylist(p.id) }
+                    com.rubengb.kalena.ui.material.MaterialAlbumCard(p.name, p.songCount?.let { n -> if (n == 1) "1 canción" else "$n canciones" }, p.artwork, com.rubengb.kalena.ui.components.CollectionRef(com.rubengb.kalena.ui.components.CollectionRef.Kind.PLAYLIST, p.id, p.name, null, p.artwork)) { onPlaylist(p.id) }
                 }
             }
         }

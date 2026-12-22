@@ -59,7 +59,30 @@ data class Lyrics(
     }
 
     /** As Kalena shows them: without credits, and with the background vocals under their line. */
-    fun cleaned(): Lyrics = withoutCredits().withBackgroundLines()
+    fun cleaned(): Lyrics = inTimeOrder().withoutCredits().withBackgroundLines()
+
+    /**
+     * 3.8.15 (Rubén, 21-dic: «gestiona… marcas temporales duplicadas»; «una letra incompleta o
+     * incorrecta» must not break anything): lines in the order they are sung. Finding the line being
+     * sung walks the lines until one starts later, so a line out of order (an LRC with a verse written
+     * out of place) stopped the lyrics there. A stable sort: lines with the same time keep their order;
+     * an untimed line goes with the line before it.
+     */
+    fun inTimeOrder(): Lyrics {
+        if (sync == LyricsSync.NONE || lines.size < 2) return this
+        var previous = Long.MIN_VALUE // the key of the line before (an untimed line goes with it)
+        var most = Long.MIN_VALUE // the latest start so far (to see the lyrics are out of order)
+        var ordered = true
+        val keys = LongArray(lines.size) { i ->
+            val k = lines[i].startMs ?: previous
+            if (k < most) ordered = false
+            most = maxOf(most, k)
+            previous = k
+            k
+        }
+        if (ordered) return this
+        return copy(lines = lines.indices.sortedBy { keys[it] }.map { lines[it] })
+    }
 
     /** Apple Music's own lyrics (through LyricsPlus): Rubén always prefers them (13-oct). */
     val fromApple: Boolean get() = source.startsWith("Apple Music")

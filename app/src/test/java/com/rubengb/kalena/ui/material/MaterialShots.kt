@@ -66,8 +66,6 @@ abstract class MaterialShots {
     /** Material's light theme (3.3.0): shots named «…_claro». */
     protected open val lightTheme: Boolean = false
 
-    /** «Negro (AMOLED)» (3.6.75, Rubén): shots named «…_negro». */
-    protected open val blackTheme: Boolean = false
 
     protected val container: AppContainer by lazy { AppContainer(ApplicationProvider.getApplicationContext()) }
 
@@ -81,8 +79,8 @@ abstract class MaterialShots {
         compose.setContent {
             CompositionLocalProvider(LocalAppContainer provides container, com.rubengb.kalena.ui.navigation.LocalLayoutClass provides if (tablet) com.rubengb.kalena.ui.navigation.LayoutClass.EXPANDED else com.rubengb.kalena.ui.navigation.LayoutClass.COMPACT) {
                 val playingScheme = playingSeed?.let { androidx.compose.runtime.remember(it) { CoverScheme.colorScheme(it, dark = !lightTheme, picture = true) } }
-                CompositionLocalProvider(LocalMaterialDark provides !lightTheme, LocalMaterialBlack provides blackTheme, LocalSchemeBeforeBlack provides playingScheme, LocalCoverFollows provides (playingSeed != null)) {
-                    SonoraTheme(visual = VisualPrefs(material = true), materialScheme = CoverScheme.colorScheme(seed, dark = !lightTheme).amoled(blackTheme)) {
+                CompositionLocalProvider(LocalMaterialDark provides !lightTheme, LocalSchemeBeforeBlack provides playingScheme, LocalCoverFollows provides (playingSeed != null)) {
+                    SonoraTheme(visual = VisualPrefs(material = true), materialScheme = CoverScheme.colorScheme(seed, dark = !lightTheme)) {
                         Box(Modifier.fillMaxSize().background(androidx.compose.material3.MaterialTheme.colorScheme.surface)) { content() }
                     }
                 }
@@ -135,6 +133,13 @@ abstract class MaterialShots {
     /** A cover drawn here (a diagonal gradient of [hue] with rings), saved as a file the app's Artwork can show. */
     protected fun cover(name: String, hue: Float): String {
         val f = File(out, "covers/$name.png").also { it.parentFile!!.mkdirs() }
+        // Real covers for pictures to show (KALENA_REAL_COVERS, a folder of pictures on this machine,
+        // never in the repository) in place of the drawn ones; only with -Pshots.
+        val pool = System.getProperty("shots")?.let { System.getenv("KALENA_REAL_COVERS") }?.let(::File)?.listFiles()?.filter { it.extension == "png" }?.sortedBy { it.name }
+        if (!pool.isNullOrEmpty()) {
+            pool[Math.floorMod(name.hashCode(), pool.size)].copyTo(f, overwrite = true)
+            return f.absolutePath
+        }
         if (!f.exists()) {
             val b = Bitmap.createBitmap(240, 240, Bitmap.Config.ARGB_8888)
             val c = android.graphics.Canvas(b)
@@ -177,6 +182,6 @@ abstract class MaterialShots {
 
     protected fun shot(name: String) {
         val bmp: Bitmap = compose.onRoot().captureToImage().asAndroidBitmap()
-        File(out, "$name${if (lightTheme) "_claro" else ""}${if (blackTheme) "_negro" else ""}${if (tablet) "_tab" else ""}.png").outputStream().use { bmp.compress(Bitmap.CompressFormat.PNG, 100, it) }
+        File(out, "$name${if (lightTheme) "_claro" else ""}${if (tablet) "_tab" else ""}.png").outputStream().use { bmp.compress(Bitmap.CompressFormat.PNG, 100, it) }
     }
 }

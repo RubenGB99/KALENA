@@ -188,7 +188,7 @@ fun MaterialAlbumScreen(albumId: String, contentPadding: PaddingValues) {
                     androidx.compose.foundation.lazy.LazyRow(contentPadding = PaddingValues(horizontal = 16.dp + LocalCollectionSide.current), horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp)) {
                         items(d.moreFromArtist.size, key = { d.moreFromArtist[it].id }) { k ->
                             val m = d.moreFromArtist[k]
-                            MaterialAlbumCard(m.title, m.year?.toString(), m.artwork) { navigator.openAlbum(m.id) }
+                            MaterialAlbumCard(m.title, m.year?.toString(), m.artwork, com.rubengb.kalena.ui.components.CollectionRef(com.rubengb.kalena.ui.components.CollectionRef.Kind.ALBUM, m.id, m.title, m.artistLine.ifBlank { null }, m.artwork, m.artists.firstOrNull()?.id)) { navigator.openAlbum(m.id) }
                         }
                     }
                 }
@@ -425,7 +425,7 @@ fun MaterialArtistScreen(artistId: String, contentPadding: PaddingValues) {
     }
     MaterialPageTheme(ar.artwork) {
     // The page the colour of the foot of the photo, the name and its buttons one light colour of
-    // it (Jorge, 14-dic, Apple Music's artist pages); with «Negro (AMOLED)» too.
+    // it (Jorge, 14-dic, Apple Music's artist pages).
     // 3.6.90: with Apple's video or wide picture on top, the colours Apple picked for it (Rubén, 15-dic).
     ArtistColours(
         com.rubengb.kalena.ui.artist.heroJellyfinPicture(ar, LocalLayoutClass.current != LayoutClass.COMPACT) ?: ar.artwork,

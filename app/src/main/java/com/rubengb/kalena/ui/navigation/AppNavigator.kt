@@ -15,7 +15,20 @@ class AppNavigator(
 
     private fun go(route: Any) {
         setPlayerExpanded(false)
-        nav.navigate(route) { launchSingleTop = true }
+        // 3.8.16 (Rubén's video of 21-dic, tablet: an album opened from «Más de…» of another album
+        // had no animation, the page black a moment and the new one popping in): «single top» took
+        // the page on top for the new album (the same kind of page), with no page opening, nothing to
+        // show while it loaded, and back skipped the first album. Another album, artist, playlist or
+        // song now opens over it, out of its card; the same one again (a double tap) still once.
+        val top = nav.currentBackStackEntry
+        val another = top != null && top.destination.hasRoute(route::class) && when (route) {
+            is AlbumRoute -> top.toRoute<AlbumRoute>() != route
+            is ArtistRoute -> top.toRoute<ArtistRoute>() != route
+            is PlaylistRoute -> top.toRoute<PlaylistRoute>() != route
+            is SongRoute -> top.toRoute<SongRoute>() != route
+            else -> false
+        }
+        nav.navigate(route) { launchSingleTop = !another }
     }
 
     fun openTab(route: Any, collapsePlayer: Boolean = true) {

@@ -189,7 +189,9 @@ fun MaterialPlayerOverlay(
     // the whole screen (Rubén's video of 13-nov, 01:43: «esa ventana más clara porque sale?»).
     // The mini-player in the song's colours again (Rubén, 15-dic, PlayingColours): the box starts in them.
     val miniColour = androidx.compose.material3.MaterialTheme.colorScheme.surfaceContainerHighest
-    val playerTop = androidx.compose.material3.MaterialTheme.colorScheme.surfaceContainerHigh
+    // (3.9.0: the player's page is one calm surface, no gradient: a lighter top showed as a box while
+    // the tablet's player went to the whole screen.)
+    val playerTop = androidx.compose.material3.MaterialTheme.colorScheme.surface
     val playerBottom = androidx.compose.material3.MaterialTheme.colorScheme.surface
     // How far the finger travels for the whole way: from the mini-player's cover to the big one's.
     LaunchedEffect(artPanel, artFull, morph.miniArt, origin, size) {
@@ -458,13 +460,22 @@ fun MaterialPlayerScreen(
     }
 
     // Drag down anywhere (not on the buttons, the wave or a sideways swipe of the cover) to close.
+    // 3.8.10 (Rubén, 21-dic: «que funcione incluso si lo hago desde la portada»): also from the cover,
+    // whose tap takes the touch first: there (only there) a touch already taken still counts, and it
+    // is ours once it has gone down past the touch slop more than sideways (sideways is the cover's
+    // swipe). Nothing while the whole lyrics are open over the player (their own drag closes them).
     val travel = { morph.travelPx.coerceAtLeast(1f) }
-    val dragClose = Modifier.pointerInput(Unit) {
+    val coverArea = remember { arrayOfNulls<Rect>(1) }
+    val dragClose = Modifier.pointerInput(lyricsOpen) {
+        if (lyricsOpen) return@pointerInput
         val tracker = VelocityTracker()
         awaitEachGesture {
-            val down = awaitFirstDown(requireUnconsumed = true)
+            val down = awaitFirstDown(requireUnconsumed = false)
+            val onCover = down.isConsumed
+            if (onCover && coverArea[0]?.contains(down.position) != true) return@awaitEachGesture
             tracker.resetTracking()
             var total = 0f
+            var sideways = 0f
             var live = false
             while (true) {
                 val e = awaitPointerEvent()
@@ -476,11 +487,12 @@ fun MaterialPlayerScreen(
                 tracker.addPosition(c.uptimeMillis, c.position)
                 if (!live) {
                     total += dy
-                    if (total >= 6.dp.toPx() && abs(total) > abs(dx)) live = true else continue
+                    sideways += dx
+                    val ours = if (onCover) total >= viewConfiguration.touchSlop && total > abs(sideways) else total >= 6.dp.toPx() && abs(total) > abs(dx)
+                    if (ours) live = true else continue
                 }
                 c.consume()
                 morph.dragByNow(scope, dy)
-                total += 0f
             }
             if (live) {
                 val v = tracker.calculateVelocity().y
@@ -500,9 +512,7 @@ fun MaterialPlayerScreen(
             .background(scheme.surface)
             .then(dragClose),
     ) {
-        // The new Material (Rubén, 16-nov: «con más color»): the cover's own lights behind the
-        // player, the three of its picture (they move to the next song's with the scheme).
-        MaterialCoverStage(rememberCoverLights(song.artwork))
+        // (3.9.0: no cover's lights behind the player any more, see MaterialAura.)
         Column(Modifier.fillMaxSize().then(if (edgeInsets) Modifier.statusBarsPadding().navigationBarsPadding() else Modifier).padding(top = 8.dp, bottom = 16.dp)) {
             // The bar.
             Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -567,10 +577,10 @@ fun MaterialPlayerScreen(
                 BoxWithConstraints(m.padding(horizontal = if (phone) 16.dp else 24.dp, vertical = if (narrow) 0.dp else 8.dp), contentAlignment = Alignment.Center) {
                     val side = minOf(maxWidth, maxHeight, if (phone) maxWidth - 16.dp else if (maxWidth > 500.dp) 560.dp else if (narrow) maxWidth else 360.dp)
                     androidx.compose.runtime.SideEffect { coverSide = side; com.rubengb.kalena.ui.player.CoverSideMemo[sideKey] = side }
-                    if (radio) RadioStage(raw, state.liveTitle, side, hideArt, onArt)
+                    if (radio) RadioStage(raw, state.liveTitle, side, hideArt, { coverArea[0] = it; onArt(it) })
                     // Tapping the cover opens its album (or the song), as Galaxy's (3.3.0); the
                     // tablet's side panel stays open beside the page.
-                    else CoverCarousel(state, side, hideArt, onArt, onCover = {
+                    else CoverCarousel(state, side, hideArt, { coverArea[0] = it; onArt(it) }, onCover = {
                         val now = state.current
                         if (now != null) {
                             if (onToggleFull == null || isFull()) onCollapse()
@@ -598,6 +608,7 @@ fun MaterialPlayerScreen(
                     modifier = Modifier.padding(start = 24.dp, end = 24.dp, top = 16.dp),
                     previousLabel = if (radio) "Emisora anterior" else "Anterior",
                     nextLabel = if (radio) "Emisora siguiente" else "Siguiente",
+                    scrub = !radio,
                 )
                 if (radio) {
                     // No «Compartir» since Jorge's list of 8-nov. Joined, as the songs' row (3.7.0).

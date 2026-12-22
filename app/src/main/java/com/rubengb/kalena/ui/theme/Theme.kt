@@ -122,7 +122,7 @@ fun SonoraTheme(
      */
     materialScheme: androidx.compose.material3.ColorScheme? = null,
     /** Style Material's typeface (Ajustes → Diseño); Google Sans Flex by default. */
-    materialFamily: FontFamily = com.rubengb.kalena.ui.material.GoogleSansFlex,
+    materialFamily: FontFamily = com.rubengb.kalena.ui.material.KalenaFamily,
     content: @Composable () -> Unit,
 ) {
     if (materialScheme != null) {

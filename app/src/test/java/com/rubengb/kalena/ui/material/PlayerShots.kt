@@ -16,7 +16,7 @@ import org.junit.Test
 open class PlayerShots : MaterialShots() {
     private fun render(name: String, isPlaying: Boolean, screen: Boolean = true) {
         assumeTrue(System.getProperty("shots") != null)
-        playing(song("SUPERESTRELLA", "Aitana"), isPlaying = isPlaying)
+        playing(song("SUPERESTRELLA", "Aitana").let { if (System.getenv("KALENA_REAL_COVERS") != null) it.copy(artwork = art("now_playing", 330f)) else it }, isPlaying = isPlaying)
         // The wave and the karaoke never stop while playing: the clock is moved by hand.
         compose.mainClock.autoAdvance = false
         setMaterial(0xFFE91E63.toInt()) {

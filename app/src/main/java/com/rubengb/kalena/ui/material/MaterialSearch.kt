@@ -1,5 +1,7 @@
 package com.rubengb.kalena.ui.material
 
+import com.rubengb.kalena.ui.components.asCollection
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.material.icons.rounded.SearchOff
 import androidx.compose.foundation.layout.calculateEndPadding
 import androidx.compose.foundation.layout.calculateStartPadding
@@ -308,7 +310,7 @@ fun MaterialSearchScreen(contentPadding: PaddingValues) {
                         Heading("Álbumes")
                         LazyRow(contentPadding = PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             items(results.albums, key = { it.id }) { a ->
-                                Tile(a.artwork, a.title, a.artistLine, round = false) {
+                                Tile(a.artwork, a.title, a.artistLine, round = false, collection = a.asCollection()) {
                                     remember(RecentSearches.Item("album", a.id, a.title, a.artwork?.itemId, a.artwork?.tag))
                                     navigator.openAlbum(a.id)
                                 }
@@ -323,7 +325,7 @@ fun MaterialSearchScreen(contentPadding: PaddingValues) {
                         Heading("Artistas")
                         LazyRow(contentPadding = PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             items(results.artists, key = { it.id }) { a ->
-                                Tile(a.artwork, a.name, null, round = true) {
+                                Tile(a.artwork, a.name, null, round = true, collection = a.asCollection()) {
                                     remember(RecentSearches.Item("artist", a.id, a.name, a.artwork?.itemId, a.artwork?.tag, a.artwork?.type ?: "Primary"))
                                     navigator.openArtist(a.id)
                                 }
@@ -338,7 +340,7 @@ fun MaterialSearchScreen(contentPadding: PaddingValues) {
                         Heading("Playlists")
                         LazyRow(contentPadding = PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             items(results.playlists, key = { it.id }) { p ->
-                                Tile(p.artwork, p.name, p.songCount?.let { "$it canciones" }, round = false) {
+                                Tile(p.artwork, p.name, p.songCount?.let { "$it canciones" }, round = false, collection = p.asCollection()) {
                                     remember(RecentSearches.Item("playlist", p.id, p.name, p.artwork?.itemId, p.artwork?.tag))
                                     navigator.openPlaylist(p.id)
                                 }
@@ -527,9 +529,11 @@ private fun TopHit(art: com.rubengb.kalena.domain.model.ArtworkRef?, kind: Strin
 
 /** A result in a row: picture (round for artists) and its name. */
 @Composable
-private fun Tile(art: com.rubengb.kalena.domain.model.ArtworkRef?, title: String, subtitle: String?, round: Boolean, onClick: () -> Unit) {
+private fun Tile(art: com.rubengb.kalena.domain.model.ArtworkRef?, title: String, subtitle: String?, round: Boolean, collection: com.rubengb.kalena.ui.components.CollectionRef? = null, onClick: () -> Unit) {
     val scheme = MaterialTheme.colorScheme
-    Column(Modifier.width(132.dp).clickable(role = Role.Button, onClick = onClick)) {
+    // 3.8.10: held, its menu (as Galaxy's search cards).
+    val menu = com.rubengb.kalena.ui.components.LocalCollectionMenu.current
+    Column(Modifier.width(132.dp).combinedClickable(role = Role.Button, onClick = onClick, onLongClick = if (collection != null && menu != null) ({ menu(collection) }) else null, onLongClickLabel = if (collection != null && menu != null) "Más opciones" else null)) {
         Artwork(art, contentDescription = null, modifier = Modifier.size(132.dp), size = ArtSize.MEDIUM, shape = if (round) CircleShape else RoundedCornerShape(16.dp), monogram = if (round) title else null)
         Text(title, style = MaterialTheme.typography.titleSmall, color = scheme.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 8.dp))
         if (subtitle != null) Text(subtitle, style = MaterialTheme.typography.bodySmall, color = scheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)

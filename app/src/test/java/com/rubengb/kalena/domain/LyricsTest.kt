@@ -132,4 +132,25 @@ class LyricsTest {
         assertEquals(emptyList<Int>(), Lyrics.heldLines(ends, 2, 9_500L))
         assertEquals(2, Lyrics.heldFrom(ends, 2, 9_500L))
     }
+
+    /** 3.8.15: lyrics with a verse out of place no longer stop at it. */
+    @Test fun linesOutOfOrderAreSungInOrder() {
+        fun l(t: String, ms: Long?) = com.rubengb.kalena.domain.model.LyricLine(t, ms, emptyList())
+        val raw = Lyrics(listOf(l("uno", 1_000), l("tres", 9_000), l("dos", 5_000), l("", null), l("cuatro", 12_000), l("cuatro bis", 12_000)), LyricsSync.LINE, "test")
+        assertEquals("uno", raw.lines[raw.activeLineIndex(6_000)].text) // before: stuck on «uno» until «tres»
+        val ok = raw.cleaned()
+        assertEquals(listOf("uno", "dos", "", "tres", "cuatro", "cuatro bis"), ok.lines.map { it.text }) // the untimed line stays after «dos», as written
+        assertEquals("dos", ok.lines[ok.activeLineIndex(6_000)].text)
+        assertEquals("tres", ok.lines[ok.activeLineIndex(10_000)].text)
+        // Same time: the order written is kept, the last one is the line being sung.
+        assertEquals("cuatro bis", ok.lines[ok.activeLineIndex(12_500)].text)
+        // Already in order: the very same lyrics (nothing copied).
+        assert(ok.inTimeOrder() === ok)
+        // An untimed line stays with the line before it.
+        val untimed = Lyrics(listOf(l("b", 4_000), l("(b2)", null), l("a", 2_000)), LyricsSync.LINE, "t").inTimeOrder()
+        assertEquals(listOf("a", "b", "(b2)"), untimed.lines.map { it.text })
+        // …also after a line out of place (the review of 21-dic: it went with the latest one).
+        val after = Lyrics(listOf(l("b", 4_000), l("a", 2_000), l("(a2)", null)), LyricsSync.LINE, "t").inTimeOrder()
+        assertEquals(listOf("a", "(a2)", "b"), after.lines.map { it.text })
+    }
 }

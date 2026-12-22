@@ -1,6 +1,5 @@
 package com.rubengb.kalena.ui
 
-import com.rubengb.kalena.ui.material.amoled
 import com.rubengb.kalena.ui.material.MaterialToastHost
 import kotlinx.coroutines.flow.first
 import android.provider.Settings
@@ -104,7 +103,8 @@ fun SonoraRoot(
         // with no picture of their own keep the palette's colour (Kalena's for «Según la portada»);
         // the player takes what plays (playingScheme, see WithoutBlack) and pages their own cover.
         val fixed = when {
-            wallpaper -> remember(context, materialDark) { if (materialDark) androidx.compose.material3.dynamicDarkColorScheme(context) else androidx.compose.material3.dynamicLightColorScheme(context) }
+            // (3.9.0: Kalena's calm greys round the wallpaper's colours too.)
+            wallpaper -> remember(context, materialDark) { com.rubengb.kalena.ui.material.CoverScheme.calm(if (materialDark) androidx.compose.material3.dynamicDarkColorScheme(context) else androidx.compose.material3.dynamicLightColorScheme(context), materialDark) }
             else -> {
                 // Rubén, 17-dic: «el cian no puede ser el color cuando no suena nada, quiero que sea verde
                 // oscurillo» → «Verde musgo»: with «Según la portada» and nothing playing, moss green.
@@ -123,17 +123,17 @@ fun SonoraRoot(
     val playingScheme = if (material) {
         com.rubengb.kalena.ui.material.rememberCoverColorScheme(rememberPlayingCover(container), dark = materialDark, idle = schemeBeforeBlack)
     } else null
-    // «Negro (AMOLED)» (Rubén, 14-dic): the background black; the player keeps the one before (WithoutBlack).
-    val materialBlack = material && settings.theme == com.rubengb.kalena.data.settings.ThemeMode.BLACK
+    // «Negro (AMOLED)» (Rubén, 14-dic) is gone from Material since 3.8.17 (Rubén, 21-dic: «el modo
+    // amoled quítalo»): a theme saved as it is «Oscuro» there (see shownTheme); Galaxy keeps its black.
     // Remembered: a new object on every recomposition rebuilt the whole app (MaterialTheme's colours are static).
     // Rubén, 17-dic («¿por qué Material siempre está en color cian?» → «colores de la canción que
     // suena»): with «Según la portada», the screens with no picture of their own (Inicio, Biblioteca,
     // Buscar, Ajustes, Perfil) take the colours of what plays, as the mini-player and the bottom bar;
     // with nothing playing, the palette's. A palette chosen in Ajustes keeps its colour.
     val appScheme = if (material && settings.materialPalette == AccentPalette.ARTWORK) playingScheme else schemeBeforeBlack
-    val materialScheme = remember(appScheme, materialBlack) { appScheme?.amoled(materialBlack) }
+    val materialScheme = appScheme
     val materialFamily = remember(settings.materialFont, importedFonts) {
-        settings.materialFont?.let { fontFamilyFor(it, importedFonts) } ?: com.rubengb.kalena.ui.material.GoogleSansFlex
+        settings.materialFont?.let { fontFamilyFor(it, importedFonts) } ?: com.rubengb.kalena.ui.material.KalenaFamily
     }
     SonoraTheme(
         themeMode = settings.theme,
@@ -153,7 +153,7 @@ fun SonoraRoot(
         materialScheme = materialScheme,
         materialFamily = materialFamily,
     ) {
-      androidx.compose.runtime.CompositionLocalProvider(com.rubengb.kalena.ui.material.LocalCoverFollows provides material, com.rubengb.kalena.ui.material.LocalMaterialDark provides (!material || materialDark), com.rubengb.kalena.ui.material.LocalMaterialBlack provides materialBlack, com.rubengb.kalena.ui.material.LocalSchemeBeforeBlack provides playingScheme) {
+      androidx.compose.runtime.CompositionLocalProvider(com.rubengb.kalena.ui.material.LocalCoverFollows provides material, com.rubengb.kalena.ui.material.LocalMaterialDark provides (!material || materialDark), com.rubengb.kalena.ui.material.LocalSchemeBeforeBlack provides playingScheme) {
         val dark = Sonora.colors.isDark
         LaunchedEffect(dark) { onDarkTheme(dark) }
         val snackbar = remember { SnackbarHostState() }

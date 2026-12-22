@@ -26,27 +26,8 @@ import com.rubengb.kalena.domain.model.ArtworkRef
  */
 @Composable
 fun MaterialAura(modifier: Modifier = Modifier, height: Dp = 520.dp, strength: Float = 1f, colours: List<Color>? = null) {
-    // «Negro (AMOLED)»: the background stays black, no light of the cover behind (Rubén, 14-dic).
-    if (LocalMaterialBlack.current) return
-    val scheme = MaterialTheme.colorScheme
-    // The page's light follows the song that plays. The scheme moves in 12 steps (cheap for the
-    // whole app); this big light, read on its own, glides between them instead (Jorge, 17-nov:
-    // «el color de fondo cambia de golpe con cada canción»).
-    @Composable fun glide(c: Color): Color = androidx.compose.animation.animateColorAsState(c, com.rubengb.kalena.ui.theme.Expressive.effects(), label = "aura").value
-    val own = listOf(glide(scheme.primary), glide(scheme.tertiary), glide(scheme.secondary))
-    val lights = colours ?: own
-    Canvas(modifier.fillMaxWidth().height(height)) {
-        val w = size.width
-        val h = size.height
-        fun light(c: Color, x: Float, y: Float, r: Float, a: Float) = drawRect(
-            Brush.radialGradient(listOf(c.copy(alpha = a * strength), c.copy(alpha = a * strength * 0.45f), Color.Transparent), center = Offset(x, y), radius = r),
-        )
-        light(lights[0], w * 0.12f, h * 0.02f, maxOf(w, h) * 0.72f, 0.42f)
-        light(lights.getOrElse(1) { lights[0] }, w * 0.95f, h * 0.10f, maxOf(w, h) * 0.62f, 0.34f)
-        light(lights.getOrElse(2) { lights[0] }, w * 0.50f, h * 0.55f, maxOf(w, h) * 0.55f, 0.16f)
-        // Into the page's own colour at the bottom: no edge where the aura ends.
-        drawRect(Brush.verticalGradient(0.55f to Color.Transparent, 1f to scheme.surface))
-    }
+    // 3.9.0 (Rubén, 21-dic: «me cansa tanto color por todos lados»): no light of the cover behind the
+    // screens any more; the covers are the colour. Kept, empty, so the screens that call it need no change.
 }
 
 /**
@@ -58,6 +39,8 @@ fun MaterialAura(modifier: Modifier = Modifier, height: Dp = 520.dp, strength: F
 @Composable
 fun rememberCardTint(art: ArtworkRef?, localPath: String? = null, amount: Float = 0.62f, vivid: Boolean = false): Color {
     val base = MaterialTheme.colorScheme.surfaceContainerHigh
+    // 3.9.0: cards of one calm grey (the covers are the colour); Coche ([vivid]) keeps its own.
+    if (!vivid) return base
     val known = com.rubengb.kalena.ui.theme.rememberKnownArtworkColors(art, localPath)
     // Its own colour (a pale lilac cover still gives its lilac: [pickTone] weighs colour over sheer amount),
     // faded to from the container once it is known (never from a default colour).
@@ -117,15 +100,7 @@ fun rememberCoverLights(art: ArtworkRef?, localPath: String? = null): List<Color
  */
 @Composable
 fun MaterialCoverStage(lights: List<Color>?, modifier: Modifier = Modifier, height: Dp = 820.dp) {
-    if (LocalMaterialBlack.current) return
-    // The cover's own colours fade in over the stand-in (what plays) when they are read after the
-    // page opened, never at a stroke; known from the start, they are there from the first frame
-    // (final review, 17-nov).
-    val shown by androidx.compose.animation.core.animateFloatAsState(if (lights != null) 1f else 0f, com.rubengb.kalena.ui.theme.Expressive.slowEffects(), label = "stage")
-    androidx.compose.foundation.layout.Box(modifier.fillMaxWidth().height(height)) {
-        if (lights == null || shown < 1f) StageLayer(null, height)
-        if (lights != null) StageLayer(lights, height, Modifier.graphicsLayer { alpha = shown })
-    }
+    // 3.9.0: no cover's light behind its page either (see [MaterialAura]).
 }
 
 @Composable

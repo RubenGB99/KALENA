@@ -1,5 +1,8 @@
 package com.rubengb.kalena.ui.components
 
+import com.rubengb.kalena.ui.material.chosen
+import com.rubengb.kalena.ui.material.onChosen
+
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.background
@@ -88,8 +91,8 @@ fun PlaylistModesDialog(playlistId: String, name: String, onDismiss: () -> Unit)
                         val scheme = MaterialTheme.colorScheme
                         val source = androidx.compose.runtime.remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
                         val press = com.rubengb.kalena.ui.material.pressAmount(source)
-                        val bg by androidx.compose.animation.animateColorAsState(if (on) scheme.secondaryContainer else scheme.surfaceContainerHighest, com.rubengb.kalena.ui.theme.Expressive.effects(), label = "mode")
-                        val fg = if (on) scheme.onSecondaryContainer else scheme.onSurface
+                        val bg by androidx.compose.animation.animateColorAsState(if (on) scheme.chosen else scheme.surfaceContainerHighest, com.rubengb.kalena.ui.theme.Expressive.effects(), label = "mode")
+                        val fg = if (on) scheme.onChosen else scheme.onSurface
                         Row(
                             Modifier.fillMaxWidth().heightIn(min = 56.dp).squeeze(press, 0.98f)
                                 .clip(com.rubengb.kalena.ui.material.groupedShape(k == 0, k == ScreenMode.entries.lastIndex, press)).background(bg)
