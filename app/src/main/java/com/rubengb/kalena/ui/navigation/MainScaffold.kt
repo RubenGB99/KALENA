@@ -921,6 +921,11 @@ fun MainScaffold(
                 Box(Modifier.fillMaxSize().nestedScroll(fold.connection).hazeSource(hazeState)) {
                     AppNavHost(nav, navigator, layout, bottomPadding, startRoute)
                 }
+                // PROPUESTA (textura 4): un degradado del fondo detrás de la barra, a todo lo ancho.
+                if (BarTrial.texture == 4) Box(
+                    Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(260.dp)
+                        .background(androidx.compose.ui.graphics.Brush.verticalGradient(0f to Color.Transparent, 0.35f to MaterialTheme.colorScheme.background.copy(alpha = 0.9f), 0.55f to MaterialTheme.colorScheme.background, 1f to MaterialTheme.colorScheme.background)),
+                )
                 Column(Modifier.align(Alignment.BottomCenter).fillMaxWidth().navigationBarsPadding().hideUnderKeyboard()) {
                     OfflineChip(showOfflineChip, Modifier.align(Alignment.CenterHorizontally).padding(bottom = 8.dp))
                     AnimatedVisibility(visible = !onProfile, enter = barEnter, exit = barExit) {

@@ -50,6 +50,11 @@ open class BarProposalShots : MaterialShots() {
     @Test fun bar3() = bar("barra_3_punto", 3)
     @Test fun tex2() = bar("textura_2_translucida", 0, 2)
     @Test fun tex3() = bar("textura_3_portada", 0, 3)
+    @Test fun tex4() = bar("textura_4_degradado", 0, 4)
+    @Test fun tex5() = bar("textura_5_contorno", 0, 5)
+    @Test fun tex6() = bar("textura_6_grano", 0, 6)
+    @Test fun tex7() = bar("textura_7_satinado", 0, 7)
+    @Test fun tex8() = bar("textura_8_tinte", 0, 8)
 }
 
 @org.robolectric.annotation.Config(qualifiers = "w1280dp-h800dp-land-xhdpi")
