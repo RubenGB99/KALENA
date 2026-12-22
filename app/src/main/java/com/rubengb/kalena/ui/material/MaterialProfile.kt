@@ -228,8 +228,8 @@ val CookieShape = GenericShape { size, _ ->
 @Composable
 internal fun MaterialProfileStats(
     hours: String, songs: Int?, albums: Int?, artists: Int?,
-    // Rubén, 22-dic: «en móvil abreviado y en tablet sin abreviar» (12,3 mil / 12.345).
-    abbreviate: Boolean = com.rubengb.kalena.ui.navigation.LocalLayoutClass.current == com.rubengb.kalena.ui.navigation.LayoutClass.COMPACT,
+    // Rubén, 22-dic: «mejor abreviado en los dos sitios» (12,3 mil, 1,2 M), móvil y tablet.
+    abbreviate: Boolean = true,
 ) {
     fun n(v: Int?) = v?.let { if (abbreviate) shortCount(it) else "%,d".format(it).replace(',', '.') } ?: "—"
     // Each box as tall as the tallest (all the same, with a big number shrunk in one of them).
