@@ -1,5 +1,6 @@
 package com.rubengb.kalena.ui.material
 
+import com.rubengb.kalena.ui.theme.liquidGlass
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.material3.MaterialTheme
@@ -37,6 +38,19 @@ fun Modifier.materialGlass(shape: Shape, kind: GlassKind = GlassKind.BAR, elevat
     // Solid since Jorge's list of 8-nov («quitar el cristal esmerilado de las barras inferiores en
     // Material»): the tint at full, without the blur of what scrolls behind.
     val backdrop = Modifier.background(tint)
+    // PROPUESTA (22-dic, Rubén: «me refiero a la textura de la barra»): 1 cristal esmerilado de
+    // verdad; 2 translúcida sin desenfoque; 3 del color de la portada.
+    when (com.rubengb.kalena.ui.navigation.BarTrial.texture) {
+        1 -> return this.liquidGlass(shape, elevation = elevation, tint = tint)
+        2 -> return this
+            .then(if (elevation > 0.dp) Modifier.shadow(elevation, shape, clip = false, ambientColor = Color.Black.copy(alpha = 0.35f), spotColor = Color.Black.copy(alpha = 0.35f)) else Modifier)
+            .clip(shape).background(tint.copy(alpha = 0.72f)).border(1.dp, Color.White.copy(alpha = 0.10f), shape)
+        3 -> return this
+            .then(if (elevation > 0.dp) Modifier.shadow(elevation, shape, clip = false, ambientColor = Color.Black.copy(alpha = 0.35f), spotColor = Color.Black.copy(alpha = 0.35f)) else Modifier)
+            .clip(shape)
+            .background(androidx.compose.ui.graphics.Brush.verticalGradient(listOf(scheme.primaryContainer, androidx.compose.ui.graphics.lerp(scheme.primaryContainer, scheme.surfaceContainerHigh, 0.55f))))
+            .border(1.dp, Color.White.copy(alpha = 0.08f), shape)
+    }
     val shadowed = if (elevation > 0.dp) Modifier.shadow(elevation, shape, clip = false, ambientColor = Color.Black.copy(alpha = 0.35f), spotColor = Color.Black.copy(alpha = 0.35f)) else Modifier
     return this
         .then(shadowed)

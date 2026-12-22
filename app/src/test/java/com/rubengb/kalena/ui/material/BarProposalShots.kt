@@ -8,7 +8,7 @@ import org.junit.Test
 
 /** PROPUESTA (22-dic): la barra de abajo de Material, ahora y en tres estilos, con Inicio y el mini. */
 open class BarProposalShots : MaterialShots() {
-    private fun bar(name: String, style: Int) {
+    private fun bar(name: String, style: Int, texture: Int = 0) {
         assumeTrue(System.getProperty("shots") != null)
         // An Inicio kept on the phone (the server does not answer in the tests): albums and songs.
         fakeServerCovers()
@@ -33,6 +33,7 @@ open class BarProposalShots : MaterialShots() {
         }
         playing(song("Act My Age", "One Direction").copy(artwork = art("hal0", 0f)), isPlaying = true)
         com.rubengb.kalena.ui.navigation.BarTrial.style = style
+        com.rubengb.kalena.ui.navigation.BarTrial.texture = texture
         try {
             compose.mainClock.autoAdvance = false
             setMaterial(0xFF8D6E63.toInt()) {
@@ -41,12 +42,14 @@ open class BarProposalShots : MaterialShots() {
             }
             repeat(40) { Thread.sleep(20); org.robolectric.shadows.ShadowLooper.idleMainLooper(); compose.mainClock.advanceTimeBy(100) }
             shot(name)
-        } finally { com.rubengb.kalena.ui.navigation.BarTrial.style = 0 }
+        } finally { com.rubengb.kalena.ui.navigation.BarTrial.style = 0; com.rubengb.kalena.ui.navigation.BarTrial.texture = 0 }
     }
     @Test fun bar0() = bar("barra_0_ahora", 0)
     @Test fun bar1() = bar("barra_1_nombres", 1)
     @Test fun bar2() = bar("barra_2_elegida", 2)
     @Test fun bar3() = bar("barra_3_punto", 3)
+    @Test fun tex2() = bar("textura_2_translucida", 0, 2)
+    @Test fun tex3() = bar("textura_3_portada", 0, 3)
 }
 
 @org.robolectric.annotation.Config(qualifiers = "w1280dp-h800dp-land-xhdpi")

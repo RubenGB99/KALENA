@@ -558,7 +558,7 @@ internal fun CiderRailMini(
 }
 
 /** PROPUESTA (22-dic, Rubén: «me gustaría darle un rediseño a la barra de abajo»). Solo capturas de esta rama. */
-object BarTrial { @Volatile var style = 0 }
+object BarTrial { @Volatile var style = 0; @Volatile var texture = 0 }
 
 @Composable
 private fun TrialTab(item: TopLevel, sel: Boolean, trial: Int, tint: androidx.compose.ui.graphics.Color) {
