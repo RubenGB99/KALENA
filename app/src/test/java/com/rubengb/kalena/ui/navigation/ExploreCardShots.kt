@@ -15,12 +15,14 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.onRoot
-import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.performClick
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
@@ -96,9 +98,13 @@ open class ExploreCardShots : MaterialShots() {
                     composable<SearchRoute> { entry ->
                         CompositionLocalProvider(LocalEntryId provides entry.id) {
                             Box(Modifier.fillMaxSize().background(home)) {
-                                // Buscar's genre card: its picture across, as the real one.
-                                Box(Modifier.offset(16.dp, 400.dp).width(170.dp).aspectRatio(1.45f).clickable { n.navigate(ExploreRoute("genre", "g1", "Pop")) }) {
-                                    Artwork(green, contentDescription = null, modifier = Modifier.fillMaxSize(), size = ArtSize.MEDIUM, shape = RoundedCornerShape(14.dp), spotId = item.key)
+                                // Buscar's real genre card, with its entrance once (as the screens: back from the
+                                // page it must already be there, still, for the picture to land on).
+                                var explored by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(false) }
+                                androidx.compose.runtime.LaunchedEffect(Unit) { kotlinx.coroutines.delay(1000); explored = true }
+                                Box(Modifier.offset(y = 300.dp)) {
+                                    com.rubengb.kalena.ui.material.SearchExplore(if (tablet) 4 else 2, listOf(item), emptyList(), emptyList(),
+                                        onExplore = { n.navigate(ExploreRoute("genre", "g1", "Pop")) }, onShortcut = {}, animate = !explored)
                                 }
                             }
                         }
@@ -117,7 +123,8 @@ open class ExploreCardShots : MaterialShots() {
             }
         }
         repeat(10) { Thread.sleep(60); org.robolectric.shadows.ShadowLooper.idleMainLooper(); compose.mainClock.advanceTimeBy(50) }
-        compose.onRoot().performTouchInput { down(androidx.compose.ui.geometry.Offset(100.dp.toPx(), 450.dp.toPx())); up() }
+        repeat(15) { compose.mainClock.advanceTimeBy(100) }
+        compose.onNode(androidx.compose.ui.test.hasContentDescription("Género Pop")).performClick()
 
         fun record(name: String, frames: Int): List<android.graphics.Rect?> {
             val audit = com.rubengb.kalena.ui.FrameAudit(24)

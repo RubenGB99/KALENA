@@ -247,4 +247,8 @@ data class ExploreItem(val kind: String, val id: String, val title: String, val 
 }
 
 /** A genre's or decade's page: what is heard most in it, its albums and its artists. */
-data class ExplorePage(val songs: List<Song>, val albums: List<Album>, val artists: List<Artist>, val count: Int)
+data class ExplorePage(
+    val songs: List<Song>, val albums: List<Album>, val artists: List<Artist>, val count: Int,
+    /** What «Reproducir» plays, in order: the most heard (up to 60). */
+    val all: List<Song> = songs,
+)

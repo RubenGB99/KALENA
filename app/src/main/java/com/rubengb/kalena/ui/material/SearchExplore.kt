@@ -1,5 +1,12 @@
 package com.rubengb.kalena.ui.material
 
+import kotlinx.coroutines.launch
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.MutableTransitionState
 import androidx.compose.animation.fadeIn
@@ -63,6 +70,31 @@ import com.rubengb.kalena.ui.components.Artwork
 object SearchExploreData {
     @Volatile var genres: List<ExploreItem>? = null
     @Volatile var decades: List<ExploreItem>? = null
+    /** When they were read: read again (behind what is shown) after half an hour, empty or not. */
+    @Volatile var readAt = 0L
+    fun stale() = System.currentTimeMillis() - readAt > 30 * 60_000L
+    /** Signing out or changing server: another library. */
+    fun clear() { genres = null; decades = null; readAt = 0L }
+}
+
+/** The genres and decades for Buscar (both styles), and whether they are still being read the first time. */
+@Composable
+fun rememberExploreData(): Triple<List<ExploreItem>, List<ExploreItem>, Boolean> {
+    val container = com.rubengb.kalena.ui.navigation.LocalAppContainer.current
+    var genres by remember { mutableStateOf(SearchExploreData.genres ?: emptyList()) }
+    var decades by remember { mutableStateOf(SearchExploreData.decades ?: emptyList()) }
+    var reading by remember { mutableStateOf(SearchExploreData.genres == null) }
+    LaunchedEffect(Unit) {
+        if (SearchExploreData.genres == null || SearchExploreData.stale()) {
+            kotlinx.coroutines.coroutineScope {
+                launch { runCatching { container.library.exploreGenres() }.onSuccess { genres = it; SearchExploreData.genres = it } }
+                launch { runCatching { container.library.exploreDecades() }.onSuccess { decades = it; SearchExploreData.decades = it } }
+            }
+            if (SearchExploreData.genres != null) SearchExploreData.readAt = System.currentTimeMillis()
+        }
+        reading = false
+    }
+    return Triple(genres, decades, reading)
 }
 
 @Composable
@@ -78,8 +110,10 @@ internal fun ExploreHead(title: String) {
  * staggered entrance); at once with «Reducir movimiento».
  */
 @Composable
-internal fun Entrance(order: Int, content: @Composable () -> Unit) {
-    val still = com.rubengb.kalena.ui.theme.Sonora.visual.reduceMotion
+internal fun Entrance(order: Int, animate: Boolean = true, content: @Composable () -> Unit) {
+    // Once: coming back to the page (from a genre, another tab) it is already there, so what comes
+    // back into its card lands on a card that is still (review of 3.11.0).
+    val still = com.rubengb.kalena.ui.theme.Sonora.visual.reduceMotion || !animate
     val state = remember { MutableTransitionState(still).apply { targetState = true } }
     AnimatedVisibility(
         state,
@@ -94,8 +128,21 @@ fun SearchExplore(
     columns: Int, genres: List<ExploreItem>, decades: List<ExploreItem>, shortcuts: List<SearchCategory>, onExplore: (ExploreItem) -> Unit, onShortcut: (SearchCategory) -> Unit,
     // Galaxy (Jorge, 18-nov: «la única diferencia entre Galaxy y Material sea el aspecto»): its own headings and 20 dp margins.
     gutter: Dp = 16.dp, head: @Composable (String) -> Unit = { ExploreHead(it) },
+    animate: Boolean = true, reading: Boolean = false,
 ) {
+    @Composable fun Entrance(order: Int, content: @Composable () -> Unit) = com.rubengb.kalena.ui.material.Entrance(order, animate, content)
     Column {
+        if (genres.isEmpty() && reading) {
+            // Read the first time: their place is kept, so what is below does not jump down when they come.
+            head("Géneros")
+            Column(Modifier.padding(horizontal = gutter).fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                repeat(2) {
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        repeat(columns) { Box(Modifier.weight(1f).aspectRatio(1.45f).clip(RoundedCornerShape(14.dp)).background(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.08f))) }
+                    }
+                }
+            }
+        }
         if (genres.isNotEmpty()) {
             Entrance(0) { head("Géneros") }
             Column(Modifier.padding(horizontal = gutter).fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -153,7 +200,7 @@ fun SearchExplore(
 private fun GenreCard(g: ExploreItem, modifier: Modifier, onClick: () -> Unit) {
     Box(
         modifier.aspectRatio(1.45f).clip(RoundedCornerShape(14.dp)).clickable(role = Role.Button, onClick = onClick)
-            .semantics(mergeDescendants = true) { contentDescription = "Género ${g.title}" },
+            .clearAndSetSemantics { contentDescription = "Género ${g.title}"; role = Role.Button },
     ) {
         Artwork(g.covers.firstOrNull(), contentDescription = null, modifier = Modifier.fillMaxSize(), size = ArtSize.MEDIUM, shape = RoundedCornerShape(14.dp), placeholderIcon = Icons.Rounded.Album, spotId = g.key)
         Box(Modifier.matchParentSize().background(Brush.verticalGradient(0.35f to Color.Transparent, 1f to Color.Black.copy(alpha = 0.8f))))
@@ -167,7 +214,7 @@ private fun GenreCard(g: ExploreItem, modifier: Modifier, onClick: () -> Unit) {
 private fun DecadeCard(d: ExploreItem, modifier: Modifier, onClick: () -> Unit) {
     Box(
         modifier.clip(RoundedCornerShape(14.dp)).clickable(role = Role.Button, onClick = onClick)
-            .semantics(mergeDescendants = true) { contentDescription = "Década ${d.title}" },
+            .clearAndSetSemantics { contentDescription = "Década, años ${d.title.removeSuffix("s")}"; role = Role.Button },
     ) {
         ExploreMosaic(d, Modifier.fillMaxSize(), RoundedCornerShape(14.dp))
         Box(Modifier.matchParentSize().background(Color.Black.copy(alpha = 0.5f)))
@@ -182,7 +229,8 @@ internal fun ExploreMosaic(d: ExploreItem, modifier: Modifier, shape: androidx.c
         for (r in 0 until 2) Row(Modifier.weight(1f)) {
             for (c in 0 until 2) {
                 val i = r * 2 + c
-                Artwork(d.covers.getOrNull(i) ?: d.covers.firstOrNull(), contentDescription = null, modifier = Modifier.weight(1f).fillMaxSize(), size = ArtSize.SMALL,
+                // Fewer than four: they take turns (A B / B A), not the first one three times.
+                Artwork(if (d.covers.isEmpty()) null else d.covers[if (d.covers.size >= 4) i else (i + r) % d.covers.size], contentDescription = null, modifier = Modifier.weight(1f).fillMaxSize(), size = ArtSize.SMALL,
                     shape = RoundedCornerShape(0.dp), spotId = if (i == 0) d.key else null)
             }
         }

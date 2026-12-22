@@ -1,5 +1,6 @@
 package com.rubengb.kalena.ui.material
 
+import androidx.compose.foundation.layout.isImeVisible
 import com.rubengb.kalena.ui.components.asCollection
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.material.icons.rounded.SearchOff
@@ -101,6 +102,7 @@ private enum class Filter(val label: String) { ALL("Todo"), SONGS("Canciones"), 
  * tienes»); while writing, the title goes and the results come with their filters and, first, the
  * best match. The searching itself is Jellyfin's, as before.
  */
+@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
 fun MaterialSearchScreen(contentPadding: PaddingValues) {
     val container = LocalAppContainer.current
@@ -116,12 +118,7 @@ fun MaterialSearchScreen(contentPadding: PaddingValues) {
         }.getOrDefault(emptyList())
     }
     // The library's genres and decades (22-dic), worked out once while Kalena is open.
-    val genres by androidx.compose.runtime.produceState(SearchExploreData.genres ?: emptyList()) {
-        if (SearchExploreData.genres == null) value = runCatching { container.library.exploreGenres() }.getOrDefault(emptyList()).also { if (it.isNotEmpty()) SearchExploreData.genres = it }
-    }
-    val decades by androidx.compose.runtime.produceState(SearchExploreData.decades ?: emptyList()) {
-        if (SearchExploreData.decades == null) value = runCatching { container.library.exploreDecades() }.getOrDefault(emptyList()).also { if (it.isNotEmpty()) SearchExploreData.decades = it }
-    }
+    val (genres, decades, exploreReading) = rememberExploreData()
     val identified by container.identifyHistory.items.collectAsStateWithLifecycle()
     val player by container.player.state.collectAsStateWithLifecycle()
     val scope = rememberCoroutineScope()
@@ -133,6 +130,14 @@ fun MaterialSearchScreen(contentPadding: PaddingValues) {
     }
     var focused by remember { mutableStateOf(false) }
     val searching = focused || state.query.isNotEmpty()
+    // Back with the keyboard open closes it but leaves the box focused: that ends the suggestions too,
+    // and every result shows (review of 3.11.0).
+    val imeOpen = androidx.compose.foundation.layout.WindowInsets.isImeVisible
+    val imeWas = remember { booleanArrayOf(false) }
+    LaunchedEffect(imeOpen) { if (imeWas[0] && !imeOpen && focused) focus.clearFocus(); imeWas[0] = imeOpen }
+    // The genres and decades come in once; coming back to Buscar they are already there.
+    var explored by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
+    LaunchedEffect(genres.isNotEmpty() || decades.isNotEmpty()) { if (genres.isNotEmpty() || decades.isNotEmpty()) { kotlinx.coroutines.delay(1000); explored = true } }
     // Search mode on the back gesture: the query goes, then the keyboard.
     BackHandler(enabled = searching) {
         vm.onQuery("")
@@ -220,9 +225,9 @@ fun MaterialSearchScreen(contentPadding: PaddingValues) {
                     }
                 }
                 // 22-dic (Rubén, Buscar «tipo app de streaming»): the library's genres and decades, and the shortcuts.
-                if (genres.isNotEmpty() || decades.isNotEmpty() || categories.isNotEmpty()) item(key = "explore") {
+                if (genres.isNotEmpty() || decades.isNotEmpty() || categories.isNotEmpty() || exploreReading) item(key = "explore") {
                     SearchExplore(
-                        if (tablet) 4 else 2, genres, decades, categories,
+                        if (tablet) 4 else 2, genres, decades, categories, animate = !explored, reading = exploreReading,
                         onExplore = { e -> (navigator as? AppNavigator)?.openExplore(e.kind, e.id, e.title) },
                         onShortcut = { c ->
                             when {
@@ -243,7 +248,7 @@ fun MaterialSearchScreen(contentPadding: PaddingValues) {
                         })
                     }
                 }
-                if (recents.isEmpty() && identified.isEmpty() && categories.isEmpty() && genres.isEmpty()) {
+                if (recents.isEmpty() && identified.isEmpty() && categories.isEmpty() && genres.isEmpty() && decades.isEmpty() && !exploreReading) {
                     item(key = "hint") {
                         Text(
                             "Busca en tu biblioteca o toca la onda para identificar una canción.",
@@ -262,7 +267,7 @@ fun MaterialSearchScreen(contentPadding: PaddingValues) {
                     val sorted = suggestionsOf(results, remember, navigator) { songs, i ->
                         container.player.play(songs, i, PlaybackContext(ContextType.SEARCH, title = "Búsqueda: ${results.query}"), keepShuffle = true)
                     }
-                    SearchSuggestions(state.query, sorted, onComplete = { vm.onQuery(it) })
+                    SearchSuggestions(results.query, sorted, onComplete = { vm.onQuery(it) })
                 }
                 item(key = "all") {
                     // «Ver todos los resultados»: the keyboard goes and every result shows.
@@ -423,9 +428,14 @@ private fun SearchBar(
         }
         Box(Modifier.weight(1f).padding(horizontal = 4.dp), contentAlignment = Alignment.CenterStart) {
             if (query.isEmpty()) Text("Canciones, artistas, álbumes…", style = MaterialTheme.typography.bodyLarge, color = scheme.onSurfaceVariant, maxLines = 1)
+            // Changed from outside (↖ «Completar»), the cursor goes to the end (review of 3.11.0).
+            var field by remember { mutableStateOf(androidx.compose.ui.text.input.TextFieldValue(query, androidx.compose.ui.text.TextRange(query.length))) }
+            // Only a change from outside: while what was typed is on its way back, the field keeps it as typed.
+            val seen = remember { arrayOf(query) }
+            if (query != seen[0]) { seen[0] = query; if (query != field.text) field = androidx.compose.ui.text.input.TextFieldValue(query, androidx.compose.ui.text.TextRange(query.length)) }
             BasicTextField(
-                value = query,
-                onValueChange = onQuery,
+                value = field,
+                onValueChange = { field = it; if (it.text != query) onQuery(it.text) },
                 singleLine = true,
                 textStyle = MaterialTheme.typography.bodyLarge.copy(color = scheme.onSurface),
                 cursorBrush = SolidColor(scheme.primary),

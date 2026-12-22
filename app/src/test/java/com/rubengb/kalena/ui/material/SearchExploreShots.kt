@@ -28,6 +28,7 @@ open class SearchExploreShots : MaterialShots() {
             .mapIndexed { i, (n, h) -> com.rubengb.kalena.data.repository.ExploreItem("genre", "g$i", n, List(4) { j -> art("g$i$j", (h + j * 37) % 360) }, 120 + i * 37) }
         SearchExploreData.decades = listOf("2020s", "2010s", "2000s", "90s", "80s")
             .mapIndexed { i, n -> com.rubengb.kalena.data.repository.ExploreItem("decade", "${2020 - i * 10}", n, List(4) { j -> art("d$i$j", (i * 70f + j * 41) % 360) }, 300 - i * 50) }
+        SearchExploreData.readAt = System.currentTimeMillis()
         SearchCategories.kept = listOf(
             SearchCategory("recent", "Añadido recientemente", "Novedades", art("sc1", 190f)),
             SearchCategory("favorites", "Tus favoritos", "Favoritos", art("sc2", 330f)),

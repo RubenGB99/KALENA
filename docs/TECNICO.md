@@ -344,6 +344,19 @@ salir». Elegida la 2 (como Apple Music, a juego con el Inicio de la 3.10.0).
   fotograma, sin saltos ni parpadeos (`FrameAudit`), al abrir y al cerrar. Toma los colores y la letra
   del estilo (Galaxy, los suyos).
 - Capturas: `SearchExploreShots(Tablet)` (Material y Galaxy: inicio, sugerencias, página).
+- Revisión independiente (22-dic), arreglado: `MusicGenres` con `includeItemTypes=Audio` (sin él Jellyfin no
+  rellena `SongCount` y no salía ningún género; si aun así no hay cifras, se cuentan con la consulta de
+  cada género); como mucho 3 lecturas a la vez (`exploreGate`) y 12 canciones por género/década para las
+  portadas; orden «más escuchadas primero y, entre las no escuchadas, A→Z» (`sortEach`); décadas desde
+  1920; la caché (`SearchExploreData`) se relee a la media hora, guarda también lo vacío y se vacía al
+  cerrar sesión (y `SearchCategories.kept`); la entrada escalonada solo la primera vez (`rememberSaveable`:
+  al volver de la página la tarjeta ya está quieta, comprobado en `ExploreCardShots` con la tarjeta real);
+  hueco reservado mientras se leen los géneros; décadas sin géneros también en Galaxy; al cerrar el
+  teclado con Atrás se quitan las sugerencias (`isImeVisible`); al completar con ↖ el cursor va al final
+  (los dos campos); página: error con «Reintentar», barra y franja de fondo como la del álbum
+  (`PageBar`/`TopScrim`, altura con `pageStatusTop`), filas de álbumes y artistas de borde a borde en
+  tablet, sin fundido con «Reducir movimiento», «Reproducir» en orden de lo más escuchado (60) y
+  «Aleatorio» la mezcla; mosaico con menos de 4 portadas alternadas; TalkBack sin nombres repetidos.
 
 ## 3.10.5 — Textos de Ajustes y ajustes obsoletos (22-dic)
 Rubén, 22-dic: «la explicación… más profesional y breve… hay veces que leo una explicación y me siento

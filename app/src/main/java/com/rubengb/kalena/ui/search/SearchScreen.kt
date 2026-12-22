@@ -1,5 +1,6 @@
 package com.rubengb.kalena.ui.search
 
+import androidx.compose.foundation.layout.isImeVisible
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
@@ -137,6 +138,7 @@ private enum class SearchFilter(val label: String) { ALL("Todo"), SONGS("Cancion
  * the library); with results, the filters Todo / Canciones / Álbumes / Artistas / Playlists and,
  * first, the best match.
  */
+@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
 fun SearchScreen(contentPadding: PaddingValues) {
     val container = LocalAppContainer.current
@@ -155,13 +157,7 @@ fun SearchScreen(contentPadding: PaddingValues) {
         }.getOrDefault(emptyList())
     }
     // 22-dic (Buscar «tipo app de streaming», in both styles): the library's genres and decades.
-    val explore = com.rubengb.kalena.ui.material.SearchExploreData
-    val genres by androidx.compose.runtime.produceState(explore.genres ?: emptyList()) {
-        if (explore.genres == null) value = runCatching { container.library.exploreGenres() }.getOrDefault(emptyList()).also { if (it.isNotEmpty()) explore.genres = it }
-    }
-    val decades by androidx.compose.runtime.produceState(explore.decades ?: emptyList()) {
-        if (explore.decades == null) value = runCatching { container.library.exploreDecades() }.getOrDefault(emptyList()).also { if (it.isNotEmpty()) explore.decades = it }
-    }
+    val (genres, decades, exploreReading) = com.rubengb.kalena.ui.material.rememberExploreData()
     androidx.compose.runtime.LaunchedEffect(Unit) {
         runCatching { container.recentSearches.load() }
         runCatching { container.identifyHistory.load() }
@@ -177,6 +173,14 @@ fun SearchScreen(contentPadding: PaddingValues) {
     var focused by remember { mutableStateOf(false) }
     val searching = focused || state.query.isNotEmpty()
     val focusManager = androidx.compose.ui.platform.LocalFocusManager.current
+    // Back with the keyboard open closes it but leaves the box focused: that ends the suggestions too,
+    // and every result shows (review of 3.11.0).
+    val imeOpen = androidx.compose.foundation.layout.WindowInsets.isImeVisible
+    val imeWas = remember { booleanArrayOf(false) }
+    androidx.compose.runtime.LaunchedEffect(imeOpen) { if (imeWas[0] && !imeOpen && focused) focusManager.clearFocus(); imeWas[0] = imeOpen }
+    // The genres and decades come in once; coming back to Buscar they are already there.
+    var explored by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
+    androidx.compose.runtime.LaunchedEffect(genres.isNotEmpty() || decades.isNotEmpty()) { if (genres.isNotEmpty() || decades.isNotEmpty()) { kotlinx.coroutines.delay(1000); explored = true } }
     // Back leaves the search and brings the title back (as in Material; the review of 9-dic).
     androidx.activity.compose.BackHandler(enabled = searching) { vm.onQuery(""); focusManager.clearFocus() }
     // Galaxy's tablet (Jorge, 21-dic, as Material's of 3.8.5): Buscar in a centred column as wide as a
@@ -222,7 +226,7 @@ fun SearchScreen(contentPadding: PaddingValues) {
         // from a blur; the results drawn are the ones of their own moment, not the newest.
         val now = state.results
         val kind = when {
-            state.query.trim().length < 2 && (recents.isNotEmpty() || identified.isNotEmpty() || categories.isNotEmpty() || genres.isNotEmpty()) -> "start"
+            state.query.trim().length < 2 && (recents.isNotEmpty() || identified.isNotEmpty() || categories.isNotEmpty() || genres.isNotEmpty() || decades.isNotEmpty() || exploreReading) -> "start"
             state.query.trim().length < 2 -> "hint"
             state.error != null && now == null -> "error"
             // Also the wait before searching: one swap (start → loading), as in Material.
@@ -263,11 +267,11 @@ fun SearchScreen(contentPadding: PaddingValues) {
                             }
                         }
                     }
-                    if (genres.isNotEmpty() || decades.isNotEmpty()) item(key = "explore") {
+                    if (genres.isNotEmpty() || decades.isNotEmpty() || exploreReading) item(key = "explore") {
                         com.rubengb.kalena.ui.material.SearchExplore(
                             if (tablet) 4 else 2, genres, decades, emptyList(),
                             onExplore = { e -> appNavigator?.openExplore(e.kind, e.id, e.title) }, onShortcut = {},
-                            gutter = 20.dp, head = { SectionHeader(it) },
+                            gutter = 20.dp, head = { SectionHeader(it) }, animate = !explored, reading = exploreReading,
                         )
                     }
                     if (identified.isNotEmpty()) {
@@ -295,7 +299,7 @@ fun SearchScreen(contentPadding: PaddingValues) {
                 }
             results != null && k.kind.startsWith("suggest:") -> LazyColumn(Modifier.fillMaxSize(), contentPadding = contentPadding) {
                 item(key = "suggest") {
-                    com.rubengb.kalena.ui.material.SearchSuggestions(state.query, com.rubengb.kalena.ui.material.suggestionsOf(results, keep, navigator) { songs, i ->
+                    com.rubengb.kalena.ui.material.SearchSuggestions(results.query, com.rubengb.kalena.ui.material.suggestionsOf(results, keep, navigator) { songs, i ->
                         container.player.play(songs, i, PlaybackContext(ContextType.SEARCH, title = "Búsqueda: ${results.query}"), keepShuffle = true)
                     }, onComplete = { vm.onQuery(it) })
                 }
