@@ -527,6 +527,13 @@ internal fun androidx.compose.foundation.lazy.LazyListScope.materialHome(
     if (on(HomeSection.SMART_MIXES) && mixes.isNotEmpty()) item(key = "mixes") {
         Column(Modifier.padding(bottom = 8.dp)) {
             com.rubengb.kalena.ui.material.MaterialShelfHead("Mezclas del día")
+            if (com.rubengb.kalena.ui.material.homeTrial == 4) androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxWidth()) {
+                // PROPUESTA D «Mezclas en grande»: one big mix at a time (two on the tablet), the next peeking.
+                val w = if (compact) maxWidth - 56.dp else minOf((maxWidth - 48.dp) / 2, 520.dp)
+                androidx.compose.foundation.lazy.LazyRow(contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    items(mixes.size, key = { "mixh" + mixes[it].key }) { i -> com.rubengb.kalena.ui.material.MixHeroCard(mixes[i], w) { onPlayMix(mixes[i]) } }
+                }
+            } else
             // The tablet (Jorge, 23-nov: two mixes left most of the row empty): wide cards, two
             // across the row; more slide sideways.
             if (!compact) androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxWidth()) {

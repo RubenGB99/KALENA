@@ -130,8 +130,9 @@ fun MaterialShelfHead(title: String, action: String? = null, onAction: () -> Uni
 
 /**
  * PROPUESTA DE INICIO (22-dic, Rubén: «sí» a rediseñar las pantallas con la marca, empezando por
- * Inicio): 0 como ahora, 1 «Portadas protagonistas», 2 «Revista». Solo para las capturas; se quita
- * al elegir.
+ * Inicio): 0 como ahora, 1 «Portadas protagonistas», 2 «Revista»; «más ejemplos, no me convencen
+ * esos»: 3 «Cuadrícula», 4 «Mezclas en grande», 5 «Dos filas», 6 «Carteles». Solo para las capturas;
+ * se quita al elegir.
  */
 var homeTrial = 0
 
@@ -153,9 +154,24 @@ fun MaterialAlbumCard(title: String, subtitle: String?, art: ArtworkRef?, collec
     // 3.8.10 (Rubén, 21-dic): held, the album's (playlist's) menu.
     val menu = com.rubengb.kalena.ui.components.LocalCollectionMenu.current
     val longClick: (() -> Unit)? = if (collection != null && menu != null) ({ menu(collection) }) else null
-    if (homeTrial != 0) {
+    if (homeTrial == 6) {
+        // F «Carteles»: the name written over the cover's foot, as a poster.
+        Box(
+            Modifier.then(com.rubengb.kalena.ui.navigation.cardShellOrNot()).size(176.dp).clip(RoundedCornerShape(24.dp))
+                .combinedClickable(role = Role.Button, onClick = onClick, onLongClick = longClick, onLongClickLabel = if (longClick != null) "Más opciones" else null).semantics(mergeDescendants = true) {},
+        ) {
+            Artwork(art, contentDescription = null, modifier = Modifier.fillMaxSize(), size = ArtSize.MEDIUM, shape = RoundedCornerShape(24.dp), placeholderIcon = Icons.Rounded.Album)
+            Box(Modifier.matchParentSize().background(androidx.compose.ui.graphics.Brush.verticalGradient(0.5f to androidx.compose.ui.graphics.Color.Transparent, 1f to androidx.compose.ui.graphics.Color.Black.copy(alpha = 0.78f))))
+            Column(Modifier.align(Alignment.BottomStart).padding(14.dp)) {
+                Text(title, style = MaterialTheme.typography.titleMedium.copy(fontWeight = androidx.compose.ui.text.font.FontWeight(750)), color = androidx.compose.ui.graphics.Color.White, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                if (subtitle != null) Text(subtitle, style = MaterialTheme.typography.bodySmall, color = androidx.compose.ui.graphics.Color.White.copy(alpha = 0.8f), maxLines = 1, overflow = TextOverflow.Ellipsis)
+            }
+        }
+        return
+    }
+    if (homeTrial == 1 || homeTrial == 2 || homeTrial == 4) {
         // A «Portadas protagonistas» (196) and B «Revista» (156): the cover alone, no box round it, the name under it.
-        val side = if (homeTrial == 1) 196.dp else 156.dp
+        val side = if (homeTrial == 1) 196.dp else if (homeTrial == 4) 164.dp else 156.dp
         Column(
             Modifier.then(com.rubengb.kalena.ui.navigation.cardShellOrNot()).width(side).clip(RoundedCornerShape(20.dp))
                 .combinedClickable(role = Role.Button, onClick = onClick, onLongClick = longClick, onLongClickLabel = if (longClick != null) "Más opciones" else null).padding(bottom = 10.dp).semantics(mergeDescendants = true) {},
@@ -182,6 +198,57 @@ fun MaterialAlbumCard(title: String, subtitle: String?, art: ArtworkRef?, collec
 /** A row of the prototype's album cards (16 at the sides, 8 between). */
 fun LazyListScope.materialAlbumShelf(key: String, title: String, albums: List<Album>, onOpen: (Album) -> Unit) {
     if (albums.isEmpty()) return
+    if (homeTrial == 3) {
+        // C «Cuadrícula»: the first ones in a grid of big covers (2 across on the phone), «Ver todo» beside.
+        item(key = key) {
+            Column(Modifier.padding(bottom = 8.dp)) {
+                MaterialShelfHead(title, action = "Ver todo", onAction = {})
+                androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
+                    val across = ((maxWidth + 12.dp) / 180.dp).toInt().coerceIn(2, 6)
+                    val cell = (maxWidth - 12.dp * (across - 1)) / across
+                    val shown = albums.take(if (across == 2) 4 else across)
+                    Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                        shown.chunked(across).forEach { rowItems ->
+                            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                                rowItems.forEach { a ->
+                                    Column(Modifier.width(cell).clip(RoundedCornerShape(20.dp)).clickable(role = Role.Button) { onOpen(a) }.padding(bottom = 8.dp)) {
+                                        Artwork(a.artwork, contentDescription = null, modifier = Modifier.size(cell), size = ArtSize.MEDIUM, shape = RoundedCornerShape(20.dp), placeholderIcon = Icons.Rounded.Album)
+                                        Text(a.title, style = MaterialTheme.typography.titleMedium.copy(fontWeight = androidx.compose.ui.text.font.FontWeight(700)), color = MaterialTheme.colorScheme.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(start = 2.dp, end = 2.dp, top = 8.dp))
+                                        Text(a.artistLine.ifBlank { " " }, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(horizontal = 2.dp))
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        return
+    }
+    if (homeTrial == 5) {
+        // E «Dos filas»: two rows of smaller covers sliding together (Apple Music's way).
+        item(key = key) {
+            Column(Modifier.padding(bottom = 8.dp)) {
+                MaterialShelfHead(title)
+                androidx.compose.foundation.lazy.grid.LazyHorizontalGrid(
+                    androidx.compose.foundation.lazy.grid.GridCells.Fixed(2),
+                    Modifier.fillMaxWidth().height(390.dp),
+                    contentPadding = PaddingValues(horizontal = 16.dp),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(14.dp),
+                ) {
+                    items(albums.size, key = { key + albums[it].id }) { i ->
+                        val a = albums[i]
+                        Column(Modifier.width(136.dp).clip(RoundedCornerShape(16.dp)).clickable(role = Role.Button) { onOpen(a) }) {
+                            Artwork(a.artwork, contentDescription = null, modifier = Modifier.size(136.dp), size = ArtSize.MEDIUM, shape = RoundedCornerShape(16.dp), placeholderIcon = Icons.Rounded.Album)
+                            Text(a.title, style = MaterialTheme.typography.titleSmall.copy(fontWeight = androidx.compose.ui.text.font.FontWeight(700)), color = MaterialTheme.colorScheme.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(start = 2.dp, end = 2.dp, top = 6.dp))
+                            Text(a.artistLine.ifBlank { " " }, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(horizontal = 2.dp))
+                        }
+                    }
+                }
+            }
+        }
+        return
+    }
     item(key = key) {
         Column(Modifier.padding(bottom = 8.dp)) {
             MaterialShelfHead(title)
@@ -327,6 +394,32 @@ fun MaterialArtistOfDay(artist: Artist, onOpen: () -> Unit) {
         // page opens out of it and goes back into it as the prototype's (`openArtist(spot)`).
         Artwork(artist.artwork ?: com.rubengb.kalena.domain.model.ArtworkRef(artist.id, null), contentDescription = null, modifier = Modifier.size(112.dp), size = ArtSize.MEDIUM, shape = CookieShape, placeholderIcon = Icons.Rounded.Person, monogram = artist.name)
         Text(artist.name, style = MaterialTheme.typography.headlineSmall.copy(fontWeight = androidx.compose.ui.text.font.FontWeight(750)), color = onCard(tint), maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+    }
+}
+
+/** D «Mezclas en grande»: a mix across the page, its four covers big and its name over them. */
+@Composable
+fun MixHeroCard(mix: com.rubengb.kalena.data.repository.SmartMix, width: androidx.compose.ui.unit.Dp, onClick: () -> Unit) {
+    Box(
+        Modifier.width(width).height(width * 0.78f).clip(RoundedCornerShape(32.dp)).clickable(role = Role.Button, onClickLabel = "Reproducir mezcla", onClick = onClick)
+            .semantics(mergeDescendants = true) { contentDescription = "${mix.title}. ${mix.subtitle}" },
+    ) {
+        val covers = mix.covers
+        Row(Modifier.fillMaxSize()) {
+            for (c in 0 until 2) Column(Modifier.weight(1f)) {
+                for (r in 0 until 2) Artwork(covers.getOrNull(r * 2 + c), contentDescription = null, modifier = Modifier.weight(1f).fillMaxWidth(), size = ArtSize.MEDIUM, shape = RoundedCornerShape(0.dp))
+            }
+        }
+        Box(Modifier.matchParentSize().background(androidx.compose.ui.graphics.Brush.verticalGradient(0.35f to androidx.compose.ui.graphics.Color.Transparent, 1f to androidx.compose.ui.graphics.Color.Black.copy(alpha = 0.8f))))
+        Row(Modifier.align(Alignment.BottomStart).fillMaxWidth().padding(20.dp), verticalAlignment = Alignment.Bottom) {
+            Column(Modifier.weight(1f)) {
+                Text(mix.title, style = MaterialTheme.typography.displaySmall, color = androidx.compose.ui.graphics.Color.White, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                Text(mix.subtitle, style = MaterialTheme.typography.bodyMedium, color = androidx.compose.ui.graphics.Color.White.copy(alpha = 0.8f), maxLines = 1, overflow = TextOverflow.Ellipsis)
+            }
+            Box(Modifier.size(56.dp).clip(CircleShape).background(MaterialTheme.colorScheme.primary), contentAlignment = Alignment.Center) {
+                MSym("play_arrow", tint = MaterialTheme.colorScheme.onPrimary, fill = true)
+            }
+        }
     }
 }
 
