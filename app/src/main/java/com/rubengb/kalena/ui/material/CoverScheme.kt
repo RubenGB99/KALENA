@@ -76,7 +76,37 @@ object CoverScheme {
         else com.materialkolor.scheme.SchemeTonalSpot(Hct.fromInt(seed), isDark = true, contrastLevel = 0.0, specVersion = ColorSpec.SpecVersion.SPEC_2021)
 
     /** The scheme as Compose's [ColorScheme], every role Material 3 components read. */
-    fun colorScheme(seed: Int?, vivid: Boolean = true, dark: Boolean = true, picture: Boolean = false): ColorScheme {
+    fun colorScheme(seed: Int?, vivid: Boolean = true, dark: Boolean = true, picture: Boolean = false): ColorScheme =
+        calm(coverColorScheme(seed, vivid, dark, picture), dark)
+
+    /**
+     * Kalena's calm colours (3.9.0, Rubén, 21-dic: «me cansa tanto color por todos lados»): the
+     * surfaces, cards and lines are neutral greys, so the covers are the colour; only what is chosen
+     * or pressed (the primary and third colours: Reproducir, play, the bar) keeps the cover's (or the
+     * palette's) touch; what is chosen (a tab, a switch on) is marked with the primary container
+     * ([chosen]: review of 21-dic, grey on grey did not show). Text that must read on the greys reads at
+     * 4.5 : 1 (outline is the third text colour).
+     */
+    fun calm(m: ColorScheme, dark: Boolean): ColorScheme {
+        fun c(v: Long) = Color(v)
+        return (if (!dark) m.copy(
+            background = c(0xFFF7F7F7), surface = c(0xFFF7F7F7), surfaceDim = c(0xFFE3E3E3), surfaceBright = c(0xFFF7F7F7),
+            surfaceContainerLowest = c(0xFFFFFFFF), surfaceContainerLow = c(0xFFF1F1F1), surfaceContainer = c(0xFFECECEC),
+            surfaceContainerHigh = c(0xFFE6E6E6), surfaceContainerHighest = c(0xFFE0E0E0), surfaceVariant = c(0xFFE4E4E4),
+            onSurface = c(0xFF141414), onSurfaceVariant = c(0xFF5E5E5E), outline = c(0xFF6E6E6E), outlineVariant = c(0xFFD5D5D5),
+            onBackground = c(0xFF141414), inverseSurface = c(0xFF2A2A2A), inverseOnSurface = c(0xFFF0F0F0),
+            secondary = c(0xFF505050), onSecondary = c(0xFFFFFFFF), secondaryContainer = c(0xFFDCDCDC), onSecondaryContainer = c(0xFF1A1A1A),
+        ) else m.copy(
+            background = c(0xFF0E0E0E), surface = c(0xFF0E0E0E), surfaceDim = c(0xFF0E0E0E), surfaceBright = c(0xFF2A2A2A),
+            surfaceContainerLowest = c(0xFF090909), surfaceContainerLow = c(0xFF141414), surfaceContainer = c(0xFF191919),
+            surfaceContainerHigh = c(0xFF202020), surfaceContainerHighest = c(0xFF282828), surfaceVariant = c(0xFF232323),
+            onSurface = c(0xFFF0F0F0), onSurfaceVariant = c(0xFFAEAEAE), outline = c(0xFF8A8A8A), outlineVariant = c(0xFF2C2C2C),
+            onBackground = c(0xFFF0F0F0), inverseSurface = c(0xFFE6E6E6), inverseOnSurface = c(0xFF1A1A1A),
+            secondary = c(0xFFBDBDBD), onSecondary = c(0xFF1A1A1A), secondaryContainer = c(0xFF2C2C2C), onSecondaryContainer = c(0xFFEDEDED),
+        )).copy(surfaceTint = c(if (dark) 0xFF0E0E0E else 0xFFF7F7F7))
+    }
+
+    private fun coverColorScheme(seed: Int?, vivid: Boolean, dark: Boolean, picture: Boolean): ColorScheme {
         val s = dynamicScheme(seed, vivid, dark, picture)
         fun c(argb: Int) = Color(argb)
         val base = darkColorScheme(
@@ -217,24 +247,25 @@ internal fun lerpScheme(a: ColorScheme, b: ColorScheme, f: Float): ColorScheme {
 val LocalMaterialDark = androidx.compose.runtime.staticCompositionLocalOf { true }
 
 /**
- * «Negro (AMOLED)» in Ajustes → Tema (Rubén, 14-dic: «me gusta que sea colorido pero está too mucho
- * de colores, el fondo que sea negro AMOLED»): only the background goes black, the player's too; cards,
- * bars and menus keep the cover's tint, and the accents its colour.
- */
-val LocalMaterialBlack = androidx.compose.runtime.staticCompositionLocalOf { false }
-
-/**
- * The scheme of what plays, without «Negro (AMOLED)»: the player's ([WithoutBlack]) and, since
+ * The scheme of what plays: the player's ([WithoutBlack]) and, since
  * 3.6.95, the bottom bar's and the mini-player's ([PlayingColours]); nothing playing, the screens'.
  * Since 3.6.90 the screens keep a fixed colour: a dynamic local, so a new song recomposes only
  * these, not every screen.
  */
+/**
+ * What marks a chosen thing (a tab, a switch on): in Material since 3.9.0 the primary container (the
+ * cover's touch on Kalena's greys, review of 21-dic); elsewhere the secondary container, as before.
+ */
+val ColorScheme.chosen: Color
+    @Composable get() = if (com.rubengb.kalena.ui.theme.Sonora.visual.material) primaryContainer else secondaryContainer
+val ColorScheme.onChosen: Color
+    @Composable get() = if (com.rubengb.kalena.ui.theme.Sonora.visual.material) onPrimaryContainer else onSecondaryContainer
+
 val LocalSchemeBeforeBlack = androidx.compose.runtime.compositionLocalOf<ColorScheme?> { null }
 
 /**
- * [content] in the colours of what plays, without «Negro (AMOLED)»: the player keeps its own (Rubén,
- * 14-dic: «el fondo negro que no se aplique en este»; 15-dic: the rest of the app a fixed colour,
- * the player the cover's).
+ * [content] in the colours of what plays: the player keeps its own (Rubén, 15-dic: the rest of the
+ * app a fixed colour, the player the cover's). The names say «Black» from «Negro (AMOLED)», gone in 3.8.17.
  */
 @Composable
 fun WithoutBlack(content: @Composable () -> Unit) {
@@ -247,7 +278,6 @@ fun WithoutBlack(content: @Composable () -> Unit) {
         shapes = androidx.compose.material3.MaterialTheme.shapes,
     ) {
         androidx.compose.runtime.CompositionLocalProvider(
-            LocalMaterialBlack provides false,
             com.rubengb.kalena.ui.theme.LocalSonoraColors provides colors,
             content = content,
         )
@@ -271,10 +301,6 @@ fun PlayingColours(content: @Composable () -> Unit) {
         content = content,
     )
 }
-
-/** [this] with a pure black background when [black] (see [LocalMaterialBlack]). */
-fun ColorScheme.amoled(black: Boolean): ColorScheme =
-    if (!black) this else copy(background = Color.Black, surface = Color.Black, surfaceDim = Color.Black, surfaceContainerLowest = Color.Black)
 
 /** Pages take their own cover's colours (always in Material since 3.6.90; before, only with «Según la portada»). */
 val LocalCoverFollows = androidx.compose.runtime.staticCompositionLocalOf { false }
@@ -314,7 +340,7 @@ fun MaterialPageTheme(cover: ArtworkRef?, content: @Composable () -> Unit) {
         target == null -> outer
         step >= PAGE_STEPS || from == null -> target
         else -> lerpScheme(from!!, target, step.toFloat() / PAGE_STEPS)
-    }.amoled(LocalMaterialBlack.current)
+    }
     androidx.compose.material3.MaterialTheme(
         colorScheme = scheme,
         typography = androidx.compose.material3.MaterialTheme.typography,

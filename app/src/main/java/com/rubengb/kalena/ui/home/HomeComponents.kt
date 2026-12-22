@@ -344,8 +344,8 @@ private fun MaterialQuickTile(item: QuickItem, playing: Boolean, onClick: () -> 
  */
 @Composable
 fun WideMixCard(mix: SmartMix, width: androidx.compose.ui.unit.Dp, onClick: () -> Unit) {
-    val tint = com.rubengb.kalena.ui.material.rememberCoverLights(mix.covers.firstOrNull())?.let { com.rubengb.kalena.ui.material.stageTone(it[0], 0.42f) }
-        ?: MaterialTheme.colorScheme.surfaceContainerHigh
+    // 3.9.0 (Rubén, 21-dic: «me cansa tanto color por todos lados»): the mix's card a calm grey; its covers are the colour.
+    val tint = MaterialTheme.colorScheme.surfaceContainerHigh
     val shownTint by androidx.compose.animation.animateColorAsState(tint, com.rubengb.kalena.ui.theme.Expressive.slowEffects(), label = "wideMixTint")
     val press = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
     val pressed by press.collectIsPressedAsState()
@@ -463,8 +463,8 @@ private fun MaterialMixCard(mix: SmartMix, onClick: () -> Unit) {
     // The new Material (Rubén, 16-nov): the mix is a card of its own colour (its first cover's),
     // the block of four covers inside it, its name big and white, and a round play button that
     // squares itself while pressed (Expressive's shape morph).
-    val tint = com.rubengb.kalena.ui.material.rememberCoverLights(mix.covers.firstOrNull())?.let { com.rubengb.kalena.ui.material.stageTone(it[0], 0.42f) }
-        ?: MaterialTheme.colorScheme.surfaceContainerHigh
+    // 3.9.0 (Rubén, 21-dic: «me cansa tanto color por todos lados»): the mix's card a calm grey; its covers are the colour.
+    val tint = MaterialTheme.colorScheme.surfaceContainerHigh
     val shownTint by androidx.compose.animation.animateColorAsState(tint, com.rubengb.kalena.ui.theme.Expressive.slowEffects(), label = "mixTint")
     val press = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
     val pressed by press.collectIsPressedAsState()

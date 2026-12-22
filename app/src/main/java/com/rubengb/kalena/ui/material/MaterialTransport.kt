@@ -1,5 +1,6 @@
 package com.rubengb.kalena.ui.material
 
+import com.rubengb.kalena.ui.components.holdToScrub
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.mutableStateOf
@@ -90,6 +91,8 @@ fun MaterialTransport(
     scale: Float = 1f,
     previousLabel: String = "Anterior",
     nextLabel: String = "Siguiente",
+    /** Held, ⏮ / ⏭ go back / forward through the song (3.8.10); not for a radio station. */
+    scrub: Boolean = true,
 ) {
     val scheme = MaterialTheme.colorScheme
     val playing = state.isPlaying || (state.playWhenReady && state.isBuffering)
@@ -99,9 +102,9 @@ fun MaterialTransport(
         horizontalArrangement = Arrangement.spacedBy(8.dp * scale, Alignment.CenterHorizontally),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        GroupButton(0, pressed, { pressed = it }, "skip_previous", previousLabel, MaterialTransportSize.side, MaterialTransportSize.sideIcon.dp, scale, scheme.secondaryContainer, scheme.onSecondaryContainer, enabled = true, onClick = onPrevious)
+        GroupButton(0, pressed, { pressed = it }, "skip_previous", previousLabel, MaterialTransportSize.side, MaterialTransportSize.sideIcon.dp, scale, scheme.secondaryContainer, scheme.onSecondaryContainer, enabled = true, onClick = onPrevious, hold = Modifier.holdToScrub(forward = false, enabled = scrub && state.hasMedia))
         GroupButton(1, pressed, { pressed = it }, if (playing) "pause" else "play_arrow", if (playing) "Pausar" else "Reproducir", MaterialTransportSize.play, MaterialTransportSize.playIcon.dp, scale, scheme.primary, scheme.onPrimary, enabled = state.hasMedia, onClick = onPlayPause)
-        GroupButton(2, pressed, { pressed = it }, "skip_next", nextLabel, MaterialTransportSize.side, MaterialTransportSize.sideIcon.dp, scale, scheme.secondaryContainer, scheme.onSecondaryContainer, enabled = state.hasNext, onClick = onNext)
+        GroupButton(2, pressed, { pressed = it }, "skip_next", nextLabel, MaterialTransportSize.side, MaterialTransportSize.sideIcon.dp, scale, scheme.secondaryContainer, scheme.onSecondaryContainer, enabled = state.hasNext, onClick = onNext, hold = Modifier.holdToScrub(forward = true, enabled = scrub && state.hasMedia))
     }
 }
 
@@ -119,6 +122,7 @@ private fun GroupButton(
     content: Color,
     enabled: Boolean,
     onClick: () -> Unit,
+    hold: Modifier = Modifier,
 ) {
     val source = remember { MutableInteractionSource() }
     val me by source.collectIsPressedAsState()
@@ -137,6 +141,7 @@ private fun GroupButton(
             .height(MaterialTransportSize.height.dp * scale)
             .clip(RoundedCornerShape(corner * scale))
             .background(if (enabled) container else container.copy(alpha = 0.38f))
+            .then(hold)
             .clickable(interactionSource = source, indication = null, enabled = enabled, role = Role.Button, onClick = onClick)
             .semantics { contentDescription = label },
         contentAlignment = Alignment.Center,

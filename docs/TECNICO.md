@@ -321,7 +321,7 @@ ver la lista de comprobación manual más abajo.
 - Reproductor, controles y letras: campos de `AppSettings` leídos por `FullPlayer`, `PlayerControls`
   y `LyricsView`. Tema «Negro» (AMOLED) y color dinámico (Material You, Android 12+).; cabecera de artista (`HeroPhoto`): en móvil la cabecera toma la forma de la foto (`aspectRatio(shape.coerceIn(1/1,24, 1))`, la forma se lee al cargarla y hasta entonces se supone cuadrada), así la foto la llena entera y sin nada añadido; en tablet, si la foto mide menos de `WIDE_FIT_BELOW` 1,5 de ancho/alto (leído con `onPicture` de `Artwork` o `onSuccess` de Coil; hasta que carga se supone 16:9 para la ancha de Apple o el fondo de Jellyfin y 1 para la foto), se dibuja entera a todo el alto de la franja (`fillMaxHeight` + `aspectRatio`) con los lados fundidos (máscara `DstIn` en capa `Offscreen`), y a los lados `EdgeSides`: la foto leída a 200 px (`EDGE_SOURCE_PX`), y por cada fila el color medio de su 3 % exterior de cada lado (`EDGE_COLUMN`), promediado con 10 filas arriba y abajo (`EDGE_SMOOTH`; `edgeColours`, probado en `EdgeColoursTest`), pintado en rectángulos hasta el borde de la pantalla y bajo el borde fundido de la foto (`SIDE_FADE` 0,08 con curva de salida rápida); las anchas se recortan como antes (`WIDE_KEEP_TOP`); el degradado (`drawHeroFade`, en la capa propia de la cabecera): desde `SHADOW_FROM` 0,4 el color de la página con `BlendMode.Luminosity` (la foto baja a su luminosidad sin perder tono ni saturación) y desde `TINT_FROM` 0,75 el color de la página normal, ambos con smoothstep de `FADE_STEPS` 10 paradas (`smoothFrom`); sin `Luminosity` (antes de Android 10) solo el color de la página desde `FADE_FROM` 0,5
 
-## 3.9.0 — Galaxy con lo de Material (3.6.95–3.8.5) y el coche (21-dic)
+## 3.9.5 — Galaxy con lo de Material (3.6.95–3.8.5), el coche y el aspecto de la letra (21/22-dic)
 - Jorge, 21-dic: lo de Rubén que no es aspecto, a Galaxy (norma del 18-nov), y de aspecto lo que eligió.
   `VisualPrefs.car` (de `SonoraRoot`, el modo Coche) y `galaxyNew = galaxy && !car`: nada de esto llega al coche.
 - **Gesto de atrás** (`FullPlayer.GalaxyPredictiveBack`): `PredictiveBackHandler` como el de Material
@@ -354,6 +354,126 @@ ver la lista de comprobación manual más abajo.
 - Revisión independiente (21-dic): 3 graves (coche/Kalena tocados, segundo atrás, icono blanco en tema claro) y
   menores (adelanto en coche, coste por fotograma, pausas, línea que viene difuminada, letra/cola con atrás)
   arreglados; apuntados sin cambiar: autoajuste con 2-3 líneas, columna de Buscar.
+## 3.9.0 — La marca de Kalena en Material (21-dic)
+Rubén, 21-dic: «cambiar el diseño de las pantallas principales de Material y hacer rebranding más personalizado y
+que pegue bien entre móvil, tablet y Windows». Primer paso, la identidad; luego, pantalla a pantalla. Se le
+enseñaron, con capturas de la app de verdad (rama `leo/marca-propuesta`, portadas reales), cuatro caracteres
+(«Las portadas mandan», «Vivo y con color», «Oscuro y premium», «Minimalista»); eligió el 1 «pero de otra forma… me
+cansa tanto color por todos lados», y de dos versiones calmadas, la 6 («con un toque»); después, «letra nueva en todo».
+- **Letra:** `KalenaFamily` (`MaterialTheme.kt`) = Bricolage Grotesque (OFL, `docs/licencias/BricolageGrotesque-OFL.txt`,
+  `res/font/bricolage_grotesque_*.ttf`, latin, de @fontsource convertida a TTF) en todos los grosores; predeterminada
+  de Material (`materialFont == null`; en Ajustes → Diseño se llama «Kalena»; Google Sans Flex ya no se elige). Los
+  títulos (`displaySmall`, `headlineMedium/Small`, `titleLarge`, `MaterialTitles.screen`) un 30 % más grandes y
+  −0,03 em (`kalenaTitle`, solo con la letra de Kalena). Las letras de las canciones de Material también (Rubén, «las
+  letras de las canciones también con la nueva fuente»: `MaterialLyricsCard`, `LyricsLines`, `lyricsStyle` con
+  `LocalMaterialFamily`); Galaxy sigue con las suyas.
+- **Colores tranquilos:** `CoverScheme.calm()` sobre todo esquema de Material (`colorScheme`, también la paleta
+  «Fondo de pantalla»): superficies, líneas y secundarios en grises neutros (claro y oscuro); `primary`/`tertiary` y
+  sus contenedores siguen de la portada o la paleta. Lo elegido (pestaña de la barra, interruptores de la cola, modos
+  de playlist, colaboraciones, fotos de Apple) se marca con `ColorScheme.chosen`/`onChosen` = `primaryContainer` en
+  Material (revisión: gris sobre gris no se veía); `secondaryContainer` sigue gris (el botón «Aleatorio», como en la
+  captura que eligió Rubén; ponerlo de color hacía cambiar su tono al abrir una página). `outline` (tercer color de texto) a 4,5 : 1. Sin luz:
+  `MaterialAura` y `MaterialCoverStage` vacías (y quitadas del reproductor, la canción y la página de colección);
+  `rememberCardTint` gris salvo `vivid` (Coche); mezclas y «Favoritas» en gris; el artista con la página en gris y los
+  botones del color de su logo (`ArtistColours`). La caja del reproductor, lisa (`playerTop` = `surface`: con el
+  degradado, al pasar del panel a pantalla completa en la tablet asomaba una ventana más clara; la auditoría lo vio
+  ahora que el fondo es gris y se puede medir).
+- Galaxy, Coche, el reloj (usa `primary`, que no cambia), el widget y Windows no cambian.
+- Pruebas: `CoverSchemeTest` (superficies grises, el resto como antes); suite entera y auditorías de animación.
+
+## 3.8.17 — Sin «Negro (AMOLED)» en Material (21-dic)
+Rubén, 21-dic, al empezar el cambio de marca de Material: «el modo amoled quítalo». En Material, Ajustes → Tema ofrece
+Según el sistema / Oscuro / Claro; un `ThemeMode.BLACK` guardado se lee y se muestra como «Oscuro»
+(`AppSettings.shownTheme()`, en `SettingsScreen`; `SonoraRoot` ya lo trataba como oscuro). Se quita todo su código:
+`LocalMaterialBlack`, `ColorScheme.amoled()`, las salidas de `MaterialAura`/`MaterialCoverStage` y las capturas
+`*BlackShots`. `WithoutBlack`/`LocalSchemeBeforeBlack` siguen (dan al reproductor los colores de lo que suena).
+Galaxy y Kalena (de Jorge) mantienen su «Negro (AMOLED)» (`BlackSonoraColors`), y también Coche (no es el aspecto
+de Material: en Coche el selector sigue ofreciéndolo, revisión independiente del 21-dic). Prueba: `NoAmoledInMaterialTest`.
+
+## 3.8.16 — Pestañas de la Biblioteca en píldora (21-dic)
+Rubén, 21-dic (captura de la tablet): «optimizar la barra esta en móvil y tablet, queda fea». En la tablet la caja
+oscura iba de borde a borde con las cuatro pestañas a la izquierda (180 cada una) y media caja vacía; en el móvil,
+pegada arriba, «Canciones» rozaba el borde y la rayita iba pegada al borde de abajo. Se le enseñaron dos opciones con
+capturas del código real y eligió la A. `LibraryPillTabs` (`MaterialLibrary.kt`): píldora de 52 de alto
+(`surfaceContainerHigh`) con 6 arriba y abajo; la pestaña elegida rellena (`secondaryContainer`, texto
+`onSecondaryContainer` en seminegrita) y el relleno se desliza con `spatialFast`; en el móvil entre los márgenes de
+16, en la tablet como mucho 150 por pestaña y centrada. Igual arriba y pegada (ya no hay dos aspectos). El recorte de
+la lista alrededor cuando está pegada (Jorge, 18-nov, «degradado») sigue la forma de la píldora (`pillRect`).
+«Sin conexión» sigue con sus pestañas de raya (`MaterialLineTabs`), no se pidió. Galaxy no cambia.
+Revisión independiente (21-dic), arreglada: el relleno se dibuja con el tamaño de la propia píldora (estaba 1-2
+fotogramas tarde cada vez que se mostraba la página); `pillRect` en píxeles enteros como la maqueta; un solo tamaño de
+letra para las cuatro, el mayor (hasta 15) en que caben todas (móvil estrecho o letra grande: nunca cortadas);
+`selectable` con `Role.Tab` y `selectableGroup` para TalkBack.
+Prueba: `LibraryTabsPillShots` (móvil, tablet horizontal y vertical, tema claro, móvil de 360 con letra a 1,3: una
+fila, centrada, junta en la tablet, tocar elige, pegada arriba).
+- **Arreglo: una página del mismo tipo sobre otra** (vídeo de Rubén del 21-dic, tablet: de «Más de…» de un álbum a
+  otro, sin animación, la página en negro ~0,2 s y la nueva de golpe). `AppNavigator.go` navegaba con
+  `launchSingleTop`: con la página de arriba del mismo tipo (álbum sobre álbum), la librería reutilizaba esa entrada
+  con el id nuevo (mismo `id` de entrada): ni transición ni vuelo desde la tarjeta, la página vacía mientras cargaba, y
+  «atrás» se saltaba el primer álbum. Ahora otro álbum, artista, playlist o canción se abre encima (como ya hacían las
+  estadísticas); el mismo otra vez (doble toque), una vez. En los dos estilos (es función). Prueba: `PageOverPageTest`.
+
+## 3.8.15 — Letras sincronizadas: precisión y lectura a mano (21-dic)
+Rubén, 21-dic: «renueva… un sistema de letras sincronizadas de calidad profesional, tomando como referencia…
+Apple Music, pero conservando la identidad visual de Kalena». Sin cambios de aspecto. Lo que se encontró y se hizo:
+- **Un solo reloj.** La línea de la letra completa y de la vista previa de Material salía de `currentPositionNow()`
+  (salta hasta ~0,2 s cada 3 s, lo que da el controlador) y las palabras de `voicePosition` (el `VoiceClock`
+  suavizado): la línea podía encenderse antes que su primera palabra o apagarse y encenderse. Ahora las dos usan
+  `voicePosition(frameMs)` con el tiempo del fotograma. Galaxy ya iba con un solo reloj.
+- **Saltos al momento.** `VoiceClock` se queda quieto ante un retroceso de menos de 1,5 s (es el reproductor
+  rezagado, Jorge 11-dic); eso hacía que tocar el verso anterior, o un salto corto atrás, no se viera hasta 1,5 s
+  después. `VoiceClock.jump()` (el siguiente fotograma toma la posición tal cual) se llama en `PlayerConnection.seekTo`
+  y en `onPositionDiscontinuity` (salvo `INTERNAL`): notificación, reloj, otro dispositivo, cambio de canción.
+- **Leer a mano (Material).** `browsing` ya quitaba el desenfoque al arrastrar; ahora además el seguimiento no mueve la
+  lista mientras se arrastra ni 3 s después; al acabar, un efecto la lleva a la línea que suena con el muelle lento
+  (`spatialSlow`), una vez. Tocar un verso salta ahí y pone `browsing = false` (en Galaxy también). Al cambiar de
+  canción se reinicia.
+- **Letras desordenadas.** `Lyrics.inTimeOrder()` (dentro de `cleaned()`): orden estable por tiempo; una línea sin
+  tiempo va con la de antes. `activeLineIndex` recorre hasta la primera que empieza después, así que un verso fuera
+  de sitio paraba la letra. Las marcas por palabra no se inventan: con datos solo por línea se sigue rellenando por línea.
+- **Revisión independiente (21-dic), arreglada:** `jump()` abre una ventana de 1 s (no un solo fotograma): la posición
+  nueva puede llegar unos fotogramas tarde (otro dispositivo); dentro de ella se sigue un retroceso de 400 ms o más, y
+  los reajustes del reproductor (menos) siguen sin verse hacia atrás; el oyente solo atiende `DISCONTINUITY_REASON_SEEK`.
+  `inTimeOrder` pone la línea sin tiempo con la de antes tal como está escrita (no con la más tardía). La vuelta tras
+  leer a mano la hace el mismo bucle que sigue la canción (un solo dueño del desplazamiento), respeta «Desplazamiento
+  suave» y reducir movimiento, y antes de la primera línea vuelve arriba.
+- Pruebas: `VoiceClockTest.aSeekALittleBackIsShownAtOnce`, `LyricsTest.linesOutOfOrderAreSungInOrder`,
+  `LyricsMotionShots.readingByHandIsNotFought` (falla con el código anterior); `emptyLinesAndPauses` hace avanzar la
+  canción fotograma a fotograma (con el reloj único, una posición quieta «sonando» no es real).
+
+## 3.8.10 — Gestos (21-dic)
+Rubén, 21-dic: «le faltan gestos a Kalena que tienen muchas apps de música conocidas»; eligió estos cuatro.
+Las funciones van a Material y a Galaxy (norma de Jorge del 18-nov), cada una con su aspecto.
+- **Mantener pulsado un álbum, playlist o artista → su menú.** `components/CollectionActions.kt`: `CollectionRef`,
+  `CollectionActionsSheet` (en la hoja de cada estilo, como el menú de una canción; en Galaxy con su cabecera):
+  Reproducir, Aleatorio, Reproducir a continuación, Añadir a la cola, Descargar (no en artistas) e Ir al artista
+  (álbumes); las canciones se piden al elegir (`albumSongs`/`playlistSongs`/`artistSongs`, en `appScope`).
+  `MainScaffold` da `LocalCollectionMenu` y dibuja `CollectionMenuSheet` dentro de sus locales. Lo usan
+  `AlbumCard`, `ArtistCard` y `PlaylistCard` (Galaxy: Inicio, artista, álbum, Buscar) y `MaterialAlbumCard`
+  (`collection`) y la fila de artistas de Material (Inicio, «Más de…», álbumes del artista, playlists de Inicio).
+  La Biblioteca de Material sigue fijando arriba con el mantener pulsado (lo suyo).
+- **Mantener ⏭/⏮ → avanzar/retroceder.** `components/HoldToScrub.kt`: `holdToRepeat` (pasado el tiempo de
+  pulsación larga, una vibración y un aviso cada 250 ms hasta soltar; ese toque ya no cuenta como pulsación) y
+  `holdToScrub` (1,5 s cada 250 ms, 3 s pasados 2 s; no pasa del final menos 1 s ni de 0). En `MaterialTransport`
+  (no en la radio: `scrub = !radio`) y en `PlayerControls` (Galaxy y Kalena).
+- **Bajar el reproductor desde la portada (Material).** `dragClose` usa `awaitFirstDown(requireUnconsumed =
+  false)`: el toque de la portada (o de un botón) ya no lo impide; lo que decide es el movimiento (de lado o una
+  lista que se desplaza siguen siendo suyos). En Galaxy ya funcionaba. Prueba: `AppAuditShots` y
+  `AppAuditTabletShots.dragDownFromTheCoverCloses`.
+- **Tocar la portada en la letra completa la cierra (Material).** La portada de 44 y el título de arriba de
+  `MaterialLyricsFull` cierran la letra, como ya hacía Galaxy (`MiniHeader.onCover`).
+- Pruebas: `GestureTest` (mantener: avisos y sin pulsación; un toque sigue siendo un toque; con el dedo temblando
+  sigue avanzando; un arrastre no es mantener; el menú en Material y en Galaxy), `dragDownFromTheCoverCloses` y
+  `AppAuditTabletShots.dragOnTheSidePaneKeepsThePlayer` (desplazar la cola a pantalla completa no cierra el reproductor).
+- Revisión independiente, arreglado: las acciones del menú hablan con el reproductor en el hilo principal
+  (`appScope` va en segundo plano: se cerraba la app); «Descargar» guarda el álbum o la playlist entera
+  (`downloadCollection`, como sus páginas); «No tiene canciones» si está vacía; el arrastre para cerrar solo acepta
+  un toque ya tomado si empieza en la portada (no en la letra, la cola, los botones ni la onda), con el «touch slop»
+  y comparando lo bajado con lo desplazado de lado, y nada con la letra completa abierta; mantener cuenta el tiempo
+  del propio toque (un dedo quieto manda movimientos cada 8-16 ms) y se cancela si el dedo se mueve antes;
+  no avanza si la duración no se sabe, ni en la radio ni en el Coche (`scrub`); la Búsqueda de Material también tiene
+  el menú al mantener pulsado (`Tile`).
+
 ## 3.8.6 — La vista previa de la letra, una frase cada vez (21-dic)
 Rubén, 18-dic, vídeo de la tablet con «Treat People With Kindness»: «lo de que vayan las frases a la vez se ve feo y
 raro de cojones». Eligió, viendo el vídeo de la prueba con el código real, la opción 1:

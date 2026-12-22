@@ -12,6 +12,8 @@ import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.performClick
 import com.rubengb.kalena.data.repository.LyricsRepository
 import com.rubengb.kalena.data.repository.LyricsResult
 import com.rubengb.kalena.domain.model.LyricCue
@@ -291,9 +293,12 @@ class LyricsMotionShots : MaterialShots() {
             remember { inject(c.lyrics, s.id, l); 0 }
             Box(Modifier.fillMaxSize()) { MaterialLyricsFull(s, from = { null }, onClosed = {}) }
         }
+        // The song moving as it plays up to [ms] (3.8.15: the lines go by the words' clock, which moves
+        // with the frames while playing; a player stuck at one place while «playing» is not real).
         fun at(ms: Long): Pair<Int, Int> {
-            position(ms)
-            repeat(80) { compose.mainClock.advanceTimeBy(16) }
+            position(ms - 80 * 16)
+            compose.mainClock.advanceTimeBy(16)
+            for (k in 1..80) { position(ms - 80 * 16 + k * 16); compose.mainClock.advanceTimeBy(16) }
             compose.onRoot().captureToImage()
             return measure(0.08f, 0.6f)
         }
@@ -591,5 +596,69 @@ class LyricsMotionShots : MaterialShots() {
         }
         println("duet lit from $minX to $maxX of ${bmp.width}")
         assertTrue("the second voice is on the right: $minX..$maxX of ${bmp.width}", maxX > bmp.width * 0.85f && minX > bmp.width * 0.08f) // main lines start at 6 %
+    }
+
+    /**
+     * 3.8.15 (Rubén, 21-dic: «permite desplazarse manualmente sin que el desplazamiento automático
+     * interfiera… reanuda el seguimiento automático de forma controlada»). The lyrics moved by hand
+     * while the song goes on: they stay where the finger left them (before, every new line pulled
+     * them back mid-read); 3 s after letting go they glide back to the line sung; a tap on a verse
+     * brings them back at once.
+     */
+    @Test fun readingByHandIsNotFought() {
+        val many = (0 until 18).map { "Verso número ${it + 1} de la canción" }
+        val lyrics = Lyrics(many.mapIndexed { i, t -> LyricLine(t, i * lineMs, emptyList()) }, LyricsSync.LINE, "Prueba")
+        val s = song("SUPERESTRELLA", "Aitana")
+        playing(s)
+        position(2 * lineMs + 500)
+        compose.mainClock.autoAdvance = false
+        setMaterial(0xFF3F51B5.toInt()) {
+            val c = LocalAppContainer.current
+            remember { inject(c.lyrics, s.id, lyrics); 0 }
+            Box(Modifier.fillMaxSize()) { MaterialLyricsFull(s, from = { null }, onClosed = {}) }
+        }
+        var t = 2 * lineMs + 500
+        fun frames(n: Int) = repeat(n) { t += 16; position(t); compose.mainClock.advanceTimeBy(16) }
+        fun topOf(k: Int): Float? = compose.onAllNodesWithText(many[k], useUnmergedTree = true).fetchSemanticsNodes().firstOrNull()?.boundsInRoot?.top
+        val listTop = compose.onNodeWithTag("lyricsList", useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
+        frames(80)
+        // The finger drags the lyrics up by a third of the screen and lets go.
+        compose.onNodeWithTag("lyricsList", useUnmergedTree = true).performTouchInput {
+            down(center)
+            repeat(10) { moveBy(androidx.compose.ui.geometry.Offset(0f, -listTop.height / 30f)); advanceEventTime(16) }
+            up()
+        }
+        frames(30)
+        val left = topOf(6) ?: error("verse 7 on screen after the drag")
+        // The song goes on over a new line for the next 2,4 s: the view does not move.
+        val seen = ArrayList<Float>()
+        val until = t + 2_400
+        assertTrue("a new line comes while reading: $t", until > (t / lineMs + 1) * lineMs)
+        while (t < until) { frames(1); topOf(6)?.let { seen += it } }
+        assertTrue("the view stays where it was left while reading: ${seen.minOrNull()}..${seen.maxOrNull()} vs $left", seen.all { kotlin.math.abs(it - left) < 2f })
+        // 3 s after letting go: back to the line sung (the 3rd), where a sung line sits.
+        // (The 3 s end ~0,5 s after the reading; the glide back takes some 0,4 s more.)
+        frames(30)
+        val back = topOf(((t + 500) / lineMs).toInt())
+        // Where the view keeps a line sung when it follows on its own (the next line, once it settles).
+        fun followedTop(): Float { val n = ((t + 500) / lineMs + 1) * lineMs; while (t < n + 900) frames(1); return topOf(((t + 500) / lineMs).toInt())!! }
+        val ref = followedTop()
+        assertTrue("back to the line being sung: $back vs $ref", back != null && kotlin.math.abs(back - ref) < 24f)
+        if (System.getProperty("shots") != null) shot("lyrics_by_hand_back")
+        // Again by hand, then a tap on a verse: followed again at once (no 3 s wait).
+        compose.onNodeWithTag("lyricsList", useUnmergedTree = true).performTouchInput {
+            down(center)
+            repeat(10) { moveBy(androidx.compose.ui.geometry.Offset(0f, -listTop.height / 30f)); advanceEventTime(16) }
+            up()
+        }
+        frames(40) // the fling over (a tap during it only stops the list, as on the phone)
+        // (No player service in the tests: the seek must not try to reach one.)
+        com.rubengb.kalena.player.PlayerConnection::class.java.getDeclaredField("future").apply { isAccessible = true }
+            .set(container.player, com.google.common.util.concurrent.SettableFuture.create<androidx.media3.session.MediaController>())
+        val visible = many.indices.first { topOf(it)?.let { y -> y > listTop.top + 40 && y < listTop.bottom - 80 } == true }
+        compose.onAllNodesWithText(many[visible], useUnmergedTree = true)[0].performClick()
+        frames(35)
+        val after = topOf(((t + 500) / lineMs).toInt())
+        assertTrue("a tap brings the view back to the line in about a second: $after vs $ref", after != null && kotlin.math.abs(after - ref) < 24f)
     }
 }

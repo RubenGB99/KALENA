@@ -75,4 +75,29 @@ class VoiceClockTest {
         // A real seek back still goes at once.
         assertEquals(1_000L, clock.at(t + 32, 1_000, true))
     }
+
+    /** 3.8.15: a tap on the verse just before (a seek 800 ms back) is shown at once, not waited out. */
+    @Test fun aSeekALittleBackIsShownAtOnce() {
+        val clock = VoiceClock()
+        var t = 0L
+        repeat(30) { t += 16; clock.at(t, 20_000 + t, true) }
+        val here = clock.at(t, 20_000 + t, true)
+        // Without the seek being told: held (a small way back is the player lagging).
+        assertTrue(clock.at(t + 16, here - 800, true) >= here)
+        clock.jump()
+        assertEquals(here - 800, clock.at(t + 32, here - 800, true))
+        // The new place coming some frames after the seek (another device): still followed.
+        var u = t + 48
+        repeat(10) { u += 16; clock.at(u, here - 800 + (u - t - 32), true) }
+        val now = clock.at(u + 16, here - 800 + (u + 16 - t - 32), true)
+        clock.jump()
+        clock.at(u + 32, now + 16, true) // the old place, the frame after the seek
+        assertEquals(now - 1_000, clock.at(u + 48, now - 1_000, true)) // the new one, 3 frames later
+        // The player settling 200 ms back after it: never shown going back.
+        val settled = clock.at(u + 64, now - 1_000 + 16, true)
+        assertTrue(clock.at(u + 80, settled - 200, true) >= settled)
+        // Past the window, a small way back is waited out again (the player lagging).
+        val later = clock.at(u + 1_200, now - 1_000 + 1_152, true)
+        assertTrue(clock.at(u + 1_216, later - 800, true) >= later)
+    }
 }

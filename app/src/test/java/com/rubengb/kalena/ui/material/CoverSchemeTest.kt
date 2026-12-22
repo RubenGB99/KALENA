@@ -40,7 +40,8 @@ class CoverSchemeTest {
             val got = rolesOf(seed)
             val primary = roles.indexOf("primary"); val surface = roles.indexOf("surface"); val container = roles.indexOf("primaryContainer")
             org.junit.Assert.assertTrue("seed ${Integer.toHexString(seed)}: primary less colourful", chroma(got[primary]) >= chroma(old[primary]) - 0.5)
-            org.junit.Assert.assertTrue("seed ${Integer.toHexString(seed)}: surface not more tinted", chroma(got[surface]) > chroma(old[surface]))
+            // 3.9.0 (Rubén, 21-dic: «me cansa tanto color por todos lados»): the surfaces are calm greys.
+            org.junit.Assert.assertTrue("seed ${Integer.toHexString(seed)}: surface not a calm grey", chroma(got[surface]) < 4.0)
             org.junit.Assert.assertTrue("seed ${Integer.toHexString(seed)}: container less colourful", chroma(got[container]) >= chroma(old[container]) - 0.5)
             // Text on the accents reads (WCAG's 4.5 : 1 for text).
             val c = CoverScheme.colorScheme(seed)
@@ -61,7 +62,12 @@ class CoverSchemeTest {
 
     @Test fun nothingPlayingIsGrey() {
         val got = rolesOf(null)
-        roles.indices.forEach { i -> assertEquals(roles[i], mono[i], got[i]) }
+        // 3.9.0: the surfaces, lines and secondary roles are Kalena's calm greys; the rest, as before.
+        roles.indices.forEach { i ->
+            if (roles[i].startsWith("surface") || roles[i].startsWith("outline") || roles[i].contains("econdary") || roles[i] in setOf("background", "onSurface", "onSurfaceVariant", "onBackground", "inverseSurface", "inverseOnSurface"))
+                org.junit.Assert.assertTrue("${roles[i]} grey", com.materialkolor.hct.Hct.fromInt(got[i].toInt()).chroma < 4.0)
+            else assertEquals(roles[i], mono[i], got[i])
+        }
     }
 
     @Test fun seedOfPixelsMatchesThePrototype() {

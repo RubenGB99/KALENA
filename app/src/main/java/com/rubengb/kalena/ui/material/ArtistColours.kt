@@ -30,7 +30,7 @@ import kotlinx.coroutines.withContext
 /**
  * An artist page's colours (3.6.85, Jorge, 14-dic, with Apple Music's artist pages): the page the
  * colour of the foot of the photo, so the photo runs into it with no edge, and the name and its
- * buttons one light colour of the photo. The same with «Negro (AMOLED)» (Rubén's choice).
+ * buttons one light colour of the photo.
  */
 object ArtistTint {
     private const val GOOGLE_BLUE = 0xFF4285F4.toInt()
@@ -190,8 +190,10 @@ fun ArtistColours(photo: ArtworkRef?, apple: com.rubengb.kalena.data.artwork.App
     }
     val base = shownTo?.let { to -> if (k.value >= 1f) to else lerpScheme(shownFrom ?: outer, to, k.value) } ?: outer
     val spec = tween<Color>(350)
-    val bg by animateColorAsState(tint?.let { Color(it.first) } ?: base.surface, spec, label = "artistBg")
-    val name by animateColorAsState(tint?.let { Color(it.second) } ?: if (dark) Color.White else base.onSurface, spec, label = "artistName")
+    // 3.9.0 (Rubén, 21-dic: «me cansa tanto color por todos lados»): the page Kalena's calm grey, as
+    // every page (the photo is the colour); its buttons still the logo's colour.
+    val bg by animateColorAsState(base.surface, spec, label = "artistBg")
+    val name by animateColorAsState(if (dark) Color.White else base.onSurface, spec, label = "artistName")
     // A logo too dark for the dark page (DJO's navy): a lighter tone of its own colour (Rubén, 15-dic:
     // «si el logo es demasiado oscuro busca un tono más claro»). Only a white logo on the light
     // theme's light page would leave an invisible button: then the name's.

@@ -1631,6 +1631,7 @@ private fun PlaybackBlock(
                 onNext = container.player::next,
                 modifier = Modifier.dockedBlock(3),
                 scale = look.controlsSize.factor * LocalMaterialControlsScale.current,
+                scrub = !song.isRadio,
             )
             return@Column
         }
@@ -1645,6 +1646,8 @@ private fun PlaybackBlock(
             onNext = container.player::next,
             onRepeat = container.player::cycleRepeat,
             accent = LocalPlayerAccent.current,
+            // Not a station, not in the car (Coche is not touched).
+            scrub = !song.isRadio && look.effectiveScreenMode(androidx.compose.ui.platform.LocalConfiguration.current.smallestScreenWidthDp >= 600) != com.rubengb.kalena.data.settings.ScreenMode.CAR,
         )
     }
 }

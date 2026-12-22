@@ -1,5 +1,8 @@
 package com.rubengb.kalena.ui.navigation
 
+import com.rubengb.kalena.ui.material.chosen
+import com.rubengb.kalena.ui.material.onChosen
+
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.spring
@@ -169,14 +172,14 @@ internal fun CiderTabs(
     LaunchedEffect(pressed) {
         if (pressed >= 0) squish.animateTo(0.92f, MaterialMotion.springSquishIn()) else squish.animateTo(1f, MaterialMotion.springSquishOut())
     }
-    val indicator = scheme.secondaryContainer
+    val indicator = scheme.chosen
     Layout(
         contents = listOf<@Composable () -> Unit>(
             { Box(Modifier.fillMaxSize().graphicsLayer { scaleX = squish.value; scaleY = squish.value; alpha = shown.value }.clip(CircleShape).background(indicator)) },
             {
                 tabs.forEachIndexed { i, item ->
                     val sel = i == (if (here >= 0) here else lastHere[0])
-                    val tint by animateColorAsState(if (sel) scheme.onSecondaryContainer else scheme.onSurfaceVariant, MaterialMotion.springColor(), label = "ciderTab")
+                    val tint by animateColorAsState(if (sel) scheme.onChosen else scheme.onSurfaceVariant, MaterialMotion.springColor(), label = "ciderTab")
                     val source = remember { MutableInteractionSource() }
                     val down by source.collectIsPressedAsState()
                     LaunchedEffect(down) { if (down) pressed = i else if (pressed == i) pressed = -1 }

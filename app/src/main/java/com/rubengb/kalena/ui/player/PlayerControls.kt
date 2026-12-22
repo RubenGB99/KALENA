@@ -1,5 +1,6 @@
 package com.rubengb.kalena.ui.player
 
+import com.rubengb.kalena.ui.components.holdToScrub
 import com.rubengb.kalena.ui.theme.LocalPlayerHaze
 import com.rubengb.kalena.ui.theme.liquidGlass
 import androidx.compose.animation.core.animateFloatAsState
@@ -210,9 +211,11 @@ fun TransportControls(
      * white). Null: as before (white circle, white buttons).
      */
     accent: Color? = null,
+    /** Held, ⏮ / ⏭ go back / forward through the song (3.8.10); not for a radio station nor in the car. */
+    scrub: Boolean = true,
 ) {
     if (accent != null) {
-        ColouredTransport(state, onShuffle, onPrevious, onPlayPause, onNext, onRepeat, modifier, large, scale, showShuffleRepeat, accent)
+        ColouredTransport(state, onShuffle, onPrevious, onPlayPause, onNext, onRepeat, modifier, large, scale, showShuffleRepeat, accent, scrub)
         return
     }
     val main = (if (large) 76.dp else 60.dp) * scale
@@ -268,7 +271,7 @@ fun TransportControls(
         }
         androidx.compose.material3.IconButton(
             onClick = { if (!galaxy) prevTaps++; onPrevious() },
-            modifier = Modifier.size(skip).pressScale(prevSource).then(if (galaxy) Modifier.galaxyGlass { prevFlash() } else Modifier),
+            modifier = Modifier.size(skip).pressScale(prevSource).then(if (galaxy) Modifier.galaxyGlass { prevFlash() } else Modifier).holdToScrub(forward = false, enabled = scrub && state.hasMedia),
             interactionSource = prevSource,
         ) {
             SkipIcon(
@@ -308,7 +311,7 @@ fun TransportControls(
         }
         androidx.compose.material3.IconButton(
             onClick = { if (!galaxy) nextTaps++; onNext() },
-            modifier = Modifier.size(skip).pressScale(nextSource).then(if (galaxy) Modifier.galaxyGlass { nextFlash() } else Modifier),
+            modifier = Modifier.size(skip).pressScale(nextSource).then(if (galaxy) Modifier.galaxyGlass { nextFlash() } else Modifier).holdToScrub(forward = true, enabled = scrub && state.hasMedia),
             enabled = state.hasNext,
             interactionSource = nextSource,
         ) {
@@ -357,6 +360,7 @@ private fun ColouredTransport(
     scale: Float,
     showShuffleRepeat: Boolean,
     accent: Color,
+    scrub: Boolean = true,
 ) {
     val main = (if (large) 76.dp else 60.dp) * scale
     val skip = 56.dp * scale
@@ -412,7 +416,7 @@ private fun ColouredTransport(
         }
         androidx.compose.material3.IconButton(
             onClick = { prevTaps++; onPrevious() },
-            modifier = Modifier.size(skip).pressScale(prevSource),
+            modifier = Modifier.size(skip).pressScale(prevSource).holdToScrub(forward = false, enabled = scrub && state.hasMedia),
             interactionSource = prevSource,
         ) {
             SkipIcon(next = false, trigger = prevTaps, tint = Color.White, modifier = Modifier.size(skipIcon).semantics { contentDescription = "Anterior" })
@@ -449,7 +453,7 @@ private fun ColouredTransport(
         }
         androidx.compose.material3.IconButton(
             onClick = { nextTaps++; onNext() },
-            modifier = Modifier.size(skip).pressScale(nextSource),
+            modifier = Modifier.size(skip).pressScale(nextSource).holdToScrub(forward = true, enabled = scrub && state.hasMedia),
             enabled = state.hasNext,
             interactionSource = nextSource,
         ) {

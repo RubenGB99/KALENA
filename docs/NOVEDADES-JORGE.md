@@ -7,7 +7,7 @@ versión y lo que cambia, sin detalles técnicos.
 
 ## Versiones nuevas
 
-### 3.9.0 — Galaxy con lo nuevo de Material, y el coche (21-dic)
+### 3.9.5 — Galaxy con lo nuevo de Material, el coche y el aspecto de la letra (21/22-dic)
 - **Galaxy (lo que pediste, con su aspecto):**
   - El **gesto de atrás** de Android en el reproductor: se encoge siguiendo el dedo y, si te arrepientes,
     vuelve. En el móvil, atrás con la letra o la cola abiertas las cierra sin cerrar el reproductor.
@@ -24,6 +24,37 @@ versión y lo que cambia, sin detalles técnicos.
   texto, el fondo se queda como está.
 - **Coche:** Kalena Connect pasa de la barra lateral al **Perfil** (con interruptor); la Radio ya **no
   enseña «Descubre más»**; y si hay menos playlists que una fila, **ocupan todo el ancho**.
+### 3.9.0 — La marca de Kalena en Material (21-dic)
+- **Material (aspecto; Galaxy no cambia):** letra nueva en toda la app (Bricolage Grotesque) con títulos más grandes;
+  colores tranquilos: fondos, tarjetas y mezclas en grises y el color solo en las portadas y en lo importante (botón de
+  reproducir, lo elegido). Sin la luz de color detrás de las pantallas. Lo eligió Rubén entre varias propuestas.
+
+### 3.8.17 — Material sin tema negro (21-dic)
+- **Material:** se quita el tema «Negro (AMOLED)» (lo pidió Rubén); quien lo tuviera pasa a «Oscuro». **Galaxy no cambia:**
+  conserva su tema negro.
+
+### 3.8.16 — Pestañas de la Biblioteca (21-dic)
+- **Material (aspecto, Galaxy no cambia):** Playlists / Artistas / Álbumes / Canciones van en una píldora como la barra
+  de abajo, con la pestaña elegida rellena de color; en la tablet centrada y del tamaño justo (antes una caja de lado a
+  lado con las pestañas a la izquierda). Lo eligió Rubén entre dos opciones.
+- **Arreglo en los dos estilos:** abrir un álbum desde «Más de…» de otro álbum (o un artista desde otro artista, una
+  playlist desde otra) ya no pone la pantalla en negro un momento: se abre encima con su animación y «atrás» vuelve
+  al anterior.
+
+### 3.8.15 — Letras sincronizadas más precisas (21-dic)
+- **En los dos estilos, sin cambiar el aspecto:** tocar un verso o saltar en la canción mueve la letra al momento,
+  también en saltos cortos hacia atrás; tocar un verso vuelve a seguir la canción en el acto; las letras con algún
+  verso fuera de orden ya no se quedan paradas.
+- **Material:** la frase se enciende con su primera palabra (mismo reloj); al mover la letra con el dedo ya no
+  tira de ti hacia la frase que suena, y vuelve sola 3 s después de soltar (como ya hacía Galaxy).
+
+### 3.8.10 — Gestos (21-dic)
+- **En los dos estilos (Galaxy incluido, son funciones):** mantener pulsado un álbum, una playlist o un artista abre
+  su menú (reproducir, aleatorio, a continuación, a la cola, descargar, ir al artista); mantener pulsado ⏭ o ⏮ en el
+  reproductor avanza o retrocede rápido dentro de la canción.
+- **Solo Material (en Galaxy ya funcionaba así):** bajar el reproductor desde la portada lo minimiza; tocar la
+  portada arriba de la letra a pantalla completa la cierra.
+
 ### 3.8.6 — Vista previa de la letra (21-dic)
 - **Material (aspecto, Galaxy no cambia):** en la tarjeta pequeña de la letra del reproductor ya no se rellenan dos
   frases a la vez: sale solo la que acaba de empezar y la siguiente apagada. La letra completa sigue igual.

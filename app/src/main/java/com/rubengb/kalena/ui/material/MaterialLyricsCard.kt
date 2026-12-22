@@ -108,7 +108,8 @@ fun MaterialLyricsCard(song: Song, onOpen: () -> Unit, modifier: Modifier = Modi
     // Galaxy's colours through the same names (the rest of the card reads `scheme`).
     // The new Material (16-nov): over the cover's colour, a veil of it (light through), not a dark slab.
     val scheme = if (look == null) m3.copy(surfaceContainer = if (LocalMaterialDark.current) Color.White.copy(alpha = 0.10f) else Color.Black.copy(alpha = 0.05f)) else m3.copy(onSurface = look.fg, onSurfaceVariant = look.fgVariant, surfaceContainer = look.background)
-    val family = if (look == null) GoogleSansFlex else look.family ?: androidx.compose.ui.text.font.FontFamily.Default
+    // 3.9.0 (Rubén, 21-dic: «las letras de las canciones también con la nueva fuente»): Material's own.
+    val family = if (look == null) materialFamily else look.family ?: androidx.compose.ui.text.font.FontFamily.Default
     val container = LocalAppContainer.current
     val lyrics = rememberLyricsState(song)
     val found = (lyrics.result as? LyricsResult.Found)?.lyrics?.takeIf { l -> l.lines.any { com.rubengb.kalena.domain.model.Lyrics.hasWords(it.text) } }
@@ -129,8 +130,9 @@ fun MaterialLyricsCard(song: Song, onOpen: () -> Unit, modifier: Modifier = Modi
         val firstSung = l.lines.indexOfFirst { com.rubengb.kalena.domain.model.Lyrics.hasWords(it.text) }.coerceAtLeast(0)
         // Every frame (Rubén, 5-nov): checked every 100 ms, a new line showed up to a tenth late.
         while (true) {
-            withFrameNanos { }
-            val pos = container.player.currentPositionNow()
+            val frameMs = withFrameNanos { it / 1_000_000 }
+            // 3.8.15: the same clock as the words (see LyricsLines).
+            val pos = container.player.voicePosition(frameMs)
             // The line being sung, not one timed early over it (Jorge's Housewife, 8-dic).
             val raw = if (l.sync == LyricsSync.NONE) 0 else l.previewLineIndex(pos).coerceAtLeast(0)
             // Empty lines (the end of a line, or a pause) are never «the line being sung» (Jorge,
@@ -473,8 +475,12 @@ fun MaterialLyricsFull(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
             ) {
-                Artwork(song.artwork, contentDescription = null, modifier = Modifier.size(44.dp), size = ArtSize.SMALL, shape = RoundedCornerShape(10.dp))
-                Column(Modifier.weight(1f)) {
+                // 3.8.10 (Rubén, 21-dic: «tocar la portada con las lyrics a pantalla completa para cerrar
+                // la pantalla de las lyrics»): the cover (and the title beside it) close them, as in Galaxy.
+                val coverPress = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
+                val tapClose = Modifier.clickable(interactionSource = coverPress, indication = androidx.compose.foundation.LocalIndication.current, role = Role.Button, onClickLabel = "Cerrar la letra", onClick = close)
+                Artwork(song.artwork, contentDescription = null, modifier = Modifier.size(44.dp).clip(RoundedCornerShape(10.dp)).then(tapClose), size = ArtSize.SMALL, shape = RoundedCornerShape(10.dp))
+                Column(Modifier.weight(1f).clickable(interactionSource = coverPress, indication = null, role = Role.Button, onClickLabel = "Cerrar la letra", onClick = close)) {
                     Text(song.title, style = MaterialTheme.typography.titleMedium, color = Color.White, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
                     Text(song.artistLine, style = MaterialTheme.typography.bodyMedium, color = Color.White.copy(alpha = 0.75f), maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
                 }
@@ -600,16 +606,26 @@ private fun LyricsLines(lyrics: com.rubengb.kalena.domain.model.Lyrics?, transla
             }
         }
     }
+    // A new song: its lyrics are followed from the start, even if the last ones were being read by hand.
+    LaunchedEffect(lyrics) { browsing.value = false }
     LaunchedEffect(lyrics) {
         val l = lyrics ?: return@LaunchedEffect
         if (!synced) return@LaunchedEffect
         val gaps = l.gaps()
         val ends = l.sungEnds()
+        // 3.8.15: back from reading by hand (3 s after letting go, or a tap on a verse): the view goes
+        // back to the line being sung once, from here (the only place that moves the view, so the way
+        // back and a new line never pull against each other: the review of 21-dic).
+        var wasBrowsing = browsing.value
         // Every frame (Rubén, 5-nov): every 120 ms, a new line lit up to an eighth of a second late.
         while (true) {
             val frameMs = withFrameNanos { it / 1_000_000 }
             cascadeClock.longValue = if (cascade.active(frameMs)) frameMs else 0L
-            val pos = container.player.currentPositionNow()
+            // 3.8.15 (Rubén, 21-dic: «la posición real del reproductor como única fuente de verdad»): the
+            // line by the same clock as its words (the player's place, smoothed frame by frame), not
+            // the raw guess that jumps up to 0,2 s every 3 s (the line lit before its first word, or
+            // went off and on again).
+            val pos = container.player.voicePosition(frameMs)
             // As the card (15-dic review): the line being sung, not one timed early over it
             // (previewLineIndex); an empty line is never «the line being sung» (the last sung one
             // stays lit, not a blank row with every line dimmed); in a real pause, the one coming,
@@ -632,11 +648,31 @@ private fun LyricsLines(lyrics: com.rubengb.kalena.domain.model.Lyrics?, transla
             val rawA = l.previewLineIndex(ahead)
             val iA = gapA?.beforeLine ?: if (rawA < 0) rawA else (rawA downTo 0).firstOrNull { com.rubengb.kalena.domain.model.Lyrics.hasWords(l.lines[it].text) } ?: i
             val f = (if (gapA != null || iA < 0 || l.sync != LyricsSync.WORD) null else com.rubengb.kalena.domain.model.Lyrics.heldLines(ends, iA, ahead).firstOrNull()) ?: iA
-            if (f != firstLit) {
+            val reading = browsing.value
+            val back = wasBrowsing && !reading
+            wasBrowsing = reading
+            if (back) {
+                // Back from reading: a glide on the slow spatial spring (or a plain move with «Desplazamiento
+                // suave» off or reduced motion), to the line sung or, before the first one, to the top.
+                firstLit = f
+                val i = f.coerceAtLeast(0)
+                launch {
+                    cascade.clear()
+                    val target = if (f < 0) 0 else (height * 0.3f).toInt()
+                    val info = list.layoutInfo.visibleItemsInfo.firstOrNull { it.index == i }
+                    when {
+                        !smooth || reduceLines -> list.scrollToItem(i, -target)
+                        info != null -> list.animateScrollBy((info.offset - target).toFloat(), MaterialSprings.spatialSlow())
+                        else -> list.animateScrollToItem(i, -target)
+                    }
+                }
+            } else if (f != firstLit) {
                 firstLit = f
                 val i = f
-                // The line being sung 30 % from the top (spatial-slow spring).
-                if (i >= 0) launch {
+                // The line being sung 30 % from the top (spatial-slow spring). 3.8.15 (Rubén, 21-dic:
+                // «permite desplazarse manualmente sin que el desplazamiento automático interfiera»):
+                // not while the lyrics are moved by hand (and 3 s after); then the way back above.
+                if (i >= 0 && !reading) launch {
                     val info = list.layoutInfo.visibleItemsInfo.firstOrNull { it.index == i }
                     val target = (height * 0.3f).toInt()
                     // The cascade only going down the song with room to go (review of 17-dic: at the top
@@ -736,7 +772,8 @@ private fun LyricsLines(lyrics: com.rubengb.kalena.domain.model.Lyrics?, transla
                     horizontalAlignment = if (right) Alignment.End else Alignment.Start,
                     modifier = Modifier
                         .fillMaxWidth()
-                        .clickable(enabled = synced && line.startMs != null, role = Role.Button) { line.startMs?.let { container.player.seekTo(it) } }
+                        // A tap plays from the verse; the view follows the song again at once (3.8.15).
+                        .clickable(enabled = synced && line.startMs != null, role = Role.Button) { line.startMs?.let { container.player.seekTo(it); browsing.value = false } }
                         .padding(vertical = 10.dp)
                         // Clean, as Material: no blur on the lines to come and no glow (Rubén, 3-nov).
                         // The fade top and bottom (the prototype's mask: clear → solid in the first 6 %,
@@ -758,7 +795,7 @@ private fun LyricsLines(lyrics: com.rubengb.kalena.domain.model.Lyrics?, transla
                             translationY = if (c == 0L) 0f else cascade.offset(rank.getOrElse(i) { i }, c)
                         },
                 ) {
-                    val lineStyle = TextStyle(fontFamily = GoogleSansFlex, fontWeight = FontWeight(750), fontSize = if (spotify) 24.sp else 30.sp, lineHeight = if (spotify) 31.sp else 38.sp, letterSpacing = (-0.3).sp, textAlign = align)
+                    val lineStyle = TextStyle(fontFamily = materialFamily, fontWeight = FontWeight(750), fontSize = if (spotify) 24.sp else 30.sp, lineHeight = if (spotify) 31.sp else 38.sp, letterSpacing = (-0.3).sp, textAlign = align)
                     // Timed by words or syllables: the line being sung fills word by word (no glow).
                     // Galaxy: the whole line, as Spotify (Jorge, 10/11-nov), also in the full lyrics.
                     val words = if (prefs.lyricsKaraoke && sungNow && lyrics?.sync == LyricsSync.WORD && !com.rubengb.kalena.ui.theme.Sonora.visual.galaxy) remember(lyrics, i) { lyrics.karaokeWords(i) } else emptyList()
@@ -793,7 +830,7 @@ private fun LyricsLines(lyrics: com.rubengb.kalena.domain.model.Lyrics?, transla
                         exit = androidx.compose.animation.shrinkVertically(com.rubengb.kalena.ui.theme.Expressive.size()) + androidx.compose.animation.fadeOut(com.rubengb.kalena.ui.theme.Expressive.fastEffects()),
                         label = "coros",
                     ) {
-                        val backStyle = TextStyle(fontFamily = GoogleSansFlex, fontWeight = FontWeight(650), fontSize = 30.sp * BACK_SIZE, lineHeight = 30.sp * BACK_SIZE * 1.3f, textAlign = align)
+                        val backStyle = TextStyle(fontFamily = materialFamily, fontWeight = FontWeight(650), fontSize = 30.sp * BACK_SIZE, lineHeight = 30.sp * BACK_SIZE * 1.3f, textAlign = align)
                         val (backText, backCues) = remember(back.text, backWords) { com.rubengb.kalena.domain.model.Lyrics.unwrapBackground(back.text, backWords) }
                         if (backCues.isNotEmpty() && !com.rubengb.kalena.ui.theme.Sonora.visual.galaxy) com.rubengb.kalena.ui.player.KaraokeText(
                             text = backText,
@@ -814,7 +851,7 @@ private fun LyricsLines(lyrics: com.rubengb.kalena.domain.model.Lyrics?, transla
                         val wait = tr == null || tr == "…"
                         if (line.text.isNotBlank()) Text(
                             if (wait) "…" else tr.orEmpty(),
-                            style = TextStyle(fontFamily = GoogleSansFlex, fontWeight = FontWeight(500), fontSize = 18.sp, lineHeight = 24.sp, textAlign = align),
+                            style = TextStyle(fontFamily = materialFamily, fontWeight = FontWeight(500), fontSize = 18.sp, lineHeight = 24.sp, textAlign = align),
                             color = Color.White.copy(alpha = if (wait) waitAlpha else 0.75f),
                             modifier = Modifier.padding(top = 2.dp),
                         )

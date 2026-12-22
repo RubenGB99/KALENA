@@ -252,7 +252,7 @@ private fun RowScope.ModeToggle(icon: String, label: String, on: Boolean, onClic
     val scheme = MaterialTheme.colorScheme
     Box(
         Modifier.weight(1f).height(40.dp).clip(RoundedCornerShape(20.dp))
-            .background(if (on) scheme.secondaryContainer else scheme.surfaceContainerHighest)
+            .background(if (on) scheme.chosen else scheme.surfaceContainerHighest)
             .clickable(role = Role.Switch, onClickLabel = label, onClick = onClick)
             .semantics {
                 contentDescription = label
@@ -260,7 +260,7 @@ private fun RowScope.ModeToggle(icon: String, label: String, on: Boolean, onClic
             },
         contentAlignment = Alignment.Center,
     ) {
-        MSym(icon, size = 20.dp, fill = on, tint = if (on) scheme.onSecondaryContainer else scheme.onSurfaceVariant)
+        MSym(icon, size = 20.dp, fill = on, tint = if (on) scheme.onChosen else scheme.onSurfaceVariant)
     }
 }
 
