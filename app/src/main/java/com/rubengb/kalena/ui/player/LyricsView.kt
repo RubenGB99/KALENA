@@ -138,6 +138,9 @@ fun LyricsPanel(song: Song, modifier: Modifier = Modifier, contentPadding: Paddi
     val translation = lyricsState.translation
     val settings by container.settings.settings.collectAsStateWithLifecycle()
     val spotifyLook = settings.lyricsLook == com.rubengb.kalena.data.settings.LyricsLook.SPOTIFY
+    // As Spotify, the lines not sung in a light tone of the cover (Jorge's video of 22-dic, Spotify's
+    // peach on Go Easy's orange); only the text, the background stays.
+    val spotifyTint = if (spotifyLook) androidx.compose.ui.graphics.lerp(Color.White, com.rubengb.kalena.ui.theme.rememberArtworkColors(song.artwork).vibrant, 0.32f) else Color.White
     when (val r = result) {
         null -> LyricsSkeleton(modifier.padding(horizontal = 8.dp))
         is LyricsResult.NotFound -> MessageState(
@@ -171,6 +174,7 @@ fun LyricsPanel(song: Song, modifier: Modifier = Modifier, contentPadding: Paddi
             contentPadding = contentPadding,
             translation = translation,
             spotify = spotifyLook,
+            spotifyTint = spotifyTint,
         )
     }
 }
@@ -182,7 +186,13 @@ private val ACTIVE_LINE_TOP = 24.dp
 private const val SCROLL_LEAD_MS = 500L
 
 /** «Aspecto de la letra» as Spotify: the text this much of Apple's size (Spotify's on the same tablet, Jorge's video of 21-dic). */
-private const val SPOTIFY_SCALE = 0.72f
+private const val SPOTIFY_SCALE = 0.8f
+
+/** As Spotify: the line being sung this much bigger (measured on Spotify in Jorge's video of 22-dic: ~1,2 times the other lines). */
+private const val SPOTIFY_ACTIVE_GROW = 1.2f
+
+/** As Spotify: where the line being sung sits, as a share of the height from the top (Jorge's video: ~0,4). */
+private const val SPOTIFY_LINE_AT = 0.38f
 
 /** Background vocals: their size against the line's, and their distance from it (Apple Music). */
 private const val BACKGROUND_SIZE = 0.65f
@@ -249,6 +259,8 @@ private fun SyncedLyrics(
     translation: List<String?>? = null,
     /** «Aspecto de la letra» as Spotify: every line easy to read, no blur, no half second ahead. */
     spotify: Boolean = false,
+    /** As Spotify: the colour of the lines not being sung. */
+    spotifyTint: Color = Color.White,
 ) {
     val listState = rememberLazyListState()
     // Frame-accurate position only while this panel is visible.
@@ -335,7 +347,9 @@ private fun SyncedLyrics(
     LaunchedEffect(followed, browsing) {
         if (lyrics.sync == LyricsSync.NONE || followed < 0 || browsing) return@LaunchedEffect
         // The line being sung sits near the top, with the one before it above (Apple Music).
-        val offset = with(density) { -ACTIVE_LINE_TOP.roundToPx() }
+        // As Spotify (Jorge's video of 22-dic): the line being sung at about two fifths of the height.
+        val offset = if (spotify) -(listState.layoutInfo.viewportSize.height * SPOTIFY_LINE_AT).toInt()
+            else with(density) { -ACTIVE_LINE_TOP.roundToPx() }
         if (reduceMotion) listState.scrollToItem(followed, offset) else cascade.follow(listState, followed, offset)
     }
     val dotSize = with(density) { (baseSizeFor(textScale).toPx() * 0.42f).toDp() }
@@ -434,7 +448,8 @@ private fun SyncedLyrics(
                         blurDepth = if (inPause && index > activeIndex && activeIndex >= 0 && rank[index] - rank[activeIndex] == 1) 0 else depth,
                         karaokeWords = if (karaoke && isActive) remember(lyrics, index) { lyrics.karaokeWords(index) } else null,
                         backgroundWords = if (karaoke && isActive) remember(lyrics, index) { lyrics.backgroundWords(index) } else null,
-                        wordSync = lyrics.sync == LyricsSync.WORD,
+                        // As Spotify, the whole line lights at once.
+                        wordSync = lyrics.sync == LyricsSync.WORD && !spotify,
                         glow = lyrics.sync == LyricsSync.WORD,
                         positionProvider = { position },
                         fontSize = baseSize,
@@ -444,6 +459,7 @@ private fun SyncedLyrics(
                         uniform = !highlight,
                         translation = translation?.getOrNull(index),
                         spotify = spotify,
+                        spotifyTint = spotifyTint,
                     )
                 }
               }
@@ -541,20 +557,23 @@ private fun SyncedLine(
     uniform: Boolean = false,
     translation: String? = null,
     spotify: Boolean = false,
+    spotifyTint: Color = Color.White,
 ) {
     val targetAlpha = when {
         uniform -> 0.85f
         isActive -> 1f
-        // As Spotify (Jorge, 21-dic): the other lines all alike and easy to read.
-        spotify -> 0.62f
+        // As Spotify (Jorge, 21/22-dic): the other lines all alike, easy to read, in the cover's tone.
+        spotify -> 0.92f
         else -> depthAlpha(depth)
     }
-    val color by animateColorAsState(Color.White.copy(alpha = targetAlpha), tween(if (reduceMotion) 0 else 350), label = "lineColor")
+    val color by animateColorAsState((if (spotify && !isActive) spotifyTint else Color.White).copy(alpha = targetAlpha), tween(if (reduceMotion) 0 else 350), label = "lineColor")
+    // As Spotify: the line being sung clearly bigger than the rest (its size, not a zoom, so it wraps).
+    val spotifyGrow by animateFloatAsState(if (spotify && isActive) SPOTIFY_ACTIVE_GROW else 1f, tween(if (reduceMotion) 0 else 250), label = "spotifyGrow")
     // The duet's second voice on the right, as Apple Music (3.6.95, Rubén, 15-dic).
     val right = line.voice == 2
     val align = if (right) androidx.compose.ui.text.style.TextAlign.End else androidx.compose.ui.text.style.TextAlign.Start
     // The line being sung is a touch bigger, growing from its own edge (Apple Music: +2 %).
-    val scale by animateFloatAsState(if (isActive && !reduceMotion) 1.02f else 1f, tween(350), label = "lineScale")
+    val scale by animateFloatAsState(if (isActive && !reduceMotion && !spotify) 1.02f else 1f, tween(350), label = "lineScale")
     // Galaxy (Jorge, 21-dic, «letra como Apple Music»): the lines not being sung a little blurred, more
     // the further away, as Material's (3.7.5, measured on Rubén's iPhone video); sharp while you move the
     // lyrics by hand (depth 0 then). Android 12 and up.
@@ -581,12 +600,13 @@ private fun SyncedLine(
         Modifier
             .fillMaxWidth()
             .clickable(enabled = line.startMs != null, role = Role.Button, onClickLabel = "Ir a esta línea", onClick = onClick)
-            .padding(vertical = 16.dp)
+            .padding(vertical = if (spotify) 7.dp else 16.dp)
             .then(blurred),
         horizontalAlignment = if (right) Alignment.End else Alignment.Start,
     ) {
         // Bold, as Apple's (stem against cap height), with its line spacing.
-        val lineStyle = com.rubengb.kalena.ui.theme.lyricsStyle(MaterialTheme.typography.headlineSmall.copy(fontSize = fontSize, lineHeight = fontSize * 1.3f, fontWeight = FontWeight.Bold, textAlign = align))
+        val size = fontSize * spotifyGrow
+        val lineStyle = com.rubengb.kalena.ui.theme.lyricsStyle(MaterialTheme.typography.headlineSmall.copy(fontSize = size, lineHeight = size * if (spotify) 1.2f else 1.3f, fontWeight = FontWeight.Bold, textAlign = align))
         if (!karaokeWords.isNullOrEmpty()) {
             // Karaoke: the line lights up word by word with the voice.
             KaraokeText(
