@@ -577,7 +577,7 @@ private fun LyricsLines(lyrics: com.rubengb.kalena.domain.model.Lyrics?, transla
     // (no blur), followed at its time (no half second ahead); the background stays as it is.
     val spotify = prefs.lyricsLook == com.rubengb.kalena.data.settings.LyricsLook.SPOTIFY
     // As Spotify, the lines not sung in a light tone of the song's colour (Jorge's video of 22-dic).
-    val spotifyTint = androidx.compose.ui.graphics.lerp(Color.White, MaterialTheme.colorScheme.primary, 0.32f)
+    val spotifyTint = com.rubengb.kalena.ui.player.spotifyInk(MaterialTheme.colorScheme.primary)
     val smooth = prefs.lyricsSmoothScroll
     val reduceLines = com.rubengb.kalena.ui.theme.Sonora.visual.reduceMotion
     // Apple Music's way of going to the next line (Rubén, 17-dic, «algo así quiero para Material»,
@@ -649,7 +649,9 @@ private fun LyricsLines(lyrics: com.rubengb.kalena.domain.model.Lyrics?, transla
             val gapA = com.rubengb.kalena.domain.model.Lyrics.gapAt(gaps, ahead)
             val rawA = l.previewLineIndex(ahead)
             val iA = gapA?.beforeLine ?: if (rawA < 0) rawA else (rawA downTo 0).firstOrNull { com.rubengb.kalena.domain.model.Lyrics.hasWords(l.lines[it].text) } ?: i
-            val f = (if (gapA != null || iA < 0 || l.sync != LyricsSync.WORD) null else com.rubengb.kalena.domain.model.Lyrics.heldLines(ends, iA, ahead).firstOrNull()) ?: iA
+            // As Spotify, the view goes to the new line as soon as it starts (no waiting for a held last word:
+            // Jorge's video of 22-dic, ~1,4 s late).
+            val f = (if (spotify || gapA != null || iA < 0 || l.sync != LyricsSync.WORD) null else com.rubengb.kalena.domain.model.Lyrics.heldLines(ends, iA, ahead).firstOrNull()) ?: iA
             val reading = browsing.value
             val back = wasBrowsing && !reading
             wasBrowsing = reading
@@ -723,7 +725,7 @@ private fun LyricsLines(lyrics: com.rubengb.kalena.domain.model.Lyrics?, transla
             // Empty lines (the end of a line, a pause) take no room (15-dic review: blank rows of 58
             // between the lines, and the view went to one when it was «the line being sung»).
             if (synced && !com.rubengb.kalena.domain.model.Lyrics.hasWords(line.text)) return@itemsIndexed
-            val sungNow = synced && !waiting && i >= 0 && (i == now || i in heldNow)
+            val sungNow = synced && !waiting && i >= 0 && (i == now || (!spotify && i in heldNow))
             val state = when { !synced -> 1; sungNow -> 1; i < now -> 0; else -> -1 }
             // Read in the drawing only (Jorge, 3-nov: smoothness): the lines no longer rebuild on
             // every frame of their fade and growth. No blur on the lines to come (Rubén, 3-nov).
@@ -775,10 +777,11 @@ private fun LyricsLines(lyrics: com.rubengb.kalena.domain.model.Lyrics?, transla
                 Column(
                     horizontalAlignment = if (right) Alignment.End else Alignment.Start,
                     modifier = Modifier
-                        .fillMaxWidth()
+                        // As Spotify, a little narrower: the line sung grows as a picture and still fits.
+                        .fillMaxWidth(if (spotify) 1f / SPOTIFY_ACTIVE_GROW else 1f)
                         // A tap plays from the verse; the view follows the song again at once (3.8.15).
                         .clickable(enabled = synced && line.startMs != null, role = Role.Button) { line.startMs?.let { container.player.seekTo(it); browsing.value = false } }
-                        .padding(vertical = if (spotify) 5.dp else 10.dp)
+                        .padding(vertical = if (spotify) 7.dp else 10.dp)
                         // Clean, as Material: no blur on the lines to come and no glow (Rubén, 3-nov).
                         // The fade top and bottom (the prototype's mask: clear → solid in the first 6 %,
                         // solid → clear in the last 20 %), line by line: masking the whole list kept
@@ -794,12 +797,12 @@ private fun LyricsLines(lyrics: com.rubengb.kalena.domain.model.Lyrics?, transla
                                 val mid = (item.offset + item.size / 2f) - info.viewportStartOffset
                                 minOf(((mid) / (h * 0.06f)).coerceIn(0f, 1f), ((h - mid) / (h * 0.2f)).coerceIn(0f, 1f))
                             }
-                            this.alpha = (if (wordNow) 1f else alpha.value) * edge; scaleX = scale.value; scaleY = scale.value; transformOrigin = TransformOrigin(if (right) 1f else 0f, 0.5f)
+                            this.alpha = (if (wordNow) 1f else alpha.value) * edge; scaleX = scale.value * spotifyGrow; scaleY = scale.value * spotifyGrow; transformOrigin = TransformOrigin(if (right) 1f else 0f, 0.5f)
                             val c = cascadeClock.longValue
                             translationY = if (c == 0L) 0f else cascade.offset(rank.getOrElse(i) { i }, c)
                         },
                 ) {
-                    val lineStyle = TextStyle(fontFamily = materialFamily, fontWeight = FontWeight(750), fontSize = if (spotify) (26f * spotifyGrow).sp else 30.sp, lineHeight = if (spotify) (31f * spotifyGrow).sp else 38.sp, letterSpacing = (-0.3).sp, textAlign = align)
+                    val lineStyle = TextStyle(fontFamily = materialFamily, fontWeight = FontWeight(750), fontSize = if (spotify) 26.sp else 30.sp, lineHeight = if (spotify) 31.sp else 38.sp, letterSpacing = (-0.3).sp, textAlign = align)
                     // Timed by words or syllables: the line being sung fills word by word (no glow).
                     // Galaxy: the whole line, as Spotify (Jorge, 10/11-nov), also in the full lyrics.
                     val words = if (prefs.lyricsKaraoke && sungNow && !spotify && lyrics?.sync == LyricsSync.WORD && !com.rubengb.kalena.ui.theme.Sonora.visual.galaxy) remember(lyrics, i) { lyrics.karaokeWords(i) } else emptyList()

@@ -342,6 +342,14 @@ tonto» y «elimina los ajustes que se hayan quedado obsoletos porque ya no se u
   `shortCount` (≥10.000 → «12,3 mil», ≥1.000.000 → «1,2 M») en móvil y tablet; si no caben, se encogen
   (mín. 8 sp). Galaxy: cada cifra su parte de la fila y el número se encoge (sin abreviar). Capturas
   `ProfileStatsShots`.
+## 3.10.2 — «Como Spotify» sin retraso ni empujones (22-dic)
+- Vídeo de Jorge (48014, móvil Galaxy, Go Easy), medido: la línea nueva se encendía y la vista subía ~1,4 s
+  después (esperaba al último sonido de la anterior, `heldFrom`/`heldLines`); al crecer por tamaño de letra
+  empujaba a las de debajo; las no activas al 32 % del color salían casi blancas.
+- Ahora, con `spotify`: una sola línea encendida y seguida (`firstLit` = `activeIndex` en Galaxy; sin
+  `heldLines` ni `heldNow` en Material); la activa crece en `graphicsLayer` (×1,2) sobre un texto medido a
+  1/1,2 del ancho, sin recolocar nada; `spotifyInk(tono)` = 62 % del color (`vibrant` en Galaxy, `primary`
+  en Material), aclarado hasta luminancia 0,42 como mínimo. Material: relleno 7 dp.
 
 ## 3.10.1 — «Como Spotify», medida contra Spotify, y la revisión en vídeo de Jorge (22-dic)
 - Vídeo de Jorge (22-dic, tablet partida: Kalena Material con «Como Spotify» y Spotify al lado, «Go Easy»):
