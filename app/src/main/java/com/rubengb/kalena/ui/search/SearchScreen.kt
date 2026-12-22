@@ -1,5 +1,6 @@
 package com.rubengb.kalena.ui.search
 
+import androidx.compose.foundation.layout.isImeVisible
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
@@ -137,6 +138,7 @@ private enum class SearchFilter(val label: String) { ALL("Todo"), SONGS("Cancion
  * the library); with results, the filters Todo / Canciones / Álbumes / Artistas / Playlists and,
  * first, the best match.
  */
+@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
 fun SearchScreen(contentPadding: PaddingValues) {
     val container = LocalAppContainer.current
@@ -154,6 +156,8 @@ fun SearchScreen(contentPadding: PaddingValues) {
                 .also { if (it.isNotEmpty()) com.rubengb.kalena.ui.material.SearchCategories.kept = it }
         }.getOrDefault(emptyList())
     }
+    // 22-dic (Buscar «tipo app de streaming», in both styles): the library's genres and decades.
+    val (genres, decades, exploreReading) = com.rubengb.kalena.ui.material.rememberExploreData()
     androidx.compose.runtime.LaunchedEffect(Unit) {
         runCatching { container.recentSearches.load() }
         runCatching { container.identifyHistory.load() }
@@ -169,6 +173,14 @@ fun SearchScreen(contentPadding: PaddingValues) {
     var focused by remember { mutableStateOf(false) }
     val searching = focused || state.query.isNotEmpty()
     val focusManager = androidx.compose.ui.platform.LocalFocusManager.current
+    // Back with the keyboard open closes it but leaves the box focused: that ends the suggestions too,
+    // and every result shows (review of 3.11.0).
+    val imeOpen = androidx.compose.foundation.layout.WindowInsets.isImeVisible
+    val imeWas = remember { booleanArrayOf(false) }
+    androidx.compose.runtime.LaunchedEffect(imeOpen) { if (imeWas[0] && !imeOpen && focused) focusManager.clearFocus(); imeWas[0] = imeOpen }
+    // The genres and decades come in once; coming back to Buscar they are already there.
+    var explored by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
+    androidx.compose.runtime.LaunchedEffect(genres.isNotEmpty() || decades.isNotEmpty()) { if (genres.isNotEmpty() || decades.isNotEmpty()) { kotlinx.coroutines.delay(1000); explored = true } }
     // Back leaves the search and brings the title back (as in Material; the review of 9-dic).
     androidx.activity.compose.BackHandler(enabled = searching) { vm.onQuery(""); focusManager.clearFocus() }
     // Galaxy's tablet (Jorge, 21-dic, as Material's of 3.8.5): Buscar in a centred column as wide as a
@@ -214,12 +226,14 @@ fun SearchScreen(contentPadding: PaddingValues) {
         // from a blur; the results drawn are the ones of their own moment, not the newest.
         val now = state.results
         val kind = when {
-            state.query.trim().length < 2 && (recents.isNotEmpty() || identified.isNotEmpty() || categories.isNotEmpty()) -> "start"
+            state.query.trim().length < 2 && (recents.isNotEmpty() || identified.isNotEmpty() || categories.isNotEmpty() || genres.isNotEmpty() || decades.isNotEmpty() || exploreReading) -> "start"
             state.query.trim().length < 2 -> "hint"
             state.error != null && now == null -> "error"
             // Also the wait before searching: one swap (start → loading), as in Material.
             now == null -> "loading"
             now != null && now.isEmpty -> "none:" + now.query
+            // 22-dic (as Material): while writing, suggestions; with the keyboard closed, all the results.
+            focused && now != null -> "suggest:" + now.query
             else -> "results:" + now?.query
         }
         com.rubengb.kalena.ui.components.FocusSwap(Shown(kind, now), Modifier.fillMaxSize()) { k ->
@@ -253,6 +267,13 @@ fun SearchScreen(contentPadding: PaddingValues) {
                             }
                         }
                     }
+                    if (genres.isNotEmpty() || decades.isNotEmpty() || exploreReading) item(key = "explore") {
+                        com.rubengb.kalena.ui.material.SearchExplore(
+                            if (tablet) 4 else 2, genres, decades, emptyList(),
+                            onExplore = { e -> appNavigator?.openExplore(e.kind, e.id, e.title) }, onShortcut = {},
+                            gutter = 20.dp, head = { SectionHeader(it) }, animate = !explored, reading = exploreReading,
+                        )
+                    }
                     if (identified.isNotEmpty()) {
                         item(key = "identified_head") { SectionHeader("Identificadas", onSeeAll = { appNavigator?.openIdentify() }) }
                         itemsIndexed(identified.take(if (tablet) 6 else 5), key = { i, it -> "id$i-" + it.time }) { _, item ->
@@ -276,6 +297,23 @@ fun SearchScreen(contentPadding: PaddingValues) {
                         }
                     }
                 }
+            results != null && k.kind.startsWith("suggest:") -> LazyColumn(Modifier.fillMaxSize(), contentPadding = contentPadding) {
+                item(key = "suggest") {
+                    com.rubengb.kalena.ui.material.SearchSuggestions(results.query, com.rubengb.kalena.ui.material.suggestionsOf(results, keep, navigator) { songs, i ->
+                        container.player.play(songs, i, PlaybackContext(ContextType.SEARCH, title = "Búsqueda: ${results.query}"), keepShuffle = true)
+                    }, onComplete = { vm.onQuery(it) })
+                }
+                item(key = "all") {
+                    androidx.compose.foundation.layout.Row(
+                        Modifier.fillMaxWidth().clickable { focusManager.clearFocus() }.padding(horizontal = 20.dp, vertical = 14.dp),
+                        verticalAlignment = androidx.compose.ui.Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp),
+                    ) {
+                        androidx.compose.material3.Icon(Icons.Rounded.Search, contentDescription = null, tint = Sonora.colors.accent)
+                        Text("Ver todos los resultados de «${results.query}»", style = MaterialTheme.typography.bodyLarge, color = Sonora.colors.accent, maxLines = 1,
+                            overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+                    }
+                }
+            }
             k.kind == "hint" -> MessageState(
                 Icons.Rounded.Search,
                 "Busca en tu biblioteca",

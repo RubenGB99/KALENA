@@ -75,6 +75,8 @@ sealed interface MixSource {
     data class Essentials(val artistId: String) : MixSource
     /** «Radios para ti» (22-dic): Jellyfin's own Instant Mix from an artist or a song. */
     data class Radio(val itemId: String, val fromArtist: Boolean = false) : MixSource
+    /** A genre of the library (Buscar, 22-dic): its songs at random. */
+    data class Genre(val genreId: String) : MixSource
     /** Songs already chosen («Descubre en tu biblioteca»), in this order. */
     data class Songs(val ids: List<String>) : MixSource
 }
@@ -233,3 +235,20 @@ data class SearchResults(
     val isEmpty: Boolean
         get() = songs.isEmpty() && albums.isEmpty() && artists.isEmpty() && playlists.isEmpty()
 }
+
+
+/**
+ * Buscar «tipo app de streaming» (Rubén, 22-dic): a genre or a decade of the library, with up to
+ * four covers of what is heard most in it and how many songs it has. [kind] «genre» or «decade»
+ * ([id] the genre's id, or the decade's first year).
+ */
+data class ExploreItem(val kind: String, val id: String, val title: String, val covers: List<ArtworkRef?>, val count: Int = 0) {
+    val key: String get() = "explore:$kind:$id"
+}
+
+/** A genre's or decade's page: what is heard most in it, its albums and its artists. */
+data class ExplorePage(
+    val songs: List<Song>, val albums: List<Album>, val artists: List<Artist>, val count: Int,
+    /** What «Reproducir» plays, in order: the most heard (up to 60). */
+    val all: List<Song> = songs,
+)

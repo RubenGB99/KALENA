@@ -94,7 +94,7 @@ fun PaletteSetting(s: AppSettings, material: Boolean = false, update: ((AppSetti
     Column(Modifier.fillMaxWidth().padding(vertical = 12.dp)) {
         Text("Paleta de colores", style = MaterialTheme.typography.bodyLarge, color = Sonora.colors.textPrimary, modifier = Modifier.padding(horizontal = 16.dp))
         Text(
-            if (material) "El color de Inicio, Buscar, Biblioteca y Ajustes. Álbumes, artistas, playlists y el reproductor usan el de su imagen." else "Colores de acento, degradados y fondos animados.",
+            if (material) "Para las pantallas sin portada propia." else "Colores de acento, degradados y fondos animados.",
             style = MaterialTheme.typography.bodySmall,
             color = Sonora.colors.textSecondary,
             modifier = Modifier.padding(horizontal = 16.dp),
@@ -177,10 +177,10 @@ fun PaletteSetting(s: AppSettings, material: Boolean = false, update: ((AppSetti
         if (current == AccentPalette.ARTWORK || current == AccentPalette.WALLPAPER) {
             Text(
                 if (current == AccentPalette.ARTWORK) {
-                    if (material) "Los colores cambian con la portada de la canción que suena. Si no suena nada, verde musgo."
-                    else "Los colores cambian con la portada de la canción que suena."
+                    if (material) "Sigue la portada de lo que suena (verde musgo si no suena nada)."
+                    else "Sigue la portada de lo que suena."
                 }
-                else "Colores del sistema según tu fondo de pantalla (Material You).",
+                else "Colores de tu fondo de pantalla (Material You).",
                 style = MaterialTheme.typography.bodySmall,
                 color = Sonora.colors.textTertiary,
                 modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 10.dp),
@@ -438,7 +438,7 @@ fun NavBarSetting(s: AppSettings, update: ((AppSettings) -> AppSettings) -> Unit
         if (i > 0) androidx.compose.material3.HorizontalDivider(color = Sonora.colors.divider)
         SettingClick("Posición ${i + 1} · página ${i / nav.PER_PAGE + 1}", section.label, onClick = { editing = i })
     }
-    SettingNote("Las posiciones 1 a 4 son la primera página de la barra y las 5 a 8 la segunda (se ve deslizando los iconos). «Nada» deja el hueco vacío. Kalena se abre en la primera sección y tu perfil va siempre al final.")
+    SettingNote("Posiciones 1–4: primera página de la barra; 5–8: segunda. La app se abre en la primera sección y el perfil va siempre al final.")
     if (whereIdentify) ChoiceDialog(
         title = "Identificar canción",
         options = listOf(true, false),
@@ -493,12 +493,6 @@ fun NavBarSetting(s: AppSettings, update: ((AppSettings) -> AppSettings) -> Unit
 fun PlayerStyleSetting(s: AppSettings, update: ((AppSettings) -> AppSettings) -> Unit) = SettingFocusTarget("Estilo") {
     Column(Modifier.fillMaxWidth().padding(vertical = 12.dp)) {
         Text("Estilo", style = MaterialTheme.typography.bodyLarge, color = Sonora.colors.textPrimary, modifier = Modifier.padding(horizontal = 16.dp))
-        Text(
-            "Cómo se ven el reproductor y las páginas de álbum, artista y playlist en el móvil y la tablet.",
-            style = MaterialTheme.typography.bodySmall,
-            color = Sonora.colors.textSecondary,
-            modifier = Modifier.padding(horizontal = 16.dp),
-        )
         Spacer(Modifier.height(12.dp))
         Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
             com.rubengb.kalena.data.settings.PlayerStyle.entries.forEach { style ->

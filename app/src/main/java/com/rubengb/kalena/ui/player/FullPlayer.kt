@@ -307,7 +307,7 @@ fun FullPlayer(
         LocalGalaxyPlayer provides galaxy,
         com.rubengb.kalena.ui.theme.LocalPlayerHaze provides playerHaze.takeIf { galaxy },
         LocalReform provides reform,
-        LocalPlayerAccent provides colors.signature.takeIf { reform && look.coverColorControls },
+        LocalPlayerAccent provides colors.signature.takeIf { reform },
         LocalCoverSignature provides colors.signature,
         com.rubengb.kalena.ui.components.LocalGlassPills provides reform,
     ) {

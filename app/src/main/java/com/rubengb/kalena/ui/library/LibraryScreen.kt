@@ -465,9 +465,14 @@ fun SearchField(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Icon(Icons.Rounded.Search, contentDescription = null, tint = Sonora.colors.textTertiary)
+        // Changed from outside (Buscar's ↖ «Completar»), the cursor goes to the end (review of 3.11.0).
+        var field by remember { mutableStateOf(androidx.compose.ui.text.input.TextFieldValue(value, androidx.compose.ui.text.TextRange(value.length))) }
+        // Only a change from outside: while what was typed is on its way back, the field keeps it as typed.
+            val seen = remember { arrayOf(value) }
+            if (value != seen[0]) { seen[0] = value; if (value != field.text) field = androidx.compose.ui.text.input.TextFieldValue(value, androidx.compose.ui.text.TextRange(value.length)) }
         androidx.compose.foundation.text.BasicTextField(
-            value = value,
-            onValueChange = onChange,
+            value = field,
+            onValueChange = { field = it; if (it.text != value) onChange(it.text) },
             singleLine = true,
             textStyle = MaterialTheme.typography.bodyLarge.copy(color = Sonora.colors.textPrimary),
             cursorBrush = androidx.compose.ui.graphics.SolidColor(Sonora.colors.accent),

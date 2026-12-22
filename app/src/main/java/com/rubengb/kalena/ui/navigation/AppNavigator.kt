@@ -26,6 +26,7 @@ class AppNavigator(
             is ArtistRoute -> top.toRoute<ArtistRoute>() != route
             is PlaylistRoute -> top.toRoute<PlaylistRoute>() != route
             is SongRoute -> top.toRoute<SongRoute>() != route
+            is ExploreRoute -> top.toRoute<ExploreRoute>() != route
             else -> false
         }
         nav.navigate(route) { launchSingleTop = !another }
@@ -69,6 +70,8 @@ class AppNavigator(
     fun openFavorites() = go(FavoritesRoute)
     fun openFavoriteSongs() = go(FavoriteSongsRoute)
     override fun openSong(id: String) = go(SongRoute(id))
+    /** A genre or decade of Buscar (22-dic). */
+    fun openExplore(kind: String, id: String, title: String) = go(ExploreRoute(kind, id, title))
     override fun openSettings(category: String?) {
         if (category == null) {
             go(SettingsRoute())

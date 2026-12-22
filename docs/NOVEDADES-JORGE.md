@@ -7,11 +7,26 @@ versión y lo que cambia, sin detalles técnicos.
 
 ## Versiones nuevas
 
-### 3.10.3 — «Como Spotify», más suave (22-dic)
+### 3.11.2 — «Como Spotify», más suave (22-dic)
 - Lo que me dijiste con la captura de la tablet: había **demasiada diferencia** entre la línea que suena y
   el resto. Ahora la que suena es solo **un poco más grande** y las demás van en un **gris apagado**.
   Galaxy y Material.
 
+### 3.11.1 — Cerrar Kalena para la música (22-dic)
+- Si cierras Kalena desde las apps recientes, la música se para. Antes seguía sonando. Solo sigue si estás con Android Auto.
+
+### 3.11.0 — Buscar nuevo (22-dic)
+- Antes de escribir, Buscar enseña tus géneros y tus décadas (sacados de tu biblioteca). Al tocar uno se abre su página, que sale de la propia tarjeta: lo más escuchado, sus álbumes y artistas, y botones Reproducir y Aleatorio.
+- Mientras escribes salen sugerencias (artistas, álbumes, canciones y playlists). La flecha ↖ completa la búsqueda; «Ver todos los resultados» enseña todo.
+- **En Galaxy también**, con su aspecto (cabeceras, márgenes, colores y letra de Galaxy). Tu «Explorar» se queda igual. Jorge: mira las capturas y dime si te gusta cómo queda en Galaxy.
+
+### 3.10.5 — Ajustes más claros (22-dic)
+- Las explicaciones de Ajustes son más cortas; las que solo repetían el nombre de la opción se han quitado.
+- Se quita «Controles con el color de la portada», que ya no hacía nada.
+- En Material, «Botones aleatorio y repetir» ya funciona (antes los botones salían siempre). En Galaxy no cambia nada.
+- Perfil de Material: «canciones» ya no se parte en dos líneas, y las cifras grandes se abrevian (12,3 mil,
+  1,2 M). En Galaxy, un número muy largo se encoge para no
+  desplazar a los demás (sin cambiar su aspecto).
 ### 3.10.2 — La letra «Como Spotify», sin retraso ni empujones (22-dic)
 - Lo de tu vídeo de Go Easy: la letra **sube a la línea nueva en cuanto empieza** (iba casi un segundo y
   medio tarde), la línea que suena **crece sin empujar** a las de debajo, y las demás van **en el color de

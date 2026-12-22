@@ -57,7 +57,7 @@ internal fun LyricsUpgradeGroup(status: LyricsUpgrade.Status, container: () -> L
             SettingClick(
                 if (status.gaveUpIds.size == 1) "1 canción" else "${number(status.gaveUpIds.size)} canciones",
                 null,
-                subtitle = "No se pudo buscar su letra. Ver cuáles para revisarlas a mano.",
+                subtitle = "Sin letra. Toca para verlas.",
                 onClick = { navigator.openSettings(LYRICS_REVIEW_PAGE) },
             )
         }

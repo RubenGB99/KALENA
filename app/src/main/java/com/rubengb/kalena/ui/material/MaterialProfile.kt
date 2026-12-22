@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -116,7 +117,7 @@ fun MaterialProfileScreen(contentPadding: PaddingValues) {
     }
     if (confirmLogout) com.rubengb.kalena.ui.components.ConfirmDialog(
         title = "¿Cerrar sesión?",
-        message = "Saldrás de tu servidor de Jellyfin en este dispositivo. Se borran la caché, la cola y lo personalizado en él.",
+        message = "Se borrarán la caché, la cola y la configuración de este dispositivo.",
         confirmLabel = "Cerrar sesión",
         onConfirm = { container.appScope.launch { container.sessionManager.logout { container.api.logout() } } },
         onDismiss = { confirmLogout = false },
@@ -174,15 +175,9 @@ fun MaterialProfileScreen(contentPadding: PaddingValues) {
                 }
             }
             // The same figures as Galaxy's Perfil (Jorge, 4-nov): the month's hours, songs, albums and artists.
-            fun n(v: Int?) = v?.let { "%,d".format(it).replace(',', '.') } ?: "—"
-            Row(Modifier.fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Stat(com.rubengb.kalena.ui.profile.monthHours(plays), "este mes", Modifier.weight(1f), 0)
-                Stat(n(counts?.songs), "canciones", Modifier.weight(1f), 1)
-                Stat(n(counts?.albums), "álbumes", Modifier.weight(1f), 2)
-                Stat(n(counts?.artists), "artistas", Modifier.weight(1f), 3)
-            }
+            MaterialProfileStats(com.rubengb.kalena.ui.profile.monthHours(plays), counts?.songs, counts?.albums, counts?.artists)
             Group(Modifier.padding(top = 8.dp)) {
-                Row1(Icons.Rounded.Edit, "Cambiar nombre visible", "Solo en esta app; tu usuario de Jellyfin no cambia") { editingName = true }
+                Row1(Icons.Rounded.Edit, "Cambiar nombre visible", "No cambia tu usuario de Jellyfin") { editingName = true }
                 // No Estilo or Calidad de audio here (Jorge, 4-nov): both are in Ajustes.
             }
             Group(Modifier.padding(top = 8.dp)) {
@@ -229,6 +224,33 @@ val CookieShape = GenericShape { size, _ ->
     close()
 }
 
+/** The month's hours, songs, albums and artists, four boxes of the same size whatever the numbers. */
+@Composable
+internal fun MaterialProfileStats(
+    hours: String, songs: Int?, albums: Int?, artists: Int?,
+    // Rubén, 22-dic: «mejor abreviado en los dos sitios» (12,3 mil, 1,2 M), móvil y tablet.
+    abbreviate: Boolean = true,
+) {
+    fun n(v: Int?) = v?.let { if (abbreviate) shortCount(it) else "%,d".format(it).replace(',', '.') } ?: "—"
+    // Each box as tall as the tallest (all the same, with a big number shrunk in one of them).
+    Row(Modifier.fillMaxWidth().padding(top = 8.dp).height(androidx.compose.foundation.layout.IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Stat(hours, "este mes", Modifier.weight(1f).fillMaxHeight(), 0)
+        Stat(n(songs), "canciones", Modifier.weight(1f).fillMaxHeight(), 1)
+        Stat(n(albums), "álbumes", Modifier.weight(1f).fillMaxHeight(), 2)
+        Stat(n(artists), "artistas", Modifier.weight(1f).fillMaxHeight(), 3)
+    }
+}
+
+/** 12.345 → «12,3 mil», 1.234.567 → «1,2 M» (as Spotify and YouTube); under 10.000, whole. */
+internal fun shortCount(v: Int): String {
+    fun one(x: Double) = if (x >= 100 || x % 1.0 < 0.05) "%d".format(x.toLong()) else "%.1f".format(java.util.Locale.forLanguageTag("es-ES"), x)
+    return when {
+        v >= 1_000_000 -> one(v / 100_000 / 10.0) + " M"
+        v >= 10_000 -> one(v / 100 / 10.0) + " mil"
+        else -> "%,d".format(v).replace(',', '.')
+    }
+}
+
 @Composable
 private fun Stat(value: String, label: String, modifier: Modifier, index: Int) {
     val scheme = MaterialTheme.colorScheme
@@ -241,12 +263,20 @@ private fun Stat(value: String, label: String, modifier: Modifier, index: Int) {
         else -> scheme.surfaceContainerHighest to scheme.onSurface
     }
     Column(modifier.clip(RoundedCornerShape(20.dp)).background(bg).padding(horizontal = 14.dp, vertical = 12.dp)) {
-        // (Smaller when it does not fit: «12.345» in a quarter of a 360 phone, review of 16-nov.)
+        // Smaller as it grows, never out of its box nor the box any bigger (Rubén, 22-dic: «si el
+        // número es muy grande se vaya haciendo más pequeño… para que no se distorsione el recuadro»).
+        // Its line keeps the full size's height, so every box stays as tall with any number.
+        Box(Modifier.fillMaxWidth().height(with(androidx.compose.ui.platform.LocalDensity.current) { MaterialTheme.typography.titleLarge.lineHeight.toDp() }), contentAlignment = Alignment.CenterStart) {
+            androidx.compose.foundation.text.BasicText(
+                value, style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight(750), color = fg), maxLines = 1, softWrap = false,
+                autoSize = androidx.compose.foundation.text.TextAutoSize.StepBased(minFontSize = 8.sp, maxFontSize = MaterialTheme.typography.titleLarge.fontSize, stepSize = 0.5.sp),
+            )
+        }
+        // One line always (Rubén, 22-dic: «canciones» broke into «cancione / s»): a little smaller when it does not fit.
         androidx.compose.foundation.text.BasicText(
-            value, style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight(750), color = fg), maxLines = 1,
-            autoSize = androidx.compose.foundation.text.TextAutoSize.StepBased(minFontSize = 13.sp, maxFontSize = MaterialTheme.typography.titleLarge.fontSize, stepSize = 0.5.sp),
+            label, style = MaterialTheme.typography.bodySmall.copy(color = fg.copy(alpha = 0.8f)), maxLines = 1, softWrap = false,
+            autoSize = androidx.compose.foundation.text.TextAutoSize.StepBased(minFontSize = 9.sp, maxFontSize = MaterialTheme.typography.bodySmall.fontSize, stepSize = 0.25.sp),
         )
-        Text(label, style = MaterialTheme.typography.bodySmall, color = fg.copy(alpha = 0.8f), maxLines = 2)
     }
 }
 

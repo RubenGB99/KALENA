@@ -1431,7 +1431,7 @@ private fun AppNavHost(nav: NavHostController, navigator: AppNavigator, layout: 
     val underOut: ExitTransition = slideOutHorizontally(detailSlide) { -it * 3 / 10 } + fadeOut(detailFade, targetAlpha = UNDER_ALPHA)
     val underIn: EnterTransition = slideInHorizontally(detailSlide) { -it * 3 / 10 } + fadeIn(detailFade, initialAlpha = UNDER_ALPHA)
     fun detail(dest: androidx.navigation.NavDestination) =
-        dest.hasRoute(AlbumRoute::class) || dest.hasRoute(ArtistRoute::class) || dest.hasRoute(PlaylistRoute::class)
+        dest.hasRoute(AlbumRoute::class) || dest.hasRoute(ArtistRoute::class) || dest.hasRoute(PlaylistRoute::class) || dest.hasRoute(ExploreRoute::class)
 
     // Inmersivo (not Galaxy, not Coche, not with «Reducir movimiento»): album, artist and playlist
     // pages open out of the card tapped and go back into it (CardTransform, 26-oct).
@@ -1572,6 +1572,11 @@ private fun AppNavHost(nav: NavHostController, navigator: AppNavigator, layout: 
         detailScreen<PlaylistRoute>(nav, cardTransform) {
             if (Sonora.visual.material) com.rubengb.kalena.ui.material.MaterialPlaylistScreen(it.toRoute<PlaylistRoute>().id, padding)
             else PlaylistScreen(it.toRoute<PlaylistRoute>().id, padding)
+        }
+        // Buscar's genres and decades (22-dic): out of their card, as an album (CardTransform).
+        detailScreen<ExploreRoute>(nav, cardTransform) {
+            val r = it.toRoute<ExploreRoute>()
+            com.rubengb.kalena.ui.material.ExploreScreen(r.kind, r.id, r.title, padding)
         }
         screen<SongRoute> { if (Sonora.visual.material) com.rubengb.kalena.ui.material.MaterialSongScreen(it.toRoute<SongRoute>().id, padding) else SongScreen(it.toRoute<SongRoute>().id, padding) }
         screen<SongsRoute>(lit = true) { if (Sonora.visual.material) MaterialTab { com.rubengb.kalena.ui.material.MaterialLibraryScreen(padding, navigator, only = LibraryTab.SONGS) } else LibrarySection(padding, navigator, "Canciones", listOf(LibraryTab.SONGS)) }

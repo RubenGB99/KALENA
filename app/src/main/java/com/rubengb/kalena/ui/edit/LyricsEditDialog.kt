@@ -99,7 +99,7 @@ fun LyricsEditDialog(song: Song, onDismiss: () -> Unit, /** As if loaded (pictur
         val jellyfin = container.lyrics.lyricsFor(song)
         val shown = container.lyrics.better(song, (jellyfin as? LyricsResult.Found)?.lyrics) ?: (jellyfin as? LyricsResult.Found)?.lyrics
         if (shown == null) {
-            loadError = (jellyfin as? LyricsResult.Error)?.error?.message ?: "Esta canción no tiene letra. Puedes pegarla, escribirla, buscarla en internet o subir un archivo .lrc con los botones de arriba."
+            loadError = (jellyfin as? LyricsResult.Error)?.error?.message ?: "Sin letra. Pégala, escríbela, búscala o sube un archivo .lrc."
         } else {
             original = shown
             lines.addAll(EditLine.flatten(shown.lines))

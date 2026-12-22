@@ -405,6 +405,9 @@ class AppContainer(private val app: Application) {
             File(app.filesDir, "custom_artist_photos.txt").delete()
             com.rubengb.kalena.data.edit.CustomArtistPhotos.ids = emptySet()
             noApplePictures.clear()
+            // Buscar's genres, decades and shortcuts were the old library's (review of 3.11.0).
+            com.rubengb.kalena.ui.material.SearchExploreData.clear()
+            com.rubengb.kalena.ui.material.SearchCategories.kept = null
             settings.update { it.copy(localPlaylistCovers = emptyMap(), localAvatarPath = null, localDisplayName = null) }
         }
         // The songs with a cover of their own (2.35.0): the last known list at once, from disk.

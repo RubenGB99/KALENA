@@ -66,6 +66,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil3.compose.AsyncImage
 import coil3.Extras
@@ -248,9 +249,9 @@ fun ProfileScreen(contentPadding: PaddingValues) {
                 ) {
                     // The same figures in Galaxy and Material (Jorge, 4-nov): this month's hours too.
                     StatText(monthHours(plays), "horas este mes")
-                    Stat(c.songs, "canciones")
-                    Stat(c.albums, "álbumes")
-                    Stat(c.artists, "artistas")
+                    Stat(c.songs, "canciones", Modifier.weight(1f))
+                    Stat(c.albums, "álbumes", Modifier.weight(1f))
+                    Stat(c.artists, "artistas", Modifier.weight(1f))
                 }
                 Spacer(Modifier.height(16.dp))
             }
@@ -388,10 +389,18 @@ internal fun MaterialDisplayNameBody(text: String, onText: (String) -> Unit) {
 }
 
 @Composable
-private fun Stat(value: Int, label: String) {
-    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-        Text("%,d".format(value).replace(',', '.'), style = MaterialTheme.typography.titleLarge, color = Sonora.colors.textPrimary)
-        Text(label, style = MaterialTheme.typography.bodySmall, color = Sonora.colors.textSecondary)
+private fun Stat(value: Int, label: String, modifier: Modifier = Modifier) {
+    // 22-dic (Rubén: a very big number gets smaller, so the row is never pushed out of shape): each
+    // figure its share of the row, the number shrinking to fit it.
+    Column(modifier, horizontalAlignment = Alignment.CenterHorizontally) {
+        androidx.compose.foundation.text.BasicText(
+            "%,d".format(value).replace(',', '.'), style = MaterialTheme.typography.titleLarge.copy(color = Sonora.colors.textPrimary), maxLines = 1, softWrap = false,
+            autoSize = androidx.compose.foundation.text.TextAutoSize.StepBased(minFontSize = 8.sp, maxFontSize = MaterialTheme.typography.titleLarge.fontSize, stepSize = 0.5.sp),
+        )
+        androidx.compose.foundation.text.BasicText(
+            label, style = MaterialTheme.typography.bodySmall.copy(color = Sonora.colors.textSecondary), maxLines = 1, softWrap = false,
+            autoSize = androidx.compose.foundation.text.TextAutoSize.StepBased(minFontSize = 9.sp, maxFontSize = MaterialTheme.typography.bodySmall.fontSize, stepSize = 0.25.sp),
+        )
     }
 }
 

@@ -168,7 +168,8 @@ class RecapMusic(
         ambient = null
         player.release()
         main?.let { c ->
-            if (resumeMain) c.play()
+            // Not when Kalena itself was closed (3.11.1: closing Kalena stops the music).
+            if (resumeMain && !com.rubengb.kalena.player.CloseRules.closedByUser) c.play()
             c.release()
         }
         main = null

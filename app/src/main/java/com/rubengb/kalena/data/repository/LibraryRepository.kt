@@ -32,6 +32,8 @@ import com.rubengb.kalena.domain.model.Playlist
 import com.rubengb.kalena.domain.model.ReleaseKind
 import com.rubengb.kalena.domain.model.Song
 import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.sync.withPermit
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flow
@@ -384,6 +386,7 @@ class LibraryRepository(
             (start + instantMix(source.itemId)).distinctBy { it.id }
         }
         is MixSource.Songs -> songsByIds(source.ids)
+        is MixSource.Genre -> api.items(songQuery().genreIds(source.genreId).sort(ItemQuery.RANDOM).limit(MIX_SIZE).build()).items.map { it.toSong() }
         is MixSource.Decade -> api.items(
             songQuery().years(*(source.startYear until source.startYear + 10).toList().toIntArray()).sort(ItemQuery.RANDOM).limit(MIX_SIZE).build()
         ).items.map { it.toSong() }
@@ -834,6 +837,70 @@ class LibraryRepository(
         api.instantMix(itemId, query().fields(*ItemQuery.SONG_FIELDS).limit(100).images().build()).items
             .filter { it.type == null || it.type == ItemQuery.AUDIO }
             .map { it.toSong() }
+
+    // ---------------------------------------------------------------- Buscar: géneros y décadas (22-dic)
+
+    private fun decadeYears(start: Int) = (start until start + 10).toList().toIntArray()
+
+    /** At most three of Buscar's reads at once (review of 3.11.0: ~20 at a time held the server and the search back). */
+    private val exploreGate = kotlinx.coroutines.sync.Semaphore(3)
+
+    /** The most heard songs of a genre or decade first ([limit]), and how many it has. */
+    private suspend fun exploreSongs(kind: String, id: String, limit: Int): Pair<List<Song>, Int> = exploreGate.withPermit {
+        // Most heard first; among the never heard, A→Z (not Z→A: «descending» went to the name too).
+        val q = songQuery().sortEach(ItemQuery.PLAY_COUNT to true, ItemQuery.SORT_NAME to false).limit(limit).totalCount(true)
+        if (kind == "genre") q.genreIds(id) else q.years(*decadeYears(id.toInt()))
+        val r = api.items(q.build())
+        r.items.map { it.toSong() } to r.totalRecordCount
+    }
+
+    private fun coversOf(songs: List<Song>) = songs.mapNotNull { it.artwork }.distinctBy { it.itemId }.take(4)
+
+    /** The library's genres with most songs ([max]), each with four covers of what is heard most in it. */
+    suspend fun exploreGenres(max: Int = 12): List<ExploreItem> = coroutineScope {
+        // The songs' genres: Jellyfin fills SongCount only when the types are asked for.
+        val all = api.musicGenres(query().types(ItemQuery.AUDIO).recursive().fields("ItemCounts").sort(ItemQuery.SORT_NAME).limit(1000).build()).items
+            .filter { !it.name.isNullOrBlank() }
+        // If the server gives no counts, the first genres are read and ordered by what they really have.
+        val counted = all.any { it.songCount != null }
+        val chosen = if (counted) all.filter { (it.songCount ?: 0) > 0 }.sortedByDescending { it.songCount ?: 0 }.take(max) else all.take(max * 3)
+        chosen.map { g ->
+            async {
+                runCatching {
+                    val (songs, count) = exploreSongs("genre", g.id, 12)
+                    ExploreItem("genre", g.id, g.name.orEmpty(), coversOf(songs), count)
+                }.getOrNull()
+            }
+        }.awaitAll().filterNotNull().filter { it.count > 0 }.sortedByDescending { it.count }.take(max)
+    }
+
+    /** The decades the library has music of (5 songs or more), newest first. */
+    suspend fun exploreDecades(): List<ExploreItem> = coroutineScope {
+        val now = java.time.Year.now().value / 10 * 10
+        (now downTo 1920 step 10).map { start ->
+            async {
+                runCatching {
+                    val (songs, count) = exploreSongs("decade", start.toString(), 12)
+                    val label = if (start >= 2000) "${start}s" else "${start % 100}s"
+                    ExploreItem("decade", start.toString(), label, coversOf(songs), count)
+                }.getOrNull()
+            }
+        }.awaitAll().filterNotNull().filter { it.count >= 5 }
+    }
+
+    /** A genre's or decade's page: its 10 most heard songs, and the albums and artists of what is heard most in it. */
+    suspend fun explorePage(kind: String, id: String): ExplorePage = coroutineScope {
+        val (top, count) = exploreSongs(kind, id, 60)
+        val albumIds = top.mapNotNull { it.albumId }.distinct().take(12)
+        val artistIds = top.flatMap { it.artists.mapNotNull { a -> a.id } }.distinct().take(12)
+        val albums = async {
+            runCatching { if (albumIds.isEmpty()) emptyList() else api.items(query().ids(albumIds).images().build()).items.map { it.toAlbum() }.sortedBy { albumIds.indexOf(it.id) } }.getOrDefault(emptyList())
+        }
+        val artists = async {
+            runCatching { if (artistIds.isEmpty()) emptyList() else api.items(query().ids(artistIds).images().build()).items.map { it.toArtist() }.sortedBy { artistIds.indexOf(it.id) } }.getOrDefault(emptyList())
+        }
+        ExplorePage(top.take(10), albums.await(), artists.await(), count, all = top)
+    }
 
     suspend fun songsByIds(ids: List<String>): List<Song> {
         if (ids.isEmpty()) return emptyList()

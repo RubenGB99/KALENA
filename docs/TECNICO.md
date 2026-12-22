@@ -321,11 +321,81 @@ ver la lista de comprobación manual más abajo.
 - Reproductor, controles y letras: campos de `AppSettings` leídos por `FullPlayer`, `PlayerControls`
   y `LyricsView`. Tema «Negro» (AMOLED) y color dinámico (Material You, Android 12+).; cabecera de artista (`HeroPhoto`): en móvil la cabecera toma la forma de la foto (`aspectRatio(shape.coerceIn(1/1,24, 1))`, la forma se lee al cargarla y hasta entonces se supone cuadrada), así la foto la llena entera y sin nada añadido; en tablet, si la foto mide menos de `WIDE_FIT_BELOW` 1,5 de ancho/alto (leído con `onPicture` de `Artwork` o `onSuccess` de Coil; hasta que carga se supone 16:9 para la ancha de Apple o el fondo de Jellyfin y 1 para la foto), se dibuja entera a todo el alto de la franja (`fillMaxHeight` + `aspectRatio`) con los lados fundidos (máscara `DstIn` en capa `Offscreen`), y a los lados `EdgeSides`: la foto leída a 200 px (`EDGE_SOURCE_PX`), y por cada fila el color medio de su 3 % exterior de cada lado (`EDGE_COLUMN`), promediado con 10 filas arriba y abajo (`EDGE_SMOOTH`; `edgeColours`, probado en `EdgeColoursTest`), pintado en rectángulos hasta el borde de la pantalla y bajo el borde fundido de la foto (`SIDE_FADE` 0,08 con curva de salida rápida); las anchas se recortan como antes (`WIDE_KEEP_TOP`); el degradado (`drawHeroFade`, en la capa propia de la cabecera): desde `SHADOW_FROM` 0,4 el color de la página con `BlendMode.Luminosity` (la foto baja a su luminosidad sin perder tono ni saturación) y desde `TINT_FROM` 0,75 el color de la página normal, ambos con smoothstep de `FADE_STEPS` 10 paradas (`smoothFrom`); sin `Luminosity` (antes de Android 10) solo el color de la página desde `FADE_FROM` 0,5
 
-## 3.10.3 — «Como Spotify» más suave (22-dic)
+## 3.11.2 — «Como Spotify» más suave (22-dic)
 - Jorge (captura de tablet, Go Easy): «le veo mucha diferencia la línea que suena del resto». `SPOTIFY_ACTIVE_GROW`
   1,2 → 1,08 (Galaxy y Material). Las que no suenan, «en un gris apagado» (Jorge): blanco al 45 %
   (`SPOTIFY_REST_ALPHA`), sin el color de la canción (se quita `spotifyInk`).
 
+## 3.11.1 — La música se para al cerrar Kalena (22-dic)
+Rubén, 22-dic: «al cerrar Kalena que deje de sonar la música, me molesta que siga sonando si he cerrado la
+aplicación». `PlaybackService.onTaskRemoved` guarda la cola y llama a `pauseAllPlayersAndStopSelf()`
+(antes solo se paraba si no sonaba nada). Excepción: con Android Auto conectado a la sesión
+(`CloseRules.CAR_PACKAGES`: Android Auto y `com.android.car.media`) y sonando, sigue. Revisión independiente,
+arreglado: solo cuenta la tarea de `MainActivity` (la de las playlists del widget, `WidgetPlayActivity` con
+`taskAffinity=""`, se cierra sola y paraba lo que acababa de poner: `CloseRules.isKalenaClosed`); se sueltan las
+conexiones propias al servicio (`container.player.release()`, `KalenaConnect.releaseServiceController()`) para
+que llegue `onDestroy` (notificación fuera, «parado» al reloj); y el Recap, cerrado con Kalena, ya no reanuda
+la música (`CloseRules.closedByUser`). Prueba `CloseRulesTest`.
+El reloj recibe el «parado» al momento (`onDestroy`, desde la 3.6.10).
+
+## 3.11.0 — Buscar tipo app de streaming (22-dic)
+Rubén, 22-dic: Buscar «tipo app de streaming» con su servidor; de las propuestas, «la que creas que queda
+mejor con todo lo actual pero le añades animaciones correspondientes para que no sea muy tosco al entrar o
+salir». Elegida la 2 (como Apple Music, a juego con el Inicio de la 3.10.0).
+- Datos (`LibraryRepository`): `exploreGenres(max=12)` (`MusicGenres` con `ItemCounts`, portadas de lo más
+  escuchado de cada género), `exploreDecades()` (décadas con 5 canciones o más, la más nueva primero,
+  «2020s»/«90s») y `explorePage(kind, id)` (60 más escuchadas por `PlayCount`; 10 canciones, 12 álbumes y
+  12 artistas de ellas). `MixSource.Genre` para Reproducir/Aleatorio. Se calculan una vez mientras la app
+  está abierta (`SearchExploreData`).
+- `SearchExplore` (los dos estilos): géneros en tarjetas 1,45:1 (2 columnas en móvil, 4 en tablet),
+  décadas como mosaico de 4 portadas (fila que se desliza en móvil, cuadrícula en tablet: la fila se
+  cortaba a media tarjeta en el borde de la columna), atajos (solo Material; Galaxy conserva su
+  «Explorar»). Parámetros `gutter`/`head` para el margen y la cabecera de Galaxy. Entrada escalonada
+  (`Entrance`: 40 ms por paso, aparece y sube 1/8; nada con «Reducir movimiento»).
+- Sugerencias (`suggestionsOf` + `SearchSuggestions`, los dos estilos): con el teclado abierto y
+  resultados, 2 artistas, 2 álbumes, 4 canciones y 1 playlist, primero los que empiezan por lo escrito,
+  lo escrito en negrita; ↖ lo pone en la caja; «Ver todos los resultados» cierra el teclado y muestra todo.
+- Página (`ExploreRoute`, `ExploreScreen`/`ExplorePageContent`): se abre desde la tarjeta con
+  `CardTransform` (la tarjeta registra `spotId = "explore:kind:id"`; `itemOf`/`kindOf` la tratan como
+  colección) y vuelve a ella. Medido en `ExploreCardShots` (móvil y tablet): la portada está en cada
+  fotograma, sin saltos ni parpadeos (`FrameAudit`), al abrir y al cerrar. Toma los colores y la letra
+  del estilo (Galaxy, los suyos).
+- Capturas: `SearchExploreShots(Tablet)` (Material y Galaxy: inicio, sugerencias, página).
+- Revisión independiente (22-dic), arreglado: `MusicGenres` con `includeItemTypes=Audio` (sin él Jellyfin no
+  rellena `SongCount` y no salía ningún género; si aun así no hay cifras, se cuentan con la consulta de
+  cada género); como mucho 3 lecturas a la vez (`exploreGate`) y 12 canciones por género/década para las
+  portadas; orden «más escuchadas primero y, entre las no escuchadas, A→Z» (`sortEach`); décadas desde
+  1920; la caché (`SearchExploreData`) se relee a la media hora, guarda también lo vacío y se vacía al
+  cerrar sesión (y `SearchCategories.kept`); la entrada escalonada solo la primera vez (`rememberSaveable`:
+  al volver de la página la tarjeta ya está quieta, comprobado en `ExploreCardShots` con la tarjeta real);
+  hueco reservado mientras se leen los géneros; décadas sin géneros también en Galaxy; al cerrar el
+  teclado con Atrás se quitan las sugerencias (`isImeVisible`); al completar con ↖ el cursor va al final
+  (los dos campos); página: error con «Reintentar», barra y franja de fondo como la del álbum
+  (`PageBar`/`TopScrim`, altura con `pageStatusTop`), filas de álbumes y artistas de borde a borde en
+  tablet, sin fundido con «Reducir movimiento», «Reproducir» en orden de lo más escuchado (60) y
+  «Aleatorio» la mezcla; mosaico con menos de 4 portadas alternadas; TalkBack sin nombres repetidos.
+
+## 3.10.5 — Textos de Ajustes y ajustes obsoletos (22-dic)
+Rubén, 22-dic: «la explicación… más profesional y breve… hay veces que leo una explicación y me siento
+tonto» y «elimina los ajustes que se hayan quedado obsoletos porque ya no se usan o no se pueden usar».
+- 77 explicaciones de Ajustes y del ecualizador repasadas (doc «Kalena — repaso de textos explicativos»):
+  34 quitadas (repetían el título o lo que enseña el valor) y 43 acortadas; también en `SettingsIndex`.
+- Y 31 textos más fuera de esas filas (Estilo, Paleta, Perfil de Material, Buscar de Material, letras,
+  sincronizar letra, editar, ecualizador de Material, actualizaciones, Inicio vacío, Identificar). Los
+  archivos solo de Galaxy (`ProfileScreen`, `PlaylistScreen`, `LibraryScreen`, `SearchScreen`,
+  `OfflineScreen`) no se tocan: su texto es de Jorge.
+- Quitados: «Controles con el color de la portada» (`coverColorControls`: solo actuaba con `reform`, que es
+  `false` desde el 28-oct) y los datos muertos `tabletPlayerView` (+ `TabletPlayerView`) y `playsResetDone`
+  (sin pantalla ni uso). Sus claves guardadas se ignoran.
+- Material: `MaterialExtras(showShuffleRepeat = look.showShuffleRepeat)` (antes `true` fijo: el ajuste no hacía
+  nada en Material; paridad con Galaxy).
+- Perfil de Material: la etiqueta de cada cifra en una línea, con tamaño automático (Rubén: «canciones»
+  partido en «cancione / s»).
+- Cifras del Perfil (Rubén: «que no se distorsione el recuadro» y «mejor abreviado en los dos
+  sitios»): `MaterialProfileStats`, cuatro cajas iguales (alto común, línea del número fija), con
+  `shortCount` (≥10.000 → «12,3 mil», ≥1.000.000 → «1,2 M») en móvil y tablet; si no caben, se encogen
+  (mín. 8 sp). Galaxy: cada cifra su parte de la fila y el número se encoge (sin abreviar). Capturas
+  `ProfileStatsShots`.
 ## 3.10.2 — «Como Spotify» sin retraso ni empujones (22-dic)
 - Vídeo de Jorge (48014, móvil Galaxy, Go Easy), medido: la línea nueva se encendía y la vista subía ~1,4 s
   después (esperaba al último sonido de la anterior, `heldFrom`/`heldLines`); al crecer por tamaño de letra

@@ -169,7 +169,7 @@ internal fun headerSnapFling(list: LazyListState, range: () -> Float): androidx.
 
 /** The bar over a page (`.abar`): 56 high under the status bar, back on the left, [end] on the right. */
 @Composable
-private fun PageBar(onBack: () -> Unit, tint: Color, pill: Float, end: @Composable () -> Unit) {
+internal fun PageBar(onBack: () -> Unit, tint: Color, pill: Float, end: @Composable () -> Unit) {
     Row(
         Modifier.fillMaxWidth().padding(top = with(LocalDensity.current) { com.rubengb.kalena.ui.navigation.pageStatusTop(this).toDp() }).height(56.dp).padding(horizontal = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -185,7 +185,7 @@ private fun PageBar(onBack: () -> Unit, tint: Color, pill: Float, end: @Composab
  * photo (Rubén, 3-nov: «quitar la sombra de los botones, le da un toque feo»).
  */
 @Composable
-private fun BarIcon(icon: String, label: String, tint: Color, @Suppress("UNUSED_PARAMETER") pill: Float, onClick: () -> Unit, fill: Boolean = false, iconModifier: Modifier = Modifier) {
+internal fun BarIcon(icon: String, label: String, tint: Color, @Suppress("UNUSED_PARAMETER") pill: Float, onClick: () -> Unit, fill: Boolean = false, iconModifier: Modifier = Modifier) {
     // 3.8.5: Material 3 Expressive's icon button (pressed, the circle squares up on its spring).
     val press = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
     androidx.compose.material3.IconButton(
@@ -199,7 +199,7 @@ private fun BarIcon(icon: String, label: String, tint: Color, @Suppress("UNUSED_
 
 /** The soft band behind the bar once the header has gone (`.ascrim`: 80 high, surface 62 % → clear). */
 @Composable
-private fun TopScrim(alpha: () -> Float) {
+internal fun TopScrim(alpha: () -> Float) {
     val surface = MaterialTheme.colorScheme.surface
     val top = with(LocalDensity.current) { com.rubengb.kalena.ui.navigation.pageStatusTop(this).toDp() }
     Box(

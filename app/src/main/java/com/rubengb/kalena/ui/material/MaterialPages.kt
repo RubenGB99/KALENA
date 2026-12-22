@@ -530,7 +530,7 @@ private fun MaterialPlaylistEditor(songs: List<Song>, vm: PlaylistViewModel, con
             com.rubengb.kalena.ui.components.FilledTonalButton(onClick = onDone) { androidx.compose.material3.Text("Listo") }
         }
         androidx.compose.material3.Text(
-            "Arrastra ☰ para reordenar o pulsa ⊖ para quitar. Los cambios se guardan en Jellyfin.",
+            "Arrastra ☰ para reordenar y toca ⊖ para quitar.",
             style = MaterialTheme.typography.bodyMedium, color = scheme.onSurfaceVariant,
             modifier = Modifier.padding(horizontal = 20.dp, vertical = 4.dp),
         )
