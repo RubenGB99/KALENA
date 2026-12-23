@@ -108,7 +108,7 @@ enum class SettingsCategory(val title: String, val icon: ImageVector, val symbol
     }
 }
 
-private enum class Dialog { NONE, SWIPE_RIGHT, SWIPE_LEFT, ENDPOINTS, MODE, WIFI_Q, MOBILE_Q, NORMALIZATION, THEME, HOME_HEADER, SCREEN_MODE, PLAYLIST_NAMES, APPLE_PHOTOS, MOTION_COVERS, PLAYS_RESET, COLLABORATIONS, CONNECTION_LOG, SOUND_LOG }
+private enum class Dialog { NONE, SWIPE_RIGHT, SWIPE_LEFT, ENDPOINTS, MODE, WIFI_Q, MOBILE_Q, NORMALIZATION, THEME, HOME_HEADER, SCREEN_MODE, PLAYLIST_NAMES, APPLE_PHOTOS, MOTION_COVERS, PLAYS_RESET, COLLABORATIONS, GENRES_RESTORE, CONNECTION_LOG, SOUND_LOG }
 
 @Composable
 fun SettingsScreen(contentPadding: PaddingValues, category: String? = null, focus: String? = null) {
@@ -307,6 +307,18 @@ private fun SettingsCategoryScreen(category: SettingsCategory, contentPadding: P
             onTrial = { dialog = Dialog.NONE; container.motionCovers.start(trial = true) },
             onAll = { dialog = Dialog.NONE; container.motionCovers.start(trial = false) },
             onDismiss = { dialog = Dialog.NONE },
+        )
+        Dialog.GENRES_RESTORE -> com.rubengb.kalena.ui.components.ConfirmDialog(
+            "Restaurar géneros originales", "Las canciones que ha cambiado Kalena recuperan en Jellyfin el género que tenían.", "Restaurar",
+            onConfirm = {
+                dialog = Dialog.NONE
+                update { it.copy(genresToJellyfin = false) }
+                container.appScope.launch {
+                    val n = container.appleGenres.restoreInJellyfin()
+                    messenger.show(if (n == 1) "1 canción restaurada" else "$n canciones restauradas")
+                }
+            },
+            onDismiss = { dialog = Dialog.NONE }, icon = "history",
         )
         Dialog.PLAYS_RESET -> PlaysResetDialog(onReset = { dialog = Dialog.NONE; container.playsReset.start() }, onDismiss = { dialog = Dialog.NONE })
         Dialog.ENDPOINTS -> EndpointsDialog(active?.lanUrl.orEmpty(), active?.wanUrl.orEmpty(), onDismiss = { dialog = Dialog.NONE }) { l, w ->
@@ -740,6 +752,20 @@ private fun SettingsCategoryScreen(category: SettingsCategory, contentPadding: P
                                 s.appleSync,
                                 { v -> update { it.copy(appleSync = v) } },
                             )
+                            // 3.12.5 (Rubén, 23-dic): Apple Music's genre of each song, in Jellyfin too.
+                            Divider()
+                            SettingSwitch(
+                                "Guardar géneros en Jellyfin",
+                                "Sustituye el género de cada canción por el de Apple Music. No modifica los archivos.",
+                                s.genresToJellyfin,
+                                { v -> update { it.copy(genresToJellyfin = v) }; if (v) container.appleGenres.start(again = true) },
+                            )
+                            val genresVersion by container.appleGenres.version.collectAsStateWithLifecycle()
+                            val changedGenres by androidx.compose.runtime.produceState(0, genresVersion, s.genresToJellyfin) { value = container.genreWriter.changed() }
+                            if (changedGenres > 0) {
+                                Divider()
+                                SettingClick("Restaurar géneros originales", if (changedGenres == 1) "1 canción" else "$changedGenres canciones", onClick = { dialog = Dialog.GENRES_RESTORE })
+                            }
                             // «Separar colaboraciones» (Rubén, 15-oct): one artist per name, in Jellyfin.
                             val split by container.collaborations.state.collectAsStateWithLifecycle()
                             Divider()

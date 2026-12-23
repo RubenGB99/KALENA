@@ -15,7 +15,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyHorizontalGrid
 import androidx.compose.foundation.shape.CircleShape
@@ -81,7 +80,7 @@ fun ForYouHead(title: String, subtitle: String? = null, action: String? = null, 
 fun MadeForYouCarousel(items: List<SmartMix>, compact: Boolean, onPlay: (SmartMix) -> Unit) {
     BoxWithConstraints(Modifier.fillMaxWidth()) {
         val w = if (compact) maxWidth - 72.dp else 320.dp
-        LazyRow(contentPadding = PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        FadingRow(contentPadding = PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             items(items.size, key = { "made" + items[it].key }) { i ->
                 val m = items[i]
                 Box(
@@ -118,8 +117,17 @@ fun TwoRowAlbums(albums: List<Album>, compact: Boolean, onAlbum: (String) -> Uni
     val texts = with(androidx.compose.ui.platform.LocalDensity.current) {
         (MaterialTheme.typography.titleSmall.lineHeight.toDp() + MaterialTheme.typography.bodySmall.lineHeight.toDp())
     }
+    val grid = androidx.compose.foundation.lazy.grid.rememberLazyGridState()
     LazyHorizontalGrid(
-        GridCells.Fixed(2), Modifier.fillMaxWidth().height(side * 2 + (texts + 6.dp) * 2 + 10.dp + 8.dp), contentPadding = PaddingValues(horizontal = 16.dp),
+        GridCells.Fixed(2), state = grid, modifier = Modifier.rowEdgeFade {
+            val info = grid.layoutInfo
+            val last = info.visibleItemsInfo.lastOrNull()
+            when {
+                last == null || !grid.canScrollForward -> 0f
+                last.index < info.totalItemsCount - 1 -> Float.MAX_VALUE
+                else -> (last.offset.x + last.size.width + info.afterContentPadding - info.viewportEndOffset).toFloat().coerceAtLeast(0f)
+            }
+        }.fillMaxWidth().height(side * 2 + (texts + 6.dp) * 2 + 10.dp + 8.dp), contentPadding = PaddingValues(horizontal = 16.dp),
         horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         items(albums.size, key = { "nfy" + albums[it].id }) { i ->
@@ -142,7 +150,7 @@ fun TwoRowAlbums(albums: List<Album>, compact: Boolean, onAlbum: (String) -> Uni
 @Composable
 fun EssentialsRow(artists: List<Artist>, compact: Boolean, onPlay: (Artist) -> Unit) {
     val side = if (compact) 160.dp else 176.dp
-    LazyRow(contentPadding = PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+    FadingRow(contentPadding = PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
         items(artists.size, key = { "ess" + artists[it].id }) { i ->
             val a = artists[i]
             Column(
@@ -161,7 +169,7 @@ fun EssentialsRow(artists: List<Artist>, compact: Boolean, onPlay: (Artist) -> U
 @Composable
 fun RadiosRow(radios: List<RadioPick>, compact: Boolean, onPlay: (RadioPick) -> Unit) {
     val side = if (compact) 128.dp else 144.dp
-    LazyRow(contentPadding = PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+    FadingRow(contentPadding = PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
         items(radios.size, key = { "rad" + radios[it].itemId }) { i ->
             val r = radios[i]
             val name = r.title.removePrefix("Radio de ").removeSurrounding("«", "»")
@@ -190,7 +198,7 @@ fun SongPages(songs: List<Song>, compact: Boolean, onPlay: (Int) -> Unit) {
     BoxWithConstraints(Modifier.fillMaxWidth()) {
         val w = if (compact) maxWidth - 64.dp else 380.dp
         val pages = songs.indices.chunked(4)
-        LazyRow(contentPadding = PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+        FadingRow(contentPadding = PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
             items(pages.size, key = { "fpage$it" }) { p ->
                 Column(Modifier.width(w), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     pages[p].forEach { i -> PagedSongRow(songs[i]) { onPlay(i) } }

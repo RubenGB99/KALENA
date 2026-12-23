@@ -28,7 +28,6 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
@@ -172,7 +171,13 @@ private fun ExploreSections(item: ExploreItem, p: ExplorePage, side: androidx.co
     @Composable fun Entrance(order: Int, content: @Composable () -> Unit) = com.rubengb.kalena.ui.material.Entrance(order, animate, content)
     Column {
         if (p.songs.isNotEmpty()) {
-            Box(Modifier.padding(horizontal = side)) { Entrance(0) { ExploreHead("Lo más escuchado") } }
+            Box(Modifier.padding(horizontal = side)) {
+                Entrance(0) {
+                    val app = navigator as? com.rubengb.kalena.ui.navigation.AppNavigator
+                    if (p.count > p.songs.size && app != null) ForYouHead("Lo más escuchado", action = "Ver todas") { app.openExploreSongs(item.kind, item.id, item.title) }
+                    else ExploreHead("Lo más escuchado")
+                }
+            }
             p.songs.forEachIndexed { i, s ->
                 Box(Modifier.padding(horizontal = side)) {
                     Entrance(1 + i / 3) {
@@ -184,7 +189,7 @@ private fun ExploreSections(item: ExploreItem, p: ExplorePage, side: androidx.co
         if (p.albums.isNotEmpty()) {
             Box(Modifier.padding(horizontal = side)) { Entrance(5) { ExploreHead("Álbumes") } }
             Entrance(6) {
-                LazyRow(contentPadding = PaddingValues(horizontal = side + 16.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                FadingRow(contentPadding = PaddingValues(horizontal = side + 16.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     items(p.albums, key = { "al" + it.id }) { a ->
                         MaterialAlbumCard(a.title, a.artistLine.ifBlank { null }, a.artwork,
                             com.rubengb.kalena.ui.components.CollectionRef(com.rubengb.kalena.ui.components.CollectionRef.Kind.ALBUM, a.id, a.title, a.artistLine.ifBlank { null }, a.artwork, a.artists.firstOrNull()?.id)) { navigator.openAlbum(a.id) }
@@ -195,7 +200,7 @@ private fun ExploreSections(item: ExploreItem, p: ExplorePage, side: androidx.co
         if (p.artists.isNotEmpty()) {
             Box(Modifier.padding(horizontal = side)) { Entrance(7) { ExploreHead("Artistas") } }
             Entrance(8) {
-                LazyRow(contentPadding = PaddingValues(horizontal = side + 16.dp), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                FadingRow(contentPadding = PaddingValues(horizontal = side + 16.dp), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
                     items(p.artists, key = { "ar" + it.id }) { a ->
                         Column(
                             Modifier.width(112.dp).clip(RoundedCornerShape(16.dp)).clickable(role = Role.Button) { navigator.openArtist(a.id) }
@@ -223,5 +228,68 @@ private fun PillButton(symbol: String, label: String, bg: androidx.compose.ui.gr
     ) {
         MSym(symbol, tint = fg, fill = true)
         Text(label, style = MaterialTheme.typography.titleSmall, color = fg)
+    }
+}
+
+/**
+ * Every song of a genre or decade, most heard first («Ver todas», 3.12.5: the page showed ten of
+ * its hundreds with no way to the rest). They come a hundred at a time as the list is gone through.
+ */
+@Composable
+fun ExploreSongsScreen(kind: String, id: String, title: String, contentPadding: PaddingValues) {
+    val container = LocalAppContainer.current
+    val songs = remember { androidx.compose.runtime.mutableStateListOf<com.rubengb.kalena.domain.model.Song>() }
+    var total by remember { mutableIntStateOf(-1) }
+    var read by remember { mutableIntStateOf(0) }
+    var error by remember { mutableStateOf<com.rubengb.kalena.core.AppError?>(null) }
+    var attempt by remember { mutableIntStateOf(0) }
+    val list = rememberLazyListState()
+    val nearEnd by remember { androidx.compose.runtime.derivedStateOf { (list.layoutInfo.visibleItemsInfo.lastOrNull()?.index ?: 0) >= songs.size - 20 } }
+    LaunchedEffect(nearEnd, read, attempt) {
+        if (!nearEnd || (total in 0..read)) return@LaunchedEffect
+        when (val r = outcome { container.library.exploreSongsPage(kind, id, read) }) {
+            is Outcome.Success -> {
+                error = null
+                val have = songs.mapTo(HashSet()) { it.id }
+                songs += r.value.first.filter { have.add(it.id) }
+                total = r.value.second
+                read += 100
+            }
+            is Outcome.Failure -> error = r.error
+        }
+    }
+    ExploreSongsContent(title, songs, total, error, contentPadding, list) { error = null; attempt++ }
+}
+
+@Composable
+fun ExploreSongsContent(
+    title: String, songs: List<com.rubengb.kalena.domain.model.Song>, total: Int, error: com.rubengb.kalena.core.AppError?, contentPadding: PaddingValues,
+    list: androidx.compose.foundation.lazy.LazyListState = rememberLazyListState(), onRetry: () -> Unit = {},
+) {
+    val container = LocalAppContainer.current
+    val navigator = LocalNavigator.current
+    val player by container.player.state.collectAsStateWithLifecycle()
+    val tablet = LocalLayoutClass.current != LayoutClass.COMPACT
+    val scheme = MaterialTheme.colorScheme
+    BoxWithConstraints(Modifier.fillMaxSize()) {
+        val side = if (tablet) ((maxWidth - 752.dp) / 2).coerceAtLeast(0.dp) else 0.dp
+        val top = with(LocalDensity.current) { com.rubengb.kalena.ui.navigation.pageStatusTop(this).toDp() }
+        LazyColumn(Modifier.fillMaxSize(), state = list, contentPadding = PaddingValues(start = side, end = side, bottom = contentPadding.calculateBottomPadding() + 24.dp)) {
+            item(key = "head") {
+                Column(Modifier.padding(start = 16.dp, end = 16.dp, top = top + 60.dp, bottom = 12.dp)) {
+                    Text(title, style = MaterialTheme.typography.headlineLarge.copy(fontWeight = FontWeight(800)), color = scheme.onSurface, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                    if (total > 0) Text(if (total == 1) "1 canción" else "$total canciones, las más escuchadas primero", style = MaterialTheme.typography.bodyMedium, color = scheme.onSurfaceVariant)
+                }
+            }
+            items(songs.size, key = { songs[it].id }) { i ->
+                val s = songs[i]
+                MaterialSongRow(s, s.artistLine, current = player.current?.id == s.id,
+                    onPlay = { container.player.play(songs.toList(), i, PlaybackContext(ContextType.MIX, null, title), keepShuffle = true) }, modifier = Modifier.padding(horizontal = 12.dp))
+            }
+            if (error != null) item(key = "error") { com.rubengb.kalena.ui.components.ErrorState(error, onRetry = onRetry, modifier = Modifier.padding(top = 24.dp)) }
+            else if (total < 0) item(key = "reading") { com.rubengb.kalena.ui.components.ListSkeleton(Modifier) }
+        }
+        TopScrim { if (list.firstVisibleItemIndex > 0) 1f else (list.firstVisibleItemScrollOffset / 120f).coerceIn(0f, 1f) }
+        PageBar(navigator::back, scheme.onSurface, 0f) {}
     }
 }

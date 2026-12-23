@@ -125,6 +125,13 @@ internal object ForYou {
         return out
     }
 
+    /** «Viaje a los…»: one of the decades with three albums or more, always the same for the same [seed]. */
+    fun decade(albums: List<Album>, seed: Long): DecadePick? = albums.filter { (it.year ?: 0) >= 1900 }
+        .groupBy { it.year!! / 10 * 10 }
+        .filterValues { it.size >= 3 }
+        .toSortedMap().entries.toList().shuffled(Random(seed)).firstOrNull()
+        ?.let { (start, theirs) -> DecadePick(start, theirs) }
+
     /** «Mezcla de A» and «Con B, C y D» for a group. */
     fun groupTitle(group: List<Ranked>): Pair<String, String> {
         val lead = group.first()

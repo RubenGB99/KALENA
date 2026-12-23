@@ -43,7 +43,7 @@ class AppleAlbumSearchTest {
                 .code(if (body == null) 404 else 200).message("")
                 .body((body ?: "").toResponseBody("text/html".toMediaType())).build()
         }).build()
-        return AppleLooks(client, json, null)
+        return AppleLooks(client, json, null).apply { backgroundGapMs = 1L }
     }
 
     @Test fun anAlbumNotAmongTheSearchsTenIsFoundAmongTheArtists() = runBlocking {
@@ -159,5 +159,51 @@ class AppleAlbumSearchTest {
         assertEquals("https://example.com/justice/{w}x{h}{c}.{f}", look?.photo?.template)
         // Without songs, none of the namesakes is taken.
         assertNull(apple.artist("j2", "Justice"))
+    }
+
+    private fun artist(id: Long, name: String) = """{"wrapperType":"artist","artistId":$id,"artistName":"$name"}"""
+
+    /** 3.12.5: the albums of several artists: one question per artist, one for all their albums and one for the songs. */
+    @Test fun theSongsOfSeveralArtistsAlbumsAreAskedForTogether() = runBlocking {
+        fun song(album: Long, n: Int, name: String, genre: String, kind: String = "song") =
+            """{"wrapperType":"track","kind":"$kind","collectionId":$album,"discNumber":1,"trackNumber":$n,"trackName":"$name","primaryGenreName":"$genre"}"""
+        val apple = looks { url ->
+            when {
+                "musicArtist" in url && "Dua" in url -> """{"results":[${artist(7, "Dua Lipa")},${artist(8, "Dua")}]}"""
+                "musicArtist" in url && "Aitana" in url -> """{"results":[${artist(5, "Aitana")}]}"""
+                "musicArtist" in url -> """{"results":[]}"""
+                "entity=album" in url -> """{"results":[${artist(7, "Dua Lipa")},${album(1, "Dua Lipa", "Future Nostalgia", 7)},${album(2, "Dua Lipa", "Radical Optimism", 7)},${album(3, "Aitana", "Alpha", 5)}]}"""
+                "entity=song" in url -> """{"results":[${song(1, 1, "Levitating", "Pop")},${song(1, 2, "Vídeo", "Pop", "music-video")},${song(3, 1, "Las Babys", "Dance")}]}"""
+                else -> null
+            }
+        }
+        val got = apple.artistsAlbumTracks(linkedMapOf("Dua Lipa" to listOf("Future Nostalgia", "Radical Optimism", "No Existe"), "Aitana" to listOf("Alpha"), "Nadie" to listOf("Nada")))
+        assertEquals(5, asked.size)
+        // «No Existe» is known not to be there; Radical Optimism came without songs and «Nadie» was not found: asked for alone.
+        assertEquals(setOf("Dua Lipa" to "Future Nostalgia", "Dua Lipa" to "No Existe", "Aitana" to "Alpha"), got.keys)
+        assertEquals(null, got["Dua Lipa" to "No Existe"])
+        assertEquals(listOf("Levitating"), got["Dua Lipa" to "Future Nostalgia"]!!.tracks.map { it.name })
+        assertEquals("Dance", got["Aitana" to "Alpha"]!!.tracks.single().genre)
+    }
+
+    /** 3.12.5: refused half-way (403), only that question is asked again and nothing found is lost. */
+    @Test fun aRefusedQuestionIsAskedAgainWithoutLosingTheRest() = runBlocking {
+        var refused = false
+        val client = OkHttpClient.Builder().addInterceptor(Interceptor { chain ->
+            val url = chain.request().url.toString(); asked += url
+            val no = "Aitana" in url && !refused
+            if (no) refused = true
+            val body = when {
+                "entity=song" in url -> """{"results":[{"wrapperType":"track","kind":"song","collectionId":1,"trackNumber":1,"trackName":"Levitating","primaryGenreName":"Pop"},{"wrapperType":"track","kind":"song","collectionId":3,"trackNumber":1,"trackName":"Las Babys","primaryGenreName":"Dance"}]}"""
+                "entity=album" in url -> """{"results":[${album(1, "Dua Lipa", "Future Nostalgia", 7)},${album(3, "Aitana", "Alpha", 5)}]}"""
+                "Dua" in url -> """{"results":[${artist(7, "Dua Lipa")}]}"""
+                else -> """{"results":[${artist(5, "Aitana")}]}"""
+            }
+            Response.Builder().request(chain.request()).protocol(Protocol.HTTP_1_1).code(if (no) 403 else 200).message("").body((if (no) "" else body).toResponseBody("text/html".toMediaType())).build()
+        }).build()
+        val apple = AppleLooks(client, json, null).apply { backgroundGapMs = 1L }
+        val got = apple.artistsAlbumTracks(linkedMapOf("Dua Lipa" to listOf("Future Nostalgia"), "Aitana" to listOf("Alpha")))
+        assertEquals(setOf("Dua Lipa" to "Future Nostalgia", "Aitana" to "Alpha"), got.keys)
+        assertEquals("Dua Lipa asked once", 1, asked.count { "Dua" in it })
     }
 }

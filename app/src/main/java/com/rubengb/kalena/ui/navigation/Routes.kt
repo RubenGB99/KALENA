@@ -26,6 +26,8 @@ import kotlinx.serialization.Serializable
 @Serializable data class SongRoute(val id: String)
 /** Buscar (22-dic): a genre or decade of the library ([kind] «genre» or «decade», [id] its id or first year). */
 @Serializable data class ExploreRoute(val kind: String, val id: String, val title: String)
+/** Every song of a genre or decade («Ver todas», 3.12.5). */
+@Serializable data class ExploreSongsRoute(val kind: String, val id: String, val title: String)
 
 // Library sections that can be pinned to the tab bar.
 @Serializable data object SongsRoute

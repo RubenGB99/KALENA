@@ -74,7 +74,14 @@ class ProposalTabletShots : MaterialShots() {
         app(name, sideBySide = true, openPlayer = true)
     }
     // 3.12.1: the page fades out beside the player (Rubén chose «A», 56 dp).
+    private fun rowFade(name: String, width: Int, curve: (Float) -> Float) {
+        val w = RowFade.width; val c = RowFade.curve
+        RowFade.width = width.dp; RowFade.curve = curve
+        try { edge(name, 1, 56) } finally { RowFade.width = w; RowFade.curve = c }
+    }
     @Test fun edgeFade() = edge("borde_fundido", 1, 56)
+    @Test fun fadeStraight() = rowFade("fila_recta", 120) { 1f - it }
+    @Test fun fadeSoftWide() = rowFade("fila_suave_ancha", 200, RowFade::soft)
 
     private fun artist(name: String, circle: Boolean) {
         assumeTrue(System.getProperty("shots") != null)

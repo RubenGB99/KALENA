@@ -28,7 +28,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -217,7 +216,7 @@ fun MaterialRadioScreen(contentPadding: PaddingValues) {
             item(key = "more") {
                 Column {
                     MaterialShelfHead("Descubre más")
-                    LazyRow(contentPadding = PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    FadingRow(contentPadding = PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                         items(discover, key = { it.uuid }) { s ->
                             // `.rmore`: 84 wide, the logo 76 with 22 corners, «+» 28 in primary at its top right.
                             Box(Modifier.width(84.dp).clickable(role = Role.Button, onClickLabel = "Escuchar") { playStation(s) }.padding(top = 4.dp)) {

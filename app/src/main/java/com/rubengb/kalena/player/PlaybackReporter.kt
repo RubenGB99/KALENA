@@ -74,6 +74,9 @@ class PlaybackReporter(
     }
 
     override fun onIsPlayingChanged(isPlaying: Boolean) {
+        // The queue had ended and the same song sounds again: another listen (3.12.5). The player does
+        // not say it changed songs, so it was neither reported nor counted.
+        if (isPlaying && current == null) player.currentMediaItem?.let { begin(it) }
         report { sink, event -> sink.onProgress(event) }
         if (isPlaying) startProgressLoop() else progressJob?.cancel()
     }

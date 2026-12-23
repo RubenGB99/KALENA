@@ -7,6 +7,12 @@ versión y lo que cambia, sin detalles técnicos.
 
 ## Versiones nuevas
 
+### 3.12.5 — Repaso y géneros en Jellyfin (23-dic)
+- Ajustes tiene «Guardar géneros en Jellyfin» (apagado): pone en cada canción de Jellyfin el género de Apple Music. Los archivos no se tocan y se puede deshacer con «Restaurar géneros originales».
+- Los géneros se ordenan mucho más rápido, y las mezclas de Inicio también los usan. Géneros y décadas tienen «Ver todas». Las décadas se llaman «Los 2010».
+- Arreglos: una canción que repites al acabar la cola vuelve a contar; Inicio y Buscar no cambian mientras los miras.
+- Todo esto vale también en Galaxy. El fundido junto al reproductor es solo de Material.
+
 ### 3.12.1 — Borde suave junto al reproductor (22-dic)
 - Solo Material, en tablet: con el reproductor abierto al lado, lo que llega al borde de la página se funde con el fondo en vez de cortarse de golpe. Galaxy no cambia.
 

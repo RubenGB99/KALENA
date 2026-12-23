@@ -381,6 +381,8 @@ data class AppSettings(
     val playerStyle: PlayerStyle = PlayerStyle.IMMERSIVE,
     /** Administrators: Apple Music's artist photos and logos kept up to date in Jellyfin (weekly and on each artist's page). */
     val appleSync: Boolean = true,
+    /** «Guardar géneros en Jellyfin» (3.12.5): off until asked for, as it changes the server. */
+    val genresToJellyfin: Boolean = false,
     /** Which of Apple's pictures are put in Jellyfin, by hand and by «Mantener al día» (point 11). */
     val applePictures: Set<ApplePicture> = ApplePicture.entries.toSet(),
     /** Look for lyrics on lrc.red: by syllables, word by word or by line, as it has them (3.1.10). */

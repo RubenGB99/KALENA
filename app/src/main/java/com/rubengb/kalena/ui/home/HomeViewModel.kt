@@ -71,7 +71,7 @@ class HomeViewModel(
                 // Coalesce bursts of events (a library scan emits many).
                 if (event is LibraryEvent.Changed || event is LibraryEvent.FullRefresh) {
                     delay(1_500)
-                    load(silent = true)
+                    load(silent = true, quiet = true)
                 }
             }
         }
@@ -79,12 +79,12 @@ class HomeViewModel(
 
     fun refresh() = load(silent = false, userInitiated = true)
 
-    private fun load(silent: Boolean = false, userInitiated: Boolean = false) {
+    private fun load(silent: Boolean = false, userInitiated: Boolean = false, quiet: Boolean = false) {
         loadJob?.cancel()
         loadJob = viewModelScope.launch {
             if (userInitiated) _state.update { it.copy(refreshing = true) }
             _state.update { it.copy(lastQueue = persistence.load()) }
-            library.homeFeed(reshuffle = userInitiated).collect { result ->
+            library.homeFeed(reshuffle = userInitiated, quiet = quiet).collect { result ->
                 when (result) {
                     is Outcome.Success -> {
                         com.rubengb.kalena.ui.components.IntroTrace.note("inicio")

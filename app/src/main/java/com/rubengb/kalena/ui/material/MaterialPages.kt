@@ -185,7 +185,7 @@ fun MaterialAlbumScreen(albumId: String, contentPadding: PaddingValues) {
             if (d.moreFromArtist.isNotEmpty()) {
                 item(key = "more_h") { Box(Modifier.padding(horizontal = LocalCollectionSide.current)) { MaterialShelfHead("Más de ${a.artistLine}") } }
                 item(key = "more") {
-                    androidx.compose.foundation.lazy.LazyRow(contentPadding = PaddingValues(horizontal = 16.dp + LocalCollectionSide.current), horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp)) {
+                    FadingRow(contentPadding = PaddingValues(horizontal = 16.dp + LocalCollectionSide.current), horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp)) {
                         items(d.moreFromArtist.size, key = { d.moreFromArtist[it].id }) { k ->
                             val m = d.moreFromArtist[k]
                             MaterialAlbumCard(m.title, m.year?.toString(), m.artwork, com.rubengb.kalena.ui.components.CollectionRef(com.rubengb.kalena.ui.components.CollectionRef.Kind.ALBUM, m.id, m.title, m.artistLine.ifBlank { null }, m.artwork, m.artists.firstOrNull()?.id)) { navigator.openAlbum(m.id) }

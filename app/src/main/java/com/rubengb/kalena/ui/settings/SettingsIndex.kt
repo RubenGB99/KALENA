@@ -133,6 +133,8 @@ object SettingsIndex {
         SettingsEntry(LIBRARY, "Apple Music y colaboraciones", "Fotos y logos de Apple Music", "Guarda en el servidor las fotos y logos de Apple Music de tus artistas.", shown = admin),
         SettingsEntry(LIBRARY, "Apple Music y colaboraciones", "Guardar portadas animadas en Jellyfin", "Guarda en el servidor las portadas animadas de Apple Music.", shown = admin),
         SettingsEntry(LIBRARY, "Apple Music y colaboraciones", "Mantener al día con Apple Music", "Semanalmente, con Wi-Fi.", shown = admin),
+        SettingsEntry(LIBRARY, "Apple Music y colaboraciones", "Guardar géneros en Jellyfin", "Sustituye el género de cada canción por el de Apple Music. No modifica los archivos.", shown = admin),
+        SettingsEntry(LIBRARY, "Apple Music y colaboraciones", "Restaurar géneros originales", "Géneros que tenían las canciones en Jellyfin.", shown = admin),
         SettingsEntry(LIBRARY, "Apple Music y colaboraciones", "Separar colaboraciones", "Un artista por nombre en las canciones con varios juntos, cada uno con su página.", shown = admin),
         // Servidor
         SettingsEntry(CONNECTION, "Servidor", "Estado", "Toca para comprobar."),

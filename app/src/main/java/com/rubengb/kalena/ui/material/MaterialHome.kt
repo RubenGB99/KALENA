@@ -18,7 +18,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyListScope
-import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -144,7 +143,7 @@ fun LazyListScope.materialAlbumShelf(key: String, title: String, albums: List<Al
     item(key = key) {
         Column(Modifier.padding(bottom = 8.dp)) {
             MaterialShelfHead(title)
-            LazyRow(contentPadding = PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            FadingRow(contentPadding = PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 items(albums, key = { key + it.id }) { a -> MaterialAlbumCard(a.title, a.artistLine.ifBlank { null }, a.artwork, a.asCollectionRef()) { onOpen(a) } }
             }
         }
@@ -243,7 +242,7 @@ fun MaterialArtistOfDay(artist: Artist, onOpen: () -> Unit) {
 @Composable
 fun MaterialStationsRow(stations: List<RadioStation>, onPlay: (RadioStation) -> Unit) {
     val scheme = MaterialTheme.colorScheme
-    LazyRow(contentPadding = PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+    FadingRow(contentPadding = PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         items(stations, key = { "st" + it.uuid }) { s ->
             Column(
                 Modifier.width(104.dp).clickable(role = Role.Button, onClickLabel = "Escuchar") { onPlay(s) }.semantics(mergeDescendants = true) {},
@@ -263,7 +262,7 @@ fun LazyListScope.materialArtistShelf(key: String, title: String, artists: List<
         val scheme = MaterialTheme.colorScheme
         Column(Modifier.padding(bottom = 8.dp)) {
             MaterialShelfHead(title)
-            LazyRow(contentPadding = PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            FadingRow(contentPadding = PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 items(artists, key = { key + it.id }) { a ->
                     val artistMenu = com.rubengb.kalena.ui.components.LocalCollectionMenu.current
                     Column(
@@ -290,7 +289,7 @@ fun LazyListScope.materialSongShelf(key: String, title: String?, songs: List<Son
     item(key = key) {
         Column(Modifier.padding(bottom = 8.dp)) {
             if (title != null) MaterialShelfHead(title)
-            LazyRow(contentPadding = PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            FadingRow(contentPadding = PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 items(songs.size, key = { key + songs[it].id }) { i -> MaterialSongCard(songs[i]) { onPlay(i) } }
             }
         }

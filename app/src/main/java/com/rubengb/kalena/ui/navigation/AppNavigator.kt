@@ -72,6 +72,7 @@ class AppNavigator(
     override fun openSong(id: String) = go(SongRoute(id))
     /** A genre or decade of Buscar (22-dic). */
     fun openExplore(kind: String, id: String, title: String) = go(ExploreRoute(kind, id, title))
+    fun openExploreSongs(kind: String, id: String, title: String) = go(ExploreSongsRoute(kind, id, title))
     override fun openSettings(category: String?) {
         if (category == null) {
             go(SettingsRoute())

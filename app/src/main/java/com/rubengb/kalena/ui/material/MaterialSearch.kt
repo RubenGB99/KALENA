@@ -32,7 +32,6 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.rememberScrollState
@@ -344,7 +343,7 @@ fun MaterialSearchScreen(contentPadding: PaddingValues) {
                 item(key = "albums") {
                     Column {
                         Heading("Álbumes")
-                        LazyRow(contentPadding = PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        FadingRow(contentPadding = PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             items(results.albums, key = { it.id }) { a ->
                                 Tile(a.artwork, a.title, a.artistLine, round = false, collection = a.asCollection()) {
                                     remember(RecentSearches.Item("album", a.id, a.title, a.artwork?.itemId, a.artwork?.tag))
@@ -359,7 +358,7 @@ fun MaterialSearchScreen(contentPadding: PaddingValues) {
                 item(key = "artists") {
                     Column {
                         Heading("Artistas")
-                        LazyRow(contentPadding = PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        FadingRow(contentPadding = PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             items(results.artists, key = { it.id }) { a ->
                                 Tile(a.artwork, a.name, null, round = true, collection = a.asCollection()) {
                                     remember(RecentSearches.Item("artist", a.id, a.name, a.artwork?.itemId, a.artwork?.tag, a.artwork?.type ?: "Primary"))
@@ -374,7 +373,7 @@ fun MaterialSearchScreen(contentPadding: PaddingValues) {
                 item(key = "playlists") {
                     Column {
                         Heading("Playlists")
-                        LazyRow(contentPadding = PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        FadingRow(contentPadding = PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             items(results.playlists, key = { it.id }) { p ->
                                 Tile(p.artwork, p.name, p.songCount?.let { "$it canciones" }, round = false, collection = p.asCollection()) {
                                     remember(RecentSearches.Item("playlist", p.id, p.name, p.artwork?.itemId, p.artwork?.tag))

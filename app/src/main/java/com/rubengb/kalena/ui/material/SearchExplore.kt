@@ -1,5 +1,8 @@
 package com.rubengb.kalena.ui.material
 
+import androidx.compose.ui.unit.sp
+import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.async
 import androidx.compose.runtime.collectAsState
 import kotlinx.coroutines.launch
 import androidx.compose.runtime.LaunchedEffect
@@ -78,6 +81,23 @@ object SearchExploreData {
     fun stale() = System.currentTimeMillis() - readAt > 30 * 60_000L
     /** Signing out or changing server: another library. */
     fun clear() { genres = null; decades = null; readAt = 0L; genresVersion = -1 }
+
+    private val lock = kotlinx.coroutines.sync.Mutex()
+
+    /** Reads them again; what could not be read stays as it was. */
+    suspend fun refresh(container: com.rubengb.kalena.di.AppContainer) = lock.withLock {
+        val server = container.sessionManager.activeSession()?.serverId
+        val version = container.appleGenres.version.value
+        kotlinx.coroutines.coroutineScope {
+            val g = async { runCatching { container.library.exploreGenres() }.getOrNull() }
+            val d = async { runCatching { container.library.exploreDecades() }.getOrNull() }
+            val newGenres = g.await(); val newDecades = d.await()
+            // Signed out meanwhile: they were another library's.
+            if (container.sessionManager.activeSession()?.serverId != server) return@coroutineScope
+            newDecades?.let { decades = it }
+            newGenres?.let { genres = it; genresVersion = version; readAt = System.currentTimeMillis() }
+        }
+    }
 }
 
 /** The genres and decades for Buscar (both styles), and whether they are still being read the first time. */
@@ -87,27 +107,24 @@ fun rememberExploreData(): ExploreState {
     var genres by remember { mutableStateOf(SearchExploreData.genres ?: emptyList()) }
     var decades by remember { mutableStateOf(SearchExploreData.decades ?: emptyList()) }
     var reading by remember { mutableStateOf(SearchExploreData.genres == null) }
-    LaunchedEffect(Unit) {
-        if (SearchExploreData.genres == null || SearchExploreData.stale()) {
-            kotlinx.coroutines.coroutineScope {
-                launch { runCatching { container.library.exploreGenres() }.onSuccess { genres = it; SearchExploreData.genres = it } }
-                launch { runCatching { container.library.exploreDecades() }.onSuccess { decades = it; SearchExploreData.decades = it } }
-            }
-            if (SearchExploreData.genres != null) SearchExploreData.readAt = System.currentTimeMillis()
-        }
-        reading = false
-    }
-    // 3.12.0: the genres by Apple Music. Opening Buscar looks at the albums not looked at yet. The
-    // genres are read again on coming in when more is known, never in front of you (cards that
-    // move while you are about to touch one; review of 3.12.0).
+    // What is on screen never changes in front of you (3.12.5: coming back from a genre while they were
+    // being sorted, the cards moved as the picture landed): only the first time is it filled here; anything newer
+    // is read when leaving Buscar and shown the next time.
     val sorting by container.appleGenres.progress.collectAsState()
     LaunchedEffect(Unit) {
-        container.appleGenres.start()
-        val known = container.appleGenres.version.value
-        if (SearchExploreData.genres != null && SearchExploreData.genresVersion != known) {
-            runCatching { container.library.exploreGenres() }.onSuccess { genres = it; SearchExploreData.genres = it }
+        if (SearchExploreData.genres == null) {
+            SearchExploreData.refresh(container)
+            SearchExploreData.genres?.let { genres = it }
+            SearchExploreData.decades?.let { decades = it }
         }
-        SearchExploreData.genresVersion = known
+        reading = false
+        container.appleGenres.start()
+    }
+    androidx.compose.runtime.DisposableEffect(Unit) {
+        onDispose {
+            if (SearchExploreData.genres != null && (SearchExploreData.stale() || SearchExploreData.genresVersion != container.appleGenres.version.value))
+                container.appScope.launch { SearchExploreData.refresh(container) }
+        }
     }
     return ExploreState(genres, decades, reading, sorting?.let { "Ordenando con Apple Music · ${it.done} de ${it.total} álbumes" })
 }
@@ -237,11 +254,16 @@ private fun GenreCard(g: ExploreItem, modifier: Modifier, onClick: () -> Unit) {
 private fun DecadeCard(d: ExploreItem, modifier: Modifier, onClick: () -> Unit) {
     Box(
         modifier.clip(RoundedCornerShape(14.dp)).clickable(role = Role.Button, onClick = onClick)
-            .clearAndSetSemantics { contentDescription = "Década, años ${d.title.removeSuffix("s")}"; role = Role.Button },
+            .clearAndSetSemantics { contentDescription = "Década: ${d.title}"; role = Role.Button },
     ) {
         ExploreMosaic(d, Modifier.fillMaxSize(), RoundedCornerShape(14.dp))
         Box(Modifier.matchParentSize().background(Color.Black.copy(alpha = 0.5f)))
-        Text(d.title, color = Color.White, style = MaterialTheme.typography.displaySmall.copy(fontWeight = FontWeight(800)), modifier = Modifier.align(Alignment.Center))
+        // «Los 2010» in one line in the 148 dp card too.
+        androidx.compose.foundation.text.BasicText(
+            d.title, style = MaterialTheme.typography.displaySmall.copy(fontWeight = FontWeight(800), color = Color.White), maxLines = 1,
+            autoSize = androidx.compose.foundation.text.TextAutoSize.StepBased(minFontSize = 18.sp, maxFontSize = MaterialTheme.typography.displaySmall.fontSize),
+            modifier = Modifier.align(Alignment.Center).padding(horizontal = 12.dp),
+        )
     }
 }
 
