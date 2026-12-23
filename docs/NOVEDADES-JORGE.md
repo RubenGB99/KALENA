@@ -11,6 +11,7 @@ versión y lo que cambia, sin detalles técnicos.
 - Ajustes tiene «Guardar géneros en Jellyfin» (apagado): pone en cada canción de Jellyfin el género de Apple Music. Los archivos no se tocan y se puede deshacer con «Restaurar géneros originales».
 - Los géneros se ordenan mucho más rápido, y las mezclas de Inicio también los usan. Géneros y décadas tienen «Ver todas». Las décadas se llaman «Los 2010».
 - Arreglos: una canción que repites al acabar la cola vuelve a contar; Inicio y Buscar no cambian mientras los miras.
+- Más arreglos: la música no vuelve a sonar sola si la pausas mientras Kalena se reconecta; sin conexión se respeta el aleatorio; el crossfade no repite el inicio con la red lenta; en Radio, siguiente y anterior ya no cambian la canción que suena; y al volver de un álbum, la página del artista o del género sigue donde estaba.
 - Todo esto vale también en Galaxy. El fundido junto al reproductor es solo de Material.
 
 ### 3.12.1 — Borde suave junto al reproductor (22-dic)

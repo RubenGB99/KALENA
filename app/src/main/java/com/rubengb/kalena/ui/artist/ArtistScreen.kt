@@ -96,8 +96,24 @@ class ArtistViewModel(
         }
     }
 
+    /**
+     * Every song of theirs, the most heard first; not read yet (false), or it could not be (true, null).
+     * Kept here (3.12.5): read by the page itself, coming back from an album it was empty for a moment
+     * and everything under it moved.
+     */
+    var ownSongs by mutableStateOf<Pair<Boolean, List<Song>?>>(false to null)
+        private set
+    private var songsJob: Job? = null
+
     fun load() {
         job = viewModelScope.loadInto(_state, job) { library.artist(artistId) }
+        songsJob?.cancel()
+        songsJob = viewModelScope.launch {
+            when (val r = outcome { library.artistSongsMostPlayed(artistId) }) {
+                is Outcome.Success -> ownSongs = true to r.value
+                is Outcome.Failure -> ownSongs = true to ownSongs.second
+            }
+        }
     }
 
     /** The small play on the latest album's card: the album from its first song. */
@@ -211,11 +227,10 @@ fun ArtistScreen(artistId: String, contentPadding: PaddingValues, showBack: Bool
                 // Galaxy: the artist's own songs, the most heard first (3.10.0, Rubén, 22-dic). Until they arrive
                 // no songs are shown: the top songs first and these a moment later swapped the list in front of you
                 // (Jorge's tablet video, 22-dic). If they cannot be read, the top songs.
-                val ownSongs by androidx.compose.runtime.produceState<Pair<Boolean, List<com.rubengb.kalena.domain.model.Song>?>>(false to null, artist.id, galaxy) {
-                    value = true to (if (!galaxy) null else runCatching { container.library.artistSongsMostPlayed(artist.id) }.getOrNull())
-                }
+                val ownSongs = vm.ownSongs
                 val songs = when {
-                    galaxy && !ownSongs.first -> emptyList()
+                    !galaxy -> detail.topSongs
+                    !ownSongs.first -> emptyList()
                     else -> ownSongs.second?.takeIf { it.isNotEmpty() } ?: detail.topSongs
                 }
                 LazyColumn(

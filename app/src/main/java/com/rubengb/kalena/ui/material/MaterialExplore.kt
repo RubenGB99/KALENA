@@ -39,7 +39,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.produceState
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -82,13 +81,20 @@ fun ExploreScreen(kind: String, id: String, title: String, contentPadding: Paddi
     val container = LocalAppContainer.current
     val known = (if (kind == "genre") SearchExploreData.genres else SearchExploreData.decades)?.firstOrNull { it.id == id }
     val item = known ?: ExploreItem(kind, id, title, emptyList())
-    var attempt by remember { mutableIntStateOf(0) }
     // A failed read says so, with «Reintentar» (not «no hay música»; review of 3.11.0).
-    val read by produceState<Outcome<ExplorePage>?>(null, kind, id, attempt) {
-        value = null
-        value = outcome { container.library.explorePage(kind, id) }
+    val vm: ExploreViewModel = androidx.lifecycle.viewmodel.compose.viewModel(key = "explore_page_${kind}_$id") { ExploreViewModel(container.library, kind, id) }
+    val read = vm.read
+    ExplorePageContent(item, (read as? Outcome.Success)?.value, contentPadding, error = (read as? Outcome.Failure)?.error, onRetry = vm::load)
+}
+
+/** What [ExploreScreen] shows, kept while its page is: coming back from an album it was read again and the place was lost (3.12.5). */
+class ExploreViewModel(private val library: com.rubengb.kalena.data.repository.LibraryRepository, private val kind: String, private val id: String) : androidx.lifecycle.ViewModel() {
+    var read by mutableStateOf<Outcome<ExplorePage>?>(null); private set
+    init { load() }
+    fun load() {
+        read = null
+        viewModelScope.launch { read = outcome { library.explorePage(kind, id) } }
     }
-    ExplorePageContent(item, (read as? Outcome.Success)?.value, contentPadding, error = (read as? Outcome.Failure)?.error, onRetry = { attempt++ })
 }
 
 /** The page itself (also what the captures draw, with a page given). */

@@ -17,6 +17,8 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
@@ -67,12 +69,12 @@ class HomeViewModel(
         runCatching { androidx.lifecycle.ProcessLifecycleOwner.get().lifecycle.addObserver(comeBack) }
         load()
         viewModelScope.launch {
-            sync.events.collect { event ->
-                // Coalesce bursts of events (a library scan emits many).
-                if (event is LibraryEvent.Changed || event is LibraryEvent.FullRefresh) {
-                    delay(1_500)
-                    load(silent = true, quiet = true)
-                }
+            // Bursts (a library scan, the genres saved in Jellyfin) are one reading, a moment after the
+            // last (3.12.5: each was its own, one after another, and each cut short the one before).
+            sync.events.filter { it is LibraryEvent.Changed || it is LibraryEvent.FullRefresh }.collectLatest {
+                delay(1_500)
+                loadJob?.join()
+                load(silent = true, quiet = true)
             }
         }
     }

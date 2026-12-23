@@ -174,9 +174,9 @@ fun settingsHomeGroups(): List<SettingsHomeGroup> {
             listOf(
                 SettingsHomeRow(
                     SettingsCategory.SOUND,
-                    "${s.wifiQuality.label} · Crossfade ${if (s.crossfadeEnabled) "${s.crossfadeSeconds} s" else "no"} · Ecualizador ${if (s.eqEnabled) "sí" else "no"}",
+                    "${s.wifiQuality.label} · Crossfade\u00A0${if (s.crossfadeEnabled) "${s.crossfadeSeconds}\u00A0s" else "no"} · Ecualizador\u00A0${if (s.eqEnabled) "sí" else "no"}",
                 ),
-                SettingsHomeRow(SettingsCategory.PLAYBACK, "Reproducción automática ${if (s.continueWithInstantMix) "sí" else "no"} · auriculares · gestos"),
+                SettingsHomeRow(SettingsCategory.PLAYBACK, "Reproducción automática\u00A0${if (s.continueWithInstantMix) "sí" else "no"} · auriculares · gestos"),
                 SettingsHomeRow(SettingsCategory.LYRICS, "Cómo se ven y de dónde salen"),
                 SettingsHomeRow(
                     SettingsCategory.CACHE,

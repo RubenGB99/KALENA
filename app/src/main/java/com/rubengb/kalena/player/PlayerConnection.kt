@@ -193,12 +193,21 @@ class PlayerConnection(
         autoplaySeed = seedKey
         val seedId = item.mediaId
         scope.launch {
-            val candidates = try {
-                library.instantMix(seedId)
-            } catch (e: Exception) {
-                if (e is kotlinx.coroutines.CancellationException) throw e
-                emptyList()
+            // Without connection it is asked for again while this song lasts (3.12.5: it was not, and the
+            // music ended there though the connection had come back).
+            var candidates: List<Song>? = null
+            for (wait in longArrayOf(0L, 10_000L, 30_000L, 60_000L)) {
+                kotlinx.coroutines.delay(wait)
+                if (controller?.currentMediaItem?.mediaId != seedId) break
+                candidates = try {
+                    library.instantMix(seedId)
+                } catch (e: Exception) {
+                    if (e is kotlinx.coroutines.CancellationException) throw e
+                    null
+                }
+                if (candidates != null) break
             }
+            if (candidates == null) { if (autoplaySeed == seedKey) autoplaySeed = null; return@launch }
             val c = controller ?: return@launch
             // Still the end of the queue, on the same song?
             if (c.currentMediaItem?.mediaId != seedId || c.hasNextMediaItem() || c.repeatMode != Player.REPEAT_MODE_OFF) return@launch

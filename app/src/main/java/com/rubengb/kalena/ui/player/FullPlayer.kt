@@ -901,7 +901,7 @@ private fun TopBar(
             Modifier
                 .weight(1f)
                 .then(if (onToggleView != null) Modifier.offset(x = -TITLE_SHIFT) else Modifier)
-                .clickable(enabled = ctx?.id != null, role = Role.Button) {
+                .clickable(enabled = ctx?.id != null && !ctx.isAutoplay, role = Role.Button) {
                     val id = ctx?.id ?: return@clickable
                     // The docked side panel stays open while the page opens next to it.
                     if (onToggleView == null || toPanel) onCollapse()
@@ -909,7 +909,9 @@ private fun TopBar(
                         ContextType.ALBUM -> navigator.openAlbum(id)
                         ContextType.ARTIST -> navigator.openArtist(id)
                         ContextType.PLAYLIST -> navigator.openPlaylist(id)
-                        ContextType.SONG, ContextType.MIX -> navigator.openSong(id)
+                        ContextType.SONG -> navigator.openSong(id)
+                        // The mixes with an id are an artist's (3.12.5).
+                        ContextType.MIX -> navigator.openArtist(id)
                         else -> Unit
                     }
                 },
@@ -1999,7 +2001,7 @@ private fun RadioActionsSheet(song: Song, onDismiss: () -> Unit, onTimer: () -> 
     val timer by container.sleepTimer.state.collectAsStateWithLifecycle()
     val uuid = com.rubengb.kalena.data.radio.Radio.uuidOf(song.id)
     val pinned = stations.any { it.uuid == uuid }
-    val station = (stations + kalena).firstOrNull { it.uuid == uuid }
+    val station = remember(stations, kalena, uuid) { container.radio.known(uuid) }
     com.rubengb.kalena.ui.components.KalenaSheet(onDismiss, com.rubengb.kalena.ui.components.SheetHeader.Picture(song.artwork, song.title, "Radio en directo")) {
         Column(Modifier.navigationBarsPadding().padding(bottom = 12.dp)) {
             com.rubengb.kalena.ui.components.SheetAction(androidx.compose.material.icons.Icons.Rounded.Timer, sleepTimerLabel(timer), onTimer)

@@ -67,9 +67,11 @@ class GenreWriter(
                 originals.add(server, items.map { (id, item, genre) -> GenreOriginals.Note(id, item.genres(), GENRES !in item.lockedFields(), listOf(genre)) })
             }
         } catch (e: CancellationException) { throw e } catch (_: Exception) { return false }
-        for ((id, item, genre) in items) {
+        for ((id, _, genre) in items) {
             if (!same()) return false
             try {
+                // Read again right before sending it: it may have been edited in the last seconds.
+                val item = api.itemJson(id, user)
                 if (!api.updateItem(id, item.withGenres(listOf(genre), lock = true)).isSuccessful) all = false
             } catch (e: CancellationException) { throw e } catch (_: Exception) { all = false }
         }

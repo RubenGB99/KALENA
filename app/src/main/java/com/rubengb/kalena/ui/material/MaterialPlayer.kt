@@ -524,15 +524,16 @@ fun MaterialPlayerScreen(
                 if (onToggleFull != null) IconButton48(if (isFull()) "side_navigation" else "open_in_full", if (isFull()) "Ver como panel lateral" else "Pantalla completa", onClick = onToggleFull)
                 val ctx = state.currentContext
                 Column(
-                    Modifier.weight(1f).clickable(enabled = !radio && ctx?.id != null, role = Role.Button) {
+                    Modifier.weight(1f).clickable(enabled = !radio && ctx?.id != null && !ctx.isAutoplay, role = Role.Button) {
                         val id = ctx?.id ?: return@clickable
                         onCollapse()
                         when (ctx.type) {
                             ContextType.ALBUM -> navigator.openAlbum(id)
                             ContextType.ARTIST -> navigator.openArtist(id)
                             ContextType.PLAYLIST -> navigator.openPlaylist(id)
-                            // A song or a mix: its page, as Galaxy's (3.3.0).
-                            ContextType.SONG, ContextType.MIX -> navigator.openSong(id)
+                            ContextType.SONG -> navigator.openSong(id)
+                            // The mixes with an id are an artist's (3.12.5: it opened a song that does not exist).
+                            ContextType.MIX -> navigator.openArtist(id)
                             else -> Unit
                         }
                     },
@@ -777,10 +778,13 @@ private fun CoverCarousel(state: PlayerUiState, side: androidx.compose.ui.unit.D
     // Only towards a song there is (Jorge, 11-nov: with one song, swiping showed an empty cover
     // with the K); «Repetir todo» goes round the queue.
     val wraps = state.repeatMode == androidx.media3.common.Player.REPEAT_MODE_ALL && queue.size > 1
-    val nextIndex = (state.currentIndex + 1).let { if (it >= queue.size && wraps) 0 else it }
-    val prevIndex = (state.currentIndex - 1).let { if (it < 0 && wraps) queue.size - 1 else it }
-    val hasNext = nextIndex in queue.indices && nextIndex != state.currentIndex
-    val hasPrev = prevIndex in queue.indices && prevIndex != state.currentIndex
+    // Its place in the order it plays, not in the list (3.12.5: with shuffle on, swiping did nothing at
+    // times, and another song's cover showed).
+    val pos = queue.indexOfFirst { it.index == state.currentIndex }
+    val nextIndex = (pos + 1).let { if (it >= queue.size && wraps) 0 else it }
+    val prevIndex = (pos - 1).let { if (it < 0 && wraps) queue.size - 1 else it }
+    val hasNext = pos >= 0 && nextIndex in queue.indices && nextIndex != pos
+    val hasPrev = pos >= 0 && prevIndex in queue.indices && prevIndex != pos
     val nextArt = if (hasNext) queue[nextIndex].song.artwork else null
     val prevArt = if (hasPrev) queue[prevIndex].song.artwork else null
     // While going back to its place, the side it comes from (−1 next, 1 previous; 0: not settling).
@@ -1027,7 +1031,7 @@ private fun SongTitle(state: PlayerUiState, song: Song, radio: Boolean) {
             val pinned = stations.any { it.uuid == uuid }
             val messenger = com.rubengb.kalena.ui.navigation.LocalMessenger.current
             IconButton48("push_pin", "Tus emisoras", fill = pinned, checked = pinned, tint = scheme.onSurfaceVariant) {
-                val st = (stations + container.radio.kalena.value).firstOrNull { it.uuid == uuid } ?: return@IconButton48
+                val st = container.radio.known(uuid) ?: return@IconButton48
                 if (pinned) { container.radio.remove(st.uuid); messenger.show("${st.shownName} quitada de tus emisoras") }
                 else { container.radio.add(st); messenger.show("${st.shownName} añadida a tus emisoras") }
             }

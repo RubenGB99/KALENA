@@ -211,10 +211,7 @@ fun MaterialSearchScreen(contentPadding: PaddingValues) {
                                         "artist" -> navigator.openArtist(r.id)
                                         "album" -> navigator.openAlbum(r.id)
                                         "playlist" -> navigator.openPlaylist(r.id)
-                                        else -> scope.launch {
-                                            runCatching { container.library.search(r.title).songs.firstOrNull { it.id == r.id } }.getOrNull()
-                                                ?.let { container.player.play(listOf(it), 0, PlaybackContext(ContextType.SEARCH, title = it.title)) }
-                                        }
+                                        else -> scope.launch { com.rubengb.kalena.ui.search.playRecentSong(container, r) { messenger.show(it) } }
                                     }
                                 }, onRemove = { scope.launch { container.recentSearches.remove(r) } })
                             }

@@ -347,6 +347,19 @@ lo cambie en la canción en Jellyfin» y «el fundido de la tablet, busca una f�
   (`ExploreSongsRoute`, `ExploreSongsViewModel`): la lista de ids se fija al entrar y las canciones llegan de 150 en 150.
 - **Fundido** (`RowEdgeFade.kt`, `FadingRow`): fuera el de la página (3.12.1: casi no se veía y rozaba los ⋮); solo las
   filas que se deslizan, 144 dp, con curva smootherstep (plana al empezar y al acabar). Al final de la fila no hay fundido.
+- **Búsqueda de fallos** (Rubén, 23-dic: «busca si hay algunos fallos en Kalena o Material… lo solucionas y publicas»):
+  - `PlaybackService.recoverAfterNetworkLoss` y la radio: tras la espera solo `prepare()`; `playWhenReady` ya guarda si
+    debe sonar (pausada durante la espera, volvía a sonar sola). Si ya no está en IDLE, no se toca nada.
+  - `playNextAvailableOffline` sigue `shuffleSequence()`. `onPlaybackResumption` restaura aleatorio y repetición.
+  - `CrossfadeController`: la duración es lo que queda de verdad; si el principal ya pasó a la siguiente mientras se
+    preparaba, se cancela; con una sola canción en «Repetir todo» no hay fundido.
+  - `MaterialPlayer`: la vecina al deslizar es la del orden de reproducción (`queue.index`), como Galaxy. «Reproduciendo
+    desde»: los `MIX` con id son de artista; la reproducción automática no se toca (los dos estilos).
+  - `ArtistViewModel.ownSongs` y `ExploreViewModel`: lo leído vive con la página (se releía al volver y todo se movía).
+  - `HomeViewModel`: una ráfaga de avisos de Jellyfin es una sola lectura (`collectLatest`).
+  - «Descargadas» (Material): `rememberSaveable`, «Aleatorio» solo con ellas, sin «Favoritos»/«Año», «Nada descargado».
+  - Radio: anterior/siguiente con la radio parada ponen la emisora vecina; `Radio.known` recuerda la última quitada.
+  - `playRecentSong` (por id, no buscando el título), `maybeAutoplay` reintenta, y los errores salen siempre en español.
 - **Reproducciones**: acabada la cola y vuelta a poner la misma canción, `PlaybackReporter` no la anunciaba ni contaba (solo si empieza en los primeros 15 s:
   retroceder un poco al acabar no es otra escucha).
 

@@ -257,10 +257,7 @@ fun SearchScreen(contentPadding: PaddingValues) {
                                             "artist" -> navigator.openArtist(r.id)
                                             "album" -> navigator.openAlbum(r.id)
                                             "playlist" -> navigator.openPlaylist(r.id)
-                                            else -> scope.launch {
-                                                runCatching { container.library.search(r.title).songs.firstOrNull { it.id == r.id } }.getOrNull()
-                                                    ?.let { container.player.play(listOf(it), 0, PlaybackContext(ContextType.SEARCH, title = it.title)) }
-                                            }
+                                            else -> scope.launch { com.rubengb.kalena.ui.search.playRecentSong(container, r) { messenger.show(it) } }
                                         }
                                     }, onRemove = { scope.launch { container.recentSearches.remove(r) } })
                                 }
@@ -537,3 +534,16 @@ private fun GalaxyTopHit(art: com.rubengb.kalena.domain.model.ArtworkRef?, kind:
 
 /** Galaxy's tablet: how wide Buscar's column is (a 720 dp bar and its 20 dp sides). */
 private val GALAXY_SEARCH_W = 760.dp
+
+/**
+ * A song of «Recientes» plays by its id (3.12.5: it was searched by its title among the first
+ * results, and one with a common title, or without connection, did nothing at all when touched).
+ */
+internal suspend fun playRecentSong(container: com.rubengb.kalena.di.AppContainer, item: com.rubengb.kalena.data.search.RecentSearches.Item, say: (String) -> Unit) {
+    val downloaded = container.offline.completedSongs(listOf(item.id)).firstOrNull()
+    val song = downloaded ?: when (val r = outcome { container.library.songsByIds(listOf(item.id)).firstOrNull() }) {
+        is Outcome.Success -> r.value ?: return say("«${item.title}» ya no está en tu biblioteca")
+        is Outcome.Failure -> return say(r.error.message)
+    }
+    container.player.play(listOf(song), 0, PlaybackContext(ContextType.SEARCH, title = song.title))
+}
