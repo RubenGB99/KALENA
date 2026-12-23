@@ -108,12 +108,6 @@ fun MaterialSearchScreen(contentPadding: PaddingValues) {
     val vm: SearchViewModel = viewModel { SearchViewModel(container.library) }
     val state by vm.state.collectAsStateWithLifecycle()
     val recents by container.recentSearches.items.collectAsStateWithLifecycle()
-    // (Worked out once while Kalena is open: the whole library each time Buscar opened.)
-    val categories by androidx.compose.runtime.produceState(SearchCategories.kept ?: emptyList()) {
-        if (SearchCategories.kept == null) value = runCatching {
-            SearchCategories.propose(container.library.allAlbums(), container.library.playlists()).also { if (it.isNotEmpty()) SearchCategories.kept = it }
-        }.getOrDefault(emptyList())
-    }
     // The library's genres and decades (22-dic), worked out once while Kalena is open.
     val (genres, decades, exploreReading, genreSorting) = rememberExploreData()
     val identified by container.identifyHistory.items.collectAsStateWithLifecycle()
@@ -218,19 +212,11 @@ fun MaterialSearchScreen(contentPadding: PaddingValues) {
                         }
                     }
                 }
-                // 22-dic (Rubén, Buscar «tipo app de streaming»): the library's genres and decades, and the shortcuts.
-                if (genres.isNotEmpty() || decades.isNotEmpty() || categories.isNotEmpty() || exploreReading) item(key = "explore") {
+                // 22-dic (Rubén, Buscar «tipo app de streaming»): the library's genres and decades.
+                if (genres.isNotEmpty() || decades.isNotEmpty() || exploreReading) item(key = "explore") {
                     SearchExplore(
-                        if (tablet) 4 else 2, genres, decades, categories, animate = !explored, reading = exploreReading, sorting = genreSorting,
+                        if (tablet) 4 else 2, genres, decades, animate = !explored, reading = exploreReading, sorting = genreSorting,
                         onExplore = { e -> (navigator as? AppNavigator)?.openExplore(e.kind, e.id, e.title) },
-                        onShortcut = { c ->
-                            when {
-                                c.id.startsWith("playlist:") -> navigator.openPlaylist(c.id.removePrefix("playlist:"))
-                                c.id == "favorites" -> (navigator as? AppNavigator)?.openFavorites()
-                                // Biblioteca › Álbumes, newest added first.
-                                c.id == "recent" -> { MaterialLibraryLaunch.albumsByAdded = true; navigator.openLibrary() }
-                            }
-                        },
                     )
                 }
                 if (identified.isNotEmpty()) {
@@ -242,7 +228,7 @@ fun MaterialSearchScreen(contentPadding: PaddingValues) {
                         })
                     }
                 }
-                if (recents.isEmpty() && identified.isEmpty() && categories.isEmpty() && genres.isEmpty() && decades.isEmpty() && !exploreReading) {
+                if (recents.isEmpty() && identified.isEmpty() && genres.isEmpty() && decades.isEmpty() && !exploreReading) {
                     item(key = "hint") {
                         Text(
                             "Busca en tu biblioteca o toca la onda para identificar una canción.",

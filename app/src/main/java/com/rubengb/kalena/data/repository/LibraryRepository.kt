@@ -1051,6 +1051,38 @@ class LibraryRepository(
     suspend fun allSongsBare(): List<Song> =
         api.items(query().types(ItemQuery.AUDIO).recursive().limit(50000).set("enableImages", "false").userData(false).build()).items.map { it.toSong() }
 
+    /** «Todo» of Biblioteca as it was last read (from the phone, never the server), or null. */
+    suspend fun keptLibraryEntries(): List<LibraryEntry>? = cache.get(ENTRIES_KEY, ListSerializer(LibraryEntry.serializer()))
+
+    /**
+     * The albums, the album artists and the playlists, light, each with when it came in and when
+     * something of it was last heard (Jellyfin keeps that only for songs: from the songs heard last).
+     */
+    suspend fun libraryEntries(): List<LibraryEntry> = coroutineScope {
+        fun ms(iso: String?): Long = iso?.let { runCatching { java.time.OffsetDateTime.parse(it).toInstant().toEpochMilli() }.getOrNull() } ?: 0L
+        val albums = async { allAlbums() }
+        val artists = async { api.albumArtists(query().sort(ItemQuery.SORT_NAME).limit(5000).images().build()).items.map { it.toArtist() } }
+        val lists = async { playlists() }
+        // Without it, still the library: only the order by «Recientes» knows less.
+        val heardSongs = async {
+            try { api.items(songQuery().sort(ItemQuery.DATE_PLAYED, descending = true).filters("IsPlayed").limit(RECENT_SONGS).build()).items }
+            catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (_: Exception) { emptyList() }
+        }
+        val all = albums.await(); val who = artists.await(); val pl = lists.await(); val songs = heardSongs.await()
+        withContext(kotlinx.coroutines.Dispatchers.Default) {
+            val heard = HashMap<String, Long>()
+            songs.forEach { s ->
+                val at = ms(s.userData?.lastPlayedDate)
+                (listOfNotNull(s.albumId) + (s.artistItems.orEmpty() + s.albumArtists.orEmpty()).mapNotNull { it.id }).forEach { heard.merge(it, at, ::maxOf) }
+            }
+            val theirs = HashMap<String, Int>()
+            all.forEach { a -> a.artists.mapNotNull { it.id }.distinct().forEach { theirs.merge(it, 1, Int::plus) } }
+            all.map { LibraryEntry("album", it.id, it.title, it.artistLine, it.artwork, added = ms(it.dateAdded), heard = heard[it.id] ?: 0L) } +
+                who.map { a -> LibraryEntry("artist", a.id, a.name, theirs[a.id]?.let { n -> if (n == 1) "1 álbum" else "$n álbumes" }.orEmpty(), a.artwork, heard = heard[a.id] ?: 0L) } +
+                pl.map { p -> LibraryEntry("playlist", p.id, p.name, p.songCount?.let { n -> if (n == 1) "1 canción" else "$n canciones" }.orEmpty(), p.artwork, p.localCoverPath, added = ms(p.dateCreated)) }
+        }.also { cache.put(ENTRIES_KEY, ListSerializer(LibraryEntry.serializer()), it) }
+    }
+
     /** Every album artist with the names of their albums («Fotos y logos de Apple Music»). */
     suspend fun albumArtistsWithAlbums(): List<Pair<Artist, List<String>>> {
         // With the logo's tag too: «Mantener al día» compares what Jellyfin has with what it sent.
@@ -1151,6 +1183,7 @@ class LibraryRepository(
         private const val RECENT_HEAD = 200
         private const val HOME_KEY = "home"
         private const val PLAYLISTS_KEY = "playlists"
+        private const val ENTRIES_KEY = "library-entries"
         private const val MORE_MARKER = "__more__"
 
         fun summarizeQuality(files: List<FileAudioInfo?>): AlbumQuality? {

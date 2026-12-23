@@ -321,6 +321,22 @@ ver la lista de comprobación manual más abajo.
 - Reproductor, controles y letras: campos de `AppSettings` leídos por `FullPlayer`, `PlayerControls`
   y `LyricsView`. Tema «Negro» (AMOLED) y color dinámico (Material You, Android 12+).; cabecera de artista (`HeroPhoto`): en móvil la cabecera toma la forma de la foto (`aspectRatio(shape.coerceIn(1/1,24, 1))`, la forma se lee al cargarla y hasta entonces se supone cuadrada), así la foto la llena entera y sin nada añadido; en tablet, si la foto mide menos de `WIDE_FIT_BELOW` 1,5 de ancho/alto (leído con `onPicture` de `Artwork` o `onSuccess` de Coil; hasta que carga se supone 16:9 para la ancha de Apple o el fondo de Jellyfin y 1 para la foto), se dibuja entera a todo el alto de la franja (`fillMaxHeight` + `aspectRatio`) con los lados fundidos (máscara `DstIn` en capa `Offscreen`), y a los lados `EdgeSides`: la foto leída a 200 px (`EDGE_SOURCE_PX`), y por cada fila el color medio de su 3 % exterior de cada lado (`EDGE_COLUMN`), promediado con 10 filas arriba y abajo (`EDGE_SMOOTH`; `edgeColours`, probado en `EdgeColoursTest`), pintado en rectángulos hasta el borde de la pantalla y bajo el borde fundido de la foto (`SIDE_FADE` 0,08 con curva de salida rápida); las anchas se recortan como antes (`WIDE_KEEP_TOP`); el degradado (`drawHeroFade`, en la capa propia de la cabecera): desde `SHADOW_FROM` 0,4 el color de la página con `BlendMode.Luminosity` (la foto baja a su luminosidad sin perder tono ni saturación) y desde `TINT_FROM` 0,75 el color de la página normal, ambos con smoothstep de `FADE_STEPS` 10 paradas (`smoothFrom`); sin `Luminosity` (antes de Android 10) solo el color de la página desde `FADE_FROM` 0,5
 
+## 3.13.0 — Biblioteca en una sola lista (24-dic)
+Rubén, 23-dic, de tres diseños: «el 2 creo que queda mejor si le haces un diseño inteligente y que quede bien en todos los
+aspectos»; y «quita los atajos de Buscar». Solo Material (en Galaxy, «Todo» y los atajos son decisión de Jorge).
+- **«Todo»** (`LibraryAllViewModel`, `LibraryRepository.libraryEntries`, `libraryEverything`): álbumes, artistas de álbum y
+  playlists, ligeros y guardados en el móvil. Fijados primero (en su orden), «Favoritas» y el resto. «Recientes» = lo último
+  escuchado o añadido (Jellyfin solo guarda la fecha en las canciones: salen de las 400 últimas; playlists, de
+  `PlaylistOrder.lastPlayed`). La fila de fijados desaparece: van dentro de «Todo».
+- **Cabecera quieta**: título y secciones (`SectionChips`) fijos; solo se mueve la lista, que se funde al subir. Cada
+  sección tiene su `LazyListState`. «Descargadas» es un chip que filtra la sección elegida.
+- **Filas** (`LibraryRow`) por defecto y con «Lista»; las demás vistas de «Visualización» siguen igual (`coverConfig`).
+- **Tablet** (`LibraryPane`): desde 1080 dp de ancho, lista de 420 y al lado la página real (álbum, playlist, artista) con su
+  propio `Navigator`: lo que se abre desde ella se queda ahí y atrás vuelve. `CollectionPane`: cabecera tumbada. Con el
+  reproductor abierto o en vertical no cabe: lista sola en dos columnas y todo se abre como siempre.
+- `listAnim` salía de 1 a −1 pasando por la rama de entrada: la lista empezaba hacia el lado contrario (`leaving`).
+- Pruebas: `LibraryEverythingTest`, `LibraryListShots` (móvil, tablet, vertical, claro, letra grande, fotogramas).
+
 ## 3.12.5 — Repaso de la 3.10.0 a la 3.12.1 y géneros en Jellyfin (23-dic)
 Rubén, 23-dic: «haz un revisado de todo lo que hemos hecho estos días», «que al encontrar de Apple Music el género que
 lo cambie en la canción en Jellyfin» y «el fundido de la tablet, busca una fórmula que quede mejor».

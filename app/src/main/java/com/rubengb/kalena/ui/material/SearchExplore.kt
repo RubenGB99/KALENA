@@ -65,8 +65,7 @@ import com.rubengb.kalena.ui.components.Artwork
 /*
  * Buscar «tipo app de streaming, con tu servidor» (Rubén, 22-dic), in the look he left to Leo («la
  * que creas que queda mejor con todo lo actual», the Apple Music one, as Inicio): the library's
- * genres as image cards, its decades as four covers with the decade on them, the shortcuts as
- * covers; a genre or decade opens out of its card ([ExploreScreen], CardTransform).
+ * genres as image cards, its decades as four covers with the decade on them; a genre or decade opens out of its card ([ExploreScreen], CardTransform).
  */
 
 /** Worked out once while Kalena is open (a query per genre and decade). */
@@ -156,10 +155,10 @@ internal fun Entrance(order: Int, animate: Boolean = true, content: @Composable 
     ) { content() }
 }
 
-/** «Géneros», «Décadas» and «Atajos», before writing. */
+/** «Géneros» and «Décadas», before writing («Atajos» went in 3.13.0, Rubén 23-dic). */
 @Composable
 fun SearchExplore(
-    columns: Int, genres: List<ExploreItem>, decades: List<ExploreItem>, shortcuts: List<SearchCategory>, onExplore: (ExploreItem) -> Unit, onShortcut: (SearchCategory) -> Unit,
+    columns: Int, genres: List<ExploreItem>, decades: List<ExploreItem>, onExplore: (ExploreItem) -> Unit,
     // Galaxy (Jorge, 18-nov: «la única diferencia entre Galaxy y Material sea el aspecto»): its own headings and 20 dp margins.
     gutter: Dp = 16.dp, head: @Composable (String) -> Unit = { ExploreHead(it) },
     animate: Boolean = true, reading: Boolean = false, sorting: String? = null,
@@ -211,23 +210,6 @@ fun SearchExplore(
             } else Entrance(4) {
                 FadingRow(contentPadding = PaddingValues(horizontal = gutter), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     items(decades, key = { it.key }) { d -> DecadeCard(d, Modifier.size(148.dp)) { onExplore(d) } }
-                }
-            }
-        }
-        if (shortcuts.isNotEmpty()) {
-            Entrance(5) { head("Atajos") }
-            Entrance(6) {
-                FadingRow(contentPadding = PaddingValues(horizontal = gutter), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    items(shortcuts, key = { it.id }) { c ->
-                        Column(
-                            Modifier.width(if (columns > 2) 168.dp else 132.dp).clip(RoundedCornerShape(12.dp)).clickable(role = Role.Button) { onShortcut(c) }
-                                .semantics(mergeDescendants = true) {},
-                        ) {
-                            Artwork(c.art, contentDescription = null, modifier = Modifier.fillMaxWidth().aspectRatio(1f), size = ArtSize.MEDIUM, shape = RoundedCornerShape(12.dp), placeholderIcon = Icons.Rounded.Album)
-                            Text(c.title, style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 6.dp))
-                            Text(c.kind, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
-                        }
-                    }
                 }
             }
         }

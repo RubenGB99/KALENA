@@ -29,12 +29,6 @@ open class SearchExploreShots : MaterialShots() {
         SearchExploreData.decades = listOf("Los 2020", "Los 2010", "Los 2000", "Los 90", "Los 80")
             .mapIndexed { i, n -> com.rubengb.kalena.data.repository.ExploreItem("decade", "${2020 - i * 10}", n, List(4) { j -> art("d$i$j", (i * 70f + j * 41) % 360) }, 300 - i * 50) }
         SearchExploreData.readAt = System.currentTimeMillis()
-        SearchCategories.kept = listOf(
-            SearchCategory("recent", "Añadido recientemente", "Novedades", art("sc1", 190f)),
-            SearchCategory("favorites", "Tus favoritos", "Favoritos", art("sc2", 330f)),
-            SearchCategory("playlist:p1", "Gym", "Playlist", art("sc3", 10f)),
-            SearchCategory("playlist:p2", "Para conducir", "Playlist", art("sc4", 230f)),
-        )
         runBlocking {
             container.recentSearches.clear()
             listOf(Triple("artist", "Imagine Dragons", 280f), Triple("album", "Romance", 350f), Triple("song", "Shameless", 200f), Triple("artist", "Aitana", 30f)).forEachIndexed { i, (k, t, h) ->
@@ -66,7 +60,7 @@ open class SearchExploreShots : MaterialShots() {
         setMaterial(0xFF3D7F7E.toInt()) {
             AsTab {
                 androidx.compose.foundation.lazy.LazyColumn(androidx.compose.ui.Modifier.statusBarsPadding()) {
-                    item { SearchExplore(if (tablet) 4 else 2, SearchExploreData.genres!!, SearchExploreData.decades!!, emptyList(), {}, {}, animate = false, sorting = "Ordenando con Apple Music · 120 de 480 álbumes") }
+                    item { SearchExplore(if (tablet) 4 else 2, SearchExploreData.genres!!, SearchExploreData.decades!!, {}, animate = false, sorting = "Ordenando con Apple Music · 120 de 480 álbumes") }
                 }
             }
         }

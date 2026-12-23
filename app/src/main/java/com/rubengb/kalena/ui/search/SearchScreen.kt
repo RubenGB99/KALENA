@@ -266,8 +266,8 @@ fun SearchScreen(contentPadding: PaddingValues) {
                     }
                     if (genres.isNotEmpty() || decades.isNotEmpty() || exploreReading) item(key = "explore") {
                         com.rubengb.kalena.ui.material.SearchExplore(
-                            if (tablet) 4 else 2, genres, decades, emptyList(),
-                            onExplore = { e -> appNavigator?.openExplore(e.kind, e.id, e.title) }, onShortcut = {},
+                            if (tablet) 4 else 2, genres, decades,
+                            onExplore = { e -> appNavigator?.openExplore(e.kind, e.id, e.title) },
                             gutter = 20.dp, head = { SectionHeader(it) }, animate = !explored, reading = exploreReading, sorting = genreSorting,
                         )
                     }

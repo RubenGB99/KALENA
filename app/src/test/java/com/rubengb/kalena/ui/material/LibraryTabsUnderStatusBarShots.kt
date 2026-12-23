@@ -59,12 +59,9 @@ class LibraryTabsUnderStatusBarShots : MaterialShots() {
         repeat(3) { compose.onRoot().performTouchInput { swipeUp() }; compose.mainClock.advanceTimeBy(1000); compose.waitForIdle() }
         val tabs = compose.onNodeWithText("Artistas").getBoundsInRoot()
         shot("library_statusbar_scrolled")
-        // Scrolled: the title is gone and the tabs are stuck at the top, below the bar.
-        assertTrue("scrolled: the title went up", compose.onAllNodesWithTextCount("Biblioteca") == 0 || compose.onNodeWithText("Biblioteca").getBoundsInRoot().bottom.value * density <= bar)
+        // Scrolled (3.13.0): the title and the sections stay where they were, below the bar; only the list moves.
+        assertTrue("the title stays", kotlin.math.abs(compose.onNodeWithText("Biblioteca").getBoundsInRoot().top.value - title.top.value) < 1f)
         assertTrue("the tabs below the bar: ${tabs.top} dp, bar 40 dp", tabs.top.value * density >= bar)
-        assertTrue("the tabs right below the bar, not lower: ${tabs.top} dp", tabs.top.value < 40 + 40)
+        assertTrue("the tabs below the title", tabs.top.value > title.top.value)
     }
-
-    private fun androidx.compose.ui.test.junit4.ComposeContentTestRule.onAllNodesWithTextCount(text: String) =
-        onAllNodes(androidx.compose.ui.test.hasText(text)).fetchSemanticsNodes().size
 }
