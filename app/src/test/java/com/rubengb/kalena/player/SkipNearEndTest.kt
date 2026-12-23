@@ -109,4 +109,22 @@ class SkipNearEndTest {
         assertEquals(listOf("a", "a"), starts.toList())
         assertEquals(listOf("a", "a"), stops.toList())
     }
+
+    /** Going back a little once the queue has ended is not another listen. */
+    @Test
+    fun goingBackALittleAfterTheEndIsNotAnotherListen() {
+        val starts = CopyOnWriteArrayList<String>()
+        val sink = object : ScrobbleSink { override suspend fun onStart(event: PlayEvent) { starts += event.song.id } }
+        val scope = CoroutineScope(SupervisorJob() + Dispatchers.Unconfined)
+        currentItem = item("a")
+        val reporter = PlaybackReporter(player, scope, scope, listOf(sink))
+        reporter.start()
+        position = 200_000
+        reporter.onPlaybackStateChanged(Player.STATE_ENDED)
+        position = 180_000
+        reporter.onIsPlayingChanged(true)
+        Thread.sleep(100)
+        reporter.stop()
+        assertEquals(listOf("a"), starts.toList())
+    }
 }

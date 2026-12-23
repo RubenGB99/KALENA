@@ -3,10 +3,11 @@ package com.rubengb.kalena.data.genres
 import com.rubengb.kalena.data.artwork.AppleAlbumTracks
 import com.rubengb.kalena.data.artwork.AppleLooks
 import com.rubengb.kalena.data.cache.JsonDiskCache
-import com.rubengb.kalena.data.repository.LibraryRepository
+import com.rubengb.kalena.domain.model.Album as LibraryAlbum
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -36,7 +37,7 @@ import kotlinx.serialization.Serializable
  * ([GenreWriter]).
  */
 class AppleGenres(
-    private val library: LibraryRepository,
+    private val library: Library,
     private val looks: AppleLooks,
     private val store: JsonDiskCache?,
     private val scope: CoroutineScope,
@@ -48,6 +49,13 @@ class AppleGenres(
     private val writer: GenreWriter? = null,
     private val pauseMs: Long = PAUSE_MS,
 ) {
+    /** What is read of the library (another one in the tests). */
+    interface Library {
+        suspend fun allAlbums(): List<LibraryAlbum>
+        suspend fun mostHeardAlbumIds(): List<String>
+        suspend fun albumSongsGenres(albumId: String): List<GenreSong>
+    }
+
     /** One album: when it was looked at, whether Apple has it, its artist, and each song's genre (Apple's, or the file's). */
     @Serializable
     data class Album(
@@ -92,11 +100,20 @@ class AppleGenres(
 
     /** Goes through the albums not looked at yet (or not found, after two days), in the background. */
     fun start(again: Boolean = false) {
-        // [again]: the setting to save them in Jellyfin was turned on: another round after this one.
-        val before = job?.takeIf { it.isActive }
-        if (before != null && !again) return
-        job = scope.launch { before?.join(); runCatching { runAll() } }
+        // [again]: the setting to save them in Jellyfin was turned on: another round after this one
+        // (the same job, so stopping it stops everything).
+        if (_restoring.value) return
+        if (again) another = true
+        if (job?.isActive == true) return
+        job = scope.launch {
+            do { another = false; runCatching { runAll() }.onFailure { if (it is CancellationException) throw it } } while (another)
+        }
     }
+
+    @Volatile private var another = false
+    /** «Restaurar géneros originales» is going on. */
+    private val _restoring = MutableStateFlow(false)
+    val restoring: StateFlow<Boolean> = _restoring.asStateFlow()
 
     /** Signing out or changing server: stops, and forgets what was held in memory. */
     fun cancel() {
@@ -193,14 +210,16 @@ class AppleGenres(
     }
 
     /** «Restaurar los géneros originales»: Jellyfin's as they were; they can be saved again later. */
-    suspend fun restoreInJellyfin(): Int {
-        job?.cancel(); job = null; _progress.value = null
-        val n = writer?.restore() ?: 0
-        key()?.let { k ->
-            val i = index(k)
-            save(k, Index(i.albums.mapValues { it.value.copy(saved = false) }))
-        }
-        return n
+    suspend fun restoreInJellyfin(): GenreWriter.Restored {
+        if (writer == null || !_restoring.compareAndSet(expect = false, update = true)) return GenreWriter.Restored(0, 0)
+        try {
+            another = false
+            job?.cancelAndJoin(); job = null; _progress.value = null
+            val k = key() ?: return GenreWriter.Restored(0, 0)
+            // First, so that nothing is taken for saved if Kalena is closed half-way.
+            save(k, Index(index(k).albums.mapValues { it.value.copy(saved = false) }))
+            return writer.restore().also { _version.value++ }
+        } finally { _restoring.value = false }
     }
 
     private fun now() = System.currentTimeMillis()

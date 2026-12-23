@@ -273,14 +273,17 @@ class AppleLooks(client: OkHttpClient, private val json: Json, private val store
      */
     suspend fun artistsAlbumTracks(wanted: Map<String, List<String>>): Map<Pair<String, String>, AppleAlbumTracks?> = withContext(Background) {
         val ids = LinkedHashMap<String, List<String>>()
+        // More namesakes or albums than were brought: an album not among them may still be at Apple.
+        val partly = HashSet<String>()
         for (artist in wanted.keys.filter { it.isNotBlank() }) {
             val url = "https://itunes.apple.com/search".toHttpUrl().newBuilder()
                 .addQueryParameter("term", artist).addQueryParameter("entity", "musicArtist")
                 .addQueryParameter("limit", "10").addQueryParameter("country", country)
                 .build()
             // Namesakes too (three at most): which one is it is told by its albums.
-            val theirs = getPatiently(url.toString())?.let(::results).orEmpty().filter { same(it.str("artistName"), artist) }.mapNotNull { it.str("artistId") }.distinct().take(3)
-            if (theirs.isNotEmpty()) ids[artist] = theirs
+            val theirs = getPatiently(url.toString())?.let(::results).orEmpty().filter { same(it.str("artistName"), artist) }.mapNotNull { it.str("artistId") }.distinct()
+            if (theirs.size > 3) partly += artist
+            if (theirs.isNotEmpty()) ids[artist] = theirs.take(3)
         }
         if (ids.isEmpty()) return@withContext emptyMap()
         val url = "https://itunes.apple.com/lookup".toHttpUrl().newBuilder()
@@ -295,9 +298,10 @@ class AppleLooks(client: OkHttpClient, private val json: Json, private val store
         for ((artist, theirIds) in ids) {
             val theirs = albums.filter { it.str("artistId") in theirIds || same(it.str("artistName"), artist, loose = true) }
             if (theirs.isEmpty()) continue
+            if (theirIds.any { id -> albums.count { it.str("artistId") == id } >= 199 }) partly += artist
             wanted[artist].orEmpty().forEach { t ->
                 val album = pickAlbum(theirs, t, artist)
-                if (album != null) chosen[artist to t] = album else out[artist to t] = null
+                if (album != null) chosen[artist to t] = album else if (artist !in partly) out[artist to t] = null
             }
         }
         chosen.entries.chunked(ALBUMS_PER_QUESTION).forEach { part ->
@@ -343,7 +347,8 @@ class AppleLooks(client: OkHttpClient, private val json: Json, private val store
         val background = kotlin.coroutines.coroutineContext[Background.Key] != null
         while (true) {
             val wait = synchronized(asked) {
-                val now = System.currentTimeMillis()
+                // Not the clock of the phone: set back an hour, it would wait that hour.
+                val now = System.nanoTime() / 1_000_000L
                 while (asked.isNotEmpty() && now - asked.first() > 60_000L) asked.removeFirst()
                 // In the background, one every six seconds and never in a burst: Apple refuses (403) the
                 // fourth in three seconds, long before twenty a minute (measured 23-dic).

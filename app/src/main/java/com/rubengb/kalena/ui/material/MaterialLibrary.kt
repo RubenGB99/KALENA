@@ -37,7 +37,6 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
-import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
@@ -524,7 +523,7 @@ fun MaterialLibraryScreen(
         // Favoritos off: a «Favoritas» pinned before is not shown either.
         val shownPins = if (favoritesShown) pins else pins.filter { it.id != FAVORITES_ID }
         if (pinsOn && shownPins.isNotEmpty()) item(key = "pins") {
-            LazyRow(
+            FadingRow(
                 Modifier.padding(top = 4.dp, bottom = 8.dp),
                 contentPadding = PaddingValues(horizontal = 16.dp),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),

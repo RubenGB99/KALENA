@@ -1,5 +1,6 @@
 package com.rubengb.kalena.ui.material
 
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.lazy.LazyListScope
@@ -71,4 +72,11 @@ fun FadingRow(modifier: Modifier = Modifier, contentPadding: PaddingValues = Pad
         },
         state = state, contentPadding = contentPadding, horizontalArrangement = horizontalArrangement, content = content,
     )
+}
+
+/** A plain row's horizontalScroll, with [rowEdgeFade] (3.12.5). */
+@Composable
+fun Modifier.fadingScroll(): Modifier {
+    val state = androidx.compose.foundation.rememberScrollState()
+    return rowEdgeFade { (state.maxValue - state.value).toFloat().coerceAtLeast(0f) }.horizontalScroll(state)
 }

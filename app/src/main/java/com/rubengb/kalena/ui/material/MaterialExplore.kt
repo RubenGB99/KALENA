@@ -53,6 +53,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewModelScope
+import kotlinx.coroutines.launch
 import com.rubengb.kalena.core.Outcome
 import com.rubengb.kalena.core.outcome
 import com.rubengb.kalena.data.repository.ExploreItem
@@ -231,34 +233,44 @@ private fun PillButton(symbol: String, label: String, bg: androidx.compose.ui.gr
     }
 }
 
+/** The songs of [ExploreSongsScreen], kept while its page is (coming back from an artist, the list is where it was). */
+class ExploreSongsViewModel(private val library: com.rubengb.kalena.data.repository.LibraryRepository, private val kind: String, private val id: String) : androidx.lifecycle.ViewModel() {
+    val songs = androidx.compose.runtime.mutableStateListOf<com.rubengb.kalena.domain.model.Song>()
+    /** -1: not known yet. */
+    var total by mutableIntStateOf(-1); private set
+    var error by mutableStateOf<com.rubengb.kalena.core.AppError?>(null); private set
+    private var ids: List<String>? = null
+    private var read = 0
+
+    init { load() }
+
+    /** The whole list, a stretch after another, so what is played is the genre and not only what was seen. */
+    fun load() {
+        error = null
+        viewModelScope.launch {
+            val r = outcome {
+                val all = ids ?: library.exploreSongIds(kind, id).also { ids = it; total = it.size }
+                while (read < all.size) {
+                    songs += library.songsByIds(all.subList(read, minOf(read + STRETCH, all.size)))
+                    read += STRETCH
+                }
+            }
+            if (r is Outcome.Failure) error = r.error
+        }
+    }
+
+    private companion object { const val STRETCH = 150 }
+}
+
 /**
  * Every song of a genre or decade, most heard first («Ver todas», 3.12.5: the page showed ten of
- * its hundreds with no way to the rest). They come a hundred at a time as the list is gone through.
+ * its hundreds with no way to the rest).
  */
 @Composable
 fun ExploreSongsScreen(kind: String, id: String, title: String, contentPadding: PaddingValues) {
     val container = LocalAppContainer.current
-    val songs = remember { androidx.compose.runtime.mutableStateListOf<com.rubengb.kalena.domain.model.Song>() }
-    var total by remember { mutableIntStateOf(-1) }
-    var read by remember { mutableIntStateOf(0) }
-    var error by remember { mutableStateOf<com.rubengb.kalena.core.AppError?>(null) }
-    var attempt by remember { mutableIntStateOf(0) }
-    val list = rememberLazyListState()
-    val nearEnd by remember { androidx.compose.runtime.derivedStateOf { (list.layoutInfo.visibleItemsInfo.lastOrNull()?.index ?: 0) >= songs.size - 20 } }
-    LaunchedEffect(nearEnd, read, attempt) {
-        if (!nearEnd || (total in 0..read)) return@LaunchedEffect
-        when (val r = outcome { container.library.exploreSongsPage(kind, id, read) }) {
-            is Outcome.Success -> {
-                error = null
-                val have = songs.mapTo(HashSet()) { it.id }
-                songs += r.value.first.filter { have.add(it.id) }
-                total = r.value.second
-                read += 100
-            }
-            is Outcome.Failure -> error = r.error
-        }
-    }
-    ExploreSongsContent(title, songs, total, error, contentPadding, list) { error = null; attempt++ }
+    val vm: ExploreSongsViewModel = androidx.lifecycle.viewmodel.compose.viewModel(key = "explore_${kind}_$id") { ExploreSongsViewModel(container.library, kind, id) }
+    ExploreSongsContent(title, vm.songs, vm.total, vm.error, contentPadding, onRetry = vm::load)
 }
 
 @Composable
@@ -284,7 +296,12 @@ fun ExploreSongsContent(
             items(songs.size, key = { songs[it].id }) { i ->
                 val s = songs[i]
                 MaterialSongRow(s, s.artistLine, current = player.current?.id == s.id,
-                    onPlay = { container.player.play(songs.toList(), i, PlaybackContext(ContextType.MIX, null, title), keepShuffle = true) }, modifier = Modifier.padding(horizontal = 12.dp))
+                    onPlay = {
+                        // The queue, at most as long as any other's: the one tapped, some before it and what follows.
+                        val from = (i - 50).coerceIn(0, (songs.size - com.rubengb.kalena.data.repository.LibraryRepository.MAX_QUEUE).coerceAtLeast(0))
+                        val queue = songs.subList(from, minOf(songs.size, from + com.rubengb.kalena.data.repository.LibraryRepository.MAX_QUEUE)).toList()
+                        container.player.play(queue, i - from, PlaybackContext(ContextType.MIX, null, title), keepShuffle = true)
+                    }, modifier = Modifier.padding(horizontal = 12.dp))
             }
             if (error != null) item(key = "error") { com.rubengb.kalena.ui.components.ErrorState(error, onRetry = onRetry, modifier = Modifier.padding(top = 24.dp)) }
             else if (total < 0) item(key = "reading") { com.rubengb.kalena.ui.components.ListSkeleton(Modifier) }

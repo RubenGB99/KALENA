@@ -28,7 +28,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -210,7 +209,7 @@ fun SearchExplore(
                     }
                 }
             } else Entrance(4) {
-                LazyRow(contentPadding = PaddingValues(horizontal = gutter), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                FadingRow(contentPadding = PaddingValues(horizontal = gutter), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     items(decades, key = { it.key }) { d -> DecadeCard(d, Modifier.size(148.dp)) { onExplore(d) } }
                 }
             }
@@ -218,7 +217,7 @@ fun SearchExplore(
         if (shortcuts.isNotEmpty()) {
             Entrance(5) { head("Atajos") }
             Entrance(6) {
-                LazyRow(contentPadding = PaddingValues(horizontal = gutter), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                FadingRow(contentPadding = PaddingValues(horizontal = gutter), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     items(shortcuts, key = { it.id }) { c ->
                         Column(
                             Modifier.width(if (columns > 2) 168.dp else 132.dp).clip(RoundedCornerShape(12.dp)).clickable(role = Role.Button) { onShortcut(c) }

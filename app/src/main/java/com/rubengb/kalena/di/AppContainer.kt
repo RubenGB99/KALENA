@@ -226,7 +226,7 @@ class AppContainer(private val app: Application) {
     /** 3.12.5: Apple Music's genre of each song saved in Jellyfin, with «Guardar géneros en Jellyfin» on. */
     val genreWriter = com.rubengb.kalena.data.genres.GenreWriter(
         api, server = { sessionManager.activeSession()?.serverId }, user = { sessionManager.activeSession()?.userId },
-        store = JsonDiskCache(File(app.filesDir, "apple-genres"), json), wanted = { settings.current.genresToJellyfin },
+        originals = com.rubengb.kalena.data.genres.GenreOriginals(File(app.filesDir, "genre-originals")), wanted = { settings.current.genresToJellyfin },
     )
 
     /** 3.12.0: each song's genre as Apple Music gives it (Buscar's genres). */

@@ -90,7 +90,7 @@ class LibraryRepository(
     private val cache: JsonDiskCache,
     private val favorites: FavoritesStore,
     private val settings: SettingsRepository,
-) {
+) : com.rubengb.kalena.data.genres.AppleGenres.Library {
     private val fileInfoCache = LruCache<String, FileAudioInfo>(200)
     private val itemListSerializer = ListSerializer(BaseItemDto.serializer())
 
@@ -115,7 +115,7 @@ class LibraryRepository(
         val cached = cache.get(HOME_KEY, HomeCache.serializer())
         // [quiet]: the library changed while Inicio is on screen: what is shown stays, brought up to date.
         val shown = if (quiet) shownHome ?: cached else cached
-        if (cached != null && !quiet) emit(Outcome.Success(cached.toFeed(genres)))
+        if (cached != null && !quiet) { shownHome = cached; emit(Outcome.Success(cached.toFeed(genres))) }
         val fresh = outcome { fetchHome() }
         if (fresh is Outcome.Success) cache.put(HOME_KEY, HomeCache.serializer(), fresh.value)
         emit(
@@ -882,7 +882,7 @@ class LibraryRepository(
     @Volatile var appleSongGenres: (suspend () -> Map<String, String>)? = null
 
     /** A song as Buscar's genres need it: small, so a whole library fits ([liteSongs]). */
-    private class LiteSong(val id: String, val name: String, val plays: Int, val fileGenre: String?, val artwork: com.rubengb.kalena.domain.model.ArtworkRef?)
+    private class LiteSong(val id: String, val name: String, val plays: Int, val fileGenre: String?, val artwork: com.rubengb.kalena.domain.model.ArtworkRef?, val year: Int?)
 
     /** Every song, light (kept half an hour); [liteGeneration] grows when signing out, so a late read is not kept. */
     @Volatile private var lite: Pair<Long, List<LiteSong>>? = null
@@ -897,7 +897,7 @@ class LibraryRepository(
         val generation = liteGeneration
         val all = withContext(kotlinx.coroutines.Dispatchers.Default) {
             api.items(query().types(ItemQuery.AUDIO).recursive().fields(ItemQuery.F_GENRES).images(listOf("Primary")).set("enableTotalRecordCount", "false").limit(200000).build())
-                .items.map { d -> LiteSong(d.id, d.name.orEmpty(), d.userData?.playCount ?: 0, d.genres?.firstOrNull()?.trim()?.takeIf { it.isNotEmpty() }, d.toSong().artwork) }
+                .items.map { d -> LiteSong(d.id, d.name.orEmpty(), d.userData?.playCount ?: 0, d.genres?.firstOrNull()?.trim()?.takeIf { it.isNotEmpty() }, d.toSong().artwork, d.productionYear) }
         }
         if (generation == liteGeneration) lite = System.currentTimeMillis() to all
         all
@@ -933,24 +933,17 @@ class LibraryRepository(
         }
 
     /** The albums of the songs heard most, most heard first ([com.rubengb.kalena.data.genres.AppleGenres] begins with them). */
-    suspend fun mostHeardAlbumIds(): List<String> =
+    override suspend fun mostHeardAlbumIds(): List<String> =
         api.items(songQuery().sort(ItemQuery.PLAY_COUNT, descending = true).filters("IsPlayed").limit(500).build()).items.mapNotNull { it.albumId }.distinct()
 
-    /**
-     * A genre's or decade's songs, most heard first, a page at a time («Ver todas», 3.12.5) and
-     * how many there are.
-     */
-    suspend fun exploreSongsPage(kind: String, id: String, start: Int, limit: Int = 100): Pair<List<Song>, Int> {
-        if (kind == "genre") {
-            val all = mostHeard(songsByGenre()[id].orEmpty())
-            return songsByIds(all.drop(start).take(limit).map { it.id }) to all.size
-        }
-        val r = api.items(songQuery().sortEach(ItemQuery.PLAY_COUNT to true, ItemQuery.SORT_NAME to false).years(*decadeYears(id.toInt())).page(start, limit).totalCount(true).build())
-        return r.items.map { it.toSong() } to r.totalRecordCount
+    /** All the songs of a genre or decade, most heard first («Ver todas», 3.12.5): the ids, so the order stays while they are read. */
+    suspend fun exploreSongIds(kind: String, id: String): List<String> {
+        val songs = if (kind == "genre") songsByGenre()[id].orEmpty() else id.toInt().let { d -> liteSongs().filter { it.year in d until d + 10 } }
+        return withContext(kotlinx.coroutines.Dispatchers.Default) { mostHeard(songs).map { it.id } }
     }
 
     /** A library album's songs with the file's first genre, for [com.rubengb.kalena.data.genres.AppleGenres]. */
-    suspend fun albumSongsGenres(albumId: String): List<com.rubengb.kalena.data.genres.GenreSong> = api.items(
+    override suspend fun albumSongsGenres(albumId: String): List<com.rubengb.kalena.data.genres.GenreSong> = api.items(
         query().parent(albumId).types(ItemQuery.AUDIO).recursive().fields(ItemQuery.F_GENRES).set("enableImages", "false").userData(false).limit(1000).build()
     ).items.map { com.rubengb.kalena.data.genres.GenreSong(it.id, it.name.orEmpty(), it.parentIndexNumber, it.indexNumber, it.genres?.firstOrNull(), it.genres.orEmpty()) }
 
@@ -1051,7 +1044,7 @@ class LibraryRepository(
     }
 
     /** Every album A–Z with its cover and artists («Revisar la biblioteca»). */
-    suspend fun allAlbums(): List<Album> =
+    override suspend fun allAlbums(): List<Album> =
         api.items(query().types(ItemQuery.MUSIC_ALBUM).recursive().sort(ItemQuery.SORT_NAME).limit(20000).images().userData(false).build()).items.map { it.toAlbum() }
 
     /** Every song with whether Jellyfin has its lyrics, without pictures («Revisar la biblioteca»). */

@@ -327,9 +327,14 @@ lo cambie en la canción en Jellyfin» y «el fundido de la tablet, busca una f�
 - **Géneros en Jellyfin** (`data/genres/GenreWriter`, ajuste `genresToJellyfin`, apagado de fábrica porque cambia el
   servidor; solo administradores): cada canción de un álbum que Apple tiene pasa a tener solo ese género. Se reenvía la
   canción entera (Jellyfin sustituye todos los campos) cambiando `Genres`/`GenreItems` y añadiendo `Genres` a
-  `LockedFields` (no `LockData`: lo demás se sigue actualizando). Nunca se escribe un género supuesto por el artista. Lo que
-  tenía cada canción se guarda en el móvil (`genres-before-apple`) ANTES de cambiarla; «Restaurar géneros originales».
-  El archivo de audio no se toca. Pruebas: `GenreWriterTest` (servidor de mentira que sustituye todo, como Jellyfin).
+  `LockedFields` (no `LockData`: lo demás se sigue actualizando). `ArtistItems` y `AlbumArtists` van a null: Jellyfin
+  entonces los deja como están (leído en su código 10.10.7, 10.11.5 y master); reenviados tal cual los da, la 10.11 los
+  reordena y pierde el que no tiene ficha. Lo mismo se arregló en `SongEditor.setCover` y `withAlbum`. Nunca se escribe un
+  género supuesto por el artista. Lo que tenía cada canción va a `GenreOriginals` (archivo al que solo se añade, con
+  `fsync`, `filesDir/genre-originals`) ANTES de cambiarla; si no se puede guardar, no se cambia. «Restaurar géneros
+  originales» respeta lo corregido a mano después, no olvida nada por un 404 pasajero y solo existe en el dispositivo que
+  hizo el cambio. El archivo de audio no se toca. Pruebas: `GenreWriterTest` (servidor de mentira que se comporta como
+  Jellyfin; incluye el recorrido entero de `AppleGenres` por `AppleGenres.Library`).
 - **Ritmo con Apple, medido el 23-dic**: 4 preguntas en 3 s → 403; una cada 6 s, sin rechazos. La 3.12.0 preguntaba a
   ráfagas y álbum a álbum (2–6 preguntas): 500 álbumes, 1 h 40 min como mínimo. Ahora `artistsAlbumTracks`: por rondas
   de 8 artistas, una pregunta por artista (su número), una con los álbumes de todos y una por cada 20 álbumes con sus
@@ -339,10 +344,11 @@ lo cambie en la canción en Jellyfin» y «el fundido de la tablet, busca una f�
 - **Mezclas de Inicio** (`ForYou`) con los géneros de Apple, y elecciones quietas: `HomeCache.keepingPicksOf` (semilla y lo
   que Jellyfin elige al azar), `ForYou.decade(seed)`, y `homeFeed(quiet)` cuando cambia la biblioteca.
 - **Buscar**: lo que se ve no cambia; lo nuevo se lee al salir (`SearchExploreData.refresh`). «Ver todas»
-  (`ExploreSongsRoute`), de cien en cien.
+  (`ExploreSongsRoute`, `ExploreSongsViewModel`): la lista de ids se fija al entrar y las canciones llegan de 150 en 150.
 - **Fundido** (`RowEdgeFade.kt`, `FadingRow`): fuera el de la página (3.12.1: casi no se veía y rozaba los ⋮); solo las
   filas que se deslizan, 144 dp, con curva smootherstep (plana al empezar y al acabar). Al final de la fila no hay fundido.
-- **Reproducciones**: acabada la cola y vuelta a poner la misma canción, `PlaybackReporter` no la anunciaba ni contaba.
+- **Reproducciones**: acabada la cola y vuelta a poner la misma canción, `PlaybackReporter` no la anunciaba ni contaba (solo si empieza en los primeros 15 s:
+  retroceder un poco al acabar no es otra escucha).
 
 ## 3.12.1 — Borde fundido junto al reproductor (tablet, Material) (22-dic)
 Rubén, 22-dic (captura de la tablet, el borde de Inicio junto al reproductor): «¿no se puede poner algo para que

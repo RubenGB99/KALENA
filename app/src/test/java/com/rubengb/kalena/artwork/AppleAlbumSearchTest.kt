@@ -186,6 +186,18 @@ class AppleAlbumSearchTest {
         assertEquals("Dance", got["Aitana" to "Alpha"]!!.tracks.single().genre)
     }
 
+    /** With more namesakes than are looked at, an album not found among theirs is not «not in Apple Music». */
+    @Test fun withManyNamesakesNotFoundIsNotKnown() = runBlocking {
+        val apple = looks { url ->
+            when {
+                "musicArtist" in url -> """{"results":[${(1L..5L).joinToString(",") { artist(it, "Justice") }}]}"""
+                "entity=album" in url -> """{"results":[${album(1, "Justice", "Otro", 1)}]}"""
+                else -> null
+            }
+        }
+        assertEquals(emptySet<Any>(), apple.artistsAlbumTracks(mapOf("Justice" to listOf("Cross"))).keys)
+    }
+
     /** 3.12.5: refused half-way (403), only that question is asked again and nothing found is lost. */
     @Test fun aRefusedQuestionIsAskedAgainWithoutLosingTheRest() = runBlocking {
         var refused = false
