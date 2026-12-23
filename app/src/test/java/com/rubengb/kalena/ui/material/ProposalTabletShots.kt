@@ -21,7 +21,7 @@ import java.io.File
  * light behind the player on the side, and an artist with no wide picture. Before and after.
  */
 @org.robolectric.annotation.Config(qualifiers = "w1280dp-h800dp-land-xhdpi")
-class ProposalTabletShots : MaterialShots() {
+open class ProposalTabletShots : MaterialShots() {
     override val tablet = true
 
     @After fun reset() { TabletBars.sideBySide = true; ArtistHeaderTrial.circle = true }
@@ -121,3 +121,7 @@ class ProposalTabletShots : MaterialShots() {
     @Test fun artistBefore() = artist("artista_1_antes", circle = false)
     @Test fun artistAfter() = artist("artista_2_nuevo", circle = true)
 }
+
+/** 3.12.5: the rows' fade beside the player, in the light theme. */
+@org.robolectric.annotation.Config(qualifiers = "w1280dp-h800dp-land-xhdpi")
+class RowFadeLightShots : ProposalTabletShots() { override val lightTheme = true }

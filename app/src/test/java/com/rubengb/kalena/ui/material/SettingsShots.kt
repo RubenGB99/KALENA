@@ -35,6 +35,17 @@ open class SettingsShots : MaterialShots() {
     /** 3.9.0: the longest title («Descargas y espacio») in Kalena's bigger titles. */
     @Test fun downloads() = render("settings_downloads", "CACHE")
 
+    /** 3.12.5: «Guardar géneros en Jellyfin» (only for an administrator). */
+    @org.robolectric.annotation.Config(qualifiers = "w411dp-h2600dp-xhdpi")
+    @Test fun genresInJellyfin() {
+        assumeTrue(System.getProperty("shots") != null)
+        val f = container.users.javaClass.getDeclaredField("_profile").apply { isAccessible = true }
+        @Suppress("UNCHECKED_CAST")
+        (f.get(container.users) as kotlinx.coroutines.flow.MutableStateFlow<Any?>).value =
+            com.rubengb.kalena.domain.model.UserProfile("u", "Prueba", null, isAdministrator = true, lastLogin = null)
+        render("settings_generos", "LIBRARY")
+    }
+
     @Test fun styleSheet() {
         assumeTrue(System.getProperty("shots") != null)
         compose.mainClock.autoAdvance = false
