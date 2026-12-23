@@ -57,6 +57,23 @@ open class SearchExploreShots : MaterialShots() {
         shot("buscar")
     }
 
+    // 3.12.0: the genres as Apple Music gives them, while they are being sorted.
+    @Test fun appleGenres() {
+        assumeTrue(System.getProperty("shots") != null)
+        data()
+        SearchExploreData.genres = listOf("Pop" to 200f, "Urbano latino" to 20f, "Pop en español" to 300f, "Hip-hop/Rap" to 40f, "Alternativa" to 120f, "Música latina" to 260f, "Electrónica" to 330f, "R&B/Soul" to 80f)
+            .mapIndexed { i, (n, h) -> com.rubengb.kalena.data.repository.ExploreItem("genre", n, n, List(4) { j -> art("ag$i$j", (h + j * 37) % 360) }, 400 - i * 37) }
+        setMaterial(0xFF3D7F7E.toInt()) {
+            AsTab {
+                androidx.compose.foundation.lazy.LazyColumn(androidx.compose.ui.Modifier.statusBarsPadding()) {
+                    item { SearchExplore(if (tablet) 4 else 2, SearchExploreData.genres!!, SearchExploreData.decades!!, emptyList(), {}, {}, animate = false, sorting = "Ordenando con Apple Music · 120 de 480 álbumes") }
+                }
+            }
+        }
+        repeat(10) { compose.mainClock.advanceTimeBy(100) }
+        shot("buscar_generos_apple")
+    }
+
     @Test fun suggestions() {
         assumeTrue(System.getProperty("shots") != null)
         fakeServerCovers()

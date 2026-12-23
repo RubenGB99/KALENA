@@ -39,6 +39,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.builtins.ListSerializer
 import retrofit2.HttpException
@@ -386,7 +387,7 @@ class LibraryRepository(
             (start + instantMix(source.itemId)).distinctBy { it.id }
         }
         is MixSource.Songs -> songsByIds(source.ids)
-        is MixSource.Genre -> api.items(songQuery().genreIds(source.genreId).sort(ItemQuery.RANDOM).limit(MIX_SIZE).build()).items.map { it.toSong() }
+        is MixSource.Genre -> songsByIds(songsByGenre()[source.genreId].orEmpty().shuffled().take(MIX_SIZE).map { it.id }).shuffled()
         is MixSource.Decade -> api.items(
             songQuery().years(*(source.startYear until source.startYear + 10).toList().toIntArray()).sort(ItemQuery.RANDOM).limit(MIX_SIZE).build()
         ).items.map { it.toSong() }
@@ -856,23 +857,67 @@ class LibraryRepository(
 
     private fun coversOf(songs: List<Song>) = songs.mapNotNull { it.artwork }.distinctBy { it.itemId }.take(4)
 
-    /** The library's genres with most songs ([max]), each with four covers of what is heard most in it. */
-    suspend fun exploreGenres(max: Int = 12): List<ExploreItem> = coroutineScope {
-        // The songs' genres: Jellyfin fills SongCount only when the types are asked for.
-        val all = api.musicGenres(query().types(ItemQuery.AUDIO).recursive().fields("ItemCounts").sort(ItemQuery.SORT_NAME).limit(1000).build()).items
-            .filter { !it.name.isNullOrBlank() }
-        // If the server gives no counts, the first genres are read and ordered by what they really have.
-        val counted = all.any { it.songCount != null }
-        val chosen = if (counted) all.filter { (it.songCount ?: 0) > 0 }.sortedByDescending { it.songCount ?: 0 }.take(max) else all.take(max * 3)
-        chosen.map { g ->
-            async {
-                runCatching {
-                    val (songs, count) = exploreSongs("genre", g.id, 12)
-                    ExploreItem("genre", g.id, g.name.orEmpty(), coversOf(songs), count)
-                }.getOrNull()
-            }
-        }.awaitAll().filterNotNull().filter { it.count > 0 }.sortedByDescending { it.count }.take(max)
+    /**
+     * Each song's genre as Apple Music gives it (3.12.0, [com.rubengb.kalena.data.genres.AppleGenres]),
+     * set by the container; songs not looked at yet keep the file's.
+     */
+    @Volatile var appleSongGenres: (suspend () -> Map<String, String>)? = null
+
+    /** A song as Buscar's genres need it: small, so a whole library fits ([liteSongs]). */
+    private class LiteSong(val id: String, val name: String, val plays: Int, val fileGenre: String?, val artwork: com.rubengb.kalena.domain.model.ArtworkRef?)
+
+    /** Every song, light (kept half an hour); [liteGeneration] grows when signing out, so a late read is not kept. */
+    @Volatile private var lite: Pair<Long, List<LiteSong>>? = null
+    @Volatile private var liteGeneration = 0
+    private val liteLock = kotlinx.coroutines.sync.Mutex()
+
+    /** Signing out or changing server. */
+    fun forgetLiteSongs() { liteGeneration++; lite = null }
+
+    private suspend fun liteSongs(): List<LiteSong> = liteLock.withLock {
+        lite?.takeIf { System.currentTimeMillis() - it.first < 30 * 60_000L }?.let { return@withLock it.second }
+        val generation = liteGeneration
+        val all = withContext(kotlinx.coroutines.Dispatchers.Default) {
+            api.items(query().types(ItemQuery.AUDIO).recursive().fields(ItemQuery.F_GENRES).images(listOf("Primary")).set("enableTotalRecordCount", "false").limit(200000).build())
+                .items.map { d -> LiteSong(d.id, d.name.orEmpty(), d.userData?.playCount ?: 0, d.genres?.firstOrNull()?.trim()?.takeIf { it.isNotEmpty() }, d.toSong().artwork) }
+        }
+        if (generation == liteGeneration) lite = System.currentTimeMillis() to all
+        all
     }
+
+    /**
+     * The songs of each genre: Apple Music's genre of the song, else the file's first one, named
+     * as Apple names it in Spain and, if one of Apple's genres differs only in capitals, as that one.
+     */
+    private suspend fun songsByGenre(): Map<String, List<LiteSong>> {
+        val apple = runCatching { appleSongGenres?.invoke() }.getOrNull().orEmpty()
+        val songs = liteSongs()
+        return withContext(kotlinx.coroutines.Dispatchers.Default) {
+            val names = apple.values.toSet().associateBy { it.lowercase() }
+            songs.groupBy { s ->
+                apple[s.id] ?: s.fileGenre?.let { f ->
+                    val g = com.rubengb.kalena.data.genres.AppleGenres.spanish(f)
+                    names[g.lowercase()] ?: g.replaceFirstChar { it.uppercaseChar() }
+                } ?: ""
+            }.filterKeys { it.isNotEmpty() }
+        }
+    }
+
+    private fun mostHeard(songs: List<LiteSong>) = songs.sortedWith(compareByDescending<LiteSong> { it.plays }.thenBy { it.name.lowercase() })
+
+    /** Four different covers among the most heard. */
+    private fun coversOfLite(songs: List<LiteSong>) = songs.mapNotNull { it.artwork }.distinctBy { it.itemId }.take(4)
+
+    /** The library's genres with most songs ([max]), each with four covers of what is heard most in it. */
+    suspend fun exploreGenres(max: Int = 12): List<ExploreItem> =
+        songsByGenre().entries.sortedByDescending { it.value.size }.take(max).map { (name, songs) ->
+            ExploreItem("genre", name, name, coversOfLite(mostHeard(songs).take(12)), songs.size)
+        }
+
+    /** A library album's songs with the file's first genre, for [com.rubengb.kalena.data.genres.AppleGenres]. */
+    suspend fun albumSongsGenres(albumId: String): List<com.rubengb.kalena.data.genres.GenreSong> = api.items(
+        query().parent(albumId).types(ItemQuery.AUDIO).recursive().fields(ItemQuery.F_GENRES).set("enableImages", "false").userData(false).limit(1000).build()
+    ).items.map { com.rubengb.kalena.data.genres.GenreSong(it.id, it.name.orEmpty(), it.parentIndexNumber, it.indexNumber, it.genres?.firstOrNull()) }
 
     /** The decades the library has music of (5 songs or more), newest first. */
     suspend fun exploreDecades(): List<ExploreItem> = coroutineScope {
@@ -890,7 +935,11 @@ class LibraryRepository(
 
     /** A genre's or decade's page: its 10 most heard songs, and the albums and artists of what is heard most in it. */
     suspend fun explorePage(kind: String, id: String): ExplorePage = coroutineScope {
-        val (top, count) = exploreSongs(kind, id, 60)
+        val (top, count) = if (kind == "genre") {
+            // 3.12.0: the genre's songs as Apple Music gives them (id = the genre's name).
+            val songs = songsByGenre()[id].orEmpty()
+            songsByIds(mostHeard(songs).take(60).map { it.id }) to songs.size
+        } else exploreSongs(kind, id, 60)
         val albumIds = top.mapNotNull { it.albumId }.distinct().take(12)
         val artistIds = top.flatMap { it.artists.mapNotNull { a -> a.id } }.distinct().take(12)
         val albums = async {

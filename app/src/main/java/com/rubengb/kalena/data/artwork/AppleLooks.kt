@@ -89,6 +89,10 @@ data class AlbumLook(val cover: AppleArt? = null)
  * What Apple Music shows at the end of an album (Rubén, 23-oct): the day it came out
  * («2011-01-21T08:00:00Z»), its ℗ line and its record label.
  */
+/** An album's songs in Apple Music with their first genre ([AppleLooks.albumTracks]). */
+data class AppleAlbumTracks(val genre: String?, val tracks: List<AppleTrack>)
+data class AppleTrack(val disc: Int, val number: Int, val name: String, val genre: String?)
+
 @Serializable
 data class AlbumFooter(val releaseDate: String? = null, val copyright: String? = null, val label: String? = null)
 
@@ -239,6 +243,62 @@ class AppleLooks(client: OkHttpClient, private val json: Json, private val store
             found.str("collectionId")?.let { id -> footerLabel(headerItem("album/$id", "containerDetailTracklistFooterLockup")) }
         }.getOrNull()
         AlbumFooter(releaseDate = found.str("releaseDate"), copyright = found.str("copyright"), label = label)
+    }
+
+    /**
+     * The songs of the album [title] by [artist] as Apple Music has them, each with its first
+     * genre (3.12.0, Rubén, 22-dic: «el primer género que asigne Apple Music a cada canción»; the
+     * files' genres are often wrong). Null: the album is not in Apple Music. Throws when Apple could
+     * not be asked (no connection, too many questions): that is not «not found».
+     */
+    suspend fun albumTracks(title: String, artist: String): AppleAlbumTracks? = withContext(Background) {
+        val found = findAlbum(title, artist) ?: return@withContext null
+        val id = found.str("collectionId") ?: return@withContext null
+        val url = "https://itunes.apple.com/lookup".toHttpUrl().newBuilder()
+            .addQueryParameter("id", id).addQueryParameter("entity", "song")
+            .addQueryParameter("limit", "200").addQueryParameter("country", country)
+            .build()
+        val tracks = get(url.toString())?.let { body ->
+            (json.parseToJsonElement(body).jsonObject["results"] as? JsonArray).orEmpty().mapNotNull { it as? JsonObject }
+                // Songs only (Apple lists the album's music videos as tracks too).
+                .filter { it.str("wrapperType") == "track" && it.str("kind") == "song" }
+                .map { t ->
+                    AppleTrack(
+                        disc = t.str("discNumber")?.toIntOrNull() ?: 1, number = t.str("trackNumber")?.toIntOrNull() ?: 0,
+                        name = t.str("trackName").orEmpty(), genre = t.str("primaryGenreName"),
+                    )
+                }
+        }.orEmpty()
+        // An album Apple has, with no songs: Apple did not really answer (too many questions). Not «found».
+        if (tracks.isEmpty()) throw java.io.IOException("Apple: album without songs")
+        AppleAlbumTracks(found.str("primaryGenreName"), tracks)
+    }
+
+    /**
+     * Apple's public search answers «too many» after some twenty questions a minute (measured
+     * 22-dic). Every question is counted ([asked], the last minute's); one asked for something
+     * in the background ([Background], the genres of 3.12.0) waits while the minute has [BACKGROUND_SHARE]
+     * already, so what is being looked at (moving covers, logos…) keeps the rest.
+     */
+    private val asked = java.util.ArrayDeque<Long>()
+
+    private suspend fun pace() {
+        val background = kotlin.coroutines.coroutineContext[Background.Key] != null
+        while (true) {
+            val wait = synchronized(asked) {
+                val now = System.currentTimeMillis()
+                while (asked.isNotEmpty() && now - asked.first() > 60_000L) asked.removeFirst()
+                if (!background || asked.size < BACKGROUND_SHARE) { asked.addLast(now); 0L }
+                else 60_000L - (now - asked.first()) + 250L
+            }
+            if (wait <= 0L) return
+            kotlinx.coroutines.delay(wait)
+        }
+    }
+
+    /** Marks the questions to Apple asked in the background ([pace]). */
+    object Background : kotlin.coroutines.AbstractCoroutineContextElement(Key) {
+        object Key : kotlin.coroutines.CoroutineContext.Key<Background>
     }
 
     // ------------------------------------------------------------------------------ Cache
@@ -421,10 +481,12 @@ class AppleLooks(client: OkHttpClient, private val json: Json, private val store
     }
 
     private suspend fun get(url: String): String? = withContext(Dispatchers.IO) {
+        pace()
         val request = Request.Builder().url(url).header("User-Agent", BROWSER).build()
         client.newCall(request).execute().use { r ->
             when {
-                r.isSuccessful -> r.body?.string()
+                // An empty answer is Apple's «too many questions», never «nothing found».
+                r.isSuccessful -> r.body?.string()?.takeIf { it.isNotBlank() } ?: throw java.io.IOException("Apple: empty answer")
                 r.code == 404 -> null
                 else -> throw java.io.IOException("HTTP ${r.code}")
             }
@@ -433,6 +495,8 @@ class AppleLooks(client: OkHttpClient, private val json: Json, private val store
 
     companion object {
         const val FOUND_KEEP_MS = 30L * 24 * 3_600_000
+        /** Of the some twenty questions a minute Apple allows, those the background may take. */
+        const val BACKGROUND_SHARE = 10
         /** «Mantener al día con Apple Music»: what Apple has is looked at again after a week. */
         const val WEEK_MS = 7L * 24 * 3_600_000
         /** Not in Apple Music: looked for again after two days (an artist can arrive, or the match improve). */
