@@ -67,7 +67,18 @@ internal data class HomeCache(
     val topArtists: List<BaseItemDto> = emptyList(),
     /** Picks what changes each time Inicio is opened; kept, so the copy on the phone shows the same. */
     val seed: Long = 0,
-)
+) {
+    /**
+     * This fresh read with the picks of [shown], the Inicio on screen (3.12.5): its seed and also
+     * what Jellyfin itself picks at random (never heard songs, albums), which kept changing «Descubre»
+     * and the decade's mix a moment after Inicio showed.
+     */
+    fun keepingPicksOf(shown: HomeCache) = copy(
+        seed = shown.seed,
+        undiscovered = shown.undiscovered.ifEmpty { undiscovered },
+        rediscover = shown.rediscover.ifEmpty { rediscover },
+    )
+}
 
 /**
  * Read access to the music library. Everything comes from Jellyfin; the disk cache only makes
@@ -79,7 +90,7 @@ class LibraryRepository(
     private val cache: JsonDiskCache,
     private val favorites: FavoritesStore,
     private val settings: SettingsRepository,
-) {
+) : com.rubengb.kalena.data.genres.AppleGenres.Library {
     private val fileInfoCache = LruCache<String, FileAudioInfo>(200)
     private val itemListSerializer = ListSerializer(BaseItemDto.serializer())
 
@@ -91,7 +102,7 @@ class LibraryRepository(
     // ---------------------------------------------------------------- Home
 
     /** Inicio as it was last seen (from the phone, never the server), or null. */
-    suspend fun cachedHomeFeed(): HomeFeed? = cache.get(HOME_KEY, HomeCache.serializer())?.toFeed()
+    suspend fun cachedHomeFeed(): HomeFeed? = cache.get(HOME_KEY, HomeCache.serializer())?.let { shownHome = it; withContext(kotlinx.coroutines.Dispatchers.Default) { it.toFeed(appleGenresKnown()) } }
 
     /**
      * [reshuffle] (pulled to refresh): new picks now. Otherwise (3.10.0, the review) the fresh read
@@ -99,20 +110,31 @@ class LibraryRepository(
      * after Inicio shows; the copy is kept with new ones, which the next time Inicio is opened shows
      * («que se actualice cada vez que entras», Rubén 22-dic). Worked out off the main thread.
      */
-    fun homeFeed(reshuffle: Boolean = false): Flow<Outcome<HomeFeed>> = flow {
+    fun homeFeed(reshuffle: Boolean = false, quiet: Boolean = false): Flow<Outcome<HomeFeed>> = flow {
+        val genres = appleGenresKnown()
         val cached = cache.get(HOME_KEY, HomeCache.serializer())
-        if (cached != null) emit(Outcome.Success(cached.toFeed()))
+        // [quiet]: the library changed while Inicio is on screen: what is shown stays, brought up to date.
+        val shown = if (quiet) shownHome ?: cached else cached
+        if (cached != null && !quiet) { shownHome = cached; emit(Outcome.Success(cached.toFeed(genres))) }
         val fresh = outcome { fetchHome() }
         if (fresh is Outcome.Success) cache.put(HOME_KEY, HomeCache.serializer(), fresh.value)
         emit(
             when (fresh) {
                 is Outcome.Success -> Outcome.Success(
-                    (if (reshuffle || cached == null) fresh.value else fresh.value.copy(seed = cached.seed)).toFeed()
+                    (if (reshuffle || shown == null) fresh.value else fresh.value.keepingPicksOf(shown)).also { shownHome = it }.toFeed(genres)
                 )
-                is Outcome.Failure -> fresh
+                is Outcome.Failure -> fresh.also { if (!quiet) shownHome = cached }
             }
         )
     }.flowOn(kotlinx.coroutines.Dispatchers.Default)
+
+    /** Inicio as it is on screen now (its picks are kept while it is). */
+    @Volatile private var shownHome: HomeCache? = null
+
+    /** Each song's genre by Apple Music, as far as known: the mixes' styles too (3.12.5), not only Buscar's. */
+    private suspend fun appleGenresKnown(): Map<String, String> = try {
+        appleSongGenres?.invoke().orEmpty()
+    } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (_: Exception) { emptyMap() }
 
     private suspend fun fetchHome(): HomeCache = coroutineScope {
         firstError = null
@@ -214,9 +236,9 @@ class LibraryRepository(
         )
     }
 
-    private fun heard(dto: BaseItemDto) = ForYou.Heard(
+    private fun heard(dto: BaseItemDto, apple: Map<String, String> = emptyMap()) = ForYou.Heard(
         dto.toSong(),
-        dto.genres.orEmpty(),
+        apple[dto.id]?.let { listOf(it) } ?: dto.genres.orEmpty().map { com.rubengb.kalena.data.genres.AppleGenres.spanish(it) },
         dto.userData?.lastPlayedDate?.let { runCatching { java.time.OffsetDateTime.parse(it).toInstant().toEpochMilli() }.getOrNull() },
     )
 
@@ -232,7 +254,7 @@ class LibraryRepository(
         emptyList()
     }
 
-    private fun HomeCache.toFeed(): HomeFeed {
+    private fun HomeCache.toFeed(apple: Map<String, String> = emptyMap()): HomeFeed {
         val covers = settings.current.localPlaylistCovers
         val recentSongs = recent.map { it.toSong() }
         val albumById = recentAlbumItems.associateBy { it.id }
@@ -274,18 +296,14 @@ class LibraryRepository(
         val forgottenAlbums = albumsOf(forgotten.map { it.toSong() }, 40).filter { it.id !in recentAlbumIds }.take(16)
         val undiscoveredAlbums = albumsOf(undiscovered.map { it.toSong() }, 16)
 
-        val decade = randomAlbums.filter { (it.year ?: 0) >= 1900 }
-            .groupBy { it.year!! / 10 * 10 }
-            .filterValues { it.size >= 3 }
-            .entries.shuffled().firstOrNull()
-            ?.let { (start, albums) -> DecadePick(start, albums) }
+        val decade = ForYou.decade(randomAlbums, seed)
         val decadeMix = decade?.let {
             SmartMix("decade_${it.startYear}", "Viaje a ${it.label.lowercase()}", "Canciones de ${it.startYear} a ${it.startYear + 9}", MixSource.Decade(it.startYear), it.albums.mapNotNull { a -> a.artwork }.take(4))
         }
 
         // 22-dic, Inicio «tipo app de streaming» (ForYou): worked out from what has really been heard.
         val rnd = kotlin.random.Random(seed)
-        val heardTop = top.map { heard(it) }
+        val heardTop = top.map { heard(it, apple) }
         val ranked = ForYou.artists(heardTop)
         val photo = topArtists.associateBy { it.id }
         val coversOf = heardTop.groupBy { h -> h.song.artists.firstOrNull()?.id }
@@ -304,7 +322,7 @@ class LibraryRepository(
                 add(RadioPick(s.id, "Radio de «${s.title}»", "Canciones similares", s.artwork, fromArtist = false))
             }
         }.shuffled(rnd)
-        val discoverSongs = ForYou.discover(undiscovered.map { heard(it) }, ranked, rnd)
+        val discoverSongs = ForYou.discover(undiscovered.map { heard(it, apple) }, ranked, rnd)
         val discover = discoverSongs.takeIf { it.size >= 10 }?.let { songs ->
             SmartMix("discover", "Descubre en tu biblioteca", "${songs.size} canciones sin escuchar, según tu estilo", MixSource.Songs(songs.map { it.id }), songs.mapNotNull { it.artwork }.distinctBy { it.itemId }.take(4))
         }
@@ -864,7 +882,7 @@ class LibraryRepository(
     @Volatile var appleSongGenres: (suspend () -> Map<String, String>)? = null
 
     /** A song as Buscar's genres need it: small, so a whole library fits ([liteSongs]). */
-    private class LiteSong(val id: String, val name: String, val plays: Int, val fileGenre: String?, val artwork: com.rubengb.kalena.domain.model.ArtworkRef?)
+    private class LiteSong(val id: String, val name: String, val plays: Int, val fileGenre: String?, val artwork: com.rubengb.kalena.domain.model.ArtworkRef?, val year: Int?)
 
     /** Every song, light (kept half an hour); [liteGeneration] grows when signing out, so a late read is not kept. */
     @Volatile private var lite: Pair<Long, List<LiteSong>>? = null
@@ -872,14 +890,14 @@ class LibraryRepository(
     private val liteLock = kotlinx.coroutines.sync.Mutex()
 
     /** Signing out or changing server. */
-    fun forgetLiteSongs() { liteGeneration++; lite = null }
+    fun forgetLiteSongs() { liteGeneration++; lite = null; shownHome = null }
 
     private suspend fun liteSongs(): List<LiteSong> = liteLock.withLock {
         lite?.takeIf { System.currentTimeMillis() - it.first < 30 * 60_000L }?.let { return@withLock it.second }
         val generation = liteGeneration
         val all = withContext(kotlinx.coroutines.Dispatchers.Default) {
             api.items(query().types(ItemQuery.AUDIO).recursive().fields(ItemQuery.F_GENRES).images(listOf("Primary")).set("enableTotalRecordCount", "false").limit(200000).build())
-                .items.map { d -> LiteSong(d.id, d.name.orEmpty(), d.userData?.playCount ?: 0, d.genres?.firstOrNull()?.trim()?.takeIf { it.isNotEmpty() }, d.toSong().artwork) }
+                .items.map { d -> LiteSong(d.id, d.name.orEmpty(), d.userData?.playCount ?: 0, d.genres?.firstOrNull()?.trim()?.takeIf { it.isNotEmpty() }, d.toSong().artwork, d.productionYear) }
         }
         if (generation == liteGeneration) lite = System.currentTimeMillis() to all
         all
@@ -914,10 +932,20 @@ class LibraryRepository(
             ExploreItem("genre", name, name, coversOfLite(mostHeard(songs).take(12)), songs.size)
         }
 
+    /** The albums of the songs heard most, most heard first ([com.rubengb.kalena.data.genres.AppleGenres] begins with them). */
+    override suspend fun mostHeardAlbumIds(): List<String> =
+        api.items(songQuery().sort(ItemQuery.PLAY_COUNT, descending = true).filters("IsPlayed").limit(500).build()).items.mapNotNull { it.albumId }.distinct()
+
+    /** All the songs of a genre or decade, most heard first («Ver todas», 3.12.5): the ids, so the order stays while they are read. */
+    suspend fun exploreSongIds(kind: String, id: String): List<String> {
+        val songs = if (kind == "genre") songsByGenre()[id].orEmpty() else id.toInt().let { d -> liteSongs().filter { it.year in d until d + 10 } }
+        return withContext(kotlinx.coroutines.Dispatchers.Default) { mostHeard(songs).map { it.id } }
+    }
+
     /** A library album's songs with the file's first genre, for [com.rubengb.kalena.data.genres.AppleGenres]. */
-    suspend fun albumSongsGenres(albumId: String): List<com.rubengb.kalena.data.genres.GenreSong> = api.items(
+    override suspend fun albumSongsGenres(albumId: String): List<com.rubengb.kalena.data.genres.GenreSong> = api.items(
         query().parent(albumId).types(ItemQuery.AUDIO).recursive().fields(ItemQuery.F_GENRES).set("enableImages", "false").userData(false).limit(1000).build()
-    ).items.map { com.rubengb.kalena.data.genres.GenreSong(it.id, it.name.orEmpty(), it.parentIndexNumber, it.indexNumber, it.genres?.firstOrNull()) }
+    ).items.map { com.rubengb.kalena.data.genres.GenreSong(it.id, it.name.orEmpty(), it.parentIndexNumber, it.indexNumber, it.genres?.firstOrNull(), it.genres.orEmpty()) }
 
     /** The decades the library has music of (5 songs or more), newest first. */
     suspend fun exploreDecades(): List<ExploreItem> = coroutineScope {
@@ -926,7 +954,7 @@ class LibraryRepository(
             async {
                 runCatching {
                     val (songs, count) = exploreSongs("decade", start.toString(), 12)
-                    val label = if (start >= 2000) "${start}s" else "${start % 100}s"
+                    val label = DecadePick(start, emptyList()).label // «Los 2010», «Los 90», as Inicio.
                     ExploreItem("decade", start.toString(), label, coversOf(songs), count)
                 }.getOrNull()
             }
@@ -1016,7 +1044,7 @@ class LibraryRepository(
     }
 
     /** Every album A–Z with its cover and artists («Revisar la biblioteca»). */
-    suspend fun allAlbums(): List<Album> =
+    override suspend fun allAlbums(): List<Album> =
         api.items(query().types(ItemQuery.MUSIC_ALBUM).recursive().sort(ItemQuery.SORT_NAME).limit(20000).images().userData(false).build()).items.map { it.toAlbum() }
 
     /** Every song with whether Jellyfin has its lyrics, without pictures («Revisar la biblioteca»). */

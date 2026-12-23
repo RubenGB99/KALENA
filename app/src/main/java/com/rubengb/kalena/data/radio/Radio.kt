@@ -213,7 +213,14 @@ class RadioStore(
         save(_stations.value + station)
     }
 
+    /** The last one taken off, to be able to put it back while it sounds (one of the user's own is in no list then). */
+    @Volatile private var removed: RadioStation? = null
+
+    /** The station [uuid]: the user's, Kalena's, or the one just taken off. */
+    fun known(uuid: String?): RadioStation? = (stations.value + kalena.value).firstOrNull { it.uuid == uuid } ?: removed?.takeIf { it.uuid == uuid }
+
     fun remove(uuid: String) {
+        removed = find(uuid)?.copy(customLogo = null) ?: removed
         find(uuid)?.customLogo?.let { runCatching { java.io.File(it).delete() } }
         save(_stations.value.filterNot { it.uuid == uuid })
     }

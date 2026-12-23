@@ -48,6 +48,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.MainScope
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
@@ -301,17 +302,20 @@ class PlaybackService : MediaLibraryService() {
     // ------------------------------------------------------------------------------------------
     // Queue persistence & restore
 
+    /** The queue is being brought back by Media3 (headphones, the notification: [LibraryCallback.onPlaybackResumption]). */
+    private var resuming = false
+
     private fun restoreQueue() {
         scope.launch {
-            if (player.mediaItemCount > 0) return@launch
+            if (player.mediaItemCount > 0 || resuming) return@launch
             val state = container.sessionManager.state.first { it !is SessionState.Loading }
             if (state !is SessionState.Active && state !is SessionState.Expired) return@launch
             val saved = persistence.load() ?: return@launch
-            if (player.mediaItemCount > 0) return@launch // something started meanwhile
+            if (player.mediaItemCount > 0 || resuming) return@launch // something started meanwhile
             val items = container.streamResolver.resolve(persistence.toMediaItems(saved))
             if (items.isEmpty()) return@launch
             // Kalena Connect may have brought the last song of another device meanwhile (3.5.0).
-            if (player.mediaItemCount > 0) return@launch
+            if (player.mediaItemCount > 0 || resuming) return@launch
             player.setMediaItems(items, saved.index.coerceIn(0, items.size - 1), saved.positionMs)
             player.shuffleModeEnabled = saved.shuffle
             player.repeatMode = saved.repeatMode
@@ -638,16 +642,15 @@ class PlaybackService : MediaLibraryService() {
             )
             return
         }
-        val resume = player.playWhenReady
         radioRetries++
         if (radioRetries == 1) container.playerState.notify("Se ha cortado «$station». Reconectando…")
         recoveryJob?.cancel()
         recoveryJob = scope.launch {
             delay(2_000L shl (radioRetries - 1)) // 2, 4, 8, 16, 32 s
-            if (!Radio.isRadio(player.currentMediaItem?.mediaId)) return@launch
+            // Something else was put on meanwhile: left alone.
+            if (!Radio.isRadio(player.currentMediaItem?.mediaId) || player.playbackState != Player.STATE_IDLE) return@launch
             player.seekToDefaultPosition()
-            player.prepare()
-            if (resume) player.play()
+            player.prepare() // Paused meanwhile, it stays paused (see [recoverAfterNetworkLoss]).
         }
     }
 
@@ -681,20 +684,24 @@ class PlaybackService : MediaLibraryService() {
             container.playerState.notify("No se puede conectar con tu servidor Jellyfin. Reproducción en pausa.")
             return
         }
-        val resume = player.playWhenReady
         recoveryJob?.cancel()
         recoveryJob = scope.launch {
+            // Whether it goes on sounding is the player's own (kept through the error): never told to play
+            // here (3.12.5: paused, or the headphones out, while it waited, the music came back on its own
+            // with the connection). And when something else was put on meanwhile, there is nothing to do.
+            fun waiting() = player.playbackState == Player.STATE_IDLE && player.mediaItemCount > 0
             if (recoveryAttempts == 1) container.playerState.notify("Conexión perdida. Reconectando…")
             container.endpoints.refresh()
             var connected = container.endpoints.awaitConnected(15_000)
-            if (connected == null && playNextAvailableOffline(resume)) return@launch
+            if (!waiting()) return@launch
+            if (connected == null && playNextAvailableOffline()) return@launch
             if (connected == null) connected = container.endpoints.awaitConnected(105_000)
+            if (!waiting()) return@launch
             if (connected == null) {
                 container.playerState.notify("No se puede conectar con tu servidor Jellyfin. Reproducción en pausa.")
                 return@launch
             }
             player.prepare() // keeps current item and position
-            if (resume) player.play()
         }
     }
 
@@ -716,18 +723,18 @@ class PlaybackService : MediaLibraryService() {
      * (downloaded or cached), continue with it instead of waiting. Never skips more than to
      * the first song available locally.
      */
-    private fun playNextAvailableOffline(resume: Boolean): Boolean {
+    private fun playNextAvailableOffline(): Boolean {
         val current = player.currentMediaItemIndex
         if (current == C.INDEX_UNSET) return false
         if (container.mediaCaches.isAvailableLocally(player.currentMediaItem?.localConfiguration?.customCacheKey)) return false
-        val count = player.mediaItemCount
-        for (i in current + 1 until count) {
+        // In the order they play (3.12.5: with shuffle on it went down the list, through songs already heard).
+        val order = if (player.shuffleModeEnabled) shuffleSequence() else (0 until player.mediaItemCount).toList()
+        for (i in order.drop(order.indexOf(current) + 1)) {
             val key = player.getMediaItemAt(i).localConfiguration?.customCacheKey
             if (container.mediaCaches.isAvailableLocally(key)) {
                 container.playerState.notify("Sin conexión con Jellyfin: sigue sonando la música guardada en el dispositivo.")
                 player.seekTo(i, 0)
                 player.prepare()
-                if (resume) player.play()
                 return true
             }
         }
@@ -1079,9 +1086,27 @@ class PlaybackService : MediaLibraryService() {
             mediaSession: MediaSession,
             controller: MediaSession.ControllerInfo,
         ): ListenableFuture<MediaSession.MediaItemsWithStartPosition> = scope.future {
-            val saved = persistence.load()?.takeIf { it.songs.isNotEmpty() } ?: throw UnsupportedOperationException("Nothing to resume")
-            val items = container.streamResolver.resolve(persistence.toMediaItems(saved))
-            MediaSession.MediaItemsWithStartPosition(items, saved.index.coerceIn(0, items.size - 1), saved.positionMs)
+            resuming = true
+            try {
+                val saved = persistence.load()?.takeIf { it.songs.isNotEmpty() } ?: throw UnsupportedOperationException("Nothing to resume")
+                val items = container.streamResolver.resolve(persistence.toMediaItems(saved))
+                val at = saved.index.coerceIn(0, items.size - 1)
+                // Put there by [restoreQueue] a moment before: Media3 is about to put it again.
+                if (player.mediaItemCount > 0 && !player.isPlaying) player.clearMediaItems()
+                player.shuffleModeEnabled = false
+                // Shuffle and repeat too, once the queue is in: so the song playing goes first in the order.
+                this@PlaybackService.scope.launch {
+                    withTimeoutOrNull(5_000) { while (player.mediaItemCount == 0) delay(20) }
+                    resuming = false
+                    if (player.currentMediaItem?.mediaId != items[at].mediaId) return@launch
+                    player.repeatMode = saved.repeatMode
+                    if (saved.shuffle) player.shuffleModeEnabled = true
+                }
+                MediaSession.MediaItemsWithStartPosition(items, at, saved.positionMs)
+            } catch (e: Exception) {
+                resuming = false
+                throw e
+            }
         }
 
         override fun onGetLibraryRoot(

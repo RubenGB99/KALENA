@@ -150,6 +150,7 @@ class SettingsRepository(context: Context, scope: CoroutineScope, private val js
             artistVideoPhone = this[ARTIST_VIDEO_PHONE] ?: d.artistVideoPhone,
             playerStyle = enumOr(this[PLAYER_STYLE], d.playerStyle),
             appleSync = this[APPLE_SYNC] ?: d.appleSync,
+            genresToJellyfin = this[GENRES_TO_JELLYFIN] ?: d.genresToJellyfin,
             applePictures = this[APPLE_PICTURES]?.mapNotNull { n -> ApplePicture.entries.firstOrNull { it.name == n } }?.toSet() ?: d.applePictures,
             saveOnlineLyrics = this[SAVE_ONLINE_LYRICS] ?: d.saveOnlineLyrics,
             lyricsCacheEnabled = this[LYRICS_CACHE] ?: d.lyricsCacheEnabled,
@@ -250,6 +251,7 @@ class SettingsRepository(context: Context, scope: CoroutineScope, private val js
         remove(IMMERSIVE_MODE)
         this[PLAYER_STYLE] = s.playerStyle.name
         this[APPLE_SYNC] = s.appleSync
+        this[GENRES_TO_JELLYFIN] = s.genresToJellyfin
         this[APPLE_PICTURES] = s.applePictures.map { it.name }.toSet()
         this[SAVE_ONLINE_LYRICS] = s.saveOnlineLyrics
         this[LYRICS_CACHE] = s.lyricsCacheEnabled
@@ -349,6 +351,7 @@ class SettingsRepository(context: Context, scope: CoroutineScope, private val js
         val IMMERSIVE_MODE = booleanPreferencesKey("immersive_mode")
         val PLAYER_STYLE = stringPreferencesKey("player_style")
         val APPLE_SYNC = booleanPreferencesKey("apple_sync")
+        val GENRES_TO_JELLYFIN = booleanPreferencesKey("genres_to_jellyfin")
         val APPLE_PICTURES = stringSetPreferencesKey("apple_pictures")
         val SAVE_ONLINE_LYRICS = booleanPreferencesKey("save_online_lyrics")
         val LYRICS_CACHE = booleanPreferencesKey("lyrics_cache")

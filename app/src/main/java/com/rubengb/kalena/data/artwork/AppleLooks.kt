@@ -254,24 +254,82 @@ class AppleLooks(client: OkHttpClient, private val json: Json, private val store
     suspend fun albumTracks(title: String, artist: String): AppleAlbumTracks? = withContext(Background) {
         val found = findAlbum(title, artist) ?: return@withContext null
         val id = found.str("collectionId") ?: return@withContext null
-        val url = "https://itunes.apple.com/lookup".toHttpUrl().newBuilder()
-            .addQueryParameter("id", id).addQueryParameter("entity", "song")
-            .addQueryParameter("limit", "200").addQueryParameter("country", country)
-            .build()
-        val tracks = get(url.toString())?.let { body ->
-            (json.parseToJsonElement(body).jsonObject["results"] as? JsonArray).orEmpty().mapNotNull { it as? JsonObject }
-                // Songs only (Apple lists the album's music videos as tracks too).
-                .filter { it.str("wrapperType") == "track" && it.str("kind") == "song" }
-                .map { t ->
-                    AppleTrack(
-                        disc = t.str("discNumber")?.toIntOrNull() ?: 1, number = t.str("trackNumber")?.toIntOrNull() ?: 0,
-                        name = t.str("trackName").orEmpty(), genre = t.str("primaryGenreName"),
-                    )
-                }
-        }.orEmpty()
+        val tracks = tracksOf(listOf(id))[id].orEmpty()
         // An album Apple has, with no songs: Apple did not really answer (too many questions). Not «found».
         if (tracks.isEmpty()) throw java.io.IOException("Apple: album without songs")
         AppleAlbumTracks(found.str("primaryGenreName"), tracks)
+    }
+
+    /**
+     * [albumTracks] for the albums of several artists at once (3.12.5; artist → titles): a question per
+     * artist for its number at Apple, one for the albums of all of them, and one for the songs of every
+     * twenty albums (measured 23-dic: the limit of 200 is per artist and per album: 24 albums, 491 songs).
+     * Before, two to six questions per album: 500 albums were hours. Searching albums by the
+     * artist's name does not do: Apple fills the 200 with others' versions (MOTOMAMI was not there).
+     *
+     * In the answer: the album's songs, or null when the artist is at Apple and has no such album.
+     * Not in the answer: not known (the artist was not found, or Apple brought no songs): to be asked
+     * for alone. Throws when Apple could not be asked.
+     */
+    suspend fun artistsAlbumTracks(wanted: Map<String, List<String>>): Map<Pair<String, String>, AppleAlbumTracks?> = withContext(Background) {
+        val ids = LinkedHashMap<String, List<String>>()
+        // More namesakes or albums than were brought: an album not among them may still be at Apple.
+        val partly = HashSet<String>()
+        for (artist in wanted.keys.filter { it.isNotBlank() }) {
+            val url = "https://itunes.apple.com/search".toHttpUrl().newBuilder()
+                .addQueryParameter("term", artist).addQueryParameter("entity", "musicArtist")
+                .addQueryParameter("limit", "10").addQueryParameter("country", country)
+                .build()
+            // Namesakes too (three at most): which one is it is told by its albums.
+            val theirs = getPatiently(url.toString())?.let(::results).orEmpty().filter { same(it.str("artistName"), artist) }.mapNotNull { it.str("artistId") }.distinct()
+            if (theirs.size > 3) partly += artist
+            if (theirs.isNotEmpty()) ids[artist] = theirs.take(3)
+        }
+        if (ids.isEmpty()) return@withContext emptyMap()
+        val url = "https://itunes.apple.com/lookup".toHttpUrl().newBuilder()
+            .addQueryParameter("id", ids.values.flatten().distinct().joinToString(",")).addQueryParameter("entity", "album")
+            .addQueryParameter("limit", "200").addQueryParameter("country", country)
+            .build()
+        val albums = getPatiently(url.toString())?.let(::results).orEmpty().filter { it.str("wrapperType") == "collection" }
+        // An artist with no album at all: Apple did not really answer.
+        if (albums.isEmpty()) throw java.io.IOException("Apple: artists without albums")
+        val out = HashMap<Pair<String, String>, AppleAlbumTracks?>()
+        val chosen = LinkedHashMap<Pair<String, String>, JsonObject>()
+        for ((artist, theirIds) in ids) {
+            val theirs = albums.filter { it.str("artistId") in theirIds || same(it.str("artistName"), artist, loose = true) }
+            if (theirs.isEmpty()) continue
+            if (theirIds.any { id -> albums.count { it.str("artistId") == id } >= 199 }) partly += artist
+            wanted[artist].orEmpty().forEach { t ->
+                val album = pickAlbum(theirs, t, artist)
+                if (album != null) chosen[artist to t] = album else if (artist !in partly) out[artist to t] = null
+            }
+        }
+        chosen.entries.chunked(ALBUMS_PER_QUESTION).forEach { part ->
+            val songs = tracksOf(part.mapNotNull { it.value.str("collectionId") }.distinct(), patient = true)
+            part.forEach { (which, album) -> songs[album.str("collectionId")]?.let { out[which] = AppleAlbumTracks(album.str("primaryGenreName"), it) } }
+        }
+        out
+    }
+
+    private fun results(body: String): List<JsonObject> =
+        (json.parseToJsonElement(body).jsonObject["results"] as? JsonArray).orEmpty().mapNotNull { it as? JsonObject }
+
+    /** The songs of the albums [ids] (Apple's), by album: one question. */
+    private suspend fun tracksOf(ids: List<String>, patient: Boolean = false): Map<String, List<AppleTrack>> {
+        if (ids.isEmpty()) return emptyMap()
+        val url = "https://itunes.apple.com/lookup".toHttpUrl().newBuilder()
+            .addQueryParameter("id", ids.joinToString(",")).addQueryParameter("entity", "song")
+            .addQueryParameter("limit", "200").addQueryParameter("country", country)
+            .build()
+        return (if (patient) getPatiently(url.toString()) else get(url.toString()))?.let(::results).orEmpty()
+            // Songs only (Apple lists the album's music videos as tracks too).
+            .filter { it.str("wrapperType") == "track" && it.str("kind") == "song" }
+            .groupBy({ it.str("collectionId").orEmpty() }, { t ->
+                AppleTrack(
+                    disc = t.str("discNumber")?.toIntOrNull() ?: 1, number = t.str("trackNumber")?.toIntOrNull() ?: 0,
+                    name = t.str("trackName").orEmpty(), genre = t.str("primaryGenreName"),
+                )
+            })
     }
 
     /**
@@ -282,14 +340,25 @@ class AppleLooks(client: OkHttpClient, private val json: Json, private val store
      */
     private val asked = java.util.ArrayDeque<Long>()
 
+    /** Between two questions of the background (shorter in the tests). */
+    internal var backgroundGapMs = 6_000L
+
     private suspend fun pace() {
         val background = kotlin.coroutines.coroutineContext[Background.Key] != null
         while (true) {
             val wait = synchronized(asked) {
-                val now = System.currentTimeMillis()
+                // Not the clock of the phone: set back an hour, it would wait that hour.
+                val now = System.nanoTime() / 1_000_000L
                 while (asked.isNotEmpty() && now - asked.first() > 60_000L) asked.removeFirst()
-                if (!background || asked.size < BACKGROUND_SHARE) { asked.addLast(now); 0L }
-                else 60_000L - (now - asked.first()) + 250L
+                // In the background, one every six seconds and never in a burst: Apple refuses (403) the
+                // fourth in three seconds, long before twenty a minute (measured 23-dic).
+                val since = asked.lastOrNull()?.let { now - it } ?: Long.MAX_VALUE
+                when {
+                    !background -> { asked.addLast(now); 0L }
+                    since < backgroundGapMs -> backgroundGapMs - since
+                    asked.size >= BACKGROUND_SHARE -> 60_000L - (now - asked.first()) + 250L
+                    else -> { asked.addLast(now); 0L }
+                }
             }
             if (wait <= 0L) return
             kotlinx.coroutines.delay(wait)
@@ -480,6 +549,19 @@ class AppleLooks(client: OkHttpClient, private val json: Json, private val store
         return headerFrom(html, kind, json)
     }
 
+    /**
+     * [get] for the background: refused (too many questions, no connection), the same one is asked
+     * again after a rest, so what a round had already found is not lost; after the third, it fails.
+     */
+    private suspend fun getPatiently(url: String): String? {
+        repeat(2) { n ->
+            try { return get(url) } catch (e: CancellationException) { throw e } catch (_: java.io.IOException) {
+                kotlinx.coroutines.delay(backgroundGapMs * 5 * (n + 1))
+            }
+        }
+        return get(url)
+    }
+
     private suspend fun get(url: String): String? = withContext(Dispatchers.IO) {
         pace()
         val request = Request.Builder().url(url).header("User-Agent", BROWSER).build()
@@ -497,6 +579,8 @@ class AppleLooks(client: OkHttpClient, private val json: Json, private val store
         const val FOUND_KEEP_MS = 30L * 24 * 3_600_000
         /** Of the some twenty questions a minute Apple allows, those the background may take. */
         const val BACKGROUND_SHARE = 10
+        /** Albums whose songs are asked for together ([artistsAlbumTracks]). */
+        const val ALBUMS_PER_QUESTION = 20
         /** «Mantener al día con Apple Music»: what Apple has is looked at again after a week. */
         const val WEEK_MS = 7L * 24 * 3_600_000
         /** Not in Apple Music: looked for again after two days (an artist can arrive, or the match improve). */

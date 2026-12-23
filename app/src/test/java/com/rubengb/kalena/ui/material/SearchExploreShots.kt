@@ -26,7 +26,7 @@ open class SearchExploreShots : MaterialShots() {
         fakeServerCovers()
         SearchExploreData.genres = listOf("Pop" to 200f, "Rock" to 20f, "Reggaeton" to 300f, "Latino" to 40f, "Indie" to 120f, "Electrónica" to 260f, "R&B" to 330f, "Hip-hop" to 80f)
             .mapIndexed { i, (n, h) -> com.rubengb.kalena.data.repository.ExploreItem("genre", "g$i", n, List(4) { j -> art("g$i$j", (h + j * 37) % 360) }, 120 + i * 37) }
-        SearchExploreData.decades = listOf("2020s", "2010s", "2000s", "90s", "80s")
+        SearchExploreData.decades = listOf("Los 2020", "Los 2010", "Los 2000", "Los 90", "Los 80")
             .mapIndexed { i, n -> com.rubengb.kalena.data.repository.ExploreItem("decade", "${2020 - i * 10}", n, List(4) { j -> art("d$i$j", (i * 70f + j * 41) % 360) }, 300 - i * 50) }
         SearchExploreData.readAt = System.currentTimeMillis()
         SearchCategories.kept = listOf(
@@ -129,6 +129,19 @@ open class SearchExploreShots : MaterialShots() {
     }
 
     @Test fun genrePage() = page(false, "buscar_genero")
+    @Test fun allSongs() {
+        assumeTrue(System.getProperty("shots") != null)
+        data()
+        val songs = listOf("Shameless" to "Camila Cabello", "Señorita" to "Shawn Mendes", "Levitating" to "Dua Lipa", "Night Changes" to "One Direction", "greedy" to "Tate McRae", "Espresso" to "Sabrina Carpenter", "As It Was" to "Harry Styles", "Las Babys" to "Aitana", "Sports car" to "Tate McRae", "Training Season" to "Dua Lipa", "Juno" to "Sabrina Carpenter", "Story of My Life" to "One Direction")
+            .mapIndexed { i, (t, a) -> song(t, a).copy(id = "all$i", artwork = art("all$i", (i * 47f + 10f) % 360)) }
+        setMaterial(0xFF3D7F7E.toInt()) {
+            val nav = rememberNavController()
+            val navigator = remember(nav) { AppNavigator(nav) {} }
+            CompositionLocalProvider(LocalNavigator provides navigator) { AsTab { ExploreSongsContent("Pop", songs, 412, null, androidx.compose.foundation.layout.PaddingValues()) } }
+        }
+        repeat(10) { compose.mainClock.advanceTimeBy(100) }
+        shot("buscar_ver_todas")
+    }
     @Test fun galaxyGenrePage() = page(true, "galaxy_buscar_genero")
 
     @Test fun galaxyIdle() {

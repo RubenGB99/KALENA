@@ -185,7 +185,7 @@ fun MaterialAlbumScreen(albumId: String, contentPadding: PaddingValues) {
             if (d.moreFromArtist.isNotEmpty()) {
                 item(key = "more_h") { Box(Modifier.padding(horizontal = LocalCollectionSide.current)) { MaterialShelfHead("Más de ${a.artistLine}") } }
                 item(key = "more") {
-                    androidx.compose.foundation.lazy.LazyRow(contentPadding = PaddingValues(horizontal = 16.dp + LocalCollectionSide.current), horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp)) {
+                    FadingRow(contentPadding = PaddingValues(horizontal = 16.dp + LocalCollectionSide.current), horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp)) {
                         items(d.moreFromArtist.size, key = { d.moreFromArtist[it].id }) { k ->
                             val m = d.moreFromArtist[k]
                             MaterialAlbumCard(m.title, m.year?.toString(), m.artwork, com.rubengb.kalena.ui.components.CollectionRef(com.rubengb.kalena.ui.components.CollectionRef.Kind.ALBUM, m.id, m.title, m.artistLine.ifBlank { null }, m.artwork, m.artists.firstOrNull()?.id)) { navigator.openAlbum(m.id) }
@@ -420,10 +420,8 @@ fun MaterialArtistScreen(artistId: String, contentPadding: PaddingValues) {
     // as Spotify (Rubén, 12-nov, 16:46 and 17:19: «yo no lo quiero como Jorge, en Material también
     // ponen el nombre de los colaboradores en la canción»; from 11-nov, Jorge's way, only theirs,
     // so an artist who only takes part in others' songs had an empty page: Swae Lee, rusowsky).
-    val allSongs by androidx.compose.runtime.produceState<List<com.rubengb.kalena.domain.model.Song>>(emptyList(), ar.id) {
-        // 3.10.0 (Rubén, 22-dic): the most heard first.
-        value = runCatching { container.library.artistSongsMostPlayed(ar.id) }.getOrDefault(emptyList())
-    }
+    // 3.10.0 (Rubén, 22-dic): the most heard first. If they cannot be read, the page's own few.
+    val allSongs = vm.ownSongs.let { (known, songs) -> songs ?: if (known) d.topSongs else emptyList() }
     MaterialPageTheme(ar.artwork) {
     // The page the colour of the foot of the photo, the name and its buttons one light colour of
     // it (Jorge, 14-dic, Apple Music's artist pages).

@@ -21,7 +21,7 @@ import java.io.File
  * light behind the player on the side, and an artist with no wide picture. Before and after.
  */
 @org.robolectric.annotation.Config(qualifiers = "w1280dp-h800dp-land-xhdpi")
-class ProposalTabletShots : MaterialShots() {
+open class ProposalTabletShots : MaterialShots() {
     override val tablet = true
 
     @After fun reset() { TabletBars.sideBySide = true; ArtistHeaderTrial.circle = true }
@@ -74,7 +74,14 @@ class ProposalTabletShots : MaterialShots() {
         app(name, sideBySide = true, openPlayer = true)
     }
     // 3.12.1: the page fades out beside the player (Rubén chose «A», 56 dp).
+    private fun rowFade(name: String, width: Int, curve: (Float) -> Float) {
+        val w = RowFade.width; val c = RowFade.curve
+        RowFade.width = width.dp; RowFade.curve = curve
+        try { edge(name, 1, 56) } finally { RowFade.width = w; RowFade.curve = c }
+    }
     @Test fun edgeFade() = edge("borde_fundido", 1, 56)
+    @Test fun fadeStraight() = rowFade("fila_recta", 120) { 1f - it }
+    @Test fun fadeSoftWide() = rowFade("fila_suave_ancha", 200, RowFade::soft)
 
     private fun artist(name: String, circle: Boolean) {
         assumeTrue(System.getProperty("shots") != null)
@@ -114,3 +121,7 @@ class ProposalTabletShots : MaterialShots() {
     @Test fun artistBefore() = artist("artista_1_antes", circle = false)
     @Test fun artistAfter() = artist("artista_2_nuevo", circle = true)
 }
+
+/** 3.12.5: the rows' fade beside the player, in the light theme. */
+@org.robolectric.annotation.Config(qualifiers = "w1280dp-h800dp-land-xhdpi")
+class RowFadeLightShots : ProposalTabletShots() { override val lightTheme = true }

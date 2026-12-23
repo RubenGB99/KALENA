@@ -65,6 +65,9 @@ data class PlayerUiState(
     val playingAudioMime: String? = null,
 ) {
     val hasMedia: Boolean get() = current != null
+
+    /** Where the song playing is in [queue] (the order it plays; [currentIndex] is its place in the list). */
+    val playPlace: Int get() = queue.indexOfFirst { it.index == currentIndex }.let { if (it >= 0) it else currentIndex }
     val upcoming: List<QueueEntry>
         get() {
             val pos = queue.indexOfFirst { it.index == currentIndex }
@@ -193,12 +196,22 @@ class PlayerConnection(
         autoplaySeed = seedKey
         val seedId = item.mediaId
         scope.launch {
-            val candidates = try {
-                library.instantMix(seedId)
-            } catch (e: Exception) {
-                if (e is kotlinx.coroutines.CancellationException) throw e
-                emptyList()
+            // Without connection it is asked for again while this song lasts (3.12.5: it was not, and the
+            // music ended there though the connection had come back).
+            var candidates: List<Song>? = null
+            for (wait in sequenceOf(0L, 10_000L, 30_000L) + generateSequence { 60_000L }) {
+                kotlinx.coroutines.delay(wait)
+                val now = controller ?: break
+                if (now.currentMediaItem?.mediaId != seedId || (wait > 0L && now.playbackState == Player.STATE_ENDED)) break
+                candidates = try {
+                    library.instantMix(seedId)
+                } catch (e: Exception) {
+                    if (e is kotlinx.coroutines.CancellationException) throw e
+                    null
+                }
+                if (candidates != null) break
             }
+            if (candidates == null) { if (autoplaySeed == seedKey) autoplaySeed = null; return@launch }
             val c = controller ?: return@launch
             // Still the end of the queue, on the same song?
             if (c.currentMediaItem?.mediaId != seedId || c.hasNextMediaItem() || c.repeatMode != Player.REPEAT_MODE_OFF) return@launch

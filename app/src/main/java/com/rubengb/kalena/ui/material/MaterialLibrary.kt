@@ -37,7 +37,6 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
-import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
@@ -231,7 +230,7 @@ fun MaterialLibraryScreen(
     var searching by remember { mutableStateOf(search != null) }
     LaunchedEffect(ownSearch) { if (!ownSearch && searching) { searching = false; vm.setSearch("") } }
     androidx.activity.compose.BackHandler(enabled = searching) { searching = false; vm.setSearch("") }
-    var onlyDown by remember { mutableStateOf(false) }
+    var onlyDown by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
     var newPlaylist by remember { mutableStateOf(false) }
     var favoritesCount by remember { mutableStateOf<Int?>(null) }
     LaunchedEffect(Unit) { favoritesCount = runCatching { container.library.favoriteSongs(shuffle = false).size }.getOrNull() }
@@ -297,9 +296,10 @@ fun MaterialLibraryScreen(
     }
     val playPlaylist: (String, String) -> Unit = { id, title ->
         scope.launch {
-            val songs = if (id == FAVORITES_ID) runCatching { container.library.favoriteSongs(shuffle = false) } else runCatching { container.library.playlistSongs(id) }
-            songs.onSuccess { if (it.isNotEmpty()) container.player.play(it, 0, if (id == FAVORITES_ID) PlaybackContext(ContextType.FAVORITES, title = "Favoritas") else PlaybackContext(ContextType.PLAYLIST, id, title)) }
-                .onFailure { messenger.show(it.message ?: "No se ha podido reproducir") }
+            when (val r = outcome { if (id == FAVORITES_ID) container.library.favoriteSongs(shuffle = false) else container.library.playlistSongs(id) }) {
+                is Outcome.Success -> if (r.value.isNotEmpty()) container.player.play(r.value, 0, if (id == FAVORITES_ID) PlaybackContext(ContextType.FAVORITES, title = "Favoritas") else PlaybackContext(ContextType.PLAYLIST, id, title))
+                is Outcome.Failure -> messenger.show(r.error.message)
+            }
         }
     }
     val toggleDownload: (OfflineCollection.Type, String, String, String?, ArtworkRef?) -> Unit = { type, id, title, subtitle, art ->
@@ -524,7 +524,7 @@ fun MaterialLibraryScreen(
         // Favoritos off: a «Favoritas» pinned before is not shown either.
         val shownPins = if (favoritesShown) pins else pins.filter { it.id != FAVORITES_ID }
         if (pinsOn && shownPins.isNotEmpty()) item(key = "pins") {
-            LazyRow(
+            FadingRow(
                 Modifier.padding(top = 4.dp, bottom = 8.dp),
                 contentPadding = PaddingValues(horizontal = 16.dp),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -599,10 +599,11 @@ fun MaterialLibraryScreen(
                         }
                         MaterialMenu(sortOpen, { sortOpen = false }, sortEntries, fromRight = false, look = MenuLook.CHOICE)
                     }
-                    if (tab != LibraryTab.PLAYLISTS && !state.favoritesLocked && (favoritesShown || state.filter.favoritesOnly)) {
+                    // They do not touch what is downloaded (as Galaxy's, hidden then).
+                    if (!onlyDown && tab != LibraryTab.PLAYLISTS && !state.favoritesLocked && (favoritesShown || state.filter.favoritesOnly)) {
                         FilterChip("Favoritos", state.filter.favoritesOnly) { vm.toggleFavoritesOnly() }
                     }
-                    if (tab == LibraryTab.SONGS || tab == LibraryTab.ALBUMS) {
+                    if (!onlyDown && (tab == LibraryTab.SONGS || tab == LibraryTab.ALBUMS)) {
                         val y = state.filter.year
                         FilterChip(y?.toString() ?: "Año", y != null) { if (y != null) vm.setYear(null) else yearDialog = true }
                     }
@@ -630,7 +631,8 @@ fun MaterialLibraryScreen(
                 // No «Nueva playlist» square (Jorge, 11-nov, on a tablet; Rubén, 19-nov, also on the
                 // phone: «ya está también arriba a la derecha»): the + at the top does it.
                 val cells: List<Any> = shown
-                if (!native) gridRows("plv", shown, otherCols, side, bodyLayer, rowGap = rowGapOf(chosen), raised = raised) { p ->
+                if (onlyDown && shown.isEmpty()) nothingDownloaded(bodyLayer)
+                else if (!native) gridRows("plv", shown, otherCols, side, bodyLayer, rowGap = rowGapOf(chosen), raised = raised) { p ->
                     val draggable = canDrag && p.playlist != null
                     Box(Modifier.materialDraggable(playlistDrag, p.id, draggable)) {
                     LibItemView(
@@ -690,7 +692,8 @@ fun MaterialLibraryScreen(
                     val list = offlineCollections.filter { it.type == OfflineCollection.Type.ALBUM }.let { l ->
                         if (state.albumSort == AlbumSort.TITLE) l.sortedBy { it.title.lowercase() } else l
                     }
-                    if (!native) gridRows("aldv", list, otherCols, side, bodyLayer, rowGap = rowGapOf(chosen)) { c ->
+                    if (list.isEmpty()) nothingDownloaded(bodyLayer)
+                    else if (!native) gridRows("aldv", list, otherCols, side, bodyLayer, rowGap = rowGapOf(chosen)) { c ->
                         LibItemView(albumItem(c.id, c.title, c.subtitle, c.artwork, c.localCover, true, navigator, longPin), chosen!!.mode)
                     } else gridRows("ald", list, cols, side, bodyLayer, rowGap = 16.dp) { c ->
                         AlbumCell(c.id, c.title, c.subtitle, c.artwork, c.localCover, isPinned("album", c.id), true, navigator, longPin, togglePin, playAlbum, toggleDownload)
@@ -733,18 +736,24 @@ fun MaterialLibraryScreen(
                 }
             }
             LibraryTab.SONGS -> {
-                item(key = "shuffle") {
+                val downSongs = if (onlyDown) container.offline.completedSongs() else emptyList()
+                if (!onlyDown || downSongs.isNotEmpty()) item(key = "shuffle") {
                     // «Reproducir» too, as Galaxy (3.3.0): from the first, in the order shown.
                     Row(Modifier.padding(start = side, end = side, top = 8.dp, bottom = 8.dp).then(bodyLayer), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         MaterialButton("Reproducir", "play_arrow", filled = true, iconFill = true, onClick = {
                             if (onlyDown) container.offline.completedSongs().takeIf { it.isNotEmpty() }?.let { container.player.play(it, 0, PlaybackContext(ContextType.LIBRARY, title = "Descargadas")) }
                             else vm.playSongsFrom(0, songs.itemSnapshotList) { messenger.show(it) }
                         })
-                        MaterialButton("Aleatorio", "shuffle", filled = false, onClick = { vm.shuffleAll { messenger.show(it) } })
+                        MaterialButton("Aleatorio", "shuffle", filled = false, onClick = {
+                            // With «Descargadas» on, only those (3.12.5: it mixed the whole library).
+                            if (onlyDown) container.offline.completedSongs().takeIf { it.isNotEmpty() }?.let { container.player.play(it, 0, PlaybackContext(ContextType.LIBRARY, title = "Descargadas"), shuffle = true) }
+                            else vm.shuffleAll { messenger.show(it) }
+                        })
                     }
                 }
                 if (onlyDown) {
-                    val list = container.offline.completedSongs()
+                    val list = downSongs
+                    if (list.isEmpty()) nothingDownloaded(bodyLayer)
                     items(list.size, key = { "sd" + list[it].id }) { i ->
                         SongRow(list[i], downloaded = true, art = songArt(chosen), modifier = Modifier.padding(horizontal = side).then(bodyLayer)) {
                             container.player.play(list, i, PlaybackContext(ContextType.LIBRARY, title = "Descargadas"), keepShuffle = true)
@@ -1327,4 +1336,9 @@ private fun LibrarySearchField(query: String, onQuery: (String) -> Unit, placeho
         }
         if (query.isNotEmpty()) IconButton48("close", "Borrar") { onQuery("") }
     }
+}
+
+/** «Descargadas» with nothing in it: said, never an empty page (3.12.5; as Galaxy's). */
+private fun androidx.compose.foundation.lazy.LazyListScope.nothingDownloaded(modifier: Modifier) = item(key = "nothingDown") {
+    com.rubengb.kalena.ui.components.EmptyState("Nada descargado", "Descarga canciones, álbumes o playlists para escucharlos sin conexión.", modifier)
 }

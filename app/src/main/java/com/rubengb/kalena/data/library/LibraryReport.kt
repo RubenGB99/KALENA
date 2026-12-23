@@ -54,7 +54,7 @@ class LibraryReport(
                 if (job === coroutineContext[Job]) _state.value = null
                 throw e
             } catch (e: Exception) {
-                _state.value = State.Failed("No se pudo terminar: ${e.message ?: e.javaClass.simpleName}")
+                _state.value = State.Failed("No se pudo terminar: ${com.rubengb.kalena.core.AppError.from(e).message}")
             }
         }
     }

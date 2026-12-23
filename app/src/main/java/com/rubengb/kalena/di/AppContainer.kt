@@ -223,7 +223,12 @@ class AppContainer(private val app: Application) {
         appScope.launch(Dispatchers.IO) { runCatching { covers.warmUp() } }
     }
 
-    /** «Portadas animadas de Apple Music» saved in Jellyfin as animated WebP (3.6.0). */
+    /** 3.12.5: Apple Music's genre of each song saved in Jellyfin, with «Guardar géneros en Jellyfin» on. */
+    val genreWriter = com.rubengb.kalena.data.genres.GenreWriter(
+        api, server = { sessionManager.activeSession()?.serverId }, user = { sessionManager.activeSession()?.userId },
+        originals = com.rubengb.kalena.data.genres.GenreOriginals(File(app.filesDir, "genre-originals")), wanted = { settings.current.genresToJellyfin },
+    )
+
     /** 3.12.0: each song's genre as Apple Music gives it (Buscar's genres). */
     val appleGenres = com.rubengb.kalena.data.genres.AppleGenres(
         library, appleLooks, JsonDiskCache(File(app.filesDir, "apple-genres"), json), appScope,
@@ -231,8 +236,10 @@ class AppContainer(private val app: Application) {
         inFront = {
             runCatching { androidx.lifecycle.ProcessLifecycleOwner.get().lifecycle.currentState.isAtLeast(androidx.lifecycle.Lifecycle.State.STARTED) }.getOrDefault(true)
         },
+        writer = genreWriter,
     ).also { g -> library.appleSongGenres = { g.songGenres() } }
 
+    /** «Portadas animadas de Apple Music» saved in Jellyfin as animated WebP (3.6.0). */
     val motionCovers = com.rubengb.kalena.data.artwork.MotionCovers(
         api, library, appleLooks, animatedCovers,
         JsonDiskCache(File(app.filesDir, "apple-motion-uploads"), json),

@@ -15,7 +15,6 @@ import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -32,10 +31,8 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
@@ -206,7 +203,7 @@ fun MaterialSearchScreen(contentPadding: PaddingValues) {
                 if (recents.isNotEmpty()) {
                     item(key = "recents_head") { Heading("Recientes", action = "Borrar todo") { scope.launch { container.recentSearches.clear() } } }
                     item(key = "recents") {
-                        Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Row(Modifier.fillMaxWidth().fadingScroll().padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             recents.forEach { r ->
                                 RecentChip(r, onClick = {
                                     remember(r)
@@ -214,10 +211,7 @@ fun MaterialSearchScreen(contentPadding: PaddingValues) {
                                         "artist" -> navigator.openArtist(r.id)
                                         "album" -> navigator.openAlbum(r.id)
                                         "playlist" -> navigator.openPlaylist(r.id)
-                                        else -> scope.launch {
-                                            runCatching { container.library.search(r.title).songs.firstOrNull { it.id == r.id } }.getOrNull()
-                                                ?.let { container.player.play(listOf(it), 0, PlaybackContext(ContextType.SEARCH, title = it.title)) }
-                                        }
+                                        else -> scope.launch { com.rubengb.kalena.ui.search.playRecentSong(container, r) { messenger.show(it) } }
                                     }
                                 }, onRemove = { scope.launch { container.recentSearches.remove(r) } })
                             }
@@ -295,7 +289,7 @@ fun MaterialSearchScreen(contentPadding: PaddingValues) {
                 Filter.PLAYLISTS -> results.playlists.isNotEmpty()
             }
         }
-        Row(Modifier.padding(horizontal = side).fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Row(Modifier.padding(horizontal = side).fillMaxWidth().fadingScroll().padding(horizontal = 16.dp, vertical = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             shown.forEach { f -> FilterChip(f.label, on = filter == f) { filter = f } }
         }
         if (results.isEmpty) {
@@ -344,7 +338,7 @@ fun MaterialSearchScreen(contentPadding: PaddingValues) {
                 item(key = "albums") {
                     Column {
                         Heading("Álbumes")
-                        LazyRow(contentPadding = PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        FadingRow(contentPadding = PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             items(results.albums, key = { it.id }) { a ->
                                 Tile(a.artwork, a.title, a.artistLine, round = false, collection = a.asCollection()) {
                                     remember(RecentSearches.Item("album", a.id, a.title, a.artwork?.itemId, a.artwork?.tag))
@@ -359,7 +353,7 @@ fun MaterialSearchScreen(contentPadding: PaddingValues) {
                 item(key = "artists") {
                     Column {
                         Heading("Artistas")
-                        LazyRow(contentPadding = PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        FadingRow(contentPadding = PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             items(results.artists, key = { it.id }) { a ->
                                 Tile(a.artwork, a.name, null, round = true, collection = a.asCollection()) {
                                     remember(RecentSearches.Item("artist", a.id, a.name, a.artwork?.itemId, a.artwork?.tag, a.artwork?.type ?: "Primary"))
@@ -374,7 +368,7 @@ fun MaterialSearchScreen(contentPadding: PaddingValues) {
                 item(key = "playlists") {
                     Column {
                         Heading("Playlists")
-                        LazyRow(contentPadding = PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        FadingRow(contentPadding = PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             items(results.playlists, key = { it.id }) { p ->
                                 Tile(p.artwork, p.name, p.songCount?.let { "$it canciones" }, round = false, collection = p.asCollection()) {
                                     remember(RecentSearches.Item("playlist", p.id, p.name, p.artwork?.itemId, p.artwork?.tag))

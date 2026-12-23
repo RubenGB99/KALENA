@@ -976,7 +976,7 @@ internal fun rememberLibraryActions(): LibraryActions {
                     scope.launch {
                         runCatching { container.library.albumSongs(id) }
                             .onSuccess { if (it.isNotEmpty()) container.player.play(it, 0, PlaybackContext(ContextType.ALBUM, id, title)) }
-                            .onFailure { messenger.show(it.message ?: "No se ha podido reproducir") }
+                            .onFailure { messenger.show(com.rubengb.kalena.core.AppError.from(it).message) }
                     }
                 },
                 downloaded = id in downloaded,
@@ -991,7 +991,7 @@ internal fun rememberLibraryActions(): LibraryActions {
                     scope.launch {
                         runCatching { container.library.playlistSongs(id) }
                             .onSuccess { if (it.isNotEmpty()) container.player.play(it, 0, PlaybackContext(ContextType.PLAYLIST, id, name)) }
-                            .onFailure { messenger.show(it.message ?: "No se ha podido reproducir") }
+                            .onFailure { messenger.show(com.rubengb.kalena.core.AppError.from(it).message) }
                     }
                 },
                 downloaded = id in downloaded,

@@ -160,7 +160,11 @@ class SongEditor(
         val body = android.util.Base64.encodeToString(image.bytes, android.util.Base64.NO_WRAP)
             .toRequestBody(image.mime.toMediaType())
         api.uploadPrimaryImage(itemId, body).orThrow()
-        api.updateItem(itemId, JsonObject(api.itemJson(itemId, userId) + ("LockData" to JsonPrimitive(true)))).orThrow()
+        api.updateItem(itemId, JsonObject(api.itemJson(itemId, userId) + mapOf(
+            "LockData" to JsonPrimitive(true),
+            // Left out, Jellyfin keeps them (3.12.5: 10.11 gives them in another order).
+            "ArtistItems" to JsonNull, "AlbumArtists" to JsonNull,
+        ))).orThrow()
         if (song) {
             remember(mapOf(COVER + itemId to "1"))
             CustomSongCovers.ids = CustomSongCovers.ids + itemId
@@ -301,6 +305,7 @@ class SongEditor(
                     "AlbumArtists" to buildJsonArray { if (albumArtist.isNotEmpty()) add(buildJsonObject { put("Name", JsonPrimitive(albumArtist)) }) },
                     "ProductionYear" to (info.year?.let { JsonPrimitive(it) } ?: JsonNull),
                     "LockData" to JsonPrimitive(lock),
+                    "ArtistItems" to JsonNull, // Not edited here: Jellyfin keeps them (3.12.5).
                 ),
             )
         }

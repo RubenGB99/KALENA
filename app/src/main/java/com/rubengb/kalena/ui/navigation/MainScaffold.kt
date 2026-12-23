@@ -632,11 +632,10 @@ fun MainScaffold(
                             .clipToBounds()
                             // 3.12.1 (Rubén, 22-dic: «que no se vea un corte brusco» junto al reproductor; eligió
                             // la A): the page's last 56 dp fade into the dark, as the player opens beside it.
-                            .panelEdgeFade(sideK)
                             .nestedScroll(fold.connection)
                             .hazeSource(hazeState),
                     ) {
-                        CompositionLocalProvider(LocalStatusScale provides { 1f - sideK() }) {
+                        CompositionLocalProvider(LocalStatusScale provides { 1f - sideK() }, com.rubengb.kalena.ui.material.LocalPlayerBeside provides { sideK() }) {
                             AppNavHost(nav, navigator, layout, bottomPadding, startRoute)
                         }
                     }
@@ -1053,27 +1052,6 @@ internal val BAR_HEIGHT = 64.dp
 
 /** Space between the content and the integrated player (Tablet). */
 private val PANEL_GAP = 8.dp
-/** 3.12.1: how wide the page fades out beside Material's player on the tablet. */
-private val PANEL_EDGE_FADE = 56.dp
-
-/**
- * 3.12.1 (Rubén, 22-dic: «que no se vea un corte brusco» junto al reproductor; eligió la A): the
- * page's last [PANEL_EDGE_FADE] × [open] fade into the dark. Whole for its first half (the review:
- * the rows' ⋮ and hearts, 24–40 dp from the edge, were half faded), then down to nothing.
- */
-internal fun Modifier.panelEdgeFade(open: () -> Float): Modifier = this
-    .graphicsLayer { compositingStrategy = if (open() > 0f) androidx.compose.ui.graphics.CompositingStrategy.Offscreen else androidx.compose.ui.graphics.CompositingStrategy.Auto }
-    .drawWithContent {
-        drawContent()
-        val w = PANEL_EDGE_FADE.toPx() * open()
-        if (w > 0f) drawRect(
-            androidx.compose.ui.graphics.Brush.horizontalGradient(
-                0f to Color.Black, 0.5f to Color.Black, 1f to Color.Transparent, startX = size.width - w, endX = size.width,
-            ),
-            blendMode = androidx.compose.ui.graphics.BlendMode.DstIn,
-        )
-    }
-
 /** Tablet: space between the screen edges and the tab bar / mini-player. */
 private val TABLET_BAR_INSET = 20.dp
 /**
@@ -1601,6 +1579,7 @@ private fun AppNavHost(nav: NavHostController, navigator: AppNavigator, layout: 
             val r = it.toRoute<ExploreRoute>()
             com.rubengb.kalena.ui.material.ExploreScreen(r.kind, r.id, r.title, padding)
         }
+        screen<ExploreSongsRoute> { val r = it.toRoute<ExploreSongsRoute>(); com.rubengb.kalena.ui.material.ExploreSongsScreen(r.kind, r.id, r.title, padding) }
         screen<SongRoute> { if (Sonora.visual.material) com.rubengb.kalena.ui.material.MaterialSongScreen(it.toRoute<SongRoute>().id, padding) else SongScreen(it.toRoute<SongRoute>().id, padding) }
         screen<SongsRoute>(lit = true) { if (Sonora.visual.material) MaterialTab { com.rubengb.kalena.ui.material.MaterialLibraryScreen(padding, navigator, only = LibraryTab.SONGS) } else LibrarySection(padding, navigator, "Canciones", listOf(LibraryTab.SONGS)) }
         screen<AlbumsRoute>(lit = true) { if (Sonora.visual.material) MaterialTab { com.rubengb.kalena.ui.material.MaterialLibraryScreen(padding, navigator, only = LibraryTab.ALBUMS) } else LibrarySection(padding, navigator, "Álbumes", listOf(LibraryTab.ALBUMS)) }

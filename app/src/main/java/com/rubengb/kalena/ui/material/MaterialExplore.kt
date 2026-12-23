@@ -28,7 +28,6 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
@@ -40,7 +39,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.produceState
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -54,6 +52,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewModelScope
+import kotlinx.coroutines.launch
 import com.rubengb.kalena.core.Outcome
 import com.rubengb.kalena.core.outcome
 import com.rubengb.kalena.data.repository.ExploreItem
@@ -81,13 +81,20 @@ fun ExploreScreen(kind: String, id: String, title: String, contentPadding: Paddi
     val container = LocalAppContainer.current
     val known = (if (kind == "genre") SearchExploreData.genres else SearchExploreData.decades)?.firstOrNull { it.id == id }
     val item = known ?: ExploreItem(kind, id, title, emptyList())
-    var attempt by remember { mutableIntStateOf(0) }
     // A failed read says so, with «Reintentar» (not «no hay música»; review of 3.11.0).
-    val read by produceState<Outcome<ExplorePage>?>(null, kind, id, attempt) {
-        value = null
-        value = outcome { container.library.explorePage(kind, id) }
+    val vm: ExploreViewModel = androidx.lifecycle.viewmodel.compose.viewModel(key = "explore_page_${kind}_$id") { ExploreViewModel(container.library, kind, id) }
+    val read = vm.read
+    ExplorePageContent(item, (read as? Outcome.Success)?.value, contentPadding, error = (read as? Outcome.Failure)?.error, onRetry = vm::load)
+}
+
+/** What [ExploreScreen] shows, kept while its page is: coming back from an album it was read again and the place was lost (3.12.5). */
+class ExploreViewModel(private val library: com.rubengb.kalena.data.repository.LibraryRepository, private val kind: String, private val id: String) : androidx.lifecycle.ViewModel() {
+    var read by mutableStateOf<Outcome<ExplorePage>?>(null); private set
+    init { load() }
+    fun load() {
+        read = null
+        viewModelScope.launch { read = outcome { library.explorePage(kind, id) } }
     }
-    ExplorePageContent(item, (read as? Outcome.Success)?.value, contentPadding, error = (read as? Outcome.Failure)?.error, onRetry = { attempt++ })
 }
 
 /** The page itself (also what the captures draw, with a page given). */
@@ -172,7 +179,13 @@ private fun ExploreSections(item: ExploreItem, p: ExplorePage, side: androidx.co
     @Composable fun Entrance(order: Int, content: @Composable () -> Unit) = com.rubengb.kalena.ui.material.Entrance(order, animate, content)
     Column {
         if (p.songs.isNotEmpty()) {
-            Box(Modifier.padding(horizontal = side)) { Entrance(0) { ExploreHead("Lo más escuchado") } }
+            Box(Modifier.padding(horizontal = side)) {
+                Entrance(0) {
+                    val app = navigator as? com.rubengb.kalena.ui.navigation.AppNavigator
+                    if (p.count > p.songs.size && app != null) ForYouHead("Lo más escuchado", action = "Ver todas") { app.openExploreSongs(item.kind, item.id, item.title) }
+                    else ExploreHead("Lo más escuchado")
+                }
+            }
             p.songs.forEachIndexed { i, s ->
                 Box(Modifier.padding(horizontal = side)) {
                     Entrance(1 + i / 3) {
@@ -184,7 +197,7 @@ private fun ExploreSections(item: ExploreItem, p: ExplorePage, side: androidx.co
         if (p.albums.isNotEmpty()) {
             Box(Modifier.padding(horizontal = side)) { Entrance(5) { ExploreHead("Álbumes") } }
             Entrance(6) {
-                LazyRow(contentPadding = PaddingValues(horizontal = side + 16.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                FadingRow(contentPadding = PaddingValues(horizontal = side + 16.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     items(p.albums, key = { "al" + it.id }) { a ->
                         MaterialAlbumCard(a.title, a.artistLine.ifBlank { null }, a.artwork,
                             com.rubengb.kalena.ui.components.CollectionRef(com.rubengb.kalena.ui.components.CollectionRef.Kind.ALBUM, a.id, a.title, a.artistLine.ifBlank { null }, a.artwork, a.artists.firstOrNull()?.id)) { navigator.openAlbum(a.id) }
@@ -195,7 +208,7 @@ private fun ExploreSections(item: ExploreItem, p: ExplorePage, side: androidx.co
         if (p.artists.isNotEmpty()) {
             Box(Modifier.padding(horizontal = side)) { Entrance(7) { ExploreHead("Artistas") } }
             Entrance(8) {
-                LazyRow(contentPadding = PaddingValues(horizontal = side + 16.dp), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                FadingRow(contentPadding = PaddingValues(horizontal = side + 16.dp), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
                     items(p.artists, key = { "ar" + it.id }) { a ->
                         Column(
                             Modifier.width(112.dp).clip(RoundedCornerShape(16.dp)).clickable(role = Role.Button) { navigator.openArtist(a.id) }
@@ -223,5 +236,83 @@ private fun PillButton(symbol: String, label: String, bg: androidx.compose.ui.gr
     ) {
         MSym(symbol, tint = fg, fill = true)
         Text(label, style = MaterialTheme.typography.titleSmall, color = fg)
+    }
+}
+
+/** The songs of [ExploreSongsScreen], kept while its page is (coming back from an artist, the list is where it was). */
+class ExploreSongsViewModel(private val library: com.rubengb.kalena.data.repository.LibraryRepository, private val kind: String, private val id: String) : androidx.lifecycle.ViewModel() {
+    val songs = androidx.compose.runtime.mutableStateListOf<com.rubengb.kalena.domain.model.Song>()
+    /** -1: not known yet. */
+    var total by mutableIntStateOf(-1); private set
+    var error by mutableStateOf<com.rubengb.kalena.core.AppError?>(null); private set
+    private var ids: List<String>? = null
+    private var read = 0
+
+    init { load() }
+
+    /** The whole list, a stretch after another, so what is played is the genre and not only what was seen. */
+    fun load() {
+        error = null
+        viewModelScope.launch {
+            val r = outcome {
+                val all = ids ?: library.exploreSongIds(kind, id).also { ids = it; total = it.size }
+                while (read < all.size) {
+                    songs += library.songsByIds(all.subList(read, minOf(read + STRETCH, all.size)))
+                    read += STRETCH
+                }
+            }
+            if (r is Outcome.Failure) error = r.error
+        }
+    }
+
+    private companion object { const val STRETCH = 150 }
+}
+
+/**
+ * Every song of a genre or decade, most heard first («Ver todas», 3.12.5: the page showed ten of
+ * its hundreds with no way to the rest).
+ */
+@Composable
+fun ExploreSongsScreen(kind: String, id: String, title: String, contentPadding: PaddingValues) {
+    val container = LocalAppContainer.current
+    val vm: ExploreSongsViewModel = androidx.lifecycle.viewmodel.compose.viewModel(key = "explore_${kind}_$id") { ExploreSongsViewModel(container.library, kind, id) }
+    ExploreSongsContent(title, vm.songs, vm.total, vm.error, contentPadding, onRetry = vm::load)
+}
+
+@Composable
+fun ExploreSongsContent(
+    title: String, songs: List<com.rubengb.kalena.domain.model.Song>, total: Int, error: com.rubengb.kalena.core.AppError?, contentPadding: PaddingValues,
+    list: androidx.compose.foundation.lazy.LazyListState = rememberLazyListState(), onRetry: () -> Unit = {},
+) {
+    val container = LocalAppContainer.current
+    val navigator = LocalNavigator.current
+    val player by container.player.state.collectAsStateWithLifecycle()
+    val tablet = LocalLayoutClass.current != LayoutClass.COMPACT
+    val scheme = MaterialTheme.colorScheme
+    BoxWithConstraints(Modifier.fillMaxSize()) {
+        val side = if (tablet) ((maxWidth - 752.dp) / 2).coerceAtLeast(0.dp) else 0.dp
+        val top = with(LocalDensity.current) { com.rubengb.kalena.ui.navigation.pageStatusTop(this).toDp() }
+        LazyColumn(Modifier.fillMaxSize(), state = list, contentPadding = PaddingValues(start = side, end = side, bottom = contentPadding.calculateBottomPadding() + 24.dp)) {
+            item(key = "head") {
+                Column(Modifier.padding(start = 16.dp, end = 16.dp, top = top + 60.dp, bottom = 12.dp)) {
+                    Text(title, style = MaterialTheme.typography.headlineLarge.copy(fontWeight = FontWeight(800)), color = scheme.onSurface, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                    if (total > 0) Text(if (total == 1) "1 canción" else "$total canciones, las más escuchadas primero", style = MaterialTheme.typography.bodyMedium, color = scheme.onSurfaceVariant)
+                }
+            }
+            items(songs.size, key = { songs[it].id }) { i ->
+                val s = songs[i]
+                MaterialSongRow(s, s.artistLine, current = player.current?.id == s.id,
+                    onPlay = {
+                        // The queue, at most as long as any other's: the one tapped, some before it and what follows.
+                        val from = (i - 50).coerceIn(0, (songs.size - com.rubengb.kalena.data.repository.LibraryRepository.MAX_QUEUE).coerceAtLeast(0))
+                        val queue = songs.subList(from, minOf(songs.size, from + com.rubengb.kalena.data.repository.LibraryRepository.MAX_QUEUE)).toList()
+                        container.player.play(queue, i - from, PlaybackContext(ContextType.MIX, null, title), keepShuffle = true)
+                    }, modifier = Modifier.padding(horizontal = 12.dp))
+            }
+            if (error != null) item(key = "error") { com.rubengb.kalena.ui.components.ErrorState(error, onRetry = onRetry, modifier = Modifier.padding(top = 24.dp)) }
+            else if (total < 0) item(key = "reading") { com.rubengb.kalena.ui.components.ListSkeleton(Modifier) }
+        }
+        TopScrim { if (list.firstVisibleItemIndex > 0) 1f else (list.firstVisibleItemScrollOffset / 120f).coerceIn(0f, 1f) }
+        PageBar(navigator::back, scheme.onSurface, 0f) {}
     }
 }

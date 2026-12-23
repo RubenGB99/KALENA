@@ -28,7 +28,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -160,6 +159,14 @@ fun MaterialRadioScreen(contentPadding: PaddingValues) {
                         playing = heroPlaying && player.isPlaying,
                         tablet = tablet,
                         onPlay = { if (heroPlaying) container.player.togglePlayPause() else playStation(heroStation) },
+                        // Not on air (3.12.5: it changed the song that was playing): the station beside it.
+                        onStep = { d ->
+                            if (heroPlaying) { if (d > 0) container.player.next() else container.player.previousSong() }
+                            else {
+                                val at = stations.indexOfFirst { it.uuid == heroStation.uuid }
+                                playStation(if (stations.isEmpty()) heroStation else stations[if (at < 0) 0 else (at + d + stations.size) % stations.size])
+                            }
+                        },
                         // `#rhero`: on air, the card opens the player; else it plays the station.
                         // Tablet (Jorge's list of 8-nov): no player here, the card has its controls.
                         onOpen = { if (tablet) { if (!heroPlaying) playStation(heroStation) } else if (heroPlaying) expandPlayer() else playStation(heroStation) },
@@ -186,7 +193,7 @@ fun MaterialRadioScreen(contentPadding: PaddingValues) {
         }
         if (stations.isEmpty()) {
             item(key = "mine_empty") {
-                Text("Añade emisoras de «Descubre más» con el +, o desde el lápiz de arriba.", style = MaterialTheme.typography.bodyMedium, color = scheme.onSurfaceVariant, modifier = Modifier.padding(horizontal = 16.dp))
+                Text("Añade emisoras de «Descubre más» con el +, o en Ajustes → Radio.", style = MaterialTheme.typography.bodyMedium, color = scheme.onSurfaceVariant, modifier = Modifier.padding(horizontal = 16.dp))
             }
         } else {
             // `.rlogos`: 3 a row with 12 between on the phone (8 with 16 on a tablet), clean logos with
@@ -217,7 +224,7 @@ fun MaterialRadioScreen(contentPadding: PaddingValues) {
             item(key = "more") {
                 Column {
                     MaterialShelfHead("Descubre más")
-                    LazyRow(contentPadding = PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    FadingRow(contentPadding = PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                         items(discover, key = { it.uuid }) { s ->
                             // `.rmore`: 84 wide, the logo 76 with 22 corners, «+» 28 in primary at its top right.
                             Box(Modifier.width(84.dp).clickable(role = Role.Button, onClickLabel = "Escuchar") { playStation(s) }.padding(top = 4.dp)) {
@@ -255,7 +262,7 @@ fun MaterialRadioScreen(contentPadding: PaddingValues) {
  * (what the prototype shows until the cover is known).
  */
 @Composable
-private fun Hero(station: RadioStation, cover: com.rubengb.kalena.domain.model.ArtworkRef?, title: String, subtitle: String?, playing: Boolean, tablet: Boolean, onPlay: () -> Unit, onOpen: () -> Unit) {
+private fun Hero(station: RadioStation, cover: com.rubengb.kalena.domain.model.ArtworkRef?, title: String, subtitle: String?, playing: Boolean, tablet: Boolean, onPlay: () -> Unit, onStep: (Int) -> Unit, onOpen: () -> Unit) {
     val art = Radio.song(station).artwork
     // The song's cover, when known, fades in over the logo in 700 ms (prototype `.rhero .cv img`),
     // and is what is blurred behind; the logo stays in the small square.
@@ -345,7 +352,7 @@ private fun Hero(station: RadioStation, cover: com.rubengb.kalena.domain.model.A
                 }
             }
             // Phone: previous, play / pause and next (Jorge, 11-nov: there is no mini-player on Radio).
-            HeroControls(playing, onPlay, full = tablet)
+            HeroControls(playing, onPlay, onStep, full = tablet)
         }
         } }
     }
@@ -357,8 +364,7 @@ private fun Hero(station: RadioStation, cover: com.rubengb.kalena.domain.model.A
  * Radio the tablet shows no player nor mini-player.
  */
 @Composable
-private fun HeroControls(playing: Boolean, onPlay: () -> Unit, full: Boolean = true) {
-    val player = LocalAppContainer.current.player
+private fun HeroControls(playing: Boolean, onPlay: () -> Unit, onStep: (Int) -> Unit, full: Boolean = true) {
     var timer by remember { mutableStateOf(false) }
     var devices by remember { mutableStateOf(false) }
     if (timer) com.rubengb.kalena.ui.player.SleepTimerDialog(onDismiss = { timer = false })
@@ -366,9 +372,9 @@ private fun HeroControls(playing: Boolean, onPlay: () -> Unit, full: Boolean = t
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(if (full) 8.dp else 2.dp)) {
         if (full) HeroRound("bedtime", "Temporizador") { timer = true }
         // Phone: smaller, so the name keeps its room beside them.
-        HeroRound("skip_previous", "Emisora anterior", big = true, small = !full) { player.previousSong() }
+        HeroRound("skip_previous", "Emisora anterior", big = true, small = !full) { onStep(-1) }
         HeroPlay(playing, if (full) 64.dp else 48.dp, onPlay)
-        HeroRound("skip_next", "Emisora siguiente", big = true, small = !full) { player.next() }
+        HeroRound("skip_next", "Emisora siguiente", big = true, small = !full) { onStep(1) }
         if (full) HeroRound("speaker_group", "Dispositivos") { devices = true }
     }
 }

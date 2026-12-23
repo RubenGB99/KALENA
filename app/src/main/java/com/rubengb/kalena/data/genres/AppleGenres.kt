@@ -3,10 +3,11 @@ package com.rubengb.kalena.data.genres
 import com.rubengb.kalena.data.artwork.AppleAlbumTracks
 import com.rubengb.kalena.data.artwork.AppleLooks
 import com.rubengb.kalena.data.cache.JsonDiskCache
-import com.rubengb.kalena.data.repository.LibraryRepository
+import com.rubengb.kalena.domain.model.Album as LibraryAlbum
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -28,10 +29,15 @@ import kotlinx.serialization.Serializable
  * artist's songs have; with nothing of the artist either, the file's. Nothing is written to the
  * files or to Jellyfin: only Kalena sees it. What was done is kept per server; new albums are
  * looked at the next time Buscar opens. Apple's public search answers «too many» after some twenty
- * questions a minute, so one album every few seconds, in the background.
+ * questions a minute, so it is asked by artists, not by albums ([AppleLooks.artistsAlbumTracks]), the most
+ * heard first, in the background.
+ *
+ * 3.12.5 (Rubén, 23-dic: «que al encontrar de Apple Music el género que lo cambie en la canción en
+ * Jellyfin»): with [writer] on, the songs of an album Apple has get their genre in Jellyfin too
+ * ([GenreWriter]).
  */
 class AppleGenres(
-    private val library: LibraryRepository,
+    private val library: Library,
     private val looks: AppleLooks,
     private val store: JsonDiskCache?,
     private val scope: CoroutineScope,
@@ -39,10 +45,24 @@ class AppleGenres(
     private val server: () -> String?,
     /** Whether Kalena is in front: in the background (music playing) it waits, to leave Apple to what is shown. */
     private val inFront: () -> Boolean = { true },
+    /** Saves the genres in Jellyfin (null: never). */
+    private val writer: GenreWriter? = null,
+    private val pauseMs: Long = PAUSE_MS,
 ) {
+    /** What is read of the library (another one in the tests). */
+    interface Library {
+        suspend fun allAlbums(): List<LibraryAlbum>
+        suspend fun mostHeardAlbumIds(): List<String>
+        suspend fun albumSongsGenres(albumId: String): List<GenreSong>
+    }
+
     /** One album: when it was looked at, whether Apple has it, its artist, and each song's genre (Apple's, or the file's). */
     @Serializable
-    data class Album(val at: Long, val found: Boolean, val artist: String, val songs: Map<String, String?>)
+    data class Album(
+        val at: Long, val found: Boolean, val artist: String, val songs: Map<String, String?>,
+        /** Its genres are in Jellyfin already ([GenreWriter]). */
+        val saved: Boolean = false,
+    )
 
     @Serializable
     data class Index(val albums: Map<String, Album> = emptyMap())
@@ -79,10 +99,21 @@ class AppleGenres(
     suspend fun songGenres(): Map<String, String> = key()?.let { resolve(index(it)) }.orEmpty()
 
     /** Goes through the albums not looked at yet (or not found, after two days), in the background. */
-    fun start() {
+    fun start(again: Boolean = false) {
+        // [again]: the setting to save them in Jellyfin was turned on: another round after this one
+        // (the same job, so stopping it stops everything).
+        if (_restoring.value) return
+        if (again) another = true
         if (job?.isActive == true) return
-        job = scope.launch { runCatching { runAll() } }
+        job = scope.launch {
+            do { another = false; runCatching { runAll() }.onFailure { if (it is CancellationException) throw it } } while (another)
+        }
     }
+
+    @Volatile private var another = false
+    /** «Restaurar géneros originales» is going on. */
+    private val _restoring = MutableStateFlow(false)
+    val restoring: StateFlow<Boolean> = _restoring.asStateFlow()
 
     /** Signing out or changing server: stops, and forgets what was held in memory. */
     fun cancel() {
@@ -104,39 +135,67 @@ class AppleGenres(
         gone.forEach { index.remove(it) }
         if (gone.isNotEmpty()) save(k, Index(HashMap(index)))
         val pending = albums.filter { a -> index[a.id].let { it == null || (!it.found && now - it.at > RETRY_MISSING_MS) } }
-        if (pending.isEmpty()) { _progress.value = null; return }
-        var done = albums.size - pending.size
-        _progress.value = Progress(done, albums.size)
         var unsaved = 0
         var fails = 0
+        suspend fun keep(id: String, album: Album) {
+            index[id] = album
+            if (++unsaved >= 10) { save(k, Index(HashMap(index))); unsaved = 0 }
+        }
+        /** False: stop (another server). Waits while Kalena is not in front. */
+        suspend fun goOn(): Boolean { while (!inFront()) delay(30_000); return key() == k }
         try {
-            for (album in pending) {
-                // Only while Kalena is in front, and on the same server.
-                while (!inFront()) delay(30_000)
-                if (key() != k) return
-                // Jellyfin first: a question to Apple is not spent on an album that cannot be read.
-                val songs = try { library.albumSongsGenres(album.id) } catch (e: CancellationException) { throw e } catch (_: Exception) {
-                    if (++fails > 5) return
-                    delay(PAUSE_MS)
-                    continue
-                }
-                val apple = try {
-                    looks.albumTracks(album.title, album.artistLine)
-                } catch (e: CancellationException) {
-                    throw e
-                } catch (_: Exception) {
-                    // Apple did not answer (too many questions, no connection): a minute's rest, and
-                    // after a few in a row, left for the next time. Never taken for «not found».
-                    if (++fails > 5) return
-                    delay(60_000)
-                    continue
-                }
-                fails = 0
-                index[album.id] = Album(now(), apple != null, album.artistLine.lowercase(), match(songs, apple))
-                done++
+            if (pending.isNotEmpty()) {
+                var done = albums.size - pending.size
                 _progress.value = Progress(done, albums.size)
-                if (++unsaved >= 10) { save(k, Index(HashMap(index))); unsaved = 0 }
-                delay(PAUSE_MS)
+                // The artists heard most first: what is looked at in Buscar gets right first.
+                val heard = try { library.mostHeardAlbumIds() } catch (e: CancellationException) { throw e } catch (_: Exception) { emptyList() }
+                val place = heard.withIndex().associate { (i, id) -> id to i }
+                val byArtist = pending.groupBy { it.artistLine }.entries
+                    .sortedBy { (_, theirs) -> theirs.minOf { place[it.id] ?: Int.MAX_VALUE } }
+                for (round in byArtist.chunked(ARTISTS_PER_ROUND)) {
+                    if (!goOn()) return
+                    val together = try {
+                        looks.artistsAlbumTracks(round.associate { (artist, theirs) -> artist to theirs.map { it.title }.distinct() })
+                    } catch (e: CancellationException) { throw e } catch (_: Exception) {
+                        // Apple did not answer (too many questions, no connection): a minute's rest,
+                        // and after a few in a row, left for the next time.
+                        if (++fails > 5) return
+                        delay(REST_MS)
+                        continue
+                    }
+                    for (album in round.flatMap { it.value }) {
+                        if (!goOn()) return
+                        // Jellyfin first: a question to Apple is not spent on an album that cannot be read.
+                        val songs = try { library.albumSongsGenres(album.id) } catch (e: CancellationException) { throw e } catch (_: Exception) {
+                            if (++fails > 5) return
+                            delay(pauseMs)
+                            continue
+                        }
+                        val which = album.artistLine to album.title
+                        val known = which in together
+                        val apple = if (known) together[which] else try {
+                            looks.albumTracks(album.title, album.artistLine)
+                        } catch (e: CancellationException) { throw e } catch (_: Exception) {
+                            // Never taken for «not found».
+                            if (++fails > 5) return
+                            delay(REST_MS)
+                            continue
+                        }
+                        fails = 0
+                        val entry = Album(now(), apple != null, album.artistLine.lowercase(), match(songs, apple))
+                        keep(album.id, entry.copy(saved = write(entry, songs)))
+                        done++
+                        _progress.value = Progress(done, albums.size)
+                        // Only a question to Apple of its own needs a rest; the rest go one after another.
+                        if (!known) delay(pauseMs)
+                    }
+                }
+            }
+            // Those known before the genres were saved in Jellyfin (or that could not be saved then).
+            if (writer?.on() == true) for ((id, album) in index.entries.filter { it.value.found && !it.value.saved }.map { it.key to it.value }) {
+                if (!goOn()) return
+                val songs = try { library.albumSongsGenres(id) } catch (e: CancellationException) { throw e } catch (_: Exception) { continue }
+                if (write(album, songs)) keep(id, album.copy(saved = true))
             }
         } finally {
             if (unsaved > 0 && key() == k) kotlinx.coroutines.withContext(kotlinx.coroutines.NonCancellable) { save(k, Index(HashMap(index))) }
@@ -144,11 +203,34 @@ class AppleGenres(
         }
     }
 
+    /** The genres Apple gives the songs of [album], in Jellyfin. Only of albums Apple has: a guess is never written. */
+    private suspend fun write(album: Album, songs: List<GenreSong>): Boolean {
+        if (writer == null || !album.found || !writer.on()) return false
+        return writer.save(songs.mapNotNull { s -> album.songs[s.id]?.let { s to it } })
+    }
+
+    /** «Restaurar los géneros originales»: Jellyfin's as they were; they can be saved again later. */
+    suspend fun restoreInJellyfin(): GenreWriter.Restored {
+        if (writer == null || !_restoring.compareAndSet(expect = false, update = true)) return GenreWriter.Restored(0, 0)
+        try {
+            another = false
+            job?.cancelAndJoin(); job = null; _progress.value = null
+            val k = key() ?: return GenreWriter.Restored(0, 0)
+            // First, so that nothing is taken for saved if Kalena is closed half-way.
+            save(k, Index(index(k).albums.mapValues { it.value.copy(saved = false) }))
+            return writer.restore().also { _version.value++ }
+        } finally { _restoring.value = false }
+    }
+
     private fun now() = System.currentTimeMillis()
 
     companion object {
         /** Between albums: Apple's public search allows some twenty questions a minute. */
         const val PAUSE_MS = 4_000L
+        /** After Apple did not answer. */
+        const val REST_MS = 60_000L
+        /** Artists asked for together: their albums' songs share questions. */
+        const val ARTISTS_PER_ROUND = 8
         const val RETRY_MISSING_MS = 2L * 24 * 3_600_000
 
         /**
@@ -205,5 +287,5 @@ class AppleGenres(
     }
 }
 
-/** A song of the library for [AppleGenres]: its id, name, disc, number and the file's first genre. */
-data class GenreSong(val id: String, val name: String, val disc: Int?, val number: Int?, val fileGenre: String?)
+/** A song of the library for [AppleGenres]: its id, name, disc, number, the file's first genre and all it has in Jellyfin. */
+data class GenreSong(val id: String, val name: String, val disc: Int?, val number: Int?, val fileGenre: String?, val genres: List<String> = listOfNotNull(fileGenre))

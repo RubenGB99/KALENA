@@ -82,4 +82,49 @@ class SkipNearEndTest {
         // 190 of 200 s is 95 %: a listen.
         assertEquals(true, com.rubengb.kalena.data.recap.ListeningLog.counts(stops[0].first.positionMs, 200_000))
     }
+
+    /** 3.12.5: the queue ends and the same song is played again: a second listen, reported again. */
+    @Test
+    fun aSongPlayedAgainAfterTheQueueEndedIsReportedAgain() {
+        val starts = CopyOnWriteArrayList<String>(); val stops = CopyOnWriteArrayList<String>()
+        val sink = object : ScrobbleSink {
+            override suspend fun onStart(event: PlayEvent) { starts += event.song.id }
+            override suspend fun onStop(event: PlayEvent, completed: Boolean) { stops += event.song.id }
+        }
+        val scope = CoroutineScope(SupervisorJob() + Dispatchers.Unconfined)
+        val a = item("a"); currentItem = a
+        val reporter = PlaybackReporter(player, scope, scope, listOf(sink))
+        reporter.start()
+        reporter.onIsPlayingChanged(true) // Playing at first: only one start.
+        position = 200_000
+        reporter.onPlaybackStateChanged(Player.STATE_ENDED)
+        reporter.onIsPlayingChanged(false)
+        position = 0
+        reporter.onPositionDiscontinuity(at(a, 200_000), at(a, 0), Player.DISCONTINUITY_REASON_SEEK)
+        reporter.onIsPlayingChanged(true)
+        position = 200_000
+        reporter.onPlaybackStateChanged(Player.STATE_ENDED)
+        repeat(50) { if (stops.size < 2) Thread.sleep(20) }
+        reporter.stop()
+        assertEquals(listOf("a", "a"), starts.toList())
+        assertEquals(listOf("a", "a"), stops.toList())
+    }
+
+    /** Going back a little once the queue has ended is not another listen. */
+    @Test
+    fun goingBackALittleAfterTheEndIsNotAnotherListen() {
+        val starts = CopyOnWriteArrayList<String>()
+        val sink = object : ScrobbleSink { override suspend fun onStart(event: PlayEvent) { starts += event.song.id } }
+        val scope = CoroutineScope(SupervisorJob() + Dispatchers.Unconfined)
+        currentItem = item("a")
+        val reporter = PlaybackReporter(player, scope, scope, listOf(sink))
+        reporter.start()
+        position = 200_000
+        reporter.onPlaybackStateChanged(Player.STATE_ENDED)
+        position = 180_000
+        reporter.onIsPlayingChanged(true)
+        Thread.sleep(100)
+        reporter.stop()
+        assertEquals(listOf("a"), starts.toList())
+    }
 }

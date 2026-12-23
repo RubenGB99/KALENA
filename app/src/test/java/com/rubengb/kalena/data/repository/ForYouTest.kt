@@ -64,4 +64,19 @@ class ForYouTest {
         // The Pop ones (their style) come before any jazz.
         assertFalse(d.take(6).any { it.artistLine == "Jazzman" })
     }
+
+    /** 3.12.5: what Inicio shows does not change a moment after it opens. */
+    @Test fun theDecadeAndTheRandomPicksStay() {
+        fun album(i: Int, year: Int) = com.rubengb.kalena.domain.model.Album("a$i", "A$i", emptyList(), year, 10, null, null, false, null)
+        val albums = List(12) { album(it, 1980 + (it / 3) * 10) }
+        val first = ForYou.decade(albums, 7L)
+        repeat(20) { org.junit.Assert.assertEquals(first, ForYou.decade(albums, 7L)) }
+        org.junit.Assert.assertTrue((0L..40L).map { ForYou.decade(albums, it)?.startYear }.toSet().size > 1)
+        fun dto(id: String) = com.rubengb.kalena.data.jellyfin.dto.BaseItemDto(id = id)
+        val shown = HomeCache(undiscovered = listOf(dto("u1")), rediscover = listOf(dto("r1")), seed = 1)
+        val fresh = HomeCache(recent = listOf(dto("new")), undiscovered = listOf(dto("u2")), rediscover = listOf(dto("r2")), seed = 2)
+        val kept = fresh.keepingPicksOf(shown)
+        org.junit.Assert.assertEquals(listOf("new", "u1", "r1"), listOf(kept.recent, kept.undiscovered, kept.rediscover).map { it.single().id })
+        org.junit.Assert.assertEquals(1L, kept.seed)
+    }
 }

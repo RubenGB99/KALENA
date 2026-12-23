@@ -77,7 +77,8 @@ class CrossfadeController(
         if (!s.crossfadeEnabled || s.bitPerfect) return
         if (!main.isPlaying || main.repeatMode == Player.REPEAT_MODE_ONE) return
         val nextIndex = main.nextMediaItemIndex
-        if (nextIndex == C.INDEX_UNSET) return
+        // (One song on «Repetir todo»: the next is itself.)
+        if (nextIndex == C.INDEX_UNSET || nextIndex == main.currentMediaItemIndex) return
         val fadeMs = s.crossfadeSeconds * 1000L
         val duration = main.duration
         if (duration == C.TIME_UNSET || duration < fadeMs * 2 + 5_000) return
@@ -108,14 +109,21 @@ class CrossfadeController(
                 cancel()
                 return@launch
             }
+            // The song ended while the next was getting ready: it is already sounding by itself.
+            if (main.currentMediaItemIndex == targetIndex) {
+                cancel()
+                return@launch
+            }
             val nextGain = normalizationFor(nextItem)
             val start = SystemClock.elapsedRealtime()
-            val duration = fadeDurationMs.coerceAtLeast(500)
+            // What is really left: getting the next one ready takes its time, and the song ended with the
+            // fade halfway, the next beginning twice at once (3.12.5).
+            val duration = (main.duration - main.currentPosition).coerceIn(500L, fadeDurationMs.coerceAtLeast(500))
             while (isActive) {
                 val t = ((SystemClock.elapsedRealtime() - start).toFloat() / duration).coerceIn(0f, 1f)
                 mixer.fade = cos(t * PI / 2).toFloat()
                 sec.volume = (nextGain * sin(t * PI / 2)).toFloat()
-                if (t >= 1f || main.playbackState == Player.STATE_ENDED) break
+                if (t >= 1f || main.playbackState == Player.STATE_ENDED || main.currentMediaItemIndex == targetIndex) break
                 delay(40)
             }
             handOff(sec, nextGain)
