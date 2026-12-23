@@ -1542,7 +1542,8 @@ private fun AppNavHost(nav: NavHostController, navigator: AppNavigator, layout: 
             // Material (prototype): Playlists first, then Artistas, Álbumes and Canciones; it opens on Playlists.
             // Material: the prototype's own Biblioteca (a search handed over still uses the list of songs).
             // (A search handed over too, since 3.3.0: Material's own, on Canciones, searching for it.)
-            if (Sonora.visual.material) MaterialTab { com.rubengb.kalena.ui.material.MaterialLibraryScreen(padding, navigator, search = entry.toRoute<LibraryRoute>().search?.takeIf { it.isNotBlank() }) }
+            if (Sonora.visual.material && com.rubengb.kalena.ui.material.LibraryTrial.variant > 0) MaterialTab { com.rubengb.kalena.ui.material.LibraryProposal(padding) }
+            else if (Sonora.visual.material) MaterialTab { com.rubengb.kalena.ui.material.MaterialLibraryScreen(padding, navigator, search = entry.toRoute<LibraryRoute>().search?.takeIf { it.isNotBlank() }) }
             else LibraryScreen(padding, entry.toRoute<LibraryRoute>().search, onOpen = navigator::open)
         }
         screen<ProfileRoute>(lit = true) {
