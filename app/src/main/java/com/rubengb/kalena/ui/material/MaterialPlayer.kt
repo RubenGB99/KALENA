@@ -740,7 +740,9 @@ private fun CoverCarousel(state: PlayerUiState, side: androidx.compose.ui.unit.D
     var shownArt by remember { mutableStateOf(song.artwork) }
     var leavingArt by remember { mutableStateOf<com.rubengb.kalena.domain.model.ArtworkRef?>(null) }
     var dir by remember { mutableIntStateOf(0) }
-    var lastIndex by remember { mutableIntStateOf(state.currentIndex) }
+    // Its place in the order it plays: with shuffle on, the list's moved it to the wrong side (3.12.5).
+    val place = state.playPlace
+    var lastIndex by remember { mutableIntStateOf(place) }
     val u = remember { Animatable(1f) }       // 0 → 1: the change
     var drag by remember { mutableFloatStateOf(0f) }
     var fromDx by remember { mutableFloatStateOf(0f) }
@@ -751,8 +753,9 @@ private fun CoverCarousel(state: PlayerUiState, side: androidx.compose.ui.unit.D
     // where the next one had been; a flash at every song change). The change then starts from 0.
     var starting by remember { mutableStateOf(false) }
     if (song.id != shownId) {
-        val d = (state.currentIndex - lastIndex).let { if (it >= 0) 1 else -1 }
-        lastIndex = state.currentIndex
+        // Swiped: where the finger went (also round the end of the queue).
+        val d = if (fromDx != 0f) (if (fromDx < 0f) 1 else -1) else if (place >= lastIndex) 1 else -1
+        lastIndex = place
         if (reduce) { shownId = song.id; shownArt = song.artwork; leavingArt = null; drag = 0f }
         else {
             leavingArt = shownArt
@@ -762,7 +765,7 @@ private fun CoverCarousel(state: PlayerUiState, side: androidx.compose.ui.unit.D
             drag = 0f
             starting = true
         }
-    }
+    } else if (lastIndex != place) lastIndex = place // Shuffle switched, the queue moved: the same song, elsewhere.
     LaunchedEffect(shownId) {
         if (!starting) return@LaunchedEffect
         val span = -dir * w - fromDx
@@ -984,7 +987,9 @@ private fun SongTitle(state: PlayerUiState, song: Song, radio: Boolean) {
     val density = LocalDensity.current
     var shown by remember { mutableStateOf(song) }
     var old by remember { mutableStateOf<Song?>(null) }
-    var lastIndex by remember { mutableIntStateOf(state.currentIndex) }
+    // Its place in the order it plays: with shuffle on, the list's moved it to the wrong side (3.12.5).
+    val place = state.playPlace
+    var lastIndex by remember { mutableIntStateOf(place) }
     var dir by remember { mutableIntStateOf(1) }
     // Material 3's shared axis (X): one 300 ms move of 30 dp for both; the old one gone in its
     // first 30 %, the new one appearing in the rest, so they are never read on top of each other
@@ -995,11 +1000,11 @@ private fun SongTitle(state: PlayerUiState, song: Song, radio: Boolean) {
     val move = remember { Animatable(1f) }
     var starting by remember { mutableStateOf(false) }
     val reduce = com.rubengb.kalena.ui.theme.Sonora.visual.reduceMotion
-    if (song.id == shown.id && song.title == shown.title) { if (song != shown) shown = song }
+    if (song.id == shown.id && song.title == shown.title) { if (song != shown) shown = song; if (lastIndex != place) lastIndex = place }
     else {
         val sameSong = song.id == shown.id
-        dir = (state.currentIndex - lastIndex).let { if (it >= 0) 1 else -1 }
-        lastIndex = state.currentIndex
+        dir = if (place >= lastIndex) 1 else -1
+        lastIndex = place
         if (reduce || sameSong) { shown = song; old = null }
         else { old = shown; shown = song; starting = true }
     }

@@ -152,7 +152,8 @@ fun MaterialMiniPlayer(
     val artA = remember { Animatable(1f) }
     val textA = remember { Animatable(1f) }
     var lastId by remember { mutableStateOf(song.id) }
-    var lastIndex by remember { mutableStateOf(state.currentIndex) }
+    val place = state.playPlace // In the order it plays (3.12.5).
+    var lastIndex by remember { mutableStateOf(place) }
     // The drag sideways (px, the finger's).
     var dragX by remember { mutableStateOf(0f) }
     // What moves the pill sideways on its own (its way out after a swipe that changes song, or back
@@ -171,11 +172,11 @@ fun MaterialMiniPlayer(
     var pillBox by remember { mutableStateOf(androidx.compose.ui.geometry.Rect.Zero) }
     var controlsLeft by remember { androidx.compose.runtime.mutableFloatStateOf(Float.NaN) }
     val reduceMotion = com.rubengb.kalena.ui.theme.Sonora.visual.reduceMotion
-    LaunchedEffect(song.id, state.currentIndex) {
-        if (song.id == lastId) { lastIndex = state.currentIndex; return@LaunchedEffect }
-        val d = sign((state.currentIndex - lastIndex).toFloat())
+    LaunchedEffect(song.id, place) {
+        if (song.id == lastId) { lastIndex = place; return@LaunchedEffect }
+        val d = sign((place - lastIndex).toFloat())
         lastId = song.id
-        lastIndex = state.currentIndex
+        lastIndex = place
         leaving?.cancel()
         leaving = null
         dragX = 0f

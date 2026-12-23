@@ -65,6 +65,9 @@ data class PlayerUiState(
     val playingAudioMime: String? = null,
 ) {
     val hasMedia: Boolean get() = current != null
+
+    /** Where the song playing is in [queue] (the order it plays; [currentIndex] is its place in the list). */
+    val playPlace: Int get() = queue.indexOfFirst { it.index == currentIndex }.let { if (it >= 0) it else currentIndex }
     val upcoming: List<QueueEntry>
         get() {
             val pos = queue.indexOfFirst { it.index == currentIndex }
@@ -196,9 +199,10 @@ class PlayerConnection(
             // Without connection it is asked for again while this song lasts (3.12.5: it was not, and the
             // music ended there though the connection had come back).
             var candidates: List<Song>? = null
-            for (wait in longArrayOf(0L, 10_000L, 30_000L, 60_000L)) {
+            for (wait in sequenceOf(0L, 10_000L, 30_000L) + generateSequence { 60_000L }) {
                 kotlinx.coroutines.delay(wait)
-                if (controller?.currentMediaItem?.mediaId != seedId) break
+                val now = controller ?: break
+                if (now.currentMediaItem?.mediaId != seedId || (wait > 0L && now.playbackState == Player.STATE_ENDED)) break
                 candidates = try {
                     library.instantMix(seedId)
                 } catch (e: Exception) {

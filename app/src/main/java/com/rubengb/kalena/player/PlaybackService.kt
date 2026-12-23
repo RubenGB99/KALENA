@@ -302,17 +302,20 @@ class PlaybackService : MediaLibraryService() {
     // ------------------------------------------------------------------------------------------
     // Queue persistence & restore
 
+    /** The queue is being brought back by Media3 (headphones, the notification: [LibraryCallback.onPlaybackResumption]). */
+    private var resuming = false
+
     private fun restoreQueue() {
         scope.launch {
-            if (player.mediaItemCount > 0) return@launch
+            if (player.mediaItemCount > 0 || resuming) return@launch
             val state = container.sessionManager.state.first { it !is SessionState.Loading }
             if (state !is SessionState.Active && state !is SessionState.Expired) return@launch
             val saved = persistence.load() ?: return@launch
-            if (player.mediaItemCount > 0) return@launch // something started meanwhile
+            if (player.mediaItemCount > 0 || resuming) return@launch // something started meanwhile
             val items = container.streamResolver.resolve(persistence.toMediaItems(saved))
             if (items.isEmpty()) return@launch
             // Kalena Connect may have brought the last song of another device meanwhile (3.5.0).
-            if (player.mediaItemCount > 0) return@launch
+            if (player.mediaItemCount > 0 || resuming) return@launch
             player.setMediaItems(items, saved.index.coerceIn(0, items.size - 1), saved.positionMs)
             player.shuffleModeEnabled = saved.shuffle
             player.repeatMode = saved.repeatMode
@@ -1083,17 +1086,27 @@ class PlaybackService : MediaLibraryService() {
             mediaSession: MediaSession,
             controller: MediaSession.ControllerInfo,
         ): ListenableFuture<MediaSession.MediaItemsWithStartPosition> = scope.future {
-            val saved = persistence.load()?.takeIf { it.songs.isNotEmpty() } ?: throw UnsupportedOperationException("Nothing to resume")
-            val items = container.streamResolver.resolve(persistence.toMediaItems(saved))
-            val at = saved.index.coerceIn(0, items.size - 1)
-            // Shuffle and repeat too, once the queue is in (as [restoreQueue], which does nothing if this came first).
-            this@PlaybackService.scope.launch {
-                withTimeoutOrNull(5_000) { while (player.mediaItemCount == 0) delay(20) }
-                if (player.currentMediaItem?.mediaId != items[at].mediaId) return@launch
-                player.repeatMode = saved.repeatMode
-                if (player.shuffleModeEnabled != saved.shuffle) player.shuffleModeEnabled = saved.shuffle
+            resuming = true
+            try {
+                val saved = persistence.load()?.takeIf { it.songs.isNotEmpty() } ?: throw UnsupportedOperationException("Nothing to resume")
+                val items = container.streamResolver.resolve(persistence.toMediaItems(saved))
+                val at = saved.index.coerceIn(0, items.size - 1)
+                // Put there by [restoreQueue] a moment before: Media3 is about to put it again.
+                if (player.mediaItemCount > 0 && !player.isPlaying) player.clearMediaItems()
+                player.shuffleModeEnabled = false
+                // Shuffle and repeat too, once the queue is in: so the song playing goes first in the order.
+                this@PlaybackService.scope.launch {
+                    withTimeoutOrNull(5_000) { while (player.mediaItemCount == 0) delay(20) }
+                    resuming = false
+                    if (player.currentMediaItem?.mediaId != items[at].mediaId) return@launch
+                    player.repeatMode = saved.repeatMode
+                    if (saved.shuffle) player.shuffleModeEnabled = true
+                }
+                MediaSession.MediaItemsWithStartPosition(items, at, saved.positionMs)
+            } catch (e: Exception) {
+                resuming = false
+                throw e
             }
-            MediaSession.MediaItemsWithStartPosition(items, at, saved.positionMs)
         }
 
         override fun onGetLibraryRoot(
