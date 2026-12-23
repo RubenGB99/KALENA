@@ -84,9 +84,11 @@ class JsonDiskCache(
         Unit
     }
 
-    suspend fun clear(): Unit = withContext(Dispatchers.IO) {
+    /** Everything but [keep] (keys whose old copy is still better than nothing). */
+    suspend fun clear(keep: Set<String> = emptySet()): Unit = withContext(Dispatchers.IO) {
         memory.evictAll()
-        dir.listFiles()?.forEach { it.delete() }
+        val stay = keep.mapTo(HashSet()) { fileFor(it).name }
+        dir.listFiles()?.forEach { if (it.name !in stay) it.delete() }
         Unit
     }
 

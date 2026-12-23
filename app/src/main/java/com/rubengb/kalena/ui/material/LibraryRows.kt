@@ -44,6 +44,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -69,7 +70,7 @@ import com.rubengb.kalena.ui.navigation.Navigator
 import com.rubengb.kalena.ui.theme.Expressive
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
-import kotlinx.coroutines.flow.filter
+import kotlinx.coroutines.flow.mapNotNull
 import kotlinx.coroutines.flow.merge
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
@@ -88,14 +89,29 @@ enum class AllSort(val label: String, val icon: String) { RECENT("Recientes", "s
 class LibraryAllViewModel(private val library: LibraryRepository, sync: SyncManager, playlistChanges: kotlinx.coroutines.flow.Flow<String>) : ViewModel() {
     var entries by mutableStateOf<List<LibraryEntry>?>(null); private set
     var error by mutableStateOf<AppError?>(null); private set
+    /** «Todo» as last worked out (ordered, searched…): there from the first frame on coming back. */
+    var shown: List<LibraryEntry>? = null
     private var job: kotlinx.coroutines.Job? = null
+    @Volatile private var ownChange = 0L
 
     init {
         load()
+        // As the other lists ([LibraryReload]): a change in a playlist reads only the playlists; a
+        // burst of them is one reading, a moment after the last.
+        val everything = sync.events.mapNotNull { e ->
+            when (e) {
+                is LibraryEvent.FullRefresh -> true
+                is LibraryEvent.Changed -> com.rubengb.kalena.ui.library.LibraryReload.needed(e, entries.orEmpty().filter { it.kind == "playlist" }.mapTo(HashSet()) { it.id }, ownChange, System.currentTimeMillis())
+                else -> null
+            }
+        }
         viewModelScope.launch {
-            // A burst of changes is one reading, a moment after the last.
-            merge(sync.events.filter { it is LibraryEvent.Changed || it is LibraryEvent.FullRefresh }.map { }, playlistChanges.map { }).collectLatest {
-                delay(1_200); job?.join(); load()
+            var whole = false
+            merge(everything, playlistChanges.map { ownChange = System.currentTimeMillis(); false }).collectLatest {
+                whole = whole || it
+                delay(1_200); job?.join()
+                val all = whole; whole = false
+                if (all) load() else playlists()
             }
         }
     }
@@ -110,6 +126,19 @@ class LibraryAllViewModel(private val library: LibraryRepository, sync: SyncMana
             }
         }
     }
+
+    private fun playlists() {
+        val now = entries ?: return load()
+        job = viewModelScope.launch { (outcome { library.withPlaylists(now) } as? Outcome.Success)?.let { entries = it.value } }
+    }
+}
+
+/** The pages open beside the list, each with its own view models, gone when the page is (3.13.0, review: they piled up). */
+class LibraryPaneStores : ViewModel() {
+    private val stores = HashMap<String, androidx.lifecycle.ViewModelStore>()
+    fun of(key: String) = stores.getOrPut(key) { androidx.lifecycle.ViewModelStore() }
+    fun keepOnly(keys: Collection<String>) { stores.keys.filter { it !in keys }.forEach { stores.remove(it)?.clear() } }
+    override fun onCleared() = keepOnly(emptyList())
 }
 
 /** The sections as chips: the chosen one in the page's own ink; «Descargadas», apart, is a filter of whichever is chosen. */
@@ -127,10 +156,10 @@ internal fun SectionChips(labels: List<String>, index: Int, onSelect: (Int) -> U
     ) {
         items(labels.size, key = { labels[it] }) { i ->
             val on = i == index
-            Chip(labels[i], on, Modifier.selectable(selected = on, role = Role.Tab) { onSelect(i) }.semantics { contentDescription = labels[i] + if (on) ", seleccionada" else "" })
+            Chip(labels[i], on, Modifier.selectable(selected = on, role = Role.Tab) { onSelect(i) }.semantics { contentDescription = labels[i] })
         }
         item(key = "down") {
-            Chip("Descargadas", downloaded, Modifier.toggleable(downloaded, role = Role.Checkbox) { onDownloaded() }.semantics { contentDescription = "Descargadas" + if (downloaded) ", activado" else "" }, icon = if (downloaded) "download_done" else "download")
+            Chip("Descargadas", downloaded, Modifier.toggleable(downloaded, role = Role.Checkbox) { onDownloaded() }.semantics { contentDescription = "Descargadas" }, icon = if (downloaded) "download_done" else "download")
         }
     }
 }
@@ -157,10 +186,12 @@ internal fun LibraryRow(
     pinned: Boolean, downloaded: Boolean, chosen: Boolean, playing: Boolean,
     onOpen: () -> Unit, onLong: (() -> Unit)?, longLabel: String?, entries: List<MenuEntry>,
     modifier: Modifier = Modifier,
+    /** Held by the finger, over the others. */
+    raised: Boolean = false,
 ) {
     val s = MaterialTheme.colorScheme
     var menu by remember { mutableStateOf(false) }
-    val bg by animateColorAsState(if (chosen) s.surfaceContainerHighest else Color.Transparent, Expressive.effects(), label = "rowBg")
+    val bg by animateColorAsState(if (raised) s.surfaceContainerHigh else if (chosen) s.surfaceContainerHighest else Color.Transparent, Expressive.effects(), label = "rowBg")
     Row(
         modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(bg)
             .combinedClickable(role = Role.Button, onClick = onOpen, onLongClick = onLong, onLongClickLabel = longLabel)
@@ -198,17 +229,22 @@ val LocalPaneRoot = staticCompositionLocalOf { false }
  * always. What is opened from it (another album of the artist…) stays here, and back returns.
  */
 @Composable
-internal fun LibraryPane(stack: List<String>, onStack: (List<String>) -> Unit, navigator: Navigator, contentPadding: PaddingValues, modifier: Modifier) {
+internal fun LibraryPane(
+    stack: List<String>, onStack: ((List<String>) -> List<String>) -> Unit, navigator: Navigator, contentPadding: PaddingValues,
+    /** Kept by the page: each one's place in its list, also while this is not on screen (the player open). */
+    places: androidx.compose.runtime.saveable.SaveableStateHolder, backOn: Boolean,
+    /** What is in it goes before its ground does (and comes after): never read over the list. */
+    inside: () -> Float, modifier: Modifier,
+) {
     val still = com.rubengb.kalena.ui.theme.Sonora.visual.reduceMotion
-    BackHandler(enabled = stack.size > 1) { onStack(stack.dropLast(1)) }
-    val inside = remember(stack, navigator) {
-        object : Navigator by navigator {
-            private fun go(key: String) { if (stack.lastOrNull() != key) onStack(stack + key) }
-            override fun openAlbum(id: String) = go("album:$id")
-            override fun openArtist(id: String) = go("artist:$id")
-            override fun openPlaylist(id: String) = go("playlist:$id")
-            override fun back() = onStack(stack.dropLast(1))
-        }
+    BackHandler(enabled = backOn && stack.size > 1) { onStack { it.dropLast(1) } }
+    val stores: LibraryPaneStores = androidx.lifecycle.viewmodel.compose.viewModel(key = "library-pane") { LibraryPaneStores() }
+    val before = remember { mutableStateOf(stack) }
+    LaunchedEffect(stack) {
+        delay(700) // The one leaving has gone.
+        (before.value - stack.toSet()).forEach { places.removeState(it) }
+        before.value = stack
+        stores.keepOnly(stack)
     }
     // The album's page in one column here: with its cover and songs side by side there were three.
     val trial = com.rubengb.kalena.ui.navigation.LocalCiderTrial.current.copy(album = com.rubengb.kalena.ui.navigation.CiderAlbumTablet.COLUMN)
@@ -217,13 +253,12 @@ internal fun LibraryPane(stack: List<String>, onStack: (List<String>) -> Unit, n
     Box(modifier.clip(RoundedCornerShape(topStart = 28.dp, bottomStart = 28.dp)).background(MaterialTheme.colorScheme.surface)) {
         CompositionLocalProvider(
             LocalLibraryPane provides true,
-            LocalNavigator provides inside,
             // Its covers do not fly: nothing goes from one page to another here.
             com.rubengb.kalena.ui.navigation.LocalArtSpots provides null,
             com.rubengb.kalena.ui.navigation.LocalCiderTrial provides trial,
         ) {
             AnimatedContent(
-                stack.size to stack.lastOrNull(),
+                stack.size to stack.lastOrNull(), Modifier.graphicsLayer { alpha = inside() },
                 transitionSpec = {
                     if (still) fadeIn(snap()) togetherWith fadeOut(snap())
                     else {
@@ -239,11 +274,27 @@ internal fun LibraryPane(stack: List<String>, onStack: (List<String>) -> Unit, n
             ) { (depth, key) ->
                 Box(Modifier.fillMaxSize()) {
                     if (key == null) Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { MaterialPaneEmpty("library_music", "Elige algo de tu biblioteca", "Se abre aquí, junto a la lista.") }
-                    else CompositionLocalProvider(LocalPaneRoot provides (depth <= 1)) {
-                        when (libraryPaneKind(key)) {
-                            "album" -> MaterialAlbumScreen(libraryPaneId(key), contentPadding)
-                            "artist" -> MaterialArtistScreen(libraryPaneId(key), contentPadding)
-                            else -> if (libraryPaneId(key) == LIBRARY_FAVORITES) MaterialFavoritesScreen(contentPadding) else MaterialPlaylistScreen(libraryPaneId(key), contentPadding)
+                    else {
+                        val owner = remember(key) { object : androidx.lifecycle.ViewModelStoreOwner { override val viewModelStore = stores.of(key) } }
+                        val inside = remember(key, navigator) {
+                            object : Navigator by navigator {
+                                // One already open under this one comes up again instead of twice.
+                                private fun go(k: String) = onStack { s -> if (k in s) s.take(s.indexOf(k) + 1) else s + k }
+                                override fun openAlbum(id: String) = go("album:$id")
+                                override fun openArtist(id: String) = go("artist:$id")
+                                override fun openPlaylist(id: String) = go("playlist:$id")
+                                // This page and no other (deleted a moment later, another may be open by then).
+                                override fun back() = onStack { s -> s - key }
+                            }
+                        }
+                        CompositionLocalProvider(LocalPaneRoot provides (depth <= 1), LocalNavigator provides inside, androidx.lifecycle.viewmodel.compose.LocalViewModelStoreOwner provides owner) {
+                            places.SaveableStateProvider(key) {
+                                when (libraryPaneKind(key)) {
+                                    "album" -> MaterialAlbumScreen(libraryPaneId(key), contentPadding)
+                                    "artist" -> MaterialArtistScreen(libraryPaneId(key), contentPadding)
+                                    else -> if (libraryPaneId(key) == LIBRARY_FAVORITES) MaterialFavoritesScreen(contentPadding) else MaterialPlaylistScreen(libraryPaneId(key), contentPadding)
+                                }
+                            }
                         }
                     }
                 }

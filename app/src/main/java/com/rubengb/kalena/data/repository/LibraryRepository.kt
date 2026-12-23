@@ -1051,6 +1051,13 @@ class LibraryRepository(
     suspend fun allSongsBare(): List<Song> =
         api.items(query().types(ItemQuery.AUDIO).recursive().limit(50000).set("enableImages", "false").userData(false).build()).items.map { it.toSong() }
 
+    private fun ms(iso: String?): Long = iso?.let { runCatching { java.time.OffsetDateTime.parse(it).toInstant().toEpochMilli() }.getOrNull() } ?: 0L
+    private fun playlistEntry(p: Playlist) = LibraryEntry("playlist", p.id, p.name, p.songCount?.let { n -> if (n == 1) "1 canción" else "$n canciones" }.orEmpty(), p.artwork, p.localCoverPath, added = ms(p.dateCreated))
+
+    /** [entries] with the playlists read again (one was changed: nothing else has to be asked for). */
+    suspend fun withPlaylists(entries: List<LibraryEntry>): List<LibraryEntry> =
+        (entries.filter { it.kind != "playlist" } + playlists().map(::playlistEntry)).also { cache.put(ENTRIES_KEY, ListSerializer(LibraryEntry.serializer()), it) }
+
     /** «Todo» of Biblioteca as it was last read (from the phone, never the server), or null. */
     suspend fun keptLibraryEntries(): List<LibraryEntry>? = cache.get(ENTRIES_KEY, ListSerializer(LibraryEntry.serializer()))
 
@@ -1059,7 +1066,6 @@ class LibraryRepository(
      * something of it was last heard (Jellyfin keeps that only for songs: from the songs heard last).
      */
     suspend fun libraryEntries(): List<LibraryEntry> = coroutineScope {
-        fun ms(iso: String?): Long = iso?.let { runCatching { java.time.OffsetDateTime.parse(it).toInstant().toEpochMilli() }.getOrNull() } ?: 0L
         val albums = async { allAlbums() }
         val artists = async { api.albumArtists(query().sort(ItemQuery.SORT_NAME).limit(5000).images().build()).items.map { it.toArtist() } }
         val lists = async { playlists() }
@@ -1079,8 +1085,8 @@ class LibraryRepository(
             all.forEach { a -> a.artists.mapNotNull { it.id }.distinct().forEach { theirs.merge(it, 1, Int::plus) } }
             all.map { LibraryEntry("album", it.id, it.title, it.artistLine, it.artwork, added = ms(it.dateAdded), heard = heard[it.id] ?: 0L) } +
                 who.map { a -> LibraryEntry("artist", a.id, a.name, theirs[a.id]?.let { n -> if (n == 1) "1 álbum" else "$n álbumes" }.orEmpty(), a.artwork, heard = heard[a.id] ?: 0L) } +
-                pl.map { p -> LibraryEntry("playlist", p.id, p.name, p.songCount?.let { n -> if (n == 1) "1 canción" else "$n canciones" }.orEmpty(), p.artwork, p.localCoverPath, added = ms(p.dateCreated)) }
-        }.also { cache.put(ENTRIES_KEY, ListSerializer(LibraryEntry.serializer()), it) }
+                pl.map(::playlistEntry)
+        }.distinctBy { it.kind + it.id }.also { cache.put(ENTRIES_KEY, ListSerializer(LibraryEntry.serializer()), it) }
     }
 
     /** Every album artist with the names of their albums («Fotos y logos de Apple Music»). */
@@ -1152,7 +1158,7 @@ class LibraryRepository(
     }
 
     suspend fun invalidate() {
-        cache.clear()
+        cache.clear(keep = setOf(ENTRIES_KEY))
         fileInfoCache.evictAll()
     }
 
@@ -1183,7 +1189,8 @@ class LibraryRepository(
         private const val RECENT_HEAD = 200
         private const val HOME_KEY = "home"
         private const val PLAYLISTS_KEY = "playlists"
-        private const val ENTRIES_KEY = "library-entries"
+        /** «Todo» of Biblioteca: its last copy stays until it is read again (or the session is closed). */
+        const val ENTRIES_KEY = "library-entries"
         private const val MORE_MARKER = "__more__"
 
         fun summarizeQuality(files: List<FileAudioInfo?>): AlbumQuality? {

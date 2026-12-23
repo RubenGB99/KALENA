@@ -334,6 +334,15 @@ aspectos»; y «quita los atajos de Buscar». Solo Material (en Galaxy, «Todo»
 - **Tablet** (`LibraryPane`): desde 1080 dp de ancho, lista de 420 y al lado la página real (álbum, playlist, artista) con su
   propio `Navigator`: lo que se abre desde ella se queda ahí y atrás vuelve. `CollectionPane`: cabecera tumbada. Con el
   reproductor abierto o en vertical no cabe: lista sola en dos columnas y todo se abre como siempre.
+- **Con el reproductor abriéndose o cerrándose** todo se coloca de una vez para el ancho final (`LocalWidthToCome`); el
+  contenido del panel se va antes que su fondo y vuelve después: nunca se lee sobre la lista. Al pasar de una a dos columnas
+  lo de arriba sigue arriba. El sitio de cada página del panel se guarda (`SaveableStateHolder`) y sus ViewModels se sueltan
+  al cerrarla (`LibraryPaneStores`).
+- **Sin conexión**: `library-entries` no se borra al vaciar la caché tras una edición (`JsonDiskCache.clear(keep)`; al cerrar
+  sesión, sí). Con «Descargadas», «Todo» sale de lo descargado. Un cambio en una playlist relee solo las playlists.
+- «Recientes» se mueve al escuchar un álbum o artista aquí (`LibraryOrderStore.markHeard`, solo en este dispositivo). Lo
+  fijado se ve aunque su sección esté apagada en Ajustes. Eliminar una playlist la quita de los fijados (también en Galaxy).
+- La lupa se ve siempre a propósito (antes, solo al bajar): con la cabecera quieta tiene su sitio fijo.
 - `listAnim` salía de 1 a −1 pasando por la rama de entrada: la lista empezaba hacia el lado contrario (`leaving`).
 - Pruebas: `LibraryEverythingTest`, `LibraryListShots` (móvil, tablet, vertical, claro, letra grande, fotogramas).
 

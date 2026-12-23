@@ -384,6 +384,7 @@ class AppContainer(private val app: Application) {
         // A playlist started from Kalena: «Última escuchada» in the playlists' order.
         p.onPlayContext = { context ->
             if (context.type == com.rubengb.kalena.domain.model.ContextType.PLAYLIST) context.id?.let { playlistOrder.markPlayed(it) }
+            else if (context.type == com.rubengb.kalena.domain.model.ContextType.ALBUM || context.type == com.rubengb.kalena.domain.model.ContextType.ARTIST) context.id?.let { com.rubengb.kalena.ui.library.LibraryOrderStore.markHeard(it) }
         }
     }
 

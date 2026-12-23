@@ -35,7 +35,7 @@ import androidx.compose.foundation.layout.wrapContentSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.requiredWidth
+import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
@@ -209,12 +209,6 @@ fun MaterialLibraryScreen(
     // back from an album opened from Álbumes, the tab started again as Playlists and, that one being
     // off, the first one shown). The page's ViewModel remembers it; saved too, as the order.
     var tab by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(vm.state.value.tab) }
-    // «Todo» (3.13.0): playlists, artists and albums in one list; where Biblioteca opens.
-    val hasAll = only == null && !favorites && search == null
-    var all by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(hasAll) }
-    var allSort by remember { mutableStateOf(com.rubengb.kalena.ui.library.LibraryOrderStore.read("all", AllSort.RECENT)) }
-    var allGrid by remember { mutableStateOf(com.rubengb.kalena.ui.library.LibraryOrderStore.get("all_view") == "grid") }
-    val allVm: LibraryAllViewModel? = if (!hasAll) null else viewModel(key = "material-library-all") { LibraryAllViewModel(container.library, container.sync, container.playlists.changes) }
     // The playlists' order: Galaxy's, kept in Jellyfin for every device (3.3.0).
     val playlistOrder by container.playlistOrder.order.collectAsStateWithLifecycle()
     LaunchedEffect(Unit) { runCatching { container.playlistOrder.sync() } }
@@ -225,6 +219,13 @@ fun MaterialLibraryScreen(
     val tabsShown = if (only != null) ALL_TABS.filter { it.first == only }
         else if (favorites) listOf(LibraryTab.SONGS to "Canciones", LibraryTab.ALBUMS to "Álbumes", LibraryTab.ARTISTS to "Artistas")
         else ALL_TABS.filter { it.first.section in settings.librarySections }.ifEmpty { ALL_TABS }
+    // «Todo» (3.13.0): playlists, artists and albums in one list; where Biblioteca opens.
+    val hasAll = only == null && !favorites && search == null && tabsShown.any { it.first != LibraryTab.SONGS }
+    var all by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(hasAll) }
+    var allSort by remember { mutableStateOf(com.rubengb.kalena.ui.library.LibraryOrderStore.read("all", AllSort.RECENT)) }
+    var allGrid by remember { mutableStateOf(com.rubengb.kalena.ui.library.LibraryOrderStore.get("all_view") == "grid") }
+    val allVm: LibraryAllViewModel? = if (!hasAll) null else viewModel(key = "material-library-all") { LibraryAllViewModel(container.library, container.sync, container.playlists.changes) }
+    LaunchedEffect(hasAll) { if (!hasAll) all = false }
     val pinsOn = only == null && !favorites && com.rubengb.kalena.data.settings.LibrarySection.PINNED in settings.librarySections
     var viewSheet by remember { mutableStateOf(false) }
     var searching by remember { mutableStateOf(search != null) }
@@ -347,7 +348,8 @@ fun MaterialLibraryScreen(
     // A section switched off while it was open: the first one shown instead.
     LaunchedEffect(tabsShown) { if (!all && tabsShown.none { it.first == tab }) selectTab(tabsShown.first().first) }
     LaunchedEffect(tab, all) {
-        if (tab == shownTab && all == shownAll) return@LaunchedEffect
+        // Back to the same before it had left (two quick touches): as it was, never half gone.
+        if (tab == shownTab && all == shownAll) { leaving = false; if (listAnim.value < 1f) listAnim.snapTo(1f); return@LaunchedEffect }
         if (all && shownAll) { shownTab = tab; return@LaunchedEffect }
         if (reduceMotion) { shownTab = tab; shownAll = all; return@LaunchedEffect }
         // (Its own way out: from 1 down to −1 the list began by moving to the wrong side, 3.13.0.)
@@ -411,10 +413,15 @@ fun MaterialLibraryScreen(
 
     androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxSize()) {
     val total = maxWidth
+    // Laid out at once for the width it will end with (the player's panel may be opening or closing).
+    val settled = total + com.rubengb.kalena.ui.home.LocalWidthToCome.current
     // Two panes when there is room for both: held sideways, the player not open beside (then the list alone).
-    val canPane = hasAll && tablet && total >= PANE_FROM
-    val paneK by androidx.compose.animation.core.animateFloatAsState(if (canPane) 1f else 0f, if (reduceMotion) androidx.compose.animation.core.snap() else com.rubengb.kalena.ui.theme.Expressive.spatial(), label = "libraryPaneK")
-    val listW = androidx.compose.ui.unit.lerp(total, PANE_LIST, paneK.coerceIn(0f, 1f))
+    val canPane = hasAll && tablet && settled >= PANE_FROM
+    val paneK by androidx.compose.animation.core.animateFloatAsState(if (canPane) 1f else 0f, if (reduceMotion) androidx.compose.animation.core.snap() else tween(if (canPane) 360 else 220), label = "libraryPaneK")
+    val listW = if (canPane) PANE_LIST else settled
+    var paneW by remember { mutableStateOf(PANE_FROM - PANE_LIST) }
+    if (canPane && paneW != settled - PANE_LIST) paneW = settled - PANE_LIST
+    val panePlaces = androidx.compose.runtime.saveable.rememberSaveableStateHolder()
     // The first of the list opens by itself, so the right side is never empty.
     val nav: com.rubengb.kalena.ui.navigation.Navigator = remember(canPane, navigator) {
         if (!canPane) navigator else object : com.rubengb.kalena.ui.navigation.Navigator by navigator {
@@ -436,8 +443,18 @@ fun MaterialLibraryScreen(
     }
     // Rows: two side by side where one would leave half the screen empty (tablet with the list alone).
     val rowCols = if (canPane || listW < 680.dp) 1 else 2
-    val cols = chosen?.columns?.takeIf { native && it > 0 && !canPane } ?: if (canPane || !tablet) 2 else 5
-    val faceCols = chosen?.columns?.takeIf { native && it > 0 && !canPane } ?: if (canPane || !tablet) 3 else 7
+    // From one across to two (or back), what was at the top stays there.
+    val rowsBefore = remember { intArrayOf(rowCols) }
+    if (rowsBefore[0] != rowCols) {
+        val was = rowsBefore[0]
+        rowsBefore[0] = rowCols
+        listOf(allList, playlistList, artistList, albumList).forEach { l ->
+            val first = l.firstVisibleItemIndex
+            if (first > 1) l.requestScrollToItem(1 + (first - 1) * was / rowCols)
+        }
+    }
+    val cols = chosen?.columns?.takeIf { native && it > 0 }?.let { if (canPane) it.coerceAtMost(3) else it } ?: if (canPane || !tablet) 2 else 5
+    val faceCols = chosen?.columns?.takeIf { native && it > 0 }?.let { if (canPane) it.coerceAtMost(4) else it } ?: if (canPane || !tablet) 3 else 7
     val otherCols = if (chosen != null && !native) colsOf(chosen) else 1
 
     // One thing of the library, the same everywhere: a row, or a card in «Todo» seen as a grid.
@@ -455,7 +472,7 @@ fun MaterialLibraryScreen(
     val entryMenu: (com.rubengb.kalena.data.repository.LibraryEntry) -> List<MenuEntry> = { e ->
         val pin = pinOf(e.kind, e.id, e.title, e.artwork, e.localCover)
         listOfNotNull(
-            if (hasAll) MenuEntry(if (isPinned(e.kind, e.id)) "keep_off" else "push_pin", if (isPinned(e.kind, e.id)) "Desfijar" else "Fijar arriba") { togglePin(pin) } else null,
+            MenuEntry(if (isPinned(e.kind, e.id)) "keep_off" else "push_pin", if (isPinned(e.kind, e.id)) "Desfijar" else "Fijar arriba") { togglePin(pin) },
             MenuEntry("play_arrow", "Reproducir") { when (e.kind) { "album" -> playAlbum(e.id, e.title); "artist" -> playArtist(e.id, e.title); else -> playPlaylist(e.id, e.title) } },
             if (e.kind == "artist" || e.id == FAVORITES_ID) null else MenuEntry(if (e.id in downloadedCollections) "delete" else "download", if (e.id in downloadedCollections) "Quitar descarga" else "Descargar") {
                 toggleDownload(if (e.kind == "album") OfflineCollection.Type.ALBUM else OfflineCollection.Type.PLAYLIST, e.id, e.title, if (e.kind == "album") e.by else null, e.artwork)
@@ -475,28 +492,37 @@ fun MaterialLibraryScreen(
         )
     }
     val entryRow: @Composable (com.rubengb.kalena.data.repository.LibraryEntry, Boolean, Modifier) -> Unit = { e, mixed, m ->
-        val pinned = hasAll && isPinned(e.kind, e.id)
-        val hand = shownTab == LibraryTab.PLAYLISTS && !shownAll && playlistOrder.sort == com.rubengb.kalena.data.repository.PlaylistSort.CUSTOM
+        val pinned = isPinned(e.kind, e.id)
+        val hand = shownTab == LibraryTab.PLAYLISTS && !shownAll && !onlyDown && query.isEmpty() && playlistOrder.sort == com.rubengb.kalena.data.repository.PlaylistSort.CUSTOM
         LibraryRow(
             e.title, said(e, mixed), { cm -> entryCover(e, cm, 10.dp) }, pinned = pinned, downloaded = e.id in downloadedCollections,
             chosen = openKey != null && openKey == e.kind + ":" + e.id, playing = playingId == e.id,
             onOpen = { openEntry(e) },
             // By hand, the long press moves it instead.
-            onLong = if (hand || !hasAll) null else ({ longPin(pinOf(e.kind, e.id, e.title, e.artwork, e.localCover)) }), longLabel = if (pinned) "Desfijar" else "Fijar arriba",
-            entries = entryMenu(e), modifier = m,
+            onLong = if (hand) null else ({ longPin(pinOf(e.kind, e.id, e.title, e.artwork, e.localCover)) }), longLabel = if (pinned) "Desfijar" else "Fijar arriba",
+            entries = entryMenu(e), modifier = m, raised = playlistDrag.dragging == e.id && !shownAll,
         )
     }
     val entryCard: @Composable (com.rubengb.kalena.data.repository.LibraryEntry) -> Unit = { e ->
         Column(
             Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp))
-                .combinedClickable(role = Role.Button, onClick = { openEntry(e) }, onLongClick = { longPin(pinOf(e.kind, e.id, e.title, e.artwork, e.localCover)) }, onLongClickLabel = "Fijar arriba"),
+                .combinedClickable(role = Role.Button, onClick = { openEntry(e) }, onLongClick = { longPin(pinOf(e.kind, e.id, e.title, e.artwork, e.localCover)) }, onLongClickLabel = if (isPinned(e.kind, e.id)) "Desfijar" else "Fijar arriba"),
         ) {
             entryCover(e, Modifier.fillMaxWidth().aspectRatio(1f), 14.dp)
-            Text(e.title, style = MaterialTheme.typography.titleSmall, color = if (playingId == e.id) scheme.primary else scheme.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 8.dp, start = 4.dp, end = 2.dp))
-            Row(Modifier.padding(start = 4.dp, end = 2.dp, bottom = 6.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                if (isPinned(e.kind, e.id)) MSym("push_pin", size = 14.dp, fill = true, tint = scheme.primary)
-                if (e.id in downloadedCollections) MSym("download_done", size = 14.dp, tint = scheme.primary)
-                Text(said(e, true), style = MaterialTheme.typography.bodySmall, color = scheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f).padding(start = 4.dp, top = 8.dp, bottom = 6.dp)) {
+                    Text(e.title, style = MaterialTheme.typography.titleSmall, color = if (playingId == e.id) scheme.primary else scheme.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                        if (isPinned(e.kind, e.id)) MSym("push_pin", size = 14.dp, fill = true, tint = scheme.primary)
+                        if (e.id in downloadedCollections) MSym("download_done", size = 14.dp, tint = scheme.primary)
+                        Text(said(e, true), style = MaterialTheme.typography.bodySmall, color = scheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    }
+                }
+                var menu by remember { mutableStateOf(false) }
+                Box {
+                    IconButton48("more_vert", "Opciones de ${e.title}") { menu = true }
+                    MaterialMenu(menu, { menu = false }, look = MenuLook.GROUPED, entries = entryMenu(e))
+                }
             }
         }
     }
@@ -537,20 +563,40 @@ fun MaterialLibraryScreen(
     // «Todo»: what is pinned first (in its own order), then «Favoritas», then the rest in the order chosen.
     val kindsShown = remember(tabsShown) { tabsShown.map { when (it.first) { LibraryTab.PLAYLISTS -> "playlist"; LibraryTab.ARTISTS -> "artist"; LibraryTab.ALBUMS -> "album"; LibraryTab.SONGS -> "song" } }.toSet() }
     val shownPins = if (!pinsOn) emptyList() else if (favoritesShown) pins else pins.filter { it.id != FAVORITES_ID }
-    val everything = remember(allVm?.entries, kindsShown, shownPins, allSort, query, onlyDown, downloadedCollections, downloadedArtists, playlistOrder.lastPlayed, here, favoritesShown, favoritesCount) {
-        libraryEverything(
-            allVm?.entries, kindsShown, shownPins, allSort, query, if (onlyDown) downloadedCollections + downloadedArtists.map { it.id } else null, playlistOrder.lastPlayed,
-            hidden = { id -> query.isEmpty() && here(listOf(Playlist(id, "", null, null, null))).isEmpty() },
-            favorites = if (favoritesShown) com.rubengb.kalena.data.repository.LibraryEntry("playlist", FAVORITES_ID, "Favoritas", favoritesCount?.let { if (it == 1) "1 canción" else "$it canciones" }.orEmpty(), null) else null,
-        )
+    val heardHere by com.rubengb.kalena.ui.library.LibraryOrderStore.heardFlow.collectAsStateWithLifecycle()
+    // What is on the phone, from its own list: it is there without Jellyfin too.
+    val onPhone = remember(offlineCollections, downloadedArtists, onlyDown) {
+        if (!onlyDown) null else offlineCollections.map { com.rubengb.kalena.data.repository.LibraryEntry(if (it.type == OfflineCollection.Type.ALBUM) "album" else "playlist", it.id, it.title, it.subtitle.orEmpty(), it.artwork, it.localCover) } +
+            downloadedArtists.map { com.rubengb.kalena.data.repository.LibraryEntry("artist", it.id, it.name, "", it.artwork) }
     }
-    LaunchedEffect(canPane, everything?.firstOrNull()?.id) { if (canPane && paneStack.isEmpty()) everything?.firstOrNull()?.let { paneStack = listOf("${it.kind}:${it.id}") } }
+    // Worked out away from the screen's own thread (thousands of albums to order), only while «Todo» needs it.
+    val needAll = hasAll && (all || shownAll || (canPane && paneStack.isEmpty()))
+    val everything by androidx.compose.runtime.produceState(allVm?.shown, needAll, allVm?.entries, onPhone, kindsShown, shownPins, allSort, query, playlistOrder.lastPlayed, heardHere, here, favoritesShown, favoritesCount) {
+        if (!needAll) return@produceState
+        val read = allVm?.entries
+        val source = onPhone?.map { e -> read?.firstOrNull { it.kind == e.kind && it.id == e.id }?.let { e.copy(added = it.added, heard = it.heard, by = e.by.ifBlank { it.by }) } ?: e } ?: read
+        val heardAt = com.rubengb.kalena.ui.library.LibraryOrderStore.heard + playlistOrder.lastPlayed
+        value = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) {
+            libraryEverything(
+                source, kindsShown, shownPins, allSort, query, onPhone?.mapTo(HashSet()) { it.id }, heardAt,
+                hidden = { id -> query.isEmpty() && here(listOf(Playlist(id, "", null, null, null))).isEmpty() },
+                favorites = if (favoritesShown) com.rubengb.kalena.data.repository.LibraryEntry("playlist", FAVORITES_ID, "Favoritas", favoritesCount?.let { if (it == 1) "1 canción" else "$it canciones" }.orEmpty(), null) else null,
+            )
+        }.also { allVm?.shown = it }
+    }
+    // Jellyfin is back: what could not be read is read by itself, as the other lists.
+    if (allVm != null) {
+        val connection by container.endpoints.state.collectAsStateWithLifecycle()
+        val generation = (connection as? com.rubengb.kalena.data.network.ConnectionState.Connected)?.generation
+        LaunchedEffect(generation) { if (generation != null && allVm.error != null) allVm.load() }
+    }
+    LaunchedEffect(canPane, paneStack.isEmpty(), everything?.firstOrNull()?.id) { if (canPane && paneStack.isEmpty()) everything?.firstOrNull()?.let { paneStack = listOf("${it.kind}:${it.id}") } }
 
-    androidx.compose.foundation.layout.Row(Modifier.fillMaxSize()) {
+    Box(Modifier.fillMaxSize()) {
     // The list starts below the status bar (Rubén's video of 12-nov, 13:00). The title and the
     // sections stay (3.13.0): the list goes under them, fading out as it goes up (Jorge's
     // «degradado» of 18-nov), so changing section never moves anything but the list.
-    Column(Modifier.width(listW).fillMaxHeight().statusBarsPadding()) {
+    Column(Modifier.wrapContentWidth(Alignment.Start, unbounded = true).width(listW).fillMaxHeight().statusBarsPadding()) {
         run {
             // The title ⇄ the search bar with «Blur Focus» (without the blur in Material), as in
             // Buscar (Jorge, 10-dic).
@@ -687,11 +733,21 @@ fun MaterialLibraryScreen(
                 }
                 list.isEmpty() && onlyDown && query.isEmpty() -> nothingDownloaded(bodyLayer)
                 list.isEmpty() -> item(key = "allNone") {
-                    if (query.isNotEmpty()) com.rubengb.kalena.ui.components.EmptyState("Sin resultados", "No hay nada en tu biblioteca que coincida con «$query».", Modifier.then(bodyLayer))
+                    if (query.isNotEmpty()) com.rubengb.kalena.ui.components.EmptyState("Sin resultados", "Ninguna playlist, artista o álbum coincide con «$query».", Modifier.then(bodyLayer))
                     else com.rubengb.kalena.ui.components.EmptyState("Tu biblioteca está vacía", "Aquí aparecerá tu música.", Modifier.then(bodyLayer))
                 }
                 allGrid -> gridRows("allg", list, cols, side, bodyLayer, rowGap = 16.dp) { e -> entryCard(e) }
                 else -> entryRows("all", list, rowCols, side, bodyLayer, letters = allSort == AllSort.NAME, skip = { e -> shownPins.any { it.id == e.id } || e.id == FAVORITES_ID }) { e -> entryRow(e, true, Modifier) }
+            }
+            // Songs are not in «Todo»: the same search there, one touch away.
+            if (query.isNotEmpty() && tabsShown.any { it.first == LibraryTab.SONGS }) item(key = "allSongs") {
+                Row(
+                    Modifier.fillMaxWidth().then(bodyLayer).padding(horizontal = side - 8.dp, vertical = 8.dp).clip(RoundedCornerShape(16.dp)).clickable(role = Role.Button) { selectTab(LibraryTab.SONGS) }.padding(horizontal = 8.dp, vertical = 14.dp),
+                    verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp),
+                ) {
+                    MSym("music_note", tint = scheme.primary)
+                    Text("Buscar «$query» en Canciones", style = MaterialTheme.typography.bodyLarge, color = scheme.primary, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                }
             }
         } else when (shownTab) {
             LibraryTab.PLAYLISTS -> if (state.playlists == null) {
@@ -863,9 +919,11 @@ fun MaterialLibraryScreen(
         item(key = "end") { Spacer(Modifier.height(8.dp)) }
     }
     }
+    // It comes in and goes out over the list, which is already in its place.
     if (paneK > 0.001f) LibraryPane(
-        paneStack, { paneStack = it }, navigator, contentPadding,
-        Modifier.requiredWidth((total - PANE_LIST).coerceAtLeast(480.dp)).fillMaxHeight().graphicsLayer { alpha = paneK.coerceIn(0f, 1f); translationX = 40.dp.toPx() * (1f - paneK) },
+        paneStack, { change -> paneStack = change(paneStack) }, navigator, contentPadding, panePlaces, backOn = canPane && !searching, inside = { (paneK * 2f - 1f).coerceIn(0f, 1f) },
+        Modifier.wrapContentWidth(Alignment.Start, unbounded = true).offset(x = PANE_LIST).width(paneW).fillMaxHeight()
+            .graphicsLayer { alpha = (paneK * 2f).coerceIn(0f, 1f) },
     )
     }
     }
@@ -917,16 +975,17 @@ internal fun libraryEverything(
     downloaded: Set<String>?, playlistsHeard: Map<String, Long>, hidden: (String) -> Boolean, favorites: com.rubengb.kalena.data.repository.LibraryEntry?,
 ): List<com.rubengb.kalena.data.repository.LibraryEntry>? {
     if (all == null) return null
-    fun wanted(e: com.rubengb.kalena.data.repository.LibraryEntry) = e.kind in kinds && (downloaded == null || e.id in downloaded) &&
+    fun found(e: com.rubengb.kalena.data.repository.LibraryEntry) = (downloaded == null || e.id in downloaded) &&
         (query.isEmpty() || e.title.contains(query, ignoreCase = true) || (e.kind == "album" && e.by.contains(query, ignoreCase = true)))
     val byKey = all.associateBy { it.kind + it.id }
+    fun wanted(e: com.rubengb.kalena.data.repository.LibraryEntry) = e.kind in kinds && found(e)
     val fav = favorites?.takeIf(::wanted)
     val top = pins.mapNotNull { p ->
         if (p.id == LIBRARY_FAVORITES) favorites
         else byKey[p.kind + p.id] ?: com.rubengb.kalena.data.repository.LibraryEntry(p.kind, p.id, p.title, "", p.artwork, p.localPath)
-    }.filter(::wanted)
+    }.filter(::found).distinctBy { it.kind + it.id } // What is pinned shows also with its section off.
     val used = top.mapTo(HashSet()) { it.kind + it.id }
-    val rest = all.filter { wanted(it) && it.kind + it.id !in used && !(it.kind == "playlist" && hidden(it.id)) }
+    val rest = all.distinctBy { it.kind + it.id }.filter { wanted(it) && it.kind + it.id !in used && !(it.kind == "playlist" && hidden(it.id)) }
     val names = java.text.Collator.getInstance(java.util.Locale.forLanguageTag("es")).apply { strength = java.text.Collator.PRIMARY }
     val byName = compareBy<Pair<com.rubengb.kalena.data.repository.LibraryEntry, java.text.CollationKey>> { it.second }
     val sorted = rest.map { it to names.getCollationKey(it.title.trim()) }.sortedWith(
@@ -947,14 +1006,15 @@ private fun LazyListScope.entryRows(
     row: @Composable (com.rubengb.kalena.data.repository.LibraryEntry) -> Unit,
 ) {
     if (cols > 1) { gridRows(key, list, cols, side - 8.dp, layer, rowGap = 0.dp, raised = raised, cell = row); return }
-    items(list.size, key = { key + list[it].kind + list[it].id }) { i ->
+    // By place, as the other lists: keyed by what they are, the list followed the first one when it was dragged.
+    items(list.size, key = { "$key$it" }) { i ->
         val e = list[i]
         Column(Modifier.zIndex(if (raised(e)) 1f else 0f).then(layer)) {
             if (letters && !skip(e)) {
                 val l = letterOf(e.title)
                 if (i == 0 || skip(list[i - 1]) || letterOf(list[i - 1].title) != l) LetterHead(l, side)
             }
-            Box(Modifier.padding(start = side - 8.dp, end = 4.dp)) { row(e) }
+            Box(Modifier.padding(start = side - 8.dp, end = 4.dp)) { androidx.compose.runtime.key(e.kind + e.id) { row(e) } }
         }
     }
 }

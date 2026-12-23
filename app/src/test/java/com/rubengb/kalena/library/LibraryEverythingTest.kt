@@ -35,6 +35,10 @@ class LibraryEverythingTest {
         assertEquals(listOf("a"), ids(down = setOf("a")))
         assertEquals(listOf(f, "b", "n", "c", "a"), ids(hidden = setOf("p")))
     }
+    @Test fun whatIsPinnedShowsWithItsSectionOff_andNothingTwice() {
+        assertEquals(listOf("c", f, "p"), ids(kinds = setOf("playlist"), pins = listOf(LibraryPins.Pin("artist", "c", "Zoe", null, null))))
+        assertEquals(1, libraryEverything(all + all, setOf("artist"), emptyList(), AllSort.NAME, "", null, emptyMap(), { false }, null)!!.size)
+    }
     @Test fun notReadYet() = assertNull(libraryEverything(null, setOf("album"), emptyList(), AllSort.NAME, "", null, emptyMap(), { false }, null))
     @Test fun letters() = assertEquals(listOf("A", "Ñ", "#", "#", "É".let { "E" }), listOf("Ángel", "Ñu", "2Pac", "¿Y tú?", "Évole").map(::letterOf))
 }

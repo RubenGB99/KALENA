@@ -1,5 +1,8 @@
 package com.rubengb.kalena.ui.material
 
+import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasText
@@ -79,7 +82,7 @@ open class LibraryListShots : MaterialShots() {
 
     @Test fun everything() {
         app()
-        compose.onNodeWithContentDescription("Todo, seleccionada").assertExists()
+        compose.onNodeWithContentDescription("Todo").assertIsSelected()
         compose.onAllNodesWithText("Playlist · 86 canciones").onFirst().assertIsDisplayed()
         if (System.getProperty("shots") != null) shot("biblio_todo")
         // By name: the letters over them, what is pinned stays on top without one.
@@ -91,10 +94,20 @@ open class LibraryListShots : MaterialShots() {
         if (System.getProperty("shots") != null) shot("biblio_cuadricula")
     }
 
+    /** A song's name is not in «Todo»: the search says so and goes on in Canciones. */
+    @Test fun searchingASong() {
+        app()
+        compose.onAllNodesWithContentDescription("Buscar en la biblioteca").onFirst().performClick(); settle(15)
+        compose.onNode(androidx.compose.ui.test.hasSetTextAction()).performTextInput("zzz"); settle(40)
+        compose.onNodeWithText("Buscar «zzz» en Canciones").assertIsDisplayed()
+        if (System.getProperty("shots") != null) shot("biblio_sin_resultados")
+        Unit
+    }
+
     @Test fun playlistsSection() {
         app()
         tap("Playlists")
-        compose.onNodeWithContentDescription("Playlists, seleccionada").assertExists()
+        compose.onNodeWithContentDescription("Playlists").assertIsSelected()
         assertTrue(compose.onAllNodesWithText("GalaxyFest").fetchSemanticsNodes().isNotEmpty())
         if (System.getProperty("shots") != null) shot("biblio_playlists")
         compose.onAllNodes(androidx.compose.ui.test.hasScrollToIndexAction() and androidx.compose.ui.test.hasAnyDescendant(androidx.compose.ui.test.hasText("Playlists")) ).onFirst().performScrollToIndex(5); settle(10)
@@ -128,6 +141,10 @@ class LibraryListTabletShots : LibraryListShots() {
         compose.runOnIdle { open.value = 1 }; settle(40)
         assertEquals("no room for both", 0, compose.onAllNodesWithText("Miss possessive").fetchSemanticsNodes().size)
         if (System.getProperty("shots") != null) shot("biblio_reproductor")
+        compose.onAllNodesWithContentDescription("Cerrar el reproductor").onFirst().performClick(); settle(40)
+        if (System.getProperty("shots") != null) shot("biblio_vuelta")
+        compose.onAllNodesWithText("Miss possessive").onFirst().assertIsDisplayed()
+        Unit
     }
     @Test fun paneFrames() {
         assumeTrue(System.getProperty("shots") != null)
