@@ -190,7 +190,7 @@ class PlaylistViewModel(
 
     fun delete(onDone: () -> Unit, onMessage: (String) -> Unit) {
         viewModelScope.launch {
-            when (val r = playlists.delete(playlistId)) {
+            when (val r = kotlinx.coroutines.withContext(kotlinx.coroutines.NonCancellable) { playlists.delete(playlistId) }) {
                 is Outcome.Success -> {
                     onMessage("Playlist eliminada")
                     onDone()
@@ -202,7 +202,7 @@ class PlaylistViewModel(
 
     fun setCover(uri: Uri, asAdmin: Boolean, onMessage: (String) -> Unit) {
         viewModelScope.launch {
-            when (val r = playlists.setCover(playlistId, uri, uploadToServer = asAdmin)) {
+            when (val r = kotlinx.coroutines.withContext(kotlinx.coroutines.NonCancellable) { playlists.setCover(playlistId, uri, uploadToServer = asAdmin) }) {
                 is Outcome.Success -> onMessage(
                     if (r.value) "Portada actualizada en Jellyfin"
                     else "Portada guardada solo en este dispositivo (subirla a Jellyfin requiere ser administrador)"
@@ -264,7 +264,7 @@ fun PlaylistScreen(playlistId: String, contentPadding: PaddingValues, showBack: 
             title = "Eliminar playlist",
             message = "Se eliminará «${detail.playlist.name}» de Jellyfin para todos tus dispositivos.",
             confirmLabel = "Eliminar",
-            onConfirm = { vm.delete(onDone = { unpinDeleted(container, detail.playlist.id); navigator.back() }, onMessage = messenger::show) },
+            onConfirm = { vm.delete(onDone = { navigator.back() }, onMessage = messenger::show) },
             onDismiss = { confirmDelete = false },
         )
     }
@@ -513,9 +513,4 @@ private fun EditableRow(
             Icon(Icons.Rounded.DragHandle, contentDescription = null, tint = Sonora.colors.textSecondary)
         }
     }
-}
-
-/** A playlist just deleted does not stay among what is pinned in Biblioteca, with nothing behind (3.13.0). */
-internal fun unpinDeleted(container: com.rubengb.kalena.di.AppContainer, id: String) {
-    container.appScope.launch { runCatching { container.libraryPins.pins.value.firstOrNull { it.id == id }?.let { container.libraryPins.toggle(it) } } }
 }

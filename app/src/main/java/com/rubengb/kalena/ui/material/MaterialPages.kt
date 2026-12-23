@@ -259,7 +259,7 @@ fun MaterialPlaylistScreen(playlistId: String, contentPadding: PaddingValues) {
             title = "Eliminar playlist",
             message = "Se eliminará «${p.name}» de Jellyfin para todos tus dispositivos.",
             confirmLabel = "Eliminar",
-            onConfirm = { confirmDelete = false; vm.delete(onDone = { com.rubengb.kalena.ui.playlist.unpinDeleted(container, p.id); navigator.back() }, onMessage = { messenger.show(it) }) },
+            onConfirm = { confirmDelete = false; vm.delete(onDone = { navigator.back() }, onMessage = { messenger.show(it) }) },
             onDismiss = { confirmDelete = false },
         )
     }

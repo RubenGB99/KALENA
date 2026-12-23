@@ -181,8 +181,13 @@ class PlaylistRepository(
         changed(playlistId)
     }
 
+    private val _deleted = kotlinx.coroutines.flow.MutableStateFlow<Set<String>>(emptySet())
+    /** Deleted from here: gone at once from what was read before (3.13.0: the first of «Todo» opened again by itself). */
+    val deleted: kotlinx.coroutines.flow.StateFlow<Set<String>> = _deleted
+
     suspend fun delete(playlistId: String): Outcome<Unit> = outcome {
         api.deleteItem(playlistId).orThrow()
+        _deleted.value += playlistId
         changed(playlistId)
     }
 

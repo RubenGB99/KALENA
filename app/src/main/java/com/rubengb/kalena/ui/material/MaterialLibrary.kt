@@ -350,7 +350,7 @@ fun MaterialLibraryScreen(
     LaunchedEffect(tab, all) {
         // Back to the same before it had left (two quick touches): as it was, never half gone.
         if (tab == shownTab && all == shownAll) { leaving = false; if (listAnim.value < 1f) listAnim.snapTo(1f); return@LaunchedEffect }
-        if (all && shownAll) { shownTab = tab; return@LaunchedEffect }
+        if (all && shownAll) { shownTab = tab; leaving = false; if (listAnim.value < 1f) listAnim.snapTo(1f); return@LaunchedEffect }
         if (reduceMotion) { shownTab = tab; shownAll = all; return@LaunchedEffect }
         // (Its own way out: from 1 down to −1 the list began by moving to the wrong side, 3.13.0.)
         listAnim.snapTo(0f)
@@ -438,23 +438,34 @@ fun MaterialLibraryScreen(
     val native = asRows || chosen!!.mode == coverConfig(shownTab.viewSection).mode
     fun colsOf(c: com.rubengb.kalena.data.settings.ViewConfig): Int = when {
         !c.mode.isGrid -> 1
-        c.columns > 0 && !canPane -> c.columns
+        c.columns > 0 -> if (canPane) c.columns.coerceAtMost(3) else c.columns
         else -> ((listW - side * 2 + 12.dp) / (com.rubengb.kalena.ui.library.gridMinWidth(c.mode) + 12.dp)).toInt().coerceAtLeast(1)
     }
     // Rows: two side by side where one would leave half the screen empty (tablet with the list alone).
     val rowCols = if (canPane || listW < 680.dp) 1 else 2
-    // From one across to two (or back), what was at the top stays there.
-    val rowsBefore = remember { intArrayOf(rowCols) }
-    if (rowsBefore[0] != rowCols) {
-        val was = rowsBefore[0]
-        rowsBefore[0] = rowCols
-        listOf(allList, playlistList, artistList, albumList).forEach { l ->
-            val first = l.firstVisibleItemIndex
-            if (first > 1) l.requestScrollToItem(1 + (first - 1) * was / rowCols)
+    fun colsIn(c: com.rubengb.kalena.data.settings.ViewConfig?, default: Int, most: Int) = c?.columns?.takeIf { it > 0 }?.let { if (canPane) it.coerceAtMost(most) else it } ?: default
+    val cardCols = if (canPane || !tablet) 2 else 5
+    val cols = colsIn(chosen?.takeIf { native }, cardCols, 3)
+    val faceCols = colsIn(chosen?.takeIf { native }, if (canPane || !tablet) 3 else 7, 4)
+    // From one across to two (or back; also when the tablet is turned), what was at the top stays there.
+    fun acrossIn(t: LibraryTab): Int {
+        val c = settings.viewConfigs[t.viewSection]?.let(t.viewSection::sanitize)
+        return when {
+            c == null || c.mode == com.rubengb.kalena.data.settings.ViewMode.LIST -> rowCols
+            c.mode != coverConfig(t.viewSection).mode -> colsOf(c)
+            t == LibraryTab.ARTISTS -> colsIn(c, if (canPane || !tablet) 3 else 7, 4)
+            else -> colsIn(c, cardCols, 3)
         }
     }
-    val cols = chosen?.columns?.takeIf { native && it > 0 }?.let { if (canPane) it.coerceAtMost(3) else it } ?: if (canPane || !tablet) 2 else 5
-    val faceCols = chosen?.columns?.takeIf { native && it > 0 }?.let { if (canPane) it.coerceAtMost(4) else it } ?: if (canPane || !tablet) 3 else 7
+    val across = intArrayOf(if (allGrid) cardCols else rowCols, acrossIn(LibraryTab.PLAYLISTS), acrossIn(LibraryTab.ARTISTS), acrossIn(LibraryTab.ALBUMS))
+    val acrossBefore = androidx.compose.runtime.saveable.rememberSaveable { across.copyOf() }
+    listOf(allList, playlistList, artistList, albumList).forEachIndexed { k, l ->
+        if (acrossBefore[k] != across[k]) {
+            val first = l.firstVisibleItemIndex
+            if (first > 1) l.requestScrollToItem(1 + (first - 1) * acrossBefore[k] / across[k])
+            acrossBefore[k] = across[k]
+        }
+    }
     val otherCols = if (chosen != null && !native) colsOf(chosen) else 1
 
     // One thing of the library, the same everywhere: a row, or a card in «Todo» seen as a grid.
@@ -571,25 +582,29 @@ fun MaterialLibraryScreen(
     }
     // Worked out away from the screen's own thread (thousands of albums to order), only while «Todo» needs it.
     val needAll = hasAll && (all || shownAll || (canPane && paneStack.isEmpty()))
-    val everything by androidx.compose.runtime.produceState(allVm?.shown, needAll, allVm?.entries, onPhone, kindsShown, shownPins, allSort, query, playlistOrder.lastPlayed, heardHere, here, favoritesShown, favoritesCount) {
+    val gone by container.playlists.deleted.collectAsStateWithLifecycle()
+    val worked by androidx.compose.runtime.produceState(allVm?.shown, needAll, gone, allVm?.entries, onPhone, kindsShown, shownPins, allSort, query, playlistOrder.lastPlayed, heardHere, here, favoritesShown, favoritesCount) {
         if (!needAll) return@produceState
         val read = allVm?.entries
-        val source = onPhone?.map { e -> read?.firstOrNull { it.kind == e.kind && it.id == e.id }?.let { e.copy(added = it.added, heard = it.heard, by = e.by.ifBlank { it.by }) } ?: e } ?: read
         val heardAt = com.rubengb.kalena.ui.library.LibraryOrderStore.heard + playlistOrder.lastPlayed
-        value = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) {
+        value = allSort to kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) {
+            val known = if (onPhone == null) emptyMap() else read.orEmpty().associateBy { it.kind + it.id }
+            val source = (onPhone?.map { e -> known[e.kind + e.id]?.let { e.copy(added = it.added, heard = it.heard, by = e.by.ifBlank { it.by }) } ?: e } ?: read)?.filter { it.id !in gone }
             libraryEverything(
-                source, kindsShown, shownPins, allSort, query, onPhone?.mapTo(HashSet()) { it.id }, heardAt,
+                source, kindsShown, shownPins.filter { it.id !in gone }, allSort, query, onPhone?.mapTo(HashSet()) { it.id }, heardAt,
                 hidden = { id -> query.isEmpty() && here(listOf(Playlist(id, "", null, null, null))).isEmpty() },
                 favorites = if (favoritesShown) com.rubengb.kalena.data.repository.LibraryEntry("playlist", FAVORITES_ID, "Favoritas", favoritesCount?.let { if (it == 1) "1 canción" else "$it canciones" }.orEmpty(), null) else null,
             )
-        }.also { allVm?.shown = it }
+        }
+        allVm?.shown = value
     }
     // Jellyfin is back: what could not be read is read by itself, as the other lists.
     if (allVm != null) {
         val connection by container.endpoints.state.collectAsStateWithLifecycle()
         val generation = (connection as? com.rubengb.kalena.data.network.ConnectionState.Connected)?.generation
-        LaunchedEffect(generation) { if (generation != null && allVm.error != null) allVm.load() }
+        LaunchedEffect(generation) { if (generation != null && (allVm.error != null || allVm.stale)) allVm.load() }
     }
+    val everything = worked?.second?.let { l -> if (gone.isEmpty()) l else l.filter { it.id !in gone } }
     LaunchedEffect(canPane, paneStack.isEmpty(), everything?.firstOrNull()?.id) { if (canPane && paneStack.isEmpty()) everything?.firstOrNull()?.let { paneStack = listOf("${it.kind}:${it.id}") } }
 
     Box(Modifier.fillMaxSize()) {
@@ -736,8 +751,8 @@ fun MaterialLibraryScreen(
                     if (query.isNotEmpty()) com.rubengb.kalena.ui.components.EmptyState("Sin resultados", "Ninguna playlist, artista o álbum coincide con «$query».", Modifier.then(bodyLayer))
                     else com.rubengb.kalena.ui.components.EmptyState("Tu biblioteca está vacía", "Aquí aparecerá tu música.", Modifier.then(bodyLayer))
                 }
-                allGrid -> gridRows("allg", list, cols, side, bodyLayer, rowGap = 16.dp) { e -> entryCard(e) }
-                else -> entryRows("all", list, rowCols, side, bodyLayer, letters = allSort == AllSort.NAME, skip = { e -> shownPins.any { it.id == e.id } || e.id == FAVORITES_ID }) { e -> entryRow(e, true, Modifier) }
+                allGrid -> gridRows("allg", list, cardCols, side, bodyLayer, rowGap = 16.dp) { e -> entryCard(e) }
+                else -> entryRows("all", list, rowCols, side, bodyLayer, letters = worked?.first == AllSort.NAME, byId = true, skip = { e -> shownPins.any { it.id == e.id } || e.id == FAVORITES_ID }) { e -> entryRow(e, true, Modifier) }
             }
             // Songs are not in «Todo»: the same search there, one touch away.
             if (query.isNotEmpty() && tabsShown.any { it.first == LibraryTab.SONGS }) item(key = "allSongs") {
@@ -1001,13 +1016,13 @@ internal fun libraryEverything(
 
 /** [LibraryRow]s, one or two across; [letters]: the letter over the first of each (one across, by name; not over [skip]). */
 private fun LazyListScope.entryRows(
-    key: String, list: List<com.rubengb.kalena.data.repository.LibraryEntry>, cols: Int, side: Dp, layer: Modifier, letters: Boolean = false,
+    key: String, list: List<com.rubengb.kalena.data.repository.LibraryEntry>, cols: Int, side: Dp, layer: Modifier, letters: Boolean = false, byId: Boolean = false,
     skip: (com.rubengb.kalena.data.repository.LibraryEntry) -> Boolean = { false }, raised: (com.rubengb.kalena.data.repository.LibraryEntry) -> Boolean = { false },
     row: @Composable (com.rubengb.kalena.data.repository.LibraryEntry) -> Unit,
 ) {
     if (cols > 1) { gridRows(key, list, cols, side - 8.dp, layer, rowGap = 0.dp, raised = raised, cell = row); return }
-    // By place, as the other lists: keyed by what they are, the list followed the first one when it was dragged.
-    items(list.size, key = { "$key$it" }) { i ->
+    // By place where they can be dragged: keyed by what they are, the list followed the first one.
+    items(list.size, key = { if (byId) key + list[it].kind + list[it].id else "$key$it" }) { i ->
         val e = list[i]
         Column(Modifier.zIndex(if (raised(e)) 1f else 0f).then(layer)) {
             if (letters && !skip(e)) {

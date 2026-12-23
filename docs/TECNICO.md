@@ -341,7 +341,7 @@ aspectos»; y «quita los atajos de Buscar». Solo Material (en Galaxy, «Todo»
 - **Sin conexión**: `library-entries` no se borra al vaciar la caché tras una edición (`JsonDiskCache.clear(keep)`; al cerrar
   sesión, sí). Con «Descargadas», «Todo» sale de lo descargado. Un cambio en una playlist relee solo las playlists.
 - «Recientes» se mueve al escuchar un álbum o artista aquí (`LibraryOrderStore.markHeard`, solo en este dispositivo). Lo
-  fijado se ve aunque su sección esté apagada en Ajustes. Eliminar una playlist la quita de los fijados (también en Galaxy).
+  fijado se ve aunque su sección esté apagada en Ajustes. Eliminar una playlist la quita de los fijados (también en Galaxy; `PlaylistRepository.deleted`).
 - La lupa se ve siempre a propósito (antes, solo al bajar): con la cabecera quieta tiene su sitio fijo.
 - `listAnim` salía de 1 a −1 pasando por la rama de entrada: la lista empezaba hacia el lado contrario (`leaving`).
 - Pruebas: `LibraryEverythingTest`, `LibraryListShots` (móvil, tablet, vertical, claro, letra grande, fotogramas).

@@ -409,8 +409,10 @@ class AppContainer(private val app: Application) {
     val widgetUpdater by lazy { com.rubengb.kalena.widget.WidgetUpdater(app, appScope, player, library) }
 
     init {
+        appScope.launch { playlists.deleted.collect { if (it.isNotEmpty()) libraryPins.remove(it) } }
         sessionManager.addLogoutListener {
             cache.clear()
+            com.rubengb.kalena.ui.library.LibraryOrderStore.forgetHeard()
             favorites.clear()
             users.clear()
             lyrics.invalidate()

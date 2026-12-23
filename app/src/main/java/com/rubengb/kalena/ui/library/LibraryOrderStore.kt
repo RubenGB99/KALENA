@@ -26,6 +26,9 @@ object LibraryOrderStore {
     val heard: Map<String, Long> get() = _heard.value ?: get("heard").orEmpty().split(';').mapNotNull { p -> p.split('=').takeIf { it.size == 2 }?.let { (id, at) -> at.toLongOrNull()?.let { id to it } } }.toMap().also { _heard.value = it }
     val heardFlow: kotlinx.coroutines.flow.StateFlow<Map<String, Long>?> get() = _heard
 
+    /** Another account may come: what was heard here is of this one. */
+    fun forgetHeard() { _heard.value = emptyMap(); put("heard", "") }
+
     fun markHeard(id: String) {
         val next = (heard + (id to System.currentTimeMillis())).entries.sortedByDescending { it.value }.take(100).associate { it.key to it.value }
         _heard.value = next
