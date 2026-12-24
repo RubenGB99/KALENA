@@ -481,12 +481,10 @@ fun MainScaffold(
     // Tablet: the mini-player always opens the integrated view (panel docked on the right); the
     // full player opens only from that panel and closes back into it.
     val panelMode = mode == com.rubengb.kalena.data.settings.ScreenMode.TABLET
-    // Jorge, 10-nov: on a tablet the listening stats keep the mini-player; the player never opens there.
-    val onStatsPage = destination?.hierarchy?.any { it.hasRoute(StatsRoute::class) || it.hasRoute(StatsListRoute::class) } == true
-    // Radio too (Jorge, 11-nov): its «Ahora suena» has the controls; the panel, if open, folds away
+    // Radio (Jorge, 11-nov): its «Ahora suena» has the controls; the panel, if open, folds away
     // to the right as the page widens (the panel's own closing).
     val onRadio = destination?.hierarchy?.any { it.hasRoute(RadioRoute::class) } == true
-    val playerBlocked = panelMode && (onStatsPage || (onRadio && playingRadio))
+    val playerBlocked = panelMode && onRadio && playingRadio
     LaunchedEffect(playerBlocked, playerExpanded) { if (playerBlocked && playerExpanded) playerExpanded = false }
     val expandPlayer: () -> Unit = { if (!playerBlocked) playerExpanded = true }
     val panelOpen = panelMode && playerExpanded && player.hasMedia && !playerBlocked
@@ -1553,15 +1551,6 @@ private fun AppNavHost(nav: NavHostController, navigator: AppNavigator, layout: 
         screen<SettingsRoute> { val r = it.toRoute<SettingsRoute>(); SettingsScreen(padding, r.category, r.focus) }
         screen<EqualizerRoute> { EqualizerScreen(padding) }
         screen<UpdatesRoute> { if (Sonora.visual.material) com.rubengb.kalena.ui.material.MaterialUpdatesScreen(padding) else com.rubengb.kalena.ui.update.UpdatesScreen(padding) }
-        // «Estadísticas de escucha» (3.1.0): the same pages, each style dressed its own way.
-        screen<StatsRoute> {
-            val r = it.toRoute<StatsRoute>()
-            com.rubengb.kalena.ui.stats.StatsSummaryScreen(statsLook(), r.kind, r.start, padding)
-        }
-        screen<StatsListRoute> {
-            val r = it.toRoute<StatsListRoute>()
-            com.rubengb.kalena.ui.stats.StatsListScreen(statsLook(), r.section, r.kind, r.start, padding)
-        }
         detailScreen<AlbumRoute>(nav, cardTransform) {
             if (Sonora.visual.material) com.rubengb.kalena.ui.material.MaterialAlbumScreen(it.toRoute<AlbumRoute>().id, padding)
             else AlbumScreen(it.toRoute<AlbumRoute>().id, padding)
@@ -1870,14 +1859,6 @@ private inline fun <reified T : Any> androidx.navigation.NavGraphBuilder.detailS
         }
     }
 }
-
-/**
- * How «Estadísticas de escucha» is drawn: Material's for now. Galaxy's (Rubén, 10-nov: «que lo
- * haga Leo») plugs in here with its own [com.rubengb.kalena.ui.stats.StatsLook].
- */
-@Composable
-private fun statsLook(): com.rubengb.kalena.ui.stats.StatsLook =
-    if (Sonora.visual.material) com.rubengb.kalena.ui.material.MaterialStatsLook else com.rubengb.kalena.ui.stats.GalaxyStatsLook
 
 
 /**

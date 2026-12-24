@@ -142,7 +142,7 @@ object SettingsIndex {
         SettingsEntry(CONNECTION, "Servidor", "Elegir dirección", "Casa, exterior o automática."),
         SettingsEntry(CONNECTION, "Servidor", "Nombre del servidor", "El nombre de tu servidor de Jellyfin."),
         SettingsEntry(CONNECTION, "Servidor", "Últimos intentos de conexión", "Diagnóstico de conexión."),
-        SettingsEntry(CONNECTION, "Reproducciones", "Reiniciar todas las reproducciones", "Pone a 0 las reproducciones y borra el historial de Kalena (estadísticas y Recap)."),
+        SettingsEntry(CONNECTION, "Reproducciones", "Reiniciar todas las reproducciones", "Pone a 0 las reproducciones y borra el historial de Kalena."),
         // Acerca de Kalena
         SettingsEntry(ABOUT, "Kalena", "Versión", "La versión de Kalena que tienes."),
         SettingsEntry(ABOUT, "Kalena", "Créditos", "RubenGB y JorgeLion"),

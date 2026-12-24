@@ -334,6 +334,13 @@ Jorge, 24-dic, sobre las tres ideas de Rubén: «ninguna pega con el aspecto de 
   `onOpen`: tocar una fila abre la ventana; sin botón de vista previa ni Spotify en las filas (como Material). La pausa de
   la música al escuchar, también en Galaxy.
 - Pruebas: `GalaxySongWindowShots` (móvil, tablet horizontal y vertical; completa, «No está en tu biblioteca», desde la lista).
+- Fuera (Jorge, 24-dic: «vamos a quitar las estadísticas de escucha» y «Kalena Recap también, los vamos a rehacer más adelante»):
+  - Estadísticas de escucha: `ui/stats/*`, `MaterialStats.kt`, `ListeningStats`, `ListeningHistory`, `StatsRoute`/`StatsListRoute`,
+    `openStats*` y el botón de Perfil en los dos estilos (en Material la fila del título guarda sus 48 dp). Se queda la cifra
+    «horas este mes» de Perfil.
+  - Kalena Recap: `ui/recap/*`, `RecapActivity` del manifiesto, la entrada de Inicio (icono en Galaxy, tarjeta en Material) y la de
+    pruebas de Ajustes. Se quedan los datos para rehacerlo: `ListeningLog`, `ListeningLogSync`, `RecapStats`, `PlaysReset`, y el
+    `FileProvider` `recapshare` (lo usa el informe de la biblioteca).
 
 ## 3.13.5 — Ventana de la canción en Identificar (24-dic)
 Rubén, 24-dic: «al darle se abre una ventana y ves información sobre la canción y quitar lo de Spotify… mostrar de una

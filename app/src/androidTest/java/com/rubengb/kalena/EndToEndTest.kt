@@ -695,46 +695,6 @@ class EndToEndTest {
             }
         }
 
-        ui("recap music") {
-            // Kalena is playing (autoplay): the Recap pauses it, plays the fragment of a song
-            // listened to this year and gives Kalena's playback back when it closes.
-            val songs = runBlocking { container.library.albumSongs(container.library.search("Test Album").albums.first().id) }
-            runBlocking {
-                val now = System.currentTimeMillis()
-                listOf(0, 0, 0, 1, 1).forEachIndexed { k, i ->
-                    container.listeningLog.record(
-                        com.rubengb.kalena.data.recap.ListeningLog.Play(
-                            t = now - 600_000L * (k + 1), id = songs[i].id, title = songs[i].title,
-                            artists = listOf("Test Artist"), ms = 200_000, dur = 240_000,
-                        ),
-                    )
-                }
-            }
-            waitFor("kalena playing before the recap") { container.player.state.value.isPlaying }
-            val inst = InstrumentationRegistry.getInstrumentation()
-            val intent = com.rubengb.kalena.ui.recap.RecapActivity.intent(inst.targetContext, java.time.Year.now().value)
-                .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
-            val recap = inst.startActivitySync(intent) as com.rubengb.kalena.ui.recap.RecapActivity
-            fun onMain(read: () -> Boolean): Boolean {
-                var v = false
-                inst.runOnMainSync { v = read() }
-                return v
-            }
-            val end = System.currentTimeMillis() + 40_000
-            while (!onMain { recap.musicSounding() } && System.currentTimeMillis() < end) {
-                runCatching { compose.mainClock.advanceTimeBy(200) }
-                Thread.sleep(300)
-            }
-            val sounding = onMain { recap.musicSounding() }
-            Log.i("SonoraE2E", "recap music: start screen sounding = $sounding, kalena paused for it = ${onMain { recap.kalenaPaused() }}")
-            screenshot("22_recap_music")
-            assertTrue("recap fragment sounds", sounding)
-            inst.runOnMainSync { recap.finish() }
-            Thread.sleep(4_000)
-            waitFor("kalena resumes after the recap", 20_000) { container.player.state.value.let { it.connected && it.isPlaying } }
-            Log.i("SonoraE2E", "recap music: kalena resumed after the recap = true")
-        }
-
         // ---- «Editar información»: details saved in Jellyfin survive every kind of scan
         step("song editor")
         run {
