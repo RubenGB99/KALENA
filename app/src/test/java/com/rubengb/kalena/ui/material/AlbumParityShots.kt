@@ -32,11 +32,11 @@ open class AlbumParityShots : MaterialShots() {
             val nav = androidx.navigation.compose.rememberNavController()
             val navigator = remember(nav) { AppNavigator(nav) {} }
             CompositionLocalProvider(LocalNavigator provides navigator, com.rubengb.kalena.ui.components.LocalDownloadedIds provides setOf("d0", "d1")) {
-                MaterialCollectionPage(
+                MaterialAlbumPage(
                     title = "MOTOMAMI +", who = "Rosalía", meta = "Álbum · 2022 · 8 canciones · 32 min",
-                    cover = art("zz_moto", 300f), localCover = null, songs = songs,
+                    cover = art("zz_moto", 300f), songs = songs,
                     onBack = {}, onPlay = {}, onShuffle = {}, onWho = {}, menu = emptyList(),
-                    contentPadding = PaddingValues(bottom = 120.dp), onAlbumPage = true, discs = true,
+                    contentPadding = PaddingValues(bottom = 120.dp), discs = true,
                     badges = { com.rubengb.kalena.ui.components.AtmosTag() },
                     notice = "Mostrando datos guardados: sin conexión",
                     below = {
