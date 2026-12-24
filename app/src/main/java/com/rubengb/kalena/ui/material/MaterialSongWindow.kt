@@ -71,7 +71,7 @@ import java.time.format.DateTimeFormatter
 import java.util.Locale
 
 /** What Apple Music says of the songs opened, kept while Kalena is open (null: it does not have it). */
-private val songFacts = mutableStateMapOf<String, SongFacts?>()
+internal val songFacts = mutableStateMapOf<String, SongFacts?>()
 
 /**
  * An identified song's window (3.13.5; Rubén, 24-dic: «al darle se abre una ventana y ves
