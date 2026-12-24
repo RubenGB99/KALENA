@@ -178,7 +178,7 @@ open class CardCoverShots : MaterialShots() {
     private var dissolves = false
 
     private fun scene(artist: Boolean = false, onReady: (NavHostController, OnBackPressedDispatcher) -> Unit) {
-        dissolves = !artist && !marked
+        dissolves = !artist
         // A slow test machine is not a slow tap (see tapFreshMs).
         tapFreshMs = 60_000L
         fakeServerCovers()
@@ -267,10 +267,10 @@ open class CardCoverShots : MaterialShots() {
                     composable<PlaylistRoute> { entry ->
                         CompositionLocalProvider(LocalEntryId provides entry.id) {
                             CardPage(entry, nav, transform) {
-                                MaterialCollectionPage(
-                                    title = "One Heart", who = "Céline Dion", meta = "Álbum · 2003", cover = green, localCover = null,
+                                com.rubengb.kalena.ui.material.MaterialAlbumPage(
+                                    title = "One Heart", who = "Céline Dion", meta = "Álbum · 2003", cover = green,
                                     songs = listOf(song("I Drove All Night", "Céline Dion")), onBack = { nav.popBackStack() }, onPlay = {}, onShuffle = {}, onWho = null,
-                                    menu = emptyList(), contentPadding = PaddingValues(bottom = 120.dp), onAlbumPage = true,
+                                    menu = emptyList(), contentPadding = PaddingValues(bottom = 120.dp), playlist = true,
                                 )
                             }
                         }

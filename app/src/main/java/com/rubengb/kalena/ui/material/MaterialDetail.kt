@@ -772,9 +772,6 @@ internal fun FavoritesArt(modifier: Modifier) = Box(modifier.background(Brush.li
     MSym("favorite", size = 96.dp, fill = true, tint = Color.White)
 }
 
-/** The tablet's artist header with no wide picture: the photo in a circle over its colours (3.2.1 proposal). */
-internal object ArtistHeaderTrial { var circle = true }
-
 /**
  * The artist's page in style Material, exactly the prototype's `buildArtist`: the photo 340 high
  * behind (fading into the screen's colour at the bottom, a little dark at the top), the name big
@@ -825,7 +822,22 @@ fun MaterialArtistPage(
     wide: String? = null,
     /** A small copy of [wide], shown first while the big one comes (Rubén, 19-nov). */
     widePreview: String? = null,
+    /**
+     * A tablet held sideways (3.14.0; Rubén, 24-dic: «B si queda bien y no queda borrosa, si no la
+     * A»): the photo on the left as an album's cover, for an artist with no wide picture good
+     * enough to fill the band. Null: by whether there is a wide picture or a video.
+     */
+    split: Boolean? = null,
 ) {
+    val config = LocalConfiguration.current
+    val onTablet = LocalLayoutClass.current != LayoutClass.COMPACT
+    val beside = onTablet && splitScreen(config) && (split ?: (wide == null && video == null))
+    // For the page's opening out of a card, before it is laid out ([ArtistLayouts]).
+    remember(artistId, photo, beside) { listOfNotNull(artistId, photo?.itemId).forEach { ArtistLayouts.beside[it] = beside } }
+    if (beside) {
+        ArtistBeside(name, photo, topSongs, albums, favorite, onBack, onFavorite, onPlay, onShuffle, onMix, onSong, onAlbum, menu, contentPadding, listState, artistId, summary, onRefresh, refreshedWith, logo)
+        return
+    }
     // Jorge's video of 9-nov (tablet): while the photo came, its initials («WK» on purple) showed in
     // the header. Only an artist with no photo has them; else the copy already seen (the card's,
     // from the caches) is under the big one at once, and nothing until then.
@@ -875,30 +887,37 @@ fun MaterialArtistPage(
         }
     }
     val screenW = LocalConfiguration.current.screenWidthDp.dp
-    val headDp = if (tablet) 420.dp else if (aspect > 0f) (screenW / aspect).coerceIn(340.dp, screenW) else 340.dp
+    // (A tablet held upright with no wide picture: as the phone, the photo across the page.)
+    val tall = tablet && !splitScreen(config) && wide == null && video == null
+    val headDp = if (tall) minOf(screenW, config.screenHeightDp.dp * ArtistLayouts.TALL) else if (tablet) 420.dp else if (aspect > 0f) (screenW / aspect).coerceIn(340.dp, screenW) else 340.dp
     val headPx = with(density) { headDp.toPx() }
-    val range: () -> Float = { max(1f, headPx + with(density) { 20.dp.toPx() } - (inset + with(density) { 64.dp.toPx() })) }
+    // Where the name's foot is: over the photo's last part, already dissolving; on the wide band the
+    // buttons fit on it too (3.14.0).
+    val foot = (headDp - if (tablet && !tall) 106.dp else 48.dp)
+    val footPx = with(density) { foot.toPx() }
+    val open = com.rubengb.kalena.ui.navigation.LocalPageOpen.current
+    val range: () -> Float = { max(1f, footPx + with(density) { 28.dp.toPx() } - (inset + with(density) { 64.dp.toPx() })) }
     val y: () -> Float = { if (list.firstVisibleItemIndex == 0) list.firstVisibleItemScrollOffset.toFloat() else headPx * 4 }
     val q: () -> Float = { clamp01(y() / range()) }
     var menuOpen by remember { mutableStateOf(false) }
-    // The tablet's circle (an artist with no wide picture): it scrolls with the page (Jorge's video
-    // of 14-dic, Emilia): going up at 0,55 of the list, the name and the buttons went over it.
-    var bandFollows by remember { mutableStateOf(false) }
-    val big = if (tablet) 64f else 44f
+    val big = if (tablet) 56f else 44f
 
     Box(Modifier.fillMaxSize().background(scheme.surface)) {
         // The photo: behind the list, not part of it (it keeps its depth while the list moves).
         Box(
             Modifier.fillMaxWidth().height(headDp).graphicsLayer {
+                // Gone by the time the header has folded: the buttons go up over it, and in the light
+                // theme its dark foot lay behind them (3.14.0).
+                alpha = 1f - clamp01((q() - 0.4f) / 0.5f)
                 val yy = y().coerceAtMost(headPx * 2)
-                val s = if (bandFollows) 1f else 1f + 0.06f * q()
+                val s = 1f + 0.06f * q()
                 scaleX = s; scaleY = s
                 // Its lower edge on a whole pixel (Rubén's video of 9-nov: a light line between the
                 // photo or video and the page). Going up at 0,45 of the list and scaled from the
                 // middle, it fell between two pixels and that row came out lighter; with the edge
                 // rounded, measured in PageShots.artistEdge, there is none at any fold.
                 val h = size.height
-                val bottom = h / 2f + s * h / 2f + (-yy + if (bandFollows) 0f else yy * 0.45f)
+                val bottom = h / 2f + s * h / 2f + (-yy + yy * 0.45f)
                 translationY = kotlin.math.round(bottom) - (h / 2f + s * h / 2f)
                 // Jorge's video of 4-nov (tablet): the blurred copy behind the photo is drawn 1,3 times
                 // bigger and spilled out under the header, a light band across the buttons and «Lo que
@@ -922,18 +941,8 @@ fun MaterialArtistPage(
                 }
             }
             val wideDone = wideFade.value >= 1f
-            val wholeOnTablet = tablet && aspect in 0.01f..1.5f && !wideDone
-            // Jorge, 17-nov: an artist with no wide picture nor video (Halsey) «hay que darle una
-            // vuelta»: the photo stood in the middle of the band with itself blurred at its sides.
-            // Now the band in the photo's own colours (as the player and the albums) and the photo
-            // whole in a big circle over them, as the artists everywhere else in Material.
-            val circle = wholeOnTablet && ArtistHeaderTrial.circle && video == null
-            androidx.compose.runtime.SideEffect { bandFollows = circle }
-            val circleSide = (headDp * 0.62f)
-            if (circle) {
-                // The band in the page's colour, the foot of the photo's (Jorge, 14-dic, Apple Music's
-                // artist pages): [ArtistColours]. Nothing to draw: the page's own background.
-            } else if (wholeOnTablet) {
+            val wholeOnTablet = tablet && !tall && aspect in 0.01f..1.5f && !wideDone
+            if (wholeOnTablet) {
                 // Not much wider than tall (most artists' photos): itself blurred across the band and
                 // whole in the middle, so heads are neither huge nor cut.
                 // Not the photo the card's flies to (Rubén, 12-nov, 22:03: tablet animations done
@@ -952,8 +961,8 @@ fun MaterialArtistPage(
             // memory), so the page opens with the photo; the big one sharpens it when it comes.
             Artwork(
                 photo, contentDescription = null,
-                modifier = if (circle) Modifier.align(Alignment.TopCenter).padding(top = headDp * 0.1f).size(circleSide) else if (wholeOnTablet) Modifier.fillMaxHeight().aspectRatio(aspect).align(Alignment.Center) else Modifier.fillMaxSize(),
-                size = ArtSize.SMALL, shape = if (circle) androidx.compose.foundation.shape.CircleShape else RoundedCornerShape(0.dp), monogram = initials, transparentPlaceholder = initials == null,
+                modifier = if (wholeOnTablet) Modifier.fillMaxHeight().aspectRatio(aspect).align(Alignment.Center) else Modifier.fillMaxSize(),
+                size = ArtSize.SMALL, shape = RoundedCornerShape(0.dp), monogram = initials, transparentPlaceholder = initials == null,
                 alignment = androidx.compose.ui.BiasAlignment(0f, -0.6f),
                 onPicture = readShape,
                 // Rubén's videos of 16-dic, 01:21 and 01:26 (Ana Mena on the tablet, Becky G on the
@@ -967,20 +976,20 @@ fun MaterialArtistPage(
                 val painter = remember(carried) { carried.asPainter(context) }
                 androidx.compose.foundation.Image(
                     painter, contentDescription = null,
-                    modifier = if (circle) Modifier.align(Alignment.TopCenter).padding(top = headDp * 0.1f).size(circleSide).clip(androidx.compose.foundation.shape.CircleShape) else if (wholeOnTablet) Modifier.fillMaxHeight().aspectRatio(aspect).align(Alignment.Center) else Modifier.fillMaxSize(),
+                    modifier = if (wholeOnTablet) Modifier.fillMaxHeight().aspectRatio(aspect).align(Alignment.Center) else Modifier.fillMaxSize(),
                     contentScale = androidx.compose.ui.layout.ContentScale.Crop,
                     alignment = androidx.compose.ui.BiasAlignment(0f, -0.6f),
                 )
             }
             Artwork(
                 photo, contentDescription = null,
-                modifier = (if (circle) Modifier.align(Alignment.TopCenter).padding(top = headDp * 0.1f).size(circleSide) else if (wholeOnTablet) Modifier.fillMaxHeight().aspectRatio(aspect).align(Alignment.Center) else Modifier.fillMaxSize()).graphicsLayer {
+                modifier = (if (wholeOnTablet) Modifier.fillMaxHeight().aspectRatio(aspect).align(Alignment.Center) else Modifier.fillMaxSize()).graphicsLayer {
                     val r = q() * 14f * this.density
                     // On the tablet the photo sits whole in the band: blurred, its edges fade into the
                     // blurred copy behind (Decal) instead of showing as a box (Jorge's video, 4-nov).
                     renderEffect = if (r > 0.5f * this.density && android.os.Build.VERSION.SDK_INT >= 31) androidx.compose.ui.graphics.BlurEffect(r, r, if (wholeOnTablet) androidx.compose.ui.graphics.TileMode.Decal else androidx.compose.ui.graphics.TileMode.Clamp) else null
                 },
-                size = ArtSize.XL, shape = if (circle) androidx.compose.foundation.shape.CircleShape else RoundedCornerShape(0.dp), transparentPlaceholder = true,
+                size = ArtSize.XL, shape = RoundedCornerShape(0.dp), transparentPlaceholder = true,
                 // Faces are in the upper part: a crop keeps the top.
                 alignment = androidx.compose.ui.BiasAlignment(0f, -0.6f),
                 // Animated pictures in Jellyfin (an artist's «video») move here.
@@ -1025,40 +1034,32 @@ fun MaterialArtistPage(
                 com.rubengb.kalena.ui.artist.HeroVideo(video.url, aspect = if (tablet) 9f / 16f else 1f, keepTop = APPLE_KEEP_TOP)
             }
             // brightness(1 → 0.45)
-            if (!circle) Box(Modifier.fillMaxSize().graphicsLayer { alpha = lerpF(0f, 0.55f, q()) }.background(Color.Black))
-            Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0f to Color(0x59000000), 0.28f to Color.Transparent, 0.48f to Color.Transparent, 1f to scheme.surface)))
+            Box(Modifier.fillMaxSize().graphicsLayer { alpha = lerpF(0f, 0.55f, q()) }.background(Color.Black))
+            Shade(scheme.surface, sides = false, right = false) { (foot.value - big) / headDp.value }
         }
         RefreshBox(onRefresh, refreshedWith) {
         LazyColumn(Modifier.fillMaxSize(), state = list, contentPadding = contentPadding, flingBehavior = headerSnapFling(list, range)) {
-            item(key = "head") { Spacer(Modifier.fillMaxWidth().height(headDp)) }
+            item(key = "head") { Spacer(Modifier.fillMaxWidth().height(foot)) }
             item(key = "actions") {
-                ActionGroup(
-                    listOf(
-                        GroupButton("Aleatorio", "shuffle", onShuffle) { s, m -> RoundButton("shuffle", "Aleatorio", onShuffle, m, s) },
-                        GroupButton("Reproducir", "play_arrow", onPlay) { s, m -> PlayBig(onPlay, m, s) },
-                        GroupButton("Mezcla", "sensors", onMix) { s, m -> RoundButton("sensors", "Mezcla de $name: sus canciones y otras parecidas", onMix, m, s) },
-                    ),
-                    Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 20.dp, bottom = 8.dp),
-                    space = 12.dp,
-                )
-            }
-            // «N álbumes · N singles y EPs», as Galaxy's (3.3.0).
-            if (summary != null) item(key = "summary") {
-                Text(summary, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 4.dp))
+                Column(Modifier.comesIn(open, 1).padding(start = 24.dp, end = 24.dp, bottom = 10.dp).widthIn(max = 480.dp)) {
+                    // «N álbumes · N singles y EPs», as Galaxy's (3.3.0).
+                    if (summary != null) Text(summary, Modifier.padding(top = 4.dp), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    ArtistButtons(name, favorite, onPlay, onShuffle, onMix, onFavorite, Modifier.padding(top = 16.dp))
+                }
             }
             // «Canciones»: all the artist's songs, theirs and those they take part in, then the albums.
             // Under each, all its artists, as Spotify (Rubén, 12-nov, 17:19).
             if (topSongs.isNotEmpty()) {
-                item(key = "top_h") { MaterialShelfHead("Canciones") }
+                item(key = "top_h") { Box(Modifier.comesIn(open, 2).padding(start = 8.dp)) { MaterialShelfHead("Canciones") } }
                 // As Galaxy's (Jorge, 11-nov): columns of four side by side; swipe for the next four,
                 // the next column peeking in at the edge.
-                item(key = "top") { SongColumns("top", topSongs, artistId, { it.artistLine }, onSong) }
+                item(key = "top") { Box(Modifier.comesIn(open, 3)) { SongColumns("top", topSongs, artistId, { it.artistLine }, onSong) } }
             }
             if (albums.isNotEmpty()) {
-                item(key = "al_h") { MaterialShelfHead("Álbumes") }
+                item(key = "al_h") { Box(Modifier.comesIn(open, 5).padding(start = 8.dp)) { MaterialShelfHead("Álbumes") } }
                 item(key = "al") {
-                    FadingRow(contentPadding = PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        items(albums, key = { it.id }) { a -> MaterialAlbumCard(a.title, a.year?.toString(), a.artwork, com.rubengb.kalena.ui.components.CollectionRef(com.rubengb.kalena.ui.components.CollectionRef.Kind.ALBUM, a.id, a.title, a.artistLine.ifBlank { null }, a.artwork, a.artists.firstOrNull()?.id)) { onAlbum(a) } }
+                    FadingRow(Modifier.comesIn(open, 6), contentPadding = PaddingValues(horizontal = 24.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        items(albums, key = { it.id }) { a -> ArtistAlbumCard(a, onAlbum) }
                     }
                 }
             }
@@ -1066,19 +1067,15 @@ fun MaterialArtistPage(
         }
         }
         TopScrim { clamp01((q() - 0.85f) / 0.15f) }
-        // The bar: white icons on dark circles that fade as the header goes; the heart pink when on.
         val pill = 1f - q()
-        val beat = remember { Animatable(1f) }
-        LaunchedEffect(favorite) { if (beat.value == 1f && favorite) { beat.animateTo(1.3f, com.rubengb.kalena.ui.theme.Expressive.fastSpatial()); beat.animateTo(1f, com.rubengb.kalena.ui.theme.Expressive.fastSpatial()) } }
-        PageBar(onBack, Color.White, pill) {
+        // White over the photo; the page's own colour once it has gone (white on the light theme's ground).
+        val ink = lerp(scheme.onSurface, Color.White, clamp01((pill - 0.3f) / 0.4f))
+        val overPhoto by remember(footPx, list) { androidx.compose.runtime.derivedStateOf { q() < 0.5f } }
+        if (overPhoto) LightStatusIcons()
+        PageBar(onBack, ink, pill) {
             Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                // Favoritos off: no heart (as Galaxy).
-                if (com.rubengb.kalena.ui.theme.Sonora.visual.favorites) BarIcon(
-                    "favorite", if (favorite) "Quitar de favoritos" else "Artista favorito", if (favorite) Color(0xFFFF8FA3) else Color.White, pill, onFavorite, fill = favorite,
-                    iconModifier = Modifier.graphicsLayer { scaleX = beat.value; scaleY = beat.value },
-                )
                 if (menu.isNotEmpty()) Box {
-                    BarIcon("more_vert", "Más opciones", Color.White, pill, { menuOpen = true })
+                    BarIcon("more_vert", "Más opciones", ink, pill, { menuOpen = true })
                     MaterialMenu(menuOpen, { menuOpen = false }, menu, look = MenuLook.GROUPED)
                 }
             }
@@ -1097,8 +1094,7 @@ fun MaterialArtistPage(
                     modifier = Modifier.semantics { heading() }.graphicsLayer { alpha = 1f - nameOut() * (1f - clamp01((q() - 0.25f) / 0.35f)) },
                     style = TextStyle(
                         fontFamily = materialFamily, fontSize = size.sp, lineHeight = lerpF(big + 4f, 22f, pc).sp,
-                        fontWeight = FontWeight(lerpF(650f, 500f, pc).roundToInt()), letterSpacing = lerpF(-0.5f, 0f, pc).sp, color = lerp(LocalArtistText.current.takeOrElse { scheme.primary }, scheme.onSurface, pc),
-                        textAlign = TextAlign.Center,
+                        fontWeight = FontWeight(lerpF(800f, 600f, pc).roundToInt()), letterSpacing = lerpF(-0.5f, 0f, pc).sp, color = lerp(LocalArtistText.current.takeOrElse { scheme.primary }, scheme.onSurface, pc),
                     ),
                     autoSize = androidx.compose.foundation.text.TextAutoSize.StepBased(minFontSize = minOf(size, maxOf(16f, size * 0.45f)).sp, maxFontSize = size.sp, stepSize = 0.5.sp),
                 )
@@ -1107,14 +1103,15 @@ fun MaterialArtistPage(
                     model = coil3.request.ImageRequest.Builder(androidx.compose.ui.platform.LocalContext.current).data(logo).build(),
                     contentDescription = null,
                     contentScale = androidx.compose.ui.layout.ContentScale.Fit,
-                    alignment = Alignment.BottomCenter,
+                    alignment = Alignment.BottomStart,
                     onSuccess = { logoShown = true },
                     onError = { logoShown = false },
                 )
             },
-            modifier = Modifier.fillMaxSize(),
+            modifier = Modifier.fillMaxSize().comesIn(open, 0, rise = false),
         ) { ms, c ->
             val cw = c.maxWidth.toFloat()
+            val pad = 24.dp.toPx()
             val p = q()
             val nameP = ms[0].measure(Constraints(maxWidth = (cw - 48.dp.toPx()).roundToInt()))
             val faceP = ms[1].measure(Constraints.fixed(32.dp.roundToPx(), 32.dp.roundToPx()))
@@ -1124,9 +1121,9 @@ fun MaterialArtistPage(
             val gx = cw / 2 - groupW / 2
             val barMid = inset + 28.dp.toPx()
             val slotCx = gx + 42.dp.toPx() + slotW / 2
-            // Where it starts: centred at the foot of the photo (bottom 8, scrolling with the page).
-            val startY = headPx - 8.dp.toPx() - nameP.height - y().coerceAtMost(headPx * 2)
-            val nx = lerpF(cw / 2, slotCx, p) - nameP.width / 2
+            // Where it starts: at the left, over the foot of the photo, scrolling with the page.
+            val startY = footPx - nameP.height - y().coerceAtMost(headPx * 2)
+            val nx = lerpF(pad, slotCx - nameP.width / 2f, p)
             val ny = lerpF(startY, barMid - nameP.height / 2, p)
             val f = clamp01((p - 0.92f) / 0.08f)
             // The logo: up to 72 % of the width and 72 (tablet 96) high, standing on the name's place.
@@ -1134,7 +1131,7 @@ fun MaterialArtistPage(
             val logoW = (cw * 0.72f).roundToInt().coerceAtMost(420.dp.roundToPx())
             val logoP = ms.getOrNull(2)?.measure(Constraints.fixed(logoW, logoH))
             layout(c.maxWidth, c.maxHeight) {
-                logoP?.placeWithLayer(((cw - logoW) / 2).roundToInt(), (startY + nameP.height - logoH).roundToInt()) {
+                logoP?.placeWithLayer(pad.roundToInt(), (startY + nameP.height - logoH).roundToInt()) {
                     alpha = logoUp() * (1f - clamp01(p / 0.35f))
                 }
                 nameP.place(nx.roundToInt(), ny.roundToInt())
@@ -1147,38 +1144,6 @@ fun MaterialArtistPage(
 /** The written name goes, then the logo comes (half each). */
 private const val LOGO_SWAP_MS = 360
 
-/** `.round-btn`: 56 round in secondary-container; pressed its corners go to 16 and it shrinks to 94 %. */
-@Composable
-private fun RoundButton(icon: String, label: String, onClick: () -> Unit, modifier: Modifier = Modifier, interactionSource: MutableInteractionSource? = null) {
-    val scheme = MaterialTheme.colorScheme
-    val press = interactionSource ?: remember { MutableInteractionSource() }
-    val pressed by press.collectIsPressedAsState()
-    val corner by animateDpAsState(if (pressed) 16.dp else 28.dp, com.rubengb.kalena.ui.theme.Expressive.fastSpatial(), label = "rbCorner")
-    val scale by animateFloatAsState(if (pressed) 0.94f else 1f, com.rubengb.kalena.ui.theme.Expressive.fastSpatial(), label = "rbScale")
-    Box(
-        modifier.height(56.dp).widthIn(min = 56.dp).graphicsLayer { scaleX = scale; scaleY = scale }.clip(RoundedCornerShape(corner)).background(scheme.secondaryContainer)
-            .clickable(interactionSource = press, indication = androidx.compose.material3.ripple(), role = Role.Button, onClickLabel = label, onClick = onClick)
-            .semantics { contentDescription = label },
-        contentAlignment = Alignment.Center,
-    ) { MSym(icon, tint = scheme.onSecondaryContainer) }
-}
-
-/** `.play-big`: 96 × 72 in primary, round (36); pressed 20 corners and 97 %. */
-@Composable
-private fun PlayBig(onClick: () -> Unit, modifier: Modifier = Modifier, interactionSource: MutableInteractionSource? = null) {
-    val scheme = MaterialTheme.colorScheme
-    val press = interactionSource ?: remember { MutableInteractionSource() }
-    val pressed by press.collectIsPressedAsState()
-    val corner by animateDpAsState(if (pressed) 20.dp else 36.dp, com.rubengb.kalena.ui.theme.Expressive.fastSpatial(), label = "pbCorner")
-    val scale by animateFloatAsState(if (pressed) 0.97f else 1f, com.rubengb.kalena.ui.theme.Expressive.fastSpatial(), label = "pbScale")
-    Box(
-        modifier.widthIn(min = 96.dp).height(72.dp).graphicsLayer { scaleX = scale; scaleY = scale }.clip(RoundedCornerShape(corner)).background(scheme.primary)
-            .clickable(interactionSource = press, indication = androidx.compose.material3.ripple(), role = Role.Button, onClickLabel = "Reproducir", onClick = onClick)
-            .semantics { contentDescription = "Reproducir" },
-        contentAlignment = Alignment.Center,
-    ) { MSym("play_arrow", size = 40.dp, fill = true, tint = scheme.onPrimary) }
-}
-
 /** Width / height of artists' photos already seen, by picture: the header has its shape at once. */
 private val KNOWN_PHOTO_SHAPES = java.util.concurrent.ConcurrentHashMap<String, Float>()
 
@@ -1190,7 +1155,7 @@ private const val APPLE_KEEP_TOP = -0.2f
  * next four, the next column peeking in at the edge. [below]: the line under each title.
  */
 @Composable
-private fun SongColumns(key: String, songs: List<Song>, artistId: String?, below: (Song) -> String, onSong: (Int) -> Unit) {
+internal fun SongColumns(key: String, songs: List<Song>, artistId: String?, below: (Song) -> String, onSong: (Int) -> Unit) {
     val scheme = MaterialTheme.colorScheme
     val pages = remember(songs) { songs.chunked(4) }
     // (Only which song plays: not every change of the player's state, a pause, a load…)
@@ -1206,31 +1171,25 @@ private fun SongColumns(key: String, songs: List<Song>, artistId: String?, below
             verticalAlignment = Alignment.Top,
             key = { "${key}_page_$it" },
         ) { p ->
-            Column(Modifier.width(columnWidth).padding(horizontal = 8.dp)) {
-                val n = pages[p].size
+            Column(Modifier.width(columnWidth).padding(horizontal = 12.dp)) {
                 pages[p].forEachIndexed { j, s ->
                     val i = p * 4 + j
                     var songMenuOpen by remember { mutableStateOf(false) }
                     val songMenu = rememberSongMenu(s, onArtistPage = artistId)
-                    // The new Material (16-nov): each column of four as one block, as the album's
-                    // songs (28 at its ends, 6 between them); the one that plays in its own colour.
+                    // No boxes (3.14.0), as an album's songs; the one that plays on its colour.
                     val now = s.id == playing
-                    val big = 28.dp; val small = 6.dp
-                    val group = RoundedCornerShape(if (j == 0) big else small, if (j == 0) big else small, if (j == n - 1) big else small, if (j == n - 1) big else small)
                     Row(
-                        Modifier.padding(bottom = if (j < n - 1) 2.dp else 0.dp).fillMaxWidth().clip(group)
-                            .background(if (now) scheme.primaryContainer.copy(alpha = 0.55f) else scheme.surfaceContainer.copy(alpha = 0.72f))
+                        Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(if (now) scheme.primary.copy(alpha = 0.14f) else Color.Transparent)
                             .songRowClicks(onPlay = { onSong(i) }, onMenu = { songMenuOpen = true }).padding(start = 12.dp, top = 6.dp, bottom = 6.dp),
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(16.dp),
                     ) {
-                        Text("${i + 1}", style = MaterialTheme.typography.titleMedium, color = if (now) LocalArtistText.current.takeOrElse { scheme.primary } else scheme.onSurfaceVariant, textAlign = TextAlign.Center, maxLines = 1, softWrap = false, overflow = TextOverflow.Visible, modifier = Modifier.width(20.dp).wrapContentWidth(unbounded = true))
-                        Artwork(s.artwork, contentDescription = null, modifier = Modifier.size(48.dp), size = ArtSize.SMALL, shape = RoundedCornerShape(12.dp))
-                        Column(Modifier.weight(1f)) {
+                        SongCover(s, now)
+                        Column(Modifier.weight(1f).padding(start = 14.dp, end = 12.dp)) {
                             // Jorge, 10-nov: long names move instead of «…».
                             com.rubengb.kalena.ui.components.MarqueeText(s.title, MaterialTheme.typography.bodyLarge, if (now) LocalArtistText.current.takeOrElse { scheme.primary } else scheme.onSurface)
                             com.rubengb.kalena.ui.components.MarqueeText(below(s), MaterialTheme.typography.bodyMedium, scheme.onSurfaceVariant)
                         }
+                        if (s.durationMs > 0) Text(com.rubengb.kalena.core.formatDuration(s.durationMs), style = MaterialTheme.typography.bodyMedium.copy(fontFeatureSettings = "tnum"), color = scheme.onSurfaceVariant)
                         MaterialInPlaylistMark(s.id)
                         SongMenuButton(songMenu, songMenuOpen) { songMenuOpen = it }
                     }

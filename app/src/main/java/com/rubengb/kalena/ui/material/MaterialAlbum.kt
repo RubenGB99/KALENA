@@ -46,7 +46,7 @@ import com.rubengb.kalena.ui.navigation.LocalAppContainer
 import com.rubengb.kalena.ui.navigation.LocalPageOpen
 
 /** How much of a tablet held sideways the album's cover takes. */
-private const val SIDE_SHARE = 0.46f
+internal const val SIDE_SHARE = 0.46f
 
 /**
  * Where an album's cover is with its page at the top, in a page of [w] × [h] px: square and whole,
@@ -75,6 +75,17 @@ fun MaterialAlbumPage(
     overCover: (@Composable (Modifier) -> Unit)? = null,
     /** The album's id: one with no cover goes back into its card from its header too. */
     albumId: String? = null,
+    /**
+     * A playlist's page (3.14.0; Rubén, 24-dic: «2»): Kalena's K beside «Playlist» (its frame does
+     * not go round a cover from edge to edge), each song with its own cover and its artists.
+     */
+    playlist: Boolean = false,
+    localCover: String? = null,
+    /** Over the songs (a playlist's order). */
+    tools: (@Composable () -> Unit)? = null,
+    /** The button after Aleatorio, in place of the heart: its icon, its name and what it does. */
+    third: MenuEntry? = null,
+    removeFromPlaylist: ((Int, Song) -> Unit)? = null,
 ) {
     val s = MaterialTheme.colorScheme
     val density = LocalDensity.current
@@ -105,8 +116,8 @@ fun MaterialAlbumPage(
                 .clearAndSetSemantics {},
         ) {
             // The card's own picture (already loaded) under the big one: never empty while it comes.
-            Artwork(cover, contentDescription = null, modifier = Modifier.fillMaxSize(), size = ArtSize.MEDIUM, shape = RoundedCornerShape(0.dp), spotId = albumId)
-            Artwork(cover, contentDescription = null, modifier = Modifier.fillMaxSize(), size = ArtSize.XL, shape = RoundedCornerShape(0.dp), transparentPlaceholder = true, animate = true)
+            Artwork(cover, contentDescription = null, modifier = Modifier.fillMaxSize(), size = ArtSize.MEDIUM, shape = RoundedCornerShape(0.dp), localPath = localCover, spotId = albumId)
+            Artwork(cover, contentDescription = null, modifier = Modifier.fillMaxSize(), size = ArtSize.XL, shape = RoundedCornerShape(0.dp), localPath = localCover, transparentPlaceholder = true, animate = true)
             // The moving one only while it is in sight (a video out of sight would go on playing).
             val inSight by remember(sideways, rect) { derivedStateOf { sideways || gone() < rect.height * 0.95f } }
             if (inSight) overCover?.invoke(Modifier.fillMaxSize())
@@ -127,7 +138,12 @@ fun MaterialAlbumPage(
                         title, maxLines = 3, overflow = TextOverflow.Ellipsis, modifier = Modifier.semantics { heading() },
                         style = (if (title.length > 26) MaterialTheme.typography.headlineMedium else MaterialTheme.typography.displaySmall).copy(fontWeight = FontWeight(800)), color = s.onSurface,
                     )
-                    Text(
+                    if (playlist) Row(Modifier.padding(top = 4.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Box(Modifier.size(32.dp).clip(CookieShape).background(s.primary), contentAlignment = Alignment.Center) {
+                            androidx.compose.foundation.Image(androidx.compose.ui.res.painterResource(com.rubengb.kalena.R.drawable.kalena_logo_white), null, Modifier.size(17.dp), colorFilter = androidx.compose.ui.graphics.ColorFilter.tint(s.onPrimary))
+                        }
+                        Text(who, style = MaterialTheme.typography.titleLarge, color = s.primary)
+                    } else Text(
                         who, maxLines = 2, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.titleLarge, color = s.primary,
                         modifier = Modifier.padding(top = 2.dp).then(if (onWho != null) Modifier.clip(RoundedCornerShape(8.dp)).clickable(role = Role.Button, onClickLabel = "Ver artista", onClick = onWho) else Modifier),
                     )
@@ -135,28 +151,18 @@ fun MaterialAlbumPage(
                     if (badges != null) Row(Modifier.padding(top = 10.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) { badges() }
                 }
                 Row(Modifier.comesIn(open, 1).padding(top = 18.dp), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Row(
-                        Modifier.weight(1f).heightIn(min = 56.dp).clip(CircleShape).background(s.onSurface).clickable(enabled = songs.isNotEmpty(), role = Role.Button) { onPlay(0) }.semantics { contentDescription = "Reproducir" }.padding(horizontal = 12.dp),
-                        horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        MSym("play_arrow", fill = true, tint = s.surface)
-                        // The word whole or not at all (a narrow page, very big letters).
-                        BoxWithConstraints(Modifier.weight(1f, fill = false)) {
-                            val style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold)
-                            val measurer = androidx.compose.ui.text.rememberTextMeasurer()
-                            val need = remember(style, density) { measurer.measure("Reproducir", style, density = density).size.width } + with(density) { 9.dp.roundToPx() }
-                            if (constraints.maxWidth >= need) Text("Reproducir", Modifier.padding(start = 8.dp), style = style, color = s.surface, maxLines = 1, softWrap = false)
-                        }
-                    }
+                    PlayPill(songs.isNotEmpty(), { onPlay(0) }, Modifier.weight(1f))
                     HeadButton("shuffle", "Aleatorio", enabled = songs.isNotEmpty(), onClick = onShuffle)
+                    if (third != null) HeadButton(third.icon, third.label, tint = if (third.checked == true) s.primary else null, onClick = third.onClick)
                     if (favorite != null) HeadButton("favorite", if (favorite) "Quitar de favoritos" else "Añadir a favoritos", fill = favorite, tint = if (favorite) s.primary else null, onClick = onFavorite)
                 }
             }
         }
         val songsOf: LazyListScope.(Dp) -> Unit = { side ->
             if (notice != null) item(key = "notice") { Text(notice, Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 4.dp), style = MaterialTheme.typography.bodySmall, color = s.onSurfaceVariant, textAlign = TextAlign.Center) }
+            if (tools != null) item(key = "tools") { Box(Modifier.comesIn(open, 2).padding(horizontal = side).padding(start = 12.dp, bottom = 4.dp)) { tools() } }
             albumTracks(songs, discs, side) { i, song, number, k ->
-                AlbumTrackRow(i, song, player.current?.id == song.id, onPlay, who, number, Modifier.comesIn(open, 2 + k).padding(horizontal = side))
+                AlbumTrackRow(i, song, player.current?.id == song.id, onPlay, who, number, Modifier.comesIn(open, 2 + k).padding(horizontal = side), playlist, removeFromPlaylist)
             }
             below?.invoke(this)
             item(key = "end") { Spacer(Modifier.height(24.dp)) }
@@ -219,7 +225,7 @@ fun MaterialAlbumPage(
 
 /** The cover dissolving into the page: at its foot; also at its sides when it is narrower than the page, or towards the songs. */
 @Composable
-private fun BoxScope.Shade(ground: Color, sides: Boolean, right: Boolean, textAt: () -> Float) {
+internal fun BoxScope.Shade(ground: Color, sides: Boolean, right: Boolean, textAt: () -> Float) {
     val none = ground.copy(alpha = 0f)
     // (A little at the top, for the clock and the buttons on a white cover.)
     Box(Modifier.fillMaxWidth().height(120.dp).background(Brush.verticalGradient(0f to if (right) ground.copy(alpha = 0.6f) else Color.Black.copy(alpha = 0.34f), 1f to if (right) none else Color.Transparent)))
@@ -235,14 +241,14 @@ private fun BoxScope.Shade(ground: Color, sides: Boolean, right: Boolean, textAt
 }
 
 /** The page opening out of its card: its texts come one after another once the cover is in its place. */
-private fun Modifier.comesIn(open: () -> Float, order: Int, rise: Boolean = true) = graphicsLayer {
+internal fun Modifier.comesIn(open: () -> Float, order: Int, rise: Boolean = true) = graphicsLayer {
     val from = 0.25f + minOf(order, 8) * 0.045f
     val t = ((open() - from) / 0.36f).coerceIn(0f, 1f).let { it * it * (3 - 2 * it) }
     alpha = t; if (rise) translationY = 24.dp.toPx() * (1f - t)
 }
 
 @Composable
-private fun OverButton(icon: String, label: String, overPicture: Boolean, onClick: () -> Unit) {
+internal fun OverButton(icon: String, label: String, overPicture: Boolean, onClick: () -> Unit) {
     // White on dark glass over the cover; the page's own colours off it (in the light theme, white
     // on a light ground did not show: review of 3.13.15).
     val s = MaterialTheme.colorScheme
@@ -256,7 +262,7 @@ private fun OverButton(icon: String, label: String, overPicture: Boolean, onClic
 
 /** Light status-bar icons while this is there; the ones there were, once it goes. */
 @Composable
-private fun LightStatusIcons() {
+internal fun LightStatusIcons() {
     val view = androidx.compose.ui.platform.LocalView.current
     DisposableEffect(view) {
         var ctx = view.context
@@ -268,8 +274,27 @@ private fun LightStatusIcons() {
     }
 }
 
+/** «Reproducir», the page's one wide button. */
 @Composable
-private fun HeadButton(icon: String, label: String, fill: Boolean = false, tint: Color? = null, enabled: Boolean = true, onClick: () -> Unit) {
+internal fun PlayPill(enabled: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier, ground: Color = MaterialTheme.colorScheme.onSurface, ink: Color = MaterialTheme.colorScheme.surface) {
+    val density = LocalDensity.current
+    Row(
+        modifier.heightIn(min = 56.dp).clip(CircleShape).background(ground).clickable(enabled = enabled, role = Role.Button, onClick = onClick).semantics { contentDescription = "Reproducir" }.padding(horizontal = 12.dp),
+        horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically,
+    ) {
+        MSym("play_arrow", fill = true, tint = ink)
+        // The word whole or not at all (a narrow page, very big letters).
+        BoxWithConstraints(Modifier.weight(1f, fill = false)) {
+            val style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold)
+            val measurer = androidx.compose.ui.text.rememberTextMeasurer()
+            val need = remember(style, density) { measurer.measure("Reproducir", style, density = density).size.width } + with(density) { 9.dp.roundToPx() }
+            if (constraints.maxWidth >= need) Text("Reproducir", Modifier.padding(start = 8.dp), style = style, color = ink, maxLines = 1, softWrap = false)
+        }
+    }
+}
+
+@Composable
+internal fun HeadButton(icon: String, label: String, fill: Boolean = false, tint: Color? = null, enabled: Boolean = true, onClick: () -> Unit) {
     val s = MaterialTheme.colorScheme
     Box(
         Modifier.size(56.dp).clip(CircleShape).background(s.onSurface.copy(alpha = 0.12f)).clickable(enabled = enabled, role = Role.Button, onClick = onClick).semantics { contentDescription = label },
@@ -278,7 +303,7 @@ private fun HeadButton(icon: String, label: String, fill: Boolean = false, tint:
 }
 
 @Composable
-private fun Refresh(onRefresh: (() -> Unit)?, with: Any?, content: @Composable () -> Unit) {
+internal fun Refresh(onRefresh: (() -> Unit)?, with: Any?, content: @Composable () -> Unit) {
     if (onRefresh == null) content() else com.rubengb.kalena.ui.components.PullToRefresh(onRefresh, with, content)
 }
 
@@ -293,24 +318,28 @@ internal fun LazyListScope.albumTracks(songs: List<Song>, discs: Boolean, side: 
 
 /** One song of an album: its number (a sound mark on the one playing), its name, who else sings, its marks, its length and ⋮. */
 @Composable
-internal fun AlbumTrackRow(i: Int, song: Song, now: Boolean, onPlay: (Int) -> Unit, albumWho: String, number: String, modifier: Modifier = Modifier) {
+internal fun AlbumTrackRow(i: Int, song: Song, now: Boolean, onPlay: (Int) -> Unit, albumWho: String, number: String, modifier: Modifier = Modifier, playlist: Boolean = false, removeFromPlaylist: ((Int, Song) -> Unit)? = null) {
     val s = MaterialTheme.colorScheme
     var menuOpen by remember { mutableStateOf(false) }
-    val menu = rememberSongMenu(song, onAlbumPage = true, onRemoveFromPlaylist = null)
+    val menu = rememberSongMenu(song, onAlbumPage = !playlist, onRemoveFromPlaylist = removeFromPlaylist?.let { r -> { r(i, song) } })
     val shape = RoundedCornerShape(18.dp)
     // The album's own artist is not said again on every line; a song with someone else says them all.
-    val others = song.artistLine.takeIf { it.isNotBlank() && !it.equals(albumWho, ignoreCase = true) }
+    val others = song.artistLine.takeIf { it.isNotBlank() && (playlist || !it.equals(albumWho, ignoreCase = true)) }
     MaterialSongSwipe(song, modifier.padding(horizontal = 12.dp), shape) {
         Row(
             Modifier.fillMaxWidth().clip(shape).background(if (now) s.primary.copy(alpha = 0.14f) else s.surface.copy(alpha = 0f))
-                .songRowClicks(onPlay = { onPlay(i) }, onMenu = { menuOpen = true }).heightIn(min = 58.dp).padding(start = 6.dp).semantics(mergeDescendants = false) { if (now) stateDescription = "Sonando" },
+                .songRowClicks(onPlay = { onPlay(i) }, onMenu = { menuOpen = true }).heightIn(min = if (playlist) 64.dp else 58.dp).padding(start = if (playlist) 12.dp else 6.dp).semantics(mergeDescendants = false) { if (now) stateDescription = "Sonando" },
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Box(Modifier.width(36.dp), contentAlignment = Alignment.Center) {
+            if (playlist) {
+                // Not a cover the page's opening may fly to: only its header's is (one of a song
+                // with the playlist's own picture took it down to the list).
+                CompositionLocalProvider(com.rubengb.kalena.ui.navigation.LocalArtSpots provides null) { SongCover(song, now) }
+            } else Box(Modifier.width(36.dp), contentAlignment = Alignment.Center) {
                 if (now) MSym("graphic_eq", size = 22.dp, tint = s.primary)
                 else Text(number, style = MaterialTheme.typography.bodyLarge.copy(fontFeatureSettings = "tnum"), color = s.onSurfaceVariant, maxLines = 1, softWrap = false)
             }
-            Column(Modifier.weight(1f).padding(start = 10.dp, end = 12.dp, top = 6.dp, bottom = 6.dp)) {
+            Column(Modifier.weight(1f).padding(start = if (playlist) 14.dp else 10.dp, end = 12.dp, top = 6.dp, bottom = 6.dp)) {
                 Text(song.title, style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight(if (now) 700 else 500)), color = if (now) s.primary else s.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 if (others != null) Text(others, style = MaterialTheme.typography.bodyMedium, color = s.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
@@ -321,7 +350,8 @@ internal fun AlbumTrackRow(i: Int, song: Song, now: Boolean, onPlay: (Int) -> Un
                 if (fav) MSym("favorite", size = 18.dp, fill = true, tint = s.primary, modifier = Modifier.semantics { contentDescription = "Favorito" })
             }
             if (song.durationMs > 0) Text(com.rubengb.kalena.core.formatDuration(song.durationMs), style = MaterialTheme.typography.bodyMedium.copy(fontFeatureSettings = "tnum"), color = s.onSurfaceVariant)
-            MaterialInPlaylistMark(song.id)
+            // (Inside a playlist every song is in one: no ✓, as in Galaxy.)
+            if (!playlist) MaterialInPlaylistMark(song.id)
             SongMenuButton(menu, menuOpen) { menuOpen = it }
         }
     }

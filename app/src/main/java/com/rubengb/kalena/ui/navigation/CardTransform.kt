@@ -405,8 +405,8 @@ class CardTransform {
     internal fun kindOf(entry: NavBackStackEntry): PageKind? {
         val d = entry.destination
         return when {
-            d.hasRoute(AlbumRoute::class) -> PageKind.ALBUM
-            d.hasRoute(PlaylistRoute::class) || d.hasRoute(ExploreRoute::class) -> PageKind.COLLECTION
+            d.hasRoute(AlbumRoute::class) || d.hasRoute(PlaylistRoute::class) -> PageKind.ALBUM
+            d.hasRoute(ExploreRoute::class) -> PageKind.COLLECTION
             d.hasRoute(ArtistRoute::class) -> PageKind.ARTIST
             else -> null
         }
@@ -815,11 +815,19 @@ private fun MaterialCardPage(
                 }
                 // An album (3.13.15): its cover from edge to edge, square corners.
                 PageKind.ALBUM -> Triple(com.rubengb.kalena.ui.material.albumCoverRect(w, h, tablet && com.rubengb.kalena.ui.material.splitScreen(configuration)), 0f, false)
-                // The tablet's (3.2.5): the photo in a circle, 62 % of the 420 band, 42 from its top.
-                PageKind.ARTIST -> if (tablet && com.rubengb.kalena.ui.material.ArtistHeaderTrial.circle) {
-                    val side = 420.dp.toPx() * 0.62f
-                    Triple(Rect(Offset((w - side) / 2f, 42.dp.toPx()), Size(side, side)), side / 2f, false)
-                } else Triple(Rect(0f, 0f, w, if (tablet) 420.dp.toPx() else w), 0f, false)
+                // A tablet held sideways (3.14.0): on the left as an album's cover, or whole in the
+                // middle of its wide band; upright and on a phone, across the page.
+                PageKind.ARTIST -> {
+                    val sideways = tablet && com.rubengb.kalena.ui.material.splitScreen(configuration)
+                    val beside = com.rubengb.kalena.ui.material.ArtistLayouts.beside[origin?.itemId.orEmpty()] ?: true
+                    val band = 420.dp.toPx()
+                    Triple(
+                        if (sideways && beside) com.rubengb.kalena.ui.material.albumCoverRect(w, h, true)
+                        else if (sideways) Rect((w - band) / 2f, 0f, (w + band) / 2f, band)
+                        else Rect(0f, 0f, w, if (tablet) minOf(w, h * com.rubengb.kalena.ui.material.ArtistLayouts.TALL) else w),
+                        0f, false,
+                    )
+                }
             }
         }
     }

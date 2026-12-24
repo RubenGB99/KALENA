@@ -271,8 +271,30 @@ fun MaterialPlaylistScreen(playlistId: String, contentPadding: PaddingValues) {
     val sort by remember(playlistId) { container.playlistSort.sort(playlistId) }.collectAsStateWithLifecycle(null)
     val current = sort ?: com.rubengb.kalena.data.settings.PlaylistSort.CUSTOM
     val songs = remember(d.songs, current) { current.apply(d.songs) }
+    var dropDownload by remember { mutableStateOf(false) }
+    val download = menu.firstOrNull { it.label == "Descargar" || it.label == "Quitar descarga" }
+    val kept = download?.label == "Quitar descarga"
+    if (dropDownload) com.rubengb.kalena.ui.components.ConfirmDialog(
+        title = "Quitar descarga", message = "«${p.name}» dejará de estar disponible sin conexión.", confirmLabel = "Quitar",
+        onConfirm = { dropDownload = false; download?.onClick?.invoke() }, onDismiss = { dropDownload = false },
+    )
+    val tools: (@Composable () -> Unit)? = if (d.songs.size < 2) null else { {
+            MaterialSortButton(current.label, com.rubengb.kalena.data.settings.PlaylistSort.entries.map { o ->
+                MenuEntry(when (o) {
+                    com.rubengb.kalena.data.settings.PlaylistSort.CUSTOM -> "drag_indicator"
+                    com.rubengb.kalena.data.settings.PlaylistSort.TITLE -> "sort_by_alpha"
+                    com.rubengb.kalena.data.settings.PlaylistSort.ARTIST -> "person"
+                    com.rubengb.kalena.data.settings.PlaylistSort.ALBUM -> "album"
+                    com.rubengb.kalena.data.settings.PlaylistSort.RECENT -> "library_add"
+                }, o.label, checked = o == current) { container.appScope.launch { container.playlistSort.set(p.id, o) } }
+            })
+        } }
+    val below: (androidx.compose.foundation.lazy.LazyListScope.() -> Unit)? = if (d.songs.isNotEmpty()) null else { {
+            item(key = "empty") { com.rubengb.kalena.ui.components.EmptyState("Playlist vacía", "Añade canciones desde cualquier lista con «Añadir a una playlist».") }
+        } }
     MaterialPageTheme(p.artwork) {
-    MaterialCollectionPage(
+    // Beside Biblioteca's list, its narrow page as it was.
+    if (LocalLibraryPane.current) MaterialCollectionPage(
         title = p.name,
         who = "Playlist",
         // Who already says «Playlist»: what it is says how many and how long (Rubén, 3-nov: twice
@@ -283,24 +305,12 @@ fun MaterialPlaylistScreen(playlistId: String, contentPadding: PaddingValues) {
         onPlay = { i -> container.player.play(songs, i, ctx, keepShuffle = true) },
         // Aleatorio with the shuffle on, as Galaxy's (3.3.0; it started at a random song in order).
         onShuffle = { container.player.play(songs, 0, ctx, shuffle = true) },
-        tools = if (d.songs.size < 2) null else { {
-            MaterialSortButton(current.label, com.rubengb.kalena.data.settings.PlaylistSort.entries.map { o ->
-                MenuEntry(when (o) {
-                    com.rubengb.kalena.data.settings.PlaylistSort.CUSTOM -> "drag_indicator"
-                    com.rubengb.kalena.data.settings.PlaylistSort.TITLE -> "sort_by_alpha"
-                    com.rubengb.kalena.data.settings.PlaylistSort.ARTIST -> "person"
-                    com.rubengb.kalena.data.settings.PlaylistSort.ALBUM -> "album"
-                    com.rubengb.kalena.data.settings.PlaylistSort.RECENT -> "library_add"
-                }, o.label, checked = o == current) { container.appScope.launch { container.playlistSort.set(p.id, o) } }
-            })
-        } },
+        tools = tools,
         badges = { com.rubengb.kalena.ui.components.OfflineBadge(d.songs.map { it.id }, p.id) },
         notice = state.error?.let { "Mostrando datos guardados: ${it.message}" },
         onRefresh = vm::load,
         refreshedWith = d,
-        below = if (d.songs.isNotEmpty()) null else { {
-            item(key = "empty") { com.rubengb.kalena.ui.components.EmptyState("Playlist vacía", "Añade canciones desde cualquier lista con «Añadir a una playlist».") }
-        } },
+        below = below,
         onWho = null,
         menu = menu,
         contentPadding = contentPadding,
@@ -308,6 +318,15 @@ fun MaterialPlaylistScreen(playlistId: String, contentPadding: PaddingValues) {
         // Inside a playlist every song is in one: no ✓ (as in Galaxy).
         markInPlaylist = false,
         playlistMark = true,
+    ) else MaterialAlbumPage(
+        title = p.name, who = "Playlist", meta = collectionMeta(d.songs), cover = p.artwork, localCover = p.localCoverPath, songs = songs,
+        onBack = navigator::back, onPlay = { i -> container.player.play(songs, i, ctx, keepShuffle = true) }, onShuffle = { container.player.play(songs, 0, ctx, shuffle = true) }, onWho = null,
+        // «Descargar» is beside Aleatorio on this page: not twice. Once downloaded, that button asks before removing it.
+        menu = menu.filterNot { it === download && !kept }, contentPadding = contentPadding,
+        third = download?.let { if (kept) MenuEntry("download_done", "Descargada. Quitar descarga", checked = true) { dropDownload = true } else it },
+        badges = { com.rubengb.kalena.ui.components.OfflineBadge(d.songs.map { it.id }, p.id) },
+        notice = state.error?.let { "Mostrando datos guardados: ${it.message}" }, onRefresh = vm::load, refreshedWith = d, tools = tools, below = below,
+        albumId = p.id, playlist = true, removeFromPlaylist = { _, song -> vm.remove(song) { messenger.show(it) } },
     )
     }
 }
@@ -421,21 +440,35 @@ fun MaterialArtistScreen(artistId: String, contentPadding: PaddingValues) {
     // so an artist who only takes part in others' songs had an empty page: Swae Lee, rusowsky).
     // 3.10.0 (Rubén, 22-dic): the most heard first. If they cannot be read, the page's own few.
     val allSongs = vm.ownSongs.let { (known, songs) -> songs ?: if (known) d.topSongs else emptyList() }
+    // On a tablet held sideways (Rubén, 24-dic: «B si queda bien y no queda borrosa, si no la A»): the
+    // wide band when Apple has a wide picture or a video sharp enough to fill it (measured that day:
+    // most are 2880 or 2160 high; some artists have none), else the photo on the left. Chosen as the
+    // page opens and kept while it is there: it never changes from one to the other before the eyes.
+    // First visit, Apple not asked yet: the wide picture Kalena saved in Jellyfin says there is one.
+    val beside = androidx.compose.runtime.saveable.rememberSaveable(ar.id) {
+        val art = wideArt(look, tablet, settings.artistVideoPhone)
+        if (look != null) art == null || art.width < ArtistLayouts.SHARP
+        else ar.backdrop == null || com.rubengb.kalena.data.edit.CustomArtistPhotos.has(ar.id)
+    }
+    val besideNow = beside && tablet && splitScreen(androidx.compose.ui.platform.LocalConfiguration.current)
+    val sharpWide = wideArt(look, tablet, settings.artistVideoPhone)?.takeIf { !besideNow && (!tablet || it.width >= ArtistLayouts.SHARP) }
+    val tabletPx = androidx.compose.ui.platform.LocalWindowInfo.current.containerSize.width.coerceIn(2000, 2880)
     MaterialPageTheme(ar.artwork) {
     // The page the colour of the foot of the photo, the name and its buttons one light colour of
     // it (Jorge, 14-dic, Apple Music's artist pages).
     // 3.6.90: with Apple's video or wide picture on top, the colours Apple picked for it (Rubén, 15-dic).
     ArtistColours(
-        com.rubengb.kalena.ui.artist.heroJellyfinPicture(ar, LocalLayoutClass.current != LayoutClass.COMPACT) ?: ar.artwork,
+        com.rubengb.kalena.ui.artist.heroJellyfinPicture(ar, tablet && !besideNow) ?: ar.artwork,
         // A tablet showing Jellyfin's photo (Apple has no wide one) keeps that photo's colour.
         // Only when an Apple picture is on top (a phone without its video, or a tablet with no wide
         // one, shows Jellyfin's photo: that photo's colour, review of 3.6.95).
-        apple = wideArt(look, tablet, settings.artistVideoPhone)?.let { wide -> pageColourArt(look) ?: wide },
+        apple = sharpWide?.let { wide -> pageColourArt(look) ?: wide },
         keyColour = look?.keyColor,
         logo = materialArtistLogo(look, ar, jellyfinLogoIsApples),
     ) {
     MaterialArtistPage(
-        video = com.rubengb.kalena.ui.artist.heroVideo(look, tablet, settings.artistVideoPhone),
+        video = com.rubengb.kalena.ui.artist.heroVideo(look, tablet, settings.artistVideoPhone).takeIf { !besideNow },
+        split = beside,
         // Apple Music's logo only (Rubén, 13-nov, 13:13: «actualizarme siempre a los logos de los
         // artistas de Apple Music, no quiero los que use Jellyfin»): Jellyfin's only when it is the
         // one Kalena saved there from Apple (the same picture, there at once while Apple's comes);
@@ -444,14 +477,14 @@ fun MaterialArtistScreen(artistId: String, contentPadding: PaddingValues) {
         // Jorge, 9-nov (screenshots, tablet): Apple's picture first, as Galaxy — the video's first
         // frame when there is one (the video fades in over the same picture, not over Jellyfin's
         // photo: «se nota el salto de foto a vídeo»), else its wide picture or its header, when wide.
-        wide = wideArt(look, tablet, settings.artistVideoPhone)?.url(2000),
+        wide = sharpWide?.url(tabletPx),
         // A small copy first (Rubén, 19-nov: about 2 seconds of the usual photo before the wide one):
         // it comes in a fraction of the time, and the big one sharpens it when it is there.
-        widePreview = wideArt(look, tablet, settings.artistVideoPhone)?.url(640),
+        widePreview = sharpWide?.url(640),
         name = ar.name,
         // The phone's header is tall: the photo (square) first; the tablet's is a wide band: the
         // background picture (wide) first (as Galaxy's heroJellyfinPicture).
-        photo = com.rubengb.kalena.ui.artist.heroJellyfinPicture(ar, LocalLayoutClass.current != LayoutClass.COMPACT),
+        photo = com.rubengb.kalena.ui.artist.heroJellyfinPicture(ar, tablet && !besideNow),
         face = ar.artwork,
         topSongs = allSongs,
         // Every album of theirs, shared ones too (Rubén, 17:19: not Jorge's way of 11-nov, only those
