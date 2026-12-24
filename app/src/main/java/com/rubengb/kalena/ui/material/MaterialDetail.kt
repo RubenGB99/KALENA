@@ -1094,7 +1094,7 @@ fun MaterialArtistPage(
                     modifier = Modifier.semantics { heading() }.graphicsLayer { alpha = 1f - nameOut() * (1f - clamp01((q() - 0.25f) / 0.35f)) },
                     style = TextStyle(
                         fontFamily = materialFamily, fontSize = size.sp, lineHeight = lerpF(big + 4f, 22f, pc).sp,
-                        fontWeight = FontWeight(lerpF(800f, 600f, pc).roundToInt()), letterSpacing = lerpF(-0.5f, 0f, pc).sp, color = lerp(LocalArtistText.current.takeOrElse { scheme.primary }, scheme.onSurface, pc),
+                        fontWeight = FontWeight(lerpF(800f, 600f, pc).roundToInt()), letterSpacing = lerpF(-0.5f, 0f, pc).sp, color = scheme.onSurface, // (Rubén, 24-dic: «el nombre en blanco, ahí color no»)
                     ),
                     autoSize = androidx.compose.foundation.text.TextAutoSize.StepBased(minFontSize = minOf(size, maxOf(16f, size * 0.45f)).sp, maxFontSize = size.sp, stepSize = 0.5.sp),
                 )

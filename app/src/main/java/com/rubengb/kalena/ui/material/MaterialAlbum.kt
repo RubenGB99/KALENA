@@ -143,9 +143,9 @@ fun MaterialAlbumPage(
                         Box(Modifier.size(32.dp).clip(CookieShape).background(s.primary), contentAlignment = Alignment.Center) {
                             androidx.compose.foundation.Image(androidx.compose.ui.res.painterResource(com.rubengb.kalena.R.drawable.kalena_logo_white), null, Modifier.size(17.dp), colorFilter = androidx.compose.ui.graphics.ColorFilter.tint(s.onPrimary))
                         }
-                        Text(who, style = MaterialTheme.typography.titleLarge, color = s.primary)
+                        Text(who, style = MaterialTheme.typography.titleLarge, color = s.onSurface)
                     } else Text(
-                        who, maxLines = 2, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.titleLarge, color = s.primary,
+                        who, maxLines = 2, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.titleLarge, color = s.onSurface, // (Rubén, 24-dic: «el nombre en blanco, ahí color no»)
                         modifier = Modifier.padding(top = 2.dp).then(if (onWho != null) Modifier.clip(RoundedCornerShape(8.dp)).clickable(role = Role.Button, onClickLabel = "Ver artista", onClick = onWho) else Modifier),
                     )
                     Text(meta, Modifier.padding(top = 4.dp), style = MaterialTheme.typography.bodyMedium, color = s.onSurfaceVariant)

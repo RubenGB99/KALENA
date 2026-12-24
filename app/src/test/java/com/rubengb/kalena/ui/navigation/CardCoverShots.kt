@@ -174,6 +174,9 @@ open class CardCoverShots : MaterialShots() {
     /** The new Material's trial shown (Rubén's brief of 15-nov, 0.1): which album layout on a tablet held sideways. */
     protected open val trial = CiderTrial()
 
+    /** Room under the artist's page to scroll it; with the photo on the left its texts stand on that room, as over the real bar. */
+    private val artistRoom get() = if (com.rubengb.kalena.ui.material.splitScreen(androidx.test.core.app.ApplicationProvider.getApplicationContext<android.content.Context>().resources.configuration)) 140.dp else 2400.dp
+
     /** The page opening is the album's ([com.rubengb.kalena.ui.material.MaterialAlbumPage]). */
     private var dissolves = false
 
@@ -235,20 +238,20 @@ open class CardCoverShots : MaterialShots() {
                                 if (noPhoto) com.rubengb.kalena.ui.material.MaterialArtistPage(
                                     name = "Céline Dion", photo = null, face = null, topSongs = emptyList(), albums = emptyList(), favorite = false,
                                     onBack = { nav.popBackStack() }, onFavorite = {}, onPlay = {}, onShuffle = {}, onMix = {}, onSong = {}, onAlbum = {}, menu = emptyList(),
-                                    contentPadding = PaddingValues(bottom = 2400.dp), listState = artistList, artistId = pageId,
+                                    contentPadding = PaddingValues(bottom = artistRoom), listState = artistList, artistId = pageId,
                                     wide = wideToo,
                                 ) else
                                 if (realArtist) com.rubengb.kalena.ui.material.ArtistColours(green, logo = null) {
                                 com.rubengb.kalena.ui.material.MaterialArtistPage(
                                     name = "Céline Dion", photo = green.copy(type = "Backdrop"), face = green, topSongs = emptyList(), albums = emptyList(), favorite = false,
                                     onBack = { nav.popBackStack() }, onFavorite = {}, onPlay = {}, onShuffle = {}, onMix = {}, onSong = {}, onAlbum = {}, menu = emptyList(),
-                                    contentPadding = PaddingValues(bottom = 2400.dp), listState = artistList,
+                                    contentPadding = PaddingValues(bottom = artistRoom), listState = artistList,
                                 )
                                 } else
                                 com.rubengb.kalena.ui.material.MaterialArtistPage(
                                     name = "Céline Dion", photo = green, face = green, topSongs = emptyList(), albums = emptyList(), favorite = false,
                                     onBack = { nav.popBackStack() }, onFavorite = {}, onPlay = {}, onShuffle = {}, onMix = {}, onSong = {}, onAlbum = {}, menu = emptyList(),
-                                    contentPadding = PaddingValues(bottom = 2400.dp), listState = artistList,
+                                    contentPadding = PaddingValues(bottom = artistRoom), listState = artistList,
                                 )
                             }
                         }

@@ -327,6 +327,8 @@ ver la lista de comprobación manual más abajo.
 - Artista: nombre o logo a la izquierda; `ArtistButtons` (Reproducir en el color del logo, Rubén 15-dic). La foto se desvanece al plegarse la cabecera. Fuera el círculo de la tablet (`ArtistHeaderTrial`).
 - Tablet tumbada, dos formas elegidas por artista al abrir y guardadas mientras la página está (`beside`, `ArtistLayouts`): banda ancha si `wideArt` mide al menos 1.600 px (`ArtistLayouts.SHARP`), si no `ArtistBeside` (foto a la izquierda). Medido el 24-dic en Apple Music: Louis Tomlinson, ancha de 2.880 de alto; Dua Lipa, vídeo 16:9 de 2.160; Tate McRae, ninguna ancha (902 px la que hay). Primera visita sin respuesta de Apple aún: manda si hay fondo ancho en Jellyfin.
 - La ancha se pide al ancho de la pantalla (2.000–2.880 px; antes 2.000).
+- Rubén, vídeo del 24-dic: «el nombre en blanco, ahí color no»: artista del álbum, «Playlist» y nombre del artista en `onSurface`.
+- **Vista previa de la letra (los dos estilos), Housewife otra vez:** enseñaba el coro apagado 8 s en vez de la frase. No era lo de la 3.6.6x: con la letra de Jellyfin el coro lleva la hora de su frase + 10 ms (`LrcWriter`) y Jellyfin pierde el final de la última palabra, así que `previewLineIndex` (que pedía un final conocido) la daba por acabada. Ahora vale el final calculado. Prueba con los tiempos medidos: `KaraokeTest.thePreviewKeepsTheLineWhoseEndJellyfinLost`.
 - Pruebas: `ListPageShots` y variantes, `CardCoverShots`.
 
 ## 3.13.15 — Página de álbum «Portada viva», Material (24-dic)

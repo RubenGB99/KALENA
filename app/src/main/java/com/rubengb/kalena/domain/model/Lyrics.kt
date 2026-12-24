@@ -153,15 +153,19 @@ data class Lyrics(
      * [activeLineIndex]; but when a line starts before the one before it is over and its own words
      * have not started yet (Jorge's Housewife, 8-dic: «You you you» timed while «You you you you
      * could be the one…» is still sung), the one still sung. Only with word timings.
+     *
+     * Its end may only be worked out (3.14.0; Rubén's video of 24-dic, the same song from Jellyfin):
+     * there the backing «You you you» has the time of its line (+10 ms) and the end of the last word
+     * is lost, so asking for a known end skipped the whole line, eight seconds of it.
      */
     fun previewLineIndex(positionMs: Long): Int {
         val active = activeLineIndex(positionMs)
         if (active <= 0 || sync != LyricsSync.WORD) return active
         val firstWord = karaokeWords(active).firstOrNull()?.startMs ?: return active
         if (firstWord <= positionMs) return active
-        // Its words still ahead: the line before, while it is still being sung (its end known).
+        // Its words still ahead: the line before, while it is still being sung.
         val before = (active - 1 downTo maxOf(0, active - 3)).firstOrNull { hasWords(lines[it].text) && lines[it].startMs != null } ?: return active
-        val end = karaokeWords(before).lastOrNull()?.takeIf { it.endKnown }?.endMs ?: return active
+        val end = karaokeWords(before).lastOrNull()?.endMs ?: return active
         return if (end > positionMs) before else active
     }
 

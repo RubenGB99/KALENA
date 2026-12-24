@@ -122,7 +122,7 @@ internal fun ArtistBeside(
                     androidx.compose.foundation.text.BasicText(
                         name, maxLines = 2, overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.semantics { heading() }.graphicsLayer { alpha = (1f - logoFade.value * 2f).coerceIn(0f, 1f) },
-                        style = MaterialTheme.typography.displaySmall.copy(fontWeight = FontWeight(800), color = LocalArtistText.current.let { if (it == Color.Unspecified) s.primary else it }),
+                        style = MaterialTheme.typography.displaySmall.copy(fontWeight = FontWeight(800), color = s.onSurface),
                         autoSize = androidx.compose.foundation.text.TextAutoSize.StepBased(minFontSize = MaterialTheme.typography.titleLarge.fontSize, maxFontSize = MaterialTheme.typography.displaySmall.fontSize),
                     )
                     if (logo != null) coil3.compose.AsyncImage(

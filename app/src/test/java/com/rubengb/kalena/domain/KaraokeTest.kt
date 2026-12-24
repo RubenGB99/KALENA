@@ -201,6 +201,27 @@ class KaraokeTest {
     }
 
     @Test
+    fun thePreviewKeepsTheLineWhoseEndJellyfinLost() {
+        // Rubén's Housewife (24-dic), as Jellyfin gives it: the backing line 10 ms after its line and
+        // the last word «ending» when the next line starts, before it even begins. (Times as measured.)
+        val lyrics = Lyrics(
+            listOf(
+                LyricLine("uno dos", 36_970, listOf(LyricCue(0, 3, 36_970, 40_665), LyricCue(4, 7, 40_665, 42_580))),
+                LyricLine("tres cuatro cinco", 42_580, listOf(LyricCue(0, 4, 42_580, 45_610), LyricCue(5, 11, 45_610, 47_860), LyricCue(12, 17, 47_860, 42_590))),
+                LyricLine("seis siete", 42_590, listOf(LyricCue(0, 4, 49_740, 50_260), LyricCue(5, 10, 50_260, 51_370))),
+                LyricLine("ocho", 51_370, listOf(LyricCue(0, 4, 51_370, 52_000))),
+            ),
+            LyricsSync.WORD, "Jellyfin",
+        )
+        for (t in 42_580L..47_900L step 20) assertEquals("at $t", 1, lyrics.previewLineIndex(t))
+        assertEquals(2, lyrics.previewLineIndex(49_800))
+        assertEquals(3, lyrics.previewLineIndex(51_400))
+        // Never back: once on a line, not on one before it.
+        var last = -1
+        for (t in 36_000L..52_000L step 10) { val i = lyrics.previewLineIndex(t); org.junit.Assert.assertTrue("at $t", i >= last); last = i }
+    }
+
+    @Test
     fun invisibleLinesAreEmptyLines() {
         // «Oh Na Na» on Jorge's tablet (11-dic): the empty lines carried a zero-width space.
         val zw = "\u200B"
