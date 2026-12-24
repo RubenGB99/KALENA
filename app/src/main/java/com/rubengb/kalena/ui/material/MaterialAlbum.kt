@@ -129,7 +129,8 @@ fun MaterialAlbumPage(
         val past = { if (sideways) 0f else ((gone() - (nameAt - barAt) - 12f * density.density) / (32f * density.density)).coerceIn(0f, 1f) }
         val overCoverNow by remember(sideways, h) { derivedStateOf { past() < 0.5f } }
         // A cover under the clock: light icons, also in the light theme, until the bar has its ground.
-        if (!sideways && overCoverNow) LightStatusIcons()
+        // (A tablet's page begins under the clock's bar.)
+        if (com.rubengb.kalena.ui.navigation.LocalLayoutClass.current == com.rubengb.kalena.ui.navigation.LayoutClass.COMPACT && overCoverNow) LightStatusIcons()
 
         val head: @Composable (Modifier) -> Unit = { m ->
             Column(m) {
@@ -268,11 +269,15 @@ internal fun LightStatusIcons() {
         var ctx = view.context
         while (ctx is android.content.ContextWrapper && ctx !is android.app.Activity) ctx = ctx.baseContext
         val bars = (ctx as? android.app.Activity)?.window?.let { androidx.core.view.WindowCompat.getInsetsController(it, view) }
-        val before = bars?.isAppearanceLightStatusBars
+        // Several pages at once (an artist's going, an album's coming): the icons there were go back
+        // only when the last one leaves; each on its own put back what the other had set.
+        if (LightIcons.pages++ == 0) LightIcons.before = bars?.isAppearanceLightStatusBars
         bars?.isAppearanceLightStatusBars = false
-        onDispose { if (before != null) bars.isAppearanceLightStatusBars = before }
+        onDispose { if (--LightIcons.pages == 0) LightIcons.before?.let { bars?.isAppearanceLightStatusBars = it } }
     }
 }
+
+private object LightIcons { var pages = 0; var before: Boolean? = null }
 
 /** «Reproducir», the page's one wide button. */
 @Composable
@@ -294,10 +299,10 @@ internal fun PlayPill(enabled: Boolean, onClick: () -> Unit, modifier: Modifier 
 }
 
 @Composable
-internal fun HeadButton(icon: String, label: String, fill: Boolean = false, tint: Color? = null, enabled: Boolean = true, onClick: () -> Unit) {
+internal fun HeadButton(icon: String, label: String, fill: Boolean = false, tint: Color? = null, enabled: Boolean = true, side: Dp = 56.dp, onClick: () -> Unit) {
     val s = MaterialTheme.colorScheme
     Box(
-        Modifier.size(56.dp).clip(CircleShape).background(s.onSurface.copy(alpha = 0.12f)).clickable(enabled = enabled, role = Role.Button, onClick = onClick).semantics { contentDescription = label },
+        Modifier.size(side).clip(CircleShape).background(s.onSurface.copy(alpha = 0.12f)).clickable(enabled = enabled, role = Role.Button, onClick = onClick).semantics { contentDescription = label },
         contentAlignment = Alignment.Center,
     ) { MSym(icon, size = 26.dp, fill = fill, tint = tint ?: s.onSurface) }
 }

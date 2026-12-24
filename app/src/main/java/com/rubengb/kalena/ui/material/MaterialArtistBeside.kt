@@ -24,6 +24,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.rubengb.kalena.data.artwork.forArtist
 import com.rubengb.kalena.domain.model.Album
 import com.rubengb.kalena.domain.model.ArtworkRef
 import com.rubengb.kalena.domain.model.Song
@@ -38,18 +39,26 @@ internal object ArtistLayouts {
     const val TALL = 0.55f
     /** A wide picture narrower than this (px) would be blurred across a tablet (Rubén, 24-dic). */
     const val SHARP = 1600
+    /** The look of the page about to open: the one it had, else what is known of Apple's picture. */
+    fun besideFor(id: String?, looks: com.rubengb.kalena.data.artwork.AppleLooks?): Boolean = id == null || beside[id]
+        ?: looks?.peekArtist(id)?.forArtist(id)?.let { look -> wideArt(look, tablet = true, phoneVideo = false).let { it == null || it.width < SHARP } } ?: true
 }
 
 /** Reproducir, Aleatorio, Mezcla and the heart of an artist's page. The first in the logo's colour (Rubén, 15-dic). */
 @Composable
 internal fun ArtistButtons(name: String, favorite: Boolean, onPlay: () -> Unit, onShuffle: () -> Unit, onMix: () -> Unit, onFavorite: () -> Unit, modifier: Modifier = Modifier) {
     val s = MaterialTheme.colorScheme
-    Row(modifier, horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
-        PlayPill(true, onPlay, Modifier.weight(1f), ground = s.primary, ink = s.onPrimary)
-        HeadButton("shuffle", "Aleatorio", onClick = onShuffle)
-        HeadButton("sensors", "Mezcla de $name: sus canciones y otras parecidas", onClick = onMix)
-        // Favoritos off: no heart (as Galaxy).
-        if (com.rubengb.kalena.ui.theme.Sonora.visual.favorites) HeadButton("favorite", if (favorite) "Quitar de favoritos" else "Artista favorito", fill = favorite, tint = if (favorite) s.primary else null, onClick = onFavorite)
+    BoxWithConstraints(modifier) {
+        // Four in a row: smaller where «Reproducir» would lose its word (a 360 dp phone).
+        val tight = maxWidth < 330.dp * androidx.compose.ui.platform.LocalDensity.current.fontScale.coerceAtLeast(1f)
+        val side = if (tight) 48.dp else 56.dp
+        Row(horizontalArrangement = Arrangement.spacedBy(if (tight) 8.dp else 10.dp), verticalAlignment = Alignment.CenterVertically) {
+            PlayPill(true, onPlay, Modifier.weight(1f), ground = s.primary, ink = s.onPrimary)
+            HeadButton("shuffle", "Aleatorio", side = side, onClick = onShuffle)
+            HeadButton("sensors", "Mezcla de $name: sus canciones y otras parecidas", side = side, onClick = onMix)
+            // Favoritos off: no heart (as Galaxy).
+            if (com.rubengb.kalena.ui.theme.Sonora.visual.favorites) HeadButton("favorite", if (favorite) "Quitar de favoritos" else "Artista favorito", fill = favorite, tint = if (favorite) s.primary else null, side = side, onClick = onFavorite)
+        }
     }
 }
 
@@ -79,7 +88,16 @@ internal fun ArtistBeside(
     val open = LocalPageOpen.current
     var menuOpen by remember { mutableStateOf(false) }
     var logoShown by remember(logo) { mutableStateOf(false) }
-    val logoIn by androidx.compose.animation.core.animateFloatAsState(if (logoShown) 1f else 0f, androidx.compose.animation.core.tween(360), label = "logo")
+    // One already in memory is there from the first frame (as the wide page's), with no name before it.
+    val logoFade = remember(logo) { androidx.compose.animation.core.Animatable(0f) }
+    val logoSince = remember(logo) { System.nanoTime() }
+    LaunchedEffect(logoShown) {
+        when {
+            !logoShown -> logoFade.snapTo(0f)
+            System.nanoTime() - logoSince < 80_000_000L -> logoFade.snapTo(1f)
+            else -> logoFade.animateTo(1f, com.rubengb.kalena.ui.theme.Expressive.effects())
+        }
+    }
     BoxWithConstraints(Modifier.fillMaxSize().background(s.surface)) {
         val rect = albumCoverRect(with(density) { maxWidth.toPx() }, with(density) { maxHeight.toPx() }, true)
         val side = with(density) { rect.width.toDp() }
@@ -103,7 +121,7 @@ internal fun ArtistBeside(
                     // The name, then the logo over its place: one goes before the other comes.
                     androidx.compose.foundation.text.BasicText(
                         name, maxLines = 2, overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.semantics { heading() }.graphicsLayer { alpha = (1f - logoIn * 2f).coerceIn(0f, 1f) },
+                        modifier = Modifier.semantics { heading() }.graphicsLayer { alpha = (1f - logoFade.value * 2f).coerceIn(0f, 1f) },
                         style = MaterialTheme.typography.displaySmall.copy(fontWeight = FontWeight(800), color = LocalArtistText.current.let { if (it == Color.Unspecified) s.primary else it }),
                         autoSize = androidx.compose.foundation.text.TextAutoSize.StepBased(minFontSize = MaterialTheme.typography.titleLarge.fontSize, maxFontSize = MaterialTheme.typography.displaySmall.fontSize),
                     )
@@ -112,7 +130,7 @@ internal fun ArtistBeside(
                         contentScale = androidx.compose.ui.layout.ContentScale.Fit, alignment = Alignment.BottomStart,
                         onSuccess = { logoShown = true }, onError = { logoShown = false },
                         // (No height until it is there: an artist whose logo does not load keeps no gap.)
-                        modifier = Modifier.fillMaxWidth(0.86f).height(if (logoShown) 88.dp else 1.dp).graphicsLayer { alpha = (logoIn * 2f - 1f).coerceIn(0f, 1f) },
+                        modifier = Modifier.fillMaxWidth(0.86f).height(if (logoShown) 88.dp else 1.dp).graphicsLayer { alpha = (logoFade.value * 2f - 1f).coerceIn(0f, 1f) },
                     )
                 }
                 if (summary != null) Text(summary, Modifier.comesIn(open, 0).padding(top = 4.dp), style = MaterialTheme.typography.bodyMedium, color = s.onSurfaceVariant)

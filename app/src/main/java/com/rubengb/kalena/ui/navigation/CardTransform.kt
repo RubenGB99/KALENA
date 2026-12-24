@@ -798,6 +798,7 @@ private fun MaterialCardPage(
     // gesture: the page shrank with square corners, round only near the card): the screen's own.
     val windowCorner = remember(view, density) { screenCornerPx(view, density) }
     val configuration = androidx.compose.ui.platform.LocalConfiguration.current
+    val looks = LocalAppContainer.current.appleLooks
     val splitTrial = LocalCiderTrial.current.album == CiderAlbumTablet.SPLIT &&
         com.rubengb.kalena.ui.material.splitScreen(androidx.compose.ui.platform.LocalConfiguration.current)
 
@@ -819,7 +820,7 @@ private fun MaterialCardPage(
                 // middle of its wide band; upright and on a phone, across the page.
                 PageKind.ARTIST -> {
                     val sideways = tablet && com.rubengb.kalena.ui.material.splitScreen(configuration)
-                    val beside = com.rubengb.kalena.ui.material.ArtistLayouts.beside[origin?.itemId.orEmpty()] ?: true
+                    val beside = com.rubengb.kalena.ui.material.ArtistLayouts.besideFor(origin?.itemId, looks)
                     val band = 420.dp.toPx()
                     Triple(
                         if (sideways && beside) com.rubengb.kalena.ui.material.albumCoverRect(w, h, true)

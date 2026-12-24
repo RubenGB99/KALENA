@@ -155,3 +155,6 @@ class ListPageLightShots : ListPageShots() { override val lightTheme = true; ove
 /** A low tablet and very big letters. */
 @org.robolectric.annotation.Config(qualifiers = "w960dp-h600dp-land-xhdpi", fontScale = 1.6f)
 class ListPageLowShots : ListPageShots() { override val tablet = true; override val mark = "_bajo" }
+/** A narrow phone. */
+@org.robolectric.annotation.Config(qualifiers = "w360dp-h740dp-xhdpi")
+class ListPageNarrowShots : ListPageShots() { override val mark = "_360" }

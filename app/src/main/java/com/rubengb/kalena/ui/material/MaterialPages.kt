@@ -322,8 +322,9 @@ fun MaterialPlaylistScreen(playlistId: String, contentPadding: PaddingValues) {
         title = p.name, who = "Playlist", meta = collectionMeta(d.songs), cover = p.artwork, localCover = p.localCoverPath, songs = songs,
         onBack = navigator::back, onPlay = { i -> container.player.play(songs, i, ctx, keepShuffle = true) }, onShuffle = { container.player.play(songs, 0, ctx, shuffle = true) }, onWho = null,
         // «Descargar» is beside Aleatorio on this page: not twice. Once downloaded, that button asks before removing it.
-        menu = menu.filterNot { it === download && !kept }, contentPadding = contentPadding,
-        third = download?.let { if (kept) MenuEntry("download_done", "Descargada. Quitar descarga", checked = true) { dropDownload = true } else it },
+        // (With no songs there is nothing to download.)
+        menu = menu.filterNot { it === download && !kept }.map { if (it === download) MenuEntry(it.icon, it.label) { dropDownload = true } else it }, contentPadding = contentPadding,
+        third = download?.takeIf { kept || d.songs.isNotEmpty() }?.let { if (kept) MenuEntry("download_done", "Descargada. Quitar descarga", checked = true) { dropDownload = true } else it },
         badges = { com.rubengb.kalena.ui.components.OfflineBadge(d.songs.map { it.id }, p.id) },
         notice = state.error?.let { "Mostrando datos guardados: ${it.message}" }, onRefresh = vm::load, refreshedWith = d, tools = tools, below = below,
         albumId = p.id, playlist = true, removeFromPlaylist = { _, song -> vm.remove(song) { messenger.show(it) } },
@@ -450,7 +451,7 @@ fun MaterialArtistScreen(artistId: String, contentPadding: PaddingValues) {
         if (look != null) art == null || art.width < ArtistLayouts.SHARP
         else ar.backdrop == null || com.rubengb.kalena.data.edit.CustomArtistPhotos.has(ar.id)
     }
-    val besideNow = beside && tablet && splitScreen(androidx.compose.ui.platform.LocalConfiguration.current)
+    val besideNow = beside && tablet && !LocalLibraryPane.current && splitScreen(androidx.compose.ui.platform.LocalConfiguration.current)
     val sharpWide = wideArt(look, tablet, settings.artistVideoPhone)?.takeIf { !besideNow && (!tablet || it.width >= ArtistLayouts.SHARP) }
     val tabletPx = androidx.compose.ui.platform.LocalWindowInfo.current.containerSize.width.coerceIn(2000, 2880)
     MaterialPageTheme(ar.artwork) {
@@ -631,6 +632,6 @@ private fun pageColourArt(look: com.rubengb.kalena.data.artwork.ArtistLook?): co
     look?.squareVideo?.preview?.takeIf { it.bgColor != null } ?: look?.header?.takeIf { it.bgColor != null }
 
 /** The wide picture of an artist's header: the video's first frame, else Apple's wide one (tablet). */
-private fun wideArt(look: com.rubengb.kalena.data.artwork.ArtistLook?, tablet: Boolean, phoneVideo: Boolean): com.rubengb.kalena.data.artwork.AppleArt? =
+internal fun wideArt(look: com.rubengb.kalena.data.artwork.ArtistLook?, tablet: Boolean, phoneVideo: Boolean): com.rubengb.kalena.data.artwork.AppleArt? =
     com.rubengb.kalena.ui.artist.heroVideo(look, tablet, phoneVideo)?.preview
         ?: if (tablet) (look?.wide ?: look?.header)?.takeIf { it.width >= it.height * 1.5f } else null

@@ -9,8 +9,6 @@ import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.CubicBezierEasing
-import androidx.compose.animation.core.animateDpAsState
-import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
@@ -18,7 +16,6 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.gestures.animateScrollBy
 import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -74,6 +71,7 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -773,15 +771,14 @@ internal fun FavoritesArt(modifier: Modifier) = Box(modifier.background(Brush.li
 }
 
 /**
- * The artist's page in style Material, exactly the prototype's `buildArtist`: the photo 340 high
- * behind (fading into the screen's colour at the bottom, a little dark at the top), the name big
- * (650 44/48) at its foot; shuffle, a big play and the artist's mix in one group; «Lo que más
- * escuchas» (ten songs, numbered) and «Álbumes» (their year under them).
+ * The artist's page in style Material (3.14.0, as the album's): the photo behind, across the page
+ * (a tablet: Apple's wide picture or video in a 420 band; with none sharp enough, [ArtistBeside]),
+ * dissolving into it; over its foot, at the left, the name or the logo, then its buttons together;
+ * «Canciones» in columns of four with no boxes and «Álbumes».
  *
- * Scrolling, the photo stays behind with depth (it moves at 45 % of the list, grows 6 %, blurs
- * up to 14 and darkens to 45 %), the name travels and shrinks to the middle of the bar (44 → 16,
- * 650 → 500) and a small round photo comes in beside it at the very end; the bar's buttons lose
- * their dark circles. Let go half-way, the fling settles it ([headerSnapFling]).
+ * Scrolling, the photo stays behind with depth, blurs, darkens and goes; the name travels and
+ * shrinks to the middle of the bar with a small round photo beside it. Let go half-way, the fling
+ * settles it ([headerSnapFling]).
  */
 @Composable
 fun MaterialArtistPage(
@@ -831,9 +828,11 @@ fun MaterialArtistPage(
 ) {
     val config = LocalConfiguration.current
     val onTablet = LocalLayoutClass.current != LayoutClass.COMPACT
-    val beside = onTablet && splitScreen(config) && (split ?: (wide == null && video == null))
+    // (Beside Biblioteca's list there is no room for two columns: the band.)
+    val inPane = LocalLibraryPane.current
+    val beside = onTablet && !inPane && splitScreen(config) && (split ?: (wide == null && video == null))
     // For the page's opening out of a card, before it is laid out ([ArtistLayouts]).
-    remember(artistId, photo, beside) { listOfNotNull(artistId, photo?.itemId).forEach { ArtistLayouts.beside[it] = beside } }
+    if (!inPane) remember(artistId, photo, beside) { listOfNotNull(artistId, photo?.itemId).forEach { ArtistLayouts.beside[it] = beside } }
     if (beside) {
         ArtistBeside(name, photo, topSongs, albums, favorite, onBack, onFavorite, onPlay, onShuffle, onMix, onSong, onAlbum, menu, contentPadding, listState, artistId, summary, onRefresh, refreshedWith, logo)
         return
@@ -888,8 +887,9 @@ fun MaterialArtistPage(
     }
     val screenW = LocalConfiguration.current.screenWidthDp.dp
     // (A tablet held upright with no wide picture: as the phone, the photo across the page.)
-    val tall = tablet && !splitScreen(config) && wide == null && video == null
-    val headDp = if (tall) minOf(screenW, config.screenHeightDp.dp * ArtistLayouts.TALL) else if (tablet) 420.dp else if (aspect > 0f) (screenW / aspect).coerceIn(340.dp, screenW) else 340.dp
+    // Kept from when it opened: the header does not change its height if Apple's picture comes later.
+    val tall = remember(tablet, splitScreen(config)) { tablet && !splitScreen(config) && wide == null && video == null }
+    val headDp = if (tall) minOf(screenW, config.screenHeightDp.dp * ArtistLayouts.TALL) else if (tablet) 420.dp else if (aspect > 0f) (screenW / aspect).coerceIn(minOf(340.dp, screenW), screenW) else 340.dp
     val headPx = with(density) { headDp.toPx() }
     // Where the name's foot is: over the photo's last part, already dissolving; on the wide band the
     // buttons fit on it too (3.14.0).
@@ -941,7 +941,7 @@ fun MaterialArtistPage(
                 }
             }
             val wideDone = wideFade.value >= 1f
-            val wholeOnTablet = tablet && !tall && aspect in 0.01f..1.5f && !wideDone
+            val wholeOnTablet = tablet && !tall && !inPane && aspect in 0.01f..1.5f && !wideDone
             if (wholeOnTablet) {
                 // Not much wider than tall (most artists' photos): itself blurred across the band and
                 // whole in the middle, so heads are neither huge nor cut.
@@ -1071,7 +1071,7 @@ fun MaterialArtistPage(
         // White over the photo; the page's own colour once it has gone (white on the light theme's ground).
         val ink = lerp(scheme.onSurface, Color.White, clamp01((pill - 0.3f) / 0.4f))
         val overPhoto by remember(footPx, list) { androidx.compose.runtime.derivedStateOf { q() < 0.5f } }
-        if (overPhoto) LightStatusIcons()
+        if (!tablet && overPhoto) LightStatusIcons()
         PageBar(onBack, ink, pill) {
             Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                 if (menu.isNotEmpty()) Box {
@@ -1141,9 +1141,6 @@ fun MaterialArtistPage(
     }
 }
 
-/** The written name goes, then the logo comes (half each). */
-private const val LOGO_SWAP_MS = 360
-
 /** Width / height of artists' photos already seen, by picture: the header has its shape at once. */
 private val KNOWN_PHOTO_SHAPES = java.util.concurrent.ConcurrentHashMap<String, Float>()
 
@@ -1180,7 +1177,7 @@ internal fun SongColumns(key: String, songs: List<Song>, artistId: String?, belo
                     val now = s.id == playing
                     Row(
                         Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(if (now) scheme.primary.copy(alpha = 0.14f) else Color.Transparent)
-                            .songRowClicks(onPlay = { onSong(i) }, onMenu = { songMenuOpen = true }).padding(start = 12.dp, top = 6.dp, bottom = 6.dp),
+                            .songRowClicks(onPlay = { onSong(i) }, onMenu = { songMenuOpen = true }).semantics { if (now) stateDescription = "Sonando" }.padding(start = 12.dp, top = 6.dp, bottom = 6.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         SongCover(s, now)
