@@ -159,6 +159,9 @@ class PlayerConnection(
             if (reason == Player.DISCONTINUITY_REASON_SEEK) voiceClock.jump()
         }
 
+        // Started by someone while the microphone listened: what happens then is theirs, not to be undone.
+        override fun onPlayWhenReadyChanged(playWhenReady: Boolean, reason: Int) { if (playWhenReady) hushedOn = null }
+
         override fun onEvents(player: Player, events: Player.Events) {
             val queueChanged = events.containsAny(
                 Player.EVENT_TIMELINE_CHANGED,
@@ -452,6 +455,28 @@ class PlayerConnection(
 
     /** Pauses this device's own playback (the music went to another device). */
     fun pauseLocal() = withController { it.pause() }
+
+    /** The sound outputs there were when [hushWhileListening] stopped the music; null: it did not. */
+    private var hushedOn: Set<Int>? = null
+
+    private fun outputs(): Set<Int> = runCatching {
+        context.getSystemService(android.media.AudioManager::class.java).getDevices(android.media.AudioManager.GET_DEVICES_OUTPUTS).mapTo(HashSet()) { it.id }
+    }.getOrDefault(emptySet())
+
+    /** The microphone is going to listen: this device's own music stops, not to hear itself (3.13.5). */
+    fun hushWhileListening() = withController {
+        if (it.playWhenReady && it.playbackState != Player.STATE_IDLE && it.playbackState != Player.STATE_ENDED) { it.pause(); hushedOn = outputs() }
+    }
+
+    /**
+     * … and goes on as it was, if it was [hushWhileListening] that stopped it. Not if the headphones
+     * were taken off meanwhile (it would sound out loud) or someone touched the player.
+     */
+    fun endHush() = withController {
+        val before = hushedOn ?: return@withController
+        hushedOn = null
+        if (!it.playWhenReady && outputs().containsAll(before)) it.play()
+    }
 
     /** Play/pause of the device the music sounds on (the watch). */
     fun togglePlayPauseThere() {

@@ -7,6 +7,10 @@ versión y lo que cambia, sin detalles técnicos.
 
 ## Versiones nuevas
 
+### 3.13.5 — Ventana de la canción en Identificar (24-dic)
+- Solo Material: al identificar una canción, o al tocar una de la lista, se abre una ventana con la portada en grande, su información y la vista previa como una onda. Sin Spotify. Tu música se pausa mientras escucha. La lista es más limpia y dice cuáles no tienes.
+- **Galaxy no cambia nada: decides tú.** Rubén te pasa un documento con las imágenes de cómo quedaría en Galaxy (tres ideas). Contesta A, B, C, con cambios, o dejarlo como está. Dinos también si quieres en Galaxy la pausa de la música al escuchar.
+
 ### 3.13.0 — Biblioteca nueva en Material (24-dic)
 - En Material, Biblioteca junta playlists, artistas y álbumes en «Todo», con lo fijado arriba. En tablet, lo que tocas se abre al lado.
 - Galaxy no cambia. Falta que decidas si quieres «Todo» también en Galaxy, con su aspecto.

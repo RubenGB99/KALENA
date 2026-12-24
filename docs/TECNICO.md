@@ -321,6 +321,29 @@ ver la lista de comprobación manual más abajo.
 - Reproductor, controles y letras: campos de `AppSettings` leídos por `FullPlayer`, `PlayerControls`
   y `LyricsView`. Tema «Negro» (AMOLED) y color dinámico (Material You, Android 12+).; cabecera de artista (`HeroPhoto`): en móvil la cabecera toma la forma de la foto (`aspectRatio(shape.coerceIn(1/1,24, 1))`, la forma se lee al cargarla y hasta entonces se supone cuadrada), así la foto la llena entera y sin nada añadido; en tablet, si la foto mide menos de `WIDE_FIT_BELOW` 1,5 de ancho/alto (leído con `onPicture` de `Artwork` o `onSuccess` de Coil; hasta que carga se supone 16:9 para la ancha de Apple o el fondo de Jellyfin y 1 para la foto), se dibuja entera a todo el alto de la franja (`fillMaxHeight` + `aspectRatio`) con los lados fundidos (máscara `DstIn` en capa `Offscreen`), y a los lados `EdgeSides`: la foto leída a 200 px (`EDGE_SOURCE_PX`), y por cada fila el color medio de su 3 % exterior de cada lado (`EDGE_COLUMN`), promediado con 10 filas arriba y abajo (`EDGE_SMOOTH`; `edgeColours`, probado en `EdgeColoursTest`), pintado en rectángulos hasta el borde de la pantalla y bajo el borde fundido de la foto (`SIDE_FADE` 0,08 con curva de salida rápida); las anchas se recortan como antes (`WIDE_KEEP_TOP`); el degradado (`drawHeroFade`, en la capa propia de la cabecera): desde `SHADOW_FROM` 0,4 el color de la página con `BlendMode.Luminosity` (la foto baja a su luminosidad sin perder tono ni saturación) y desde `TINT_FROM` 0,75 el color de la página normal, ambos con smoothstep de `FADE_STEPS` 10 paradas (`smoothFrom`); sin `Luminosity` (antes de Android 10) solo el color de la página desde `FADE_FROM` 0,5
 
+## 3.13.5 — Ventana de la canción en Identificar (24-dic)
+Rubén, 24-dic: «al darle se abre una ventana y ves información sobre la canción y quitar lo de Spotify… mostrar de una
+manera más estética la vista previa, más de app música premium»; de tres diseños, «A». «Me gusta como busca actualmente»:
+la búsqueda no cambia. «Lo de Galaxy que lo decida él»: todo va tras `Sonora.visual.material`.
+- `MaterialSongWindow`: ventana propia (`Dialog`), desde abajo en el móvil y centrada en tablet (portada y textos lado a lado
+  en horizontal). La portada ocupa lo que dejan los textos (al menos el 34 %), para que el botón se vea sin deslizar. Color:
+  `windowTone`, nunca tan claro que el blanco no se lea. En el tema claro también es oscura.
+- En Material, `Found` abre la ventana y detrás la pantalla queda en reposo; al cerrar, `IdentifyViewModel.seen()`.
+- Datos: `AppleLooks.songFacts` (una pregunta al buscador de Apple, por título y artista; el del mismo álbum primero). Solo se
+  recuerda en memoria. Lo que no se sabe no sale. «Reproducir completa» y abrir el álbum, solo si está en la biblioteca.
+- `PreviewPlayer`: pausa, posición y fundidos (420 ms al entrar, 220 al salir), usados solo por la ventana. La onda es un
+  dibujo fijo por canción (`waveOf`), no el sonido.
+- Pantalla (Rubén, 24-dic: «un cambio que pegue bien con lo que acabamos de hacer»): `MaterialIdentified`, filas como las de
+  «Todo», sin caja; textos cortos. ✓ junto al artista; «No la tienes» a la derecha (entonces el título puede ir en dos
+  líneas) y «No está en tu biblioteca» en el sitio del botón («un mix del 2 y el 3»). Solo cuando Jellyfin ha contestado.
+  `askLibrary`: se vuelve a preguntar al añadir o quitar canciones y al volver la conexión; al cambiar de cuenta se olvida todo.
+- La ventana crece desde la portada tocada o el botón (`GrowFrom`, `SeenShape`: el recorte va de la portada a la ventana
+  entera; 520 ms); los textos entran al final. Con «Reducir movimiento», sin animación.
+- `PlayerConnection.hushWhileListening` / `endHush`: la música de este dispositivo para mientras escucha el micrófono y sigue
+  después, solo si la paró Kalena, nadie la tocó y siguen las mismas salidas de sonido (auriculares quitados: no sigue).
+- Los textos se desplazan si no caben; arriba del todo, tirar hacia abajo mueve y cierra la ventana (`nestedScroll`).
+- Pruebas: `SongWindowShots` (móvil, tablet, vertical, claro, pequeño con letra grande, fotogramas), `AppleAlbumSearchTest.aSongsFacts`.
+
 ## 3.13.0 — Biblioteca en una sola lista (24-dic)
 Rubén, 23-dic, de tres diseños: «el 2 creo que queda mejor si le haces un diseño inteligente y que quede bien en todos los
 aspectos»; y «quita los atajos de Buscar». Solo Material (en Galaxy, «Todo» y los atajos son decisión de Jorge).

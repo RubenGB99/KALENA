@@ -33,6 +33,7 @@ import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -61,6 +62,7 @@ fun MaterialIdentifyOrb(
     icon: androidx.compose.ui.graphics.vector.ImageVector,
     iconActive: androidx.compose.ui.graphics.vector.ImageVector,
     onTap: () -> Unit,
+    onPlace: (androidx.compose.ui.geometry.Rect) -> Unit = {},
 ) {
     val scheme = MaterialTheme.colorScheme
     val active = listening || working
@@ -123,6 +125,7 @@ fun MaterialIdentifyOrb(
         Box(
             Modifier
                 .size(orbSize)
+                .onGloballyPositioned { onPlace(it.wholeInWindow()) }
                 .graphicsLayer { val s = 1f + 0.10f * heard; scaleX = s; scaleY = s }
                 .clip(CircleShape)
                 .clickable(interactionSource = press, indication = null, enabled = canStart, role = Role.Button, onClickLabel = "Identificar canción", onClick = onTap)

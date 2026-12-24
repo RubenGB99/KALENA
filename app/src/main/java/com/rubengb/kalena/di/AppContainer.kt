@@ -41,6 +41,7 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import kotlinx.serialization.json.Json
@@ -409,10 +410,17 @@ class AppContainer(private val app: Application) {
     val widgetUpdater by lazy { com.rubengb.kalena.widget.WidgetUpdater(app, appScope, player, library) }
 
     init {
+        // Songs added or taken away: «No la tienes» of the identified ones is asked for again.
+        appScope.launch {
+            sync.events.filter { e ->
+                e is com.rubengb.kalena.data.sync.LibraryEvent.FullRefresh || (e is com.rubengb.kalena.data.sync.LibraryEvent.Changed && (e.added.isNotEmpty() || e.removed.isNotEmpty()))
+            }.collectLatest { kotlinx.coroutines.delay(30_000); com.rubengb.kalena.ui.material.libraryMatchesOld() }
+        }
         appScope.launch { playlists.deleted.collect { if (it.isNotEmpty()) libraryPins.remove(it) } }
         sessionManager.addLogoutListener {
             cache.clear()
             com.rubengb.kalena.ui.library.LibraryOrderStore.forgetHeard()
+            com.rubengb.kalena.ui.material.forgetLibraryMatches()
             favorites.clear()
             users.clear()
             lyrics.invalidate()
