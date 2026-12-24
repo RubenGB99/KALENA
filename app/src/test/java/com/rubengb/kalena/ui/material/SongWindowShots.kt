@@ -126,6 +126,22 @@ open class SongWindowShots : MaterialShots() {
     }
     private var fromOrb by mutableStateOf<androidx.compose.ui.geometry.Rect?>(null)
 
+    private var overItem by mutableStateOf<IdentifyHistory.Item?>(null)
+    @Test fun ownIdeas() {
+        assumeTrue(shots && suffix.isEmpty() && !lightTheme)
+        fakeServerCovers()
+        try { val a = item(); val b = item("Just Keep Watching", "justkeepwatching").copy(album = "F1 The Album"); overItem = a
+            compose.mainClock.autoAdvance = false; known = facts; yours = song("Sports car", "Tate McRae").copy(album = "So Close To What")
+            setMaterial(0xFF8D6E63.toInt()) { androidx.compose.runtime.key(overItem) { overItem?.let { MaterialSongWindow(it, if (it === a) facts else facts.copy(released = "2025-05-30", durationMs = 142_000), false, preview, if (it === a) yours else null, {}, {}, {}) } } }
+            for (k in 1..3) for (mine in listOf(true, false)) { compose.runOnIdle { OwnIdeas.which = k; overItem = if (mine) a else b }; settle(20); shotWindow("tienes${k}_${if (mine) "si" else "no"}") }
+        } finally { OwnIdeas.which = 0 }
+    }
+    @Test fun ownIdeasList() {
+        assumeTrue(shots && suffix.isEmpty() && !lightTheme && !tablet)
+        screen()
+        try { for (k in 1..3) { compose.runOnIdle { OwnIdeas.which = k }; settle(4); shot("tienes${k}_lista") } } finally { OwnIdeas.which = 0 }
+    }
+
     /** Frames for a video: from the list, and from the button that heard it. */
     @Test fun video() {
         assumeTrue(shots && System.getenv("KALENA_VIDEO") != null && suffix.isEmpty() && !lightTheme)

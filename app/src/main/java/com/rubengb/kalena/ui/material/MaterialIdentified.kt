@@ -100,9 +100,10 @@ private fun IdentifiedSong(item: IdentifyHistory.Item, onOpen: (IdentifyHistory.
             Text(item.title, style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight(600), fontSize = 17.sp), color = s.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis)
             Row(Modifier.padding(top = 2.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
                 if (yours != null) MSym("check_circle", Modifier.semantics { contentDescription = "En tu biblioteca" }, size = 16.dp, fill = true, tint = s.primary)
-                Text(item.artist, style = MaterialTheme.typography.bodyMedium, color = s.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(item.artist + if (OwnIdeas.which == 1 && yours == null) " · No la tienes" else "", style = MaterialTheme.typography.bodyMedium, color = s.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
         }
+        if (OwnIdeas.which == 3 && yours == null) Text("No la tienes", style = MaterialTheme.typography.labelMedium, color = s.onSurfaceVariant, modifier = Modifier.clip(RoundedCornerShape(50)).background(s.surfaceContainerHigh).padding(horizontal = 12.dp, vertical = 7.dp))
         Box {
             IconButton48("more_vert", "Opciones de ${item.title}") { menu = true }
             MaterialMenu(menu, { menu = false }, look = MenuLook.GROUPED, entries = listOfNotNull(

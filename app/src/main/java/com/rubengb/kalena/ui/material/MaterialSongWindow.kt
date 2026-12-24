@@ -221,8 +221,10 @@ internal fun MaterialSongWindow(
                 val veil = { (grow.value * 3f).coerceIn(0f, 1f) } // Early: the cover never ends in a hard line.
                 val body: @Composable ColumnScope.() -> Unit = {
                     Texts(item)
+                    if (OwnIdeas.which == 1) OwnLine(yours != null, Modifier.padding(top = 10.dp))
                     if (url != null) { Spacer(Modifier.height(20.dp)); Preview(url, preview, still) }
                     Facts(yours?.album?.takeIf { it.isNotBlank() } ?: item.album?.takeIf { it.isNotBlank() } ?: facts?.album, item.releaseDate, facts, asking, yours?.albumId?.let { id -> { close { onAlbum(id) } } })
+                    if (OwnIdeas.which == 2 && yours == null) OwnPlace()
                     AnimatedVisibility(yours != null, enter = fadeIn(tween(220)) + expandVertically(tween(260)), exit = fadeOut(tween(120)) + shrinkVertically(tween(200))) {
                         Box(
                             Modifier.padding(top = 22.dp).fillMaxWidth().height(58.dp).clip(CircleShape).background(Color.White)
@@ -255,11 +257,35 @@ internal fun MaterialSongWindow(
                         val picture = m[0].measure(androidx.compose.ui.unit.Constraints.fixed(c.maxWidth, cover))
                         layout(c.maxWidth, cover - over + texts.height) { picture.place(0, 0); texts.place(0, cover - over) }
                     }
+                    if (OwnIdeas.which == 3) OwnBadge(yours != null, late.align(Alignment.TopEnd).padding(16.dp))
                     if (sheet) Box(late.align(Alignment.TopCenter).padding(top = 10.dp).size(40.dp, 5.dp).clip(CircleShape).background(Color.White.copy(alpha = 0.55f)))
                 }
             }
         }
     }
+}
+
+/** PROPUESTA (Rubén, 24-dic: «¿cómo haría ver que la tienes o no?»): 1 a line, 2 the button's place, 3 a badge on the cover. */
+object OwnIdeas { var which by mutableIntStateOf(0) }
+
+@Composable
+private fun OwnLine(mine: Boolean, modifier: Modifier) = Row(modifier, verticalAlignment = Alignment.CenterVertically) {
+    MSym(if (mine) "check_circle" else "library_music", size = 20.dp, fill = mine, tint = if (mine) MaterialTheme.colorScheme.primary else White70); Spacer(Modifier.width(8.dp))
+    Text(if (mine) "En tu biblioteca" else "No la tienes", style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.SemiBold), color = if (mine) Color.White else White70)
+}
+
+@Composable
+private fun OwnPlace() = Row(
+    Modifier.padding(top = 22.dp).fillMaxWidth().height(58.dp).clip(CircleShape).background(Color.White.copy(alpha = 0.10f)),
+    horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically,
+) { MSym("library_music", size = 22.dp, tint = White70); Spacer(Modifier.width(10.dp)); Text("No está en tu biblioteca", style = MaterialTheme.typography.titleMedium, color = White70) }
+
+@Composable
+private fun OwnBadge(mine: Boolean, modifier: Modifier) = Row(
+    modifier.clip(CircleShape).background(Color.Black.copy(alpha = 0.55f)).padding(start = 10.dp, end = 14.dp, top = 8.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically,
+) {
+    MSym(if (mine) "check_circle" else "do_not_disturb_on", size = 18.dp, fill = mine, tint = if (mine) MaterialTheme.colorScheme.primary else White70); Spacer(Modifier.width(7.dp))
+    Text(if (mine) "La tienes" else "No la tienes", style = MaterialTheme.typography.labelLarge, color = Color.White)
 }
 
 private const val GROW_MS = 520
