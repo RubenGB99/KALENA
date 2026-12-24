@@ -414,7 +414,7 @@ class AppContainer(private val app: Application) {
         appScope.launch {
             sync.events.filter { e ->
                 e is com.rubengb.kalena.data.sync.LibraryEvent.FullRefresh || (e is com.rubengb.kalena.data.sync.LibraryEvent.Changed && (e.added.isNotEmpty() || e.removed.isNotEmpty()))
-            }.collectLatest { kotlinx.coroutines.delay(3_000); com.rubengb.kalena.ui.material.libraryMatchesOld() }
+            }.collectLatest { kotlinx.coroutines.delay(30_000); com.rubengb.kalena.ui.material.libraryMatchesOld() }
         }
         appScope.launch { playlists.deleted.collect { if (it.isNotEmpty()) libraryPins.remove(it) } }
         sessionManager.addLogoutListener {
