@@ -18,7 +18,7 @@ import org.junit.Test
 /** Pictures of the three ideas for Identificar, inside the whole app (its real bar). */
 open class IdentifyIdeasShots : MaterialShots() {
     private fun settle(n: Int = 20) = repeat(n) { Thread.sleep(20); org.robolectric.shadows.ShadowLooper.idleMainLooper(); compose.mainClock.advanceTimeBy(100) }
-    private fun run(galaxy: Boolean) {
+    private fun run(galaxy: Boolean, windows: Boolean = false) {
         val dir = System.getenv("KALENA_REAL_COVERS"); assumeTrue(System.getProperty("shots") != null && dir != null)
         val t = "Tate McRae"; val red = Color(0xFF8A6A50)
         IdentifyIdeas.songs = listOf(
@@ -30,6 +30,14 @@ open class IdentifyIdeasShots : MaterialShots() {
         )
         IdentifyIdeas.more = listOf("THINK LATER" to "thinklater", "So Close To What" to "soclosetowhat", "i used to think i could fly" to "iusedtothink", "So Close To What (Deluxe)" to "soclosedeluxe").map { (a, f) -> Known(a, t, a, "$dir/$f.png", "", true, red) }
         kotlinx.coroutines.runBlocking { container.settings.update { it.copy(identifyInSearch = true) } }
+        if (windows) {
+            compose.mainClock.autoAdvance = false
+            val body: @androidx.compose.runtime.Composable () -> Unit = { com.rubengb.kalena.ui.identify.SongWindowIdea(IdentifyIdeas.idea, androidx.compose.foundation.layout.PaddingValues()) }
+            IdentifyIdeas.idea = 5
+            if (galaxy) setGalaxy(body) else setMaterial(0xFF8D6E63.toInt(), body)
+            try { for (i in 5..7) { Snapshot.withMutableSnapshot { IdentifyIdeas.idea = i }; settle(12); shot("${if (galaxy) "g" else "m"}_ventana$i") } } finally { IdentifyIdeas.idea = 0 }
+            return
+        }
         IdentifyIdeas.idea = 4
         compose.mainClock.autoAdvance = false
         val body: @androidx.compose.runtime.Composable () -> Unit = { MainScaffold(if (tablet) LayoutClass.EXPANDED else LayoutClass.COMPACT, MutableStateFlow(0), if (tablet) ScreenMode.TABLET else ScreenMode.MOBILE) }
@@ -46,6 +54,8 @@ open class IdentifyIdeasShots : MaterialShots() {
         } finally { IdentifyIdeas.idea = 0; IdentifyIdeas.moment = IdentifyIdeas.Moment.REST }
     }
     @Test fun material() = run(false)
+    @Test fun windowMaterial() = run(false, true)
+    @Test fun windowGalaxy() = run(true, true)
     @Test fun galaxy() = run(true)
 }
 
