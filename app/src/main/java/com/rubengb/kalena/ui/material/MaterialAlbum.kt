@@ -219,7 +219,7 @@ fun MaterialAlbumPage(
 
 /** The cover dissolving into the page: at its foot; also at its sides when it is narrower than the page, or towards the songs. */
 @Composable
-private fun BoxScope.Shade(ground: Color, sides: Boolean, right: Boolean, textAt: () -> Float) {
+internal fun BoxScope.Shade(ground: Color, sides: Boolean, right: Boolean, textAt: () -> Float) {
     val none = ground.copy(alpha = 0f)
     // (A little at the top, for the clock and the buttons on a white cover.)
     Box(Modifier.fillMaxWidth().height(120.dp).background(Brush.verticalGradient(0f to if (right) ground.copy(alpha = 0.6f) else Color.Black.copy(alpha = 0.34f), 1f to if (right) none else Color.Transparent)))
@@ -242,7 +242,7 @@ private fun Modifier.comesIn(open: () -> Float, order: Int, rise: Boolean = true
 }
 
 @Composable
-private fun OverButton(icon: String, label: String, overPicture: Boolean, onClick: () -> Unit) {
+internal fun OverButton(icon: String, label: String, overPicture: Boolean, onClick: () -> Unit) {
     // White on dark glass over the cover; the page's own colours off it (in the light theme, white
     // on a light ground did not show: review of 3.13.15).
     val s = MaterialTheme.colorScheme
@@ -269,7 +269,7 @@ private fun LightStatusIcons() {
 }
 
 @Composable
-private fun HeadButton(icon: String, label: String, fill: Boolean = false, tint: Color? = null, enabled: Boolean = true, onClick: () -> Unit) {
+internal fun HeadButton(icon: String, label: String, fill: Boolean = false, tint: Color? = null, enabled: Boolean = true, onClick: () -> Unit) {
     val s = MaterialTheme.colorScheme
     Box(
         Modifier.size(56.dp).clip(CircleShape).background(s.onSurface.copy(alpha = 0.12f)).clickable(enabled = enabled, role = Role.Button, onClick = onClick).semantics { contentDescription = label },
