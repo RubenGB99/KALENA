@@ -850,7 +850,7 @@ private fun SettingsCategoryScreen(category: SettingsCategory, contentPadding: P
                                     r?.running == true && r.total == 0 -> "Buscando las canciones escuchadas…"
                                     r?.running == true -> "Reiniciando… Puedes salir de esta pantalla."
                                     r?.error != null -> r.error
-                                    else -> "Pone a 0 las reproducciones y borra el historial de Kalena (estadísticas y Recap)."
+                                    else -> "Pone a 0 las reproducciones y borra el historial de Kalena."
                                 },
                             )
                         }
@@ -874,12 +874,6 @@ private fun SettingsCategoryScreen(category: SettingsCategory, contentPadding: P
                     var licenses by remember { mutableStateOf(false) }
                     SettingClick("Licencias", "Bibliotecas de código abierto", onClick = { licenses = true })
                     if (licenses) LicensesSheet(onDismiss = { licenses = false })
-                    // While Kalena Recap is being built: only in the test builds (2.35.0).
-                    if (BuildConfig.DEBUG) {
-                        var recapTest by remember { mutableStateOf(false) }
-                        SettingClick("Kalena Recap (pruebas)", "Ver lo registrado este año", onClick = { recapTest = true })
-                        if (recapTest) com.rubengb.kalena.ui.recap.RecapTestSheet(onDismiss = { recapTest = false })
-                    }
                 }
             }
           }
@@ -1206,7 +1200,7 @@ internal fun MotionCoversDialog(onTrial: () -> Unit, onAll: () -> Unit, onDismis
 internal fun PlaysResetDialog(onReset: () -> Unit, onDismiss: () -> Unit) {
     val material = Sonora.visual.material
     val what = "Todas tus canciones y artistas volverán a 0 reproducciones en Jellyfin («Reproducciones», «Más escuchadas» y «Escuchado recientemente» quedan vacíos) " +
-        "y se borrará el historial de Kalena (estadísticas, «En este día» y Kalena Recap), en todos tus dispositivos."
+        "y se borrará el historial de Kalena (el de «En este día»), en todos tus dispositivos."
     androidx.compose.material3.AlertDialog(
         onDismissRequest = onDismiss,
         icon = if (material) { { com.rubengb.kalena.ui.material.MaterialDialogIcon("restart_alt", danger = true) } } else null,

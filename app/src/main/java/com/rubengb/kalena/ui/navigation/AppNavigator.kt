@@ -96,26 +96,6 @@ class AppNavigator(
     override fun openEqualizer() = go(EqualizerRoute)
     override fun openUpdates() = go(UpdatesRoute)
 
-    // Not single-top: an earlier period, or a list, goes on top of the page it was opened from
-    // (the same destination with other arguments), so «back» returns to it. Twice the same
-    // (a double tap) opens it once.
-    override fun openStats(kind: String, start: String?) {
-        val route = StatsRoute(kind, start)
-        val top = nav.currentBackStackEntry
-        if (start == null) { go(route); return }
-        if (top?.destination?.hasRoute(StatsRoute::class) == true && top.toRoute<StatsRoute>() == route) return
-        setPlayerExpanded(false)
-        nav.navigate(route)
-    }
-
-    override fun openStatsList(section: String, kind: String, start: String) {
-        val route = StatsListRoute(section, kind, start)
-        val top = nav.currentBackStackEntry
-        if (top?.destination?.hasRoute(StatsListRoute::class) == true && top.toRoute<StatsListRoute>() == route) return
-        setPlayerExpanded(false)
-        nav.navigate(route)
-    }
-
     /**
      * "Identificar canción" opens as a page over the current screen; back returns exactly there.
      * Already open further down (an album opened from it): back to it, never a second one.
@@ -188,8 +168,7 @@ class AppNavigator(
 /** Pages that open over a tab instead of being one. */
 internal fun isPage(dest: androidx.navigation.NavDestination): Boolean = dest.hierarchy.any {
     it.hasRoute(IdentifyRoute::class) || it.hasRoute(ProfileRoute::class) || it.hasRoute(SettingsRoute::class) ||
-        it.hasRoute(UpdatesRoute::class) || it.hasRoute(EqualizerRoute::class) ||
-        it.hasRoute(StatsRoute::class) || it.hasRoute(StatsListRoute::class)
+        it.hasRoute(UpdatesRoute::class) || it.hasRoute(EqualizerRoute::class)
 }
 
 private const val MAX_PAGES = 8

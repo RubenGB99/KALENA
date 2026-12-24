@@ -525,8 +525,6 @@ private fun HomeHeader(style: com.rubengb.kalena.data.settings.HomeHeaderStyle) 
                 SonoraWordmark(home = true, showText = t)
             }
         }
-        // Kalena Recap, in its season (1 December – 15 January).
-        com.rubengb.kalena.ui.recap.RecapHomeIcon(modifier = Modifier.align(Alignment.CenterEnd))
     }
 }
 
@@ -593,8 +591,6 @@ internal fun androidx.compose.foundation.lazy.LazyListScope.materialHome(
             com.rubengb.kalena.ui.material.MadeForYouCarousel(made, compact, onPlayMix)
         }
     }
-    // Kalena Recap, in its season (Galaxy has it at the top; here under the mixes, never above the pills).
-    item(key = "recap") { com.rubengb.kalena.ui.material.MaterialRecapEntry() }
     if (on(HomeSection.NEW_FOR_YOU) && feed.newForYou.isNotEmpty()) item(key = "new_for_you") {
         Column(Modifier.padding(bottom = 8.dp)) {
             com.rubengb.kalena.ui.material.ForYouHead("Novedades para ti", "Últimas incorporaciones de tus artistas")

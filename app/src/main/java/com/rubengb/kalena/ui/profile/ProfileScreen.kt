@@ -33,7 +33,6 @@ import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.HighQuality
 import androidx.compose.material.icons.rounded.Palette
 import androidx.compose.material.icons.rounded.PhotoCamera
-import androidx.compose.material.icons.rounded.BarChart
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material.icons.rounded.SystemUpdate
@@ -282,26 +281,6 @@ fun ProfileScreen(contentPadding: PaddingValues) {
             onBack = navigator::back,
             modifier = Modifier.align(Alignment.TopStart).statusBarsPadding().padding(start = 12.dp, top = 8.dp),
         )
-        // «Estadísticas de escucha» (Rubén, 10-nov: an icon at the top right of Perfil instead of
-        // «Tu <mes> en Kalena»): round and of glass, as the back arrow facing it.
-        StatsButton(
-            onClick = { navigator.openStats() },
-            modifier = Modifier.align(Alignment.TopEnd).statusBarsPadding().padding(end = 12.dp, top = 8.dp),
-        )
-    }
-}
-
-@Composable
-private fun StatsButton(onClick: () -> Unit, modifier: Modifier = Modifier) {
-    val source = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
-    androidx.compose.material3.IconButton(
-        onClick = onClick,
-        modifier = modifier
-            .pressScale(source, pressedScale = 0.92f)
-            .glass(CircleShape, strength = 0.9f),
-        interactionSource = source,
-    ) {
-        Icon(Icons.Rounded.BarChart, contentDescription = com.rubengb.kalena.ui.stats.StatsText.TITLE, tint = Sonora.colors.textPrimary)
     }
 }
 

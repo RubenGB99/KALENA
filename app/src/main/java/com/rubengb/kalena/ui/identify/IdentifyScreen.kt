@@ -249,8 +249,9 @@ fun IdentifyScreen(contentPadding: PaddingValues) {
     val galaxy = com.rubengb.kalena.ui.theme.Sonora.visual.galaxy && !com.rubengb.kalena.ui.theme.Sonora.visual.material
     val anchor = remember { GlowAnchor() }
     // Material (3.13.5, Rubén, 24-dic): a song found, or touched in the list, opens in its window;
-    // the search stays behind as it was, ready for another. Galaxy as it is: it is Jorge's.
-    val windows = com.rubengb.kalena.ui.theme.Sonora.visual.material
+    // the search stays behind as it was, ready for another. Galaxy too since 3.13.10 (Jorge, 24-dic:
+    // «Cristal»), the same window with its own look.
+    val windows = com.rubengb.kalena.ui.theme.Sonora.visual.material || galaxy
     var opened by androidx.compose.runtime.saveable.rememberSaveable(stateSaver = androidx.compose.runtime.saveable.Saver<IdentifyHistory.Item?, String>(
         save = { it?.let { i -> kotlinx.serialization.json.Json.encodeToString(IdentifyHistory.Item.serializer(), i) } ?: "" },
         restore = { t -> t.takeIf { it.isNotEmpty() }?.let { kotlinx.serialization.json.Json.decodeFromString(IdentifyHistory.Item.serializer(), it) } },
@@ -260,7 +261,8 @@ fun IdentifyScreen(contentPadding: PaddingValues) {
     var rowFrom by remember { mutableStateOf<com.rubengb.kalena.ui.material.GrowFrom?>(null) }
     val toShow = if (!windows) null else found?.song?.let { IdentifyHistory.Item(0, it.title, it.artist, it.album, it.releaseDate, it.artworkUrl, it.isrc, null, it.previewUrl) } ?: opened
     if (toShow != null) androidx.compose.runtime.key(toShow.title, toShow.artist) {
-        com.rubengb.kalena.ui.material.MaterialSongWindow(toShow, preview, found?.inLibrary, onPlay = mine.play, onAlbum = mine.openAlbum, onDismiss = { opened = null; vm.seen() },
+        if (galaxy) GalaxySongWindow(toShow, preview, found?.inLibrary, onPlay = mine.play, onAlbum = mine.openAlbum, onDismiss = { opened = null; vm.seen() })
+        else com.rubengb.kalena.ui.material.MaterialSongWindow(toShow, preview, found?.inLibrary, onPlay = mine.play, onAlbum = mine.openAlbum, onDismiss = { opened = null; vm.seen() },
             from = if (found != null) orbAt[0]?.let { com.rubengb.kalena.ui.material.GrowFrom(it, 0.5f) } else rowFrom)
     }
     if (windows) {
@@ -282,10 +284,11 @@ fun IdentifyScreen(contentPadding: PaddingValues) {
     val lists: @Composable (Boolean) -> Unit = { wide ->
         if (history.isNotEmpty() && (wide || !state.isBusy())) {
             // (Opened while it listens: it stops, not to hear the preview.)
-            if (windows) com.rubengb.kalena.ui.material.MaterialIdentified(
+            if (windows && !galaxy) com.rubengb.kalena.ui.material.MaterialIdentified(
                 history, onOpen = { item, from -> vm.cancel(); preview.stop(); rowFrom = from; opened = item },
                 onPlay = mine.play, onAlbum = mine.openAlbum, onRemove = vm::removeFromHistory, onClear = vm::clearHistory,
-            ) else HistorySection(history, preview, highlighted = found?.song, mine = mine, onRemove = vm::removeFromHistory, onClear = vm::clearHistory)
+            ) else HistorySection(history, preview, highlighted = found?.song, mine = mine, onRemove = vm::removeFromHistory, onClear = vm::clearHistory,
+                onOpen = if (windows) { item -> vm.cancel(); preview.stop(); opened = item } else null)
         }
         if (configured == true && vm.trialPhase && !state.isBusy()) {
             Spacer(Modifier.height(24.dp))
@@ -1055,6 +1058,8 @@ private fun HistorySection(
     mine: MineActions,
     onRemove: (IdentifyHistory.Item) -> Unit,
     onClear: () -> Unit,
+    /** Galaxy with its window (3.13.10): a touch opens the song in it, as in Material; no Spotify, no preview in the row. */
+    onOpen: ((IdentifyHistory.Item) -> Unit)? = null,
 ) {
     val colors = Sonora.colors
     var confirmClear by remember { mutableStateOf(false) }
@@ -1098,7 +1103,7 @@ private fun HistorySection(
                 }
                 val isNew = i == 0 && highlighted != null && item.title.equals(highlighted.title, ignoreCase = true) &&
                     item.artist.equals(highlighted.artist, ignoreCase = true)
-                HistoryRow(item, preview, isNew, mine, onRemove, checkSlot)
+                HistoryRow(item, preview, isNew, mine, onRemove, checkSlot, onOpen)
             }
         }
     }
@@ -1129,7 +1134,7 @@ internal fun dayGroup(time: Long, today: java.time.LocalDate): String {
 internal val historyLookups = kotlinx.coroutines.sync.Semaphore(3)
 
 @Composable
-private fun HistoryRow(item: IdentifyHistory.Item, preview: PreviewPlayer, isNew: Boolean, mine: MineActions, onRemove: (IdentifyHistory.Item) -> Unit, checkSlot: Boolean = false) {
+private fun HistoryRow(item: IdentifyHistory.Item, preview: PreviewPlayer, isNew: Boolean, mine: MineActions, onRemove: (IdentifyHistory.Item) -> Unit, checkSlot: Boolean = false, onOpen: ((IdentifyHistory.Item) -> Unit)? = null) {
     val colors = Sonora.colors
     val context = LocalContext.current
     val messenger = LocalMessenger.current
@@ -1160,7 +1165,10 @@ private fun HistoryRow(item: IdentifyHistory.Item, preview: PreviewPlayer, isNew
             .clip(KalenaShapes.tile)
             .background(if (isNew) colors.accent.copy(alpha = 0.16f) else Color.Transparent)
             // Yours: a touch plays your copy, as in Buscar.
-            .then(if (yours != null && !isNew) Modifier.clickable(role = androidx.compose.ui.semantics.Role.Button) { mine.play(yours) } else Modifier)
+            .then(
+                if (onOpen != null) Modifier.clickable(role = androidx.compose.ui.semantics.Role.Button, onClickLabel = "Ver canción") { onOpen(item) }
+                else if (yours != null && !isNew) Modifier.clickable(role = androidx.compose.ui.semantics.Role.Button) { mine.play(yours) } else Modifier,
+            )
             .padding(horizontal = 8.dp, vertical = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -1197,7 +1205,8 @@ private fun HistoryRow(item: IdentifyHistory.Item, preview: PreviewPlayer, isNew
                 overflow = TextOverflow.Ellipsis,
             )
         }
-        val url = item.spotifyUrl
+        // With the window (Galaxy, 3.13.10) no Spotify, as in Material.
+        val url = item.spotifyUrl.takeIf { onOpen == null }
         if (isNew) {
             // Just found: its preview and link are in the card above.
             Text(
@@ -1210,7 +1219,7 @@ private fun HistoryRow(item: IdentifyHistory.Item, preview: PreviewPlayer, isNew
             )
         } else {
             val previewUrl = item.previewUrl
-            if (previewUrl != null) {
+            if (previewUrl != null && onOpen == null) {
                 val playing = preview.playingUrl == previewUrl
                 IconButton(onClick = { preview.toggle(previewUrl) }) {
                     PreviewIcon(playing, playing && preview.loading)

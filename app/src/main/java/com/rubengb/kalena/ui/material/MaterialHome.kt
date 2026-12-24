@@ -316,31 +316,5 @@ private fun MaterialSongCard(s: Song, onPlay: () -> Unit) {
     }
 }
 
-/**
- * The way into Kalena Recap in Material (3.3.0, Galaxy has it at the top of Inicio): from 1
- * December to 15 January and with listening that year, a card under the mixes (never above Inicio's
- * pills, Rubén 15-nov) with the Recap's ring and what it is.
- */
-@Composable
-fun MaterialRecapEntry() {
-    val year = com.rubengb.kalena.ui.recap.rememberRecapYear() ?: return
-    val context = androidx.compose.ui.platform.LocalContext.current
-    val scheme = MaterialTheme.colorScheme
-    Row(
-        Modifier.padding(horizontal = 16.dp, vertical = 8.dp).fillMaxWidth().clip(RoundedCornerShape(28.dp)).background(scheme.surfaceContainer)
-            .clickable(role = Role.Button, onClickLabel = "Abrir") { context.startActivity(com.rubengb.kalena.ui.recap.RecapActivity.intent(context, year)) }
-            .padding(12.dp).semantics(mergeDescendants = true) {},
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(14.dp),
-    ) {
-        com.rubengb.kalena.ui.recap.RecapHomeIcon()
-        Column(Modifier.weight(1f)) {
-            Text("Kalena Recap $year", style = MaterialTheme.typography.titleMedium.copy(fontWeight = androidx.compose.ui.text.font.FontWeight(700)), color = scheme.onSurface)
-            Text("Tu año en música, listo para ver", style = MaterialTheme.typography.bodyMedium, color = scheme.onSurfaceVariant)
-        }
-        MSym("chevron_right", tint = scheme.onSurfaceVariant)
-    }
-}
-
 private fun Album.asCollectionRef() = com.rubengb.kalena.ui.components.CollectionRef(com.rubengb.kalena.ui.components.CollectionRef.Kind.ALBUM, id, title, artistLine.ifBlank { null }, artwork, artists.firstOrNull()?.id)
 private fun Artist.asCollectionRef() = com.rubengb.kalena.ui.components.CollectionRef(com.rubengb.kalena.ui.components.CollectionRef.Kind.ARTIST, id, name, null, artwork)

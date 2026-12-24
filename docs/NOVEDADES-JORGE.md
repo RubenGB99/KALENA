@@ -7,6 +7,12 @@ versión y lo que cambia, sin detalles técnicos.
 
 ## Versiones nuevas
 
+### 3.13.10 — Ventana de la canción en Identificar, en Galaxy (24-dic)
+- La que elegiste, «Cristal»: al identificar una canción o tocar una de la lista se abre una ventana de cristal sobre la aurora, con la portada brillando en su color, la vista previa con la onda de Galaxy, los datos en pastillas y «Reproducir completa» si la tienes.
+- Como en Material: sin Spotify y tu música se pausa mientras escucha el micrófono.
+- Fuera las «Estadísticas de escucha» (el botón de arriba a la derecha de Perfil), en Galaxy y en Material. Las «horas este mes» de Perfil siguen.
+- Fuera Kalena Recap por ahora, para rehacerlo más adelante. Tus escuchas se siguen guardando, así que el nuevo tendrá todo el año.
+
 ### 3.13.5 — Ventana de la canción en Identificar (24-dic)
 - Solo Material: al identificar una canción, o al tocar una de la lista, se abre una ventana con la portada en grande, su información y la vista previa como una onda. Sin Spotify. Tu música se pausa mientras escucha. La lista es más limpia y dice cuáles no tienes.
 - **Galaxy no cambia nada: decides tú.** Rubén te pasa un documento con las imágenes de cómo quedaría en Galaxy (tres ideas). Contesta A, B, C, con cambios, o dejarlo como está. Dinos también si quieres en Galaxy la pausa de la música al escuchar.

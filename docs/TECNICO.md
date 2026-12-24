@@ -321,6 +321,27 @@ ver la lista de comprobación manual más abajo.
 - Reproductor, controles y letras: campos de `AppSettings` leídos por `FullPlayer`, `PlayerControls`
   y `LyricsView`. Tema «Negro» (AMOLED) y color dinámico (Material You, Android 12+).; cabecera de artista (`HeroPhoto`): en móvil la cabecera toma la forma de la foto (`aspectRatio(shape.coerceIn(1/1,24, 1))`, la forma se lee al cargarla y hasta entonces se supone cuadrada), así la foto la llena entera y sin nada añadido; en tablet, si la foto mide menos de `WIDE_FIT_BELOW` 1,5 de ancho/alto (leído con `onPicture` de `Artwork` o `onSuccess` de Coil; hasta que carga se supone 16:9 para la ancha de Apple o el fondo de Jellyfin y 1 para la foto), se dibuja entera a todo el alto de la franja (`fillMaxHeight` + `aspectRatio`) con los lados fundidos (máscara `DstIn` en capa `Offscreen`), y a los lados `EdgeSides`: la foto leída a 200 px (`EDGE_SOURCE_PX`), y por cada fila el color medio de su 3 % exterior de cada lado (`EDGE_COLUMN`), promediado con 10 filas arriba y abajo (`EDGE_SMOOTH`; `edgeColours`, probado en `EdgeColoursTest`), pintado en rectángulos hasta el borde de la pantalla y bajo el borde fundido de la foto (`SIDE_FADE` 0,08 con curva de salida rápida); las anchas se recortan como antes (`WIDE_KEEP_TOP`); el degradado (`drawHeroFade`, en la capa propia de la cabecera): desde `SHADOW_FROM` 0,4 el color de la página con `BlendMode.Luminosity` (la foto baja a su luminosidad sin perder tono ni saturación) y desde `TINT_FROM` 0,75 el color de la página normal, ambos con smoothstep de `FADE_STEPS` 10 paradas (`smoothFrom`); sin `Luminosity` (antes de Android 10) solo el color de la página desde `FADE_FROM` 0,5
 
+## 3.13.10 — Ventana de la canción en Identificar, Galaxy (24-dic)
+Jorge, 24-dic, sobre las tres ideas de Rubén: «ninguna pega con el aspecto de Galaxy». Dos propuestas propias en la app
+(capturas reales): «Cristal sobre aurora» y «Como el reproductor»; eligió «Cristal».
+- `ui/identify/GalaxySongWindow.kt`: lo mismo que `MaterialSongWindow` (mismos datos: `songFacts`, ahora `internal`,
+  `libraryMatches`/`askLibrary`, `releaseDay`, `largeArtwork`) con aspecto de Galaxy: fondo `GalaxyBackdrop` con los
+  `glows` de la portada (`rememberKnownUrlColors`), portada con resplandor de su color, vista previa en cápsula de cristal con
+  la barra de onda del reproductor (`ProgressTrack(..., galaxy = bars)`), datos en pastillas de cristal (la del álbum lo
+  abre si es tuyo), «Reproducir completa» en el color de acento. Cristal propio (`winGlass`, blanco 10 %): la ventana es
+  siempre oscura. Sube desde abajo (móvil) o aparece centrada con escala (tablet); se cierra tirando hacia abajo.
+- `IdentifyScreen`: `windows = material || galaxy`. En Galaxy la lista sigue siendo la suya (`HistorySection`) con
+  `onOpen`: tocar una fila abre la ventana; sin botón de vista previa ni Spotify en las filas (como Material). La pausa de
+  la música al escuchar, también en Galaxy.
+- Pruebas: `GalaxySongWindowShots` (móvil, tablet horizontal y vertical; completa, «No está en tu biblioteca», desde la lista).
+- Fuera (Jorge, 24-dic: «vamos a quitar las estadísticas de escucha» y «Kalena Recap también, los vamos a rehacer más adelante»):
+  - Estadísticas de escucha: `ui/stats/*`, `MaterialStats.kt`, `ListeningStats`, `ListeningHistory`, `StatsRoute`/`StatsListRoute`,
+    `openStats*` y el botón de Perfil en los dos estilos (en Material la fila del título guarda sus 48 dp). Se queda la cifra
+    «horas este mes» de Perfil.
+  - Kalena Recap: `ui/recap/*`, `RecapActivity` del manifiesto, la entrada de Inicio (icono en Galaxy, tarjeta en Material) y la de
+    pruebas de Ajustes. Se quedan los datos para rehacerlo: `ListeningLog`, `ListeningLogSync`, `RecapStats`, `PlaysReset`, y el
+    `FileProvider` `recapshare` (lo usa el informe de la biblioteca).
+
 ## 3.13.5 — Ventana de la canción en Identificar (24-dic)
 Rubén, 24-dic: «al darle se abre una ventana y ves información sobre la canción y quitar lo de Spotify… mostrar de una
 manera más estética la vista previa, más de app música premium»; de tres diseños, «A». «Me gusta como busca actualmente»:

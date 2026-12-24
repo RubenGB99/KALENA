@@ -20,6 +20,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.GenericShape
@@ -126,20 +127,11 @@ fun MaterialProfileScreen(contentPadding: PaddingValues) {
     Column(
         Modifier.fillMaxSize().verticalScroll(rememberScrollState()).statusBarsPadding().padding(bottom = contentPadding.calculateBottomPadding() + 16.dp),
     ) {
-        // «Estadísticas de escucha» as an icon at the top right (Rubén, 10-nov, 13:21: «mejor que sea
-        // un icono en el perfil arriba a la derecha»), level with the title.
+        // The title (3.13.10, Jorge, 24-dic: without «Estadísticas de escucha», the row keeps its height).
         // Over the column below, not at the screen's edges (tablet: the title at the far left and the
         // rest in a centred column of 640, audit of 13-nov; on a phone the same).
-        Row(Modifier.align(Alignment.CenterHorizontally).widthIn(max = 640.dp).fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+        Row(Modifier.align(Alignment.CenterHorizontally).widthIn(max = 640.dp).fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 8.dp).heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically) {
             Text("Perfil", style = MaterialTitles.screen(tablet), color = scheme.onSurface, modifier = Modifier.weight(1f))
-            // 3.8.5: Material 3 Expressive's tonal icon button (squares up while pressed).
-            val statsPress = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
-            androidx.compose.material3.FilledTonalIconButton(
-                onClick = { navigator.openStats() },
-                shapes = androidx.compose.material3.IconButtonDefaults.shapes(),
-                interactionSource = statsPress,
-                modifier = with(com.rubengb.kalena.ui.components.KalenaPressScope) { Modifier.size(48.dp).pressOf(statsPress) }.semantics { contentDescription = com.rubengb.kalena.ui.stats.StatsText.TITLE },
-            ) { MSym("bar_chart", tint = scheme.onSecondaryContainer) }
         }
         Column(Modifier.align(Alignment.CenterHorizontally).widthIn(max = 640.dp).padding(horizontal = 16.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(vertical = 8.dp)) {
