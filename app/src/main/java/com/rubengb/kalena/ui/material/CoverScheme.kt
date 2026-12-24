@@ -342,7 +342,8 @@ fun MaterialPageTheme(cover: ArtworkRef?, content: @Composable () -> Unit) {
         else -> lerpScheme(from!!, target, step.toFloat() / PAGE_STEPS)
     }
     androidx.compose.material3.MaterialTheme(
-        colorScheme = scheme,
+        // (Beside Biblioteca's list, the page keeps the panel's own ground.)
+        colorScheme = if (LocalLibraryPane.current) scheme.copy(surface = outer.surface) else scheme,
         typography = androidx.compose.material3.MaterialTheme.typography,
         shapes = androidx.compose.material3.MaterialTheme.shapes,
         content = content,

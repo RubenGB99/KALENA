@@ -69,6 +69,9 @@ class LibraryPins(private val file: File, private val json: Json) {
         }
     }
 
+    /** What is not in Jellyfin any more does not stay pinned with nothing behind (3.13.0). */
+    suspend fun remove(ids: Set<String>) { load(); _pins.value.filter { it.id in ids }.forEach { toggle(it) } }
+
     companion object {
         const val MAX = 8
     }

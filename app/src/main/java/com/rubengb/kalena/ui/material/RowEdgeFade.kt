@@ -74,6 +74,16 @@ fun FadingRow(modifier: Modifier = Modifier, contentPadding: PaddingValues = Pad
     )
 }
 
+/** A short fade at the edge a row of chips goes on past, always (not only beside the player): cut there, a chip read as a fault. */
+@Composable
+internal fun Modifier.rowFade(list: androidx.compose.foundation.lazy.LazyListState): Modifier =
+    graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }.drawWithContent {
+        drawContent()
+        val w = 40.dp.toPx()
+        if (list.canScrollForward) drawRect(Brush.horizontalGradient(0f to Color.Black, 1f to Color.Transparent, startX = size.width - w, endX = size.width), blendMode = BlendMode.DstIn)
+        if (list.canScrollBackward) drawRect(Brush.horizontalGradient(0f to Color.Transparent, 1f to Color.Black, startX = 0f, endX = w), blendMode = BlendMode.DstIn)
+    }
+
 /** A plain row's horizontalScroll, with [rowEdgeFade] (3.12.5). */
 @Composable
 fun Modifier.fadingScroll(): Modifier {

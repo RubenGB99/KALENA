@@ -42,7 +42,7 @@ class PlaylistRepository(
 
     suspend fun create(name: String, songIds: List<String>): Outcome<String> = outcome {
         val result = api.createPlaylist(CreatePlaylistRequest(name = name.trim(), ids = songIds, userId = uid()))
-        cache.clear()
+        cache.clear(keep = setOf(LibraryRepository.ENTRIES_KEY))
         _changes.tryEmit(result.id)
         result.id
     }
@@ -181,8 +181,13 @@ class PlaylistRepository(
         changed(playlistId)
     }
 
+    private val _deleted = kotlinx.coroutines.flow.MutableStateFlow<Set<String>>(emptySet())
+    /** Deleted from here: gone at once from what was read before (3.13.0: the first of «Todo» opened again by itself). */
+    val deleted: kotlinx.coroutines.flow.StateFlow<Set<String>> = _deleted
+
     suspend fun delete(playlistId: String): Outcome<Unit> = outcome {
         api.deleteItem(playlistId).orThrow()
+        _deleted.value += playlistId
         changed(playlistId)
     }
 
@@ -222,7 +227,7 @@ class PlaylistRepository(
     }
 
     private suspend fun changed(playlistId: String) {
-        cache.clear()
+        cache.clear(keep = setOf(LibraryRepository.ENTRIES_KEY))
         _changes.tryEmit(playlistId)
     }
 

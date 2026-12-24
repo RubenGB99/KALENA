@@ -190,7 +190,7 @@ class PlaylistViewModel(
 
     fun delete(onDone: () -> Unit, onMessage: (String) -> Unit) {
         viewModelScope.launch {
-            when (val r = playlists.delete(playlistId)) {
+            when (val r = kotlinx.coroutines.withContext(kotlinx.coroutines.NonCancellable) { playlists.delete(playlistId) }) {
                 is Outcome.Success -> {
                     onMessage("Playlist eliminada")
                     onDone()
@@ -202,7 +202,7 @@ class PlaylistViewModel(
 
     fun setCover(uri: Uri, asAdmin: Boolean, onMessage: (String) -> Unit) {
         viewModelScope.launch {
-            when (val r = playlists.setCover(playlistId, uri, uploadToServer = asAdmin)) {
+            when (val r = kotlinx.coroutines.withContext(kotlinx.coroutines.NonCancellable) { playlists.setCover(playlistId, uri, uploadToServer = asAdmin) }) {
                 is Outcome.Success -> onMessage(
                     if (r.value) "Portada actualizada en Jellyfin"
                     else "Portada guardada solo en este dispositivo (subirla a Jellyfin requiere ser administrador)"

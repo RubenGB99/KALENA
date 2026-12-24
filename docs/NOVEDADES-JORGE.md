@@ -7,6 +7,11 @@ versión y lo que cambia, sin detalles técnicos.
 
 ## Versiones nuevas
 
+### 3.13.0 — Biblioteca nueva en Material (24-dic)
+- En Material, Biblioteca junta playlists, artistas y álbumes en «Todo», con lo fijado arriba. En tablet, lo que tocas se abre al lado.
+- Galaxy no cambia. Falta que decidas si quieres «Todo» también en Galaxy, con su aspecto.
+- Buscar en Material ya no tiene «Atajos». En Galaxy, «Explorar» sigue igual.
+
 ### 3.12.5 — Repaso y géneros en Jellyfin (23-dic)
 - Ajustes tiene «Guardar géneros en Jellyfin» (apagado): pone en cada canción de Jellyfin el género de Apple Music. Los archivos no se tocan y se puede deshacer con «Restaurar géneros originales».
 - Los géneros se ordenan mucho más rápido, y las mezclas de Inicio también los usan. Géneros y décadas tienen «Ver todas». Las décadas se llaman «Los 2010».

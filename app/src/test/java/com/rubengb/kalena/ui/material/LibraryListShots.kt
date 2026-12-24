@@ -1,0 +1,165 @@
+package com.rubengb.kalena.ui.material
+
+import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.onAllNodesWithContentDescription
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onFirst
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollToIndex
+import com.rubengb.kalena.data.jellyfin.dto.BaseItemDto
+import com.rubengb.kalena.data.jellyfin.dto.NameGuidPair
+import com.rubengb.kalena.data.library.LibraryPins
+import com.rubengb.kalena.data.repository.LibraryEntry
+import com.rubengb.kalena.ui.navigation.LayoutClass
+import com.rubengb.kalena.ui.navigation.MainScaffold
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.runBlocking
+import kotlinx.serialization.builtins.ListSerializer
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Assume.assumeTrue
+import org.junit.Test
+import java.io.File
+
+/**
+ * Biblioteca as one list (3.13.0; Rubén, 23-dic: «el 2 creo que queda mejor si le haces un diseño
+ * inteligente y que quede bien en todos los aspectos»), in the whole app: its bar and its player.
+ */
+open class LibraryListShots : MaterialShots() {
+    protected fun settle(n: Int = 25) = repeat(n) { Thread.sleep(30); org.robolectric.shadows.ShadowLooper.idleMainLooper(); compose.mainClock.advanceTimeBy(100) }
+    private val pool = File(System.getenv("KALENA_REAL_COVERS") ?: "/none").listFiles()?.filter { it.extension == "png" }?.sortedBy { it.name }.orEmpty()
+    private var used = 0
+    private fun pic(id: String, i: Int = used++): com.rubengb.kalena.domain.model.ArtworkRef {
+        val r = art(id, i * 40f % 360)
+        if (pool.isNotEmpty()) pool[i % pool.size].copyTo(File(out, "covers/$id.png"), overwrite = true)
+        return r
+    }
+    protected val open = MutableStateFlow(0)
+
+    protected fun app(real: Boolean = true) {
+        fakeServerCovers()
+        com.rubengb.kalena.ui.library.LibraryOrderStore.put("all", "RECENT"); com.rubengb.kalena.ui.library.LibraryOrderStore.put("all_view", "list")
+        var at = 1_000_000L
+        fun al(t: String, by: String) = LibraryEntry("album", "al" + t.hashCode(), t, by, pic("al" + t.hashCode()), heard = at--)
+        fun ar(t: String, n: Int) = LibraryEntry("artist", "ar" + t.hashCode(), t, "$n álbumes", pic("ar" + t.hashCode()), heard = at--)
+        fun pl(t: String, n: Int) = LibraryEntry("playlist", "pl" + t.hashCode(), t, "$n canciones", pic("pl" + t.hashCode()), added = at--)
+        val entries = listOf(
+            al("So Close To What", "Tate McRae"), ar("Dua Lipa", 4), pl("Para el coche", 86), al("Radical Optimism", "Dua Lipa"), al("C,XOXO", "Camila Cabello"), ar("Aitana", 5), al("FOUR (Deluxe)", "One Direction"),
+            pl("GalaxyFest", 142), al("Alpha", "Aitana"), ar("Tate McRae", 3), al("Short n’ Sweet", "Sabrina Carpenter"), al("Fine Line", "Harry Styles"), pl("Gimnasio", 54), al("MOTOMAMI", "ROSALÍA"), ar("Sabrina Carpenter", 4),
+            al("LOOM", "Imagine Dragons"), al("Future Nostalgia", "Dua Lipa"), ar("Imagine Dragons", 7), al("Un Verano Sin Ti", "Bad Bunny"), al("1989", "Taylor Swift"),
+        )
+        runBlocking {
+            container.cache.put("library-entries", ListSerializer(LibraryEntry.serializer()), entries)
+            val dto = ListSerializer(BaseItemDto.serializer())
+            container.cache.put("playlists", dto, entries.filter { it.kind == "playlist" }.map { BaseItemDto(id = it.id, name = it.title, type = "Playlist", childCount = 54, imageTags = mapOf("Primary" to "t")) })
+            entries.filter { it.kind == "album" }.forEach { a ->
+                val who = listOf(NameGuidPair(name = a.by, id = "ar" + a.by.hashCode()))
+                container.cache.put("album:" + a.id, dto, listOf(BaseItemDto(id = a.id, name = a.title, type = "MusicAlbum", albumArtist = a.by, artists = listOf(a.by), albumArtists = who, artistItems = who, productionYear = 2025, imageTags = mapOf("Primary" to "t"))) +
+                    listOf("Miss possessive", "2 hands", "Revolving door", "bloodonmyhands", "Dear god", "Purple lace bra", "Sports car", "Signs", "I know love", "Like I do").mapIndexed { i, t ->
+                        BaseItemDto(id = a.id + "s$i", name = t, type = "Audio", artists = listOf(a.by), artistItems = who, albumArtists = who, album = a.title, albumId = a.id, indexNumber = i + 1, runTimeTicks = (150L + i * 7) * 10_000_000, albumPrimaryImageTag = "t")
+                    })
+            }
+            container.libraryPins.load()
+            listOf("Tate McRae", "Para el coche", "So Close To What").reversed().forEach { t ->
+                val e = entries.first { it.title == t }
+                if (container.libraryPins.pins.value.none { it.id == e.id }) container.libraryPins.toggle(LibraryPins.Pin(e.kind, e.id, e.title, e.artwork!!.itemId, "t"))
+            }
+        }
+        playing(song("Sports car", "Tate McRae").copy(artwork = entries.first().artwork), isPlaying = true)
+        compose.mainClock.autoAdvance = false
+        setMaterial(0xFF8D6E63.toInt()) { MainScaffold(if (tablet) LayoutClass.EXPANDED else LayoutClass.COMPACT, open, if (tablet) com.rubengb.kalena.data.settings.ScreenMode.TABLET else com.rubengb.kalena.data.settings.ScreenMode.MOBILE) }
+        settle()
+        compose.onAllNodesWithContentDescription("Biblioteca").onFirst().performClick()
+        settle(35)
+    }
+    protected fun tap(text: String) { compose.onAllNodesWithText(text).onFirst().performClick(); settle(20) }
+
+    @Test fun everything() {
+        app()
+        compose.onNodeWithContentDescription("Todo").assertIsSelected()
+        compose.onAllNodesWithText("Playlist · 86 canciones").onFirst().assertIsDisplayed()
+        if (System.getProperty("shots") != null) shot("biblio_todo")
+        // By name: the letters over them, what is pinned stays on top without one.
+        compose.onNodeWithContentDescription("Ordenar: Recientes").performClick(); settle(15)
+        tap("Nombre")
+        if (System.getProperty("shots") != null) shot("biblio_nombre")
+        if (!tablet) compose.onAllNodesWithText("A").onFirst().assertExists()
+        compose.onNodeWithContentDescription("Ver en cuadrícula").performClick(); settle(20)
+        if (System.getProperty("shots") != null) shot("biblio_cuadricula")
+    }
+
+    /** A song's name is not in «Todo»: the search says so and goes on in Canciones. */
+    @Test fun searchingASong() {
+        app()
+        compose.onAllNodesWithContentDescription("Buscar en la biblioteca").onFirst().performClick(); settle(15)
+        compose.onNode(androidx.compose.ui.test.hasSetTextAction()).performTextInput("zzz"); settle(40)
+        compose.onNodeWithText("Buscar «zzz» en Canciones").assertIsDisplayed()
+        if (System.getProperty("shots") != null) shot("biblio_sin_resultados")
+        Unit
+    }
+
+    @Test fun playlistsSection() {
+        app()
+        tap("Playlists")
+        compose.onNodeWithContentDescription("Playlists").assertIsSelected()
+        assertTrue(compose.onAllNodesWithText("GalaxyFest").fetchSemanticsNodes().isNotEmpty())
+        if (System.getProperty("shots") != null) shot("biblio_playlists")
+        compose.onAllNodes(androidx.compose.ui.test.hasScrollToIndexAction() and androidx.compose.ui.test.hasAnyDescendant(androidx.compose.ui.test.hasText("Playlists")) ).onFirst().performScrollToIndex(5); settle(10)
+        compose.onNodeWithContentDescription("Descargadas").performClick(); settle(20)
+        compose.onAllNodesWithText("Nada descargado").onFirst().assertExists()
+        if (System.getProperty("shots") != null) shot("biblio_descargadas")
+        Unit
+    }
+
+    /** Frame by frame from «Todo» to a section: never both read one over the other, never blank for long. */
+    @Test fun changingSectionFrames() {
+        assumeTrue(System.getProperty("shots") != null)
+        app()
+        compose.onAllNodesWithText("Playlists").onFirst().performClick()
+        repeat(12) { f -> org.robolectric.shadows.ShadowLooper.idleMainLooper(); compose.mainClock.advanceTimeBy(48); shot("biblio_cambio_%02d".format(f)) }
+    }
+}
+
+@org.robolectric.annotation.Config(qualifiers = "w1280dp-h800dp-land-xhdpi")
+class LibraryListTabletShots : LibraryListShots() {
+    override val tablet = true
+
+    /** What is touched opens beside the list; what is opened from it, there too, and back returns; with the player open, the list alone. */
+    @Test fun pane() {
+        app()
+        // The first of the list is open by itself (a playlist with no data here); an album:
+        tap("Radical Optimism")
+        compose.onAllNodesWithText("Miss possessive").onFirst().assertIsDisplayed()
+        assertEquals("the first page has no arrow", 0, compose.onAllNodesWithContentDescription("Atrás").fetchSemanticsNodes().size)
+        if (System.getProperty("shots") != null) shot("biblio_panel")
+        compose.runOnIdle { open.value = 1 }; settle(40)
+        assertEquals("no room for both", 0, compose.onAllNodesWithText("Miss possessive").fetchSemanticsNodes().size)
+        if (System.getProperty("shots") != null) shot("biblio_reproductor")
+        compose.onAllNodesWithContentDescription("Cerrar el reproductor").onFirst().performClick(); settle(40)
+        if (System.getProperty("shots") != null) shot("biblio_vuelta")
+        compose.onAllNodesWithText("Miss possessive").onFirst().assertIsDisplayed()
+        Unit
+    }
+    @Test fun paneFrames() {
+        assumeTrue(System.getProperty("shots") != null)
+        app(); tap("Radical Optimism")
+        compose.runOnIdle { open.value = 1 }
+        repeat(12) { f -> org.robolectric.shadows.ShadowLooper.idleMainLooper(); compose.mainClock.advanceTimeBy(64); shot("biblio_abrir_%02d".format(f)) }
+    }
+}
+
+@org.robolectric.annotation.Config(qualifiers = "w800dp-h1280dp-port-xhdpi")
+class LibraryListPortraitShots : LibraryListShots() {
+    override val tablet = true
+}
+
+class LibraryListLightShots : LibraryListShots() { override val lightTheme = true }
+
+@org.robolectric.annotation.Config(qualifiers = "w360dp-h740dp-xxhdpi", fontScale = 1.3f)
+class LibraryListBigTextShots : LibraryListShots()

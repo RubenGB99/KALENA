@@ -49,6 +49,14 @@ data class LibraryFilter(
     val isActive: Boolean get() = favoritesOnly || year != null
 }
 
+/** One thing of the library for Biblioteca's «Todo» (3.13.0): [kind] «album», «artist» or «playlist». */
+@kotlinx.serialization.Serializable
+data class LibraryEntry(
+    val kind: String, val id: String, val title: String, val by: String, val artwork: ArtworkRef?, val localCover: String? = null,
+    /** When it came into the library and when a song of it was last heard (ms; 0: not known). */
+    val added: Long = 0L, val heard: Long = 0L,
+)
+
 /** A shortcut in the home "quick access" grid. */
 data class QuickItem(
     val id: String,

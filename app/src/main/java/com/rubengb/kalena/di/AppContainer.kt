@@ -384,6 +384,7 @@ class AppContainer(private val app: Application) {
         // A playlist started from Kalena: «Última escuchada» in the playlists' order.
         p.onPlayContext = { context ->
             if (context.type == com.rubengb.kalena.domain.model.ContextType.PLAYLIST) context.id?.let { playlistOrder.markPlayed(it) }
+            else if (context.type == com.rubengb.kalena.domain.model.ContextType.ALBUM || context.type == com.rubengb.kalena.domain.model.ContextType.ARTIST) context.id?.let { com.rubengb.kalena.ui.library.LibraryOrderStore.markHeard(it) }
         }
     }
 
@@ -408,8 +409,10 @@ class AppContainer(private val app: Application) {
     val widgetUpdater by lazy { com.rubengb.kalena.widget.WidgetUpdater(app, appScope, player, library) }
 
     init {
+        appScope.launch { playlists.deleted.collect { if (it.isNotEmpty()) libraryPins.remove(it) } }
         sessionManager.addLogoutListener {
             cache.clear()
+            com.rubengb.kalena.ui.library.LibraryOrderStore.forgetHeard()
             favorites.clear()
             users.clear()
             lyrics.invalidate()

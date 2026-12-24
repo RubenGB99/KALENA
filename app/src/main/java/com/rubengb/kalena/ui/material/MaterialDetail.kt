@@ -173,7 +173,8 @@ internal fun PageBar(onBack: () -> Unit, tint: Color, pill: Float, end: @Composa
         Modifier.fillMaxWidth().padding(top = with(LocalDensity.current) { com.rubengb.kalena.ui.navigation.pageStatusTop(this).toDp() }).height(56.dp).padding(horizontal = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        BarIcon("arrow_back", "Atrás", tint, pill, onBack)
+        // (The first page beside Biblioteca's list has nowhere to go back to.)
+        if (!LocalPaneRoot.current) BarIcon("arrow_back", "Atrás", tint, pill, onBack)
         Spacer(Modifier.weight(1f))
         end()
     }
@@ -279,6 +280,15 @@ fun MaterialCollectionPage(
 
     androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxSize().background(scheme.surface)) {
         val rowSide = if (tablet) ((maxWidth - 720.dp) / 2).coerceAtLeast(0.dp) else 0.dp
+        // Beside Biblioteca's list (3.13.0): the cover lying beside its title, so the songs begin at once.
+        if (LocalLibraryPane.current) {
+            CollectionPane(
+                title, who, meta, cover, localCover, songs, onBack, onPlay, onShuffle, onWho, menu, contentPadding,
+                favoritesCover, songSubtitle, onAlbumPage, removeFromPlaylist, markInPlaylist, playlistMark, overCover, list,
+                discs, badges, notice, below, onRefresh, refreshedWith, tools,
+            )
+            return@BoxWithConstraints
+        }
         val split = collectionSplit(tablet, maxWidth, maxHeight)
         // (3.9.0: no cover's lights behind the page any more, see MaterialAura.)
         if (split) {
@@ -587,6 +597,74 @@ private fun CollectionSplit(
             }
         }
     }
+}
+
+/**
+ * An album or playlist beside Biblioteca's list (3.13.0, Rubén 23-dic, the design he chose): the
+ * cover with its title, who, what it is and its buttons at its right, and the songs right under it.
+ */
+@Composable
+private fun CollectionPane(
+    title: String, who: String, meta: String, cover: ArtworkRef?, localCover: String?, songs: List<Song>,
+    onBack: () -> Unit, onPlay: (Int) -> Unit, onShuffle: () -> Unit, onWho: (() -> Unit)?, menu: List<MenuEntry>, contentPadding: PaddingValues,
+    favoritesCover: Boolean, songSubtitle: (Song) -> String, onAlbumPage: Boolean, removeFromPlaylist: ((Int, Song) -> Unit)?, markInPlaylist: Boolean,
+    playlistMark: Boolean, overCover: (@Composable (Modifier) -> Unit)?, list: LazyListState, discs: Boolean, badges: (@Composable () -> Unit)?, notice: String?,
+    below: (LazyListScope.() -> Unit)?, onRefresh: (() -> Unit)?, refreshedWith: Any?, tools: (@Composable () -> Unit)?,
+) {
+    val scheme = MaterialTheme.colorScheme
+    val density = LocalDensity.current
+    val player by LocalAppContainer.current.player.state.collectAsStateWithLifecycle()
+    val inset = with(density) { com.rubengb.kalena.ui.navigation.pageStatusTop(density).toDp() }
+    val root = LocalPaneRoot.current
+    var menuOpen by remember { mutableStateOf(false) }
+    val shape = RoundedCornerShape(20.dp)
+    RefreshBox(onRefresh, refreshedWith) {
+        LazyColumn(Modifier.fillMaxSize(), state = list, contentPadding = PaddingValues(top = inset + if (root) 24.dp else 60.dp, bottom = contentPadding.calculateBottomPadding())) {
+            item(key = "head") {
+                Row(Modifier.fillMaxWidth().padding(start = 24.dp, end = 16.dp, bottom = 20.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(24.dp)) {
+                    Box(
+                        Modifier.size(224.dp).graphicsLayer {
+                            this.shape = shape; clip = true; shadowElevation = 10.dp.toPx()
+                            ambientShadowColor = Color.Black.copy(alpha = 0.4f); spotShadowColor = Color.Black.copy(alpha = 0.4f)
+                        }.clearAndSetSemantics {},
+                    ) {
+                        if (favoritesCover) FavoritesArt(Modifier.fillMaxSize())
+                        else {
+                            Artwork(cover, contentDescription = null, modifier = Modifier.fillMaxSize(), size = ArtSize.MEDIUM, shape = RoundedCornerShape(0.dp), localPath = localCover)
+                            Artwork(cover, contentDescription = null, modifier = Modifier.fillMaxSize(), size = ArtSize.LARGE, shape = RoundedCornerShape(0.dp), localPath = localCover, transparentPlaceholder = true, animate = true)
+                            overCover?.invoke(Modifier.fillMaxSize())
+                            if (playlistMark) com.rubengb.kalena.ui.material.MaterialPlaylistMark(cover, localCover, shape)
+                        }
+                    }
+                    Column(Modifier.weight(1f)) {
+                        Text(title, style = MaterialTheme.typography.headlineLarge.copy(fontWeight = FontWeight(800)), color = scheme.onSurface, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.semantics { heading() })
+                        Text(
+                            who, style = MaterialTheme.typography.titleMedium, color = scheme.primary, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.padding(top = 4.dp).then(if (onWho != null) Modifier.clickable(role = Role.Button, onClick = onWho) else Modifier),
+                        )
+                        Text(meta, style = MaterialTheme.typography.bodyMedium, color = scheme.onSurfaceVariant, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 2.dp))
+                        if (badges != null) Row(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) { badges() }
+                        Row(Modifier.padding(top = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                            MaterialButton("Reproducir", "play_arrow", filled = true, iconFill = true, height = 48.dp, sides = 20.dp, enabled = songs.isNotEmpty(), onClick = { onPlay(0) })
+                            MaterialButton("Aleatorio", "shuffle", filled = false, height = 48.dp, sides = 20.dp, enabled = songs.isNotEmpty(), onClick = onShuffle)
+                            if (menu.isNotEmpty()) Box {
+                                IconButton48("more_vert", "Más opciones") { menuOpen = true }
+                                MaterialMenu(menuOpen, { menuOpen = false }, menu, look = MenuLook.GROUPED)
+                            }
+                        }
+                    }
+                }
+            }
+            if (notice != null) item(key = "notice") { NoticeLine(notice) }
+            if (tools != null) item(key = "tools") { Box(Modifier.padding(horizontal = 16.dp)) { tools() } }
+            collectionTracks(songs, discs, onAlbumPage) { i, s, number, pos, count ->
+                CollectionTrackRow(i, s, player.current?.id == s.id, onPlay, onAlbumPage, removeFromPlaylist, songSubtitle, markInPlaylist, count = count, number = number, pos = pos)
+            }
+            below?.invoke(this)
+        }
+    }
+    TopScrim { if (list.firstVisibleItemIndex > 0 || list.firstVisibleItemScrollOffset > with(density) { 24.dp.toPx() }) 1f else 0f }
+    if (!root) PageBar(onBack, scheme.onSurface, 0f) {}
 }
 
 /** The side of a page's centred column on a tablet (0 elsewhere): what goes under its songs uses it. */

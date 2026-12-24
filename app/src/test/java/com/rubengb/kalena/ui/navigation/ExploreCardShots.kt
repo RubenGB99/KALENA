@@ -103,8 +103,8 @@ open class ExploreCardShots : MaterialShots() {
                                 var explored by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(false) }
                                 androidx.compose.runtime.LaunchedEffect(Unit) { kotlinx.coroutines.delay(1000); explored = true }
                                 Box(Modifier.offset(y = 300.dp)) {
-                                    com.rubengb.kalena.ui.material.SearchExplore(if (tablet) 4 else 2, listOf(item), emptyList(), emptyList(),
-                                        onExplore = { n.navigate(ExploreRoute("genre", "g1", "Pop")) }, onShortcut = {}, animate = !explored)
+                                    com.rubengb.kalena.ui.material.SearchExplore(if (tablet) 4 else 2, listOf(item), emptyList(),
+                                        onExplore = { n.navigate(ExploreRoute("genre", "g1", "Pop")) }, animate = !explored)
                                 }
                             }
                         }
