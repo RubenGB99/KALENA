@@ -33,7 +33,15 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
+import androidx.compose.ui.input.nestedscroll.NestedScrollSource
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.Velocity
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.Role
@@ -108,6 +116,7 @@ internal fun GalaxySongWindow(
     }
     LaunchedEffect(Unit) { if (!still) shown.animateTo(1f, tween(380, easing = androidx.compose.animation.core.CubicBezierEasing(0.2f, 0f, 0f, 1f))) }
     DisposableEffect(Unit) { onDispose { preview.stop() } }
+    val far = with(androidx.compose.ui.platform.LocalDensity.current) { 100.dp.toPx() }
     val known = rememberKnownUrlColors(item.artworkUrl ?: facts?.artworkUrl)
     val glows = known?.glows ?: com.rubengb.kalena.ui.theme.GalaxyNeutral
     val bars = known?.bars
@@ -123,6 +132,8 @@ internal fun GalaxySongWindow(
                     .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, role = Role.Button, onClickLabel = "Cerrar") { close {} }
                     .semantics { contentDescription = "Cerrar" },
             )
+            // The cover takes what the rest leaves, so «Reproducir completa» shows without scrolling (as in Material).
+            val side = ((if (sheet) maxHeight * 0.94f else maxHeight * 0.92f - 32.dp) - 500.dp).coerceIn(120.dp, 236.dp)
             val shape = if (sheet) RoundedCornerShape(topStart = 32.dp, topEnd = 32.dp) else RoundedCornerShape(32.dp)
             Box(
                 (if (sheet) Modifier.align(Alignment.BottomCenter).fillMaxWidth().heightIn(max = maxHeight * 0.94f)
@@ -133,10 +144,32 @@ internal fun GalaxySongWindow(
                     }
                     .clip(shape)
                     .background(Color(0xFF0B0B12))
+                    // Its texts scroll when they do not fit; at their top, pulling down moves the window (as
+                    // Material's: the scroll kept the gesture even with nothing to scroll).
+                    .nestedScroll(remember {
+                        object : NestedScrollConnection {
+                            override fun onPreScroll(available: Offset, source: NestedScrollSource): Offset {
+                                if (available.y >= 0f || drag.value <= 0f) return Offset.Zero
+                                val back = maxOf(available.y, -drag.value)
+                                scope.launch { drag.snapTo((drag.value + back).coerceAtLeast(0f)) }
+                                return Offset(0f, back)
+                            }
+                            override fun onPostScroll(consumed: Offset, available: Offset, source: NestedScrollSource): Offset {
+                                if (shown.value < 1f || available.y <= 0f || source != NestedScrollSource.UserInput) return Offset.Zero
+                                scope.launch { drag.snapTo(drag.value + available.y) }
+                                return Offset(0f, available.y)
+                            }
+                            override suspend fun onPreFling(available: Velocity): Velocity {
+                                if (drag.value <= 0f) return Velocity.Zero
+                                if (drag.value > far || available.y > 1800f) close {} else scope.launch { drag.animateTo(0f, tween(220)) }
+                                return available
+                            }
+                        }
+                    })
                     .pointerInput(Unit) { detectTapGestures {} }
                     .pointerInput(Unit) {
                         detectVerticalDragGestures(
-                            onDragEnd = { if (drag.value > 100.dp.toPx()) close {} else scope.launch { drag.animateTo(0f, tween(220)) } },
+                            onDragEnd = { if (drag.value > far) close {} else scope.launch { drag.animateTo(0f, tween(220)) } },
                             onDragCancel = { scope.launch { drag.animateTo(0f, tween(220)) } },
                             onVerticalDrag = { ch, dy -> ch.consume(); scope.launch { drag.snapTo((drag.value + dy).coerceAtLeast(0f)) } },
                         )
@@ -152,14 +185,14 @@ internal fun GalaxySongWindow(
                 ) {
                     if (sheet) Box(Modifier.align(Alignment.CenterHorizontally).size(40.dp, 5.dp).clip(CircleShape).background(Color.White.copy(alpha = 0.5f)))
                     Spacer(Modifier.height(22.dp))
-                    Cover(art, glows.firstOrNull() ?: accent, Modifier.align(Alignment.CenterHorizontally))
+                    Cover(art, side, glows.firstOrNull() ?: accent, Modifier.align(Alignment.CenterHorizontally))
                     Spacer(Modifier.height(22.dp))
                     Text(
                         item.title, style = MaterialTheme.typography.headlineMedium.copy(fontWeight = FontWeight.Bold), color = Color.White,
-                        maxLines = 2, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center,
+                        maxLines = 3, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center,
                         modifier = Modifier.semantics { heading() },
                     )
-                    Text(item.artist, style = MaterialTheme.typography.titleMedium, color = Color.White.copy(alpha = 0.72f), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(item.artist, style = MaterialTheme.typography.titleMedium, color = Color.White.copy(alpha = 0.72f), maxLines = 2, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center)
                     if (url != null) { Spacer(Modifier.height(20.dp)); PreviewBar(url, preview, bars, accent) }
                     FactsOf(yours, item, facts, asking) { id -> close { onAlbum(id) } }
                     if (missing && yours == null) {
@@ -188,12 +221,11 @@ internal fun GalaxySongWindow(
 }
 
 @Composable
-private fun Cover(art: String?, glow: Color, modifier: Modifier) {
-    val side = 236.dp
+private fun Cover(art: String?, side: Dp, glow: Color, modifier: Modifier) {
     Box(modifier.size(side + 40.dp), contentAlignment = Alignment.Center) {
         // The cover glows in its colour, as Galaxy's lights.
         Box(Modifier.size(side + 40.dp).background(Brush.radialGradient(listOf(glow.copy(alpha = 0.55f), Color.Transparent))))
-        Box(Modifier.size(side).clip(RoundedCornerShape(28.dp)).background(Color.White.copy(alpha = 0.06f)), contentAlignment = Alignment.Center) {
+        Box(Modifier.size(side).clip(RoundedCornerShape(side * 0.12f)).background(Color.White.copy(alpha = 0.06f)), contentAlignment = Alignment.Center) {
             if (art == null) Icon(Icons.Rounded.MusicNote, null, tint = Color.White.copy(alpha = 0.7f), modifier = Modifier.size(64.dp))
             else {
                 coil3.compose.AsyncImage(art, "Portada", Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
@@ -219,7 +251,7 @@ private fun PreviewBar(url: String, preview: PreviewPlayer, bars: List<Color>?, 
     val play = @Composable {
         Box(
             Modifier.size(56.dp).clip(CircleShape).background(accent)
-                .clickable(role = Role.Button) { preview.playPause(url) }
+                .clickable(role = Role.Button, onClickLabel = if (sounding) "Pausar" else "Escuchar") { preview.playPause(url) }
                 .semantics { contentDescription = if (sounding) "Pausar vista previa" else "Escuchar vista previa" },
             contentAlignment = Alignment.Center,
         ) {
@@ -250,7 +282,9 @@ private fun PreviewBar(url: String, preview: PreviewPlayer, bars: List<Color>?, 
     }
     val times = @Composable {
         Row(Modifier.fillMaxWidth()) {
-            Text(if (preview.failedUrl == url) "No se pudo reproducir" else "Vista previa · ${clock(((finger ?: at) * length).toLong())}", Modifier.weight(1f), style = MaterialTheme.typography.labelMedium, color = Color.White.copy(alpha = 0.72f))
+            val failed = preview.failedUrl == url
+            Text(if (failed) "No se pudo reproducir" else "Vista previa · ${clock(((finger ?: at) * length).toLong())}",
+                Modifier.weight(1f).then(if (failed) Modifier.semantics { liveRegion = LiveRegionMode.Polite } else Modifier), style = MaterialTheme.typography.labelMedium, color = Color.White.copy(alpha = 0.72f))
             Text(clock(length), style = MaterialTheme.typography.labelMedium, color = Color.White.copy(alpha = 0.72f))
         }
     }
@@ -265,23 +299,24 @@ private fun clock(ms: Long): String = (ms.coerceAtLeast(0) + 500).let { "%d:%02d
 @Composable
 private fun FactsOf(yours: Song?, item: IdentifyHistory.Item, facts: SongFacts?, asking: Boolean, onAlbum: (String) -> Unit) {
     val album = yours?.album?.takeIf { it.isNotBlank() } ?: item.album?.takeIf { it.isNotBlank() } ?: facts?.album
-    val all = listOf(
-        album,
-        com.rubengb.kalena.ui.material.releaseDay(facts?.released ?: item.releaseDate),
-        facts?.genre?.let { com.rubengb.kalena.data.genres.AppleGenres.spanish(it) },
-        facts?.durationMs?.takeIf { it > 0 }?.let { "%d:%02d".format(Locale.ROOT, it / 60_000, it / 1000 % 60) },
-    )
-    val known = all.filterNotNull()
+    val known = listOf(
+        "Álbum" to album,
+        "Lanzamiento" to com.rubengb.kalena.ui.material.releaseDay(facts?.released ?: item.releaseDate),
+        "Género" to facts?.genre?.let { com.rubengb.kalena.data.genres.AppleGenres.spanish(it) },
+        "Duración" to facts?.durationMs?.takeIf { it > 0 }?.let { "%d:%02d".format(Locale.ROOT, it / 60_000, it / 1000 % 60) },
+    ).mapNotNull { (name, v) -> v?.let { name to it } }
     if (known.isEmpty() && !asking) return
     val openAlbum = yours?.albumId
     run {
         // Glass pills, the album first (it opens it when it is yours).
         @OptIn(ExperimentalLayoutApi::class)
         FlowRow(Modifier.padding(top = 18.dp), horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            (if (asking && known.isEmpty()) listOf("· · ·") else known).forEachIndexed { i, t ->
+            (if (asking && known.isEmpty()) listOf("Cargando" to "· · ·") else known).forEach { (name, t) ->
+                val opens = name == "Álbum" && openAlbum != null
                 Text(
                     t, style = MaterialTheme.typography.labelLarge, color = Color.White.copy(alpha = 0.9f), maxLines = 1, overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.winGlass(CircleShape).then(if (i == 0 && t == album && openAlbum != null) Modifier.clickable(role = Role.Button, onClickLabel = "Ver álbum") { onAlbum(openAlbum) } else Modifier)
+                    modifier = Modifier.winGlass(CircleShape).semantics { contentDescription = "$name, $t" }
+                        .then(if (opens && openAlbum != null) Modifier.clickable(role = Role.Button, onClickLabel = "Ver álbum") { onAlbum(openAlbum) } else Modifier)
                         .padding(horizontal = 14.dp, vertical = 8.dp),
                 )
             }

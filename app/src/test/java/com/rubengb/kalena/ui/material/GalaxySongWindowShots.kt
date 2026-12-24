@@ -33,6 +33,7 @@ open class GalaxySongWindowShots : MaterialShots() {
     }
     private val facts = SongFacts("So Close To What", "2025-01-24T08:00:00Z", "Pop", 165_045, sample, null)
     private val preview by lazy { PreviewPlayer(ApplicationProvider.getApplicationContext()) {} }
+    @org.junit.After fun tidy() { libraryMatches.clear(); preview.stop() }
     private var open by mutableStateOf(true)
     private var played: Song? = null
 
@@ -59,6 +60,10 @@ open class GalaxySongWindowShots : MaterialShots() {
         settle(4); compose.onNodeWithText("Vista previa · 0:13").assertExists()
         if (shots) shotWindow(name)
         bar().performTouchInput { cancel() }; settle(2)
+        // Pulled down it closes (the scroll does not keep the gesture).
+        compose.onNode(hasText("Tate McRae") and hasAnyAncestor(isDialog())).performTouchInput { down(center); repeat(10) { k -> moveBy(androidx.compose.ui.geometry.Offset(0f, 40f)); advanceEventTime(16) }; up() }
+        settle(); assertEquals(false, open)
+        open = true; settle()
         compose.onNodeWithText("Reproducir completa").performClick(); settle()
         assertEquals("Sports car", played?.title); assertEquals(false, open)
     }
@@ -91,7 +96,7 @@ open class GalaxySongWindowShots : MaterialShots() {
         assertEquals(0, compose.onAllNodesWithContentDescription("Escuchar vista previa").fetchSemanticsNodes().size)
         assertEquals(0, compose.onAllNodesWithText("Spotify", substring = true).fetchSemanticsNodes().size)
         assertEquals(0, compose.onAllNodesWithContentDescription("Abrir en Spotify").fetchSemanticsNodes().size)
-        compose.onNodeWithText("Sports car").performClick(); settle(20)
+        compose.onNodeWithText("Sports car").performScrollTo().performClick(); settle(20)
         compose.onNode(isDialog()).assertExists()
         compose.onNode(hasAnyAncestor(isDialog()) and hasText("Reproducir completa")).assertExists()
         if (shots) shotWindow("galaxy_ventana_desde_lista")
