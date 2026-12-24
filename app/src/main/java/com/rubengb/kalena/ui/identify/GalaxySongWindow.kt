@@ -64,21 +64,14 @@ import kotlinx.coroutines.launch
 import java.util.Locale
 
 /**
- * The two looks proposed for Galaxy's window of an identified song (Jorge, 24-dic: Rubén's A, B and C
- * «están bien pero ninguna pega con el aspecto de Galaxy»; «Las dos», to choose from captures). What it
- * holds and does is Material's (3.13.5): the cover, the 30-second preview to touch or drag, album, day,
- * genre and length, and «Reproducir completa» when it is in the library; no Spotify.
+ * Galaxy's window of an identified song (3.13.10, Jorge, 24-dic: «Cristal», of the two proposed): a
+ * glass window over an aurora in the cover's colours, the cover glowing, the 30-second preview in a
+ * glass capsule with Galaxy's wave, the facts in glass pills. What it holds and does is Material's
+ * (3.13.5, [com.rubengb.kalena.ui.material.MaterialSongWindow]): only the look differs; no Spotify.
  */
-enum class GalaxyWindowLook {
-    /** A glass window over an aurora in the cover's colours: the cover glowing, facts in glass pills. */
-    GLASS,
-    /** As Galaxy's player: its aurora, the cover big, the title to the left, the player's wave bar, a round glass play. */
-    PLAYER,
-}
-
 @Composable
 fun GalaxySongWindow(
-    item: IdentifyHistory.Item, preview: PreviewPlayer, yoursNow: Song?, look: GalaxyWindowLook,
+    item: IdentifyHistory.Item, preview: PreviewPlayer, yoursNow: Song?,
     onPlay: (Song) -> Unit, onAlbum: (String) -> Unit, onDismiss: () -> Unit,
 ) {
     val container = LocalAppContainer.current
@@ -93,13 +86,13 @@ fun GalaxySongWindow(
             asked = true
         }
     }
-    GalaxySongWindow(item, facts[key], !asked, preview, matches[key] ?: yoursNow, look, onPlay, onAlbum, onDismiss,
+    GalaxySongWindow(item, facts[key], !asked, preview, matches[key] ?: yoursNow, onPlay, onAlbum, onDismiss,
         missing = yoursNow == null && key in matches && matches[key] == null)
 }
 
 @Composable
 internal fun GalaxySongWindow(
-    item: IdentifyHistory.Item, facts: SongFacts?, asking: Boolean, preview: PreviewPlayer, yours: Song?, look: GalaxyWindowLook,
+    item: IdentifyHistory.Item, facts: SongFacts?, asking: Boolean, preview: PreviewPlayer, yours: Song?,
     onPlay: (Song) -> Unit, onAlbum: (String) -> Unit, onDismiss: () -> Unit, missing: Boolean = false,
 ) {
     val still = Sonora.visual.reduceMotion
@@ -151,24 +144,24 @@ internal fun GalaxySongWindow(
             ) {
                 // Behind: Galaxy's aurora in the cover's colours, as in its player.
                 GalaxyBackdrop(glows, if (sheet) GalaxyLayout.PHONE else GalaxyLayout.TABLET, motion = !still, modifier = Modifier.matchParentSize())
-                if (look == GalaxyWindowLook.GLASS) Box(Modifier.matchParentSize().background(Brush.verticalGradient(0f to Color.Transparent, 1f to Color.Black.copy(alpha = 0.35f))))
+                Box(Modifier.matchParentSize().background(Brush.verticalGradient(0f to Color.Transparent, 1f to Color.Black.copy(alpha = 0.35f))))
                 Column(
                     Modifier.verticalScroll(rememberScrollState()).padding(horizontal = 24.dp).padding(top = 14.dp, bottom = 24.dp)
                         .then(if (sheet) Modifier.navigationBarsPadding() else Modifier),
-                    horizontalAlignment = if (look == GalaxyWindowLook.GLASS) Alignment.CenterHorizontally else Alignment.Start,
+                    horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
                     if (sheet) Box(Modifier.align(Alignment.CenterHorizontally).size(40.dp, 5.dp).clip(CircleShape).background(Color.White.copy(alpha = 0.5f)))
-                    Spacer(Modifier.height(if (look == GalaxyWindowLook.GLASS) 22.dp else 18.dp))
-                    Cover(art, look, glows.firstOrNull() ?: accent, Modifier.align(Alignment.CenterHorizontally))
+                    Spacer(Modifier.height(22.dp))
+                    Cover(art, glows.firstOrNull() ?: accent, Modifier.align(Alignment.CenterHorizontally))
                     Spacer(Modifier.height(22.dp))
                     Text(
                         item.title, style = MaterialTheme.typography.headlineMedium.copy(fontWeight = FontWeight.Bold), color = Color.White,
-                        maxLines = 2, overflow = TextOverflow.Ellipsis, textAlign = if (look == GalaxyWindowLook.GLASS) TextAlign.Center else TextAlign.Start,
+                        maxLines = 2, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center,
                         modifier = Modifier.semantics { heading() },
                     )
                     Text(item.artist, style = MaterialTheme.typography.titleMedium, color = Color.White.copy(alpha = 0.72f), maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    if (url != null) { Spacer(Modifier.height(20.dp)); PreviewBar(url, preview, look, bars, accent) }
-                    FactsOf(yours, item, facts, asking, look) { id -> close { onAlbum(id) } }
+                    if (url != null) { Spacer(Modifier.height(20.dp)); PreviewBar(url, preview, bars, accent) }
+                    FactsOf(yours, item, facts, asking) { id -> close { onAlbum(id) } }
                     if (missing && yours == null) {
                         Row(
                             Modifier.padding(top = 20.dp).fillMaxWidth().height(56.dp).winGlass(CircleShape).semantics(mergeDescendants = true) {},
@@ -195,13 +188,12 @@ internal fun GalaxySongWindow(
 }
 
 @Composable
-private fun Cover(art: String?, look: GalaxyWindowLook, glow: Color, modifier: Modifier) {
-    val glass = look == GalaxyWindowLook.GLASS
-    val side = if (glass) 236.dp else 320.dp
-    Box(modifier.then(if (look == GalaxyWindowLook.PLAYER) Modifier.widthIn(max = side).fillMaxWidth().aspectRatio(1f) else Modifier.size(side + 40.dp)), contentAlignment = Alignment.Center) {
-        // The glass look's cover glows in its colour, as Galaxy's lights.
-        if (glass) Box(Modifier.size(side + 40.dp).background(Brush.radialGradient(listOf(glow.copy(alpha = 0.55f), Color.Transparent))))
-        Box(Modifier.then(if (glass) Modifier.size(side) else Modifier.fillMaxSize()).clip(RoundedCornerShape(if (glass) 28.dp else 20.dp)).background(Color.White.copy(alpha = 0.06f)), contentAlignment = Alignment.Center) {
+private fun Cover(art: String?, glow: Color, modifier: Modifier) {
+    val side = 236.dp
+    Box(modifier.size(side + 40.dp), contentAlignment = Alignment.Center) {
+        // The cover glows in its colour, as Galaxy's lights.
+        Box(Modifier.size(side + 40.dp).background(Brush.radialGradient(listOf(glow.copy(alpha = 0.55f), Color.Transparent))))
+        Box(Modifier.size(side).clip(RoundedCornerShape(28.dp)).background(Color.White.copy(alpha = 0.06f)), contentAlignment = Alignment.Center) {
             if (art == null) Icon(Icons.Rounded.MusicNote, null, tint = Color.White.copy(alpha = 0.7f), modifier = Modifier.size(64.dp))
             else {
                 coil3.compose.AsyncImage(art, "Portada", Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
@@ -213,7 +205,7 @@ private fun Cover(art: String?, look: GalaxyWindowLook, glow: Color, modifier: M
 }
 
 @Composable
-private fun PreviewBar(url: String, preview: PreviewPlayer, look: GalaxyWindowLook, bars: List<Color>?, accent: Color) {
+private fun PreviewBar(url: String, preview: PreviewPlayer, bars: List<Color>?, accent: Color) {
     val here = preview.playingUrl == url
     val sounding = here && !preview.paused
     var at by remember(url) { mutableFloatStateOf(0f) }
@@ -224,15 +216,15 @@ private fun PreviewBar(url: String, preview: PreviewPlayer, look: GalaxyWindowLo
     }
     val length = if (here && preview.lengthMs > 0) preview.lengthMs else 30_000L
     val seek: (Float) -> Unit = { f -> preview.seekTo(url, f); at = f }
-    val play = @Composable { big: Boolean ->
+    val play = @Composable {
         Box(
-            Modifier.size(if (big) 72.dp else 56.dp).then(if (big) Modifier.winGlass(CircleShape) else Modifier.clip(CircleShape).background(accent))
+            Modifier.size(56.dp).clip(CircleShape).background(accent)
                 .clickable(role = Role.Button) { preview.playPause(url) }
                 .semantics { contentDescription = if (sounding) "Pausar vista previa" else "Escuchar vista previa" },
             contentAlignment = Alignment.Center,
         ) {
             if (here && preview.loading) com.rubengb.kalena.ui.components.Spinner(color = Color.White, strokeWidth = 3.dp, modifier = Modifier.size(24.dp))
-            else Icon(if (sounding) Icons.Rounded.Pause else Icons.Rounded.PlayArrow, null, tint = Color.White, modifier = Modifier.size(if (big) 38.dp else 30.dp))
+            else Icon(if (sounding) Icons.Rounded.Pause else Icons.Rounded.PlayArrow, null, tint = Color.White, modifier = Modifier.size(30.dp))
         }
     }
     val bar = @Composable { m: Modifier ->
@@ -262,11 +254,8 @@ private fun PreviewBar(url: String, preview: PreviewPlayer, look: GalaxyWindowLo
             Text(clock(length), style = MaterialTheme.typography.labelMedium, color = Color.White.copy(alpha = 0.72f))
         }
     }
-    if (look == GalaxyWindowLook.PLAYER) Column(Modifier.fillMaxWidth()) {
-        bar(Modifier.fillMaxWidth()); times()
-        Box(Modifier.fillMaxWidth().padding(top = 8.dp), contentAlignment = Alignment.Center) { play(true) }
-    } else Row(Modifier.fillMaxWidth().winGlass(RoundedCornerShape(28.dp)).padding(10.dp), verticalAlignment = Alignment.CenterVertically) {
-        play(false)
+    Row(Modifier.fillMaxWidth().winGlass(RoundedCornerShape(28.dp)).padding(10.dp), verticalAlignment = Alignment.CenterVertically) {
+        play()
         Column(Modifier.padding(start = 12.dp, end = 6.dp)) { bar(Modifier.fillMaxWidth()); times() }
     }
 }
@@ -274,7 +263,7 @@ private fun PreviewBar(url: String, preview: PreviewPlayer, look: GalaxyWindowLo
 private fun clock(ms: Long): String = (ms.coerceAtLeast(0) + 500).let { "%d:%02d".format(Locale.ROOT, it / 60_000, it / 1000 % 60) }
 
 @Composable
-private fun FactsOf(yours: Song?, item: IdentifyHistory.Item, facts: SongFacts?, asking: Boolean, look: GalaxyWindowLook, onAlbum: (String) -> Unit) {
+private fun FactsOf(yours: Song?, item: IdentifyHistory.Item, facts: SongFacts?, asking: Boolean, onAlbum: (String) -> Unit) {
     val album = yours?.album?.takeIf { it.isNotBlank() } ?: item.album?.takeIf { it.isNotBlank() } ?: facts?.album
     val all = listOf(
         album,
@@ -285,14 +274,7 @@ private fun FactsOf(yours: Song?, item: IdentifyHistory.Item, facts: SongFacts?,
     val known = all.filterNotNull()
     if (known.isEmpty() && !asking) return
     val openAlbum = yours?.albumId
-    if (look == GalaxyWindowLook.PLAYER) {
-        // One glass line: «So Close To What · 24 ene 2025 · Pop · 2:45».
-        Box(
-            Modifier.padding(top = 18.dp).fillMaxWidth().winGlass(RoundedCornerShape(20.dp))
-                .then(if (openAlbum != null) Modifier.clickable(role = Role.Button, onClickLabel = "Ver álbum") { onAlbum(openAlbum) } else Modifier)
-                .padding(horizontal = 16.dp, vertical = 12.dp),
-        ) { Text(if (known.isEmpty()) "…" else known.joinToString("  ·  "), style = MaterialTheme.typography.bodyMedium, color = Color.White.copy(alpha = 0.85f), maxLines = 2, overflow = TextOverflow.Ellipsis) }
-    } else {
+    run {
         // Glass pills, the album first (it opens it when it is yours).
         @OptIn(ExperimentalLayoutApi::class)
         FlowRow(Modifier.padding(top = 18.dp), horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally), verticalArrangement = Arrangement.spacedBy(8.dp)) {

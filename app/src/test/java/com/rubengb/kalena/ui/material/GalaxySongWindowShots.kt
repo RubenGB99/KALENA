@@ -11,13 +11,12 @@ import com.rubengb.kalena.data.artwork.SongFacts
 import com.rubengb.kalena.data.recognition.IdentifyHistory
 import com.rubengb.kalena.domain.model.Song
 import com.rubengb.kalena.ui.identify.GalaxySongWindow
-import com.rubengb.kalena.ui.identify.GalaxyWindowLook
 import com.rubengb.kalena.ui.identify.PreviewPlayer
 import org.junit.Assert.assertEquals
 import org.junit.Test
 import java.io.File
 
-/** The two looks proposed for Galaxy's window of an identified song (Jorge, 24-dic: «Las dos»). */
+/** 3.13.10: Galaxy's window of an identified song, «Cristal» (Jorge, 24-dic), the same as Material's in all but the look. */
 open class GalaxySongWindowShots : MaterialShots() {
     protected open val suffix = ""
     private val shots get() = System.getProperty("shots") != null
@@ -37,15 +36,16 @@ open class GalaxySongWindowShots : MaterialShots() {
     private var open by mutableStateOf(true)
     private var played: Song? = null
 
-    private fun window(look: GalaxyWindowLook, yours: Song?, missing: Boolean = false) {
+    private fun window(yours: Song?, missing: Boolean = false) {
         fakeServerCovers(); compose.mainClock.autoAdvance = false
         val i = item()
-        setGalaxy { if (open) GalaxySongWindow(i, facts, false, preview, yours, look, { played = it }, {}, { open = false }, missing = missing) }
+        setGalaxy { if (open) GalaxySongWindow(i, facts, false, preview, yours, { played = it }, {}, { open = false }, missing = missing) }
         settle()
     }
 
-    private fun check(look: GalaxyWindowLook, name: String) {
-        window(look, song("Sports car", "Tate McRae").copy(album = "So Close To What"))
+    @Test fun complete() {
+        val name = "galaxy_ventana"
+        window(song("Sports car", "Tate McRae").copy(album = "So Close To What"))
         listOf("Sports car", "Tate McRae", "Pop", "2:45", "Reproducir completa").forEach { t ->
             compose.onNode(hasText(t, substring = true) and hasAnyAncestor(isDialog())).assertExists()
         }
@@ -63,18 +63,40 @@ open class GalaxySongWindowShots : MaterialShots() {
         assertEquals("Sports car", played?.title); assertEquals(false, open)
     }
 
-    @Test fun glass() = check(GalaxyWindowLook.GLASS, "galaxy_ventana_cristal")
-    @Test fun player() = check(GalaxyWindowLook.PLAYER, "galaxy_ventana_reproductor")
-
-    @Test fun glassNotYours() {
-        window(GalaxyWindowLook.GLASS, null, missing = true)
+    @Test fun notYours() {
+        window(null, missing = true)
         compose.onNodeWithText("No está en tu biblioteca").assertExists()
-        if (shots) shotWindow("galaxy_ventana_cristal_noesta")
+        assertEquals(0, compose.onAllNodesWithText("Reproducir completa").fetchSemanticsNodes().size)
+        if (shots) shotWindow("galaxy_ventana_noesta")
     }
-    @Test fun playerNotYours() {
-        window(GalaxyWindowLook.PLAYER, null, missing = true)
-        compose.onNodeWithText("No está en tu biblioteca").assertExists()
-        if (shots) shotWindow("galaxy_ventana_reproductor_noesta")
+
+    /** The screen itself in Galaxy: a song of the list opens the window; no Spotify, no preview in the rows. */
+    @Test fun fromTheList() {
+        fakeServerCovers(); compose.mainClock.autoAdvance = false
+        val now = System.currentTimeMillis()
+        kotlinx.coroutines.runBlocking {
+            container.identifyHistory.clear()
+            java.io.File(ApplicationProvider.getApplicationContext<android.content.Context>().filesDir, "recognition/history.json").delete()
+            listOf("Levitating" to "Dua Lipa", "Sports car" to "Tate McRae").forEachIndexed { k, (t, by) ->
+                container.identifyHistory.add(com.rubengb.kalena.data.recognition.RecognizedSong(t, by, "Álbum", "2025", artworkUrl = item().artworkUrl, previewUrl = sample), "https://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC", now - 10 + k)
+            }
+        }
+        libraryMatches["Sports car|Tate McRae"] = song("Sports car", "Tate McRae"); libraryMatches["Levitating|Dua Lipa"] = null
+        setGalaxy {
+            val nav = androidx.navigation.compose.rememberNavController()
+            val navigator = androidx.compose.runtime.remember(nav) { com.rubengb.kalena.ui.navigation.AppNavigator(nav) {} }
+            androidx.compose.runtime.CompositionLocalProvider(com.rubengb.kalena.ui.navigation.LocalNavigator provides navigator) { com.rubengb.kalena.ui.identify.IdentifyScreen(androidx.compose.foundation.layout.PaddingValues()) }
+        }
+        settle()
+        assertEquals(0, compose.onAllNodesWithContentDescription("Escuchar vista previa").fetchSemanticsNodes().size)
+        assertEquals(0, compose.onAllNodesWithText("Spotify", substring = true).fetchSemanticsNodes().size)
+        assertEquals(0, compose.onAllNodesWithContentDescription("Abrir en Spotify").fetchSemanticsNodes().size)
+        compose.onNodeWithText("Sports car").performClick(); settle(20)
+        compose.onNode(isDialog()).assertExists()
+        compose.onNode(hasAnyAncestor(isDialog()) and hasText("Reproducir completa")).assertExists()
+        if (shots) shotWindow("galaxy_ventana_desde_lista")
+        compose.onNodeWithContentDescription("Cerrar").performTouchInput { click(androidx.compose.ui.geometry.Offset(4f, 4f)) }; settle()
+        assertEquals(0, compose.onAllNodes(isDialog()).fetchSemanticsNodes().size)
     }
 }
 
