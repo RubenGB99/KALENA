@@ -29,7 +29,6 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -73,7 +72,7 @@ import java.util.Locale
 enum class GalaxyWindowLook {
     /** A glass window over an aurora in the cover's colours: the cover glowing, facts in glass pills. */
     GLASS,
-    /** As Galaxy's player: the cover blurred behind, the cover big, the player's wave bar, a round play. */
+    /** As Galaxy's player: its aurora, the cover big, the title to the left, the player's wave bar, a round glass play. */
     PLAYER,
 }
 
@@ -150,11 +149,7 @@ internal fun GalaxySongWindow(
                         )
                     },
             ) {
-                // Behind: the aurora in the cover's colours (both looks); the player's look adds its cover, blurred.
-                if (look == GalaxyWindowLook.PLAYER && art != null) {
-                    coil3.compose.AsyncImage(art, null, Modifier.matchParentSize().graphicsLayer { scaleX = 1.3f; scaleY = 1.3f }.blur(60.dp), contentScale = ContentScale.Crop)
-                    Box(Modifier.matchParentSize().background(Color.Black.copy(alpha = 0.55f)))
-                }
+                // Behind: Galaxy's aurora in the cover's colours, as in its player.
                 GalaxyBackdrop(glows, if (sheet) GalaxyLayout.PHONE else GalaxyLayout.TABLET, motion = !still, modifier = Modifier.matchParentSize())
                 if (look == GalaxyWindowLook.GLASS) Box(Modifier.matchParentSize().background(Brush.verticalGradient(0f to Color.Transparent, 1f to Color.Black.copy(alpha = 0.35f))))
                 Column(

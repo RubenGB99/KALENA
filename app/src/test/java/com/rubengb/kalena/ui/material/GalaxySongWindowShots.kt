@@ -28,7 +28,7 @@ open class GalaxySongWindowShots : MaterialShots() {
     }
     private val sample = "https://audio-ssl.itunes.apple.com/sports.m4a"
     private fun item(): IdentifyHistory.Item {
-        art("gwin_soclosetowhat", 20f)
+        art("gwin_soclosetowhat", 285f)
         System.getenv("KALENA_REAL_COVERS")?.let { File(it, "soclosetowhat.png").takeIf(File::exists)?.copyTo(File(out, "covers/gwin_soclosetowhat.png"), true) }
         return IdentifyHistory.Item(System.currentTimeMillis(), "Sports car", "Tate McRae", "So Close To What", "2025", "https://x/Items/gwin_soclosetowhat/Images/Primary", null, null, sample)
     }
@@ -50,7 +50,15 @@ open class GalaxySongWindowShots : MaterialShots() {
             compose.onNode(hasText(t, substring = true) and hasAnyAncestor(isDialog())).assertExists()
         }
         assertEquals(0, compose.onAllNodesWithText("Spotify", substring = true).fetchSemanticsNodes().size)
+        // As if it were sounding, the finger on the wave at 42 %.
+        val f = PreviewPlayer::class.java.getDeclaredField("playingUrl\$delegate").apply { isAccessible = true }
+        @Suppress("UNCHECKED_CAST") (f.get(preview) as androidx.compose.runtime.MutableState<String?>).value = sample
+        val bar = { compose.onNodeWithContentDescription("Posición de la vista previa") }
+        bar().performTouchInput { down(androidx.compose.ui.geometry.Offset(8f, centerY)) }
+        for (k in listOf(0.15f, 0.3f, 0.42f)) { bar().performTouchInput { moveTo(androidx.compose.ui.geometry.Offset(width * k, centerY)) }; settle(1) }
+        settle(4); compose.onNodeWithText("Vista previa · 0:13").assertExists()
         if (shots) shotWindow(name)
+        bar().performTouchInput { cancel() }; settle(2)
         compose.onNodeWithText("Reproducir completa").performClick(); settle()
         assertEquals("Sports car", played?.title); assertEquals(false, open)
     }
