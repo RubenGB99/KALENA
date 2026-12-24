@@ -120,6 +120,9 @@ internal val FollowEasing = CubicBezierEasing(0.3f, 0.3f, 0.5f, 1f)
 /** The covers inside the pages, while the transformation is on (null otherwise: nothing is kept). */
 val LocalArtSpots = staticCompositionLocalOf<CardTransform?> { null }
 
+/** How open a page coming out of a card is: 0 only its cover, 1 all of it (always 1 without that opening). Read it while drawing. */
+val LocalPageOpen = staticCompositionLocalOf<() -> Float> { { 1f } }
+
 /** The page (back stack entry) a cover is in. */
 val LocalEntryId = staticCompositionLocalOf<String?> { null }
 
@@ -175,7 +178,7 @@ internal class ArtSpot(
         ?.takeIf { it.width > 0f && it.height > 0f }
 }
 
-internal enum class PageKind { COLLECTION, ARTIST }
+internal enum class PageKind { COLLECTION, ARTIST, ALBUM }
 
 /** Where a page opened from: the card's picture (root coordinates) and how it is rounded. */
 internal data class CardOrigin(
@@ -402,7 +405,8 @@ class CardTransform {
     internal fun kindOf(entry: NavBackStackEntry): PageKind? {
         val d = entry.destination
         return when {
-            d.hasRoute(AlbumRoute::class) || d.hasRoute(PlaylistRoute::class) || d.hasRoute(ExploreRoute::class) -> PageKind.COLLECTION
+            d.hasRoute(AlbumRoute::class) -> PageKind.ALBUM
+            d.hasRoute(PlaylistRoute::class) || d.hasRoute(ExploreRoute::class) -> PageKind.COLLECTION
             d.hasRoute(ArtistRoute::class) -> PageKind.ARTIST
             else -> null
         }
@@ -793,6 +797,7 @@ private fun MaterialCardPage(
     // The window's corner while it is smaller than the page (Jorge's video of 25-nov, the back
     // gesture: the page shrank with square corners, round only near the card): the screen's own.
     val windowCorner = remember(view, density) { screenCornerPx(view, density) }
+    val configuration = androidx.compose.ui.platform.LocalConfiguration.current
     val splitTrial = LocalCiderTrial.current.album == CiderAlbumTablet.SPLIT &&
         com.rubengb.kalena.ui.material.splitScreen(androidx.compose.ui.platform.LocalConfiguration.current)
 
@@ -808,6 +813,8 @@ private fun MaterialCardPage(
                     val side = com.rubengb.kalena.ui.material.collectionCoverDp(tablet).dp.toPx()
                     Triple(Rect(Offset((w - side) / 2f, statusTop + COLLECTION_COVER_TOP_DP.dp.toPx()), Size(side, side)), 28.dp.toPx(), false)
                 }
+                // An album (3.13.15): its cover from edge to edge, square corners.
+                PageKind.ALBUM -> Triple(com.rubengb.kalena.ui.material.albumCoverRect(w, h, tablet && com.rubengb.kalena.ui.material.splitScreen(configuration)), 0f, false)
                 // The tablet's (3.2.5): the photo in a circle, 62 % of the 420 band, 42 from its top.
                 PageKind.ARTIST -> if (tablet && com.rubengb.kalena.ui.material.ArtistHeaderTrial.circle) {
                     val side = 420.dp.toPx() * 0.62f
@@ -998,7 +1005,15 @@ private fun MaterialCardPage(
                 .onGloballyPositioned { inside.coordinates = it; if (!placed && holder.coordinates?.isAttached == true) placed = true }
                 .background(surface),
         ) {
-            Box(Modifier.fillMaxSize()) { content() }
+            // How open the page is, for its texts to come in after its cover (and go before it).
+            // (One function for good, so that the page is not composed again as the way starts or
+            // ends; and worked out from the way alone: every row on screen asks it in every frame.)
+            val going by androidx.compose.runtime.rememberUpdatedState(active && transform != null && origin != null && kind != null)
+            val way by androidx.compose.runtime.rememberUpdatedState(progress)
+            val pageOpen: () -> Float = remember {
+                { if (!going || !coverWay) 1f else if (!placed) 0f else ease01((way().coerceIn(0f, 1f) - WINDOW_FROM) / (1f - WINDOW_FROM)) }
+            }
+            androidx.compose.runtime.CompositionLocalProvider(LocalPageOpen provides pageOpen) { Box(Modifier.fillMaxSize()) { content() } }
             if (active && origin != null) {
                 // A page still loading: the card's picture where its cover is going to be.
                 Box(

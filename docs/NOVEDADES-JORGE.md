@@ -7,6 +7,11 @@ versión y lo que cambia, sin detalles técnicos.
 
 ## Versiones nuevas
 
+### 3.13.15 — Página de álbum nueva en Material (24-dic)
+- Solo Material: la portada ocupa todo el ancho y se funde con la página, con el título, el artista y los botones sobre su final. Las canciones van sin cajas. En tablet tumbada, la portada a la izquierda y las canciones a la derecha.
+- La portada crece desde donde la tocas y vuelve a su sitio al salir, también con portadas animadas.
+- Galaxy no cambia.
+
 ### 3.13.10 — Ventana de la canción en Identificar, en Galaxy (24-dic)
 - La que elegiste, «Cristal»: al identificar una canción o tocar una de la lista se abre una ventana de cristal sobre la aurora, con la portada brillando en su color, la vista previa con la onda de Galaxy, los datos en pastillas y «Reproducir completa» si la tienes.
 - Como en Material: sin Spotify y tu música se pausa mientras escucha el micrófono.

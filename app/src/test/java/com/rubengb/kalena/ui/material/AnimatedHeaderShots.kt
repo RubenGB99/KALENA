@@ -67,16 +67,16 @@ class AnimatedHeaderShots : MaterialShots() {
         // The card's copy was seen before (in memory, as after a list).
         val cover = ArtworkRef("zz_anim", "t1")
         setMaterial(0xFF00E676.toInt()) {
-            MaterialCollectionPage(
-                title = "Animada", who = "Alguien", meta = "Álbum · 2026", cover = cover, localCover = null,
+            MaterialAlbumPage(
+                title = "Animada", who = "Alguien", meta = "Álbum · 2026", cover = cover,
                 songs = emptyList(), onBack = {}, onPlay = {}, onShuffle = {}, onWho = null,
-                menu = emptyList(), contentPadding = PaddingValues(bottom = 120.dp), onAlbumPage = true,
+                menu = emptyList(), contentPadding = PaddingValues(bottom = 120.dp),
             )
         }
         val d = compose.onRoot().fetchSemanticsNode().layoutInfo.density.density
         val statusTop = 0f
         val cx = 200f * d
-        val cy = (statusTop + com.rubengb.kalena.ui.navigation.COLLECTION_COVER_DP / 2f + 40f) * d
+        val cy = (statusTop + 126f) * d // (under the shade of the bar, over the one at its foot)
         val seen = ArrayList<String>()
         for (k in 0 until 120) {
             Thread.sleep(16)

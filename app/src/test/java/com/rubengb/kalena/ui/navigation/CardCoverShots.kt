@@ -126,6 +126,9 @@ open class CardCoverShots : MaterialShots() {
             val qx = (maxX - minX) / 4; val qy = (maxY - minY) / 4
             for (y in minY + qy..maxY - qy) for (x in minX + qx..maxX - qx) { inAll++; if (green[y][x]) inGreen++ }
         }
+        // The new album page (3.13.15): its foot dissolves into the page, so the green ends before the
+        // cover does; it is square, so its height goes by its width.
+        if (dissolves && maxX >= 0) maxY = maxOf(maxY, minY + (maxX - minX))
         val f = Frame(ms, if (maxX < 0) null else android.graphics.Rect(minX * step, minY * step, (maxX + 1) * step, (maxY + 1) * step), blobs, notHome.toFloat() / (w * h), if (inAll == 0) 1f else inGreen.toFloat() / inAll, copies)
         bmp.recycle()
         return f
@@ -171,7 +174,11 @@ open class CardCoverShots : MaterialShots() {
     /** The new Material's trial shown (Rubén's brief of 15-nov, 0.1): which album layout on a tablet held sideways. */
     protected open val trial = CiderTrial()
 
+    /** The page opening is the album's ([com.rubengb.kalena.ui.material.MaterialAlbumPage]). */
+    private var dissolves = false
+
     private fun scene(artist: Boolean = false, onReady: (NavHostController, OnBackPressedDispatcher) -> Unit) {
+        dissolves = !artist && !marked
         // A slow test machine is not a slow tap (see tapFreshMs).
         tapFreshMs = 60_000L
         fakeServerCovers()
@@ -212,7 +219,7 @@ open class CardCoverShots : MaterialShots() {
                                     com.rubengb.kalena.ui.material.CoverCard(
                                         title = "", subtitle = "61 canciones", pinned = false, downloaded = false,
                                         cover = { m -> Artwork(green, contentDescription = null, modifier = m, size = ArtSize.MEDIUM, shape = RoundedCornerShape(20.dp), mark = com.rubengb.kalena.ui.components.CoverMark("RadioFest", alwaysName = true)) },
-                                        onOpen = { nav.navigate(AlbumRoute("zz_green")) }, onLong = null, onMore = {}, more = false,
+                                        onOpen = { nav.navigate(PlaylistRoute("zz_green")) }, onLong = null, onMore = {}, more = false,
                                         tint = Color(0xFF6B6440),
                                     ) {}
                                 }
@@ -247,6 +254,17 @@ open class CardCoverShots : MaterialShots() {
                         }
                     }
                     composable<AlbumRoute> { entry ->
+                        CompositionLocalProvider(LocalEntryId provides entry.id) {
+                            CardPage(entry, nav, transform) {
+                                com.rubengb.kalena.ui.material.MaterialAlbumPage(
+                                    title = "One Heart", who = "Céline Dion", meta = "Álbum · 2003", cover = green,
+                                    songs = listOf(song("I Drove All Night", "Céline Dion")), onBack = { nav.popBackStack() }, onPlay = {}, onShuffle = {}, onWho = null,
+                                    menu = emptyList(), contentPadding = PaddingValues(bottom = 120.dp),
+                                )
+                            }
+                        }
+                    }
+                    composable<PlaylistRoute> { entry ->
                         CompositionLocalProvider(LocalEntryId provides entry.id) {
                             CardPage(entry, nav, transform) {
                                 MaterialCollectionPage(

@@ -63,7 +63,9 @@ fun AppleAlbumMotion(key: String, title: String, artist: String, cover: com.rube
     }
     val shown = url ?: return
     // 768 px on a phone (its cover is about 900 px wide; 6–7 MB kept), 960 on a tablet.
-    val side = if (com.rubengb.kalena.ui.navigation.LocalLayoutClass.current == com.rubengb.kalena.ui.navigation.LayoutClass.COMPACT) 768 else 960
+    // Style Material (3.13.15): 1080, for the album's page has it from edge to edge (the player the
+    // same one, so it is brought and kept once).
+    val side = if (Sonora.visual.material) 1080 else if (com.rubengb.kalena.ui.navigation.LocalLayoutClass.current == com.rubengb.kalena.ui.navigation.LayoutClass.COMPACT) 768 else 960
     Box(modifier) { com.rubengb.kalena.ui.artist.HeroVideo(shown, aspect = 1f, keepTop = 0f, maxSide = side) }
 }
 

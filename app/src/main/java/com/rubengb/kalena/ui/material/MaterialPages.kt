@@ -137,12 +137,7 @@ fun MaterialAlbumScreen(albumId: String, contentPadding: PaddingValues) {
     if (editAlbum) com.rubengb.kalena.ui.edit.AlbumEditDialog(a, d.songs, onDismiss = { editAlbum = false; vm.load() })
     if (pickArtists) com.rubengb.kalena.ui.components.ArtistPickerSheet(a.artists, onPick = { id -> pickArtists = false; navigator.openArtist(id) }, onDismiss = { pickArtists = false })
     if (showMixed) com.rubengb.kalena.ui.components.MixedQualitySheet(d.songs, d.songFiles, onDismiss = { showMixed = false })
-    MaterialPageTheme(a.artwork) {
-    MaterialCollectionPage(
-        title = a.title,
-        who = a.artistLine,
-        // What it is as Galaxy says it (Single, EP or Álbum) and how long.
-        meta = listOfNotNull(
+    val meta = listOfNotNull(
             when (a.releaseKind()) {
                 com.rubengb.kalena.domain.model.ReleaseKind.SINGLE -> "Single"
                 com.rubengb.kalena.domain.model.ReleaseKind.EP -> "EP"
@@ -150,18 +145,8 @@ fun MaterialAlbumScreen(albumId: String, contentPadding: PaddingValues) {
             },
             a.year?.toString(), "${d.songs.size} ${if (d.songs.size == 1) "canción" else "canciones"}",
             a.durationMs?.let { com.rubengb.kalena.core.formatLongDuration(it) },
-        ).joinToString(" · "),
-        cover = a.artwork, localCover = null, songs = d.songs,
-        onBack = navigator::back,
-        onPlay = { i -> container.player.play(d.songs, i, ctx, keepShuffle = true) },
-        // Aleatorio with the shuffle on, as Galaxy's (3.3.0; it started at a random song in order).
-        onShuffle = { container.player.play(d.songs, 0, ctx, shuffle = true) },
-        onWho = openWho,
-        menu = menu,
-        contentPadding = contentPadding,
-        onAlbumPage = true,
-        discs = d.discCount > 1,
-        badges = {
+        ).joinToString(" · ")
+    val badges: @Composable () -> Unit = {
             // Galaxy's quality tag: one song's for an album of alike songs, else «Calidad mixta»
             // (tap: each song's); Atmos's logo when some are; «descargado».
             d.quality?.let { q ->
@@ -172,11 +157,8 @@ fun MaterialAlbumScreen(albumId: String, contentPadding: PaddingValues) {
             }
             if (d.quality?.atmos == true && d.quality.label != com.rubengb.kalena.domain.model.AudioQualityFormatter.DOLBY_ATMOS) com.rubengb.kalena.ui.components.AtmosTag()
             com.rubengb.kalena.ui.components.OfflineBadge(d.songs.map { it.id }, a.id)
-        },
-        notice = state.error?.let { "Mostrando datos guardados: ${it.message}" },
-        onRefresh = vm::load,
-        refreshedWith = d,
-        below = {
+        }
+    val below: androidx.compose.foundation.lazy.LazyListScope.() -> Unit = {
             d.quality?.detail?.let { note -> item(key = "quality_note") { BelowText(note) } }
             if (!a.overview.isNullOrBlank()) {
                 item(key = "overview_h") { Box(Modifier.padding(horizontal = LocalCollectionSide.current)) { MaterialShelfHead("Información") } }
@@ -193,9 +175,26 @@ fun MaterialAlbumScreen(albumId: String, contentPadding: PaddingValues) {
                     }
                 }
             }
-        },
-        overCover = { m -> com.rubengb.kalena.ui.components.AppleAlbumMotion(a.id, a.title, a.artists.firstOrNull()?.name.orEmpty(), a.artwork, m) },
-    )
+        }
+    val overCover: @Composable (Modifier) -> Unit = { m -> com.rubengb.kalena.ui.components.AppleAlbumMotion(a.id, a.title, a.artists.firstOrNull()?.name.orEmpty(), a.artwork, m) }
+    val notice = state.error?.let { "Mostrando datos guardados: ${it.message}" }
+    val play: (Int) -> Unit = { i -> container.player.play(d.songs, i, ctx, keepShuffle = true) }
+    // Aleatorio with the shuffle on, as Galaxy's (3.3.0; it started at a random song in order).
+    val shuffle = { container.player.play(d.songs, 0, ctx, shuffle = true) }
+    MaterialPageTheme(a.artwork) {
+        // Beside Biblioteca's list, its narrow page as it was (3.13.0).
+        if (LocalLibraryPane.current) MaterialCollectionPage(
+            title = a.title, who = a.artistLine, meta = meta, cover = a.artwork, localCover = null, songs = d.songs,
+            onBack = navigator::back, onPlay = play, onShuffle = shuffle, onWho = openWho, menu = menu, contentPadding = contentPadding,
+            onAlbumPage = true, discs = d.discCount > 1, badges = badges, notice = notice, onRefresh = vm::load, refreshedWith = d, below = below, overCover = overCover,
+        ) else MaterialAlbumPage(
+            title = a.title, who = a.artistLine, meta = meta, cover = a.artwork, songs = d.songs,
+            onBack = navigator::back, onPlay = play, onShuffle = shuffle, onWho = openWho,
+            // (The heart is beside Reproducir on this page: not twice.)
+            menu = menu.filterNot { it.icon == "favorite" }, contentPadding = contentPadding,
+            favorite = fav.takeIf { com.rubengb.kalena.ui.theme.Sonora.visual.favorites }, onFavorite = { toggleFav(a.id, fav) },
+            discs = d.discCount > 1, badges = badges, notice = notice, onRefresh = vm::load, refreshedWith = d, below = below, overCover = overCover, albumId = a.id,
+        )
     }
 }
 
