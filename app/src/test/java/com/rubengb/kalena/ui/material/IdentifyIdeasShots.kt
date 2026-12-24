@@ -1,0 +1,51 @@
+package com.rubengb.kalena.ui.material
+
+import androidx.compose.runtime.snapshots.Snapshot
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.test.onAllNodesWithContentDescription
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onFirst
+import androidx.compose.ui.test.performClick
+import com.rubengb.kalena.data.settings.ScreenMode
+import com.rubengb.kalena.ui.identify.IdentifyIdeas
+import com.rubengb.kalena.ui.identify.IdentifyIdeas.Known
+import com.rubengb.kalena.ui.navigation.LayoutClass
+import com.rubengb.kalena.ui.navigation.MainScaffold
+import kotlinx.coroutines.flow.MutableStateFlow
+import org.junit.Assume.assumeTrue
+import org.junit.Test
+
+/** Pictures of the three ideas for Identificar, inside the whole app (its real bar). */
+open class IdentifyIdeasShots : MaterialShots() {
+    private fun settle(n: Int = 20) = repeat(n) { Thread.sleep(20); org.robolectric.shadows.ShadowLooper.idleMainLooper(); compose.mainClock.advanceTimeBy(100) }
+    private fun run(galaxy: Boolean) {
+        val dir = System.getenv("KALENA_REAL_COVERS"); assumeTrue(System.getProperty("shots") != null && dir != null)
+        IdentifyIdeas.songs = listOf(
+            Known("Levitating", "Dua Lipa", "Future Nostalgia", "$dir/futurenostalgia.png", "Hoy", true, Color(0xFF3E6E93)),
+            Known("Just Keep Watching", "Tate McRae", "F1 The Album", "$dir/justkeepwatching.png", "Hoy", false, Color(0xFF6B7C93)),
+            Known("Treat People With Kindness", "Harry Styles", "Fine Line", "$dir/tpwk.png", "Ayer", true, Color(0xFF2B9CC4)),
+            Known("Sports car", "Tate McRae", "So Close To What", "$dir/soclosetowhat.png", "Ayer", true, Color(0xFF8A6A50)),
+            Known("greedy", "Tate McRae", "THINK LATER", "$dir/thinklater.png", "Esta semana", true, Color(0xFF7A3B3B)),
+        )
+        kotlinx.coroutines.runBlocking { container.settings.update { it.copy(identifyInSearch = true) } }
+        IdentifyIdeas.idea = 1
+        compose.mainClock.autoAdvance = false
+        val body: @androidx.compose.runtime.Composable () -> Unit = { MainScaffold(if (tablet) LayoutClass.EXPANDED else LayoutClass.COMPACT, MutableStateFlow(0), if (tablet) ScreenMode.TABLET else ScreenMode.MOBILE) }
+        if (galaxy) setGalaxy(body) else setMaterial(0xFF8D6E63.toInt(), body)
+        settle()
+        compose.onAllNodesWithContentDescription("Buscar").onFirst().performClick(); settle(30)
+        compose.onAllNodesWithContentDescription("Identificar canción").onFirst().performClick(); settle(25)
+        compose.onAllNodesWithText("¿Qué canción suena?").onFirst().assertExists()
+        try {
+            for (i in 1..3) for (m in IdentifyIdeas.Moment.entries) {
+                Snapshot.withMutableSnapshot { IdentifyIdeas.idea = i; IdentifyIdeas.moment = m }; settle(12)
+                shot("${if (galaxy) "g" else "m"}_ident${i}_${m.name.lowercase()}")
+            }
+        } finally { IdentifyIdeas.idea = 0; IdentifyIdeas.moment = IdentifyIdeas.Moment.REST }
+    }
+    @Test fun material() = run(false)
+    @Test fun galaxy() = run(true)
+}
+
+@org.robolectric.annotation.Config(qualifiers = "w1280dp-h800dp-land-xhdpi")
+class IdentifyIdeasTabletShots : IdentifyIdeasShots() { override val tablet = true }

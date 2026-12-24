@@ -148,6 +148,7 @@ import androidx.lifecycle.repeatOnLifecycle
  */
 @Composable
 fun IdentifyScreen(contentPadding: PaddingValues) {
+    if (IdentifyIdeas.idea != 0) { IdentifyIdea(IdentifyIdeas.idea, contentPadding); return }
     val container = LocalAppContainer.current
     val navigator = LocalNavigator.current
     val vm: IdentifyViewModel = viewModel {
