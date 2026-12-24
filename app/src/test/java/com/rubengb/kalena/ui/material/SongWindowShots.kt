@@ -58,7 +58,7 @@ open class SongWindowShots : MaterialShots() {
     }
 
     @Test fun complete() {
-        known = facts; yours = song("Sports car", "Tate McRae"); sounding()
+        known = facts; yours = song("Sports car", "Tate McRae").copy(album = "So Close To What"); sounding()
         window(item()); settle()
         listOf("Sports car", "Tate McRae", "24 ene 2025", "Pop", "2:45", "Reproducir completa").forEach { compose.onNodeWithText(it).assertIsDisplayed() }
         assertEquals(0, compose.onAllNodesWithText("Spotify", substring = true).fetchSemanticsNodes().size)
@@ -73,7 +73,7 @@ open class SongWindowShots : MaterialShots() {
 
     /** Pulled down it closes (its texts scroll: they kept the gesture); a little, it comes back. */
     @Test fun pulledDownItCloses() {
-        known = facts; yours = song("Sports car", "Tate McRae"); window(item()); settle()
+        known = facts; yours = song("Sports car", "Tate McRae").copy(album = "So Close To What"); window(item()); settle()
         fun pull(dy: Float) { val n = { compose.onNode(hasText("Tate McRae") and hasAnyAncestor(isDialog())) }
             n().performTouchInput { down(center) }; repeat(8) { n().performTouchInput { moveBy(Offset(0f, dy / 8)) }; compose.mainClock.advanceTimeBy(16) }
             compose.mainClock.advanceTimeBy(300); n().performTouchInput { moveBy(Offset(0f, 1f)); up() }; settle() }
@@ -100,7 +100,7 @@ open class SongWindowShots : MaterialShots() {
 
     @Test fun frames() {
         assumeTrue(shots)
-        known = facts; yours = song("Sports car", "Tate McRae"); open = false
+        known = facts; yours = song("Sports car", "Tate McRae").copy(album = "So Close To What"); open = false
         window(item()); settle(); compose.runOnIdle { open = true }
         compose.mainClock.advanceTimeByFrame()
         repeat(8) { f -> org.robolectric.shadows.ShadowLooper.idleMainLooper(); compose.mainClock.advanceTimeBy(48); shotWindow("cancion_entra_%02d".format(f)) }
