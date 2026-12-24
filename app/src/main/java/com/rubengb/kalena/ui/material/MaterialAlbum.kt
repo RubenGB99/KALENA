@@ -24,7 +24,6 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.onGloballyPositioned
-import androidx.compose.ui.layout.positionInParent
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -164,9 +163,15 @@ fun MaterialAlbumPage(
         }
 
         if (sideways) Row(Modifier.fillMaxSize()) {
-            Box(Modifier.width(with(density) { (w * SIDE_SHARE).toDp() }).fillMaxHeight()) {
+            // Where the texts start in the page (the column they are in scrolls and lies at the foot).
+            val at = remember { arrayOfNulls<androidx.compose.ui.layout.LayoutCoordinates>(2) }
+            val measure = {
+                val pane = at[0]; val text = at[1]
+                if (pane?.isAttached == true && text?.isAttached == true) textAt = pane.localPositionOf(text, androidx.compose.ui.geometry.Offset.Zero).y / rect.height.coerceAtLeast(1f)
+            }
+            Box(Modifier.width(with(density) { (w * SIDE_SHARE).toDp() }).fillMaxHeight().onGloballyPositioned { at[0] = it; measure() }) {
                 // On the foot of the cover, or under it when there is room; with big letters it scrolls.
-                Column(Modifier.align(Alignment.BottomStart).fillMaxWidth().verticalScroll(rememberScrollState()).padding(start = 32.dp, end = 32.dp, top = inset + 64.dp, bottom = contentPadding.calculateBottomPadding() + 16.dp)) { head(Modifier.onGloballyPositioned { textAt = it.positionInParent().y / rect.height.coerceAtLeast(1f) }) }
+                Column(Modifier.align(Alignment.BottomStart).fillMaxWidth().verticalScroll(rememberScrollState()).padding(start = 32.dp, end = 32.dp, top = inset + 64.dp, bottom = contentPadding.calculateBottomPadding() + 16.dp)) { head(Modifier.onGloballyPositioned { at[1] = it; measure() }) }
             }
             Box(Modifier.weight(1f).fillMaxHeight()) {
                 Refresh(onRefresh, refreshedWith) {
