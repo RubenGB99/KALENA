@@ -39,27 +39,28 @@ import com.rubengb.kalena.ui.theme.Sonora
  * Material y Galaxy, está muy ambigua»). Three ideas as pictures only: nothing here listens.
  */
 object IdentifyIdeas {
-    enum class Moment { REST, LISTENING, FOUND }
+    enum class Moment { REST, LISTENING, FOUND, NOT_MINE, NO_MATCH, LIST }
     data class Known(val title: String, val artist: String, val album: String, val file: String, val day: String, val mine: Boolean, val tint: Color)
     /** Which (1–3), and its moment; null: the real screen. */
     var idea by mutableIntStateOf(0)
     var moment by mutableStateOf(Moment.REST)
     var songs: List<Known> = emptyList()
+    var more: List<Known> = emptyList()
 }
 
-private val material: Boolean @Composable get() = Sonora.visual.material
-private val ground: Color @Composable get() = if (material) MaterialTheme.colorScheme.surface else Sonora.colors.background
-private val card: Color @Composable get() = if (material) MaterialTheme.colorScheme.surfaceContainerHigh else Color.White.copy(alpha = 0.08f)
-private val strong: Color @Composable get() = if (material) MaterialTheme.colorScheme.primary else Sonora.colors.accent
+internal val material: Boolean @Composable get() = Sonora.visual.material
+internal val ground: Color @Composable get() = if (material) MaterialTheme.colorScheme.surface else Sonora.colors.background
+internal val card: Color @Composable get() = if (material) MaterialTheme.colorScheme.surfaceContainerHigh else Color.White.copy(alpha = 0.08f)
+internal val strong: Color @Composable get() = if (material) MaterialTheme.colorScheme.primary else Sonora.colors.accent
 private val onStrong: Color @Composable get() = if (material) MaterialTheme.colorScheme.onPrimary else Color.White
-private val soft: Color @Composable get() = Sonora.colors.textSecondary
+internal val soft: Color @Composable get() = Sonora.colors.textSecondary
 private val corner: RoundedCornerShape @Composable get() = RoundedCornerShape(if (material) 24.dp else 22.dp)
 
 @Composable
 fun IdentifyIdea(idea: Int, padding: PaddingValues) {
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val wide = maxWidth > 700.dp && maxWidth > maxHeight
-        when (idea) { 1 -> OneButton(wide, padding); 2 -> HistoryFirst(wide, padding); else -> FullScreen(wide, padding) }
+        when (idea) { 1 -> OneButton(wide, padding); 2 -> HistoryFirst(wide, padding); 4 -> ResultsIdea(wide, padding); else -> FullScreen(wide, padding) }
     }
 }
 
@@ -69,20 +70,20 @@ fun IdentifyIdea(idea: Int, padding: PaddingValues) {
 private val PaddingValues.floor: Dp get() = calculateBottomPadding().coerceAtMost(100.dp)
 
 @Composable
-private fun Title(text: String = "Identificar", modifier: Modifier = Modifier) = Text(
-    text, modifier, color = Sonora.colors.textPrimary, maxLines = 1,
-    style = if (material) MaterialTitles.screen(com.rubengb.kalena.ui.navigation.LocalLayoutClass.current != com.rubengb.kalena.ui.navigation.LayoutClass.COMPACT)
+internal fun Title(text: String = "Identificar", modifier: Modifier = Modifier) = Text(
+    text, modifier, color = Sonora.colors.textPrimary, maxLines = 1, softWrap = false,
+    style = if (material) MaterialTitles.screen(com.rubengb.kalena.ui.navigation.LocalLayoutClass.current != com.rubengb.kalena.ui.navigation.LayoutClass.COMPACT).let { if (text.length > 14) it.copy(fontSize = it.fontSize * 0.94f) else it }
     else com.rubengb.kalena.ui.theme.headerStyle(MaterialTheme.typography.headlineLarge, text),
 )
 
 @Composable
-private fun Cover(s: IdentifyIdeas.Known, modifier: Modifier) {
+internal fun Cover(s: IdentifyIdeas.Known, modifier: Modifier) {
     val b = remember(s.file) { BitmapFactory.decodeFile(s.file)?.asImageBitmap() }
     if (b == null) Box(modifier.background(s.tint)) else Image(b, null, modifier, contentScale = ContentScale.Crop)
 }
 
 @Composable
-private fun Action(icon: ImageVector, label: String, main: Boolean = false, modifier: Modifier = Modifier) = Row(
+internal fun Action(icon: ImageVector, label: String, main: Boolean = false, modifier: Modifier = Modifier) = Row(
     modifier.height(56.dp).clip(CircleShape).background(if (main) strong else card).clickable { }.padding(horizontal = 22.dp),
     verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center,
 ) {
@@ -93,7 +94,7 @@ private fun Action(icon: ImageVector, label: String, main: Boolean = false, modi
 
 /** A round action with its name under it: what each one does is read, not guessed. */
 @Composable
-private fun Named(icon: ImageVector, label: String) = Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.width(96.dp)) {
+internal fun Named(icon: ImageVector, label: String, width: Dp = 96.dp) = Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.width(width)) {
     Box(Modifier.size(56.dp).clip(if (material) RoundedCornerShape(20.dp) else CircleShape).background(card).clickable { }, contentAlignment = Alignment.Center) { Icon(icon, null, tint = Sonora.colors.textPrimary) }
     Spacer(Modifier.height(8.dp))
     Text(label, style = MaterialTheme.typography.labelLarge, color = soft, maxLines = 1)
@@ -138,19 +139,19 @@ private fun KnownRow(s: IdentifyIdeas.Known, selected: Boolean = false) = Row(
 }
 
 @Composable
-private fun KnownList(songs: List<IdentifyIdeas.Known>, selected: Int = -1) = Column {
+internal fun KnownList(songs: List<IdentifyIdeas.Known>, selected: Int = -1, days: Boolean = true) = Column {
     var day = ""
     songs.forEachIndexed { i, s ->
-        if (s.day != day) { day = s.day; Text(day, style = MaterialTheme.typography.titleSmall, color = soft, modifier = Modifier.padding(start = 8.dp, top = if (i == 0) 4.dp else 16.dp, bottom = 6.dp)) }
+        if (days && s.day != day) { day = s.day; Text(day, style = MaterialTheme.typography.titleSmall, color = soft, modifier = Modifier.padding(start = 8.dp, top = if (i == 0) 4.dp else 16.dp, bottom = 6.dp)) }
         KnownRow(s, i == selected)
     }
 }
 
 @Composable
-private fun Glows(moment: IdentifyIdeas.Moment, at: Offset, r: Float, tint: Color) {
+internal fun Glows(moment: IdentifyIdeas.Moment, at: Offset, r: Float, tint: Color) {
     if (!material) GalaxyIdentifyGlows(
-        when (moment) { IdentifyIdeas.Moment.REST -> GlowMood.REST; IdentifyIdeas.Moment.LISTENING -> GlowMood.LISTENING; else -> GlowMood.FOUND }, 0.7f,
-        if (moment == IdentifyIdeas.Moment.FOUND) listOf(tint, lerp(tint, Color(0xFF4A5BD0), 0.4f), lerp(tint, Color.Black, 0.2f)) else null, { at }, { r }, true,
+        when (moment) { IdentifyIdeas.Moment.REST, IdentifyIdeas.Moment.NO_MATCH, IdentifyIdeas.Moment.LIST -> GlowMood.REST; IdentifyIdeas.Moment.LISTENING -> GlowMood.LISTENING; else -> GlowMood.FOUND }, 0.7f,
+        if (moment == IdentifyIdeas.Moment.FOUND || moment == IdentifyIdeas.Moment.NOT_MINE) listOf(tint, lerp(tint, Color(0xFF4A5BD0), 0.4f), lerp(tint, Color.Black, 0.2f)) else null, { at }, { r }, true,
     )
 }
 
