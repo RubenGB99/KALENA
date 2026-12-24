@@ -32,6 +32,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.*
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
@@ -39,6 +40,8 @@ import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -83,7 +86,7 @@ private val songFacts = mutableStateMapOf<String, SongFacts?>()
 @Composable
 fun MaterialSongWindow(
     item: IdentifyHistory.Item, preview: PreviewPlayer, yoursNow: Song?,
-    onPlay: (Song) -> Unit, onAlbum: (String) -> Unit, onDismiss: () -> Unit,
+    onPlay: (Song) -> Unit, onAlbum: (String) -> Unit, onDismiss: () -> Unit, from: GrowFrom? = null,
 ) {
     val container = LocalAppContainer.current
     val key = item.title + "|" + item.artist
@@ -101,16 +104,20 @@ fun MaterialSongWindow(
             asked = true
         }
     }
-    MaterialSongWindow(item, songFacts[key], !asked, preview, libraryMatches[key] ?: yoursNow, onPlay, onAlbum, onDismiss)
+    MaterialSongWindow(item, songFacts[key], !asked, preview, libraryMatches[key] ?: yoursNow, onPlay, onAlbum, onDismiss, from)
 }
 
 @Composable
 internal fun MaterialSongWindow(
     item: IdentifyHistory.Item, facts: SongFacts?, asking: Boolean, preview: PreviewPlayer, yours: Song?,
-    onPlay: (Song) -> Unit, onAlbum: (String) -> Unit, onDismiss: () -> Unit,
+    onPlay: (Song) -> Unit, onAlbum: (String) -> Unit, onDismiss: () -> Unit, from: GrowFrom? = null,
 ) {
     val still = Sonora.visual.reduceMotion
     val shown = remember { Animatable(0f) } // 0 = not there, 1 = in its place.
+    // Growing from where it was touched (0) to its place (1), its cover first and then its texts.
+    val origin = remember { from.takeIf { !still && it != null && it.rect.width > 0f } }
+    val grow = remember { Animatable(if (origin == null) 1f else 0f) }
+    val place = remember { arrayOf(Offset.Zero) }
     val scrim = remember { Animatable(0f) }
     val drag = remember { Animatable(0f) }
     val scope = rememberCoroutineScope()
@@ -129,7 +136,8 @@ internal fun MaterialSongWindow(
         }
     }
     LaunchedEffect(Unit) {
-        if (still) { scrim.snapTo(1f); shown.snapTo(1f) } else { launch { scrim.animateTo(1f, Expressive.effects()) }; shown.animateTo(1f, MaterialSprings.spatial()) }
+        if (still) { scrim.snapTo(1f); shown.snapTo(1f) } else if (origin != null) { shown.snapTo(1f); launch { scrim.animateTo(1f, tween(320)) }; grow.animateTo(1f, tween(GROW_MS, easing = GrowEasing)) }
+        else { launch { scrim.animateTo(1f, Expressive.effects()) }; shown.animateTo(1f, MaterialSprings.spatial()) }
     }
     // The window's colour: the cover's, dark enough for white text on any cover.
     val known = rememberKnownUrlColors(item.artworkUrl)
@@ -155,7 +163,24 @@ internal fun MaterialSongWindow(
                 (if (sheet) Modifier.align(Alignment.BottomCenter).fillMaxWidth().heightIn(max = maxHeight * 0.94f)
                 else if (side) Modifier.align(Alignment.Center).safeDrawingPadding().padding(12.dp).size(minOf(maxWidth * 0.86f, 940.dp), minOf(maxHeight * 0.9f, 540.dp))
                 else Modifier.align(Alignment.Center).width(480.dp).heightIn(max = maxHeight * 0.9f))
+                    .onGloballyPositioned { place[0] = it.positionInRoot() }
                     .graphicsLayer {
+                        val g = grow.value
+                        if (origin != null && g < 1f) {
+                            val o = origin.rect
+                            val wide = if (side) size.width * COVER_SHARE else size.width
+                            val q = if (side) minOf(wide, size.height) else minOf(size.width, size.height * 0.5f)
+                            val first = Rect(Offset(wide / 2f - q / 2f, if (side) size.height / 2f - q / 2f else 0f), Size(q, q))
+                            val seen = androidx.compose.ui.geometry.lerp(first, Rect(Offset.Zero, size), g)
+                            val s = androidx.compose.ui.util.lerp(o.width / q, 1f, g)
+                            val at = androidx.compose.ui.geometry.lerp(o.center, place[0] + Offset(size.width / 2f, size.height / 2f), g)
+                            transformOrigin = TransformOrigin(0f, 0f); scaleX = s; scaleY = s
+                            translationX = at.x - place[0].x - seen.center.x * s; translationY = at.y - place[0].y - seen.center.y * s
+                            val c = androidx.compose.ui.util.lerp(q * origin.corner, 32.dp.toPx(), g); val foot = if (sheet) androidx.compose.ui.util.lerp(q * origin.corner, 0f, g) else c
+                            clip = true; this.shape = SeenShape(seen, c, foot)
+                            alpha = (g * 14f).coerceIn(0f, 1f)
+                            return@graphicsLayer
+                        }
                         // (Never past its place: the bounce left a gap at the foot.)
                         if (sheet) translationY = (1f - shown.value).coerceAtLeast(0f) * size.height + drag.value
                         else { val s = 0.9f + 0.1f * shown.value; scaleX = s; scaleY = s; alpha = shown.value.coerceIn(0f, 1f); translationY = drag.value }
@@ -192,6 +217,8 @@ internal fun MaterialSongWindow(
                         )
                     },
             ) {
+                val late = Modifier.graphicsLayer { alpha = ((grow.value - 0.55f) / 0.45f).coerceIn(0f, 1f) }
+                val veil = { (grow.value * 3f).coerceIn(0f, 1f) } // Early: the cover never ends in a hard line.
                 val body: @Composable ColumnScope.() -> Unit = {
                     Texts(item)
                     if (url != null) { Spacer(Modifier.height(20.dp)); Preview(url, preview, still) }
@@ -210,14 +237,14 @@ internal fun MaterialSongWindow(
                     }
                 }
                 if (side) Row(Modifier.fillMaxSize()) {
-                    CoverInto(item, facts, tone, preview, url, still, true, Modifier.fillMaxHeight().weight(1.15f))
-                    Column(Modifier.weight(1f).fillMaxHeight().verticalScroll(rememberScrollState()).padding(end = 36.dp, top = 24.dp, bottom = 24.dp), verticalArrangement = Arrangement.Center, content = body)
+                    CoverInto(item, facts, tone, preview, url, still, true, veil, Modifier.fillMaxHeight().weight(1.15f))
+                    Column(late.weight(1f).fillMaxHeight().verticalScroll(rememberScrollState()).padding(end = 36.dp, top = 24.dp, bottom = 24.dp), verticalArrangement = Arrangement.Center, content = body)
                 } else {
                     // The cover takes what the texts leave, so «Reproducir completa» is seen without scrolling.
                     androidx.compose.ui.layout.Layout(
                         content = {
-                            CoverInto(item, facts, tone, preview, url, still, false, Modifier)
-                            Column(Modifier.padding(start = 24.dp, end = 24.dp, bottom = 24.dp).then(if (sheet) Modifier.navigationBarsPadding() else Modifier), content = body)
+                            CoverInto(item, facts, tone, preview, url, still, false, veil, Modifier)
+                            Column(late.padding(start = 24.dp, end = 24.dp, bottom = 24.dp).then(if (sheet) Modifier.navigationBarsPadding() else Modifier), content = body)
                         },
                         modifier = Modifier.verticalScroll(rememberScrollState()),
                     ) { m, c ->
@@ -228,11 +255,21 @@ internal fun MaterialSongWindow(
                         val picture = m[0].measure(androidx.compose.ui.unit.Constraints.fixed(c.maxWidth, cover))
                         layout(c.maxWidth, cover - over + texts.height) { picture.place(0, 0); texts.place(0, cover - over) }
                     }
-                    if (sheet) Box(Modifier.align(Alignment.TopCenter).padding(top = 10.dp).size(40.dp, 5.dp).clip(CircleShape).background(Color.White.copy(alpha = 0.55f)))
+                    if (sheet) Box(late.align(Alignment.TopCenter).padding(top = 10.dp).size(40.dp, 5.dp).clip(CircleShape).background(Color.White.copy(alpha = 0.55f)))
                 }
             }
         }
     }
+}
+
+private const val GROW_MS = 520
+private const val COVER_SHARE = 1.15f / 2.15f
+private val GrowEasing = androidx.compose.animation.core.CubicBezierEasing(0.2f, 0f, 0f, 1f)
+
+/** What is seen of the window while it grows: from the cover alone to all of it. */
+private class SeenShape(val seen: Rect, val corner: Float, val foot: Float) : Shape {
+    override fun createOutline(size: Size, layoutDirection: androidx.compose.ui.unit.LayoutDirection, density: androidx.compose.ui.unit.Density): Outline =
+        Outline.Rounded(androidx.compose.ui.geometry.RoundRect(seen, CornerRadius(corner), CornerRadius(corner), CornerRadius(foot), CornerRadius(foot)))
 }
 
 private val INK = Color(0xFF121214)
@@ -256,7 +293,7 @@ internal fun largeArtwork(url: String): String =
     if ("mzstatic.com" in url) url.replace(Regex("""/\d+x\d+([a-z]{0,2}(?:-\d+)?\.(?:jpg|png|webp))$"""), "/1000x1000$1") else url
 
 @Composable
-private fun CoverInto(item: IdentifyHistory.Item, facts: SongFacts?, tone: Color, preview: PreviewPlayer, url: String?, still: Boolean, sideways: Boolean, modifier: Modifier) {
+private fun CoverInto(item: IdentifyHistory.Item, facts: SongFacts?, tone: Color, preview: PreviewPlayer, url: String?, still: Boolean, sideways: Boolean, veil: () -> Float, modifier: Modifier) {
     // While it sounds the picture comes a little closer, very slowly.
     val sounding = url != null && preview.playingUrl == url && !preview.paused && !preview.loading
     val near by animateFloatAsState(if (sounding && !still) 1.07f else 1f, tween(if (sounding) 30_000 else 900, easing = if (sounding) LinearEasing else androidx.compose.animation.core.FastOutSlowInEasing), label = "songWindowCover")
@@ -271,7 +308,7 @@ private fun CoverInto(item: IdentifyHistory.Item, facts: SongFacts?, tone: Color
             if (big != art) coil3.compose.AsyncImage(big, null, m, contentScale = ContentScale.Crop)
         }
         Box(
-            Modifier.fillMaxSize().background(
+            Modifier.fillMaxSize().graphicsLayer { alpha = veil() }.background(
                 if (sideways) Brush.horizontalGradient(0.55f to tone.copy(alpha = 0f), 1f to tone) else Brush.verticalGradient(0.42f to tone.copy(alpha = 0f), 0.84f to tone.copy(alpha = 0.86f), 1f to tone),
             ),
         )

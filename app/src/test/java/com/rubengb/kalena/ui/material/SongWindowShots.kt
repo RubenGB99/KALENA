@@ -106,25 +106,66 @@ open class SongWindowShots : MaterialShots() {
         repeat(8) { f -> org.robolectric.shadows.ShadowLooper.idleMainLooper(); compose.mainClock.advanceTimeBy(48); shotWindow("cancion_entra_%02d".format(f)) }
     }
 
-    /** The screen itself: a song of the list opens its window; no Spotify, and its three buttons are not in the row. */
-    @Test fun fromTheList() {
+    private fun screen() {
         fakeServerCovers(); compose.mainClock.autoAdvance = false
-        val i = item()
-        runBlocking { container.identifyHistory.clear(); Thread.sleep(5)
-            container.identifyHistory.add(RecognizedSong(i.title, i.artist, i.album, "2025", artworkUrl = i.artworkUrl, previewUrl = i.previewUrl), i.spotifyUrl) }
+        val now = System.currentTimeMillis(); val day = 86_400_000L
+        fun h(t: String, by: String, f: String, at: Long) = RecognizedSong(t, by, "Álbum", "2025", artworkUrl = cover("win_$f", f), previewUrl = sample) to at
+        runBlocking { container.identifyHistory.clear()
+            // (After the clearing: what was before it is taken as cleared.)
+            java.io.File(ApplicationProvider.getApplicationContext<android.content.Context>().filesDir, "recognition/history.json").delete()
+            listOf(h("greedy", "Tate McRae", "thinklater", now - 4 * day), h("Treat People With Kindness", "Harry Styles", "tpwk", now - day), h("Levitating", "Dua Lipa", "futurenostalgia", now - day + 1), h("Just Keep Watching", "Tate McRae", "justkeepwatching", now - 1), h("Sports car", "Tate McRae", "soclosetowhat", now))
+                .forEach { (s, at) -> container.identifyHistory.add(s, "https://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC", at) } }
+        listOf("Sports car|Tate McRae", "Levitating|Dua Lipa", "greedy|Tate McRae").forEach { libraryMatches[it] = song(it.substringBefore('|'), it.substringAfter('|')).copy(album = if (it.startsWith("Sports")) "So Close To What" else "Álbum") }; libraryMatches["Just Keep Watching|Tate McRae"] = null
         setMaterial(0xFF8D6E63.toInt()) {
             val nav = androidx.navigation.compose.rememberNavController()
             val navigator = androidx.compose.runtime.remember(nav) { com.rubengb.kalena.ui.navigation.AppNavigator(nav) {} }
             androidx.compose.runtime.CompositionLocalProvider(com.rubengb.kalena.ui.navigation.LocalNavigator provides navigator) { com.rubengb.kalena.ui.identify.IdentifyScreen(PaddingValues()) }
+            fromOrb?.let { r -> MaterialSongWindow(item(), facts, false, preview, libraryMatches["Sports car|Tate McRae"], {}, {}, {}, from = GrowFrom(r, 0.5f)) }
         }
         settle(25)
+    }
+    private var fromOrb by mutableStateOf<androidx.compose.ui.geometry.Rect?>(null)
+
+    /** Frames for a video: from the list, and from the button that heard it. */
+    @Test fun video() {
+        assumeTrue(shots && System.getenv("KALENA_VIDEO") != null && suffix.isEmpty() && !lightTheme)
+        screen()
+        var n = 0
+        fun frame(k: String) = both("vid_${k}_%03d".format(n++))
+        shot("vid_reposo")
+        compose.onNodeWithText("Sports car").performClick(); compose.mainClock.advanceTimeByFrame()
+        repeat(24) { org.robolectric.shadows.ShadowLooper.idleMainLooper(); compose.mainClock.advanceTimeBy(32); frame("lista") }
+    }
+    @Test fun videoFromTheButton() {
+        assumeTrue(shots && suffix.isEmpty() && !lightTheme)
+        screen()
+        val r = compose.onNodeWithContentDescription("Empezar a identificar").fetchSemanticsNode().boundsInRoot
+        compose.runOnIdle { fromOrb = r }; compose.mainClock.advanceTimeByFrame()
+        repeat(24) { n -> org.robolectric.shadows.ShadowLooper.idleMainLooper(); compose.mainClock.advanceTimeBy(32); both("vid_boton_%03d".format(n)) }
+    }
+
+    /** The screen itself: a song of the list opens its window; no Spotify, and nothing to guess in the rows. */
+    @Test fun fromTheList() {
+        screen()
         assertEquals(0, compose.onAllNodesWithContentDescription("Escuchar vista previa").fetchSemanticsNodes().size)
-        assertEquals(0, compose.onAllNodesWithContentDescription("Abrir en Spotify").fetchSemanticsNodes().size)
-        if (shots) shot("cancion_lista")
-        compose.onNodeWithText("Sports car").performClick(); settle(25)
+        assertEquals(0, compose.onAllNodesWithText("Spotify", substring = true).fetchSemanticsNodes().size)
+        if (shots) shot("identificar$suffix")
+        compose.onNodeWithText("Sports car").performClick()
+        if (shots) { compose.mainClock.advanceTimeByFrame(); repeat(10) { f -> org.robolectric.shadows.ShadowLooper.idleMainLooper(); compose.mainClock.advanceTimeBy(48); both("identificar_abre_%02d".format(f)) } }
+        settle(25)
         compose.onNode(isDialog()).assertExists()
         compose.onNodeWithContentDescription("Escuchar vista previa").assertExists()
         compose.onNode(hasAnyAncestor(isDialog()) and hasText("Tate McRae")).assertExists()
+        if (shots) both("identificar_abierta")
+    }
+
+    /** The screen with its window over it, as it is seen. */
+    private fun both(name: String) {
+        val under = compose.onAllNodes(isRoot()).onFirst().captureToImage().asAndroidBitmap().copy(Bitmap.Config.ARGB_8888, true)
+        val over = compose.onNode(isDialog()).captureToImage().asAndroidBitmap().copy(Bitmap.Config.ARGB_8888, false)
+        android.graphics.Canvas(under).drawBitmap(over, 0f, 0f, null)
+        File(out, "$name${if (lightTheme) "_claro" else ""}${if (tablet) "_tab" else ""}${suffix}.png").outputStream().use { under.compress(Bitmap.CompressFormat.PNG, 100, it) }
+        under.recycle(); over.recycle()
     }
 
     @Test fun smallThings() {
