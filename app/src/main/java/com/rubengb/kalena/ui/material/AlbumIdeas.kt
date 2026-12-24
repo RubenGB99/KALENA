@@ -20,6 +20,10 @@ import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.foundation.layout.offset
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.util.lerp
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -85,33 +89,35 @@ private fun More(a: AlbumIdea, ink: Color, count: Int, side: Dp) = Column(Modifi
 // ---- 1: the cover from edge to edge, dissolving into the page (as Identificar's window)
 
 @Composable
-private fun Living(a: AlbumIdea, wide: Boolean, w: Dp, h: Dp) {
+private fun Living(a: AlbumIdea, wide: Boolean, w: Dp, h: Dp, bare: Boolean = false, veil: Float = 1f, text: (Int) -> Modifier = { Modifier }) {
     val s = MaterialTheme.colorScheme
     val head: @Composable () -> Unit = {
+        Column(text(0)) {
         Text(a.title, style = MaterialTheme.typography.displaySmall.copy(fontWeight = FontWeight(800)), color = Color.White, maxLines = 2, overflow = TextOverflow.Ellipsis)
         Text(a.artist, style = MaterialTheme.typography.titleLarge, color = s.primary)
         Text(a.meta, Modifier.padding(top = 4.dp), style = MaterialTheme.typography.bodyMedium, color = Color.White.copy(alpha = 0.72f))
-        Row(Modifier.padding(top = 18.dp), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
+        }
+        Row(text(1).padding(top = 18.dp), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
             Wide("play_arrow", "Reproducir", Color.White, INK, Modifier.weight(1f))
             Circle("shuffle", 56.dp, Color.White.copy(alpha = 0.14f), Color.White); Circle("favorite", 56.dp, Color.White.copy(alpha = 0.14f), Color.White)
         }
     }
     if (wide) Row(Modifier.fillMaxSize()) {
         Box(Modifier.width(w * 0.46f).fillMaxHeight()) {
-            Pic(a.cover, Modifier.fillMaxSize())
-            Box(Modifier.fillMaxSize().background(Brush.horizontalGradient(0.55f to Color.Transparent, 1f to s.surface)))
-            Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0.35f to Color.Transparent, 0.8f to s.surface.copy(alpha = 0.9f), 1f to s.surface)))
+            if (!bare) Pic(a.cover, Modifier.fillMaxSize())
+            Box(Modifier.fillMaxSize().alpha(veil).background(Brush.horizontalGradient(0.55f to Color.Transparent, 1f to s.surface)))
+            Box(Modifier.fillMaxSize().alpha(veil).background(Brush.verticalGradient(0.35f to Color.Transparent, 0.8f to s.surface.copy(alpha = 0.9f), 1f to s.surface)))
             Column(Modifier.align(Alignment.BottomStart).padding(start = 32.dp, end = 48.dp, bottom = 36.dp)) { head() }
         }
-        Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(start = 8.dp, end = 28.dp, top = 96.dp)) { Tracks(a, s.onSurface, s.onSurfaceVariant, s.primary, 54.dp); More(a, s.onSurface, 4, 8.dp) }
+        Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(start = 8.dp, end = 28.dp, top = 96.dp)) { a.songs.forEachIndexed { k, (n, t) -> Track(k + 1, n, t, k == a.now, s.onSurface, s.onSurfaceVariant, s.primary, 54.dp, text(2 + k)) } }
     } else Box(Modifier.verticalScroll(rememberScrollState())) {
         Box(Modifier.fillMaxWidth().height(w * 1.08f)) {
-            Pic(a.cover, Modifier.fillMaxSize())
-            Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0.42f to Color.Transparent, 0.82f to s.surface.copy(alpha = 0.85f), 1f to s.surface)))
+            if (!bare) Pic(a.cover, Modifier.fillMaxSize())
+            Box(Modifier.fillMaxSize().alpha(veil).background(Brush.verticalGradient(0.42f to Color.Transparent, 0.82f to s.surface.copy(alpha = 0.85f), 1f to s.surface)))
         }
         Column(Modifier.padding(top = w * 1.08f - 104.dp)) {
             Column(Modifier.padding(horizontal = 24.dp)) { head() }
-            Column(Modifier.padding(horizontal = 12.dp).padding(top = 16.dp)) { Tracks(a, s.onSurface, s.onSurfaceVariant, s.primary) }
+            Column(Modifier.padding(horizontal = 12.dp).padding(top = 16.dp)) { a.songs.forEachIndexed { k, (n, t) -> Track(k + 1, n, t, k == a.now, s.onSurface, s.onSurfaceVariant, s.primary, modifier = text(2 + k)) } }
             More(a, s.onSurface, 3, 24.dp)
         }
     }
@@ -174,4 +180,49 @@ private fun Floating(a: AlbumIdea, wide: Boolean) {
         Spacer(Modifier.height(92.dp)); head(264.dp)
         Column(Modifier.padding(top = 26.dp).fillMaxWidth().clip(RoundedCornerShape(topStart = 32.dp, topEnd = 32.dp)).background(shade).padding(horizontal = 12.dp, vertical = 14.dp)) { Tracks(a, Color.White, soft, Color.White); More(a, Color.White, 3, 12.dp) }
     }
+}
+
+
+// ---- the flight of idea 1: out of the card and back into it
+
+private fun part(p: Float, from: Float, to: Float): Float { val t = ((p - from) / (to - from)).coerceIn(0f, 1f); return t * t * (3 - 2 * t) }
+
+/** [p] 0 = the card in its list, 1 = the page. [hold] 0–1: how far the finger takes the page back (Android's gesture). */
+@Composable
+fun AlbumFlight(a: AlbumIdea, covers: List<Pair<String, String>>, p: Float, hold: Float, finger: androidx.compose.ui.geometry.Offset?) = BoxWithConstraints(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surface)) {
+    val s = MaterialTheme.colorScheme
+    val wide = maxWidth > maxHeight; val w = maxWidth; val h = maxHeight
+    val cols = if (wide) 5 else 2; val side = if (wide) 32.dp else 20.dp; val gap = 16.dp
+    val cell = (w - side * 2 - gap * (cols - 1)) / cols; val top = if (wide) 150.dp else 170.dp; val row = cell + 58.dp
+    val mine = if (wide) 1 else 1
+    // The list stays where it is, going a little back and darker.
+    Box(Modifier.fillMaxSize().graphicsLayer { val k = lerp(1f, 0.96f, part(p, 0f, 0.6f)); scaleX = k; scaleY = k }) {
+        Text("Álbumes", Modifier.offset(side, top - 66.dp), style = MaterialTheme.typography.displaySmall.copy(fontWeight = FontWeight(800)), color = s.onSurface)
+        covers.forEachIndexed { i, (t, f) ->
+            Column(Modifier.offset(side + (cell + gap) * (i % cols), top + row * (i / cols)).width(cell)) {
+                Box(Modifier.size(cell)) { if (i != mine || p == 0f) Pic(f, Modifier.fillMaxSize().clip(RoundedCornerShape(20.dp))) }
+                Text(t, Modifier.padding(top = 8.dp, start = 4.dp), style = MaterialTheme.typography.titleSmall, color = s.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            }
+        }
+    }
+    if (p > 0f) Box(
+        Modifier.fillMaxSize().graphicsLayer {
+            // With the finger: smaller, to the side it goes, its corners rounding.
+            val k = lerp(1f, 0.86f, hold); scaleX = k; scaleY = k; translationX = size.width * 0.05f * hold
+            clip = hold > 0f; shape = RoundedCornerShape(36.dp)
+        },
+    ) {
+        Box(Modifier.fillMaxSize().alpha(part(p, 0.05f, 0.55f)).background(s.surface))
+        val c = part(p, 0f, 0.82f)
+        val toW = if (wide) w * 0.46f else w; val toH = if (wide) h else w * 1.08f
+        val x = side + (cell + gap) * (mine % cols); val y = top + row * (mine / cols)
+        Pic(a.cover, Modifier.offset(x * (1 - c), y * (1 - c)).size(cell + (toW - cell) * c, cell + (toH - cell) * c).clip(RoundedCornerShape(20.dp * (1 - c))))
+        Living(a, wide, w, h, bare = true, veil = part(p, 0.28f, 0.66f)) { n ->
+            val from = 0.52f + minOf(n, 9) * 0.025f
+            val t = part(p, from, from + 0.25f)
+            Modifier.graphicsLayer { alpha = t; translationY = 28.dp.toPx() * (1 - t) }
+        }
+        Row(Modifier.fillMaxWidth().alpha(part(p, 0.6f, 0.95f)).padding(start = 12.dp, end = 12.dp, top = 40.dp), horizontalArrangement = Arrangement.SpaceBetween) { Glass("arrow_back"); Glass("more_vert") }
+    }
+    if (finger != null) Box(Modifier.offset(w * finger.x - 22.dp, h * finger.y - 22.dp).size(44.dp).clip(CircleShape).background(Color.White.copy(alpha = 0.45f)))
 }
