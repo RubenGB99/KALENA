@@ -149,6 +149,11 @@ class IdentifyViewModel(
         if (_state.value.isBusy()) _state.value = IdentifyUiState.Idle
     }
 
+    /** The song found has been seen (Material's window closed): ready for another. */
+    fun seen() {
+        if (_state.value is IdentifyUiState.Found) _state.value = IdentifyUiState.Idle
+    }
+
     fun saveToken(token: String) {
         if (token.isBlank()) return
         viewModelScope.launch {

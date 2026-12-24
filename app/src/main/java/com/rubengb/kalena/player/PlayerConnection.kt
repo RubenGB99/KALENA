@@ -453,6 +453,14 @@ class PlayerConnection(
     /** Pauses this device's own playback (the music went to another device). */
     fun pauseLocal() = withController { it.pause() }
 
+    private var hushed = false
+
+    /** The microphone is going to listen: this device's own music stops, not to hear itself (3.13.5). */
+    fun hushWhileListening() = withController { if (it.isPlaying) { hushed = true; it.pause() } }
+
+    /** … and goes on as it was, if it was [hushWhileListening] that stopped it. */
+    fun endHush() = withController { if (hushed) { hushed = false; if (!it.isPlaying) it.play() } }
+
     /** Play/pause of the device the music sounds on (the watch). */
     fun togglePlayPauseThere() {
         remoteOrNull()?.let { it.playPauseThere(); return }

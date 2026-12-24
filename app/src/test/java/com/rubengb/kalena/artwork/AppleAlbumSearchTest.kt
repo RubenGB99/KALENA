@@ -218,4 +218,14 @@ class AppleAlbumSearchTest {
         assertEquals(setOf("Dua Lipa" to "Future Nostalgia", "Aitana" to "Alpha"), got.keys)
         assertEquals("Dua Lipa asked once", 1, asked.count { "Dua" in it })
     }
+
+    /** 3.13.5: a song's window. Its own album first, never another version; what Apple has, one question. */
+    @Test fun aSongsFacts() = runBlocking {
+        fun t(name: String, artist: String, album: String, day: String, ms: Int) = """{"wrapperType":"track","kind":"song","trackName":"$name","artistName":"$artist","collectionName":"$album","releaseDate":"$day","primaryGenreName":"Pop","trackTimeMillis":$ms,"previewUrl":"https://a/p.m4a"}"""
+        val apple = looks { """{"results":[${t("Sports car (Remix)", "Tate McRae", "Remixes", "2026-01-01", 9)},${t("Sports car", "Otra", "X", "2020-01-01", 8)},${t("Sports car", "Tate McRae", "Sports car - Single", "2025-01-24T08:00:00Z", 7)},${t("Sports car", "Tate McRae", "So Close To What", "2025-01-24T08:00:00Z", 165045)}]}""" }
+        val f = apple.songFacts("Sports car", "Tate McRae", "So Close To What")!!
+        assertEquals("So Close To What", f.album); assertEquals(165045L, f.durationMs); assertEquals("Pop", f.genre); assertEquals(1, asked.size)
+        assertEquals("Sports car", apple.songFacts("Sports car", "Tate McRae", null)!!.album)
+        assertNull(apple.songFacts("greedy", "Tate McRae", null))
+    }
 }

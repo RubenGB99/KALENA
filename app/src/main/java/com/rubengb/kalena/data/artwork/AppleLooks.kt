@@ -89,6 +89,9 @@ data class AlbumLook(val cover: AppleArt? = null)
  * What Apple Music shows at the end of an album (Rubén, 23-oct): the day it came out
  * («2011-01-21T08:00:00Z»), its ℗ line and its record label.
  */
+/** A song as Apple Music has it ([AppleLooks.songFacts]): [released] is a date («2025-01-24T08:00:00Z»). */
+data class SongFacts(val album: String?, val released: String?, val genre: String?, val durationMs: Long?, val previewUrl: String?, val artworkUrl: String?)
+
 /** An album's songs in Apple Music with their first genre ([AppleLooks.albumTracks]). */
 data class AppleAlbumTracks(val genre: String?, val tracks: List<AppleTrack>)
 data class AppleTrack(val disc: Int, val number: Int, val name: String, val genre: String?)
@@ -309,6 +312,24 @@ class AppleLooks(client: OkHttpClient, private val json: Json, private val store
             part.forEach { (which, album) -> songs[album.str("collectionId")]?.let { out[which] = AppleAlbumTracks(album.str("primaryGenreName"), it) } }
         }
         out
+    }
+
+    /**
+     * What Apple Music says of the song [title] by [artist] (3.13.5, an identified song's window):
+     * one question. The one on [album] when it is among them. Null: it does not have it. Throws
+     * when Apple could not be asked.
+     */
+    suspend fun songFacts(title: String, artist: String, album: String?): SongFacts? {
+        val wanted = com.rubengb.kalena.data.recognition.RecognizedSong(title, artist)
+        val songs = searchAll("$title $artist", "song", 25).filter {
+            it.str("kind") == "song" && com.rubengb.kalena.data.recognition.SpotifyLinks.sameTitleAndArtist(wanted, it.str("trackName").orEmpty(), it.str("artistName").orEmpty())
+        }
+        val s = songs.firstOrNull { album != null && same(it.str("collectionName"), album) } ?: songs.firstOrNull() ?: return null
+        return SongFacts(
+            // («- Single» is Apple's way of saying that it has no album.)
+            s.str("collectionName")?.removeSuffix(" - Single")?.removeSuffix(" - EP"), s.str("releaseDate"), s.str("primaryGenreName"),
+            s.str("trackTimeMillis")?.toLongOrNull(), s.str("previewUrl")?.takeIf { it.startsWith("https://") }, s.str("artworkUrl100")?.takeIf { it.startsWith("https://") },
+        )
     }
 
     private fun results(body: String): List<JsonObject> =
