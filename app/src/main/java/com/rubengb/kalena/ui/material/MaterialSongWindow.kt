@@ -34,18 +34,23 @@ import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.*
+import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
+import androidx.compose.ui.input.nestedscroll.NestedScrollSource
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.progressBarRangeInfo
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.setProgress
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.Velocity
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
@@ -130,6 +135,9 @@ internal fun MaterialSongWindow(
     val known = rememberKnownUrlColors(item.artworkUrl)
     val tone by animateColorAsState(known?.let { windowTone(it.vibrant, it.dominant) } ?: INK, if (still) snap() else tween(500), label = "songWindowTone")
     val url = item.previewUrl ?: facts?.previewUrl
+    val far = with(androidx.compose.ui.platform.LocalDensity.current) { 100.dp.toPx() }
+    // Another song's window takes its place, or the screen goes: its preview does not sound with nothing to stop it.
+    DisposableEffect(Unit) { onDispose { preview.stop() } }
 
     Dialog(onDismissRequest = { close {} }, properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
         BoxWithConstraints(Modifier.fillMaxSize()) {
@@ -139,7 +147,8 @@ internal fun MaterialSongWindow(
             val most = maxHeight * if (sheet) 0.94f else 0.9f
             Box(
                 Modifier.fillMaxSize().graphicsLayer { alpha = scrim.value }.background(Color.Black.copy(alpha = 0.66f))
-                    .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClickLabel = "Cerrar") { close {} },
+                    .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, role = Role.Button, onClickLabel = "Cerrar") { close {} }
+                    .semantics { contentDescription = "Cerrar" },
             )
             val shape = if (sheet) RoundedCornerShape(topStart = 32.dp, topEnd = 32.dp) else RoundedCornerShape(32.dp)
             Box(
@@ -147,10 +156,33 @@ internal fun MaterialSongWindow(
                 else if (side) Modifier.align(Alignment.Center).safeDrawingPadding().padding(12.dp).size(minOf(maxWidth * 0.86f, 940.dp), minOf(maxHeight * 0.9f, 540.dp))
                 else Modifier.align(Alignment.Center).width(480.dp).heightIn(max = maxHeight * 0.9f))
                     .graphicsLayer {
-                        if (sheet) translationY = (1f - shown.value).coerceAtLeast(-0.04f) * size.height + drag.value
+                        // (Never past its place: the bounce left a gap at the foot.)
+                        if (sheet) translationY = (1f - shown.value).coerceAtLeast(0f) * size.height + drag.value
                         else { val s = 0.9f + 0.1f * shown.value; scaleX = s; scaleY = s; alpha = shown.value.coerceIn(0f, 1f); translationY = drag.value }
                     }
                     .clip(shape).background(tone)
+                    // Its texts scroll when they do not fit; at their top, pulling down moves the window (review: the
+                    // scroll kept the gesture even with nothing to scroll).
+                    .nestedScroll(remember {
+                        object : NestedScrollConnection {
+                            override fun onPreScroll(available: Offset, source: NestedScrollSource): Offset {
+                                if (available.y >= 0f || drag.value <= 0f) return Offset.Zero
+                                val back = maxOf(available.y, -drag.value)
+                                scope.launch { drag.snapTo((drag.value + back).coerceAtLeast(0f)) }
+                                return Offset(0f, back)
+                            }
+                            override fun onPostScroll(consumed: Offset, available: Offset, source: NestedScrollSource): Offset {
+                                if (available.y <= 0f || source != NestedScrollSource.UserInput) return Offset.Zero
+                                scope.launch { drag.snapTo(drag.value + available.y) }
+                                return Offset(0f, available.y)
+                            }
+                            override suspend fun onPreFling(available: Velocity): Velocity {
+                                if (drag.value <= 0f) return Velocity.Zero
+                                if (drag.value > far || available.y > 1800f) close {} else scope.launch { drag.animateTo(0f, MaterialSprings.spatialFast()) }
+                                return available
+                            }
+                        }
+                    })
                     .pointerInput(Unit) { detectTapGestures {} } // Touched, it does not close.
                     .pointerInput(Unit) {
                         detectVerticalDragGestures(
@@ -163,7 +195,7 @@ internal fun MaterialSongWindow(
                 val body: @Composable ColumnScope.() -> Unit = {
                     Texts(item)
                     if (url != null) { Spacer(Modifier.height(20.dp)); Preview(url, preview, still) }
-                    Facts(item, facts, asking, yours?.albumId?.let { id -> { close { onAlbum(id) } } })
+                    Facts(yours?.album?.takeIf { it.isNotBlank() } ?: item.album?.takeIf { it.isNotBlank() } ?: facts?.album, item.releaseDate, facts, asking, yours?.albumId?.let { id -> { close { onAlbum(id) } } })
                     AnimatedVisibility(yours != null, enter = fadeIn(tween(220)) + expandVertically(tween(260)), exit = fadeOut(tween(120)) + shrinkVertically(tween(200))) {
                         Box(
                             Modifier.padding(top = 22.dp).fillMaxWidth().height(58.dp).clip(CircleShape).background(Color.White)
@@ -291,7 +323,7 @@ private fun Preview(url: String, preview: PreviewPlayer, still: Boolean) {
                     }
                     .semantics {
                         contentDescription = "Posición de la vista previa"
-                        progressBarRangeInfo = ProgressBarRangeInfo(at.coerceIn(0f, 1f), 0f..1f)
+                        progressBarRangeInfo = ProgressBarRangeInfo(((at * 30).toInt() / 30f).coerceIn(0f, 1f), 0f..1f) // By seconds: read on every frame it never ended.
                         setProgress { f -> seek(f.coerceIn(0f, 1f)); true }
                     },
             ) {
@@ -304,7 +336,7 @@ private fun Preview(url: String, preview: PreviewPlayer, still: Boolean) {
                 }
             }
             Row(Modifier.padding(top = 2.dp)) {
-                Text("Vista previa", Modifier.weight(1f), style = MaterialTheme.typography.labelMedium, color = White70)
+                Text(if (preview.failedUrl == url) "No se pudo reproducir" else "Vista previa", Modifier.weight(1f).semantics { liveRegion = androidx.compose.ui.semantics.LiveRegionMode.Polite }, style = MaterialTheme.typography.labelMedium, color = White70)
                 Text("${clock(((finger ?: at) * length).toLong())} / ${clock(length)}", style = MaterialTheme.typography.labelMedium.copy(fontFeatureSettings = "tnum"), color = White70)
             }
         }
@@ -333,10 +365,10 @@ internal fun releaseDay(text: String?): String? {
 }
 
 @Composable
-private fun Facts(item: IdentifyHistory.Item, facts: SongFacts?, asking: Boolean, onAlbum: (() -> Unit)?) {
+private fun Facts(album: String?, released: String?, facts: SongFacts?, asking: Boolean, onAlbum: (() -> Unit)?) {
     val all = listOf(
-        "Álbum" to (item.album?.takeIf { it.isNotBlank() } ?: facts?.album),
-        "Lanzamiento" to releaseDay(facts?.released ?: item.releaseDate),
+        "Álbum" to album,
+        "Lanzamiento" to releaseDay(facts?.released ?: released),
         "Género" to facts?.genre?.let { com.rubengb.kalena.data.genres.AppleGenres.spanish(it) },
         "Duración" to facts?.durationMs?.takeIf { it > 0 }?.let { "%d:%02d".format(Locale.ROOT, it / 60_000, it / 1000 % 60) },
     )

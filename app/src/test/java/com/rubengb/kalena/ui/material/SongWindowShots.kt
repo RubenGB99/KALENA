@@ -71,6 +71,18 @@ open class SongWindowShots : MaterialShots() {
         assertEquals("Sports car", played?.title); assertEquals(false, open)
     }
 
+    /** Pulled down it closes (its texts scroll: they kept the gesture); a little, it comes back. */
+    @Test fun pulledDownItCloses() {
+        known = facts; yours = song("Sports car", "Tate McRae"); window(item()); settle()
+        fun pull(dy: Float) { val n = { compose.onNode(hasText("Tate McRae") and hasAnyAncestor(isDialog())) }
+            n().performTouchInput { down(center) }; repeat(8) { n().performTouchInput { moveBy(Offset(0f, dy / 8)) }; compose.mainClock.advanceTimeBy(16) }
+            compose.mainClock.advanceTimeBy(300); n().performTouchInput { moveBy(Offset(0f, 1f)); up() }; settle() }
+        val px = compose.density.density
+        pull(60 * px); assertEquals(true, open)
+        compose.onNodeWithText("Reproducir completa").assertIsDisplayed()
+        pull(260 * px); assertEquals(false, open)
+    }
+
     /** What is not known is not shown; not in the library, no button. */
     @Test fun littleKnown() {
         window(IdentifyHistory.Item(1, "Una canción con un nombre bastante largo (En directo)", "Alguien", artworkUrl = null)); settle()

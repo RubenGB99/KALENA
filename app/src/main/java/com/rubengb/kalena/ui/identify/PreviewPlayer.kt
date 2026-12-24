@@ -38,13 +38,20 @@ class PreviewPlayer(context: Context, private val onError: () -> Unit) {
     var lengthMs by androidx.compose.runtime.mutableLongStateOf(0L)
         private set
 
+    /** The one that could not be played (no connection…), until something else is tried. */
+    var failedUrl by mutableStateOf<String?>(null)
+        private set
+
+    /** Comes in softly once there is sound (loading may take longer than the fade itself). */
+    private var softly = false
+
     private val scope = kotlinx.coroutines.MainScope()
     private var fading: kotlinx.coroutines.Job? = null
 
     private val listener = object : Player.Listener {
         override fun onPlaybackStateChanged(state: Int) {
             when (state) {
-                Player.STATE_READY -> { loading = false; lengthMs = player?.duration?.takeIf { it > 0 } ?: 0L }
+                Player.STATE_READY -> { loading = false; if (softly) { softly = false; fade(1f, FADE_IN_MS) }; lengthMs = player?.duration?.takeIf { it > 0 } ?: 0L }
                 Player.STATE_ENDED -> stop()
                 else -> Unit
             }
@@ -56,7 +63,9 @@ class PreviewPlayer(context: Context, private val onError: () -> Unit) {
         }
 
         override fun onPlayerError(error: PlaybackException) {
+            val url = playingUrl
             stop()
+            failedUrl = url
             onError()
         }
     }
@@ -72,7 +81,7 @@ class PreviewPlayer(context: Context, private val onError: () -> Unit) {
     /** Starts [url], pauses it or goes on, coming in and out softly. */
     fun playPause(url: String) {
         val p = player
-        if (playingUrl != url || p == null) { play(url); player?.volume = 0f; fade(1f, FADE_IN_MS); return }
+        if (playingUrl != url || p == null) { play(url); player?.volume = 0f; softly = true; return }
         if (paused) { paused = false; p.playWhenReady = true; fade(1f, FADE_IN_MS) }
         else { paused = true; fade(0f, FADE_OUT_MS) { p.playWhenReady = false } }
     }
@@ -104,6 +113,8 @@ class PreviewPlayer(context: Context, private val onError: () -> Unit) {
 
     private fun play(url: String) {
         fading?.cancel()
+        softly = false
+        failedUrl = null
         paused = false
         lengthMs = 0L
         val p = player ?: ExoPlayer.Builder(app)

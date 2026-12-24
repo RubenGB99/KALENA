@@ -187,7 +187,9 @@ fun IdentifyScreen(contentPadding: PaddingValues) {
     // Leaving the screen stops listening at once (and any preview).
     DisposableEffect(Unit) { onDispose { vm.cancel() } }
     val screenMessenger = LocalMessenger.current
-    val preview = remember { PreviewPlayer(context) { screenMessenger.show("No se pudo reproducir la vista previa") } }
+    // (In Material the song's window says it, over this screen.)
+    val saysIt = com.rubengb.kalena.ui.theme.Sonora.visual.material
+    val preview = remember { PreviewPlayer(context) { if (!saysIt) screenMessenger.show("No se pudo reproducir la vista previa") } }
     DisposableEffect(Unit) { onDispose { preview.release() } }
     // A preview never keeps sounding when Kalena goes to the background.
     val lifecycleOwner = androidx.lifecycle.compose.LocalLifecycleOwner.current
@@ -249,7 +251,10 @@ fun IdentifyScreen(contentPadding: PaddingValues) {
     // Material (3.13.5, Rubén, 24-dic): a song found, or touched in the list, opens in its window;
     // the search stays behind as it was, ready for another. Galaxy as it is: it is Jorge's.
     val windows = com.rubengb.kalena.ui.theme.Sonora.visual.material
-    var opened by remember { mutableStateOf<IdentifyHistory.Item?>(null) }
+    var opened by androidx.compose.runtime.saveable.rememberSaveable(stateSaver = androidx.compose.runtime.saveable.Saver<IdentifyHistory.Item?, String>(
+        save = { it?.let { i -> kotlinx.serialization.json.Json.encodeToString(IdentifyHistory.Item.serializer(), i) } ?: "" },
+        restore = { t -> t.takeIf { it.isNotEmpty() }?.let { kotlinx.serialization.json.Json.decodeFromString(IdentifyHistory.Item.serializer(), it) } },
+    )) { mutableStateOf<IdentifyHistory.Item?>(null) }
     val toShow = if (!windows) null else found?.song?.let { IdentifyHistory.Item(0, it.title, it.artist, it.album, it.releaseDate, it.artworkUrl, it.isrc, null, it.previewUrl) } ?: opened
     if (toShow != null) androidx.compose.runtime.key(toShow.title, toShow.artist) {
         com.rubengb.kalena.ui.material.MaterialSongWindow(toShow, preview, found?.inLibrary, onPlay = mine.play, onAlbum = mine.openAlbum, onDismiss = { opened = null; vm.seen() })
@@ -272,7 +277,8 @@ fun IdentifyScreen(contentPadding: PaddingValues) {
     // the button away, so there it still steps aside).
     val lists: @Composable (Boolean) -> Unit = { wide ->
         if (history.isNotEmpty() && (wide || !state.isBusy())) {
-            HistorySection(history, preview, highlighted = found?.song, mine = mine, onRemove = vm::removeFromHistory, onClear = vm::clearHistory, onOpen = if (windows) { item -> preview.stop(); opened = item } else null)
+            HistorySection(history, preview, highlighted = found?.song, mine = mine, onRemove = vm::removeFromHistory, onClear = vm::clearHistory, onOpen = if (windows) { item -> vm.cancel(); preview.stop(); opened = item } // (The microphone does not hear its preview.)
+                 else null)
         }
         if (configured == true && vm.trialPhase && !state.isBusy()) {
             Spacer(Modifier.height(24.dp))

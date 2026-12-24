@@ -334,7 +334,8 @@ la búsqueda no cambia. «Lo de Galaxy que lo decida él»: todo va tras `Sonora
 - `PreviewPlayer`: pausa, posición y fundidos (420 ms al entrar, 220 al salir), usados solo por la ventana. La onda es un
   dibujo fijo por canción (`waveOf`), no el sonido.
 - `PlayerConnection.hushWhileListening` / `endHush`: la música de este dispositivo para mientras escucha el micrófono y sigue
-  después, solo si la paró Kalena.
+  después, solo si la paró Kalena, nadie la tocó y siguen las mismas salidas de sonido (auriculares quitados: no sigue).
+- Los textos se desplazan si no caben; arriba del todo, tirar hacia abajo mueve y cierra la ventana (`nestedScroll`).
 - Pruebas: `SongWindowShots` (móvil, tablet, vertical, claro, pequeño con letra grande, fotogramas), `AppleAlbumSearchTest.aSongsFacts`.
 
 ## 3.13.0 — Biblioteca en una sola lista (24-dic)
