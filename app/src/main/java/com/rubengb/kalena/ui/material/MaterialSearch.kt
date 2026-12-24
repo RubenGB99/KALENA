@@ -474,15 +474,9 @@ private fun IdentifiedRow(item: IdentifyHistory.Item, onPlay: (Song) -> Unit, on
     val scheme = MaterialTheme.colorScheme
     val key = item.title + "|" + item.artist
     val found = libraryMatches[key]
-    LaunchedEffect(key) {
-        if (key in libraryMatches) return@LaunchedEffect
-        // Only an answer from Jellyfin decides it: a failed search (no connection) says nothing,
-        // never «No la tienes» for a song that may be yours.
-        val wanted = com.rubengb.kalena.data.recognition.RecognizedSong(item.title, item.artist, album = item.album)
-        val songs = runCatching { container.library.songsTitled(com.rubengb.kalena.data.recognition.LibraryMatch.searchTerm(wanted)) }.getOrNull() ?: return@LaunchedEffect
-        // The same rule as «Ya la tienes» on Identificar (3.6.12), so the two never disagree.
-        libraryMatches[key] = com.rubengb.kalena.data.recognition.LibraryMatch.best(wanted, songs)
-    }
+    // Only an answer from Jellyfin decides it: a failed search (no connection) says nothing, never
+    // «No la tienes» for a song that may be yours. The same rule as on Identificar (3.6.12).
+    LaunchedEffect(key, libraryRound.intValue) { askLibrary(container, item.title, item.artist, item.album) }
     val mine = found != null
     Row(
         Modifier.fillMaxWidth().clickable(role = Role.Button) { found?.let(onPlay) ?: onMissing() }.padding(horizontal = 16.dp, vertical = 8.dp),
@@ -514,6 +508,28 @@ private fun IdentifiedRow(item: IdentifyHistory.Item, onPlay: (Song) -> Unit, on
 
 /** Identified songs already looked up in the library (title|artist → the song, or null: not there). */
 internal val libraryMatches = mutableStateMapOf<String, Song?>()
+
+/**
+ * Whether what [libraryMatches] says is still so (3.13.5: «No la tienes» is said in words now): the
+ * library changed ([libraryMatchesOld]), so each one is asked for again, its last answer in place
+ * meanwhile; another account ([forgetLibraryMatches]), nothing of the one before stays.
+ */
+internal val libraryRound = androidx.compose.runtime.mutableIntStateOf(0)
+private val matchRound = java.util.concurrent.ConcurrentHashMap<String, Int>()
+fun libraryMatchesOld() { androidx.compose.runtime.snapshots.Snapshot.withMutableSnapshot { libraryRound.intValue++ } }
+fun forgetLibraryMatches() { libraryMatches.clear(); matchRound.clear() }
+
+/** Asks Jellyfin for [title] by [artist] unless this round's answer is there. A failure (no connection) says nothing. */
+internal suspend fun askLibrary(container: com.rubengb.kalena.di.AppContainer, title: String, artist: String, album: String?) {
+    val key = "$title|$artist"
+    val round = libraryRound.intValue
+    if (key in libraryMatches && matchRound[key].let { it == null || it == round }) { matchRound.putIfAbsent(key, round); return }
+    val wanted = com.rubengb.kalena.data.recognition.RecognizedSong(title, artist, album = album)
+    val songs = runCatching { container.library.songsTitled(com.rubengb.kalena.data.recognition.LibraryMatch.searchTerm(wanted)) }
+        .onFailure { if (it is kotlinx.coroutines.CancellationException) throw it }.getOrNull() ?: return
+    libraryMatches[key] = com.rubengb.kalena.data.recognition.LibraryMatch.best(wanted, songs)
+    matchRound[key] = round
+}
 
 internal fun whenIdentified(time: Long): String {
     val now = java.util.Calendar.getInstance()

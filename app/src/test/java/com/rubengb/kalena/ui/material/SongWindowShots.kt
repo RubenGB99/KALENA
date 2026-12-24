@@ -164,6 +164,24 @@ open class SongWindowShots : MaterialShots() {
         if (shots) both("identificar_abierta")
     }
 
+    /** Closed while it still grows (back, or a touch outside), it goes at once and for good. */
+    @Test fun closedWhileItGrows() {
+        screen(); compose.onNodeWithText("Sports car").performClick(); compose.mainClock.advanceTimeByFrame()
+        repeat(5) { org.robolectric.shadows.ShadowLooper.idleMainLooper(); compose.mainClock.advanceTimeBy(32) }
+        compose.onNodeWithContentDescription("Cerrar").performTouchInput { click(Offset(4f, 4f)) }
+        repeat(10) { org.robolectric.shadows.ShadowLooper.idleMainLooper(); compose.mainClock.advanceTimeBy(32) }
+        assertEquals(0, compose.onAllNodes(isDialog()).fetchSemanticsNodes().size)
+    }
+
+    /** The library changed and Jellyfin does not answer: what was known stays; another account: nothing of the one before. */
+    @Test fun whatIsKnownOfTheLibrary() {
+        screen(); compose.runOnIdle { libraryMatchesOld() }; settle()
+        assertEquals(1, compose.onAllNodesWithText("No la tienes").fetchSemanticsNodes().size)
+        compose.runOnIdle { forgetLibraryMatches() }; settle()
+        assertEquals(0, compose.onAllNodesWithText("No la tienes").fetchSemanticsNodes().size)
+        assertEquals(0, compose.onAllNodesWithContentDescription("En tu biblioteca").fetchSemanticsNodes().size)
+    }
+
     /** The screen with its window over it, as it is seen. */
     private fun both(name: String) {
         val under = compose.onAllNodes(isRoot()).onFirst().captureToImage().asAndroidBitmap().copy(Bitmap.Config.ARGB_8888, true)

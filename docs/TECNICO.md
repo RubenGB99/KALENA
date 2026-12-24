@@ -336,6 +336,7 @@ la búsqueda no cambia. «Lo de Galaxy que lo decida él»: todo va tras `Sonora
 - Pantalla (Rubén, 24-dic: «un cambio que pegue bien con lo que acabamos de hacer»): `MaterialIdentified`, filas como las de
   «Todo», sin caja; textos cortos. ✓ junto al artista; «No la tienes» a la derecha (entonces el título puede ir en dos
   líneas) y «No está en tu biblioteca» en el sitio del botón («un mix del 2 y el 3»). Solo cuando Jellyfin ha contestado.
+  `askLibrary`: se vuelve a preguntar al añadir o quitar canciones y al volver la conexión; al cambiar de cuenta se olvida todo.
 - La ventana crece desde la portada tocada o el botón (`GrowFrom`, `SeenShape`: el recorte va de la portada a la ventana
   entera; 520 ms); los textos entran al final. Con «Reducir movimiento», sin animación.
 - `PlayerConnection.hushWhileListening` / `endHush`: la música de este dispositivo para mientras escucha el micrófono y sigue

@@ -25,9 +25,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.rubengb.kalena.data.recognition.IdentifyHistory
-import com.rubengb.kalena.data.recognition.LibraryMatch
-import com.rubengb.kalena.data.recognition.RecognizedSong
 import com.rubengb.kalena.domain.model.Song
 import com.rubengb.kalena.ui.components.ConfirmDialog
 import com.rubengb.kalena.ui.identify.dayGroup
@@ -78,23 +77,23 @@ private fun IdentifiedSong(item: IdentifyHistory.Item, onOpen: (IdentifyHistory.
     val container = LocalAppContainer.current
     val key = item.title + "|" + item.artist
     val yours = libraryMatches[key]
-    LaunchedEffect(key) {
-        if (key !in libraryMatches) historyLookups.withPermit {
-            if (key in libraryMatches) return@withPermit
-            val wanted = RecognizedSong(item.title, item.artist, album = item.album)
-            runCatching { container.library.songsTitled(LibraryMatch.searchTerm(wanted)) }.getOrNull()?.let { libraryMatches[key] = LibraryMatch.best(wanted, it) }
-        }
+    // Asked again when the library changes and when Jellyfin is back; three at a time (up to 200 songs).
+    val connection by container.endpoints.state.collectAsStateWithLifecycle()
+    LaunchedEffect(key, libraryRound.intValue, (connection as? com.rubengb.kalena.data.network.ConnectionState.Connected)?.generation) {
+        historyLookups.withPermit { askLibrary(container, item.title, item.artist, item.album) }
     }
     // Only when Jellyfin has answered: asking, or without connection, it says nothing.
     val missing = yours == null && key in libraryMatches
-    val cover = remember { arrayOfNulls<Rect>(1) }
+    // With big letters there is no room beside the title: under the artist.
+    val below = missing && androidx.compose.ui.platform.LocalDensity.current.fontScale > 1.2f
+    val cover = remember { arrayOfNulls<LayoutCoordinates>(1) }
     var menu by remember { mutableStateOf(false) }
     // (8 outwards: the covers stand in line with the titles, the touch reaches a little further.)
     Row(
-        Modifier.layoutOutwards(8.dp).clip(RoundedCornerShape(18.dp)).clickable(role = Role.Button, onClickLabel = "Ver canción") { onOpen(item, cover[0]?.let { GrowFrom(it, 0.22f) }) }.padding(start = 8.dp, top = 7.dp, bottom = 7.dp),
+        Modifier.layoutOutwards(8.dp).clip(RoundedCornerShape(18.dp)).clickable(role = Role.Button, onClickLabel = "Ver canción") { onOpen(item, cover[0]?.takeIf { it.isAttached }?.let { GrowFrom(it.wholeInWindow(), 0.22f) }) }.padding(start = 8.dp, top = 7.dp, bottom = 7.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Box(Modifier.size(64.dp).onGloballyPositioned { cover[0] = it.wholeInWindow() }.clip(RoundedCornerShape(14.dp)).background(s.surfaceContainerHigh), contentAlignment = Alignment.Center) {
+        Box(Modifier.size(64.dp).onGloballyPositioned { cover[0] = it }.clip(RoundedCornerShape(14.dp)).background(s.surfaceContainerHigh), contentAlignment = Alignment.Center) {
             MSym("music_note", size = 26.dp, tint = s.onSurfaceVariant)
             if (item.artworkUrl != null) coil3.compose.AsyncImage(item.artworkUrl, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
         }
@@ -104,8 +103,9 @@ private fun IdentifiedSong(item: IdentifyHistory.Item, onOpen: (IdentifyHistory.
                 if (yours != null) MSym("check_circle", Modifier.semantics { contentDescription = "En tu biblioteca" }, size = 16.dp, fill = true, tint = s.primary)
                 Text(item.artist, style = MaterialTheme.typography.bodyMedium, color = s.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
+            if (below) Text("No la tienes", style = MaterialTheme.typography.bodyMedium, color = s.onSurfaceVariant, maxLines = 1)
         }
-        if (missing) Text(
+        if (missing && !below) Text(
             "No la tienes", style = MaterialTheme.typography.labelMedium, color = s.onSurfaceVariant, maxLines = 1,
             modifier = Modifier.clip(RoundedCornerShape(50)).background(s.surfaceContainerHigh).padding(horizontal = 12.dp, vertical = 7.dp),
         )

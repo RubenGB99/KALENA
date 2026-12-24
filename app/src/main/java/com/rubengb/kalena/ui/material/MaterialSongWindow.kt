@@ -59,8 +59,6 @@ import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.rubengb.kalena.data.artwork.SongFacts
 import com.rubengb.kalena.data.recognition.IdentifyHistory
-import com.rubengb.kalena.data.recognition.LibraryMatch
-import com.rubengb.kalena.data.recognition.RecognizedSong
 import com.rubengb.kalena.domain.model.Song
 import com.rubengb.kalena.ui.identify.PreviewPlayer
 import com.rubengb.kalena.ui.navigation.LocalAppContainer
@@ -90,12 +88,8 @@ fun MaterialSongWindow(
 ) {
     val container = LocalAppContainer.current
     val key = item.title + "|" + item.artist
-    LaunchedEffect(key) {
-        if (key !in libraryMatches) {
-            val wanted = RecognizedSong(item.title, item.artist, album = item.album)
-            runCatching { container.library.songsTitled(LibraryMatch.searchTerm(wanted)) }.getOrNull()?.let { libraryMatches[key] = LibraryMatch.best(wanted, it) }
-        }
-    }
+    // What was just found carries its answer: the list takes it too, so the two never disagree.
+    LaunchedEffect(key, yoursNow?.id) { if (yoursNow != null) libraryMatches[key] = yoursNow else askLibrary(container, item.title, item.artist, item.album) }
     // Apple's answer: a failure (no connection) is not kept, only «it does not have it».
     var asked by remember(key) { mutableStateOf(key in songFacts) }
     LaunchedEffect(key) {
@@ -129,7 +123,11 @@ internal fun MaterialSongWindow(
             closing = true
             preview.softStop()
             scope.launch {
-                if (!still) {
+                if (origin != null && grow.value < 1f) {
+                    // Closed while it grew: back to where it came from.
+                    launch { scrim.animateTo(0f, tween(200)) }
+                    grow.animateTo(0f, tween(200))
+                } else if (!still) {
                     launch { scrim.animateTo(0f, Expressive.effects()) }
                     shown.animateTo(0f, MaterialSprings.spatialFast())
                 }
@@ -199,7 +197,7 @@ internal fun MaterialSongWindow(
                                 return Offset(0f, back)
                             }
                             override fun onPostScroll(consumed: Offset, available: Offset, source: NestedScrollSource): Offset {
-                                if (available.y <= 0f || source != NestedScrollSource.UserInput) return Offset.Zero
+                                if (grow.value < 1f || available.y <= 0f || source != NestedScrollSource.UserInput) return Offset.Zero
                                 scope.launch { drag.snapTo(drag.value + available.y) }
                                 return Offset(0f, available.y)
                             }
@@ -215,7 +213,7 @@ internal fun MaterialSongWindow(
                         detectVerticalDragGestures(
                             onDragEnd = { if (drag.value > 100.dp.toPx()) close {} else scope.launch { drag.animateTo(0f, MaterialSprings.spatialFast()) } },
                             onDragCancel = { scope.launch { drag.animateTo(0f, MaterialSprings.spatialFast()) } },
-                            onVerticalDrag = { ch, dy -> ch.consume(); scope.launch { drag.snapTo((drag.value + dy).coerceAtLeast(0f)) } },
+                            onVerticalDrag = { ch, dy -> ch.consume(); if (grow.value >= 1f) scope.launch { drag.snapTo((drag.value + dy).coerceAtLeast(0f)) } },
                         )
                     },
             ) {
@@ -269,11 +267,11 @@ internal fun MaterialSongWindow(
 /** Where «Reproducir completa» would be: it reads as a note, not as a button that does not work (no touch, no light). */
 @Composable
 private fun NotYours() = Row(
-    Modifier.padding(top = 22.dp).fillMaxWidth().height(58.dp).clip(CircleShape).background(Color.White.copy(alpha = 0.10f)).semantics(mergeDescendants = true) {},
+    Modifier.padding(top = 22.dp).fillMaxWidth().heightIn(min = 58.dp).clip(RoundedCornerShape(29.dp)).background(Color.White.copy(alpha = 0.10f)).padding(horizontal = 20.dp, vertical = 8.dp).semantics(mergeDescendants = true) {},
     horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically,
 ) {
     MSym("library_music", size = 22.dp, tint = White70); Spacer(Modifier.width(10.dp))
-    Text("No está en tu biblioteca", style = MaterialTheme.typography.titleMedium, color = White70, maxLines = 1)
+    Text("No está en tu biblioteca", style = MaterialTheme.typography.titleMedium, color = White70, maxLines = 2)
 }
 
 private const val GROW_MS = 520
