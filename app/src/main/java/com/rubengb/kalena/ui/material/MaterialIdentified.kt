@@ -85,6 +85,8 @@ private fun IdentifiedSong(item: IdentifyHistory.Item, onOpen: (IdentifyHistory.
             runCatching { container.library.songsTitled(LibraryMatch.searchTerm(wanted)) }.getOrNull()?.let { libraryMatches[key] = LibraryMatch.best(wanted, it) }
         }
     }
+    // Only when Jellyfin has answered: asking, or without connection, it says nothing.
+    val missing = yours == null && key in libraryMatches
     val cover = remember { arrayOfNulls<Rect>(1) }
     var menu by remember { mutableStateOf(false) }
     // (8 outwards: the covers stand in line with the titles, the touch reaches a little further.)
@@ -97,12 +99,16 @@ private fun IdentifiedSong(item: IdentifyHistory.Item, onOpen: (IdentifyHistory.
             if (item.artworkUrl != null) coil3.compose.AsyncImage(item.artworkUrl, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
         }
         Column(Modifier.weight(1f).padding(start = 14.dp, end = 4.dp)) {
-            Text(item.title, style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight(600), fontSize = 17.sp), color = s.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(item.title, style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight(600), fontSize = 17.sp), color = s.onSurface, maxLines = if (missing) 2 else 1, overflow = TextOverflow.Ellipsis)
             Row(Modifier.padding(top = 2.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
                 if (yours != null) MSym("check_circle", Modifier.semantics { contentDescription = "En tu biblioteca" }, size = 16.dp, fill = true, tint = s.primary)
                 Text(item.artist, style = MaterialTheme.typography.bodyMedium, color = s.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
         }
+        if (missing) Text(
+            "No la tienes", style = MaterialTheme.typography.labelMedium, color = s.onSurfaceVariant, maxLines = 1,
+            modifier = Modifier.clip(RoundedCornerShape(50)).background(s.surfaceContainerHigh).padding(horizontal = 12.dp, vertical = 7.dp),
+        )
         Box {
             IconButton48("more_vert", "Opciones de ${item.title}") { menu = true }
             MaterialMenu(menu, { menu = false }, look = MenuLook.GROUPED, entries = listOfNotNull(

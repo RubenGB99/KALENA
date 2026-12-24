@@ -104,13 +104,15 @@ fun MaterialSongWindow(
             asked = true
         }
     }
-    MaterialSongWindow(item, songFacts[key], !asked, preview, libraryMatches[key] ?: yoursNow, onPlay, onAlbum, onDismiss, from)
+    MaterialSongWindow(item, songFacts[key], !asked, preview, libraryMatches[key] ?: yoursNow, onPlay, onAlbum, onDismiss, from, missing = yoursNow == null && key in libraryMatches && libraryMatches[key] == null)
 }
 
 @Composable
 internal fun MaterialSongWindow(
     item: IdentifyHistory.Item, facts: SongFacts?, asking: Boolean, preview: PreviewPlayer, yours: Song?,
     onPlay: (Song) -> Unit, onAlbum: (String) -> Unit, onDismiss: () -> Unit, from: GrowFrom? = null,
+    /** Asked, and it is not in the library. */
+    missing: Boolean = false,
 ) {
     val still = Sonora.visual.reduceMotion
     val shown = remember { Animatable(0f) } // 0 = not there, 1 = in its place.
@@ -223,6 +225,8 @@ internal fun MaterialSongWindow(
                     Texts(item)
                     if (url != null) { Spacer(Modifier.height(20.dp)); Preview(url, preview, still) }
                     Facts(yours?.album?.takeIf { it.isNotBlank() } ?: item.album?.takeIf { it.isNotBlank() } ?: facts?.album, item.releaseDate, facts, asking, yours?.albumId?.let { id -> { close { onAlbum(id) } } })
+                    // Yours: the whole song. Not: said in the same place (Rubén, 24-dic). Not known (being asked, no connection): nothing.
+                    if (missing && yours == null) NotYours()
                     AnimatedVisibility(yours != null, enter = fadeIn(tween(220)) + expandVertically(tween(260)), exit = fadeOut(tween(120)) + shrinkVertically(tween(200))) {
                         Box(
                             Modifier.padding(top = 22.dp).fillMaxWidth().height(58.dp).clip(CircleShape).background(Color.White)
@@ -260,6 +264,16 @@ internal fun MaterialSongWindow(
             }
         }
     }
+}
+
+/** Where «Reproducir completa» would be: it reads as a note, not as a button that does not work (no touch, no light). */
+@Composable
+private fun NotYours() = Row(
+    Modifier.padding(top = 22.dp).fillMaxWidth().height(58.dp).clip(CircleShape).background(Color.White.copy(alpha = 0.10f)).semantics(mergeDescendants = true) {},
+    horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically,
+) {
+    MSym("library_music", size = 22.dp, tint = White70); Spacer(Modifier.width(10.dp))
+    Text("No está en tu biblioteca", style = MaterialTheme.typography.titleMedium, color = White70, maxLines = 1)
 }
 
 private const val GROW_MS = 520

@@ -51,10 +51,11 @@ open class SongWindowShots : MaterialShots() {
     private var known by mutableStateOf<SongFacts?>(null)
     private var yours by mutableStateOf<Song?>(null)
     private var open by mutableStateOf(true)
+    private var notMine by mutableStateOf(false)
     private var played: Song? = null
     private fun window(i: IdentifyHistory.Item) {
         fakeServerCovers(); compose.mainClock.autoAdvance = false
-        setMaterial(0xFF8D6E63.toInt()) { if (open) MaterialSongWindow(i, known, asking, preview, yours, { played = it }, {}, { open = false }) }
+        setMaterial(0xFF8D6E63.toInt()) { if (open) MaterialSongWindow(i, known, asking, preview, yours, { played = it }, {}, { open = false }, missing = notMine) }
     }
 
     @Test fun complete() {
@@ -92,9 +93,11 @@ open class SongWindowShots : MaterialShots() {
 
     @Test fun whileAppleIsAsked() {
         asking = true; window(item("Just Keep Watching", "justkeepwatching")); settle()
+        assertEquals("not known yet", 0, compose.onAllNodesWithText("No está en tu biblioteca").fetchSemanticsNodes().size)
         if (shots) shotWindow("cancion_preguntando")
-        compose.runOnIdle { known = facts; asking = false }; settle()
-        compose.onNodeWithText("2:45").assertExists()
+        compose.runOnIdle { known = facts; asking = false; notMine = true }; settle()
+        compose.onNodeWithText("2:45").assertExists(); compose.onNodeWithText("No está en tu biblioteca").assertIsDisplayed()
+        assertEquals(0, compose.onAllNodesWithText("Reproducir completa").fetchSemanticsNodes().size)
         if (shots) shotWindow("cancion_no_tuya")
     }
 
@@ -115,7 +118,7 @@ open class SongWindowShots : MaterialShots() {
             java.io.File(ApplicationProvider.getApplicationContext<android.content.Context>().filesDir, "recognition/history.json").delete()
             listOf(h("greedy", "Tate McRae", "thinklater", now - 4 * day), h("Treat People With Kindness", "Harry Styles", "tpwk", now - day), h("Levitating", "Dua Lipa", "futurenostalgia", now - day + 1), h("Just Keep Watching", "Tate McRae", "justkeepwatching", now - 1), h("Sports car", "Tate McRae", "soclosetowhat", now))
                 .forEach { (s, at) -> container.identifyHistory.add(s, "https://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC", at) } }
-        listOf("Sports car|Tate McRae", "Levitating|Dua Lipa", "greedy|Tate McRae").forEach { libraryMatches[it] = song(it.substringBefore('|'), it.substringAfter('|')).copy(album = if (it.startsWith("Sports")) "So Close To What" else "Álbum") }; libraryMatches["Just Keep Watching|Tate McRae"] = null
+        listOf("Sports car|Tate McRae", "Levitating|Dua Lipa", "greedy|Tate McRae").forEach { libraryMatches[it] = song(it.substringBefore('|'), it.substringAfter('|')).copy(album = if (it.startsWith("Sports")) "So Close To What" else "Álbum") }; libraryMatches["Just Keep Watching|Tate McRae"] = null; libraryMatches.remove("Treat People With Kindness|Harry Styles")
         setMaterial(0xFF8D6E63.toInt()) {
             val nav = androidx.navigation.compose.rememberNavController()
             val navigator = androidx.compose.runtime.remember(nav) { com.rubengb.kalena.ui.navigation.AppNavigator(nav) {} }
@@ -149,6 +152,8 @@ open class SongWindowShots : MaterialShots() {
         screen()
         assertEquals(0, compose.onAllNodesWithContentDescription("Escuchar vista previa").fetchSemanticsNodes().size)
         assertEquals(0, compose.onAllNodesWithText("Spotify", substring = true).fetchSemanticsNodes().size)
+        // Three are yours; one is not; the other has not been answered: nothing is said of it.
+        assertEquals(1, compose.onAllNodesWithText("No la tienes").fetchSemanticsNodes().size)
         if (shots) shot("identificar$suffix")
         compose.onNodeWithText("Sports car").performClick()
         if (shots) { compose.mainClock.advanceTimeByFrame(); repeat(10) { f -> org.robolectric.shadows.ShadowLooper.idleMainLooper(); compose.mainClock.advanceTimeBy(48); both("identificar_abre_%02d".format(f)) } }
