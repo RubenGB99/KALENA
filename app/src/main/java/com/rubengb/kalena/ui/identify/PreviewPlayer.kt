@@ -83,7 +83,7 @@ class PreviewPlayer(context: Context, private val onError: () -> Unit) {
         val p = player
         if (playingUrl != url || p == null) { play(url); player?.volume = 0f; softly = true; return }
         if (paused) { paused = false; p.playWhenReady = true; fade(1f, FADE_IN_MS) }
-        else { paused = true; fade(0f, FADE_OUT_MS) { p.playWhenReady = false } }
+        else { softly = false; paused = true; fade(0f, FADE_OUT_MS) { p.playWhenReady = false } }
     }
 
     /** To [fraction] of [url] (started if it was not playing). */
@@ -97,6 +97,7 @@ class PreviewPlayer(context: Context, private val onError: () -> Unit) {
     /** Goes silent softly, then stops (the window closes). */
     fun softStop() {
         if (playingUrl == null) return
+        softly = false
         fade(0f, FADE_OUT_MS) { stop() }
     }
 
