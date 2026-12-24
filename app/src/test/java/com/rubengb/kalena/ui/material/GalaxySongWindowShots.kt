@@ -61,8 +61,12 @@ open class GalaxySongWindowShots : MaterialShots() {
         if (shots) shotWindow(name)
         bar().performTouchInput { cancel() }; settle(2)
         // Pulled down it closes (the scroll does not keep the gesture).
-        compose.onNode(hasText("Tate McRae") and hasAnyAncestor(isDialog())).performTouchInput { down(center); repeat(10) { k -> moveBy(androidx.compose.ui.geometry.Offset(0f, 40f)); advanceEventTime(16) }; up() }
-        settle(); assertEquals(false, open)
+        fun pull(dy: Float) { val n = { compose.onNode(hasText("Tate McRae") and hasAnyAncestor(isDialog())) }
+            n().performTouchInput { down(center) }; repeat(8) { n().performTouchInput { moveBy(androidx.compose.ui.geometry.Offset(0f, dy / 8)) }; compose.mainClock.advanceTimeBy(16) }
+            compose.mainClock.advanceTimeBy(300); n().performTouchInput { moveBy(androidx.compose.ui.geometry.Offset(0f, 1f)); up() }; settle() }
+        val px = compose.density.density
+        pull(60 * px); assertEquals(true, open)
+        pull(260 * px); assertEquals(false, open)
         open = true; settle()
         compose.onNodeWithText("Reproducir completa").performClick(); settle()
         assertEquals("Sports car", played?.title); assertEquals(false, open)
