@@ -194,7 +194,7 @@ private fun OneButton(wide: Boolean, padding: PaddingValues) {
                             horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center,
                         ) {
                             if (on) Bars(Modifier.size(112.dp, 64.dp), onStrong, 9)
-                            else { Icon(Icons.Rounded.Mic, null, tint = onStrong, modifier = Modifier.size(72.dp)); Text("Escuchar", style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold), color = onStrong) }
+                            else { Icon(IdentifyIcon, null, tint = onStrong, modifier = Modifier.size(104.dp)); Text("Escuchar", style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold), color = onStrong) }
                         }
                     }
                     if (on) { Spacer(Modifier.height(26.dp)); Action(Icons.Rounded.Close, "Cancelar") }
@@ -226,7 +226,7 @@ private fun OneButton(wide: Boolean, padding: PaddingValues) {
                     }
                     Spacer(Modifier.height(14.dp))
                 }
-                IdentifyIdeas.Moment.FOUND -> { Action(Icons.Rounded.Mic, "Identificar otra", modifier = Modifier.fillMaxWidth()); Spacer(Modifier.height(12.dp)) }
+                IdentifyIdeas.Moment.FOUND -> { Action(IdentifyIcon, "Identificar otra", modifier = Modifier.fillMaxWidth()); Spacer(Modifier.height(12.dp)) }
                 else -> Unit
             }
         }
@@ -278,11 +278,11 @@ private fun HistoryFirst(wide: Boolean, padding: PaddingValues) {
     if (wide) Row(Modifier.fillMaxSize().statusBarsPadding().padding(horizontal = 24.dp), horizontalArrangement = Arrangement.spacedBy(24.dp)) {
         Column(Modifier.width(420.dp)) { Title("Identificadas", Modifier.padding(top = 12.dp, bottom = 12.dp)); KnownList(songs, if (m == IdentifyIdeas.Moment.FOUND) 0 else -1) }
         Column(Modifier.weight(1f).fillMaxHeight().padding(bottom = 90.dp), verticalArrangement = Arrangement.Center) {
-            when (m) { IdentifyIdeas.Moment.FOUND -> { Result(songs.first(), true); Spacer(Modifier.height(16.dp)); Action(Icons.Rounded.Mic, "Identificar otra", modifier = Modifier.fillMaxWidth()) }
+            when (m) { IdentifyIdeas.Moment.FOUND -> { Result(songs.first(), true); Spacer(Modifier.height(16.dp)); Action(IdentifyIcon, "Identificar otra", modifier = Modifier.fillMaxWidth()) }
                 IdentifyIdeas.Moment.LISTENING -> ListenPanel(); else -> Column(Modifier.fillMaxWidth().clip(corner).background(card).padding(36.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                     Text("¿Qué canción suena?", style = MaterialTheme.typography.headlineLarge.copy(fontWeight = FontWeight.Bold), color = Sonora.colors.textPrimary)
                     Text("Acerca la tablet a la música", style = MaterialTheme.typography.bodyLarge, color = soft); Spacer(Modifier.height(26.dp))
-                    Action(Icons.Rounded.Mic, "Identificar lo que suena", true, Modifier.fillMaxWidth().height(72.dp))
+                    Action(IdentifyIcon, "Identificar lo que suena", true, Modifier.fillMaxWidth().height(72.dp))
                 } }
         }
     } else Box(Modifier.fillMaxSize().statusBarsPadding().padding(horizontal = 16.dp)) {
@@ -293,7 +293,7 @@ private fun HistoryFirst(wide: Boolean, padding: PaddingValues) {
         Box(Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(padding.floor + 150.dp).background(Brush.verticalGradient(0f to Color.Transparent, 0.45f to ground, 1f to ground)))
         Box(Modifier.align(Alignment.BottomCenter).padding(bottom = padding.floor + 10.dp)) {
             if (m == IdentifyIdeas.Moment.LISTENING) ListenPanel()
-            else Action(Icons.Rounded.Mic, if (m == IdentifyIdeas.Moment.FOUND) "Identificar otra" else "Identificar lo que suena", true, Modifier.fillMaxWidth().height(64.dp))
+            else Action(IdentifyIcon, if (m == IdentifyIdeas.Moment.FOUND) "Identificar otra" else "Identificar lo que suena", true, Modifier.fillMaxWidth().height(64.dp))
         }
     }
 }
@@ -321,7 +321,7 @@ private fun FullScreen(wide: Boolean, padding: PaddingValues) {
                 Spacer(Modifier.height(10.dp)); MineLine(song); Spacer(Modifier.height(18.dp))
                 Action(Icons.Rounded.PlayArrow, "Reproducir", true, Modifier.fillMaxWidth())
                 Spacer(Modifier.height(16.dp)); SideActions(Modifier.align(Alignment.CenterHorizontally)); Spacer(Modifier.height(14.dp))
-                Action(Icons.Rounded.Mic, "Identificar otra", modifier = Modifier.fillMaxWidth())
+                Action(IdentifyIcon, "Identificar otra", modifier = Modifier.fillMaxWidth())
             }
         }
         return
