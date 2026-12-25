@@ -49,17 +49,26 @@ fun AppleAlbumMotion(key: String, title: String, artist: String, cover: com.rube
     // A moving cover of the user's own (uploaded to Jellyfin) goes first.
     if (cover?.let { container.animatedCovers.isKnownAnimated(it) } == true) return
     val url by produceState<String?>(null, key, cover) {
-        value = runCatching {
-            val video = container.appleLooks.albumVideo(key, title, artist) ?: return@runCatching null
-            // Only if it is the same picture as the cover (Rubén, 13-nov: Short n' Sweet (Deluxe)
-            // moved with the normal edition's cover, another picture; «no tener 2 portadas en 1
-            // misma canción»). Without the cover to compare with, not.
-            val k = "$key|${cover?.itemId}|${cover?.tag}"
-            // A picture that could not be read (no connection) is not kept as «another picture»:
-            // it is looked at again the next time (independent review, 15-nov).
-            val same = sameCovers[k] ?: sameCover(context, video.preview, cover)?.also { sameCovers[k] = it }
-            video.url.takeIf { same == true }
-        }.getOrNull()
+        // Asked again while the cover is on screen when Apple did not answer (too many questions at
+        // once, the connection just back; 3.15.0, Rubén, 25-dic: «hay portadas animadas que no cargan […]
+        // se queda la estática»): before, it stayed still until the page was opened again.
+        for (pause in RETRIES_MS) {
+            kotlinx.coroutines.delay(pause)
+            var known = true
+            val found = try {
+                val video = container.appleLooks.albumVideo(key, title, artist, failed = { known = false })
+                // Only if it is the same picture as the cover (Rubén, 13-nov: Short n' Sweet (Deluxe)
+                // moved with the normal edition's cover, another picture; «no tener 2 portadas en 1
+                // misma canción»). Without the cover to compare with, not.
+                val k = "$key|${cover?.itemId}|${cover?.tag}"
+                // A picture that could not be read (no connection) is not kept as «another picture»:
+                // it is looked at again (independent review, 15-nov).
+                val same = if (video == null) null else sameCovers[k] ?: video.isOf { sameCover(context, it, cover) }.also { if (it == null) known = false else sameCovers[k] = it }
+                video?.url?.takeIf { same == true }
+            } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (_: Exception) { known = false; null }
+            value = found
+            if (known) break
+        }
     }
     val shown = url ?: return
     // 768 px on a phone (its cover is about 900 px wide; 6–7 MB kept), 960 on a tablet.
@@ -68,6 +77,9 @@ fun AppleAlbumMotion(key: String, title: String, artist: String, cover: com.rube
     val side = if (Sonora.visual.material) 1080 else if (com.rubengb.kalena.ui.navigation.LocalLayoutClass.current == com.rubengb.kalena.ui.navigation.LayoutClass.COMPACT) 768 else 960
     Box(modifier) { com.rubengb.kalena.ui.artist.HeroVideo(shown, aspect = 1f, keepTop = 0f, maxSide = side) }
 }
+
+/** When Apple is asked for a moving cover: at once and, while it does not answer, after these. */
+private val RETRIES_MS = longArrayOf(0L, 6_000L, 20_000L, 45_000L, 90_000L)
 
 /** What [sameCover] found, per album and cover (worked out once while Kalena is open). */
 private val sameCovers = java.util.concurrent.ConcurrentHashMap<String, Boolean>()

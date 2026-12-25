@@ -11,6 +11,7 @@ versión y lo que cambia, sin detalles técnicos.
 - Solo Material: la portada del reproductor ocupa todo el ancho, desde arriba hasta la letra, y se funde ahí. En la tablet a pantalla completa, en la mitad izquierda. Los gestos son los de siempre. La radio no cambia.
 - Solo Material: las portadas se difuminan un poco al fundirse con la página (Android 13 o posterior).
 - En los dos estilos, el reloj y Windows: las piezas con las que se hace Kalena, en su última versión. El aspecto de Galaxy no cambia: comparado imagen por imagen.
+- En los dos estilos: salen portadas animadas que antes se quedaban quietas (So Close To What, C,XOXO, GUTS (spilled)…), y si Apple Music no contesta a la primera se vuelven a pedir solas.
 - La novedad que hace sonar los botones al tocarlos está quitada: siguen en silencio.
 
 ### 3.14.5 — «Favoritas» nueva en Material (25-dic)

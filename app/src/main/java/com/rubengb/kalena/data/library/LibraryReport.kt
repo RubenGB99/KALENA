@@ -98,9 +98,9 @@ class LibraryReport(
             found++
             if (!AppleLooks.same(match.name, a.title)) otherName += "$line → en Apple: «${match.name}»"
             val video = guard { looks.albumVideo(a.id, a.title, artist) } ?: return@forEachIndexed
-            when (guard { sameCover(video.preview, a.artwork) }) {
+            when (guard { video.isOf { sameCover(it, a.artwork) } }) {
                 true -> moving += line
-                false -> notShown += line + if (a.artwork == null) " (sin portada en Jellyfin)" else " (la portada de Jellyfin es otra imagen)"
+                false -> if (!video.otherEdition) notShown += line + if (a.artwork == null) " (sin portada en Jellyfin)" else " (la portada de Jellyfin es otra imagen)"
                 null -> notShown += "$line (no se pudo comparar la portada)"
             }
         }
