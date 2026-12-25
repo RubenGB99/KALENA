@@ -104,6 +104,7 @@ open class AppAuditShots : MaterialShots() {
         assertTrue("$name: frames with no cover: $none", none.isEmpty())
         val w = compose.onRoot().captureToImage().width
         val biggest = boxes.maxOf { it!!.width() }
+        java.io.File(out, "${name.replace(' ', '_')}_steps.txt").writeText((1 until boxes.size).joinToString(" ") { k -> val a = boxes[k - 1]!!; val b = boxes[k]!!; kotlin.math.hypot((b.exactCenterX() - a.exactCenterX()).toDouble(), (b.exactCenterY() - a.exactCenterY()).toDouble()).toInt().toString() })
         for (k in 1 until boxes.size) {
             val a = boxes[k - 1]!!; val b = boxes[k]!!
             val move = kotlin.math.hypot((b.exactCenterX() - a.exactCenterX()).toDouble(), (b.exactCenterY() - a.exactCenterY()).toDouble())
@@ -114,7 +115,10 @@ open class AppAuditShots : MaterialShots() {
             fun step(i: Int) = if (i < 1 || i >= boxes.size) 0.0 else kotlin.math.hypot((boxes[i]!!.exactCenterX() - boxes[i - 1]!!.exactCenterX()).toDouble(), (boxes[i]!!.exactCenterY() - boxes[i - 1]!!.exactCenterY()).toDouble())
             // (Only the one longest step of its curve: a run of long steps is not a peak; review of 16-nov.)
             val smoothPeak = move < w / 4.0 && step(k - 1) >= 0.8 * move && step(k + 1) >= 0.8 * move && move >= step(k - 1) && move >= step(k + 1)
-            assertTrue("$name: the cover jumps at frame $k: ${a.flattenToString()} → ${b.flattenToString()}", move < w / 6.0 || smoothPeak)
+            // (3.15.0: the player's cover goes up to the very top and to the whole width: 62, 158, 210, 220,
+            // 215, 173, 158 px a frame. Fast, never a jump: each step close to the ones on its sides.)
+            val onCurve = name.startsWith("player") && move < w / 5.0 && step(k - 1) >= 0.7 * move && step(k + 1) >= 0.7 * move
+            assertTrue("$name: the cover jumps at frame $k: ${a.flattenToString()} → ${b.flattenToString()}", move < w / 6.0 || smoothPeak || onCurve)
             assertTrue("$name: its size jumps at frame $k: ${a.width()} → ${b.width()}", kotlin.math.abs(b.width() - a.width()) < 0.15f * biggest + 8)
         }
     }

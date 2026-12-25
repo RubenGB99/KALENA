@@ -53,7 +53,8 @@ internal fun Modifier.coverDissolve(
     // so the clock and the bar read the same all along, in the light theme too.)
     val shade = androidx.compose.ui.graphics.lerp(Color.Black, ground, k)
     drawRect(
-        Brush.verticalGradient(0f to shade.copy(alpha = mix(0.55f, 0.72f) * a), 0.45f to shade.copy(alpha = mix(0.42f, 0.5f) * a), 1f to shade.copy(alpha = 0f), startY = top, endY = top + 150f * d),
+        Brush.verticalGradient(0f to shade.copy(alpha = mix(0.55f, 0.72f) * a), 0.45f to shade.copy(alpha = mix(0.42f, 0.5f) * a), 1f to shade.copy(alpha = 0f), // (A part of the cover, so on the way it is as much of it as in its place.)
+            startY = top, endY = top + high * mix(0.34f, 0.26f)),
     )
     val none = ground.copy(alpha = 0f)
     // A little past its edges: half a pixel of it showed at its foot.

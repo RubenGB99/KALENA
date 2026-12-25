@@ -562,7 +562,11 @@ fun MaterialPlayerScreen(
             val over = !radio && !columns
             val ink = if (over) Color.White.copy(alpha = 0.9f) else scheme.onSurfaceVariant
             var barHigh by remember { mutableStateOf(48.dp) }
-            Row(Modifier.zIndex(1f).onSizeChanged { barHigh = with(density) { it.height.toDp() } }.fillMaxWidth().padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+            Row(
+                // It comes in once the cover is nearly in its place (before, it lay across the cover's edge on the way).
+                Modifier.zIndex(1f).graphicsLayer { alpha = if (radio) 1f else ((morph.progress.value - 0.62f) / 0.26f).coerceIn(0f, 1f) }.onSizeChanged { barHigh = with(density) { it.height.toDp() } }.fillMaxWidth().padding(horizontal = 4.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
                 // Not on the tablet's whole screen (Jorge, 23-nov: «quita V de pantalla completa»): from
                 // there the button beside it goes back to the side panel.
                 if (onToggleFull == null || !isFull()) IconButton48("keyboard_arrow_down", "Cerrar el reproductor", tint = ink, onClick = onCollapse)
