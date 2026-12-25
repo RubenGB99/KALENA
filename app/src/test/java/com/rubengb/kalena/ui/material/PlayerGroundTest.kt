@@ -45,4 +45,14 @@ class PlayerGroundTest {
             assertTrue("step $k: $jump", jump < 0.12f); before = now
         }
     }
+
+    /** The theme changing while it is open: little by little too. */
+    @Test fun itMovesWithTheTheme() {
+        val a = CoverScheme.colorScheme(0xFF1E6F50.toInt(), dark = true, picture = true); val b = CoverScheme.colorScheme(0xFF1E6F50.toInt(), dark = false, picture = true)
+        var before = a.playerGround().top
+        for (k in 1..12) {
+            val now = lerpScheme(a, b, k / 12f).playerGround().top
+            assertTrue("step $k", kotlin.math.abs(now.green - before.green) < 0.12f); before = now
+        }
+    }
 }

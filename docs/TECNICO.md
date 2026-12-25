@@ -331,6 +331,10 @@ Rubén, tras usar la 3.15.0: «tiene como mucho efecto desenfoque por debajo de 
   otra animación, y no hay fotograma sin color. Saturación con tope (32 en oscuro, 20 en claro); portada gris, fondo gris.
 - La caja que crece desde el minirreproductor pinta el mismo degradado, parada por parada (si no, se veía como una ventana).
 - Las hojas (cola en móvil, calidad, dispositivos) siguen en los grises de Kalena. La letra entera, como estaba.
+- Sin portada, el color de reposo de siempre (verde musgo o la paleta de Ajustes). Una portada que no se pudo leer ya no se
+  guarda como «sin color»: se vuelve a pedir y, mientras, gris; antes quedaba el color de la canción anterior.
+- `ThemeStatusIcons`: con el reproductor abierto, el reloj del móvil va con el tema (en claro quedaba blanco si debajo
+  había un álbum o un artista).
 - Prueba: `PlayerGroundTest` (contraste de textos y botones con 219 colores, en oscuro y claro).
 - Descartado: portada entera con su reflejo alrededor, y franja lisa o negra arriba (rama `leo/portada-nitida`).
 

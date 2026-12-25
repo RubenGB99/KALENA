@@ -406,7 +406,7 @@ fun MaterialPlayerScreen(
     val song = Radio.shown(raw, state.liveTitle)
     val radio = Radio.isRadio(raw.id)
     val plain = MaterialTheme.colorScheme
-    // The cover's colour behind it all (3.15.5); its sheets and windows stay in Kalena's greys.
+    // The cover's colour behind it all (3.15.5); its sheets (the phone's queue, the quality…) stay in Kalena's greys.
     val ground = remember(plain) { plain.playerGround() }
     val scheme = remember(plain) { plain.onPlayerGround() }
     val density = LocalDensity.current
@@ -507,6 +507,10 @@ fun MaterialPlayerScreen(
             }
         }
     }
+
+    // The clock over the player's own ground, not over the picture of the page under it.
+    val covers by remember { androidx.compose.runtime.derivedStateOf { morph.progress.value > 0.6f } }
+    if (edgeInsets && covers) ThemeStatusIcons()
 
     val rootHolder = remember { RootHolder() }
     androidx.compose.runtime.CompositionLocalProvider(LocalPlayerRoot provides rootHolder) {
@@ -711,11 +715,12 @@ fun MaterialPlayerScreen(
                 }
             }
         }
-        if (lyricsOpen) MaterialLyricsFull(
+        // (The whole lyrics have their own ground, the cover blurred: Kalena's greys over it, as they were.)
+        if (lyricsOpen) MaterialTheme(colorScheme = plain, typography = MaterialTheme.typography, shapes = MaterialTheme.shapes) { MaterialLyricsFull(
             song, from = { cardRect }, onClosed = { lyricsOpen = false; lyricsShown.floatValue = 0f }, shown = lyricsShown,
             // 3.3.0, as Galaxy's open lyrics: the bar and the controls stay, and the song's ⋮.
             state = state, menu = songMenu.entries, showBar = look.showProgressBar,
-        )
+        ) }
     }
     }
     }

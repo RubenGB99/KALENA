@@ -316,21 +316,39 @@ internal fun OverButton(icon: String, label: String, overPicture: Boolean, onCli
 
 /** Light status-bar icons while this is there; the ones there were, once it goes. */
 @Composable
-internal fun LightStatusIcons() {
+internal fun LightStatusIcons() = StatusIcons(overPicture = true)
+
+/** The theme's own icons while this is there, whatever the page under it asked for: the open player's (3.15.5: its ground is light in the light theme). */
+@Composable
+internal fun ThemeStatusIcons() = StatusIcons(overPicture = false)
+
+@Composable
+private fun StatusIcons(overPicture: Boolean) {
     val view = androidx.compose.ui.platform.LocalView.current
     DisposableEffect(view) {
         var ctx = view.context
         while (ctx is android.content.ContextWrapper && ctx !is android.app.Activity) ctx = ctx.baseContext
         val bars = (ctx as? android.app.Activity)?.window?.let { androidx.core.view.WindowCompat.getInsetsController(it, view) }
-        // Several pages at once (an artist's going, an album's coming): the icons there were go back
-        // only when the last one leaves; each on its own put back what the other had set.
-        if (LightIcons.pages++ == 0) LightIcons.before = bars?.isAppearanceLightStatusBars
-        bars?.isAppearanceLightStatusBars = false
-        onDispose { if (--LightIcons.pages == 0) LightIcons.before?.let { bars?.isAppearanceLightStatusBars = it } }
+        LightIcons.change(bars, overPicture, 1)
+        onDispose { LightIcons.change(bars, overPicture, -1) }
     }
 }
 
-private object LightIcons { var pages = 0; var before: Boolean? = null }
+/**
+ * Several pages at once (an artist's going, an album's coming, the player over them): the icons there
+ * were go back only when the last one leaves; each on its own put back what the other had set.
+ */
+private object LightIcons {
+    private var pages = 0
+    private var players = 0
+    private var before: Boolean? = null
+    fun change(bars: androidx.core.view.WindowInsetsControllerCompat?, overPicture: Boolean, by: Int) {
+        if (pages == 0 && players == 0) before = bars?.isAppearanceLightStatusBars
+        if (overPicture) pages += by else players += by
+        val theme = before ?: return
+        bars?.isAppearanceLightStatusBars = if (players == 0 && pages > 0) false else theme
+    }
+}
 
 /** «Reproducir», the page's one wide button. */
 @Composable
