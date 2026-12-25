@@ -24,6 +24,7 @@ import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollToIndex
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
@@ -69,6 +70,35 @@ open class FavoritesCardShots : MaterialShots() {
         }
         bmp.recycle()
         return if (maxX < 0) null else android.graphics.Rect(minX, minY, maxX + 4, maxY + 4)
+    }
+
+    /** Down its list, to another page and back: the list is where it was (review of 3.14.5). */
+    @Test fun keepsItsPlace() {
+        fakeServerCovers()
+        val songs = List(60) { song("Canción $it", "Artista").copy(id = "f$it") }
+        var nav: NavHostController? = null
+        setMaterial(0xFF3D7F7E.toInt()) {
+            val n = rememberNavController().also { nav = it }
+            val navigator = remember(n) { AppNavigator(n) {} }
+            CompositionLocalProvider(LocalNavigator provides navigator, LocalLayoutClass provides (if (tablet) LayoutClass.EXPANDED else LayoutClass.COMPACT)) {
+                NavHost(n, startDestination = FavoriteSongsRoute) {
+                    composable<FavoriteSongsRoute> {
+                        val vm: com.rubengb.kalena.ui.material.FavoritesViewModel = androidx.lifecycle.viewmodel.compose.viewModel { com.rubengb.kalena.ui.material.FavoritesViewModel { kotlinx.coroutines.delay(200); songs } }
+                        androidx.compose.runtime.LaunchedEffect(vm) { vm.load() }
+                        com.rubengb.kalena.ui.material.FavoritesContent(vm.songs, vm.failed, PaddingValues()) {}
+                    }
+                    composable<SearchRoute> { Box(Modifier.fillMaxSize()) }
+                }
+            }
+        }
+        fun wait() = repeat(12) { Thread.sleep(40); org.robolectric.shadows.ShadowLooper.idleMainLooper(); compose.mainClock.advanceTimeBy(100); compose.waitForIdle() }
+        wait()
+        compose.onNode(androidx.compose.ui.test.hasScrollToIndexAction()).performScrollToIndex(30); wait()
+        fun top() = (0 until 60).first { compose.onAllNodes(androidx.compose.ui.test.hasText("Canción $it")).fetchSemanticsNodes().isNotEmpty() }
+        val before = top(); assertTrue("scrolled: $before", before > 15)
+        compose.runOnIdle { nav!!.navigate(SearchRoute) }; wait()
+        compose.runOnIdle { nav!!.popBackStack() }; wait()
+        org.junit.Assert.assertEquals("the same song at the top", before, top())
     }
 
     @Test fun opensOutOfItsCardAndGoesBack() {

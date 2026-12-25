@@ -192,7 +192,7 @@ fun MaterialAlbumPage(
                             }
                             Box(Modifier.fillMaxWidth().heightIn(min = side).padding(start = side + 4.dp, end = 24.dp, top = inset + 16.dp, bottom = 12.dp), contentAlignment = Alignment.CenterStart) {
                                 // (Room for ⋮, in the corner over the texts.)
-                                head(Modifier.padding(top = if (menu.isEmpty()) 0.dp else 28.dp))
+                                head(Modifier.padding(top = if (menu.isEmpty()) 0.dp else 40.dp))
                             }
                         }
                     }

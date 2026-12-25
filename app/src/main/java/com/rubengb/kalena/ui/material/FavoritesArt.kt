@@ -64,6 +64,8 @@ internal fun FavoritesArt(modifier: Modifier, /** Whether the echoes went out al
         androidx.compose.runtime.snapshotFlow { still || open() >= 0.4f }.first { it }
         played = true; if (out.value < 1f) out.animateTo(1f, tween(OPEN_MS, easing = LinearEasing)) }
     Canvas(modifier.background(Night).clipToBounds()) {
+        // Closed round its cover, the picture that travels is over it: nothing to draw here.
+        if (moving && open() <= 0f) return@Canvas
         // On its page over the texts; on its card, with nothing under it, in the middle and bigger.
         // (In its place before the page's shade is over it.)
         val at = ((place ?: { if (moving) open() else 0f })() / 0.45f).coerceIn(0f, 1f).let { it * it * (3 - 2 * it) }

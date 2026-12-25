@@ -1,5 +1,6 @@
 package com.rubengb.kalena.ui.material
 
+import androidx.lifecycle.viewModelScope
 import com.rubengb.kalena.data.artwork.forArtist
 import com.rubengb.kalena.domain.mapper.releaseKind
 import androidx.compose.material.icons.rounded.Layers
@@ -310,16 +311,24 @@ fun MaterialFavoritesScreen(contentPadding: PaddingValues) = MaterialPageTheme(n
 @Composable
 private fun FavoritesPage(contentPadding: PaddingValues) {
     val container = LocalAppContainer.current
-    var songs by remember { mutableStateOf<List<Song>?>(null) }
-    var failed by remember { mutableStateOf<com.rubengb.kalena.core.AppError?>(null) }
-    var attempt by remember { mutableStateOf(0) }
-    LaunchedEffect(attempt) {
-        when (val r = com.rubengb.kalena.core.outcome { container.library.favoriteSongs(shuffle = false) }) {
-            is com.rubengb.kalena.core.Outcome.Success -> { songs = r.value; failed = null }
-            is com.rubengb.kalena.core.Outcome.Failure -> failed = r.error
+    val vm: FavoritesViewModel = viewModel(key = "favoritas") { FavoritesViewModel { container.library.favoriteSongs(shuffle = false) } }
+    // Read again each time it is come to, behind what is shown.
+    LaunchedEffect(vm) { vm.load() }
+    FavoritesContent(vm.songs, vm.failed, contentPadding, onRetry = vm::load)
+}
+
+/** «Favoritas»' songs, kept while its page is: back from an album they are there at once and the list where it was. */
+internal class FavoritesViewModel(private val read: suspend () -> List<Song>) : androidx.lifecycle.ViewModel() {
+    var songs by mutableStateOf<List<Song>?>(null); private set
+    var failed by mutableStateOf<com.rubengb.kalena.core.AppError?>(null); private set
+    fun load() {
+        viewModelScope.launch {
+            when (val r = com.rubengb.kalena.core.outcome { read() }) {
+                is com.rubengb.kalena.core.Outcome.Success -> { songs = r.value; failed = null }
+                is com.rubengb.kalena.core.Outcome.Failure -> failed = r.error
+            }
         }
     }
-    FavoritesContent(songs, failed, contentPadding) { attempt++ }
 }
 
 /** «Favoritas» with its songs, or still reading them ([songs] null). */
