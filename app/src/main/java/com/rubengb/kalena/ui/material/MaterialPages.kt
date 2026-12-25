@@ -183,12 +183,7 @@ fun MaterialAlbumScreen(albumId: String, contentPadding: PaddingValues) {
     // Aleatorio with the shuffle on, as Galaxy's (3.3.0; it started at a random song in order).
     val shuffle = { container.player.play(d.songs, 0, ctx, shuffle = true) }
     MaterialPageTheme(a.artwork) {
-        // Beside Biblioteca's list, its narrow page as it was (3.13.0).
-        if (LocalLibraryPane.current) MaterialCollectionPage(
-            title = a.title, who = a.artistLine, meta = meta, cover = a.artwork, localCover = null, songs = d.songs,
-            onBack = navigator::back, onPlay = play, onShuffle = shuffle, onWho = openWho, menu = menu, contentPadding = contentPadding,
-            onAlbumPage = true, discs = d.discCount > 1, badges = badges, notice = notice, onRefresh = vm::load, refreshedWith = d, below = below, overCover = overCover,
-        ) else MaterialAlbumPage(
+        MaterialAlbumPage(
             title = a.title, who = a.artistLine, meta = meta, cover = a.artwork, songs = d.songs,
             onBack = navigator::back, onPlay = play, onShuffle = shuffle, onWho = openWho,
             // (The heart is beside Reproducir on this page: not twice.)
@@ -294,32 +289,7 @@ fun MaterialPlaylistScreen(playlistId: String, contentPadding: PaddingValues) {
             item(key = "empty") { com.rubengb.kalena.ui.components.EmptyState("Playlist vacía", "Añade canciones desde cualquier lista con «Añadir a una playlist».") }
         } }
     MaterialPageTheme(p.artwork) {
-    // Beside Biblioteca's list, its narrow page as it was.
-    if (LocalLibraryPane.current) MaterialCollectionPage(
-        title = p.name,
-        who = "Playlist",
-        // Who already says «Playlist»: what it is says how many and how long (Rubén, 3-nov: twice
-        // «Playlist» under the title).
-        meta = collectionMeta(d.songs),
-        cover = p.artwork, localCover = p.localCoverPath, songs = songs,
-        onBack = navigator::back,
-        onPlay = { i -> container.player.play(songs, i, ctx, keepShuffle = true) },
-        // Aleatorio with the shuffle on, as Galaxy's (3.3.0; it started at a random song in order).
-        onShuffle = { container.player.play(songs, 0, ctx, shuffle = true) },
-        tools = tools,
-        badges = { com.rubengb.kalena.ui.components.OfflineBadge(d.songs.map { it.id }, p.id) },
-        notice = state.error?.let { "Mostrando datos guardados: ${it.message}" },
-        onRefresh = vm::load,
-        refreshedWith = d,
-        below = below,
-        onWho = null,
-        menu = menu,
-        contentPadding = contentPadding,
-        removeFromPlaylist = { _, song -> vm.remove(song) { messenger.show(it) } },
-        // Inside a playlist every song is in one: no ✓ (as in Galaxy).
-        markInPlaylist = false,
-        playlistMark = true,
-    ) else MaterialAlbumPage(
+    MaterialAlbumPage(
         title = p.name, who = "Playlist", meta = collectionMeta(d.songs), cover = p.artwork, localCover = p.localCoverPath, songs = songs,
         onBack = navigator::back, onPlay = { i -> container.player.play(songs, i, ctx, keepShuffle = true) }, onShuffle = { container.player.play(songs, 0, ctx, shuffle = true) }, onWho = null,
         // «Descargar» is beside Aleatorio on this page: not twice. Once downloaded, that button asks before removing it.
@@ -339,9 +309,7 @@ fun MaterialFavoritesScreen(contentPadding: PaddingValues) = MaterialPageTheme(n
 
 @Composable
 private fun FavoritesPage(contentPadding: PaddingValues) {
-    val echoed = androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
     val container = LocalAppContainer.current
-    val navigator = LocalNavigator.current
     var songs by remember { mutableStateOf<List<Song>?>(null) }
     var failed by remember { mutableStateOf<com.rubengb.kalena.core.AppError?>(null) }
     var attempt by remember { mutableStateOf(0) }
@@ -351,25 +319,34 @@ private fun FavoritesPage(contentPadding: PaddingValues) {
             is com.rubengb.kalena.core.Outcome.Failure -> failed = r.error
         }
     }
-    val list = songs ?: run {
-        Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surface)) { failed?.let { ErrorState(it, onRetry = { attempt++ }) } }
+    FavoritesContent(songs, failed, contentPadding) { attempt++ }
+}
+
+/** «Favoritas» with its songs, or still reading them ([songs] null). */
+@Composable
+internal fun FavoritesContent(songs: List<Song>?, failed: com.rubengb.kalena.core.AppError?, contentPadding: PaddingValues, onRetry: () -> Unit) {
+    val echoed = androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
+    val container = LocalAppContainer.current
+    val navigator = LocalNavigator.current
+    failed?.takeIf { songs == null }?.let {
+        Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surface)) { ErrorState(it, onRetry = onRetry) }
         return
     }
+    // Its header at once, also while the songs are read: it is where its card flies to.
+    val list = songs.orEmpty()
     val ctx = PlaybackContext(ContextType.FAVORITES, title = "Favoritas")
     val play: (Int) -> Unit = { i -> container.player.play(list, i, ctx, keepShuffle = true) }
     val shuffle = { container.player.play(list, 0, ctx, shuffle = true) }
-    val below: (androidx.compose.foundation.lazy.LazyListScope.() -> Unit)? = if (list.isNotEmpty()) null else { {
+    val below: (androidx.compose.foundation.lazy.LazyListScope.() -> Unit)? = if (list.isNotEmpty() || songs == null) null else { {
         item(key = "none") { com.rubengb.kalena.ui.components.EmptyState("Aún no tienes favoritas", "Toca el corazón de una canción y aparecerá aquí.") }
     } }
         CompositionLocalProvider(LocalHeartMarks provides false) {
-            // Beside Biblioteca's list, its narrow page as it was, with the new picture.
-            if (LocalLibraryPane.current) MaterialCollectionPage(
-                title = "Favoritas", who = "Playlist", meta = collectionMeta(list), cover = null, localCover = null, songs = list,
-                onBack = navigator::back, onPlay = play, onShuffle = shuffle, onWho = null, menu = emptyList(), contentPadding = contentPadding, favoritesCover = true, below = below,
-            ) else MaterialAlbumPage(
-                title = "Favoritas", who = "Playlist", meta = collectionMeta(list), cover = null, songs = list,
+            MaterialAlbumPage(
+                title = "Favoritas", who = "Playlist", meta = if (songs == null) " " else collectionMeta(list), cover = null, songs = list,
                 onBack = navigator::back, onPlay = play, onShuffle = shuffle, onWho = null, menu = emptyList(), contentPadding = contentPadding,
-                playlist = true, heart = true, overCover = { m -> FavoritesArt(m, echoed) }, below = below,
+                playlist = true, heart = true, below = below, albumId = LIBRARY_FAVORITES,
+                // (In Biblioteca's panel nothing is written over it: the heart in the middle.)
+                overCover = { m -> FavoritesArt(m, echoed, place = if (LocalLibraryPane.current) ({ 0f }) else null) },
             )
         }
 }

@@ -68,12 +68,16 @@ open class FavoritesPageShots : MaterialShots() {
             for (k in 0..3) Row(Modifier.padding(top = 12.dp), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) { cover(k, Modifier.size(56.dp).clip(RoundedCornerShape(12.dp))); Text(name(k), Modifier.padding(start = 14.dp), style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface) }
         }
     }
+    /** Beside Biblioteca's list, as wide as its panel. */
+    @Composable private fun Pane() = CompositionLocalProvider(LocalLibraryPane provides true, LocalPaneRoot provides true) {
+        Box(Modifier.width(845.dp).fillMaxHeight()) { MaterialPageTheme(null, seed = FAVORITES_SEED) { FavoritesContent(list, null, PaddingValues(bottom = 100.dp)) {} } }
+    }
     private fun scene() {
         fakeServerCovers()
         setMaterial(0xFF8D6E63.toInt()) {
             val n = rememberNavController(); val navigator = remember(n) { AppNavigator(n) {} }
             CompositionLocalProvider(LocalNavigator provides navigator, LocalLayoutClass provides if (tablet) LayoutClass.EXPANDED else LayoutClass.COMPACT, LocalCoverFollows provides true) {
-                when (shown) { 1 -> Page(); 2 -> Cards() }
+                when (shown) { 1 -> Page(); 2 -> Cards(); 3 -> Pane() }
             }
         }
     }
@@ -83,6 +87,7 @@ open class FavoritesPageShots : MaterialShots() {
         compose.onRoot().performTouchInput { down(androidx.compose.ui.geometry.Offset(width * 0.7f, height * 0.8f)); moveBy(androidx.compose.ui.geometry.Offset(0f, -height * 0.3f)); advanceEventTime(300); up() }
         settle(3); shot("favoritas_b$mark")
         compose.runOnIdle { shown = 2 }; settle(); shot("favoritas_tarjeta$mark")
+        if (tablet) { compose.runOnIdle { shown = 3 }; settle(30); shot("favoritas_panel$mark") }
     }
     /** Down until the picture is taken away and back up: the hearts are all there, not going out again (review of 3.14.5). */
     @Test fun echoesOnlyOnce() {

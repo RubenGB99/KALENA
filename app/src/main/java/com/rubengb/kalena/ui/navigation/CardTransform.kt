@@ -178,7 +178,7 @@ internal class ArtSpot(
         ?.takeIf { it.width > 0f && it.height > 0f }
 }
 
-internal enum class PageKind { COLLECTION, ARTIST, ALBUM }
+internal enum class PageKind { EXPLORE, ARTIST, ALBUM }
 
 /** Where a page opened from: the card's picture (root coordinates) and how it is rounded. */
 internal data class CardOrigin(
@@ -224,7 +224,8 @@ class CardTransform {
     internal fun hides(spot: ArtSpot): Boolean {
         val t = travelling ?: return false
         if (t.fromEntry != spot.entryId || !sameItem(t.itemId, spot.itemId)) return false
-        return liveSpot(t) === spot
+        // (In a card carried whole, it goes with it.)
+        return liveSpot(t) === spot && spot.rect()?.let { wholeRound(spot.entryId, it) } == null
     }
 
     /** The card [origin] came from: of the covers of its album on its page, the nearest to where it was. */
@@ -250,6 +251,10 @@ class CardTransform {
             sh.entryId == origin.fromEntry && sh.rect()?.let { it.contains(spot.center) && it.width >= spot.width - 1f } == true
         }
     }
+
+    /** The card carried whole that holds a cover at [rect], if it is in one. */
+    private fun wholeRound(entryId: String, rect: Rect): CardShell? =
+        shells.values.firstOrNull { it.whole != null && it.entryId == entryId && it.rect()?.contains(rect.center) == true }
 
     /** Whether [shell] is the card the travelling page goes into or comes out of (read when drawing). */
     internal fun hidesShell(shell: CardShell): Boolean {
@@ -298,7 +303,7 @@ class CardTransform {
             .filter { (_, r) -> visible(r) >= 0.6f * r.width * r.height }
             .maxByOrNull { (_, r) -> r.width * r.height }
             ?: return false
-        origins[leaving.id] = CardOrigin(back.id, item, rect, radiusOf(spot.shape, rect.size), spot.ref, spot.localPath, spot.size, spot.monogram, spot.picture?.current, spot.mark, spot.shape)
+        origins[leaving.id] = CardOrigin(back.id, item, rect, wholeRound(spot.entryId, rect)?.whole ?: radiusOf(spot.shape, rect.size), spot.ref, spot.localPath, spot.size, spot.monogram, spot.picture?.current, spot.mark, spot.shape)
         // Open already: going back it closes into the card.
         opened += leaving.id
         return true
@@ -319,6 +324,7 @@ class CardTransform {
             d.hasRoute(AlbumRoute::class) -> entry.toRoute<AlbumRoute>().id
             d.hasRoute(ArtistRoute::class) -> entry.toRoute<ArtistRoute>().id
             d.hasRoute(PlaylistRoute::class) -> entry.toRoute<PlaylistRoute>().id
+            d.hasRoute(FavoriteSongsRoute::class) -> com.rubengb.kalena.ui.material.LIBRARY_FAVORITES
             // Buscar's genres and decades (22-dic): their card's picture carries the same key.
             d.hasRoute(ExploreRoute::class) -> entry.toRoute<ExploreRoute>().let { "explore:${it.kind}:${it.id}" }
             else -> null
@@ -352,7 +358,7 @@ class CardTransform {
             ?: candidates.singleOrNull()?.takeIf { it.third <= reach * 3 }
             ?: return false
         val (spot, rect) = found
-        origins[target.id] = CardOrigin(initial.id, item, rect, radiusOf(spot.shape, rect.size), spot.ref, spot.localPath, spot.size, spot.monogram, spot.picture?.current, spot.mark, spot.shape)
+        origins[target.id] = CardOrigin(initial.id, item, rect, wholeRound(spot.entryId, rect)?.whole ?: radiusOf(spot.shape, rect.size), spot.ref, spot.localPath, spot.size, spot.monogram, spot.picture?.current, spot.mark, spot.shape)
         return true
     }
 
@@ -405,8 +411,8 @@ class CardTransform {
     internal fun kindOf(entry: NavBackStackEntry): PageKind? {
         val d = entry.destination
         return when {
-            d.hasRoute(AlbumRoute::class) || d.hasRoute(PlaylistRoute::class) -> PageKind.ALBUM
-            d.hasRoute(ExploreRoute::class) -> PageKind.COLLECTION
+            d.hasRoute(AlbumRoute::class) || d.hasRoute(PlaylistRoute::class) || d.hasRoute(FavoriteSongsRoute::class) -> PageKind.ALBUM
+            d.hasRoute(ExploreRoute::class) -> PageKind.EXPLORE
             d.hasRoute(ArtistRoute::class) -> PageKind.ARTIST
             else -> null
         }
@@ -450,7 +456,13 @@ class CardTransform {
 
 /** A cover says where it is, for a page to open out of it (only while the transformation is on). */
 /** A card round a cover (Material's CoverCard): what it draws is kept to carry with the picture. */
-internal class CardShell(val entryId: String, val layer: androidx.compose.ui.graphics.layer.GraphicsLayer) {
+internal class CardShell(
+    val entryId: String, val layer: androidx.compose.ui.graphics.layer.GraphicsLayer,
+    /** What it draws goes over its picture (Buscar's genres and decades: their shade and name), not round it. */
+    val over: Boolean = false,
+    /** …with its picture in it (a decade: its four covers, one of them the one that flies): the whole card, with this corner (px), as the page opens; else, gone halfway through the journey. */
+    val whole: Float? = null,
+) {
     var coordinates: LayoutCoordinates? = null
     fun rect(): Rect? = coordinates?.takeIf { it.isAttached }
         ?.let { Rect(it.positionInRoot(), Size(it.size.width.toFloat(), it.size.height.toFloat())) }
@@ -468,12 +480,13 @@ internal class CardShell(val entryId: String, val layer: androidx.compose.ui.gra
 internal fun cardShellOrNot(): Modifier = Modifier.cardShell()
 
 @Composable
-internal fun Modifier.cardShell(): Modifier {
+internal fun Modifier.cardShell(over: Boolean = false, whole: androidx.compose.ui.unit.Dp? = null): Modifier {
     val transform = LocalArtSpots.current ?: return this
     val entry = LocalEntryId.current ?: return this
     val layer = androidx.compose.ui.graphics.rememberGraphicsLayer()
     val key = remember { Any() }
-    val shell = remember(entry, layer) { CardShell(entry, layer) }
+    val corner = whole?.let { with(LocalDensity.current) { it.toPx() } }
+    val shell = remember(entry, layer, corner) { CardShell(entry, layer, over || corner != null, corner) }
     DisposableEffect(transform, shell) {
         transform.putShell(key, shell)
         onDispose { transform.removeShell(key) }
@@ -799,20 +812,15 @@ private fun MaterialCardPage(
     val windowCorner = remember(view, density) { screenCornerPx(view, density) }
     val configuration = androidx.compose.ui.platform.LocalConfiguration.current
     val looks = LocalAppContainer.current.appleLooks
-    val splitTrial = LocalCiderTrial.current.album == CiderAlbumTablet.SPLIT &&
-        com.rubengb.kalena.ui.material.splitScreen(androidx.compose.ui.platform.LocalConfiguration.current)
 
     /** Where the page's header cover is with the page at its top (and its corner), not laid out. */
     fun topHero(w: Float, h: Float): Triple<Rect, Float, Boolean>? {
         if (kind == null) return null
         return with(density) {
             when (kind) {
-                // (The same place as the page's own: MaterialCollectionPage / CollectionSplit.)
-                PageKind.COLLECTION -> if (tablet && splitTrial) {
-                    Triple(com.rubengb.kalena.ui.material.splitCoverRect(w, statusTop, density), 28.dp.toPx(), false)
-                } else {
-                    val side = com.rubengb.kalena.ui.material.collectionCoverDp(tablet).dp.toPx()
-                    Triple(Rect(Offset((w - side) / 2f, statusTop + COLLECTION_COVER_TOP_DP.dp.toPx()), Size(side, side)), 28.dp.toPx(), false)
+                // A genre or decade (3.14.5): the first of its four covers, which fill the header as an album's does.
+                PageKind.EXPLORE -> com.rubengb.kalena.ui.material.albumCoverRect(w, h, tablet && com.rubengb.kalena.ui.material.splitScreen(configuration)).let {
+                    Triple(Rect(it.topLeft, Size(it.width / 2f, it.height / 2f)), 0f, false)
                 }
                 // An album (3.13.15): its cover from edge to edge, square corners.
                 PageKind.ALBUM -> Triple(com.rubengb.kalena.ui.material.albumCoverRect(w, h, tablet && com.rubengb.kalena.ui.material.splitScreen(configuration)), 0f, false)
@@ -944,7 +952,9 @@ private fun MaterialCardPage(
     // The card's picture carried along (what it was showing): drawn at once.
     // (Per card: a page opened without one gets it as it goes back, [CardTransform.backIntoCard],
     // and its picture is ready then, not 120 ms later: measured, 8 frames with no cover.)
-    var standReady by remember(origin) { mutableStateOf(origin?.picture != null) }
+    // («Favoritas»' picture is a drawing: nothing to load.)
+    val drawn = origin?.itemId == com.rubengb.kalena.ui.material.LIBRARY_FAVORITES
+    var standReady by remember(origin) { mutableStateOf(origin?.picture != null || drawn) }
     LaunchedEffect(active) { if (active) { kotlinx.coroutines.delay(120); standReady = true } }
     // Nor before the page knows where it is: its layer is set when it is placed, before it is told
     // where it was placed, so its first frame had no way to go (measured: a frame with nothing).
@@ -960,33 +970,37 @@ private fun MaterialCardPage(
         onDispose { if (transform != null && transform.travelling === key) transform.travelling = null }
     }
 
+    /** The card's own drawing, carried with its picture: round it (behind), or over it. */
+    fun androidx.compose.ui.graphics.drawscope.DrawScope.shell(over: Boolean) {
+        if (!coverWay) return
+        val g = cover() ?: return
+        val o = origin ?: return
+        val shell = transform?.shellOf(o) ?: return
+        if (shell.over != over) return
+        val sc = shell.coordinates?.takeIf { it.isAttached } ?: return
+        val outer = holder.coordinates?.takeIf { it.isAttached } ?: return
+        val sr = outer.localBoundingBoxOf(sc, clipBounds = false)
+        val k = g.to.width / g.card.width
+        // Whole while the page is closed round it, fading only as the page opens out of it
+        // (Jorge's video of 24-nov, tablet: holding the back gesture, the picture floated with
+        // its card half faded, a ghost of its frame and «74 canciones» under it, or none at
+        // all; before, it faded with the journey, gone at a third of it).
+        val a = 1f - (if (shell.over && shell.whole == null) ease01(g.travel / 0.5f) else ease01(g.open / SHELL_FADE_TO))
+        if (a <= 0f || !k.isFinite()) return
+        val left = g.to.left - (g.card.left - sr.left) * k
+        val top = g.to.top - (g.card.top - sr.top) * k
+        drawContext.canvas.saveLayer(Rect(left, top, left + sr.width * k, top + sr.height * k), androidx.compose.ui.graphics.Paint().apply { alpha = a })
+        withTransform({ translate(left, top); scale(k, k, Offset.Zero) }) { drawLayer(shell.layer) }
+        drawContext.canvas.restore()
+    }
+
     Box(Modifier.fillMaxSize().onGloballyPositioned { holder.coordinates = it }) {
         val ready = standReady && placed
         // The screen behind, dimmed a little while the window is big.
         if (active) Box(Modifier.fillMaxSize().drawBehind { if (coverWay) cover()?.let { drawRect(androidx.compose.ui.graphics.Color.Black.copy(alpha = 0.32f * it.open)) } })
         // The card round the picture travels with it, the same size to it (3.3.3), fading as the
         // page opens out of it; near the card, the card itself.
-        if (active) Box(Modifier.fillMaxSize().drawBehind {
-            if (!coverWay || !ready) return@drawBehind
-            val g = cover() ?: return@drawBehind
-            val o = origin ?: return@drawBehind
-            val shell = transform?.shellOf(o) ?: return@drawBehind
-            val sc = shell.coordinates?.takeIf { it.isAttached } ?: return@drawBehind
-            val outer = holder.coordinates?.takeIf { it.isAttached } ?: return@drawBehind
-            val sr = outer.localBoundingBoxOf(sc, clipBounds = false)
-            val k = g.to.width / g.card.width
-            // Whole while the page is closed round it, fading only as the page opens out of it
-            // (Jorge's video of 24-nov, tablet: holding the back gesture, the picture floated with
-            // its card half faded, a ghost of its frame and «74 canciones» under it, or none at
-            // all; before, it faded with the journey, gone at a third of it).
-            val a = 1f - ease01(g.open / SHELL_FADE_TO)
-            if (a <= 0f || !k.isFinite()) return@drawBehind
-            val left = g.to.left - (g.card.left - sr.left) * k
-            val top = g.to.top - (g.card.top - sr.top) * k
-            drawContext.canvas.saveLayer(Rect(left, top, left + sr.width * k, top + sr.height * k), androidx.compose.ui.graphics.Paint().apply { alpha = a })
-            withTransform({ translate(left, top); scale(k, k, Offset.Zero) }) { drawLayer(shell.layer) }
-            drawContext.canvas.restore()
-        })
+        if (active) Box(Modifier.fillMaxSize().drawBehind { if (ready) shell(over = false) })
         Box(
             Modifier
                 .fillMaxSize()
@@ -1043,7 +1057,12 @@ private fun MaterialCardPage(
                         },
                 ) {
                     val carried = origin.picture
-                    if (carried != null) {
+                    if (drawn) com.rubengb.kalena.ui.material.FavoritesArt(
+                        Modifier.fillMaxSize(), moving = false, place = pageOpen,
+                        // Opening, the echoes gather into the heart on the way and go out of it again in the page.
+                        echoes = { if (transform?.isOpened(entryId) != false) 1f else 1f - ease01(way() / WINDOW_FROM) },
+                    )
+                    else if (carried != null) {
                         val context = androidx.compose.ui.platform.LocalContext.current
                         val painter = remember(carried) { carried.asPainter(context) }
                         // The frame's corner follows the picture's clip all the way (3.6.7): drawn
@@ -1080,6 +1099,7 @@ private fun MaterialCardPage(
                 }
             }
         }
+        if (active) Box(Modifier.fillMaxSize().drawBehind { if (ready) shell(over = true) })
     }
 }
 

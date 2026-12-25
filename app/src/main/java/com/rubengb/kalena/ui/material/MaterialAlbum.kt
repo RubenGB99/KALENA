@@ -88,6 +88,10 @@ fun MaterialAlbumPage(
     removeFromPlaylist: ((Int, Song) -> Unit)? = null,
     /** «Favoritas» (3.14.5): a heart where a playlist has the K. */
     heart: Boolean = false,
+    /** A genre or decade (3.14.5): these over the whole header, in place of a cover; no K, and its songs are in [below], still being read. */
+    pictures: (@Composable (Modifier) -> Unit)? = null,
+    /** Whether Reproducir and Aleatorio do something. */
+    playable: Boolean = songs.isNotEmpty(),
 ) {
     val s = MaterialTheme.colorScheme
     val density = LocalDensity.current
@@ -96,6 +100,7 @@ fun MaterialAlbumPage(
     val statusPx = com.rubengb.kalena.ui.navigation.pageStatusTop(density)
     val inset = with(density) { statusPx.toDp() }
     val sideways = splitScreen(androidx.compose.ui.platform.LocalConfiguration.current) && com.rubengb.kalena.ui.navigation.LocalLayoutClass.current != com.rubengb.kalena.ui.navigation.LayoutClass.COMPACT
+    val pane = LocalLibraryPane.current
     val open = LocalPageOpen.current
     var menuOpen by remember { mutableStateOf(false) }
 
@@ -113,15 +118,12 @@ fun MaterialAlbumPage(
 
         // («Favoritas»: at the songs' own pace, or the white name went over the white heart.)
         // The cover, behind: not in the list, so that it goes at its own pace and is one with its shade.
-        Box(
+        if (!pane) Box(
             Modifier.offset(x = with(density) { rect.left.toDp() }).size(with(density) { rect.width.toDp() }, coverH)
                 .graphicsLayer { if (!sideways) { val g = gone(); translationY = -g * (if (heart) 1f else 0.5f); alpha = ((rect.height * 0.95f - g) / (rect.height * 0.4f)).coerceIn(0f, 1f) } }
                 .clearAndSetSemantics {},
         ) {
-            // The card's own picture (already loaded) under the big one: never empty while it comes.
-            Artwork(cover, contentDescription = null, modifier = Modifier.fillMaxSize(), size = ArtSize.MEDIUM, shape = RoundedCornerShape(0.dp), localPath = localCover, spotId = albumId)
-            CarriedPicture()
-            Artwork(cover, contentDescription = null, modifier = Modifier.fillMaxSize(), size = ArtSize.XL, shape = RoundedCornerShape(0.dp), localPath = localCover, transparentPlaceholder = true, animate = true)
+            Pictures(cover, localCover, albumId, pictures)
             // The moving one only while it is in sight (a video out of sight would go on playing).
             val inSight by remember(sideways, rect) { derivedStateOf { sideways || gone() < rect.height * 0.95f } }
             if (inSight) overCover?.invoke(Modifier.fillMaxSize())
@@ -143,7 +145,8 @@ fun MaterialAlbumPage(
                         title, maxLines = 3, overflow = TextOverflow.Ellipsis, modifier = Modifier.semantics { heading() },
                         style = (if (title.length > 26) MaterialTheme.typography.headlineMedium else MaterialTheme.typography.displaySmall).copy(fontWeight = FontWeight(800)), color = s.onSurface,
                     )
-                    if (playlist) Row(Modifier.padding(top = 4.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    if (pictures != null) Text(who, Modifier.padding(top = 2.dp), style = MaterialTheme.typography.titleLarge, color = s.onSurface)
+                    else if (playlist) Row(Modifier.padding(top = 4.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         Box(Modifier.size(32.dp).clip(CookieShape).background(s.primary), contentAlignment = Alignment.Center) {
                             if (heart) MSym("favorite", size = 18.dp, fill = true, tint = s.onPrimary)
                             else androidx.compose.foundation.Image(androidx.compose.ui.res.painterResource(com.rubengb.kalena.R.drawable.kalena_logo_white), null, Modifier.size(17.dp), colorFilter = androidx.compose.ui.graphics.ColorFilter.tint(s.onPrimary))
@@ -157,8 +160,8 @@ fun MaterialAlbumPage(
                     if (badges != null) Row(Modifier.padding(top = 10.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) { badges() }
                 }
                 Row(Modifier.comesIn(open, 1).padding(top = 18.dp), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
-                    PlayPill(songs.isNotEmpty(), { onPlay(0) }, Modifier.weight(1f))
-                    HeadButton("shuffle", "Aleatorio", enabled = songs.isNotEmpty(), onClick = onShuffle)
+                    PlayPill(playable, { onPlay(0) }, Modifier.weight(1f))
+                    HeadButton("shuffle", "Aleatorio", enabled = playable, onClick = onShuffle)
                     if (third != null) HeadButton(third.icon, third.label, tint = if (third.checked == true) s.primary else null, onClick = third.onClick)
                     if (favorite != null) HeadButton("favorite", if (favorite) "Quitar de favoritos" else "Añadir a favoritos", fill = favorite, tint = if (favorite) s.primary else null, onClick = onFavorite)
                 }
@@ -174,7 +177,30 @@ fun MaterialAlbumPage(
             item(key = "end") { Spacer(Modifier.height(24.dp)) }
         }
 
-        if (sideways) Row(Modifier.fillMaxSize()) {
+        if (pane) {
+            // Beside Biblioteca's list (3.14.5, Rubén 25-dic): the cover in the corner, dissolving
+            // towards the texts at its right and the songs, which begin right under it (3.13.0).
+            val side = minOf(300.dp, maxWidth * 0.46f)
+            Refresh(onRefresh, refreshedWith) {
+                LazyColumn(Modifier.fillMaxSize(), state = list, contentPadding = contentPadding) {
+                    item(key = "head") {
+                        Box(Modifier.fillMaxWidth().padding(bottom = 10.dp)) {
+                            Box(Modifier.size(side).clearAndSetSemantics {}) {
+                                Pictures(cover, localCover, albumId, pictures)
+                                overCover?.invoke(Modifier.fillMaxSize())
+                                PaneShade(s.surface)
+                            }
+                            Box(Modifier.fillMaxWidth().heightIn(min = side).padding(start = side + 4.dp, end = 24.dp, top = inset + 16.dp, bottom = 12.dp), contentAlignment = Alignment.CenterStart) {
+                                // (Room for ⋮, in the corner over the texts.)
+                                head(Modifier.padding(top = if (menu.isEmpty()) 0.dp else 28.dp))
+                            }
+                        }
+                    }
+                    songsOf(0.dp)
+                }
+            }
+            TopScrim { if (list.firstVisibleItemIndex > 0) 1f else (list.firstVisibleItemScrollOffset / (120f * density.density) - 1f).coerceIn(0f, 1f) }
+        } else if (sideways) Row(Modifier.fillMaxSize()) {
             // Where the texts start in the page (the column they are in scrolls and lies at the foot).
             val at = remember { arrayOfNulls<androidx.compose.ui.layout.LayoutCoordinates>(2) }
             val measure = {
@@ -219,14 +245,36 @@ fun MaterialAlbumPage(
         }
 
         Row(Modifier.fillMaxWidth().padding(top = inset + 4.dp, start = 12.dp, end = 12.dp).comesIn(open, 0, rise = false)) {
-            OverButton("arrow_back", "Atrás", overCoverNow, onBack)
+            // In Biblioteca's panel the first page has nowhere to go back to.
+            if (!(pane && LocalPaneRoot.current)) OverButton("arrow_back", "Atrás", overCoverNow && !pane, onBack)
             Spacer(Modifier.weight(1f))
             if (menu.isNotEmpty()) Box {
-                OverButton("more_vert", "Más opciones", overCoverNow && !sideways) { menuOpen = true }
+                OverButton("more_vert", "Más opciones", overCoverNow && !sideways && !pane) { menuOpen = true }
                 MaterialMenu(menuOpen, { menuOpen = false }, menu, look = MenuLook.GROUPED)
             }
         }
     }
+}
+
+/** A page's picture, filling its box: its cover (the card's own, already loaded, under the big one) or a genre's four. */
+@Composable
+private fun BoxScope.Pictures(cover: ArtworkRef?, localCover: String?, albumId: String?, pictures: (@Composable (Modifier) -> Unit)?) {
+    if (pictures != null) { pictures(Modifier.fillMaxSize()); return }
+    // Never empty while the big one comes.
+    Artwork(cover, contentDescription = null, modifier = Modifier.fillMaxSize(), size = ArtSize.MEDIUM, shape = RoundedCornerShape(0.dp), localPath = localCover, spotId = albumId)
+    CarriedPicture()
+    Artwork(cover, contentDescription = null, modifier = Modifier.fillMaxSize(), size = ArtSize.XL, shape = RoundedCornerShape(0.dp), localPath = localCover, transparentPlaceholder = true, animate = true)
+}
+
+/** In Biblioteca's panel: the cover dissolving at its right and its foot. */
+@Composable
+private fun BoxScope.PaneShade(ground: Color) {
+    val none = ground.copy(alpha = 0f)
+    Box(Modifier.matchParentSize().drawBehind {
+        val past = 2.dp.toPx(); val from = androidx.compose.ui.geometry.Offset(-past, -past); val all = Size(size.width + past * 2, size.height + past * 2)
+        drawRect(Brush.horizontalGradient(0.56f to none, 0.8f to ground.copy(alpha = 0.6f), 1f to ground, startX = 0f, endX = size.width), from, all)
+        drawRect(Brush.verticalGradient(0.66f to none, 0.85f to ground.copy(alpha = 0.6f), 1f to ground, startY = 0f, endY = size.height), from, all)
+    })
 }
 
 /** The cover dissolving into the page: at its foot; also at its sides when it is narrower than the page, or towards the songs. */

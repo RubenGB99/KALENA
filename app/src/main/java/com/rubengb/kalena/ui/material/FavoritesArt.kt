@@ -24,6 +24,7 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.vector.PathParser
+import kotlinx.coroutines.flow.first
 
 /** The songs of a list with their heart; not in «Favoritas», where all of them are (Rubén, 25-dic). */
 internal val LocalHeartMarks = staticCompositionLocalOf { true }
@@ -45,16 +46,28 @@ private const val OPEN_MS = 1_100
  * another, once, and stay still.
  */
 @Composable
-internal fun FavoritesArt(modifier: Modifier, /** Whether the echoes went out already: kept by the page, which takes the picture away while it is out of sight. */ kept: androidx.compose.runtime.MutableState<Boolean> = rememberSaveable { mutableStateOf(false) }, /** Its card in Biblioteca: still. */ moving: Boolean = true) {
+internal fun FavoritesArt(modifier: Modifier, /** Whether the echoes went out already: kept by the page, which takes the picture away while it is out of sight. */ kept: androidx.compose.runtime.MutableState<Boolean> = rememberSaveable { mutableStateOf(false) }, /** Its card in Biblioteca: still. */ moving: Boolean = true,
+    /** 0: as on its card, the heart in the middle and bigger; 1: as on its page, over the texts. Its page goes from one to the other as it opens out of its card. */
+    place: (() -> Float)? = null,
+    /** How far out the echoes are, told from outside (the picture travelling between card and page). */
+    echoes: (() -> Float)? = null,
+) {
+    val open = com.rubengb.kalena.ui.navigation.LocalPageOpen.current
     val base = remember { PathParser().parsePathString(HEART).toPath() }
     val still = !moving || com.rubengb.kalena.ui.theme.Sonora.visual.reduceMotion
     var played by kept
     val out = remember { Animatable(if (still || played) 1f else 0f) }
-    LaunchedEffect(Unit) { played = true; if (out.value < 1f) out.animateTo(1f, tween(OPEN_MS, easing = LinearEasing)) }
+    LaunchedEffect(Unit) {
+        // Once the page has begun to open: until then the picture that travels from its card is over it.
+        androidx.compose.runtime.snapshotFlow { still || open() >= 0.4f }.first { it }
+        played = true; if (out.value < 1f) out.animateTo(1f, tween(OPEN_MS, easing = LinearEasing)) }
     Canvas(modifier.background(Night).clipToBounds()) {
         // On its page over the texts; on its card, with nothing under it, in the middle and bigger.
-        val c = Offset(size.width * 0.5f, size.height * (if (moving) 0.335f else 0.49f))
-        val big = if (moving) 0.27f else 0.38f
+        // (In its place before the page's shade is over it.)
+        val at = ((place ?: { if (moving) open() else 0f })() / 0.45f).coerceIn(0f, 1f).let { it * it * (3 - 2 * it) }
+        val c = Offset(size.width * 0.5f, size.height * (0.49f - 0.155f * at))
+        val big = 0.38f - 0.11f * at
+        val gone = echoes?.invoke() ?: out.value
         drawRect(Brush.radialGradient(listOf(Color(0xFF3A1252), Night), c, size.width * 0.75f))
         // The heart [width] across with its middle at c (24 × 24, 20 across, its middle at 12, 11.6).
         fun heart(width: Float, color: Color, line: Float? = null) {
@@ -66,7 +79,7 @@ internal fun FavoritesArt(modifier: Modifier, /** Whether the echoes went out al
         }
         for (n in ECHOES downTo 1) {
             // Each starts a little after the one inside it, from the heart to its place.
-            val t = ((out.value * (1f + STAGGER * (ECHOES - 1)) - STAGGER * (n - 1))).coerceIn(0f, 1f).let { 1f - (1f - it) * (1f - it) * (1f - it) }
+            val t = ((gone * (1f + STAGGER * (ECHOES - 1)) - STAGGER * (n - 1))).coerceIn(0f, 1f).let { 1f - (1f - it) * (1f - it) * (1f - it) }
             val far = n / ECHOES.toFloat()
             val tone = lerp(Pink, Violet, far)
             val width = size.width * (big + (0.17f * n - 0.01f) * t)

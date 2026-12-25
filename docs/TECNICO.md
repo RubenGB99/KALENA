@@ -327,6 +327,10 @@ ver la lista de comprobación manual más abajo.
 - `MaterialFavoritesScreen` con `MaterialAlbumPage(playlist, heart)`; colores de `FAVORITES_SEED` (`MaterialPageTheme(seed)`). `LocalHeartMarks`: ahí las filas no llevan corazón; una recién quitada lo lleva vacío.
 - La tarjeta de Biblioteca (`FavoritesCover`), el mismo dibujo quieto (Rubén: «también se cambia»).
 - Pruebas: `FavoritesPageShots`.
+- **Vuelo de «Favoritas»:** `FavoriteSongsRoute` es ahora `detailScreen` y cuenta como detalle solo en Material. Su tarjeta (`FavoritesCover`) y su cabecera se registran con `LIBRARY_FAVORITES`. Como no es una foto, `MaterialCardPage` dibuja `FavoritesArt`: `place` (0 tarjeta, 1 página) lo da lo abierta que está la página, y al abrir los ecos se recogen en el corazón y salen otra vez en la página. La cabecera sale ya mientras se leen las canciones (`FavoritesContent`).
+- **Explorar (Material):** `ExplorePageContent` usa `MaterialAlbumPage(pictures = …)` con las cuatro portadas; Galaxy conserva la suya. `PageKind.EXPLORE` sustituye a `COLLECTION`: la portada que vuela va a la primera de las cuatro. `cardShell(over)`: la sombra y el nombre del género viajan sobre la imagen; `cardShell(whole)`: la tarjeta de la década viaja entera.
+- **Panel de Biblioteca (tablet):** `MaterialAlbumPage` con `LocalLibraryPane`; quitado `CollectionPane`. `MaterialCollectionPage` ya solo la usan pruebas antiguas.
+- Pruebas: `FavoritesCardShots`, `ExploreCardShots` (género y década), `FavoritesPageShots` (panel).
 
 ## 3.14.0 — Playlist y artista como el álbum, Material (24-dic)
 - Rubén: «2 y B si queda bien y no queda borrosa, si no la A».

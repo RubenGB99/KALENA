@@ -1,5 +1,6 @@
 package com.rubengb.kalena.ui.material
 
+import com.rubengb.kalena.ui.navigation.artSpot
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.animateDpAsState
@@ -496,7 +497,7 @@ fun MaterialLibraryScreen(
         return if (!mixed) e.by.ifBlank { what } else if (e.kind == "artist" || e.by.isBlank()) what else "$what · ${e.by}"
     }
     val entryCover: @Composable (com.rubengb.kalena.data.repository.LibraryEntry, Modifier, Dp) -> Unit = { e, m, corner ->
-        if (e.id == FAVORITES_ID) FavoritesCover(m.clip(RoundedCornerShape(corner)))
+        if (e.id == FAVORITES_ID) FavoritesCover(m, RoundedCornerShape(corner))
         else Artwork(
             e.artwork, contentDescription = null, modifier = m, size = ArtSize.MEDIUM, shape = if (e.kind == "artist") CircleShape else RoundedCornerShape(corner), localPath = e.localCover,
             placeholderIcon = if (e.kind == "album") androidx.compose.material.icons.Icons.Rounded.Album else androidx.compose.material.icons.Icons.AutoMirrored.Rounded.QueueMusic, monogram = if (e.kind == "artist") e.title else null,
@@ -802,6 +803,7 @@ fun MaterialLibraryScreen(
                             offline = p.id in downloadedCollections,
                             // A playlist (not Favoritas): Kalena's frame and K, and its name where
                             // «Nombre de las playlists» says (Jorge, 10-nov), as in Galaxy.
+                            art = if (p.playlist == null) { m, shape -> FavoritesCover(m, shape) } else null,
                             mark = p.playlist?.let { com.rubengb.kalena.ui.components.CoverMark(p.name, outline = true) },
                         ),
                         chosen!!.mode,
@@ -822,7 +824,7 @@ fun MaterialLibraryScreen(
                             title = if (!isList || names.nameBelow) p.name else "",
                             subtitle = if (!isList || names.countBelow) p.count?.let { "$it ${if (it == 1) "canción" else "canciones"}" } ?: "Playlist" else "",
                             pinned = pinned, downloaded = down,
-                            cover = { m -> if (p.playlist == null) FavoritesCover(m) else Artwork(p.playlist.artwork, contentDescription = null, modifier = m, size = ArtSize.MEDIUM, shape = RoundedCornerShape(20.dp), localPath = p.playlist.localCoverPath, placeholderIcon = androidx.compose.material.icons.Icons.AutoMirrored.Rounded.QueueMusic, mark = com.rubengb.kalena.ui.components.CoverMark(p.name)) },
+                            cover = { m -> if (p.playlist == null) FavoritesCover(m, RoundedCornerShape(20.dp)) else Artwork(p.playlist.artwork, contentDescription = null, modifier = m, size = ArtSize.MEDIUM, shape = RoundedCornerShape(20.dp), localPath = p.playlist.localCoverPath, placeholderIcon = androidx.compose.material.icons.Icons.AutoMirrored.Rounded.QueueMusic, mark = com.rubengb.kalena.ui.components.CoverMark(p.name)) },
                             onOpen = { if (p.id == FAVORITES_ID) openFavorites() else nav.openPlaylist(p.id) },
                             // Jorge, 9-nov: no ⋮ on playlists (Kalena's K is in that corner); its menu
                             // (with «Fijar arriba») opens on a long press — with «A mano», the long
@@ -1247,7 +1249,10 @@ internal fun MaterialLineTabs(labels: List<String>, index: Int, onSelect: (Int) 
 
 /** «Favoritas»' cover: its page's picture, still (3.14.5; Rubén, 25-dic: «también se cambia»). */
 @Composable
-private fun FavoritesCover(modifier: Modifier) = FavoritesArt(modifier, moving = false)
+internal fun FavoritesCover(modifier: Modifier, shape: androidx.compose.ui.graphics.Shape) = FavoritesArt(
+    // Its page opens out of it, as a playlist's.
+    modifier.artSpot(null, null, ArtSize.MEDIUM, shape, spotId = FAVORITES_ID).clip(shape), moving = false,
+)
 
 /**
  * A playlist or album (`.lcard`): the square cover with 20 corners (32 while pressed, 300 ms), ⋮
