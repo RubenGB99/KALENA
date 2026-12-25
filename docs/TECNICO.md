@@ -325,6 +325,7 @@ ver la lista de comprobación manual más abajo.
 - Rubén: «la 1 pero reformada la imagen, que pegue más con el diseño actual» y, de tres (`leo/favoritas-propuesta`), «A».
 - `FavoritesArt.kt`: dibujo con el corazón y siete ecos; salen al abrir una vez (1,1 s) y se quedan quietos; con «Reducir movimiento», quietos desde el principio. Sirve también para la página estrecha al lado de la lista de Biblioteca.
 - `MaterialFavoritesScreen` con `MaterialAlbumPage(playlist, heart)`; colores de `FAVORITES_SEED` (`MaterialPageTheme(seed)`). `LocalHeartMarks`: ahí las filas no llevan corazón; una recién quitada lo lleva vacío.
+- La tarjeta de Biblioteca (`FavoritesCover`), el mismo dibujo quieto (Rubén: «también se cambia»).
 - Pruebas: `FavoritesPageShots`.
 
 ## 3.14.0 — Playlist y artista como el álbum, Material (24-dic)

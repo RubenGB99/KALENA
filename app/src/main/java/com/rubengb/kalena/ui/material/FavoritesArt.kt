@@ -45,14 +45,16 @@ private const val OPEN_MS = 1_100
  * another, once, and stay still.
  */
 @Composable
-internal fun FavoritesArt(modifier: Modifier, /** Whether the echoes went out already: kept by the page, which takes the picture away while it is out of sight. */ kept: androidx.compose.runtime.MutableState<Boolean> = rememberSaveable { mutableStateOf(false) }) {
+internal fun FavoritesArt(modifier: Modifier, /** Whether the echoes went out already: kept by the page, which takes the picture away while it is out of sight. */ kept: androidx.compose.runtime.MutableState<Boolean> = rememberSaveable { mutableStateOf(false) }, /** Its card in Biblioteca: still. */ moving: Boolean = true) {
     val base = remember { PathParser().parsePathString(HEART).toPath() }
-    val still = com.rubengb.kalena.ui.theme.Sonora.visual.reduceMotion
+    val still = !moving || com.rubengb.kalena.ui.theme.Sonora.visual.reduceMotion
     var played by kept
     val out = remember { Animatable(if (still || played) 1f else 0f) }
     LaunchedEffect(Unit) { played = true; if (out.value < 1f) out.animateTo(1f, tween(OPEN_MS, easing = LinearEasing)) }
     Canvas(modifier.background(Night).clipToBounds()) {
-        val c = Offset(size.width * 0.5f, size.height * 0.335f)
+        // On its page over the texts; on its card, with nothing under it, in the middle and bigger.
+        val c = Offset(size.width * 0.5f, size.height * (if (moving) 0.335f else 0.49f))
+        val big = if (moving) 0.27f else 0.38f
         drawRect(Brush.radialGradient(listOf(Color(0xFF3A1252), Night), c, size.width * 0.75f))
         // The heart [width] across with its middle at c (24 × 24, 20 across, its middle at 12, 11.6).
         fun heart(width: Float, color: Color, line: Float? = null) {
@@ -67,11 +69,11 @@ internal fun FavoritesArt(modifier: Modifier, /** Whether the echoes went out al
             val t = ((out.value * (1f + STAGGER * (ECHOES - 1)) - STAGGER * (n - 1))).coerceIn(0f, 1f).let { 1f - (1f - it) * (1f - it) * (1f - it) }
             val far = n / ECHOES.toFloat()
             val tone = lerp(Pink, Violet, far)
-            val width = size.width * (0.27f + (0.17f * n - 0.01f) * t)
+            val width = size.width * (big + (0.17f * n - 0.01f) * t)
             heart(width, tone.copy(alpha = (0.10f + 0.12f * (1 - far)) * t))
             heart(width, tone.copy(alpha = (0.75f * (1 - far) + 0.10f) * t), size.width * 0.006f)
         }
-        heart(size.width * 0.27f, Color.White)
+        heart(size.width * big, Color.White)
     }
 }
 

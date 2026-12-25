@@ -1245,27 +1245,9 @@ internal fun MaterialLineTabs(labels: List<String>, index: Int, onSelect: (Int) 
 }
 
 
-/** «Favoritas»' card colour (its cover's purple, made deep as [rememberCardTint]'s). */
-
-/** «Favoritas»' cover: the prototype's purple-to-pink square with a white heart. */
+/** «Favoritas»' cover: its page's picture, still (3.14.5; Rubén, 25-dic: «también se cambia»). */
 @Composable
-private fun FavoritesCover(modifier: Modifier) {
-    Box(modifier.drawBehind {
-        drawRect(Brush.linearGradient(listOf(Color(0xFF7B2FF7), Color(0xFFF107A3)), start = Offset.Zero, end = Offset(size.width, size.height)))
-        val k = size.width / 480f
-        val heart = Path().apply {
-            moveTo(240f * k, 352f * k)
-            cubicTo(130f * k, 270f * k, 112f * k, 222f * k, 112f * k, 186f * k)
-            cubicTo(112f * k, 146f * k, 144f * k, 116f * k, 182f * k, 116f * k)
-            cubicTo(206f * k, 116f * k, 228f * k, 128f * k, 240f * k, 148f * k)
-            cubicTo(252f * k, 128f * k, 274f * k, 116f * k, 298f * k, 116f * k)
-            cubicTo(336f * k, 116f * k, 368f * k, 146f * k, 368f * k, 186f * k)
-            cubicTo(368f * k, 222f * k, 350f * k, 270f * k, 240f * k, 352f * k)
-            close()
-        }
-        drawPath(heart, Color.White)
-    })
-}
+private fun FavoritesCover(modifier: Modifier) = FavoritesArt(modifier, moving = false)
 
 /**
  * A playlist or album (`.lcard`): the square cover with 20 corners (32 while pressed, 300 ms), ⋮

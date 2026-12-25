@@ -8,7 +8,7 @@ versión y lo que cambia, sin detalles técnicos.
 ## Versiones nuevas
 
 ### 3.14.5 — «Favoritas» nueva en Material (25-dic)
-- Solo Material: la página de «Favoritas» pasa a ser como las playlists nuevas, con otra imagen (un corazón blanco del que salen ecos en rosa y morado). Las canciones ya no llevan el corazón pequeño; si quitas una, sale vacío.
+- Solo Material: la página de «Favoritas» pasa a ser como las playlists nuevas, con otra imagen (un corazón blanco del que salen ecos en rosa y morado). Las canciones ya no llevan el corazón pequeño; si quitas una, sale vacío. La tarjeta de Biblioteca lleva el mismo corazón, quieto.
 - Galaxy no cambia.
 
 ### 3.14.0 — Playlists y artistas con el estilo del álbum, en Material (24-dic)

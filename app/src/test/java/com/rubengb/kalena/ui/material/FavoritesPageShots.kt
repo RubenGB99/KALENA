@@ -58,12 +58,22 @@ open class FavoritesPageShots : MaterialShots() {
             menu = emptyList(), contentPadding = PaddingValues(bottom = 140.dp), playlist = true, heart = true, overCover = { m -> FavoritesArt(m, echoed) })
     } }
     private var shown by mutableStateOf(0)
+    /** Its card in Biblioteca, in the grid and in the list, among other playlists. */
+    @Composable private fun Cards() {
+        val others = listOf("GalaxyFest" to "futurenostalgia", "FavsRadio" to "tpwk", "Entrenar" to "thinklater")
+        Column(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surface).padding(20.dp, 56.dp)) {
+            @Composable fun cover(k: Int, m: Modifier) { if (k == 0) FavoritesArt(m, moving = false) else Artwork(real(others[k - 1].second), null, m, size = ArtSize.MEDIUM) }
+            fun name(k: Int) = if (k == 0) "Favoritas" else others[k - 1].first
+            for (r in 0..1) Row(Modifier.padding(bottom = 18.dp), horizontalArrangement = Arrangement.spacedBy(14.dp)) { for (k in listOf(r * 2, r * 2 + 1)) Column { cover(k, Modifier.size(172.dp).clip(RoundedCornerShape(20.dp))); Text(name(k), Modifier.padding(top = 8.dp), style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface) } }
+            for (k in 0..3) Row(Modifier.padding(top = 12.dp), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) { cover(k, Modifier.size(56.dp).clip(RoundedCornerShape(12.dp))); Text(name(k), Modifier.padding(start = 14.dp), style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface) }
+        }
+    }
     private fun scene() {
         fakeServerCovers()
         setMaterial(0xFF8D6E63.toInt()) {
             val n = rememberNavController(); val navigator = remember(n) { AppNavigator(n) {} }
             CompositionLocalProvider(LocalNavigator provides navigator, LocalLayoutClass provides if (tablet) LayoutClass.EXPANDED else LayoutClass.COMPACT, LocalCoverFollows provides true) {
-                when (shown) { 1 -> Page(); 2 -> Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surface).padding(20.dp, 56.dp)) { Column { Box(Modifier.size(170.dp).clip(RoundedCornerShape(20.dp))) { FavoritesArt(Modifier.fillMaxSize()) }; Text("Favoritas", Modifier.padding(top = 8.dp), style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface) } } }
+                when (shown) { 1 -> Page(); 2 -> Cards() }
             }
         }
     }
