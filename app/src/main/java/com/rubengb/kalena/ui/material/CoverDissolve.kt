@@ -49,8 +49,11 @@ internal fun Modifier.coverDissolve(
     val left = w.left * size.width; val across = w.width * size.width
     fun mix(phone: Float, tablet: Float) = phone + (tablet - phone) * k
     val d = density / scale().coerceAtLeast(0.01f)
+    // (In the tablet's whole screen the bar goes on past the cover: its shade is the page's own colour,
+    // so the clock and the bar read the same all along, in the light theme too.)
+    val shade = androidx.compose.ui.graphics.lerp(Color.Black, ground, k)
     drawRect(
-        Brush.verticalGradient(0f to Color.Black.copy(alpha = 0.55f * a), 0.45f to Color.Black.copy(alpha = 0.42f * a), 1f to Color.Transparent, startY = top, endY = top + 150f * d),
+        Brush.verticalGradient(0f to shade.copy(alpha = mix(0.55f, 0.72f) * a), 0.45f to shade.copy(alpha = mix(0.42f, 0.5f) * a), 1f to shade.copy(alpha = 0f), startY = top, endY = top + 150f * d),
     )
     val none = ground.copy(alpha = 0f)
     // A little past its edges: half a pixel of it showed at its foot.
@@ -61,18 +64,25 @@ internal fun Modifier.coverDissolve(
         Brush.verticalGradient(mix(0.7f, 0.46f) to none, mix(0.89f, 0.68f) to ground.copy(alpha = 0.66f * a), mix(1f, 0.96f) to ground.copy(alpha = a), startY = top, endY = top + high),
         from, all,
     )
-}.then(
-    if (!CoverDissolve.blurs) CoverDissolve.standIn?.invoke(0.8f + (0.6f - 0.8f) * wide(), 1f + (0.88f - 1f) * wide(), 22.dp) ?: Modifier
+}.growingBlur(
+    // Only its last part: the cover itself stays sharp.
+    begin = { window().let { it.top + it.height * (0.8f + (0.6f - 0.8f) * wide().coerceIn(0f, 1f)) } },
+    end = { window().let { it.top + it.height * (1f + (0.88f - 1f) * wide().coerceIn(0f, 1f)) } },
+    // (By steps: on the way each strength is another program for the graphics.)
+    amount = { (((amount() - 0.5f) / 0.5f).coerceIn(0f, 1f) * 12f).toInt() / 12f / scale().coerceAtLeast(0.01f) },
+)
+
+/**
+ * A picture that blurs little by little from [begin] to [end] (0 … 1, down it), as it goes into the
+ * page: the player's cover and the headers of albums, playlists, genres and artists (3.15.0).
+ */
+internal fun Modifier.growingBlur(begin: () -> Float = { 0.8f }, end: () -> Float = { 1f }, amount: () -> Float = { 1f }): Modifier = then(
+    if (!CoverDissolve.blurs) CoverDissolve.standIn?.invoke(begin(), end(), 22.dp) ?: Modifier
     else Modifier.blur {
-        val a = ((amount() - 0.5f) / 0.5f).coerceIn(0f, 1f)
+        val a = amount()
         if (a > 0f) {
-            val k = wide().coerceIn(0f, 1f)
-            val w = window()
-            val r = 22.dp * (a / scale().coerceAtLeast(0.01f))
-            // Only its last part: the cover itself stays sharp.
-            val begin = w.top + w.height * (0.8f + (0.6f - 0.8f) * k)
-            val end = w.top + w.height * (1f + (0.88f - 1f) * k)
-            blurRadiusSpec = BlurRadiusSpec.verticalGradient(listOf(BlurStop(0f, 0.dp), BlurStop(begin, 0.dp), BlurStop(end, r), BlurStop(1f, r)))
+            val r = 22.dp * a
+            blurRadiusSpec = BlurRadiusSpec.verticalGradient(listOf(BlurStop(0f, 0.dp), BlurStop(begin(), 0.dp), BlurStop(end(), r), BlurStop(1f, r)))
         }
     },
 )

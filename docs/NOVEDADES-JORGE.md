@@ -7,6 +7,12 @@ versión y lo que cambia, sin detalles técnicos.
 
 ## Versiones nuevas
 
+### 3.15.0 — Reproductor con la portada arriba, en Material, y herramientas al día (25-dic)
+- Solo Material: la portada del reproductor ocupa todo el ancho, desde arriba hasta la letra, y se funde ahí. En la tablet a pantalla completa, en la mitad izquierda. Los gestos son los de siempre. La radio no cambia.
+- Solo Material: las portadas se difuminan un poco al fundirse con la página (Android 13 o posterior).
+- En los dos estilos, el reloj y Windows: las piezas con las que se hace Kalena, en su última versión. El aspecto de Galaxy no cambia: comparado imagen por imagen.
+- La novedad que hace sonar los botones al tocarlos está quitada: siguen en silencio.
+
 ### 3.14.5 — «Favoritas» nueva en Material (25-dic)
 - Solo Material: la página de «Favoritas» pasa a ser como las playlists nuevas, con otra imagen (un corazón blanco del que salen ecos en rosa y morado). Las canciones ya no llevan el corazón pequeño; si quitas una, sale vacío. La tarjeta de Biblioteca lleva el mismo corazón, quieto, y la página se abre desde ella y vuelve a ella.
 - Solo Material: las páginas de género y década (Buscar) con las cuatro portadas a todo el ancho y las canciones sin cajas; en tablet, lo que se abre junto a la lista de Biblioteca, con la portada fundida en la esquina.

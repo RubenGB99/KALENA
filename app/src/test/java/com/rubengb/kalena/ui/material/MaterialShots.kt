@@ -60,6 +60,9 @@ abstract class MaterialShots {
 
     protected val out: File = File(System.getProperty("shots.dir") ?: "build/material-shots").also { it.mkdirs() }
 
+    // For the pictures to look at: the growing blur this Android cannot draw (see [bands]).
+    init { if (System.getenv("KALENA_BLUR") != null) CoverDissolve.standIn = ::bands }
+
     /** The tablet's version of a phone's pictures (audit of 13-nov): EXPANDED, shots named «…_tab». */
     protected open val tablet: Boolean = false
 

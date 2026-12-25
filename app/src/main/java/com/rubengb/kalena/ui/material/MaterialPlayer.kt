@@ -149,6 +149,8 @@ fun MaterialPlayerOverlay(
     // screen's (on the phone only the whole screen's).
     var artPanel by remember { mutableStateOf<Rect?>(null) }
     var artFull by remember { mutableStateOf<Rect?>(null) }
+    // Whether the whole screen has two columns (its cover on the left half).
+    var columns by remember { mutableStateOf(window.width > window.height) }
     // The mini's corners: the old card's 20, the new pill's half its height (folded: a circle).
     val miniRadius = with(density) { if (morph.miniCider) (morph.miniBounds?.height ?: 64.dp.toPx()) / 2f else 20.dp.toPx() }
     val sideRadius = with(density) { 28.dp.toPx() }
@@ -301,7 +303,7 @@ fun MaterialPlayerOverlay(
                 fun now(): Rect { val big = artOnScreen() ?: m ?: Rect.Zero; return if (m != null) lerpRect(m, big, morph.progress.value) else big }
                 Box(
                     if (station) Modifier.fillMaxSize() else Modifier.fillMaxSize().coverDissolve(
-                        ground, wide = { if (panel == null) 0f else full() }, amount = { morph.progress.value },
+                        ground, wide = { if (!columns) 0f else if (panel == null) 1f else full() }, amount = { morph.progress.value },
                         scale = { now().let { max(it.width, it.height) } / squarePx }, window = { visiblePart(now()) },
                     ),
                 ) {
@@ -356,7 +358,7 @@ fun MaterialPlayerOverlay(
                             .graphicsLayer { alpha = if (panel == null) 1f else androidx.compose.animation.core.LinearOutSlowInEasing.transform(((full() - 0.35f) / 0.65f).coerceIn(0f, 1f)) },
                     ) {
                         MaterialPlayerScreen(
-                            onCollapse = onCollapse, hideArt = artHidden, onArt = { artFull = it }, onToggleFull = onToggleFull, isFull = { true }, edgeInsets = true, ground = false,
+                            onCollapse = onCollapse, hideArt = artHidden, onArt = { artFull = it }, onToggleFull = onToggleFull, isFull = { true }, edgeInsets = true, ground = false, onColumns = { columns = it },
                             unfold = { if (panel == null) 1f else full() },
                             panelCentreX = { sideNow()?.let { it.center.x + origin.x } },
                         )
@@ -429,6 +431,8 @@ fun MaterialPlayerScreen(
     panelCentreX: () -> Float? = { null },
     /** Whether it paints its own ground (the overlay paints it, under the cover that flies). */
     ground: Boolean = true,
+    /** Told whether it has two columns (a wide window: the cover on its left half). */
+    onColumns: (Boolean) -> Unit = {},
 ) {
     val container = LocalAppContainer.current
     val navigator = LocalNavigator.current
@@ -536,7 +540,11 @@ fun MaterialPlayerScreen(
 
     // The clock over the cover: light icons, in the light theme too, while the player is open.
     val covers by remember { androidx.compose.runtime.derivedStateOf { morph.progress.value > 0.6f } }
-    if (!radio && covers && com.rubengb.kalena.ui.navigation.LocalLayoutClass.current == com.rubengb.kalena.ui.navigation.LayoutClass.COMPACT) LightStatusIcons()
+    // Two columns, as decided below by the room there is; until then, by the window's shape.
+    val conf = androidx.compose.ui.platform.LocalConfiguration.current
+    var columns by remember(conf.orientation, edgeInsets) { mutableStateOf(edgeInsets && conf.screenWidthDp > conf.screenHeightDp && conf.screenWidthDp >= 640) }
+    androidx.compose.runtime.SideEffect { onColumns(columns) }
+    if (!radio && covers && edgeInsets && !columns) LightStatusIcons()
 
     val rootHolder = remember { RootHolder() }
     androidx.compose.runtime.CompositionLocalProvider(LocalPlayerRoot provides rootHolder) {
@@ -551,7 +559,8 @@ fun MaterialPlayerScreen(
         Column(Modifier.fillMaxSize().then(if (edgeInsets) Modifier.statusBarsPadding().navigationBarsPadding() else Modifier).padding(top = 8.dp, bottom = 16.dp)) {
             // The bar.
             // Over the cover (3.15.0): white on its shade, in the light theme too.
-            val ink = if (radio) scheme.onSurfaceVariant else Color.White.copy(alpha = 0.9f)
+            val over = !radio && !columns
+            val ink = if (over) Color.White.copy(alpha = 0.9f) else scheme.onSurfaceVariant
             var barHigh by remember { mutableStateOf(48.dp) }
             Row(Modifier.zIndex(1f).onSizeChanged { barHigh = with(density) { it.height.toDp() } }.fillMaxWidth().padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                 // Not on the tablet's whole screen (Jorge, 23-nov: «quita V de pantalla completa»): from
@@ -581,7 +590,7 @@ fun MaterialPlayerScreen(
                     Text(
                         if (radio) raw.title else ctx?.title ?: when (ctx?.type) { ContextType.LIBRARY -> "Tu biblioteca"; ContextType.FAVORITES -> "Favoritas"; ContextType.SEARCH -> "Búsqueda"; ContextType.MIX -> "Mezcla"; else -> "Cola de reproducción" },
                         style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight(700), fontSize = 17.sp, lineHeight = 24.sp),
-                        color = if (radio) scheme.onSurface else Color.White, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                        color = if (over) Color.White else scheme.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis,
                     )
                 }
                 // (The title stays centred: as wide a room on the right as the toggle takes on the left.)
@@ -622,10 +631,13 @@ fun MaterialPlayerScreen(
                         androidx.compose.runtime.SideEffect { coverSide = card; com.rubengb.kalena.ui.player.CoverSideMemo[sideKey] = card }
                         val up = (if (edgeInsets) with(density) { androidx.compose.foundation.layout.WindowInsets.statusBars.getTop(density).toDp() } else 0.dp) + 8.dp + barHigh
                         val w = if (wide) maxWidth + 48.dp else maxWidth
-                        val reach = up + maxHeight
-                        val h = if (wide) minOf(w, reach + 140.dp) else reach.coerceIn(w * 0.7f, w * 1.3f)
+                        val room = maxHeight
+                        val reach = up + room
+                        val h = if (wide) minOf(w, reach + 140.dp) else minOf(reach, w * 1.3f)
                         Box(Modifier.fillMaxSize().wrapContentSize(Alignment.TopStart, unbounded = true).offset(x = if (wide) (-24).dp else 0.dp, y = -up).size(w, h)) {
-                            CoverCarousel(state, w, hideArt, { r -> coverArea[0] = r.copy(bottom = min(r.bottom, r.top + with(density) { reach.toPx() })); onArt(r) }, tall = h, wide = wide, onCover = {
+                            CoverCarousel(state, w, hideArt, { r -> onArt(r); coverArea[0] = with(density) { Rect(r.left, r.top + up.toPx(), r.right, r.top + reach.toPx()) } },
+                                // Touched only where nothing is over it: under the bar and above the title.
+                                tall = h, touchFrom = up, touchTall = room, wide = wide, onCover = {
                                 val now = state.current
                                 if (now != null) {
                                     if (onToggleFull == null || isFull()) onCollapse()
@@ -707,6 +719,8 @@ fun MaterialPlayerScreen(
                 }
             }
             BoxWithConstraints(Modifier.weight(1f).fillMaxWidth()) {
+                val two = maxWidth > maxHeight && maxWidth >= 640.dp
+                androidx.compose.runtime.SideEffect { columns = two }
                 if (maxWidth > maxHeight && maxWidth >= 640.dp && !radio && MaterialPlayerLayout.galaxyLike) {
                     // Jorge, 17-nov: «esta pantalla que tenga la misma distribución que Galaxy»: the
                     // cover and, under it, the song and its controls on one half; the lyrics, moving
@@ -778,7 +792,7 @@ private fun LayoutCoordinates.boundsInRoot(): Rect = Rect(positionInRoot(), andr
  * peeking in; let go past a quarter of it (or flicked), it changes song; else it springs back.
  */
 @Composable
-private fun CoverCarousel(state: PlayerUiState, side: androidx.compose.ui.unit.Dp, hideArt: () -> Boolean, onArt: (Rect) -> Unit, /** Its height ([side]: its width); [wide]: the tablet's whole screen. */ tall: androidx.compose.ui.unit.Dp, wide: Boolean, onCover: () -> Unit = {}) {
+private fun CoverCarousel(state: PlayerUiState, side: androidx.compose.ui.unit.Dp, hideArt: () -> Boolean, onArt: (Rect) -> Unit, /** Its height ([side]: its width); [wide]: the tablet's whole screen. */ tall: androidx.compose.ui.unit.Dp, wide: Boolean, /** What of it is touched: from here, this high. */ touchFrom: androidx.compose.ui.unit.Dp, touchTall: androidx.compose.ui.unit.Dp, onCover: () -> Unit = {}) {
     val container = LocalAppContainer.current
     val density = LocalDensity.current
     val scope = rememberCoroutineScope()
@@ -881,10 +895,12 @@ private fun CoverCarousel(state: PlayerUiState, side: androidx.compose.ui.unit.D
     }
     val ground = MaterialTheme.colorScheme.surface
     // The covers slide under what dissolves them, which stays.
-    Box(Modifier.size(side, tall).graphicsLayer { clip = true }.coverDissolve(ground, wide = { if (wide) 1f else 0f })) {
+    Box(Modifier.size(side, tall).graphicsLayer { clip = true }.coverDissolve(
+        // Nothing while the one that flies is seen: it wears its own.
+        ground, wide = { if (wide) 1f else 0f }, amount = { if (hideArt()) 0f else 1f },
+    )) {
     Box(
-        Modifier.size(side, tall).then(swipe)
-            .clickable(interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }, indication = null, role = Role.Button, onClickLabel = "Ir al álbum", onClick = onCover),
+        Modifier.size(side, tall),
     ) {
         // While changing: the old one leaves by −dir × w (from where the finger left it) and the new comes after it.
         val span = -dir * w - fromDx
@@ -934,6 +950,8 @@ private fun CoverCarousel(state: PlayerUiState, side: androidx.compose.ui.unit.D
         ) }
     }
     }
+    Box(Modifier.offset(y = touchFrom).size(side, touchTall).then(swipe)
+        .clickable(interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }, indication = null, role = Role.Button, onClickLabel = "Ir al álbum", onClick = onCover))
 }
 
 private fun coverKey(art: com.rubengb.kalena.domain.model.ArtworkRef?): Any = art?.let { "${it.itemId}|${it.tag}" } ?: "none"

@@ -113,7 +113,9 @@ class PlayerLayoutShotsTablet : PlayerLayoutShots() {
 class PlayerLayoutShotsUpright : PlayerLayoutShots() { override val tablet = true }
 class PlayerLayoutShotsLight : PlayerLayoutShots() { override val lightTheme = true }
 @org.robolectric.annotation.Config(qualifiers = "w360dp-h640dp-xhdpi")
-class PlayerLayoutShotsSmall : PlayerLayoutShots()
+class PlayerLayoutShotsSmall : PlayerLayoutShots() { @Test fun bigText() { androidx.test.platform.app.InstrumentationRegistry.getInstrumentation(); org.robolectric.RuntimeEnvironment.setFontScale(1.6f); withReal("borde_letra_grande", "soclosetowhat") } }
+@org.robolectric.annotation.Config(qualifiers = "w1280dp-h800dp-land-xhdpi")
+class PlayerLayoutShotsTabletLight : PlayerLayoutShots() { override val tablet = true; override val lightTheme = true }
 
 /** The growing blur for the captures: the same picture blurred evenly at several strengths, each showing from where it is due. */
 internal fun bands(begin: Float, end: Float, radius: androidx.compose.ui.unit.Dp): Modifier = Modifier.then(androidx.compose.ui.Modifier.composedBands(begin, end, radius))
