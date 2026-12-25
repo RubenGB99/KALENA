@@ -20,7 +20,8 @@ val hasReleaseSigning = releaseStoreFile != null && file(releaseStoreFile).exist
 
 android {
     namespace = "com.rubengb.kalena"
-    compileSdk = 37
+    // 37.1: what Compose 1.13 asks for (25-dic).
+    compileSdk { version = release(37) { minorApiLevel = 1 } }
 
     defaultConfig {
         applicationId = "com.rubengb.sonora"
@@ -282,7 +283,7 @@ dependencies {
     implementation(libs.kotlinx.coroutines.guava)
 
     // Test builds only: composables named in system traces (e2e/startup-probe.sh).
-    debugImplementation("androidx.compose.runtime:runtime-tracing:1.7.6")
+    debugImplementation("androidx.compose.runtime:runtime-tracing:1.13.1")
     testImplementation(libs.junit)
     testImplementation(libs.kotlinx.coroutines.test)
     testImplementation(libs.okhttp.mockwebserver)
