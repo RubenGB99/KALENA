@@ -107,11 +107,9 @@ internal fun ArtistBeside(
         val initials = name.takeIf { photo?.tag == null }
         val face = androidx.compose.ui.BiasAlignment(0f, -0.6f)
         Box(Modifier.size(side)) {
-            Box(Modifier.fillMaxSize().growingBlur(begin = { 0.72f })) {
             Artwork(photo, contentDescription = null, modifier = Modifier.fillMaxSize(), size = ArtSize.MEDIUM, shape = RoundedCornerShape(0.dp), monogram = initials, transparentPlaceholder = initials == null, alignment = face, spotId = artistId)
             CarriedPicture(face)
             Artwork(photo, contentDescription = null, modifier = Modifier.fillMaxSize(), size = ArtSize.XL, shape = RoundedCornerShape(0.dp), transparentPlaceholder = true, animate = true, alignment = face, spotId = artistId)
-            }
             Shade(s.surface, sides = false, right = true) { textAt }
         }
         val at = remember { arrayOfNulls<androidx.compose.ui.layout.LayoutCoordinates>(2) }

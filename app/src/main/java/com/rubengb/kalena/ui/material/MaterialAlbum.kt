@@ -123,13 +123,10 @@ fun MaterialAlbumPage(
                 .graphicsLayer { if (!sideways) { val g = gone(); translationY = -g * (if (heart) 1f else 0.5f); alpha = ((rect.height * 0.95f - g) / (rect.height * 0.4f)).coerceIn(0f, 1f) } }
                 .clearAndSetSemantics {},
         ) {
-            // («Favoritas» is a drawing: it stays as it is.)
-            Box(Modifier.fillMaxSize().then(if (heart) Modifier else Modifier.growingBlur(begin = { if (sideways) 0.72f else 0.76f }))) {
             Pictures(cover, localCover, albumId, pictures)
             // The moving one only while it is in sight (a video out of sight would go on playing).
             val inSight by remember(sideways, rect) { derivedStateOf { sideways || gone() < rect.height * 0.95f } }
             if (inSight) overCover?.invoke(Modifier.fillMaxSize())
-            }
             Shade(s.surface, sides = !sideways && rect.width < w - 1f, right = sideways) { textAt }
         }
 
@@ -189,10 +186,8 @@ fun MaterialAlbumPage(
                     item(key = "head") {
                         Box(Modifier.fillMaxWidth().padding(bottom = 10.dp)) {
                             Box(Modifier.size(side).clearAndSetSemantics {}) {
-                                Box(Modifier.fillMaxSize().then(if (heart) Modifier else Modifier.growingBlur())) {
-                                    Pictures(cover, localCover, albumId, pictures)
-                                    overCover?.invoke(Modifier.fillMaxSize())
-                                }
+                                Pictures(cover, localCover, albumId, pictures)
+                                overCover?.invoke(Modifier.fillMaxSize())
                                 PaneShade(s.surface)
                             }
                             Box(Modifier.fillMaxWidth().heightIn(min = side).padding(start = side + 4.dp, end = 24.dp, top = inset + 16.dp, bottom = 12.dp), contentAlignment = Alignment.CenterStart) {
