@@ -149,24 +149,69 @@ data class Lyrics(
     }
 
     /**
-     * The line to show alone (the preview under the cover): the one being sung. Usually
-     * [activeLineIndex]; but when a line starts before the one before it is over and its own words
-     * have not started yet (Jorge's Housewife, 8-dic: «You you you» timed while «You you you you
-     * could be the one…» is still sung), the one still sung. Only with word timings.
-     *
-     * Its end may only be worked out (3.14.0; Rubén's video of 24-dic, the same song from Jellyfin):
-     * there the backing «You you you» has the time of its line (+10 ms) and the end of the last word
-     * is lost, so asking for a known end skipped the whole line, eight seconds of it.
+     * The line to show alone (the preview under the cover): the one being sung, and never one left
+     * out (3.14.0; Rubén, 25-dic: «no es que arregles solo esa frase sino todas»). Usually the last
+     * one timed ([activeLineIndex]), except:
+     * - it is timed but its own words have not started, and one before it is still sung (Housewife:
+     *   the backing «You you you» timed 10 ms after its line and sung 7 s later): the one sung. When
+     *   the lyric does not say where that one ends (Jellyfin loses the last word's end), it stays
+     *   until the next words start, up to [HOLD_MS] past the end worked out;
+     * - both started practically together (two voices, or a line with its backing one): the first,
+     *   while it is sung; the other is under it, and alone after it. If not, it never showed.
+     * A line that starts well into another takes its place, as always (3.8.6). The turns are worked out
+     * once for the whole lyric ([previewTurns]): each line has one, and they only go forward.
      */
     fun previewLineIndex(positionMs: Long): Int {
         val active = activeLineIndex(positionMs)
-        if (active <= 0 || sync != LyricsSync.WORD) return active
-        val firstWord = karaokeWords(active).firstOrNull()?.startMs ?: return active
-        if (firstWord <= positionMs) return active
-        // Its words still ahead: the line before, while it is still being sung.
-        val before = (active - 1 downTo maxOf(0, active - 3)).firstOrNull { hasWords(lines[it].text) && lines[it].startMs != null } ?: return active
-        val end = karaokeWords(before).lastOrNull()?.endMs ?: return active
-        return if (end > positionMs) before else active
+        if (active <= 0 || sync == LyricsSync.NONE) return active
+        var on = -1
+        for ((line, from) in previewTurns) if (from <= positionMs) on = line else break
+        // An empty line (a pause) after the one on: as always, the empty one.
+        if (!hasWords(lines[active].text) && (on + 1 until active).none { hasWords(lines[it].text) }) return active
+        return if (on < 0) active else on
+    }
+
+    /** Each line with words and when the preview goes to it, in order. */
+    private val previewTurns: List<Pair<Int, Long>> by lazy {
+        val out = ArrayList<Pair<Int, Long>>()
+        var before = -1; var beforeSound = 0L
+        for (k in lines.indices) {
+            val start = lines[k].startMs ?: continue
+            if (!hasWords(lines[k].text)) { before = -1; continue }
+            val sound = maxOf(soundStart(k) ?: start, start)
+            var from = start
+            if (before >= 0) {
+                val (end, known) = previewEnd(before, beforeSound)
+                val together = if (lines[before].cues.isEmpty()) TOGETHER_LINES_MS else TOGETHER_MS
+                from = when {
+                    // Timed before its own words: the one before, while it is sung.
+                    sound > start && sound - beforeSound >= together -> minOf(if (known) end else end + HOLD_MS, sound)
+                    sound - beforeSound >= together -> start
+                    // Together: after the first one, with a moment for this one before the next.
+                    else -> minOf(end, (lines.drop(k + 1).firstOrNull { it.startMs != null }?.startMs ?: Long.MAX_VALUE) - SEEN_TOGETHER_MS)
+                }
+                from = maxOf(from, start)
+            }
+            // Never on top of another: the one before is seen for a moment, however fast they go.
+            out.lastOrNull()?.let { from = maxOf(from, if (before < 0) it.second else it.second + SEEN_MS) }
+            out += k to from
+            before = k; beforeSound = sound
+        }
+        out
+    }
+
+    /** When a line's voice starts: its first word, or its own time without word timings. */
+    private fun soundStart(index: Int): Long? = lines[index].let { l -> l.cues.minByOrNull { it.startChar }?.startMs ?: l.startMs }
+
+    /** When a line stops being sung, and whether the lyric says so or it is worked out. */
+    private fun previewEnd(index: Int, start: Long): Pair<Long, Boolean> {
+        val line = lines[index]
+        if (sync == LyricsSync.WORD && line.cues.isNotEmpty()) return karaokeWords(index).last().let { it.endMs to it.endKnown }
+        // Only the line's time: by its syllables, up to the next line not timed together with it.
+        val words = Regex("""\S+""").findAll(line.text).toList()
+        val sung = start + (words.sumOf { syllables(it.value) + WORD_BEATS } * BEAT_MS).toLong() + 400L
+        val next = lines.drop(index + 1).firstOrNull { (it.startMs ?: 0L) >= start + TOGETHER_LINES_MS }?.startMs
+        return (if (next != null) minOf(sung, next) else sung) to false
     }
 
     /**
@@ -282,6 +327,15 @@ data class Lyrics(
     }
 
     companion object {
+        /** Two lines whose voices start closer than this are sung together (words' times; lines' times). */
+        private const val TOGETHER_MS = 1_000L
+        private const val TOGETHER_LINES_MS = 300L
+        /** How long the preview keeps a line past its end when that end is only worked out. */
+        private const val HOLD_MS = 2_500L
+        /** The least a line is on in the preview. */
+        private const val SEEN_MS = 500L
+        private const val SEEN_TOGETHER_MS = 800L
+
         private val CREDIT = Regex(
             """^\s*(produced|producer|producers|co-produced|co-producer|executive producer|written|writer|writers|composed|composer|composers|""" +
                 """lyrics|lyricist|lyricists|music|arranged|arranger|arrangement|mixed|mixing|mixer|mastered|mastering|recorded|recording|""" +

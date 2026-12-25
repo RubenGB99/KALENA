@@ -25,6 +25,7 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -124,6 +125,9 @@ fun MaterialLyricsCard(song: Song, onOpen: () -> Unit, modifier: Modifier = Modi
     // Two lines sung at once (Rubén, 17-dic, «Treat People With Kindness» in Apple Music): the
     // first one still sung; [index] the newest. Equal to [index] when only one is sung.
     var first by remember(song.id) { mutableIntStateOf(-2) }
+    // The voice's place, frame by frame: the line filling word by word (read only in drawing) and the
+    // row of a very long one being sung.
+    val voice = remember { androidx.compose.runtime.mutableLongStateOf(0L) }
     LaunchedEffect(found) {
         val l = found ?: return@LaunchedEffect
         val gaps = l.gaps()
@@ -133,6 +137,7 @@ fun MaterialLyricsCard(song: Song, onOpen: () -> Unit, modifier: Modifier = Modi
             val frameMs = withFrameNanos { it / 1_000_000 }
             // 3.8.15: the same clock as the words (see LyricsLines).
             val pos = container.player.voicePosition(frameMs)
+            voice.longValue = pos
             // The line being sung, not one timed early over it (Jorge's Housewife, 8-dic).
             val raw = if (l.sync == LyricsSync.NONE) 0 else l.previewLineIndex(pos).coerceAtLeast(0)
             // Empty lines (the end of a line, or a pause) are never «the line being sung» (Jorge,
@@ -153,9 +158,6 @@ fun MaterialLyricsCard(song: Song, onOpen: () -> Unit, modifier: Modifier = Modi
     }
     val reduce = com.rubengb.kalena.ui.theme.Sonora.visual.reduceMotion
     val rise = with(LocalDensity.current) { 10.dp.roundToPx() }
-    // The voice's place, frame by frame, for the line filling word by word (read only in drawing).
-    val voice = remember { androidx.compose.runtime.mutableLongStateOf(0L) }
-    if (found?.sync == LyricsSync.WORD && look == null) LaunchedEffect(found) { while (true) androidx.compose.runtime.withFrameMillis { t -> voice.longValue = container.player.voicePosition(t) } }
     // Material's player (3.3.3, Jorge, 23-nov: «reduce la altura de la vista previa de la letra y
     // amplía la foto»): two lines of 18 / 24 in 12 above and below (72 high, it was 90); the cover
     // takes what it leaves.
@@ -240,7 +242,7 @@ fun MaterialLyricsCard(song: Song, onOpen: () -> Unit, modifier: Modifier = Modi
                         // «•••» filling (Rubén, 17-dic), which take the first line's room.
                         if (look == null) used = dotsRowPx
                         val coming = l.lines.getOrNull(i)?.text.orEmpty()
-                        if (!add(2, coming, lineStyle, 2, 14f)) add(2, coming, lineStyle.copy(fontSize = 14.sp, lineHeight = 18.sp), 4, 14f)
+                        if (!add(2, coming, lineStyle, 2, 14f) && !add(2, coming, lineStyle.copy(fontSize = 14.sp, lineHeight = 18.sp), 4, 14f)) out += Triple(coming, lineStyle, 2)
                         return@remember out
                     }
                     if (firstNow < i) {
@@ -259,7 +261,13 @@ fun MaterialLyricsCard(song: Song, onOpen: () -> Unit, modifier: Modifier = Modi
                         }
                     }
                     val now = l.lines.getOrNull(i)?.text.orEmpty()
-                    if (!add(0, now, lineStyle, 2, 14f)) add(0, now, lineStyle.copy(fontSize = 14.sp, lineHeight = 18.sp), 4, 14f)
+                    if (!add(0, now, lineStyle, 2, 14f) && !add(0, now, lineStyle.copy(fontSize = 14.sp, lineHeight = 18.sp), 4, 14f)) {
+                        // Too long for the card even small (3.14.0; Rubén, 25-dic: long lines «no aparecen en
+                        // la vista previa»: it was left out and only the next one showed, dimmed). At its
+                        // own size, going up row by row with the voice ([longLift]).
+                        out += Triple(now, lineStyle, 0)
+                        return@remember out
+                    }
                     val trOk = !translate || add(1, tr.orEmpty(), trStyle, 2, 13f)
                     // The next line with words (empty ones, the ends of lines, left out).
                     val after = (i + 1 until l.lines.size).firstOrNull { com.rubengb.kalena.domain.model.Lyrics.hasWords(l.lines[it].text) }
@@ -323,9 +331,21 @@ fun MaterialLyricsCard(song: Song, onOpen: () -> Unit, modifier: Modifier = Modi
                     },
                     label = "lyricCard",
                 ) { (shown, line, newest) ->
-                val lift by androidx.compose.animation.core.animateFloatAsState(twoLift(shown).toFloat(), if (reduce) androidx.compose.animation.core.snap() else com.rubengb.kalena.ui.theme.Expressive.spatial(), label = "twoLift")
+                // A line longer than the card: up so that the row being sung is the first one seen.
+                val longLift by remember(shown, line, widthPx, roomPx) {
+                    val whole = shown.singleOrNull()?.takeIf { it.third == 0 }?.let { measurer.measure(it.first, it.second, constraints = androidx.compose.ui.unit.Constraints(maxWidth = widthPx)) }?.takeIf { it.size.height > roomPx }
+                    val sungWords = if (whole != null && line >= 0) l.karaokeWords(line) else emptyList()
+                    androidx.compose.runtime.derivedStateOf {
+                        if (whole == null) 0f else {
+                            val at = sungWords.lastOrNull { it.startMs <= voice.longValue }?.startChar ?: 0
+                            val row = whole.getLineForOffset(at.coerceIn(0, whole.layoutInput.text.length))
+                            minOf(whole.getLineTop(row), (whole.size.height - roomPx).toFloat())
+                        }
+                    }
+                }
+                val lift by androidx.compose.animation.core.animateFloatAsState(maxOf(twoLift(shown).toFloat(), longLift), if (reduce) androidx.compose.animation.core.snap() else com.rubengb.kalena.ui.theme.Expressive.spatial(), label = "twoLift")
                 if (shown === blocks) androidx.compose.runtime.SideEffect { liftNow.floatValue = lift }
-                Column(Modifier.graphicsLayer { translationY = -lift }) {
+                Column(Modifier.wrapContentHeight(Alignment.Top, unbounded = true).graphicsLayer { translationY = -lift }) {
                     if (line < 0 && look == null) cardPause?.let { g ->
                         Box(Modifier.height(with(LocalDensity.current) { lineStyle.lineHeight.toDp() }), contentAlignment = Alignment.CenterStart) {
                             MaterialPauseDots(g, 8.dp)

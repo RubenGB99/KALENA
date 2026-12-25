@@ -196,7 +196,7 @@ class KaraokeTest {
         assertEquals(1, lyrics.previewLineIndex(47_500))
         assertEquals(1, lyrics.previewLineIndex(48_200))
         assertEquals(2, lyrics.previewLineIndex(50_500))
-        // Only by lines: as always, the last one started.
+        // Only by lines, three seconds apart: as always, the last one started.
         assertEquals(1, lyrics.copy(sync = LyricsSync.LINE).previewLineIndex(44_000))
     }
 
@@ -219,6 +219,51 @@ class KaraokeTest {
         // Never back: once on a line, not on one before it.
         var last = -1
         for (t in 36_000L..52_000L step 10) { val i = lyrics.previewLineIndex(t); org.junit.Assert.assertTrue("at $t", i >= last); last = i }
+    }
+
+    @Test
+    fun twoLinesStartingTogetherBothShow() {
+        fun of(sync: LyricsSync) = Lyrics(
+            listOf(LyricLine("una frase bastante larga que cantan los dos", 10_000, emptyList()), LyricLine("oh oh", 10_010, emptyList()), LyricLine("fin", 20_000, emptyList())), sync, "LRC",
+        )
+        val l = of(LyricsSync.LINE)
+        assertEquals(0, l.previewLineIndex(10_500)); assertEquals(0, l.previewLineIndex(12_000)); assertEquals(1, l.previewLineIndex(19_000)); assertEquals(2, l.previewLineIndex(20_000))
+    }
+
+    /**
+     * Every line of real lyrics (not in the repository: KALENA_LYRICS, a folder of .ttml), as they
+     * come and as Jellyfin gives them back (the backing vocals as lines, the last word's end lost;
+     * only by lines): none is ever left out of the preview, nor goes back to one before.
+     */
+    @Test
+    fun noLineOfRealLyricsIsLeftOut() {
+        val dir = System.getenv("KALENA_LYRICS"); org.junit.Assume.assumeTrue(dir != null)
+        val report = StringBuilder(); var total = 0; val missing = ArrayList<String>(); var longest = 0; var short = 0; var back = 0
+        for (f in java.io.File(dir!!).listFiles { x -> x.extension == "ttml" }!!.sorted()) {
+            val raw = com.rubengb.kalena.data.repository.OnlineLyrics.parseTtml(f.readText(), "Apple Music") ?: continue
+            val saved = com.rubengb.kalena.data.repository.LrcParser.parse(com.rubengb.kalena.data.repository.LrcWriter.write(raw.cleaned()), "Jellyfin") ?: continue
+            // Jellyfin: the end of the last word is the next line's start.
+            val lost = saved.copy(lines = saved.lines.mapIndexed { i, l -> if (l.cues.isEmpty()) l else l.copy(cues = l.cues.dropLast(1) + l.cues.last().copy(endMs = saved.lines.getOrNull(i + 1)?.startMs)) })
+            val byLine = saved.copy(sync = LyricsSync.LINE, lines = saved.lines.map { it.copy(cues = emptyList()) })
+            for ((kind, l) in listOf("tal cual" to raw.cleaned(), "coros sueltos" to saved, "Jellyfin" to lost, "Jellyfin limpia" to lost.cleaned(), "por frases" to byLine)) {
+                if (l.sync == LyricsSync.NONE) continue
+                val seen = LongArray(l.lines.size); var last = -1
+                val end = (l.lines.mapNotNull { it.startMs }.maxOrNull() ?: 0L) + 8_000
+                var t = 0L
+                while (t < end) { val i = l.previewLineIndex(t); if (i >= 0) { seen[i] += 20L; if (i < last) back++; last = i }; t += 20 }
+                for (i in l.lines.indices) {
+                    val line = l.lines[i]; if (!Lyrics.hasWords(line.text) || line.startMs == null) continue
+                    total++; longest = maxOf(longest, line.text.length)
+                    val main = !Lyrics.isBackgroundText(line.text)
+                    if (seen[i] == 0L && main) missing += "$kind ${f.name} línea $i (${line.text.length} letras) ${line.startMs}, siguiente ${l.lines.getOrNull(i + 1)?.startMs}"
+                    val sung = l.karaokeWords(i).lastOrNull()?.endMs?.minus(line.startMs!!) ?: 0L
+                    if (main && seen[i] < sung * 0.5 && seen[i] < 1_000) { short++; report.append("$kind ${f.name} línea $i vista ${seen[i]} de $sung ms\n") }
+                }
+            }
+        }
+        java.io.File("/tmp/letras.txt").writeText("frases $total, sin salir ${missing.size}, a medias $short, atrás $back, la más larga $longest\n" + missing.joinToString("\n") + "\n---\n" + report)
+        assertTrue("$total: ${missing.take(10)}", missing.isEmpty())
+        assertEquals("never back", 0, back)
     }
 
     @Test

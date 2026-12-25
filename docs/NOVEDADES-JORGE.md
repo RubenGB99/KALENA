@@ -11,7 +11,7 @@ versión y lo que cambia, sin detalles técnicos.
 - Solo Material. Playlists: portada a todo el ancho, la K junto a «Playlist» y cada canción con su portada. Descargar, al lado de Aleatorio.
 - Artistas: el nombre (o su logo) a la izquierda sobre la foto, con los botones juntos. En tablet, foto o vídeo ancho si Apple Music lo tiene con calidad; si no, la foto a la izquierda.
 - El aspecto de Galaxy no cambia. «Favoritas» y Explorar siguen como estaban.
-- En los dos estilos: la vista previa de la letra ya no se salta la frase que suena cuando su coro está guardado con la misma hora (Housewife).
+- En los dos estilos: la vista previa de la letra ya no se salta ninguna frase (Housewife y todas las demás). Las que son tan largas que no caben suben solas con la voz.
 
 ### 3.13.15 — Página de álbum nueva en Material (24-dic)
 - Solo Material: la portada ocupa todo el ancho y se funde con la página, con el título, el artista y los botones sobre su final. Las canciones van sin cajas. En tablet tumbada, la portada a la izquierda y las canciones a la derecha.
