@@ -85,6 +85,20 @@ open class AlbumPageShots : MaterialShots() {
         compose.runOnIdle { which = 1 }; settle(); shot("pagina_4$mark")
     }
 
+    /** Trial (25-dic): the cover whole, against today's page. */
+    @Test fun whole() {
+        assumeTrue(System.getProperty("shots") != null && dir != null)
+        fakeServerCovers(); val covers = listOf("Showgirl" to "The Life of a Showgirl", "LOOM" to "LOOM", "Mercury" to "Mercury – Act 1").map { real(it.first) to it.second }
+        var which by mutableIntStateOf(0)
+        setMaterial(0xFF8D6E63.toInt()) {
+            val n = rememberNavController(); val navigator = remember(n) { AppNavigator(n) {} }
+            CompositionLocalProvider(LocalNavigator provides navigator, LocalLayoutClass provides if (tablet) LayoutClass.EXPANDED else LayoutClass.COMPACT) {
+                key(which) { val (c, t) = covers[which / 2]; Page(c, t, if (which < 2) "Taylor Swift" else "Imagine Dragons", songs(), false) {} }
+            }
+        }
+        try { for (k in 0..5) { WholeCoverTrial.on = k % 2 == 1; compose.runOnIdle { which = k }; if (k == 0) settle(); settle(); shot("ent_album_$k$mark") } } finally { WholeCoverTrial.on = false }
+    }
+
     @Test fun flight() = fly(false)
     @Test fun flightMoving() = fly(true)
     private fun fly(moving: Boolean) {

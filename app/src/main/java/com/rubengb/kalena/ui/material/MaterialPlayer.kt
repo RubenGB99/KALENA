@@ -905,10 +905,10 @@ private fun CoverCarousel(state: PlayerUiState, side: androidx.compose.ui.unit.D
     }
     val ground = MaterialTheme.colorScheme.surface
     // The covers slide under what dissolves them, which stays.
-    Box(Modifier.size(side, tall).graphicsLayer { clip = true }.coverDissolve(
+    Box(Modifier.size(side, tall).graphicsLayer { clip = true }.then(if (WholeCoverTrial.on) Modifier else Modifier.coverDissolve(
         // Nothing while the one that flies is seen: it wears its own.
         ground, wide = { if (wide) 1f else 0f }, amount = { if (hideArt()) 0f else 1f },
-    )) {
+    ))) {
     Box(
         Modifier.size(side, tall),
     ) {
@@ -936,7 +936,7 @@ private fun CoverCarousel(state: PlayerUiState, side: androidx.compose.ui.unit.D
         val leavingKey = leavingArt?.let { keyOf(it) }
         val nextKey = if (hasNext) keyOf(nextArt) else null
         val prevKey = if (hasPrev) keyOf(prevArt) else null
-        if (leavingArt != null) androidx.compose.runtime.key(leavingKey) { CoverBox(leavingArt, side, tall, Modifier.graphicsLayer { translationX = xo() }) }
+        if (leavingArt != null) androidx.compose.runtime.key(leavingKey) { CoverBox(leavingArt, side, tall, up = touchFrom, wide = wide, modifier = Modifier.graphicsLayer { translationX = xo() }) }
         // The neighbours, always laid out (out of sight until the swipe brings one in), so their
         // covers are loaded before they are seen (Jorge's video of 9-nov: they came in as Kalena's
         // K on grey and the picture a second later).
@@ -946,10 +946,10 @@ private fun CoverCarousel(state: PlayerUiState, side: androidx.compose.ui.unit.D
         // 24 dp beside it, went off as the spring passed the middle by 2 px and on again as it
         // came back, measured: off 130 ms, on 450 ms, off; it blinked).
         val fade = with(density) { 24.dp.toPx() }
-        if (hasNext) androidx.compose.runtime.key(nextKey) { CoverBox(nextArt, side, tall, Modifier.graphicsLayer { translationX = drag + w; alpha = if (leavingArt == null && settling <= 0f) (-drag / fade).coerceIn(0f, 1f) else 0f }) }
-        if (hasPrev) androidx.compose.runtime.key(prevKey) { CoverBox(prevArt, side, tall, Modifier.graphicsLayer { translationX = drag - w; alpha = if (leavingArt == null && settling >= 0f) (drag / fade).coerceIn(0f, 1f) else 0f }) }
+        if (hasNext) androidx.compose.runtime.key(nextKey) { CoverBox(nextArt, side, tall, up = touchFrom, wide = wide, modifier = Modifier.graphicsLayer { translationX = drag + w; alpha = if (leavingArt == null && settling <= 0f) (-drag / fade).coerceIn(0f, 1f) else 0f }) }
+        if (hasPrev) androidx.compose.runtime.key(prevKey) { CoverBox(prevArt, side, tall, up = touchFrom, wide = wide, modifier = Modifier.graphicsLayer { translationX = drag - w; alpha = if (leavingArt == null && settling >= 0f) (drag / fade).coerceIn(0f, 1f) else 0f }) }
         androidx.compose.runtime.key(shownKey) { CoverBox(
-            shownArt, side, tall, animate = true, motion = song.takeIf { it.id == shownId },
+            shownArt, side, tall, up = touchFrom, wide = wide, animate = true, motion = song.takeIf { it.id == shownId },
             modifier = Modifier
                 // Its place at rest, in the player's own (unscaled) coordinates.
                 .onGloballyPositioned { c -> rootHolder.coordinates?.takeIf { it.isAttached }?.let { onArt(it.localBoundingBoxOf(c, clipBounds = false)) } }
@@ -967,7 +967,14 @@ private fun CoverCarousel(state: PlayerUiState, side: androidx.compose.ui.unit.D
 private fun coverKey(art: com.rubengb.kalena.domain.model.ArtworkRef?): Any = art?.let { "${it.itemId}|${it.tag}" } ?: "none"
 
 @Composable
-private fun CoverBox(art: com.rubengb.kalena.domain.model.ArtworkRef?, side: androidx.compose.ui.unit.Dp, tall: androidx.compose.ui.unit.Dp, modifier: Modifier, animate: Boolean = false, motion: com.rubengb.kalena.domain.model.Song? = null) {
+private fun CoverBox(art: com.rubengb.kalena.domain.model.ArtworkRef?, side: androidx.compose.ui.unit.Dp, tall: androidx.compose.ui.unit.Dp, up: androidx.compose.ui.unit.Dp, wide: Boolean, modifier: Modifier, animate: Boolean = false, motion: com.rubengb.kalena.domain.model.Song? = null) {
+    if (WholeCoverTrial.on) {
+        val s = if (wide) tall - 140.dp else minOf(side, tall)
+        Box(modifier) { WholeCover(s, if (wide) 0.dp else (tall - s - 36.dp).coerceIn(0.dp, up), side, tall, bar = if (wide) 0.dp else up) { m, live ->
+            Artwork(art, contentDescription = null, modifier = m, size = if (live) ArtSize.XL else ArtSize.MEDIUM, shape = RoundedCornerShape(0.dp), animate = live && animate)
+        } }
+        return
+    }
     Box(modifier.size(side, tall).graphicsLayer { clip = true }) {
         // Animated covers move here, as in Galaxy's player (Jorge, 4-nov: in Material they never did).
         Artwork(art, contentDescription = null, modifier = Modifier.fillMaxSize(), size = ArtSize.XL, shape = RoundedCornerShape(0.dp), animate = animate)

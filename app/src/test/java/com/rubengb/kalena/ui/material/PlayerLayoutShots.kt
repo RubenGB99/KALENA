@@ -63,7 +63,7 @@ open class PlayerLayoutShots : MaterialShots() {
         val cover = if (java.io.File(out, "covers/real_superestrella.png").exists()) com.rubengb.kalena.domain.model.ArtworkRef("real_superestrella", "t") else art("superestrella", 330f)
         real?.let { java.io.File(System.getenv("KALENA_REAL_COVERS")!!, "$it.png").copyTo(java.io.File(out, "covers/zz_$it.png"), overwrite = true) }
         val s = if (real == null) song("SUPERESTRELLA", "Aitana").copy(artwork = cover)
-            else (if (real == "tpwk") song("Watermelon Sugar", "Harry Styles") else song("Sports car", "Tate McRae")).copy(artwork = com.rubengb.kalena.domain.model.ArtworkRef("zz_$real", "t"))
+            else (if (real == "Showgirl") song("The Fate of Ophelia", "Taylor Swift") else if (real == "LOOM") song("Eyes Closed", "Imagine Dragons") else if (real == "Mercury") song("Enemy", "Imagine Dragons") else if (real == "OASIS") song("LA CANCIÓN", "J Balvin, Bad Bunny") else if (real == "reputation") song("Delicate", "Taylor Swift") else if (real == "tpwk") song("Watermelon Sugar", "Harry Styles") else song("Sports car", "Tate McRae")).copy(artwork = com.rubengb.kalena.domain.model.ArtworkRef("zz_$real", "t"))
         playing(s, isPlaying = true)
         compose.mainClock.autoAdvance = false
         setMaterial(0xFFE91E63.toInt()) {
@@ -95,6 +95,8 @@ open class PlayerLayoutShots : MaterialShots() {
     @Test fun edge2() = withReal("borde_2", "tpwk")
     @Test fun edge1NoBlur() = withReal("borde_1_sin", "soclosetowhat", blurs = false)
     @Test fun edge2NoBlur() = withReal("borde_2_sin", "tpwk", blurs = false)
+    private fun whole(name: String, on: Boolean = true) { WholeCoverTrial.on = on; try { withReal("ent_${name}_$on", name) } finally { WholeCoverTrial.on = false } }
+    @Test fun w1() { whole("Mercury"); } @Test fun w2() { whole("Showgirl") } @Test fun w3() { whole("LOOM") } @Test fun w4() { whole("OASIS") } @Test fun w5() { whole("reputation") } @Test fun w6() { whole("Showgirl", false) } @Test fun w7() { whole("LOOM", false) } @Test fun w8() { whole("Mercury", false) }
     @Test fun before() = render("player_1_antes", "antes")
     @Test fun proposalA() = render("player_2_A", "A")
     @Test fun proposalB() = render("player_3_B", "B")
@@ -138,3 +140,5 @@ private fun Modifier.composedBands(begin: Float, end: Float, radius: androidx.co
         }
     }
 }
+@org.robolectric.annotation.Config(qualifiers = "w412dp-h915dp-xhdpi")
+class PlayerLayoutShotsTall : PlayerLayoutShots()

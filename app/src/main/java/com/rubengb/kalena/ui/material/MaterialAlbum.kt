@@ -119,10 +119,11 @@ fun MaterialAlbumPage(
         // («Favoritas»: at the songs' own pace, or the white name went over the white heart.)
         // The cover, behind: not in the list, so that it goes at its own pace and is one with its shade.
         if (!pane) Box(
-            Modifier.offset(x = with(density) { rect.left.toDp() }).size(with(density) { rect.width.toDp() }, coverH)
+            Modifier.offset(x = with(density) { rect.left.toDp() }).size(with(density) { rect.width.toDp() }, if (WholeCoverTrial.on) { if (sideways) maxHeight else coverH + 190.dp } else coverH)
                 .graphicsLayer { if (!sideways) { val g = gone(); translationY = -g * (if (heart) 1f else 0.5f); alpha = ((rect.height * 0.95f - g) / (rect.height * 0.4f)).coerceIn(0f, 1f) } }
                 .clearAndSetSemantics {},
         ) {
+            if (WholeCoverTrial.on) { val high = this@BoxWithConstraints.maxHeight; WholeCover(if (sideways) minOf(coverH * 0.8f, high - 396.dp) else coverH, 0.dp, coverH, if (sideways) high else coverH + 190.dp, bar = 0.dp) { m, live -> Box(m) { if (live) Pictures(cover, localCover, albumId, pictures) else Artwork(cover, contentDescription = null, modifier = Modifier.fillMaxSize(), size = ArtSize.MEDIUM, shape = RoundedCornerShape(0.dp), localPath = localCover) } }; return@Box }
             // («Favoritas» is a drawing: it stays as it is.)
             Box(Modifier.fillMaxSize().then(if (heart) Modifier else Modifier.growingBlur(begin = { if (sideways) 0.72f else 0.76f }))) {
             Pictures(cover, localCover, albumId, pictures)
@@ -231,7 +232,7 @@ fun MaterialAlbumPage(
                         item(key = "head") {
                             androidx.compose.ui.layout.Layout(content = { head(Modifier.padding(start = 24.dp + column, end = 24.dp + column, bottom = 14.dp)) }) { m, c ->
                                 val p = m[0].measure(c.copy(minHeight = 0))
-                                val over = minOf(108.dp.toPx(), rect.height * 0.5f)
+                                val over = if (WholeCoverTrial.on) -14.dp.toPx() else minOf(108.dp.toPx(), rect.height * 0.5f)
                                 val top = (rect.height - over).toInt()
                                 nameAt = top.toFloat(); textAt = top / rect.height.coerceAtLeast(1f)
                                 layout(c.maxWidth, top + p.height) { p.place(0, top) }
