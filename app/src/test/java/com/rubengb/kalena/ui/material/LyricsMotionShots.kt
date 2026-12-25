@@ -2,6 +2,7 @@ package com.rubengb.kalena.ui.material
 
 import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
@@ -110,6 +111,48 @@ class LyricsMotionShots : MaterialShots() {
         val normal = rows.first().let { it.second + it.third }
         val least = rows.filter { it.first >= lineMs }.minOf { it.second + it.third }
         assertTrue("the card keeps its lines while it goes to the next one: $least of $normal", least > normal * 0.75f)
+    }
+
+    /**
+     * Rubén, 25-dic: the long lines «no aparecen en la vista previa». Lines of 75 to 220 letters, in
+     * a phone's card and a narrow one, in both styles' looks: the one being sung is always there (lit
+     * as it goes), up to its last word.
+     */
+    @Test fun longLinesShow() {
+        val s = song("SUPERESTRELLA", "Aitana"); playing(s); position(0); compose.mainClock.autoAdvance = false
+        val base = "tú y yo sabemos que esta noche no se acaba nunca y que mañana volveremos a bailar como si nada hubiera pasado entre nosotros dos aunque digan lo contrario todos los que nunca nos han visto reír juntos bajo la lluvia"
+        val lengths = listOf(75, 100, 140, 210)
+        val lines = lengths.mapIndexed { i, n ->
+            val t = base.take(n).substringBeforeLast(' '); val start = i * 10_000L; val w = Regex("\\S+").findAll(t).toList(); val per = 9_000L / w.size
+            LyricLine(t, start, w.mapIndexed { k, m -> LyricCue(m.range.first, m.range.last + 1, start + k * per, start + (k + 1) * per) })
+        }
+        setMaterial(0xFF3F51B5.toInt()) {
+            val c = LocalAppContainer.current
+            remember { inject(c.lyrics, s.id, Lyrics(lines, LyricsSync.WORD, "Prueba")); 0 }
+            androidx.compose.foundation.layout.Column(Modifier.fillMaxSize()) {
+                Box(Modifier.fillMaxWidth().padding(16.dp)) { MaterialLyricsCard(s, onOpen = {}) }
+                Box(Modifier.padding(16.dp).then(Modifier.width(250.dp))) { MaterialLyricsCard(s, onOpen = {}) }
+                Box(Modifier.fillMaxWidth().padding(16.dp)) { MaterialLyricsCard(s, onOpen = {}, look = GalaxyLyricsCardLook) }
+            }
+        }
+        repeat(40) { compose.mainClock.advanceTimeBy(16) }
+        val d = compose.density.density
+        val cards = listOf(16f to 88f, 120f to 192f, 224f to 296f)
+        val empty = ArrayList<String>()
+        for (i in lengths.indices) for (at in listOf(600L, 4_500L, 8_700L)) {
+            position(i * 10_000L + at); repeat(70) { compose.mainClock.advanceTimeBy(16) }
+            compose.onRoot().captureToImage().asAndroidBitmap().recycle()
+            val bmp = compose.onRoot().captureToImage().asAndroidBitmap()
+            for ((k, c) in cards.withIndex()) {
+                var lit = 0
+                for (y in ((c.first + 8) * d).toInt() until ((c.second - 4) * d).toInt() step 2) for (x in (32 * d).toInt() until (240 * d).toInt() step 2) { val p = bmp.getPixel(x, y); if ((((p shr 16) and 0xFF) * 3 + ((p shr 8) and 0xFF) * 6 + (p and 0xFF)) / 10 > (if (at == 4_500L) 95 else 205)) lit++ }
+                // (Half-way a row may be just starting: its text there, not lit yet.)
+                if (lit <= 40) empty += "line of ${lines[i].text.length}, card $k, at $at: $lit"
+            }
+            bmp.recycle()
+            if (System.getProperty("shots") != null) shot("larga_${lengths[i]}_$at")
+        }
+        assertTrue("$empty", empty.isEmpty())
     }
 
     /** The lyrics whole: the line changing makes no dip (the new line went darker than the rest for 150 ms). */

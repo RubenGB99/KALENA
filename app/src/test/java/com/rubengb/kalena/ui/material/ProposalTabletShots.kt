@@ -24,7 +24,7 @@ import java.io.File
 open class ProposalTabletShots : MaterialShots() {
     override val tablet = true
 
-    @After fun reset() { TabletBars.sideBySide = true; ArtistHeaderTrial.circle = true }
+    @After fun reset() { TabletBars.sideBySide = true }
 
     private fun settle(n: Int = 30) = repeat(n) { Thread.sleep(30); org.robolectric.shadows.ShadowLooper.idleMainLooper(); compose.mainClock.advanceTimeBy(100) }
 
@@ -83,43 +83,6 @@ open class ProposalTabletShots : MaterialShots() {
     @Test fun fadeStraight() = rowFade("fila_recta", 120) { 1f - it }
     @Test fun fadeSoftWide() = rowFade("fila_suave_ancha", 200, RowFade::soft)
 
-    private fun artist(name: String, circle: Boolean) {
-        assumeTrue(System.getProperty("shots") != null)
-        ArtistHeaderTrial.circle = circle
-        fakeServerCovers()
-        // A photo taller than wide, as most artists' in Jellyfin (Halsey's).
-        val f = File(out, "covers/portrait_photo.png").also { it.parentFile!!.mkdirs() }
-        run {
-            val src = File(out, "covers/real_shawn.png").takeIf { it.exists() }?.let { android.graphics.BitmapFactory.decodeFile(it.absolutePath) }
-            val b = android.graphics.Bitmap.createBitmap(300, 400, android.graphics.Bitmap.Config.ARGB_8888)
-            val c = android.graphics.Canvas(b)
-            if (src != null) c.drawBitmap(src, null, android.graphics.Rect(-50, 0, 350, 400), null)
-            else c.drawColor(android.graphics.Color.rgb(70, 120, 180))
-            f.outputStream().use { b.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it) }
-        }
-        val photo = com.rubengb.kalena.domain.model.ArtworkRef("portrait_photo", "t")
-        val top = listOf("Without Me", "Closer").mapIndexed { i, t -> song(t, "Halsey").copy(id = "h$i", artwork = real(if (i == 0) "happier" else "evolve", i * 90f)) }
-        val albums = listOf("Manic" to 2020, "Closer" to 2016).mapIndexed { i, (t, y) ->
-            com.rubengb.kalena.domain.model.Album("al$i", t, listOf(com.rubengb.kalena.domain.model.ArtistRef("h", "Halsey")), y, 10, null, real(if (i == 0) "happier" else "evolve", i * 90f), false, null)
-        }
-        setMaterial(0xFF3F6FB0.toInt()) {
-            val nav = rememberNavController()
-            val navigator = remember(nav) { AppNavigator(nav) {} }
-            CompositionLocalProvider(LocalNavigator provides navigator) {
-                MaterialArtistPage(
-                    name = "Halsey", photo = photo, face = photo, topSongs = top, albums = albums, favorite = false,
-                    onBack = {}, onFavorite = {}, onPlay = {}, onShuffle = {}, onMix = {}, onSong = {}, onAlbum = {}, menu = emptyList(),
-                    contentPadding = PaddingValues(bottom = 184.dp),
-                )
-            }
-        }
-        compose.waitForIdle()
-        repeat(15) { Thread.sleep(120); org.robolectric.shadows.ShadowLooper.idleMainLooper(); compose.mainClock.advanceTimeBy(100); compose.waitForIdle() }
-        shot(name)
-    }
-
-    @Test fun artistBefore() = artist("artista_1_antes", circle = false)
-    @Test fun artistAfter() = artist("artista_2_nuevo", circle = true)
 }
 
 /** 3.12.5: the rows' fade beside the player, in the light theme. */

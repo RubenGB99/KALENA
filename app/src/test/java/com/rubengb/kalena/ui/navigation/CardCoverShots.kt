@@ -174,11 +174,15 @@ open class CardCoverShots : MaterialShots() {
     /** The new Material's trial shown (Rubén's brief of 15-nov, 0.1): which album layout on a tablet held sideways. */
     protected open val trial = CiderTrial()
 
+    /** Room under the artist's page to scroll it; with the photo on the left its texts stand on that room, as over the real bar. */
+    private var longArtist = false
+    private val artistRoom get() = if (!longArtist && com.rubengb.kalena.ui.material.splitScreen(androidx.test.core.app.ApplicationProvider.getApplicationContext<android.content.Context>().resources.configuration)) 140.dp else 2400.dp
+
     /** The page opening is the album's ([com.rubengb.kalena.ui.material.MaterialAlbumPage]). */
     private var dissolves = false
 
     private fun scene(artist: Boolean = false, onReady: (NavHostController, OnBackPressedDispatcher) -> Unit) {
-        dissolves = !artist && !marked
+        dissolves = !artist
         // A slow test machine is not a slow tap (see tapFreshMs).
         tapFreshMs = 60_000L
         fakeServerCovers()
@@ -235,20 +239,20 @@ open class CardCoverShots : MaterialShots() {
                                 if (noPhoto) com.rubengb.kalena.ui.material.MaterialArtistPage(
                                     name = "Céline Dion", photo = null, face = null, topSongs = emptyList(), albums = emptyList(), favorite = false,
                                     onBack = { nav.popBackStack() }, onFavorite = {}, onPlay = {}, onShuffle = {}, onMix = {}, onSong = {}, onAlbum = {}, menu = emptyList(),
-                                    contentPadding = PaddingValues(bottom = 2400.dp), listState = artistList, artistId = pageId,
+                                    contentPadding = PaddingValues(bottom = artistRoom), listState = artistList, artistId = pageId,
                                     wide = wideToo,
                                 ) else
                                 if (realArtist) com.rubengb.kalena.ui.material.ArtistColours(green, logo = null) {
                                 com.rubengb.kalena.ui.material.MaterialArtistPage(
                                     name = "Céline Dion", photo = green.copy(type = "Backdrop"), face = green, topSongs = emptyList(), albums = emptyList(), favorite = false,
                                     onBack = { nav.popBackStack() }, onFavorite = {}, onPlay = {}, onShuffle = {}, onMix = {}, onSong = {}, onAlbum = {}, menu = emptyList(),
-                                    contentPadding = PaddingValues(bottom = 2400.dp), listState = artistList,
+                                    contentPadding = PaddingValues(bottom = artistRoom), listState = artistList,
                                 )
                                 } else
                                 com.rubengb.kalena.ui.material.MaterialArtistPage(
                                     name = "Céline Dion", photo = green, face = green, topSongs = emptyList(), albums = emptyList(), favorite = false,
                                     onBack = { nav.popBackStack() }, onFavorite = {}, onPlay = {}, onShuffle = {}, onMix = {}, onSong = {}, onAlbum = {}, menu = emptyList(),
-                                    contentPadding = PaddingValues(bottom = 2400.dp), listState = artistList,
+                                    contentPadding = PaddingValues(bottom = artistRoom), listState = artistList,
                                 )
                             }
                         }
@@ -267,10 +271,10 @@ open class CardCoverShots : MaterialShots() {
                     composable<PlaylistRoute> { entry ->
                         CompositionLocalProvider(LocalEntryId provides entry.id) {
                             CardPage(entry, nav, transform) {
-                                MaterialCollectionPage(
-                                    title = "One Heart", who = "Céline Dion", meta = "Álbum · 2003", cover = green, localCover = null,
+                                com.rubengb.kalena.ui.material.MaterialAlbumPage(
+                                    title = "One Heart", who = "Céline Dion", meta = "Álbum · 2003", cover = green,
                                     songs = listOf(song("I Drove All Night", "Céline Dion")), onBack = { nav.popBackStack() }, onPlay = {}, onShuffle = {}, onWho = null,
-                                    menu = emptyList(), contentPadding = PaddingValues(bottom = 120.dp), onAlbumPage = true,
+                                    menu = emptyList(), contentPadding = PaddingValues(bottom = 120.dp), playlist = true,
                                 )
                             }
                         }
@@ -555,6 +559,8 @@ open class CardCoverShots : MaterialShots() {
      * first frame off the card and 3 % in its last (the tablet's photo is 7.5 times the card).
      * [frames] in the opening's order (a closing reversed).
      */
+    /** On a tablet held sideways the artist's photo is now 589 across, 10.5 times its card (it was 260): 17.2 % at most, measured 25-dic, as the album in the same place. */
+    protected open val most get() = if (dissolves || layoutClass != LayoutClass.EXPANDED) 1.16f else 1.18f
     private fun checkFlight(name: String, frames: List<Frame>) {
         if (System.getProperty("photo") != null) return
         val flying = frames.filter { f -> f.cover != null && kotlin.math.abs(f.cover.width() - f.cover.height()) < 0.06f * f.cover.width() + 8 && f.window < 0.3f }
@@ -564,7 +570,7 @@ open class CardCoverShots : MaterialShots() {
         assertTrue("$name: it grows", widths.isNotEmpty())
         val first = widths.first().let { (a, b) -> b / a }
         assertTrue("$name: it leaves the card gently: ${"%.3f".format(first)} in its first frame", first < gentleStart)
-        for ((a, b) in widths) assertTrue("$name: it grows by at most 16 % a frame: $a → $b", b / a < 1.16f)
+        for ((a, b) in widths) assertTrue("$name: it grows by at most ${((most - 1) * 100).toInt()} % a frame: $a → $b", b / a < most)
     }
 
     @Test fun artistIntoTheCircle() {
@@ -817,6 +823,7 @@ open class CardCoverShots : MaterialShots() {
     }
 
     @Test fun artistScrolledDownDoesNotFly() {
+        longArtist = true
         var nav: NavHostController? = null
         scene(artist = true) { n, _ -> nav = n }
         open()
@@ -859,4 +866,6 @@ class CardCoverPortraitShots : CardCoverShots() {
     // held sideways: the same easing grew it 10.7 % in its first frame (measured 16-nov; the rest
     // of the flight at most 16 % a frame, as theirs).
     override val gentleStart = 1.12f
+    // And the page of 3.14.0: 800 across, 14 times its card: 18.6 % at most (measured 25-dic).
+    override val most get() = 1.2f
 }
