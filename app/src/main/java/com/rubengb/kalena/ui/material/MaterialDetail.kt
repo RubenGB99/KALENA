@@ -1041,7 +1041,7 @@ fun MaterialArtistPage(
         LazyColumn(Modifier.fillMaxSize(), state = list, contentPadding = contentPadding, flingBehavior = headerSnapFling(list, range)) {
             item(key = "head") { Spacer(Modifier.fillMaxWidth().height(foot)) }
             item(key = "actions") {
-                Column(Modifier.comesIn(open, 1).padding(start = 24.dp, end = 24.dp, bottom = 10.dp).widthIn(max = 480.dp)) {
+                Column(Modifier.comesIn(open, 1, rise = false).padding(start = 24.dp, end = 24.dp, bottom = 10.dp).widthIn(max = 480.dp)) {
                     // «N álbumes · N singles y EPs», as Galaxy's (3.3.0).
                     if (summary != null) Text(summary, Modifier.padding(top = 4.dp), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     ArtistButtons(name, favorite, onPlay, onShuffle, onMix, onFavorite, Modifier.padding(top = 16.dp))

@@ -117,6 +117,7 @@ fun MaterialAlbumPage(
         ) {
             // The card's own picture (already loaded) under the big one: never empty while it comes.
             Artwork(cover, contentDescription = null, modifier = Modifier.fillMaxSize(), size = ArtSize.MEDIUM, shape = RoundedCornerShape(0.dp), localPath = localCover, spotId = albumId)
+            CarriedPicture()
             Artwork(cover, contentDescription = null, modifier = Modifier.fillMaxSize(), size = ArtSize.XL, shape = RoundedCornerShape(0.dp), localPath = localCover, transparentPlaceholder = true, animate = true)
             // The moving one only while it is in sight (a video out of sight would go on playing).
             val inSight by remember(sideways, rect) { derivedStateOf { sideways || gone() < rect.height * 0.95f } }

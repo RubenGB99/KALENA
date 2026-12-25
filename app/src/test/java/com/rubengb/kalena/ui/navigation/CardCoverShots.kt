@@ -175,7 +175,8 @@ open class CardCoverShots : MaterialShots() {
     protected open val trial = CiderTrial()
 
     /** Room under the artist's page to scroll it; with the photo on the left its texts stand on that room, as over the real bar. */
-    private val artistRoom get() = if (com.rubengb.kalena.ui.material.splitScreen(androidx.test.core.app.ApplicationProvider.getApplicationContext<android.content.Context>().resources.configuration)) 140.dp else 2400.dp
+    private var longArtist = false
+    private val artistRoom get() = if (!longArtist && com.rubengb.kalena.ui.material.splitScreen(androidx.test.core.app.ApplicationProvider.getApplicationContext<android.content.Context>().resources.configuration)) 140.dp else 2400.dp
 
     /** The page opening is the album's ([com.rubengb.kalena.ui.material.MaterialAlbumPage]). */
     private var dissolves = false
@@ -558,6 +559,8 @@ open class CardCoverShots : MaterialShots() {
      * first frame off the card and 3 % in its last (the tablet's photo is 7.5 times the card).
      * [frames] in the opening's order (a closing reversed).
      */
+    /** On a tablet held sideways the artist's photo is now 589 across, 10.5 times its card (it was 260): 17.2 % at most, measured 25-dic, as the album in the same place. */
+    private val most get() = if (dissolves || layoutClass != LayoutClass.EXPANDED) 1.16f else 1.18f
     private fun checkFlight(name: String, frames: List<Frame>) {
         if (System.getProperty("photo") != null) return
         val flying = frames.filter { f -> f.cover != null && kotlin.math.abs(f.cover.width() - f.cover.height()) < 0.06f * f.cover.width() + 8 && f.window < 0.3f }
@@ -567,7 +570,7 @@ open class CardCoverShots : MaterialShots() {
         assertTrue("$name: it grows", widths.isNotEmpty())
         val first = widths.first().let { (a, b) -> b / a }
         assertTrue("$name: it leaves the card gently: ${"%.3f".format(first)} in its first frame", first < gentleStart)
-        for ((a, b) in widths) assertTrue("$name: it grows by at most 16 % a frame: $a → $b", b / a < 1.16f)
+        for ((a, b) in widths) assertTrue("$name: it grows by at most ${((most - 1) * 100).toInt()} % a frame: $a → $b", b / a < most)
     }
 
     @Test fun artistIntoTheCircle() {
@@ -820,6 +823,7 @@ open class CardCoverShots : MaterialShots() {
     }
 
     @Test fun artistScrolledDownDoesNotFly() {
+        longArtist = true
         var nav: NavHostController? = null
         scene(artist = true) { n, _ -> nav = n }
         open()

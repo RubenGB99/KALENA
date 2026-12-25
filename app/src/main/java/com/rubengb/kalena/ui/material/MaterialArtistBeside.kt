@@ -24,6 +24,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import coil3.compose.asPainter
 import com.rubengb.kalena.data.artwork.forArtist
 import com.rubengb.kalena.domain.model.Album
 import com.rubengb.kalena.domain.model.ArtworkRef
@@ -107,6 +108,7 @@ internal fun ArtistBeside(
         val face = androidx.compose.ui.BiasAlignment(0f, -0.6f)
         Box(Modifier.size(side)) {
             Artwork(photo, contentDescription = null, modifier = Modifier.fillMaxSize(), size = ArtSize.MEDIUM, shape = RoundedCornerShape(0.dp), monogram = initials, transparentPlaceholder = initials == null, alignment = face, spotId = artistId)
+            CarriedPicture(face)
             Artwork(photo, contentDescription = null, modifier = Modifier.fillMaxSize(), size = ArtSize.XL, shape = RoundedCornerShape(0.dp), transparentPlaceholder = true, animate = true, alignment = face, spotId = artistId)
             Shade(s.surface, sides = false, right = true) { textAt }
         }
@@ -134,7 +136,7 @@ internal fun ArtistBeside(
                     )
                 }
                 if (summary != null) Text(summary, Modifier.comesIn(open, 0).padding(top = 4.dp), style = MaterialTheme.typography.bodyMedium, color = s.onSurfaceVariant)
-                ArtistButtons(name, favorite, onPlay, onShuffle, onMix, onFavorite, Modifier.comesIn(open, 1).padding(top = 18.dp))
+                ArtistButtons(name, favorite, onPlay, onShuffle, onMix, onFavorite, Modifier.comesIn(open, 1, rise = false).padding(top = 18.dp))
             }
         }
         Box(Modifier.padding(start = pane).fillMaxSize()) {
@@ -172,3 +174,12 @@ internal fun ArtistBeside(
 @Composable
 internal fun ArtistAlbumCard(a: Album, onAlbum: (Album) -> Unit) =
     MaterialAlbumCard(a.title, a.year?.toString(), a.artwork, com.rubengb.kalena.ui.components.CollectionRef(com.rubengb.kalena.ui.components.CollectionRef.Kind.ALBUM, a.id, a.title, a.artistLine.ifBlank { null }, a.artwork, a.artists.firstOrNull()?.id)) { onAlbum(a) }
+
+/** The picture the card this page opened from was showing, until the page's own comes: its header is never empty. */
+@Composable
+internal fun CarriedPicture(alignment: Alignment = Alignment.Center) {
+    val carried = com.rubengb.kalena.ui.navigation.LocalArtSpots.current?.cardPicture(com.rubengb.kalena.ui.navigation.LocalEntryId.current) ?: return
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val painter = remember(carried) { carried.asPainter(context) }
+    androidx.compose.foundation.Image(painter, contentDescription = null, modifier = Modifier.fillMaxSize(), contentScale = androidx.compose.ui.layout.ContentScale.Crop, alignment = alignment)
+}
