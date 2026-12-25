@@ -1430,7 +1430,9 @@ private fun AppNavHost(nav: NavHostController, navigator: AppNavigator, layout: 
     val underOut: ExitTransition = slideOutHorizontally(detailSlide) { -it * 3 / 10 } + fadeOut(detailFade, targetAlpha = UNDER_ALPHA)
     val underIn: EnterTransition = slideInHorizontally(detailSlide) { -it * 3 / 10 } + fadeIn(detailFade, initialAlpha = UNDER_ALPHA)
     fun detail(dest: androidx.navigation.NavDestination) =
-        dest.hasRoute(AlbumRoute::class) || dest.hasRoute(ArtistRoute::class) || dest.hasRoute(PlaylistRoute::class) || dest.hasRoute(ExploreRoute::class)
+        dest.hasRoute(AlbumRoute::class) || dest.hasRoute(ArtistRoute::class) || dest.hasRoute(PlaylistRoute::class) || dest.hasRoute(ExploreRoute::class) ||
+            // («Favoritas» out of its card, as any playlist: 3.14.5.)
+            (mat && dest.hasRoute(FavoriteSongsRoute::class))
 
     // Inmersivo (not Galaxy, not Coche, not with «Reducir movimiento»): album, artist and playlist
     // pages open out of the card tapped and go back into it (CardTransform, 26-oct).
@@ -1577,7 +1579,7 @@ private fun AppNavHost(nav: NavHostController, navigator: AppNavigator, layout: 
         // Favoritos (the section): songs, albums and artists, as Galaxy's (3.3.0); Material's
         // «Favoritas» playlist card opens the songs' page on its own route.
         // Galaxy (3.3.0, review): its own page, the favourite songs (not Material's in Galaxy).
-        screen<FavoriteSongsRoute> {
+        detailScreen<FavoriteSongsRoute>(nav, cardTransform) {
             if (Sonora.visual.material) com.rubengb.kalena.ui.material.MaterialFavoritesScreen(padding)
             else LibrarySection(padding, navigator, "Favoritas", listOf(LibraryTab.SONGS), lockFavorites = true)
         }

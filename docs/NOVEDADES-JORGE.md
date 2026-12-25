@@ -7,6 +7,11 @@ versión y lo que cambia, sin detalles técnicos.
 
 ## Versiones nuevas
 
+### 3.14.5 — «Favoritas» nueva en Material (25-dic)
+- Solo Material: la página de «Favoritas» pasa a ser como las playlists nuevas, con otra imagen (un corazón blanco del que salen ecos en rosa y morado). Las canciones ya no llevan el corazón pequeño; si quitas una, sale vacío. La tarjeta de Biblioteca lleva el mismo corazón, quieto, y la página se abre desde ella y vuelve a ella.
+- Solo Material: las páginas de género y década (Buscar) con las cuatro portadas a todo el ancho y las canciones sin cajas; en tablet, lo que se abre junto a la lista de Biblioteca, con la portada fundida en la esquina.
+- Galaxy no cambia: sus páginas de género y década siguen como estaban.
+
 ### 3.14.0 — Playlists y artistas con el estilo del álbum, en Material (24-dic)
 - Solo Material. Playlists: portada a todo el ancho, la K junto a «Playlist» y cada canción con su portada. Descargar, al lado de Aleatorio.
 - Artistas: el nombre (o su logo) a la izquierda sobre la foto, con los botones juntos. En tablet, foto o vídeo ancho si Apple Music lo tiene con calidad; si no, la foto a la izquierda.

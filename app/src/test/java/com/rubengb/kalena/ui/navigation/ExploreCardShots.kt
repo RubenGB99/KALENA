@@ -72,11 +72,15 @@ open class ExploreCardShots : MaterialShots() {
         return if (maxX < 0) null else android.graphics.Rect(minX, minY, maxX + 4, maxY + 4)
     }
 
-    @Test fun genreOpensOutOfItsCardAndGoesBack() {
+    @Test fun genreOpensOutOfItsCardAndGoesBack() = there("genre")
+    /** A decade: the whole card, its four covers, grows onto the four of the header (3.14.5). */
+    @Test fun decadeOpensOutOfItsCardAndGoesBack() = there("decade")
+
+    private fun there(kind: String) {
         tapFreshMs = 60_000L
         fakeServerCovers()
         val green = greenCover()
-        val item = ExploreItem("genre", "g1", "Pop", listOf(green, art("e2", 200f), art("e3", 300f), art("e4", 40f)), 412)
+        val item = ExploreItem(kind, "g1", "Pop", listOf(green, art("e2", 200f), art("e3", 300f), art("e4", 40f)), 412)
         val page = ExplorePage(listOf(song("Shameless", "Camila Cabello"), song("Levitating", "Dua Lipa")), emptyList(), emptyList(), 412)
         var nav: NavHostController? = null
         compose.mainClock.autoAdvance = false
@@ -103,8 +107,8 @@ open class ExploreCardShots : MaterialShots() {
                                 var explored by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(false) }
                                 androidx.compose.runtime.LaunchedEffect(Unit) { kotlinx.coroutines.delay(1000); explored = true }
                                 Box(Modifier.offset(y = 300.dp)) {
-                                    com.rubengb.kalena.ui.material.SearchExplore(if (tablet) 4 else 2, listOf(item), emptyList(),
-                                        onExplore = { n.navigate(ExploreRoute("genre", "g1", "Pop")) }, animate = !explored)
+                                    com.rubengb.kalena.ui.material.SearchExplore(if (tablet) 4 else 2, if (kind == "genre") listOf(item) else emptyList(), if (kind == "decade") listOf(item) else emptyList(),
+                                        onExplore = { n.navigate(ExploreRoute(kind, "g1", "Pop")) }, animate = !explored)
                                 }
                             }
                         }
@@ -124,7 +128,7 @@ open class ExploreCardShots : MaterialShots() {
         }
         repeat(10) { Thread.sleep(60); org.robolectric.shadows.ShadowLooper.idleMainLooper(); compose.mainClock.advanceTimeBy(50) }
         repeat(15) { compose.mainClock.advanceTimeBy(100) }
-        compose.onNode(androidx.compose.ui.test.hasContentDescription("Género Pop")).performClick()
+        compose.onNode(androidx.compose.ui.test.hasContentDescription(if (kind == "genre") "Género Pop" else "Década: Pop")).performClick()
 
         fun record(name: String, frames: Int): List<android.graphics.Rect?> {
             val audit = com.rubengb.kalena.ui.FrameAudit(24)
@@ -140,7 +144,9 @@ open class ExploreCardShots : MaterialShots() {
             assertTrue("$name: blinks: $blinks", blinks.isEmpty())
             return boxes
         }
-        val opening = record("explore_open", 44).drop(1)
+        val opening = record("explore_${kind}_open", 44).drop(1)
+        // (A decade's covers are darkened under its name, not that green, until its page opens: nothing blinks, and that is looked for above.)
+        if (kind == "decade") { compose.runOnIdle { nav!!.popBackStack() }; record("explore_${kind}_close", 40); return }
         assertTrue("opening: the picture is there all the way: ${opening.withIndex().filter { it.value == null }.map { it.index }}", opening.all { it != null })
         val w = compose.onRoot().captureToImage().width
         for (k in 1 until opening.size) {
@@ -149,7 +155,7 @@ open class ExploreCardShots : MaterialShots() {
             assertTrue("opening: jump at frame $k: $a → $b", move < 0.12 * w)
         }
         compose.runOnIdle { nav!!.popBackStack() }
-        val closing = record("explore_close", 40)
+        val closing = record("explore_${kind}_close", 40)
         assertTrue("closing: the picture is there all the way: ${closing.withIndex().filter { it.value == null }.map { it.index }}", closing.all { it != null })
     }
 }

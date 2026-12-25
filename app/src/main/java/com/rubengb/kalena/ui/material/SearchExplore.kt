@@ -1,5 +1,6 @@
 package com.rubengb.kalena.ui.material
 
+import com.rubengb.kalena.ui.navigation.cardShell
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.async
@@ -220,7 +221,8 @@ fun SearchExplore(
 @Composable
 private fun GenreCard(g: ExploreItem, modifier: Modifier, onClick: () -> Unit) {
     Box(
-        modifier.aspectRatio(1.45f).clip(RoundedCornerShape(14.dp)).clickable(role = Role.Button, onClick = onClick)
+        // Its shade and its name go with the picture (3.14.5): they stayed behind as it flew.
+        modifier.aspectRatio(1.45f).cardShell(over = true).clip(RoundedCornerShape(14.dp)).clickable(role = Role.Button, onClick = onClick)
             .clearAndSetSemantics { contentDescription = "Género ${g.title}"; role = Role.Button },
     ) {
         Artwork(g.covers.firstOrNull(), contentDescription = null, modifier = Modifier.fillMaxSize(), size = ArtSize.MEDIUM, shape = RoundedCornerShape(14.dp), placeholderIcon = Icons.Rounded.Album, spotId = g.key)
@@ -234,7 +236,8 @@ private fun GenreCard(g: ExploreItem, modifier: Modifier, onClick: () -> Unit) {
 @Composable
 private fun DecadeCard(d: ExploreItem, modifier: Modifier, onClick: () -> Unit) {
     Box(
-        modifier.clip(RoundedCornerShape(14.dp)).clickable(role = Role.Button, onClick = onClick)
+        // The whole card grows into the header, its four covers onto the four there (3.14.5).
+        modifier.cardShell(whole = 14.dp).clip(RoundedCornerShape(14.dp)).clickable(role = Role.Button, onClick = onClick)
             .clearAndSetSemantics { contentDescription = "Década: ${d.title}"; role = Role.Button },
     ) {
         ExploreMosaic(d, Modifier.fillMaxSize(), RoundedCornerShape(14.dp))
@@ -250,14 +253,18 @@ private fun DecadeCard(d: ExploreItem, modifier: Modifier, onClick: () -> Unit) 
 
 /** Four covers two by two; the first carries the item's key, so its page opens out of it. */
 @Composable
-internal fun ExploreMosaic(d: ExploreItem, modifier: Modifier, shape: androidx.compose.ui.graphics.Shape) {
+internal fun ExploreMosaic(
+    d: ExploreItem, modifier: Modifier, shape: androidx.compose.ui.graphics.Shape,
+    /** Bigger ones, over the small that came first (its page's header, 3.14.5). */
+    size: ArtSize = ArtSize.SMALL, over: Boolean = false,
+) {
     Column(modifier.clip(shape)) {
         for (r in 0 until 2) Row(Modifier.weight(1f)) {
             for (c in 0 until 2) {
                 val i = r * 2 + c
                 // Fewer than four: they take turns (A B / B A), not the first one three times.
-                Artwork(if (d.covers.isEmpty()) null else d.covers[if (d.covers.size >= 4) i else (i + r) % d.covers.size], contentDescription = null, modifier = Modifier.weight(1f).fillMaxSize(), size = ArtSize.SMALL,
-                    shape = RoundedCornerShape(0.dp), spotId = if (i == 0) d.key else null)
+                Artwork(if (d.covers.isEmpty()) null else d.covers[if (d.covers.size >= 4) i else (i + r) % d.covers.size], contentDescription = null, modifier = Modifier.weight(1f).fillMaxSize(), size = size,
+                    shape = RoundedCornerShape(0.dp), spotId = if (i == 0 && !over) d.key else null, transparentPlaceholder = over)
             }
         }
     }

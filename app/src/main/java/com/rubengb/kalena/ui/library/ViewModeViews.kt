@@ -83,6 +83,8 @@ data class LibItem(
     val paused: Boolean = false,
     /** Albums: the name in Kalena's own font (Rubén's note of 19-oct, point 4). */
     val titleFont: Boolean = false,
+    /** Material's «Favoritas»: its own drawing instead of a cover (3.14.5). */
+    val art: (@Composable (Modifier, androidx.compose.ui.graphics.Shape) -> Unit)? = null,
 )
 
 /** [style] for [LibItem.title]: Kalena's own font for albums. */
@@ -130,7 +132,8 @@ fun LibItemView(item: LibItem, mode: ViewMode, modifier: Modifier = Modifier) {
     val spokenTitle = if (titleBelow) Modifier else Modifier.semantics { contentDescription = item.title }
     @Composable
     fun Art(m: Modifier, shape: androidx.compose.ui.graphics.Shape, size: ArtSize = ArtSize.MEDIUM, mark: com.rubengb.kalena.ui.components.CoverMark? = item.mark) {
-        Artwork(
+        if (item.art != null) item.art.invoke(m, shape)
+        else Artwork(
             item.artwork, contentDescription = null, modifier = m, size = size, shape = shape, localPath = item.localPath,
             placeholderIcon = item.placeholder, mark = mark, monogram = item.monogram,
             animate = item.animate && mode.isGrid, paused = item.paused,

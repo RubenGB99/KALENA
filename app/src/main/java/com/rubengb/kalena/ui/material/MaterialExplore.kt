@@ -127,6 +127,30 @@ fun ExplorePageContent(item: ExploreItem, page: ExplorePage?, contentPadding: Pa
     LaunchedEffect(page != null) { if (page != null) { kotlinx.coroutines.delay(1000); shown = true } }
     val list = rememberLazyListState()
     val density = LocalDensity.current
+    if (com.rubengb.kalena.ui.theme.Sonora.visual.material) {
+        // Material (3.14.5; Rubén, 25-dic): as its playlists. Galaxy's stays as it was (its look is Jorge's).
+        val count = page?.count?.takeIf { it > 0 } ?: item.count
+        MaterialPageTheme(item.covers.firstOrNull()) { MaterialAlbumPage(
+            title = item.title, who = if (item.kind == "decade") "Década" else "Género", meta = if (count == 1) "1 canción" else if (count > 0) "$count canciones" else " ",
+            cover = null, songs = emptyList(), onBack = navigator::back, onPlay = { play(false) }, onShuffle = { play(true) }, onWho = null, menu = emptyList(),
+            contentPadding = contentPadding, listState = list, playable = true,
+            pictures = { m -> Box(m) { ExploreMosaic(item, Modifier.fillMaxSize(), RoundedCornerShape(0.dp)); ExploreMosaic(item, Modifier.fillMaxSize(), RoundedCornerShape(0.dp), ArtSize.LARGE, over = true) } },
+            below = {
+                item(key = "body") {
+                    val side = LocalCollectionSide.current
+                    val state = when { page != null -> 2; error != null -> 1; else -> 0 }
+                    Crossfade(state, Modifier.comesIn(com.rubengb.kalena.ui.navigation.LocalPageOpen.current, 2), animationSpec = tween(if (still) 0 else 240), label = "explore") { st ->
+                        when (st) {
+                            0 -> com.rubengb.kalena.ui.components.ListSkeleton(Modifier.padding(horizontal = side))
+                            1 -> com.rubengb.kalena.ui.components.ErrorState(error ?: com.rubengb.kalena.core.AppError.ServerUnreachable, onRetry = onRetry, modifier = Modifier.padding(horizontal = side))
+                            else -> page?.let { p -> ExploreSections(item, p, side, animate = !shown, current = player.current?.id, play = { i -> container.player.play(p.songs, i, context, keepShuffle = true) }) }
+                        }
+                    }
+                }
+            },
+        ) }
+        return
+    }
     BoxWithConstraints(Modifier.fillMaxSize()) {
         // The tablet's centred column; the rows of albums and artists still scroll from edge to edge.
         val side = if (tablet) ((maxWidth - 752.dp) / 2).coerceAtLeast(0.dp) else 0.dp
@@ -176,10 +200,12 @@ fun ExplorePageContent(item: ExploreItem, page: ExplorePage?, contentPadding: Pa
 private fun ExploreSections(item: ExploreItem, p: ExplorePage, side: androidx.compose.ui.unit.Dp, animate: Boolean, current: String?, play: (Int) -> Unit) {
     val navigator = LocalNavigator.current
     val scheme = MaterialTheme.colorScheme
+    // Material: in line with the page's texts, 24 in.
+    val lead = if (com.rubengb.kalena.ui.theme.Sonora.visual.material) 8.dp else 0.dp
     @Composable fun Entrance(order: Int, content: @Composable () -> Unit) = com.rubengb.kalena.ui.material.Entrance(order, animate, content)
     Column {
         if (p.songs.isNotEmpty()) {
-            Box(Modifier.padding(horizontal = side)) {
+            Box(Modifier.padding(horizontal = side + lead)) {
                 Entrance(0) {
                     val app = navigator as? com.rubengb.kalena.ui.navigation.AppNavigator
                     if (p.count > p.songs.size && app != null) ForYouHead("Lo más escuchado", action = "Ver todas") { app.openExploreSongs(item.kind, item.id, item.title) }
@@ -189,15 +215,15 @@ private fun ExploreSections(item: ExploreItem, p: ExplorePage, side: androidx.co
             p.songs.forEachIndexed { i, s ->
                 Box(Modifier.padding(horizontal = side)) {
                     Entrance(1 + i / 3) {
-                        MaterialSongRow(s, s.artistLine, current = current == s.id, onPlay = { play(i) }, modifier = Modifier.padding(horizontal = 12.dp))
+                        ExploreSongRow(i, s, current == s.id, play)
                     }
                 }
             }
         }
         if (p.albums.isNotEmpty()) {
-            Box(Modifier.padding(horizontal = side)) { Entrance(5) { ExploreHead("Álbumes") } }
+            Box(Modifier.padding(horizontal = side + lead)) { Entrance(5) { ExploreHead("Álbumes") } }
             Entrance(6) {
-                FadingRow(contentPadding = PaddingValues(horizontal = side + 16.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                FadingRow(contentPadding = PaddingValues(horizontal = side + 16.dp + lead), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     items(p.albums, key = { "al" + it.id }) { a ->
                         MaterialAlbumCard(a.title, a.artistLine.ifBlank { null }, a.artwork,
                             com.rubengb.kalena.ui.components.CollectionRef(com.rubengb.kalena.ui.components.CollectionRef.Kind.ALBUM, a.id, a.title, a.artistLine.ifBlank { null }, a.artwork, a.artists.firstOrNull()?.id)) { navigator.openAlbum(a.id) }
@@ -206,9 +232,9 @@ private fun ExploreSections(item: ExploreItem, p: ExplorePage, side: androidx.co
             }
         }
         if (p.artists.isNotEmpty()) {
-            Box(Modifier.padding(horizontal = side)) { Entrance(7) { ExploreHead("Artistas") } }
+            Box(Modifier.padding(horizontal = side + lead)) { Entrance(7) { ExploreHead("Artistas") } }
             Entrance(8) {
-                FadingRow(contentPadding = PaddingValues(horizontal = side + 16.dp), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                FadingRow(contentPadding = PaddingValues(horizontal = side + 16.dp + lead), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
                     items(p.artists, key = { "ar" + it.id }) { a ->
                         Column(
                             Modifier.width(112.dp).clip(RoundedCornerShape(16.dp)).clickable(role = Role.Button) { navigator.openArtist(a.id) }
@@ -226,6 +252,13 @@ private fun ExploreSections(item: ExploreItem, p: ExplorePage, side: androidx.co
             com.rubengb.kalena.ui.components.EmptyState("Sin canciones", "No hay música de «${item.title}» en tu biblioteca.", Modifier.padding(horizontal = side), icon = Icons.Rounded.SearchOff)
         }
     }
+}
+
+/** A song of a genre: in Material as in its playlists, with no box (3.14.5); in Galaxy as it was. */
+@Composable
+private fun ExploreSongRow(i: Int, s: com.rubengb.kalena.domain.model.Song, now: Boolean, play: (Int) -> Unit) {
+    if (com.rubengb.kalena.ui.theme.Sonora.visual.material) AlbumTrackRow(i, s, now, play, "", "", playlist = true, inPlaylistMark = true)
+    else MaterialSongRow(s, s.artistLine, current = now, onPlay = { play(i) }, modifier = Modifier.padding(horizontal = 12.dp))
 }
 
 @Composable
@@ -294,20 +327,19 @@ fun ExploreSongsContent(
         val top = with(LocalDensity.current) { com.rubengb.kalena.ui.navigation.pageStatusTop(this).toDp() }
         LazyColumn(Modifier.fillMaxSize(), state = list, contentPadding = PaddingValues(start = side, end = side, bottom = contentPadding.calculateBottomPadding() + 24.dp)) {
             item(key = "head") {
-                Column(Modifier.padding(start = 16.dp, end = 16.dp, top = top + 60.dp, bottom = 12.dp)) {
+                Column(Modifier.padding(horizontal = if (com.rubengb.kalena.ui.theme.Sonora.visual.material) 24.dp else 16.dp).padding(top = top + 60.dp, bottom = 12.dp)) {
                     Text(title, style = MaterialTheme.typography.headlineLarge.copy(fontWeight = FontWeight(800)), color = scheme.onSurface, maxLines = 2, overflow = TextOverflow.Ellipsis)
                     if (total > 0) Text(if (total == 1) "1 canción" else "$total canciones, las más escuchadas primero", style = MaterialTheme.typography.bodyMedium, color = scheme.onSurfaceVariant)
                 }
             }
             items(songs.size, key = { songs[it].id }) { i ->
                 val s = songs[i]
-                MaterialSongRow(s, s.artistLine, current = player.current?.id == s.id,
-                    onPlay = {
+                ExploreSongRow(i, s, player.current?.id == s.id) {
                         // The queue, at most as long as any other's: the one tapped, some before it and what follows.
                         val from = (i - 50).coerceIn(0, (songs.size - com.rubengb.kalena.data.repository.LibraryRepository.MAX_QUEUE).coerceAtLeast(0))
                         val queue = songs.subList(from, minOf(songs.size, from + com.rubengb.kalena.data.repository.LibraryRepository.MAX_QUEUE)).toList()
                         container.player.play(queue, i - from, PlaybackContext(ContextType.MIX, null, title), keepShuffle = true)
-                    }, modifier = Modifier.padding(horizontal = 12.dp))
+                }
             }
             if (error != null) item(key = "error") { com.rubengb.kalena.ui.components.ErrorState(error, onRetry = onRetry, modifier = Modifier.padding(top = 24.dp)) }
             else if (total < 0) item(key = "reading") { com.rubengb.kalena.ui.components.ListSkeleton(Modifier) }
