@@ -45,10 +45,10 @@ private const val OPEN_MS = 1_100
  * another, once, and stay still.
  */
 @Composable
-internal fun FavoritesArt(modifier: Modifier) {
+internal fun FavoritesArt(modifier: Modifier, /** Whether the echoes went out already: kept by the page, which takes the picture away while it is out of sight. */ kept: androidx.compose.runtime.MutableState<Boolean> = rememberSaveable { mutableStateOf(false) }) {
     val base = remember { PathParser().parsePathString(HEART).toPath() }
     val still = com.rubengb.kalena.ui.theme.Sonora.visual.reduceMotion
-    var played by rememberSaveable { mutableStateOf(false) }
+    var played by kept
     val out = remember { Animatable(if (still || played) 1f else 0f) }
     LaunchedEffect(Unit) { played = true; if (out.value < 1f) out.animateTo(1f, tween(OPEN_MS, easing = LinearEasing)) }
     Canvas(modifier.background(Night).clipToBounds()) {

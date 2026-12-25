@@ -335,7 +335,11 @@ fun MaterialPlaylistScreen(playlistId: String, contentPadding: PaddingValues) {
 
 /** «Favoritas» in style Material: your favourite songs as a playlist page. */
 @Composable
-fun MaterialFavoritesScreen(contentPadding: PaddingValues) {
+fun MaterialFavoritesScreen(contentPadding: PaddingValues) = MaterialPageTheme(null, seed = FAVORITES_SEED) { FavoritesPage(contentPadding) }
+
+@Composable
+private fun FavoritesPage(contentPadding: PaddingValues) {
+    val echoed = androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
     val container = LocalAppContainer.current
     val navigator = LocalNavigator.current
     var songs by remember { mutableStateOf<List<Song>?>(null) }
@@ -354,19 +358,20 @@ fun MaterialFavoritesScreen(contentPadding: PaddingValues) {
     val ctx = PlaybackContext(ContextType.FAVORITES, title = "Favoritas")
     val play: (Int) -> Unit = { i -> container.player.play(list, i, ctx, keepShuffle = true) }
     val shuffle = { container.player.play(list, 0, ctx, shuffle = true) }
-    MaterialPageTheme(null, seed = FAVORITES_SEED) {
+    val below: (androidx.compose.foundation.lazy.LazyListScope.() -> Unit)? = if (list.isNotEmpty()) null else { {
+        item(key = "none") { com.rubengb.kalena.ui.components.EmptyState("Aún no tienes favoritas", "Toca el corazón de una canción y aparecerá aquí.") }
+    } }
         CompositionLocalProvider(LocalHeartMarks provides false) {
             // Beside Biblioteca's list, its narrow page as it was, with the new picture.
             if (LocalLibraryPane.current) MaterialCollectionPage(
                 title = "Favoritas", who = "Playlist", meta = collectionMeta(list), cover = null, localCover = null, songs = list,
-                onBack = navigator::back, onPlay = play, onShuffle = shuffle, onWho = null, menu = emptyList(), contentPadding = contentPadding, favoritesCover = true,
+                onBack = navigator::back, onPlay = play, onShuffle = shuffle, onWho = null, menu = emptyList(), contentPadding = contentPadding, favoritesCover = true, below = below,
             ) else MaterialAlbumPage(
                 title = "Favoritas", who = "Playlist", meta = collectionMeta(list), cover = null, songs = list,
                 onBack = navigator::back, onPlay = play, onShuffle = shuffle, onWho = null, menu = emptyList(), contentPadding = contentPadding,
-                playlist = true, heart = true, overCover = { m -> FavoritesArt(m) },
+                playlist = true, heart = true, overCover = { m -> FavoritesArt(m, echoed) }, below = below,
             )
         }
-    }
 }
 
 /** «12 canciones · 48 min» (or «1 h 05 min»). */

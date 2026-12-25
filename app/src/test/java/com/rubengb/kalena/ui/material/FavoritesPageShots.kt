@@ -52,9 +52,10 @@ open class FavoritesPageShots : MaterialShots() {
     private val list by lazy { listOf(line(0, "Levitating", "Dua Lipa", 203, "futurenostalgia"), line(1, "Sports car", "Tate McRae", 165, "soclosetowhat"), line(2, "Watermelon Sugar", "Harry Styles", 174, "tpwk"), line(3, "she's all i wanna be", "Tate McRae", 206, "iusedtothink"), line(4, "Just Keep Watching", "Tate McRae", 142, "justkeepwatching"), line(5, "Don't Start Now", "Dua Lipa", 183, "futurenostalgia"), line(6, "greedy", "Tate McRae", 131, "thinklater"), line(7, "Adore You", "Harry Styles", 207, "tpwk"), line(8, "Physical", "Dua Lipa", 193, "futurenostalgia"), line(9, "TIT FOR TAT", "Tate McRae", 182, "soclosedeluxe")) }
     private fun settle(n: Int = 15) = repeat(n) { Thread.sleep(50); org.robolectric.shadows.ShadowLooper.idleMainLooper(); compose.mainClock.advanceTimeBy(100) }
 
+    private val echoed = mutableStateOf(false)
     @Composable private fun Page() = MaterialPageTheme(null, seed = FAVORITES_SEED) { CompositionLocalProvider(LocalHeartMarks provides false) {
         MaterialAlbumPage(title = "Favoritas", who = "Playlist", meta = "148 canciones · 8 h 12 min", cover = null, songs = list.mapIndexed { i, s -> s.copy(isFavorite = i != 2) }, onBack = {}, onPlay = {}, onShuffle = {}, onWho = null,
-            menu = emptyList(), contentPadding = PaddingValues(bottom = 140.dp), playlist = true, heart = true, overCover = { m -> FavoritesArt(m) })
+            menu = emptyList(), contentPadding = PaddingValues(bottom = 140.dp), playlist = true, heart = true, overCover = { m -> FavoritesArt(m, echoed) })
     } }
     private var shown by mutableStateOf(0)
     private fun scene() {
@@ -73,6 +74,17 @@ open class FavoritesPageShots : MaterialShots() {
         settle(3); shot("favoritas_b$mark")
         compose.runOnIdle { shown = 2 }; settle(); shot("favoritas_tarjeta$mark")
     }
+    /** Down until the picture is taken away and back up: the hearts are all there, not going out again (review of 3.14.5). */
+    @Test fun echoesOnlyOnce() {
+        assumeTrue(System.getProperty("shots") != null && dir != null); compose.mainClock.autoAdvance = false; scene(); settle(4)
+        compose.runOnIdle { shown = 1 }; settle(20)
+        fun picture(): Int { compose.onRoot().captureToImage().asAndroidBitmap().recycle(); val b = compose.onRoot().captureToImage().asAndroidBitmap(); val c = b.getPixel((b.width * 0.12f).toInt(), (b.width * 0.22f).toInt()); b.recycle(); return c }
+        val before = picture()
+        fun drag(by: Float) { compose.onRoot().performTouchInput { down(androidx.compose.ui.geometry.Offset(width * 0.7f, height * (if (by < 0) 0.85f else 0.3f))); repeat(10) { moveBy(androidx.compose.ui.geometry.Offset(0f, height * by / 10)); advanceEventTime(16) }; advanceEventTime(300); up() }; compose.mainClock.advanceTimeBy(32) }
+        drag(-0.6f); settle(2); org.junit.Assert.assertNotEquals("scrolled down", before, picture()); drag(0.65f); drag(0.65f)
+        org.junit.Assert.assertEquals("the same picture at once", before, picture())
+    }
+
     @Test fun echoes() {
         assumeTrue(System.getProperty("shots") != null && dir != null); compose.mainClock.autoAdvance = false; scene(); settle(4)
         compose.runOnIdle { shown = 1 }

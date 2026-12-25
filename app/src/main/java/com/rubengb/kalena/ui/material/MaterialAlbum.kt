@@ -131,7 +131,7 @@ fun MaterialAlbumPage(
         // 0: the cover under the bar; 1: the bar with its own ground, the big name gone under it.
         val barAt = with(density) { (inset + 56.dp).toPx() }
         val past = { if (sideways) 0f else ((gone() - (nameAt - barAt) - 12f * density.density) / (32f * density.density)).coerceIn(0f, 1f) }
-        val overCoverNow by remember(sideways, h) { derivedStateOf { past() < 0.5f } }
+        val overCoverNow by remember(sideways, h) { derivedStateOf { past() < 0.5f && !(heart && !sideways && gone() > rect.height * 0.4f) } }
         // A cover under the clock: light icons, also in the light theme, until the bar has its ground.
         // (A tablet's page begins under the clock's bar.)
         if (com.rubengb.kalena.ui.navigation.LocalLayoutClass.current == com.rubengb.kalena.ui.navigation.LayoutClass.COMPACT && overCoverNow) LightStatusIcons()
@@ -168,7 +168,7 @@ fun MaterialAlbumPage(
             if (notice != null) item(key = "notice") { Text(notice, Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 4.dp), style = MaterialTheme.typography.bodySmall, color = s.onSurfaceVariant, textAlign = TextAlign.Center) }
             if (tools != null) item(key = "tools") { Box(Modifier.comesIn(open, 2).padding(horizontal = side).padding(start = 12.dp, bottom = 4.dp)) { tools() } }
             albumTracks(songs, discs, side) { i, song, number, k ->
-                AlbumTrackRow(i, song, player.current?.id == song.id, onPlay, who, number, Modifier.comesIn(open, 2 + k).padding(horizontal = side), playlist, removeFromPlaylist)
+                AlbumTrackRow(i, song, player.current?.id == song.id, onPlay, who, number, Modifier.comesIn(open, 2 + k).padding(horizontal = side), playlist, removeFromPlaylist, inPlaylistMark = !playlist || heart)
             }
             below?.invoke(this)
             item(key = "end") { Spacer(Modifier.height(24.dp)) }
@@ -328,7 +328,7 @@ internal fun LazyListScope.albumTracks(songs: List<Song>, discs: Boolean, side: 
 
 /** One song of an album: its number (a sound mark on the one playing), its name, who else sings, its marks, its length and ⋮. */
 @Composable
-internal fun AlbumTrackRow(i: Int, song: Song, now: Boolean, onPlay: (Int) -> Unit, albumWho: String, number: String, modifier: Modifier = Modifier, playlist: Boolean = false, removeFromPlaylist: ((Int, Song) -> Unit)? = null) {
+internal fun AlbumTrackRow(i: Int, song: Song, now: Boolean, onPlay: (Int) -> Unit, albumWho: String, number: String, modifier: Modifier = Modifier, playlist: Boolean = false, removeFromPlaylist: ((Int, Song) -> Unit)? = null, inPlaylistMark: Boolean = !playlist) {
     val s = MaterialTheme.colorScheme
     var menuOpen by remember { mutableStateOf(false) }
     val menu = rememberSongMenu(song, onAlbumPage = !playlist, onRemoveFromPlaylist = removeFromPlaylist?.let { r -> { r(i, song) } })
@@ -364,7 +364,7 @@ internal fun AlbumTrackRow(i: Int, song: Song, now: Boolean, onPlay: (Int) -> Un
             }
             if (song.durationMs > 0) Text(com.rubengb.kalena.core.formatDuration(song.durationMs), style = MaterialTheme.typography.bodyMedium.copy(fontFeatureSettings = "tnum"), color = s.onSurfaceVariant)
             // (Inside a playlist every song is in one: no ✓, as in Galaxy.)
-            if (!playlist) MaterialInPlaylistMark(song.id)
+            if (inPlaylistMark) MaterialInPlaylistMark(song.id)
             SongMenuButton(menu, menuOpen) { menuOpen = it }
         }
     }
