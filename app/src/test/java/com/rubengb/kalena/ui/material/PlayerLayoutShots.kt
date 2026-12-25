@@ -62,7 +62,7 @@ open class PlayerLayoutShots : MaterialShots() {
             else (if (real == "Showgirl") song("The Fate of Ophelia", "Taylor Swift") else if (real == "LOOM") song("Eyes Closed", "Imagine Dragons") else if (real == "Mercury") song("Enemy", "Imagine Dragons") else if (real == "OASIS") song("LA CANCIÓN", "J Balvin, Bad Bunny") else if (real == "reputation") song("Delicate", "Taylor Swift") else if (real == "tpwk") song("Watermelon Sugar", "Harry Styles") else song("Sports car", "Tate McRae")).copy(artwork = com.rubengb.kalena.domain.model.ArtworkRef("zz_$real", "t"))
         playing(s, isPlaying = true)
         compose.mainClock.autoAdvance = false
-        setMaterial(0xFFE91E63.toInt()) {
+        setMaterial(seed, seed) { WithoutBlack {
             val c = LocalAppContainer.current
             remember { inject(c.lyrics, s.id); 0 }
             val nav = rememberNavController()
@@ -75,7 +75,7 @@ open class PlayerLayoutShots : MaterialShots() {
                     Box(Modifier.width(400.dp).fillMaxHeight()) { MaterialPlayerScreen(onCollapse = {}, hideArt = { false }, onArt = {}, onToggleFull = {}, isFull = { false }) }
                 } else MaterialPlayerScreen(onCollapse = {}, hideArt = { false }, onArt = {}, onToggleFull = if (tablet) ({}) else null)
             }
-        }
+        } }
         repeat(25) { Thread.sleep(40); org.robolectric.shadows.ShadowLooper.idleMainLooper(); compose.mainClock.advanceTimeBy(100) }
         shot(name)
     }
@@ -88,16 +88,14 @@ open class PlayerLayoutShots : MaterialShots() {
     }
     @Test fun edge1() = withReal("borde_1", "soclosetowhat")
     @Test fun edge2() = withReal("borde_2", "tpwk")
-    private fun ground(name: String, k: Int) {
-        val f = java.io.File(System.getenv("KALENA_REAL_COVERS") ?: return, "$name.png"); val b = android.graphics.BitmapFactory.decodeFile(f.path)
-        // The most frequent strong colour; a cover with hardly any stays grey.
-        val h = FloatArray(3); val bins = FloatArray(24); val sat = FloatArray(24); val hue = FloatArray(24); var all = 0f; var n = 0
-        for (x in 0 until b.width step 9) for (y in 0 until b.height step 9) { android.graphics.Color.colorToHSV(b.getPixel(x, y), h); val w = h[1] * h[2]; val i = (h[0] / 15f).toInt() % 24; bins[i] += w; sat[i] += h[1] * w; hue[i] += h[0] * w; all += w; n++ }
-        val i = bins.indices.maxBy { bins[it] }; val grey = all / n < 0.06f
-        CoverGroundTrial.tint = if (k == 0) null else androidx.compose.ui.graphics.Color(android.graphics.Color.HSVToColor(floatArrayOf(hue[i] / bins[i], if (grey) 0f else (sat[i] / bins[i]).coerceIn(0.35f, 0.7f), 0.36f)))
-        try { withReal("fondo_${name}_$k", name) } finally { CoverGroundTrial.tint = null }
+    /** With the scheme its cover gives in the app ([com.rubengb.kalena.ui.theme.toneOf]). */
+    private fun ground(name: String) {
+        val b = android.graphics.BitmapFactory.decodeFile(java.io.File(System.getenv("KALENA_REAL_COVERS") ?: return, "$name.png").path)
+        seed = com.rubengb.kalena.ui.theme.toneOf(android.graphics.Bitmap.createScaledBitmap(b, 96, 96, true)) ?: seed
+        withReal("fondo_$name", name)
     }
-    @Test fun f1() = ground("Showgirl", 0); @Test fun f2() = ground("Showgirl", 1); @Test fun f3() = ground("LOOM", 1); @Test fun f4() = ground("OASIS", 1); @Test fun f5() = ground("reputation", 1); @Test fun f6() = ground("Mercury", 1)
+    private var seed = 0xFFE91E63.toInt()
+    @Test fun f1() = ground("Showgirl"); @Test fun f3() = ground("LOOM"); @Test fun f4() = ground("OASIS"); @Test fun f5() = ground("reputation"); @Test fun f6() = ground("Mercury"); @Test fun f7() = ground("tpwk"); @Test fun f8() = ground("futurenostalgia")
     @Test fun before() = render("player_1_antes", "antes")
     @Test fun proposalA() = render("player_2_A", "A")
     @Test fun proposalB() = render("player_3_B", "B")

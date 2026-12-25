@@ -321,6 +321,19 @@ ver la lista de comprobación manual más abajo.
 - Reproductor, controles y letras: campos de `AppSettings` leídos por `FullPlayer`, `PlayerControls`
   y `LyricsView`. Tema «Negro» (AMOLED) y color dinámico (Material You, Android 12+).; cabecera de artista (`HeroPhoto`): en móvil la cabecera toma la forma de la foto (`aspectRatio(shape.coerceIn(1/1,24, 1))`, la forma se lee al cargarla y hasta entonces se supone cuadrada), así la foto la llena entera y sin nada añadido; en tablet, si la foto mide menos de `WIDE_FIT_BELOW` 1,5 de ancho/alto (leído con `onPicture` de `Artwork` o `onSuccess` de Coil; hasta que carga se supone 16:9 para la ancha de Apple o el fondo de Jellyfin y 1 para la foto), se dibuja entera a todo el alto de la franja (`fillMaxHeight` + `aspectRatio`) con los lados fundidos (máscara `DstIn` en capa `Offscreen`), y a los lados `EdgeSides`: la foto leída a 200 px (`EDGE_SOURCE_PX`), y por cada fila el color medio de su 3 % exterior de cada lado (`EDGE_COLUMN`), promediado con 10 filas arriba y abajo (`EDGE_SMOOTH`; `edgeColours`, probado en `EdgeColoursTest`), pintado en rectángulos hasta el borde de la pantalla y bajo el borde fundido de la foto (`SIDE_FADE` 0,08 con curva de salida rápida); las anchas se recortan como antes (`WIDE_KEEP_TOP`); el degradado (`drawHeroFade`, en la capa propia de la cabecera): desde `SHADOW_FROM` 0,4 el color de la página con `BlendMode.Luminosity` (la foto baja a su luminosidad sin perder tono ni saturación) y desde `TINT_FROM` 0,75 el color de la página normal, ambos con smoothstep de `FADE_STEPS` 10 paradas (`smoothFrom`); sin `Luminosity` (antes de Android 10) solo el color de la página desde `FADE_FROM` 0,5
 
+## 3.15.5 — El fondo del reproductor con el color de la portada (25-dic)
+Rubén, tras usar la 3.15.0: «tiene como mucho efecto desenfoque por debajo de la portada, me deja borroso algunos títulos»,
+«no quiero borroso por arriba, queda muy feo», «deja las portadas como estaban». De lo que se le enseñó eligió «con su color».
+- **Fuera el fundido:** `CoverDissolve.kt` quitado (y `growingBlur` de las cabeceras). `MaterialPlayer.kt` vuelve a la portada
+  de la 3.14.5; se conserva de la 3.15.0 el arreglo de `sideArea` (arrastrar en la cola de la tablet no cierra).
+- **`PlayerGround.kt`:** `ColorScheme.playerGround()` (degradado de tres paradas) y `onPlayerGround()` (los grises del
+  reproductor en ese tono). El tono sale de `inversePrimary` del esquema de la canción: va con él, sin otra consulta ni
+  otra animación, y no hay fotograma sin color. Saturación con tope (32 en oscuro, 20 en claro); portada gris, fondo gris.
+- La caja que crece desde el minirreproductor pinta el mismo degradado, parada por parada (si no, se veía como una ventana).
+- Las hojas (cola en móvil, calidad, dispositivos) siguen en los grises de Kalena. La letra entera, como estaba.
+- Prueba: `PlayerGroundTest` (contraste de textos y botones con 219 colores, en oscuro y claro).
+- Descartado: portada entera con su reflejo alrededor, y franja lisa o negra arriba (rama `leo/portada-nitida`).
+
 ## 3.15.0 — Reproductor de borde a borde y herramientas al día (25-dic)
 - **Herramientas:** Compose 1.13.1 (BOM 2026.12.00), Kotlin 2.5.0, AGP 9.5.3, Gradle 9.9.4, Media3 1.11.2, Coil 3.7.0, Haze 2.3.0, Compose Multiplatform 1.13.0, serialization 1.13.0, core 1.20.0, lifecycle 2.11.1 y Wear Compose 1.7.2. `compileSdk` 37.1 (lo pide Compose 1.13); `targetSdk` igual. Antes y después comparados en 481 capturas de los dos estilos: solo cambian datos de prueba.
 - **Sonido de los toques:** Compose 1.13 hace sonar cada toque si el móvil tiene los sonidos puestos. `android:soundEffectsEnabled=false` en los temas (app y reloj); prueba `TouchSoundTest`.

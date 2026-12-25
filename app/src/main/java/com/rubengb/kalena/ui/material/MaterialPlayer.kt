@@ -189,10 +189,10 @@ fun MaterialPlayerOverlay(
     // the whole screen (Rubén's video of 13-nov, 01:43: «esa ventana más clara porque sale?»).
     // The mini-player in the song's colours again (Rubén, 15-dic, PlayingColours): the box starts in them.
     val miniColour = androidx.compose.material3.MaterialTheme.colorScheme.surfaceContainerHighest
-    // (3.9.0: the player's page is one calm surface, no gradient: a lighter top showed as a box while
-    // the tablet's player went to the whole screen.)
-    val playerTop = androidx.compose.material3.MaterialTheme.colorScheme.surface
-    val playerBottom = androidx.compose.material3.MaterialTheme.colorScheme.surface
+    // (3.15.5: the player's own ground, stop for stop: any other showed as a box while the tablet's
+    // player went to the whole screen.)
+    val plain = androidx.compose.material3.MaterialTheme.colorScheme
+    val ground = remember(plain) { plain.playerGround() }
     // How far the finger travels for the whole way: from the mini-player's cover to the big one's.
     LaunchedEffect(artPanel, artFull, morph.miniArt, origin, size) {
         val a = artOnScreen() ?: return@LaunchedEffect
@@ -237,9 +237,8 @@ fun MaterialPlayerOverlay(
                 // player's top half faded in high on the screen), and the player comes in over it.
                 .drawBehind {
                     val q = morph.progress.value.coerceIn(0f, 1f)
-                    val top = androidx.compose.ui.graphics.lerp(miniColour, playerTop, q)
-                    val bottom = androidx.compose.ui.graphics.lerp(miniColour, playerBottom, q)
-                    drawRect(Brush.verticalGradient(0f to top, 0.7f to bottom, 1f to bottom))
+                    fun way(c: Color) = androidx.compose.ui.graphics.lerp(miniColour, c, q)
+                    drawRect(Brush.verticalGradient(0f to way(ground.top), 0.55f to way(ground.middle), 1f to way(ground.foot)))
                 }
                 // Nothing behind reacts while it is open.
                 .pointerInput(Unit) { detectTapGestures { } },
@@ -406,7 +405,10 @@ fun MaterialPlayerScreen(
     val raw = state.current ?: return
     val song = Radio.shown(raw, state.liveTitle)
     val radio = Radio.isRadio(raw.id)
-    val scheme = MaterialTheme.colorScheme
+    val plain = MaterialTheme.colorScheme
+    // The cover's colour behind it all (3.15.5); its sheets and windows stay in Kalena's greys.
+    val ground = remember(plain) { plain.playerGround() }
+    val scheme = remember(plain) { plain.onPlayerGround() }
     val density = LocalDensity.current
     val scope = rememberCoroutineScope()
     val look by container.settings.settings.collectAsStateWithLifecycle()
@@ -508,15 +510,14 @@ fun MaterialPlayerScreen(
 
     val rootHolder = remember { RootHolder() }
     androidx.compose.runtime.CompositionLocalProvider(LocalPlayerRoot provides rootHolder) {
+    MaterialTheme(colorScheme = scheme, typography = MaterialTheme.typography, shapes = MaterialTheme.shapes) {
     Box(
         Modifier
             .fillMaxSize()
             .onGloballyPositioned { rootHolder.coordinates = it }
-            .background(scheme.surface)
-            .then(CoverGroundTrial.tint?.let { Modifier.background(Brush.verticalGradient(0f to it, 0.55f to androidx.compose.ui.graphics.lerp(it, scheme.surface, 0.35f), 1f to androidx.compose.ui.graphics.lerp(it, scheme.surface, 0.75f))) } ?: Modifier)
+            .background(ground.brush)
             .then(dragClose),
     ) {
-        // (3.9.0: no cover's lights behind the player any more, see MaterialAura.)
         Column(Modifier.fillMaxSize().then(if (edgeInsets) Modifier.statusBarsPadding().navigationBarsPadding() else Modifier).padding(top = 8.dp, bottom = 16.dp)) {
             // The bar.
             Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -715,6 +716,7 @@ fun MaterialPlayerScreen(
             // 3.3.0, as Galaxy's open lyrics: the bar and the controls stay, and the song's ⋮.
             state = state, menu = songMenu.entries, showBar = look.showProgressBar,
         )
+    }
     }
     }
 }
@@ -1358,6 +1360,3 @@ private const val PLAYER_IN_TO = 0.45f
 
 /** How far the player closes while Android's back swipe is held (of the whole mini ⇄ full way). */
 private const val BACK_PEEK = 0.22f
-
-/** Trial (25-dic), captures only: the player's ground in the cover's colour. */
-internal object CoverGroundTrial { var tint: Color? = null }
