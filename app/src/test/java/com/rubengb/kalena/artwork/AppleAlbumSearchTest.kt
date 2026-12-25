@@ -77,6 +77,63 @@ class AppleAlbumSearchTest {
         assertEquals(listOf(false), listOf(asked.any { "lookup" in it }))
     }
 
+    // Measured 25-dic: So Close To What is three times at Apple with its very same name; one of them does not move.
+    @Test fun theSameAlbumTwiceAndOnlyOneMoves() = runBlocking {
+        val still = """<html><script type="application/json" id="serialized-server-data">{"data":[{"data":{"sections":[{"itemKind":"containerDetailHeaderLockup","items":[{"videoArtwork":null}]}]}}]}</script></html>"""
+        val apple = looks { url ->
+            when {
+                "search" in url -> """{"results":[${album(30, "Tate McRae", "So Close To What", 6)},${album(31, "Tate McRae", "SO CLOSE TO WHAT??? (deluxe)", 6)}]}"""
+                // The one that moves is not among the search's ten.
+                "lookup" in url && "id=6" in url -> """{"results":[${album(30, "Tate McRae", "So Close To What", 6)},${album(32, "Tate McRae", "So Close To What", 6)}]}"""
+                "album/30" in url -> still
+                "album/31" in url -> page("https://example.com/deluxe.m3u8")
+                "album/32" in url -> page("https://example.com/moves.m3u8")
+                else -> null
+            }
+        }
+        val v = apple.albumVideo("d1", "So Close To What", "Tate McRae")
+        assertEquals("https://example.com/moves.m3u8", v?.url)
+        assertEquals(true, v?.otherEdition)
+    }
+
+    // Apple refuses the fourth question in a few seconds: the next try goes on from where it was.
+    @Test fun refusedHalfWayItGoesOnFromThere() = runBlocking {
+        var left = 1
+        val times = HashMap<String, Int>()
+        val client = OkHttpClient.Builder().addInterceptor(Interceptor { chain ->
+            val url = chain.request().url.toString()
+            val search = "itunes.apple.com" in url
+            val refused = search && left-- <= 0
+            if (search && !refused) times.merge(url, 1, Int::plus)
+            val body = when {
+                refused -> null
+                "entity=album" in url && "search" in url -> """{"results":[${album(1, "ROSALÍA", "EL MAL QUERER", 7)}]}"""
+                "musicArtist" in url -> """{"results":[]}"""
+                "lookup" in url -> """{"results":[${album(3, "ROSALÍA", "MOTOMAMI", 7)}]}"""
+                "album/3" in url -> page("https://example.com/motomami.m3u8")
+                else -> null
+            }
+            Response.Builder().request(chain.request()).protocol(Protocol.HTTP_1_1).code(if (refused) 403 else if (body == null) 404 else 200).message("")
+                .body((body ?: "").toResponseBody("text/html".toMediaType())).build()
+        }).build()
+        val apple = AppleLooks(client, json, null).apply { backgroundGapMs = 1L }
+        var found: String? = null; var tries = 0
+        // One question answered at each try.
+        while (found == null && tries < 6) { left = 1; tries++; found = apple.albumVideo("e1", "MOTOMAMI", "Rosalía")?.url }
+        assertEquals("https://example.com/motomami.m3u8", found)
+        assertEquals("no question asked twice", setOf(1), times.values.toSet())
+    }
+
+    // MAÑANA SERÁ BONITO: its video begins with another picture, but it is the album with the user's cover.
+    @Test fun theVideoOfTheAlbumWithTheUsersCoverIsItsOwn() = runBlocking {
+        fun art(n: String) = com.rubengb.kalena.data.artwork.AppleArt(n, 100, 100)
+        val v = com.rubengb.kalena.data.artwork.AppleVideo("https://example.com/v.m3u8", art("first"), cover = art("cover"))
+        assertEquals(true, v.isOf { it.template == "cover" })
+        assertEquals(true, v.isOf { it.template == "first" })
+        assertEquals(false, v.isOf { false })
+        assertEquals("not known yet", null, v.isOf { if (it.template == "first") false else null })
+    }
+
     @Test fun anotherArtistsAlbumIsNotTaken() = runBlocking {
         val apple = looks { url ->
             when {

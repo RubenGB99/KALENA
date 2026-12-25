@@ -307,6 +307,9 @@ private val GALAXY_PHOTO = 220.dp
 private const val GALAXY_PHOTO_SHARE = 0.78f
 private val GALAXY_PHOTO_TOP = 48.dp
 
+/** How many times a moving picture that stopped is tried again (after 2, 8 and 32 seconds). */
+private const val VIDEO_TRIES = 3
+
 /**
  * The artist's moving picture from Apple Music ([url], an HLS stream with no sound), over the
  * header as its picture is (the whole width, the top kept), looping (Rubén, 15-oct: so the page
@@ -345,9 +348,17 @@ internal fun HeroVideo(url: String, aspect: Float, keepTop: Float = WIDE_KEEP_TO
         }
     }
     androidx.compose.runtime.DisposableEffect(player) {
+        var tries = 0
+        val again = android.os.Handler(android.os.Looper.getMainLooper())
         val listener = object : androidx.media3.common.Player.Listener {
             override fun onRenderedFirstFrame() {
                 ready = true
+                tries = 0
+            }
+
+            // A cut in the connection stopped it for good (3.15.0): tried again a few times.
+            override fun onPlayerError(error: androidx.media3.common.PlaybackException) {
+                if (tries < VIDEO_TRIES) again.postDelayed({ player.prepare() }, 2_000L shl (2 * tries++))
             }
         }
         player.addListener(listener)
@@ -362,6 +373,7 @@ internal fun HeroVideo(url: String, aspect: Float, keepTop: Float = WIDE_KEEP_TO
         onDispose {
             lifecycle.removeObserver(observer)
             player.removeListener(listener)
+            again.removeCallbacksAndMessages(null)
             player.release()
         }
     }

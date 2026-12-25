@@ -22,7 +22,8 @@ val hasReleaseSigning = releaseStoreFile != null && file(releaseStoreFile).exist
 android {
     namespace = "com.rubengb.kalena.watch"
     testOptions { unitTests.isIncludeAndroidResources = true }
-    compileSdk = 37
+    // 37.1: what Compose 1.13 asks for (25-dic).
+    compileSdk { version = release(37) { minorApiLevel = 1 } }
 
     defaultConfig {
         applicationId = "com.rubengb.sonora"

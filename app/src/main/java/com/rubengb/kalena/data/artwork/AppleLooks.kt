@@ -48,7 +48,21 @@ data class AppleArt(
  * stream with no sound, and its [preview] frame, shown while it loads or when it may not move.
  */
 @Serializable
-data class AppleVideo(val url: String, val preview: AppleArt)
+data class AppleVideo(
+    val url: String, val preview: AppleArt,
+    /** An album's: its still cover there. The video of the album with the user's own cover is the right one also when its first picture is another (3.15.0: MAÑANA SERÁ BONITO, Midnights). */
+    val cover: AppleArt? = null,
+    /** Found on another edition of the album asked for (the one asked for has none). */
+    val otherEdition: Boolean = false,
+) {
+    /** Whether it is the moving version of the user's cover, told by [same] (null: a picture could not be read): by its first picture or by its album's. */
+    suspend fun isOf(same: suspend (AppleArt) -> Boolean?): Boolean? {
+        val byFirst = same(preview)
+        if (byFirst == true) return true
+        val byCover = cover?.let { same(it) }
+        return if (byCover == true) true else if (byFirst == null || (cover != null && byCover == null)) null else false
+    }
+}
 
 /** Without Apple's pictures and videos when the artist's photo was changed by hand (Jorge, 10-nov); the logo stays. */
 fun ArtistLook.forArtist(artistId: String): ArtistLook =
@@ -206,15 +220,33 @@ class AppleLooks(client: OkHttpClient, private val json: Json, private val store
         artist: String,
         /** Told when Apple could not be asked (3.6.0: not «no moving cover» for a month). */
         failed: (() -> Unit)? = null,
-    ): AppleVideo? = cached("albumvideo3:$key", AppleVideo.serializer(), failed = failed) {
+    ): AppleVideo? = cached("albumvideo4:$key", AppleVideo.serializer(), failed = failed) {
         // The same edition first: «Short n' Sweet (Deluxe)» took the first «Short n' Sweet», the
         // normal one, and its moving cover, another picture (Rubén, 13-nov). Whether it is the
         // same picture is still looked at before showing it (AppleMotionCover, CoverMatch).
         // (3: found by [findAlbum]; what the old search did not find is looked for again now.)
-        val id = findAlbum(title, artist)?.str("collectionId") ?: return@cached null
-        val header = headerItem("album/$id", "containerDetailHeaderLockup") ?: return@cached null
-        header.video("videoArtwork", "motionDetailSquare", "motionSquareVideo1x1", "motionDetailTall", "motionTallVideo3x4")
+        val album = findAlbum(title, artist) ?: return@cached null
+        val id = album.str("collectionId") ?: return@cached null
+        videoOf(id)?.let { return@cached it }
+        // (4, 3.15.0: Apple has the same album several times, with its very same name, and only some
+        // move: So Close To What, C,XOXO, GUTS (spilled)…, measured 25-dic: 11 of 79. Its other
+        // editions, the ones of the same name first, among all the artist's: a question per artist, as
+        // the search's ten often leave out the one that moves.)
+        album.str("artistId")?.let { albumsOf(it) }
+        for (other in editions(title, artist).mapNotNull { it.str("collectionId") }.filter { it != id }.distinct().take(OTHER_EDITIONS))
+            videoOf(other)?.let { return@cached it.copy(otherEdition = true) }
+        null
     }
+
+    private suspend fun videoOf(id: String): AppleVideo? {
+        val header = headerItem("album/$id", "containerDetailHeaderLockup") ?: return null
+        return header.video("videoArtwork", "motionDetailSquare", "motionSquareVideo1x1", "motionDetailTall", "motionTallVideo3x4")?.copy(cover = header.art("artwork"))
+    }
+
+    /** Every album seen while looking for [title] that is it or an edition of it, the ones with exactly its name first. */
+    private fun editions(title: String, artist: String): List<JsonObject> = synchronized(answers) { answers.values.toList() }.flatten()
+        .filter { it.str("wrapperType") == "collection" && same(it.str("artistName"), artist, loose = true) && same(it.str("collectionName")?.withoutExtras(), title.withoutExtras()) }
+        .distinctBy { it.str("collectionId") }.sortedBy { if (same(it.str("collectionName"), title)) 0 else 1 }
 
     /**
      * The album as Apple Music has it, for «Revisar la biblioteca» (Rubén, 13-nov, 22:21: «quiero
@@ -364,6 +396,23 @@ class AppleLooks(client: OkHttpClient, private val json: Json, private val store
     /** Between two questions of the background (shorter in the tests). */
     internal var backgroundGapMs = 6_000L
 
+    /** When Apple's search was asked (not its pages, which it does not count). */
+    private val questions = java.util.ArrayDeque<Long>()
+
+    /** Three questions to the search every four seconds at most: the fourth is refused (403). */
+    private suspend fun paceSearch() {
+        val span = backgroundGapMs * 2 / 3
+        while (true) {
+            val wait = synchronized(questions) {
+                val now = System.nanoTime() / 1_000_000L
+                while (questions.isNotEmpty() && now - questions.first() >= span) questions.removeFirst()
+                if (questions.size < 3) { questions.addLast(now); 0L } else span - (now - questions.first())
+            }
+            if (wait <= 0L) return
+            kotlinx.coroutines.delay(wait)
+        }
+    }
+
     private suspend fun pace() {
         val background = kotlin.coroutines.coroutineContext[Background.Key] != null
         while (true) {
@@ -478,9 +527,7 @@ class AppleLooks(client: OkHttpClient, private val json: Json, private val store
             .addQueryParameter("id", id).addQueryParameter("entity", "album")
             .addQueryParameter("limit", "200").addQueryParameter("country", country)
             .build()
-        val body = get(url.toString()) ?: return emptyList()
-        return (json.parseToJsonElement(body).jsonObject["results"] as? JsonArray).orEmpty()
-            .mapNotNull { it as? JsonObject }.filter { it.str("wrapperType") == "collection" }
+        return answered(url.toString()).filter { it.str("wrapperType") == "collection" }
     }
 
     private suspend fun searchAll(term: String, entity: String, limit: Int = 10): List<JsonObject> {
@@ -488,8 +535,24 @@ class AppleLooks(client: OkHttpClient, private val json: Json, private val store
             .addQueryParameter("term", term).addQueryParameter("entity", entity)
             .addQueryParameter("limit", limit.toString()).addQueryParameter("country", country)
             .build()
-        val body = get(url.toString()) ?: return emptyList()
-        return (json.parseToJsonElement(body).jsonObject["results"] as? JsonArray).orEmpty().mapNotNull { it as? JsonObject }
+        return answered(url.toString())
+    }
+
+    /**
+     * What Apple's search answered lately, by question (3.15.0). It refuses the fourth in a few
+     * seconds, and an album hard to find takes up to five: refused half way, the next try started
+     * again from the first and was refused again, so its cover never moved. Now it goes on from where
+     * it was; and the list of an artist's albums does for all of them.
+     */
+    private val answers = object : LinkedHashMap<String, List<JsonObject>>(16, 0.75f, true) {
+        override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, List<JsonObject>>) = size > 24
+    }
+
+    private suspend fun answered(url: String): List<JsonObject> {
+        synchronized(answers) { answers[url] }?.let { return it }
+        val found = get(url)?.let(::results) ?: return emptyList()
+        synchronized(answers) { answers[url] = found }
+        return found
     }
 
     /**
@@ -585,6 +648,7 @@ class AppleLooks(client: OkHttpClient, private val json: Json, private val store
 
     private suspend fun get(url: String): String? = withContext(Dispatchers.IO) {
         pace()
+        if (url.startsWith("https://itunes.apple.com/")) paceSearch()
         val request = Request.Builder().url(url).header("User-Agent", BROWSER).build()
         client.newCall(request).execute().use { r ->
             when {
@@ -602,6 +666,8 @@ class AppleLooks(client: OkHttpClient, private val json: Json, private val store
         const val BACKGROUND_SHARE = 10
         /** Albums whose songs are asked for together ([artistsAlbumTracks]). */
         const val ALBUMS_PER_QUESTION = 20
+        /** Other editions of an album whose page is looked at for its moving cover. */
+        private const val OTHER_EDITIONS = 3
         /** «Mantener al día con Apple Music»: what Apple has is looked at again after a week. */
         const val WEEK_MS = 7L * 24 * 3_600_000
         /** Not in Apple Music: looked for again after two days (an artist can arrive, or the match improve). */
