@@ -171,6 +171,21 @@ data class Lyrics(
         return if (on < 0) active else on
     }
 
+    /**
+     * The line the whole lyrics are at: the last one timed, or the one before while it is still sung
+     * and the last one's words have not started. (Not the preview's turns: there two voices are lit
+     * at once, Rubén, 17-dic.)
+     */
+    fun leadLineIndex(positionMs: Long): Int {
+        val active = activeLineIndex(positionMs)
+        if (active <= 0 || sync != LyricsSync.WORD) return active
+        val firstWord = karaokeWords(active).firstOrNull()?.startMs ?: return active
+        if (firstWord <= positionMs) return active
+        val before = (active - 1 downTo maxOf(0, active - 3)).firstOrNull { hasWords(lines[it].text) && lines[it].startMs != null } ?: return active
+        val end = karaokeWords(before).lastOrNull()?.endMs ?: return active
+        return if (end > positionMs) before else active
+    }
+
     /** Each line with words and when the preview goes to it, in order. */
     private val previewTurns: List<Pair<Int, Long>> by lazy {
         val out = ArrayList<Pair<Int, Long>>()
@@ -193,7 +208,7 @@ data class Lyrics(
                 from = maxOf(from, start)
             }
             // Never on top of another: the one before is seen for a moment, however fast they go.
-            out.lastOrNull()?.let { from = maxOf(from, if (before < 0) it.second else it.second + SEEN_MS) }
+            out.lastOrNull()?.let { from = maxOf(from, if (before < 0) it.second else minOf(it.second + SEEN_MS, sound + LATE_MS)) }
             out += k to from
             before = k; beforeSound = sound
         }
@@ -236,7 +251,9 @@ data class Lyrics(
                 start = blankStart
                 minimum = BLANK_GAP_MS
             } else {
-                start = karaokeWords(a).lastOrNull()?.takeIf { it.endKnown }?.endMs ?: continue
+                val end = karaokeWords(a).lastOrNull()?.takeIf { it.endKnown }?.endMs ?: continue
+                // A longer line it started over may still be sung (a short backing one): no «•••» on it.
+                start = maxOf(end, (maxOf(0, a - 6) until a).maxOfOrNull { karaokeWords(it).lastOrNull()?.endMs ?: 0L } ?: 0L)
                 minimum = SILENT_GAP_MS
             }
             if (start >= lines[a].startMs!! && nextStart - start >= minimum) out += LyricGap(b, start, nextStart)
@@ -335,6 +352,8 @@ data class Lyrics(
         /** The least a line is on in the preview. */
         private const val SEEN_MS = 500L
         private const val SEEN_TOGETHER_MS = 800L
+        /** Many short lines one after another: never this far behind the voice. */
+        private const val LATE_MS = 700L
 
         private val CREDIT = Regex(
             """^\s*(produced|producer|producers|co-produced|co-producer|executive producer|written|writer|writers|composed|composer|composers|""" +

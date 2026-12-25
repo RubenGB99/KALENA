@@ -230,6 +230,21 @@ class KaraokeTest {
         assertEquals(0, l.previewLineIndex(10_500)); assertEquals(0, l.previewLineIndex(12_000)); assertEquals(1, l.previewLineIndex(19_000)); assertEquals(2, l.previewLineIndex(20_000))
     }
 
+    @Test
+    fun noDotsOverALongLineWithAShortBackingOne() {
+        val l = Lyrics(
+            listOf(
+                LyricLine("una muy larga", 10_000, listOf(LyricCue(0, 3, 10_000, 14_000), LyricCue(4, 13, 14_000, 18_000))),
+                LyricLine("oh oh", 10_010, listOf(LyricCue(0, 2, 10_010, 11_000), LyricCue(3, 5, 11_000, 12_000))),
+                LyricLine("sigue aquí", 23_000, listOf(LyricCue(0, 5, 23_000, 24_000), LyricCue(6, 10, 24_000, 25_000))),
+            ), LyricsSync.WORD, "x",
+        )
+        assertEquals(18_000L, l.gaps().last().startMs)
+        assertEquals(0, l.previewLineIndex(15_000))
+        // The whole lyrics light both voices: there the last one timed leads.
+        assertEquals(1, l.leadLineIndex(11_500))
+    }
+
     /**
      * Every line of real lyrics (not in the repository: KALENA_LYRICS, a folder of .ttml), as they
      * come and as Jellyfin gives them back (the backing vocals as lines, the last word's end lost;
@@ -249,8 +264,9 @@ class KaraokeTest {
                 if (l.sync == LyricsSync.NONE) continue
                 val seen = LongArray(l.lines.size); var last = -1
                 val end = (l.lines.mapNotNull { it.startMs }.maxOrNull() ?: 0L) + 8_000
-                var t = 0L
-                while (t < end) { val i = l.previewLineIndex(t); if (i >= 0) { seen[i] += 20L; if (i < last) back++; last = i }; t += 20 }
+                var t = 0L; val gaps = l.gaps()
+                // (As the card: in a pause, the one coming, dimmed; it does not count as shown.)
+                while (t < end) { if (Lyrics.gapAt(gaps, t) != null) { t += 20; continue }; val i = l.previewLineIndex(t); if (i >= 0) { seen[i] += 20L; if (i < last) back++; last = i }; t += 20 }
                 for (i in l.lines.indices) {
                     val line = l.lines[i]; if (!Lyrics.hasWords(line.text) || line.startMs == null) continue
                     total++; longest = maxOf(longest, line.text.length)
