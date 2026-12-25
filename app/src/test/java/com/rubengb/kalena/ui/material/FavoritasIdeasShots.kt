@@ -57,14 +57,14 @@ open class FavoritasIdeasShots : MaterialShots() {
             (listOf("soclosetowhat", "futurenostalgia", "tpwk", "iusedtothink", "justkeepwatching", "thinklater", "soclosedeluxe") + all).distinct().filter { it in all } }.map { real(it) }
         val nine = (covers + covers).take(9)
         var k by mutableIntStateOf(0)
-        setMaterial(0xFF8D6E63.toInt()) {
+        setMaterial(0xFFC2338F.toInt()) {
             val n = rememberNavController(); val navigator = remember(n) { AppNavigator(n) {} }
             CompositionLocalProvider(LocalNavigator provides navigator, LocalLayoutClass provides if (tablet) LayoutClass.EXPANDED else LayoutClass.COMPACT) { key(k) {
                 MaterialAlbumPage(title = "Favoritas", who = "Playlist", meta = "148 canciones · 8 h 12 min", cover = null, songs = list.map { it.copy(isFavorite = true) }, onBack = {}, onPlay = {}, onShuffle = {}, onWho = null,
-                    menu = emptyList(), contentPadding = PaddingValues(bottom = 140.dp), playlist = true, heart = true, overCover = { m -> FavoritasIdea(k, nine, m) })
+                    menu = emptyList(), contentPadding = PaddingValues(bottom = 140.dp), playlist = true, heart = true, overCover = { m -> FavoritasIdea(k, m) })
             } }
         }
-        for (i in 0..2) { compose.runOnIdle { k = i }; settle(); shot("fav_idea$i"); System.gc() }
+        for (i in 0..2) { compose.runOnIdle { k = i }; settle(); shot("fav_cora$i"); System.gc() }
     }
 }
 @org.robolectric.annotation.Config(qualifiers = "w1280dp-h800dp-land-xhdpi")

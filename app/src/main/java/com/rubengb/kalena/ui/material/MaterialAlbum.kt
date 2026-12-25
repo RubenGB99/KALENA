@@ -167,7 +167,7 @@ fun MaterialAlbumPage(
             if (notice != null) item(key = "notice") { Text(notice, Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 4.dp), style = MaterialTheme.typography.bodySmall, color = s.onSurfaceVariant, textAlign = TextAlign.Center) }
             if (tools != null) item(key = "tools") { Box(Modifier.comesIn(open, 2).padding(horizontal = side).padding(start = 12.dp, bottom = 4.dp)) { tools() } }
             albumTracks(songs, discs, side) { i, song, number, k ->
-                AlbumTrackRow(i, song, player.current?.id == song.id, onPlay, who, number, Modifier.comesIn(open, 2 + k).padding(horizontal = side), playlist, removeFromPlaylist)
+                AlbumTrackRow(i, song, player.current?.id == song.id, onPlay, who, number, Modifier.comesIn(open, 2 + k).padding(horizontal = side), playlist, removeFromPlaylist, heartMark = !heart)
             }
             below?.invoke(this)
             item(key = "end") { Spacer(Modifier.height(24.dp)) }
@@ -327,7 +327,7 @@ internal fun LazyListScope.albumTracks(songs: List<Song>, discs: Boolean, side: 
 
 /** One song of an album: its number (a sound mark on the one playing), its name, who else sings, its marks, its length and ⋮. */
 @Composable
-internal fun AlbumTrackRow(i: Int, song: Song, now: Boolean, onPlay: (Int) -> Unit, albumWho: String, number: String, modifier: Modifier = Modifier, playlist: Boolean = false, removeFromPlaylist: ((Int, Song) -> Unit)? = null) {
+internal fun AlbumTrackRow(i: Int, song: Song, now: Boolean, onPlay: (Int) -> Unit, albumWho: String, number: String, modifier: Modifier = Modifier, playlist: Boolean = false, removeFromPlaylist: ((Int, Song) -> Unit)? = null, heartMark: Boolean = true) {
     val s = MaterialTheme.colorScheme
     var menuOpen by remember { mutableStateOf(false) }
     val menu = rememberSongMenu(song, onAlbumPage = !playlist, onRemoveFromPlaylist = removeFromPlaylist?.let { r -> { r(i, song) } })
@@ -353,7 +353,7 @@ internal fun AlbumTrackRow(i: Int, song: Song, now: Boolean, onPlay: (Int) -> Un
                 if (others != null) Text(others, style = MaterialTheme.typography.bodyMedium, color = s.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
             val down = song.id in com.rubengb.kalena.ui.components.LocalDownloadedIds.current
-            val fav = com.rubengb.kalena.ui.navigation.rememberIsFavorite(song.id, song.isFavorite) && com.rubengb.kalena.ui.theme.Sonora.visual.favorites
+            val fav = com.rubengb.kalena.ui.navigation.rememberIsFavorite(song.id, song.isFavorite) && com.rubengb.kalena.ui.theme.Sonora.visual.favorites && heartMark
             if (down || fav) Row(Modifier.padding(end = 10.dp), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
                 if (down) MSym("download_done", size = 18.dp, tint = s.primary, modifier = Modifier.semantics { contentDescription = "Disponible sin conexión" })
                 if (fav) MSym("favorite", size = 18.dp, fill = true, tint = s.primary, modifier = Modifier.semantics { contentDescription = "Favorito" })
