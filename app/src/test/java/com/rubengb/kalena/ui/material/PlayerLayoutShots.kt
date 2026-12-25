@@ -9,6 +9,10 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.composed
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
+import androidx.compose.ui.graphics.layer.drawLayer
 import androidx.compose.ui.unit.dp
 import androidx.navigation.compose.rememberNavController
 import com.rubengb.kalena.data.repository.LyricsRepository
@@ -57,7 +61,9 @@ open class PlayerLayoutShots : MaterialShots() {
         variant(v)
         fakeServerCovers()
         val cover = if (java.io.File(out, "covers/real_superestrella.png").exists()) com.rubengb.kalena.domain.model.ArtworkRef("real_superestrella", "t") else art("superestrella", 330f)
-        val s = song("SUPERESTRELLA", "Aitana").copy(artwork = cover)
+        real?.let { java.io.File(System.getenv("KALENA_REAL_COVERS")!!, "$it.png").copyTo(java.io.File(out, "covers/zz_$it.png"), overwrite = true) }
+        val s = if (real == null) song("SUPERESTRELLA", "Aitana").copy(artwork = cover)
+            else (if (real == "tpwk") song("Watermelon Sugar", "Harry Styles") else song("Sports car", "Tate McRae")).copy(artwork = com.rubengb.kalena.domain.model.ArtworkRef("zz_$real", "t"))
         playing(s, isPlaying = true)
         compose.mainClock.autoAdvance = false
         setMaterial(0xFFE91E63.toInt()) {
@@ -78,6 +84,17 @@ open class PlayerLayoutShots : MaterialShots() {
         shot(name)
     }
 
+    // 3.15.0: the cover from edge to edge, with real covers (never in the repository).
+    protected var real: String? = null
+    protected fun withReal(name: String, cover: String, panel: Boolean = false, blurs: Boolean = true) {
+        assumeTrue(System.getenv("KALENA_REAL_COVERS") != null)
+        real = cover; if (blurs) CoverDissolve.standIn = ::bands
+        try { render(name, "B", panel) } finally { CoverDissolve.standIn = null }
+    }
+    @Test fun edge1() = withReal("borde_1", "soclosetowhat")
+    @Test fun edge2() = withReal("borde_2", "tpwk")
+    @Test fun edge1NoBlur() = withReal("borde_1_sin", "soclosetowhat", blurs = false)
+    @Test fun edge2NoBlur() = withReal("borde_2_sin", "tpwk", blurs = false)
     @Test fun before() = render("player_1_antes", "antes")
     @Test fun proposalA() = render("player_2_A", "A")
     @Test fun proposalB() = render("player_3_B", "B")
@@ -86,7 +103,36 @@ open class PlayerLayoutShots : MaterialShots() {
 @org.robolectric.annotation.Config(qualifiers = "w1280dp-h800dp-land-xhdpi")
 class PlayerLayoutShotsTablet : PlayerLayoutShots() {
     override val tablet = true
+    @Test fun edgePanel() = withReal("borde_panel", "soclosetowhat", panel = true)
     @Test fun panelBefore() = render("player_panel_1_antes", "antes", panel = true)
     @Test fun panelA() = render("player_panel_2_A", "A", panel = true)
     @Test fun panelB() = render("player_panel_3_B", "B", panel = true)
+}
+
+@org.robolectric.annotation.Config(qualifiers = "w800dp-h1280dp-port-xhdpi")
+class PlayerLayoutShotsUpright : PlayerLayoutShots() { override val tablet = true }
+class PlayerLayoutShotsLight : PlayerLayoutShots() { override val lightTheme = true }
+@org.robolectric.annotation.Config(qualifiers = "w360dp-h640dp-xhdpi")
+class PlayerLayoutShotsSmall : PlayerLayoutShots()
+
+/** The growing blur for the captures: the same picture blurred evenly at several strengths, each showing from where it is due. */
+internal fun bands(begin: Float, end: Float, radius: androidx.compose.ui.unit.Dp): Modifier = Modifier.then(androidx.compose.ui.Modifier.composedBands(begin, end, radius))
+private fun Modifier.composedBands(begin: Float, end: Float, radius: androidx.compose.ui.unit.Dp) = composed {
+    val base = androidx.compose.ui.graphics.rememberGraphicsLayer()
+    val n = 6
+    val layers = List(n) { androidx.compose.ui.graphics.rememberGraphicsLayer() }
+    drawWithContent {
+        base.record { this@drawWithContent.drawContent() }
+        drawLayer(base)
+        layers.forEachIndexed { i, l ->
+            val r = radius.toPx() * (i + 1) / n
+            l.renderEffect = androidx.compose.ui.graphics.BlurEffect(r, r, androidx.compose.ui.graphics.TileMode.Clamp)
+            l.record { drawLayer(base) }
+            val at = begin + (end - begin) * i / n; val to = begin + (end - begin) * (i + 1) / n
+            drawContext.canvas.saveLayer(androidx.compose.ui.geometry.Rect(0f, 0f, size.width, size.height), androidx.compose.ui.graphics.Paint())
+            drawLayer(l)
+            drawRect(androidx.compose.ui.graphics.Brush.verticalGradient(at to androidx.compose.ui.graphics.Color.Transparent, to to androidx.compose.ui.graphics.Color.Black), blendMode = androidx.compose.ui.graphics.BlendMode.DstIn)
+            drawContext.canvas.restore()
+        }
+    }
 }
