@@ -86,6 +86,8 @@ fun MaterialAlbumPage(
     /** The button after Aleatorio, in place of the heart: its icon, its name and what it does. */
     third: MenuEntry? = null,
     removeFromPlaylist: ((Int, Song) -> Unit)? = null,
+    /** «Favoritas» (3.14.5): a heart where a playlist has the K. */
+    heart: Boolean = false,
 ) {
     val s = MaterialTheme.colorScheme
     val density = LocalDensity.current
@@ -109,10 +111,11 @@ fun MaterialAlbumPage(
         // Where the texts begin, as a part of the cover's height: its shade is there by then.
         var textAt by remember { mutableFloatStateOf(0.73f) }
 
+        // («Favoritas»: at the songs' own pace, or the white name went over the white heart.)
         // The cover, behind: not in the list, so that it goes at its own pace and is one with its shade.
         Box(
             Modifier.offset(x = with(density) { rect.left.toDp() }).size(with(density) { rect.width.toDp() }, coverH)
-                .graphicsLayer { if (!sideways) { val g = gone(); translationY = -g * 0.5f; alpha = ((rect.height * 0.95f - g) / (rect.height * 0.4f)).coerceIn(0f, 1f) } }
+                .graphicsLayer { if (!sideways) { val g = gone(); translationY = -g * (if (heart) 1f else 0.5f); alpha = ((rect.height * 0.95f - g) / (rect.height * 0.4f)).coerceIn(0f, 1f) } }
                 .clearAndSetSemantics {},
         ) {
             // The card's own picture (already loaded) under the big one: never empty while it comes.
@@ -142,7 +145,8 @@ fun MaterialAlbumPage(
                     )
                     if (playlist) Row(Modifier.padding(top = 4.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         Box(Modifier.size(32.dp).clip(CookieShape).background(s.primary), contentAlignment = Alignment.Center) {
-                            androidx.compose.foundation.Image(androidx.compose.ui.res.painterResource(com.rubengb.kalena.R.drawable.kalena_logo_white), null, Modifier.size(17.dp), colorFilter = androidx.compose.ui.graphics.ColorFilter.tint(s.onPrimary))
+                            if (heart) MSym("favorite", size = 18.dp, fill = true, tint = s.onPrimary)
+                            else androidx.compose.foundation.Image(androidx.compose.ui.res.painterResource(com.rubengb.kalena.R.drawable.kalena_logo_white), null, Modifier.size(17.dp), colorFilter = androidx.compose.ui.graphics.ColorFilter.tint(s.onPrimary))
                         }
                         Text(who, style = MaterialTheme.typography.titleLarge, color = s.onSurface)
                     } else Text(
@@ -350,9 +354,12 @@ internal fun AlbumTrackRow(i: Int, song: Song, now: Boolean, onPlay: (Int) -> Un
                 if (others != null) Text(others, style = MaterialTheme.typography.bodyMedium, color = s.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
             val down = song.id in com.rubengb.kalena.ui.components.LocalDownloadedIds.current
-            val fav = com.rubengb.kalena.ui.navigation.rememberIsFavorite(song.id, song.isFavorite) && com.rubengb.kalena.ui.theme.Sonora.visual.favorites
-            if (down || fav) Row(Modifier.padding(end = 10.dp), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+            val fav = com.rubengb.kalena.ui.navigation.rememberIsFavorite(song.id, song.isFavorite) && com.rubengb.kalena.ui.theme.Sonora.visual.favorites && LocalHeartMarks.current
+            // In «Favoritas» the heart says nothing (all have it), but one just taken out does.
+            val taken = !LocalHeartMarks.current && !com.rubengb.kalena.ui.navigation.rememberIsFavorite(song.id, song.isFavorite)
+            if (down || fav || taken) Row(Modifier.padding(end = 10.dp), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
                 if (down) MSym("download_done", size = 18.dp, tint = s.primary, modifier = Modifier.semantics { contentDescription = "Disponible sin conexión" })
+                if (taken) MSym("favorite", size = 18.dp, tint = s.onSurfaceVariant, modifier = Modifier.semantics { contentDescription = "Ya no es favorita" })
                 if (fav) MSym("favorite", size = 18.dp, fill = true, tint = s.primary, modifier = Modifier.semantics { contentDescription = "Favorito" })
             }
             if (song.durationMs > 0) Text(com.rubengb.kalena.core.formatDuration(song.durationMs), style = MaterialTheme.typography.bodyMedium.copy(fontFeatureSettings = "tnum"), color = s.onSurfaceVariant)

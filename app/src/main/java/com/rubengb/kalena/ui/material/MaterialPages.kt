@@ -24,6 +24,7 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -351,19 +352,21 @@ fun MaterialFavoritesScreen(contentPadding: PaddingValues) {
         return
     }
     val ctx = PlaybackContext(ContextType.FAVORITES, title = "Favoritas")
-    MaterialCollectionPage(
-        title = "Favoritas",
-        who = "Playlist",
-        meta = collectionMeta(list),
-        cover = null, localCover = null, songs = list,
-        onBack = navigator::back,
-        onPlay = { i -> container.player.play(list, i, ctx, keepShuffle = true) },
-        onShuffle = { container.player.play(list, 0, ctx, shuffle = true) },
-        onWho = null,
-        menu = emptyList(),
-        contentPadding = contentPadding,
-        favoritesCover = true,
-    )
+    val play: (Int) -> Unit = { i -> container.player.play(list, i, ctx, keepShuffle = true) }
+    val shuffle = { container.player.play(list, 0, ctx, shuffle = true) }
+    MaterialPageTheme(null, seed = FAVORITES_SEED) {
+        CompositionLocalProvider(LocalHeartMarks provides false) {
+            // Beside Biblioteca's list, its narrow page as it was, with the new picture.
+            if (LocalLibraryPane.current) MaterialCollectionPage(
+                title = "Favoritas", who = "Playlist", meta = collectionMeta(list), cover = null, localCover = null, songs = list,
+                onBack = navigator::back, onPlay = play, onShuffle = shuffle, onWho = null, menu = emptyList(), contentPadding = contentPadding, favoritesCover = true,
+            ) else MaterialAlbumPage(
+                title = "Favoritas", who = "Playlist", meta = collectionMeta(list), cover = null, songs = list,
+                onBack = navigator::back, onPlay = play, onShuffle = shuffle, onWho = null, menu = emptyList(), contentPadding = contentPadding,
+                playlist = true, heart = true, overCover = { m -> FavoritesArt(m) },
+            )
+        }
+    }
 }
 
 /** «12 canciones · 48 min» (or «1 h 05 min»). */

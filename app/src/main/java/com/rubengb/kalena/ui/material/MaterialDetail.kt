@@ -751,10 +751,12 @@ private fun CollectionTrackRow(
         }
         // 3.3.0 (parity with Galaxy's rows, Jorge 18-nov): downloaded and favourite marks.
         val down = s.id in com.rubengb.kalena.ui.components.LocalDownloadedIds.current
-        val fav = com.rubengb.kalena.ui.navigation.rememberIsFavorite(s.id, s.isFavorite) && com.rubengb.kalena.ui.theme.Sonora.visual.favorites
+        val fav = com.rubengb.kalena.ui.navigation.rememberIsFavorite(s.id, s.isFavorite) && com.rubengb.kalena.ui.theme.Sonora.visual.favorites && LocalHeartMarks.current
+        val taken = !LocalHeartMarks.current && !com.rubengb.kalena.ui.navigation.rememberIsFavorite(s.id, s.isFavorite)
         // Together, close to each other (as Galaxy's), so the length keeps its place.
-        if (down || fav) Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+        if (down || fav || taken) Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
             if (down) MSym("download_done", size = 18.dp, tint = scheme.primary, modifier = Modifier.semantics { contentDescription = "Disponible sin conexión" })
+            if (taken) MSym("favorite", size = 18.dp, tint = scheme.onSurfaceVariant, modifier = Modifier.semantics { contentDescription = "Ya no es favorita" })
             if (fav) MSym("favorite", size = 18.dp, fill = true, tint = scheme.primary, modifier = Modifier.semantics { contentDescription = "Favorito" })
         }
         if (s.durationMs > 0) Text(formatDuration(s.durationMs), style = MaterialTheme.typography.bodyMedium.copy(fontFeatureSettings = "tnum"), color = scheme.onSurfaceVariant)
@@ -762,12 +764,6 @@ private fun CollectionTrackRow(
         SongMenuButton(menu, menuOpen) { menuOpen = it }
     }
     }
-}
-
-/** «Favoritas»' picture (purple to pink with a white heart), for its page. */
-@Composable
-internal fun FavoritesArt(modifier: Modifier) = Box(modifier.background(Brush.linearGradient(listOf(Color(0xFF7B2FF7), Color(0xFFF107A3)))), contentAlignment = Alignment.Center) {
-    MSym("favorite", size = 96.dp, fill = true, tint = Color.White)
 }
 
 /**

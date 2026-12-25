@@ -312,7 +312,7 @@ val LocalCoverFollows = androidx.compose.runtime.staticCompositionLocalOf { fals
  * portada»: the page all in its own, the player in what plays). Always in Material since 3.6.90.
  */
 @Composable
-fun MaterialPageTheme(cover: ArtworkRef?, content: @Composable () -> Unit) {
+fun MaterialPageTheme(cover: ArtworkRef?, /** A page with a picture of its own («Favoritas»): its colour. */ seed: Int? = null, content: @Composable () -> Unit) {
     if (!LocalCoverFollows.current) { content(); return }
     val context = LocalContext.current
     val outer = androidx.compose.material3.MaterialTheme.colorScheme
@@ -323,7 +323,7 @@ fun MaterialPageTheme(cover: ArtworkRef?, content: @Composable () -> Unit) {
     // page is not built anew when its cover arrives (review of 3.6.90).
     val dark = LocalMaterialDark.current
     val id = cover?.itemId; val tag = cover?.tag
-    val known = remember(id, tag, dark) { cover?.let { CoverScheme.knownSeed(it) }?.let { CoverScheme.colorScheme(it, dark = dark, picture = true) } }
+    val known = remember(id, tag, dark, seed) { (seed ?: cover?.let { CoverScheme.knownSeed(it) })?.let { CoverScheme.colorScheme(it, dark = dark, picture = true) } }
     var own by remember(id, tag, dark) { mutableStateOf(known) }
     var from by remember(id, tag, dark) { mutableStateOf<androidx.compose.material3.ColorScheme?>(null) }
     var step by remember(id, tag, dark) { androidx.compose.runtime.mutableIntStateOf(PAGE_STEPS) }
