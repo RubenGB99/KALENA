@@ -1,1531 +1,440 @@
 {
   "versions": [
-    {
-      "version": "3.14.5",
-      "date": "2026-12-25",
-      "changes": [
-        {
-          "type": "novedad",
-          "text": "Página de «Favoritas» nueva (Material), como las playlists, con otra imagen: un corazón del que salen ecos al abrirla"
-        },
-        {
-          "type": "cambio",
-          "text": "La tarjeta de «Favoritas» en Biblioteca, con el mismo corazón nuevo (Material)"
-        },
-        {
-          "type": "novedad",
-          "text": "«Favoritas» se abre desde su tarjeta y vuelve a ella, como los álbumes y las playlists (Material)"
-        },
-        {
-          "type": "cambio",
-          "text": "Páginas de género y década con el diseño de las playlists: las cuatro portadas a todo el ancho y las canciones sin cajas (Material)"
-        },
-        {
-          "type": "cambio",
-          "text": "En tablet, los álbumes y las playlists que se abren junto a la lista de Biblioteca, con el diseño nuevo (Material)"
-        },
-        {
-          "type": "arreglo",
-          "text": "Al abrir un género o una década desde Buscar, el nombre viaja con la imagen y ya no se queda atrás (Material)"
-        }
-      ]
-    },
-    {
-      "version": "3.14.0",
-      "date": "2026-12-24",
-      "changes": [
-        {
-          "type": "novedad",
-          "text": "Página de playlist nueva (Material), como la del álbum: portada a todo el ancho y cada canción con la suya"
-        },
-        {
-          "type": "novedad",
-          "text": "Página de artista nueva (Material): nombre y botones juntos sobre la foto y canciones sin cajas"
-        },
-        {
-          "type": "novedad",
-          "text": "En tablet, el artista sale con su foto o vídeo ancho cuando Apple Music lo tiene con buena calidad; si no, con la foto a la izquierda"
-        },
-        {
-          "type": "mejora",
-          "text": "Nombre del artista en blanco en las páginas de álbum y de artista (Material)"
-        },
-        {
-          "type": "arreglo",
-          "text": "La vista previa de la letra ya no se salta ninguna frase: ni las que se cantan a la vez que otra o llevan un coro con su misma hora, ni las muy largas, que ahora suben solas con la voz"
-        },
-        {
-          "type": "mejora",
-          "text": "Descargar una playlist, al lado de Aleatorio (Material)"
-        },
-        {
-          "type": "mejora",
-          "text": "Fotos anchas de los artistas con más resolución en tablet (Material)"
-        }
-      ]
-    },
-    {
-      "version": "3.13.15",
-      "date": "2026-12-24",
-      "changes": [
-        {
-          "type": "novedad",
-          "text": "Página de álbum nueva (Material): la portada ocupa todo el ancho y se funde con la página; en tablet, la portada a la izquierda y las canciones a la derecha"
-        },
-        {
-          "type": "novedad",
-          "text": "Al entrar, la portada crece desde donde la tocas hasta su sitio y después aparecen el título y las canciones; al salir, al revés"
-        },
-        {
-          "type": "mejora",
-          "text": "Canciones del álbum sin cajas; el artista solo aparece cuando hay colaboraciones"
-        },
-        {
-          "type": "mejora",
-          "text": "Favorito al lado de Reproducir (Material)"
-        },
-        {
-          "type": "mejora",
-          "text": "Portadas animadas de Apple Music con más resolución (Material)"
-        }
-      ]
-    },
-    {
-      "version": "3.13.10",
-      "date": "2026-12-24",
-      "changes": [
-        {
-          "type": "novedad",
-          "text": "Identificar (Galaxy): cada canción se abre en su ventana de cristal sobre la aurora, con la portada, su información y la vista previa con la onda de Galaxy"
-        },
-        {
-          "type": "mejora",
-          "text": "Identificar (Galaxy): tu música se pausa mientras escucha el micrófono y sigue al terminar"
-        },
-        {
-          "type": "cambio",
-          "text": "Identificar (Galaxy): sin Spotify, como en Material"
-        },
-        {
-          "type": "cambio",
-          "text": "Fuera «Estadísticas de escucha» (el botón de Perfil y sus páginas), en los dos estilos"
-        },
-        {
-          "type": "cambio",
-          "text": "Fuera Kalena Recap de Inicio por ahora: se rehará más adelante. Tus escuchas se siguen guardando"
-        }
-      ]
-    },
-    {
-      "version": "3.13.5",
-      "date": "2026-12-24",
-      "changes": [
-        {
-          "type": "novedad",
-          "text": "Identificar (Material): cada canción se abre en su ventana, con la portada en grande y su álbum, lanzamiento, género y duración"
-        },
-        {
-          "type": "novedad",
-          "text": "La vista previa es una onda que se ilumina; tócala o arrástrala para moverte, y se puede pausar"
-        },
-        {
-          "type": "mejora",
-          "text": "Identificar (Material): tu música se pausa mientras escucha el micrófono y sigue al terminar"
-        },
-        {
-          "type": "mejora",
-          "text": "Identificar (Material): lista nueva sin caja, con portadas más grandes, el ✓ junto al artista y «No la tienes» en las que te faltan"
-        },
-        {
-          "type": "mejora",
-          "text": "La ventana crece desde la portada que tocas o desde el botón que la ha identificado"
-        },
-        {
-          "type": "cambio",
-          "text": "Identificar (Material): sin Spotify"
-        }
-      ]
-    },
-    {
-      "version": "3.13.0",
-      "date": "2026-12-24",
-      "changes": [
-        {
-          "type": "novedad",
-          "text": "Biblioteca nueva (Material): «Todo» reúne playlists, artistas y álbumes en una lista, con lo fijado arriba"
-        },
-        {
-          "type": "novedad",
-          "text": "Tablet: el álbum, artista o playlist que tocas se abre al lado de la lista"
-        },
-        {
-          "type": "mejora",
-          "text": "«Todo» se ordena por recientes, nombre o añadidos, y se ve en lista o en cuadrícula"
-        },
-        {
-          "type": "mejora",
-          "text": "Biblioteca: buscador propio, letras al ordenar por nombre y cada sección recuerda su posición"
-        },
-        {
-          "type": "mejora",
-          "text": "Tablet con el reproductor abierto o en vertical: la lista usa dos columnas"
-        },
-        {
-          "type": "cambio",
-          "text": "Buscar (Material): sin «Atajos»"
-        },
-        {
-          "type": "arreglo",
-          "text": "Al cambiar de sección, la lista ya no sale hacia el lado contrario"
-        }
-      ]
-    },
-    {
-      "version": "3.12.5",
-      "date": "2026-12-23",
-      "changes": [
-        {
-          "type": "novedad",
-          "text": "Ajustes › Guardar géneros en Jellyfin: sustituye el género de cada canción por el de Apple Music, con opción de restaurar los originales"
-        },
-        {
-          "type": "novedad",
-          "text": "Géneros y décadas: «Ver todas» muestra todas sus canciones, no solo diez"
-        },
-        {
-          "type": "mejora",
-          "text": "Los géneros de Apple Music se ordenan mucho más rápido y empiezan por lo que más escuchas"
-        },
-        {
-          "type": "mejora",
-          "text": "Las mezclas de Inicio también usan los géneros de Apple Music"
-        },
-        {
-          "type": "mejora",
-          "text": "Tablet (Material): junto al reproductor se funden solo las filas de portadas, con un fundido más largo y suave"
-        },
-        {
-          "type": "cambio",
-          "text": "Buscar: las décadas se llaman «Los 2010», como en Inicio"
-        },
-        {
-          "type": "arreglo",
-          "text": "La música ya no vuelve a sonar sola si la pausas mientras Kalena se reconecta"
-        },
-        {
-          "type": "arreglo",
-          "text": "Sin conexión y en aleatorio, continúa con la siguiente canción guardada en el orden mezclado"
-        },
-        {
-          "type": "arreglo",
-          "text": "Material: deslizar la portada con el aleatorio activado muestra y pone la canción correcta"
-        },
-        {
-          "type": "arreglo",
-          "text": "Descargadas: «Aleatorio» usa solo lo descargado, el filtro se conserva al volver y avisa si no hay nada"
-        },
-        {
-          "type": "arreglo",
-          "text": "Artista, géneros y décadas: al volver de un álbum, la página sigue como estaba"
-        },
-        {
-          "type": "arreglo",
-          "text": "Radio: «Emisora siguiente» y «anterior» ya no cambian la canción que suena"
-        },
-        {
-          "type": "arreglo",
-          "text": "Crossfade: el inicio de la canción siguiente ya no se oye dos veces con la red lenta"
-        },
-        {
-          "type": "arreglo",
-          "text": "«Reproduciendo desde» abre la página del artista en sus mezclas, no un error"
-        },
-        {
-          "type": "arreglo",
-          "text": "La reproducción automática se reintenta si falla la conexión"
-        },
-        {
-          "type": "arreglo",
-          "text": "Buscar: las canciones de «Recientes» se reproducen siempre"
-        },
-        {
-          "type": "arreglo",
-          "text": "Una canción repetida al acabar la cola vuelve a contar como reproducción"
-        },
-        {
-          "type": "arreglo",
-          "text": "Inicio y las tarjetas de Buscar ya no cambian mientras los miras"
-        }
-      ]
-    },
-    {
-      "version": "3.12.1",
-      "date": "2026-12-22",
-      "changes": [
-        {
-          "type": "mejora",
-          "text": "Tablet (Material): con el reproductor abierto al lado, la página se funde con el fondo en su borde en vez de cortarse en seco"
-        }
-      ]
-    },
-    {
-      "version": "3.12.0",
-      "date": "2026-12-22",
-      "changes": [
-        {
-          "type": "novedad",
-          "text": "Buscar: los géneros salen del primer género que Apple Music da a cada canción, no de las etiquetas de los archivos"
-        },
-        {
-          "type": "mejora",
-          "text": "Si un álbum no está en Apple Music, sus canciones toman el género más habitual de su artista"
-        },
-        {
-          "type": "novedad",
-          "text": "Mientras se ordenan por primera vez, Buscar enseña cuántos álbumes van"
-        }
-      ]
-    },
-    {
-      "version": "3.11.2",
-      "date": "2026-12-22",
-      "changes": [
-        {
-          "type": "cambio",
-          "text": "Letra «Como Spotify»: menos diferencia entre la línea que suena y el resto: algo más grande (no tanto) y las demás en un gris apagado"
-        }
-      ]
-    },
-    {
-      "version": "3.11.1",
-      "date": "2026-12-22",
-      "changes": [
-        {
-          "type": "cambio",
-          "text": "Al cerrar Kalena desde las apps recientes, la música se para (salvo con Android Auto conectado)"
-        }
-      ]
-    },
-    {
-      "version": "3.11.0",
-      "date": "2026-12-22",
-      "changes": [
-        {
-          "type": "novedad",
-          "text": "Buscar: tus géneros y tus décadas, sacados de tu biblioteca, con su página (lo más escuchado, álbumes y artistas, Reproducir y Aleatorio)"
-        },
-        {
-          "type": "novedad",
-          "text": "Buscar: sugerencias mientras escribes (artistas, álbumes, canciones y playlists); la flecha ↖ completa la búsqueda y «Ver todos los resultados» los muestra todos"
-        },
-        {
-          "type": "mejora",
-          "text": "La página de un género o década se abre desde su tarjeta y vuelve a ella; las secciones entran escalonadas"
-        },
-        {
-          "type": "cambio",
-          "text": "Material: los accesos de «Explorar» pasan a «Atajos», debajo de géneros y décadas"
-        }
-      ]
-    },
-    {
-      "version": "3.10.5",
-      "date": "2026-12-22",
-      "changes": [
-        {
-          "type": "mejora",
-          "text": "Explicaciones más breves en Ajustes, Perfil, Buscar, letras, ecualizador y actualizaciones; se quitan las que solo repetían el título"
-        },
-        {
-          "type": "cambio",
-          "text": "Se quita «Controles con el color de la portada», que ya no hacía nada"
-        },
-        {
-          "type": "arreglo",
-          "text": "Material: «Botones aleatorio y repetir» ya oculta esos botones al apagarlo"
-        },
-        {
-          "type": "arreglo",
-          "text": "Perfil: «canciones» ya no se parte en dos líneas"
-        },
-        {
-          "type": "mejora",
-          "text": "Perfil: las cifras nunca deforman sus cajas; las grandes se abrevian (12,3 mil, 1,2 M)"
-        }
-      ]
-    },
-    {
-      "version": "3.10.2",
-      "date": "2026-12-22",
-      "changes": [
-        {
-          "type": "arreglo",
-          "text": "Letra «Como Spotify»: sube a la línea nueva en cuanto empieza (iba casi un segundo y medio tarde), la línea que suena crece sin empujar a las de debajo y el resto va en el color de la canción para que destaque la que suena. Galaxy y Material"
-        }
-      ]
-    },
-    {
-      "version": "3.10.1",
-      "date": "2026-12-22",
-      "changes": [
-        {
-          "type": "arreglo",
-          "text": "Galaxy: la página de un artista ya no cambia sus canciones un instante después de abrirla"
-        },
-        {
-          "type": "arreglo",
-          "text": "Biblioteca: el nombre de lo fijado arriba en dos líneas, sin cortarse con «…»"
-        },
-        {
-          "type": "mejora",
-          "text": "Letra «Como Spotify» más parecida a Spotify: la línea que suena más grande, las líneas más juntas y en un tono claro del color de la portada, la línea entera se ilumina de golpe y se queda hacia el centro. Galaxy y Material"
-        }
-      ]
-    },
-    {
-      "version": "3.10.0",
-      "date": "2026-12-22",
-      "changes": [
-        {
-          "type": "novedad",
-          "text": "Inicio nuevo, como una app de streaming pero con la música de tu servidor: Hecho para ti, Novedades para ti, Esenciales de tus artistas, Radios para ti, Tu semana y Favoritos olvidados"
-        },
-        {
-          "type": "novedad",
-          "text": "Tus mezclas: una por cada estilo que escuchas, con tus artistas y música parecida (sustituye a «Mezcla del día»)"
-        },
-        {
-          "type": "novedad",
-          "text": "Descubre en tu biblioteca: canciones que aún no has escuchado, elegidas según tu estilo"
-        },
-        {
-          "type": "mejora",
-          "text": "Inicio se renueva al volver a la app tras un rato fuera"
-        },
-        {
-          "type": "cambio",
-          "text": "Material: Inicio con el aspecto elegido (tarjetas grandes en «Hecho para ti», novedades en dos filas, radios redondas, favoritos olvidados en lista); Galaxy tiene las mismas secciones con su aspecto"
-        },
-        {
-          "type": "cambio",
-          "text": "Las secciones antiguas de Inicio quedan apagadas; se pueden volver a activar en Ajustes → Inicio"
-        },
-        {
-          "type": "cambio",
-          "text": "Página del artista: las canciones, ordenadas por reproducciones (las más escuchadas primero); «Reproducir» sigue ese orden"
-        },
-        {
-          "type": "arreglo",
-          "text": "Una canción escuchada al 90 % o más y saltada antes del final ya cuenta como reproducción"
-        }
-      ]
-    },
-    {
-      "version": "3.9.5",
-      "date": "2026-12-22",
-      "changes": [
-        {
-          "type": "novedad",
-          "text": "Galaxy: el gesto de atrás de Android en el reproductor, como en Material: el reproductor se encoge siguiendo el dedo y, si te arrepientes, vuelve"
-        },
-        {
-          "type": "cambio",
-          "text": "Galaxy (móvil): atrás con la letra o la cola abiertas las cierra, sin cerrar el reproductor (como Material)"
-        },
-        {
-          "type": "cambio",
-          "text": "Galaxy: los menús siguen el orden de Material (escuchar, guardar, ir a, editar): «Editar canción» tras las opciones de la letra, «Quitar de esta playlist» junto a «Añadir a una playlist», «Descargar» y «Fijar» arriba en álbumes y playlists"
-        },
-        {
-          "type": "mejora",
-          "text": "Galaxy: la letra completa como Apple Music: sube medio segundo antes de cada frase y lo que no se canta se ve algo difuminado (nítido al moverla con el dedo)"
-        },
-        {
-          "type": "mejora",
-          "text": "Galaxy: los avisos (sin conexión, listas vacías, sin letra, cola vacía) llevan el dibujo en un círculo, una explicación y «Reintentar»"
-        },
-        {
-          "type": "mejora",
-          "text": "Galaxy: el nombre de un artista muy largo se hace más pequeño hasta caber, sin cortarse con «…»"
-        },
-        {
-          "type": "mejora",
-          "text": "Galaxy (tablet): Buscar en una columna centrada y tres «Mezclas del día» anchas en Inicio"
-        },
-        {
-          "type": "cambio",
-          "text": "Coche: Kalena Connect pasa de la barra lateral al Perfil, con su interruptor"
-        },
-        {
-          "type": "cambio",
-          "text": "Coche: la Radio ya no muestra «Descubre más»; las emisoras se añaden desde el móvil"
-        },
-        {
-          "type": "mejora",
-          "text": "Coche: si caben menos playlists que una fila, ocupan todo el ancho"
-        },
-        {
-          "type": "novedad",
-          "text": "Ajustes → Letras → «Aspecto de la letra»: como Apple Music (grande, lo que no suena difuminado) o como Spotify (algo más pequeña y todas las líneas bien legibles, sin difuminar). En Galaxy y en Material; el fondo no cambia"
-        }
-      ]
-    },
-    {
-      "version": "3.9.0",
-      "date": "2026-12-21",
-      "changes": [
-        {
-          "type": "novedad",
-          "text": "Material estrena la marca propia de Kalena: una letra nueva (Bricolage Grotesque) en toda la app, también en las letras de las canciones, con títulos más grandes, como de revista"
-        },
-        {
-          "type": "cambio",
-          "text": "Material: colores tranquilos. Fondos, tarjetas y mezclas en grises; el color lo ponen las portadas y solo lo importante (Reproducir, pausa, lo elegido, la barra de la canción) lleva el color de la portada. Sin la luz de color detrás de las pantallas"
-        },
-        {
-          "type": "cambio",
-          "text": "Material: la página de un artista también en gris, con sus botones del color de su logo"
-        },
-        {
-          "type": "cambio",
-          "text": "Ajustes → Diseño: la tipografía predeterminada se llama ahora «Kalena» (las demás se siguen pudiendo elegir; Google Sans Flex ya no está)"
-        }
-      ]
-    },
-    {
-      "version": "3.8.17",
-      "date": "2026-12-21",
-      "changes": [
-        {
-          "type": "cambio",
-          "text": "Material: se quita el tema «Negro (AMOLED)»; quien lo tuviera elegido pasa a «Oscuro». Galaxy lo mantiene"
-        }
-      ]
-    },
-    {
-      "version": "3.8.16",
-      "date": "2026-12-21",
-      "changes": [
-        {
-          "type": "cambio",
-          "text": "Material: las pestañas de la Biblioteca (Playlists, Artistas, Álbumes, Canciones) son ahora una píldora como la barra de abajo, con la pestaña elegida rellena de color que se desliza al cambiar; en la tablet va centrada y del tamaño de sus pestañas, sin la caja vacía a la derecha"
-        },
-        {
-          "type": "arreglo",
-          "text": "Abrir un álbum desde «Más de…» de otro álbum (o un artista desde otro artista, una playlist desde otra) ya no deja la pantalla en negro un momento: la página nueva se abre encima con su animación, y «atrás» vuelve a la anterior"
-        }
-      ]
-    },
-    {
-      "version": "3.8.15",
-      "date": "2026-12-21",
-      "changes": [
-        {
-          "type": "mejora",
-          "text": "Letra sincronizada: la frase y las palabras van con el mismo reloj, así que la frase se enciende justo con su primera palabra, sin adelantarse ni encenderse dos veces"
-        },
-        {
-          "type": "mejora",
-          "text": "Letra sincronizada: tocar un verso, o saltar hacia atrás o hacia delante desde cualquier sitio, mueve la letra al momento, también si el salto es de menos de un segundo"
-        },
-        {
-          "type": "mejora",
-          "text": "Material: mientras mueves la letra con el dedo, la letra ya no tira de ti hacia la frase que suena; 3 segundos después de soltar vuelve sola y con suavidad (en Galaxy ya era así)"
-        },
-        {
-          "type": "mejora",
-          "text": "Tocar un verso vuelve a seguir la canción en el acto, sin esperar a que pasen los segundos de lectura"
-        },
-        {
-          "type": "arreglo",
-          "text": "Las letras con algún verso fuera de orden ya no se quedan paradas en él"
-        }
-      ]
-    },
-    {
-      "version": "3.8.10",
-      "date": "2026-12-21",
-      "changes": [
-        {
-          "type": "novedad",
-          "text": "Mantener pulsado un álbum, una playlist o un artista (Inicio, páginas, búsqueda) abre su menú: reproducir, aleatorio, a continuación, a la cola, descargar e ir al artista"
-        },
-        {
-          "type": "novedad",
-          "text": "Mantener pulsado ⏭ o ⏮ en el reproductor avanza o retrocede rápido dentro de la canción"
-        },
-        {
-          "type": "mejora",
-          "text": "Material: deslizar hacia abajo el reproductor lo minimiza también si empiezas sobre la portada"
-        },
-        {
-          "type": "mejora",
-          "text": "Material: tocar la portada (o el título) arriba de la letra a pantalla completa la cierra"
-        }
-      ]
-    },
-    {
-      "version": "3.8.6",
-      "date": "2026-12-21",
-      "changes": [
-        {
-          "type": "cambio",
-          "text": "Material: la vista previa de la letra muestra solo la frase que acaba de empezar (y la siguiente, apagada); cuando dos frases se cantan a la vez, la anterior se va como en cualquier cambio de frase. La letra completa sigue mostrando las dos a la vez"
-        }
-      ]
-    },
-    {
-      "version": "3.8.5",
-      "date": "2026-12-17",
-      "changes": [
-        {
-          "type": "mejora",
-          "text": "Material (tablet): «Letra» y «Cola» del reproductor a pantalla completa son ahora los botones unidos de Material 3 Expressive, con su icono"
-        },
-        {
-          "type": "mejora",
-          "text": "Material: cuando una canción no tiene letra o no quedan canciones en la cola se ve un dibujo, un título y una explicación, en lugar de una frase suelta"
-        },
-        {
-          "type": "mejora",
-          "text": "Material (tablet): en Inicio caben tres «Mezclas del día» a lo ancho, sin la mitad de cada tarjeta vacía"
-        },
-        {
-          "type": "mejora",
-          "text": "Material: los avisos de «No se ha podido cargar» y de listas vacías llevan el dibujo en galleta y el botón «Reintentar» relleno, como los del reproductor"
-        },
-        {
-          "type": "mejora",
-          "text": "Material (tablet): Buscar va en una columna centrada del ancho de la barra de búsqueda; «Borrar todo» y «Ver todo» acaban donde acaba la barra"
-        },
-        {
-          "type": "mejora",
-          "text": "Material: interruptores, deslizadores (Crossfade, ecualizador…), opciones y botones de texto e iconos son los oficiales de Material 3 Expressive, con sus animaciones: los botones cambian de forma al pulsarlos, el interruptor crece y el deslizador se estrecha al sujetarlo"
-        },
-        {
-          "type": "mejora",
-          "text": "Material: el ecualizador usa los deslizadores verticales oficiales de Material 3 Expressive, rellenos desde el centro; Descargas vacía lleva el dibujo en galleta; los botones de la emisora y el de estadísticas de Perfil son los oficiales; en la tablet, la flecha y el título de Ajustes van sobre su columna centrada"
-        },
-        {
-          "type": "mejora",
-          "text": "Material: las búsquedas recientes de Buscar son píldoras con la imagen del artista (redonda), del álbum o de la canción"
-        },
-        {
-          "type": "mejora",
-          "text": "Material (móvil): en Biblioteca el botón de visualización sube junto a Descargas y «+», y los filtros caben enteros"
-        },
-        {
-          "type": "arreglo",
-          "text": "Material: con el gesto de atrás sujeto en la página de un artista (Ana Mena desde «Artista del día»), ya no se queda una copia pequeña de su foto arriba de la página"
-        }
-      ]
-    },
-    {
-      "version": "3.8.0",
-      "date": "2026-12-17",
-      "changes": [
-        {
-          "type": "novedad",
-          "text": "Material: todas las ventanas y hojas que quedaban del Material anterior pasan a Material 3 Expressive: editores de letra, canción y álbum, temporizador, «Ir a…», créditos, calidad de audio, ecualizador sin datos, Fotos y logos de Apple, sincronizar letra, pegar/escribir/buscar letra, colaboraciones, emisoras, nombre visible, avisos de Ajustes, Tipografía, Visualización, «Dónde aparece» y «Calidad de las canciones»"
-        },
-        {
-          "type": "novedad",
-          "text": "Material: esas ventanas se mueven como Material 3 Expressive: lo que pulsas se aprieta y redondea, los grupos de botones se ensanchan, los ✓ aparecen con un salto, los bloques entran uno tras otro y los números ruedan"
-        },
-        {
-          "type": "mejora",
-          "text": "Material: los botones redondos pequeños (cerrar, pantalla completa, ⋮, atrás…) son los oficiales de Material 3 Expressive y cambian de forma al pulsarlos; el corazón de Me gusta se rellena con un pequeño salto"
-        },
-        {
-          "type": "mejora",
-          "text": "Material: la etiqueta de calidad es una píldora de color con sus logos (Hi-Res, Dolby Atmos, 360) y el texto en la letra de Material"
-        },
-        {
-          "type": "cambio",
-          "text": "Material: sin nada sonando, la app va en verde musgo en vez de cian; «Según la portada» vuelve a la paleta de colores, primera y marcada"
-        },
-        {
-          "type": "cambio",
-          "text": "Traducir letras: se quita Gemini del todo (solo el traductor de Google); una clave guardada se borra del móvil"
-        },
-        {
-          "type": "arreglo",
-          "text": "Deslizar una canción para añadirla a la cola la añadía muchas veces, y deslizar en la cola para quitarla quitaba varias: ahora una vez por gesto (Material y Galaxy)"
-        },
-        {
-          "type": "arreglo",
-          "text": "Material: el texto de «Dónde aparece» (y el de cualquier ventana sin color propio) ya no sale en negro"
-        }
-      ]
-    },
-    {
-      "version": "3.7.5",
-      "date": "2026-12-17",
-      "changes": [
-        {
-          "type": "cambio",
-          "text": "Material: con la paleta «Según la portada», las pantallas sin portada propia (Inicio, Biblioteca, Buscar, Ajustes, Perfil) van del color de la canción que suena; sin nada sonando, el de Kalena"
-        },
-        {
-          "type": "mejora",
-          "text": "Material: la letra completa se mueve como en Apple Music: sube medio segundo antes de cada frase, las líneas suben una detrás de otra y lo que no se canta se ve difuminado (nítido al moverla con el dedo)"
-        },
-        {
-          "type": "arreglo",
-          "text": "Letra: una frase que sigue cantándose debajo de otras (el coro de «Treat People With Kindness») ya no se queda a medio rellenar ni se da por cantada antes de tiempo (Material y Galaxy)"
-        }
-      ]
-    },
+    {"version": "3.14.5", "date": "2026-12-25", "changes": [{"type": "novedad", "text": "Página de «Favoritas» nueva (Material), como las playlists, con otra imagen: un corazón del que salen ecos al abrirla"}, {"type": "cambio", "text": "La tarjeta de «Favoritas» en Biblioteca, con el mismo corazón nuevo (Material)"},
+    {"type": "novedad", "text": "«Favoritas» se abre desde su tarjeta y vuelve a ella, como los álbumes y las playlists (Material)"},
+    {"type": "cambio", "text": "Páginas de género y década con el diseño de las playlists: las cuatro portadas a todo el ancho y las canciones sin cajas (Material)"},
+    {"type": "cambio", "text": "En tablet, los álbumes y las playlists que se abren junto a la lista de Biblioteca, con el diseño nuevo (Material)"},
+    {"type": "arreglo", "text": "Al abrir un género o una década desde Buscar, el nombre viaja con la imagen y ya no se queda atrás (Material)"}]},
+    {"version": "3.14.0", "date": "2026-12-24", "changes": [{"type": "novedad", "text": "Página de playlist nueva (Material), como la del álbum: portada a todo el ancho y cada canción con la suya"}, {"type": "novedad", "text": "Página de artista nueva (Material): nombre y botones juntos sobre la foto y canciones sin cajas"}, {"type": "novedad", "text": "En tablet, el artista sale con su foto o vídeo ancho cuando Apple Music lo tiene con buena calidad; si no, con la foto a la izquierda"}, {"type": "mejora", "text": "Nombre del artista en blanco en las páginas de álbum y de artista (Material)"}, {"type": "arreglo", "text": "La vista previa de la letra ya no se salta ninguna frase: ni las que se cantan a la vez que otra o llevan un coro con su misma hora, ni las muy largas, que ahora suben solas con la voz"}, {"type": "mejora", "text": "Descargar una playlist, al lado de Aleatorio (Material)"}, {"type": "mejora", "text": "Fotos anchas de los artistas con más resolución en tablet (Material)"}]},
+    {"version": "3.13.15", "date": "2026-12-24", "changes": [{"type": "novedad", "text": "Página de álbum nueva (Material): la portada ocupa todo el ancho y se funde con la página; en tablet, la portada a la izquierda y las canciones a la derecha"}, {"type": "novedad", "text": "Al entrar, la portada crece desde donde la tocas hasta su sitio y después aparecen el título y las canciones; al salir, al revés"}, {"type": "mejora", "text": "Canciones del álbum sin cajas; el artista solo aparece cuando hay colaboraciones"}, {"type": "mejora", "text": "Favorito al lado de Reproducir (Material)"}, {"type": "mejora", "text": "Portadas animadas de Apple Music con más resolución (Material)"}]},
+    {"version": "3.13.10", "date": "2026-12-24", "changes": [{"type": "novedad", "text": "Identificar (Galaxy): cada canción se abre en su ventana de cristal sobre la aurora, con la portada, su información y la vista previa con la onda de Galaxy"}, {"type": "mejora", "text": "Identificar (Galaxy): tu música se pausa mientras escucha el micrófono y sigue al terminar"}, {"type": "cambio", "text": "Identificar (Galaxy): sin Spotify, como en Material"}, {"type": "cambio", "text": "Fuera «Estadísticas de escucha» (el botón de Perfil y sus páginas), en los dos estilos"}, {"type": "cambio", "text": "Fuera Kalena Recap de Inicio por ahora: se rehará más adelante. Tus escuchas se siguen guardando"}]},
+    {"version": "3.13.5", "date": "2026-12-24", "changes": [{"type": "novedad", "text": "Identificar (Material): cada canción se abre en su ventana, con la portada en grande y su álbum, lanzamiento, género y duración"}, {"type": "novedad", "text": "La vista previa es una onda que se ilumina; tócala o arrástrala para moverte, y se puede pausar"}, {"type": "mejora", "text": "Identificar (Material): tu música se pausa mientras escucha el micrófono y sigue al terminar"}, {"type": "mejora", "text": "Identificar (Material): lista nueva sin caja, con portadas más grandes, el ✓ junto al artista y «No la tienes» en las que te faltan"}, {"type": "mejora", "text": "La ventana crece desde la portada que tocas o desde el botón que la ha identificado"}, {"type": "cambio", "text": "Identificar (Material): sin Spotify"}]},
+    {"version": "3.13.0", "date": "2026-12-24", "changes": [{"type": "novedad", "text": "Biblioteca nueva (Material): «Todo» reúne playlists, artistas y álbumes en una lista, con lo fijado arriba"}, {"type": "novedad", "text": "Tablet: el álbum, artista o playlist que tocas se abre al lado de la lista"}, {"type": "mejora", "text": "«Todo» se ordena por recientes, nombre o añadidos, y se ve en lista o en cuadrícula"}, {"type": "mejora", "text": "Biblioteca: buscador propio, letras al ordenar por nombre y cada sección recuerda su posición"}, {"type": "mejora", "text": "Tablet con el reproductor abierto o en vertical: la lista usa dos columnas"}, {"type": "cambio", "text": "Buscar (Material): sin «Atajos»"}, {"type": "arreglo", "text": "Al cambiar de sección, la lista ya no sale hacia el lado contrario"}]},
+    {"version": "3.12.5", "date": "2026-12-23", "changes": [{"type": "novedad", "text": "Ajustes › Guardar géneros en Jellyfin: sustituye el género de cada canción por el de Apple Music, con opción de restaurar los originales"}, {"type": "novedad", "text": "Géneros y décadas: «Ver todas» muestra todas sus canciones, no solo diez"}, {"type": "mejora", "text": "Los géneros de Apple Music se ordenan mucho más rápido y empiezan por lo que más escuchas"}, {"type": "mejora", "text": "Las mezclas de Inicio también usan los géneros de Apple Music"}, {"type": "mejora", "text": "Tablet (Material): junto al reproductor se funden solo las filas de portadas, con un fundido más largo y suave"}, {"type": "cambio", "text": "Buscar: las décadas se llaman «Los 2010», como en Inicio"}, {"type": "arreglo", "text": "La música ya no vuelve a sonar sola si la pausas mientras Kalena se reconecta"}, {"type": "arreglo", "text": "Sin conexión y en aleatorio, continúa con la siguiente canción guardada en el orden mezclado"}, {"type": "arreglo", "text": "Material: deslizar la portada con el aleatorio activado muestra y pone la canción correcta"}, {"type": "arreglo", "text": "Descargadas: «Aleatorio» usa solo lo descargado, el filtro se conserva al volver y avisa si no hay nada"}, {"type": "arreglo", "text": "Artista, géneros y décadas: al volver de un álbum, la página sigue como estaba"}, {"type": "arreglo", "text": "Radio: «Emisora siguiente» y «anterior» ya no cambian la canción que suena"}, {"type": "arreglo", "text": "Crossfade: el inicio de la canción siguiente ya no se oye dos veces con la red lenta"}, {"type": "arreglo", "text": "«Reproduciendo desde» abre la página del artista en sus mezclas, no un error"}, {"type": "arreglo", "text": "La reproducción automática se reintenta si falla la conexión"}, {"type": "arreglo", "text": "Buscar: las canciones de «Recientes» se reproducen siempre"}, {"type": "arreglo", "text": "Una canción repetida al acabar la cola vuelve a contar como reproducción"}, {"type": "arreglo", "text": "Inicio y las tarjetas de Buscar ya no cambian mientras los miras"}]},
+    {"version": "3.12.1", "date": "2026-12-22", "changes": [{"type": "mejora", "text": "Tablet (Material): con el reproductor abierto al lado, la página se funde con el fondo en su borde en vez de cortarse en seco"}]},
+    {"version": "3.12.0", "date": "2026-12-22", "changes": [{"type": "novedad", "text": "Buscar: los géneros salen del primer género que Apple Music da a cada canción, no de las etiquetas de los archivos"}, {"type": "mejora", "text": "Si un álbum no está en Apple Music, sus canciones toman el género más habitual de su artista"}, {"type": "novedad", "text": "Mientras se ordenan por primera vez, Buscar enseña cuántos álbumes van"}]},
+    {"version": "3.11.2", "date": "2026-12-22", "changes": [{"type": "cambio", "text": "Letra «Como Spotify»: menos diferencia entre la línea que suena y el resto: algo más grande (no tanto) y las demás en un gris apagado"}]},
+    {"version": "3.11.1", "date": "2026-12-22", "changes": [{"type": "cambio", "text": "Al cerrar Kalena desde las apps recientes, la música se para (salvo con Android Auto conectado)"}]},
+    {"version": "3.11.0", "date": "2026-12-22", "changes": [{"type": "novedad", "text": "Buscar: tus géneros y tus décadas, sacados de tu biblioteca, con su página (lo más escuchado, álbumes y artistas, Reproducir y Aleatorio)"}, {"type": "novedad", "text": "Buscar: sugerencias mientras escribes (artistas, álbumes, canciones y playlists); la flecha ↖ completa la búsqueda y «Ver todos los resultados» los muestra todos"}, {"type": "mejora", "text": "La página de un género o década se abre desde su tarjeta y vuelve a ella; las secciones entran escalonadas"}, {"type": "cambio", "text": "Material: los accesos de «Explorar» pasan a «Atajos», debajo de géneros y décadas"}]},
+    {"version": "3.10.5", "date": "2026-12-22", "changes": [{"type": "mejora", "text": "Explicaciones más breves en Ajustes, Perfil, Buscar, letras, ecualizador y actualizaciones; se quitan las que solo repetían el título"}, {"type": "cambio", "text": "Se quita «Controles con el color de la portada», que ya no hacía nada"}, {"type": "arreglo", "text": "Material: «Botones aleatorio y repetir» ya oculta esos botones al apagarlo"}, {"type": "arreglo", "text": "Perfil: «canciones» ya no se parte en dos líneas"}, {"type": "mejora", "text": "Perfil: las cifras nunca deforman sus cajas; las grandes se abrevian (12,3 mil, 1,2 M)"}]},
+    {"version": "3.10.2", "date": "2026-12-22", "changes": [{"type": "arreglo", "text": "Letra «Como Spotify»: sube a la línea nueva en cuanto empieza (iba casi un segundo y medio tarde), la línea que suena crece sin empujar a las de debajo y el resto va en el color de la canción para que destaque la que suena. Galaxy y Material"}]},
+    {"version": "3.10.1", "date": "2026-12-22", "changes": [{"type": "arreglo", "text": "Galaxy: la página de un artista ya no cambia sus canciones un instante después de abrirla"}, {"type": "arreglo", "text": "Biblioteca: el nombre de lo fijado arriba en dos líneas, sin cortarse con «…»"}, {"type": "mejora", "text": "Letra «Como Spotify» más parecida a Spotify: la línea que suena más grande, las líneas más juntas y en un tono claro del color de la portada, la línea entera se ilumina de golpe y se queda hacia el centro. Galaxy y Material"}]},
+    {"version": "3.10.0", "date": "2026-12-22", "changes": [{"type": "novedad", "text": "Inicio nuevo, como una app de streaming pero con la música de tu servidor: Hecho para ti, Novedades para ti, Esenciales de tus artistas, Radios para ti, Tu semana y Favoritos olvidados"}, {"type": "novedad", "text": "Tus mezclas: una por cada estilo que escuchas, con tus artistas y música parecida (sustituye a «Mezcla del día»)"}, {"type": "novedad", "text": "Descubre en tu biblioteca: canciones que aún no has escuchado, elegidas según tu estilo"}, {"type": "mejora", "text": "Inicio se renueva al volver a la app tras un rato fuera"}, {"type": "cambio", "text": "Material: Inicio con el aspecto elegido (tarjetas grandes en «Hecho para ti», novedades en dos filas, radios redondas, favoritos olvidados en lista); Galaxy tiene las mismas secciones con su aspecto"}, {"type": "cambio", "text": "Las secciones antiguas de Inicio quedan apagadas; se pueden volver a activar en Ajustes → Inicio"}, {"type": "cambio", "text": "Página del artista: las canciones, ordenadas por reproducciones (las más escuchadas primero); «Reproducir» sigue ese orden"}, {"type": "arreglo", "text": "Una canción escuchada al 90 % o más y saltada antes del final ya cuenta como reproducción"}]},
+    {"version": "3.9.5", "date": "2026-12-22", "changes": [{"type": "novedad", "text": "Galaxy: el gesto de atrás de Android en el reproductor, como en Material: el reproductor se encoge siguiendo el dedo y, si te arrepientes, vuelve"}, {"type": "cambio", "text": "Galaxy (móvil): atrás con la letra o la cola abiertas las cierra, sin cerrar el reproductor (como Material)"}, {"type": "cambio", "text": "Galaxy: los menús siguen el orden de Material (escuchar, guardar, ir a, editar): «Editar canción» tras las opciones de la letra, «Quitar de esta playlist» junto a «Añadir a una playlist», «Descargar» y «Fijar» arriba en álbumes y playlists"}, {"type": "mejora", "text": "Galaxy: la letra completa como Apple Music: sube medio segundo antes de cada frase y lo que no se canta se ve algo difuminado (nítido al moverla con el dedo)"}, {"type": "mejora", "text": "Galaxy: los avisos (sin conexión, listas vacías, sin letra, cola vacía) llevan el dibujo en un círculo, una explicación y «Reintentar»"}, {"type": "mejora", "text": "Galaxy: el nombre de un artista muy largo se hace más pequeño hasta caber, sin cortarse con «…»"}, {"type": "mejora", "text": "Galaxy (tablet): Buscar en una columna centrada y tres «Mezclas del día» anchas en Inicio"}, {"type": "cambio", "text": "Coche: Kalena Connect pasa de la barra lateral al Perfil, con su interruptor"}, {"type": "cambio", "text": "Coche: la Radio ya no muestra «Descubre más»; las emisoras se añaden desde el móvil"}, {"type": "mejora", "text": "Coche: si caben menos playlists que una fila, ocupan todo el ancho"}, {"type": "novedad", "text": "Ajustes → Letras → «Aspecto de la letra»: como Apple Music (grande, lo que no suena difuminado) o como Spotify (algo más pequeña y todas las líneas bien legibles, sin difuminar). En Galaxy y en Material; el fondo no cambia"}]},
+    {"version": "3.9.0", "date": "2026-12-21", "changes": [{"type": "novedad", "text": "Material estrena la marca propia de Kalena: una letra nueva (Bricolage Grotesque) en toda la app, también en las letras de las canciones, con títulos más grandes, como de revista"}, {"type": "cambio", "text": "Material: colores tranquilos. Fondos, tarjetas y mezclas en grises; el color lo ponen las portadas y solo lo importante (Reproducir, pausa, lo elegido, la barra de la canción) lleva el color de la portada. Sin la luz de color detrás de las pantallas"}, {"type": "cambio", "text": "Material: la página de un artista también en gris, con sus botones del color de su logo"}, {"type": "cambio", "text": "Ajustes → Diseño: la tipografía predeterminada se llama ahora «Kalena» (las demás se siguen pudiendo elegir; Google Sans Flex ya no está)"}]},
+    {"version": "3.8.17", "date": "2026-12-21", "changes": [{"type": "cambio", "text": "Material: se quita el tema «Negro (AMOLED)»; quien lo tuviera elegido pasa a «Oscuro». Galaxy lo mantiene"}]},
+    {"version": "3.8.16", "date": "2026-12-21", "changes": [{"type": "cambio", "text": "Material: las pestañas de la Biblioteca (Playlists, Artistas, Álbumes, Canciones) son ahora una píldora como la barra de abajo, con la pestaña elegida rellena de color que se desliza al cambiar; en la tablet va centrada y del tamaño de sus pestañas, sin la caja vacía a la derecha"}, {"type": "arreglo", "text": "Abrir un álbum desde «Más de…» de otro álbum (o un artista desde otro artista, una playlist desde otra) ya no deja la pantalla en negro un momento: la página nueva se abre encima con su animación, y «atrás» vuelve a la anterior"}]},
+    {"version": "3.8.15", "date": "2026-12-21", "changes": [{"type": "mejora", "text": "Letra sincronizada: la frase y las palabras van con el mismo reloj, así que la frase se enciende justo con su primera palabra, sin adelantarse ni encenderse dos veces"}, {"type": "mejora", "text": "Letra sincronizada: tocar un verso, o saltar hacia atrás o hacia delante desde cualquier sitio, mueve la letra al momento, también si el salto es de menos de un segundo"}, {"type": "mejora", "text": "Material: mientras mueves la letra con el dedo, la letra ya no tira de ti hacia la frase que suena; 3 segundos después de soltar vuelve sola y con suavidad (en Galaxy ya era así)"}, {"type": "mejora", "text": "Tocar un verso vuelve a seguir la canción en el acto, sin esperar a que pasen los segundos de lectura"}, {"type": "arreglo", "text": "Las letras con algún verso fuera de orden ya no se quedan paradas en él"}]},
+    {"version": "3.8.10", "date": "2026-12-21", "changes": [{"type": "novedad", "text": "Mantener pulsado un álbum, una playlist o un artista (Inicio, páginas, búsqueda) abre su menú: reproducir, aleatorio, a continuación, a la cola, descargar e ir al artista"}, {"type": "novedad", "text": "Mantener pulsado ⏭ o ⏮ en el reproductor avanza o retrocede rápido dentro de la canción"}, {"type": "mejora", "text": "Material: deslizar hacia abajo el reproductor lo minimiza también si empiezas sobre la portada"}, {"type": "mejora", "text": "Material: tocar la portada (o el título) arriba de la letra a pantalla completa la cierra"}]},
+    {"version": "3.8.6", "date": "2026-12-21", "changes": [{"type": "cambio", "text": "Material: la vista previa de la letra muestra solo la frase que acaba de empezar (y la siguiente, apagada); cuando dos frases se cantan a la vez, la anterior se va como en cualquier cambio de frase. La letra completa sigue mostrando las dos a la vez"}]},
+    {"version": "3.8.5", "date": "2026-12-17", "changes": [{"type": "mejora", "text": "Material (tablet): «Letra» y «Cola» del reproductor a pantalla completa son ahora los botones unidos de Material 3 Expressive, con su icono"}, {"type": "mejora", "text": "Material: cuando una canción no tiene letra o no quedan canciones en la cola se ve un dibujo, un título y una explicación, en lugar de una frase suelta"}, {"type": "mejora", "text": "Material (tablet): en Inicio caben tres «Mezclas del día» a lo ancho, sin la mitad de cada tarjeta vacía"}, {"type": "mejora", "text": "Material: los avisos de «No se ha podido cargar» y de listas vacías llevan el dibujo en galleta y el botón «Reintentar» relleno, como los del reproductor"}, {"type": "mejora", "text": "Material (tablet): Buscar va en una columna centrada del ancho de la barra de búsqueda; «Borrar todo» y «Ver todo» acaban donde acaba la barra"}, {"type": "mejora", "text": "Material: interruptores, deslizadores (Crossfade, ecualizador…), opciones y botones de texto e iconos son los oficiales de Material 3 Expressive, con sus animaciones: los botones cambian de forma al pulsarlos, el interruptor crece y el deslizador se estrecha al sujetarlo"}, {"type": "mejora", "text": "Material: el ecualizador usa los deslizadores verticales oficiales de Material 3 Expressive, rellenos desde el centro; Descargas vacía lleva el dibujo en galleta; los botones de la emisora y el de estadísticas de Perfil son los oficiales; en la tablet, la flecha y el título de Ajustes van sobre su columna centrada"}, {"type": "mejora", "text": "Material: las búsquedas recientes de Buscar son píldoras con la imagen del artista (redonda), del álbum o de la canción"}, {"type": "mejora", "text": "Material (móvil): en Biblioteca el botón de visualización sube junto a Descargas y «+», y los filtros caben enteros"}, {"type": "arreglo", "text": "Material: con el gesto de atrás sujeto en la página de un artista (Ana Mena desde «Artista del día»), ya no se queda una copia pequeña de su foto arriba de la página"}]},
+    {"version": "3.8.0", "date": "2026-12-17", "changes": [{"type": "novedad", "text": "Material: todas las ventanas y hojas que quedaban del Material anterior pasan a Material 3 Expressive: editores de letra, canción y álbum, temporizador, «Ir a…», créditos, calidad de audio, ecualizador sin datos, Fotos y logos de Apple, sincronizar letra, pegar/escribir/buscar letra, colaboraciones, emisoras, nombre visible, avisos de Ajustes, Tipografía, Visualización, «Dónde aparece» y «Calidad de las canciones»"}, {"type": "novedad", "text": "Material: esas ventanas se mueven como Material 3 Expressive: lo que pulsas se aprieta y redondea, los grupos de botones se ensanchan, los ✓ aparecen con un salto, los bloques entran uno tras otro y los números ruedan"}, {"type": "mejora", "text": "Material: los botones redondos pequeños (cerrar, pantalla completa, ⋮, atrás…) son los oficiales de Material 3 Expressive y cambian de forma al pulsarlos; el corazón de Me gusta se rellena con un pequeño salto"}, {"type": "mejora", "text": "Material: la etiqueta de calidad es una píldora de color con sus logos (Hi-Res, Dolby Atmos, 360) y el texto en la letra de Material"}, {"type": "cambio", "text": "Material: sin nada sonando, la app va en verde musgo en vez de cian; «Según la portada» vuelve a la paleta de colores, primera y marcada"}, {"type": "cambio", "text": "Traducir letras: se quita Gemini del todo (solo el traductor de Google); una clave guardada se borra del móvil"}, {"type": "arreglo", "text": "Deslizar una canción para añadirla a la cola la añadía muchas veces, y deslizar en la cola para quitarla quitaba varias: ahora una vez por gesto (Material y Galaxy)"}, {"type": "arreglo", "text": "Material: el texto de «Dónde aparece» (y el de cualquier ventana sin color propio) ya no sale en negro"}]},
+    {"version": "3.7.5", "date": "2026-12-17", "changes": [{"type": "cambio", "text": "Material: con la paleta «Según la portada», las pantallas sin portada propia (Inicio, Biblioteca, Buscar, Ajustes, Perfil) van del color de la canción que suena; sin nada sonando, el de Kalena"}, {"type": "mejora", "text": "Material: la letra completa se mueve como en Apple Music: sube medio segundo antes de cada frase, las líneas suben una detrás de otra y lo que no se canta se ve difuminado (nítido al moverla con el dedo)"}, {"type": "arreglo", "text": "Letra: una frase que sigue cantándose debajo de otras (el coro de «Treat People With Kindness») ya no se queda a medio rellenar ni se da por cantada antes de tiempo (Material y Galaxy)"}]},
     {
       "version": "3.7.0",
       "date": "2026-12-16",
       "changes": [
-        {
-          "type": "novedad",
-          "text": "Material: las piezas nuevas de Material de Android 16 (Material 3 Expressive). Lo que carga es el indicador nuevo de Google, una forma que va cambiando, también al bajar para actualizar una página"
-        },
-        {
-          "type": "novedad",
-          "text": "Material: las barras de progreso son onduladas (descargas, actualizaciones de Kalena, los 10 segundos de Identificar, mejorar letras)"
-        },
-        {
-          "type": "novedad",
-          "text": "Material: Reproducir y Aleatorio (álbumes y playlists) y Aleatorio, Reproducir y Mezcla (artistas) van en grupo: el botón que pulsas se ensancha con un pequeño rebote y los otros se apartan, sin cortarse nunca su texto"
-        },
-        {
-          "type": "novedad",
-          "text": "Material: los botones de abajo del reproductor (aleatorio, Kalena Connect, cola y repetir; temporizador y Connect en la radio) van unidos en fila, como los de Google: el encendido se pinta del color principal y se redondea entero"
-        },
-        {
-          "type": "novedad",
-          "text": "Material: los menús de los tres puntos son los nuevos de Google: las opciones van en bloques (escuchar, guardar, ir a, editar) y la opción elegida de un orden se marca con una píldora de color"
-        },
-        {
-          "type": "mejora",
-          "text": "Material: todo se mueve con los muelles de Android 16 (Material 3 Expressive): abrir y cerrar el reproductor, los menús, las hojas, las páginas, las pestañas, los botones al pulsar y los cambios de color. Con «Reducir movimiento», sin muelles"
-        },
-        {
-          "type": "novedad",
-          "text": "Material: en las partes instrumentales de la letra salen los tres puntos que se van llenando (letra completa y tarjeta del reproductor)"
-        },
-        {
-          "type": "novedad",
-          "text": "Material: cuando se cantan dos frases a la vez, se encienden y se rellenan las dos, como en Apple Music"
-        },
-        {
-          "type": "novedad",
-          "text": "Material: el gesto de atrás de Android en el reproductor: se encoge siguiendo el dedo y, si te arrepientes, vuelve"
-        },
-        {
-          "type": "mejora",
-          "text": "Material: los botones de abajo del reproductor son del ancho de los de reproducir y algo más bajos; lo que carga a pantalla completa va dentro de un círculo de color; los menús tienen más aire entre bloques y una sombra más suave"
-        },
-        {
-          "type": "cambio",
-          "text": "«Calidad de audio» sale del menú de los tres puntos del reproductor (Material y Galaxy): se abre tocando la etiqueta de calidad de la canción"
-        },
-        {
-          "type": "cambio",
-          "text": "Menús sin opciones repetidas: «Me gusta» ya no está en el menú del reproductor si el corazón está junto al título, ni «Ir al artista» en el del álbum (lo abre el nombre del artista)"
-        },
-        {
-          "type": "mejora",
-          "text": "Material: todos los menús de tres puntos siguen el mismo orden (escuchar, guardar, ir a, editar)"
-        },
-        {
-          "type": "novedad",
-          "text": "Material: en Ajustes y Actualizaciones el título es grande y se encoge en la barra de arriba al bajar por la página, como en Android 16"
-        },
-        {
-          "type": "mejora",
-          "text": "Ajustes más claros: explicaciones más cortas y sin dos opciones con el mismo nombre («Guardar portadas animadas en Jellyfin», «Nombre del servidor»)"
-        }
+        { "type": "novedad", "text": "Material: las piezas nuevas de Material de Android 16 (Material 3 Expressive). Lo que carga es el indicador nuevo de Google, una forma que va cambiando, también al bajar para actualizar una página" },
+        { "type": "novedad", "text": "Material: las barras de progreso son onduladas (descargas, actualizaciones de Kalena, los 10 segundos de Identificar, mejorar letras)" },
+        { "type": "novedad", "text": "Material: Reproducir y Aleatorio (álbumes y playlists) y Aleatorio, Reproducir y Mezcla (artistas) van en grupo: el botón que pulsas se ensancha con un pequeño rebote y los otros se apartan, sin cortarse nunca su texto" },
+        { "type": "novedad", "text": "Material: los botones de abajo del reproductor (aleatorio, Kalena Connect, cola y repetir; temporizador y Connect en la radio) van unidos en fila, como los de Google: el encendido se pinta del color principal y se redondea entero" },
+        { "type": "novedad", "text": "Material: los menús de los tres puntos son los nuevos de Google: las opciones van en bloques (escuchar, guardar, ir a, editar) y la opción elegida de un orden se marca con una píldora de color" },
+        { "type": "mejora", "text": "Material: todo se mueve con los muelles de Android 16 (Material 3 Expressive): abrir y cerrar el reproductor, los menús, las hojas, las páginas, las pestañas, los botones al pulsar y los cambios de color. Con «Reducir movimiento», sin muelles" }, {"type": "novedad", "text": "Material: en las partes instrumentales de la letra salen los tres puntos que se van llenando (letra completa y tarjeta del reproductor)"}, {"type": "novedad", "text": "Material: cuando se cantan dos frases a la vez, se encienden y se rellenan las dos, como en Apple Music"}, {"type": "novedad", "text": "Material: el gesto de atrás de Android en el reproductor: se encoge siguiendo el dedo y, si te arrepientes, vuelve"}, {"type": "mejora", "text": "Material: los botones de abajo del reproductor son del ancho de los de reproducir y algo más bajos; lo que carga a pantalla completa va dentro de un círculo de color; los menús tienen más aire entre bloques y una sombra más suave"},
+        { "type": "cambio", "text": "«Calidad de audio» sale del menú de los tres puntos del reproductor (Material y Galaxy): se abre tocando la etiqueta de calidad de la canción" },
+        { "type": "cambio", "text": "Menús sin opciones repetidas: «Me gusta» ya no está en el menú del reproductor si el corazón está junto al título, ni «Ir al artista» en el del álbum (lo abre el nombre del artista)" },
+        { "type": "mejora", "text": "Material: todos los menús de tres puntos siguen el mismo orden (escuchar, guardar, ir a, editar)" },
+        { "type": "novedad", "text": "Material: en Ajustes y Actualizaciones el título es grande y se encoge en la barra de arriba al bajar por la página, como en Android 16" },
+        { "type": "mejora", "text": "Ajustes más claros: explicaciones más cortas y sin dos opciones con el mismo nombre («Guardar portadas animadas en Jellyfin», «Nombre del servidor»)" }
       ]
     },
     {
       "version": "3.6.96",
       "date": "2026-12-16",
       "changes": [
-        {
-          "type": "arreglo",
-          "text": "Material: al hacer el gesto de atrás en la página de un artista sin foto propia en Jellyfin (la que se ve la encuentra Kalena por el nombre), ya no aparece una copia pequeña de su foto arriba, encima de la grande; la foto vuelve a su tarjeta como en los demás artistas. En móvil y tablet"
-        }
+        { "type": "arreglo", "text": "Material: al hacer el gesto de atrás en la página de un artista sin foto propia en Jellyfin (la que se ve la encuentra Kalena por el nombre), ya no aparece una copia pequeña de su foto arriba, encima de la grande; la foto vuelve a su tarjeta como en los demás artistas. En móvil y tablet" }
       ]
     },
     {
       "version": "3.6.95",
       "date": "2026-12-15",
       "changes": [
-        {
-          "type": "novedad",
-          "text": "Letra: en los duetos, las líneas del cantante principal van a la izquierda y las de los demás a la derecha, como en Apple Music (lo dicen las letras de Apple que trae lrc.red). En Material y en Galaxy"
-        },
-        {
-          "type": "cambio",
-          "text": "Material, página de artista: los botones van del color del logo del artista (un tono más claro si el logo es muy oscuro), en todos los artistas con logo"
-        },
-        {
-          "type": "arreglo",
-          "text": "Material: en la página de artista el nombre se ve entero (antes «Sabrina Carpe…», «King Gizzard …»): se hace más pequeño hasta caber"
-        },
-        {
-          "type": "cambio",
-          "text": "Material: el minirreproductor y la barra de abajo van del color de la canción que suena (el mismo que el reproductor al abrirlo)"
-        },
-        {
-          "type": "cambio",
-          "text": "Material, página de artista: todo del color de la página (la canción que suena resaltada en un tono de ese mismo color, no en el color fijo de la app); sin logo, botones blancos como el nombre; con la imagen de Apple, el mismo color en móvil y tablet"
-        }
+        { "type": "novedad", "text": "Letra: en los duetos, las líneas del cantante principal van a la izquierda y las de los demás a la derecha, como en Apple Music (lo dicen las letras de Apple que trae lrc.red). En Material y en Galaxy" },
+        { "type": "cambio", "text": "Material, página de artista: los botones van del color del logo del artista (un tono más claro si el logo es muy oscuro), en todos los artistas con logo" },
+        { "type": "arreglo", "text": "Material: en la página de artista el nombre se ve entero (antes «Sabrina Carpe…», «King Gizzard …»): se hace más pequeño hasta caber" },
+        { "type": "cambio", "text": "Material: el minirreproductor y la barra de abajo van del color de la canción que suena (el mismo que el reproductor al abrirlo)" },
+        { "type": "cambio", "text": "Material, página de artista: todo del color de la página (la canción que suena resaltada en un tono de ese mismo color, no en el color fijo de la app); sin logo, botones blancos como el nombre; con la imagen de Apple, el mismo color en móvil y tablet" }
       ]
     },
     {
       "version": "3.6.92",
       "date": "2026-12-15",
       "changes": [
-        {
-          "type": "arreglo",
-          "text": "Material, página de artista: el nombre y la canción que suena se leen siempre; el color de Apple va en los botones y solo en los textos e iconos donde se lee bien (con un color oscuro, como el azul de DJO, el nombre salía casi invisible)"
-        },
-        {
-          "type": "arreglo",
-          "text": "Material, página de artista: la primera vez que se abre ya no cambia de color dos veces seguidas (espera un momento a Apple Music antes de usar el de la foto)"
-        },
-        {
-          "type": "arreglo",
-          "text": "Material: un artista con la foto cambiada a mano ya no toma el color de otro artista de Apple Music con el mismo nombre"
-        },
-        {
-          "type": "arreglo",
-          "text": "Material: las páginas que cargan sin portada ya no se vuelven a montar al llegar la portada"
-        },
-        {
-          "type": "arreglo",
-          "text": "Ajustes → Diseño: tocar la paleta que ya está marcada no cambia nada (el reloj seguía la portada y pasaba a un color fijo); la descripción de Material, al día"
-        }
+        { "type": "arreglo", "text": "Material, página de artista: el nombre y la canción que suena se leen siempre; el color de Apple va en los botones y solo en los textos e iconos donde se lee bien (con un color oscuro, como el azul de DJO, el nombre salía casi invisible)" },
+        { "type": "arreglo", "text": "Material, página de artista: la primera vez que se abre ya no cambia de color dos veces seguidas (espera un momento a Apple Music antes de usar el de la foto)" },
+        { "type": "arreglo", "text": "Material: un artista con la foto cambiada a mano ya no toma el color de otro artista de Apple Music con el mismo nombre" },
+        { "type": "arreglo", "text": "Material: las páginas que cargan sin portada ya no se vuelven a montar al llegar la portada" },
+        { "type": "arreglo", "text": "Ajustes → Diseño: tocar la paleta que ya está marcada no cambia nada (el reloj seguía la portada y pasaba a un color fijo); la descripción de Material, al día" }
       ]
     },
     {
       "version": "3.6.91",
       "date": "2026-12-15",
       "changes": [
-        {
-          "type": "arreglo",
-          "text": "Material, letra completa: en una línea vacía sigue encendida la última línea cantada (antes se apagaba todo y la letra iba a un hueco en blanco); las líneas vacías no ocupan sitio"
-        },
-        {
-          "type": "arreglo",
-          "text": "Material, letra completa: en una pausa de la canción la línea que viene espera en gris, y una línea que empieza antes de acabar la anterior ya no apaga la anterior a mitad de palabra (como en la tarjeta de la letra)"
-        }
+        { "type": "arreglo", "text": "Material, letra completa: en una línea vacía sigue encendida la última línea cantada (antes se apagaba todo y la letra iba a un hueco en blanco); las líneas vacías no ocupan sitio" },
+        { "type": "arreglo", "text": "Material, letra completa: en una pausa de la canción la línea que viene espera en gris, y una línea que empieza antes de acabar la anterior ya no apaga la anterior a mitad de palabra (como en la tarjeta de la letra)" }
       ]
     },
     {
       "version": "3.6.90",
       "date": "2026-12-15",
       "changes": [
-        {
-          "type": "cambio",
-          "text": "Material: los colores con sentido. Cada imagen da un solo color, el mismo en su tarjeta, en su página y en el reproductor, y sin colores que no estén en ella"
-        },
-        {
-          "type": "cambio",
-          "text": "Material: las pantallas sin portada propia (Inicio, Buscar, Biblioteca, Ajustes, Perfil…) con el color fijo de la paleta elegida; ya no cambian con cada canción. El reproductor y las páginas de álbum, artista, playlist y canción siguen a su imagen"
-        },
-        {
-          "type": "cambio",
-          "text": "Material: la página de artista como en Apple Music: los botones con el color que Apple da al artista (el de su logo) en todos los artistas que Apple conoce; el fondo, el de la imagen de arriba (el que Apple da a su vídeo o foto ancha, o el del pie de la foto de Jellyfin)"
-        }
+        { "type": "cambio", "text": "Material: los colores con sentido. Cada imagen da un solo color, el mismo en su tarjeta, en su página y en el reproductor, y sin colores que no estén en ella" },
+        { "type": "cambio", "text": "Material: las pantallas sin portada propia (Inicio, Buscar, Biblioteca, Ajustes, Perfil…) con el color fijo de la paleta elegida; ya no cambian con cada canción. El reproductor y las páginas de álbum, artista, playlist y canción siguen a su imagen" },
+        { "type": "cambio", "text": "Material: la página de artista como en Apple Music: los botones con el color que Apple da al artista (el de su logo) en todos los artistas que Apple conoce; el fondo, el de la imagen de arriba (el que Apple da a su vídeo o foto ancha, o el del pie de la foto de Jellyfin)" }
       ]
     },
     {
       "version": "3.6.86",
       "date": "2026-12-15",
       "changes": [
-        {
-          "type": "arreglo",
-          "text": "Títulos largos que se desplazan: la primera letra ya no sale medio borrada mientras el título está quieto"
-        },
-        {
-          "type": "arreglo",
-          "text": "Ajustes → Diseño: ya no dice que Material sea siempre oscuro (también tiene tema claro)"
-        },
-        {
-          "type": "arreglo",
-          "text": "Material, Perfil: la explicación de «Cambiar nombre visible» se lee entera en el móvil"
-        }
+        { "type": "arreglo", "text": "Títulos largos que se desplazan: la primera letra ya no sale medio borrada mientras el título está quieto" },
+        { "type": "arreglo", "text": "Ajustes → Diseño: ya no dice que Material sea siempre oscuro (también tiene tema claro)" },
+        { "type": "arreglo", "text": "Material, Perfil: la explicación de «Cambiar nombre visible» se lee entera en el móvil" }
       ]
     },
     {
       "version": "3.6.85",
       "date": "2026-12-14",
       "changes": [
-        {
-          "type": "cambio",
-          "text": "Material: la página de artista toma el color del pie de su foto (la foto se funde con él sin corte) y el nombre y los botones un tono claro de ella, también con «Negro (AMOLED)»"
-        },
-        {
-          "type": "arreglo",
-          "text": "Material (tablet): en artistas sin foto ancha, el círculo de la foto sube con la página y el nombre y los botones ya no se montan encima"
-        }
+        { "type": "cambio", "text": "Material: la página de artista toma el color del pie de su foto (la foto se funde con él sin corte) y el nombre y los botones un tono claro de ella, también con «Negro (AMOLED)»" },
+        { "type": "arreglo", "text": "Material (tablet): en artistas sin foto ancha, el círculo de la foto sube con la página y el nombre y los botones ya no se montan encima" }
       ]
     },
     {
       "version": "3.6.80",
       "date": "2026-12-14",
       "changes": [
-        {
-          "type": "novedad",
-          "text": "Editar letra: botones para pegarla del portapapeles, escribirla entera, buscarla en internet (lrc.red y LRCLIB, eligiendo entre varias), sincronizarla tocando «Ahora» mientras suena, subir un .lrc, y «+» para añadir una línea"
-        },
-        {
-          "type": "novedad",
-          "text": "Material: con «Negro (AMOLED)» en Ajustes → Tema, el fondo de la app es negro puro (el reproductor conserva sus colores)"
-        },
-        {
-          "type": "cambio",
-          "text": "Reproductor (Galaxy y Material): la carátula grande con las esquinas casi cuadradas, como Apple Music"
-        }
+        { "type": "novedad", "text": "Editar letra: botones para pegarla del portapapeles, escribirla entera, buscarla en internet (lrc.red y LRCLIB, eligiendo entre varias), sincronizarla tocando «Ahora» mientras suena, subir un .lrc, y «+» para añadir una línea" },
+        { "type": "novedad", "text": "Material: con «Negro (AMOLED)» en Ajustes → Tema, el fondo de la app es negro puro (el reproductor conserva sus colores)" },
+        { "type": "cambio", "text": "Reproductor (Galaxy y Material): la carátula grande con las esquinas casi cuadradas, como Apple Music" }
       ]
     },
     {
       "version": "3.6.74",
       "date": "2026-12-13",
       "changes": [
-        {
-          "type": "arreglo",
-          "text": "Widget: ya no se queda colgado en una canción; la canción y el play/pausa se ponen al momento y la portada y el color, después, sin poder bloquearlo; si algo falla queda anotado en el registro del sonido"
-        }
+        { "type": "arreglo", "text": "Widget: ya no se queda colgado en una canción; la canción y el play/pausa se ponen al momento y la portada y el color, después, sin poder bloquearlo; si algo falla queda anotado en el registro del sonido" }
       ]
     },
     {
       "version": "3.6.73",
       "date": "2026-12-11",
       "changes": [
-        {
-          "type": "arreglo",
-          "text": "Letra: las líneas vacías que traen un carácter invisible ya no dejan la vista previa en blanco ni le quitan la línea siguiente; en las pausas sale la línea que viene"
-        }
+        { "type": "arreglo", "text": "Letra: las líneas vacías que traen un carácter invisible ya no dejan la vista previa en blanco ni le quitan la línea siguiente; en las pausas sale la línea que viene" }
       ]
     },
     {
       "version": "3.6.72",
       "date": "2026-12-11",
       "changes": [
-        {
-          "type": "cambio",
-          "text": "Material, tablet: la cola junto al reproductor es como la del móvil, en su hoja del color de la portada, con el título «Cola» y sin cajitas oscuras en cada canción"
-        }
+        { "type": "cambio", "text": "Material, tablet: la cola junto al reproductor es como la del móvil, en su hoja del color de la portada, con el título «Cola» y sin cajitas oscuras en cada canción" }
       ]
     },
     {
       "version": "3.6.71",
       "date": "2026-12-11",
       "changes": [
-        {
-          "type": "arreglo",
-          "text": "La vista previa de la letra ya no se queda en blanco ni enseña una línea sola sin la siguiente: se salta las líneas vacías de la letra, y en las pausas instrumentales muestra la que viene, atenuada"
-        },
-        {
-          "type": "arreglo",
-          "text": "Las reproducciones de Jellyfin (y «Última reproducción») solo suman cuando la canción se ha escuchado al menos un 90 %, como el historial de Kalena: antes sumaban nada más ponerla"
-        },
-        {
-          "type": "arreglo",
-          "text": "El relleno de la letra palabra a palabra ya no da tirones hacia atrás (una letra que se vaciaba y se volvía a llenar)"
-        }
+        { "type": "arreglo", "text": "La vista previa de la letra ya no se queda en blanco ni enseña una línea sola sin la siguiente: se salta las líneas vacías de la letra, y en las pausas instrumentales muestra la que viene, atenuada" },
+        { "type": "arreglo", "text": "Las reproducciones de Jellyfin (y «Última reproducción») solo suman cuando la canción se ha escuchado al menos un 90 %, como el historial de Kalena: antes sumaban nada más ponerla" },
+        { "type": "arreglo", "text": "El relleno de la letra palabra a palabra ya no da tirones hacia atrás (una letra que se vaciaba y se volvía a llenar)" }
       ]
     },
     {
       "version": "3.6.70",
       "date": "2026-12-10",
       "changes": [
-        {
-          "type": "arreglo",
-          "text": "Galaxy: al cambiar de pantalla ya no se oscurece todo a mitad de camino; la nueva aparece sobre la vieja (y al volver, la vieja se desvanece sobre la nueva)"
-        },
-        {
-          "type": "arreglo",
-          "text": "Con el teclado abierto, la barra de abajo y el minirreproductor se apartan en vez de quedarse encima del teclado tapando la pantalla"
-        },
-        {
-          "type": "mejora",
-          "text": "Biblioteca: el título y la barra de búsqueda se cambian con la misma animación que en Buscar (en Material, sin difuminado)"
-        },
-        {
-          "type": "arreglo",
-          "text": "Las canciones que Jellyfin tiene que convertir (porque el aparato no sabe leer el original, o por la calidad elegida) ya suenan: antes Jellyfin las rechazaba («Jellyfin no ha dejado reproducir») y se saltaban"
-        }
+        { "type": "arreglo", "text": "Galaxy: al cambiar de pantalla ya no se oscurece todo a mitad de camino; la nueva aparece sobre la vieja (y al volver, la vieja se desvanece sobre la nueva)" },
+        { "type": "arreglo", "text": "Con el teclado abierto, la barra de abajo y el minirreproductor se apartan en vez de quedarse encima del teclado tapando la pantalla" },
+        { "type": "mejora", "text": "Biblioteca: el título y la barra de búsqueda se cambian con la misma animación que en Buscar (en Material, sin difuminado)" },
+        { "type": "arreglo", "text": "Las canciones que Jellyfin tiene que convertir (porque el aparato no sabe leer el original, o por la calidad elegida) ya suenan: antes Jellyfin las rechazaba («Jellyfin no ha dejado reproducir») y se saltaban" }
       ]
     },
     {
       "version": "3.6.65",
       "date": "2026-12-10",
       "changes": [
-        {
-          "type": "arreglo",
-          "text": "Las canciones en ALAC (Apple Lossless) suenan en todos los aparatos, el archivo original tal cual: Kalena trae su propio descodificador para los aparatos que no lo tienen"
-        },
-        {
-          "type": "mejora",
-          "text": "También Dolby Digital, Dolby TrueHD y DTS en los aparatos sin su descodificador"
-        }
+        { "type": "arreglo", "text": "Las canciones en ALAC (Apple Lossless) suenan en todos los aparatos, el archivo original tal cual: Kalena trae su propio descodificador para los aparatos que no lo tienen" },
+        { "type": "mejora", "text": "También Dolby Digital, Dolby TrueHD y DTS en los aparatos sin su descodificador" }
       ]
     },
     {
       "version": "3.6.60",
       "date": "2026-12-09",
       "changes": [
-        {
-          "type": "mejora",
-          "text": "Galaxy: al cambiar de pantalla, la que se va se difumina y la nueva aparece enfocándose («Blur Dissolve»)"
-        },
-        {
-          "type": "mejora",
-          "text": "Buscar: el título cede su sitio a la barra al buscar, y las sugerencias y los resultados aparecen enfocándose («Blur Focus»; en Material, sin difuminado)"
-        },
-        {
-          "type": "mejora",
-          "text": "Galaxy: en la Biblioteca, lo que sube por debajo de los filtros se desvanece en vez de cortarse en seco, como en la Radio"
-        },
-        {
-          "type": "arreglo",
-          "text": "Buscar en Playlists encuentra también las que has quitado de este modo con «Dónde aparece» (antes salía «Sin resultados»)"
-        },
-        {
-          "type": "arreglo",
-          "text": "«Dónde aparece» es el mismo en todos tus aparatos: lo que eliges en el móvil se ve también en la tablet (se guarda en Jellyfin)"
-        },
-        {
-          "type": "mejora",
-          "text": "Galaxy: la barra de progreso como la de la notificación de Samsung: la línea en un tono intenso de la portada y las ondas claras, casi blancas, encima"
-        },
-        {
-          "type": "mejora",
-          "text": "Galaxy (móvil): la carátula y la vista previa de la letra tan anchas como la barra de progreso; el aire entre el título, la barra y los botones se ajusta para que quepa"
-        },
-        {
-          "type": "mejora",
-          "text": "Material (móvil): la carátula y la vista previa de la letra tan anchas como la barra de progreso"
-        },
-        {
-          "type": "mejora",
-          "text": "Tablet, panel lateral del reproductor (Galaxy y Material): la carátula y la vista previa de la letra tan anchas como la barra de progreso"
-        },
-        {
-          "type": "mejora",
-          "text": "Galaxy: la aurora de Identificar tiene cinco luces que giran alrededor del botón y se mezclan, en vez de tres que apenas se movían"
-        }
+        { "type": "mejora", "text": "Galaxy: al cambiar de pantalla, la que se va se difumina y la nueva aparece enfocándose («Blur Dissolve»)" },
+        { "type": "mejora", "text": "Buscar: el título cede su sitio a la barra al buscar, y las sugerencias y los resultados aparecen enfocándose («Blur Focus»; en Material, sin difuminado)" },
+        { "type": "mejora", "text": "Galaxy: en la Biblioteca, lo que sube por debajo de los filtros se desvanece en vez de cortarse en seco, como en la Radio" },
+        { "type": "arreglo", "text": "Buscar en Playlists encuentra también las que has quitado de este modo con «Dónde aparece» (antes salía «Sin resultados»)" },
+        { "type": "arreglo", "text": "«Dónde aparece» es el mismo en todos tus aparatos: lo que eliges en el móvil se ve también en la tablet (se guarda en Jellyfin)" },
+        { "type": "mejora", "text": "Galaxy: la barra de progreso como la de la notificación de Samsung: la línea en un tono intenso de la portada y las ondas claras, casi blancas, encima" },
+        { "type": "mejora", "text": "Galaxy (móvil): la carátula y la vista previa de la letra tan anchas como la barra de progreso; el aire entre el título, la barra y los botones se ajusta para que quepa" },
+        { "type": "mejora", "text": "Material (móvil): la carátula y la vista previa de la letra tan anchas como la barra de progreso" },
+        { "type": "mejora", "text": "Tablet, panel lateral del reproductor (Galaxy y Material): la carátula y la vista previa de la letra tan anchas como la barra de progreso" },
+        { "type": "mejora", "text": "Galaxy: la aurora de Identificar tiene cinco luces que giran alrededor del botón y se mezclan, en vez de tres que apenas se movían" }
       ]
     },
     {
       "version": "3.6.55",
       "date": "2026-12-08",
       "changes": [
-        {
-          "type": "mejora",
-          "text": "Barra de navegación: la píldora de la pestaña elegida se desliza de una a otra, en Galaxy y en Material"
-        },
-        {
-          "type": "mejora",
-          "text": "Galaxy: la aurora del reproductor va fluida (antes a saltos) y, como la de Identificar, se mueve con algo más de vida"
-        },
-        {
-          "type": "arreglo",
-          "text": "Reproducir una canción que solo está en 360 Reality Audio ya no cierra la sesión: se salta con un aviso (este aparato no la puede reproducir y Jellyfin no la puede convertir)"
-        },
-        {
-          "type": "arreglo",
-          "text": "Kalena solo cierra la sesión si Jellyfin confirma que ha caducado, no por cualquier petición rechazada"
-        },
-        {
-          "type": "cambio",
-          "text": "Identificar: el ✓ de las canciones que ya tienes va a la izquierda de la portada y deja todo el título a la vista"
-        }
+        { "type": "mejora", "text": "Barra de navegación: la píldora de la pestaña elegida se desliza de una a otra, en Galaxy y en Material" },
+        { "type": "mejora", "text": "Galaxy: la aurora del reproductor va fluida (antes a saltos) y, como la de Identificar, se mueve con algo más de vida" },
+        { "type": "arreglo", "text": "Reproducir una canción que solo está en 360 Reality Audio ya no cierra la sesión: se salta con un aviso (este aparato no la puede reproducir y Jellyfin no la puede convertir)" },
+        { "type": "arreglo", "text": "Kalena solo cierra la sesión si Jellyfin confirma que ha caducado, no por cualquier petición rechazada" },
+        { "type": "cambio", "text": "Identificar: el ✓ de las canciones que ya tienes va a la izquierda de la portada y deja todo el título a la vista" }
       ]
     },
     {
       "version": "3.6.51",
       "date": "2026-12-08",
       "changes": [
-        {
-          "type": "arreglo",
-          "text": "Canciones que no se oían (solo en 360 Reality Audio, que el aparato no sabe reproducir): ahora Jellyfin las convierte y suenan"
-        },
-        {
-          "type": "arreglo",
-          "text": "La etiqueta de calidad dice lo que suena de verdad cuando el archivo trae dos sonidos (360 Reality Audio y Dolby Atmos)"
-        },
-        {
-          "type": "arreglo",
-          "text": "Vista previa de la letra: muestra la línea que se está cantando y no la siguiente cuando esta empieza antes de tiempo (Housewife)"
-        }
+        { "type": "arreglo", "text": "Canciones que no se oían (solo en 360 Reality Audio, que el aparato no sabe reproducir): ahora Jellyfin las convierte y suenan" },
+        { "type": "arreglo", "text": "La etiqueta de calidad dice lo que suena de verdad cuando el archivo trae dos sonidos (360 Reality Audio y Dolby Atmos)" },
+        { "type": "arreglo", "text": "Vista previa de la letra: muestra la línea que se está cantando y no la siguiente cuando esta empieza antes de tiempo (Housewife)" }
       ]
     },
     {
       "version": "3.6.50",
       "date": "2026-12-08",
       "changes": [
-        {
-          "type": "novedad",
-          "text": "360 Reality Audio: Kalena lo reconoce y lo muestra con su logo, como Dolby Atmos"
-        },
-        {
-          "type": "novedad",
-          "text": "«Dónde aparece» en el menú de cada playlist: elige si sale en Móvil, Tablet y Coche"
-        },
-        {
-          "type": "novedad",
-          "text": "Modo coche: Biblioteca con Álbumes y Artistas en portadas grandes"
-        },
-        {
-          "type": "cambio",
-          "text": "Modo coche: Playlists en cuadrícula de portadas grandes y Radio en dos columnas (la emisora que suena a la izquierda, tus emisoras a la derecha)"
-        },
-        {
-          "type": "cambio",
-          "text": "Modo coche: sin letra; el botón «Cola» abre directamente la cola"
-        },
-        {
-          "type": "mejora",
-          "text": "La etiqueta de calidad del reproductor cambia con la canción con una animación como la de Apple Music"
-        },
-        {
-          "type": "cambio",
-          "text": "Una canción cuenta como escuchada al llegar al 90 %: las que saltas ya no entran en el historial, las estadísticas ni Kalena Recap"
-        },
-        {
-          "type": "arreglo",
-          "text": "Widget estrecho: los botones ya no salen cortados arriba y abajo"
-        }
+        { "type": "novedad", "text": "360 Reality Audio: Kalena lo reconoce y lo muestra con su logo, como Dolby Atmos" },
+        { "type": "novedad", "text": "«Dónde aparece» en el menú de cada playlist: elige si sale en Móvil, Tablet y Coche" },
+        { "type": "novedad", "text": "Modo coche: Biblioteca con Álbumes y Artistas en portadas grandes" },
+        { "type": "cambio", "text": "Modo coche: Playlists en cuadrícula de portadas grandes y Radio en dos columnas (la emisora que suena a la izquierda, tus emisoras a la derecha)" },
+        { "type": "cambio", "text": "Modo coche: sin letra; el botón «Cola» abre directamente la cola" },
+        { "type": "mejora", "text": "La etiqueta de calidad del reproductor cambia con la canción con una animación como la de Apple Music" },
+        { "type": "cambio", "text": "Una canción cuenta como escuchada al llegar al 90 %: las que saltas ya no entran en el historial, las estadísticas ni Kalena Recap" },
+        { "type": "arreglo", "text": "Widget estrecho: los botones ya no salen cortados arriba y abajo" }
       ]
     },
     {
       "version": "3.6.45",
       "date": "2026-12-07",
       "changes": [
-        {
-          "type": "mejora",
-          "text": "Widget pequeño: la canción en grande con su artista y su portada, anterior y siguiente junto a reproducir, la portada ocupa el hueco que quedaba vacío y la K más pequeña"
-        },
-        {
-          "type": "cambio",
-          "text": "Widget en Galaxy: las luces de color de la portada más vivas, como en el reproductor, y un borde fino de cristal"
-        },
-        {
-          "type": "cambio",
-          "text": "Botones del widget con otro estilo: en Material tres píldoras de la misma altura (reproducir más ancha), y en Galaxy tres círculos de cristal con reproducir más grande"
-        },
-        {
-          "type": "cambio",
-          "text": "Widget en Material: la K y los textos en blanco y gris, como en Galaxy"
-        },
-        {
-          "type": "cambio",
-          "text": "«Reiniciar todas las reproducciones» (Ajustes → Servidor) se puede usar siempre que quieras, no solo una vez, y pone a 0 canciones y artistas"
-        }
+        { "type": "mejora", "text": "Widget pequeño: la canción en grande con su artista y su portada, anterior y siguiente junto a reproducir, la portada ocupa el hueco que quedaba vacío y la K más pequeña" },
+        { "type": "cambio", "text": "Widget en Galaxy: las luces de color de la portada más vivas, como en el reproductor, y un borde fino de cristal" },
+        { "type": "cambio", "text": "Botones del widget con otro estilo: en Material tres píldoras de la misma altura (reproducir más ancha), y en Galaxy tres círculos de cristal con reproducir más grande" },
+        { "type": "cambio", "text": "Widget en Material: la K y los textos en blanco y gris, como en Galaxy" },
+        { "type": "cambio", "text": "«Reiniciar todas las reproducciones» (Ajustes → Servidor) se puede usar siempre que quieras, no solo una vez, y pone a 0 canciones y artistas" }
       ]
     },
     {
       "version": "3.6.40",
       "date": "2026-12-06",
       "changes": [
-        {
-          "type": "mejora",
-          "text": "Widget como el de Spotify: las playlists ocupan todo el ancho al fondo, la canción crece con el espacio que queda (sin franjas vacías) y el de una fila lo lleva todo en una línea"
-        }
+        { "type": "mejora", "text": "Widget como el de Spotify: las playlists ocupan todo el ancho al fondo, la canción crece con el espacio que queda (sin franjas vacías) y el de una fila lo lleva todo en una línea" }
       ]
     },
     {
       "version": "3.6.37",
       "date": "2026-12-06",
       "changes": [
-        {
-          "type": "arreglo",
-          "text": "Los botones y las playlists del widget vuelven a funcionar: ahora van al reproductor como los botones de la notificación de música"
-        }
+        { "type": "arreglo", "text": "Los botones y las playlists del widget vuelven a funcionar: ahora van al reproductor como los botones de la notificación de música" }
       ]
     },
     {
       "version": "3.6.36",
       "date": "2026-12-06",
       "changes": [
-        {
-          "type": "arreglo",
-          "text": "Las canciones que añades a una playlist con «Orden personalizado» van al principio; en los demás órdenes, donde las pone Jellyfin"
-        },
-        {
-          "type": "mejora",
-          "text": "Widget: en los tamaños grandes, hasta seis canciones en «A continuación» para que no quede hueco"
-        },
-        {
-          "type": "cambio",
-          "text": "Los toques del widget se apuntan en «Registro del sonido», para encontrar por qué sus botones no hacen nada"
-        }
+        { "type": "arreglo", "text": "Las canciones que añades a una playlist con «Orden personalizado» van al principio; en los demás órdenes, donde las pone Jellyfin" },
+        { "type": "mejora", "text": "Widget: en los tamaños grandes, hasta seis canciones en «A continuación» para que no quede hueco" },
+        { "type": "cambio", "text": "Los toques del widget se apuntan en «Registro del sonido», para encontrar por qué sus botones no hacen nada" }
       ]
     },
     {
       "version": "3.6.35",
       "date": "2026-12-06",
       "changes": [
-        {
-          "type": "mejora",
-          "text": "Widget: llena todo su espacio, con la portada, las letras y los botones creciendo con él; siempre con los botones; en grande, «A continuación» con las próximas canciones y tus playlists en cuadros grandes"
-        },
-        {
-          "type": "arreglo",
-          "text": "Las canciones que añades a una playlist van al final, también con «Orden personalizado» (iban arriba)"
-        },
-        {
-          "type": "cambio",
-          "text": "Widget con el aspecto del estilo que uses: en Galaxy, el negro de Galaxia con los resplandores de la portada y botones translúcidos; en Material, los colores de la portada"
-        }
+        { "type": "mejora", "text": "Widget: llena todo su espacio, con la portada, las letras y los botones creciendo con él; siempre con los botones; en grande, «A continuación» con las próximas canciones y tus playlists en cuadros grandes" },
+        { "type": "arreglo", "text": "Las canciones que añades a una playlist van al final, también con «Orden personalizado» (iban arriba)" },
+        { "type": "cambio", "text": "Widget con el aspecto del estilo que uses: en Galaxy, el negro de Galaxia con los resplandores de la portada y botones translúcidos; en Material, los colores de la portada" }
       ]
     },
     {
       "version": "3.6.30",
       "date": "2026-12-05",
       "changes": [
-        {
-          "type": "novedad",
-          "text": "Coche nuevo, como Android Auto: barra a la izquierda con Sonando, Playlists, Radio y Recientes; Sonando con la portada grande y botones enormes; las listas en filas grandes; con el aspecto de Galaxy"
-        },
-        {
-          "type": "novedad",
-          "text": "Coche: interruptor de Kalena Connect (en la barra y en Ajustes → Reproducción). Apagado, mientras estás en Coche este aparato queda fuera de Connect del todo; al salir de Coche vuelve a funcionar"
-        }
+        { "type": "novedad", "text": "Coche nuevo, como Android Auto: barra a la izquierda con Sonando, Playlists, Radio y Recientes; Sonando con la portada grande y botones enormes; las listas en filas grandes; con el aspecto de Galaxy" },
+        { "type": "novedad", "text": "Coche: interruptor de Kalena Connect (en la barra y en Ajustes → Reproducción). Apagado, mientras estás en Coche este aparato queda fuera de Connect del todo; al salir de Coche vuelve a funcionar" }
       ]
     },
     {
       "version": "3.6.25",
       "date": "2026-12-05",
       "changes": [
-        {
-          "type": "cambio",
-          "text": "Identificar en Galaxy: fuera las ondas verdes; detrás del botón, los resplandores de Galaxia, que se encienden y se mueven al escuchar, crecen con la música y toman los colores de la portada al encontrarla"
-        }
+        { "type": "cambio", "text": "Identificar en Galaxy: fuera las ondas verdes; detrás del botón, los resplandores de Galaxia, que se encienden y se mueven al escuchar, crecen con la música y toman los colores de la portada al encontrarla" }
       ]
     },
     {
       "version": "3.6.20",
       "date": "2026-12-05",
       "changes": [
-        {
-          "type": "novedad",
-          "text": "Ajustes tiene buscador: escribe lo que buscas y salen las opciones con su sección; al tocar una se abre su sección, baja hasta ella y la ilumina un momento"
-        }
+        { "type": "novedad", "text": "Ajustes tiene buscador: escribe lo que buscas y salen las opciones con su sección; al tocar una se abre su sección, baja hasta ella y la ilumina un momento" }
       ]
     },
     {
       "version": "3.6.15",
       "date": "2026-12-05",
       "changes": [
-        {
-          "type": "mejora",
-          "text": "Identificar: en «Canciones identificadas» las que ya tienes llevan un ✓; al tocarlas se ponen, y en ⋮ tienes «Reproducir» y «Ver álbum»"
-        }
+        { "type": "mejora", "text": "Identificar: en «Canciones identificadas» las que ya tienes llevan un ✓; al tocarlas se ponen, y en ⋮ tienes «Reproducir» y «Ver álbum»" }
       ]
     },
     {
       "version": "3.6.14",
       "date": "2026-12-05",
       "changes": [
-        {
-          "type": "arreglo",
-          "text": "Identificar: ya reconoce como tuyas las canciones que vienen con una coletilla de película o juego, como «[From GTAVI: Original Score]», y te dice «Ya la tienes»"
-        }
+        { "type": "arreglo", "text": "Identificar: ya reconoce como tuyas las canciones que vienen con una coletilla de película o juego, como «[From GTAVI: Original Score]», y te dice «Ya la tienes»" }
       ]
     },
     {
       "version": "3.6.13",
       "date": "2026-12-05",
       "changes": [
-        {
-          "type": "novedad",
-          "text": "Ajustes → Sonido → «Registro del sonido»: qué pasó con el sonido de cada canción (cortes, silencios, por dónde salió), para enviarlo y encontrar fallos"
-        },
-        {
-          "type": "cambio",
-          "text": "Kalena Connect: al abrir Kalena ya no sale el aviso «Sigue donde lo dejaste en…»; la canción sigue esperando en pausa donde la dejaste"
-        }
+        { "type": "novedad", "text": "Ajustes → Sonido → «Registro del sonido»: qué pasó con el sonido de cada canción (cortes, silencios, por dónde salió), para enviarlo y encontrar fallos" },
+        { "type": "cambio", "text": "Kalena Connect: al abrir Kalena ya no sale el aviso «Sigue donde lo dejaste en…»; la canción sigue esperando en pausa donde la dejaste" }
       ]
     },
     {
       "version": "3.6.12",
       "date": "2026-12-05",
       "changes": [
-        {
-          "type": "novedad",
-          "text": "Identificar: si la canción ya la tienes en tu biblioteca, te lo dice y puedes ponerla o abrir su álbum"
-        }
+        { "type": "novedad", "text": "Identificar: si la canción ya la tienes en tu biblioteca, te lo dice y puedes ponerla o abrir su álbum" }
       ]
     },
     {
       "version": "3.6.11",
       "date": "2026-12-04",
       "changes": [
-        {
-          "type": "mejora",
-          "text": "Letras elegidas o editadas a mano: por sílabas en todos tus aparatos, no solo en el que las tenía (Jellyfin solo guarda palabras)"
-        }
+        { "type": "mejora", "text": "Letras elegidas o editadas a mano: por sílabas en todos tus aparatos, no solo en el que las tenía (Jellyfin solo guarda palabras)" }
       ]
     },
     {
       "version": "3.6.10",
       "date": "2026-11-30",
       "changes": [
-        {
-          "type": "arreglo",
-          "text": "Kalena Connect: en el aparato que enseña lo que suena en otro, la letra y el tiempo ya no van un segundo adelantados"
-        },
-        {
-          "type": "arreglo",
-          "text": "Material: al deslizar la píldora, la portada ya no se sale y el título no se corta; al cambiar de canción sale entera hacia el lado y entra la nueva"
-        },
-        {
-          "type": "arreglo",
-          "text": "El botón de pausa del minirreproductor ya no parpadea a ▶ al cambiar de canción"
-        },
-        {
-          "type": "arreglo",
-          "text": "Biblioteca: la lista ya no salta hacia arriba sola cuando cambia algo en Jellyfin (una foto, un escaneo)"
-        },
-        {
-          "type": "cambio",
-          "text": "Letras: la letra elegida o editada a mano es la misma en todos tus aparatos y lrc.red ya no la sustituye"
-        },
-        {
-          "type": "arreglo",
-          "text": "Reloj (1.16.3): los avisos del móvil de lo que suena se reintentan si no llegan, y el reloj también pregunta en reposo; ya no se queda con una canción de antes"
-        },
-        {
-          "type": "arreglo",
-          "text": "Reloj (1.16.3): al parar y cerrar Kalena en el móvil, el reloj ya no sigue como si sonara (se avisa al momento, y el reloj comprueba si lleva un rato sin noticias)"
-        }
+        { "type": "arreglo", "text": "Kalena Connect: en el aparato que enseña lo que suena en otro, la letra y el tiempo ya no van un segundo adelantados" },
+        { "type": "arreglo", "text": "Material: al deslizar la píldora, la portada ya no se sale y el título no se corta; al cambiar de canción sale entera hacia el lado y entra la nueva" },
+        { "type": "arreglo", "text": "El botón de pausa del minirreproductor ya no parpadea a ▶ al cambiar de canción" },
+        { "type": "arreglo", "text": "Biblioteca: la lista ya no salta hacia arriba sola cuando cambia algo en Jellyfin (una foto, un escaneo)" },
+        { "type": "cambio", "text": "Letras: la letra elegida o editada a mano es la misma en todos tus aparatos y lrc.red ya no la sustituye" },
+        { "type": "arreglo", "text": "Reloj (1.16.3): los avisos del móvil de lo que suena se reintentan si no llegan, y el reloj también pregunta en reposo; ya no se queda con una canción de antes" },
+        { "type": "arreglo", "text": "Reloj (1.16.3): al parar y cerrar Kalena en el móvil, el reloj ya no sigue como si sonara (se avisa al momento, y el reloj comprueba si lleva un rato sin noticias)" }
       ]
     },
     {
       "version": "3.6.9",
       "date": "2026-11-26",
       "changes": [
-        {
-          "type": "novedad",
-          "text": "«Quitar imágenes de Apple Music» en el menú de la página de un artista (administradores): quita de Jellyfin la foto, la foto ancha y el logo que puso Kalena, y no los vuelve a poner para ese artista"
-        }
+        { "type": "novedad", "text": "«Quitar imágenes de Apple Music» en el menú de la página de un artista (administradores): quita de Jellyfin la foto, la foto ancha y el logo que puso Kalena, y no los vuelve a poner para ese artista" }
       ]
     },
     {
       "version": "3.6.8",
       "date": "2026-11-26",
       "changes": [
-        {
-          "type": "cambio",
-          "text": "Kalena Connect: en el aparato que enseña lo que suena en otro, el botón de play/pausa pausa y reanuda donde suena; la música solo cambia de aparato eligiéndolo en la lista de dispositivos"
-        },
-        {
-          "type": "cambio",
-          "text": "Kalena Connect: sin el aviso «Sonando en …» al cambiar de aparato (solo se avisa si falla)"
-        },
-        {
-          "type": "arreglo",
-          "text": "Audio: las canciones se decodifican con los decodificadores del propio Android, para que no salgan saturadas en móviles cuyo decodificador falla con algunos archivos (Inner Light en el S26 Ultra)"
-        },
-        {
-          "type": "arreglo",
-          "text": "Material: la vista previa de la letra enseña también la línea siguiente con la letra del sistema más grande (en la tablet salía solo la que se canta)"
-        },
-        {
-          "type": "novedad",
-          "text": "«Sincronizar letra» en el menú de la canción: adelanta o atrasa la letra de esa canción, y se guarda en todos tus dispositivos"
-        }
+        { "type": "cambio", "text": "Kalena Connect: en el aparato que enseña lo que suena en otro, el botón de play/pausa pausa y reanuda donde suena; la música solo cambia de aparato eligiéndolo en la lista de dispositivos" },
+        { "type": "cambio", "text": "Kalena Connect: sin el aviso «Sonando en …» al cambiar de aparato (solo se avisa si falla)" },
+        { "type": "arreglo", "text": "Audio: las canciones se decodifican con los decodificadores del propio Android, para que no salgan saturadas en móviles cuyo decodificador falla con algunos archivos (Inner Light en el S26 Ultra)" },
+        { "type": "arreglo", "text": "Material: la vista previa de la letra enseña también la línea siguiente con la letra del sistema más grande (en la tablet salía solo la que se canta)" },
+        { "type": "novedad", "text": "«Sincronizar letra» en el menú de la canción: adelanta o atrasa la letra de esa canción, y se guarda en todos tus dispositivos" }
       ]
     },
     {
       "version": "3.6.7",
       "date": "2026-11-25",
       "changes": [
-        {
-          "type": "arreglo",
-          "text": "Material: al volver con el gesto desde una playlist a su tarjeta grande, la portada que vuelve volando conserva las esquinas de su marco, sin una media luna de la página en ellas"
-        }
+        { "type": "arreglo", "text": "Material: al volver con el gesto desde una playlist a su tarjeta grande, la portada que vuelve volando conserva las esquinas de su marco, sin una media luna de la página en ellas" }
       ]
     },
     {
       "version": "3.6.6",
       "date": "2026-11-25",
       "changes": [
-        {
-          "type": "arreglo",
-          "text": "Fotos de artistas de Apple Music: un artista con muchos del mismo nombre en Apple y sin álbumes propios en la biblioteca (solo canciones con otros, como Justice) ya sale con su foto en la lista y en su página, en vez de un círculo vacío"
-        }
+        { "type": "arreglo", "text": "Fotos de artistas de Apple Music: un artista con muchos del mismo nombre en Apple y sin álbumes propios en la biblioteca (solo canciones con otros, como Justice) ya sale con su foto en la lista y en su página, en vez de un círculo vacío" }
       ]
     },
     {
       "version": "3.6.5",
       "date": "2026-11-25",
       "changes": [
-        {
-          "type": "arreglo",
-          "text": "Material: al volver atrás con el gesto desde un álbum o una playlist abiertos desde su tarjeta, la página se encoge con las esquinas redondeadas como la pantalla, no rectas"
-        },
-        {
-          "type": "novedad",
-          "text": "Kalena Connect: con Kalena abierta en un dispositivo donde no suena nada, se ve lo que suena en el otro como si se reprodujera (pausa, barra y letra avanzando, «Sonando en…»); al darle al botón, la música pasa a sonar ahí y el otro se calla"
-        },
-        {
-          "type": "arreglo",
-          "text": "Kalena Connect: al darle al play en un dispositivo después de que otro le quitara la música, sigue desde el segundo del otro, no desde el suyo antiguo"
-        },
-        {
-          "type": "arreglo",
-          "text": "Biblioteca: al cambiar el orden de los artistas, cada tarjeta ya no enseña un momento la foto del artista que estaba antes en ese sitio"
-        },
-        {
-          "type": "cambio",
-          "text": "Material, Playlists: la chincheta de las fijadas va a la derecha de «N canciones», y las tarjetas con el nombre sobre la portada ya no guardan una línea vacía debajo"
-        }
+        { "type": "arreglo", "text": "Material: al volver atrás con el gesto desde un álbum o una playlist abiertos desde su tarjeta, la página se encoge con las esquinas redondeadas como la pantalla, no rectas" },
+        { "type": "novedad", "text": "Kalena Connect: con Kalena abierta en un dispositivo donde no suena nada, se ve lo que suena en el otro como si se reprodujera (pausa, barra y letra avanzando, «Sonando en…»); al darle al botón, la música pasa a sonar ahí y el otro se calla" },
+        { "type": "arreglo", "text": "Kalena Connect: al darle al play en un dispositivo después de que otro le quitara la música, sigue desde el segundo del otro, no desde el suyo antiguo" },
+        { "type": "arreglo", "text": "Biblioteca: al cambiar el orden de los artistas, cada tarjeta ya no enseña un momento la foto del artista que estaba antes en ese sitio" },
+        { "type": "cambio", "text": "Material, Playlists: la chincheta de las fijadas va a la derecha de «N canciones», y las tarjetas con el nombre sobre la portada ya no guardan una línea vacía debajo" }
       ]
     },
     {
       "version": "3.6.1",
       "date": "2026-11-25",
       "changes": [
-        {
-          "type": "arreglo",
-          "text": "Portadas animadas de Apple Music: ya no dan un salto al volver a empezar. Kalena corta el vídeo donde mejor encaja con su principio y funde el empalme (o usa el vídeo entero si es corto)"
-        },
-        {
-          "type": "mejora",
-          "text": "Portadas animadas de Apple Music más nítidas: 1000 px y menos comprimidas (hasta 10 MB por álbum). Las que hizo la 3.6.0 se rehacen solas una vez"
-        }
+        { "type": "arreglo", "text": "Portadas animadas de Apple Music: ya no dan un salto al volver a empezar. Kalena corta el vídeo donde mejor encaja con su principio y funde el empalme (o usa el vídeo entero si es corto)" },
+        { "type": "mejora", "text": "Portadas animadas de Apple Music más nítidas: 1000 px y menos comprimidas (hasta 10 MB por álbum). Las que hizo la 3.6.0 se rehacen solas una vez" }
       ]
     },
     {
       "version": "3.6.0",
       "date": "2026-11-25",
       "changes": [
-        {
-          "type": "novedad",
-          "text": "Ajustes › Apple Music: «Portadas animadas de Apple Music» pone en Jellyfin la portada animada de tus álbumes (8 segundos) y su primer fotograma como «Miniatura», como cuando las pones a mano. «Probar con uno» hace solo la primera para verla antes"
-        },
-        {
-          "type": "novedad",
-          "text": "Con «Mantener al día con Apple Music», las portadas animadas de los álbumes nuevos se ponen solas, con Wi-Fi y cargando (una vez hecha toda la biblioteca)"
-        }
+        { "type": "novedad", "text": "Ajustes › Apple Music: «Portadas animadas de Apple Music» pone en Jellyfin la portada animada de tus álbumes (8 segundos) y su primer fotograma como «Miniatura», como cuando las pones a mano. «Probar con uno» hace solo la primera para verla antes" },
+        { "type": "novedad", "text": "Con «Mantener al día con Apple Music», las portadas animadas de los álbumes nuevos se ponen solas, con Wi-Fi y cargando (una vez hecha toda la biblioteca)" }
       ]
     },
     {
       "version": "3.5.1",
       "date": "2026-11-24",
       "changes": [
-        {
-          "type": "arreglo",
-          "text": "Artista: el nombre escrito se va y luego entra el logo de Apple Music; ya no se leen los dos a la vez"
-        },
-        {
-          "type": "arreglo",
-          "text": "La foto de artista que Kalena acaba de subir a Jellyfin sale al momento en las listas (antes se quedaban las iniciales hasta reabrir Kalena)"
-        },
-        {
-          "type": "mejora",
-          "text": "Entre varios artistas con el mismo nombre en Apple Music, Kalena elige el que comparte más discos y canciones contigo (Omega ya no sale con la foto de otro Omega)"
-        },
-        {
-          "type": "mejora",
-          "text": "«Revisar la biblioteca» lista los artistas con otros del mismo nombre en Apple Music, para mirar solo esos; y sale también en Galaxy"
-        },
-        {
-          "type": "arreglo",
-          "text": "Tablet (Material): al abrir el reproductor desde el mini ya no asoma el mini viejo junto a la barra, sus textos se van antes de que la carátula los cruce y el reproductor entra antes"
-        }
+        { "type": "arreglo", "text": "Artista: el nombre escrito se va y luego entra el logo de Apple Music; ya no se leen los dos a la vez" },
+        { "type": "arreglo", "text": "La foto de artista que Kalena acaba de subir a Jellyfin sale al momento en las listas (antes se quedaban las iniciales hasta reabrir Kalena)" },
+        { "type": "mejora", "text": "Entre varios artistas con el mismo nombre en Apple Music, Kalena elige el que comparte más discos y canciones contigo (Omega ya no sale con la foto de otro Omega)" },
+        { "type": "mejora", "text": "«Revisar la biblioteca» lista los artistas con otros del mismo nombre en Apple Music, para mirar solo esos; y sale también en Galaxy" },
+        { "type": "arreglo", "text": "Tablet (Material): al abrir el reproductor desde el mini ya no asoma el mini viejo junto a la barra, sus textos se van antes de que la carátula los cruce y el reproductor entra antes" }
       ]
     },
     {
       "version": "3.5.0",
       "date": "2026-11-24",
       "changes": [
-        {
-          "type": "cambio",
-          "text": "Kalena Connect: al abrir Kalena sale la última canción que escuchaste, en cualquier dispositivo (móvil, tablet o Windows), en pausa y en el mismo segundo; dale al play y sigue aquí"
-        },
-        {
-          "type": "cambio",
-          "text": "Kalena Connect: al seguir aquí la música de otro dispositivo, el otro se calla solo"
-        },
-        {
-          "type": "cambio",
-          "text": "Kalena Connect ya no se pone sola a enseñar lo que suena en otro dispositivo: para manejar otro aparato, elígelo en el botón del altavoz"
-        },
-        {
-          "type": "cambio",
-          "text": "Fuera la notificación de Kalena Connect con Kalena cerrada y su apartado de Ajustes (3.4.0)"
-        },
-        {
-          "type": "arreglo",
-          "text": "Letras: todos los dispositivos acaban con la misma letra, la mejor (la tablet se quedaba con una versión antigua por frases cortas mientras el móvil tenía la de lrc.red palabra a palabra)"
-        },
-        {
-          "type": "arreglo",
-          "text": "Kalena Connect: la música mandada desde otro dispositivo pone «Reproduciendo desde Cola de reproducción» en los dos, no «Kalena Connect» en uno"
-        },
-        {
-          "type": "arreglo",
-          "text": "Material (tablet): al abrir o cerrar un artista su foto viaja redonda todo el camino; ya no se vuelve cuadrada"
-        },
-        {
-          "type": "arreglo",
-          "text": "Material: con el gesto atrás sostenido, la tarjeta entera de la playlist sigue al dedo con su portada (antes salía medio borrada, con un fantasma de su marco y del número de canciones, o sin ella)"
-        },
-        {
-          "type": "arreglo",
-          "text": "Una foto de artista cambiada a mano ya no la tapa la de Apple Music en la página del artista de Material (salía otro artista con el mismo nombre, como Omega); igual que en Galaxy"
-        }
+        { "type": "cambio", "text": "Kalena Connect: al abrir Kalena sale la última canción que escuchaste, en cualquier dispositivo (móvil, tablet o Windows), en pausa y en el mismo segundo; dale al play y sigue aquí" },
+        { "type": "cambio", "text": "Kalena Connect: al seguir aquí la música de otro dispositivo, el otro se calla solo" },
+        { "type": "cambio", "text": "Kalena Connect ya no se pone sola a enseñar lo que suena en otro dispositivo: para manejar otro aparato, elígelo en el botón del altavoz" },
+        { "type": "cambio", "text": "Fuera la notificación de Kalena Connect con Kalena cerrada y su apartado de Ajustes (3.4.0)" },
+        { "type": "arreglo", "text": "Letras: todos los dispositivos acaban con la misma letra, la mejor (la tablet se quedaba con una versión antigua por frases cortas mientras el móvil tenía la de lrc.red palabra a palabra)" },
+        { "type": "arreglo", "text": "Kalena Connect: la música mandada desde otro dispositivo pone «Reproduciendo desde Cola de reproducción» en los dos, no «Kalena Connect» en uno" },
+        { "type": "arreglo", "text": "Material (tablet): al abrir o cerrar un artista su foto viaja redonda todo el camino; ya no se vuelve cuadrada" },
+        { "type": "arreglo", "text": "Material: con el gesto atrás sostenido, la tarjeta entera de la playlist sigue al dedo con su portada (antes salía medio borrada, con un fantasma de su marco y del número de canciones, o sin ella)" },
+        { "type": "arreglo", "text": "Una foto de artista cambiada a mano ya no la tapa la de Apple Music en la página del artista de Material (salía otro artista con el mismo nombre, como Omega); igual que en Galaxy" }
       ]
     },
     {
       "version": "3.4.0",
       "date": "2026-11-23",
       "changes": [
-        {
-          "type": "novedad",
-          "text": "Kalena Connect con Kalena cerrada: lo que suena en tus otros dispositivos aparece aquí al momento, también con la pantalla apagada, con sus botones en la pantalla de bloqueo (Ajustes → Reproducción → Kalena Connect)"
-        },
-        {
-          "type": "mejora",
-          "text": "Kalena Connect: cada Kalena avisa a las demás al cambiar de canción, poner play o pausa, así que se enteran al instante"
-        },
-        {
-          "type": "novedad",
-          "text": "Kalena Connect: botones en Ajustes para que Android no cierre Kalena y para ocultar la notificación"
-        }
+        { "type": "novedad", "text": "Kalena Connect con Kalena cerrada: lo que suena en tus otros dispositivos aparece aquí al momento, también con la pantalla apagada, con sus botones en la pantalla de bloqueo (Ajustes → Reproducción → Kalena Connect)" },
+        { "type": "mejora", "text": "Kalena Connect: cada Kalena avisa a las demás al cambiar de canción, poner play o pausa, así que se enteran al instante" },
+        { "type": "novedad", "text": "Kalena Connect: botones en Ajustes para que Android no cierre Kalena y para ocultar la notificación" }
       ]
     },
     {
       "version": "3.3.5",
       "date": "2026-11-23",
       "changes": [
-        {
-          "type": "arreglo",
-          "text": "Canciones: al pulsar una canción suena esa, y detrás las que ves debajo (a veces sonaba otra)"
-        },
-        {
-          "type": "arreglo",
-          "text": "Con el aleatorio puesto, pulsar una canción ya no lo apaga: suena esa y el resto sigue aleatorio (los botones «Reproducir» siguen en orden; también en Kalena Connect)"
-        },
-        {
-          "type": "arreglo",
-          "text": "Tablet: a pantalla completa con la letra desactivada, Material enseña la cola como Galaxy"
-        },
-        {
-          "type": "mejora",
-          "text": "Material: al abrir o cerrar un álbum o una playlist, la tarjeta entera viaja con su portada, con su K y su nombre, sin huecos ni saltos"
-        },
-        {
-          "type": "cambio",
-          "text": "Material (móvil): la barra de abajo se contrae como la de Galaxy, con la sección a la izquierda y play/pausa a la derecha"
-        },
-        {
-          "type": "cambio",
-          "text": "Reproductor: la vista previa de la letra es más baja y tan ancha como la carátula (Galaxy y Material); en Material la carátula crece"
-        }
+        { "type": "arreglo", "text": "Canciones: al pulsar una canción suena esa, y detrás las que ves debajo (a veces sonaba otra)" },
+        { "type": "arreglo", "text": "Con el aleatorio puesto, pulsar una canción ya no lo apaga: suena esa y el resto sigue aleatorio (los botones «Reproducir» siguen en orden; también en Kalena Connect)" },
+        { "type": "arreglo", "text": "Tablet: a pantalla completa con la letra desactivada, Material enseña la cola como Galaxy" },
+        { "type": "mejora", "text": "Material: al abrir o cerrar un álbum o una playlist, la tarjeta entera viaja con su portada, con su K y su nombre, sin huecos ni saltos" },
+        { "type": "cambio", "text": "Material (móvil): la barra de abajo se contrae como la de Galaxy, con la sección a la izquierda y play/pausa a la derecha" },
+        { "type": "cambio", "text": "Reproductor: la vista previa de la letra es más baja y tan ancha como la carátula (Galaxy y Material); en Material la carátula crece" }
       ]
     },
     {

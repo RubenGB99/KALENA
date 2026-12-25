@@ -51,6 +51,8 @@ internal fun FavoritesArt(modifier: Modifier, /** Whether the echoes went out al
     place: (() -> Float)? = null,
     /** How far out the echoes are, told from outside (the picture travelling between card and page). */
     echoes: (() -> Float)? = null,
+    /** In Biblioteca's panel (tablet), which dissolves at its right: the heart clear of it. */
+    pane: Boolean = false,
 ) {
     val open = com.rubengb.kalena.ui.navigation.LocalPageOpen.current
     val base = remember { PathParser().parsePathString(HEART).toPath() }
@@ -65,8 +67,8 @@ internal fun FavoritesArt(modifier: Modifier, /** Whether the echoes went out al
         // On its page over the texts; on its card, with nothing under it, in the middle and bigger.
         // (In its place before the page's shade is over it.)
         val at = ((place ?: { if (moving) open() else 0f })() / 0.45f).coerceIn(0f, 1f).let { it * it * (3 - 2 * it) }
-        val c = Offset(size.width * 0.5f, size.height * (0.49f - 0.155f * at))
-        val big = 0.38f - 0.11f * at
+        val c = if (pane) Offset(size.width * 0.41f, size.height * 0.42f) else Offset(size.width * 0.5f, size.height * (0.49f - 0.155f * at))
+        val big = if (pane) 0.31f else 0.38f - 0.11f * at
         val gone = echoes?.invoke() ?: out.value
         drawRect(Brush.radialGradient(listOf(Color(0xFF3A1252), Night), c, size.width * 0.75f))
         // The heart [width] across with its middle at c (24 × 24, 20 across, its middle at 12, 11.6).

@@ -345,8 +345,8 @@ internal fun FavoritesContent(songs: List<Song>?, failed: com.rubengb.kalena.cor
                 title = "Favoritas", who = "Playlist", meta = if (songs == null) " " else collectionMeta(list), cover = null, songs = list,
                 onBack = navigator::back, onPlay = play, onShuffle = shuffle, onWho = null, menu = emptyList(), contentPadding = contentPadding,
                 playlist = true, heart = true, below = below, albumId = LIBRARY_FAVORITES,
-                // (In Biblioteca's panel nothing is written over it: the heart in the middle.)
-                overCover = { m -> FavoritesArt(m, echoed, place = if (LocalLibraryPane.current) ({ 0f }) else null) },
+                // (In Biblioteca's panel nothing is written over it: the heart bigger and lower.)
+                overCover = { m -> FavoritesArt(m, echoed, pane = LocalLibraryPane.current) },
             )
         }
 }
