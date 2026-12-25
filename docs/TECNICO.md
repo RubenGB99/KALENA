@@ -335,7 +335,8 @@ Rubén, tras usar la 3.15.0: «tiene como mucho efecto desenfoque por debajo de 
   guarda como «sin color»: se vuelve a pedir y, mientras, gris; antes quedaba el color de la canción anterior.
 - `ThemeStatusIcons`: con el reproductor abierto, el reloj del móvil va con el tema (en claro quedaba blanco si debajo
   había un álbum o un artista).
-- Prueba: `PlayerGroundTest` (contraste de textos y botones con 219 colores, en oscuro y claro).
+- `coverShadow`: sombra propia de la portada (y de la que vuela); la de Android deja un hueco cuadrado que se veía sobre el color.
+- Vídeo: `GroundVideoShots`. Prueba: `PlayerGroundTest` (contraste de textos y botones con 219 colores, en oscuro y claro).
 - Descartado: portada entera con su reflejo alrededor, y franja lisa o negra arriba (rama `leo/portada-nitida`).
 
 ## 3.15.0 — Reproductor de borde a borde y herramientas al día (25-dic)

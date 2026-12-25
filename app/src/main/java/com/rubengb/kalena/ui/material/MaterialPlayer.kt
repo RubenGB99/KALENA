@@ -50,6 +50,7 @@ import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.dropShadow
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
@@ -335,10 +336,8 @@ fun MaterialPlayerOverlay(
                 onDispose { morph.travellerShown = false }
             }
             val squarePx = max(1f, min(size.width, size.height))
-            Box(
-                Modifier
-                    .size(with(density) { squarePx.toDp() })
-                    .graphicsLayer {
+            // Where it is now, and how round: the cover's and its shadow's.
+            val flight: androidx.compose.ui.graphics.GraphicsLayerScope.() -> Unit = {
                         val p = morph.progress.value
                         val showing = ready && ((p > 0f && (p < 1f || morph.progress.isRunning)) || switching())
                         alpha = if (showing) 1f else 0f
@@ -355,10 +354,13 @@ fun MaterialPlayerOverlay(
                         // (From the folded mini, a round cover: its Cookie's circle.)
                         val from = if (morph.miniCider) lerpF(12.dp.toPx(), r.width / 2f, morph.miniCollapse) else 12.dp.toPx()
                         shape = RoundedCornerShape(lerpF(from, playerCoverCornerPx(big.width), q) / s)
-                        clip = true
-                        shadowElevation = lerpF(2.dp.toPx(), 16.dp.toPx(), q)
-                    },
-            ) {
+            }
+            val square = Modifier.size(with(density) { squarePx.toDp() })
+            Box(square.graphicsLayer(flight).coverShadow(
+                strength = { morph.progress.value.coerceIn(0f, 1f) },
+                scale = { val m0 = m?.width; val big = artOnScreen()?.width ?: m0 ?: squarePx; (if (m0 != null) lerpF(m0, big, morph.progress.value) else big) / squarePx },
+            ))
+            Box(square.graphicsLayer { flight(); clip = true }) {
                 val bmp = (carried as? android.graphics.drawable.BitmapDrawable)?.bitmap
                 if (bmp != null) androidx.compose.foundation.Image(
                     remember(bmp) { androidx.compose.ui.graphics.painter.BitmapPainter(bmp.asImageBitmap()) },
@@ -925,8 +927,8 @@ private fun coverKey(art: com.rubengb.kalena.domain.model.ArtworkRef?): Any = ar
 @Composable
 private fun CoverBox(art: com.rubengb.kalena.domain.model.ArtworkRef?, side: androidx.compose.ui.unit.Dp, modifier: Modifier, animate: Boolean = false, motion: com.rubengb.kalena.domain.model.Song? = null) {
     Box(
-        modifier.size(side)
-            .graphicsLayer { shadowElevation = 16.dp.toPx(); shape = com.rubengb.kalena.ui.theme.KalenaShapes.playerArt; clip = true; ambientShadowColor = Color.Black; spotShadowColor = Color.Black },
+        modifier.size(side).coverShadow()
+            .graphicsLayer { shape = com.rubengb.kalena.ui.theme.KalenaShapes.playerArt; clip = true },
     ) {
         // Animated covers move here, as in Galaxy's player (Jorge, 4-nov: in Material they never did).
         Artwork(art, contentDescription = null, modifier = Modifier.fillMaxSize(), size = ArtSize.XL, shape = com.rubengb.kalena.ui.theme.KalenaShapes.playerArt, animate = animate)
@@ -935,6 +937,18 @@ private fun CoverBox(art: com.rubengb.kalena.domain.model.ArtworkRef?, side: and
             com.rubengb.kalena.ui.components.AppleMotionCover(motion, Modifier.fillMaxSize())
         }
     }
+}
+
+/**
+ * The big cover's soft shadow, drawn by Kalena (3.15.5): Android's own leaves a square hole in it, which
+ * showed on the ground's colour (a lighter box at the cover's foot, over the lyrics card).
+ */
+private fun Modifier.coverShadow(strength: () -> Float = { 1f }, scale: () -> Float = { 1f }): Modifier = dropShadow(com.rubengb.kalena.ui.theme.KalenaShapes.playerArt) {
+    val k = scale().coerceAtLeast(0.05f)
+    radius = 26.dp.toPx() / k
+    offset = Offset(0f, 9.dp.toPx() / k)
+    color = Color.Black
+    alpha = 0.42f * strength()
 }
 
 /** A station's stage (`.player.radio`): its logo, as big as the cover would be. */
@@ -950,7 +964,9 @@ private fun RadioStage(raw: Song, live: String?, side: androidx.compose.ui.unit.
     Box(
         Modifier.size(side)
             .onGloballyPositioned { c -> root.coordinates?.takeIf { it.isAttached }?.let { onArt(it.localBoundingBoxOf(c, clipBounds = false)) } }
-            .graphicsLayer { alpha = if (hideArt()) 0f else 1f; shadowElevation = 16.dp.toPx(); shape = com.rubengb.kalena.ui.theme.KalenaShapes.playerArt; clip = true },
+            .graphicsLayer { alpha = if (hideArt()) 0f else 1f }
+            .coverShadow()
+            .graphicsLayer { shape = com.rubengb.kalena.ui.theme.KalenaShapes.playerArt; clip = true },
     ) {
         Artwork(raw.artwork, contentDescription = null, modifier = Modifier.fillMaxSize(), size = ArtSize.XL, shape = RoundedCornerShape(0.dp), placeholderIcon = androidx.compose.material.icons.Icons.Rounded.Radio, iconBehind = false)
         lastCover?.let { c ->
