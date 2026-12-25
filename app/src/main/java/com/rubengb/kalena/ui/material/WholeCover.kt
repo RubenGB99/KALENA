@@ -19,7 +19,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 
 /** Trial (25-dic), captures only. */
-internal object WholeCoverTrial { var on = false }
+internal object WholeCoverTrial { var on = false; /** 0: reflection above; 1: the cover at the very top; 2: a plain strip of [tint]. */ var above = 1; var tint = Color.Black }
 
 /**
  * A cover whole and sharp ([side], at [top]) in a space of [w] × [h]: nothing of it is cut, blurred or
@@ -56,14 +56,18 @@ internal fun WholeCover(side: Dp, top: Dp, w: Dp, h: Dp, bar: Dp, picture: @Comp
                 }) { Box(Modifier.fillMaxSize().blur(26.dp)) { Pair() } }
             } else Reflection(Modifier.at(0.dp, top + side), 1f, -1f, false, 12.dp)
         }
-        if (top > 0.dp) Box(Modifier.at(0.dp, top - side).graphicsLayer { scaleY = -1f }) { Reflection(Modifier.fillMaxSize(), 1f, 1f, false, 16.dp) }
+        if (top > 0.dp && WholeCoverTrial.above == 0) Box(Modifier.at(0.dp, top - side).graphicsLayer { scaleY = -1f }) { Reflection(Modifier.fillMaxSize(), 1f, 1f, false, 16.dp) }
         if (w > side) Reflection(Modifier.at(side, top), -1f, 1f, true, 10.dp)
         picture(Modifier.at(0.dp, top), true)
+        if (top > 0.dp && WholeCoverTrial.above == 2) Box(Modifier.fillMaxSize().drawBehind {
+            val t = top.toPx(); val soft = 22.dp.toPx()
+            drawRect(Brush.verticalGradient(0f to WholeCoverTrial.tint, t / (t + soft) to WholeCoverTrial.tint, 1f to WholeCoverTrial.tint.copy(alpha = 0f), startY = 0f, endY = t + soft), size = androidx.compose.ui.geometry.Size(size.width, t + soft))
+        })
         Box(Modifier.fillMaxSize().drawBehind {
             val foot = (top + side).toPx()
             if (size.height > foot) drawRect(Brush.verticalGradient(0f to none, (if (w > side) 0.12f else 0.55f) to ground.copy(alpha = if (w > side) 0.62f else 0.72f), (if (w > side) 0.8f else 1f) to ground, startY = foot, endY = size.height), topLeft = androidx.compose.ui.geometry.Offset(0f, foot))
             if (w > side) drawRect(Brush.horizontalGradient(0f to none, 0.6f to ground.copy(alpha = 0.75f), 1f to ground, startX = side.toPx(), endX = size.width), topLeft = androidx.compose.ui.geometry.Offset(side.toPx(), 0f))
-            if (bar > 0.dp) drawRect(Brush.verticalGradient(0f to Color.Black.copy(alpha = 0.5f), 0.6f to Color.Black.copy(alpha = 0.34f), 1f to Color.Transparent, startY = 0f, endY = (bar + 14.dp).toPx()))
+            if (bar > 0.dp && WholeCoverTrial.above != 2) drawRect(Brush.verticalGradient(0f to Color.Black.copy(alpha = 0.5f), 0.6f to Color.Black.copy(alpha = 0.34f), 1f to Color.Transparent, startY = 0f, endY = (bar + 14.dp).toPx()))
         })
     }
 }

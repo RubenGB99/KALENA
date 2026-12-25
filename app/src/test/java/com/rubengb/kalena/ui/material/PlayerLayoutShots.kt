@@ -96,6 +96,12 @@ open class PlayerLayoutShots : MaterialShots() {
     @Test fun edge1NoBlur() = withReal("borde_1_sin", "soclosetowhat", blurs = false)
     @Test fun edge2NoBlur() = withReal("borde_2_sin", "tpwk", blurs = false)
     private fun whole(name: String, on: Boolean = true) { WholeCoverTrial.on = on; try { withReal("ent_${name}_$on", name) } finally { WholeCoverTrial.on = false } }
+    private fun above(name: String) { val f = java.io.File(System.getenv("KALENA_REAL_COVERS") ?: return, "$name.png"); val b = android.graphics.BitmapFactory.decodeFile(f.path); var r = 0L; var g = 0L; var u = 0L; var n = 0
+        for (x in 0 until b.width step 4) for (y in 0 until b.height / 25 step 3) { val c = b.getPixel(x, y); r += (c shr 16) and 255; g += (c shr 8) and 255; u += c and 255; n++ }
+        WholeCoverTrial.tint = androidx.compose.ui.graphics.Color((r / n).toInt(), (g / n).toInt(), (u / n).toInt()) }
+    private fun top(name: String, k: Int) { above(name); if (k == 3) WholeCoverTrial.tint = androidx.compose.ui.graphics.Color(0xFF0E0E0E); WholeCoverTrial.on = true; WholeCoverTrial.above = minOf(k, 2); try { withReal("sin_${name}_$k", name) } finally { WholeCoverTrial.on = false; WholeCoverTrial.above = 1 } }
+    @Test fun u1() = top("Showgirl", 3); @Test fun u2() = top("LOOM", 3); @Test fun u3() = top("OASIS", 3); @Test fun u4() = top("reputation", 3)
+    @Test fun t1() = top("Showgirl", 1); @Test fun t2() = top("Showgirl", 2); @Test fun t3() = top("LOOM", 1); @Test fun t4() = top("LOOM", 2); @Test fun t5() = top("OASIS", 1); @Test fun t6() = top("OASIS", 2); @Test fun t7() = top("reputation", 1); @Test fun t8() = top("reputation", 2); @Test fun t9() = top("Mercury", 1); @Test fun t0() = top("Mercury", 2)
     @Test fun w1() { whole("Mercury"); } @Test fun w2() { whole("Showgirl") } @Test fun w3() { whole("LOOM") } @Test fun w4() { whole("OASIS") } @Test fun w5() { whole("reputation") } @Test fun w6() { whole("Showgirl", false) } @Test fun w7() { whole("LOOM", false) } @Test fun w8() { whole("Mercury", false) }
     @Test fun before() = render("player_1_antes", "antes")
     @Test fun proposalA() = render("player_2_A", "A")

@@ -563,7 +563,9 @@ fun MaterialPlayerScreen(
             // The bar.
             // Over the cover (3.15.0): white on its shade, in the light theme too.
             val over = !radio && !columns
-            val ink = if (over) Color.White.copy(alpha = 0.9f) else scheme.onSurfaceVariant
+            val paper = WholeCoverTrial.on && WholeCoverTrial.above == 2 && with(WholeCoverTrial.tint) { red * 0.2126f + green * 0.7152f + blue * 0.0722f } > 0.62f
+            val strong = if (paper) Color(0xFF141414) else Color.White
+            val ink = if (over) strong.copy(alpha = 0.9f) else scheme.onSurfaceVariant
             var barHigh by remember { mutableStateOf(48.dp) }
             Row(
                 // It comes in once the cover is nearly in its place (before, it lay across the cover's edge on the way).
@@ -597,7 +599,7 @@ fun MaterialPlayerScreen(
                     Text(
                         if (radio) raw.title else ctx?.title ?: when (ctx?.type) { ContextType.LIBRARY -> "Tu biblioteca"; ContextType.FAVORITES -> "Favoritas"; ContextType.SEARCH -> "Búsqueda"; ContextType.MIX -> "Mezcla"; else -> "Cola de reproducción" },
                         style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight(700), fontSize = 17.sp, lineHeight = 24.sp),
-                        color = if (over) Color.White else scheme.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                        color = if (over) strong else scheme.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis,
                     )
                 }
                 // (The title stays centred: as wide a room on the right as the toggle takes on the left.)
@@ -970,7 +972,7 @@ private fun coverKey(art: com.rubengb.kalena.domain.model.ArtworkRef?): Any = ar
 private fun CoverBox(art: com.rubengb.kalena.domain.model.ArtworkRef?, side: androidx.compose.ui.unit.Dp, tall: androidx.compose.ui.unit.Dp, up: androidx.compose.ui.unit.Dp, wide: Boolean, modifier: Modifier, animate: Boolean = false, motion: com.rubengb.kalena.domain.model.Song? = null) {
     if (WholeCoverTrial.on) {
         val s = if (wide) tall - 140.dp else minOf(side, tall)
-        Box(modifier) { WholeCover(s, if (wide) 0.dp else (tall - s - 36.dp).coerceIn(0.dp, up), side, tall, bar = if (wide) 0.dp else up) { m, live ->
+        Box(modifier) { WholeCover(s, if (wide || WholeCoverTrial.above == 1) 0.dp else (tall - s - 36.dp).coerceIn(0.dp, up), side, tall, bar = if (wide) 0.dp else up) { m, live ->
             Artwork(art, contentDescription = null, modifier = m, size = if (live) ArtSize.XL else ArtSize.MEDIUM, shape = RoundedCornerShape(0.dp), animate = live && animate)
         } }
         return
