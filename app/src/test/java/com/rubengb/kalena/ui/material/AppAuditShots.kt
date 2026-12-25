@@ -549,16 +549,19 @@ class AppAuditTabletShots : AppAuditShots() {
         repeat(10) { compose.mainClock.advanceTimeBy(100) }
         val before = blueBox(compose.onRoot().captureToImage().asAndroidBitmap())!!
         val bmpW = compose.onRoot().captureToImage().width
-        // On the side pane (right half, a third down): a slow drag down, as scrolling it.
-        val x = bmpW * 0.75f; val y = before.top + 300f
-        compose.onRoot().performTouchInput {
-            down(androidx.compose.ui.geometry.Offset(x, y))
-            repeat(30) { k -> advanceEventTime(16); moveTo(androidx.compose.ui.geometry.Offset(x, y + (k + 1) * 8f)) }
-            up()
+        // On the side pane (right half): slow drags down, as scrolling it, from several heights (on a
+        // song, between two, on its headings: 3.15.0, one that fell between two closed the player).
+        val x = bmpW * 0.75f
+        for (y in listOf(300f, 440f, 524f, 560f, 610f, 700f)) {
+            compose.onRoot().performTouchInput {
+                down(androidx.compose.ui.geometry.Offset(x, y))
+                repeat(30) { k -> advanceEventTime(16); moveTo(androidx.compose.ui.geometry.Offset(x, y + (k + 1) * 8f)) }
+                up()
+            }
+            repeat(20) { compose.mainClock.advanceTimeBy(100) }
+            val after = blueBox(compose.onRoot().captureToImage().asAndroidBitmap())
+            assertTrue("dragging the side pane from $y keeps the player: $before → $after", after != null && after.width() * after.height() > before.width() * before.height() * 3 / 4)
         }
-        repeat(20) { compose.mainClock.advanceTimeBy(100) }
-        val after = blueBox(compose.onRoot().captureToImage().asAndroidBitmap())
-        assertTrue("dragging the side pane keeps the player: $before → $after", after != null && after.width() * after.height() > before.width() * before.height() * 3 / 4)
     }
 
     @Test fun fullScreenTabsNoMinimise() {

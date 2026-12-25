@@ -501,11 +501,14 @@ fun MaterialPlayerScreen(
     // swipe). Nothing while the whole lyrics are open over the player (their own drag closes them).
     val travel = { morph.travelPx.coerceAtLeast(1f) }
     val coverArea = remember { arrayOfNulls<Rect>(1) }
+    // The tablet's lyrics / queue half: a drag there is its list's, also from between two songs (3.15.0).
+    val sideArea = remember { arrayOfNulls<Rect>(1) }
     val dragClose = Modifier.pointerInput(lyricsOpen) {
         if (lyricsOpen) return@pointerInput
         val tracker = VelocityTracker()
         awaitEachGesture {
             val down = awaitFirstDown(requireUnconsumed = false)
+            if (sideArea[0]?.contains(down.position) == true) return@awaitEachGesture
             val onCover = down.isConsumed
             if (onCover && coverArea[0]?.contains(down.position) != true) return@awaitEachGesture
             tracker.resetTracking()
@@ -745,9 +748,12 @@ fun MaterialPlayerScreen(
                             controls()
                         }
                         Spacer(Modifier.width(24.dp))
+                        androidx.compose.runtime.DisposableEffect(Unit) { onDispose { sideArea[0] = null } }
                         MaterialSidePane(
                             state, song, lyrics = look.showLyrics,
-                            Modifier.weight(1f).fillMaxHeight().padding(vertical = 8.dp).graphicsLayer {
+                            Modifier.weight(1f).fillMaxHeight().padding(vertical = 8.dp)
+                                .onGloballyPositioned { c -> rootHolder.coordinates?.takeIf { it.isAttached }?.let { sideArea[0] = it.localBoundingBoxOf(c, clipBounds = false) } }
+                                .graphicsLayer {
                                 val a = ((unfold() - 0.65f) / 0.35f).coerceIn(0f, 1f)
                                 alpha = a
                                 translationX = (1f - a) * 48.dp.toPx()
