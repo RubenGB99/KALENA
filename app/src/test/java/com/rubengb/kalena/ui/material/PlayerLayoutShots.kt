@@ -9,10 +9,6 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.composed
-import androidx.compose.ui.draw.drawWithContent
-import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
-import androidx.compose.ui.graphics.layer.drawLayer
 import androidx.compose.ui.unit.dp
 import androidx.navigation.compose.rememberNavController
 import com.rubengb.kalena.data.repository.LyricsRepository
@@ -63,10 +59,10 @@ open class PlayerLayoutShots : MaterialShots() {
         val cover = if (java.io.File(out, "covers/real_superestrella.png").exists()) com.rubengb.kalena.domain.model.ArtworkRef("real_superestrella", "t") else art("superestrella", 330f)
         real?.let { java.io.File(System.getenv("KALENA_REAL_COVERS")!!, "$it.png").copyTo(java.io.File(out, "covers/zz_$it.png"), overwrite = true) }
         val s = if (real == null) song("SUPERESTRELLA", "Aitana").copy(artwork = cover)
-            else (if (real == "tpwk") song("Watermelon Sugar", "Harry Styles") else song("Sports car", "Tate McRae")).copy(artwork = com.rubengb.kalena.domain.model.ArtworkRef("zz_$real", "t"))
+            else (if (real == "Showgirl") song("The Fate of Ophelia", "Taylor Swift") else if (real == "LOOM") song("Eyes Closed", "Imagine Dragons") else if (real == "Mercury") song("Enemy", "Imagine Dragons") else if (real == "OASIS") song("LA CANCIÓN", "J Balvin, Bad Bunny") else if (real == "reputation") song("Delicate", "Taylor Swift") else if (real == "tpwk") song("Watermelon Sugar", "Harry Styles") else song("Sports car", "Tate McRae")).copy(artwork = com.rubengb.kalena.domain.model.ArtworkRef("zz_$real", "t"))
         playing(s, isPlaying = true)
         compose.mainClock.autoAdvance = false
-        setMaterial(0xFFE91E63.toInt()) {
+        setMaterial(seed, seed) { WithoutBlack {
             val c = LocalAppContainer.current
             remember { inject(c.lyrics, s.id); 0 }
             val nav = rememberNavController()
@@ -79,22 +75,27 @@ open class PlayerLayoutShots : MaterialShots() {
                     Box(Modifier.width(400.dp).fillMaxHeight()) { MaterialPlayerScreen(onCollapse = {}, hideArt = { false }, onArt = {}, onToggleFull = {}, isFull = { false }) }
                 } else MaterialPlayerScreen(onCollapse = {}, hideArt = { false }, onArt = {}, onToggleFull = if (tablet) ({}) else null)
             }
-        }
+        } }
         repeat(25) { Thread.sleep(40); org.robolectric.shadows.ShadowLooper.idleMainLooper(); compose.mainClock.advanceTimeBy(100) }
         shot(name)
     }
 
     // 3.15.0: the cover from edge to edge, with real covers (never in the repository).
     protected var real: String? = null
-    protected fun withReal(name: String, cover: String, panel: Boolean = false, blurs: Boolean = true) {
+    protected fun withReal(name: String, cover: String, panel: Boolean = false) {
         assumeTrue(System.getenv("KALENA_REAL_COVERS") != null)
-        real = cover; if (blurs) CoverDissolve.standIn = ::bands
-        try { render(name, "B", panel) } finally { CoverDissolve.standIn = null }
+        real = cover; render(name, "B", panel)
     }
     @Test fun edge1() = withReal("borde_1", "soclosetowhat")
     @Test fun edge2() = withReal("borde_2", "tpwk")
-    @Test fun edge1NoBlur() = withReal("borde_1_sin", "soclosetowhat", blurs = false)
-    @Test fun edge2NoBlur() = withReal("borde_2_sin", "tpwk", blurs = false)
+    /** With the scheme its cover gives in the app ([com.rubengb.kalena.ui.theme.toneOf]). */
+    private fun ground(name: String) {
+        val b = android.graphics.BitmapFactory.decodeFile(java.io.File(System.getenv("KALENA_REAL_COVERS") ?: return, "$name.png").path)
+        seed = com.rubengb.kalena.ui.theme.toneOf(android.graphics.Bitmap.createScaledBitmap(b, 96, 96, true)) ?: seed
+        withReal("fondo_$name", name)
+    }
+    private var seed = 0xFFE91E63.toInt()
+    @Test fun f1() = ground("Showgirl"); @Test fun f3() = ground("LOOM"); @Test fun f4() = ground("OASIS"); @Test fun f5() = ground("reputation"); @Test fun f6() = ground("Mercury"); @Test fun f7() = ground("tpwk"); @Test fun f8() = ground("futurenostalgia")
     @Test fun before() = render("player_1_antes", "antes")
     @Test fun proposalA() = render("player_2_A", "A")
     @Test fun proposalB() = render("player_3_B", "B")
@@ -116,25 +117,5 @@ class PlayerLayoutShotsLight : PlayerLayoutShots() { override val lightTheme = t
 class PlayerLayoutShotsSmall : PlayerLayoutShots() { @Test fun bigText() { androidx.test.platform.app.InstrumentationRegistry.getInstrumentation(); org.robolectric.RuntimeEnvironment.setFontScale(1.6f); withReal("borde_letra_grande", "soclosetowhat") } }
 @org.robolectric.annotation.Config(qualifiers = "w1280dp-h800dp-land-xhdpi")
 class PlayerLayoutShotsTabletLight : PlayerLayoutShots() { override val tablet = true; override val lightTheme = true }
-
-/** The growing blur for the captures: the same picture blurred evenly at several strengths, each showing from where it is due. */
-internal fun bands(begin: Float, end: Float, radius: androidx.compose.ui.unit.Dp): Modifier = Modifier.then(androidx.compose.ui.Modifier.composedBands(begin, end, radius))
-private fun Modifier.composedBands(begin: Float, end: Float, radius: androidx.compose.ui.unit.Dp) = composed {
-    val base = androidx.compose.ui.graphics.rememberGraphicsLayer()
-    val n = 6
-    val layers = List(n) { androidx.compose.ui.graphics.rememberGraphicsLayer() }
-    drawWithContent {
-        base.record { this@drawWithContent.drawContent() }
-        drawLayer(base)
-        layers.forEachIndexed { i, l ->
-            val r = radius.toPx() * (i + 1) / n
-            l.renderEffect = androidx.compose.ui.graphics.BlurEffect(r, r, androidx.compose.ui.graphics.TileMode.Clamp)
-            l.record { drawLayer(base) }
-            val at = begin + (end - begin) * i / n; val to = begin + (end - begin) * (i + 1) / n
-            drawContext.canvas.saveLayer(androidx.compose.ui.geometry.Rect(0f, 0f, size.width, size.height), androidx.compose.ui.graphics.Paint())
-            drawLayer(l)
-            drawRect(androidx.compose.ui.graphics.Brush.verticalGradient(at to androidx.compose.ui.graphics.Color.Transparent, to to androidx.compose.ui.graphics.Color.Black), blendMode = androidx.compose.ui.graphics.BlendMode.DstIn)
-            drawContext.canvas.restore()
-        }
-    }
-}
+@org.robolectric.annotation.Config(qualifiers = "w412dp-h915dp-xhdpi")
+class PlayerLayoutShotsTall : PlayerLayoutShots()

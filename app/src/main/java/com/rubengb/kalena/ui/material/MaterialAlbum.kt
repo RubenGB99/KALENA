@@ -123,13 +123,10 @@ fun MaterialAlbumPage(
                 .graphicsLayer { if (!sideways) { val g = gone(); translationY = -g * (if (heart) 1f else 0.5f); alpha = ((rect.height * 0.95f - g) / (rect.height * 0.4f)).coerceIn(0f, 1f) } }
                 .clearAndSetSemantics {},
         ) {
-            // («Favoritas» is a drawing: it stays as it is.)
-            Box(Modifier.fillMaxSize().then(if (heart) Modifier else Modifier.growingBlur(begin = { if (sideways) 0.72f else 0.76f }))) {
             Pictures(cover, localCover, albumId, pictures)
             // The moving one only while it is in sight (a video out of sight would go on playing).
             val inSight by remember(sideways, rect) { derivedStateOf { sideways || gone() < rect.height * 0.95f } }
             if (inSight) overCover?.invoke(Modifier.fillMaxSize())
-            }
             Shade(s.surface, sides = !sideways && rect.width < w - 1f, right = sideways) { textAt }
         }
 
@@ -189,10 +186,8 @@ fun MaterialAlbumPage(
                     item(key = "head") {
                         Box(Modifier.fillMaxWidth().padding(bottom = 10.dp)) {
                             Box(Modifier.size(side).clearAndSetSemantics {}) {
-                                Box(Modifier.fillMaxSize().then(if (heart) Modifier else Modifier.growingBlur())) {
-                                    Pictures(cover, localCover, albumId, pictures)
-                                    overCover?.invoke(Modifier.fillMaxSize())
-                                }
+                                Pictures(cover, localCover, albumId, pictures)
+                                overCover?.invoke(Modifier.fillMaxSize())
                                 PaneShade(s.surface)
                             }
                             Box(Modifier.fillMaxWidth().heightIn(min = side).padding(start = side + 4.dp, end = 24.dp, top = inset + 16.dp, bottom = 12.dp), contentAlignment = Alignment.CenterStart) {
@@ -321,21 +316,39 @@ internal fun OverButton(icon: String, label: String, overPicture: Boolean, onCli
 
 /** Light status-bar icons while this is there; the ones there were, once it goes. */
 @Composable
-internal fun LightStatusIcons() {
+internal fun LightStatusIcons() = StatusIcons(overPicture = true)
+
+/** The theme's own icons while this is there, whatever the page under it asked for: the open player's (3.15.5: its ground is light in the light theme). */
+@Composable
+internal fun ThemeStatusIcons() = StatusIcons(overPicture = false)
+
+@Composable
+private fun StatusIcons(overPicture: Boolean) {
     val view = androidx.compose.ui.platform.LocalView.current
     DisposableEffect(view) {
         var ctx = view.context
         while (ctx is android.content.ContextWrapper && ctx !is android.app.Activity) ctx = ctx.baseContext
         val bars = (ctx as? android.app.Activity)?.window?.let { androidx.core.view.WindowCompat.getInsetsController(it, view) }
-        // Several pages at once (an artist's going, an album's coming): the icons there were go back
-        // only when the last one leaves; each on its own put back what the other had set.
-        if (LightIcons.pages++ == 0) LightIcons.before = bars?.isAppearanceLightStatusBars
-        bars?.isAppearanceLightStatusBars = false
-        onDispose { if (--LightIcons.pages == 0) LightIcons.before?.let { bars?.isAppearanceLightStatusBars = it } }
+        LightIcons.change(bars, overPicture, 1)
+        onDispose { LightIcons.change(bars, overPicture, -1) }
     }
 }
 
-private object LightIcons { var pages = 0; var before: Boolean? = null }
+/**
+ * Several pages at once (an artist's going, an album's coming, the player over them): the icons there
+ * were go back only when the last one leaves; each on its own put back what the other had set.
+ */
+private object LightIcons {
+    private var pages = 0
+    private var players = 0
+    private var before: Boolean? = null
+    fun change(bars: androidx.core.view.WindowInsetsControllerCompat?, overPicture: Boolean, by: Int) {
+        if (pages == 0 && players == 0) before = bars?.isAppearanceLightStatusBars
+        if (overPicture) pages += by else players += by
+        val theme = before ?: return
+        bars?.isAppearanceLightStatusBars = if (players == 0 && pages > 0) false else theme
+    }
+}
 
 /** «Reproducir», the page's one wide button. */
 @Composable

@@ -158,18 +158,21 @@ object CoverScheme {
     suspend fun seedOf(context: android.content.Context, ref: ArtworkRef): Int? {
         val key = "${ref.itemId}:${ref.tag}:${ref.type}"
         seeds.get(key)?.let { return it.takeIf { s -> s != NO_SEED } }
+        // Not read (the connection): not kept as «no colour», so it is asked for again (3.15.5).
+        var read = false
         val seed = withContext(Dispatchers.IO) {
             val request = ImageRequest.Builder(context)
                 .data(JellyfinUrls.image(ref.itemId, ref.tag, 96, ref.type))
                 .allowHardware(false)
                 .build()
             val result = context.imageLoader.execute(request) as? SuccessResult ?: return@withContext null
+            read = true
             val bitmap = result.image.asDrawable(context.resources).toBitmap()
             // The picture's own colour, the same its card and its page take (3.6.90: one colour per
             // picture; Material's score took another, Ed Sheeran's blue cover gave an orange app).
             withContext(Dispatchers.Default) { com.rubengb.kalena.ui.theme.toneOf(bitmap) }
         }
-        seeds.put(key, seed ?: NO_SEED)
+        if (read) seeds.put(key, seed ?: NO_SEED)
         return seed
     }
 }
@@ -199,15 +202,32 @@ fun rememberCoverColorScheme(ref: ArtworkRef?, fixed: ColorScheme? = null, dark:
     val fraction = remember { Animatable(1f) }
     LaunchedEffect(key) {
         val chosen = fixedNow
-        val seed = if (chosen != null) null else ref?.let { CoverScheme.seedOf(context, it) }
-        // A cover that cannot be read keeps the colours there are (no grey flash); nothing playing goes grey.
+        var seed = if (chosen != null) null else ref?.let { CoverScheme.seedOf(context, it) }
+        // A cover that cannot be read at first keeps the colours there are (no grey flash) while it is asked
+        // for again; if it still cannot, grey: never another song's colour, now that the player's whole
+        // ground is in it (3.15.5). Nothing playing goes grey.
+        var unread = false
+        if (chosen == null && ref != null && seed == null) {
+            kotlinx.coroutines.delay(1_500)
+            seed = CoverScheme.seedOf(context, ref)
+            unread = seed == null
+        }
         val rest = if (ref == null) idleNow else null
-        if (chosen != null || seed != null || rest != null || ref == null || target.surface.luminance() > 0.5f == dark) {
+        if (chosen != null || seed != null || rest != null || ref == null || unread || target.surface.luminance() > 0.5f == dark) {
             val next = chosen ?: rest ?: CoverScheme.colorScheme(seed, dark = dark, picture = true)
             from = lerpScheme(from, target, fraction.value)
             target = next
             fraction.snapTo(0f)
             fraction.animateTo(1f, colourSpring)
+        }
+        if (unread && ref != null) for (wait in listOf(5_000L, 15_000L, 60_000L)) {
+            kotlinx.coroutines.delay(wait)
+            val late = CoverScheme.seedOf(context, ref) ?: continue
+            from = target
+            target = CoverScheme.colorScheme(late, dark = dark, picture = true)
+            fraction.snapTo(0f)
+            fraction.animateTo(1f, colourSpring)
+            break
         }
     }
     val step = (fraction.value * STEPS).roundToInt()

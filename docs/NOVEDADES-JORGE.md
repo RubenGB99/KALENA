@@ -7,6 +7,12 @@ versión y lo que cambia, sin detalles técnicos.
 
 ## Versiones nuevas
 
+### 3.15.5 — El reproductor con el color de la portada, en Material (25-dic)
+- La portada vuelve a verse entera y nítida, como antes de la 3.15.0: el fundido dejaba borrosos algunos títulos.
+- Ahora es el fondo del reproductor el que coge el color de la portada, con los botones a juego. Cambia poco a poco con cada canción.
+- En álbumes, playlists, géneros y artistas también se quita el desenfoque de abajo.
+- Galaxy no cambia.
+
 ### 3.15.0 — Reproductor con la portada arriba, en Material, y herramientas al día (25-dic)
 - Solo Material: la portada del reproductor ocupa todo el ancho, desde arriba hasta la letra, y se funde ahí. En la tablet a pantalla completa, en la mitad izquierda. Los gestos son los de siempre. La radio no cambia.
 - Solo Material: las portadas se difuminan un poco al fundirse con la página (Android 13 o posterior).
