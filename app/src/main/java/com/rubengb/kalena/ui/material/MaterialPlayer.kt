@@ -512,7 +512,8 @@ fun MaterialPlayerScreen(
             .background(scheme.surface)
             .then(dragClose),
     ) {
-        // (3.9.0: no cover's lights behind the player any more, see MaterialAura.)
+        val bleed = MaterialPlayerLayout.bleed > 0 && !radio
+        if (bleed) BleedCover(song.artwork, wide = onToggleFull != null && isFull(), panel = onToggleFull != null && !isFull())
         Column(Modifier.fillMaxSize().then(if (edgeInsets) Modifier.statusBarsPadding().navigationBarsPadding() else Modifier).padding(top = 8.dp, bottom = 16.dp)) {
             // The bar.
             Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -581,6 +582,7 @@ fun MaterialPlayerScreen(
                     if (radio) RadioStage(raw, state.liveTitle, side, hideArt, { coverArea[0] = it; onArt(it) })
                     // Tapping the cover opens its album (or the song), as Galaxy's (3.3.0); the
                     // tablet's side panel stays open beside the page.
+                    else if (MaterialPlayerLayout.bleed > 0) Unit
                     else CoverCarousel(state, side, hideArt, { coverArea[0] = it; onArt(it) }, onCover = {
                         val now = state.current
                         if (now != null) {
@@ -713,7 +715,25 @@ fun MaterialPlayerScreen(
 }
 
 /** The tablet's whole-screen player as Galaxy's (3.2.1 proposal); the tests draw the earlier one too. */
-internal object MaterialPlayerLayout { var galaxyLike = true }
+internal object MaterialPlayerLayout { var galaxyLike = true; /** Trial (25-dic), captures only: 0 as now, 1 the cover whole from edge to edge, 2 taller, its sides cropped. */ var bleed = 0 }
+
+@Composable
+private fun BleedCover(art: com.rubengb.kalena.domain.model.ArtworkRef?, wide: Boolean, panel: Boolean) = BoxWithConstraints(Modifier.fillMaxSize()) {
+    val w = if (wide) maxWidth / 2 else maxWidth
+    val tall = MaterialPlayerLayout.bleed == 2
+    val h = if (wide) (if (tall) maxHeight else w) else minOf(maxHeight * (if (tall) 0.66f else 0.55f), w * (if (tall) 1.42f else 1.12f))
+    val g = MaterialTheme.colorScheme.surface; val none = g.copy(alpha = 0f)
+    Box(Modifier.width(w).height(h)) {
+        Artwork(art, contentDescription = null, modifier = Modifier.fillMaxSize(), size = ArtSize.XL, shape = androidx.compose.foundation.shape.RoundedCornerShape(0.dp))
+        Box(Modifier.fillMaxSize().drawBehind {
+            drawRect(Brush.verticalGradient(0f to Color.Black.copy(alpha = 0.5f), 1f to Color.Transparent, endY = 130.dp.toPx()))
+            if (wide) drawRect(Brush.horizontalGradient(0.72f to none, 0.9f to g.copy(alpha = 0.7f), 1f to g))
+            if (wide) drawRect(Brush.verticalGradient(0.42f to none, 0.62f to g.copy(alpha = 0.72f), (if (tall) 0.8f else 0.96f) to g))
+            else if (tall) drawRect(Brush.verticalGradient(0.55f to none, 0.8f to g.copy(alpha = 0.6f), 1f to g))
+            else drawRect(Brush.verticalGradient(0.72f to none, 0.9f to g.copy(alpha = 0.65f), 1f to g))
+        })
+    }
+}
 
 /** The player's own coordinates (unscaled while it opens), to measure its parts in. */
 internal class RootHolder { var coordinates: LayoutCoordinates? = null }

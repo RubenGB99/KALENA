@@ -57,7 +57,8 @@ open class PlayerLayoutShots : MaterialShots() {
         variant(v)
         fakeServerCovers()
         val cover = if (java.io.File(out, "covers/real_superestrella.png").exists()) com.rubengb.kalena.domain.model.ArtworkRef("real_superestrella", "t") else art("superestrella", 330f)
-        val s = song("SUPERESTRELLA", "Aitana").copy(artwork = cover)
+        real?.let { java.io.File(System.getenv("KALENA_REAL_COVERS")!!, "$it.png").copyTo(java.io.File(out, "covers/zz_$it.png"), overwrite = true) }
+        val s = if (real != null) (if (real == "tpwk") song("Watermelon Sugar", "Harry Styles") else song("Sports car", "Tate McRae")).copy(artwork = com.rubengb.kalena.domain.model.ArtworkRef("zz_$real", "t")) else song("SUPERESTRELLA", "Aitana").copy(artwork = cover)
         playing(s, isPlaying = true)
         compose.mainClock.autoAdvance = false
         setMaterial(0xFFE91E63.toInt()) {
@@ -78,6 +79,13 @@ open class PlayerLayoutShots : MaterialShots() {
         shot(name)
     }
 
+    private fun bleed(n: Int, name: String, panel: Boolean = false) { MaterialPlayerLayout.bleed = n; real = real2; try { render(name, "B", panel) } finally { MaterialPlayerLayout.bleed = 0 } }
+    @Test fun rep0() = bleed(0, "rep_0"); @Test fun rep1() = bleed(1, "rep_1"); @Test fun rep2() = bleed(2, "rep_2")
+    @Test fun rep3() { if (tablet) bleed(1, "rep_panel_1", true) }
+    @Test fun rep4() { real2 = "tpwk"; bleed(1, "rep_1b") }
+    @Test fun rep5() { real2 = "tpwk"; bleed(2, "rep_2b") }
+    protected var real2 = "soclosetowhat"
+    protected var real: String? = null
     @Test fun before() = render("player_1_antes", "antes")
     @Test fun proposalA() = render("player_2_A", "A")
     @Test fun proposalB() = render("player_3_B", "B")
