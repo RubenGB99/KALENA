@@ -86,6 +86,8 @@ fun MaterialAlbumPage(
     /** The button after Aleatorio, in place of the heart: its icon, its name and what it does. */
     third: MenuEntry? = null,
     removeFromPlaylist: ((Int, Song) -> Unit)? = null,
+    /** «Favoritas»: a heart where a playlist has the K. */
+    heart: Boolean = false,
 ) {
     val s = MaterialTheme.colorScheme
     val density = LocalDensity.current
@@ -142,7 +144,8 @@ fun MaterialAlbumPage(
                     )
                     if (playlist) Row(Modifier.padding(top = 4.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         Box(Modifier.size(32.dp).clip(CookieShape).background(s.primary), contentAlignment = Alignment.Center) {
-                            androidx.compose.foundation.Image(androidx.compose.ui.res.painterResource(com.rubengb.kalena.R.drawable.kalena_logo_white), null, Modifier.size(17.dp), colorFilter = androidx.compose.ui.graphics.ColorFilter.tint(s.onPrimary))
+                            if (heart) MSym("favorite", size = 18.dp, fill = true, tint = s.onPrimary)
+                            else androidx.compose.foundation.Image(androidx.compose.ui.res.painterResource(com.rubengb.kalena.R.drawable.kalena_logo_white), null, Modifier.size(17.dp), colorFilter = androidx.compose.ui.graphics.ColorFilter.tint(s.onPrimary))
                         }
                         Text(who, style = MaterialTheme.typography.titleLarge, color = s.onSurface)
                     } else Text(
