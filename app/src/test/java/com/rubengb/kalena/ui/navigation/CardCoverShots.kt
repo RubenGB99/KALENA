@@ -560,7 +560,7 @@ open class CardCoverShots : MaterialShots() {
      * [frames] in the opening's order (a closing reversed).
      */
     /** On a tablet held sideways the artist's photo is now 589 across, 10.5 times its card (it was 260): 17.2 % at most, measured 25-dic, as the album in the same place. */
-    private val most get() = if (dissolves || layoutClass != LayoutClass.EXPANDED) 1.16f else 1.18f
+    protected open val most get() = if (dissolves || layoutClass != LayoutClass.EXPANDED) 1.16f else 1.18f
     private fun checkFlight(name: String, frames: List<Frame>) {
         if (System.getProperty("photo") != null) return
         val flying = frames.filter { f -> f.cover != null && kotlin.math.abs(f.cover.width() - f.cover.height()) < 0.06f * f.cover.width() + 8 && f.window < 0.3f }
@@ -866,4 +866,6 @@ class CardCoverPortraitShots : CardCoverShots() {
     // held sideways: the same easing grew it 10.7 % in its first frame (measured 16-nov; the rest
     // of the flight at most 16 % a frame, as theirs).
     override val gentleStart = 1.12f
+    // And the page of 3.14.0: 800 across, 14 times its card: 18.6 % at most (measured 25-dic).
+    override val most get() = 1.2f
 }
