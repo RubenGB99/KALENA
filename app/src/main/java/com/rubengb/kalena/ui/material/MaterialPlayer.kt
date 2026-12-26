@@ -197,11 +197,13 @@ fun MaterialPlayerOverlay(
     val plain = androidx.compose.material3.MaterialTheme.colorScheme
     val ground = remember(plain) { plain.playerGround() }
     // How far the finger travels for the whole way: from the mini-player's cover to the big one's.
-    LaunchedEffect(artPanel, artFull, morph.miniArt, origin, size) {
-        val a = artOnScreen() ?: return@LaunchedEffect
-        val m = morph.miniArt ?: return@LaunchedEffect
-        morph.travelPx = max(with(density) { 200.dp.toPx() }, m.top - a.top)
-        morph.fullArt = FullArtTarget(a, with(density) { 36.dp.toPx() }, vinyl = false)
+    // (Read in the effect, not as its keys: the cover flying to the queue's top changes it every frame.)
+    LaunchedEffect(morph, origin, size, panel != null) {
+        androidx.compose.runtime.snapshotFlow { artOnScreen() to morph.miniArt }.collect { (a, m) ->
+            if (a == null || m == null) return@collect
+            morph.travelPx = max(with(density) { 200.dp.toPx() }, m.top - a.top)
+            morph.fullArt = FullArtTarget(a, with(density) { 36.dp.toPx() }, vinyl = false)
+        }
     }
     val artHidden: () -> Boolean = { morph.progress.value < 1f || morph.progress.isRunning || switching() }
     Box(
@@ -491,12 +493,13 @@ fun MaterialPlayerScreen(
     val coverArea = remember { arrayOfNulls<Rect>(1) }
     // The tablet's lyrics / queue half: a drag there is its list's, also from between two songs (3.15.0).
     val sideArea = remember { arrayOfNulls<Rect>(1) }
+    val queueNow by androidx.compose.runtime.rememberUpdatedState(queueOpen && queueHere)
     val dragClose = Modifier.pointerInput(lyricsOpen) {
         if (lyricsOpen) return@pointerInput
         val tracker = VelocityTracker()
         awaitEachGesture {
             val down = awaitFirstDown(requireUnconsumed = false)
-            if (sideArea[0]?.contains(down.position) == true || queueArea[0]?.contains(down.position) == true) return@awaitEachGesture
+            if (sideArea[0]?.contains(down.position) == true || queueNow && queueArea[0]?.contains(down.position) == true) return@awaitEachGesture
             val onCover = down.isConsumed
             if (onCover && coverArea[0]?.contains(down.position) != true) return@awaitEachGesture
             tracker.resetTracking()
@@ -778,7 +781,8 @@ fun MaterialPlayerScreen(
                                 .deaf(!queueOpen),
                             modesBelow = look.showShuffleRepeat, heart = heartShown, sheets = plain, onHeld = { songHeld = it }, tallest = tallest, tall = { away },
                             resting = with(density) { buttonsTop.toDp() },
-                            onList = { c -> queueArea[0] = inRoot(c) },
+                            // (Without the panel's own slide as it comes in: from its top to the controls.)
+                            onList = { c -> queueArea[0] = inRoot(c)?.let { r -> Rect(r.left, r.top - with(density) { 20.dp.toPx() }, r.right, r.bottom) } },
                             arrived = { ((toQueue.value - 0.8f) / 0.2f).coerceIn(0f, 1f) },
                         )
                         Column(Modifier.fillMaxSize()) {

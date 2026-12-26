@@ -354,7 +354,7 @@ Rubén, de tres propuestas (recuadros, a mano, lista limpia): «la 3 con todo bi
   - Título de la parte a la vista fijo (Historial / A continuación / Reproducción automática). Aleatorio y Repetir solo si no están abajo.
   - Tablet tumbada a pantalla completa: sin cambios (pestañas «Letra»/«Cola» al lado de la portada).
   - `ListReorder.moreBeyond`/`upToTheEnd`: en el primer y el último sitio la lista se queda quieta. `LocalQueueMove`: solo para las pruebas.
-  - Pruebas: `PlayerQueueTest`; vídeos: `PlayerQueueShots`, `TabletQueueFilm`.
+  - Pruebas: `PlayerQueueTest` (14 usos en móvil, móvil pequeño con letra grande y tablet tumbada y de pie); vídeos: `PlayerQueueShots`, `TabletQueueFilm`.
 
 ## 3.16.0 — Radio nueva en Material: el dial (26-dic)
 Rubén, de tres propuestas: «¿no se puede hacer un mix del 1 y 2?» (lo que suena arriba con su color + deslizar entre

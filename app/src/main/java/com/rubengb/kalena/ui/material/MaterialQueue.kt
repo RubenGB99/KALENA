@@ -417,7 +417,7 @@ internal fun MaterialQueuePane(
             val next = if (history.isEmpty()) 0 else history.size + 1
             when {
                 i < history.size -> 0
-                order.auto.isNotEmpty() && i >= next + order.next.size -> 2
+                order.auto.isNotEmpty() && (i >= next + order.next.size || order.next.isEmpty()) -> 2
                 else -> 1
             }
         }

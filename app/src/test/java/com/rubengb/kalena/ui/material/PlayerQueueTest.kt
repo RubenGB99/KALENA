@@ -126,6 +126,14 @@ open class PlayerQueueTest : MaterialShots() {
         compose.onRoot().performTouchInput { down(at("Mover Tema 5").center) }; repeat(12) { frames(1); assertEquals(before, at("Cerrar la cola")) }
         compose.onRoot().performTouchInput { up() }; frames(30); assertEquals(0, moves)
     }
+    /** After the queue has been open, a drag down from the cover closes the player as ever. */
+    @Test fun afterItTheCoverStillClosesThePlayer() {
+        start(); openQueue(); tap(button()); frames(60); playerBack()
+        val b = at("Cola"); val from = Offset(b.center.x, b.top * 0.35f)
+        compose.onRoot().performTouchInput { down(from) }; repeat(20) { compose.onRoot().performTouchInput { moveBy(Offset(0f, 30f)) }; frames(1) }
+        compose.onRoot().performTouchInput { up() }; frames(120)
+        assertTrue("the player is closed", !has("Cola"))
+    }
     @Test fun nothingLeftToPlay() {
         start(); openQueue(); flow.value = PlayerUiState(connected = true); frames(60)
         val q = listOf(QueueEntry(0, song("Otra", "Artista").copy(id = "o"), ctx)); flow.value = PlayerUiState(connected = true, current = q[0].song, queue = q, currentIndex = 0, durationMs = 1000); frames(90)
