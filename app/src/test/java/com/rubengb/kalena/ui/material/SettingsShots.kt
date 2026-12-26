@@ -22,6 +22,17 @@ open class SettingsShots : MaterialShots() {
         shot(name)
     }
 
+    private fun trial(k: Int) {
+        assumeTrue(System.getProperty("shots") != null); compose.mainClock.autoAdvance = false
+        setMaterial(0xFF3D7F7E.toInt()) {
+            val nav = rememberNavController(); val navigator = remember(nav) { AppNavigator(nav) {} }
+            CompositionLocalProvider(LocalNavigator provides navigator) { when (k) { 0 -> com.rubengb.kalena.ui.settings.SettingsScreen(androidx.compose.foundation.layout.PaddingValues()); 1 -> SettingsTilesTrial(tablet); 2 -> SettingsQuickTrial(tablet); else -> SettingsLinesTrial(tablet) { com.rubengb.kalena.ui.settings.SettingsScreen(androidx.compose.foundation.layout.PaddingValues(), "SOUND") } } }
+        }
+        repeat(20) { compose.mainClock.advanceTimeBy(100) }
+        shot("ajustes_prueba_$k")
+    }
+    @Test fun trial0() = trial(0); @Test fun trial1() = trial(1); @Test fun trial2() = trial(2); @Test fun trial3() = trial(3)
+
     @Test fun list() = render("settings", null)
 
     @Test fun appearance() = render("settings_appearance", "APPEARANCE")
@@ -59,3 +70,5 @@ open class SettingsShots : MaterialShots() {
 class SettingsShotsTablet : SettingsShots() {
     override val tablet = true
 }
+@org.robolectric.annotation.Config(qualifiers = "w412dp-h915dp-xhdpi")
+class SettingsShotsTall : SettingsShots()
