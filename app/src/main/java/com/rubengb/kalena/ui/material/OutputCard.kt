@@ -195,10 +195,11 @@ private fun PlaceRow(p: OutputPlace, big: Boolean, waiting: Boolean, first: Bool
                     style = MaterialTheme.typography.titleMedium.copy(color = on, fontWeight = if (t > 0.5f) FontWeight(700) else FontWeight(500)),
                     autoSize = androidx.compose.foundation.text.TextAutoSize.StepBased(minFontSize = 12.sp, maxFontSize = androidx.compose.ui.unit.lerp(MaterialTheme.typography.titleMedium.fontSize, MaterialTheme.typography.titleLarge.fontSize, t), stepSize = 0.5.sp),
                 )
-                if (t > 0.02f) Text(
+                if (t > 0.02f) androidx.compose.foundation.text.BasicText(
                     if (waiting) "Conectando…" else "Sonando aquí · ${(volume * 100).roundToInt()} %",
                     Modifier.layout { m, c -> val q = m.measure(c); layout(q.width, (q.height * t).roundToInt()) { q.place(0, 0) } }.graphicsLayer { alpha = ((t - 0.4f) / 0.6f).coerceIn(0f, 1f) },
-                    style = MaterialTheme.typography.bodyMedium, color = scheme.onPrimary.copy(alpha = 0.8f), maxLines = 1,
+                    style = MaterialTheme.typography.bodyMedium.copy(color = scheme.onPrimary.copy(alpha = 0.8f)), maxLines = 1,
+                    autoSize = androidx.compose.foundation.text.TextAutoSize.StepBased(minFontSize = 9.sp, maxFontSize = MaterialTheme.typography.bodyMedium.fontSize, stepSize = 0.5.sp),
                 )
             }
             if (t < 0.5f) p.kind?.let { Text(it, Modifier.graphicsLayer { alpha = 1f - 2f * t }, style = MaterialTheme.typography.bodyMedium, color = scheme.onSurfaceVariant) }

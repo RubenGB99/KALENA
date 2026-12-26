@@ -105,7 +105,7 @@ open class OutputCardTest : MaterialShots() {
         openCard(); compose.runOnUiThread { back!!.onBackPressed() }; frames(60); gone(); openCard(); tap(box("Conectar otro aparato").center); frames(60); assertEquals(1, other); gone()
     }
     @Test fun inAHurry() {
-        start(); repeat(6) { k -> tap(box("Kalena Connect").center); frames(2 + 3 * k); tap(Offset(box("Kalena Connect").center.x, box("Más opciones").bottom + 30f)); frames(6 + 2 * k) }; frames(80); gone(); openCard()
+        start(); repeat(6) { k -> tap(box("Kalena Connect").center); frames(2 + 3 * k); tap(Offset(box("Más opciones").center.x, box("Más opciones").top - 6f)); frames(6 + 2 * k) }; frames(80); gone(); openCard()
         tap(box("Este móvil").center); frames(3); tap(box("Tablet de Rubén").center); frames(3); tap(box("Este móvil").center); frames(60); assertEquals("m", active.value); assertTrue(has("Volumen de Este móvil"))
     }
     /** From the queue and back to it. */
