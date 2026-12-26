@@ -426,7 +426,8 @@ fun MaterialPlayerScreen(
     var showQueue by remember { mutableStateOf(false) }
     var lyricsOpen by remember { mutableStateOf(false) }
     // The queue in the player's place (one column: the phone, the tablet's side panel and standing up).
-    var queueOpen by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
+    val trial = LocalOutputTrial.current
+    var queueOpen by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(trial == 3) }
     val queueArea = remember { arrayOfNulls<Rect>(1) }
     var queueHere by remember { mutableStateOf(false) }
     var songHeld by remember { mutableStateOf(false) }
@@ -663,7 +664,7 @@ fun MaterialPlayerScreen(
                         onShuffle = { container.player.setShuffle(!state.shuffle) },
                         onOutput = { showDevices = true },
                         onQueue = { if (queueHere) queueOpen = !queueOpen else showQueue = true },
-                        queueOpen = queueOpen,
+                        queueOpen = queueOpen && trial != 3,
                         onRepeat = container.player::cycleRepeat,
                         // 22-dic (Rubén: ajustes que no se pueden usar): «Botones aleatorio y repetir» also here.
                         showShuffleRepeat = look.showShuffleRepeat,
@@ -767,6 +768,7 @@ fun MaterialPlayerScreen(
                     }
                     val shown by remember { androidx.compose.runtime.derivedStateOf { toQueue.value > 0f } }
                     Box(Modifier.fillMaxSize().onGloballyPositioned { c -> inRoot(c)?.let { here = it.topLeft } }) {
+                        if (trial == 3) OutputPane(song, Modifier.align(Alignment.TopCenter).width(paneWidth)) else
                         if ((queueOpen || shown) && !radio) MaterialQueuePane(
                             state, song,
                             // (A song in the hand goes over the cover and the controls too.)
@@ -789,7 +791,7 @@ fun MaterialPlayerScreen(
                             arrived = { ((toQueue.value - 0.8f) / 0.2f).coerceIn(0f, 1f) },
                         )
                         Column(Modifier.fillMaxSize()) {
-                            Box(Modifier.weight(1f).fillMaxWidth().onGloballyPositioned { c -> inRoot(c)?.let { stage = it } }) {
+                            Box(Modifier.weight(1f).fillMaxWidth().graphicsLayer { if (trial in 1..2) { transformOrigin = androidx.compose.ui.graphics.TransformOrigin(0.5f, 0f); val k = if (com.rubengb.kalena.ui.navigation.LocalLayoutClass != null && size.height > 900f) 0.8f else 0.74f; scaleX = k; scaleY = k } }.onGloballyPositioned { c -> inRoot(c)?.let { stage = it } }) {
                                 Box(
                                     Modifier.fillMaxSize()
                                         .graphicsLayer {
@@ -833,21 +835,23 @@ fun MaterialPlayerScreen(
                                     androidx.compose.runtime.CompositionLocalProvider(LocalCoverShadow provides { 1f - (toQueue.value * 2f).coerceIn(0f, 1f) }) { stageBox(Modifier.fillMaxSize()) }
                                 }
                             }
-                            Box(leaving.deaf(queueOpen)) { lyricsCard() }
-                            Box(leaving.deaf(queueOpen)) { title() }
+                            Box(leaving.deaf(queueOpen).graphicsLayer { if (trial in 1..2) alpha = 0f }) { lyricsCard() }
+                            Box(leaving.deaf(queueOpen).graphicsLayer { if (trial in 1..2) alpha = 0f }) { title() }
                             Column(
                                 Modifier.onGloballyPositioned { c -> inRoot(c)?.let { buttonsTop = (it.top - here.y).roundToInt() } }
                                     .layout { m, c ->
                                         val it = m.measure(c)
                                         layout(it.width, it.height) { if (room < 1f) it.placeWithLayer(0, 0) { alpha = 1f - (room / 0.7f).coerceIn(0f, 1f); translationY = room * 60.dp.toPx() } }
                                     },
-                            ) { buttons() }
+                            ) { Box(Modifier.graphicsLayer { if (trial in 1..2) alpha = 0f }) { Column { buttons() } } }
                         }
                     }
                 }
             }
         }
         // (The whole lyrics have their own ground, the cover blurred: Kalena's greys over it, as they were.)
+        if (trial == 1) OutputPills(song, Modifier.align(Alignment.BottomCenter).padding(horizontal = 24.dp, vertical = 28.dp).widthIn(max = 440.dp))
+        if (trial == 2) OutputCard(Modifier.align(Alignment.BottomCenter).padding(horizontal = 20.dp, vertical = 28.dp).widthIn(max = 440.dp))
         if (lyricsOpen) MaterialTheme(colorScheme = plain, typography = MaterialTheme.typography, shapes = MaterialTheme.shapes) { MaterialLyricsFull(
             song, from = { cardRect }, onClosed = { lyricsOpen = false; lyricsShown.floatValue = 0f }, shown = lyricsShown,
             // 3.3.0, as Galaxy's open lyrics: the bar and the controls stay, and the song's ⋮.

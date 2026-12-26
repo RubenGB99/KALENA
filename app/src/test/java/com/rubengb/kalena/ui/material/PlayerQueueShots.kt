@@ -240,3 +240,41 @@ class PlayerQueueSmallShots : PlayerQueueShots() { override val tag = "chico"; o
 
 @org.robolectric.annotation.Config(qualifiers = "w412dp-h915dp-xhdpi")
 class PlayerQueueLightShots : PlayerQueueShots() { override val tag = "claro"; override val lightTheme = true }
+
+/** The output picker's proposals (26-dic). */
+@org.robolectric.annotation.Config(qualifiers = "w412dp-h915dp-xhdpi")
+open class OutputTrialShots : MaterialShots() {
+    protected open val cover = "Showgirl"
+    private fun shoot(n: Int) {
+        assumeTrue(System.getProperty("shots") != null); fakeServerCovers()
+        val f0 = java.io.File(out, "covers/zz_$cover.png").also { it.parentFile!!.mkdirs() }; java.io.File(System.getenv("KALENA_REAL_COVERS")!!, "$cover.png").copyTo(f0, overwrite = true)
+        val now = (if (cover == "Showgirl") song("The Fate of Ophelia", "Taylor Swift") else song("Sports car", "Tate McRae")).copy(artwork = ArtworkRef("zz_$cover", "t"))
+        queue(listOf(now), 0); compose.mainClock.autoAdvance = false
+        compose.setContent {
+            CompositionLocalProvider(LocalAppContainer provides container, LocalOutputTrial provides n, LocalLayoutClass provides if (tablet) LayoutClass.EXPANDED else LayoutClass.COMPACT) {
+                val state by container.player.state.collectAsStateWithLifecycle()
+                val scheme = rememberCoverColorScheme(state.current?.artwork, dark = !lightTheme)
+                CompositionLocalProvider(LocalMaterialDark provides !lightTheme, LocalSchemeBeforeBlack provides scheme, LocalCoverFollows provides true) {
+                    SonoraTheme(visual = VisualPrefs(material = true), materialScheme = scheme) {
+                        val open = remember { kotlinx.coroutines.flow.MutableStateFlow(0) }
+                        if (tablet) { com.rubengb.kalena.ui.navigation.MainScaffold(LayoutClass.EXPANDED, open, com.rubengb.kalena.data.settings.ScreenMode.TABLET); LaunchedEffect(Unit) { kotlinx.coroutines.delay(800); open.value = 1 } }
+                        else {
+                            val nav = rememberNavController(); val navigator = remember(nav) { AppNavigator(nav) {} }; val morph = remember { PlayerMorph() }
+                            LaunchedEffect(Unit) { morph.progress.snapTo(1f) }
+                            CompositionLocalProvider(LocalNavigator provides navigator, LocalPlayerMorph provides morph) { MaterialPlayerScreen(onCollapse = {}, hideArt = { false }, onArt = {}) }
+                        }
+                    }
+                }
+            }
+        }
+        repeat(45) { Thread.sleep(40); org.robolectric.shadows.ShadowLooper.idleMainLooper(); compose.mainClock.advanceTimeBy(100) }
+        shot("salida_${n}_$cover")
+    }
+    @Test fun now() { if (System.getProperty("shots") != null) shoot(0) }
+    @Test fun one() = shoot(1)
+    @Test fun two() = shoot(2)
+    @Test fun three() = shoot(3)
+}
+class OutputTrialLightShots : OutputTrialShots() { override val cover = "soclosetowhat"; override val lightTheme = true }
+@org.robolectric.annotation.Config(qualifiers = "w1280dp-h800dp-land-xhdpi")
+class OutputTrialTabletShots : OutputTrialShots() { override val tablet = true }
