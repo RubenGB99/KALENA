@@ -200,8 +200,13 @@ open class TabletQueueFilm : MaterialShots() {
         shotNow("colatab_${tag}_entera")
         val tab = compose.onAllNodesWithText("Cola", useUnmergedTree = true).fetchSemanticsNodes()
         if (tab.isNotEmpty()) { tap(tab.last().boundsInRoot.center); film(22) } else { tap(desc("Cola")); film(34) }
+        val firstAt = compose.onAllNodesWithText("Enemy", useUnmergedTree = true).onLast().fetchSemanticsNode().positionInRoot.y
         take("Levitating", -300f, 36)
-        if (tab.isEmpty()) { tap(desc("Cola")); film(28) }
+        if (tab.isEmpty()) {
+            val top = compose.onAllNodesWithText("Levitating", useUnmergedTree = true).onLast().fetchSemanticsNode().positionInRoot.y
+            org.junit.Assert.assertEquals("the list slid", firstAt, top, 2f)
+            tap(desc("Cola")); film(28)
+        }
     }
     private fun shotNow(name: String) = compose.onRoot().captureToImage().asAndroidBitmap().let { b -> java.io.File(out, "$name.jpg").outputStream().use { b.compress(android.graphics.Bitmap.CompressFormat.JPEG, 85, it) } }
 }

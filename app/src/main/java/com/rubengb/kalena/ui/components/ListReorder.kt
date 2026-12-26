@@ -112,7 +112,7 @@ class ListReorder internal constructor(
                 val passed = if (last == 0L) 0f else ((now - last) / 1e9f).coerceAtMost(0.05f)
                 last = now
                 val speed = edgeSpeed()
-                if (speed != 0f) state.dispatchRawDelta(speed * passed)
+                if (speed != 0f) state.dispatchRawDelta(upToTheEnd(speed * passed))
                 follow()
             }
         }
@@ -143,6 +143,16 @@ class ListReorder internal constructor(
         val beyond = rows.filter { if (back) it.index < me.index else it.index > me.index }
         if (beyond.isNotEmpty() && beyond.size > 1 && beyond.none { canMoveOver(it.key) }) return 0f
         return (if (back) -1f else 1f) * density * (SLOW + (FAST - SLOW) * near * near)
+    }
+
+    /** [step], cut where the first (or last) place it may take is whole in sight: beyond it there is nothing to see. */
+    private fun upToTheEnd(step: Float): Float {
+        val info = state.layoutInfo
+        val up = step < 0f
+        val rows = info.visibleItemsInfo.filter { it.key == dragging || canMoveOver(it.key) }
+        val end = (if (up) rows.firstOrNull() else rows.lastOrNull())?.takeIf { !moreBeyond(it.key, up) } ?: return step
+        return if (up) maxOf(step, (end.offset - info.viewportStartOffset).toFloat().coerceAtMost(0f))
+        else minOf(step, (end.offset + end.size - (info.viewportEndOffset - info.afterContentPadding)).toFloat().coerceAtLeast(0f))
     }
 
     /** Takes the place of a row once it covers more than half of it ([reorderTarget]). */
