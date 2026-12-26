@@ -636,6 +636,7 @@ class PlaybackService : MediaLibraryService() {
         val network = error.errorCode in NETWORK_ERRORS && (httpCode == null || httpCode >= 500)
         if (!network || radioRetries >= RADIO_RETRIES) {
             radioRetries = 0
+            container.playerState.setRadioReconnecting(false)
             container.playerState.notify(
                 if (network) "No se puede conectar con «$station». Comprueba la conexión y vuelve a darle a reproducir."
                 else "No se puede cargar «$station»: la emisora no responde o ha cambiado de dirección. Prueba más tarde o búscala de nuevo en Ajustes → Radio.",
@@ -643,6 +644,7 @@ class PlaybackService : MediaLibraryService() {
             return
         }
         radioRetries++
+        container.playerState.setRadioReconnecting(true)
         if (radioRetries == 1) container.playerState.notify("Se ha cortado «$station». Reconectando…")
         recoveryJob?.cancel()
         recoveryJob = scope.launch {
@@ -910,6 +912,7 @@ class PlaybackService : MediaLibraryService() {
             if (isPlaying) {
                 recoveryAttempts = 0
                 radioRetries = 0
+                container.playerState.setRadioReconnecting(false)
                 preloader.update()
             }
         }

@@ -80,6 +80,7 @@ import com.rubengb.kalena.ui.settings.SettingsCategory
  * under its heading («Escuchada recientemente», «Ahora suena» or «En pausa») with what is on, its
  * logo and play; «Tus emisoras» as a grid of logos (hold one to take it away); «Descubre más»,
  * Kalena's other stations, with «+» to add them. The stations and the player are the app's.
+ * Since 3.16.0 Material has its own page, [RadioDial]; the card and the rest here are Galaxy's.
  */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
@@ -117,6 +118,56 @@ fun MaterialRadioScreen(contentPadding: PaddingValues) {
     }
     val discover = kalena.filter { k -> stations.none { it.uuid == k.uuid } }
 
+    if (!galaxy) {
+        // Material's own page (3.16.0). Picked on the dial with the radio stopped or paused: at the front, ready.
+        var picked by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf<String?>(null) }
+        // Tuned while it sounds: it is about to, till the player says so (or five seconds have gone).
+        var tuning by remember { mutableStateOf<String?>(null) }
+        val before = androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(playingUuid) }
+        LaunchedEffect(playingUuid) { if (before.value != playingUuid) { before.value = playingUuid; picked = null; tuning = null } }
+        LaunchedEffect(tuning) { if (tuning != null) { kotlinx.coroutines.delay(5_000); tuning = null; picked = null } }
+        // (Also one just taken off your stations, while it sounds.)
+        val front = container.radio.known(picked) ?: container.radio.known(playingUuid) ?: heroStation
+        // Sounding, connecting or cut off and being tried again; one that could not be reached is none, and ▶ tries again.
+        val again by container.playerState.radioReconnecting.collectAsStateWithLifecycle()
+        val connecting = playingUuid != null && !player.isPlaying && player.playWhenReady && (player.isBuffering || again)
+        val sounds = playingUuid != null && player.isPlaying || connecting
+        // Set going from elsewhere (the notification) with another at the front: the one that sounds comes to it.
+        LaunchedEffect(sounds) { if (sounds && tuning == null) picked = null }
+        val live = if (playingUuid != null) player.liveTitle?.let(RadioLive::split) else null
+        val cover by androidx.compose.runtime.produceState<com.rubengb.kalena.domain.model.ArtworkRef?>(null, live) {
+            value = null
+            value = live?.let { (artist, title) -> runCatching { container.liveCovers.find(artist, title) }.getOrNull() }
+        }
+        val play: (RadioStation) -> Unit = { s -> if (s.uuid != playingUuid) { picked = s.uuid; tuning = s.uuid }; playStation(s) }
+        val onAir = tuning ?: playingUuid
+        RadioDial(
+            RadioDialData(
+                stations, discover, front, onAir = onAir, sounding = tuning != null || sounds, buffering = tuning != null || connecting,
+                failed = playingUuid != null && tuning == null && player.playWhenReady && !sounds,
+                live = live.takeIf { tuning == null }, cover = cover.takeIf { tuning == null }, heard = lastUuid,
+            ),
+            tablet, contentPadding,
+            onTune = { s -> if (sounds) play(s) else picked = s.uuid.takeIf { it != playingUuid } },
+            onPlay = play,
+            onToggle = { if (tuning != null || sounds) { tuning = null; container.player.pauseHere() } else front?.let(playStation) },
+            onStep = { d ->
+                // On air, the player's own next (its queue of stations); else the one beside it.
+                if (sounds && tuning == null && front?.uuid == playingUuid && stations.any { it.uuid == playingUuid }) { if (d > 0) container.player.next() else container.player.previousSong() }
+                else if (stations.isNotEmpty()) {
+                    val i = stations.indexOfFirst { it.uuid == front?.uuid }
+                    play(stations[if (i < 0) 0 else (i + d + stations.size) % stations.size])
+                }
+            },
+            // Tablet (Jorge's list of 8-nov): no player here, the page has its controls.
+            onOpen = if (tablet) null else expandPlayer,
+            onAdd = { s -> container.radio.add(s); messenger.show("${s.shownName} añadida a tus emisoras") },
+            onRemove = { s -> container.radio.remove(s.uuid); messenger.show("${s.shownName} quitada de tus emisoras") },
+        )
+        return
+    }
+
+    // Galaxy's, from here on.
     // Jorge, 11-nov: the title and «Ahora suena» stay; only «Tus emisoras» and «Descubre más» scroll.
     Column(Modifier.fillMaxSize().padding(top = contentPadding.calculateTopPadding())) {
         run {
@@ -431,7 +482,7 @@ private fun HeroPlay(playing: Boolean, size: androidx.compose.ui.unit.Dp, onPlay
 /** `.rlogo`: a station's clean logo (24 corners); pressing rounds it to 36 and shrinks it to 96 %. */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-private fun StationLogo(s: RadioStation, on: Boolean, playing: Boolean, onPlay: () -> Unit, onRemove: () -> Unit, modifier: Modifier) {
+internal fun StationLogo(s: RadioStation, on: Boolean, playing: Boolean, onPlay: () -> Unit, onRemove: () -> Unit, modifier: Modifier) {
     val scheme = MaterialTheme.colorScheme
     val press = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
     val pressed by press.collectIsPressedAsState()

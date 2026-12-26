@@ -7,6 +7,13 @@ versión y lo que cambia, sin detalles técnicos.
 
 ## Versiones nuevas
 
+### 3.16.0 — Radio nueva, en Material (26-dic)
+- Arriba, lo que suena: la portada de la canción en grande y el fondo con su color. Si la emisora no dice la canción, su logo.
+- Se cambia de emisora deslizando, como el dial de una radio. Debajo siguen todas tus emisoras, a un toque.
+- En el tema claro, algunos logos perdían las letras blancas (Cadena SER, Melodía FM, Kiss FM). Arreglado en Material con el recuadro oscuro; en Galaxy pasa lo mismo, pero cambia el aspecto y lo decide Jorge.
+- Perfil nuevo en Material: una tarjeta con tu foto, tu nombre y tus cifras, y las opciones en recuadros grandes. Hace lo mismo que antes.
+- Galaxy se queda como estaba. Jorge: si te gusta la idea del dial para Galaxy, dilo y se hace con tu diseño.
+
 ### 3.15.5 — El reproductor con el color de la portada, en Material (25-dic)
 - La portada vuelve a verse entera y nítida, como antes de la 3.15.0: el fundido dejaba borrosos algunos títulos.
 - Ahora es el fondo del reproductor el que coge el color de la portada, con los botones a juego. Cambia poco a poco con cada canción.
