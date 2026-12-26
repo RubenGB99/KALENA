@@ -128,7 +128,7 @@ fun MaterialQueueSheet(
         }
         LazyColumn(Modifier.fillMaxWidth().then(if (inline != null) Modifier.weight(1f) else Modifier.heightIn(max = 460.dp)), state = order.list) {
             if (history.isNotEmpty()) {
-                item(key = "h:title") { QueueHeading("Historial", action = "Borrar", onAction = { player.clearPlayed() }) }
+                item(key = "h:title") { QueueHeading("Historial", action = if (own) "Borrar" else null, onAction = { player.clearPlayed() }) }
                 items(history, key = { it.key }) { e ->
                     QueueRow(
                         e.song, past = true,
@@ -147,7 +147,7 @@ fun MaterialQueueSheet(
                 QueueHeading(
                     "A continuación",
                     subtitle = state.currentContext?.title?.takeUnless { state.currentContext.isAutoplay }?.let { "De $it" },
-                    action = if (upcoming.isNotEmpty()) "Vaciar" else null,
+                    action = if (own && upcoming.isNotEmpty()) "Vaciar" else null,
                     onAction = { confirmClear = true },
                 )
             }
@@ -158,7 +158,7 @@ fun MaterialQueueSheet(
                 }
             }
             items(order.rows, key = { it?.key ?: AUTO_TITLE }) { e ->
-                if (e == null) QueueHeading("Reproducción automática", subtitle = "Canciones parecidas de tu biblioteca", modifier = Modifier.animateItem(fadeInSpec = null, fadeOutSpec = null))
+                if (e == null) QueueHeading("Reproducción automática", subtitle = "Canciones parecidas de tu biblioteca", modifier = if (com.rubengb.kalena.ui.theme.Sonora.visual.reduceMotion) Modifier else Modifier.animateItem(fadeInSpec = null, fadeOutSpec = null))
                 else Movable(e, upcoming, reorder, own, move, order.follow, onMore = { sheetSong = e.song })
             }
         }
@@ -189,7 +189,7 @@ private fun androidx.compose.foundation.lazy.LazyItemScope.Movable(
         Modifier.animateItem(
             fadeInSpec = null,
             fadeOutSpec = null,
-            placementSpec = if (held) null else com.rubengb.kalena.ui.theme.Expressive.spatial(androidx.compose.ui.unit.IntOffset(1, 1)),
+            placementSpec = if (held || com.rubengb.kalena.ui.theme.Sonora.visual.reduceMotion) null else com.rubengb.kalena.ui.theme.Expressive.spatial(androidx.compose.ui.unit.IntOffset(1, 1)),
         ).draggedRow(reorder, key, RoundedCornerShape(16.dp)),
     ) {
         QueueRow(

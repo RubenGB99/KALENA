@@ -155,7 +155,7 @@ fun QueuePanel(
         ) {
             if (history.isNotEmpty()) {
                 item(key = "h:title") {
-                    SectionTitle("Historial", action = "Borrar", onAction = { player.clearPlayed() })
+                    SectionTitle("Historial", action = if (own) "Borrar" else null, onAction = { player.clearPlayed() })
                 }
                 items(history, key = { it.key }) { entry ->
                     QueueRow(entry.entry, past = true, onClick = { order.follow(); player.skipTo(entry.index) }, onMore = { sheetSong = entry.song }, onRemove = if (own) ({ player.removeAt(entry.index) }) else null)
@@ -175,7 +175,7 @@ fun QueuePanel(
                 SectionTitle(
                     "A continuación",
                     subtitle = state.currentContext?.title?.takeUnless { state.currentContext.isAutoplay }?.let { "De $it" },
-                    action = if (next.isNotEmpty() || auto.isNotEmpty()) "Vaciar" else null,
+                    action = if (own && (next.isNotEmpty() || auto.isNotEmpty())) "Vaciar" else null,
                     onAction = { confirmClear = true },
                 )
             }
@@ -216,8 +216,7 @@ private fun androidx.compose.foundation.lazy.LazyItemScope.stepAside(
     val held = rows.indexOfFirst { it.key == reorder.dragging }
     val gap = if (held < 0) 0 else kotlin.math.abs(rows.indexOf(entry) - held).coerceAtMost(6)
     return Modifier.animateItem(
-        // No fades: a row's key carries its place in the queue, so after a move or a removal every
-        // row below gets a new key, and a fade made all of them blink.
+        // No fades: the songs only change place.
         fadeInSpec = null,
         fadeOutSpec = null,
         // (The one in the hand is placed by the finger.)

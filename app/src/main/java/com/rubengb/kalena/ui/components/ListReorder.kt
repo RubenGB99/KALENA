@@ -91,7 +91,9 @@ class ListReorder internal constructor(
     private fun rest(key: Any): Float? =
         state.layoutInfo.visibleItemsInfo.firstOrNull { it.key == key }?.let { (it.offset - state.layoutInfo.viewportStartOffset).toFloat() }
 
+    /** One at a time: a second finger on another handle does nothing. */
     internal fun start(key: Any) {
+        if (dragging != null) return
         val place = rest(key) ?: return
         top = drawnAt(key, place)
         from = top
@@ -111,8 +113,8 @@ class ListReorder internal constructor(
         }
     }
 
-    internal fun drag(amount: Float) {
-        if (dragging == null) return
+    internal fun drag(key: Any, amount: Float) {
+        if (dragging != key) return
         top += amount
         follow()
     }
@@ -160,8 +162,8 @@ class ListReorder internal constructor(
         waitSince = System.nanoTime()
     }
 
-    internal fun end() {
-        val key = dragging ?: return
+    internal fun end(key: Any) {
+        if (dragging != key) return
         running?.cancel()
         settling = key
         dragging = null
@@ -278,17 +280,17 @@ fun Modifier.reorderHandle(reorder: ListReorder, key: Any, immediate: Boolean = 
                 haptics.performHapticFeedback(HapticFeedbackType.LongPress)
                 reorder.start(key)
                 drag(down.id) { change ->
-                    reorder.drag(change.goneDown())
+                    reorder.drag(key, change.goneDown())
                     change.consume()
                 }
                 haptics.performHapticFeedback(HapticFeedbackType.GestureEnd)
             } finally {
-                reorder.end()
+                reorder.end(key)
                 pin?.release()
             }
         } else {
             var pin: androidx.compose.ui.layout.PinnableContainer.PinnedHandle? = null
-            fun done() { reorder.end(); pin?.release(); pin = null }
+            fun done() { reorder.end(key); pin?.release(); pin = null }
             detectDragGesturesAfterLongPress(
                 onDragStart = {
                     pin = pinned.value?.pin()
@@ -296,7 +298,7 @@ fun Modifier.reorderHandle(reorder: ListReorder, key: Any, immediate: Boolean = 
                     reorder.start(key)
                 },
                 onDrag = { change, _ ->
-                    reorder.drag(change.goneDown())
+                    reorder.drag(key, change.goneDown())
                     change.consume()
                 },
                 onDragEnd = {

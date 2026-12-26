@@ -95,6 +95,28 @@ open class QueueDragTest : MaterialShots() {
         assertEquals(at, order().indexOf("Tema 2")); assertTrue("moved down: ${order()}", at >= 4)
     }
 
+    /** Thrown: the last move and the finger up in one go, with no frame between. */
+    @Test fun aQuickDropCountsItsLastPlace() {
+        open(queue(10), 0); val step = y("Tema 3")!! - y("Tema 2")!!; grab("Tema 2")
+        compose.onRoot().performTouchInput { moveBy(Offset(0f, step * 2)); up() }
+        assertEquals(2 to 4, asked); frames(40); assertEquals(4, order().indexOf("Tema 2"))
+    }
+
+    /** A second finger on another ☰ does not take the first one's song. */
+    @Test fun aSecondFingerDoesNothing() {
+        open(queue(10), 0); val start = y("Tema 2")!!; val other = Offset(handleX(), y("Tema 7")!! + 20f); grab("Tema 2")
+        compose.onRoot().performTouchInput { down(1, other); moveBy(1, Offset(0f, 60f)); up(1) }; frames(2)
+        drag(30f); frames(1); assertEquals(start + 30f, y("Tema 2")!!, 3f)
+    }
+
+    /** A jump to a song far down with the list at the one sounding: the list goes with it. */
+    @Test fun theListGoesWithTheSongSounding() {
+        open(queue(60), 0); shown.value = shown.value.copy(currentIndex = 40, current = shown.value.queue[40].song); frames(120)
+        assertTrue("not in sight: ${order()}", "Tema 40" in order())
+        shown.value = shown.value.copy(currentIndex = 0, current = shown.value.queue[0].song); frames(120)
+        assertTrue("not back: ${order()}", "Tema 0" in order())
+    }
+
     /** A song Kalena added, taken up among yours, stays among them. */
     @Test fun anAutoplaySongStaysWhereItIsLeft() {
         open(queue(4, 4), 0); val worst = follow("Auto 1", -400f, 40); assertTrue("away from the finger: $worst px", worst <= 3f)

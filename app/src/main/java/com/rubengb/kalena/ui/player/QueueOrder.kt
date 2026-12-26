@@ -98,7 +98,9 @@ internal fun rememberQueueOrder(state: PlayerUiState, move: (from: Int, to: Int)
         val shown = held?.let { h -> arrange(h.from, h.keys, h.held).map { it.key to it.song.id } }?.takeIf { held?.done == true }
         names.of(state.queue.map { it.song.id }, shown).mapIndexed { i, k -> QueueLine(k, state.queue[i]) }
     }
-    val rows = held?.takeUnless { it.done && it.from !== base }?.let { arrange(base, it.keys, it.held) } ?: base
+    // (Asked again on letting go: the last move and the finger up can come together, before a new frame.)
+    fun now() = held?.takeUnless { it.done && it.from !== base }?.let { arrange(base, it.keys, it.held) } ?: base
+    val rows = now()
     val at = rows.indexOfFirst { it.index == state.currentIndex }
     val history = if (at > 0) rows.subList(0, at) else emptyList()
     val current = rows.getOrNull(at)
@@ -110,20 +112,21 @@ internal fun rememberQueueOrder(state: PlayerUiState, move: (from: Int, to: Int)
     val reorder = rememberListReorder(
         list,
         onMove = { from, to ->
-            val keys = rows.mapTo(ArrayList()) { it.key }
+            val keys = now().mapTo(ArrayList()) { it.key }
             val f = keys.indexOf(from)
             val t = keys.indexOf(to)
             if (f >= 0 && t >= 0) { keys.add(t, keys.removeAt(f)); held = HeldMove(keys, from as String, base) }
         },
         onEnd = {
             val h = held
-            val place = rows.indexOfFirst { it.key == h?.held }
-            val song = rows.getOrNull(place)
+            val left = now()
+            val place = left.indexOfFirst { it.key == h?.held }
+            val song = left.getOrNull(place)
             // It goes where the song in its new place was before the drag; never before the one sounding.
             val to = base.getOrNull(place)
             if (h == null || song == null || to == null || to.index == song.index || place <= at) held = null
             else {
-                val done = HeldMove(rows.map { it.key }, h.held, base, done = true)
+                val done = HeldMove(left.map { it.key }, h.held, base, done = true)
                 held = done
                 move(song.index, to.index)
                 // If the player does not take it (the queue does not change), the list shows it as it is.
@@ -141,8 +144,10 @@ internal fun rememberQueueOrder(state: PlayerUiState, move: (from: Int, to: Int)
     val still = com.rubengb.kalena.ui.theme.Sonora.visual.reduceMotion
     LaunchedEffect(current?.key) {
         if (seen[0] == current?.key) return@LaunchedEffect
+        // Whether the list was at the song before this one (wherever it is now) or is already at this one.
+        val before = rows.indexOfFirst { it.key == seen[0] }.let { i -> if (i < 0) open else i + (if (i > at) 2 else 1) - (if (history.isEmpty()) 1 else 0) }
         seen[0] = current?.key
-        val near = kotlin.math.abs(list.firstVisibleItemIndex - open) <= 2
+        val near = listOf(open, before).any { kotlin.math.abs(list.firstVisibleItemIndex - it) <= 2 }
         if (reorder.dragging != null || !(near || asked[0])) return@LaunchedEffect
         asked[0] = false
         if (still) list.scrollToItem(open) else list.animateScrollToItem(open)
