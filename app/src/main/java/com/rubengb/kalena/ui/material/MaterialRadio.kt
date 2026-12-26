@@ -120,13 +120,18 @@ fun MaterialRadioScreen(contentPadding: PaddingValues) {
 
     if (!galaxy) {
         // Material's own page (3.16.0). Picked on the dial with the radio stopped or paused: at the front, ready.
-        var picked by remember { mutableStateOf<String?>(null) }
+        var picked by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf<String?>(null) }
         // Tuned while it sounds: it is about to, till the player says so (or five seconds have gone).
         var tuning by remember { mutableStateOf<String?>(null) }
-        LaunchedEffect(playingUuid) { picked = null; tuning = null }
+        val before = androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(playingUuid) }
+        LaunchedEffect(playingUuid) { if (before.value != playingUuid) { before.value = playingUuid; picked = null; tuning = null } }
         LaunchedEffect(tuning) { if (tuning != null) { kotlinx.coroutines.delay(5_000); tuning = null; picked = null } }
-        val front = picked?.let { p -> (stations + kalena).firstOrNull { it.uuid == p } } ?: heroStation
-        val sounds = playingUuid != null && (player.isPlaying || player.playWhenReady)
+        // (Also one just taken off your stations, while it sounds.)
+        val front = container.radio.known(picked) ?: container.radio.known(playingUuid ?: lastUuid) ?: heroStation
+        // Sounding or connecting; one that could not be reached is neither, and ▶ tries again.
+        val sounds = playingUuid != null && (player.isPlaying || (player.playWhenReady && player.isBuffering))
+        // Set going from elsewhere (the notification) with another at the front: the one that sounds comes to it.
+        LaunchedEffect(sounds) { if (sounds && tuning == null) picked = null }
         val live = if (heroPlaying) player.liveTitle?.let(RadioLive::split) else null
         val cover by androidx.compose.runtime.produceState<com.rubengb.kalena.domain.model.ArtworkRef?>(null, live) {
             value = null
@@ -142,10 +147,10 @@ fun MaterialRadioScreen(contentPadding: PaddingValues) {
             tablet, contentPadding,
             onTune = { s -> if (sounds) play(s) else picked = s.uuid.takeIf { it != playingUuid } },
             onPlay = play,
-            onToggle = { container.player.togglePlayPause() },
+            onToggle = { if (tuning != null || sounds) { tuning = null; container.player.pauseHere() } else front?.let(playStation) },
             onStep = { d ->
                 // On air, the player's own next (its queue of stations); else the one beside it.
-                if (sounds && tuning == null && front?.uuid == playingUuid) { if (d > 0) container.player.next() else container.player.previousSong() }
+                if (sounds && tuning == null && front?.uuid == playingUuid && stations.any { it.uuid == playingUuid }) { if (d > 0) container.player.next() else container.player.previousSong() }
                 else if (stations.isNotEmpty()) {
                     val i = stations.indexOfFirst { it.uuid == front?.uuid }
                     play(stations[if (i < 0) 0 else (i + d + stations.size) % stations.size])

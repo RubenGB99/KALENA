@@ -489,6 +489,9 @@ class PlayerConnection(
         togglePlayPauseLocal()
     }
 
+    /** Stops this device's sound, also while it is still connecting (Radio's page: it plays here, whatever Connect controls). */
+    fun pauseHere() = withController { it.pause() }
+
     private fun togglePlayPauseLocal() = withController { c ->
         if (c.isPlaying) c.pause() else {
             if (c.playbackState == Player.STATE_IDLE) c.prepare()

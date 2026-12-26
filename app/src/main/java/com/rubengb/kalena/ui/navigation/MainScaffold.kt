@@ -1591,7 +1591,7 @@ private fun AppNavHost(nav: NavHostController, navigator: AppNavigator, layout: 
         // Material has its own Radio, apart from Galaxy's (Rubén, 2-nov).
         // Galaxy has Material's Radio screen too (Jorge, 3-nov, with Rubén's OK).
         // Coche has its own Radio in two columns (Jorge, 8-dic).
-        screen<RadioRoute>(lit = true) { if (inCarMode()) com.rubengb.kalena.ui.car.CarRadioScreen(padding) else if (Sonora.visual.material || Sonora.visual.galaxy) MaterialTab { com.rubengb.kalena.ui.material.MaterialRadioScreen(padding) } else com.rubengb.kalena.ui.radio.RadioScreen(padding) }
+        screen<RadioRoute>(lit = true) { if (inCarMode()) com.rubengb.kalena.ui.car.CarRadioScreen(padding) else if (Sonora.visual.material || Sonora.visual.galaxy) MaterialTab(gutter = false) { com.rubengb.kalena.ui.material.MaterialRadioScreen(padding) } else com.rubengb.kalena.ui.radio.RadioScreen(padding) }
         screen<CarHomeRoute> { com.rubengb.kalena.ui.car.CarHomeScreen(padding) }
         screen<CarNowPlayingRoute> { com.rubengb.kalena.ui.car.CarNowPlayingScreen(padding) }
         screen<CarRecentRoute> { com.rubengb.kalena.ui.car.CarRecentScreen(padding) }

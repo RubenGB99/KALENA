@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -82,6 +83,7 @@ import com.rubengb.kalena.player.PlayerUiState
 import com.rubengb.kalena.ui.components.ArtSize
 import com.rubengb.kalena.ui.components.Artwork
 import com.rubengb.kalena.ui.components.MarqueeText
+import kotlinx.coroutines.flow.collectLatest
 import kotlin.math.abs
 import kotlin.math.floor
 
@@ -117,6 +119,7 @@ internal fun RadioDial(
     onAdd: (RadioStation) -> Unit, onRemove: (RadioStation) -> Unit,
 ) {
     val list = rememberLazyListState()
+    val ground = remember { StageGround() }
     val page = MaterialTheme.colorScheme.surface
     val density = LocalDensity.current
     val statusTop = with(density) { com.rubengb.kalena.ui.navigation.pageStatusTop(density).toDp() } + contentPadding.calculateTopPadding()
@@ -127,7 +130,7 @@ internal fun RadioDial(
         LazyColumn(Modifier.fillMaxSize(), state = list, contentPadding = PaddingValues(bottom = contentPadding.calculateBottomPadding() + 24.dp)) {
             item(key = "stage") {
                 if (front == null) DialTitle(tablet, Modifier.padding(top = statusTop))
-                else Stage(d, front, tablet, statusTop, onTune, onPlay, onToggle, onStep, onOpen)
+                else Stage(d, front, tablet, statusTop, ground, onTune, onPlay, onToggle, onStep, onOpen)
             }
             item(key = "mine_head") { DialHead("Tus emisoras", side) }
             if (d.stations.isEmpty()) item(key = "mine_empty") {
@@ -148,8 +151,14 @@ internal fun RadioDial(
                 }
             }
         }
-        // What goes up goes under the clock, not over it.
-        TopScrim { if (list.firstVisibleItemIndex > 0) 1f else (list.firstVisibleItemScrollOffset / with(density) { 120.dp.toPx() }).coerceIn(0f, 1f) * (if (front == null) 1f else 0.9f) }
+        // What goes up goes under the clock, not over it: a veil of the ground's own colour at that height.
+        Box(Modifier.fillMaxWidth().height(statusTop + 40.dp).drawBehind {
+            val gone = list.firstVisibleItemScrollOffset; val stage = list.layoutInfo.visibleItemsInfo.firstOrNull { it.key == "stage" }?.size
+            val a = if (stage == null) 1f else (gone / 48.dp.toPx()).coerceIn(0f, 1f)
+            if (a <= 0f) return@drawBehind
+            val c = if (stage == null) page else ground.at((gone + statusTop.toPx() / 2) / stage) ?: page
+            drawRect(Brush.verticalGradient(0f to c.copy(alpha = a), statusTop.toPx() / this.size.height to c.copy(alpha = a), 1f to c.copy(alpha = 0f)))
+        })
     }
 }
 
@@ -180,15 +189,24 @@ private fun LazyListScope.logos(key: String, list: List<RadioStation>, cols: Int
 }
 
 /** The colours a station's stage has: its ground's, moving when its picture changes (a song's cover found). */
-private class StageColours(val top: Color, val middle: Color)
+private class StageColours(top: androidx.compose.runtime.State<Color>, middle: androidx.compose.runtime.State<Color>) { val top by top; val middle by middle }
 
 @Composable
 private fun stageColours(ref: ArtworkRef?): StageColours {
     val context = LocalContext.current; val dark = LocalMaterialDark.current
     val seed by produceState(ref?.let { CoverScheme.knownSeed(it) }, ref) { value = ref?.let { CoverScheme.seedOf(context, it) } }
     val g = remember(seed, dark) { CoverScheme.colorScheme(seed, dark = dark, picture = true).playerGround() }
-    val top by animateColorAsState(g.top, tween(500), label = "stageTop"); val middle by animateColorAsState(g.middle, tween(500), label = "stageMiddle")
-    return StageColours(top, middle)
+    val top = animateColorAsState(g.top, tween(500), label = "stageTop"); val middle = animateColorAsState(g.middle, tween(500), label = "stageMiddle")
+    // (Read only while drawing: changing, they recompose nothing.)
+    return remember(top, middle) { StageColours(top, middle) }
+}
+
+/** The stage's ground as it is now (the two nearest stations', by where the dial is), for who draws over it. */
+private class StageGround {
+    var top: () -> Color = { Color.Unspecified }; var middle: () -> Color = { Color.Unspecified }; var page = Color.Unspecified
+    /** Its colour at [y] (0: its top, 1: its foot); null: there is none. */
+    fun at(y: Float): Color? { if (page == Color.Unspecified) return null; return if (y <= MIDDLE) lerp(top(), middle(), (y / MIDDLE).coerceAtLeast(0f)) else lerp(middle(), page, ((y - MIDDLE) / (1f - MIDDLE)).coerceAtMost(1f)) }
+    companion object { const val MIDDLE = 0.62f }
 }
 
 /** Where the dial is, in stations (2.4: between the third and the fourth, nearer the third). */
@@ -196,7 +214,7 @@ private fun PagerState.place(): Float = currentPage + currentPageOffsetFraction
 
 @Composable
 private fun Stage(
-    d: RadioDialData, front: RadioStation, tablet: Boolean, statusTop: Dp,
+    d: RadioDialData, front: RadioStation, tablet: Boolean, statusTop: Dp, ground: StageGround,
     onTune: (RadioStation) -> Unit, onPlay: (RadioStation) -> Unit, onToggle: () -> Unit, onStep: (Int) -> Unit, onOpen: (() -> Unit)?,
 ) {
     // One that sounds without being yours (from «Descubre más») is on the dial too, before them.
@@ -209,10 +227,17 @@ private fun Stage(
     var byHand by remember { mutableStateOf(false) }
     var wanted by remember { mutableStateOf<Int?>(null) }
     val haptic = LocalHapticFeedback.current
+    // (The app's own moves, as opposed to a finger's, a mouse wheel's or TalkBack's.)
+    val byApp = remember { booleanArrayOf(false) }
+    val still = com.rubengb.kalena.ui.theme.Sonora.visual.reduceMotion
+    suspend fun go(to: Int, slowly: Boolean) { if (slowly && !still) pager.animateScrollToPage(to) else pager.scrollToPage(to) }
     LaunchedEffect(pager) { pager.interactionSource.interactions.collect { if (it is DragInteraction.Start) byHand = true } }
+    LaunchedEffect(pager) { snapshotFlow { pager.isScrollInProgress }.collect { if (it && !byApp[0]) byHand = true } }
     LaunchedEffect(pager) {
-        snapshotFlow { Triple(pager.isScrollInProgress, pager.currentPage, abs(pager.currentPageOffsetFraction) < 0.002f) }.collect { (moving, p, inPlace) ->
-            if (moving || !inPlace || !byHand) return@collect
+        snapshotFlow { Triple(pager.isScrollInProgress, pager.currentPage, abs(pager.currentPageOffsetFraction) < 0.002f) }.collectLatest { (moving, p, inPlace) ->
+            if (moving || !byHand) return@collectLatest
+            // Left between two (a mouse wheel): to the nearest.
+            if (!inPlace) { kotlinx.coroutines.delay(160); go(p, true); return@collectLatest }
             byHand = false
             pagesNow.getOrNull(p)?.takeIf { it.uuid != frontNow.uuid }?.let { tune(it) }
         }
@@ -222,23 +247,31 @@ private fun Stage(
         var before = pager.currentPage
         snapshotFlow { pager.currentPage }.collect { p -> if (p != before && byHand) haptic.performHapticFeedback(HapticFeedbackType.SegmentTick); before = p }
     }
-    LaunchedEffect(wanted) { val w = wanted ?: return@LaunchedEffect; byHand = true; try { pager.animateScrollToPage(w) } finally { wanted = null } }
+    LaunchedEffect(wanted) { val w = wanted ?: return@LaunchedEffect; byHand = true; go(w, true); if (pager.currentPage == w && frontNow.uuid != pagesNow.getOrNull(w)?.uuid) byHand = true; wanted = null }
     // The station changed elsewhere (its logo below, ⏮ ⏭, the notification): the dial goes to it.
-    val size = pages.size
-    val sizeBefore = remember { intArrayOf(size) }
-    LaunchedEffect(at, size) {
-        val same = sizeBefore[0] == size; sizeBefore[0] = size
-        if (pager.currentPage != at && !byHand) { if (same) pager.animateScrollToPage(at) else pager.scrollToPage(at) }
+    // (At once if it is the list that changed: the same station in another place.)
+    val order = pages.map { it.uuid }
+    val orderBefore = remember { mutableStateOf(order) }
+    LaunchedEffect(at, order) {
+        val same = orderBefore.value == order; orderBefore.value = order
+        if (pager.currentPage != at && !byHand) { byApp[0] = true; try { go(at, same) } finally { byApp[0] = false } }
     }
 
     val shown = pages.getOrElse(pager.currentPage) { front }
     val on = shown.uuid == d.onAir
     val live = d.live?.takeIf { on }
     // Sounding, or about to as soon as the finger lets go: no ▶ for a moment in between.
-    val sounds = d.sounding && (on || byHand)
+    // Nor while the dial is on its way to the one that sounds (⏭, the notification, its logo below).
+    val coming = !on && !byHand && front.uuid == d.onAir
+    val sounds = d.sounding && (on || byHand || coming)
     fun picture(s: RadioStation): ArtworkRef? = d.cover?.takeIf { s.uuid == d.onAir } ?: Radio.song(s).artwork
     val colours = pages.map { s -> key(s.uuid) { stageColours(picture(s)) } }
     val page = MaterialTheme.colorScheme.surface
+    fun mix(of: (StageColours) -> Color): Color {
+        val x = pager.place().coerceIn(0f, (colours.size - 1).toFloat()); val i = floor(x).toInt()
+        return lerp(of(colours[i]), of(colours[(i + 1).coerceAtMost(colours.size - 1)]), x - i)
+    }
+    androidx.compose.runtime.SideEffect { ground.top = { mix { it.top } }; ground.middle = { mix { it.middle } }; ground.page = page }
     // Its buttons' and texts' colours: the nearest station's, fading as it changes.
     val dark = LocalMaterialDark.current
     val first = remember { picture(shown)?.let { CoverScheme.knownSeed(it) }?.let { CoverScheme.colorScheme(it, dark = dark, picture = true) } ?: CoverScheme.colorScheme(null, dark = dark) }
@@ -247,9 +280,7 @@ private fun Stage(
 
     Box(
         Modifier.fillMaxWidth().drawBehind {
-            val x = pager.place().coerceIn(0f, (colours.size - 1).toFloat()); val i = floor(x).toInt(); val f = x - i
-            val a = colours[i]; val b = colours[(i + 1).coerceAtMost(colours.size - 1)]
-            drawRect(Brush.verticalGradient(0f to lerp(a.top, b.top, f), 0.62f to lerp(a.middle, b.middle, f), 1f to page))
+            drawRect(Brush.verticalGradient(0f to mix { it.top }, StageGround.MIDDLE to mix { it.middle }, 1f to page))
         },
     ) {
         MaterialTheme(colorScheme = scheme, typography = MaterialTheme.typography, shapes = MaterialTheme.shapes) {
@@ -275,7 +306,7 @@ private fun Stage(
                     Modifier.fillMaxWidth().padding(start = 24.dp, end = 24.dp, top = 16.dp).graphicsLayer { alpha = (1f - 2.4f * abs(pager.currentPageOffsetFraction)).coerceIn(0f, 1f) },
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
-                    Row(Modifier.height(26.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Row(Modifier.heightIn(min = 26.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         if (live != null && d.cover != null) Artwork(Radio.song(shown).artwork, contentDescription = null, modifier = Modifier.size(26.dp), size = ArtSize.SMALL, shape = RoundedCornerShape(8.dp), placeholderIcon = Icons.Rounded.RadioIcon, iconBehind = false)
                         if (sounds) LiveDot()
                         val state = if (sounds) "En directo" else if (on) "En pausa" else if (shown.uuid == d.heard) "Escuchada recientemente" else "Lista para escuchar"
@@ -286,7 +317,7 @@ private fun Stage(
                     val under = if (live != null) live.first.orEmpty() else shown.tags.orEmpty().split(',').map { it.trim() }.filter { it.isNotEmpty() }.joinToString(" · ").replaceFirstChar { it.uppercase() }
                     Text(under, Modifier.padding(top = 2.dp), style = MaterialTheme.typography.titleMedium, color = scheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
-                DialControls(shown, sounds, sounds && d.buffering, { if (on) onToggle() else onPlay(shown) }, onStep, Modifier.padding(top = 16.dp, bottom = if (tablet) 20.dp else 28.dp))
+                DialControls(shown, sounds, sounds && d.buffering, { if (on || coming) onToggle() else onPlay(shown) }, onStep, Modifier.padding(top = 16.dp, bottom = if (tablet) 20.dp else 28.dp))
             }
         }
     }

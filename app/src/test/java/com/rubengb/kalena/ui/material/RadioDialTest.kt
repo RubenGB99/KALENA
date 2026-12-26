@@ -14,6 +14,7 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.performSemanticsAction
 import com.rubengb.kalena.data.radio.Radio
 import com.rubengb.kalena.data.radio.RadioStation
 import com.rubengb.kalena.domain.model.ArtworkRef
@@ -72,6 +73,26 @@ open class RadioDialTest : MaterialShots() {
         slide(-190); settle(); assertEquals(listOf(mine[4].name), tuned)
     }
     @Test fun oneThatIsNotYoursIsOnTheDial() { start(); compose.runOnIdle { front = all[9]; onAir = all[9].uuid }; settle(); assertTrue("$tuned", tuned.isEmpty()); slide(-190); settle(); assertEquals(listOf(mine[0].name), tuned) }
+    /** ⏭ from the notification: the dial goes to the new one with ⏸ all the way, never ▶. */
+    @Test fun nextNeverShowsPlay() {
+        start(); compose.runOnIdle { front = mine[3]; onAir = mine[3].uuid }
+        repeat(40) { compose.mainClock.advanceTimeBy(16); assertEquals("frame $it", 1, compose.onAllNodesWithContentDescription("Pausar").fetchSemanticsNodes().size) }
+        settle(); assertTrue("$tuned", tuned.isEmpty())
+    }
+    /** TalkBack's and a keyboard's «next page»: tuned too. */
+    @Test fun movedWithoutAFingerTunes() {
+        start(); compose.onNode(androidx.compose.ui.test.SemanticsMatcher.keyIsDefined(androidx.compose.ui.semantics.SemanticsActions.PageRight)).performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.PageRight)
+        settle(); assertEquals(listOf(mine[3].name), tuned)
+    }
+    /** A neighbour touched: tuned, once. */
+    @Test fun aNeighbourTouched() {
+        start(); val x = compose.onRoot().fetchSemanticsNode().size.width; compose.onRoot().performTouchInput { down(Offset(if (tablet) x / 2f + 256f * compose.density.density else x - 12f * compose.density.density, (if (tablet) 160 else 200) * compose.density.density)); up() }
+        settle(25); assertEquals(1, tuned.size)
+    }
+    @Test fun addingTheOneThatSounds() {
+        start(); compose.runOnIdle { front = all[9]; onAir = all[9].uuid }; settle(); compose.runOnIdle { mine = mine + all[9] }; settle()
+        assertTrue("$tuned", tuned.isEmpty()); slide(190); settle(); assertEquals(listOf(mine[5].name), tuned)
+    }
     @Test fun buttons() {
         start(); compose.onNodeWithContentDescription("Pausar").performClick(); settle(5); assertEquals(1, toggled)
         compose.onNodeWithContentDescription("Emisora siguiente").performClick(); settle(5); assertEquals(1, stepped)

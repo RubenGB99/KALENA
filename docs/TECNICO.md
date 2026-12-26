@@ -331,6 +331,7 @@ emisoras). Solo Material: `MaterialRadioScreen` se bifurca al principio; lo de d
 - **Sintonizar:** solo si se movió con el dedo (`byHand`) y ya está quieto y en su sitio; lo que cambia desde fuera mueve el
   dial sin volver a sintonizar. Con la radio sonando, suena la nueva; parada o en pausa, solo queda delante (`picked`).
   `tuning`: hasta que el reproductor confirma (o 5 s).
+- `PlayerConnection.pauseHere()`: ⏸ para también mientras conecta. Una emisora que no responde enseña ▶ (vuelve a probar).
 - Pruebas: `RadioDialTest` (móvil y tablet) y su vídeo `film`; capturas `RadioShots`.
 - Descartadas: 1 (solo el color), 2 (solo el dial) y 3 (lista), en la rama `leo/radio-propuesta`.
 
