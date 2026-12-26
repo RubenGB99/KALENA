@@ -212,7 +212,7 @@ fun DevicePickerSheet(onDismiss: () -> Unit) {
                 if (remote != null) {
                     // Following another device: this one (or its headphones…) can take the music.
                     val speaker = outputs.firstOrNull { it.kind == OutputKind.SPEAKER }
-                    ConnectRow(thisIcon, thisDevice, null) { bringHere(if (preferred == null) null else speaker?.id) }
+                    ConnectRow(thisIcon, thisDevice, null) { bringHere(if (preferred == null && outputs.all { it.kind == OutputKind.SPEAKER }) null else speaker?.id) }
                     outputs.filter { it.kind != OutputKind.SPEAKER }.forEach { o ->
                         ConnectRow(outputIcon(o), outputTitle(o), thisDevice) { bringHere(o.id) }
                     }

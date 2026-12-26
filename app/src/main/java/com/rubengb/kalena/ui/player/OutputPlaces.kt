@@ -103,7 +103,8 @@ internal fun rememberOutputPlaces(): OutputPlaces {
         audio.registerAudioDeviceCallback(callback, null)
         onDispose { audio.unregisterAudioDeviceCallback(callback) }
     }
-    LaunchedEffect(Unit) { while (true) { connect.refresh(); kotlinx.coroutines.delay(3_000) } }
+    var looked by remember { mutableStateOf(false) }
+    LaunchedEffect(Unit) { while (true) { connect.refresh(); looked = true; kotlinx.coroutines.delay(3_000) } }
 
     val current = diagnostics.device
     fun isActive(o: OutputOption) = when {
@@ -116,12 +117,18 @@ internal fun rememberOutputPlaces(): OutputPlaces {
     // Through something not in the list (hearing aids, a TV…): said too, never no place at all.
     val none = followed == null && outputs.none { isActive(it) }
     val unlisted = current?.takeIf { none && it.kind != OutputKind.SPEAKER && outputs.none { o -> o.kind == it.kind } }
+    // Not sure which of them: the one most like what it says.
+    val likely = when {
+        !none || unlisted != null -> null
+        current == null -> outputs.firstOrNull { it.kind != OutputKind.SPEAKER } ?: outputs.firstOrNull()
+        else -> outputs.firstOrNull { it.kind == current.kind } ?: outputs.firstOrNull { it.kind == OutputKind.SPEAKER }
+    }
     val places = buildList {
         outputs.sortedBy { if (it.kind == OutputKind.SPEAKER) 0 else 1 }.forEach { o ->
             val speaker = o.kind == OutputKind.SPEAKER
             add(OutputPlace(
                 "o${o.id}", if (speaker) (if (connect.isTablet) Icons.Rounded.TabletAndroid else Icons.Rounded.PhoneAndroid) else iconFor(o.kind),
-                if (speaker) connect.thisDeviceLabel else btName(o.name, o.kind, owner), if (speaker) null else shortLabel(o.kind), isActive(o) || none && unlisted == null && speaker,
+                if (speaker) connect.thisDeviceLabel else btName(o.name, o.kind, owner), if (speaker) null else shortLabel(o.kind), isActive(o) || o == likely,
                 // (Asked while the music is still leaving for another device: it comes back once there. And the
                 // speaker by its name if there is another output, which Android would choose.)
             ) { if (followed != null || connect.moving.value > 0) connect.bringHere(if (speaker && preferred == null && outputs.all { it.kind == OutputKind.SPEAKER }) null else o.id) else container.player.setOutputDevice(o.id) })
@@ -168,9 +175,9 @@ internal fun rememberOutputPlaces(): OutputPlaces {
         },
         volumeKnown = followed == null || followed.volume != null || told > 0,
         moving = moving > 0,
-        playing = if (player.current == null) null else player.isPlaying,
+        playing = if (player.current == null) null else player.isPlaying || player.playWhenReady && player.isBuffering,
         hint = when {
-            followed != null || others.isNotEmpty() -> null
+            followed != null || others.isNotEmpty() || !looked -> null
             off -> "Kalena Connect está apagado en el coche: enciéndelo allí para ver tus otros aparatos."
             else -> "Abre Kalena con tu cuenta en otro móvil o tablet y aparecerá aquí."
         },

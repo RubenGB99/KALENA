@@ -159,8 +159,8 @@ private fun OutputList(close: () -> Unit) {
     val still = com.rubengb.kalena.ui.theme.Sonora.visual.reduceMotion
     val rows = remember { androidx.compose.runtime.mutableStateMapOf<String, OutputPlace>() }
     val states = remember { HashMap<String, androidx.compose.animation.core.MutableTransitionState<Boolean>>() }
-    val began = remember { places.map { it.key }.toSet() }
-    fun state(key: String) = states.getOrPut(key) { androidx.compose.animation.core.MutableTransitionState(still || key in began) }
+    val began = remember { places.mapTo(HashSet()) { it.key } }
+    fun state(key: String) = states.getOrPut(key) { androidx.compose.animation.core.MutableTransitionState(began.remove(key) || still) }
     androidx.compose.runtime.SideEffect { places.forEach { if (rows[it.key] != it) rows[it.key] = it } }
     val present = places.map { it.key }
     LaunchedEffect(present, still) {

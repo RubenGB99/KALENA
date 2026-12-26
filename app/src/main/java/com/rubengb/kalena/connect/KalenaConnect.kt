@@ -1159,13 +1159,16 @@ class KalenaConnect(
      */
     private suspend fun transferHere(): Boolean {
         val device = _controlling.value ?: return false
-        val fresh = read()?.firstOrNull { it.sameDevice(device) } ?: device
+        // While it has still to do what it was last asked (3.16.15: the music just sent to it), what it
+        // says is from before: nothing, or an old song, and that is what came instead of the music.
+        val asked = pending != null
+        val fresh = if (asked) device else read()?.firstOrNull { it.sameDevice(device) } ?: device
         val playingId = fresh.nowPlayingId
         if (playingId == null) {
             stopControlling()
             return true
         }
-        val ids = queueOf(fresh)
+        val ids = if (asked && fresh.queueIds.any { sameId(it, playingId) }) fresh.queueIds else queueOf(fresh)
         val known = ids.mapNotNull { songs[it] }
         val list = if (known.size == ids.size) known else try {
             library.songsByIds(ids).also { fetched -> fetched.forEach { songs[it.id] = it } }

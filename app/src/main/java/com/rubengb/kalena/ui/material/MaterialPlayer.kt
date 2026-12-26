@@ -693,7 +693,10 @@ fun MaterialPlayerScreen(
                 return Rect(middle, side / 2f)
             }
             /** On a very low screen there is no room for it over the card: it leaves. 1: it stays. */
-            fun coverStays(room: Rect, o: Float): Float = if (outputTop - room.top >= with(density) { 100.dp.toPx() }) 1f else 1f - (o / 0.45f).coerceIn(0f, 1f)
+            fun coverStays(room: Rect, o: Float): Float {
+                val fits = with(density) { ((outputTop - room.top - 85.dp.toPx()) / 25.dp.toPx()).coerceIn(0f, 1f) }
+                return maxOf(fits, 1f - (o / 0.45f).coerceIn(0f, 1f))
+            }
             fun androidx.compose.ui.graphics.GraphicsLayerScope.flyTo(b: Rect, place: Rect, to: Rect) {
                 val at = b.topLeft - place.topLeft
                 val k = to.width / b.width
