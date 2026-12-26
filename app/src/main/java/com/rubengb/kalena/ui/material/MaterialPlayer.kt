@@ -24,6 +24,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
@@ -420,7 +421,7 @@ fun MaterialPlayerScreen(
     val look by container.settings.settings.collectAsStateWithLifecycle()
     var showActions by remember { mutableStateOf(false) }
     var showQuality by remember { mutableStateOf(false) }
-    /** Where it sounds: the card over the controls (3.17.0). */
+    /** Where it sounds: the card over the controls (3.16.15). */
     var showDevices by remember { mutableStateOf(false) }
     val toOutput = remember { Animatable(0f) }
     var outputArea by remember { mutableStateOf<Rect?>(null) }
@@ -553,7 +554,8 @@ fun MaterialPlayerScreen(
             .background(ground.brush)
             .then(dragClose),
     ) {
-        Column(Modifier.fillMaxSize().then(if (edgeInsets) Modifier.statusBarsPadding().navigationBarsPadding() else Modifier).padding(top = 8.dp, bottom = 16.dp)) {
+        // (With the card open, a screen reader has only the card.)
+        Column(Modifier.then(if (showDevices) Modifier.clearAndSetSemantics { } else Modifier).fillMaxSize().then(if (edgeInsets) Modifier.statusBarsPadding().navigationBarsPadding() else Modifier).padding(top = 8.dp, bottom = 16.dp)) {
             // The bar.
             Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                 // Not on the tablet's whole screen (Jorge, 23-nov: «quita V de pantalla completa»): from
@@ -680,6 +682,8 @@ fun MaterialPlayerScreen(
             // What the card is over leaves as it comes (and does not answer meanwhile).
             val under = Modifier.deaf(showDevices).graphicsLayer { alpha = 1f - (toOutput.value / 0.45f).coerceIn(0f, 1f) }
             val controls: @Composable () -> Unit = { Column(under) { title(); buttons() } }
+            // (Clear of the system's bar, where the player goes under it.)
+            val foot = maxOf(with(density) { 28.dp.toPx() }, androidx.compose.foundation.layout.WindowInsets.navigationBars.getBottom(density) + with(density) { 8.dp.toPx() })
             /** The cover, a little smaller over the card: [b] is it at its place. */
             fun overCard(b: Rect, room: Rect): Rect {
                 val gap = with(density) { 24.dp.toPx() }
@@ -688,6 +692,8 @@ fun MaterialPlayerScreen(
                 val middle = Offset(b.center.x, room.top + (high + gap * 0.4f) / 2f)
                 return Rect(middle, side / 2f)
             }
+            /** On a very low screen there is no room for it over the card: it leaves. 1: it stays. */
+            fun coverStays(room: Rect, o: Float): Float = if (outputTop - room.top >= with(density) { 100.dp.toPx() }) 1f else 1f - (o / 0.45f).coerceIn(0f, 1f)
             fun androidx.compose.ui.graphics.GraphicsLayerScope.flyTo(b: Rect, place: Rect, to: Rect) {
                 val at = b.topLeft - place.topLeft
                 val k = to.width / b.width
@@ -737,7 +743,7 @@ fun MaterialPlayerScreen(
                                     translationX = (from - colX) * (1f - k)
                                 },
                         ) {
-                            WideStage({ toOutput.value }, { coverSide }, { b, room -> overCard(b, room) }, onArea = { outputArea = it }) { m -> stageBox(m) }
+                            WideStage({ toOutput.value }, { coverSide }, { b, room -> overCard(b, room) }, { room, o -> coverStays(room, o) }, onArea = { outputArea = it }) { m -> stageBox(m) }
                             controls()
                         }
                         Spacer(Modifier.width(24.dp))
@@ -759,7 +765,7 @@ fun MaterialPlayerScreen(
                             stageBox(Modifier.weight(1f).fillMaxWidth())
                             lyricsCard()
                         }
-                        Column(Modifier.weight(1f).widthIn(max = 520.dp).onGloballyPositioned { c -> rootHolder.coordinates?.takeIf { it.isAttached }?.let { r -> outputArea = Rect(r.localBoundingBoxOf(c, clipBounds = false).let { Offset(it.left, 0f) }, r.localBoundingBoxOf(c, clipBounds = false).let { Offset(it.right, r.size.height - with(density) { 28.dp.toPx() }) }) } }, verticalArrangement = Arrangement.Center) { controls() }
+                        Column(Modifier.weight(1f).widthIn(max = 520.dp).onGloballyPositioned { c -> rootHolder.coordinates?.takeIf { it.isAttached }?.let { r -> outputArea = Rect(r.localBoundingBoxOf(c, clipBounds = false).let { Offset(it.left, 0f) }, r.localBoundingBoxOf(c, clipBounds = false).let { Offset(it.right, r.size.height - foot) }) } }, verticalArrangement = Arrangement.Center) { controls() }
                     }
                 } else {
                     // One column: here the queue opens in the cover's place (3.16.5), and the cover flies to its top.
@@ -832,6 +838,7 @@ fun MaterialPlayerScreen(
                                             val to = coverNow() ?: b
                                             val k = to.width / b.width
                                             flyTo(b, s, to)
+                                            if (o > 0f) alpha = coverStays(Rect(here, here + room4), o)
                                             // From half way, cut to the cover itself: its corners do not shrink with it, and
                                             // small, the next song's comes in within its place, not over the title.
                                             if (q > 0.5f) {
@@ -895,7 +902,7 @@ internal val LocalCoverShadow = androidx.compose.runtime.staticCompositionLocalO
 
 /** The cover's place in two columns: it makes room for the output card as the phone's does. */
 @Composable
-private fun androidx.compose.foundation.layout.ColumnScope.WideStage(shown: () -> Float, side: () -> androidx.compose.ui.unit.Dp, over: (Rect, Rect) -> Rect, onArea: (Rect) -> Unit, stage: @Composable (Modifier) -> Unit) {
+private fun androidx.compose.foundation.layout.ColumnScope.WideStage(shown: () -> Float, side: () -> androidx.compose.ui.unit.Dp, over: (Rect, Rect) -> Rect, stays: (Rect, Float) -> Float, onArea: (Rect) -> Unit, stage: @Composable (Modifier) -> Unit) {
     val root = LocalPlayerRoot.current
     val density = LocalDensity.current
     var place by remember { mutableStateOf<Rect?>(null) }
@@ -910,6 +917,7 @@ private fun androidx.compose.foundation.layout.ColumnScope.WideStage(shown: () -
             if (o <= 0f || s == null || room == null || d == androidx.compose.ui.unit.Dp.Unspecified) return@graphicsLayer
             val b = Rect(s.center, with(density) { d.toPx() } / 2f)
             val to = lerpRect(b, over(b, room), o)
+            alpha = stays(room, o)
             val at = b.topLeft - s.topLeft; val k = to.width / b.width
             transformOrigin = androidx.compose.ui.graphics.TransformOrigin(0f, 0f)
             scaleX = k; scaleY = k

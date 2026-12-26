@@ -124,7 +124,8 @@ fun DevicePickerSheet(onDismiss: () -> Unit) {
     val notConnected = bonded.filter { name -> outputs.none { it.name.equals(name, ignoreCase = true) } }
     val permission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
         btGranted = granted
-        if (!granted) messenger.show("Sin ese permiso Kalena no puede ver tus dispositivos Bluetooth vinculados")
+        // (3.16.15: without it too, Android's own list can connect them; it was asked again and again and never opened.)
+        if (!granted) { messenger.show("Sin ese permiso Kalena no puede ver tus dispositivos Bluetooth vinculados"); openSystemOutputSwitcher(context) }
     }
 
     DisposableEffect(Unit) {

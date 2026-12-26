@@ -17,6 +17,10 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
@@ -31,7 +35,6 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
@@ -60,7 +63,9 @@ import androidx.compose.ui.semantics.paneTitle
 import androidx.compose.ui.semantics.progressBarRangeInfo
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.setProgress
-import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.text
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -68,11 +73,13 @@ import androidx.compose.ui.unit.sp
 import com.rubengb.kalena.ui.player.OutputPlace
 import com.rubengb.kalena.ui.player.rememberOutputPlaces
 import kotlin.math.roundToInt
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 
 private fun mix(a: Float, b: Float, t: Float) = a + (b - a) * t
 
 /**
- * Where it sounds (3.17.0; Rubén, 26-dic, with a video of Apple Music's, chose «la 2»): a card over the
+ * Where it sounds (3.16.15; Rubén, 26-dic, with a video of Apple Music's, chose «la 2»): a card over the
  * player's controls that grows out of its button and goes back into it. The place that sounds is big, with
  * its volume; the others, joined, are one touch away: the big one passes from one to the other and the card
  * stays. A touch outside, «atrás» or the place one was at closes it.
@@ -83,6 +90,8 @@ private fun mix(a: Float, b: Float, t: Float) = a + (b - a) * t
 internal fun OutputCard(shown: () -> Float, open: Boolean, area: () -> Rect?, from: () -> Rect?, onTop: (Float) -> Unit, onClose: () -> Unit) {
     val scheme = MaterialTheme.colorScheme
     val close by rememberUpdatedState(onClose)
+    // (A second tap on the button, as the card comes, is not one on what grows over it.)
+    val here by remember { androidx.compose.runtime.derivedStateOf { shown() > 0.5f } }
     Box(
         Modifier.fillMaxSize()
             // Nothing under it answers, and a touch outside closes it. (On its way out, what is under answers already.)
@@ -115,7 +124,7 @@ internal fun OutputCard(shown: () -> Float, open: Boolean, area: () -> Rect?, fr
                 .drawBehind { drawRect(lerp(button, quiet, shown().coerceIn(0f, 1f))) }
                 // (A touch on the card itself is not one outside.)
                 .pointerInput(Unit) { detectTapGestures { } }
-                .deaf(!open)
+                .deaf(!open || !here)
                 .semantics { paneTitle = "Dónde suena" },
         ) {
             Box(Modifier.graphicsLayer { val t = ((shown() - 0.25f) / 0.55f).coerceIn(0f, 1f); alpha = t; translationY = (1f - t) * 28.dp.toPx() }) { OutputList(close = { close() }) }
@@ -138,37 +147,78 @@ private fun OutputList(close: () -> Unit) {
     // Chosen and not there yet (another device takes a moment): shown at once, given up if it does not come.
     var going by remember { mutableStateOf<String?>(null) }
     val now = places.firstOrNull { it.active }?.key
-    LaunchedEffect(now) { going = null }
-    LaunchedEffect(going) { if (going != null) { kotlinx.coroutines.delay(9_000); going = null } }
-    val big = going ?: now
+    LaunchedEffect(now, going, out.moving, order.size) {
+        if (going == null || out.moving) return@LaunchedEffect
+        // There, or nowhere any more; else it has a moment, once nothing is on its way.
+        if (now != going && places.any { it.key == going }) kotlinx.coroutines.delay(2_500)
+        going = null
+    }
+    LaunchedEffect(going) { if (going != null) { kotlinx.coroutines.delay(15_000); going = null } }
+    val big = going?.takeIf { g -> places.any { it.key == g } } ?: now
+    // One that comes or goes with the card open does it little by little.
+    val still = com.rubengb.kalena.ui.theme.Sonora.visual.reduceMotion
+    val rows = remember { androidx.compose.runtime.mutableStateMapOf<String, OutputPlace>() }
+    val states = remember { HashMap<String, androidx.compose.animation.core.MutableTransitionState<Boolean>>() }
+    val began = remember { places.map { it.key }.toSet() }
+    fun state(key: String) = states.getOrPut(key) { androidx.compose.animation.core.MutableTransitionState(still || key in began) }
+    androidx.compose.runtime.SideEffect { places.forEach { if (rows[it.key] != it) rows[it.key] = it } }
+    val present = places.map { it.key }
+    LaunchedEffect(present, still) {
+        rows.keys.filter { it !in present }.forEach { k ->
+            launch {
+                state(k).targetState = false
+                if (!still) androidx.compose.runtime.snapshotFlow { state(k).let { it.isIdle && !it.currentState } }.first { it }
+                rows -= k; states -= k
+            }
+        }
+    }
+    val drawn = (places + rows.values.filter { it.key !in present }).sortedBy { order.indexOf(it.key) }
     Column(Modifier.verticalScroll(rememberScrollState()).padding(12.dp)) {
-        places.forEachIndexed { i, p ->
+        drawn.forEachIndexed { i, p ->
             androidx.compose.runtime.key(p.key) {
-                PlaceRow(
+                val here = p.key in present
+                val seen = remember { state(p.key) }
+                seen.targetState = here
+                androidx.compose.animation.AnimatedVisibility(
+                    seen,
+                    enter = androidx.compose.animation.expandVertically(spring(stiffness = 400f), Alignment.Top) + androidx.compose.animation.fadeIn(),
+                    exit = androidx.compose.animation.shrinkVertically(spring(stiffness = 400f), Alignment.Top) + androidx.compose.animation.fadeOut(),
+                ) { PlaceRow(
                     p, big = p.key == big, waiting = p.key == going, first = i == 0,
                     volume = out.volume, setVolume = out.setVolume, disconnect = out.disconnect?.takeIf { p.active },
+                    known = out.volumeKnown, playing = out.playing,
                 ) {
+                    if (!here) return@PlaceRow
                     if (p.leaves) { p.pick(); close() }
                     else if (p.key == big) close()
                     else { if (p.key != "auto") going = p.key; p.pick() }
-                }
+                } }
             }
         }
         val scheme = MaterialTheme.colorScheme
         Row(
-            Modifier.padding(top = 3.dp).fillMaxWidth().height(58.dp).clip(RoundedCornerShape(6.dp, 6.dp, 24.dp, 24.dp)).background(scheme.surfaceContainerHighest)
+            Modifier.padding(top = 3.dp).fillMaxWidth().heightIn(min = 58.dp).clip(RoundedCornerShape(6.dp, 6.dp, 24.dp, 24.dp)).background(scheme.surfaceContainerHighest)
                 .clickable(role = Role.Button) { if (out.connectOther()) close() }.padding(horizontal = 18.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Icon(Icons.Rounded.Add, null, Modifier.size(24.dp), scheme.primary)
-            Text("Conectar otro aparato", Modifier.padding(start = 18.dp), style = MaterialTheme.typography.titleMedium, color = scheme.primary)
+            Fitted("Conectar otro aparato", MaterialTheme.typography.titleMedium.copy(color = scheme.primary), Modifier.weight(1f).padding(start = 18.dp, top = 8.dp, bottom = 8.dp))
+        }
+        androidx.compose.animation.AnimatedVisibility(out.hint != null) {
+            val said = remember { mutableStateOf("") }; out.hint?.let { said.value = it }
+            Text(said.value, Modifier.padding(start = 18.dp, end = 18.dp, top = 12.dp, bottom = 4.dp), style = MaterialTheme.typography.bodySmall, color = scheme.onSurfaceVariant)
         }
     }
 }
 
+/** One line, whole: smaller if it has to be. */
+@Composable
+private fun Fitted(text: String, style: androidx.compose.ui.text.TextStyle, modifier: Modifier = Modifier, max: androidx.compose.ui.unit.TextUnit = style.fontSize, min: androidx.compose.ui.unit.TextUnit = 9.sp) =
+    androidx.compose.foundation.text.BasicText(text, modifier, style, maxLines = 1, overflow = TextOverflow.Ellipsis, autoSize = androidx.compose.foundation.text.TextAutoSize.StepBased(minFontSize = min, maxFontSize = max, stepSize = 0.5.sp))
+
 /** A place: a row, or, if it sounds there, big and in colour with its volume; it grows from one to the other. */
 @Composable
-private fun PlaceRow(p: OutputPlace, big: Boolean, waiting: Boolean, first: Boolean, volume: Float, setVolume: (Float, Boolean) -> Unit, disconnect: (() -> Unit)?, onClick: () -> Unit) {
+private fun PlaceRow(p: OutputPlace, big: Boolean, waiting: Boolean, first: Boolean, volume: Float, setVolume: (Float, Boolean) -> Unit, disconnect: (() -> Unit)?, known: Boolean = true, playing: Boolean? = true, onClick: () -> Unit) {
     val scheme = MaterialTheme.colorScheme
     val still = com.rubengb.kalena.ui.theme.Sonora.visual.reduceMotion
     val k by animateFloatAsState(if (big) 1f else 0f, if (still) snap() else spring(dampingRatio = 0.9f, stiffness = 320f), label = "place")
@@ -176,15 +226,19 @@ private fun PlaceRow(p: OutputPlace, big: Boolean, waiting: Boolean, first: Bool
     val on = lerp(scheme.onSurface, scheme.onPrimary, t)
     val outer = mix(if (first) 24f else 6f, 26f, t).dp
     val inner = mix(6f, 26f, t).dp
-    var bar by remember { mutableIntStateOf(0) }
+    // Chosen at the foot of a long list, it grows out of sight: the list goes with it.
+    val seen = remember { androidx.compose.foundation.relocation.BringIntoViewRequester() }
+    var was by remember { mutableStateOf(big) }
+    LaunchedEffect(big) { if (big && !was) { kotlinx.coroutines.delay(320); seen.bringIntoView() }; was = big }
     Column(
         Modifier.padding(top = if (first) 0.dp else mix(3f, 8f, t).dp, bottom = mix(0f, 5f, t).dp).fillMaxWidth()
+            .bringIntoViewRequester(seen)
             .clip(RoundedCornerShape(outer, outer, inner, inner))
             .background(lerp(scheme.surfaceContainerHighest, scheme.primary, t))
             .clickable(role = Role.RadioButton, onClickLabel = if (big) "Cerrar" else "Escuchar aquí", onClick = onClick)
-            .semantics { if (big) { stateDescription = if (waiting) "Conectando" else "Sonando aquí"; liveRegion = LiveRegionMode.Polite } },
+            .semantics { selected = big },
     ) {
-        Row(Modifier.fillMaxWidth().height(mix(58f, 80f, t).dp).padding(horizontal = 18.dp), verticalAlignment = Alignment.CenterVertically) {
+        Row(Modifier.fillMaxWidth().heightIn(min = mix(58f, 80f, t).dp).padding(horizontal = 18.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
             Box(Modifier.size(mix(24f, 48f, t).dp).clip(RoundedCornerShape(16.dp)).background(scheme.onPrimary.copy(alpha = 0.14f * t)), contentAlignment = Alignment.Center) {
                 Icon(p.icon, null, Modifier.size(mix(24f, 26f, t).dp), on)
             }
@@ -196,20 +250,22 @@ private fun PlaceRow(p: OutputPlace, big: Boolean, waiting: Boolean, first: Bool
                     autoSize = androidx.compose.foundation.text.TextAutoSize.StepBased(minFontSize = 12.sp, maxFontSize = androidx.compose.ui.unit.lerp(MaterialTheme.typography.titleMedium.fontSize, MaterialTheme.typography.titleLarge.fontSize, t), stepSize = 0.5.sp),
                 )
                 if (t > 0.02f) androidx.compose.foundation.text.BasicText(
-                    if (waiting) "Conectando…" else "Sonando aquí · ${(volume * 100).roundToInt()} %",
-                    Modifier.layout { m, c -> val q = m.measure(c); layout(q.width, (q.height * t).roundToInt()) { q.place(0, 0) } }.graphicsLayer { alpha = ((t - 0.4f) / 0.6f).coerceIn(0f, 1f) },
+                    (if (waiting) "Conectando…" else if (playing == null) "Sin música" else if (playing) "Sonando aquí" else "En pausa") + if (known && !waiting) " · ${(volume * 100).roundToInt()} %" else "",
+                    Modifier.layout { m, c -> val q = m.measure(c); layout(q.width, (q.height * t).roundToInt()) { q.place(0, 0) } }.graphicsLayer { alpha = ((t - 0.4f) / 0.6f).coerceIn(0f, 1f) }
+                        // (Read when it changes, not at each step of the volume, which the bar says itself.)
+                        .clearAndSetSemantics { text = androidx.compose.ui.text.AnnotatedString(if (waiting) "Conectando…" else if (playing == null) "Sin música" else if (playing) "Sonando aquí" else "En pausa"); liveRegion = LiveRegionMode.Polite },
                     style = MaterialTheme.typography.bodyMedium.copy(color = scheme.onPrimary.copy(alpha = 0.8f)), maxLines = 1,
                     autoSize = androidx.compose.foundation.text.TextAutoSize.StepBased(minFontSize = 9.sp, maxFontSize = MaterialTheme.typography.bodyMedium.fontSize, stepSize = 0.5.sp),
                 )
             }
-            if (t < 0.5f) p.kind?.let { Text(it, Modifier.graphicsLayer { alpha = 1f - 2f * t }, style = MaterialTheme.typography.bodyMedium, color = scheme.onSurfaceVariant) }
+            if (t < 0.5f) p.kind?.let { Fitted(it, MaterialTheme.typography.bodyMedium.copy(color = scheme.onSurfaceVariant), Modifier.widthIn(max = 104.dp).graphicsLayer { alpha = 1f - 2f * t }) }
             else if (disconnect != null) Box(
                 Modifier.graphicsLayer { alpha = 2f * t - 1f }.size(48.dp).clip(RoundedCornerShape(50)).clickable(role = Role.Button, onClickLabel = "Desconectar", onClick = disconnect).semantics { contentDescription = "Desconectar" },
                 contentAlignment = Alignment.Center,
             ) { Icon(Icons.Rounded.LinkOff, null, Modifier.size(24.dp), scheme.onPrimary) }
         }
         if (t > 0.02f) Box(
-            Modifier.fillMaxWidth().layout { m, c -> val q = m.measure(c); bar = q.height; layout(q.width, (q.height * t).roundToInt()) { q.place(0, 0) } }
+            Modifier.fillMaxWidth().layout { m, c -> val q = m.measure(c); layout(q.width, (q.height * t).roundToInt()) { q.place(0, 0) } }
                 .graphicsLayer { alpha = ((t - 0.35f) / 0.65f).coerceIn(0f, 1f) },
         ) { VolumeBar(volume, p.name, enabled = big && !waiting, setVolume, Modifier.padding(start = 18.dp, end = 18.dp, bottom = 16.dp)) }
     }
@@ -227,7 +283,7 @@ private fun VolumeBar(value: Float, name: String, enabled: Boolean, set: (Float,
     val thin by animateFloatAsState(if (held != null) 2f else 4f, label = "handle")
     Box(
         modifier.fillMaxWidth().height(48.dp)
-            .semantics {
+            .semantics(mergeDescendants = true) {
                 contentDescription = "Volumen de $name"
                 progressBarRangeInfo = ProgressBarRangeInfo(value, 0f..1f, 15)
                 setProgress { v -> set2(v.coerceIn(0f, 1f), true); true }
@@ -239,19 +295,21 @@ private fun VolumeBar(value: Float, name: String, enabled: Boolean, set: (Float,
                 awaitEachGesture {
                     val down = awaitFirstDown()
                     val start = held ?: now
+                    // (Whose volume it is, for the whole of the drag.)
+                    val mine = set2
                     // (Up and down is the card scrolling; a tap, or sideways, the volume.)
                     val drag = awaitHorizontalTouchSlopOrCancellation(down.id) { c, _ -> c.consume() }
                     if (drag == null) {
                         val up = currentEvent.changes.firstOrNull { it.id == down.id }
-                        if (up != null && !up.pressed && !up.isConsumed) { up.consume(); set2(at(up.position.x), true) }
+                        if (up != null && !up.pressed && !up.isConsumed) { up.consume(); mine(at(up.position.x), true) }
                         return@awaitEachGesture
                     }
                     // From where it is, not from where the finger is: it does not jump.
                     val off = if (kotlin.math.abs(at(down.position.x) - start) < 0.12f) start - at(down.position.x) else 0f
                     fun to(x: Float) = (at(x) + off).coerceIn(0f, 1f)
-                    held = to(drag.position.x); set2(held!!, false)
-                    try { horizontalDrag(drag.id) { c -> held = to(c.position.x); set2(held!!, false); c.consume() } }
-                    finally { held?.let { set2(it, true) }; held = null }
+                    held = to(drag.position.x); mine(held!!, false)
+                    try { horizontalDrag(drag.id) { c -> held = to(c.position.x); mine(held!!, false); c.consume() } }
+                    finally { held?.let { mine(it, true) }; held = null }
                 }
             }
             .drawBehind {
@@ -280,7 +338,8 @@ internal fun OutputCardDialog(onDismiss: () -> Unit) {
     LaunchedEffect(open) { p.toOutput(open, still); if (!open) onDismiss() }
     androidx.compose.ui.window.Dialog({ open = false }, androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
         var size by remember { mutableStateOf<Rect?>(null) }
-        val foot = with(androidx.compose.ui.platform.LocalDensity.current) { 32.dp.toPx() }
+        val density = androidx.compose.ui.platform.LocalDensity.current
+        val foot = maxOf(with(density) { 32.dp.toPx() }, androidx.compose.foundation.layout.WindowInsets.navigationBars.getBottom(density) + with(density) { 8.dp.toPx() })
         Box(Modifier.fillMaxSize().layout { m, c -> val q = m.measure(c); size = Rect(0f, 0f, q.width.toFloat(), q.height - foot); layout(q.width, q.height) { q.place(0, 0) } }) {
             OutputCard({ p.value }, open, { size }, { null }, {}, { open = false })
         }

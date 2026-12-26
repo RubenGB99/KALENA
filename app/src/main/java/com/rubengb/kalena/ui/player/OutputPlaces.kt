@@ -43,7 +43,7 @@ internal data class OutputPlace(
     val pick: () -> Unit,
 )
 
-/** Everything the output card shows and does (3.17.0). The same places as Kalena Connect's sheet, which Galaxy keeps. */
+/** Everything the output card shows and does (3.16.15). The same places as Kalena Connect's sheet, which Galaxy keeps. */
 internal class OutputPlaces(
     val places: List<OutputPlace>,
     /** 0–1, of the place that sounds. */
@@ -54,6 +54,14 @@ internal class OutputPlaces(
     val disconnect: (() -> Unit)?,
     /** Looks for another one: Android's list. Whether the card closes. */
     val connectOther: () -> Boolean,
+    /** False: the other device has not said its volume. */
+    val volumeKnown: Boolean = true,
+    /** The music is on its way from one device to another. */
+    val moving: Boolean = false,
+    /** Null: no music. */
+    val playing: Boolean? = true,
+    /** Said when there is no other device of the user's. */
+    val hint: String? = null,
 )
 
 /** Made-up places, for the tests and the pictures. */
@@ -71,6 +79,9 @@ internal fun rememberOutputPlaces(): OutputPlaces {
     val settings by container.settings.settings.collectAsStateWithLifecycle()
     val others by connect.devices.collectAsStateWithLifecycle()
     val remote by connect.controlling.collectAsStateWithLifecycle()
+    val moving by connect.moving.collectAsStateWithLifecycle()
+    val off by connect.off.collectAsStateWithLifecycle()
+    val player by container.player.state.collectAsStateWithLifecycle()
     val owner = settings.localDisplayName ?: container.identity.ownerName
     var refresh by remember { mutableIntStateOf(0) }
     val outputs = remember(refresh) { connectedOutputs(context) }
@@ -78,7 +89,8 @@ internal fun rememberOutputPlaces(): OutputPlaces {
     val bonded = remember(refresh, granted) { if (granted) bondedAudioDevices(context) else emptyList() }
     val permission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { ok ->
         granted = ok
-        if (!ok) messenger.show("Sin ese permiso Kalena no puede ver tus dispositivos Bluetooth vinculados")
+        // (Without it too, Android's own list can connect them.)
+        if (!ok) { messenger.show("Sin ese permiso Kalena no puede ver tus dispositivos Bluetooth vinculados"); openSystemOutputSwitcher(context) }
     }
     val audio = remember { context.getSystemService(AudioManager::class.java) }
     val max = remember { audio.getStreamMaxVolume(AudioManager.STREAM_MUSIC).coerceAtLeast(1) }
@@ -101,19 +113,25 @@ internal fun rememberOutputPlaces(): OutputPlaces {
         else -> current.kind == o.kind && (o.kind == OutputKind.SPEAKER || current.name == null || current.name.equals(o.name, ignoreCase = true))
     }
     val followed = remote
+    // Through something not in the list (hearing aids, a TV…): said too, never no place at all.
+    val none = followed == null && outputs.none { isActive(it) }
+    val unlisted = current?.takeIf { none && it.kind != OutputKind.SPEAKER && outputs.none { o -> o.kind == it.kind } }
     val places = buildList {
         outputs.sortedBy { if (it.kind == OutputKind.SPEAKER) 0 else 1 }.forEach { o ->
             val speaker = o.kind == OutputKind.SPEAKER
             add(OutputPlace(
                 "o${o.id}", if (speaker) (if (connect.isTablet) Icons.Rounded.TabletAndroid else Icons.Rounded.PhoneAndroid) else iconFor(o.kind),
-                if (speaker) connect.thisDeviceLabel else btName(o.name, o.kind, owner), if (speaker) null else shortLabel(o.kind), isActive(o),
-            ) { if (followed != null) connect.bringHere(if (speaker && preferred == null) null else o.id) else container.player.setOutputDevice(o.id) })
+                if (speaker) connect.thisDeviceLabel else btName(o.name, o.kind, owner), if (speaker) null else shortLabel(o.kind), isActive(o) || none && unlisted == null && speaker,
+                // (Asked while the music is still leaving for another device: it comes back once there. And the
+                // speaker by its name if there is another output, which Android would choose.)
+            ) { if (followed != null || connect.moving.value > 0) connect.bringHere(if (speaker && preferred == null && outputs.all { it.kind == OutputKind.SPEAKER }) null else o.id) else container.player.setOutputDevice(o.id) })
         }
-        if (followed == null && preferred != null) add(OutputPlace("auto", Icons.Rounded.AutoMode, "Automático", "Lo elige Android", false) { container.player.setOutputDevice(null) })
+        unlisted?.let { add(OutputPlace("now", iconFor(it.kind), it.name ?: shortLabel(it.kind), shortLabel(it.kind), true) {}) }
+        if (followed == null && preferred != null) add(OutputPlace("auto", Icons.Rounded.AutoMode, "Automático", "Android", false) { container.player.setOutputDevice(null) })
         // The one followed, even if the list has not brought it yet.
         val rest = others.filterNot { d -> followed != null && (if (followed.deviceId != null && d.deviceId != null) followed.deviceId == d.deviceId else followed.sessionId == d.sessionId) }
         (listOfNotNull(followed) + rest).forEach { d ->
-            add(OutputPlace("c${d.deviceId ?: d.sessionId}", connectIcon(d), d.name, if (d.isKalena) "Kalena" else d.client ?: "Jellyfin", d === followed) { connect.moveTo(d) })
+            add(OutputPlace("c${d.deviceId ?: d.sessionId}", connectIcon(d), d.name, if (d !== followed && d.isPlaying && !d.isStale) "Sonando" else if (d.isKalena) "Kalena" else d.client ?: "Jellyfin", d === followed) { connect.moveTo(d) })
         }
         if (followed == null) bonded.filter { n -> outputs.none { it.name.equals(n, ignoreCase = true) } }.forEach { n ->
             add(OutputPlace("b$n", Icons.Rounded.Bluetooth, btName(n, OutputKind.BLUETOOTH, owner), "Vinculado", false, leaves = true) {
@@ -127,12 +145,19 @@ internal fun rememberOutputPlaces(): OutputPlaces {
     var held by remember { mutableStateOf(false) }
     val far by rememberUpdatedState(followed)
     LaunchedEffect(followed?.sessionId) { while (true) { if (!held && far == null) volume = here(); kotlinx.coroutines.delay(400) } }
-    LaunchedEffect(followed?.volume) { if (!held) followed?.volume?.let { volume = it / 100f } }
+    // What was just asked of the other device holds until it has had time to say so itself (a reading from before put it back).
+    var told by remember(followed?.sessionId) { mutableIntStateOf(0) }
+    var settled by remember(followed?.sessionId) { mutableStateOf(true) }
+    LaunchedEffect(told) { if (told > 0) { kotlinx.coroutines.delay(5_000); settled = true } }
+    LaunchedEffect(followed?.volume, settled, held) { if (!held && settled) followed?.volume?.let { volume = it / 100f } }
     return OutputPlaces(
         places, volume,
         setVolume = { v, done ->
-            volume = v
             held = !done
+            // (A drag begun on one device never ends on another.)
+            if (far?.sessionId != followed?.sessionId) return@OutputPlaces
+            volume = v
+            if (far != null) { settled = false; told++ }
             if (far == null) audio.setStreamVolume(AudioManager.STREAM_MUSIC, (v * max).roundToInt(), 0)
             else if (done) connect.setRemoteVolume((v * 100).roundToInt())
         },
@@ -140,6 +165,14 @@ internal fun rememberOutputPlaces(): OutputPlaces {
         connectOther = {
             if (!granted && Build.VERSION.SDK_INT >= 31) { permission.launch(Manifest.permission.BLUETOOTH_CONNECT); false }
             else { openSystemOutputSwitcher(context); true }
+        },
+        volumeKnown = followed == null || followed.volume != null || told > 0,
+        moving = moving > 0,
+        playing = if (player.current == null) null else player.isPlaying,
+        hint = when {
+            followed != null || others.isNotEmpty() -> null
+            off -> "Kalena Connect está apagado en el coche: enciéndelo allí para ver tus otros aparatos."
+            else -> "Abre Kalena con tu cuenta en otro móvil o tablet y aparecerá aquí."
         },
     )
 }

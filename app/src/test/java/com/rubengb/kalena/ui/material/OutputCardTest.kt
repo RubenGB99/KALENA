@@ -27,7 +27,7 @@ import org.junit.Assert.*
 import org.junit.Assume.assumeTrue
 import org.junit.Test
 
-/** Where it sounds (3.17.0): the card grows out of its button, passes from one place to another and goes back. */
+/** Where it sounds (3.16.15): the card grows out of its button, passes from one place to another and goes back. */
 @org.robolectric.annotation.Config(qualifiers = "w412dp-h915dp-xhdpi")
 open class OutputCardTest : MaterialShots() {
     protected open val tag = "movil"
@@ -37,11 +37,13 @@ open class OutputCardTest : MaterialShots() {
     private val finger = mutableStateOf<Offset?>(null); private var n = 0
     /** Another device takes this long to answer (frames), or never (-1). */
     private var slow = 0
-    private val names = linkedMapOf("m" to "Este móvil", "a" to "MOMENTUM 4", "t" to "Tablet de Rubén", "s" to "Altavoz del salón")
-    private val icons = mapOf("m" to Icons.Rounded.PhoneAndroid, "a" to Icons.Rounded.Headphones, "t" to Icons.Rounded.TabletAndroid, "s" to Icons.Rounded.Speaker)
+    private var moving by mutableStateOf(false); private var known by mutableStateOf(true); private var playing by mutableStateOf<Boolean?>(true)
+    private val picked = ArrayList<String>()
+    private val names = mutableStateMapOf("m" to "Este móvil", "a" to "MOMENTUM 4", "t" to "Tablet de Rubén", "s" to "Altavoz del salón")
+    private val icons = mapOf("m" to Icons.Rounded.PhoneAndroid, "a" to Icons.Rounded.Headphones, "t" to Icons.Rounded.TabletAndroid, "s" to Icons.Rounded.Speaker, "n" to Icons.Rounded.Tv)
     private fun places() = OutputPlaces(
-        names.map { (k, v) -> OutputPlace(k, icons.getValue(k), v, mapOf("a" to "Bluetooth", "t" to "Kalena", "s" to "Vinculado")[k], active.value == k) { if (slow == 0) active.value = k else coming = k } },
-        volume.floatValue, { v, _ -> volume.floatValue = v }, if (active.value == "t") ({ active.value = "m" }) else null, { other++; true },
+        names.toSortedMap(compareBy { "matsn".indexOf(it) }).map { (k, v) -> OutputPlace(k, icons.getValue(k), v, mapOf("a" to "Bluetooth", "t" to "Kalena", "s" to "Vinculado")[k], active.value == k) { picked += k; if (slow == 0) active.value = k else coming = k } },
+        volume.floatValue, { v, _ -> volume.floatValue = v }, if (active.value == "t") ({ active.value = "m" }) else null, { other++; true }, known, moving, playing,
     )
     @Suppress("UNCHECKED_CAST")
     private fun start(real: Boolean = false) {
@@ -80,7 +82,7 @@ open class OutputCardTest : MaterialShots() {
     private fun gone() { assertTrue("the card is gone", !shown()); assertTrue("the player is there", has("Cola")) }
 
     @Test fun itStaysAsOneChooses() {
-        start(); openCard(); assertTrue(text("Sonando aquí · 55 %")); val before = box("MOMENTUM 4").top
+        start(); openCard(); assertTrue(text("Sonando aquí")); val before = box("MOMENTUM 4").top
         tap(box("Tablet de Rubén").center); frames(60)
         assertEquals("t", active.value); assertTrue("it stays open", shown()); assertTrue(has("Volumen de Tablet de Rubén")); assertTrue(!has("Volumen de MOMENTUM 4")); assertTrue("each in its place", box("MOMENTUM 4").top < box("Tablet de Rubén").top && box("MOMENTUM 4").top <= before + 40f)
         assertTrue(has("Desconectar")); tap(box("Tablet de Rubén").center); frames(60); gone()
@@ -105,9 +107,33 @@ open class OutputCardTest : MaterialShots() {
         openCard(); compose.runOnUiThread { back!!.onBackPressed() }; frames(60); gone(); openCard(); tap(box("Conectar otro aparato").center); frames(60); assertEquals(1, other); gone()
     }
     @Test fun inAHurry() {
-        start(); repeat(6) { k -> tap(box("Kalena Connect").center); frames(2 + 3 * k); tap(Offset(box("Más opciones").center.x, box("Más opciones").top - 6f)); frames(6 + 2 * k) }; frames(80); gone(); openCard()
+        start(); val at = box("Más opciones"); val button = box("Kalena Connect").center; repeat(6) { k -> tap(button); frames(2 + 3 * k); tap(Offset(at.center.x, at.top - 6f)); frames(6 + 2 * k) }; frames(80); gone(); openCard()
         tap(box("Este móvil").center); frames(3); tap(box("Tablet de Rubén").center); frames(3); tap(box("Este móvil").center); frames(60); assertEquals("m", active.value); assertTrue(has("Volumen de Este móvil"))
     }
+    /** A change of mind while the music leaves for another device: the last one chosen, and it waits for it. */
+    @Test fun aChangeOfMind() {
+        active.value = "m"; start(); openCard(); slow = 1; moving = true; tap(box("Tablet de Rubén").center); frames(20); tap(box("Este móvil").center); frames(200)
+        assertEquals(listOf("t", "m"), picked); assertTrue("still on its way", text("Conectando…")); assertTrue(has("Volumen de Este móvil"))
+        active.value = "t"; frames(10); assertTrue("it does not pass by the tablet", has("Volumen de Este móvil") && !text("Sonando aquí"))
+        active.value = "m"; moving = false; frames(40); assertTrue(text("Sonando aquí")); assertTrue(!text("Conectando…")); assertTrue(has("Volumen de Este móvil"))
+    }
+    /** One that comes or goes does it little by little; the one chosen going away leaves the one that sounds. */
+    @Test fun devicesComeAndGo() {
+        start(); openCard(); fun top() = box("MOMENTUM 4").top
+        var last = top(); val before = last
+        fun steps(k: Int, what: String) = repeat(k) { frames(1); val y = top(); assertTrue("$what: a jump of ${y - last}", kotlin.math.abs(y - last) < 40f); last = y }
+        names["n"] = "Tele"; steps(60, "it comes"); assertTrue(text("Tele")); assertTrue(last <= before)
+        slow = -1; tap(box("Tele").center); frames(30); assertTrue(text("Conectando…")); last = top()
+        names.remove("n"); steps(70, "it goes"); assertTrue(!text("Tele")); assertTrue(!text("Conectando…")); assertTrue(has("Volumen de MOMENTUM 4"))
+    }
+    @Test fun itSaysWhatIsTrue() {
+        start(); openCard(); playing = false; frames(3); assertTrue(text("En pausa")); playing = null; frames(3); assertTrue(text("Sin música")); known = false; frames(3); assertTrue(has("Volumen de MOMENTUM 4"))
+        assertTrue("only the card is read", compose.onAllNodesWithContentDescription("Cola").fetchSemanticsNodes().isEmpty()); compose.onNodeWithContentDescription("Volumen de MOMENTUM 4").assertExists()
+    }
+    @Test fun aDoubleTapOnTheButton() {
+        start(); val b = box("Kalena Connect").center; tap(b); frames(4); tap(b); frames(70); assertTrue(shown()); assertEquals(0, other); assertTrue(picked.isEmpty())
+    }
+
     /** From the queue and back to it. */
     @Test fun overTheQueue() {
         start(); tap(box("Cola").center); frames(70); val inQueue = has("Cerrar la cola"); if (!inQueue) return
