@@ -196,7 +196,7 @@ fun QueuePanel(
             }
             items(order.rows, key = { it?.key ?: AUTO_TITLE }) { entry ->
                 if (entry == null) SectionTitle("Reproducción automática", subtitle = "Canciones parecidas de tu biblioteca")
-                else MovableRow(entry, reorder, if (entry in next) next else auto, move, onClick = { order.follow(); player.skipTo(entry.index) }, onMore = { sheetSong = entry.song }, onRemove = if (own) ({ player.removeAt(entry.index) }) else null, modifier = if (reform) stepAside(reorder, entry, upcoming) else Modifier)
+                else MovableRow(entry, reorder, order.part(entry).first, move, onClick = { order.follow(); player.skipTo(entry.index) }, onMore = { sheetSong = entry.song }, onRemove = if (own) ({ player.removeAt(entry.index) }) else null, modifier = if (reform) stepAside(reorder, entry, upcoming) else Modifier)
             }
         }
     }

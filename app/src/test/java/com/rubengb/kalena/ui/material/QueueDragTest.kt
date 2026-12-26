@@ -27,7 +27,12 @@ open class QueueDragTest : MaterialShots() {
     private val album = PlaybackContext(ContextType.ALBUM, "a", "Álbum")
     protected var asked: Pair<Int, Int>? = null
     protected val shown = mutableStateOf(PlayerUiState())
-    protected open fun content(state: PlayerUiState): @androidx.compose.runtime.Composable () -> Unit = { MaterialQueueSheet(state, onDismiss = {}, inline = Modifier.fillMaxSize(), move = { a, b -> asked = a to b; shown.value = shown.value.moved(a, b) }) }
+    protected open fun content(state: PlayerUiState): @androidx.compose.runtime.Composable () -> Unit = {
+        androidx.compose.foundation.layout.BoxWithConstraints { MaterialQueuePane(
+            state, state.current!!, Modifier.fillMaxSize(), modesBelow = false, heart = false, sheets = androidx.compose.material3.MaterialTheme.colorScheme, onHeld = {}, tallest = maxHeight, tall = { false }, resting = maxHeight, onList = {},
+            move = { a, b -> asked = a to b; shown.value = shown.value.moved(a, b) },
+        ) }
+    }
 
     private fun queue(own: Int, auto: Int = 0) = (0 until own).map { QueueEntry(it, song("Tema $it", "Artista").copy(id = "s$it"), album) } +
         (0 until auto).map { QueueEntry(own + it, song("Auto $it", "Artista").copy(id = "a$it"), PlaybackContext.Autoplay) }
@@ -177,6 +182,20 @@ open class QueueDragTest : MaterialShots() {
         assertEquals("all the way", if (up) 1 else n - 1, asked?.second)
     }
 
+    /** Taken again as it goes to its place: it answers at once. */
+    @Test fun takenAgainOnItsWay() {
+        open(queue(12), 0); follow("Tema 2", 300f, 20); compose.onRoot().performTouchInput { up() }; frames(3)
+        val at = y("Tema 2")!!; val worst = follow("Tema 2", 200f, 20); assertTrue("away from the finger: $worst px from $at", worst <= 4f)
+        compose.onRoot().performTouchInput { up() }; frames(60)
+    }
+    /** A whole library in the queue: a frame of dragging does not cost more than a little. */
+    @Test fun aVeryLongQueue() {
+        open(queue(3000), 1500); follow("Tema 1502", 300f, 20)
+        val t = System.nanoTime(); repeat(60) { compose.onRoot().performTouchInput { moveBy(Offset(0f, if (it % 2 == 0) 6f else -6f)) }; frames(1) }
+        val ms = (System.nanoTime() - t) / 60e6; println("COLA3000 $ms ms"); assertTrue("$ms ms a frame", ms < 60)
+        compose.onRoot().performTouchInput { up() }; frames(60)
+    }
+
     /** Taken to the first place, the list does not go on up into the history. */
     @Test fun atTheFirstPlaceTheListStays() {
         open(queue(40), 6); val place = y("Tema 7")!!
@@ -239,3 +258,9 @@ class QueueDragGalaxyTest : QueueDragTest() {
 
 @org.robolectric.annotation.Config(qualifiers = "w800dp-h1280dp-port-xhdpi")
 class QueueDragTabletTest : QueueDragTest() { override val tablet = true }
+
+/** Material's queue beside the cover (the tablet's whole screen): a card, the song in the hand stays in it. */
+class QueueDragSheetTest : QueueDragTest() {
+    override val free = false
+    override fun content(state: PlayerUiState): @androidx.compose.runtime.Composable () -> Unit = { MaterialQueueSheet(state, onDismiss = {}, inline = Modifier.fillMaxSize(), move = { a, b -> asked = a to b; shown.value = shown.value.moved(a, b) }) }
+}

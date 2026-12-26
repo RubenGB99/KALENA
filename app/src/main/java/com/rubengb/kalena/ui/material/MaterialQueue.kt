@@ -99,7 +99,7 @@ fun MaterialQueueSheet(
 
     // Each song to come has a handle (☰) that picks it up at once; the others make room as it passes
     // and the player takes the new order when it is let go (3.16.5: [rememberQueueOrder], shared with Galaxy).
-    val order = rememberQueueOrder(state, free = true, move = move)
+    val order = rememberQueueOrder(state, move = move)
     val (history, current, upcoming) = Triple(order.history, order.current, order.upcoming)
     val reorder = order.reorder
     // The queue of another device (Kalena Connect) is seen from here, not changed.
@@ -144,7 +144,7 @@ fun MaterialQueueSheet(
                         e.song, past = true,
                         onClick = { order.follow(); player.skipTo(e.index) },
                         onMore = { sheetSong = e.song },
-                        onRemove = if (own) ({ removeAt(e.index) }) else null,
+                        onRemove = if (own) ({ order.take(e.key, removeAt) }) else null,
                     )
                 }
             }
@@ -169,10 +169,9 @@ fun MaterialQueueSheet(
             }
             items(order.rows, key = { it?.key ?: AUTO_TITLE }) { e ->
                 if (e == null) QueueHeading("Reproducción automática", subtitle = "Canciones parecidas de tu biblioteca", modifier = if (com.rubengb.kalena.ui.theme.Sonora.visual.reduceMotion) Modifier else Modifier.animateItem(fadeInSpec = null, fadeOutSpec = null))
-                else Movable(e, if (e in order.next) order.next else order.auto, reorder, own, move, order.follow, onMore = { sheetSong = e.song })
+                else Movable(e, order, reorder, own, move, order.follow, onMore = { sheetSong = e.song })
             }
         } }
-        HeldSong(order)
         }
     }
     if (inline != null) androidx.compose.foundation.layout.Column(inline) { body {} } else MaterialSheet(onDismiss) { close -> body(close) }
@@ -182,7 +181,7 @@ fun MaterialQueueSheet(
 @Composable
 private fun androidx.compose.foundation.lazy.LazyItemScope.Movable(
     e: QueueLine,
-    upcoming: List<QueueLine>,
+    order: com.rubengb.kalena.ui.player.QueueOrder,
     reorder: com.rubengb.kalena.ui.components.ListReorder,
     own: Boolean,
     move: (Int, Int) -> Unit,
@@ -193,9 +192,10 @@ private fun androidx.compose.foundation.lazy.LazyItemScope.Movable(
     val player = LocalAppContainer.current.player
     val removeAt = LocalQueueRemove.current ?: player::removeAt
     val key = e.key
-    val pos = upcoming.indexOf(e)
-    val above = upcoming.getOrNull(pos - 1)
-    val below = upcoming.getOrNull(pos + 1)
+    // (Within its part.)
+    val (part, pos) = order.part(e)
+    val above = part.getOrNull(pos - 1)
+    val below = part.getOrNull(pos + 1)
     // Jorge's video of 9-nov (3.0.8): the row held is not animated (the finger's offset already
     // makes up for its new place); the others slide, without fades.
     val held = reorder.isLifted(key)
@@ -206,7 +206,7 @@ private fun androidx.compose.foundation.lazy.LazyItemScope.Movable(
             placementSpec = if (held || com.rubengb.kalena.ui.theme.Sonora.visual.reduceMotion) null else com.rubengb.kalena.ui.theme.Expressive.spatial(androidx.compose.ui.unit.IntOffset(1, 1)),
         ).draggedRow(reorder, key, RoundedCornerShape(16.dp))
             // (Held, [HeldSong] is the one read. Last in the chain: before, it made the list lose the row's place.)
-            .then(if (held) Modifier.clearAndSetSemantics { } else Modifier),
+            .then(if (held && reorder.drawnApart) Modifier.clearAndSetSemantics { } else Modifier),
     ) {
         QueueRow(
             e.song,
@@ -214,7 +214,7 @@ private fun androidx.compose.foundation.lazy.LazyItemScope.Movable(
             plain = plain,
             onClick = { follow(); player.skipTo(e.index) },
             onMore = onMore,
-            onRemove = if (own) ({ removeAt(e.index) }) else null,
+            onRemove = if (own) ({ order.take(e.key, removeAt) }) else null,
             handle = if (own) Modifier.reorderHandle(reorder, key, immediate = true) else null,
             actions = if (!own) emptyList() else listOfNotNull(
                 above?.let { a -> CustomAccessibilityAction("Subir") { move(e.index, a.index); true } },
@@ -270,7 +270,8 @@ internal fun QueueRow(
     held: Boolean = false,
     /** On the player's own ground: no box of its own. */
     plain: Boolean = false,
-    onClick: () -> Unit,
+    /** None: only its picture, that no touch stops at (it is drawn over the one that answers). */
+    onClick: (() -> Unit)?,
     onMore: () -> Unit,
     onRemove: (() -> Unit)?,
     handle: Modifier? = null,
@@ -283,13 +284,13 @@ internal fun QueueRow(
         Row(
             Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp))
                 .background(if (current) scheme.secondaryContainer else ground)
-                .combinedClickable(
+                .then(if (onClick == null) Modifier else Modifier.combinedClickable(
                     role = Role.Button,
                     onClickLabel = if (current) "Volver al reproductor" else "Reproducir",
                     onClick = onClick,
                     onLongClick = onMore,
                     onLongClickLabel = "Más opciones",
-                )
+                ))
                 .padding(start = 8.dp, top = 8.dp, bottom = 8.dp, end = if (handle != null) 0.dp else 8.dp)
                 .semantics(mergeDescendants = true) {
                     customActions = listOfNotNull(
@@ -316,24 +317,32 @@ internal fun QueueRow(
 @Composable
 internal fun HeldSong(order: com.rubengb.kalena.ui.player.QueueOrder, modifier: Modifier = Modifier) {
     val reorder = order.reorder
+    if (!reorder.drawnApart) return
     val e = order.upcoming.firstOrNull { it.key == reorder.lifted } ?: return
     Box(modifier.fillMaxWidth().graphicsLayer {
         translationY = reorder.liftedTop()
         // (Only in the hand: as its card fades away, a shadow showed through it as a stain.)
         shadowElevation = if (reorder.dragging != null) 16f else 0f
         shape = RoundedCornerShape(16.dp)
-    }) { QueueRow(e.song, held = reorder.dragging != null, plain = true, onClick = {}, onMore = {}, onRemove = null, handle = Modifier) }
+    }) { QueueRow(e.song, held = reorder.dragging != null, plain = true, onClick = null, onMore = {}, onRemove = null, handle = Modifier) }
 }
 
 /** Which row of the queue shows its ⊖: one at a time, none while the list moves. */
-internal class OpenSwipe { var row by mutableStateOf<Any?>(null) }
-private val LocalOpenSwipe = androidx.compose.runtime.staticCompositionLocalOf { OpenSwipe() }
+internal class OpenSwipe(val scope: kotlinx.coroutines.CoroutineScope?) {
+    var row by mutableStateOf<Any?>(null)
+    /** The row a finger has now: one at a time. */
+    var finger: Any? = null
+    /** Px of the rows closing now, given back under the last one so that the list does not slide down. */
+    var closed by androidx.compose.runtime.mutableFloatStateOf(0f)
+}
+private val LocalOpenSwipe = androidx.compose.runtime.staticCompositionLocalOf { OpenSwipe(null) }
 
 @Composable
-private fun QueueSwipes(list: androidx.compose.foundation.lazy.LazyListState, content: @Composable () -> Unit) {
-    val open = remember { OpenSwipe() }
+private fun QueueSwipes(list: androidx.compose.foundation.lazy.LazyListState, content: @Composable (OpenSwipe) -> Unit) {
+    val scope = rememberCoroutineScope()
+    val open = remember { OpenSwipe(scope) }
     androidx.compose.runtime.LaunchedEffect(list) { androidx.compose.runtime.snapshotFlow { list.isScrollInProgress }.collect { if (it) open.row = null } }
-    androidx.compose.runtime.CompositionLocalProvider(LocalOpenSwipe provides open, content = content)
+    androidx.compose.runtime.CompositionLocalProvider(LocalOpenSwipe provides open) { content(open) }
 }
 
 private val REMOVE_RED = androidx.compose.ui.graphics.Color(0xFFE5394B)
@@ -356,21 +365,33 @@ private fun SwipeAway(onRemove: (() -> Unit)?, content: @Composable () -> Unit) 
     val room = remember { androidx.compose.animation.core.Animatable(1f) }
     var going by remember { mutableStateOf(false) }
     var width by remember { androidx.compose.runtime.mutableIntStateOf(0) }
-    val button = with(androidx.compose.ui.platform.LocalDensity.current) { 72.dp.toPx() }
+    var height by remember { androidx.compose.runtime.mutableIntStateOf(0) }
+    val dp = androidx.compose.ui.platform.LocalDensity.current.density
+    val button = 72f * dp
     val remove by androidx.compose.runtime.rememberUpdatedState(onRemove)
     val spring = androidx.compose.animation.core.spring<Float>(dampingRatio = 1f, stiffness = 500f)
     fun go() {
         if (going) return
         going = true
         open.row = null
-        scope.launch {
-            if (!still) { x.animateTo(-width.toFloat(), androidx.compose.animation.core.tween(180)); room.animateTo(0f, androidx.compose.animation.core.tween(220)) }
-            remove()
+        // (In the list's own scope: with the row scrolled out of sight before the end, the song came back.)
+        (open.scope ?: scope).launch {
+            val tall = height * 1f
+            var given = 0f
+            try {
+                if (!still) {
+                    x.animateTo(-width.toFloat(), androidx.compose.animation.core.tween(180))
+                    room.animateTo(0f, androidx.compose.animation.core.tween(220)) { val now = tall * (1f - value); open.closed += now - given; given = now }
+                }
+                remove()
+                kotlinx.coroutines.delay(150)
+            } finally { open.closed -= given }
             // (Not taken out after all, the player elsewhere: it comes back.)
-            kotlinx.coroutines.delay(1_500)
+            kotlinx.coroutines.delay(1_350)
             x.snapTo(0f); room.snapTo(1f); going = false
         }
     }
+    androidx.compose.runtime.DisposableEffect(Unit) { onDispose { if (open.finger == me) open.finger = null } }
     androidx.compose.runtime.LaunchedEffect(open.row) { if (open.row != me && x.value != 0f && !going) x.animateTo(0f, spring) }
     // Past here, letting go takes it out: it says so with a tick, once each time.
     val far by remember { androidx.compose.runtime.derivedStateOf { width > 0 && -x.value > width * 0.5f } }
@@ -378,20 +399,21 @@ private fun SwipeAway(onRemove: (() -> Unit)?, content: @Composable () -> Unit) 
     val shown by remember { androidx.compose.runtime.derivedStateOf { x.value < -1f } }
     Box(
         Modifier.fillMaxWidth()
-            .layout { m, c -> m.measure(c).let { p -> layout(p.width, (p.height * room.value).roundToInt()) { p.place(0, 0) } } }
+            .layout { m, c -> m.measure(c).let { p -> height = p.height; layout(p.width, (p.height * room.value).roundToInt()) { p.place(0, 0) } } }
             .then(if (room.value < 1f) Modifier.clip(RoundedCornerShape(0.dp)) else Modifier)
             .onSizeChanged { width = it.width }
             .draggable(
-                androidx.compose.foundation.gestures.rememberDraggableState { d -> if (!going) scope.launch { x.snapTo((x.value + d).coerceIn(-width.toFloat(), 0f)) } },
+                androidx.compose.foundation.gestures.rememberDraggableState { d -> if (!going && open.finger == me) scope.launch { x.snapTo((x.value + d).coerceIn(-width.toFloat(), 0f)) } },
                 androidx.compose.foundation.gestures.Orientation.Horizontal,
                 enabled = !going,
-                onDragStarted = { open.row = me },
+                onDragStarted = { if (open.finger == null && !going) { open.finger = me; open.row = me } },
                 onDragStopped = { v ->
-                    when {
-                        far -> go()
-                        -x.value > button * 0.5f && v < 600f || v < -900f && -x.value > button * 0.2f -> x.animateTo(-button, spring)
+                    if (open.finger == me) { open.finger = null; when {
+                        // (Thrown back at the last moment: it stays.)
+                        far && v < 150f * dp -> go()
+                        -x.value > button * 0.5f && v < 300f * dp || v < -450f * dp && -x.value > button * 0.2f -> x.animateTo(-button, spring)
                         else -> { open.row = null; x.animateTo(0f, spring) }
-                    }
+                    } }
                 },
             ),
     ) {
@@ -559,8 +581,8 @@ internal fun MaterialQueuePane(
                 history.isEmpty() -> 0.dp
                 upcoming.isEmpty() -> high - 220.dp
                 else -> high - rowHigh * upcoming.size - (if (order.auto.isEmpty() || order.next.isEmpty()) 0.dp else 52.dp)
-            }.coerceAtLeast(0.dp)
-            QueueSwipes(order.list) { LazyColumn(
+            }
+            QueueSwipes(order.list) { swipes -> LazyColumn(
                 Modifier.fillMaxSize().graphicsLayer { compositingStrategy = androidx.compose.ui.graphics.CompositingStrategy.Offscreen }.drawWithContent {
                     drawContent()
                     // The songs fade away under the heading and over the player's bar.
@@ -573,7 +595,7 @@ internal fun MaterialQueuePane(
                 state = order.list,
             ) {
                 items(history, key = { it.key }) { e ->
-                    QueueRow(e.song, past = true, plain = true, onClick = { order.follow(); player.skipTo(e.index) }, onMore = { sheetSong = e.song }, onRemove = if (own) ({ removeAt(e.index) }) else null)
+                    QueueRow(e.song, past = true, plain = true, onClick = { order.follow(); player.skipTo(e.index) }, onMore = { sheetSong = e.song }, onRemove = if (own) ({ order.take(e.key, removeAt) }) else null)
                 }
                 if (history.isNotEmpty()) item(key = "n:title") {
                     if (order.next.isEmpty() && order.auto.isNotEmpty()) QueueHeading("Reproducción automática", subtitle = "Canciones parecidas de tu biblioteca")
@@ -584,9 +606,11 @@ internal fun MaterialQueuePane(
                 }
                 items(rows, key = { it?.key ?: AUTO_TITLE }) { e ->
                     if (e == null) QueueHeading("Reproducción automática", subtitle = "Canciones parecidas de tu biblioteca", modifier = if (still) Modifier else Modifier.animateItem(fadeInSpec = null, fadeOutSpec = null))
-                    else Movable(e, if (e in order.next) order.next else order.auto, reorder, own, move, order.follow, onMore = { sheetSong = e.song }, plain = true)
+                    else Movable(e, order, reorder, own, move, order.follow, onMore = { sheetSong = e.song }, plain = true)
                 }
-                if (filler > 0.dp) item(key = "z") { androidx.compose.foundation.layout.Spacer(Modifier.height(filler)) }
+                if (history.isNotEmpty()) item(key = "z") {
+                    androidx.compose.foundation.layout.Spacer(Modifier.fillMaxWidth().layout { m, c -> val h = (filler.toPx() + swipes.closed).roundToInt().coerceAtLeast(0); m.measure(c.copy(minHeight = 0)); layout(c.maxWidth, h) {} })
+                }
             } }
             HeldSong(order, Modifier.padding(horizontal = 16.dp))
         }

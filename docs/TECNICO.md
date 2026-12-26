@@ -338,6 +338,9 @@ Rubén, con vídeo (21:05): «se queda atascado a veces y no se mueve más».
   - Material: la canción cogida se dibuja aparte (`HeldSong`, `ListReorder.free`), encima de títulos, portada y botones.
   - `SwipeAway`: deslizar poco deja un ⊖ rojo (72 dp), más de media fila la quita; se llena, se cierra el hueco (180 + 220 ms) y entonces se
     quita. Una abierta cada vez; desplazar o tocar la cierra. Sin ✕. En Galaxy, deslizar sigue como estaba (aspecto, lo decide Jorge).
+  - De la revisión: quitar va en el ámbito de la lista y por clave (`QueueOrder.take`), así que no vuelve si la fila sale de la pantalla;
+    `closed` devuelve abajo lo que se cierra para que la lista no baje; `PlaceCache` para colas de miles; la cogida no para toques;
+    en la hoja y en la tarjeta de la tablet la canción no sale de su lista (`free` solo en el panel).
   - Pruebas: `QueueSwipeTest`, `anAutoplaySongStaysInItsPart`, `oneOfYoursStaysAmongYours`, `itGoesOverTheHeading`.
 
 ## 3.16.5 — Ajustes: la lista y el orden (26-dic)
