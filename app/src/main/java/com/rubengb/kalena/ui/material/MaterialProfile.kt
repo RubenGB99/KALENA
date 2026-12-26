@@ -7,6 +7,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -15,6 +16,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -26,18 +28,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.GenericShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.Logout
-import androidx.compose.material.icons.rounded.ChevronRight
-import androidx.compose.material.icons.rounded.HighQuality
-import androidx.compose.material.icons.rounded.Info
-import androidx.compose.material.icons.rounded.Palette
-import androidx.compose.material.icons.rounded.Edit
-import androidx.compose.material.icons.rounded.PhotoCamera
-import androidx.compose.material.icons.rounded.PlayArrow
-import androidx.compose.material.icons.rounded.Settings
-import androidx.compose.material.icons.rounded.SystemUpdate
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -52,10 +42,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -80,14 +71,17 @@ import kotlin.math.cos
 import kotlin.math.sin
 
 /**
- * Perfil in style Material (prototype, 2-nov): your photo in Expressive's 9-lobed «cookie», your
- * name and server, two figures (hours heard this month, songs in the library), «Estadísticas
- * de escucha» (3.1.0, in place of «Tu <mes> en Kalena»), the shortcuts (Ajustes,
- * Actualizaciones, Acerca de) and «Cerrar sesión». It is a tab: the
- * bar stays.
+ * Perfil in style Material (3.16.0, Rubén chose «la 3» of three): your card (photo in Expressive's
+ * 9-lobed «cookie», name, server, the month's hours and the library's figures) and the options as
+ * tiles: Ajustes, Actualizaciones, your name here, Acerca de; and «Cerrar sesión». It is a tab: the
+ * bar stays. On the tablet lying down, the card at the left and the options beside it.
  */
 @Composable
-fun MaterialProfileScreen(contentPadding: PaddingValues) {
+fun MaterialProfileScreen(
+    contentPadding: PaddingValues,
+    /** The library's figures, if known already (they are asked for all the same). */
+    known: com.rubengb.kalena.domain.model.LibraryCounts? = null,
+) {
     val container = LocalAppContainer.current
     val navigator = LocalNavigator.current
     val messenger = LocalMessenger.current
@@ -98,7 +92,7 @@ fun MaterialProfileScreen(contentPadding: PaddingValues) {
     val connection by container.endpoints.state.collectAsStateWithLifecycle()
     val session = container.sessionManager.activeSession()
     val tablet = LocalLayoutClass.current != LayoutClass.COMPACT
-    var counts by remember { mutableStateOf<com.rubengb.kalena.domain.model.LibraryCounts?>(null) }
+    var counts by remember { mutableStateOf(known) }
     var editingName by remember { mutableStateOf(false) }
     if (editingName) com.rubengb.kalena.ui.profile.EditDisplayNameDialog(onDismiss = { editingName = false })
     val month = remember { YearMonth.now() }
@@ -124,79 +118,136 @@ fun MaterialProfileScreen(contentPadding: PaddingValues) {
         onDismiss = { confirmLogout = false },
     )
 
-    Column(
-        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).statusBarsPadding().padding(bottom = contentPadding.calculateBottomPadding() + 16.dp),
-    ) {
-        // The title (3.13.10, Jorge, 24-dic: without «Estadísticas de escucha», the row keeps its height).
-        // Over the column below, not at the screen's edges (tablet: the title at the far left and the
-        // rest in a centred column of 640, audit of 13-nov; on a phone the same).
-        Row(Modifier.align(Alignment.CenterHorizontally).widthIn(max = 640.dp).fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 8.dp).heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text("Perfil", style = MaterialTitles.screen(tablet), color = scheme.onSurface, modifier = Modifier.weight(1f))
-        }
-        Column(Modifier.align(Alignment.CenterHorizontally).widthIn(max = 640.dp).padding(horizontal = 16.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(vertical = 8.dp)) {
-                Box {
-                    Box(Modifier.size(88.dp).clip(CookieShape).background(scheme.primaryContainer), contentAlignment = Alignment.Center) {
-                        com.rubengb.kalena.ui.profile.UserAvatar(size = 88.dp, modifier = Modifier.clip(CookieShape))
-                    }
-                    Box(
-                        Modifier.align(Alignment.BottomEnd).size(30.dp).clip(CircleShape).background(scheme.primary)
-                            .clickable(role = Role.Button, onClickLabel = "Cambiar foto de perfil") { pickImage.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) },
-                        contentAlignment = Alignment.Center,
-                    ) { Icon(Icons.Rounded.PhotoCamera, contentDescription = "Cambiar foto de perfil", tint = scheme.onPrimary, modifier = Modifier.size(16.dp)) }
-                }
-                Column(Modifier.padding(start = 16.dp)) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text(settings.localDisplayName ?: profile?.name ?: session?.userName.orEmpty(), style = MaterialTheme.typography.headlineSmall, color = scheme.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
-                        // Administrators: Galaxy's badge (3.3.0).
-                        if (profile?.isAdministrator == true) MSym("verified", size = 20.dp, fill = true, tint = scheme.primary, modifier = Modifier.padding(start = 6.dp).semantics { contentDescription = "Administrador" })
-                    }
-                    // Who you are in Jellyfin, as Galaxy says it (the name here may be one of your own).
-                    (profile?.name ?: session?.userName)?.takeIf { it.isNotBlank() }?.let { user ->
-                        Text("Usuario de Jellyfin: $user", style = MaterialTheme.typography.bodyMedium, color = scheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    }
-                    val up = connection is ConnectionState.Connected
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Box(Modifier.size(8.dp).clip(CircleShape).background(if (up) Color(0xFF6DD58C) else scheme.outline))
-                        Text(
-                            "Jellyfin · ${session?.serverName ?: "—"} · ${if (up) "conectado" else "sin conexión"}",
-                            style = MaterialTheme.typography.bodyMedium, color = scheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis,
-                            modifier = Modifier.padding(start = 6.dp),
-                        )
-                    }
-                }
-            }
+    val name = settings.localDisplayName ?: profile?.name ?: session?.userName.orEmpty()
+    val updates = container.updates
+    val upState by updates.state.collectAsStateWithLifecycle()
+    val latest by updates.latest.collectAsStateWithLifecycle()
+    // The installed version's state, a dot when a new one is out (as Galaxy's, 3.3.0).
+    val newer = latest?.let { com.rubengb.kalena.data.update.UpdateRules.compare(it.version, updates.currentVersion) > 0 } == true
+    val upStatus = com.rubengb.kalena.ui.update.updateStatusText(upState, latest, updates.currentVersion)
+    val card: @Composable (Modifier, Boolean) -> Unit = { m, big ->
+        ProfileCard(
+            name = name, admin = profile?.isAdministrator == true, user = profile?.name ?: session?.userName, server = session?.serverName ?: (connection as? ConnectionState.Connected)?.endpoint?.serverName, connected = connection is ConnectionState.Connected, big = big, modifier = m,
+            onPhoto = { pickImage.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) },
+        ) {
             // The same figures as Galaxy's Perfil (Jorge, 4-nov): the month's hours, songs, albums and artists.
             MaterialProfileStats(com.rubengb.kalena.ui.profile.monthHours(plays), counts?.songs, counts?.albums, counts?.artists)
-            Group(Modifier.padding(top = 8.dp)) {
-                Row1(Icons.Rounded.Edit, "Cambiar nombre visible", "No cambia tu usuario de Jellyfin") { editingName = true }
-                // No Estilo or Calidad de audio here (Jorge, 4-nov): both are in Ajustes.
-            }
-            Group(Modifier.padding(top = 8.dp)) {
-                Row1(Icons.Rounded.Settings, "Ajustes", "Reproducción, letras, radio…") { navigator.openSettings() }
-                // The installed version and its state, a dot when a new one is out (as Galaxy's, 3.3.0).
-                val updates = container.updates
-                val upState by updates.state.collectAsStateWithLifecycle()
-                val latest by updates.latest.collectAsStateWithLifecycle()
-                val newer = latest?.let { com.rubengb.kalena.data.update.UpdateRules.compare(it.version, updates.currentVersion) > 0 } == true
-                val upStatus = com.rubengb.kalena.ui.update.updateStatusText(upState, latest, updates.currentVersion)
-                Row1(Icons.Rounded.SystemUpdate, "Actualizaciones", upStatus ?: "Versión ${updates.currentVersion}", dot = newer) { navigator.openUpdates() }
-                Row1(Icons.Rounded.Info, "Acerca de Kalena", "Versión ${com.rubengb.kalena.BuildConfig.VERSION_NAME}") { navigator.openSettings(SettingsCategory.ABOUT.name) }
-            }
-            // 3.8.5: Material 3 Expressive's text button (its corners tighten while pressed).
-            com.rubengb.kalena.ui.components.TextButton(
-                onClick = { confirmLogout = true },
-                modifier = Modifier.align(Alignment.CenterHorizontally).padding(top = 16.dp),
-            ) {
-                Icon(Icons.AutoMirrored.Rounded.Logout, contentDescription = null, tint = scheme.primary, modifier = Modifier.size(20.dp))
-                Text("Cerrar sesión", style = MaterialTheme.typography.labelLarge, color = scheme.primary, modifier = Modifier.padding(start = 8.dp))
-            }
-            Text(
-                "Kalena ${com.rubengb.kalena.BuildConfig.VERSION_NAME} · Material",
-                style = MaterialTheme.typography.labelMedium, color = scheme.onSurfaceVariant,
-                modifier = Modifier.align(Alignment.CenterHorizontally).padding(top = 4.dp),
-            )
         }
+    }
+    // [fill]: as tall as the card beside them (tablet).
+    val options: @Composable (Modifier, Boolean) -> Unit = { m, fill ->
+        Column(m, verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            // No Estilo or Calidad de audio here (Jorge, 4-nov): both are in Ajustes.
+            TileRow(if (fill) Modifier.weight(1f) else Modifier) { t ->
+                Tile("settings", "Ajustes", "A tu gusto", t) { navigator.openSettings() }
+                Tile("system_update", "Actualizaciones", upStatus ?: "Versión ${updates.currentVersion}", t, dot = newer) { navigator.openUpdates() }
+            }
+            TileRow(if (fill) Modifier.weight(1f) else Modifier) { t ->
+                Tile("edit", "Nombre visible", name.ifBlank { "Solo en Kalena" }, t) { editingName = true }
+                Tile("info", "Acerca de", "Versión ${com.rubengb.kalena.BuildConfig.VERSION_NAME}", t) { navigator.openSettings(SettingsCategory.ABOUT.name) }
+            }
+            Box(
+                Modifier.fillMaxWidth().heightIn(min = 56.dp).clip(RoundedCornerShape(28.dp)).background(scheme.surfaceContainer).clickable(role = Role.Button) { confirmLogout = true }.padding(horizontal = 16.dp, vertical = 8.dp),
+                contentAlignment = Alignment.Center,
+            ) { Text("Cerrar sesión", style = MaterialTheme.typography.titleMedium, color = scheme.error) }
+        }
+    }
+    BoxWithConstraints(Modifier.fillMaxSize()) {
+        // Side by side where both fit well (the tablet lying down); else one under the other, in a column.
+        val wide = maxWidth >= 840.dp
+        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).statusBarsPadding().padding(bottom = contentPadding.calculateBottomPadding() + 16.dp)) {
+            val side = if (tablet) 24.dp else 16.dp
+            val column = if (wide) Modifier.fillMaxWidth() else Modifier.align(Alignment.CenterHorizontally).widthIn(max = 640.dp + side * 2).fillMaxWidth()
+            // (3.13.10, Jorge, 24-dic: without «Estadísticas de escucha», the row keeps its height.)
+            Row(column.padding(start = side, end = side, top = 12.dp, bottom = 8.dp).heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text("Perfil", style = MaterialTitles.screen(tablet), color = scheme.onSurface, modifier = Modifier.weight(1f).semantics { heading() })
+            }
+            if (wide) Row(column.padding(horizontal = side, vertical = 16.dp).height(androidx.compose.foundation.layout.IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(24.dp)) {
+                card(Modifier.weight(1f).fillMaxHeight(), true)
+                options(Modifier.weight(1f).fillMaxHeight(), true)
+            } else {
+                card(column.padding(horizontal = side, vertical = 8.dp), false)
+                options(column.padding(horizontal = side).padding(top = 12.dp), false)
+            }
+        }
+    }
+}
+
+/**
+ * Your card (3.16.0; Rubén, 26-dic: «la 3», without covers): your photo, your name and your library's
+ * figures, on a ground of the app's colour (the player's: [playerGround]).
+ */
+@Composable
+private fun ProfileCard(
+    name: String, admin: Boolean, user: String?, server: String?, connected: Boolean, big: Boolean, modifier: Modifier, onPhoto: () -> Unit, figures: @Composable () -> Unit,
+) {
+    val plain = MaterialTheme.colorScheme
+    val ground = remember(plain) { plain.playerGround() }
+    val scheme = remember(plain) { plain.onPlayerGround() }
+    val shape = RoundedCornerShape(36.dp)
+    MaterialTheme(colorScheme = scheme, typography = MaterialTheme.typography, shapes = MaterialTheme.shapes) {
+        Column(modifier.clip(shape).background(Brush.linearGradient(listOf(ground.top, ground.middle))).padding(if (big) 28.dp else 24.dp)) {
+            Row(Modifier.fillMaxWidth()) {
+                val side = if (big) 136.dp else 108.dp
+                Box {
+                    com.rubengb.kalena.ui.profile.UserAvatar(size = side, modifier = Modifier.clip(CookieShape))
+                    // (Its touch is bigger than it, 48, and goes a little out of the photo's corner.)
+                    val badge = if (big) 38.dp else 32.dp
+                    Box(
+                        Modifier.align(Alignment.BottomEnd).offset(x = (48.dp - badge) / 2, y = (48.dp - badge) / 2).size(48.dp).clip(CircleShape)
+                            .clickable(role = Role.Button, onClickLabel = "Cambiar foto de perfil", onClick = onPhoto).semantics { contentDescription = "Cambiar foto de perfil" },
+                        contentAlignment = Alignment.Center,
+                    ) { Box(Modifier.size(badge).clip(CircleShape).background(scheme.onSurface), contentAlignment = Alignment.Center) { MSym("photo_camera", size = if (big) 20.dp else 17.dp, fill = true, tint = scheme.surface) } }
+                }
+                Spacer(Modifier.weight(1f))
+                Text("Kalena", style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight(850)), color = scheme.onSurface)
+            }
+            if (big) Spacer(Modifier.weight(1f))
+            Row(Modifier.padding(top = 20.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text(name, style = MaterialTheme.typography.headlineLarge.copy(fontWeight = FontWeight(800)), color = scheme.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
+                if (admin) MSym("verified", size = 24.dp, fill = true, tint = scheme.primary, modifier = Modifier.padding(start = 8.dp).semantics { contentDescription = "Administrador" })
+            }
+            // Who you are in Jellyfin (the name above may be one of your own), and whether it answers.
+            Row(Modifier.padding(top = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                Box(Modifier.size(8.dp).clip(CircleShape).background(if (connected) (if (plain.surface.luminance() < 0.5f) Color(0xFF6DD58C) else Color(0xFF1E8E3E)) else scheme.outline))
+                val who = listOfNotNull(user?.takeIf { it.isNotBlank() }, server?.takeIf { it.isNotBlank() }).joinToString(" · ").ifEmpty { "Jellyfin" }
+                Text(
+                    if (connected) who else "Sin conexión · $who", style = MaterialTheme.typography.titleMedium, color = scheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.padding(start = 8.dp).semantics { if (connected) contentDescription = "Conectado: $who" },
+                )
+            }
+            androidx.compose.foundation.Canvas(Modifier.fillMaxWidth().padding(vertical = 20.dp).height(2.dp)) {
+                drawLine(
+                    scheme.onSurface.copy(alpha = 0.35f), androidx.compose.ui.geometry.Offset(0f, size.height / 2), androidx.compose.ui.geometry.Offset(size.width, size.height / 2), 2.dp.toPx(),
+                    pathEffect = androidx.compose.ui.graphics.PathEffect.dashPathEffect(floatArrayOf(6.dp.toPx(), 7.dp.toPx())),
+                )
+            }
+            figures()
+        }
+    }
+}
+
+/** Two tiles of the same height, whatever their texts. */
+@Composable
+private fun TileRow(modifier: Modifier, content: @Composable (Modifier) -> Unit) =
+    Row(modifier.fillMaxWidth().height(androidx.compose.foundation.layout.IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(12.dp)) { content(Modifier.weight(1f).fillMaxHeight()) }
+
+@Composable
+private fun Tile(icon: String, title: String, subtitle: String, modifier: Modifier, dot: Boolean = false, onClick: () -> Unit) {
+    val scheme = MaterialTheme.colorScheme
+    Column(modifier.heightIn(min = 124.dp).clip(RoundedCornerShape(28.dp)).background(scheme.surfaceContainer).clickable(role = Role.Button, onClick = onClick).padding(18.dp)) {
+        Box {
+            MSym(icon, size = 28.dp, tint = scheme.onSurface)
+            // A new version is out (Galaxy's dot, 3.3.0).
+            if (dot) Box(Modifier.align(Alignment.TopEnd).size(10.dp).clip(CircleShape).background(scheme.primary).semantics { contentDescription = "Hay una versión nueva" })
+        }
+        Spacer(Modifier.weight(1f).heightIn(min = 14.dp))
+        // (One line, smaller if it does not fit: «Actualizaciones» on a small phone or with big letters.)
+        androidx.compose.foundation.text.BasicText(
+            title, style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight(700), color = scheme.onSurface), maxLines = 1, softWrap = false,
+            autoSize = androidx.compose.foundation.text.TextAutoSize.StepBased(minFontSize = 10.sp, maxFontSize = MaterialTheme.typography.titleMedium.fontSize, stepSize = 0.5.sp),
+        )
+        Text(subtitle, style = MaterialTheme.typography.bodyMedium, color = scheme.onSurfaceVariant, maxLines = 2, overflow = TextOverflow.Ellipsis)
     }
 }
 
@@ -216,7 +267,7 @@ val CookieShape = GenericShape { size, _ ->
     close()
 }
 
-/** The month's hours, songs, albums and artists, four boxes of the same size whatever the numbers. */
+/** The month's hours, songs, albums and artists: four columns alike whatever the numbers (no coloured boxes since 3.16.0). */
 @Composable
 internal fun MaterialProfileStats(
     hours: String, songs: Int?, albums: Int?, artists: Int?,
@@ -224,12 +275,11 @@ internal fun MaterialProfileStats(
     abbreviate: Boolean = true,
 ) {
     fun n(v: Int?) = v?.let { if (abbreviate) shortCount(it) else "%,d".format(it).replace(',', '.') } ?: "—"
-    // Each box as tall as the tallest (all the same, with a big number shrunk in one of them).
-    Row(Modifier.fillMaxWidth().padding(top = 8.dp).height(androidx.compose.foundation.layout.IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        Stat(hours, "este mes", Modifier.weight(1f).fillMaxHeight(), 0)
-        Stat(n(songs), "canciones", Modifier.weight(1f).fillMaxHeight(), 1)
-        Stat(n(albums), "álbumes", Modifier.weight(1f).fillMaxHeight(), 2)
-        Stat(n(artists), "artistas", Modifier.weight(1f).fillMaxHeight(), 3)
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Stat(hours, "este mes", Modifier.weight(1f))
+        Stat(n(songs), "canciones", Modifier.weight(1f))
+        Stat(n(albums), "álbumes", Modifier.weight(1f))
+        Stat(n(artists), "artistas", Modifier.weight(1f))
     }
 }
 
@@ -244,58 +294,21 @@ internal fun shortCount(v: Int): String {
 }
 
 @Composable
-private fun Stat(value: String, label: String, modifier: Modifier, index: Int) {
+private fun Stat(value: String, label: String, modifier: Modifier) {
     val scheme = MaterialTheme.colorScheme
-    // The new Material (16-nov, «con más color»): each figure in its own colour of the scheme,
-    // the month's hours in the strongest; numbers bigger and heavier.
-    val (bg, fg) = when (index) {
-        0 -> scheme.primary to scheme.onPrimary
-        1 -> scheme.secondaryContainer to scheme.onSecondaryContainer
-        2 -> scheme.tertiaryContainer to scheme.onTertiaryContainer
-        else -> scheme.surfaceContainerHighest to scheme.onSurface
-    }
-    Column(modifier.clip(RoundedCornerShape(20.dp)).background(bg).padding(horizontal = 14.dp, vertical = 12.dp)) {
-        // Smaller as it grows, never out of its box nor the box any bigger (Rubén, 22-dic: «si el
-        // número es muy grande se vaya haciendo más pequeño… para que no se distorsione el recuadro»).
-        // Its line keeps the full size's height, so every box stays as tall with any number.
-        Box(Modifier.fillMaxWidth().height(with(androidx.compose.ui.platform.LocalDensity.current) { MaterialTheme.typography.titleLarge.lineHeight.toDp() }), contentAlignment = Alignment.CenterStart) {
+    Column(modifier, horizontalAlignment = Alignment.CenterHorizontally) {
+        // Smaller as it grows, never out of its column (Rubén, 22-dic: «si el número es muy grande se
+        // vaya haciendo más pequeño»). Its line keeps the full size's height, so all four stay level.
+        Box(Modifier.fillMaxWidth().height(with(androidx.compose.ui.platform.LocalDensity.current) { MaterialTheme.typography.titleLarge.lineHeight.toDp() }), contentAlignment = Alignment.Center) {
             androidx.compose.foundation.text.BasicText(
-                value, style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight(750), color = fg), maxLines = 1, softWrap = false,
+                value, style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight(800), color = scheme.onSurface), maxLines = 1, softWrap = false,
                 autoSize = androidx.compose.foundation.text.TextAutoSize.StepBased(minFontSize = 8.sp, maxFontSize = MaterialTheme.typography.titleLarge.fontSize, stepSize = 0.5.sp),
             )
         }
         // One line always (Rubén, 22-dic: «canciones» broke into «cancione / s»): a little smaller when it does not fit.
         androidx.compose.foundation.text.BasicText(
-            label, style = MaterialTheme.typography.bodySmall.copy(color = fg.copy(alpha = 0.8f)), maxLines = 1, softWrap = false,
+            label, style = MaterialTheme.typography.bodySmall.copy(color = scheme.onSurfaceVariant), maxLines = 1, softWrap = false,
             autoSize = androidx.compose.foundation.text.TextAutoSize.StepBased(minFontSize = 9.sp, maxFontSize = MaterialTheme.typography.bodySmall.fontSize, stepSize = 0.25.sp),
         )
     }
 }
-
-@Composable
-private fun Group(modifier: Modifier, content: @Composable () -> Unit) {
-    Column(modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(MaterialTheme.colorScheme.surfaceContainer)) { content() }
-}
-
-@Composable
-private fun Row1(icon: ImageVector, title: String, subtitle: String, dot: Boolean = false, onClick: () -> Unit) {
-    val scheme = MaterialTheme.colorScheme
-    Row(Modifier.fillMaxWidth().clickable(role = Role.Button, onClick = onClick).padding(horizontal = 16.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-        Box {
-            Box(Modifier.size(40.dp).clip(RoundedCornerShape(12.dp)).background(scheme.secondaryContainer), contentAlignment = Alignment.Center) {
-                Icon(icon, contentDescription = null, tint = scheme.onSecondaryContainer, modifier = Modifier.size(22.dp))
-            }
-            // A new version is out (Galaxy's dot, 3.3.0).
-            if (dot) Box(
-                Modifier.align(Alignment.TopEnd).size(10.dp).clip(CircleShape).background(scheme.primary)
-                    .semantics { contentDescription = "Hay una versión nueva" },
-            )
-        }
-        Column(Modifier.weight(1f).padding(horizontal = 14.dp)) {
-            Text(title, style = MaterialTheme.typography.bodyLarge, color = scheme.onSurface)
-            Text(subtitle, style = MaterialTheme.typography.bodyMedium, color = scheme.onSurfaceVariant, maxLines = 2, overflow = TextOverflow.Ellipsis) // 2 lines: «…tu usuario de Jellyfi…» was cut on the phone (15-dic review)
-        }
-        Icon(Icons.Rounded.ChevronRight, contentDescription = null, tint = scheme.onSurfaceVariant)
-    }
-}
-

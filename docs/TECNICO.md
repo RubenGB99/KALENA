@@ -335,7 +335,11 @@ emisoras). Solo Material: `MaterialRadioScreen` se bifurca al principio; lo de d
 - Logos de las emisoras de Kalena: recuadro oscuro también en el tema claro (`Artwork`, solo Material y solo los suyos). Medido:
   en claro se perdía el 100 % de Cadena SER, el 66 % de Melodía FM, el 60 % de LOS40 Dance y el 37 % de Kiss FM; en oscuro, 0.
 - Pruebas: `RadioDialTest` (móvil y tablet) y su vídeo `film`; capturas `RadioShots`.
-- Descartadas: 1 (solo el color), 2 (solo el dial) y 3 (lista), en la rama `leo/radio-propuesta`.
+- **Perfil (Material):** de tres propuestas, Rubén eligió «la 3 sin portadas» (26-dic). `ProfileCard` (fondo `playerGround()` del
+  esquema de la app, foto en la «galleta», línea de estado y `MaterialProfileStats` ya sin cuadros de colores) y `Tile`. Desde
+  840 dp, tarjeta y opciones una al lado de la otra; por debajo, en una columna de 640. Pruebas: `ProfileShots` (`everythingIsThere`).
+  Descartadas: 1 (tú), 2 (tu música), A (portadas en la tarjeta) y B (fila de música), en la rama `leo/perfil-propuesta`.
+- Descartadas en Radio: 1 (solo el color), 2 (solo el dial) y 3 (lista), en la rama `leo/radio-propuesta`.
 
 ## 3.15.5 — El fondo del reproductor con el color de la portada (25-dic)
 Rubén, tras usar la 3.15.0: «tiene como mucho efecto desenfoque por debajo de la portada, me deja borroso algunos títulos»,
