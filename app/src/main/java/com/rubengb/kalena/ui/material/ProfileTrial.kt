@@ -4,6 +4,7 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -51,7 +52,7 @@ internal class ProfileTrialData(val name: String, val user: String, val server: 
 }
 @Composable private fun Figures(l: List<Pair<String, String>>, m: Modifier = Modifier) = Row(m.fillMaxWidth()) {
     val c = MaterialTheme.colorScheme
-    l.forEach { (n, t) -> Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) { androidx.compose.foundation.text.BasicText(n, style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight(800), color = c.onSurface), maxLines = 1, softWrap = false, autoSize = androidx.compose.foundation.text.TextAutoSize.StepBased(minFontSize = 10.sp, maxFontSize = MaterialTheme.typography.titleLarge.fontSize, stepSize = 0.5.sp)); Text(t, style = MaterialTheme.typography.bodySmall, color = c.onSurfaceVariant, maxLines = 1) } }
+    l.forEach { (n, t) -> Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) { androidx.compose.foundation.text.BasicText(n, style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight(800), color = c.onSurface), maxLines = 1, softWrap = false, autoSize = androidx.compose.foundation.text.TextAutoSize.StepBased(minFontSize = 10.sp, maxFontSize = MaterialTheme.typography.titleLarge.fontSize, stepSize = 0.5.sp), modifier = Modifier.height(30.dp).wrapContentHeight(Alignment.Bottom)); Text(t, style = MaterialTheme.typography.bodySmall, color = c.onSurfaceVariant, maxLines = 1) } }
 }
 @Composable private fun Line(icon: String, title: String, under: String?) = Row(Modifier.fillMaxWidth().heightIn(min = 68.dp).padding(horizontal = 20.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
     val c = MaterialTheme.colorScheme
@@ -123,5 +124,44 @@ private fun Modifier.soft(corner: Dp) = dropShadow(RoundedCornerShape(corner), S
         Head(tablet)
         if (tablet) Row(Modifier.padding(horizontal = 24.dp, vertical = 40.dp), horizontalArrangement = Arrangement.spacedBy(32.dp), verticalAlignment = Alignment.CenterVertically) { Card(Modifier.weight(1f)); Box(Modifier.weight(1f)) { Tiles() } }
         else { Card(Modifier.padding(16.dp).fillMaxWidth()); Box(Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) { Tiles() } }
+    }
+}
+
+/** 3 with your music (Rubén, 26-dic: «siento que falta algo»). [inside]: this month's covers in the card; else a row of them under it. */
+@Composable internal fun ProfileCardMusicTrial(d: ProfileTrialData, tablet: Boolean, inside: Boolean, row: Boolean) {
+    val s = MaterialTheme.colorScheme; val ctx = LocalContext.current; val dark = LocalMaterialDark.current
+    val seed by produceState<Int?>(null, d.covers) { value = CoverScheme.seedOf(ctx, d.covers[0]) }
+    val p = remember(seed, dark, inside) { if (inside) CoverScheme.colorScheme(seed, dark = dark, picture = true) else s }; val g = remember(p) { p.playerGround() }; val t = remember(p) { p.onPlayerGround() }
+    @Composable fun Card(m: Modifier) = Themed(t) { Box(m.soft(36.dp).clip(RoundedCornerShape(36.dp)).background(Brush.linearGradient(listOf(g.top, g.middle)))) {
+        if (inside) {
+            val c = if (tablet) 168.dp else 136.dp
+            Box(Modifier.align(Alignment.TopEnd).offset(x = 22.dp, y = (-14).dp)) {
+                listOf(Triple(2, -0.98f, -16f), Triple(1, -0.52f, -5f), Triple(0, 0f, 8f)).forEach { (i, x, r) ->
+                    Box(Modifier.offset(x = c * x, y = c * (0.16f - 0.10f * x * x)).graphicsLayer { rotationZ = r; val f = 1f - 0.10f * i; scaleX = f; scaleY = f }.size(c).soft(18.dp)) { Artwork(d.covers[i], contentDescription = null, modifier = Modifier.fillMaxSize(), size = ArtSize.LARGE, shape = RoundedCornerShape(18.dp)) } }
+            }
+        }
+        Column(Modifier.padding(24.dp)) {
+            if (inside) Spacer(Modifier.height(if (tablet) 150.dp else 112.dp))
+            Row(verticalAlignment = Alignment.CenterVertically) { Face(d.name, if (inside) 84.dp else 96.dp); Spacer(Modifier.width(16.dp)); Name(d, Alignment.Start) }
+            Canvas(Modifier.fillMaxWidth().padding(vertical = 20.dp).height(2.dp)) { drawLine(t.onSurface.copy(alpha = 0.35f), Offset(0f, 0f), Offset(size.width, 0f), 2.dp.toPx(), pathEffect = PathEffect.dashPathEffect(floatArrayOf(6.dp.toPx(), 7.dp.toPx()))) }
+            Figures(d.figures)
+        }
+    } }
+    @Composable fun Month(side: Dp) = Column {
+        Text("Tu música este mes", Modifier.padding(start = side, bottom = 12.dp), style = MaterialTheme.typography.titleLarge, color = s.onSurface)
+        Row(Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = side), horizontalArrangement = Arrangement.spacedBy(12.dp)) { d.covers.forEach { Artwork(it, contentDescription = null, modifier = Modifier.requiredSize(if (tablet) 104.dp else 112.dp), size = ArtSize.MEDIUM, shape = RoundedCornerShape(18.dp)) } }
+    }
+    @Composable fun Tile(icon: String, title: String, under: String, m: Modifier) = Column(m.height(if (tablet) 128.dp else 112.dp).clip(RoundedCornerShape(28.dp)).background(s.surfaceContainer).padding(18.dp)) { MSym(icon, size = 28.dp, tint = s.onSurface); Spacer(Modifier.weight(1f)); Text(title, style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight(700)), color = s.onSurface, maxLines = 1); Text(under, style = MaterialTheme.typography.bodyMedium, color = s.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis) }
+    @Composable fun Tiles() = Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) { Tile("settings", "Ajustes", "Sonido, letras, radio…", Modifier.weight(1f)); Tile("system_update", "Actualizaciones", "Al día", Modifier.weight(1f)) }
+        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) { Tile("edit", "Nombre visible", d.name, Modifier.weight(1f)); Tile("info", "Acerca de", "Versión ${d.version}", Modifier.weight(1f)) }
+        Box(Modifier.fillMaxWidth().height(56.dp).clip(RoundedCornerShape(28.dp)).background(s.surfaceContainer), contentAlignment = Alignment.Center) { Text("Cerrar sesión", style = MaterialTheme.typography.titleMedium, color = s.error) }
+    }
+    Column(Modifier.fillMaxSize().background(s.surface).verticalScroll(rememberScrollState())) {
+        Head(tablet)
+        if (tablet) Row(Modifier.padding(horizontal = 24.dp, vertical = 36.dp), horizontalArrangement = Arrangement.spacedBy(32.dp)) {
+            Column(Modifier.weight(1f)) { Card(Modifier.fillMaxWidth()); if (row) { Spacer(Modifier.height(30.dp)); Month(0.dp) } }
+            Box(Modifier.weight(1f)) { Tiles() }
+        } else { Card(Modifier.padding(16.dp).fillMaxWidth()); if (row) { Spacer(Modifier.height(10.dp)); Month(16.dp); Spacer(Modifier.height(14.dp)) }; Box(Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) { Tiles() } }
     }
 }
