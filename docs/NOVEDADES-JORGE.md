@@ -15,6 +15,7 @@ versión y lo que cambia, sin detalles técnicos.
 - La Cola se mueve como la de Apple Music, en los dos estilos: la canción va pegada al dedo y se queda donde la sueltas, también las de Reproducción automática. El aspecto de Galaxy no cambia.
 - «Añadir a la cola» pone la canción antes de las de Reproducción automática.
 - Con la música en otro aparato, la cola se ve pero ya no enseña ☰ ni quitar, porque no se podía cambiar desde ahí.
+- En Material, la Cola se abre dentro del reproductor, con la portada volando arriba, como en Apple Music. En Galaxy no cambia el aspecto; si lo quieres también allí, dilo.
 
 ### 3.16.0 — Radio nueva, en Material (26-dic)
 - Arriba, lo que suena: la portada de la canción en grande y el fondo con su color. Si la emisora no dice la canción, su logo.

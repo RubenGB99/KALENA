@@ -345,6 +345,16 @@ Rubén, de tres propuestas (recuadros, a mano, lista limpia): «la 3 con todo bi
   - `endOfYours`: «Añadir a la cola» va antes de las canciones automáticas, también en aleatorio.
   - Pruebas: `QueueDragTest` (Material, Galaxy y tablet, fotograma a fotograma; las seis fallaban antes, hasta 267 px lejos del dedo),
     `QueueNamesTest`, `ReorderTargetTest`.
+- **La Cola dentro del reproductor (Material; Rubén, 26-dic, con un vídeo de Apple Music: «la canción que suena arriba con la portada en pequeño,
+  hace una animación de volar hacia arriba… y al salir de la cola vuelve a su tamaño»):** `MaterialQueuePane`, en el reparto de una columna
+  (móvil, panel de la tablet y tablet de pie). `toQueue` (0 reproductor, 1 cola; muelle sin rebote, ~0,4 s, medido en su vídeo).
+  - La portada es la misma `CoverCarousel` escalada y movida (las animadas siguen vivas); al 50 % se recorta a su forma para que las esquinas
+    no encojan. `onArt` dice dónde está quieta, para el vuelo al minirreproductor.
+  - `room`: con una canción cogida, los botones se van y la lista ocupa su sitio. `filler`: hueco para que lo que viene quede arriba con historial.
+  - Título de la parte a la vista fijo (Historial / A continuación / Reproducción automática). Aleatorio y Repetir solo si no están abajo.
+  - Tablet tumbada a pantalla completa: sin cambios (pestañas «Letra»/«Cola» al lado de la portada).
+  - `ListReorder.moreBeyond`/`upToTheEnd`: en el primer y el último sitio la lista se queda quieta. `LocalQueueMove`: solo para las pruebas.
+  - Pruebas: `PlayerQueueTest`; vídeos: `PlayerQueueShots`, `TabletQueueFilm`.
 
 ## 3.16.0 — Radio nueva en Material: el dial (26-dic)
 Rubén, de tres propuestas: «¿no se puede hacer un mix del 1 y 2?» (lo que suena arriba con su color + deslizar entre
