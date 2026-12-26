@@ -143,11 +143,11 @@ internal fun RadioDial(
             logos("more", d.discover, cols, side) { s, m ->
                 Box(m.aspectRatio(1f)) {
                     Artwork(Radio.song(s).artwork, contentDescription = null, modifier = Modifier.fillMaxSize().clip(RoundedCornerShape(24.dp)).clickable(role = Role.Button, onClickLabel = "Escuchar") { onPlay(s) }.semantics { contentDescription = s.shownName }, size = ArtSize.MEDIUM, shape = RoundedCornerShape(24.dp), placeholderIcon = Icons.Rounded.RadioIcon, iconBehind = false)
-                    // (Its touch is bigger than it: 44.)
+                    // (Its touch is bigger than it: 44. White in both themes: the logos' tile is dark in both.)
                     Box(
                         Modifier.align(Alignment.BottomEnd).size(44.dp).clip(CircleShape).clickable(role = Role.Button) { onAdd(s) }.semantics { contentDescription = "Añadir ${s.shownName} a tus emisoras" }.padding(end = 7.dp, bottom = 7.dp),
                         contentAlignment = Alignment.BottomEnd,
-                    ) { Box(Modifier.size(26.dp).clip(CircleShape).background(MaterialTheme.colorScheme.onSurface), contentAlignment = Alignment.Center) { MSym("add", size = 18.dp, tint = MaterialTheme.colorScheme.surface) } }
+                    ) { Box(Modifier.size(26.dp).clip(CircleShape).background(Color(0xFFF0F0F0)), contentAlignment = Alignment.Center) { MSym("add", size = 18.dp, tint = Color(0xFF0E0E0E)) } }
                 }
             }
         }
