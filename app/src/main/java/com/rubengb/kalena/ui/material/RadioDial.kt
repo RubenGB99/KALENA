@@ -45,6 +45,7 @@ import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
@@ -84,6 +85,7 @@ import com.rubengb.kalena.ui.components.ArtSize
 import com.rubengb.kalena.ui.components.Artwork
 import com.rubengb.kalena.ui.components.MarqueeText
 import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.launch
 import kotlin.math.abs
 import kotlin.math.floor
 
@@ -100,6 +102,8 @@ internal class RadioDialData(
     val live: Pair<String?, String>?, val cover: ArtworkRef?,
     /** The last one heard. */
     val heard: String? = null,
+    /** The one on air could not be reached. */
+    val failed: Boolean = false,
 )
 
 /**
@@ -225,21 +229,26 @@ private fun Stage(
     val pagesNow by rememberUpdatedState(pages); val frontNow by rememberUpdatedState(front); val tune by rememberUpdatedState(onTune)
     // Moved by hand (or a neighbour touched): once still, that station. Moved by the app, nothing to do.
     var byHand by remember { mutableStateOf(false) }
-    var wanted by remember { mutableStateOf<Int?>(null) }
+    val scope = rememberCoroutineScope()
     val haptic = LocalHapticFeedback.current
     // (The app's own moves, as opposed to a finger's, a mouse wheel's or TalkBack's.)
-    val byApp = remember { booleanArrayOf(false) }
+    // Each with its number: one cut short by the next does not take that one's mark away.
+    val appMove = remember { intArrayOf(0, 0) }
     val still = com.rubengb.kalena.ui.theme.Sonora.visual.reduceMotion
     suspend fun go(to: Int, slowly: Boolean) { if (slowly && !still) pager.animateScrollToPage(to) else pager.scrollToPage(to) }
     LaunchedEffect(pager) { pager.interactionSource.interactions.collect { if (it is DragInteraction.Start) byHand = true } }
-    LaunchedEffect(pager) { snapshotFlow { pager.isScrollInProgress }.collect { if (it && !byApp[0]) byHand = true } }
+    LaunchedEffect(pager) { snapshotFlow { pager.isScrollInProgress }.collect { if (it && appMove[1] == 0) byHand = true } }
     LaunchedEffect(pager) {
-        snapshotFlow { Triple(pager.isScrollInProgress, pager.currentPage, abs(pager.currentPageOffsetFraction) < 0.002f) }.collectLatest { (moving, p, inPlace) ->
-            if (moving || !byHand) return@collectLatest
-            // Left between two (a mouse wheel): to the nearest.
-            if (!inPlace) { kotlinx.coroutines.delay(160); go(p, true); return@collectLatest }
+        snapshotFlow { Triple(pager.isScrollInProgress, pager.currentPage, abs(pager.currentPageOffsetFraction) < 0.002f) }.collect { (moving, p, inPlace) ->
+            if (moving || !inPlace || !byHand) return@collect
             byHand = false
             pagesNow.getOrNull(p)?.takeIf { it.uuid != frontNow.uuid }?.let { tune(it) }
+        }
+    }
+    // Left between two (a mouse wheel): to the nearest. (Moved from outside: it would cut itself short.)
+    LaunchedEffect(pager) {
+        snapshotFlow { !pager.isScrollInProgress && abs(pager.currentPageOffsetFraction) >= 0.002f }.collectLatest { between ->
+            if (between) { kotlinx.coroutines.delay(160); scope.launch { go(pager.currentPage, true) } }
         }
     }
     // A little tick of the dial as each station goes by under the finger.
@@ -247,14 +256,16 @@ private fun Stage(
         var before = pager.currentPage
         snapshotFlow { pager.currentPage }.collect { p -> if (p != before && byHand) haptic.performHapticFeedback(HapticFeedbackType.SegmentTick); before = p }
     }
-    LaunchedEffect(wanted) { val w = wanted ?: return@LaunchedEffect; byHand = true; go(w, true); if (pager.currentPage == w && frontNow.uuid != pagesNow.getOrNull(w)?.uuid) byHand = true; wanted = null }
     // The station changed elsewhere (its logo below, ⏮ ⏭, the notification): the dial goes to it.
     // (At once if it is the list that changed: the same station in another place.)
     val order = pages.map { it.uuid }
     val orderBefore = remember { mutableStateOf(order) }
     LaunchedEffect(at, order) {
         val same = orderBefore.value == order; orderBefore.value = order
-        if (pager.currentPage != at && !byHand) { byApp[0] = true; try { go(at, same) } finally { byApp[0] = false } }
+        if ((pager.currentPage != at || abs(pager.currentPageOffsetFraction) >= 0.002f) && !byHand) {
+            val me = ++appMove[0]; appMove[1] = me
+            try { go(at, same) } finally { if (appMove[1] == me) appMove[1] = 0 }
+        }
     }
 
     val shown = pages.getOrElse(pager.currentPage) { front }
@@ -297,7 +308,7 @@ private fun Stage(
                             s, d.cover?.takeIf { s.uuid == d.onAir }, cover,
                             far = { abs(pager.place() - i) },
                             label = if (i != pager.currentPage) "Sintonizar ${s.shownName}" else if (on && d.sounding && onOpen != null) "Abrir el reproductor" else if (on && d.sounding) null else "Escuchar",
-                            onClick = { if (i != pager.currentPage) wanted = i else if (!on) onPlay(s) else if (!d.sounding) onToggle() else onOpen?.invoke() },
+                            onClick = { if (i != pager.currentPage) { byHand = true; scope.launch { go(i, true) } } else if (!on) onPlay(s) else if (!d.sounding) onToggle() else onOpen?.invoke() },
                         )
                     }
                 }
@@ -308,8 +319,9 @@ private fun Stage(
                 ) {
                     Row(Modifier.heightIn(min = 26.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         if (live != null && d.cover != null) Artwork(Radio.song(shown).artwork, contentDescription = null, modifier = Modifier.size(26.dp), size = ArtSize.SMALL, shape = RoundedCornerShape(8.dp), placeholderIcon = Icons.Rounded.RadioIcon, iconBehind = false)
-                        if (sounds) LiveDot()
-                        val state = if (sounds) "En directo" else if (on) "En pausa" else if (shown.uuid == d.heard) "Escuchada recientemente" else "Lista para escuchar"
+                        val connecting = sounds && d.buffering && !byHand
+                        if (sounds && !connecting) LiveDot()
+                        val state = if (connecting) "Conectando…" else if (sounds) "En directo" else if (on && d.failed) "No se pudo conectar" else if (on) "En pausa" else if (shown.uuid == d.heard) "Escuchada recientemente" else "Lista para escuchar"
                         Text(if (live != null) "$state · ${shown.shownName}" else state, style = MaterialTheme.typography.labelLarge, color = scheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
                     val style = MaterialTheme.typography.headlineMedium.copy(fontWeight = FontWeight(800), textAlign = TextAlign.Center)

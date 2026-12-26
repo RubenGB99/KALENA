@@ -143,6 +143,14 @@ class PlayerSharedState {
         _equalizer.value = caps
     }
 
+    /** A radio station was cut off and is being tried again by itself (Radio's page: «Conectando…», 3.16.0). */
+    private val _radioReconnecting = MutableStateFlow(false)
+    val radioReconnecting: StateFlow<Boolean> = _radioReconnecting.asStateFlow()
+
+    fun setRadioReconnecting(value: Boolean) {
+        _radioReconnecting.value = value
+    }
+
     fun notify(message: String) {
         _notices.tryEmit(PlaybackNotice(message))
     }

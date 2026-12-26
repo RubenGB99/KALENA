@@ -127,12 +127,14 @@ fun MaterialRadioScreen(contentPadding: PaddingValues) {
         LaunchedEffect(playingUuid) { if (before.value != playingUuid) { before.value = playingUuid; picked = null; tuning = null } }
         LaunchedEffect(tuning) { if (tuning != null) { kotlinx.coroutines.delay(5_000); tuning = null; picked = null } }
         // (Also one just taken off your stations, while it sounds.)
-        val front = container.radio.known(picked) ?: container.radio.known(playingUuid ?: lastUuid) ?: heroStation
-        // Sounding or connecting; one that could not be reached is neither, and ▶ tries again.
-        val sounds = playingUuid != null && (player.isPlaying || (player.playWhenReady && player.isBuffering))
+        val front = container.radio.known(picked) ?: container.radio.known(playingUuid) ?: heroStation
+        // Sounding, connecting or cut off and being tried again; one that could not be reached is none, and ▶ tries again.
+        val again by container.playerState.radioReconnecting.collectAsStateWithLifecycle()
+        val connecting = playingUuid != null && !player.isPlaying && player.playWhenReady && (player.isBuffering || again)
+        val sounds = playingUuid != null && player.isPlaying || connecting
         // Set going from elsewhere (the notification) with another at the front: the one that sounds comes to it.
         LaunchedEffect(sounds) { if (sounds && tuning == null) picked = null }
-        val live = if (heroPlaying) player.liveTitle?.let(RadioLive::split) else null
+        val live = if (playingUuid != null) player.liveTitle?.let(RadioLive::split) else null
         val cover by androidx.compose.runtime.produceState<com.rubengb.kalena.domain.model.ArtworkRef?>(null, live) {
             value = null
             value = live?.let { (artist, title) -> runCatching { container.liveCovers.find(artist, title) }.getOrNull() }
@@ -141,7 +143,8 @@ fun MaterialRadioScreen(contentPadding: PaddingValues) {
         val onAir = tuning ?: playingUuid
         RadioDial(
             RadioDialData(
-                stations, discover, front, onAir = onAir, sounding = tuning != null || sounds, buffering = tuning != null || player.isBuffering,
+                stations, discover, front, onAir = onAir, sounding = tuning != null || sounds, buffering = tuning != null || connecting,
+                failed = playingUuid != null && tuning == null && player.playWhenReady && !sounds,
                 live = live.takeIf { tuning == null }, cover = cover.takeIf { tuning == null }, heard = lastUuid,
             ),
             tablet, contentPadding,

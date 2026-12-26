@@ -331,13 +331,14 @@ emisoras). Solo Material: `MaterialRadioScreen` se bifurca al principio; lo de d
 - **Sintonizar:** solo si se movió con el dedo (`byHand`) y ya está quieto y en su sitio; lo que cambia desde fuera mueve el
   dial sin volver a sintonizar. Con la radio sonando, suena la nueva; parada o en pausa, solo queda delante (`picked`).
   `tuning`: hasta que el reproductor confirma (o 5 s).
-- `PlayerConnection.pauseHere()`: ⏸ para también mientras conecta. Una emisora que no responde enseña ▶ (vuelve a probar).
+- `PlayerConnection.pauseHere()`: ⏸ para también mientras conecta. `PlayerSharedState.radioReconnecting`: mientras se
+  reintenta tras un corte, «Conectando…» con ⏸; si no hay manera, «No se pudo conectar» con ▶.
 - Logos de las emisoras de Kalena: recuadro oscuro también en el tema claro (`Artwork`, solo Material y solo los suyos). Medido:
   en claro se perdía el 100 % de Cadena SER, el 66 % de Melodía FM, el 60 % de LOS40 Dance y el 37 % de Kiss FM; en oscuro, 0.
 - Pruebas: `RadioDialTest` (móvil y tablet) y su vídeo `film`; capturas `RadioShots`.
 - **Perfil (Material):** de tres propuestas, Rubén eligió «la 3 sin portadas» (26-dic). `ProfileCard` (fondo `playerGround()` del
   esquema de la app, foto en la «galleta», línea de estado y `MaterialProfileStats` ya sin cuadros de colores) y `Tile`. Desde
-  840 dp, tarjeta y opciones una al lado de la otra; por debajo, en una columna de 640. Pruebas: `ProfileShots` (`everythingIsThere`).
+  1100 dp de pantalla, tarjeta y opciones una al lado de la otra; por debajo, en una columna de 640. Pruebas: `ProfileShots` (`everythingIsThere`).
   Descartadas: 1 (tú), 2 (tu música), A (portadas en la tarjeta) y B (fila de música), en la rama `leo/perfil-propuesta`.
 - Descartadas en Radio: 1 (solo el color), 2 (solo el dial) y 3 (lista), en la rama `leo/radio-propuesta`.
 

@@ -7,7 +7,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -152,9 +151,10 @@ fun MaterialProfileScreen(
             ) { Text("Cerrar sesión", style = MaterialTheme.typography.titleMedium, color = scheme.error) }
         }
     }
-    BoxWithConstraints(Modifier.fillMaxSize()) {
-        // Side by side where both fit well (the tablet lying down); else one under the other, in a column.
-        val wide = maxWidth >= 840.dp
+    Box(Modifier.fillMaxSize()) {
+        // Side by side where both fit well (the tablet lying down, also with the player open beside it); else one
+        // under the other, in a column. By the screen's width: by the page's it jumped as that player opened.
+        val wide = androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp >= 1100
         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).statusBarsPadding().padding(bottom = contentPadding.calculateBottomPadding() + 16.dp)) {
             val side = if (tablet) 24.dp else 16.dp
             val column = if (wide) Modifier.fillMaxWidth() else Modifier.align(Alignment.CenterHorizontally).widthIn(max = 640.dp + side * 2).fillMaxWidth()
@@ -195,7 +195,7 @@ private fun ProfileCard(
                     val badge = if (big) 38.dp else 32.dp
                     Box(
                         Modifier.align(Alignment.BottomEnd).offset(x = (48.dp - badge) / 2, y = (48.dp - badge) / 2).size(48.dp).clip(CircleShape)
-                            .clickable(role = Role.Button, onClickLabel = "Cambiar foto de perfil", onClick = onPhoto).semantics { contentDescription = "Cambiar foto de perfil" },
+                            .clickable(role = Role.Button, onClickLabel = "Cambiar", onClick = onPhoto).semantics { contentDescription = "Cambiar foto de perfil" },
                         contentAlignment = Alignment.Center,
                     ) { Box(Modifier.size(badge).clip(CircleShape).background(scheme.onSurface), contentAlignment = Alignment.Center) { MSym("photo_camera", size = if (big) 20.dp else 17.dp, fill = true, tint = scheme.surface) } }
                 }

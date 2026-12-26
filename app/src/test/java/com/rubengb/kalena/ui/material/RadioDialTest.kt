@@ -89,6 +89,30 @@ open class RadioDialTest : MaterialShots() {
         start(); val x = compose.onRoot().fetchSemanticsNode().size.width; compose.onRoot().performTouchInput { down(Offset(if (tablet) x / 2f + 256f * compose.density.density else x - 12f * compose.density.density, (if (tablet) 160 else 200) * compose.density.density)); up() }
         settle(25); assertEquals(1, tuned.size)
     }
+    /** ⏭ three times running: it follows them all, and the one before is never tuned again. */
+    @Test fun nextManyTimes() {
+        start(at = 1)
+        for (k in 2..4) { compose.runOnIdle { front = mine[k]; onAir = mine[k].uuid }; repeat(6) { compose.mainClock.advanceTimeBy(16) } }
+        settle(25); assertTrue("$tuned", tuned.isEmpty())
+        slide(-190); settle(); assertEquals(listOf(mine[5].name), tuned)
+    }
+    /** There and back at once: it ends in its place, not between two. */
+    @Test fun nextAndBack() {
+        start(); compose.runOnIdle { front = mine[3]; onAir = mine[3].uuid }; repeat(5) { compose.mainClock.advanceTimeBy(16) }
+        compose.runOnIdle { front = mine[2]; onAir = mine[2].uuid }; settle(20)
+        assertTrue("$tuned", tuned.isEmpty()); slide(-190); settle(); assertEquals(listOf(mine[3].name), tuned)
+    }
+    /** A neighbour touched and stopped half way by the finger: it can be touched again. */
+    @Test fun aNeighbourTouchedAgain() {
+        start(); val d = compose.density.density; val w = compose.onRoot().fetchSemanticsNode().size.width
+        val at = Offset(if (tablet) w / 2f + 256f * d else w - 12f * d, (if (tablet) 160 else 200) * d)
+        fun touch() = compose.onRoot().performTouchInput { down(at); up() }
+        touch(); repeat(4) { compose.mainClock.advanceTimeBy(16) }
+        slide(60); settle(20); val once = tuned.size
+        if (tuned.lastOrNull() == mine[3].name) { slide(190); settle(20) }
+        val before = tuned.size; assertTrue("$once", once <= 1)
+        touch(); settle(25); assertEquals(before + 1, tuned.size)
+    }
     @Test fun addingTheOneThatSounds() {
         start(); compose.runOnIdle { front = all[9]; onAir = all[9].uuid }; settle(); compose.runOnIdle { mine = mine + all[9] }; settle()
         assertTrue("$tuned", tuned.isEmpty()); slide(190); settle(); assertEquals(listOf(mine[5].name), tuned)
