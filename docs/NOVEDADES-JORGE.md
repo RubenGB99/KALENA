@@ -7,6 +7,9 @@ versión y lo que cambia, sin detalles técnicos.
 
 ## Versiones nuevas
 
+### 3.16.6 — La Cola ya no se atasca (26-dic)
+- Al llevar una canción al borde de la lista, a veces se quedaba parada. Arreglado en los dos estilos.
+
 ### 3.16.5 — Ajustes ordenado (26-dic)
 - En Material, la primera página de Ajustes es más limpia y en la tablet cada sección se abre al lado de la lista.
 - El orden cambia en los dos estilos (el aspecto de Galaxy no): Escuchar, Tu música, Aspecto y Kalena.

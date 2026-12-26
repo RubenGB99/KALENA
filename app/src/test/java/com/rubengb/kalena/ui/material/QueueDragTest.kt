@@ -117,6 +117,47 @@ open class QueueDragTest : MaterialShots() {
         assertTrue("not back: ${order()}", "Tema 0" in order())
     }
 
+    /**
+     * Rubén's video of 26-dic, 21:05 («se queda atascado a veces y no se mueve más»): held at an edge
+     * with a finger that is never still, the list has to go all the way and the others to make room.
+     */
+    @Test fun upWithAFingerNeverStill() = atTheEdgeTrembling(up = true)
+    @Test fun downWithAFingerNeverStill() = atTheEdgeTrembling(up = false)
+    /** Up and down again and again without letting go, as in the video: it always has its own room, under the finger. */
+    @Test fun upAndDownWithoutLettingGo() {
+        open(queue(80), 0); val h = compose.onRoot().fetchSemanticsNode().size.height
+        follow("Tema 3", h - 100f - y("Tema 3")!!, 20)
+        val random = java.util.Random(3); var at = h - 100f
+        repeat(12) { turn ->
+            val to = if (turn % 2 == 0) y("Aleatorio")?.let { 0f } ?: (h * 0.1f) else h - 100f - random.nextInt(60)
+            repeat(20) { val d = (to - at) / (20 - it); at += d; compose.onRoot().performTouchInput { moveBy(Offset(0f, d / 2)); moveBy(Offset(0f, d / 2)) }; frames(1) }
+            repeat(30 + random.nextInt(60)) { val d = if (it % 2 == 0) 3f else -3f; compose.onRoot().performTouchInput { moveBy(Offset(0f, d)) }; frames(1 + random.nextInt(2)) }
+            // In the middle, still: the rest leave its room, one row's height, and are in order.
+            val mid = h * 0.5f; val d = mid - at; at = mid; repeat(10) { compose.onRoot().performTouchInput { moveBy(Offset(0f, d / 10)) }; frames(1) }; frames(40)
+            val rows = order().filter { it != "Tema 0" && it != "Tema 3" }.map { y(it)!! }
+            val gaps = rows.zipWithNext { a, b -> b - a }; val one = gaps.min()
+            assertEquals("turn $turn: its room: $gaps", 1, gaps.count { it > one * 1.8f })
+        }
+        compose.onRoot().performTouchInput { up() }; frames(60)
+    }
+    private fun atTheEdgeTrembling(up: Boolean) {
+        val n = 60; open(queue(n), 0)
+        val height = compose.onRoot().fetchSemanticsNode().size.height
+        if (up) { compose.onRoot().performTouchInput { down(Offset(200f, height * 0.8f)) }; repeat(6) { compose.onRoot().performTouchInput { repeat(8) { moveBy(Offset(0f, -height * 0.07f)) } }; frames(2); compose.onRoot().performTouchInput { up(); down(Offset(200f, height * 0.8f)) } }; compose.onRoot().performTouchInput { up() }; frames(120) }
+        val t = order().let { it[it.size - 3] }; val from = t.removePrefix("Tema ").toInt()
+        if (up) assertTrue("far down the queue: $from", from > 25)
+        val target = if (up) y(order().first { it != "Tema 0" })!! - 60f else height - 100f
+        follow(t, target - y(t)!!, 25)
+        val random = java.util.Random(7); var off = 0f
+        repeat(1500) { k ->
+            if (k % 7 != 3) { val d = (random.nextInt(9) - 4).toFloat() - off; off += d; compose.onRoot().performTouchInput { moveBy(Offset(0f, d)) } }
+            frames(1)
+            if (k % 10 == 0) assertTrue("it is on screen", t in order())
+        }
+        compose.onRoot().performTouchInput { up() }; frames(60)
+        assertEquals("all the way", if (up) 1 else n - 1, asked?.second)
+    }
+
     /** Taken to the first place, the list does not go on up into the history. */
     @Test fun atTheFirstPlaceTheListStays() {
         open(queue(40), 6); val place = y("Tema 7")!!

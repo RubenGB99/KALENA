@@ -78,6 +78,8 @@ class ListReorder internal constructor(
     // Until the row shows in its new place (or [SETTLE_NS] pass, if the list did not take it) no other.
     private var waitIndex = -1
     private var waitSince = 0L
+    /** The height of the row held, for when its place is out of sight. */
+    private var size = 0
 
     /** The row held has really been moved (not just its handle touched). */
     var carried by mutableStateOf(false)
@@ -106,6 +108,7 @@ class ListReorder internal constructor(
         val place = rest(key) ?: return
         top = drawnAt(key, place)
         from = top
+        size = state.layoutInfo.visibleItemsInfo.firstOrNull { it.key == key }?.size ?: 0
         settling = null
         dragging = key
         waitIndex = -1
@@ -118,17 +121,21 @@ class ListReorder internal constructor(
      * edge, or a swap waiting to be laid out. Otherwise the finger's own moves are enough.
      */
     private fun keepGoing() {
-        if (running?.isActive == true || (edgeSpeed() == 0f && waitIndex < 0)) return
+        if (running?.isActive == true || (edgeSpeed() == 0f && waitIndex < 0 && inPlace())) return
         running = scope.launch {
             var last = 0L
             var quiet = 0
             while (dragging != null && quiet < QUIET_FRAMES) withFrameNanos { now ->
                 val passed = if (last == 0L) 0f else ((now - last) / 1e9f).coerceAtMost(0.05f)
                 last = now
-                val speed = edgeSpeed()
+                // Never with a swap still to be laid out (3.16.6, Rubén's video of 26-dic, 21:05: «se queda
+                // atascado a veces»): scrolling made the list measure itself in its old order, hold on to
+                // the row that was giving way and leave the held one's place off the screen; from there on
+                // nothing found it, and all stood still.
+                val speed = if (waiting()) 0f else edgeSpeed()
                 val moved = if (speed != 0f) state.dispatchRawDelta(upToTheEnd(speed * passed)) else 0f
                 follow()
-                if (moved == 0f && waitIndex < 0) quiet++ else quiet = 0
+                if (moved == 0f && waitIndex < 0 && inPlace()) quiet++ else quiet = 0
             }
         }
     }
@@ -177,11 +184,9 @@ class ListReorder internal constructor(
         val key = dragging ?: return
         val info = state.layoutInfo
         val items = info.visibleItemsInfo
-        val me = items.firstOrNull { it.key == key } ?: return
-        if (waitIndex >= 0) {
-            if (me.index == waitIndex && System.nanoTime() - waitSince < SETTLE_NS) return
-            waitIndex = -1
-        }
+        if (waiting()) return
+        val me = items.firstOrNull { it.key == key } ?: return bringBack(key)
+        size = me.size
         val rows = items.filter { it.key == key || canMoveOver(it.key) }.map { ReorderRow(it.key, it.index, it.offset, it.size) }
         val target = items.firstOrNull { it.key == reorderTarget(rows, key, top + info.viewportStartOffset - me.offset) } ?: return
         // The list keeps its first row in place, wherever it goes: with that row moving, all the
@@ -192,6 +197,28 @@ class ListReorder internal constructor(
         if (first in minOf(me.index, target.index)..maxOf(me.index, target.index)) state.requestScrollToItem(first, scrolled)
         onSwap()
         waitIndex = me.index
+        waitSince = System.nanoTime()
+    }
+
+    private fun inPlace() = state.layoutInfo.visibleItemsInfo.any { it.key == dragging }
+
+    /** Whether the last swap is still to be laid out. */
+    private fun waiting(): Boolean {
+        if (waitIndex < 0) return false
+        val at = state.layoutInfo.visibleItemsInfo.firstOrNull { it.key == dragging }?.index
+        if ((at == waitIndex || at == null) && System.nanoTime() - waitSince < SETTLE_NS) return true
+        waitIndex = -1
+        return false
+    }
+
+    /** Its place went out of sight (whatever the reason): it takes the one of the row it is over. */
+    private fun bringBack(key: Any) {
+        val info = state.layoutInfo
+        val centre = top + info.viewportStartOffset + size / 2f
+        // (Not the first on screen: the list holds on to it, and taking its place would leave this one above.)
+        val over = info.visibleItemsInfo.drop(1).filter { canMoveOver(it.key) }.minByOrNull { kotlin.math.abs(it.offset + it.size / 2f - centre) } ?: return
+        onMove(key, over.key)
+        waitIndex = Int.MAX_VALUE
         waitSince = System.nanoTime()
     }
 
