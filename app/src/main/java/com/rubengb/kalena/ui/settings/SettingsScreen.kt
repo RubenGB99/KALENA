@@ -119,13 +119,25 @@ fun SettingsScreen(contentPadding: PaddingValues, category: String? = null, focu
     if (category == LYRICS_REVIEW_PAGE) { LyricsReviewPage(contentPadding); return }
     if (com.rubengb.kalena.ui.theme.Sonora.visual.material) {
         if (category == com.rubengb.kalena.ui.material.QUALITY_PAGE) { com.rubengb.kalena.ui.material.MaterialQualityPage(contentPadding); return }
+        // The tablet lying down (3.16.5): the list stays at the left and the section opens beside it.
+        if (com.rubengb.kalena.ui.material.settingsBeside()) {
+            com.rubengb.kalena.ui.material.MaterialSettingsPanes(contentPadding, cat, focus) { c, f -> SettingsSection(c, contentPadding, f) }
+            return
+        }
         if (cat == null) { com.rubengb.kalena.ui.material.MaterialSettingsHome(contentPadding); return }
     }
+    if (cat == null) SettingsHome(contentPadding) else SettingsSection(cat, contentPadding, focus)
+}
+
+@Composable
+private fun SettingsSection(cat: SettingsCategory, contentPadding: PaddingValues, focus: String?) {
     when (cat) {
-        null -> SettingsHome(contentPadding)
         // A list that is dragged and searched: its own page, not the usual groups of options.
-        SettingsCategory.RADIO -> androidx.compose.foundation.layout.Box(Modifier.fillMaxSize().statusBarsPadding()) {
-            com.rubengb.kalena.ui.radio.RadioSettings(contentPadding) { SettingsHeader(SettingsCategory.RADIO.title) }
+        SettingsCategory.RADIO -> androidx.compose.foundation.layout.Box(Modifier.fillMaxSize().statusBarsPadding(), contentAlignment = Alignment.TopCenter) {
+            // (Beside the list, as wide as the other sections.)
+            androidx.compose.foundation.layout.Box(if (com.rubengb.kalena.ui.material.LocalSettingsBeside.current) Modifier.widthIn(max = 752.dp).fillMaxSize() else Modifier.fillMaxSize()) {
+                com.rubengb.kalena.ui.radio.RadioSettings(contentPadding) { SettingsHeader(SettingsCategory.RADIO.title) }
+            }
         }
         else -> androidx.compose.runtime.CompositionLocalProvider(LocalSettingsFocus provides focus) { SettingsCategoryScreen(cat, contentPadding) }
     }
@@ -139,14 +151,19 @@ private fun SettingsHeader(title: String, behavior: androidx.compose.material3.T
 }
 
 /** One row of the main «Ajustes» list: a category and a summary of its current values. */
-data class SettingsHomeRow(val category: SettingsCategory, val summary: String)
+data class SettingsHomeRow(
+    val category: SettingsCategory,
+    val summary: String,
+    /** What it is set to, in a word or two (Material, at the end of its line). */
+    val value: String? = null,
+)
 
 /** A group of the main list: its heading and its rows. */
 data class SettingsHomeGroup(val title: String, val rows: List<SettingsHomeRow>)
 
 /**
  * The main «Ajustes» list, the same in every style (Jorge, 3-nov: «los de Galaxy», so Galaxy and
- * Material are not two apps): Música, Aspecto and Cuenta. Each style draws it its own way —
+ * Material are not two apps): Escuchar, Tu música, Aspecto and Kalena. Each style draws it its own way —
  * Galaxy in [SettingsHome], Material in `MaterialSettingsHome`.
  */
 /**
@@ -168,48 +185,57 @@ fun settingsHomeGroups(): List<SettingsHomeGroup> {
     val mode = s.effectiveScreenMode(androidx.compose.ui.platform.LocalConfiguration.current.smallestScreenWidthDp >= 600)
     val modeLabel = mode.label
     val modeCar = mode == com.rubengb.kalena.data.settings.ScreenMode.CAR
+    val sections = s.homeSections.count { s.favorites || it != com.rubengb.kalena.data.settings.HomeSection.FAVORITES }
+    val tabs = s.librarySections.count { !it.materialOnly }
+    val online = connection is com.rubengb.kalena.data.network.ConnectionState.Connected
+    // 3.16.5 (Rubén, 26-dic: «con todo bien ordenado en su categoría»): what is heard, your music, how it looks and Kalena.
     return listOf(
         SettingsHomeGroup(
-            "Música",
+            "Escuchar",
             listOf(
                 SettingsHomeRow(
                     SettingsCategory.SOUND,
                     "${s.wifiQuality.label} · Crossfade\u00A0${if (s.crossfadeEnabled) "${s.crossfadeSeconds}\u00A0s" else "no"} · Ecualizador\u00A0${if (s.eqEnabled) "sí" else "no"}",
+                    s.wifiQuality.label,
                 ),
-                SettingsHomeRow(SettingsCategory.PLAYBACK, "Reproducción automática\u00A0${if (s.continueWithInstantMix) "sí" else "no"} · auriculares · gestos"),
-                SettingsHomeRow(SettingsCategory.LYRICS, "Cómo se ven y de dónde salen"),
-                SettingsHomeRow(
-                    SettingsCategory.CACHE,
-                    if (s.autoCacheEnabled) "Descargas · caché de ${cacheLabel(s.autoCacheLimitMb)}" else "Descargas · caché desactivada",
-                ),
+                SettingsHomeRow(SettingsCategory.PLAYBACK, "Reproducción automática\u00A0${if (s.continueWithInstantMix) "sí" else "no"} · auriculares · gestos", if (s.continueWithInstantMix) "Automática" else null),
+                SettingsHomeRow(SettingsCategory.LYRICS, "Cómo se ven y de dónde salen", if (s.showLyrics) s.lyricsLook.label.removePrefix("Como ") else "Ocultas"),
                 SettingsHomeRow(
                     SettingsCategory.RADIO,
                     if (stations.isEmpty()) "Emisoras de Kalena en directo" else stations.joinToString(" · ") { it.shownName },
+                    pluralEs(stations.size, "emisora", "emisoras").takeIf { stations.isNotEmpty() },
+                ),
+            ),
+        ),
+        SettingsHomeGroup(
+            "Tu música",
+            listOf(
+                SettingsHomeRow(SettingsCategory.LIBRARY, "$tabs pestañas · favoritos · fotos y logos de Apple Music", pluralEs(tabs, "pestaña", "pestañas")),
+                SettingsHomeRow(
+                    SettingsCategory.CACHE,
+                    if (s.autoCacheEnabled) "Descargas · caché de ${cacheLabel(s.autoCacheLimitMb)}" else "Descargas · caché desactivada",
+                    if (s.autoCacheEnabled) cacheLabel(s.autoCacheLimitMb) else "Sin caché",
                 ),
             ),
         ),
         SettingsHomeGroup(
             "Aspecto",
             listOf(
-                SettingsHomeRow(SettingsCategory.APPEARANCE, "${s.playerStyle.label} · ${s.shownTheme(modeCar).label} · $modeLabel"),
+                SettingsHomeRow(SettingsCategory.APPEARANCE, "${s.playerStyle.label} · ${s.shownTheme(modeCar).label} · $modeLabel", s.shownTheme(modeCar).label),
                 SettingsHomeRow(SettingsCategory.PLAYER, "Portada, controles y barra de progreso"),
                 SettingsHomeRow(
                     SettingsCategory.HOME,
-                    "${s.homeSections.count { s.favorites || it != com.rubengb.kalena.data.settings.HomeSection.FAVORITES }} de ${com.rubengb.kalena.data.settings.HomeSection.entries.size - if (s.favorites) 0 else 1} secciones · " +
+                    "$sections de ${com.rubengb.kalena.data.settings.HomeSection.entries.size - if (s.favorites) 0 else 1} secciones · " +
                         NavSection.shown(s.navSlots).joinToString(" · ") { it.label },
-                ),
-                // Jorge, 10-nov: Biblioteca under Aspecto (it was under Cuenta).
-                SettingsHomeRow(
-                    SettingsCategory.LIBRARY,
-                    "${s.librarySections.count { !it.materialOnly }} pestañas · fotos y logos de Apple Music · colaboraciones",
+                    pluralEs(sections, "sección", "secciones"),
                 ),
             ),
         ),
         SettingsHomeGroup(
-            "Cuenta",
+            "Kalena",
             listOf(
-                SettingsHomeRow(SettingsCategory.CONNECTION, connectionText(connection)),
-                SettingsHomeRow(SettingsCategory.ABOUT, "Versión ${BuildConfig.VERSION_NAME}"),
+                SettingsHomeRow(SettingsCategory.CONNECTION, connectionText(connection), if (online) "Conectado" else "Sin conexión"),
+                SettingsHomeRow(SettingsCategory.ABOUT, "Versión ${BuildConfig.VERSION_NAME}", BuildConfig.VERSION_NAME),
             ),
         ),
     )
@@ -536,14 +562,6 @@ private fun SettingsCategoryScreen(category: SettingsCategory, contentPadding: P
                         Divider()
                         SettingClick("Deslizar a la izquierda", s.swipeLeft.label, onClick = { dialog = Dialog.SWIPE_LEFT }, subtitle = null)
                     }
-                    SettingsGroup("Favoritos") {
-                        SettingSwitch(
-                            "Favoritos",
-                            "Desactivado, se ocultan sin borrarse.",
-                            s.favorites,
-                            { v -> update { it.copy(favorites = v) } },
-                        )
-                    }
                 }
 
                 SettingsCategory.LYRICS -> {
@@ -572,13 +590,13 @@ private fun SettingsCategoryScreen(category: SettingsCategory, contentPadding: P
                     }
                     // «Mejorar todas las letras» (3.1.3), while there is something to do.
                     LyricsUpgradeSetting(s.onlineLyrics, s.saveOnlineLyrics)
+                    SettingsGroup("Letras sin conexión") {
+                        LyricsOfflineSettings(s) { t -> update(t) }
+                    }
                 }
 
                 SettingsCategory.CACHE -> {
                     CacheSettings(s) { t -> update(t) }
-                    SettingsGroup("Letras sin conexión") {
-                        LyricsOfflineSettings(s) { t -> update(t) }
-                    }
                 }
 
                 SettingsCategory.APPEARANCE -> {
@@ -612,6 +630,9 @@ private fun SettingsCategoryScreen(category: SettingsCategory, contentPadding: P
                             subtitle = null,
                         )
                         Divider()
+                        SettingSwitch("Reducir movimiento", null, s.reduceMotion, { v -> update { it.copy(reduceMotion = v) } })
+                    }
+                    SettingsGroup("Portadas y vídeos") {
                         SettingSwitch("Portadas animadas", null, s.animatedCovers, { v -> update { it.copy(animatedCovers = v) } })
                         Divider()
                         // Jorge, 12-nov: the albums' moving covers from Apple Music, found by Kalena.
@@ -624,18 +645,17 @@ private fun SettingsCategoryScreen(category: SettingsCategory, contentPadding: P
                             },
                             subtitle = null,
                         )
-                        Divider()
-                        SettingSwitch("Reducir movimiento", null, s.reduceMotion, { v -> update { it.copy(reduceMotion = v) } })
-                    }
-                    // «Páginas como Apple Music» and «Modo inmersivo» are gone (Jorge's note of 16-oct,
-                    // point 3): Inmersivo always has them, Galaxy never.
-                    if (s.playerStyle == com.rubengb.kalena.data.settings.PlayerStyle.IMMERSIVE) SettingsGroup("Páginas de artista") {
-                        SettingSwitch(
-                            "Vídeo del artista en el móvil",
-                            "Sin sonido. En tablet se muestra siempre.",
-                            s.artistVideoPhone,
-                            { v -> update { it.copy(artistVideoPhone = v) } },
-                        )
+                        // «Páginas como Apple Music» and «Modo inmersivo» are gone (Jorge's note of 16-oct,
+                        // point 3): Inmersivo always has them, Galaxy never.
+                        if (s.playerStyle == com.rubengb.kalena.data.settings.PlayerStyle.IMMERSIVE) {
+                            Divider()
+                            SettingSwitch(
+                                "Vídeo del artista en el móvil",
+                                "Sin sonido. En tablet se muestra siempre.",
+                                s.artistVideoPhone,
+                                { v -> update { it.copy(artistVideoPhone = v) } },
+                            )
+                        }
                     }
                 }
 
@@ -688,9 +708,6 @@ private fun SettingsCategoryScreen(category: SettingsCategory, contentPadding: P
                             }
                         }
                     }
-                    SettingsGroup("Playlists") {
-                        SettingClick("Nombre de las playlists", s.playlistNames.label, onClick = { dialog = Dialog.PLAYLIST_NAMES }, subtitle = null)
-                    }
                 }
 
                 SettingsCategory.LIBRARY -> {
@@ -710,6 +727,17 @@ private fun SettingsCategoryScreen(category: SettingsCategory, contentPadding: P
                                 enabled = !(on && !section.materialOnly && tabsOn == 1),
                             )
                         }
+                    }
+                    // (3.16.5: from «Reproducción» and «Inicio y barra».)
+                    SettingsGroup("Favoritos y playlists") {
+                        SettingSwitch(
+                            "Favoritos",
+                            "Desactivado, se ocultan sin borrarse.",
+                            s.favorites,
+                            { v -> update { it.copy(favorites = v) } },
+                        )
+                        Divider()
+                        SettingClick("Nombre de las playlists", s.playlistNames.label, onClick = { dialog = Dialog.PLAYLIST_NAMES }, subtitle = null)
                     }
                     // «Revisar la biblioteca» (Material, Rubén 13-nov, 22:21: «quiero que lo mires todo»);
                     // in Galaxy too since 3.5.1 (Jorge, 18-nov: only the look differs between them).
@@ -797,6 +825,31 @@ private fun SettingsCategoryScreen(category: SettingsCategory, contentPadding: P
                             )
                         }
                     }
+                    // «Reiniciar reproducciones» (Rubén, 15-oct; 3.6.45, Jorge, 7-dic: always there,
+                    // as many times as wanted — it was once only).
+                    val reset by container.playsReset.progress.collectAsStateWithLifecycle()
+                    LaunchedEffect(reset?.ok) {
+                        if (reset?.ok == true && !container.playsReset.announced) {
+                            container.playsReset.announced = true
+                            messenger.show("Reproducciones reiniciadas")
+                        }
+                    }
+                    SettingsGroup("Reproducciones") {
+                        run {
+                            val r = reset
+                            SettingClick(
+                                "Reiniciar todas las reproducciones",
+                                if (r?.running == true && r.total > 0) "${r.done}/${r.total}" else null,
+                                onClick = { if (r?.running != true) dialog = Dialog.PLAYS_RESET },
+                                subtitle = when {
+                                    r?.running == true && r.total == 0 -> "Buscando las canciones escuchadas…"
+                                    r?.running == true -> "Reiniciando… Puedes salir de esta pantalla."
+                                    r?.error != null -> r.error
+                                    else -> "Pone a 0 las reproducciones y borra el historial de Kalena."
+                                },
+                            )
+                        }
+                    }
                 }
 
                 SettingsCategory.CONNECTION -> {
@@ -830,31 +883,6 @@ private fun SettingsCategoryScreen(category: SettingsCategory, contentPadding: P
                             SettingNote("⚠ La dirección exterior usa HTTP sin cifrar: el token y la música viajan sin protección. Usa HTTPS (por ejemplo, con un proxy inverso).")
                         }
                     }
-                    // «Reiniciar reproducciones» (Rubén, 15-oct; 3.6.45, Jorge, 7-dic: always there,
-                    // as many times as wanted — it was once only).
-                    val reset by container.playsReset.progress.collectAsStateWithLifecycle()
-                    LaunchedEffect(reset?.ok) {
-                        if (reset?.ok == true && !container.playsReset.announced) {
-                            container.playsReset.announced = true
-                            messenger.show("Reproducciones reiniciadas")
-                        }
-                    }
-                    SettingsGroup("Reproducciones") {
-                        run {
-                            val r = reset
-                            SettingClick(
-                                "Reiniciar todas las reproducciones",
-                                if (r?.running == true && r.total > 0) "${r.done}/${r.total}" else null,
-                                onClick = { if (r?.running != true) dialog = Dialog.PLAYS_RESET },
-                                subtitle = when {
-                                    r?.running == true && r.total == 0 -> "Buscando las canciones escuchadas…"
-                                    r?.running == true -> "Reiniciando… Puedes salir de esta pantalla."
-                                    r?.error != null -> r.error
-                                    else -> "Pone a 0 las reproducciones y borra el historial de Kalena."
-                                },
-                            )
-                        }
-                    }
                 }
 
                 SettingsCategory.ABOUT -> SettingsGroup("Kalena") {
@@ -883,7 +911,7 @@ private fun SettingsCategoryScreen(category: SettingsCategory, contentPadding: P
     }
 }
 
-/** "Descargas y espacio → Letras sin conexión": saved lyrics, automatic saving and storage. */
+/** "Letras → Letras sin conexión": saved lyrics, automatic saving and storage. */
 @Composable
 private fun LyricsOfflineSettings(s: AppSettings, update: ((AppSettings) -> AppSettings) -> Unit) {
     val container = LocalAppContainer.current

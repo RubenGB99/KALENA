@@ -26,6 +26,9 @@ open class SettingsShots : MaterialShots() {
 
     @Test fun appearance() = render("settings_appearance", "APPEARANCE")
 
+    @Test fun library() = render("settings_library", "LIBRARY")
+    @Test fun radio() = render("settings_radio", "RADIO")
+    @Test fun about() = render("settings_about", "ABOUT")
     @Test fun sound() = render("settings_sound", "SOUND")
 
     @Test fun quality() = render("settings_quality", QUALITY_PAGE)
@@ -59,3 +62,5 @@ open class SettingsShots : MaterialShots() {
 class SettingsShotsTablet : SettingsShots() {
     override val tablet = true
 }
+@org.robolectric.annotation.Config(qualifiers = "w412dp-h915dp-xhdpi")
+class SettingsShotsTall : SettingsShots()

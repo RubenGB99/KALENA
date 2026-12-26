@@ -268,7 +268,8 @@ open class AppAuditShots : MaterialShots() {
         step("page_profile") { compose.onAllNodesWithContentDescription("Perfil").onFirst().performClick() }
         step("page_settings") { compose.onAllNodesWithText("Ajustes").onFirst().performClick() }
         step("page_settings_lyrics") { compose.onAllNodesWithText("Letras").onFirst().performClick() }
-        step("page_settings_back") { back() }
+        // (On the tablet lying down «Letras» opened beside the list, 3.16.5: there is no page to come back from.)
+        if (layoutClass == LayoutClass.COMPACT) step("page_settings_back") { back() }
         step("page_profile_back") { back() }
         // Perfil › Inicio: both over the new Material's light, neither with a background of its own
         // (final review, 17-nov: they were legible over each other).
