@@ -1,5 +1,10 @@
 package com.rubengb.kalena.ui.material
 
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.CubicBezierEasing
@@ -263,55 +268,123 @@ fun MaterialSettingsPage(title: String, contentPadding: PaddingValues, onBack: (
     }
 }
 
+/** Whether «Ajustes» keeps its list beside the section: the tablet lying down (by the screen's width: by the page's it jumped as the player opened beside it). */
+@Composable
+internal fun settingsBeside(): Boolean = com.rubengb.kalena.ui.navigation.LocalLayoutClass.current != com.rubengb.kalena.ui.navigation.LayoutClass.COMPACT &&
+    androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp >= 1100
+
+/** The section is drawn beside the list: its page has no arrow of its own. */
+internal val LocalSettingsBeside = androidx.compose.runtime.staticCompositionLocalOf { false }
+
+/** The title of a section beside the list. */
+@Composable
+internal fun MaterialPaneTitle(title: String) = Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
+    Text(title, Modifier.widthIn(max = 752.dp).fillMaxWidth().padding(start = 20.dp, end = 20.dp, top = 24.dp, bottom = 4.dp).semantics { heading() }, style = MaterialTheme.typography.headlineMedium.copy(fontWeight = FontWeight(800)), color = MaterialTheme.colorScheme.onSurface)
+}
+
 /**
- * «Ajustes» in style Material: the same list as Galaxy (`settingsHomeGroups`: Música, Aspecto,
- * Cuenta — Jorge, 3-nov, so the two styles are not two apps) drawn with the prototype's pieces:
- * a heading in primary over each group of rows on surface-container, each row with its symbol in
- * a 40 square, its summary and a chevron. Every row opens the same page as in Galaxy.
+ * «Ajustes» in style Material (3.16.5; Rubén, 26-dic: «la 3 con todo bien ordenado en su categoría»):
+ * the same list as Galaxy's (`settingsHomeGroups`), a line for each section with what it is set to
+ * at its end, no boxes and no explanations.
  */
 @Composable
 fun MaterialSettingsHome(contentPadding: PaddingValues) {
+    val navigator = LocalNavigator.current
+    Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surface), contentAlignment = Alignment.TopCenter) {
+        SettingsList(contentPadding, null, Modifier.widthIn(max = 720.dp).fillMaxWidth(), { navigator.openSettings(it.name) }) { navigator.openSetting(it.category.name, it.title) }
+    }
+}
+
+/** The list at the left and the section at the right (tablet lying down): choosing one opens it there, with nothing to go back from. */
+@Composable
+internal fun MaterialSettingsPanes(contentPadding: PaddingValues, category: SettingsCategory?, focus: String?, section: @Composable (SettingsCategory, String?) -> Unit) {
+    val scheme = MaterialTheme.colorScheme
+    var chosen by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(category ?: SettingsCategory.SOUND) }
+    var option by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(focus) }
+    // Each opening is a new one: the same option searched twice lights up twice.
+    var opening by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableIntStateOf(0) }
+    fun open(c: SettingsCategory, o: String?) { if (c != chosen || o != null) { chosen = c; option = o; opening++ } }
+    androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxSize().background(scheme.surface)) {
+        val list = minOf(400.dp, maxWidth * 0.4f)
+        Row(Modifier.fillMaxSize()) {
+            SettingsList(contentPadding, chosen, Modifier.width(list), { open(it, null) }) { open(it.category, it.title) }
+            // (Under the clock's bar; the section's page asks for no room for it again.)
+            Box(Modifier.weight(1f).fillMaxSize().statusBarsPadding().padding(top = 12.dp, end = 24.dp).clip(RoundedCornerShape(topStart = 36.dp, topEnd = 36.dp)).background(scheme.surfaceContainerLow)) {
+                MaterialTheme(colorScheme = remember(scheme) { scheme.copy(surface = scheme.surfaceContainerLow, surfaceContainer = scheme.surfaceContainerHigh) }, typography = MaterialTheme.typography, shapes = MaterialTheme.shapes) {
+                    androidx.compose.runtime.CompositionLocalProvider(LocalSettingsBeside provides true) {
+                        val still = com.rubengb.kalena.ui.theme.Sonora.visual.reduceMotion
+                        androidx.compose.animation.AnimatedContent(
+                            targetState = Triple(chosen, option, opening), modifier = Modifier.fillMaxSize(), label = "ajustes",
+                            // The old one out first, then the new one in: never two pages read one over the other.
+                            transitionSpec = {
+                                if (still) androidx.compose.animation.EnterTransition.None togetherWith androidx.compose.animation.ExitTransition.None
+                                else (fadeIn(tween(180, delayMillis = 70)) + slideInVertically(tween(240, delayMillis = 70, easing = Standard)) { it / 40 }) togetherWith fadeOut(tween(70))
+                            },
+                        ) { (c, o, _) -> section(c, o) }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun SettingsList(contentPadding: PaddingValues, chosen: SettingsCategory?, modifier: Modifier, onOpen: (SettingsCategory) -> Unit, onFound: (com.rubengb.kalena.ui.settings.SettingsEntry) -> Unit) {
+    val scheme = MaterialTheme.colorScheme
     val navigator = LocalNavigator.current
     val groups = com.rubengb.kalena.ui.settings.settingsHomeGroups()
     var query by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf("") }
     com.rubengb.kalena.ui.settings.SettingsSearchBack(query) { query = "" }
     val results = com.rubengb.kalena.ui.settings.settingsSearchResults(query)
-    MaterialSettingsPage("Ajustes", contentPadding, onBack = navigator::back) {
-        // The search (3.6.20, Jorge, 5-dic): Material 3's search bar, as in Buscar.
-        MaterialSettingsSearchBar(query, { query = it }, Modifier.padding(top = 8.dp))
-        if (results != null) {
-            if (results.isEmpty()) {
-                MaterialSettingsNote(com.rubengb.kalena.ui.settings.noSettingsFound(query))
-            } else {
-                MaterialSettingsHeading(if (results.size == 1) "1 resultado" else "${results.size} resultados")
-                MaterialSettingsGroup {
-                    results.forEachIndexed { i, entry ->
-                        if (i > 0) MaterialRowDivider()
-                        MaterialSettingRow(
-                            entry.title,
-                            entry.path,
-                            entry.category.symbol,
-                            Modifier.clickable(role = Role.Button) { navigator.openSetting(entry.category.name, entry.title) },
-                        )
-                    }
-                }
-            }
-            return@MaterialSettingsPage
+    val typing = androidx.compose.ui.platform.LocalFocusManager.current
+    val tablet = com.rubengb.kalena.ui.navigation.LocalLayoutClass.current != com.rubengb.kalena.ui.navigation.LayoutClass.COMPACT
+    Column(modifier.statusBarsPadding()) {
+        Row(Modifier.fillMaxWidth().padding(start = 4.dp, end = 16.dp, top = 8.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+            IconButton48("arrow_back", "Atrás", tint = scheme.onSurface, onClick = navigator::back)
+            Text("Ajustes", Modifier.padding(start = 6.dp).semantics { heading() }, style = MaterialTitles.screen(tablet), color = scheme.onSurface, maxLines = 1)
         }
-        groups.forEach { group ->
-            MaterialSettingsHeading(group.title)
-            MaterialSettingsGroup {
-                group.rows.forEachIndexed { i, row ->
-                    if (i > 0) MaterialRowDivider()
-                    MaterialSettingRow(
-                        row.category.title,
-                        row.summary,
-                        row.category.symbol,
-                        Modifier.clickable(role = Role.Button) { navigator.openSettings(row.category.name) },
-                    )
+        Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 12.dp).padding(bottom = contentPadding.calculateBottomPadding() + 24.dp)) {
+            MaterialSettingsSearchBar(query, { query = it }, Modifier.padding(horizontal = 4.dp).padding(top = 8.dp))
+            if (results != null) {
+                if (results.isEmpty()) Box(Modifier.padding(horizontal = 4.dp, vertical = 12.dp)) { MaterialSettingsNote(com.rubengb.kalena.ui.settings.noSettingsFound(query)) }
+                else {
+                    SettingsListHead(if (results.size == 1) "1 resultado" else "${results.size} resultados")
+                    results.forEach { e -> SettingsLine(e.category.symbol, e.title, e.path, null, false, false) { typing.clearFocus(); onFound(e) } }
                 }
+            } else groups.forEach { group ->
+                SettingsListHead(group.title)
+                group.rows.forEach { row -> SettingsLine(row.category.symbol, row.category.title, null, row.value, row.category == chosen, chosen == null) { onOpen(row.category) } }
             }
         }
+    }
+}
+
+@Composable
+private fun SettingsListHead(text: String) =
+    Text(text, Modifier.padding(start = 8.dp, end = 8.dp, top = 24.dp, bottom = 8.dp).semantics { heading() }, style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.onSurface)
+
+/** One line of the list: its symbol, its name ([under]: where a result is) and what it is set to. */
+@Composable
+private fun SettingsLine(symbol: String, title: String, under: String?, value: String?, on: Boolean, chevron: Boolean, onClick: () -> Unit) {
+    val scheme = MaterialTheme.colorScheme
+    // With big letters the value goes under the name: beside it, it broke the name in half.
+    val big = androidx.compose.ui.platform.LocalDensity.current.fontScale >= 1.3f
+    val second = under ?: value.takeIf { big }
+    val ground by animateColorAsState(if (on) scheme.surfaceContainerHighest else scheme.surfaceContainerHighest.copy(alpha = 0f), com.rubengb.kalena.ui.theme.Expressive.effects(), label = "settingsLine")
+    Row(
+        Modifier.fillMaxWidth().heightIn(min = 60.dp).clip(RoundedCornerShape(22.dp)).background(ground)
+            .then(if (chevron || under != null) Modifier.clickable(role = Role.Button, onClick = onClick) else Modifier.selectable(selected = on, role = Role.Tab, onClick = onClick))
+            .padding(horizontal = 12.dp, vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        MSym(symbol, size = 26.dp, fill = on, tint = if (on) scheme.primary else scheme.onSurface)
+        // (The name whole, on two lines if it has to; the value gives way.)
+        Column(Modifier.weight(1f).padding(start = 18.dp, end = 10.dp)) {
+            Text(title, style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight(700)), color = scheme.onSurface)
+            if (second != null) Text(second, style = MaterialTheme.typography.bodyMedium, color = scheme.onSurfaceVariant)
+        }
+        if (value != null && !big) Text(value, Modifier.widthIn(max = 130.dp), style = MaterialTheme.typography.bodyMedium, color = scheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        if (chevron) MSym("chevron_right", Modifier.padding(start = 6.dp), size = 22.dp, tint = scheme.onSurfaceVariant)
     }
 }
 
@@ -342,35 +415,6 @@ fun MaterialSettingsSearchBar(query: String, onQuery: (String) -> Unit, modifier
             )
         }
         if (query.isNotEmpty()) IconButton48("close", "Borrar búsqueda") { onQuery("") }
-    }
-}
-
-/** The key of the prototype's «Calidad de audio» page (Material only). */
-const val QUALITY_PAGE = "MATERIAL_QUALITY"
-
-/** The prototype's «Calidad de audio»: a note, then «En Wi-Fi» and «Con datos móviles» as lists of choices. */
-@Composable
-fun MaterialQualityPage(contentPadding: PaddingValues) {
-    val container = LocalAppContainer.current
-    val navigator = LocalNavigator.current
-    val scope = rememberCoroutineScope()
-    val s by container.settings.settings.collectAsStateWithLifecycle()
-    MaterialSettingsPage("Calidad de audio", contentPadding, onBack = navigator::back) {
-        MaterialSettingsNote("Kalena siempre pide a tu servidor la mejor calidad que puede reproducir tu móvil.")
-        MaterialSettingsHeading("En Wi-Fi")
-        MaterialSettingsGroup {
-            StreamQuality.entries.forEachIndexed { i, q ->
-                if (i > 0) MaterialRowDivider()
-                MaterialChoiceRow(q.label, q.description, s.wifiQuality == q) { scope.launch { container.settings.update { it.copy(wifiQuality = q) } } }
-            }
-        }
-        MaterialSettingsHeading("Con datos móviles")
-        MaterialSettingsGroup {
-            StreamQuality.entries.forEachIndexed { i, q ->
-                if (i > 0) MaterialRowDivider()
-                MaterialChoiceRow(q.label, q.description, s.mobileQuality == q) { scope.launch { container.settings.update { it.copy(mobileQuality = q) } } }
-            }
-        }
     }
 }
 

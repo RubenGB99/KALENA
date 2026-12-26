@@ -270,6 +270,8 @@ fun <T> ChoiceDialog(
 @Composable
 fun SettingsTopBar(title: String, onBack: () -> Unit, behavior: androidx.compose.material3.TopAppBarScrollBehavior? = null) {
     if (Sonora.visual.material) {
+        // Beside the list (3.16.5): no arrow, the list is there.
+        if (com.rubengb.kalena.ui.material.LocalSettingsBeside.current) { com.rubengb.kalena.ui.material.MaterialPaneTitle(title); return }
         // 3.8.5: on the tablet over the centred 720 column of the page, as Ajustes and Perfil.
         androidx.compose.foundation.layout.Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
             androidx.compose.foundation.layout.Box(Modifier.widthIn(max = 720.dp).fillMaxWidth()) { com.rubengb.kalena.ui.material.MaterialPageBar(title, onBack, behavior) }

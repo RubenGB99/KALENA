@@ -43,7 +43,7 @@ enum class LibraryTab(val label: String) {
     PLAYLISTS("Playlists"),
     ;
 
-    /** Its switch in Ajustes → Inicio y barra → Biblioteca. */
+    /** Its switch in Ajustes → Biblioteca. */
     val section: com.rubengb.kalena.data.settings.LibrarySection
         get() = when (this) {
             SONGS -> com.rubengb.kalena.data.settings.LibrarySection.SONGS

@@ -488,7 +488,12 @@ class PlaybackService : MediaLibraryService() {
             player.play()
             return
         }
-        val insertAt = if (next) player.currentMediaItemIndex + 1 else player.mediaItemCount
+        fun auto(i: Int) = MediaItems.context(player.getMediaItemAt(i))?.isAutoplay == true
+        val insertAt = when {
+            next -> player.currentMediaItemIndex + 1
+            player.shuffleModeEnabled -> player.mediaItemCount
+            else -> endOfYours((0 until player.mediaItemCount).map(::auto), player.currentMediaItemIndex)
+        }
         player.addMediaItems(insertAt, items)
         if (player.shuffleModeEnabled) placeInShuffleOrder(insertAt, items.size, next)
         container.playerState.notify(
@@ -516,7 +521,8 @@ class PlaybackService : MediaLibraryService() {
             val pos = order.indexOf(player.currentMediaItemIndex)
             order.addAll(if (pos < 0) 0 else pos + 1, inserted)
         } else {
-            order.addAll(inserted)
+            val auto = order.map { MediaItems.context(player.getMediaItemAt(it))?.isAutoplay == true }
+            order.addAll(endOfYours(auto, order.indexOf(player.currentMediaItemIndex)), inserted)
         }
         applyShuffleOrder(order)
     }

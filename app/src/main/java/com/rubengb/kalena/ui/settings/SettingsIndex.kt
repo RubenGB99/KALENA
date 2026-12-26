@@ -68,7 +68,6 @@ object SettingsIndex {
         SettingsEntry(PLAYBACK, "Coche", "Kalena Connect en el coche", "Desactivado, en modo Coche este dispositivo no aparece en Connect.", shown = { it.car }),
         SettingsEntry(PLAYBACK, "Gestos en las listas", "Deslizar a la derecha", null),
         SettingsEntry(PLAYBACK, "Gestos en las listas", "Deslizar a la izquierda", null),
-        SettingsEntry(PLAYBACK, "Favoritos", "Favoritos", "Desactivado, se ocultan sin borrarse."),
         // Letras
         SettingsEntry(LYRICS, "Cómo se ven", "Mostrar letras", null),
         SettingsEntry(LYRICS, "Cómo se ven", "Tamaño de la letra", null, shown = notMaterial),
@@ -81,6 +80,9 @@ object SettingsIndex {
         SettingsEntry(LYRICS, "De dónde salen", "Buscar letras en lrc.red", "Letras mejor sincronizadas. Solo se envían título y artista."),
         SettingsEntry(LYRICS, "De dónde salen", "Guardar en Jellyfin", "Guarda en el servidor las letras mejoradas.", shown = { it.settings.onlineLyrics }),
         SettingsEntry(LYRICS, "Toda la biblioteca", "Mejorar todas las letras", "Pone a cada canción la letra de lrc.red y la guarda en Jellyfin, poco a poco y con Wi-Fi.", shown = { it.settings.onlineLyrics && it.settings.saveOnlineLyrics }),
+        SettingsEntry(LYRICS, "Letras sin conexión", "Guardar letras en el dispositivo", "Para verlas sin conexión."),
+        SettingsEntry(LYRICS, "Letras sin conexión", "Guardar la letra de lo que suena", "Aunque no abras la letra."),
+        SettingsEntry(LYRICS, "Letras sin conexión", "Borrar letras guardadas", "No afecta a las descargas."),
         // Descargas y espacio
         SettingsEntry(CACHE, "Descargas", "Calidad de descarga", "Se aplica a las nuevas descargas."),
         SettingsEntry(CACHE, "Descargas", "Descargar solo con Wi-Fi", null),
@@ -91,19 +93,16 @@ object SettingsIndex {
         SettingsEntry(CACHE, "Caché de canciones", "Precargar también con datos", null),
         SettingsEntry(CACHE, "Caché de canciones", "Vaciar caché de canciones", "No afecta a las descargas."),
         SettingsEntry(CACHE, "Portadas y datos", "Borrar caché", "Portadas, fotos y datos. No afecta a descargas ni letras."),
-        SettingsEntry(CACHE, "Letras sin conexión", "Guardar letras en el dispositivo", "Para verlas sin conexión."),
-        SettingsEntry(CACHE, "Letras sin conexión", "Guardar la letra de lo que suena", "Aunque no abras la letra."),
-        SettingsEntry(CACHE, "Letras sin conexión", "Borrar letras guardadas", "No afecta a las descargas."),
         // Diseño
         SettingsEntry(APPEARANCE, "Apariencia", "Estilo", null),
         SettingsEntry(APPEARANCE, "Apariencia", "Tema", null),
         SettingsEntry(APPEARANCE, "Apariencia", "Paleta de colores", "En Material, para las pantallas sin portada propia."),
         SettingsEntry(APPEARANCE, "Apariencia", "Tipografía", "Incluye fuentes importadas."),
         SettingsEntry(APPEARANCE, "Pantalla y movimiento", "Modo de pantalla", null),
-        SettingsEntry(APPEARANCE, "Pantalla y movimiento", "Portadas animadas", null),
-        SettingsEntry(APPEARANCE, "Pantalla y movimiento", "Portadas animadas de Apple Music", "Las de Apple Music, en el reproductor."),
+        SettingsEntry(APPEARANCE, "Portadas y vídeos", "Portadas animadas", null),
+        SettingsEntry(APPEARANCE, "Portadas y vídeos", "Portadas animadas de Apple Music", "Las de Apple Music, en el reproductor."),
         SettingsEntry(APPEARANCE, "Pantalla y movimiento", "Reducir movimiento", null),
-        SettingsEntry(APPEARANCE, "Páginas de artista", "Vídeo del artista en el móvil", "Sin sonido. En tablet se muestra siempre.", shown = immersive),
+        SettingsEntry(APPEARANCE, "Portadas y vídeos", "Vídeo del artista en el móvil", "Sin sonido. En tablet se muestra siempre.", shown = immersive),
         // Reproductor
         SettingsEntry(PLAYER, "Opciones del reproductor", "Tamaño de la portada", null, shown = notMaterial),
         SettingsEntry(PLAYER, "Opciones del reproductor", "Bordes de la portada", null, shown = notMaterial),
@@ -125,10 +124,11 @@ object SettingsIndex {
         SettingsEntry(HOME, "Barra de abajo", "Posición 1 · página 1", null),
         SettingsEntry(HOME, "Barra de abajo", "Compactar barras al desplazar", null),
         SettingsEntry(HOME, "Barra de abajo", "Botón de la izquierda al compactar", null, shown = { it.settings.collapseBars }),
-        SettingsEntry(HOME, "Playlists", "Nombre de las playlists", null),
     ) + LibrarySection.entries.map { section ->
         SettingsEntry(LIBRARY, "Pestañas", section.title, section.description ?: "Una pestaña de la Biblioteca.", shown = { !section.materialOnly || it.settings.playerStyle == PlayerStyle.IMMERSIVE || it.settings.playerStyle == PlayerStyle.GALAXY })
     } + listOf(
+        SettingsEntry(LIBRARY, "Favoritos y playlists", "Favoritos", "Desactivado, se ocultan sin borrarse."),
+        SettingsEntry(LIBRARY, "Favoritos y playlists", "Nombre de las playlists", null),
         SettingsEntry(LIBRARY, "Revisar", "Revisar la biblioteca", "Detecta problemas en álbumes, portadas, fotos, logos y letras y genera un informe (solo incluye nombres).", shown = { immersive(it) || it.settings.playerStyle == PlayerStyle.GALAXY }),
         SettingsEntry(LIBRARY, "Apple Music y colaboraciones", "Fotos y logos de Apple Music", "Guarda en el servidor las fotos y logos de Apple Music de tus artistas.", shown = admin),
         SettingsEntry(LIBRARY, "Apple Music y colaboraciones", "Guardar portadas animadas en Jellyfin", "Guarda en el servidor las portadas animadas de Apple Music.", shown = admin),
@@ -136,13 +136,13 @@ object SettingsIndex {
         SettingsEntry(LIBRARY, "Apple Music y colaboraciones", "Guardar géneros en Jellyfin", "Sustituye el género de cada canción por el de Apple Music. No modifica los archivos y se puede deshacer en este dispositivo.", shown = admin),
         SettingsEntry(LIBRARY, "Apple Music y colaboraciones", "Restaurar géneros originales", "Géneros que tenían las canciones en Jellyfin.", shown = admin),
         SettingsEntry(LIBRARY, "Apple Music y colaboraciones", "Separar colaboraciones", "Un artista por nombre en las canciones con varios juntos, cada uno con su página.", shown = admin),
+        SettingsEntry(LIBRARY, "Reproducciones", "Reiniciar todas las reproducciones", "Pone a 0 las reproducciones y borra el historial de Kalena."),
         // Servidor
         SettingsEntry(CONNECTION, "Servidor", "Estado", "Toca para comprobar."),
         SettingsEntry(CONNECTION, "Servidor", "Direcciones del servidor", "La dirección de casa y la exterior."),
         SettingsEntry(CONNECTION, "Servidor", "Elegir dirección", "Casa, exterior o automática."),
         SettingsEntry(CONNECTION, "Servidor", "Nombre del servidor", "El nombre de tu servidor de Jellyfin."),
         SettingsEntry(CONNECTION, "Servidor", "Últimos intentos de conexión", "Diagnóstico de conexión."),
-        SettingsEntry(CONNECTION, "Reproducciones", "Reiniciar todas las reproducciones", "Pone a 0 las reproducciones y borra el historial de Kalena."),
         // Acerca de Kalena
         SettingsEntry(ABOUT, "Kalena", "Versión", "La versión de Kalena que tienes."),
         SettingsEntry(ABOUT, "Kalena", "Créditos", "RubenGB y JorgeLion"),

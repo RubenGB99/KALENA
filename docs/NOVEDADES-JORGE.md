@@ -7,6 +7,16 @@ versión y lo que cambia, sin detalles técnicos.
 
 ## Versiones nuevas
 
+### 3.16.5 — Ajustes ordenado (26-dic)
+- En Material, la primera página de Ajustes es más limpia y en la tablet cada sección se abre al lado de la lista.
+- El orden cambia en los dos estilos (el aspecto de Galaxy no): Escuchar, Tu música, Aspecto y Kalena.
+- Biblioteca tiene ahora también Favoritos, el nombre de las playlists y reiniciar las reproducciones. Las letras sin conexión están en Letras.
+- Jorge: Biblioteca estaba en Aspecto porque tú lo pediste (10-nov). Si la prefieres allí, dilo.
+- La Cola se mueve como la de Apple Music, en los dos estilos: la canción va pegada al dedo y se queda donde la sueltas, también las de Reproducción automática. El aspecto de Galaxy no cambia.
+- «Añadir a la cola» pone la canción antes de las de Reproducción automática.
+- Con la música en otro aparato, la cola se ve pero ya no enseña ☰ ni quitar, porque no se podía cambiar desde ahí.
+- En Material, la Cola se abre dentro del reproductor, con la portada volando arriba, como en Apple Music. En Galaxy no cambia el aspecto; si lo quieres también allí, dilo.
+
 ### 3.16.0 — Radio nueva, en Material (26-dic)
 - Arriba, lo que suena: la portada de la canción en grande y el fondo con su color. Si la emisora no dice la canción, su logo.
 - Se cambia de emisora deslizando, como el dial de una radio. Debajo siguen todas tus emisoras, a un toque.

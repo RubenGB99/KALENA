@@ -13,3 +13,10 @@ internal fun moveInOrder(order: List<Int>, from: Int, to: Int): List<Int>? {
         add(t, from)
     }
 }
+
+/**
+ * Where songs added to the queue go (3.16.5, as Apple Music): after yours and before the ones Kalena
+ * added by itself at the end, and never before the one sounding. [auto]: whether each song, in the
+ * order they play, is one of those; [current]: the place of the one sounding (-1, none).
+ */
+internal fun endOfYours(auto: List<Boolean>, current: Int): Int = maxOf(auto.indexOfLast { !it } + 1, current + 1)

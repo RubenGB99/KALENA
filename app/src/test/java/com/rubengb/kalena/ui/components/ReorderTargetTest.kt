@@ -4,7 +4,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
 
-/** Moving rows by hand: a row is taken once the dragged one passes its middle, not its edge. */
+/** Moving rows by hand: a row is taken once the dragged one covers more than half of it, not at its edge. */
 class ReorderTargetTest {
     private val rows = listOf(
         ReorderRow("a", 3, 0, 100),
@@ -13,27 +13,26 @@ class ReorderTargetTest {
     )
 
     @Test fun notBeforeTheMiddle() {
-        // Its centre (50 + 60 = 110) is over «b», but not past b's middle (150).
-        assertNull(reorderTarget(rows, "a", 60f))
+        assertNull(reorderTarget(rows, "a", 55f))
     }
 
     @Test fun pastTheMiddleDown() {
-        assertEquals("b", reorderTarget(rows, "a", 110f))
+        assertEquals("b", reorderTarget(rows, "a", 65f))
     }
 
     @Test fun quickDragTakesTheFurthest() {
-        assertEquals("c", reorderTarget(rows, "a", 210f))
+        assertEquals("c", reorderTarget(rows, "a", 170f))
     }
 
     @Test fun pastTheMiddleUp() {
-        assertNull(reorderTarget(rows, "c", -60f))
-        assertEquals("b", reorderTarget(rows, "c", -110f))
+        assertNull(reorderTarget(rows, "c", -55f))
+        assertEquals("b", reorderTarget(rows, "c", -65f))
     }
 
     @Test fun aSmallTrembleAfterASwapDoesNotSwapBack() {
-        // «a» has just taken b's place (now a at 100, b at 0) and the finger moves back 5 px.
+        // «a» has just taken b's place (now a at 100, b at 0; it is drawn at 65) and the finger trembles.
         val swapped = listOf(ReorderRow("b", 3, 0, 100), ReorderRow("a", 4, 100, 100), ReorderRow("c", 5, 200, 100))
-        assertNull(reorderTarget(swapped, "a", -5f))
-        assertNull(reorderTarget(swapped, "a", 5f))
+        assertNull(reorderTarget(swapped, "a", -40f))
+        assertNull(reorderTarget(swapped, "a", -30f))
     }
 }

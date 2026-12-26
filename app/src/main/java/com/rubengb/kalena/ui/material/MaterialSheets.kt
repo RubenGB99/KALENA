@@ -187,7 +187,7 @@ fun MaterialArrangePlaylists(playlists: List<Playlist>, onDone: (List<String>) -
                 androidx.compose.foundation.layout.Row(
                     // The others slide as one passes (as the queue's); «Subir»/«Bajar» for a screen
                     // reader (review of 3.3.0).
-                    Modifier.then(if (reorder.dragging == p.id) Modifier else Modifier.animateItem(fadeInSpec = null, fadeOutSpec = null))
+                    Modifier.then(if (reorder.isLifted(p.id)) Modifier else Modifier.animateItem(fadeInSpec = null, fadeOutSpec = null))
                         .fillMaxWidth().then(Modifier.draggedRow(reorder, p.id)).background(scheme.surfaceContainerHigh).padding(vertical = 6.dp)
                         .semantics {
                             customActions = listOfNotNull(

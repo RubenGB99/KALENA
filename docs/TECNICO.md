@@ -321,6 +321,41 @@ ver la lista de comprobación manual más abajo.
 - Reproductor, controles y letras: campos de `AppSettings` leídos por `FullPlayer`, `PlayerControls`
   y `LyricsView`. Tema «Negro» (AMOLED) y color dinámico (Material You, Android 12+).; cabecera de artista (`HeroPhoto`): en móvil la cabecera toma la forma de la foto (`aspectRatio(shape.coerceIn(1/1,24, 1))`, la forma se lee al cargarla y hasta entonces se supone cuadrada), así la foto la llena entera y sin nada añadido; en tablet, si la foto mide menos de `WIDE_FIT_BELOW` 1,5 de ancho/alto (leído con `onPicture` de `Artwork` o `onSuccess` de Coil; hasta que carga se supone 16:9 para la ancha de Apple o el fondo de Jellyfin y 1 para la foto), se dibuja entera a todo el alto de la franja (`fillMaxHeight` + `aspectRatio`) con los lados fundidos (máscara `DstIn` en capa `Offscreen`), y a los lados `EdgeSides`: la foto leída a 200 px (`EDGE_SOURCE_PX`), y por cada fila el color medio de su 3 % exterior de cada lado (`EDGE_COLUMN`), promediado con 10 filas arriba y abajo (`EDGE_SMOOTH`; `edgeColours`, probado en `EdgeColoursTest`), pintado en rectángulos hasta el borde de la pantalla y bajo el borde fundido de la foto (`SIDE_FADE` 0,08 con curva de salida rápida); las anchas se recortan como antes (`WIDE_KEEP_TOP`); el degradado (`drawHeroFade`, en la capa propia de la cabecera): desde `SHADOW_FROM` 0,4 el color de la página con `BlendMode.Luminosity` (la foto baja a su luminosidad sin perder tono ni saturación) y desde `TINT_FROM` 0,75 el color de la página normal, ambos con smoothstep de `FADE_STEPS` 10 paradas (`smoothFrom`); sin `Luminosity` (antes de Android 10) solo el color de la página desde `FADE_FROM` 0,5
 
+## 3.16.5 — Ajustes: la lista y el orden (26-dic)
+Rubén, de tres propuestas (recuadros, a mano, lista limpia): «la 3 con todo bien ordenado en su categoría».
+- **Lista (Material):** `SettingsList`/`SettingsLine`: símbolo, nombre y `SettingsHomeRow.value` al final; sin cajas ni explicaciones.
+  Galaxy sigue con su fila y su `summary`.
+- **Tablet tumbada** (`settingsBeside()`, desde 1100 dp de pantalla): `MaterialSettingsPanes`, la lista a la izquierda y la sección al
+  lado, sin flecha propia (`LocalSettingsBeside`). La sección elegida es estado de la página, no una ruta nueva: «atrás» sale de Ajustes.
+- **Orden (los dos estilos):** Escuchar (Sonido, Reproducción, Letras, Radio), Tu música (Biblioteca, Descargas y espacio), Aspecto
+  (Diseño, Reproductor, Inicio y barra) y Kalena (Servidor, Acerca de). A Biblioteca: Favoritos (de Reproducción), Nombre de las
+  playlists (de Inicio y barra) y Reiniciar reproducciones (de Servidor). A Letras: Letras sin conexión (de Descargas). En Diseño,
+  grupo «Portadas y vídeos». Ninguna opción quitada ni cambiada; el buscador dice el sitio nuevo.
+- Pruebas: `SettingsPanesTest`, `SettingsIndexTest`. Propuestas en `leo/ajustes-propuesta`.
+- **La Cola (Rubén, 26-dic: «va bugueada al mover canciones, me gustaría que se comportara como la de Apple Music»):**
+  - `ListReorder` guarda dónde está la fila en pantalla (`top`), no cuánto se ha movido; `draggedRow` la dibuja ahí al colocarla, en el
+    mismo fotograma. Toma un sitio al cubrir el 60 % de la fila (antes una fila entera de dedo). Bordes: velocidad según lo cerca que
+    esté (90–900 dp/s, por fotograma). `requestScrollToItem` si se mueve la primera fila visible (LazyColumn la seguía). La fila queda
+    fijada (`LocalPinnableContainer`) y al soltar va a su sitio con un muelle. Lo usan también playlists, «Ordenar a mano» y emisoras.
+  - `rememberQueueOrder` (`ui/player/QueueOrder.kt`), una para Material y Galaxy: `QueueNames` da a cada fila un nombre que no cambia
+    al moverla (antes llevaba su número y se rehacían todas al soltar); «A continuación» / «Reproducción automática» se parten por
+    posición, en una sola lista (`rows`, null = el título): en dos, la fila se rehacía al cruzarlo y el dedo la perdía.
+  - Al cambiar de canción la lista avanza sola solo si estaba en la que suena y no hay ninguna cogida.
+  - Cola de otro aparato (Connect): sin ☰ ni ✕, porque desde aquí no se podía cambiar (se movía y volvía sola).
+  - `endOfYours`: «Añadir a la cola» va antes de las canciones automáticas, también en aleatorio.
+  - Pruebas: `QueueDragTest` (Material, Galaxy y tablet, fotograma a fotograma; las seis fallaban antes, hasta 267 px lejos del dedo),
+    `QueueNamesTest`, `ReorderTargetTest`.
+- **La Cola dentro del reproductor (Material; Rubén, 26-dic, con un vídeo de Apple Music: «la canción que suena arriba con la portada en pequeño,
+  hace una animación de volar hacia arriba… y al salir de la cola vuelve a su tamaño»):** `MaterialQueuePane`, en el reparto de una columna
+  (móvil, panel de la tablet y tablet de pie). `toQueue` (0 reproductor, 1 cola; muelle sin rebote, ~0,4 s, medido en su vídeo).
+  - La portada es la misma `CoverCarousel` escalada y movida (las animadas siguen vivas); al 50 % se recorta a su forma para que las esquinas
+    no encojan. `onArt` dice dónde está quieta, para el vuelo al minirreproductor.
+  - `room`: con una canción cogida, los botones se van y la lista ocupa su sitio. `filler`: hueco para que lo que viene quede arriba con historial.
+  - Título de la parte a la vista fijo (Historial / A continuación / Reproducción automática). Aleatorio y Repetir solo si no están abajo.
+  - Tablet tumbada a pantalla completa: sin cambios (pestañas «Letra»/«Cola» al lado de la portada).
+  - `ListReorder.moreBeyond`/`upToTheEnd`: en el primer y el último sitio la lista se queda quieta. `LocalQueueMove`: solo para las pruebas.
+  - Pruebas: `PlayerQueueTest` (14 usos en móvil, móvil pequeño con letra grande y tablet tumbada y de pie); vídeos: `PlayerQueueShots`, `TabletQueueFilm`.
+
 ## 3.16.0 — Radio nueva en Material: el dial (26-dic)
 Rubén, de tres propuestas: «¿no se puede hacer un mix del 1 y 2?» (lo que suena arriba con su color + deslizar entre
 emisoras). Solo Material: `MaterialRadioScreen` se bifurca al principio; lo de debajo (tarjeta, `Hero`) es ya solo de Galaxy.

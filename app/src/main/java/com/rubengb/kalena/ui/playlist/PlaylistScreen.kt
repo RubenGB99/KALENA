@@ -485,7 +485,7 @@ private fun EditableRow(
     onRemove: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val dragged = reorder.dragging == rowKey
+    val dragged = reorder.isLifted(rowKey)
     Row(
         modifier
             .fillMaxWidth()
