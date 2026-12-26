@@ -324,7 +324,7 @@ internal fun HeldSong(order: com.rubengb.kalena.ui.player.QueueOrder, modifier: 
         // (Only in the hand: as its card fades away, a shadow showed through it as a stain.)
         shadowElevation = if (reorder.dragging != null) 16f else 0f
         shape = RoundedCornerShape(16.dp)
-    }) { QueueRow(e.song, held = reorder.dragging != null, plain = true, onClick = null, onMore = {}, onRemove = null, handle = Modifier) }
+    }) { QueueRow(e.song, held = reorder.dragging != null, plain = true, onClick = null, onMore = {}, onRemove = null, handle = Modifier.reorderHandle(reorder, e.key, immediate = true)) }
 }
 
 /** Which row of the queue shows its ⊖: one at a time, none while the list moves. */
@@ -332,6 +332,8 @@ internal class OpenSwipe(val scope: kotlinx.coroutines.CoroutineScope?) {
     var row by mutableStateOf<Any?>(null)
     /** The row a finger has now: one at a time. */
     var finger: Any? = null
+    /** The ones on their way out: if the queue closes before they are gone, they go then. */
+    val leaving = LinkedHashMap<Any, () -> Unit>()
     /** Px of the rows closing now, given back under the last one so that the list does not slide down. */
     var closed by androidx.compose.runtime.mutableFloatStateOf(0f)
 }
@@ -341,6 +343,7 @@ private val LocalOpenSwipe = androidx.compose.runtime.staticCompositionLocalOf {
 private fun QueueSwipes(list: androidx.compose.foundation.lazy.LazyListState, content: @Composable (OpenSwipe) -> Unit) {
     val scope = rememberCoroutineScope()
     val open = remember { OpenSwipe(scope) }
+    androidx.compose.runtime.DisposableEffect(open) { onDispose { open.leaving.values.toList().forEach { it() }; open.leaving.clear() } }
     androidx.compose.runtime.LaunchedEffect(list) { androidx.compose.runtime.snapshotFlow { list.isScrollInProgress }.collect { if (it) open.row = null } }
     androidx.compose.runtime.CompositionLocalProvider(LocalOpenSwipe provides open) { content(open) }
 }
@@ -374,6 +377,8 @@ private fun SwipeAway(onRemove: (() -> Unit)?, content: @Composable () -> Unit) 
         if (going) return
         going = true
         open.row = null
+        if (open.finger == me) open.finger = null
+        open.leaving[me] = { remove() }
         // (In the list's own scope: with the row scrolled out of sight before the end, the song came back.)
         (open.scope ?: scope).launch {
             val tall = height * 1f
@@ -383,7 +388,7 @@ private fun SwipeAway(onRemove: (() -> Unit)?, content: @Composable () -> Unit) 
                     x.animateTo(-width.toFloat(), androidx.compose.animation.core.tween(180))
                     room.animateTo(0f, androidx.compose.animation.core.tween(220)) { val now = tall * (1f - value); open.closed += now - given; given = now }
                 }
-                remove()
+                if (open.leaving.remove(me) != null) remove()
                 kotlinx.coroutines.delay(150)
             } finally { open.closed -= given }
             // (Not taken out after all, the player elsewhere: it comes back.)

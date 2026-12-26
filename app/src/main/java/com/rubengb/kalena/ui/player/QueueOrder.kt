@@ -115,7 +115,10 @@ internal fun rememberQueueOrder(state: PlayerUiState, free: Boolean = false, mov
     val names = remember { QueueNames() }
     // The song held is moved here; the player gets one move on letting go.
     var held by remember { mutableStateOf<HeldMove?>(null) }
+    // The ones already sent out that the queue does not show gone yet: the rest are one place nearer.
+    val sent = remember { ArrayList<Int>() }
     val base = remember(state.queue) {
+        sent.clear()
         val shown = held?.let { h -> arrange(h.from, h.keys, h.held).map { it.key to it.song.id } }?.takeIf { held?.done == true }
         names.of(state.queue.map { it.song.id }, shown).mapIndexed { i, k -> QueueLine(k, state.queue[i]) }
     }
@@ -189,6 +192,6 @@ internal fun rememberQueueOrder(state: PlayerUiState, free: Boolean = false, mov
     }
     val latest by androidx.compose.runtime.rememberUpdatedState(base to state.currentIndex)
     return QueueOrder(history, current, upcoming, list, reorder, { asked[0] = true }, split.coerceAtMost(upcoming.size)) { key, removeAt ->
-        latest.first.firstOrNull { it.key == key }?.takeIf { it.index != latest.second }?.let { names.gone(key); removeAt(it.index) }
+        latest.first.firstOrNull { it.key == key }?.takeIf { it.index != latest.second }?.let { e -> names.gone(key); removeAt(e.index - sent.count { it < e.index }); sent += e.index }
     }
 }

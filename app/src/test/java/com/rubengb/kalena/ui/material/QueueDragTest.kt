@@ -184,7 +184,7 @@ open class QueueDragTest : MaterialShots() {
 
     /** Taken again as it goes to its place: it answers at once. */
     @Test fun takenAgainOnItsWay() {
-        open(queue(12), 0); follow("Tema 2", 300f, 20); compose.onRoot().performTouchInput { up() }; frames(3)
+        open(queue(12), 0); follow("Tema 2", if (free) -900f else 300f, 20); compose.onRoot().performTouchInput { up() }; frames(3)
         val at = y("Tema 2")!!; val worst = follow("Tema 2", 200f, 20); assertTrue("away from the finger: $worst px from $at", worst <= 4f)
         compose.onRoot().performTouchInput { up() }; frames(60)
     }
