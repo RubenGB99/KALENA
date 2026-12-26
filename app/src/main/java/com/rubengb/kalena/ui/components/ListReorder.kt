@@ -58,6 +58,10 @@ class ListReorder internal constructor(
     private val canMoveOver: (Any) -> Boolean,
     private val calm: () -> Boolean,
     private val moreBeyond: (key: Any, up: Boolean) -> Boolean,
+    /** The rows the list goes past at its edges: more than the ones the held row may change place with. */
+    private val passes: (Any) -> Boolean,
+    /** The row held goes wherever the finger does, out of the list too (it is drawn over all by whoever shows it). */
+    private val free: Boolean,
 ) {
     var dragging by mutableStateOf<Any?>(null)
         private set
@@ -81,12 +85,33 @@ class ListReorder internal constructor(
     /** The height of the row held, for when its place is out of sight. */
     private var size = 0
     private var waitFrames = 0
+    /** Its place in the list the last time it was in sight. */
+    private var seenAt = 0
     /** Taken away from the edge once: from then on, any edge makes the list go on. */
     private var roamed = false
 
     /** The row held has really been moved (not just its handle touched). */
     var carried by mutableStateOf(false)
         private set
+
+    /** The row in the hand, or on its way to its place. */
+    val lifted: Any? get() = dragging ?: settling
+
+    /** Where the row lifted is drawn now, from the list's top, for who draws it over the list. */
+    fun liftedTop(): Float {
+        // (Already home, not yet taken off the screen: it stays where it was, not at the top.)
+        val key = lifted ?: return lastTop
+        val info = state.layoutInfo
+        // (Its place out of sight: just beyond the edge it is on.)
+        val rest = rest(key) ?: if (seenAt < (info.visibleItemsInfo.firstOrNull()?.index ?: 0)) -2f * size else (info.viewportSize.height + size).toFloat()
+        return drawnAt(key, rest).also { lastTop = it }
+    }
+    private var lastTop = 0f
+
+    internal val drawnApart get() = free
+
+    /** What keeps the held row alive with its place out of sight. */
+    internal var pin: androidx.compose.ui.layout.PinnableContainer.PinnedHandle? = null
 
     /** Held, or on its way to its place: drawn over the others and not animated by the list. */
     fun isLifted(key: Any): Boolean = dragging == key || settling == key
@@ -99,7 +124,7 @@ class ListReorder internal constructor(
         else -> rest
     }
 
-    private fun inSight(y: Float, height: Int): Float =
+    private fun inSight(y: Float, height: Int): Float = if (free) y else
         y.coerceIn(0f, (state.layoutInfo.viewportSize.height - height).toFloat().coerceAtLeast(0f))
 
     private fun rest(key: Any): Float? =
@@ -108,10 +133,10 @@ class ListReorder internal constructor(
     /** One at a time: a second finger on another handle does nothing. */
     internal fun start(key: Any) {
         if (dragging != null) return
-        val place = rest(key) ?: return
+        val place = rest(key) ?: run { pin?.release(); pin = null; return }
         top = drawnAt(key, place)
         from = top
-        size = state.layoutInfo.visibleItemsInfo.firstOrNull { it.key == key }?.size ?: 0
+        state.layoutInfo.visibleItemsInfo.firstOrNull { it.key == key }?.let { size = it.size; seenAt = it.index }
         settling = null
         dragging = key
         waitIndex = -1
@@ -125,7 +150,7 @@ class ListReorder internal constructor(
      * edge, or a swap waiting to be laid out. Otherwise the finger's own moves are enough.
      */
     private fun keepGoing() {
-        if (running?.isActive == true || (edgeSpeed() == 0f && waitIndex < 0 && inPlace())) return
+        if (running?.isActive == true || (edgeSpeed() == 0f && waitIndex < 0 && !lost())) return
         running = scope.launch {
             var last = 0L
             var quiet = 0
@@ -140,7 +165,7 @@ class ListReorder internal constructor(
                 val speed = if (waiting()) 0f else edgeSpeed()
                 val moved = if (speed != 0f) state.dispatchRawDelta(upToTheEnd(speed * passed)) else 0f
                 follow()
-                if (moved == 0f && waitIndex < 0 && inPlace()) quiet++ else quiet = 0
+                if (moved == 0f && waitIndex < 0 && !lost()) quiet++ else quiet = 0
             }
         }
     }
@@ -158,11 +183,10 @@ class ListReorder internal constructor(
         val key = dragging ?: return 0f
         val info = state.layoutInfo
         val rows = info.visibleItemsInfo
-        val me = rows.firstOrNull { it.key == key } ?: return 0f
         val zone = EDGE * density
         val height = info.viewportEndOffset - info.viewportStartOffset - info.afterContentPadding
         val up = (zone - top) / zone
-        val down = (top + me.size - (height - zone)) / zone
+        val down = (top + size - (height - zone)) / zone
         val near = maxOf(up, down).coerceIn(0f, 1f)
         val back = up > down
         // Only towards where the finger went: a row picked up beside the edge stays still.
@@ -170,9 +194,11 @@ class ListReorder internal constructor(
         if (near == 0f) { if (carried) roamed = true; return 0f }
         if (!roamed && (if (back) top > from - START * density else top < from + START * density)) return 0f
         // And only while there is somewhere to leave it that way.
-        if (!moreBeyond(key, back)) return 0f
-        val beyond = rows.filter { if (back) it.index < me.index else it.index > me.index }
-        if (beyond.isNotEmpty() && beyond.size > 1 && beyond.none { canMoveOver(it.key) }) return 0f
+        val shown = rows.filter { it.key == key || passes(it.key) }
+        val last = (if (back) shown.firstOrNull() else shown.lastOrNull()) ?: return 0f
+        if (!moreBeyond(last.key, back)) {
+            if (if (back) last.offset >= info.viewportStartOffset else last.offset + last.size <= info.viewportEndOffset - info.afterContentPadding) return 0f
+        } else if (rows.count { if (back) it.index < last.index else it.index > last.index } > 1) return 0f
         return (if (back) -1f else 1f) * density * (SLOW + (FAST - SLOW) * near * near)
     }
 
@@ -180,7 +206,7 @@ class ListReorder internal constructor(
     private fun upToTheEnd(step: Float): Float {
         val info = state.layoutInfo
         val up = step < 0f
-        val rows = info.visibleItemsInfo.filter { it.key == dragging || canMoveOver(it.key) }
+        val rows = info.visibleItemsInfo.filter { it.key == dragging || passes(it.key) }
         val end = (if (up) rows.firstOrNull() else rows.lastOrNull())?.takeIf { !moreBeyond(it.key, up) } ?: return step
         return if (up) maxOf(step, (end.offset - info.viewportStartOffset).toFloat().coerceAtMost(0f))
         else minOf(step, (end.offset + end.size - (info.viewportEndOffset - info.afterContentPadding)).toFloat().coerceAtLeast(0f))
@@ -194,6 +220,7 @@ class ListReorder internal constructor(
         if (waiting()) return
         val me = items.firstOrNull { it.key == key } ?: return bringBack(key)
         size = me.size
+        seenAt = me.index
         val rows = items.filter { it.key == key || canMoveOver(it.key) }.map { ReorderRow(it.key, it.index, it.offset, it.size) }
         val target = items.firstOrNull { it.key == reorderTarget(rows, key, top + info.viewportStartOffset - me.offset) } ?: return
         // The list keeps its first row in place, wherever it goes: with that row moving, all the
@@ -207,6 +234,9 @@ class ListReorder internal constructor(
         waitSince = System.nanoTime()
         waitFrames = 0
     }
+
+    /** Its place out of sight with others it could take in sight (alone past its own, it is where it has to be). */
+    private fun lost() = !inPlace() && state.layoutInfo.visibleItemsInfo.any { canMoveOver(it.key) }
 
     private fun inPlace() = state.layoutInfo.visibleItemsInfo.any { it.key == dragging }
 
@@ -240,16 +270,20 @@ class ListReorder internal constructor(
         if (dragging != key) return
         running?.cancel()
         // (Let go with its place still lost: it stays where the finger leaves it.)
-        if (!inPlace()) bringBack(key)
+        if (lost()) bringBack(key)
         state.layoutInfo.visibleItemsInfo.firstOrNull { it.key == key }?.let { top = inSight(top, it.size) }
         settling = key
         dragging = null
+        val held = pin
+        pin = null
         carried = false
         onEnd()
         running = scope.launch {
-            settle.snapTo(0f)
-            if (!calm()) settle.animateTo(1f, spring(dampingRatio = 1f, stiffness = 520f))
-            settling = null
+            try {
+                settle.snapTo(0f)
+                if (!calm()) settle.animateTo(1f, spring(dampingRatio = 1f, stiffness = 520f))
+                settling = null
+            } finally { held?.release() }
         }
     }
 
@@ -302,6 +336,9 @@ fun rememberListReorder(
     canMoveOver: (Any) -> Boolean = { true },
     /** Whether there are more places for a row up (or down) from where it is: at the last one the list stays. */
     moreBeyond: (key: Any, up: Boolean) -> Boolean = { _, _ -> true },
+    /** The rows the list goes past at its edges, if more than those. */
+    passes: (Any) -> Boolean = canMoveOver,
+    free: Boolean = false,
 ): ListReorder {
     val scope = rememberCoroutineScope()
     val density = LocalDensity.current.density
@@ -309,10 +346,11 @@ fun rememberListReorder(
     val end by rememberUpdatedState(onEnd)
     val over by rememberUpdatedState(canMoveOver)
     val more by rememberUpdatedState(moreBeyond)
+    val past by rememberUpdatedState(passes)
     val calm by rememberUpdatedState(com.rubengb.kalena.ui.theme.Sonora.visual.reduceMotion)
     val haptics = rememberUpdatedState(LocalHapticFeedback.current)
-    return remember(state, density) {
-        ListReorder(state, scope, density, { a, b -> move(a, b) }, { end() }, { over(it) }, { calm }, { k, up -> more(k, up) })
+    return remember(state, density, free) {
+        ListReorder(state, scope, density, { a, b -> move(a, b) }, { end() }, { over(it) }, { calm }, { k, up -> more(k, up) }, { past(it) }, free)
             .also { it.onSwap = { haptics.value.performHapticFeedback(HapticFeedbackType.SegmentFrequentTick) } }
     }
 }
@@ -323,6 +361,8 @@ fun rememberListReorder(
  */
 fun Modifier.draggedRow(reorder: ListReorder, key: Any, shape: Shape = RectangleShape, shadow: Float = 16f): Modifier {
     val lifted = reorder.isLifted(key)
+    // Drawn over the list by whoever shows it: here, only its room.
+    if (lifted && reorder.drawnApart) return this.layout { m, c -> m.measure(c).run { layout(width, height) { placeWithLayer(0, 0) { alpha = 0f } } } }
     if (!lifted) return this.zIndex(0f).layout { m, c -> m.measure(c).run { layout(width, height) { placeWithLayer(0, 0) } } }
     return this
         .zIndex(1f)
@@ -358,7 +398,8 @@ fun Modifier.reorderHandle(reorder: ListReorder, key: Any, immediate: Boolean = 
         if (immediate) awaitEachGesture {
             val down = awaitFirstDown()
             down.consume()
-            val pin = pinned.value?.pin()
+            val mine = reorder.dragging == null
+            if (mine) reorder.pin = pinned.value?.pin()
             try {
                 haptics.performHapticFeedback(HapticFeedbackType.LongPress)
                 reorder.start(key)
@@ -369,14 +410,12 @@ fun Modifier.reorderHandle(reorder: ListReorder, key: Any, immediate: Boolean = 
                 haptics.performHapticFeedback(HapticFeedbackType.GestureEnd)
             } finally {
                 reorder.end(key)
-                pin?.release()
             }
         } else {
-            var pin: androidx.compose.ui.layout.PinnableContainer.PinnedHandle? = null
-            fun done() { reorder.end(key); pin?.release(); pin = null }
+            fun done() = reorder.end(key)
             detectDragGesturesAfterLongPress(
                 onDragStart = {
-                    pin = pinned.value?.pin()
+                    if (reorder.dragging == null) reorder.pin = pinned.value?.pin()
                     haptics.performHapticFeedback(HapticFeedbackType.LongPress)
                     reorder.start(key)
                 },

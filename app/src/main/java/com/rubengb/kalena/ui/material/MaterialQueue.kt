@@ -21,10 +21,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.SwipeToDismissBox
-import androidx.compose.material3.SwipeToDismissBoxValue
 import androidx.compose.material3.Text
-import androidx.compose.material3.rememberSwipeToDismissBoxState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -35,7 +32,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawWithContent
-import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onGloballyPositioned
@@ -63,6 +59,12 @@ import com.rubengb.kalena.ui.navigation.LocalAppContainer
 import com.rubengb.kalena.ui.player.AUTO_TITLE
 import com.rubengb.kalena.ui.player.QueueLine
 import com.rubengb.kalena.ui.player.rememberQueueOrder
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.gestures.draggable
+import androidx.compose.ui.layout.layout
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import kotlin.math.roundToInt
 import kotlinx.coroutines.launch
 
 /**
@@ -97,11 +99,12 @@ fun MaterialQueueSheet(
 
     // Each song to come has a handle (☰) that picks it up at once; the others make room as it passes
     // and the player takes the new order when it is let go (3.16.5: [rememberQueueOrder], shared with Galaxy).
-    val order = rememberQueueOrder(state, move)
+    val order = rememberQueueOrder(state, free = true, move = move)
     val (history, current, upcoming) = Triple(order.history, order.current, order.upcoming)
     val reorder = order.reorder
     // The queue of another device (Kalena Connect) is seen from here, not changed.
     val own = !player.isRemote
+    val removeAt = LocalQueueRemove.current ?: player::removeAt
 
     sheetSong?.let { SongActionsSheet(it, onDismiss = { sheetSong = null }) }
     if (confirmClear) {
@@ -133,7 +136,7 @@ fun MaterialQueueSheet(
                 scope.launch { container.settings.update { it.copy(continueWithInstantMix = !it.continueWithInstantMix) } }
             }
         }
-        LazyColumn(Modifier.fillMaxWidth().then(if (inline != null) Modifier.weight(1f) else Modifier.heightIn(max = 460.dp)), state = order.list) {
+        Box(Modifier.fillMaxWidth().then(if (inline != null) Modifier.weight(1f) else Modifier.heightIn(max = 460.dp))) { QueueSwipes(order.list) { LazyColumn(Modifier.fillMaxWidth(), state = order.list) {
             if (history.isNotEmpty()) {
                 item(key = "h:title") { QueueHeading("Historial", action = if (own) "Borrar" else null, onAction = { player.clearPlayed() }) }
                 items(history, key = { it.key }) { e ->
@@ -141,7 +144,7 @@ fun MaterialQueueSheet(
                         e.song, past = true,
                         onClick = { order.follow(); player.skipTo(e.index) },
                         onMore = { sheetSong = e.song },
-                        onRemove = if (own) ({ player.removeAt(e.index) }) else null,
+                        onRemove = if (own) ({ removeAt(e.index) }) else null,
                     )
                 }
             }
@@ -166,8 +169,10 @@ fun MaterialQueueSheet(
             }
             items(order.rows, key = { it?.key ?: AUTO_TITLE }) { e ->
                 if (e == null) QueueHeading("Reproducción automática", subtitle = "Canciones parecidas de tu biblioteca", modifier = if (com.rubengb.kalena.ui.theme.Sonora.visual.reduceMotion) Modifier else Modifier.animateItem(fadeInSpec = null, fadeOutSpec = null))
-                else Movable(e, upcoming, reorder, own, move, order.follow, onMore = { sheetSong = e.song })
+                else Movable(e, if (e in order.next) order.next else order.auto, reorder, own, move, order.follow, onMore = { sheetSong = e.song })
             }
+        } }
+        HeldSong(order)
         }
     }
     if (inline != null) androidx.compose.foundation.layout.Column(inline) { body {} } else MaterialSheet(onDismiss) { close -> body(close) }
@@ -186,6 +191,7 @@ private fun androidx.compose.foundation.lazy.LazyItemScope.Movable(
     plain: Boolean = false,
 ) {
     val player = LocalAppContainer.current.player
+    val removeAt = LocalQueueRemove.current ?: player::removeAt
     val key = e.key
     val pos = upcoming.indexOf(e)
     val above = upcoming.getOrNull(pos - 1)
@@ -198,7 +204,9 @@ private fun androidx.compose.foundation.lazy.LazyItemScope.Movable(
             fadeInSpec = null,
             fadeOutSpec = null,
             placementSpec = if (held || com.rubengb.kalena.ui.theme.Sonora.visual.reduceMotion) null else com.rubengb.kalena.ui.theme.Expressive.spatial(androidx.compose.ui.unit.IntOffset(1, 1)),
-        ).draggedRow(reorder, key, RoundedCornerShape(16.dp)),
+        ).draggedRow(reorder, key, RoundedCornerShape(16.dp))
+            // (Held, [HeldSong] is the one read. Last in the chain: before, it made the list lose the row's place.)
+            .then(if (held) Modifier.clearAndSetSemantics { } else Modifier),
     ) {
         QueueRow(
             e.song,
@@ -206,7 +214,7 @@ private fun androidx.compose.foundation.lazy.LazyItemScope.Movable(
             plain = plain,
             onClick = { follow(); player.skipTo(e.index) },
             onMore = onMore,
-            onRemove = if (own) ({ player.removeAt(e.index) }) else null,
+            onRemove = if (own) ({ removeAt(e.index) }) else null,
             handle = if (own) Modifier.reorderHandle(reorder, key, immediate = true) else null,
             actions = if (!own) emptyList() else listOfNotNull(
                 above?.let { a -> CustomAccessibilityAction("Subir") { move(e.index, a.index); true } },
@@ -250,7 +258,7 @@ private fun QueueHeading(title: String, subtitle: String? = null, action: String
  * A song of the queue (the prototype's song row: cover 48 with 8 corners, body-l and body-m).
  * [current]: the one sounding, in secondary-container, with its bars (it cannot be removed);
  * [past]: already played, fainter. Swiped to the left it leaves the queue (an error-container band
- * with a bin says so).
+ * with ⊖ says so).
  */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
@@ -269,38 +277,7 @@ internal fun QueueRow(
     actions: List<CustomAccessibilityAction> = emptyList(),
 ) {
     val scheme = MaterialTheme.colorScheme
-    // 3.8.0: Material 1.5.0 asks confirmValueChange again on every frame while the row goes back
-    // (one swipe queued a song dozens of times, Rubén's video of 17-dic): removed once per swipe.
-    var removed by remember { androidx.compose.runtime.mutableStateOf(false) }
-    lateinit var dismiss: androidx.compose.material3.SwipeToDismissBoxState
-    dismiss = rememberSwipeToDismissBoxState(
-        confirmValueChange = { value ->
-            if (value == SwipeToDismissBoxValue.EndToStart && !removed) { removed = true; onRemove?.invoke() }
-            false
-        },
-        positionalThreshold = { it * 0.4f },
-    )
-    androidx.compose.runtime.LaunchedEffect(dismiss) {
-        androidx.compose.runtime.snapshotFlow { runCatching { kotlin.math.abs(dismiss.requireOffset()) }.getOrDefault(0f) < 1f }
-            .collect { home -> if (home) removed = false }
-    }
-    SwipeToDismissBox(
-        state = dismiss,
-        enableDismissFromStartToEnd = false,
-        enableDismissFromEndToStart = onRemove != null,
-        backgroundContent = {
-            val shown = runCatching { kotlin.math.abs(dismiss.requireOffset()) }.getOrDefault(0f) > 1f
-            if (shown) {
-                Box(
-                    // (Only what the song leaves uncovered: one with no box of its own showed it through.)
-                    Modifier.fillMaxSize().drawWithContent {
-                        clipRect(left = (size.width + runCatching { dismiss.requireOffset() }.getOrDefault(0f)).coerceIn(0f, size.width)) { this@drawWithContent.drawContent() }
-                    }.clip(RoundedCornerShape(16.dp)).background(scheme.errorContainer).padding(horizontal = 20.dp),
-                    contentAlignment = Alignment.CenterEnd,
-                ) { MSym("delete", tint = scheme.onErrorContainer) }
-            }
-        },
-    ) {
+    SwipeAway(onRemove) {
         val alpha = if (past) 0.6f else 1f
         val ground by androidx.compose.animation.animateColorAsState(if (held) scheme.surfaceContainerHighest else if (plain) scheme.surfaceContainerHighest.copy(alpha = 0f) else scheme.surfaceContainerLow, com.rubengb.kalena.ui.theme.Expressive.effects(), label = "queueRow")
         Row(
@@ -313,7 +290,7 @@ internal fun QueueRow(
                     onLongClick = onMore,
                     onLongClickLabel = "Más opciones",
                 )
-                .padding(start = 8.dp, top = 8.dp, bottom = 8.dp, end = if (onRemove != null || handle != null) 0.dp else 8.dp)
+                .padding(start = 8.dp, top = 8.dp, bottom = 8.dp, end = if (handle != null) 0.dp else 8.dp)
                 .semantics(mergeDescendants = true) {
                     customActions = listOfNotNull(
                         onRemove?.let { r -> CustomAccessibilityAction("Quitar de la cola") { r(); true } },
@@ -328,10 +305,114 @@ internal fun QueueRow(
                 Text(song.artistLine, style = MaterialTheme.typography.bodyMedium, color = (if (current) scheme.onSecondaryContainer else scheme.onSurfaceVariant).copy(alpha = alpha), maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
             if (current) MSym("graphic_eq", size = 24.dp, tint = scheme.onSecondaryContainer)
-            if (onRemove != null) IconButton48("close", "Quitar de la cola", onClick = onRemove)
             if (handle != null) Box(handle.size(40.dp).semantics { contentDescription = "Mover ${song.title}" }, contentAlignment = Alignment.Center) {
                 MSym("drag_handle", tint = scheme.onSurfaceVariant)
             }
+        }
+    }
+}
+
+/** The song in the hand, over the list and whatever is around it (as in Apple Music it goes wherever the finger does). */
+@Composable
+internal fun HeldSong(order: com.rubengb.kalena.ui.player.QueueOrder, modifier: Modifier = Modifier) {
+    val reorder = order.reorder
+    val e = order.upcoming.firstOrNull { it.key == reorder.lifted } ?: return
+    Box(modifier.fillMaxWidth().graphicsLayer {
+        translationY = reorder.liftedTop()
+        // (Only in the hand: as its card fades away, a shadow showed through it as a stain.)
+        shadowElevation = if (reorder.dragging != null) 16f else 0f
+        shape = RoundedCornerShape(16.dp)
+    }) { QueueRow(e.song, held = reorder.dragging != null, plain = true, onClick = {}, onMore = {}, onRemove = null, handle = Modifier) }
+}
+
+/** Which row of the queue shows its ⊖: one at a time, none while the list moves. */
+internal class OpenSwipe { var row by mutableStateOf<Any?>(null) }
+private val LocalOpenSwipe = androidx.compose.runtime.staticCompositionLocalOf { OpenSwipe() }
+
+@Composable
+private fun QueueSwipes(list: androidx.compose.foundation.lazy.LazyListState, content: @Composable () -> Unit) {
+    val open = remember { OpenSwipe() }
+    androidx.compose.runtime.LaunchedEffect(list) { androidx.compose.runtime.snapshotFlow { list.isScrollInProgress }.collect { if (it) open.row = null } }
+    androidx.compose.runtime.CompositionLocalProvider(LocalOpenSwipe provides open, content = content)
+}
+
+private val REMOVE_RED = androidx.compose.ui.graphics.Color(0xFFE5394B)
+
+/**
+ * Taking a song out by swiping it to the left (3.16.10, as in Rubén's video of Apple Music): a short
+ * swipe leaves a red ⊖ in sight, and a touch on it takes the song out; past half the row the red fills
+ * it all and letting go is enough. Then its room closes and the ones below come up.
+ */
+@Composable
+private fun SwipeAway(onRemove: (() -> Unit)?, content: @Composable () -> Unit) {
+    if (onRemove == null) { content(); return }
+    val scope = rememberCoroutineScope()
+    val haptics = androidx.compose.ui.platform.LocalHapticFeedback.current
+    val still = com.rubengb.kalena.ui.theme.Sonora.visual.reduceMotion
+    val open = LocalOpenSwipe.current
+    val me = remember { Any() }
+    val x = remember { androidx.compose.animation.core.Animatable(0f) }
+    /** Its height, 1 – 0, as it goes. */
+    val room = remember { androidx.compose.animation.core.Animatable(1f) }
+    var going by remember { mutableStateOf(false) }
+    var width by remember { androidx.compose.runtime.mutableIntStateOf(0) }
+    val button = with(androidx.compose.ui.platform.LocalDensity.current) { 72.dp.toPx() }
+    val remove by androidx.compose.runtime.rememberUpdatedState(onRemove)
+    val spring = androidx.compose.animation.core.spring<Float>(dampingRatio = 1f, stiffness = 500f)
+    fun go() {
+        if (going) return
+        going = true
+        open.row = null
+        scope.launch {
+            if (!still) { x.animateTo(-width.toFloat(), androidx.compose.animation.core.tween(180)); room.animateTo(0f, androidx.compose.animation.core.tween(220)) }
+            remove()
+            // (Not taken out after all, the player elsewhere: it comes back.)
+            kotlinx.coroutines.delay(1_500)
+            x.snapTo(0f); room.snapTo(1f); going = false
+        }
+    }
+    androidx.compose.runtime.LaunchedEffect(open.row) { if (open.row != me && x.value != 0f && !going) x.animateTo(0f, spring) }
+    // Past here, letting go takes it out: it says so with a tick, once each time.
+    val far by remember { androidx.compose.runtime.derivedStateOf { width > 0 && -x.value > width * 0.5f } }
+    androidx.compose.runtime.LaunchedEffect(far) { if (far && !going) haptics.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.GestureThresholdActivate) }
+    val shown by remember { androidx.compose.runtime.derivedStateOf { x.value < -1f } }
+    Box(
+        Modifier.fillMaxWidth()
+            .layout { m, c -> m.measure(c).let { p -> layout(p.width, (p.height * room.value).roundToInt()) { p.place(0, 0) } } }
+            .then(if (room.value < 1f) Modifier.clip(RoundedCornerShape(0.dp)) else Modifier)
+            .onSizeChanged { width = it.width }
+            .draggable(
+                androidx.compose.foundation.gestures.rememberDraggableState { d -> if (!going) scope.launch { x.snapTo((x.value + d).coerceIn(-width.toFloat(), 0f)) } },
+                androidx.compose.foundation.gestures.Orientation.Horizontal,
+                enabled = !going,
+                onDragStarted = { open.row = me },
+                onDragStopped = { v ->
+                    when {
+                        far -> go()
+                        -x.value > button * 0.5f && v < 600f || v < -900f && -x.value > button * 0.2f -> x.animateTo(-button, spring)
+                        else -> { open.row = null; x.animateTo(0f, spring) }
+                    }
+                },
+            ),
+    ) {
+        if (shown) Box(Modifier.matchParentSize(), contentAlignment = Alignment.CenterEnd) {
+            Box(
+                Modifier.fillMaxSize().padding(vertical = 4.dp)
+                    .layout { m, c ->
+                        val w = (-x.value - 8.dp.toPx() * (1f - (-x.value / width.coerceAtLeast(1)))).roundToInt().coerceIn(0, c.maxWidth)
+                        val p = m.measure(androidx.compose.ui.unit.Constraints.fixed(w, c.maxHeight))
+                        layout(c.maxWidth, c.maxHeight) { p.place(c.maxWidth - w, 0) }
+                    }
+                    .clip(RoundedCornerShape(50)).background(REMOVE_RED)
+                    .clickable(role = Role.Button, onClickLabel = "Quitar de la cola") { go() }
+                    .semantics { contentDescription = "Quitar" },
+                contentAlignment = if (far) Alignment.CenterStart else Alignment.Center,
+            ) { MSym("do_not_disturb_on", fill = true, size = 24.dp, tint = androidx.compose.ui.graphics.Color.White, modifier = Modifier.padding(horizontal = if (far) 16.dp else 0.dp).graphicsLayer { alpha = (-x.value / (button * 0.7f)).coerceIn(0f, 1f) }) }
+        }
+        Box(Modifier.graphicsLayer { translationX = x.value }) {
+            content()
+            // With its ⊖ out, a touch on the song puts it back, it does not play it.
+            if (open.row == me) Box(Modifier.matchParentSize().pointerInput(Unit) { detectTapGestures { open.row = null } })
         }
     }
 }
@@ -345,6 +426,9 @@ internal fun Modifier.deaf(on: Boolean): Modifier = if (!on) this else pointerIn
 
 /** What moves a song in place of the player (the tests, with no player behind). */
 internal val LocalQueueMove = androidx.compose.runtime.staticCompositionLocalOf<((Int, Int) -> Unit)?> { null }
+
+/** The same for taking one out. */
+internal val LocalQueueRemove = androidx.compose.runtime.staticCompositionLocalOf<((Int) -> Unit)?> { null }
 
 /** Where the small cover goes in [MaterialQueuePane], from its top left corner, and its side. */
 internal val QUEUE_COVER_AT = 24.dp
@@ -369,6 +453,8 @@ internal fun MaterialQueuePane(
     /** Kalena's greys, for what opens over it. */
     sheets: androidx.compose.material3.ColorScheme,
     onHeld: (Boolean) -> Unit,
+    /** A song in the hand or on its way to its place: it is drawn over everything. */
+    onLifted: (Boolean) -> Unit = {},
     /** 0–1 as the cover lands: the song beside it is read then, not behind the cover on its way. */
     arrived: () -> Float = { 1f },
     /** Its height with the controls gone, and whether they are away (or on their way). */
@@ -388,13 +474,16 @@ internal fun MaterialQueuePane(
     val still = com.rubengb.kalena.ui.theme.Sonora.visual.reduceMotion
     var sheetSong by remember { mutableStateOf<Song?>(null) }
     var confirmClear by remember { mutableStateOf(false) }
-    val order = rememberQueueOrder(state, move)
+    val order = rememberQueueOrder(state, free = true, move = move)
     val upcoming = order.upcoming
     val reorder = order.reorder
     val own = !player.isRemote
+    val removeAt = LocalQueueRemove.current ?: player::removeAt
     val holding = reorder.carried
     androidx.compose.runtime.LaunchedEffect(holding) { onHeld(holding) }
-    androidx.compose.runtime.DisposableEffect(Unit) { onDispose { onHeld(false) } }
+    val lifted = reorder.lifted != null
+    androidx.compose.runtime.LaunchedEffect(lifted) { onLifted(lifted) }
+    androidx.compose.runtime.DisposableEffect(Unit) { onDispose { onHeld(false); onLifted(false) } }
     MaterialTheme(colorScheme = sheets, typography = MaterialTheme.typography, shapes = MaterialTheme.shapes) {
         sheetSong?.let { SongActionsSheet(it, onDismiss = { sheetSong = null }) }
         if (confirmClear) MaterialDialog(
@@ -471,20 +560,20 @@ internal fun MaterialQueuePane(
                 upcoming.isEmpty() -> high - 220.dp
                 else -> high - rowHigh * upcoming.size - (if (order.auto.isEmpty() || order.next.isEmpty()) 0.dp else 52.dp)
             }.coerceAtLeast(0.dp)
-            LazyColumn(
+            QueueSwipes(order.list) { LazyColumn(
                 Modifier.fillMaxSize().graphicsLayer { compositingStrategy = androidx.compose.ui.graphics.CompositingStrategy.Offscreen }.drawWithContent {
                     drawContent()
                     // The songs fade away under the heading and over the player's bar.
                     val h = 20.dp.toPx()
                     val list = order.list
                     val dim = { on: Boolean -> androidx.compose.ui.graphics.Color.Black.copy(alpha = if (on) 1f - fade else 1f) }
-                    drawRect(androidx.compose.ui.graphics.Brush.verticalGradient(listOf(dim(list.canScrollBackward), androidx.compose.ui.graphics.Color.Black), 0f, h), size = size.copy(height = h), blendMode = androidx.compose.ui.graphics.BlendMode.DstIn)
+                    drawRect(androidx.compose.ui.graphics.Brush.verticalGradient(listOf(androidx.compose.ui.graphics.Color.Black.copy(alpha = 1f - fade * (list.firstVisibleItemScrollOffset / h).coerceIn(0f, 1f)), androidx.compose.ui.graphics.Color.Black), 0f, h), size = size.copy(height = h), blendMode = androidx.compose.ui.graphics.BlendMode.DstIn)
                     drawRect(androidx.compose.ui.graphics.Brush.verticalGradient(listOf(androidx.compose.ui.graphics.Color.Black, dim(list.canScrollForward)), size.height - 2 * h, size.height), topLeft = androidx.compose.ui.geometry.Offset(0f, size.height - 2 * h), size = size.copy(height = 2 * h), blendMode = androidx.compose.ui.graphics.BlendMode.DstIn)
                 }.padding(horizontal = 16.dp),
                 state = order.list,
             ) {
                 items(history, key = { it.key }) { e ->
-                    QueueRow(e.song, past = true, plain = true, onClick = { order.follow(); player.skipTo(e.index) }, onMore = { sheetSong = e.song }, onRemove = if (own) ({ player.removeAt(e.index) }) else null)
+                    QueueRow(e.song, past = true, plain = true, onClick = { order.follow(); player.skipTo(e.index) }, onMore = { sheetSong = e.song }, onRemove = if (own) ({ removeAt(e.index) }) else null)
                 }
                 if (history.isNotEmpty()) item(key = "n:title") {
                     if (order.next.isEmpty() && order.auto.isNotEmpty()) QueueHeading("Reproducción automática", subtitle = "Canciones parecidas de tu biblioteca")
@@ -495,10 +584,11 @@ internal fun MaterialQueuePane(
                 }
                 items(rows, key = { it?.key ?: AUTO_TITLE }) { e ->
                     if (e == null) QueueHeading("Reproducción automática", subtitle = "Canciones parecidas de tu biblioteca", modifier = if (still) Modifier else Modifier.animateItem(fadeInSpec = null, fadeOutSpec = null))
-                    else Movable(e, upcoming, reorder, own, move, order.follow, onMore = { sheetSong = e.song }, plain = true)
+                    else Movable(e, if (e in order.next) order.next else order.auto, reorder, own, move, order.follow, onMore = { sheetSong = e.song }, plain = true)
                 }
                 if (filler > 0.dp) item(key = "z") { androidx.compose.foundation.layout.Spacer(Modifier.height(filler)) }
-            }
+            } }
+            HeldSong(order, Modifier.padding(horizontal = 16.dp))
         }
     }
 }

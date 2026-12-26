@@ -71,9 +71,10 @@ internal class QueueOrder(
     val reorder: ListReorder,
     /** A song of the list is about to be played: the list goes to it. */
     val follow: () -> Unit,
+    /** How many of [upcoming] are yours. */
+    split: Int,
 ) {
-    // By where they are, as they will sound: a song Kalena added, moved among yours, is one of them.
-    private val split = upcoming.indexOfLast { it.entry.context?.isAutoplay != true } + 1
+    // (A song moves only within its own part, as in Apple Music: Rubén's video of 26-dic, 21:18.)
     val next = upcoming.subList(0, split)
     val auto = upcoming.subList(split, upcoming.size)
     /**
@@ -89,7 +90,7 @@ private class HeldMove(val keys: List<String>, val held: String, val from: List<
 private const val MOVE_WAIT_MS = 2_000L
 
 @Composable
-internal fun rememberQueueOrder(state: PlayerUiState, move: (from: Int, to: Int) -> Unit): QueueOrder {
+internal fun rememberQueueOrder(state: PlayerUiState, free: Boolean = false, move: (from: Int, to: Int) -> Unit): QueueOrder {
     val scope = rememberCoroutineScope()
     val names = remember { QueueNames() }
     // The song held is moved here; the player gets one move on letting go.
@@ -106,9 +107,13 @@ internal fun rememberQueueOrder(state: PlayerUiState, move: (from: Int, to: Int)
     val current = rows.getOrNull(at)
     val upcoming = if (at >= 0) rows.subList(at + 1, rows.size) else rows
 
+    // Where yours end and Kalena's begin, by where they are, as they will sound; the same while one is held.
+    val split = remember(base, at) { base.indexOfLast { it.entry.context?.isAutoplay != true }.let { maxOf(0, it - at) } }
+
     // Opens at the song sounding; «Historial» is just above, scrolling up.
     val open = if (history.isEmpty()) 0 else history.size + 1
     val list = rememberLazyListState(open)
+    val holding = remember { arrayOfNulls<ListReorder>(1) }
     val reorder = rememberListReorder(
         list,
         onMove = { from, to ->
@@ -133,10 +138,18 @@ internal fun rememberQueueOrder(state: PlayerUiState, move: (from: Int, to: Int)
                 scope.launch { delay(MOVE_WAIT_MS); if (held === done) held = null }
             }
         },
-        // A song moves only among the ones still to play.
-        canMoveOver = { key -> upcoming.any { it.key == key } },
+        // A song moves only among the ones of its part still to play, but the list goes past them all.
+        canMoveOver = { key ->
+            val left = now()
+            val k = left.indexOfFirst { it.key == key } - at - 1
+            val h = left.indexOfFirst { it.key == holding[0]?.lifted } - at - 1
+            k >= 0 && h >= 0 && (k < split) == (h < split)
+        },
+        passes = { key -> upcoming.any { it.key == key } },
+        free = free,
         moreBeyond = { key, up -> now().let { r -> val i = r.indexOfFirst { it.key == key }; if (up) i > at + 1 else i < r.lastIndex } },
     )
+    holding[0] = reorder
     LaunchedEffect(base) { if (held?.done == true && held?.from !== base) held = null }
 
     // The next song: the list goes on with it, unless one is being moved or the rest of the queue looked at.
@@ -153,5 +166,5 @@ internal fun rememberQueueOrder(state: PlayerUiState, move: (from: Int, to: Int)
         asked[0] = false
         if (still) list.scrollToItem(open) else list.animateScrollToItem(open)
     }
-    return QueueOrder(history, current, upcoming, list, reorder) { asked[0] = true }
+    return QueueOrder(history, current, upcoming, list, reorder, { asked[0] = true }, split.coerceAtMost(upcoming.size))
 }

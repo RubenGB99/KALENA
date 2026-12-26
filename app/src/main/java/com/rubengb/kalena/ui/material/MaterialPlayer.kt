@@ -79,6 +79,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.zIndex
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.rubengb.kalena.core.formatDuration
@@ -429,6 +430,7 @@ fun MaterialPlayerScreen(
     val queueArea = remember { arrayOfNulls<Rect>(1) }
     var queueHere by remember { mutableStateOf(false) }
     var songHeld by remember { mutableStateOf(false) }
+    var songLifted by remember { mutableStateOf(false) }
     if (radio && queueOpen) queueOpen = false
     /** The cover's way up to the queue's top: 0 the player, 1 the queue. No bounce (as measured in Rubén's video). */
     val toQueue = remember { Animatable(if (queueOpen) 1f else 0f) }
@@ -767,7 +769,8 @@ fun MaterialPlayerScreen(
                     Box(Modifier.fillMaxSize().onGloballyPositioned { c -> inRoot(c)?.let { here = it.topLeft } }) {
                         if ((queueOpen || shown) && !radio) MaterialQueuePane(
                             state, song,
-                            Modifier.align(Alignment.TopCenter).width(paneWidth)
+                            // (A song in the hand goes over the cover and the controls too.)
+                            Modifier.zIndex(if (songLifted) 1f else 0f).align(Alignment.TopCenter).width(paneWidth)
                                 .layout { m, c ->
                                     val h = lerpF(buttonsTop.toFloat(), whole.toFloat(), room).roundToInt().coerceIn(0, whole)
                                     val it = m.measure(c.copy(minHeight = h, maxHeight = h))
@@ -779,7 +782,7 @@ fun MaterialPlayerScreen(
                                     translationY = (1f - a) * 20.dp.toPx()
                                 }
                                 .deaf(!queueOpen),
-                            modesBelow = look.showShuffleRepeat, heart = heartShown, sheets = plain, onHeld = { songHeld = it }, tallest = tallest, tall = { away },
+                            modesBelow = look.showShuffleRepeat, heart = heartShown, sheets = plain, onHeld = { songHeld = it }, onLifted = { songLifted = it }, tallest = tallest, tall = { away },
                             resting = with(density) { buttonsTop.toDp() },
                             // (Without the panel's own slide as it comes in: from its top to the controls.)
                             onList = { c -> queueArea[0] = inRoot(c)?.let { r -> Rect(r.left, r.top - with(density) { 20.dp.toPx() }, r.right, r.bottom) } },

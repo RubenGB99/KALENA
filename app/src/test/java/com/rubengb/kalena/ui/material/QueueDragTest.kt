@@ -40,11 +40,13 @@ open class QueueDragTest : MaterialShots() {
         frames(20)
     }
     private fun frames(n: Int) = repeat(n) { org.robolectric.shadows.ShadowLooper.idleMainLooper(); compose.mainClock.advanceTimeByFrame() }
-    private fun y(t: String): Float? = compose.onAllNodesWithText(t, useUnmergedTree = true).fetchSemanticsNodes().firstOrNull()?.let { it.positionInRoot.y }
+    private fun y(t: String): Float? = compose.onAllNodesWithText(t, useUnmergedTree = true).fetchSemanticsNodes().lastOrNull()?.let { it.positionInRoot.y } // (the one in the hand is drawn apart, last)
     private fun order(): List<String> = compose.onAllNodesWithText("", substring = true, useUnmergedTree = true).fetchSemanticsNodes()
         .mapNotNull { n -> n.config.getOrElse(androidx.compose.ui.semantics.SemanticsProperties.Text) { emptyList() }?.firstOrNull()?.text?.takeIf { it.startsWith("Tema ") || it.startsWith("Auto ") }?.let { it to n.positionInRoot.y } }
-        .sortedBy { it.second }.map { it.first }
+        .toMap().toList().sortedBy { it.second }.map { it.first } // (its last place, if it is there twice)
     private fun grab(t: String) { val p = Offset(handleX(), y(t)!! + 20f); compose.onRoot().performTouchInput { down(p) }; frames(1) }
+    /** The song in the hand leaves the list with the finger. */
+    protected open val free = true
     protected open fun handleX() = compose.onRoot().fetchSemanticsNode().size.width - 40f
     private fun drag(by: Float) { compose.onRoot().performTouchInput { moveBy(Offset(0f, by)) }; frames(1) }
     private fun drop() { compose.onRoot().performTouchInput { up() } }
@@ -183,12 +185,31 @@ open class QueueDragTest : MaterialShots() {
         assertEquals("the list went up", place, y("Tema 9")!!, 3f); assertEquals(9 to 7, asked)
     }
 
-    /** A song Kalena added, taken up among yours, stays among them. */
-    @Test fun anAutoplaySongStaysWhereItIsLeft() {
-        open(queue(4, 4), 0); val worst = follow("Auto 1", -400f, 40); assertTrue("away from the finger: $worst px", worst <= 3f)
-        val at = order().indexOf("Auto 1"); assertTrue("went up: ${order()}", at in 1..3)
-        drop(); assertEquals(5 to at, asked); frames(60)
-        assertEquals(order().toString(), at, order().indexOf("Auto 1"))
+    /** A song Kalena added, taken up among yours, goes with the finger and, let go, is the first of Kalena's (Rubén's video of 26-dic, 21:18). */
+    @Test fun anAutoplaySongStaysInItsPart() {
+        open(queue(4, 4), 0); val worst = follow("Auto 1", -400f, 40); if (free) assertTrue("away from the finger: $worst px", worst <= 3f)
+        compose.onRoot().performTouchInput { up() }; assertEquals(5 to 4, asked); frames(60)
+        assertEquals(listOf("Auto 1", "Auto 0"), order().filter { it.startsWith("Auto") }.take(2)); assertEquals("yours as they were", listOf("Tema 1", "Tema 2", "Tema 3"), order().filter { it.startsWith("Tema") && it != "Tema 0" })
+    }
+    /** And one of yours, taken down among Kalena's, is the last of yours; the list goes on past them. */
+    @Test fun oneOfYoursStaysAmongYours() {
+        open(queue(8, 40), 0); val h = compose.onRoot().fetchSemanticsNode().size.height
+        follow("Tema 2", h - 100f - y("Tema 2")!!, 30)
+        repeat(260) { compose.onRoot().performTouchInput { moveBy(Offset(0f, if (it % 2 == 0) 2f else -2f)) }; frames(1) }
+        assertTrue("the list went on: ${order()}", order().any { it.startsWith("Auto") && it.removePrefix("Auto ").toInt() > 14 })
+        assertTrue("still in the hand", "Tema 2" in order())
+        compose.onRoot().performTouchInput { up() }; assertEquals(2 to 7, asked); frames(90)
+        assertEquals("nothing else held", 0, compose.onAllNodesWithText("Tema 2").fetchSemanticsNodes().count { it.positionInRoot.y in 1f..h.toFloat() && order().none { o -> o == "Tema 7" } })
+        // Brought back up without letting go of the queue: it is there, after the seventh.
+        compose.onRoot().performTouchInput { down(Offset(200f, h * 0.3f)); }; repeat(60) { compose.onRoot().performTouchInput { moveBy(Offset(0f, 60f)) }; if (it % 10 == 9) { compose.onRoot().performTouchInput { up(); down(Offset(200f, h * 0.3f)) } }; frames(1) }
+        compose.onRoot().performTouchInput { up() }; frames(120)
+        order().let { o -> if ("Tema 7" in o && "Tema 2" in o) assertEquals(o.indexOf("Tema 7") + 1, o.indexOf("Tema 2")) }
+    }
+    /** It goes over the heading and the buttons, wherever the finger does (Material: Galaxy keeps it in its list). */
+    @Test fun itGoesOverTheHeading() {
+        org.junit.Assume.assumeTrue(free); open(queue(20), 0); val top = compose.onAllNodesWithContentDescription("Aleatorio").fetchSemanticsNodes().first().boundsInRoot.top
+        val worst = follow("Tema 2", top - y("Tema 2")!!, 30); assertTrue("away from the finger: $worst px", worst <= 3f); assertTrue(y("Tema 2")!! < top + 20f)
+        compose.onRoot().performTouchInput { up() }; frames(60); assertEquals(1, asked?.second)
     }
 
     /** The song sounding ends while one is held: it stays under the finger. */
@@ -210,6 +231,7 @@ open class QueueDragTest : MaterialShots() {
 
 /** The same in Galaxy: only the look differs. */
 class QueueDragGalaxyTest : QueueDragTest() {
+    override val free = false
     override fun content(state: PlayerUiState): @androidx.compose.runtime.Composable () -> Unit =
         { com.rubengb.kalena.ui.player.QueuePanel(state, Modifier.fillMaxSize(), showCurrent = true, move = { a, b -> asked = a to b; shown.value = shown.value.moved(a, b) }) }
     override fun show(content: @androidx.compose.runtime.Composable () -> Unit) = setGalaxy(content)

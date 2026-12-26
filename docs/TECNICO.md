@@ -321,7 +321,7 @@ ver la lista de comprobación manual más abajo.
 - Reproductor, controles y letras: campos de `AppSettings` leídos por `FullPlayer`, `PlayerControls`
   y `LyricsView`. Tema «Negro» (AMOLED) y color dinámico (Material You, Android 12+).; cabecera de artista (`HeroPhoto`): en móvil la cabecera toma la forma de la foto (`aspectRatio(shape.coerceIn(1/1,24, 1))`, la forma se lee al cargarla y hasta entonces se supone cuadrada), así la foto la llena entera y sin nada añadido; en tablet, si la foto mide menos de `WIDE_FIT_BELOW` 1,5 de ancho/alto (leído con `onPicture` de `Artwork` o `onSuccess` de Coil; hasta que carga se supone 16:9 para la ancha de Apple o el fondo de Jellyfin y 1 para la foto), se dibuja entera a todo el alto de la franja (`fillMaxHeight` + `aspectRatio`) con los lados fundidos (máscara `DstIn` en capa `Offscreen`), y a los lados `EdgeSides`: la foto leída a 200 px (`EDGE_SOURCE_PX`), y por cada fila el color medio de su 3 % exterior de cada lado (`EDGE_COLUMN`), promediado con 10 filas arriba y abajo (`EDGE_SMOOTH`; `edgeColours`, probado en `EdgeColoursTest`), pintado en rectángulos hasta el borde de la pantalla y bajo el borde fundido de la foto (`SIDE_FADE` 0,08 con curva de salida rápida); las anchas se recortan como antes (`WIDE_KEEP_TOP`); el degradado (`drawHeroFade`, en la capa propia de la cabecera): desde `SHADOW_FROM` 0,4 el color de la página con `BlendMode.Luminosity` (la foto baja a su luminosidad sin perder tono ni saturación) y desde `TINT_FROM` 0,75 el color de la página normal, ambos con smoothstep de `FADE_STEPS` 10 paradas (`smoothFrom`); sin `Luminosity` (antes de Android 10) solo el color de la página desde `FADE_FROM` 0,5
 
-## 3.16.6 — La Cola se atascaba en el borde (26-dic)
+## 3.16.10 — La Cola se atascaba en el borde (26-dic)
 Rubén, con vídeo (21:05): «se queda atascado a veces y no se mueve más».
 - **Causa:** con el dedo moviéndose en el borde, un cambio de sitio podía llegar entre dos fotogramas; el siguiente paso del
   desplazamiento volvía a medir la lista con el orden viejo, LazyColumn se agarraba a la fila que cedía el sitio y el hueco de la cogida
@@ -332,6 +332,13 @@ Rubén, con vídeo (21:05): «se queda atascado a veces y no se mueve más».
   (`waitFrames`); soltar con el hueco perdido la deja donde está el dedo.
 - Las pruebas de antes dejaban el dedo quieto en el borde. Ahora: `upWithAFingerNeverStill`, `downWithAFingerNeverStill` (fallaban en la
   canción 20 de 60) y `upAndDownWithoutLettingGo`, en Material, Galaxy y tablet.
+- **Como en Apple Music (Rubén, 21:19, con otro vídeo: «así tiene que funcionar en general la cola, si no funciona así, es desastre»):**
+  - Los grupos no se mezclan (cambia lo de la 3.16.5): `canMoveOver` = la misma parte; `passes` = todas las que vienen, así que la lista
+    sigue avanzando fuera de su parte, con el hueco fuera de la vista (`lost`, `seenAt`, `pin`). Al soltar vuelve a su parte. Los dos estilos.
+  - Material: la canción cogida se dibuja aparte (`HeldSong`, `ListReorder.free`), encima de títulos, portada y botones.
+  - `SwipeAway`: deslizar poco deja un ⊖ rojo (72 dp), más de media fila la quita; se llena, se cierra el hueco (180 + 220 ms) y entonces se
+    quita. Una abierta cada vez; desplazar o tocar la cierra. Sin ✕. En Galaxy, deslizar sigue como estaba (aspecto, lo decide Jorge).
+  - Pruebas: `QueueSwipeTest`, `anAutoplaySongStaysInItsPart`, `oneOfYoursStaysAmongYours`, `itGoesOverTheHeading`.
 
 ## 3.16.5 — Ajustes: la lista y el orden (26-dic)
 Rubén, de tres propuestas (recuadros, a mano, lista limpia): «la 3 con todo bien ordenado en su categoría».
