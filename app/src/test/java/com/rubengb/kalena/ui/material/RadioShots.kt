@@ -31,12 +31,12 @@ open class RadioShots : MaterialShots() {
         compose.mainClock.autoAdvance = false
         setMaterial(0xFF8D6E63.toInt()) {
             val nav = rememberNavController(); val navigator = remember(nav) { AppNavigator(nav) {} }
-            CompositionLocalProvider(LocalNavigator provides navigator) { when (k) { 0 -> MaterialRadioScreen(androidx.compose.foundation.layout.PaddingValues()); 1 -> RadioStageTrial(d, tablet); 2 -> RadioDialTrial(d, tablet); else -> RadioListTrial(d, tablet) } }
+            CompositionLocalProvider(LocalNavigator provides navigator) { when (k) { 0 -> MaterialRadioScreen(androidx.compose.foundation.layout.PaddingValues()); 1 -> RadioStageTrial(d, tablet); 2 -> RadioDialTrial(d, tablet); 3 -> RadioListTrial(d, tablet); 4 -> RadioMixTrial(d, tablet); 5 -> RadioMixTrial(d, tablet, 0.45f); else -> RadioMixTrial(RadioTrialData(mine, all.drop(6), 1, "", "", null), tablet) } }
         }
         repeat(30) { Thread.sleep(40); org.robolectric.shadows.ShadowLooper.idleMainLooper(); compose.mainClock.advanceTimeBy(100) }
         shot("radio_prueba_$k")
     }
-    @Test fun trial0() = trial(0); @Test fun trial1() = trial(1); @Test fun trial2() = trial(2); @Test fun trial3() = trial(3)
+    @Test fun trial0() = trial(0); @Test fun trial1() = trial(1); @Test fun trial2() = trial(2); @Test fun trial3() = trial(3); @Test fun mix4() = trial(4); @Test fun mix5() = trial(5); @Test fun mix6() = trial(6)
     @Test fun radio() {
         assumeTrue(System.getProperty("shots") != null)
         val kalena = container.radio.kalena.value

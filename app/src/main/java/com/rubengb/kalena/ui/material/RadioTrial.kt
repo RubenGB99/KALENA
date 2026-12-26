@@ -179,3 +179,58 @@ internal fun RadioListTrial(d: RadioTrialData, tablet: Boolean) {
         MaterialShelfHead("Tus emisoras"); Lines(d.mine, false); MaterialShelfHead("Descubre más"); Lines(d.more, true)
     }
 }
+
+/**
+ * 1 + 2 (Rubén, 26-dic: «¿no se puede hacer un mix del 1 y 2?»): the page's top in the colour of what is on, with
+ * its cover, and the stations at its sides, tuned by sliding over the dial; below, all of them at one touch.
+ * [slide]: how far towards the next station (a capture half way).
+ */
+@Composable
+internal fun RadioMixTrial(d: RadioTrialData, tablet: Boolean, slide: Float = 0f) {
+    val page = MaterialTheme.colorScheme.surface; val st = d.mine[d.on]
+    val s0 = schemeOf(d.cover ?: Radio.song(st).artwork); val s1 = schemeOf(Radio.song(d.mine[(d.on + 1) % d.mine.size]).artwork)
+    // The colour goes from one station's to the next's with the finger.
+    val s = remember(s0, s1, slide) { lerpScheme(s0, s1, slide) }
+    val g = remember(s) { s.playerGround() }; val t = remember(s) { s.onPlayerGround() }
+    val side = if (tablet) 256.dp else 224.dp
+    Column(Modifier.fillMaxSize().background(page).verticalScroll(rememberScrollState())) {
+        Box(Modifier.fillMaxWidth().background(Brush.verticalGradient(0f to g.top, 0.62f to g.middle, 1f to page))) { Themed(t) { Column {
+            Screen("Radio", tablet)
+            BoxWithConstraints(Modifier.fillMaxWidth().padding(top = if (tablet) 0.dp else 10.dp)) {
+                val pager = rememberPagerState(d.on, slide.coerceIn(-0.5f, 0.5f)) { d.mine.size }
+                HorizontalPager(pager, pageSize = PageSize.Fixed(side), contentPadding = PaddingValues(horizontal = (maxWidth - side) / 2), beyondViewportPageCount = 3) { i ->
+                    val far = abs(pager.currentPage - i + pager.currentPageOffsetFraction)
+                    Box(Modifier.size(side).graphicsLayer { compositingStrategy = androidx.compose.ui.graphics.CompositingStrategy.ModulateAlpha; val k = 1f - 0.26f * far.coerceAtMost(1f); scaleX = k; scaleY = k; alpha = 1f - 0.45f * far.coerceAtMost(1f) }.soft(24.dp)) {
+                        if (i == d.on && d.cover != null) {
+                            Artwork(d.cover, contentDescription = null, modifier = Modifier.fillMaxSize(), size = ArtSize.LARGE, shape = RoundedCornerShape(24.dp))
+                        } else Logo(d.mine[i], Modifier.fillMaxSize(), 24.dp)
+                    }
+                }
+            }
+            Canvas(Modifier.padding(top = 26.dp).height(34.dp).fillMaxWidth()) {
+                val step = 11.dp.toPx(); val mid = size.width / 2; val n = (mid / step).toInt() + 1; val go = slide * 12 * step
+                for (k in -n - 12..n + 12) {
+                    val x = mid + k * step - go; val f = (1f - abs(x - mid) / mid).coerceIn(0f, 1f); val big = k % 12 == 0; val half = k % 6 == 0
+                    drawLine(t.onSurface.copy(alpha = (if (big) 0.9f else if (half) 0.6f else 0.32f) * f), Offset(x, size.height), Offset(x, size.height - (if (big) 22.dp else if (half) 16.dp else 11.dp).toPx()), 2.dp.toPx(), StrokeCap.Round)
+                }
+                drawLine(t.primary, Offset(mid, 0f), Offset(mid, size.height), 4.dp.toPx(), StrokeCap.Round)
+            }
+            Column(Modifier.fillMaxWidth().padding(top = 16.dp, bottom = if (tablet) 14.dp else 26.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                Column(Modifier.graphicsLayer { alpha = 1f - 2f * slide }, horizontalAlignment = Alignment.CenterHorizontally) {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    if (d.cover != null) Logo(st, Modifier.size(26.dp), 8.dp)
+                    Live(if (d.cover != null) st.shownName else null)
+                }
+                Text(if (d.cover != null) d.title else st.shownName, Modifier.padding(top = 6.dp), style = MaterialTheme.typography.headlineMedium.copy(fontWeight = FontWeight(800)), color = t.onSurface, maxLines = 1)
+                Text(if (d.cover != null) d.who else st.tags.orEmpty().replaceFirstChar { it.uppercase() }.replace(", ", " · "), style = MaterialTheme.typography.titleMedium, color = t.onSurfaceVariant)
+                }
+                Spacer(Modifier.height(16.dp)); Buttons()
+            }
+        } } }
+        val m = if (tablet) 24.dp else 16.dp
+        Text("Tus emisoras", Modifier.padding(start = m, top = 16.dp, bottom = 12.dp), style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.onSurface)
+        Grid(d.mine, if (tablet) 10 else 4, st.uuid, false, m, s.primary)
+        Text("Descubre más", Modifier.padding(start = m, top = 24.dp, bottom = 12.dp), style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.onSurface)
+        Grid(d.more, if (tablet) 10 else 4, null, true, m); Spacer(Modifier.height(24.dp))
+    }
+}
