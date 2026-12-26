@@ -260,7 +260,9 @@ fun Artwork(
                 if (transparentPlaceholder || monogram != null) Modifier
                 // A station's logo (often transparent, made for a dark tile): a plain tile behind it,
                 // never the gradient nor Kalena's K (Rubén, 3-nov).
-                else if (!iconBehind) Modifier.background(if (colors.isDark) Color(0xFF1C1B1F) else colors.backgroundElevated)
+                // Kalena's own logos keep their dark tile in the light theme too (3.16.0, Material): their
+                // white parts were lost on a light one (Cadena SER whole, «Melodía», «KISS FM»).
+                else if (!iconBehind) Modifier.background(if (colors.isDark || (Sonora.visual.material && com.rubengb.kalena.data.radio.Radio.bundledLogoUri(ref) != null)) Color(0xFF1C1B1F) else colors.backgroundElevated)
                 // No cover (Rubén chose «A», 15-oct): graphite with Kalena's logo in soft white (the
                 // new Material: only once it is known there is none; while it comes, its colour, below).
                 else if (kalenaMark && !materialWaiting) Modifier.background(NO_COVER_GRAPHITE).border(1.dp, Color.White.copy(alpha = 0.06f), shape)

@@ -332,6 +332,8 @@ emisoras). Solo Material: `MaterialRadioScreen` se bifurca al principio; lo de d
   dial sin volver a sintonizar. Con la radio sonando, suena la nueva; parada o en pausa, solo queda delante (`picked`).
   `tuning`: hasta que el reproductor confirma (o 5 s).
 - `PlayerConnection.pauseHere()`: ⏸ para también mientras conecta. Una emisora que no responde enseña ▶ (vuelve a probar).
+- Logos de las emisoras de Kalena: recuadro oscuro también en el tema claro (`Artwork`, solo Material y solo los suyos). Medido:
+  en claro se perdía el 100 % de Cadena SER, el 66 % de Melodía FM, el 60 % de LOS40 Dance y el 37 % de Kiss FM; en oscuro, 0.
 - Pruebas: `RadioDialTest` (móvil y tablet) y su vídeo `film`; capturas `RadioShots`.
 - Descartadas: 1 (solo el color), 2 (solo el dial) y 3 (lista), en la rama `leo/radio-propuesta`.
 

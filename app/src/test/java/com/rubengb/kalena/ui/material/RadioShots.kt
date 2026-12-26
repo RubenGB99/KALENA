@@ -76,6 +76,7 @@ class RadioShotsTablet : RadioShots() {
 }
 @org.robolectric.annotation.Config(qualifiers = "w412dp-h915dp-xhdpi")
 class RadioShotsTall : RadioShots()
+@org.robolectric.annotation.Config(qualifiers = "w412dp-h1300dp-xhdpi")
 class RadioShotsLight : RadioShots() { override val lightTheme = true }
 @org.robolectric.annotation.Config(qualifiers = "w800dp-h1280dp-port-xhdpi")
 class RadioShotsPortrait : RadioShots() { override val tablet = true }
