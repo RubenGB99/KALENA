@@ -111,7 +111,7 @@ fun RadioSettings(contentPadding: PaddingValues, header: @Composable () -> Unit)
                 Modifier
                     .draggedRow(reorder, station.uuid)
                     .fillMaxWidth()
-                    .then(if (reorder.dragging == station.uuid) Modifier.background(if (Sonora.visual.material) MaterialTheme.colorScheme.surfaceContainerHigh else Sonora.colors.background) else Modifier)
+                    .then(if (reorder.isLifted(station.uuid)) Modifier.background(if (Sonora.visual.material) MaterialTheme.colorScheme.surfaceContainerHigh else Sonora.colors.background) else Modifier)
                     .padding(start = 8.dp, end = 8.dp, top = 4.dp, bottom = 4.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {

@@ -567,7 +567,7 @@ private fun MaterialPlaylistEditor(songs: List<Song>, vm: PlaylistViewModel, con
             items(songs.size, key = { i -> com.rubengb.kalena.ui.playlist.rowKey(songs[i]) }) { i ->
                 val song = songs[i]
                 val key = com.rubengb.kalena.ui.playlist.rowKey(song)
-                val dragged = reorder.dragging == key
+                val dragged = reorder.isLifted(key)
                 androidx.compose.foundation.layout.Row(
                     Modifier
                         .draggedRow(reorder, key)

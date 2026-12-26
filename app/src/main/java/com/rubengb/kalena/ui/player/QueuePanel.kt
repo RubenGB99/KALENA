@@ -20,7 +20,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.AllInclusive
@@ -71,7 +70,7 @@ import com.rubengb.kalena.ui.components.Artwork
 import com.rubengb.kalena.ui.components.ConfirmDialog
 import com.rubengb.kalena.ui.components.PlayingIndicator
 import com.rubengb.kalena.ui.components.SongActionsSheet
-import com.rubengb.kalena.ui.components.rememberListReorder
+import com.rubengb.kalena.ui.components.draggedRow
 import com.rubengb.kalena.ui.components.reorderHandle
 import com.rubengb.kalena.ui.navigation.LocalAppContainer
 import com.rubengb.kalena.ui.theme.KalenaShapes
@@ -93,6 +92,7 @@ fun QueuePanel(
     modifier: Modifier = Modifier,
     contentPadding: PaddingValues = PaddingValues(0.dp),
     showCurrent: Boolean = false,
+    move: (from: Int, to: Int) -> Unit = LocalAppContainer.current.player::move,
 ) {
     val container = LocalAppContainer.current
     val player = container.player
@@ -111,56 +111,17 @@ fun QueuePanel(
         )
     }
 
-    // While a song is dragged the list is moved here; the player gets one move on letting go.
-    var dragged by remember { mutableStateOf<List<QueueEntry>?>(null) }
-    var draggedKey by remember { mutableStateOf<Any?>(null) }
-    val queue = dragged ?: state.queue
+    // Moving a song: the same as Material's (3.16.5, [rememberQueueOrder]).
+    val order = rememberQueueOrder(state, move)
     val reform = LocalReform.current
-    val currentPos = queue.indexOfFirst { it.index == state.currentIndex }
-    val history = if (currentPos > 0) queue.subList(0, currentPos) else emptyList()
-    val current = queue.getOrNull(currentPos)
-    val upcoming = if (currentPos >= 0) queue.drop(currentPos + 1) else queue
-    val next = upcoming.filter { it.context?.isAutoplay != true }
-    val auto = upcoming.filter { it.context?.isAutoplay == true }
-
-    val listState = rememberLazyListState()
-    // Opens at «A continuación»; «Historial» is just above, scrolling up.
-    LaunchedEffect(state.currentIndex) {
-        if (history.isNotEmpty()) listState.scrollToItem(history.size + 1)
-    }
-    val reorder = rememberListReorder(
-        listState,
-        onMove = { from, to ->
-            draggedKey = from
-            val list = (dragged ?: state.queue).toMutableList()
-            val f = list.indexOfFirst { rowKey(it) == from }
-            val t = list.indexOfFirst { rowKey(it) == to }
-            if (f >= 0 && t >= 0) {
-                list.add(t, list.removeAt(f))
-                dragged = list
-            }
-        },
-        onEnd = {
-            val moved = dragged
-            val key = draggedKey
-            draggedKey = null
-            // The song dragged goes where the one in its new place was before the drag.
-            val song = moved?.firstOrNull { rowKey(it) == key }
-            val place = song?.let { state.queue.getOrNull(moved.indexOf(it)) }
-            if (song == null || place == null || place.index == song.index) dragged = null
-            else {
-                player.move(song.index, place.index)
-                // If the player does not take it (the queue does not change), the list shows it as it is.
-                scope.launch {
-                    kotlinx.coroutines.delay(MOVE_WAIT_MS)
-                    if (dragged === moved) dragged = null
-                }
-            }
-        },
-        canMoveOver = { key -> upcoming.any { rowKey(it) == key } },
-    )
-    // The queue the player has now replaces the moved one, once no song is held.
-    LaunchedEffect(state.queue) { if (reorder.dragging == null) dragged = null }
+    val reorder = order.reorder
+    val history = order.history
+    val current = order.current
+    val upcoming = order.upcoming
+    val next = order.next
+    val auto = order.auto
+    // The queue of another device (Kalena Connect) is seen from here, not changed.
+    val own = !player.isRemote
 
     Column(modifier.fillMaxSize()) {
         Row(
@@ -188,7 +149,7 @@ fun QueuePanel(
             ) { scope.launch { container.settings.update { it.copy(continueWithInstantMix = !it.continueWithInstantMix) } } }
         }
         LazyColumn(
-            state = listState,
+            state = order.list,
             modifier = Modifier.weight(1f).fillMaxWidth(),
             contentPadding = PaddingValues(bottom = contentPadding.calculateBottomPadding() + 24.dp),
         ) {
@@ -196,18 +157,18 @@ fun QueuePanel(
                 item(key = "h:title") {
                     SectionTitle("Historial", action = "Borrar", onAction = { player.clearPlayed() })
                 }
-                items(history, key = ::rowKey) { entry ->
-                    QueueRow(entry, past = true, onClick = { player.skipTo(entry.index) }, onMore = { sheetSong = entry.song }, onRemove = { player.removeAt(entry.index) })
+                items(history, key = { it.key }) { entry ->
+                    QueueRow(entry.entry, past = true, onClick = { order.follow(); player.skipTo(entry.index) }, onMore = { sheetSong = entry.song }, onRemove = if (own) ({ player.removeAt(entry.index) }) else null)
                 }
             }
             if (showCurrent && current != null && reform) {
                 // Inmersivo, Tablet a pantalla completa (Rubén's reform, 26-oct): a big see-through
                 // «Sonando» card on top, «A continuación» under it.
-                item(key = rowKey(current)) { NowPlayingCard(current, state.isPlaying, onMore = { sheetSong = current.song }) }
+                item(key = current.key) { NowPlayingCard(current.entry, state.isPlaying, onMore = { sheetSong = current.song }) }
             } else if (showCurrent && current != null) {
                 item(key = "c:title") { SectionTitle("Sonando") }
-                item(key = rowKey(current)) {
-                    QueueRow(current, playing = true, isPlaying = state.isPlaying, immersive = settings.immersiveMode, onClick = {}, onMore = { sheetSong = current.song }, onRemove = null)
+                item(key = current.key) {
+                    QueueRow(current.entry, playing = true, isPlaying = state.isPlaying, immersive = settings.immersiveMode, onClick = {}, onMore = { sheetSong = current.song }, onRemove = null)
                 }
             }
             item(key = "n:title") {
@@ -233,14 +194,9 @@ fun QueuePanel(
                     )
                 }
             }
-            items(next, key = ::rowKey) { entry ->
-                MovableRow(entry, reorder, upcoming, player::move, onClick = { player.skipTo(entry.index) }, onMore = { sheetSong = entry.song }, onRemove = { player.removeAt(entry.index) }, modifier = if (reform) stepAside(reorder, entry, next) else Modifier)
-            }
-            if (auto.isNotEmpty()) {
-                item(key = "a:title") { SectionTitle("Reproducción automática", subtitle = "Canciones parecidas de tu biblioteca") }
-                items(auto, key = ::rowKey) { entry ->
-                    MovableRow(entry, reorder, upcoming, player::move, onClick = { player.skipTo(entry.index) }, onMore = { sheetSong = entry.song }, onRemove = { player.removeAt(entry.index) }, modifier = if (reform) stepAside(reorder, entry, auto) else Modifier)
-                }
+            items(order.rows, key = { it?.key ?: AUTO_TITLE }) { entry ->
+                if (entry == null) SectionTitle("Reproducción automática", subtitle = "Canciones parecidas de tu biblioteca")
+                else MovableRow(entry, reorder, upcoming, move, onClick = { order.follow(); player.skipTo(entry.index) }, onMore = { sheetSong = entry.song }, onRemove = if (own) ({ player.removeAt(entry.index) }) else null, modifier = if (reform) stepAside(reorder, entry, upcoming) else Modifier)
             }
         }
     }
@@ -253,18 +209,19 @@ fun QueuePanel(
 @Composable
 private fun androidx.compose.foundation.lazy.LazyItemScope.stepAside(
     reorder: com.rubengb.kalena.ui.components.ListReorder,
-    entry: QueueEntry,
-    rows: List<QueueEntry>,
+    entry: QueueLine,
+    rows: List<QueueLine>,
 ): Modifier {
     if (com.rubengb.kalena.ui.theme.Sonora.visual.reduceMotion) return Modifier
-    val held = rows.indexOfFirst { rowKey(it) == reorder.dragging }
+    val held = rows.indexOfFirst { it.key == reorder.dragging }
     val gap = if (held < 0) 0 else kotlin.math.abs(rows.indexOf(entry) - held).coerceAtMost(6)
     return Modifier.animateItem(
         // No fades: a row's key carries its place in the queue, so after a move or a removal every
         // row below gets a new key, and a fade made all of them blink.
         fadeInSpec = null,
         fadeOutSpec = null,
-        placementSpec = androidx.compose.animation.core.spring(
+        // (The one in the hand is placed by the finger.)
+        placementSpec = if (reorder.isLifted(entry.key)) null else androidx.compose.animation.core.spring(
             dampingRatio = 0.8f,
             // Staggered: a little softer for each row further from the one held.
             stiffness = 520f - 50f * gap,
@@ -297,11 +254,6 @@ private fun NowPlayingCard(entry: QueueEntry, isPlaying: Boolean, onMore: () -> 
         }
     }
 }
-
-/** How long a move may take to come back from the player before the list shows the queue as it is. */
-private const val MOVE_WAIT_MS = 2_000L
-
-private fun rowKey(entry: QueueEntry): String = "q:${entry.index}_${entry.song.id}"
 
 /** One of the three round buttons over the queue: light when on, as the lyrics' translate button. */
 @Composable
@@ -346,17 +298,17 @@ private fun SectionTitle(title: String, subtitle: String? = null, action: String
 /** A song still to play: its handle ☰ moves it; «Subir» and «Bajar» for a screen reader. */
 @Composable
 private fun MovableRow(
-    entry: QueueEntry,
+    entry: QueueLine,
     reorder: com.rubengb.kalena.ui.components.ListReorder,
     /** The songs still to play, in order (a song moves only among them). */
-    upcoming: List<QueueEntry>,
+    upcoming: List<QueueLine>,
     move: (Int, Int) -> Unit,
     onClick: () -> Unit,
     onMore: () -> Unit,
-    onRemove: () -> Unit,
+    onRemove: (() -> Unit)?,
     modifier: Modifier = Modifier,
 ) {
-    val key = rowKey(entry)
+    val key = entry.key
     val reform = LocalReform.current
     val pos = upcoming.indexOf(entry)
     val above = upcoming.getOrNull(pos - 1)
@@ -372,15 +324,6 @@ private fun MovableRow(
         else androidx.compose.animation.core.spring(dampingRatio = 0.8f, stiffness = 420f),
         label = "lift",
     )
-    // Let go, it settles into its place from where the finger left it (not a jump to it).
-    val settle = remember { androidx.compose.animation.core.Animatable(0f) }
-    // Where it was last drawn while held (kept from the drawing, so the drag does not recompose).
-    val lastOffset = remember { floatArrayOf(0f) }
-    LaunchedEffect(lifted) {
-        if (lifted || calm) { settle.snapTo(0f); return@LaunchedEffect }
-        settle.snapTo(lastOffset[0])
-        settle.animateTo(0f, androidx.compose.animation.core.spring(dampingRatio = 1f, stiffness = 520f))
-    }
     // The others step back a little while one is moved, so it stands out.
     // (Inmersivo: they step aside instead, see stepAside.)
     val others by androidx.compose.animation.core.animateFloatAsState(
@@ -390,13 +333,13 @@ private fun MovableRow(
         label = "others",
     )
     QueueRow(
-        entry,
+        entry.entry,
         lift = lift,
         lighter = reform,
         modifier = modifier
-            .zIndex(if (lifted || lift > 0f) 1f else 0f)
+            .zIndex(if (lift > 0f) 1f else 0f)
+            .draggedRow(reorder, key, shadow = 0f)
             .graphicsLayer {
-                translationY = if (lifted) reorder.offset.also { lastOffset[0] = it } else settle.value
                 // Inmersivo: lifted a little more (≈ 1.06) and lighter. No shadow: the row's is as
                 // wide as the row, not the card (set in from the edges), and it flashed as lines
                 // at the card's edges (Rubén, 26-oct); the glow of its colour stands for it.
@@ -408,12 +351,12 @@ private fun MovableRow(
         onClick = onClick,
         onMore = onMore,
         onRemove = onRemove,
-        actions = listOfNotNull(
+        actions = if (onRemove == null) emptyList() else listOfNotNull(
             above?.let { a -> CustomAccessibilityAction("Subir") { move(entry.index, a.index); true } },
             below?.let { b -> CustomAccessibilityAction("Bajar") { move(entry.index, b.index); true } },
         ),
         handle = {
-            Icon(
+            if (onRemove != null) Icon(
                 Icons.Rounded.DragHandle,
                 contentDescription = null,
                 tint = Color.White.copy(alpha = 0.5f),

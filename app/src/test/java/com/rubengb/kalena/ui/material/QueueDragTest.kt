@@ -1,0 +1,131 @@
+package com.rubengb.kalena.ui.material
+
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.test.onAllNodesWithContentDescription
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.performTouchInput
+import com.rubengb.kalena.domain.model.ContextType
+import com.rubengb.kalena.domain.model.PlaybackContext
+import com.rubengb.kalena.player.PlayerUiState
+import com.rubengb.kalena.player.QueueEntry
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import kotlin.math.abs
+
+/**
+ * Moving songs in the queue as Apple Music's (Rubén, 26-dic: «va bugueada al mover canciones»),
+ * measured frame by frame with a finger on the ☰: the song under the finger all the time, the rest
+ * still, and once let go it stays where it was left.
+ */
+@org.robolectric.annotation.Config(qualifiers = "w412dp-h915dp-xhdpi")
+open class QueueDragTest : MaterialShots() {
+    private val album = PlaybackContext(ContextType.ALBUM, "a", "Álbum")
+    protected var asked: Pair<Int, Int>? = null
+    protected val shown = mutableStateOf(PlayerUiState())
+    protected open fun content(state: PlayerUiState): @androidx.compose.runtime.Composable () -> Unit = { MaterialQueueSheet(state, onDismiss = {}, inline = Modifier.fillMaxSize(), move = { a, b -> asked = a to b; shown.value = shown.value.moved(a, b) }) }
+
+    private fun queue(own: Int, auto: Int = 0) = (0 until own).map { QueueEntry(it, song("Tema $it", "Artista").copy(id = "s$it"), album) } +
+        (0 until auto).map { QueueEntry(own + it, song("Auto $it", "Artista").copy(id = "a$it"), PlaybackContext.Autoplay) }
+
+    protected open fun show(content: @androidx.compose.runtime.Composable () -> Unit) = setMaterial(0xFFE91E63.toInt(), content)
+    private fun open(q: List<QueueEntry>, current: Int) {
+        compose.mainClock.autoAdvance = false
+        shown.value = PlayerUiState(current = q[current].song, queue = q, currentIndex = current, isPlaying = true, currentContext = album)
+        show { content(shown.value)() }
+        frames(20)
+    }
+    private fun frames(n: Int) = repeat(n) { org.robolectric.shadows.ShadowLooper.idleMainLooper(); compose.mainClock.advanceTimeByFrame() }
+    private fun y(t: String): Float? = compose.onAllNodesWithText(t, useUnmergedTree = true).fetchSemanticsNodes().firstOrNull()?.let { it.positionInRoot.y }
+    private fun order(): List<String> = compose.onAllNodesWithText("", substring = true, useUnmergedTree = true).fetchSemanticsNodes()
+        .mapNotNull { n -> n.config.getOrElse(androidx.compose.ui.semantics.SemanticsProperties.Text) { emptyList() }?.firstOrNull()?.text?.takeIf { it.startsWith("Tema ") || it.startsWith("Auto ") }?.let { it to n.positionInRoot.y } }
+        .sortedBy { it.second }.map { it.first }
+    private fun grab(t: String) { val p = Offset(handleX(), y(t)!! + 20f); compose.onRoot().performTouchInput { down(p) }; frames(1) }
+    protected open fun handleX() = compose.onRoot().fetchSemanticsNode().size.width - 40f
+    private fun drag(by: Float) { compose.onRoot().performTouchInput { moveBy(Offset(0f, by)) }; frames(1) }
+    private fun drop() { compose.onRoot().performTouchInput { up() } }
+    /** What the player does with a move, as it comes back. */
+    protected fun PlayerUiState.moved(from: Int, to: Int) = copy(queue = queue.toMutableList().apply { add(to, removeAt(from)) }.mapIndexed { i, e -> e.copy(index = i) })
+
+    /** Drags [t] [by] px in small steps; returns how far it got from the finger at worst. */
+    private fun follow(t: String, by: Float, steps: Int): Float {
+        val start = y(t)!!; grab(t)
+        var worst = 0f; var gone = 0f
+        repeat(steps) {
+            drag(by / steps); gone += by / steps
+            worst = maxOf(worst, abs((y(t) ?: -9999f) - (start + gone)))
+        }
+        return worst
+    }
+
+    @Test fun theSongStaysUnderTheFinger() {
+        open(queue(10), 0)
+        val worst = follow("Tema 2", 420f, 42)
+        // (The first few px are what a finger needs to be told from a tap.)
+        assertTrue("away from the finger: $worst px", worst <= 3f)
+    }
+
+    /** The first row on screen picked up: the list does not run away with it. */
+    @Test fun theFirstRowOnScreenDoesNotDragTheList() {
+        open(queue(40), 0)
+        compose.onRoot().performTouchInput { down(Offset(200f, 1500f)); repeat(20) { moveBy(Offset(0f, -60f)) }; repeat(6) { advanceEventTime(50); moveBy(Offset(0f, 0f)) }; up() }
+        frames(90)
+        val first = order().first { it != "Tema 0" && y(it)!! > (compose.onAllNodesWithContentDescription("Aleatorio").fetchSemanticsNodes().first().boundsInRoot.bottom) }
+        val far = order().last(); val before = y(far)!!
+        follow(first, 330f, 33); frames(20)
+        assertTrue("the list moved ${y(far)!! - before} px", abs(y(far)!! - before) < 2f)
+    }
+
+    /** Let go: it slides to its place and nothing jumps, also when the player gives its new order. */
+    @Test fun letGoItSettlesWithoutAJump() {
+        open(queue(10), 0); follow("Tema 2", 300f, 30)
+        val others = listOf("Tema 1", "Tema 3", "Tema 4", "Tema 5", "Tema 6"); frames(40)
+        val rest = others.associateWith { y(it)!! }; var last = y("Tema 2")!!
+        val at = order().indexOf("Tema 2") // (0 is the one sounding.)
+        drop(); assertEquals(2 to at, asked)
+        repeat(40) {
+            frames(1); val now = y("Tema 2")!!
+            assertTrue("it jumped ${now - last} px", abs(now - last) < 30f); last = now
+            for (o in others) assertEquals("$o moved", rest[o]!!, y(o)!!, 1f)
+        }
+        assertEquals(at, order().indexOf("Tema 2")); assertTrue("moved down: ${order()}", at >= 4)
+    }
+
+    /** A song Kalena added, taken up among yours, stays among them. */
+    @Test fun anAutoplaySongStaysWhereItIsLeft() {
+        open(queue(4, 4), 0); val worst = follow("Auto 1", -400f, 40); assertTrue("away from the finger: $worst px", worst <= 3f)
+        val at = order().indexOf("Auto 1"); assertTrue("went up: ${order()}", at in 1..3)
+        drop(); assertEquals(5 to at, asked); frames(60)
+        assertEquals(order().toString(), at, order().indexOf("Auto 1"))
+    }
+
+    /** The song sounding ends while one is held: it stays under the finger. */
+    @Test fun theSongChangingDoesNotLetGo() {
+        open(queue(12), 0); val start = y("Tema 4")!!; grab("Tema 4"); repeat(10) { drag(10f) }
+        shown.value = shown.value.copy(currentIndex = 1, current = shown.value.queue[1].song)
+        repeat(20) { frames(1); assertEquals("under the finger", start + 100f, y("Tema 4")!!, 3f) }
+    }
+
+    /** Held at the edge, the list goes on by itself and the song stays with the finger. */
+    @Test fun atTheEdgeTheListGoesOn() {
+        open(queue(60), 0); follow("Tema 2", compose.onRoot().fetchSemanticsNode().size.height - 160f - y("Tema 2")!!, 40); val held = y("Tema 2")!!
+        repeat(150) { frames(1); assertEquals(held, y("Tema 2") ?: -1f, 3f) }
+        drop(); frames(40)
+        val above = order().let { it[it.indexOf("Tema 2") - 1] }.removePrefix("Tema ").toInt()
+        assertTrue("it went only past $above", above > 20)
+    }
+}
+
+/** The same in Galaxy: only the look differs. */
+class QueueDragGalaxyTest : QueueDragTest() {
+    override fun content(state: PlayerUiState): @androidx.compose.runtime.Composable () -> Unit =
+        { com.rubengb.kalena.ui.player.QueuePanel(state, Modifier.fillMaxSize(), showCurrent = true, move = { a, b -> asked = a to b; shown.value = shown.value.moved(a, b) }) }
+    override fun show(content: @androidx.compose.runtime.Composable () -> Unit) = setGalaxy(content)
+}
+
+@org.robolectric.annotation.Config(qualifiers = "w800dp-h1280dp-port-xhdpi")
+class QueueDragTabletTest : QueueDragTest() { override val tablet = true }

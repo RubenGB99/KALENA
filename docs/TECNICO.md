@@ -332,6 +332,19 @@ Rubén, de tres propuestas (recuadros, a mano, lista limpia): «la 3 con todo bi
   playlists (de Inicio y barra) y Reiniciar reproducciones (de Servidor). A Letras: Letras sin conexión (de Descargas). En Diseño,
   grupo «Portadas y vídeos». Ninguna opción quitada ni cambiada; el buscador dice el sitio nuevo.
 - Pruebas: `SettingsPanesTest`, `SettingsIndexTest`. Propuestas en `leo/ajustes-propuesta`.
+- **La Cola (Rubén, 26-dic: «va bugueada al mover canciones, me gustaría que se comportara como la de Apple Music»):**
+  - `ListReorder` guarda dónde está la fila en pantalla (`top`), no cuánto se ha movido; `draggedRow` la dibuja ahí al colocarla, en el
+    mismo fotograma. Toma un sitio al cubrir el 60 % de la fila (antes una fila entera de dedo). Bordes: velocidad según lo cerca que
+    esté (90–900 dp/s, por fotograma). `requestScrollToItem` si se mueve la primera fila visible (LazyColumn la seguía). La fila queda
+    fijada (`LocalPinnableContainer`) y al soltar va a su sitio con un muelle. Lo usan también playlists, «Ordenar a mano» y emisoras.
+  - `rememberQueueOrder` (`ui/player/QueueOrder.kt`), una para Material y Galaxy: `QueueNames` da a cada fila un nombre que no cambia
+    al moverla (antes llevaba su número y se rehacían todas al soltar); «A continuación» / «Reproducción automática» se parten por
+    posición, en una sola lista (`rows`, null = el título): en dos, la fila se rehacía al cruzarlo y el dedo la perdía.
+  - Al cambiar de canción la lista avanza sola solo si estaba en la que suena y no hay ninguna cogida.
+  - Cola de otro aparato (Connect): sin ☰ ni ✕, porque desde aquí no se podía cambiar (se movía y volvía sola).
+  - `endOfYours`: «Añadir a la cola» va antes de las canciones automáticas, también en aleatorio.
+  - Pruebas: `QueueDragTest` (Material, Galaxy y tablet, fotograma a fotograma; las seis fallaban antes, hasta 267 px lejos del dedo),
+    `QueueNamesTest`, `ReorderTargetTest`.
 
 ## 3.16.0 — Radio nueva en Material: el dial (26-dic)
 Rubén, de tres propuestas: «¿no se puede hacer un mix del 1 y 2?» (lo que suena arriba con su color + deslizar entre

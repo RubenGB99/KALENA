@@ -24,7 +24,6 @@ import androidx.compose.material3.SwipeToDismissBoxValue
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberSwipeToDismissBoxState
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -48,14 +47,15 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.media3.common.Player
 import com.rubengb.kalena.domain.model.Song
 import com.rubengb.kalena.player.PlayerUiState
-import com.rubengb.kalena.player.QueueEntry
 import com.rubengb.kalena.ui.components.ArtSize
 import com.rubengb.kalena.ui.components.Artwork
 import com.rubengb.kalena.ui.components.SongActionsSheet
 import com.rubengb.kalena.ui.components.draggedRow
-import com.rubengb.kalena.ui.components.rememberListReorder
 import com.rubengb.kalena.ui.components.reorderHandle
 import com.rubengb.kalena.ui.navigation.LocalAppContainer
+import com.rubengb.kalena.ui.player.AUTO_TITLE
+import com.rubengb.kalena.ui.player.QueueLine
+import com.rubengb.kalena.ui.player.rememberQueueOrder
 import kotlinx.coroutines.launch
 
 /**
@@ -78,6 +78,7 @@ fun MaterialQueueSheet(
     inline: Modifier? = null,
     /** In place, its «Cola» title too (the phone's sheet has it; beside «Letra» the tab says it). */
     inlineTitle: Boolean = false,
+    move: (from: Int, to: Int) -> Unit = LocalAppContainer.current.player::move,
 ) {
     val container = LocalAppContainer.current
     val player = container.player
@@ -87,50 +88,13 @@ fun MaterialQueueSheet(
     var sheetSong by remember { mutableStateOf<Song?>(null) }
     var confirmClear by remember { mutableStateOf(false) }
 
-    // 3.0.1 (Rubén, 3-nov: «no se pueden mover canciones en la cola, solo eliminar»): each song to
-    // come has a handle (☰) that picks it up at once; the others make room as it passes and the
-    // player takes the new order when it is let go. The list shown follows the finger until then.
-    var dragged by remember { mutableStateOf<List<QueueEntry>?>(null) }
-    var draggedKey by remember { mutableStateOf<Any?>(null) }
-    val queue = dragged ?: state.queue
-    val currentPos = queue.indexOfFirst { it.index == state.currentIndex }
-    val history = if (currentPos > 0) queue.subList(0, currentPos) else emptyList()
-    val current = queue.getOrNull(currentPos)
-    val upcoming = if (currentPos >= 0) queue.drop(currentPos + 1) else queue
-    val next = upcoming.filter { it.context?.isAutoplay != true }
-    val auto = upcoming.filter { it.context?.isAutoplay == true }
-
-    val listState = androidx.compose.foundation.lazy.rememberLazyListState()
-    // Opens at the song sounding; «Historial» is just above, scrolling up (as Galaxy's).
-    LaunchedEffect(state.currentIndex) {
-        if (history.isNotEmpty()) listState.scrollToItem(history.size + 1)
-    }
-    val reorder = rememberListReorder(
-        listState,
-        onMove = { from, to ->
-            draggedKey = from
-            val list = (dragged ?: state.queue).toMutableList()
-            val f = list.indexOfFirst { queueKey(it) == from }
-            val t = list.indexOfFirst { queueKey(it) == to }
-            if (f >= 0 && t >= 0) { list.add(t, list.removeAt(f)); dragged = list }
-        },
-        onEnd = {
-            val moved = dragged
-            val k = draggedKey
-            draggedKey = null
-            val song = moved?.firstOrNull { queueKey(it) == k }
-            // It goes where the song in its new place was before the drag.
-            val place = song?.let { state.queue.getOrNull(moved.indexOf(it)) }
-            if (song == null || place == null || place.index == song.index) dragged = null
-            else {
-                player.move(song.index, place.index)
-                scope.launch { kotlinx.coroutines.delay(2_000); if (dragged === moved) dragged = null }
-            }
-        },
-        // A song moves only among the ones still to play.
-        canMoveOver = { key -> upcoming.any { queueKey(it) == key } },
-    )
-    LaunchedEffect(state.queue) { if (reorder.dragging == null) dragged = null }
+    // Each song to come has a handle (☰) that picks it up at once; the others make room as it passes
+    // and the player takes the new order when it is let go (3.16.5: [rememberQueueOrder], shared with Galaxy).
+    val order = rememberQueueOrder(state, move)
+    val (history, current, upcoming) = Triple(order.history, order.current, order.upcoming)
+    val reorder = order.reorder
+    // The queue of another device (Kalena Connect) is seen from here, not changed.
+    val own = !player.isRemote
 
     sheetSong?.let { SongActionsSheet(it, onDismiss = { sheetSong = null }) }
     if (confirmClear) {
@@ -162,20 +126,20 @@ fun MaterialQueueSheet(
                 scope.launch { container.settings.update { it.copy(continueWithInstantMix = !it.continueWithInstantMix) } }
             }
         }
-        LazyColumn(Modifier.fillMaxWidth().then(if (inline != null) Modifier.weight(1f) else Modifier.heightIn(max = 460.dp)), state = listState) {
+        LazyColumn(Modifier.fillMaxWidth().then(if (inline != null) Modifier.weight(1f) else Modifier.heightIn(max = 460.dp)), state = order.list) {
             if (history.isNotEmpty()) {
                 item(key = "h:title") { QueueHeading("Historial", action = "Borrar", onAction = { player.clearPlayed() }) }
-                items(history, key = ::queueKey) { e ->
+                items(history, key = { it.key }) { e ->
                     QueueRow(
                         e.song, past = true,
-                        onClick = { player.skipTo(e.index) },
+                        onClick = { order.follow(); player.skipTo(e.index) },
                         onMore = { sheetSong = e.song },
-                        onRemove = { player.removeAt(e.index) },
+                        onRemove = if (own) ({ player.removeAt(e.index) }) else null,
                     )
                 }
             }
             if (current != null) {
-                item(key = queueKey(current)) {
+                item(key = current.key) {
                     QueueRow(current.song, current = true, onClick = close, onMore = { sheetSong = current.song }, onRemove = null)
                 }
             }
@@ -193,54 +157,51 @@ fun MaterialQueueSheet(
                     MaterialPaneEmpty("queue_music", "No hay más canciones en la cola", "Añade canciones desde su menú ⋮.", Modifier.fillMaxWidth())
                 }
             }
-            items(next, key = ::queueKey) { e -> Movable(e, upcoming, reorder, onMore = { sheetSong = e.song }) }
-            if (auto.isNotEmpty()) {
-                item(key = "a:title") { QueueHeading("Reproducción automática", subtitle = "Canciones parecidas de tu biblioteca") }
-                items(auto, key = ::queueKey) { e -> Movable(e, upcoming, reorder, onMore = { sheetSong = e.song }) }
+            items(order.rows, key = { it?.key ?: AUTO_TITLE }) { e ->
+                if (e == null) QueueHeading("Reproducción automática", subtitle = "Canciones parecidas de tu biblioteca", modifier = Modifier.animateItem(fadeInSpec = null, fadeOutSpec = null))
+                else Movable(e, upcoming, reorder, own, move, order.follow, onMore = { sheetSong = e.song })
             }
         }
     }
     if (inline != null) androidx.compose.foundation.layout.Column(inline) { body {} } else MaterialSheet(onDismiss) { close -> body(close) }
 }
 
-private fun queueKey(e: QueueEntry): String = "q:${e.index}_${e.song.id}"
-
 /** A song still to play: its ☰ moves it among the others; «Subir» and «Bajar» for a screen reader. */
 @Composable
 private fun androidx.compose.foundation.lazy.LazyItemScope.Movable(
-    e: QueueEntry,
-    upcoming: List<QueueEntry>,
+    e: QueueLine,
+    upcoming: List<QueueLine>,
     reorder: com.rubengb.kalena.ui.components.ListReorder,
+    own: Boolean,
+    move: (Int, Int) -> Unit,
+    follow: () -> Unit,
     onMore: () -> Unit,
 ) {
     val player = LocalAppContainer.current.player
-    val scheme = MaterialTheme.colorScheme
-    val key = queueKey(e)
+    val key = e.key
     val pos = upcoming.indexOf(e)
     val above = upcoming.getOrNull(pos - 1)
     val below = upcoming.getOrNull(pos + 1)
     // Jorge's video of 9-nov (3.0.8): the row held is not animated (the finger's offset already
-    // makes up for its new place); the others slide, without fades (their keys change with their
-    // place, a fade made them blink).
-    val held = reorder.dragging == key
+    // makes up for its new place); the others slide, without fades.
+    val held = reorder.isLifted(key)
     Box(
         Modifier.animateItem(
             fadeInSpec = null,
             fadeOutSpec = null,
             placementSpec = if (held) null else com.rubengb.kalena.ui.theme.Expressive.spatial(androidx.compose.ui.unit.IntOffset(1, 1)),
-        ).draggedRow(reorder, key)
-            // Jorge, 9-nov: a background on the song held, so the others do not show through it.
-            .then(if (held) Modifier.clip(RoundedCornerShape(16.dp)).background(scheme.surfaceContainerHighest) else Modifier),
+        ).draggedRow(reorder, key, RoundedCornerShape(16.dp)),
     ) {
         QueueRow(
             e.song,
-            onClick = { player.skipTo(e.index) },
+            held = held,
+            onClick = { follow(); player.skipTo(e.index) },
             onMore = onMore,
-            onRemove = { player.removeAt(e.index) },
-            handle = Modifier.reorderHandle(reorder, key, immediate = true),
-            actions = listOfNotNull(
-                above?.let { a -> CustomAccessibilityAction("Subir") { player.move(e.index, a.index); true } },
-                below?.let { b -> CustomAccessibilityAction("Bajar") { player.move(e.index, b.index); true } },
+            onRemove = if (own) ({ player.removeAt(e.index) }) else null,
+            handle = if (own) Modifier.reorderHandle(reorder, key, immediate = true) else null,
+            actions = if (!own) emptyList() else listOfNotNull(
+                above?.let { a -> CustomAccessibilityAction("Subir") { move(e.index, a.index); true } },
+                below?.let { b -> CustomAccessibilityAction("Bajar") { move(e.index, b.index); true } },
             ),
         )
     }
@@ -265,9 +226,9 @@ private fun RowScope.ModeToggle(icon: String, label: String, on: Boolean, onClic
 }
 
 @Composable
-private fun QueueHeading(title: String, subtitle: String? = null, action: String? = null, onAction: () -> Unit = {}) {
+private fun QueueHeading(title: String, subtitle: String? = null, action: String? = null, modifier: Modifier = Modifier, onAction: () -> Unit = {}) {
     val scheme = MaterialTheme.colorScheme
-    Row(Modifier.fillMaxWidth().padding(start = 8.dp, top = 16.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+    Row(modifier.fillMaxWidth().padding(start = 8.dp, top = 16.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1f).semantics(mergeDescendants = true) { heading() }) {
             Text(title, style = MaterialTheme.typography.titleMedium, color = scheme.onSurface)
             subtitle?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = scheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis) }
@@ -288,6 +249,8 @@ internal fun QueueRow(
     song: Song,
     current: Boolean = false,
     past: Boolean = false,
+    /** In the hand: a lighter card over the others. */
+    held: Boolean = false,
     onClick: () -> Unit,
     onMore: () -> Unit,
     onRemove: (() -> Unit)?,
@@ -325,9 +288,10 @@ internal fun QueueRow(
         },
     ) {
         val alpha = if (past) 0.6f else 1f
+        val ground by androidx.compose.animation.animateColorAsState(if (held) scheme.surfaceContainerHighest else scheme.surfaceContainerLow, com.rubengb.kalena.ui.theme.Expressive.effects(), label = "queueRow")
         Row(
             Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp))
-                .background(if (current) scheme.secondaryContainer else scheme.surfaceContainerLow)
+                .background(if (current) scheme.secondaryContainer else ground)
                 .combinedClickable(
                     role = Role.Button,
                     onClickLabel = if (current) "Volver al reproductor" else "Reproducir",
