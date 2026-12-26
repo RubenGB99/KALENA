@@ -85,7 +85,7 @@ data class VisualPrefs(
     /** Animated covers move (Ajustes → Diseño → Portadas animadas). */
     val animatedCovers: Boolean = true,
     val reduceMotion: Boolean = false,
-    /** Favourites shown (Ajustes → Reproducción → Favoritos); off, every heart and section is hidden. */
+    /** Favourites shown (Ajustes → Biblioteca → Favoritos); off, every heart and section is hidden. */
     val favorites: Boolean = true,
     /** Where playlists show their name (on the cover, under it or both). */
     val playlistNames: com.rubengb.kalena.data.settings.PlaylistNameStyle = com.rubengb.kalena.data.settings.PlaylistNameStyle.COVER_AND_BELOW,

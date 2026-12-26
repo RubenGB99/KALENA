@@ -10,6 +10,9 @@ import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipe
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTextInput
 import androidx.navigation.compose.rememberNavController
@@ -50,4 +53,36 @@ class SettingsPanesTest : MaterialShots() {
     }
     /** Every section is in the list, once. */
     @Test fun everySectionIsThere() { open("RADIO"); for (c in SettingsCategory.entries) assertTrue(c.title, there(c.title)) }
+}
+
+/** A tablet's real height: every section goes down with the finger to its last option. */
+@org.robolectric.annotation.Config(qualifiers = "w1280dp-h800dp-land-xhdpi")
+class SettingsPanesScrollTest : MaterialShots() {
+    override val tablet = true
+    @Test fun sectionsScrollWithTheFinger() {
+        compose.mainClock.autoAdvance = false
+        val section = androidx.compose.runtime.mutableStateOf(SettingsCategory.SOUND)
+        setMaterial(0xFF3D7F7E.toInt()) {
+            val nav = rememberNavController(); val navigator = remember(nav) { AppNavigator(nav) {} }
+            CompositionLocalProvider(LocalNavigator provides navigator) { androidx.compose.runtime.key(section.value) { SettingsScreen(PaddingValues(), section.value.name) } }
+        }
+        val stuck = mutableListOf<String>(); var tried = 0
+        for (c in SettingsCategory.entries) {
+            compose.runOnUiThread { section.value = c }
+            repeat(8) { org.robolectric.shadows.ShadowLooper.idleMainLooper(); compose.mainClock.advanceTimeBy(100) }
+            fun ranges() = compose.onAllNodes(androidx.compose.ui.test.hasScrollAction() and androidx.compose.ui.test.SemanticsMatcher("vertical") { it.config.contains(androidx.compose.ui.semantics.SemanticsProperties.VerticalScrollAxisRange) })
+                .fetchSemanticsNodes().filter { it.boundsInRoot.left > 600f }.map { it.config[androidx.compose.ui.semantics.SemanticsProperties.VerticalScrollAxisRange] }
+            val r = ranges().firstOrNull() ?: continue
+            if (r.maxValue() <= 0f) continue
+            tried++
+            repeat(8) {
+                compose.onRoot().performTouchInput { swipe(androidx.compose.ui.geometry.Offset(width * 0.65f, height * 0.85f), androidx.compose.ui.geometry.Offset(width * 0.65f, height * 0.2f), 300) }
+                repeat(10) { compose.mainClock.advanceTimeBy(100) }
+            }
+            val now = ranges().first()
+            if (now.value() < now.maxValue() - 1f) stuck += "${c.name}: ${now.value()} of ${now.maxValue()}"
+        }
+        assertTrue("sections that scroll: $tried", tried >= 4)
+        assertTrue("stuck: $stuck", stuck.isEmpty())
+    }
 }

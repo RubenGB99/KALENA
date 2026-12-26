@@ -336,6 +336,7 @@ private fun SettingsList(contentPadding: PaddingValues, chosen: SettingsCategory
     var query by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf("") }
     com.rubengb.kalena.ui.settings.SettingsSearchBack(query) { query = "" }
     val results = com.rubengb.kalena.ui.settings.settingsSearchResults(query)
+    val typing = androidx.compose.ui.platform.LocalFocusManager.current
     val tablet = com.rubengb.kalena.ui.navigation.LocalLayoutClass.current != com.rubengb.kalena.ui.navigation.LayoutClass.COMPACT
     Column(modifier.statusBarsPadding()) {
         Row(Modifier.fillMaxWidth().padding(start = 4.dp, end = 16.dp, top = 8.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -348,7 +349,7 @@ private fun SettingsList(contentPadding: PaddingValues, chosen: SettingsCategory
                 if (results.isEmpty()) Box(Modifier.padding(horizontal = 4.dp, vertical = 12.dp)) { MaterialSettingsNote(com.rubengb.kalena.ui.settings.noSettingsFound(query)) }
                 else {
                     SettingsListHead(if (results.size == 1) "1 resultado" else "${results.size} resultados")
-                    results.forEach { e -> SettingsLine(e.category.symbol, e.title, e.path, null, false, false) { onFound(e) } }
+                    results.forEach { e -> SettingsLine(e.category.symbol, e.title, e.path, null, false, false) { typing.clearFocus(); onFound(e) } }
                 }
             } else groups.forEach { group ->
                 SettingsListHead(group.title)
@@ -366,6 +367,9 @@ private fun SettingsListHead(text: String) =
 @Composable
 private fun SettingsLine(symbol: String, title: String, under: String?, value: String?, on: Boolean, chevron: Boolean, onClick: () -> Unit) {
     val scheme = MaterialTheme.colorScheme
+    // With big letters the value goes under the name: beside it, it broke the name in half.
+    val big = androidx.compose.ui.platform.LocalDensity.current.fontScale >= 1.3f
+    val second = under ?: value.takeIf { big }
     val ground by animateColorAsState(if (on) scheme.surfaceContainerHighest else scheme.surfaceContainerHighest.copy(alpha = 0f), com.rubengb.kalena.ui.theme.Expressive.effects(), label = "settingsLine")
     Row(
         Modifier.fillMaxWidth().heightIn(min = 60.dp).clip(RoundedCornerShape(22.dp)).background(ground)
@@ -377,9 +381,9 @@ private fun SettingsLine(symbol: String, title: String, under: String?, value: S
         // (The name whole, on two lines if it has to; the value gives way.)
         Column(Modifier.weight(1f).padding(start = 18.dp, end = 10.dp)) {
             Text(title, style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight(700)), color = scheme.onSurface)
-            if (under != null) Text(under, style = MaterialTheme.typography.bodyMedium, color = scheme.onSurfaceVariant)
+            if (second != null) Text(second, style = MaterialTheme.typography.bodyMedium, color = scheme.onSurfaceVariant)
         }
-        if (value != null) Text(value, Modifier.widthIn(max = 130.dp), style = MaterialTheme.typography.bodyMedium, color = scheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        if (value != null && !big) Text(value, Modifier.widthIn(max = 130.dp), style = MaterialTheme.typography.bodyMedium, color = scheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
         if (chevron) MSym("chevron_right", Modifier.padding(start = 6.dp), size = 22.dp, tint = scheme.onSurfaceVariant)
     }
 }
@@ -411,35 +415,6 @@ fun MaterialSettingsSearchBar(query: String, onQuery: (String) -> Unit, modifier
             )
         }
         if (query.isNotEmpty()) IconButton48("close", "Borrar búsqueda") { onQuery("") }
-    }
-}
-
-/** The key of the prototype's «Calidad de audio» page (Material only). */
-const val QUALITY_PAGE = "MATERIAL_QUALITY"
-
-/** The prototype's «Calidad de audio»: a note, then «En Wi-Fi» and «Con datos móviles» as lists of choices. */
-@Composable
-fun MaterialQualityPage(contentPadding: PaddingValues) {
-    val container = LocalAppContainer.current
-    val navigator = LocalNavigator.current
-    val scope = rememberCoroutineScope()
-    val s by container.settings.settings.collectAsStateWithLifecycle()
-    MaterialSettingsPage("Calidad de audio", contentPadding, onBack = navigator::back) {
-        MaterialSettingsNote("Kalena siempre pide a tu servidor la mejor calidad que puede reproducir tu móvil.")
-        MaterialSettingsHeading("En Wi-Fi")
-        MaterialSettingsGroup {
-            StreamQuality.entries.forEachIndexed { i, q ->
-                if (i > 0) MaterialRowDivider()
-                MaterialChoiceRow(q.label, q.description, s.wifiQuality == q) { scope.launch { container.settings.update { it.copy(wifiQuality = q) } } }
-            }
-        }
-        MaterialSettingsHeading("Con datos móviles")
-        MaterialSettingsGroup {
-            StreamQuality.entries.forEachIndexed { i, q ->
-                if (i > 0) MaterialRowDivider()
-                MaterialChoiceRow(q.label, q.description, s.mobileQuality == q) { scope.launch { container.settings.update { it.copy(mobileQuality = q) } } }
-            }
-        }
     }
 }
 

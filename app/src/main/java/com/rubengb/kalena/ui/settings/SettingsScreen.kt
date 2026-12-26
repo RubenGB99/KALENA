@@ -84,9 +84,9 @@ import kotlinx.coroutines.launch
 /**
  * Settings are grouped by category: the main screen lists the categories (with a short summary
  * of their current values) and each one opens its own screen with only the related options.
- * Ordered again in 2.35.0 (Rubén and Jorge, 20-oct): Música (Sonido, Reproducción, Letras,
- * Descargas y espacio), Aspecto (Estilo y tema, Reproductor, Inicio y barra) and Cuenta (Servidor
- * y biblioteca, Acerca de Kalena), every option with one short line saying what it does.
+ * Ordered again in 3.16.5 (Rubén, 26-dic): Escuchar (Sonido, Reproducción, Letras, Radio), Tu
+ * música (Biblioteca, Descargas y espacio), Aspecto (Diseño, Reproductor, Inicio y barra) and
+ * Kalena (Servidor, Acerca de Kalena), every option with one short line saying what it does.
  */
 /** [symbol]: the same icon in Material Symbols, for the list in style Material. */
 enum class SettingsCategory(val title: String, val icon: ImageVector, val symbol: String) {
@@ -118,7 +118,6 @@ fun SettingsScreen(contentPadding: PaddingValues, category: String? = null, focu
     // «Sin poder revisar» (3.1.7), both styles.
     if (category == LYRICS_REVIEW_PAGE) { LyricsReviewPage(contentPadding); return }
     if (com.rubengb.kalena.ui.theme.Sonora.visual.material) {
-        if (category == com.rubengb.kalena.ui.material.QUALITY_PAGE) { com.rubengb.kalena.ui.material.MaterialQualityPage(contentPadding); return }
         // The tablet lying down (3.16.5): the list stays at the left and the section opens beside it.
         if (com.rubengb.kalena.ui.material.settingsBeside()) {
             com.rubengb.kalena.ui.material.MaterialSettingsPanes(contentPadding, cat, focus) { c, f -> SettingsSection(c, contentPadding, f) }
@@ -450,7 +449,8 @@ private fun SettingsCategoryScreen(category: SettingsCategory, contentPadding: P
 
     // The back button stays at the top while the options scroll. In Material its title is big and
     // shrinks into the bar as they go up (Material 3 Expressive's flexible bar, 3.7.0).
-    val bar = if (Sonora.visual.material) androidx.compose.material3.TopAppBarDefaults.exitUntilCollapsedScrollBehavior() else null
+    // Beside the list there is no bar: with its behavior still listening it kept every drag up for itself.
+    val bar = if (Sonora.visual.material && !com.rubengb.kalena.ui.material.LocalSettingsBeside.current) androidx.compose.material3.TopAppBarDefaults.exitUntilCollapsedScrollBehavior() else null
     Column(Modifier.fillMaxSize().statusBarsPadding().then(if (bar != null) Modifier.nestedScroll(bar.nestedScrollConnection) else Modifier)) {
         SettingsHeader(category.title, bar)
         Column(
