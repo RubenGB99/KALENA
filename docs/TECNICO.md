@@ -321,6 +321,19 @@ ver la lista de comprobación manual más abajo.
 - Reproductor, controles y letras: campos de `AppSettings` leídos por `FullPlayer`, `PlayerControls`
   y `LyricsView`. Tema «Negro» (AMOLED) y color dinámico (Material You, Android 12+).; cabecera de artista (`HeroPhoto`): en móvil la cabecera toma la forma de la foto (`aspectRatio(shape.coerceIn(1/1,24, 1))`, la forma se lee al cargarla y hasta entonces se supone cuadrada), así la foto la llena entera y sin nada añadido; en tablet, si la foto mide menos de `WIDE_FIT_BELOW` 1,5 de ancho/alto (leído con `onPicture` de `Artwork` o `onSuccess` de Coil; hasta que carga se supone 16:9 para la ancha de Apple o el fondo de Jellyfin y 1 para la foto), se dibuja entera a todo el alto de la franja (`fillMaxHeight` + `aspectRatio`) con los lados fundidos (máscara `DstIn` en capa `Offscreen`), y a los lados `EdgeSides`: la foto leída a 200 px (`EDGE_SOURCE_PX`), y por cada fila el color medio de su 3 % exterior de cada lado (`EDGE_COLUMN`), promediado con 10 filas arriba y abajo (`EDGE_SMOOTH`; `edgeColours`, probado en `EdgeColoursTest`), pintado en rectángulos hasta el borde de la pantalla y bajo el borde fundido de la foto (`SIDE_FADE` 0,08 con curva de salida rápida); las anchas se recortan como antes (`WIDE_KEEP_TOP`); el degradado (`drawHeroFade`, en la capa propia de la cabecera): desde `SHADOW_FROM` 0,4 el color de la página con `BlendMode.Luminosity` (la foto baja a su luminosidad sin perder tono ni saturación) y desde `TINT_FROM` 0,75 el color de la página normal, ambos con smoothstep de `FADE_STEPS` 10 paradas (`smoothFrom`); sin `Luminosity` (antes de Android 10) solo el color de la página desde `FADE_FROM` 0,5
 
+## 3.16.0 — Radio nueva en Material: el dial (26-dic)
+Rubén, de tres propuestas: «¿no se puede hacer un mix del 1 y 2?» (lo que suena arriba con su color + deslizar entre
+emisoras). Solo Material: `MaterialRadioScreen` se bifurca al principio; lo de debajo (tarjeta, `Hero`) es ya solo de Galaxy.
+- **`RadioDial.kt`:** página sin estado propio del reproductor (`RadioDialData` + órdenes), para poder probarla. `Stage`:
+  `HorizontalPager` con una página por emisora (la que suena sin ser tuya va la primera), `Ruler` (marcas que pasan bajo la
+  aguja) y los botones del reproductor (`MaterialTransport`). El fondo mezcla los `playerGround()` de las dos emisoras
+  vecinas al dibujar, según el dedo (sin recomponer); textos y botones cambian con `rememberCoverColorScheme`.
+- **Sintonizar:** solo si se movió con el dedo (`byHand`) y ya está quieto y en su sitio; lo que cambia desde fuera mueve el
+  dial sin volver a sintonizar. Con la radio sonando, suena la nueva; parada o en pausa, solo queda delante (`picked`).
+  `tuning`: hasta que el reproductor confirma (o 5 s).
+- Pruebas: `RadioDialTest` (móvil y tablet) y su vídeo `film`; capturas `RadioShots`.
+- Descartadas: 1 (solo el color), 2 (solo el dial) y 3 (lista), en la rama `leo/radio-propuesta`.
+
 ## 3.15.5 — El fondo del reproductor con el color de la portada (25-dic)
 Rubén, tras usar la 3.15.0: «tiene como mucho efecto desenfoque por debajo de la portada, me deja borroso algunos títulos»,
 «no quiero borroso por arriba, queda muy feo», «deja las portadas como estaban». De lo que se le enseñó eligió «con su color».
