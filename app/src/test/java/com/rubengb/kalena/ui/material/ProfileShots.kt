@@ -23,6 +23,18 @@ open class ProfileShots : MaterialShots() {
         }
     }
 
+    private fun trial(k: Int) {
+        val dir = System.getenv("KALENA_REAL_COVERS"); assumeTrue(System.getProperty("shots") != null && dir != null)
+        coil3.SingletonImageLoader.setUnsafe(coil3.ImageLoader.Builder(androidx.test.core.app.ApplicationProvider.getApplicationContext<android.app.Application>()).components {
+            add(coil3.intercept.Interceptor { c -> val n = (c.request.data as? String)?.substringAfter("Items/zz_", "")?.substringBefore('/')?.takeIf { it.isNotEmpty() }; if (n != null) c.withRequest(c.request.newBuilder().data(java.io.File(dir!!, "$n.png")).build()).proceed() else c.proceed() }) }.build())
+        val d = ProfileTrialData("Rubén", "ruben", "Jellyfin de casa", listOf("42 h" to "este mes", "12,3 mil" to "canciones", "1.180" to "álbumes", "640" to "artistas"), listOf("LOOM", "Showgirl", "futurenostalgia", "tpwk", "reputation").map { com.rubengb.kalena.domain.model.ArtworkRef("zz_$it", "t") }, "3.16.0")
+        compose.mainClock.autoAdvance = false
+        setMaterial(0xFF3D7F7E.toInt()) { when (k) { 1 -> ProfileStageTrial(d, tablet); 2 -> ProfileMusicTrial(d, tablet); else -> ProfileCardTrial(d, tablet) } }
+        repeat(25) { Thread.sleep(40); org.robolectric.shadows.ShadowLooper.idleMainLooper(); compose.mainClock.advanceTimeBy(100) }
+        shot("perfil_prueba_$k")
+    }
+    @Test fun trial1() = trial(1); @Test fun trial2() = trial(2); @Test fun trial3() = trial(3)
+
     @Test fun profile() {
         assumeTrue(System.getProperty("shots") != null)
         seed()
@@ -62,3 +74,5 @@ open class ProfileStatsShots : MaterialShots() {
 class ProfileStatsShotsTablet : ProfileStatsShots() {
     override val tablet = true
 }
+@org.robolectric.annotation.Config(qualifiers = "w412dp-h915dp-xhdpi")
+class ProfileShotsTall : ProfileShots()
