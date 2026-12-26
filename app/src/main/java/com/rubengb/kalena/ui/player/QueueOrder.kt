@@ -135,6 +135,7 @@ internal fun rememberQueueOrder(state: PlayerUiState, move: (from: Int, to: Int)
         },
         // A song moves only among the ones still to play.
         canMoveOver = { key -> upcoming.any { it.key == key } },
+        moreBeyond = { key, up -> now().let { r -> val i = r.indexOfFirst { it.key == key }; if (up) i > at + 1 else i < r.lastIndex } },
     )
     LaunchedEffect(base) { if (held?.done == true && held?.from !== base) held = null }
 

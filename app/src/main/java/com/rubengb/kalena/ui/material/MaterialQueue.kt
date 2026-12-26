@@ -82,7 +82,7 @@ fun MaterialQueueSheet(
     inline: Modifier? = null,
     /** In place, its «Cola» title too (the phone's sheet has it; beside «Letra» the tab says it). */
     inlineTitle: Boolean = false,
-    move: (from: Int, to: Int) -> Unit = LocalAppContainer.current.player::move,
+    move: (from: Int, to: Int) -> Unit = LocalQueueMove.current ?: LocalAppContainer.current.player::move,
 ) {
     val container = LocalAppContainer.current
     val player = container.player

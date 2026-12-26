@@ -57,6 +57,7 @@ class ListReorder internal constructor(
     private val onEnd: () -> Unit,
     private val canMoveOver: (Any) -> Boolean,
     private val calm: () -> Boolean,
+    private val moreBeyond: (key: Any, up: Boolean) -> Boolean,
 ) {
     var dragging by mutableStateOf<Any?>(null)
         private set
@@ -138,6 +139,7 @@ class ListReorder internal constructor(
         // Only towards where the finger went: a row picked up beside the edge stays still.
         if (near == 0f || (if (back) top > from - START * density else top < from + START * density)) return 0f
         // And only while there is somewhere to leave it that way.
+        if (!moreBeyond(key, back)) return 0f
         val beyond = rows.filter { if (back) it.index < me.index else it.index > me.index }
         if (beyond.isNotEmpty() && beyond.size > 1 && beyond.none { canMoveOver(it.key) }) return 0f
         return (if (back) -1f else 1f) * density * (SLOW + (FAST - SLOW) * near * near)
@@ -225,16 +227,19 @@ fun rememberListReorder(
     onMove: (from: Any, to: Any) -> Unit,
     onEnd: () -> Unit,
     canMoveOver: (Any) -> Boolean = { true },
+    /** Whether there are more places for a row up (or down) from where it is: at the last one the list stays. */
+    moreBeyond: (key: Any, up: Boolean) -> Boolean = { _, _ -> true },
 ): ListReorder {
     val scope = rememberCoroutineScope()
     val density = LocalDensity.current.density
     val move by rememberUpdatedState(onMove)
     val end by rememberUpdatedState(onEnd)
     val over by rememberUpdatedState(canMoveOver)
+    val more by rememberUpdatedState(moreBeyond)
     val calm by rememberUpdatedState(com.rubengb.kalena.ui.theme.Sonora.visual.reduceMotion)
     val haptics = rememberUpdatedState(LocalHapticFeedback.current)
     return remember(state, density) {
-        ListReorder(state, scope, density, { a, b -> move(a, b) }, { end() }, { over(it) }, { calm })
+        ListReorder(state, scope, density, { a, b -> move(a, b) }, { end() }, { over(it) }, { calm }, { k, up -> more(k, up) })
             .also { it.onSwap = { haptics.value.performHapticFeedback(HapticFeedbackType.SegmentFrequentTick) } }
     }
 }

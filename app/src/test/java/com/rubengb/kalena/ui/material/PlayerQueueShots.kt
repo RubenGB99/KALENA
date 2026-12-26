@@ -126,3 +126,85 @@ class PlayerQueuePanelShots : PlayerQueueShots() { override val tablet = true; o
 
 @org.robolectric.annotation.Config(qualifiers = "w800dp-h1280dp-port-xhdpi")
 class PlayerQueueStandingShots : PlayerQueueShots() { override val tablet = true; override val tag = "vertical" }
+
+/** The whole tablet, the app behind: the side panel, then the whole screen. */
+@org.robolectric.annotation.Config(qualifiers = "w1280dp-h800dp-land-xhdpi")
+open class TabletQueueFilm : MaterialShots() {
+    override val tablet = true
+    private val dir = System.getenv("KALENA_REAL_COVERS")
+    protected open val tag = "tumbada"
+    private var n = 0
+
+    @Test fun film() {
+        assumeTrue(System.getProperty("shots") != null && dir != null)
+        fakeServerCovers()
+        fun real(name: String): ArtworkRef {
+            val f = java.io.File(out, "covers/zz_$name.png").also { it.parentFile!!.mkdirs() }
+            java.io.File(dir!!, "$name.png").copyTo(f, overwrite = true); return ArtworkRef("zz_$name", "t")
+        }
+        val all = listOf(
+            Triple("LOOM", "Eyes Closed", "Imagine Dragons"), Triple("tpwk", "Ribs", "Lorde"),
+            Triple("Showgirl", "The Fate of Ophelia", "Taylor Swift"), Triple("Mercury", "Enemy", "Imagine Dragons"), Triple("reputation", "Delicate", "Taylor Swift"),
+            Triple("OASIS", "LA CANCIÓN", "J Balvin, Bad Bunny"), Triple("futurenostalgia", "Levitating", "Dua Lipa"), Triple("soclosetowhat", "Sports car", "Tate McRae"),
+            Triple("iusedtothink", "Greedy", "Tate McRae"), Triple("thinklater", "exes", "Tate McRae"), Triple("housewife", "Housewife", "Artista"), Triple("justkeepwatching", "Just Keep Watching", "Tate McRae"),
+        )
+        val ctx = PlaybackContext(ContextType.PLAYLIST, "p", "Favoritas")
+        val q = all.mapIndexed { i, (c, t, a) -> QueueEntry(i, song(t, a).copy(id = "s$i", artwork = real(c)), if (i < 9) ctx else PlaybackContext.Autoplay) }
+        val f = com.rubengb.kalena.player.PlayerConnection::class.java.getDeclaredField("_state").apply { isAccessible = true }
+        @Suppress("UNCHECKED_CAST")
+        val flow = f.get(container.player) as kotlinx.coroutines.flow.MutableStateFlow<PlayerUiState>
+        flow.value = PlayerUiState(connected = true, current = q[2].song, currentIndex = 2, currentContext = ctx, isPlaying = false, playWhenReady = false, durationMs = 200_000, queue = q, hasNext = true, hasPrevious = true)
+        val finger = mutableStateOf<Offset?>(null)
+        val open = kotlinx.coroutines.flow.MutableStateFlow(0)
+        compose.mainClock.autoAdvance = false
+        compose.setContent {
+            CompositionLocalProvider(LocalAppContainer provides container, LocalLayoutClass provides LayoutClass.EXPANDED, LocalQueueMove provides { a, b ->
+                flow.value = flow.value.let { s -> s.copy(queue = s.queue.toMutableList().apply { add(b, removeAt(a)) }.mapIndexed { i, e -> e.copy(index = i) }) }
+            }) {
+                val state by container.player.state.collectAsStateWithLifecycle()
+                val scheme = rememberCoverColorScheme(state.current?.artwork, dark = true)
+                CompositionLocalProvider(LocalMaterialDark provides true, LocalSchemeBeforeBlack provides scheme, LocalCoverFollows provides true) {
+                    SonoraTheme(visual = VisualPrefs(material = true), materialScheme = scheme) {
+                        Box(Modifier.fillMaxSize().drawWithContent { drawContent(); finger.value?.let { drawCircle(Color.White.copy(alpha = 0.45f), 24.dp.toPx(), it) } }) {
+                            com.rubengb.kalena.ui.navigation.MainScaffold(LayoutClass.EXPANDED, open, com.rubengb.kalena.data.settings.ScreenMode.TABLET)
+                        }
+                    }
+                }
+            }
+        }
+        fun settle(k: Int) = repeat(k) { Thread.sleep(40); org.robolectric.shadows.ShadowLooper.idleMainLooper(); compose.mainClock.advanceTimeBy(100) }
+        settle(30); compose.runOnIdle { open.value = 1 }; settle(20)
+        fun film(times: Int) = repeat(times) {
+            org.robolectric.shadows.ShadowLooper.idleMainLooper(); compose.mainClock.advanceTimeBy(32)
+            val b = compose.onRoot().captureToImage().asAndroidBitmap()
+            val small = android.graphics.Bitmap.createScaledBitmap(b, b.width / 2 / 2 * 2, b.height / 2 / 2 * 2, true)
+            java.io.File(out, "colatab_%s_%03d.jpg".format(tag, n++)).outputStream().use { small.compress(android.graphics.Bitmap.CompressFormat.JPEG, 92, it) }
+            b.recycle(); small.recycle(); if (n % 10 == 0) System.gc()
+        }
+        fun tap(at: Offset) { finger.value = at; compose.onRoot().performTouchInput { down(at) }; film(3); compose.onRoot().performTouchInput { up() }; finger.value = null }
+        fun desc(t: String) = compose.onAllNodesWithContentDescription(t, useUnmergedTree = true).onLast().fetchSemanticsNode().boundsInRoot.center
+        fun take(title: String, by: Float, steps: Int) {
+            var p = desc("Mover $title")
+            finger.value = p; compose.onRoot().performTouchInput { down(p) }; film(12)
+            for (s in 1..steps) {
+                val e = { x: Float -> x * x * (3 - 2 * x) }
+                val d = by * (e(s / steps.toFloat()) - e((s - 1) / steps.toFloat()))
+                p += Offset(0f, d); finger.value = p; compose.onRoot().performTouchInput { moveBy(Offset(0f, d)) }; film(1)
+            }
+            film(8); compose.onRoot().performTouchInput { up() }; finger.value = null; film(26)
+        }
+        film(14); tap(desc("Cola")); film(34)
+        take("Delicate", 520f, 40)
+        tap(desc("Cola")); film(26)
+        tap(desc("Pantalla completa")); film(36)
+        shotNow("colatab_${tag}_entera")
+        val tab = compose.onAllNodesWithText("Cola", useUnmergedTree = true).fetchSemanticsNodes()
+        if (tab.isNotEmpty()) { tap(tab.last().boundsInRoot.center); film(22) } else { tap(desc("Cola")); film(34) }
+        take("Levitating", -300f, 36)
+        if (tab.isEmpty()) { tap(desc("Cola")); film(28) }
+    }
+    private fun shotNow(name: String) = compose.onRoot().captureToImage().asAndroidBitmap().let { b -> java.io.File(out, "$name.jpg").outputStream().use { b.compress(android.graphics.Bitmap.CompressFormat.JPEG, 85, it) } }
+}
+
+@org.robolectric.annotation.Config(qualifiers = "w800dp-h1280dp-port-xhdpi")
+class TabletQueueStandingFilm : TabletQueueFilm() { override val tag = "depie" }

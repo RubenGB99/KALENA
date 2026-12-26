@@ -117,6 +117,14 @@ open class QueueDragTest : MaterialShots() {
         assertTrue("not back: ${order()}", "Tema 0" in order())
     }
 
+    /** Taken to the first place, the list does not go on up into the history. */
+    @Test fun atTheFirstPlaceTheListStays() {
+        open(queue(40), 6); val place = y("Tema 7")!!
+        follow("Tema 9", place - y("Tema 9")!! - 60f, 30); repeat(90) { frames(1) }
+        drop(); frames(60)
+        assertEquals("the list went up", place, y("Tema 9")!!, 3f); assertEquals(9 to 7, asked)
+    }
+
     /** A song Kalena added, taken up among yours, stays among them. */
     @Test fun anAutoplaySongStaysWhereItIsLeft() {
         open(queue(4, 4), 0); val worst = follow("Auto 1", -400f, 40); assertTrue("away from the finger: $worst px", worst <= 3f)
