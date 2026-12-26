@@ -37,6 +37,8 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -47,6 +49,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.media3.common.Player
 import com.rubengb.kalena.domain.model.Song
@@ -335,6 +338,11 @@ internal fun QueueRow(
 
 private fun Modifier.graphicsAlpha(a: Float): Modifier = this.graphicsLayer { alpha = a }
 
+/** While [on], touches here are nobody's (what is on its way in or out). */
+internal fun Modifier.deaf(on: Boolean): Modifier = if (!on) this else pointerInput(Unit) {
+    awaitPointerEventScope { while (true) awaitPointerEvent(androidx.compose.ui.input.pointer.PointerEventPass.Initial).changes.forEach { it.consume() } }
+}
+
 /** What moves a song in place of the player (the tests, with no player behind). */
 internal val LocalQueueMove = androidx.compose.runtime.staticCompositionLocalOf<((Int, Int) -> Unit)?> { null }
 
@@ -365,6 +373,10 @@ internal fun MaterialQueuePane(
     arrived: () -> Float = { 1f },
     /** Its height with the controls gone, and whether they are away (or on their way). */
     tallest: androidx.compose.ui.unit.Dp,
+    /** Its height with the controls there. */
+    resting: androidx.compose.ui.unit.Dp,
+    /** Where its list is: a drag there is the list's, never the player closing. */
+    onList: (androidx.compose.ui.layout.LayoutCoordinates) -> Unit,
     tall: () -> Boolean,
     move: (from: Int, to: Int) -> Unit = LocalQueueMove.current ?: LocalAppContainer.current.player::move,
 ) {
@@ -380,7 +392,7 @@ internal fun MaterialQueuePane(
     val upcoming = order.upcoming
     val reorder = order.reorder
     val own = !player.isRemote
-    val holding = reorder.dragging != null
+    val holding = reorder.carried
     androidx.compose.runtime.LaunchedEffect(holding) { onHeld(holding) }
     androidx.compose.runtime.DisposableEffect(Unit) { onDispose { onHeld(false) } }
     MaterialTheme(colorScheme = sheets, typography = MaterialTheme.typography, shapes = MaterialTheme.shapes) {
@@ -397,6 +409,8 @@ internal fun MaterialQueuePane(
     }
     val history = order.history
     // The rows: the history, the heading between it and what comes (only with a history), and the songs to come.
+    // (Only Kalena's own left: the name on top says it, the list does not say it again.)
+    val rows = remember(order.rows) { if (order.next.isEmpty()) order.rows.filterNotNull() else order.rows }
     val part by remember(order.rows, history) {
         androidx.compose.runtime.derivedStateOf {
             val i = order.list.firstVisibleItemIndex
@@ -414,14 +428,14 @@ internal fun MaterialQueuePane(
         }
     }
     Column(modifier) {
-        Row(Modifier.fillMaxWidth().padding(start = QUEUE_COVER_AT, end = 12.dp, top = QUEUE_COVER_TOP).height(QUEUE_COVER).graphicsLayer { alpha = arrived() }, verticalAlignment = Alignment.CenterVertically) {
+        Row(Modifier.fillMaxWidth().padding(start = QUEUE_COVER_AT, end = 12.dp, top = QUEUE_COVER_TOP).heightIn(min = QUEUE_COVER).graphicsLayer { alpha = arrived() }, verticalAlignment = Alignment.CenterVertically) {
             androidx.compose.foundation.layout.Spacer(Modifier.size(QUEUE_COVER))
             androidx.compose.animation.AnimatedContent(
                 song, Modifier.weight(1f).padding(start = 14.dp, end = 4.dp), contentKey = { it.id }, label = "suena",
                 transitionSpec = { androidx.compose.animation.fadeIn(androidx.compose.animation.core.tween(if (still) 0 else 200, if (still) 0 else 80)) togetherWith androidx.compose.animation.fadeOut(androidx.compose.animation.core.tween(if (still) 0 else 80)) },
             ) { s ->
                 Column {
-                    Text(s.title, Modifier.basicMarquee(iterations = 1), style = MaterialTheme.typography.titleMedium.copy(fontWeight = androidx.compose.ui.text.font.FontWeight(700)), color = scheme.onSurface, maxLines = 1)
+                    Text(s.title, if (still) Modifier else Modifier.basicMarquee(iterations = 1), overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.titleMedium.copy(fontWeight = androidx.compose.ui.text.font.FontWeight(700)), color = scheme.onSurface, maxLines = 1)
                     Text(s.artistLine, style = MaterialTheme.typography.bodyMedium, color = scheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
             }
@@ -433,7 +447,7 @@ internal fun MaterialQueuePane(
         }
         if (!modesBelow) Row(Modifier.fillMaxWidth().padding(start = 24.dp, end = 24.dp, top = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             ModeToggle("shuffle", "Aleatorio", on = state.shuffle) { player.setShuffle(!state.shuffle) }
-            ModeToggle(if (state.repeatMode == Player.REPEAT_MODE_ONE) "repeat_one" else "repeat", "Repetir", on = state.repeatMode != Player.REPEAT_MODE_OFF) { player.cycleRepeat() }
+            ModeToggle(if (state.repeatMode == Player.REPEAT_MODE_ONE) "repeat_one" else "repeat", when (state.repeatMode) { Player.REPEAT_MODE_ONE -> "Repetir la canción"; Player.REPEAT_MODE_ALL -> "Repetir todo"; else -> "Repetir" }, on = state.repeatMode != Player.REPEAT_MODE_OFF) { player.cycleRepeat() }
         }
         Row(Modifier.fillMaxWidth().padding(start = 24.dp, end = 12.dp, top = 12.dp).heightIn(min = 52.dp), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f).semantics(mergeDescendants = true) { heading() }) {
@@ -446,11 +460,17 @@ internal fun MaterialQueuePane(
             else if (own && upcoming.isNotEmpty()) TextButton("Vaciar", scheme.primary, compact = true) { confirmClear = true }
         }
         val fade by androidx.compose.animation.core.animateFloatAsState(if (holding) 0f else 1f, androidx.compose.animation.core.tween(if (still) 0 else 160), label = "borde")
-        androidx.compose.foundation.layout.BoxWithConstraints(Modifier.weight(1f).fillMaxWidth()) {
+        Box(Modifier.weight(1f).fillMaxWidth().onGloballyPositioned { onList(it) }) {
             // With a history, room under the last song for what comes to stay at the top.
             // (All of it from the moment one is held: growing with the list, a frame late, the songs slid down.)
-            val high = if (holding || tall()) tallest - (QUEUE_COVER_TOP + QUEUE_COVER + 64.dp) else maxHeight
-            val filler = if (history.isEmpty()) 0.dp else (high - 64.dp * upcoming.size - (if (order.auto.isEmpty()) 0.dp else 52.dp)).coerceAtLeast(0.dp)
+            val high = (if (holding || tall()) tallest else resting) - (QUEUE_COVER_TOP + QUEUE_COVER + 64.dp) - (if (modesBelow) 0.dp else 56.dp)
+            val texts = with(androidx.compose.ui.platform.LocalDensity.current) { 44.sp.toDp() }
+            val rowHigh = maxOf(48.dp, texts) + 16.dp
+            val filler = when {
+                history.isEmpty() -> 0.dp
+                upcoming.isEmpty() -> high - 220.dp
+                else -> high - rowHigh * upcoming.size - (if (order.auto.isEmpty() || order.next.isEmpty()) 0.dp else 52.dp)
+            }.coerceAtLeast(0.dp)
             LazyColumn(
                 Modifier.fillMaxSize().graphicsLayer { compositingStrategy = androidx.compose.ui.graphics.CompositingStrategy.Offscreen }.drawWithContent {
                     drawContent()
@@ -466,11 +486,14 @@ internal fun MaterialQueuePane(
                 items(history, key = { it.key }) { e ->
                     QueueRow(e.song, past = true, plain = true, onClick = { order.follow(); player.skipTo(e.index) }, onMore = { sheetSong = e.song }, onRemove = if (own) ({ player.removeAt(e.index) }) else null)
                 }
-                if (history.isNotEmpty()) item(key = "n:title") { QueueHeading("A continuación", subtitle = state.currentContext?.title?.takeUnless { state.currentContext.isAutoplay }?.let { "De $it" }) }
+                if (history.isNotEmpty()) item(key = "n:title") {
+                    if (order.next.isEmpty() && order.auto.isNotEmpty()) QueueHeading("Reproducción automática", subtitle = "Canciones parecidas de tu biblioteca")
+                    else QueueHeading("A continuación", subtitle = state.currentContext?.title?.takeUnless { state.currentContext.isAutoplay }?.let { "De $it" })
+                }
                 if (upcoming.isEmpty()) item(key = "n:empty") {
                     MaterialPaneEmpty("queue_music", "No hay más canciones en la cola", "Añade canciones desde su menú ⋮.", Modifier.fillMaxWidth())
                 }
-                items(order.rows, key = { it?.key ?: AUTO_TITLE }) { e ->
+                items(rows, key = { it?.key ?: AUTO_TITLE }) { e ->
                     if (e == null) QueueHeading("Reproducción automática", subtitle = "Canciones parecidas de tu biblioteca", modifier = if (still) Modifier else Modifier.animateItem(fadeInSpec = null, fadeOutSpec = null))
                     else Movable(e, upcoming, reorder, own, move, order.follow, onMore = { sheetSong = e.song }, plain = true)
                 }

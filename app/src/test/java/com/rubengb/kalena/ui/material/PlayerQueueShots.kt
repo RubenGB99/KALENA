@@ -45,6 +45,7 @@ import org.junit.Test
 open class PlayerQueueShots : MaterialShots() {
     private val dir = System.getenv("KALENA_REAL_COVERS")
     protected open val tag = "movil"
+    protected open val reach = 640f
     protected open val width: androidx.compose.ui.unit.Dp? = null
     private var n = 0
 
@@ -97,7 +98,7 @@ open class PlayerQueueShots : MaterialShots() {
             b.recycle()
         }
         fun tap(at: Offset) { finger.value = at; compose.onRoot().performTouchInput { down(at) }; film(3); compose.onRoot().performTouchInput { up() }; finger.value = null }
-        fun button() = compose.onAllNodesWithContentDescription("Cola").onLast().fetchSemanticsNode().boundsInRoot.center
+        fun button() = compose.onAllNodes(androidx.compose.ui.test.hasContentDescription("Cola", substring = true, ignoreCase = true) and androidx.compose.ui.test.hasClickAction()).onLast().fetchSemanticsNode().boundsInRoot.center
         fun take(title: String, by: Float, steps: Int) {
             val h = compose.onAllNodesWithContentDescription("Mover $title", useUnmergedTree = true).onLast().fetchSemanticsNode().boundsInRoot.center
             var p = h
@@ -115,7 +116,7 @@ open class PlayerQueueShots : MaterialShots() {
         // A song held does not push the others down.
         film(12)
         tap(button()); film(34)
-        take("Delicate", 640f, 44)
+        take("Delicate", reach, 44)
         tap(button()); film(28)
     }
 }
@@ -195,7 +196,7 @@ open class TabletQueueFilm : MaterialShots() {
         }
         film(14); tap(desc("Cola")); film(34)
         take("Delicate", 520f, 40)
-        tap(desc("Cola")); film(26)
+        tap(desc("Cerrar la cola")); film(26)
         tap(desc("Pantalla completa")); film(36)
         shotNow("colatab_${tag}_entera")
         val tab = compose.onAllNodesWithText("Cola", useUnmergedTree = true).fetchSemanticsNodes()
@@ -205,7 +206,7 @@ open class TabletQueueFilm : MaterialShots() {
         if (tab.isEmpty()) {
             val top = compose.onAllNodesWithText("Levitating", useUnmergedTree = true).onLast().fetchSemanticsNode().positionInRoot.y
             org.junit.Assert.assertEquals("the list slid", firstAt, top, 2f)
-            tap(desc("Cola")); film(28)
+            tap(desc("Cerrar la cola")); film(28)
         }
     }
     private fun shotNow(name: String) = compose.onRoot().captureToImage().asAndroidBitmap().let { b -> java.io.File(out, "$name.jpg").outputStream().use { b.compress(android.graphics.Bitmap.CompressFormat.JPEG, 85, it) } }
@@ -213,3 +214,9 @@ open class TabletQueueFilm : MaterialShots() {
 
 @org.robolectric.annotation.Config(qualifiers = "w800dp-h1280dp-port-xhdpi")
 class TabletQueueStandingFilm : TabletQueueFilm() { override val tag = "depie" }
+
+@org.robolectric.annotation.Config(qualifiers = "w360dp-h640dp-xhdpi", fontScale = 1.3f)
+class PlayerQueueSmallShots : PlayerQueueShots() { override val tag = "chico"; override val reach = 120f }
+
+@org.robolectric.annotation.Config(qualifiers = "w412dp-h915dp-xhdpi")
+class PlayerQueueLightShots : PlayerQueueShots() { override val tag = "claro"; override val lightTheme = true }

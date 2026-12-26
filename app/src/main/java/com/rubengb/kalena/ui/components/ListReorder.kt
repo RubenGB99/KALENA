@@ -79,6 +79,10 @@ class ListReorder internal constructor(
     private var waitIndex = -1
     private var waitSince = 0L
 
+    /** The row held has really been moved (not just its handle touched). */
+    var carried by mutableStateOf(false)
+        private set
+
     /** Held, or on its way to its place: drawn over the others and not animated by the list. */
     fun isLifted(key: Any): Boolean = dragging == key || settling == key
 
@@ -121,6 +125,7 @@ class ListReorder internal constructor(
     internal fun drag(key: Any, amount: Float) {
         if (dragging != key) return
         top += amount
+        if (kotlin.math.abs(top - from) > START * density) carried = true
         follow()
     }
 
@@ -184,6 +189,7 @@ class ListReorder internal constructor(
         state.layoutInfo.visibleItemsInfo.firstOrNull { it.key == key }?.let { top = inSight(top, it.size) }
         settling = key
         dragging = null
+        carried = false
         onEnd()
         running = scope.launch {
             settle.snapTo(0f)

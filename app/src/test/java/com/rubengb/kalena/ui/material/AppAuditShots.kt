@@ -120,7 +120,7 @@ open class AppAuditShots : MaterialShots() {
         }
     }
 
-    /** The queue over the open player: how it looks (the app and the sheet's own window). */
+    /** The queue in the open player: how it looks. */
     @Test fun queueShot() {
         org.junit.Assume.assumeTrue(System.getProperty("shots") != null)
         fakeServerCovers()
@@ -134,8 +134,6 @@ open class AppAuditShots : MaterialShots() {
         compose.onNodeWithContentDescription("Cola").performClick()
         repeat(20) { compose.mainClock.advanceTimeBy(100) }
         shot("queue_app_$layoutClass")
-        val d = compose.onNode(androidx.compose.ui.test.isDialog()).captureToImage().asAndroidBitmap()
-        java.io.File(out, "queue_sheet_$layoutClass.png").outputStream().use { d.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it) }
     }
 
     /** The queue coming up over the open player and going down («atrás»), frame by frame: nothing blinks. */
@@ -152,27 +150,17 @@ open class AppAuditShots : MaterialShots() {
         repeat(30) { Thread.sleep(20); org.robolectric.shadows.ShadowLooper.idleMainLooper(); compose.mainClock.advanceTimeBy(100) }
         compose.runOnIdle { open.value = 1 }
         repeat(20) { compose.mainClock.advanceTimeBy(100) }
-        fun sheetFrames(name: String, n: Int, audit: FrameAudit) {
-            repeat(n) { k ->
-                compose.mainClock.advanceTimeBy(16)
-                val dialogs = compose.onAllNodes(androidx.compose.ui.test.isDialog()).fetchSemanticsNodes()
-                if (dialogs.isEmpty()) return
-                compose.onNode(androidx.compose.ui.test.isDialog()).captureToImage().asAndroidBitmap().recycle()
-                val bmp = compose.onNode(androidx.compose.ui.test.isDialog()).captureToImage().asAndroidBitmap()
-                audit.add(bmp)
-                if (System.getProperty("shots") != null && (k < 12 || k % 3 == 0)) java.io.File(out, "%s_%s_%02d.png".format(name, layoutClass, k)).outputStream().use { bmp.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it) }
-                bmp.recycle()
-                if (k % 8 == 0) System.gc()
-            }
-        }
+        // (3.16.5: it opens in the player itself, no sheet of its own.)
         val up = FrameAudit(24)
         compose.onNodeWithContentDescription("Cola").performClick()
-        sheetFrames("queue_up", 40, up)
+        record("queue_up", 40, up)
         assertTrue("queue coming up: blinks: ${up.blinks()}", up.blinks().isEmpty())
+        assertTrue("the queue is there", compose.onAllNodesWithContentDescription("Volver al reproductor").fetchSemanticsNodes().isNotEmpty())
         val down = FrameAudit(24)
         compose.runOnUiThread { back!!.onBackPressed() }
-        sheetFrames("queue_down", 40, down)
+        record("queue_down", 40, down)
         assertTrue("queue going down: blinks: ${down.blinks()}", down.blinks().isEmpty())
+        assertTrue("still in the player", compose.onAllNodesWithContentDescription("Cola").fetchSemanticsNodes().isNotEmpty())
     }
 
     /** The lyrics whole growing out of the player's lyrics card and back («atrás»), frame by frame. */

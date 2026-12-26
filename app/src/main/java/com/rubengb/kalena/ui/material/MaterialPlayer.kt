@@ -72,6 +72,8 @@ import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -421,12 +423,13 @@ fun MaterialPlayerScreen(
     var showQueue by remember { mutableStateOf(false) }
     var lyricsOpen by remember { mutableStateOf(false) }
     // The queue in the player's place (one column: the phone, the tablet's side panel and standing up).
-    var queueOpen by remember { mutableStateOf(false) }
+    var queueOpen by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
+    val queueArea = remember { arrayOfNulls<Rect>(1) }
     var queueHere by remember { mutableStateOf(false) }
     var songHeld by remember { mutableStateOf(false) }
     if (radio && queueOpen) queueOpen = false
     /** The cover's way up to the queue's top: 0 the player, 1 the queue. No bounce (as measured in Rubén's video). */
-    val toQueue = remember { Animatable(0f) }
+    val toQueue = remember { Animatable(if (queueOpen) 1f else 0f) }
     val still = com.rubengb.kalena.ui.theme.Sonora.visual.reduceMotion
     LaunchedEffect(queueOpen) {
         val to = if (queueOpen) 1f else 0f
@@ -493,7 +496,7 @@ fun MaterialPlayerScreen(
         val tracker = VelocityTracker()
         awaitEachGesture {
             val down = awaitFirstDown(requireUnconsumed = false)
-            if (sideArea[0]?.contains(down.position) == true) return@awaitEachGesture
+            if (sideArea[0]?.contains(down.position) == true || queueArea[0]?.contains(down.position) == true) return@awaitEachGesture
             val onCover = down.isConsumed
             if (onCover && coverArea[0]?.contains(down.position) != true) return@awaitEachGesture
             tracker.resetTracking()
@@ -608,7 +611,7 @@ fun MaterialPlayerScreen(
                     if (radio) RadioStage(raw, state.liveTitle, side, hideArt, { coverArea[0] = it; onArt(it) })
                     // Tapping the cover opens its album (or the song), as Galaxy's (3.3.0); the
                     // tablet's side panel stays open beside the page.
-                    else CoverCarousel(state, side, hideArt, { if (!queueOpen && toQueue.value == 0f) { coverArea[0] = it; onArt(it) } }, onCover = {
+                    else CoverCarousel(state, side, hideArt, { if (!queueHere || !queueOpen && toQueue.value == 0f) { coverArea[0] = it; onArt(it) } }, onCover = {
                         val now = state.current
                         if (now != null) {
                             if (onToggleFull == null || isFull()) onCollapse()
@@ -686,6 +689,8 @@ fun MaterialPlayerScreen(
                 }
             }
             BoxWithConstraints(Modifier.weight(1f).fillMaxWidth()) {
+                // Two columns: the queue is beside the cover, never in its place.
+                if (maxWidth > maxHeight && maxWidth >= 640.dp) LaunchedEffect(Unit) { queueOpen = false; toQueue.snapTo(0f) }
                 if (maxWidth > maxHeight && maxWidth >= 640.dp && !radio && MaterialPlayerLayout.galaxyLike) {
                     // Jorge, 17-nov: «esta pantalla que tenga la misma distribución que Galaxy»: the
                     // cover and, under it, the song and its controls on one half; the lyrics, moving
@@ -728,7 +733,7 @@ fun MaterialPlayerScreen(
                     }
                 } else {
                     // One column: here the queue opens in the cover's place (3.16.5), and the cover flies to its top.
-                    androidx.compose.runtime.DisposableEffect(Unit) { queueHere = true; onDispose { queueHere = false; queueOpen = false } }
+                    androidx.compose.runtime.DisposableEffect(Unit) { queueHere = true; onDispose { queueHere = false; queueArea[0] = null } }
                     val paneWidth = minOf(maxWidth, 720.dp)
                     val whole = constraints.maxHeight
                     var here by remember { mutableStateOf(Offset.Zero) }
@@ -741,11 +746,14 @@ fun MaterialPlayerScreen(
                     val slotAt = with(density) { Offset(((maxWidth - paneWidth) / 2 + QUEUE_COVER_AT).toPx(), QUEUE_COVER_TOP.toPx()) }
                     fun big(): Rect? = stage?.let { s -> coverSide.takeIf { it != androidx.compose.ui.unit.Dp.Unspecified }?.let { Rect(s.center, with(density) { it.toPx() } / 2f) } }
                     fun small(): Rect = Rect(here + slotAt, androidx.compose.ui.geometry.Size(slotSide, slotSide))
-                    // Where the cover is once still, for the player closing into the mini and for the finger.
-                    val resting by remember { androidx.compose.runtime.derivedStateOf { if (toQueue.value == 1f) 1 else if (toQueue.value == 0f) 0 else -1 } }
-                    LaunchedEffect(resting, stage, here) {
-                        if (resting == 1) { coverArea[0] = null; onArt(small()) }
-                        else if (resting == 0) big()?.let { coverArea[0] = it; onArt(it) }
+                    // Where the cover is, for the player closing into the mini and for the finger.
+                    // (On its way too: the player can close while it flies.)
+                    LaunchedEffect(stage, here) {
+                        androidx.compose.runtime.snapshotFlow { toQueue.value }.collect { q ->
+                            val b = big() ?: return@collect
+                            coverArea[0] = if (q == 0f) b else null
+                            onArt(if (q == 0f) b else lerpRect(b, small(), q))
+                        }
                     }
                     val leaving = Modifier.layout { m, c ->
                         val it = m.measure(c)
@@ -766,8 +774,11 @@ fun MaterialPlayerScreen(
                                     val a = ((toQueue.value - 0.25f) / 0.6f).coerceIn(0f, 1f)
                                     alpha = a
                                     translationY = (1f - a) * 20.dp.toPx()
-                                },
+                                }
+                                .deaf(!queueOpen),
                             modesBelow = look.showShuffleRepeat, heart = heartShown, sheets = plain, onHeld = { songHeld = it }, tallest = tallest, tall = { away },
+                            resting = with(density) { buttonsTop.toDp() },
+                            onList = { c -> queueArea[0] = inRoot(c) },
                             arrived = { ((toQueue.value - 0.8f) / 0.2f).coerceIn(0f, 1f) },
                         )
                         Column(Modifier.fillMaxSize()) {
@@ -797,7 +808,7 @@ fun MaterialPlayerScreen(
                                         }
                                         // A tap on it, small, goes back to the player.
                                         .then(
-                                            if (queueOpen) Modifier.semantics(mergeDescendants = true) { contentDescription = "Volver al reproductor" }.pointerInput(Unit) {
+                                            if (queueOpen) Modifier.clearAndSetSemantics { contentDescription = "Volver al reproductor"; role = Role.Button; onClick { queueOpen = false; true } }.pointerInput(Unit) {
                                                 awaitEachGesture {
                                                     val down = awaitFirstDown(requireUnconsumed = false, pass = androidx.compose.ui.input.pointer.PointerEventPass.Initial)
                                                     down.consume()
@@ -815,8 +826,8 @@ fun MaterialPlayerScreen(
                                     androidx.compose.runtime.CompositionLocalProvider(LocalCoverShadow provides { 1f - (toQueue.value * 2f).coerceIn(0f, 1f) }) { stageBox(Modifier.fillMaxSize()) }
                                 }
                             }
-                            Box(leaving) { lyricsCard() }
-                            Box(leaving) { title() }
+                            Box(leaving.deaf(queueOpen)) { lyricsCard() }
+                            Box(leaving.deaf(queueOpen)) { title() }
                             Column(
                                 Modifier.onGloballyPositioned { c -> inRoot(c)?.let { buttonsTop = (it.top - here.y).roundToInt() } }
                                     .layout { m, c ->

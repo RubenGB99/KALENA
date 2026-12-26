@@ -176,7 +176,7 @@ fun MaterialExtras(
     val extras = buildList<@Composable (Segment?, Modifier) -> Unit> {
         if (showShuffleRepeat) add { seg, m -> ExtraButton("shuffle", if (state.shuffle) "Desactivar aleatorio" else "Aleatorio", state.shuffle, ExtraMotion.SHUFFLE, m, seg, onShuffle) }
         add { seg, m -> ExtraButton("speaker_group", "Kalena Connect", controlling != null, onClick = onOutput, modifier = m, segment = seg) }
-        if (onQueue != null) add { seg, m -> ExtraButton("queue_music", "Cola", queueOpen, onClick = onQueue, modifier = m, segment = seg) }
+        if (onQueue != null) add { seg, m -> ExtraButton("queue_music", if (queueOpen) "Cerrar la cola" else "Cola", queueOpen, onClick = onQueue, modifier = m, segment = seg) }
         if (showShuffleRepeat) add { seg, m ->
             ExtraButton(
                 if (state.repeatMode == Player.REPEAT_MODE_ONE) "repeat_one" else "repeat",
