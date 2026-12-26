@@ -82,11 +82,15 @@ class ListReorder internal constructor(
     fun isLifted(key: Any): Boolean = dragging == key || settling == key
 
     /** Where the row [key] is drawn, its own place in the list being [rest]. */
-    internal fun drawnAt(key: Any, rest: Float): Float = when (key) {
-        dragging -> top
+    internal fun drawnAt(key: Any, rest: Float, height: Int = 0): Float = when (key) {
+        // Always whole in the list, even with the finger past its edge.
+        dragging -> inSight(top, height)
         settling -> top + (rest - top) * settle.value
         else -> rest
     }
+
+    private fun inSight(y: Float, height: Int): Float =
+        y.coerceIn(0f, (state.layoutInfo.viewportSize.height - height).toFloat().coerceAtLeast(0f))
 
     private fun rest(key: Any): Float? =
         state.layoutInfo.visibleItemsInfo.firstOrNull { it.key == key }?.let { (it.offset - state.layoutInfo.viewportStartOffset).toFloat() }
@@ -165,6 +169,7 @@ class ListReorder internal constructor(
     internal fun end(key: Any) {
         if (dragging != key) return
         running?.cancel()
+        state.layoutInfo.visibleItemsInfo.firstOrNull { it.key == key }?.let { top = inSight(top, it.size) }
         settling = key
         dragging = null
         onEnd()
@@ -248,7 +253,7 @@ fun Modifier.draggedRow(reorder: ListReorder, key: Any, shape: Shape = Rectangle
             layout(row.width, row.height) {
                 // Read here, its place is always the one of this very frame.
                 val rest = coordinates?.let { me -> me.parentLayoutCoordinates?.localPositionOf(me, Offset.Zero)?.y } ?: 0f
-                row.placeWithLayer(0, (reorder.drawnAt(key, rest) - rest).roundToInt()) {
+                row.placeWithLayer(0, (reorder.drawnAt(key, rest, row.height) - rest).roundToInt()) {
                     shadowElevation = shadow
                     this.shape = shape
                 }
