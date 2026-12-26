@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.animation.togetherWith
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.runtime.setValue
 import androidx.compose.foundation.layout.width
@@ -156,6 +157,7 @@ fun MaterialExtras(
     state: PlayerUiState,
     onShuffle: () -> Unit,
     onOutput: () -> Unit,
+    onOutputPlaced: (androidx.compose.ui.layout.LayoutCoordinates) -> Unit = {},
     onQueue: (() -> Unit)?,
     queueOpen: Boolean = false,
     onRepeat: () -> Unit,
@@ -175,7 +177,7 @@ fun MaterialExtras(
     // nuevo Material»; he chose A, «unidos», on 16-dic): the row's buttons joined, 2 apart, the ends of the row round.
     val extras = buildList<@Composable (Segment?, Modifier) -> Unit> {
         if (showShuffleRepeat) add { seg, m -> ExtraButton("shuffle", if (state.shuffle) "Desactivar aleatorio" else "Aleatorio", state.shuffle, ExtraMotion.SHUFFLE, m, seg, onShuffle) }
-        add { seg, m -> ExtraButton("speaker_group", "Kalena Connect", controlling != null, onClick = onOutput, modifier = m, segment = seg) }
+        add { seg, m -> ExtraButton("speaker_group", "Kalena Connect", controlling != null, onClick = onOutput, modifier = m.onGloballyPositioned { onOutputPlaced(it) }, segment = seg) }
         if (onQueue != null) add { seg, m -> ExtraButton("queue_music", if (queueOpen) "Cerrar la cola" else "Cola", queueOpen, onClick = onQueue, modifier = m, segment = seg) }
         if (showShuffleRepeat) add { seg, m ->
             ExtraButton(

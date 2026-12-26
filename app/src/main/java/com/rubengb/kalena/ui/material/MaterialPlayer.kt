@@ -98,7 +98,6 @@ import com.rubengb.kalena.ui.navigation.LocalAppContainer
 import com.rubengb.kalena.ui.navigation.LocalNavigator
 import com.rubengb.kalena.ui.navigation.rememberFavoriteToggler
 import com.rubengb.kalena.ui.navigation.rememberIsFavorite
-import com.rubengb.kalena.ui.player.DevicePickerSheet
 import com.rubengb.kalena.ui.player.FullArtTarget
 import com.rubengb.kalena.ui.player.LocalPlayerMorph
 import com.rubengb.kalena.ui.player.QualitySheet
@@ -421,7 +420,12 @@ fun MaterialPlayerScreen(
     val look by container.settings.settings.collectAsStateWithLifecycle()
     var showActions by remember { mutableStateOf(false) }
     var showQuality by remember { mutableStateOf(false) }
+    /** Where it sounds: the card over the controls (3.17.0). */
     var showDevices by remember { mutableStateOf(false) }
+    val toOutput = remember { Animatable(0f) }
+    var outputArea by remember { mutableStateOf<Rect?>(null) }
+    var outputButton by remember { mutableStateOf<Rect?>(null) }
+    var outputTop by remember { mutableFloatStateOf(0f) }
     var showTimer by remember { mutableStateOf(false) }
     var showQueue by remember { mutableStateOf(false) }
     var lyricsOpen by remember { mutableStateOf(false) }
@@ -435,6 +439,7 @@ fun MaterialPlayerScreen(
     /** The cover's way up to the queue's top: 0 the player, 1 the queue. No bounce (as measured in Rubén's video). */
     val toQueue = remember { Animatable(if (queueOpen) 1f else 0f) }
     val still = com.rubengb.kalena.ui.theme.Sonora.visual.reduceMotion
+    LaunchedEffect(showDevices) { toOutput.toOutput(showDevices, still) }
     LaunchedEffect(queueOpen) {
         val to = if (queueOpen) 1f else 0f
         if (still) toQueue.snapTo(to) else toQueue.animateTo(to, androidx.compose.animation.core.spring(dampingRatio = 1f, stiffness = 260f, visibilityThreshold = 0.0005f))
@@ -447,7 +452,6 @@ fun MaterialPlayerScreen(
     var fileInfo by remember(song.id) { mutableStateOf<FileAudioInfo?>(null) }
     LaunchedEffect(raw.id) { if (!radio) fileInfo = runCatching { container.library.fileInfo(raw.id) }.getOrNull() }
     if (showQuality) QualitySheet(song, onDismiss = { showQuality = false })
-    if (showDevices) DevicePickerSheet(onDismiss = { showDevices = false })
     if (showTimer) SleepTimerDialog(onDismiss = { showTimer = false })
     // 3.0.1: the ⋮ opens the prototype's menu (no more of the old sheet).
     // The timer's entry says how long is left when it is set, as Galaxy's (3.3.0).
@@ -472,7 +476,7 @@ fun MaterialPlayerScreen(
     // user turning back, so the player is not opened again (the review of 17-dic).
     val backOnScreen = remember { booleanArrayOf(true) }
     androidx.compose.runtime.DisposableEffect(Unit) { backOnScreen[0] = true; onDispose { backOnScreen[0] = false } }
-    androidx.activity.compose.PredictiveBackHandler(enabled = !lyricsOpen && !queueOpen) { events ->
+    androidx.activity.compose.PredictiveBackHandler(enabled = !lyricsOpen && !queueOpen && !showDevices) { events ->
         try {
             if (!reduceMotion) events.collect { e ->
                 morph.progress.snapTo(1f - BACK_PEEK * androidx.compose.animation.core.LinearOutSlowInEasing.transform(e.progress))
@@ -485,6 +489,7 @@ fun MaterialPlayerScreen(
     }
 
     androidx.activity.compose.BackHandler(enabled = queueOpen && !lyricsOpen) { queueOpen = false }
+    androidx.activity.compose.BackHandler(enabled = showDevices) { showDevices = false }
 
     // Drag down anywhere (not on the buttons, the wave or a sideways swipe of the cover) to close.
     // 3.8.10 (Rubén, 21-dic: «que funcione incluso si lo hago desde la portada»): also from the cover,
@@ -496,8 +501,8 @@ fun MaterialPlayerScreen(
     // The tablet's lyrics / queue half: a drag there is its list's, also from between two songs (3.15.0).
     val sideArea = remember { arrayOfNulls<Rect>(1) }
     val queueNow by androidx.compose.runtime.rememberUpdatedState(queueOpen && queueHere)
-    val dragClose = Modifier.pointerInput(lyricsOpen) {
-        if (lyricsOpen) return@pointerInput
+    val dragClose = Modifier.pointerInput(lyricsOpen, showDevices) {
+        if (lyricsOpen || showDevices) return@pointerInput
         val tracker = VelocityTracker()
         awaitEachGesture {
             val down = awaitFirstDown(requireUnconsumed = false)
@@ -616,7 +621,7 @@ fun MaterialPlayerScreen(
                     if (radio) RadioStage(raw, state.liveTitle, side, hideArt, { coverArea[0] = it; onArt(it) })
                     // Tapping the cover opens its album (or the song), as Galaxy's (3.3.0); the
                     // tablet's side panel stays open beside the page.
-                    else CoverCarousel(state, side, hideArt, { if (!queueHere || !queueOpen && toQueue.value == 0f) { coverArea[0] = it; onArt(it) } }, onCover = {
+                    else CoverCarousel(state, side, hideArt, { if (!queueHere || !queueOpen && toQueue.value == 0f && toOutput.value == 0f) { coverArea[0] = it; onArt(it) } }, onCover = {
                         val now = state.current
                         if (now != null) {
                             if (onToggleFull == null || isFull()) onCollapse()
@@ -650,7 +655,7 @@ fun MaterialPlayerScreen(
                     // No «Compartir» since Jorge's list of 8-nov. Joined, as the songs' row (3.7.0).
                     ConnectedRow(listOf(
                         { seg, m -> ExtraButton("bedtime", com.rubengb.kalena.ui.player.sleepTimerLabel(sleep).replace("Temporizador de apagado", "Temporizador"), sleep != null, onClick = { showTimer = true }, modifier = m, segment = seg) },
-                        { seg, m -> ExtraButton("speaker_group", "Kalena Connect", false, onClick = { showDevices = true }, modifier = m, segment = seg) },
+                        { seg, m -> ExtraButton("speaker_group", "Kalena Connect", false, onClick = { showDevices = true }, modifier = m.onGloballyPositioned { c -> outputButton = rootHolder.coordinates?.takeIf { it.isAttached }?.localBoundingBoxOf(c, clipBounds = false) }, segment = seg) },
                     ), Modifier.padding(start = 16.dp, end = 16.dp, top = 16.dp))
                     // 3.3.0, as Galaxy's radio on a tablet: the stations added, in a row; one touch
                     // and it sounds (the phone keeps its bigger logo, as Galaxy's).
@@ -662,6 +667,7 @@ fun MaterialPlayerScreen(
                         state,
                         onShuffle = { container.player.setShuffle(!state.shuffle) },
                         onOutput = { showDevices = true },
+                        onOutputPlaced = { c -> outputButton = rootHolder.coordinates?.takeIf { it.isAttached }?.localBoundingBoxOf(c, clipBounds = false) },
                         onQueue = { if (queueHere) queueOpen = !queueOpen else showQueue = true },
                         queueOpen = queueOpen,
                         onRepeat = container.player::cycleRepeat,
@@ -671,7 +677,26 @@ fun MaterialPlayerScreen(
                     )
                 }
             }
-            val controls: @Composable () -> Unit = { title(); buttons() }
+            // What the card is over leaves as it comes (and does not answer meanwhile).
+            val under = Modifier.deaf(showDevices).graphicsLayer { alpha = 1f - (toOutput.value / 0.45f).coerceIn(0f, 1f) }
+            val controls: @Composable () -> Unit = { Column(under) { title(); buttons() } }
+            /** The cover, a little smaller over the card: [b] is it at its place. */
+            fun overCard(b: Rect, room: Rect): Rect {
+                val gap = with(density) { 24.dp.toPx() }
+                val high = (outputTop - room.top - gap).coerceAtLeast(1f)
+                val side = minOf(b.width * 0.82f, high * 0.94f).coerceAtLeast(with(density) { 88.dp.toPx() })
+                val middle = Offset(b.center.x, room.top + (high + gap * 0.4f) / 2f)
+                return Rect(middle, side / 2f)
+            }
+            fun androidx.compose.ui.graphics.GraphicsLayerScope.flyTo(b: Rect, place: Rect, to: Rect) {
+                val at = b.topLeft - place.topLeft
+                val k = to.width / b.width
+                transformOrigin = androidx.compose.ui.graphics.TransformOrigin(0f, 0f)
+                scaleX = k
+                scaleY = k
+                translationX = to.left - place.left - at.x * k
+                translationY = to.top - place.top - at.y * k
+            }
             // The lyrics' preview under the cover (Jorge's list of 8-nov; it was at the bottom,
             // under the extra buttons).
             if (!radio && look.showLyrics) {
@@ -712,7 +737,7 @@ fun MaterialPlayerScreen(
                                     translationX = (from - colX) * (1f - k)
                                 },
                         ) {
-                            stageBox(Modifier.weight(1f).fillMaxWidth())
+                            WideStage({ toOutput.value }, { coverSide }, { b, room -> overCard(b, room) }, onArea = { outputArea = it }) { m -> stageBox(m) }
                             controls()
                         }
                         Spacer(Modifier.width(24.dp))
@@ -734,7 +759,7 @@ fun MaterialPlayerScreen(
                             stageBox(Modifier.weight(1f).fillMaxWidth())
                             lyricsCard()
                         }
-                        Column(Modifier.weight(1f).widthIn(max = 520.dp), verticalArrangement = Arrangement.Center) { controls() }
+                        Column(Modifier.weight(1f).widthIn(max = 520.dp).onGloballyPositioned { c -> rootHolder.coordinates?.takeIf { it.isAttached }?.let { r -> outputArea = Rect(r.localBoundingBoxOf(c, clipBounds = false).let { Offset(it.left, 0f) }, r.localBoundingBoxOf(c, clipBounds = false).let { Offset(it.right, r.size.height - with(density) { 28.dp.toPx() }) }) } }, verticalArrangement = Arrangement.Center) { controls() }
                     }
                 } else {
                     // One column: here the queue opens in the cover's place (3.16.5), and the cover flies to its top.
@@ -751,13 +776,18 @@ fun MaterialPlayerScreen(
                     val slotAt = with(density) { Offset(((maxWidth - paneWidth) / 2 + QUEUE_COVER_AT).toPx(), QUEUE_COVER_TOP.toPx()) }
                     fun big(): Rect? = stage?.let { s -> coverSide.takeIf { it != androidx.compose.ui.unit.Dp.Unspecified }?.let { Rect(s.center, with(density) { it.toPx() } / 2f) } }
                     fun small(): Rect = Rect(here + slotAt, androidx.compose.ui.geometry.Size(slotSide, slotSide))
+                    val room4 = Offset(constraints.maxWidth.toFloat(), constraints.maxHeight.toFloat())
+                    fun coverNow(): Rect? = big()?.let { b ->
+                        val place = lerpRect(b, small(), toQueue.value)
+                        if (toOutput.value <= 0f) place else lerpRect(place, overCard(b, Rect(here, here + room4)), toOutput.value)
+                    }
                     // Where the cover is, for the player closing into the mini and for the finger.
                     // (On its way too: the player can close while it flies.)
                     LaunchedEffect(stage, here) {
-                        androidx.compose.runtime.snapshotFlow { toQueue.value }.collect { q ->
+                        androidx.compose.runtime.snapshotFlow { coverNow() }.collect { now ->
                             val b = big() ?: return@collect
-                            coverArea[0] = if (q == 0f) b else null
-                            onArt(if (q == 0f) b else lerpRect(b, small(), q))
+                            coverArea[0] = if (toQueue.value == 0f && toOutput.value == 0f) b else null
+                            onArt(now ?: b)
                         }
                     }
                     val leaving = Modifier.layout { m, c ->
@@ -766,7 +796,7 @@ fun MaterialPlayerScreen(
                         layout(it.width, it.height) { if (toQueue.value < 0.35f) it.placeWithLayer(0, 0) { alpha = 1f - (toQueue.value / 0.35f).coerceIn(0f, 1f) } }
                     }
                     val shown by remember { androidx.compose.runtime.derivedStateOf { toQueue.value > 0f } }
-                    Box(Modifier.fillMaxSize().onGloballyPositioned { c -> inRoot(c)?.let { here = it.topLeft } }) {
+                    Box(Modifier.fillMaxSize().onGloballyPositioned { c -> inRoot(c)?.let { here = it.topLeft; outputArea = it } }) {
                         if ((queueOpen || shown) && !radio) MaterialQueuePane(
                             state, song,
                             // (A song in the hand goes over the cover and the controls too.)
@@ -778,10 +808,10 @@ fun MaterialPlayerScreen(
                                 }
                                 .graphicsLayer {
                                     val a = ((toQueue.value - 0.25f) / 0.6f).coerceIn(0f, 1f)
-                                    alpha = a
+                                    alpha = a * (1f - (toOutput.value / 0.45f).coerceIn(0f, 1f))
                                     translationY = (1f - a) * 20.dp.toPx()
                                 }
-                                .deaf(!queueOpen),
+                                .deaf(!queueOpen || showDevices),
                             modesBelow = look.showShuffleRepeat, heart = heartShown, sheets = plain, onHeld = { songHeld = it }, onLifted = { songLifted = it }, tallest = tallest, tall = { away },
                             resting = with(density) { buttonsTop.toDp() },
                             // (Without the panel's own slide as it comes in: from its top to the controls.)
@@ -794,17 +824,14 @@ fun MaterialPlayerScreen(
                                     Modifier.fillMaxSize()
                                         .graphicsLayer {
                                             val q = toQueue.value
+                                            val o = toOutput.value
                                             val b = big()
                                             val s = stage
-                                            if (q <= 0f || b == null || s == null) return@graphicsLayer
+                                            if (q <= 0f && o <= 0f || b == null || s == null) return@graphicsLayer
                                             val at = b.topLeft - s.topLeft
-                                            val to = small().topLeft - s.topLeft
-                                            val k = lerpF(1f, slotSide / b.width, q)
-                                            transformOrigin = androidx.compose.ui.graphics.TransformOrigin(0f, 0f)
-                                            scaleX = k
-                                            scaleY = k
-                                            translationX = lerpF(at.x, to.x, q) - at.x * k
-                                            translationY = lerpF(at.y, to.y, q) - at.y * k
+                                            val to = coverNow() ?: b
+                                            val k = to.width / b.width
+                                            flyTo(b, s, to)
                                             // From half way, cut to the cover itself: its corners do not shrink with it, and
                                             // small, the next song's comes in within its place, not over the title.
                                             if (q > 0.5f) {
@@ -833,21 +860,23 @@ fun MaterialPlayerScreen(
                                     androidx.compose.runtime.CompositionLocalProvider(LocalCoverShadow provides { 1f - (toQueue.value * 2f).coerceIn(0f, 1f) }) { stageBox(Modifier.fillMaxSize()) }
                                 }
                             }
-                            Box(leaving.deaf(queueOpen)) { lyricsCard() }
-                            Box(leaving.deaf(queueOpen)) { title() }
+                            Box(leaving.then(under).deaf(queueOpen)) { lyricsCard() }
+                            Box(leaving.then(under).deaf(queueOpen)) { title() }
                             Column(
                                 Modifier.onGloballyPositioned { c -> inRoot(c)?.let { buttonsTop = (it.top - here.y).roundToInt() } }
                                     .layout { m, c ->
                                         val it = m.measure(c)
                                         layout(it.width, it.height) { if (room < 1f) it.placeWithLayer(0, 0) { alpha = 1f - (room / 0.7f).coerceIn(0f, 1f); translationY = room * 60.dp.toPx() } }
                                     },
-                            ) { buttons() }
+                            ) { Column(under) { buttons() } }
                         }
                     }
                 }
             }
         }
         // (The whole lyrics have their own ground, the cover blurred: Kalena's greys over it, as they were.)
+        val outputShown by remember { androidx.compose.runtime.derivedStateOf { toOutput.value > 0.004f } }
+        if (showDevices || outputShown) OutputCard({ toOutput.value }, showDevices, { outputArea }, { outputButton }, { outputTop = it }, { showDevices = false })
         if (lyricsOpen) MaterialTheme(colorScheme = plain, typography = MaterialTheme.typography, shapes = MaterialTheme.shapes) { MaterialLyricsFull(
             song, from = { cardRect }, onClosed = { lyricsOpen = false; lyricsShown.floatValue = 0f }, shown = lyricsShown,
             // 3.3.0, as Galaxy's open lyrics: the bar and the controls stay, and the song's ⋮.
@@ -863,6 +892,32 @@ internal object MaterialPlayerLayout { var galaxyLike = true }
 
 /** How strong the big cover's shadow is (it goes as the cover flies to the queue's top). */
 internal val LocalCoverShadow = androidx.compose.runtime.staticCompositionLocalOf<() -> Float> { { 1f } }
+
+/** The cover's place in two columns: it makes room for the output card as the phone's does. */
+@Composable
+private fun androidx.compose.foundation.layout.ColumnScope.WideStage(shown: () -> Float, side: () -> androidx.compose.ui.unit.Dp, over: (Rect, Rect) -> Rect, onArea: (Rect) -> Unit, stage: @Composable (Modifier) -> Unit) {
+    val root = LocalPlayerRoot.current
+    val density = LocalDensity.current
+    var place by remember { mutableStateOf<Rect?>(null) }
+    var column by remember { mutableStateOf<Rect?>(null) }
+    Box(Modifier.weight(1f).fillMaxWidth().onGloballyPositioned { c ->
+        val r = root.coordinates?.takeIf { it.isAttached } ?: return@onGloballyPositioned
+        place = r.localBoundingBoxOf(c, clipBounds = false)
+        c.parentLayoutCoordinates?.let { p -> r.localBoundingBoxOf(p, clipBounds = false).let { column = it; onArea(it) } }
+    }) {
+        Box(Modifier.fillMaxSize().graphicsLayer {
+            val o = shown(); val s = place; val room = column; val d = side()
+            if (o <= 0f || s == null || room == null || d == androidx.compose.ui.unit.Dp.Unspecified) return@graphicsLayer
+            val b = Rect(s.center, with(density) { d.toPx() } / 2f)
+            val to = lerpRect(b, over(b, room), o)
+            val at = b.topLeft - s.topLeft; val k = to.width / b.width
+            transformOrigin = androidx.compose.ui.graphics.TransformOrigin(0f, 0f)
+            scaleX = k; scaleY = k
+            translationX = to.left - s.left - at.x * k
+            translationY = to.top - s.top - at.y * k
+        }) { stage(Modifier.fillMaxSize()) }
+    }
+}
 
 /** The player's own coordinates (unscaled while it opens), to measure its parts in. */
 internal class RootHolder { var coordinates: LayoutCoordinates? = null }

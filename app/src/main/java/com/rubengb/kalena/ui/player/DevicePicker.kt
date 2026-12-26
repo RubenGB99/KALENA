@@ -96,7 +96,7 @@ import com.rubengb.kalena.ui.theme.Sonora
 import kotlinx.coroutines.delay
 
 /** A connected audio output Sonora can play through right now. */
-private data class OutputOption(val id: Int, val name: String, val kind: OutputKind)
+internal data class OutputOption(val id: Int, val name: String, val kind: OutputKind)
 
 /**
  * Kalena Connect, like Spotify Connect: on top, the device where the music is playing (with the
@@ -432,7 +432,7 @@ private fun EqualizerBars(playing: Boolean, color: Color) {
     }
 }
 
-private fun connectIcon(device: com.rubengb.kalena.connect.ConnectDevice): ImageVector {
+internal fun connectIcon(device: com.rubengb.kalena.connect.ConnectDevice): ImageVector {
     val name = device.name.lowercase()
     return when {
         !device.isKalena && device.client?.contains("web", ignoreCase = true) == true -> Icons.Rounded.Computer
@@ -446,14 +446,14 @@ private fun connectIcon(device: com.rubengb.kalena.connect.ConnectDevice): Image
 /** Icon of a device of the user's for the player's «Sonando en …» chip. */
 fun connectDeviceIcon(device: com.rubengb.kalena.connect.ConnectDevice): ImageVector = connectIcon(device)
 
-private fun shortLabel(kind: OutputKind): String = when (kind) {
+internal fun shortLabel(kind: OutputKind): String = when (kind) {
     OutputKind.WIRED -> "Cable"
     OutputKind.USB -> "USB"
     else -> kind.label
 }
 
 /** Bluetooth headphones and speakers carry whose they are: «Buds4 de Rubén». */
-private fun btName(name: String, kind: OutputKind, owner: String?): String =
+internal fun btName(name: String, kind: OutputKind, owner: String?): String =
     if (kind == OutputKind.BLUETOOTH) com.rubengb.kalena.data.jellyfin.DeviceNames.withOwner(name, owner) else name
 
 /** A place the music can go: a simple row with its icon, as in Spotify Connect. */
@@ -476,7 +476,7 @@ private fun ConnectRow(icon: ImageVector, title: String, subtitle: String?, onCl
     }
 }
 
-private fun iconFor(kind: OutputKind): ImageVector = when (kind) {
+internal fun iconFor(kind: OutputKind): ImageVector = when (kind) {
     OutputKind.SPEAKER -> Icons.Rounded.PhoneAndroid
     OutputKind.WIRED -> Icons.Rounded.Headphones
     OutputKind.BLUETOOTH -> Icons.Rounded.Bluetooth
@@ -485,7 +485,7 @@ private fun iconFor(kind: OutputKind): ImageVector = when (kind) {
     else -> Icons.Rounded.Cable
 }
 
-private fun connectedOutputs(context: Context): List<OutputOption> {
+internal fun connectedOutputs(context: Context): List<OutputOption> {
     val audioManager = context.getSystemService(AudioManager::class.java)
     val ble = if (Build.VERSION.SDK_INT >= 31) setOf(AudioDeviceInfo.TYPE_BLE_HEADSET, AudioDeviceInfo.TYPE_BLE_SPEAKER) else emptySet()
     return audioManager.getDevices(AudioManager.GET_DEVICES_OUTPUTS).mapNotNull { d ->
@@ -502,12 +502,12 @@ private fun connectedOutputs(context: Context): List<OutputOption> {
     }.distinctBy { it.kind to it.name.lowercase() }
 }
 
-private fun hasBluetoothPermission(context: Context): Boolean =
+internal fun hasBluetoothPermission(context: Context): Boolean =
     Build.VERSION.SDK_INT < 31 ||
         ContextCompat.checkSelfPermission(context, Manifest.permission.BLUETOOTH_CONNECT) == PackageManager.PERMISSION_GRANTED
 
 @SuppressLint("MissingPermission")
-private fun bondedAudioDevices(context: Context): List<String> = try {
+internal fun bondedAudioDevices(context: Context): List<String> = try {
     val adapter = context.getSystemService(BluetoothManager::class.java)?.adapter
     adapter?.bondedDevices.orEmpty()
         .filter { it.bluetoothClass?.majorDeviceClass == BluetoothClass.Device.Major.AUDIO_VIDEO }

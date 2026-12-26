@@ -379,7 +379,7 @@ private fun DialControls(s: RadioStation, playing: Boolean, buffering: Boolean, 
     var timer by remember { mutableStateOf(false) }
     var devices by remember { mutableStateOf(false) }
     if (timer) com.rubengb.kalena.ui.player.SleepTimerDialog(onDismiss = { timer = false })
-    if (devices) com.rubengb.kalena.ui.player.DevicePickerSheet(onDismiss = { devices = false })
+    if (devices) OutputCardDialog(onDismiss = { devices = false })
     val state = remember(s, playing, buffering) { PlayerUiState(connected = true, current = Radio.song(s), isPlaying = playing, playWhenReady = playing, isBuffering = buffering, hasNext = true, hasPrevious = true) }
     Row(modifier, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
         IconButton48("bedtime", "Temporizador") { timer = true }
