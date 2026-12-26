@@ -110,14 +110,25 @@ class ListReorder internal constructor(
         dragging = key
         waitIndex = -1
         running?.cancel()
+        running = null
+    }
+
+    /**
+     * Frame by frame only while there is something to do with the finger still: the list going on at an
+     * edge, or a swap waiting to be laid out. Otherwise the finger's own moves are enough.
+     */
+    private fun keepGoing() {
+        if (running?.isActive == true || (edgeSpeed() == 0f && waitIndex < 0)) return
         running = scope.launch {
             var last = 0L
-            while (dragging != null) withFrameNanos { now ->
+            var quiet = 0
+            while (dragging != null && quiet < QUIET_FRAMES) withFrameNanos { now ->
                 val passed = if (last == 0L) 0f else ((now - last) / 1e9f).coerceAtMost(0.05f)
                 last = now
                 val speed = edgeSpeed()
-                if (speed != 0f) state.dispatchRawDelta(upToTheEnd(speed * passed))
+                val moved = if (speed != 0f) state.dispatchRawDelta(upToTheEnd(speed * passed)) else 0f
                 follow()
+                if (moved == 0f && waitIndex < 0) quiet++ else quiet = 0
             }
         }
     }
@@ -127,6 +138,7 @@ class ListReorder internal constructor(
         top += amount
         if (kotlin.math.abs(top - from) > START * density) carried = true
         follow()
+        keepGoing()
     }
 
     /** How fast the list goes on by itself (px a second) with the row held near an edge; 0 elsewhere. */
@@ -207,6 +219,8 @@ class ListReorder internal constructor(
         const val SLOW = 90f
         const val FAST = 900f
         const val SETTLE_NS = 200_000_000L
+        /** Frames with nothing to do before it stops asking. */
+        const val QUIET_FRAMES = 20
     }
 }
 
