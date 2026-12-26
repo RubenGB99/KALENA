@@ -140,6 +140,23 @@ open class QueueDragTest : MaterialShots() {
         }
         compose.onRoot().performTouchInput { up() }; frames(60)
     }
+    /** Picked up beside the edge, taken up and brought back to the same height: the list goes on there too. */
+    @Test fun backAtTheHeightItWasPickedUp() {
+        open(queue(60), 0); val h = compose.onRoot().fetchSemanticsNode().size.height
+        val t = order().last { y(it)!! < h - 60f }; val start = y(t)!!
+        grab(t); repeat(10) { drag(-30f) }; repeat(10) { drag(30f) }
+        repeat(200) { frames(1) }
+        assertEquals("under the finger", start, y(t)!!, 40f); compose.onRoot().performTouchInput { up() }; frames(60)
+        assertTrue("the list went on: ${asked?.second}", (asked?.second ?: 0) > t.removePrefix("Tema ").toInt() + 10)
+    }
+    /** The phone stops for a while just as a song changes place: nothing is undone nor stuck. */
+    @Test fun aHiccupInTheMiddle() {
+        open(queue(60), 0); val h = compose.onRoot().fetchSemanticsNode().size.height
+        follow("Tema 3", h - 100f - y("Tema 3")!!, 20)
+        repeat(12) { compose.onRoot().performTouchInput { moveBy(Offset(0f, if (it % 2 == 0) 3f else -3f)) }; Thread.sleep(230); frames(20) }
+        repeat(600) { compose.onRoot().performTouchInput { moveBy(Offset(0f, if (it % 2 == 0) 2f else -2f)) }; frames(1) }
+        compose.onRoot().performTouchInput { up() }; frames(60); assertEquals(59, asked?.second)
+    }
     private fun atTheEdgeTrembling(up: Boolean) {
         val n = 60; open(queue(n), 0)
         val height = compose.onRoot().fetchSemanticsNode().size.height

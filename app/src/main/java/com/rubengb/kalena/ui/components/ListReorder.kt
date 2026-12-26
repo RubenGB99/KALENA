@@ -80,6 +80,9 @@ class ListReorder internal constructor(
     private var waitSince = 0L
     /** The height of the row held, for when its place is out of sight. */
     private var size = 0
+    private var waitFrames = 0
+    /** Taken away from the edge once: from then on, any edge makes the list go on. */
+    private var roamed = false
 
     /** The row held has really been moved (not just its handle touched). */
     var carried by mutableStateOf(false)
@@ -112,6 +115,7 @@ class ListReorder internal constructor(
         settling = null
         dragging = key
         waitIndex = -1
+        roamed = false
         running?.cancel()
         running = null
     }
@@ -128,6 +132,7 @@ class ListReorder internal constructor(
             while (dragging != null && quiet < QUIET_FRAMES) withFrameNanos { now ->
                 val passed = if (last == 0L) 0f else ((now - last) / 1e9f).coerceAtMost(0.05f)
                 last = now
+                if (waitIndex >= 0) waitFrames++
                 // Never with a swap still to be laid out (3.16.6, Rubén's video of 26-dic, 21:05: «se queda
                 // atascado a veces»): scrolling made the list measure itself in its old order, hold on to
                 // the row that was giving way and leave the held one's place off the screen; from there on
@@ -161,7 +166,9 @@ class ListReorder internal constructor(
         val near = maxOf(up, down).coerceIn(0f, 1f)
         val back = up > down
         // Only towards where the finger went: a row picked up beside the edge stays still.
-        if (near == 0f || (if (back) top > from - START * density else top < from + START * density)) return 0f
+        // (Back at the same height after going elsewhere, it does go on: it looked stuck.)
+        if (near == 0f) { if (carried) roamed = true; return 0f }
+        if (!roamed && (if (back) top > from - START * density else top < from + START * density)) return 0f
         // And only while there is somewhere to leave it that way.
         if (!moreBeyond(key, back)) return 0f
         val beyond = rows.filter { if (back) it.index < me.index else it.index > me.index }
@@ -198,6 +205,7 @@ class ListReorder internal constructor(
         onSwap()
         waitIndex = me.index
         waitSince = System.nanoTime()
+        waitFrames = 0
     }
 
     private fun inPlace() = state.layoutInfo.visibleItemsInfo.any { it.key == dragging }
@@ -206,7 +214,7 @@ class ListReorder internal constructor(
     private fun waiting(): Boolean {
         if (waitIndex < 0) return false
         val at = state.layoutInfo.visibleItemsInfo.firstOrNull { it.key == dragging }?.index
-        if ((at == waitIndex || at == null) && System.nanoTime() - waitSince < SETTLE_NS) return true
+        if ((at == waitIndex || at == null) && (System.nanoTime() - waitSince < SETTLE_NS || waitFrames < 3)) return true
         waitIndex = -1
         return false
     }
@@ -215,16 +223,24 @@ class ListReorder internal constructor(
     private fun bringBack(key: Any) {
         val info = state.layoutInfo
         val centre = top + info.viewportStartOffset + size / 2f
-        // (Not the first on screen: the list holds on to it, and taking its place would leave this one above.)
-        val over = info.visibleItemsInfo.drop(1).filter { canMoveOver(it.key) }.minByOrNull { kotlin.math.abs(it.offset + it.size / 2f - centre) } ?: return
+        // (Not the first on screen: the list holds on to it, and taking its place would leave this one above;
+        // nor the last, behind which it may not be seen. Only if there is no other.)
+        val rows = info.visibleItemsInfo
+        fun List<androidx.compose.foundation.lazy.LazyListItemInfo>.free() = filter { canMoveOver(it.key) }
+        val near = rows.drop(1).dropLast(1).free().ifEmpty { rows.drop(1).free() }.ifEmpty { rows.free() }
+        val over = near.minByOrNull { kotlin.math.abs(it.offset + it.size / 2f - centre) } ?: return
+        if (over.index == state.firstVisibleItemIndex) state.requestScrollToItem(over.index, 0)
         onMove(key, over.key)
         waitIndex = Int.MAX_VALUE
         waitSince = System.nanoTime()
+        waitFrames = 0
     }
 
     internal fun end(key: Any) {
         if (dragging != key) return
         running?.cancel()
+        // (Let go with its place still lost: it stays where the finger leaves it.)
+        if (!inPlace()) bringBack(key)
         state.layoutInfo.visibleItemsInfo.firstOrNull { it.key == key }?.let { top = inSight(top, it.size) }
         settling = key
         dragging = null

@@ -328,6 +328,8 @@ Rubén, con vídeo (21:05): «se queda atascado a veces y no se mueve más».
   quedaba fuera de la pantalla. Sin hueco, `follow` y `edgeSpeed` no hacían nada: todo quieto.
 - **Arreglo (`ListReorder`):** no se desplaza con un cambio sin colocar (`waiting`); y si el hueco se pierde por lo que sea, toma el de
   la fila que tiene debajo (`bringBack`). Vale para todas las listas con ☰, en los dos estilos.
+- De la revisión: volver a la altura donde se cogió también hace avanzar la lista (`roamed`); un tirón del móvil no deshace el cambio
+  (`waitFrames`); soltar con el hueco perdido la deja donde está el dedo.
 - Las pruebas de antes dejaban el dedo quieto en el borde. Ahora: `upWithAFingerNeverStill`, `downWithAFingerNeverStill` (fallaban en la
   canción 20 de 60) y `upAndDownWithoutLettingGo`, en Material, Galaxy y tablet.
 
