@@ -293,6 +293,49 @@ internal fun TrialBottom(destination: NavDestination?, navigator: AppNavigator, 
                 Song(Modifier.fillMaxWidth().height(68.dp), part, true, true, onExpand); nav(Modifier.fillMaxWidth().height(58.dp).padding(start = 8.dp, end = 8.dp, bottom = 6.dp))
             }
         }
+        // La A con el color de la portada en la elegida, y cuatro minirreproductores.
+        21, 22, 23, 24 -> {
+            val pill = Modifier.clip(RoundedCornerShape(50)).background(s.surfaceContainerHigh)
+            val nav = @Composable { m: Modifier -> Marked(navigator, tabs, ::selected, m.height(60.dp).then(pill).padding(horizontal = 6.dp), 60.dp, 44.dp, 22.dp, s.primary, s.onPrimary) }
+            val skip = @Composable { Box(Modifier.size(46.dp), contentAlignment = Alignment.Center) { MSym("skip_next", fill = true, tint = s.onSurface) } }
+            val bare = @Composable { Box(Modifier.size(46.dp), contentAlignment = Alignment.Center) { MSym("pause", fill = true, size = 30.dp, tint = s.onSurface) } }
+            val song = @Composable { m: Modifier ->
+                Box(m.height(64.dp).then(pill).clickable(onClick = onExpand)) {
+                    when (BarTrial.style) {
+                        // 1: limpio, con el progreso en el borde de abajo de la píldora.
+                        21 -> {
+                            Row(Modifier.fillMaxSize().padding(start = 10.dp, end = 8.dp), verticalAlignment = Alignment.CenterVertically) { Cover(Modifier.size(44.dp), RoundedCornerShape(12.dp)); Texts(Modifier.weight(1f).padding(horizontal = 12.dp)); bare(); skip() }
+                            Line(part, Modifier.align(Alignment.BottomCenter).padding(horizontal = 30.dp).fillMaxWidth())
+                        }
+                        // 2: la pausa con la misma forma y color que la sección elegida.
+                        22 -> Row(Modifier.fillMaxSize().padding(start = 10.dp, end = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Cover(Modifier.size(44.dp), RoundedCornerShape(12.dp))
+                            Column(Modifier.weight(1f).padding(horizontal = 12.dp)) { Texts(Modifier); Spacer(Modifier.height(5.dp)); Line(part, Modifier.fillMaxWidth()) }
+                            skip()
+                            Box(Modifier.size(60.dp, 44.dp).clip(RoundedCornerShape(22.dp)).background(s.primary), contentAlignment = Alignment.Center) { MSym("pause", fill = true, tint = s.onPrimary) }
+                        }
+                        // 3: portada redonda con el progreso alrededor.
+                        23 -> Row(Modifier.fillMaxSize().padding(start = 5.dp, end = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                            val fill = s.primary; val track = s.onSurface.copy(alpha = 0.14f)
+                            Box(Modifier.size(54.dp).drawBehind {
+                                val w = 3.dp.toPx(); val o = Offset(w / 2, w / 2); val z = Size(size.width - w, size.height - w)
+                                drawArc(track, 0f, 360f, false, o, z, style = Stroke(w)); drawArc(fill, -90f, 360f * part, false, o, z, style = Stroke(w, cap = StrokeCap.Round))
+                            }, contentAlignment = Alignment.Center) { Cover(Modifier.size(44.dp), CircleShape) }
+                            Texts(Modifier.weight(1f).padding(horizontal = 12.dp)); bare(); skip()
+                        }
+                        // 4: la portada llena la punta izquierda de la píldora.
+                        else -> Row(Modifier.fillMaxSize().padding(end = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Cover(Modifier.size(width = 76.dp, height = 64.dp), androidx.compose.ui.graphics.RectangleShape)
+                            Column(Modifier.weight(1f).padding(start = 14.dp, end = 10.dp)) { Texts(Modifier); Spacer(Modifier.height(5.dp)); Line(part, Modifier.fillMaxWidth()) }
+                            bare(); skip()
+                        }
+                    }
+                }
+            }
+            if (wide) Row(modifier.padding(start = 24.dp, end = 24.dp, bottom = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally), verticalAlignment = Alignment.CenterVertically) {
+                nav(Modifier.weight(1f, false).widthIn(max = 500.dp)); song(Modifier.weight(1f, false).widthIn(max = 440.dp))
+            } else Column(modifier.padding(start = 16.dp, end = 16.dp, bottom = 12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) { song(Modifier.fillMaxWidth()); nav(Modifier.fillMaxWidth()) }
+        }
     }
 }
 
