@@ -138,7 +138,7 @@ internal fun rememberOutputPlaces(): OutputPlaces {
         // The one followed, even if the list has not brought it yet.
         val rest = others.filterNot { d -> followed != null && (if (followed.deviceId != null && d.deviceId != null) followed.deviceId == d.deviceId else followed.sessionId == d.sessionId) }
         (listOfNotNull(followed) + rest).forEach { d ->
-            add(OutputPlace("c${d.deviceId ?: d.sessionId}", connectIcon(d), d.name, if (d !== followed && d.isPlaying && !d.isStale) "Sonando" else if (d.isKalena) "Kalena" else d.client ?: "Jellyfin", d === followed) { connect.moveTo(d) })
+            add(OutputPlace("c${d.deviceId ?: d.sessionId}", connectIcon(d), d.name, if (d !== followed && d.isPlaying && !d.isStale) "En uso" else if (d.isKalena) "Kalena" else d.client ?: "Jellyfin", d === followed) { connect.moveTo(d) })
         }
         if (followed == null) bonded.filter { n -> outputs.none { it.name.equals(n, ignoreCase = true) } }.forEach { n ->
             add(OutputPlace("b$n", Icons.Rounded.Bluetooth, btName(n, OutputKind.BLUETOOTH, owner), "Vinculado", false, leaves = true) {

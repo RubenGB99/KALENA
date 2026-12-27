@@ -83,14 +83,14 @@ open class OutputCardTest : MaterialShots() {
     private fun gone() { assertTrue("the card is gone", !shown()); assertTrue("the player is there", has("Cola")) }
 
     @Test fun itStaysAsOneChooses() {
-        start(); openCard(); assertTrue(text("Sonando aquí")); val before = box("MOMENTUM 4").top
+        start(); openCard(); assertTrue(text("Reproduciendo")); val before = box("MOMENTUM 4").top
         tap(box("Tablet de Rubén").center); frames(60)
         assertEquals("t", active.value); assertTrue("it stays open", shown()); assertTrue(has("Volumen de Tablet de Rubén")); assertTrue(!has("Volumen de MOMENTUM 4")); assertTrue("each in its place", box("MOMENTUM 4").top < box("Tablet de Rubén").top && box("MOMENTUM 4").top <= before + 40f)
         assertTrue(has("Desconectar")); tap(box("Tablet de Rubén").center); frames(60); gone()
     }
     @Test fun aSlowDeviceSaysSo() {
         start(); openCard(); slow = 1; tap(box("Tablet de Rubén").center); frames(30); assertTrue(text("Conectando…"))
-        active.value = "t"; frames(30); assertTrue(!text("Conectando…")); assertTrue(text("Sonando aquí"))
+        active.value = "t"; frames(30); assertTrue(!text("Conectando…")); assertTrue(text("Reproduciendo"))
     }
     @Test fun oneThatNeverAnswersGivesUp() {
         start(); openCard(); slow = -1; tap(box("Altavoz del salón").center); frames(30); assertTrue(text("Conectando…")); frames(600)
@@ -115,8 +115,8 @@ open class OutputCardTest : MaterialShots() {
     @Test fun aChangeOfMind() {
         active.value = "m"; start(); openCard(); slow = 1; moving = true; tap(box("Tablet de Rubén").center); frames(20); tap(box("Este móvil").center); frames(200)
         assertEquals(listOf("t", "m"), picked); assertTrue("still on its way", text("Conectando…")); assertTrue(has("Volumen de Este móvil"))
-        active.value = "t"; frames(10); assertTrue("it does not pass by the tablet", has("Volumen de Este móvil") && !text("Sonando aquí"))
-        active.value = "m"; moving = false; frames(40); assertTrue(text("Sonando aquí")); assertTrue(!text("Conectando…")); assertTrue(has("Volumen de Este móvil"))
+        active.value = "t"; frames(10); assertTrue("it does not pass by the tablet", has("Volumen de Este móvil") && !text("Reproduciendo"))
+        active.value = "m"; moving = false; frames(40); assertTrue(text("Reproduciendo")); assertTrue(!text("Conectando…")); assertTrue(has("Volumen de Este móvil"))
     }
     /** One that comes or goes does it little by little; the one chosen going away leaves the one that sounds. */
     @Test fun devicesComeAndGo() {
@@ -128,7 +128,7 @@ open class OutputCardTest : MaterialShots() {
         names.remove("n"); steps(70, "it goes"); assertTrue(!text("Tele")); assertTrue(!text("Conectando…")); assertTrue(has("Volumen de MOMENTUM 4"))
     }
     @Test fun itSaysWhatIsTrue() {
-        start(); openCard(); playing = false; frames(3); assertTrue(text("En pausa")); playing = null; frames(3); assertTrue(text("Sin música")); known = false; frames(3); assertTrue(has("Volumen de MOMENTUM 4"))
+        start(); openCard(); playing = false; frames(3); if (System.getProperty("shots") != null) { val b = compose.onRoot().captureToImage().asAndroidBitmap(); java.io.File(out, "esc_${tag}_pausa.png").outputStream().use { b.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it) } }; assertTrue(text("En pausa")); playing = null; frames(3); assertTrue(text("Sin música")); known = false; frames(3); assertTrue(has("Volumen de MOMENTUM 4"))
         assertTrue("only the card is read", compose.onAllNodesWithContentDescription("Cola").fetchSemanticsNodes().isEmpty()); compose.onNodeWithContentDescription("Volumen de MOMENTUM 4").assertExists()
     }
     @Test fun aDoubleTapOnTheButton() {
@@ -150,7 +150,7 @@ open class OutputCardTest : MaterialShots() {
         start(real = true)
         fun shot(name: String) { val b = compose.onRoot().captureToImage().asAndroidBitmap(); java.io.File(out, "esc_${tag}_$name.png").outputStream().use { b.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it) }; b.recycle() }
         fun scenes(at: String) {
-            shot("${at}antes"); openCard(); shot("${at}abierta"); there = "Sonando"; frames(5); shot("${at}sonando"); there = "Kalena"
+            shot("${at}antes"); openCard(); shot("${at}abierta"); there = "En uso"; frames(5); shot("${at}sonando"); there = "Kalena"
             slow = 1; moving = true; tap(box(yours).center); frames(40); shot("${at}cambio1")
             tap(box(mine).center); frames(40); shot("${at}cambio2")
             active.value = "m"; coming = null; moving = false; slow = 0; frames(40); shot("${at}cambio3")

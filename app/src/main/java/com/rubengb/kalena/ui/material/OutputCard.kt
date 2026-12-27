@@ -226,6 +226,9 @@ private fun PlaceRow(p: OutputPlace, big: Boolean, waiting: Boolean, first: Bool
     val on = lerp(scheme.onSurface, scheme.onPrimary, t)
     val outer = mix(if (first) 24f else 6f, 26f, t).dp
     val inner = mix(6f, 26f, t).dp
+    // Rubén, 27-dic: «el sonando aquí suena demasiado ambiguo»; he chose only the volume (that it plays
+    // there is said by its size and colour). In words, for a screen reader and when it does not play.
+    val state = if (waiting) "Conectando…" else if (playing == null) "Sin música" else if (playing) "Reproduciendo" else "En pausa"
     // Chosen at the foot of a long list, it grows out of sight: the list goes with it.
     val seen = remember { androidx.compose.foundation.relocation.BringIntoViewRequester() }
     var was by remember { mutableStateOf(big) }
@@ -251,10 +254,10 @@ private fun PlaceRow(p: OutputPlace, big: Boolean, waiting: Boolean, first: Bool
                     autoSize = androidx.compose.foundation.text.TextAutoSize.StepBased(minFontSize = 12.sp, maxFontSize = androidx.compose.ui.unit.lerp(MaterialTheme.typography.titleMedium.fontSize, MaterialTheme.typography.titleLarge.fontSize, t), stepSize = 0.5.sp),
                 )
                 if (t > 0.02f) androidx.compose.foundation.text.BasicText(
-                    (if (waiting) "Conectando…" else if (playing == null) "Sin música" else if (playing) "Sonando aquí" else "En pausa") + if (known && !waiting) " · ${(volume * 100).roundToInt()} %" else "",
+                    listOfNotNull(state.takeIf { waiting || playing != true || !known }, "Volumen ${(volume * 100).roundToInt()} %".takeIf { known && !waiting }).joinToString(" · "),
                     Modifier.layout { m, c -> val q = m.measure(c); layout(q.width, (q.height * t).roundToInt()) { q.place(0, 0) } }.graphicsLayer { alpha = ((t - 0.4f) / 0.6f).coerceIn(0f, 1f) }
                         // (Read when it changes, not at each step of the volume, which the bar says itself.)
-                        .clearAndSetSemantics { text = androidx.compose.ui.text.AnnotatedString(if (waiting) "Conectando…" else if (playing == null) "Sin música" else if (playing) "Sonando aquí" else "En pausa"); liveRegion = LiveRegionMode.Polite },
+                        .clearAndSetSemantics { text = androidx.compose.ui.text.AnnotatedString(state); liveRegion = LiveRegionMode.Polite },
                     style = MaterialTheme.typography.bodyMedium.copy(color = scheme.onPrimary.copy(alpha = 0.8f)), maxLines = 1,
                     autoSize = androidx.compose.foundation.text.TextAutoSize.StepBased(minFontSize = 9.sp, maxFontSize = MaterialTheme.typography.bodyMedium.fontSize, stepSize = 0.5.sp),
                 )

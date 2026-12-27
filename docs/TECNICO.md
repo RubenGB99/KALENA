@@ -329,6 +329,7 @@ Rubén, 26-dic, con un vídeo de Apple Music: eligió la 2 de tres propuestas; a
 - **Tarjeta (`OutputCard`):** crece desde el botón (`CardShape`); abrir, muelle 0,86/240 (≈0,55 s); cerrar, 1/520 (≈0,3 s), medido en su vídeo. Orden fijo
   mientras está abierta. `going`: el elegido hasta que llega, y no antes de que termine de moverse (`KalenaConnect.moving`). Filas que aparecen o se van,
   poco a poco. Sorda hasta la mitad de su camino (doble toque en el botón). Con ella abierta, el lector de pantalla solo lee la tarjeta.
+- **Textos (Rubén, 27-dic: «suena demasiado ambiguo»; eligió la A):** la grande dice solo «Volumen 55 %»; «En pausa» o «Sin música» delante si no suena. Otro aparato con su música: «En uso».
 - **Reproductor:** la portada se encoge sobre la tarjeta (`overCard`); si no hay sitio, se va (`coverStays`). Radio: `OutputCardDialog`.
 - **Kalena Connect:** traer la música con otro cambio en marcha espera a ese y la trae; `clearRemoteOnceHere` deja lo que se ve hasta que la canción está aquí (3 s como mucho).
 - Pruebas: `OutputCardTest` (móvil, tablet y móvil pequeño con letra grande).
