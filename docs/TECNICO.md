@@ -328,7 +328,8 @@ Rubén, 27-dic: barra «la A, pero lo blanco sea de colores de la portada en rep
 - **Iconos de la barra:** toman la tinta de la pieza cuando la pieza llega (`under`), no antes: oscuro sobre oscuro, desaparecía dos fotogramas.
 - **Fundido:** detrás de las tarjetas la página se funde en su fondo (`drawBehind` de `CiderBottomArea`), hasta el borde de la pantalla.
 - **Biblioteca en tablet (`paneListWidth`):** la lista ocupa el 40 % (entre 420 y 600 dp; antes 420 fijos). Mientras entra el reproductor los anchos no menguan (`LocalPlayerBeside`): el álbum saltaba a la izquierda y su título se partía en dos. Las celdas que corta el borde del panel no se ven hasta que se va (`besidePane`).
-- Pruebas: `LibraryListTabletShots.paneStaysAsThePlayerOpens`, `BarStillShots`, `BarFilmShots` (vídeo). El modelo de prueba `LibraryListShots.coverColours` pone el color de lo que suena, como la app.
+- **De la revisión:** el ancho final se cuenta desde el primer momento al abrir y cerrar el reproductor (`toCome`); con 1512 dp o más, el álbum se estrecha y no queda debajo. Textos del mini, letra × 1,15 como mucho. Al pasar la barra a su otra página, ninguna pestaña queda encendida (`turned`).
+- Pruebas: `LibraryListTabletShots.paneStaysAsThePlayerOpens`, `LibraryListHugeShots`, `BarStillShots`, `BarFilmShots` (vídeo). El modelo de prueba `LibraryListShots.coverColours` pone el color de lo que suena, como la app.
 
 ## 3.18.0 — Inicio de Galaxy en One UI (27-dic)
 Jorge, 27-dic: «Galaxy se está quedando obsoleta y aburrida»; «Galaxy tiene que representar One UI: si Samsung

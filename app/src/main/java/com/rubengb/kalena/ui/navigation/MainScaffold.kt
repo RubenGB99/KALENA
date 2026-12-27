@@ -1194,8 +1194,8 @@ private val PANEL_MAX_WIDTH = 440.dp
 private val BAR_MARGIN = 10.dp
 
 /** Style Material on the tablet (prototype): the side player's width, its gap to the edges, and the room left under the screens for the bottom row. */
-private val MATERIAL_SIDE_WIDTH = 400.dp
-private val MATERIAL_SIDE_GAP = 16.dp
+internal val MATERIAL_SIDE_WIDTH = 400.dp
+internal val MATERIAL_SIDE_GAP = 16.dp
 private val MATERIAL_TABLET_BOTTOM_SPACE = 72.dp + 12.dp + 32.dp
 
 /** Floating capsule tab bar; the selected tab sits on a tinted glass "bubble". */

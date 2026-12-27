@@ -277,3 +277,17 @@ class LibraryListLightShots : LibraryListShots() { override val lightTheme = tru
 
 @org.robolectric.annotation.Config(qualifiers = "w360dp-h740dp-xxhdpi", fontScale = 1.3f)
 class LibraryListBigTextShots : LibraryListShots()
+
+/** Room for the list, the album and the player at once: the album narrows, nothing of it under the player. */
+@org.robolectric.annotation.Config(qualifiers = "w1600dp-h1000dp-land-mdpi")
+class LibraryListHugeShots : LibraryListShots() {
+    override val tablet = true
+    @Test fun threeAtOnce() {
+        app(); tap("Radical Optimism")
+        compose.runOnIdle { open.value = 1 }; settle(40)
+        compose.onAllNodesWithText("2:37").onFirst().assertIsDisplayed()
+        val right = compose.onAllNodesWithText("2:37").onFirst().fetchSemanticsNode().boundsInRoot.right
+        assertTrue("$right", right < with(compose.density) { (1600 - 432).dp.toPx() })
+        if (System.getProperty("shots") != null) shot("biblio_enorme")
+    }
+}

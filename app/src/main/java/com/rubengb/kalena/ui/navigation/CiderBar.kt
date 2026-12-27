@@ -155,11 +155,16 @@ internal fun CiderTabs(
     // The tab left lit for the moment none is chosen (between two screens, held 300 ms below).
     val lastHere = remember { intArrayOf(chosenNow) }
     if (chosenNow >= 0) lastHere[0] = chosenNow
+    // The bar turned to its other page (swiped), with the screen you are on in the first one: none is lit.
+    val lastTabs = remember { arrayOf(tabs) }
+    if (chosenNow >= 0) lastTabs[0] = tabs
+    val turned = chosenNow < 0 && lastTabs[0] != tabs
     val here = chosenNow
     val at = remember { Animatable(here.coerceAtLeast(0).toFloat()) }
     val shown = remember { Animatable(if (here >= 0) 1f else 0f) }
-    LaunchedEffect(here) {
-        if (here >= 0) {
+    LaunchedEffect(here, turned) {
+        if (turned) shown.snapTo(0f)
+        else if (here >= 0) {
             if (shown.value == 0f) at.snapTo(here.toFloat())
             launch { shown.animateTo(1f, MaterialMotion.springColor()) }
             at.animateTo(here.toFloat(), MaterialMotion.springIndicator())
@@ -183,12 +188,11 @@ internal fun CiderTabs(
             { Box(Modifier.fillMaxSize().graphicsLayer { scaleX = squish.value; scaleY = squish.value; alpha = shown.value }.clip(indicatorShape).background(indicator)) },
             {
                 tabs.forEachIndexed { i, item ->
-                    val sel = i == (if (here >= 0) here else lastHere[0])
+                    val sel = i == (if (here >= 0) here else if (turned) -1 else lastHere[0])
                     // On the bar, the icon takes the piece's ink as the piece gets to it, not before: dark ink on
                     // the dark bar was an icon gone for two frames (3.18.5). In 8 steps, only these icons.
                     val under by remember(i) { androidx.compose.runtime.derivedStateOf { (smoothstep((0.6f - kotlin.math.abs(at.value - i)) / 0.36f) * shown.value.coerceIn(0f, 1f) * 8f).roundToInt() / 8f } }
-                    val faded by animateColorAsState(if (sel) onIndicator else scheme.onSurfaceVariant, MaterialMotion.springColor(), label = "ciderTab")
-                    val tint = if (vertical) faded else androidx.compose.ui.graphics.lerp(scheme.onSurfaceVariant, onIndicator, under)
+                    val tint = if (vertical) animateColorAsState(if (sel) onIndicator else scheme.onSurfaceVariant, MaterialMotion.springColor(), label = "ciderTab").value else androidx.compose.ui.graphics.lerp(scheme.onSurfaceVariant, onIndicator, under)
                     val source = remember { MutableInteractionSource() }
                     val down by source.collectIsPressedAsState()
                     LaunchedEffect(down) { if (down) pressed = i else if (pressed == i) pressed = -1 }

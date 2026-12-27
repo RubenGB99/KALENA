@@ -444,7 +444,12 @@ fun MaterialLibraryScreen(
     androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxSize()) {
     val total = maxWidth
     // Laid out at once for the width it will end with (the player's panel may be opening or closing).
-    val settled = total + com.rubengb.kalena.ui.home.LocalWidthToCome.current
+    // (Material's tablet: the player on the side takes 432 of it as it comes; counted at once, both ways.)
+    val playerIn = LocalPlayerBeside.current
+    val opening = com.rubengb.kalena.ui.player.LocalPlayerMorph.current.progress
+    val toCome = if (!tablet || !opening.isRunning || opening.value <= 0f) 0.dp
+        else (com.rubengb.kalena.ui.navigation.MATERIAL_SIDE_WIDTH + com.rubengb.kalena.ui.navigation.MATERIAL_SIDE_GAP * 2) * (playerIn() * (1f - opening.targetValue.coerceIn(0f, 1f) / opening.value.coerceIn(0.01f, 1f)))
+    val settled = total + com.rubengb.kalena.ui.home.LocalWidthToCome.current + toCome
     // Two panes when there is room for both: held sideways, the player not open beside (then the list alone).
     val canPane = hasAll && tablet && settled >= PANE_FROM
     val paneK by androidx.compose.animation.core.animateFloatAsState(if (canPane) 1f else 0f, if (reduceMotion) androidx.compose.animation.core.snap() else tween(if (canPane) 360 else 220), label = "libraryPaneK")
@@ -454,8 +459,7 @@ fun MaterialLibraryScreen(
     var paneW by remember { mutableStateOf(PANE_FROM - paneList) }
     // While the player comes in beside, never narrower: the album jumped to the left and its title broke
     // in two for the moment before it went.
-    val playerIn = LocalPlayerBeside.current
-    if (canPane && paneList + paneW != settled && (settled > paneList + paneW || playerIn() == 0f)) { paneList = paneListWidth(settled); paneW = settled - paneList }
+    if (canPane && paneList + paneW != settled && (settled > paneList + paneW || playerIn().let { it <= 0f || it >= 1f })) { paneList = paneListWidth(settled); paneW = settled - paneList }
     val listW = if (canPane) paneList else settled
     val panePlaces = androidx.compose.runtime.saveable.rememberSaveableStateHolder()
     // The first of the list opens by itself, so the right side is never empty.

@@ -384,8 +384,12 @@ fun MaterialMiniPlayer(
                                 alpha = fadeOf(dragX) * textA.value
                             },
                     ) {
-                        com.rubengb.kalena.ui.components.MarqueeText(song.title, MaterialTheme.typography.titleMedium, scheme.onSurface, Modifier.fillMaxWidth())
-                        com.rubengb.kalena.ui.components.MarqueeText(song.artistLine, MaterialTheme.typography.bodyMedium, scheme.onSurfaceVariant, Modifier.fillMaxWidth())
+                        // Two lines in the 52 there are over the progress: letters no larger than × 1.15 (3.18.5: with
+                        // the phone's large text the artist lost its foot).
+                        androidx.compose.runtime.CompositionLocalProvider(LocalDensity provides androidx.compose.ui.unit.Density(density.density, density.fontScale.coerceAtMost(1.15f))) {
+                            com.rubengb.kalena.ui.components.MarqueeText(song.title, MaterialTheme.typography.titleMedium, scheme.onSurface, Modifier.fillMaxWidth())
+                            com.rubengb.kalena.ui.components.MarqueeText(song.artistLine, MaterialTheme.typography.bodyMedium, scheme.onSurfaceVariant, Modifier.fillMaxWidth())
+                        }
                     }
                     // Narrowing (the bar folding as Galaxy's): play and «next» close up and fade, as
                     // the classic mini's «next» does (width 96 → 0, fading twice as fast).
