@@ -104,6 +104,49 @@ open class WatchLookShots {
             File(out, "${if (galaxy) "g" else "m"}$tag-$k.png").outputStream().use { b.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it) }
         }
     }
+    /** The movements: another song, up to Inicio, down it, an album and its songs. */
+    @Test fun film() {
+        assumeTrue(System.getenv("WATCH_COVERS") != null && tag == "")
+        File(out, "film").apply { deleteRecursively(); mkdirs() }
+        val now = System.currentTimeMillis()
+        val items = listOf("futurenostalgia" to WearItem(WearKind.MIX, "m", "Tu mezcla diaria", "Dua Lipa, Tate McRae y más"), "Showgirl" to WearItem(WearKind.ALBUM, "s", "The Life of a Showgirl", "Taylor Swift"), "soclosedeluxe" to WearItem(WearKind.ALBUM, "c", "So Close To What", "Tate McRae"), "Mercury" to WearItem(WearKind.ALBUM, "y", "Mercury", "Imagine Dragons"), "reputation" to WearItem(WearKind.ALBUM, "r", "reputation", "Taylor Swift"))
+        fun state(id: String, t: String, by: String, c: Long, acc: Long, at: Long) = WearState(songId = id, title = t, artist = by, isPlaying = false, artKey = id, positionMs = at, durationMs = 203_000, artColor = c.toInt(), accentColor = acc.toInt(), contextKind = WearKind.ALBUM, contextId = "s")
+        val songs = listOf("The Fate of Ophelia", "Elizabeth Taylor", "Opalite", "Father Figure", "Eldest Daughter", "Ruin the Friendship", "Actually Romantic").mapIndexed { i, t -> WearItem(WearKind.SONG, "w$i", t, null, track = i + 1) }
+        val one = WatchUi(state = state("k", "Eyes Closed", "Imagine Dragons", 0xFFE0603A, 0xFFFFB59C, 85_000).copy(isPlaying = true, positionAt = now), stateAt = now, art = art("LOOM"), artKey = "k", home = listOf(WearSection("Hecho para ti", items.map { it.second })), playlist = PlaylistPage("s", "The Life of a Showgirl", songs, 12, 0, false, WearKind.ALBUM, "Taylor Swift"))
+        val two = one.copy(state = state("w2", "Opalite", "Taylor Swift", 0xFF3E8F6B, 0xFF8FDDB8, 2_000).copy(isPlaying = true, positionAt = now), art = art("Showgirl"), artKey = "w2")
+        val ui = mutableStateOf(one); val album = mutableStateOf(false)
+        val covers = CoverSource(items.associate { (n, i) -> "${i.kind}:${i.id}" to art(n) }) { _, _ -> }
+        look(false, one.state!!.artColor, one.state!!.accentColor)
+        compose.mainClock.autoAdvance = false
+        compose.setContent { CompositionLocalProvider(LocalCovers provides covers) { WatchTheme { Box(Modifier.fillMaxSize().background(Color.Black)) {
+            val page = remember { mutableStateOf(ImmersivePage.CONTROLS) }
+            if (album.value) PlaylistScreen(ui.value, { _, _, _ -> }, {}, { DownloadButton(ui.value, WearKind.ALBUM, "s", {}, {}, pageButton()) })
+            else MainScreen(ui.value, rememberLazyListState(), {}, {}, {}, {}, {}, {}, {}, {}, {}, page = page)
+        } } } }
+        settle(20)
+        var n = 0; val finger = StringBuilder()
+        fun frames(k: Int, at: Offset? = null) = repeat(k) {
+            org.robolectric.shadows.ShadowLooper.idleMainLooper(); compose.mainClock.advanceTimeBy(32)
+            val v = compose.activity.window.decorView; val b = android.graphics.Bitmap.createBitmap(480, 480, android.graphics.Bitmap.Config.ARGB_8888)
+            compose.runOnUiThread { v.draw(android.graphics.Canvas(b).apply { scale(480f / v.width, 480f / v.height) }) }
+            File(out, "film/%04d.jpg".format(n++)).outputStream().use { b.compress(android.graphics.Bitmap.CompressFormat.JPEG, 95, it) }; b.recycle()
+            finger.append(at?.let { "${it.x * 480 / v.width} ${it.y * 480 / v.height}" } ?: "-").append("\n")
+        }
+        fun drag(by: Float, steps: Int) {
+            var p = Offset(0f, 0f)
+            compose.onRoot().performTouchInput { p = Offset(centerX * 1.15f, centerY - by * 0.5f); down(p) }; frames(2, p)
+            repeat(steps) { p += Offset(0f, by / steps); compose.onRoot().performTouchInput { advanceEventTime(32); moveTo(p) }; frames(1, p) }
+            compose.onRoot().performTouchInput { up() }
+        }
+        frames(16)
+        compose.runOnUiThread { ui.value = two; look(false, two.state!!.artColor, two.state!!.accentColor) }; frames(34)
+        drag(-420f, 8); frames(18)
+        drag(-430f, 12); frames(20); drag(-470f, 12); frames(22)
+        compose.runOnUiThread { album.value = true }; frames(24)
+        drag(-460f, 14); frames(22)
+        File(out, "film/finger.txt").writeText(finger.toString())
+    }
+
     private fun settle(n: Int) = repeat(n) { org.robolectric.shadows.ShadowLooper.idleMainLooper(); compose.mainClock.advanceTimeBy(32) }
 
     @Test fun material() = run(false)
