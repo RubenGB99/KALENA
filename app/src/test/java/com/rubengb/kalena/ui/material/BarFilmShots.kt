@@ -15,6 +15,7 @@ import org.junit.Test
 @org.robolectric.annotation.Config(qualifiers = "w412dp-h915dp-xhdpi")
 open class BarFilmShots : LibraryListShots() {
     override val coverColours = true
+    override val only: String? = "zfilm"
     private var n = 0
     private var finger: Offset? = null
     private val where = StringBuilder()

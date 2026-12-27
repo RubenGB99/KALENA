@@ -14,6 +14,7 @@ import org.junit.Test
 @org.robolectric.annotation.Config(qualifiers = "w412dp-h915dp-xhdpi")
 open class BarStillShots : LibraryListShots() {
     override val coverColours = true
+    override val only: String? = "zstills"
     protected open val name = "movil"
     private fun take(what: String) { settle(35); shot("quieta_${name}_$what") }
 

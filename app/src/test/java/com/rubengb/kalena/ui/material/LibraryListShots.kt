@@ -45,6 +45,11 @@ open class LibraryListShots : MaterialShots() {
     }
     protected val open = MutableStateFlow(0)
 
+    /** The one test a class of captures adds: those it inherits run where they belong, not again in each of its sizes. */
+    protected open val only: String? = null
+    @get:org.junit.Rule val testName = org.junit.rules.TestName()
+    @org.junit.Before fun onlyItsOwn() { only?.let { org.junit.Assume.assumeTrue(testName.methodName.startsWith(it)) } }
+
     /** The bar and the screens in the colours of the cover that plays. */
     protected open val coverColours = false
 
@@ -282,6 +287,7 @@ class LibraryListBigTextShots : LibraryListShots()
 @org.robolectric.annotation.Config(qualifiers = "w1600dp-h1000dp-land-mdpi")
 class LibraryListHugeShots : LibraryListShots() {
     override val tablet = true
+    override val only = "threeAtOnce"
     @Test fun threeAtOnce() {
         app(); tap("Radical Optimism")
         compose.runOnIdle { open.value = 1 }; settle(40)
