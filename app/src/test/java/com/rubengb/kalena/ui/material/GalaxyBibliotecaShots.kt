@@ -80,6 +80,27 @@ open class GalaxyBibliotecaShots : MaterialShots() {
     }
     protected fun tap(text: String) { compose.onAllNodesWithText(text).onFirst().performClick(); settle(20) }
 
+    @Test fun aurora() = proposal(com.rubengb.kalena.ui.home.GalaxyHomeLook.AURORA, "galaxy_biblio_aurora")
+    @Test fun cristal() = proposal(com.rubengb.kalena.ui.home.GalaxyHomeLook.GLASS, "galaxy_biblio_cristal")
+
+    private fun proposal(look: com.rubengb.kalena.ui.home.GalaxyHomeLook, name: String) {
+        assumeTrue(System.getProperty("shots") != null)
+        fakeServerCovers()
+        var at = 1_000_000L
+        fun al(t: String, by: String) = LibraryEntry("album", "al" + t.hashCode(), t, by, pic("al" + t.hashCode()), heard = at--)
+        fun ar(t: String) = LibraryEntry("artist", "ar" + t.hashCode(), t, "", pic("ar" + t.hashCode()), heard = at--)
+        fun pl(t: String, n: Int) = LibraryEntry("playlist", "pl" + t.hashCode(), t, "$n canciones", pic("pl" + t.hashCode()), added = at--)
+        val pinned = listOf(ar("Tate McRae"), pl("Para el coche", 86), al("So Close To What", "Tate McRae"))
+        val entries = pinned + listOf(
+            al("Radical Optimism", "Dua Lipa"), ar("Dua Lipa"), al("C,XOXO", "Camila Cabello"), pl("GalaxyFest", 142), ar("Aitana"), al("FOUR (Deluxe)", "One Direction"),
+            al("Alpha", "Aitana"), al("Short n’ Sweet", "Sabrina Carpenter"), pl("Gimnasio", 54), al("Fine Line", "Harry Styles"), ar("Imagine Dragons"), al("MOTOMAMI", "ROSALÍA"),
+        )
+        compose.mainClock.autoAdvance = false
+        setGalaxy { com.rubengb.kalena.ui.library.GalaxyLibraryProposal(look, entries, pinned, tablet) {} }
+        settle(30)
+        shot(name)
+    }
+
     @Test fun hoy() {
         assumeTrue(System.getProperty("shots") != null)
         app()
