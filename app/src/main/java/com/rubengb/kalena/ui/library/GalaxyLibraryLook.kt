@@ -206,12 +206,12 @@ internal fun GalaxyLibraryOneUi(entries: List<LibraryEntry>, pinned: List<Librar
             com.rubengb.kalena.ui.home.OneUiWash(tint)
             Box(Modifier.statusBarsPadding()) { com.rubengb.kalena.ui.home.OneUiTopBar("Biblioteca", icons) }
         }
-        item(key = "tabs") { com.rubengb.kalena.ui.home.OneUiSegmented(listOf("Todo", "Canciones", "Álbumes", "Artistas", "Playlists"), 0) }
+        item(key = "tabs") { com.rubengb.kalena.ui.home.OneUiSegmented(listOf("Todo", "Playlists", "Artistas", "Álbumes", "Canciones"), 0) // Material's order }
         item(key = "filters") {
+            // Material's: the order, «Favoritos» and «Descargadas».
             com.rubengb.kalena.ui.home.OneUiTiles(listOf(
-                Triple("Recientes", Icons.Rounded.Schedule, Color(0xFF3E8BFF)), Triple("Favoritas", Icons.Rounded.Favorite, Color(0xFFFF4D6A)),
-                Triple("Descargadas", Icons.Rounded.DownloadDone, Color(0xFF22B573)), Triple("Artistas", Icons.Rounded.Person, Color(0xFF9466FF)),
-                Triple("Álbumes", Icons.Rounded.Album, Color(0xFFFF8A3D)),
+                Triple("Recientes", Icons.Rounded.Schedule, Color(0xFF3E8BFF)), Triple("Favoritos", Icons.Rounded.Favorite, Color(0xFFFF4D6A)),
+                Triple("Descargadas", Icons.Rounded.DownloadDone, Color(0xFF22B573)),
             ))
         }
         if (pinned.isNotEmpty()) item(key = "pinned") {
