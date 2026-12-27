@@ -173,6 +173,8 @@ private fun OutputList(close: () -> Unit) {
         }
     }
     val drawn = (places + rows.values.filter { it.key !in present }).sortedBy { order.indexOf(it.key) }
+    androidx.compose.foundation.layout.BoxWithConstraints {
+    val sizes = nameSizes(drawn, maxWidth)
     Column(Modifier.verticalScroll(rememberScrollState()).padding(12.dp)) {
         drawn.forEachIndexed { i, p ->
             androidx.compose.runtime.key(p.key) {
@@ -186,7 +188,7 @@ private fun OutputList(close: () -> Unit) {
                 ) { PlaceRow(
                     p, big = p.key == big, waiting = p.key == going, first = i == 0,
                     volume = out.volume, setVolume = out.setVolume, disconnect = out.disconnect?.takeIf { p.active },
-                    known = out.volumeKnown, playing = out.playing,
+                    known = out.volumeKnown, playing = out.playing, sizes = sizes,
                 ) {
                     if (!here) return@PlaceRow
                     if (p.leaves) { p.pick(); close() }
@@ -202,14 +204,60 @@ private fun OutputList(close: () -> Unit) {
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Icon(Icons.Rounded.Add, null, Modifier.size(24.dp), scheme.primary)
-            Fitted("Conectar otro aparato", MaterialTheme.typography.titleMedium.copy(color = scheme.primary), Modifier.weight(1f).padding(start = 18.dp, top = 8.dp, bottom = 8.dp))
+            Fitted(OTHER, MaterialTheme.typography.titleMedium.copy(color = scheme.primary, fontSize = sizes.row), Modifier.weight(1f).padding(start = 18.dp, top = 8.dp, bottom = 8.dp))
         }
         androidx.compose.animation.AnimatedVisibility(out.hint != null) {
             val said = remember { mutableStateOf("") }; out.hint?.let { said.value = it }
             Text(said.value, Modifier.padding(start = 18.dp, end = 18.dp, top = 12.dp, bottom = 4.dp), style = MaterialTheme.typography.bodySmall, color = scheme.onSurfaceVariant)
         }
     }
+    }
 }
+
+private const val OTHER = "Conectar otro aparato"
+
+/** [small]: what it is and the volume, always less than the names. */
+private class NameSizes(val row: androidx.compose.ui.unit.TextUnit, val big: androidx.compose.ui.unit.TextUnit, val small: androidx.compose.ui.unit.TextUnit, val long: Set<String>)
+
+/**
+ * One size for every name (Rubén, 27-dic: «¿por qué hay textos más grandes que otros según el dispositivo?»;
+ * each got smaller by itself): the largest at which all are whole, in a row and in big, there with room for
+ * «Desconectar». A name so long that it would leave them all tiny gets smaller alone.
+ */
+@Composable
+private fun nameSizes(places: List<OutputPlace>, width: androidx.compose.ui.unit.Dp): NameSizes {
+    val measurer = androidx.compose.ui.text.rememberTextMeasurer(0)
+    val density = androidx.compose.ui.platform.LocalDensity.current
+    val type = MaterialTheme.typography
+    return remember(places.map { it.name to it.kind }, width, density, type) {
+        fun wide(text: String, style: androidx.compose.ui.text.TextStyle) = measurer.measure(text, style, softWrap = false, maxLines = 1, density = density).size.width.toFloat()
+        val inner = width - 24.dp - 36.dp
+        val name = type.titleMedium.copy(fontWeight = FontWeight(500)); val title = name.copy(fontWeight = FontWeight(700)); val what = type.bodyMedium
+        val most = name.fontSize.value
+        fun small(row: Float) = kotlin.math.floor(what.fontSize.value * row / most * 2f) / 2f
+        // From an estimate down to where it is whole, measured: Android's large letters do not grow all in proportion.
+        // (With some to spare: just at the edge, the text itself took half a point less.)
+        val slack = with(density) { 3.dp.toPx() }
+        fun fit(max: Float, room: Float, wide: (Float) -> Float): Float {
+            var size = minOf(max, kotlin.math.ceil(max * room / wide(max).coerceAtLeast(1f) * 2f) / 2f)
+            while (size > SMALLEST && wide(size) > room - slack) size -= 0.5f
+            return size
+        }
+        fun all(max: Float, each: List<Float>) = minOf(max, each.filter { it > SMALLEST }.minOrNull() ?: max)
+        with(density) {
+            val inBig = places.map { p -> fit(type.titleLarge.fontSize.value, (inner - 48.dp - 28.dp - 48.dp).toPx()) { wide(p.name, title.copy(fontSize = it.sp)) } }
+            val big = all(type.titleLarge.fontSize.value, inBig)
+            // (The name and, beside it, what it is, get smaller together. In a row, never larger than in big.)
+            val inRow = places.map { p -> fit(most, (inner - 24.dp - 28.dp).toPx()) { wide(p.name, name.copy(fontSize = it.sp)) + (p.kind?.let { k -> wide(k, what.copy(fontSize = small(it).sp)) } ?: 0f) } }
+            val long = places.filterIndexed { i, _ -> inBig[i] <= SMALLEST || inRow[i] <= SMALLEST }.map { it.name }.toSet()
+            val row = minOf(big, all(most, inRow.filterIndexed { i, _ -> places[i].name !in long } + fit(most, (inner - 24.dp - 18.dp).toPx()) { wide(OTHER, name.copy(fontSize = it.sp)) }))
+            NameSizes(row.sp, big.sp, small(row).sp, long)
+        }
+    }
+}
+
+/** A name that would have to be this small, or less, is not one to go by. */
+private const val SMALLEST = 11.5f
 
 /** One line, whole: smaller if it has to be. */
 @Composable
@@ -218,7 +266,7 @@ private fun Fitted(text: String, style: androidx.compose.ui.text.TextStyle, modi
 
 /** A place: a row, or, if it sounds there, big and in colour with its volume; it grows from one to the other. */
 @Composable
-private fun PlaceRow(p: OutputPlace, big: Boolean, waiting: Boolean, first: Boolean, volume: Float, setVolume: (Float, Boolean) -> Unit, disconnect: (() -> Unit)?, known: Boolean = true, playing: Boolean? = true, onClick: () -> Unit) {
+private fun PlaceRow(p: OutputPlace, big: Boolean, waiting: Boolean, first: Boolean, volume: Float, setVolume: (Float, Boolean) -> Unit, disconnect: (() -> Unit)?, known: Boolean = true, playing: Boolean? = true, sizes: NameSizes, onClick: () -> Unit) {
     val scheme = MaterialTheme.colorScheme
     val still = com.rubengb.kalena.ui.theme.Sonora.visual.reduceMotion
     val k by animateFloatAsState(if (big) 1f else 0f, if (still) snap() else spring(dampingRatio = 0.9f, stiffness = 320f), label = "place")
@@ -247,22 +295,21 @@ private fun PlaceRow(p: OutputPlace, big: Boolean, waiting: Boolean, first: Bool
                 Icon(p.icon, null, Modifier.size(mix(24f, 26f, t).dp), on)
             }
             Column(Modifier.weight(1f).padding(start = 18.dp, end = 10.dp)) {
-                // (Whole, smaller if it has to be.)
-                androidx.compose.foundation.text.BasicText(
-                    p.name, maxLines = 1, overflow = TextOverflow.Ellipsis,
-                    style = MaterialTheme.typography.titleMedium.copy(color = on, fontWeight = if (t > 0.5f) FontWeight(700) else FontWeight(500)),
-                    autoSize = androidx.compose.foundation.text.TextAutoSize.StepBased(minFontSize = 12.sp, maxFontSize = androidx.compose.ui.unit.lerp(MaterialTheme.typography.titleMedium.fontSize, MaterialTheme.typography.titleLarge.fontSize, t), stepSize = 0.5.sp),
-                )
+                // At its size exactly, step by step with the block; only a very long one finds its own.
+                val at = androidx.compose.ui.unit.lerp(sizes.row, sizes.big, t)
+                val style = MaterialTheme.typography.titleMedium.copy(color = on, fontWeight = if (t > 0.5f) FontWeight(700) else FontWeight(500), fontSize = at)
+                if (p.name in sizes.long) Fitted(p.name, style, min = 11.sp)
+                else androidx.compose.foundation.text.BasicText(p.name, style = style, maxLines = 1, softWrap = false, overflow = TextOverflow.Visible)
                 if (t > 0.02f) androidx.compose.foundation.text.BasicText(
                     listOfNotNull(state.takeIf { waiting || playing != true || !known }, "Volumen ${(volume * 100).roundToInt()} %".takeIf { known && !waiting }).joinToString(" · "),
                     Modifier.layout { m, c -> val q = m.measure(c); layout(q.width, (q.height * t).roundToInt()) { q.place(0, 0) } }.graphicsLayer { alpha = ((t - 0.4f) / 0.6f).coerceIn(0f, 1f) }
                         // (Read when it changes, not at each step of the volume, which the bar says itself.)
                         .clearAndSetSemantics { text = androidx.compose.ui.text.AnnotatedString(state); liveRegion = LiveRegionMode.Polite },
                     style = MaterialTheme.typography.bodyMedium.copy(color = scheme.onPrimary.copy(alpha = 0.8f)), maxLines = 1,
-                    autoSize = androidx.compose.foundation.text.TextAutoSize.StepBased(minFontSize = 9.sp, maxFontSize = MaterialTheme.typography.bodyMedium.fontSize, stepSize = 0.5.sp),
+                    autoSize = androidx.compose.foundation.text.TextAutoSize.StepBased(minFontSize = 9.sp, maxFontSize = sizes.small, stepSize = 0.5.sp),
                 )
             }
-            if (t < 0.5f) p.kind?.let { Fitted(it, MaterialTheme.typography.bodyMedium.copy(color = scheme.onSurfaceVariant), Modifier.widthIn(max = 104.dp).graphicsLayer { alpha = 1f - 2f * t }) }
+            if (t < 0.5f) p.kind?.let { Fitted(it, MaterialTheme.typography.bodyMedium.copy(color = scheme.onSurfaceVariant, fontSize = sizes.small), Modifier.widthIn(max = 104.dp).graphicsLayer { alpha = 1f - 2f * t }) }
             else if (disconnect != null) Box(
                 Modifier.graphicsLayer { alpha = 2f * t - 1f }.size(48.dp).clip(RoundedCornerShape(50)).clickable(role = Role.Button, onClickLabel = "Desconectar", onClick = disconnect).semantics { contentDescription = "Desconectar" },
                 contentAlignment = Alignment.Center,

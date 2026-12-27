@@ -131,6 +131,13 @@ open class OutputCardTest : MaterialShots() {
         start(); openCard(); playing = false; frames(3); if (System.getProperty("shots") != null) { val b = compose.onRoot().captureToImage().asAndroidBitmap(); java.io.File(out, "esc_${tag}_pausa.png").outputStream().use { b.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it) } }; assertTrue(text("En pausa")); playing = null; frames(3); assertTrue(text("Sin música")); known = false; frames(3); assertTrue(has("Volumen de MOMENTUM 4"))
         assertTrue("only the card is read", compose.onAllNodesWithContentDescription("Cola").fetchSemanticsNodes().isEmpty()); compose.onNodeWithContentDescription("Volumen de MOMENTUM 4").assertExists()
     }
+    /** Every name as tall as the others, in a row and in big (Rubén, 27-dic). */
+    @Test fun theNamesAreOneSize() {
+        start(); openCard(); fun high(t: String) = compose.onAllNodesWithText(t, useUnmergedTree = true).fetchSemanticsNodes().last().boundsInRoot.height
+        val big = high("MOMENTUM 4"); val rows = listOf("Este móvil", "Tablet de Rubén", "Altavoz del salón").map { high(it) }; assertEquals(rows.toString(), 1, rows.distinct().size); assertTrue(rows[0] > high("Vinculado")); assertTrue(big >= rows[0])
+        tap(box("Tablet de Rubén").center); frames(80); assertEquals(big, high("Tablet de Rubén"), 1f); assertEquals(rows[0], high("MOMENTUM 4"), 1f)
+        names["n"] = "Barra de sonido del salón grande de casa"; frames(80); assertEquals("a very long one does not make the rest tiny", rows[0], high("MOMENTUM 4"), 1f)
+    }
     @Test fun aDoubleTapOnTheButton() {
         start(); val b = box("Kalena Connect").center; tap(b); frames(4); tap(b); frames(70); assertTrue(shown()); assertEquals(0, other); assertTrue(picked.isEmpty())
     }

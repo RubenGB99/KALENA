@@ -330,6 +330,7 @@ Rubén, 26-dic, con un vídeo de Apple Music: eligió la 2 de tres propuestas; a
   mientras está abierta. `going`: el elegido hasta que llega, y no antes de que termine de moverse (`KalenaConnect.moving`). Filas que aparecen o se van,
   poco a poco. Sorda hasta la mitad de su camino (doble toque en el botón). Con ella abierta, el lector de pantalla solo lee la tarjeta.
 - **Textos (Rubén, 27-dic: «suena demasiado ambiguo»; eligió la A):** la grande dice solo «Volumen 55 %»; «En pausa» o «Sin música» delante si no suena. Otro aparato con su música: «En uso».
+- **Tamaños (`nameSizes`; Rubén, 27-dic: «¿por qué hay textos más grandes que otros según el dispositivo?»):** todos los nombres a un tamaño, el mayor con el que caben enteros (en grande, contando siempre el hueco de «Desconectar»); lo que es cada uno encoge a la vez. Un nombre larguísimo encoge solo.
 - **Reproductor:** la portada se encoge sobre la tarjeta (`overCard`); si no hay sitio, se va (`coverStays`). Radio: `OutputCardDialog`.
 - **Kalena Connect:** traer la música con otro cambio en marcha espera a ese y la trae; `clearRemoteOnceHere` deja lo que se ve hasta que la canción está aquí (3 s como mucho).
 - Pruebas: `OutputCardTest` (móvil, tablet y móvil pequeño con letra grande).
