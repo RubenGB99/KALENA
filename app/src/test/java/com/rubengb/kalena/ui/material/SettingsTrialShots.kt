@@ -10,6 +10,36 @@ import com.rubengb.kalena.ui.settings.SettingsScreen
 import org.junit.Test
 
 @org.robolectric.annotation.Config(qualifiers = "w412dp-h915dp-xhdpi")
+open class SettingsTrialCoverShots : MaterialShots() {
+    private fun one(cover: String) {
+        com.rubengb.kalena.ui.settings.settingsTrial = 4
+        try {
+            val f = java.io.File(System.getenv("KALENA_REAL_COVERS").orEmpty(), "$cover.png"); org.junit.Assume.assumeTrue(f.isFile)
+            // As the app reads it: the small picture.
+            val big = android.graphics.BitmapFactory.decodeFile(f.path); val seed = com.rubengb.kalena.ui.theme.toneOf(android.graphics.Bitmap.createScaledBitmap(big, 96, 96, true))
+            kotlinx.coroutines.runBlocking { container.settings.update { it.copy(librarySections = it.librarySections - com.rubengb.kalena.data.settings.LibrarySection.SONGS) } }
+            compose.mainClock.autoAdvance = false
+            compose.setContent {
+                CompositionLocalProvider(com.rubengb.kalena.ui.navigation.LocalAppContainer provides container, com.rubengb.kalena.ui.navigation.LocalLayoutClass provides com.rubengb.kalena.ui.navigation.LayoutClass.COMPACT, LocalMaterialDark provides !lightTheme) {
+                    com.rubengb.kalena.ui.theme.SonoraTheme(visual = com.rubengb.kalena.ui.theme.VisualPrefs(material = true), materialScheme = CoverScheme.colorScheme(seed, dark = !lightTheme, picture = true)) {
+                        androidx.compose.material3.Surface(color = androidx.compose.material3.MaterialTheme.colorScheme.surface) { val nav = rememberNavController(); val navigator = remember(nav) { AppNavigator(nav) {} }; CompositionLocalProvider(LocalNavigator provides navigator) { SettingsScreen(PaddingValues(), "LIBRARY") } }
+                    }
+                }
+            }
+            repeat(20) { org.robolectric.shadows.ShadowLooper.idleMainLooper(); compose.mainClock.advanceTimeBy(100) }
+            shot("cover_$cover" + if (lightTheme) "_luz" else "")
+        } finally { com.rubengb.kalena.ui.settings.settingsTrial = 0 }
+    }
+    @Test fun a() = one("Showgirl")
+    @Test fun b() = one("LOOM")
+    @Test fun c() = one("OASIS")
+    @Test fun d() = one("reputation")
+    @Test fun e() = one("housewife")
+    @Test fun f() = one("futurenostalgia")
+}
+@org.robolectric.annotation.Config(qualifiers = "w412dp-h915dp-xhdpi")
+class SettingsTrialCoverLightShots : SettingsTrialCoverShots() { override val lightTheme = true }
+@org.robolectric.annotation.Config(qualifiers = "w412dp-h915dp-xhdpi")
 open class SettingsTrialShots : MaterialShots() {
     private fun one(n: Int, c: String) {
         com.rubengb.kalena.ui.settings.settingsTrial = n
