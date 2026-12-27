@@ -26,6 +26,8 @@ import org.junit.Assert.assertTrue
 import org.junit.Assume.assumeTrue
 import org.junit.Test
 import java.io.File
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.fillMaxSize
 
 /**
  * 27-dic (Jorge: «Galaxy … plano, simple y aburrido»): Galaxy's Biblioteca as it is, in the whole
@@ -81,9 +83,11 @@ open class GalaxyBibliotecaShots : MaterialShots() {
     protected fun tap(text: String) { compose.onAllNodesWithText(text).onFirst().performClick(); settle(20) }
 
     @Test fun aurora() = proposal(com.rubengb.kalena.ui.home.GalaxyHomeLook.AURORA, "galaxy_biblio_luz")
+    @Test fun oneui() = proposal(com.rubengb.kalena.ui.home.GalaxyHomeLook.ONEUI, "galaxy_biblio_oneui")
+    @Test fun oneuiClaro() = proposal(com.rubengb.kalena.ui.home.GalaxyHomeLook.ONEUI, "galaxy_biblio_oneui_claro", light = true)
     @Test fun cristal() = proposal(com.rubengb.kalena.ui.home.GalaxyHomeLook.GLASS, "galaxy_biblio_estrellas")
 
-    private fun proposal(look: com.rubengb.kalena.ui.home.GalaxyHomeLook, name: String) {
+    private fun proposal(look: com.rubengb.kalena.ui.home.GalaxyHomeLook, name: String, light: Boolean = false) {
         assumeTrue(System.getProperty("shots") != null)
         fakeServerCovers()
         var at = 1_000_000L
@@ -96,7 +100,16 @@ open class GalaxyBibliotecaShots : MaterialShots() {
             al("Alpha", "Aitana"), al("Short n’ Sweet", "Sabrina Carpenter"), pl("Gimnasio", 54), al("Fine Line", "Harry Styles"), ar("Imagine Dragons"), al("MOTOMAMI", "ROSALÍA"),
         )
         compose.mainClock.autoAdvance = false
-        setGalaxy { com.rubengb.kalena.ui.library.GalaxyLibraryProposal(look, entries, pinned, tablet) {} }
+        compose.setContent {
+            androidx.compose.runtime.CompositionLocalProvider(com.rubengb.kalena.ui.navigation.LocalAppContainer provides container, com.rubengb.kalena.ui.navigation.LocalLayoutClass provides if (tablet) LayoutClass.EXPANDED else LayoutClass.COMPACT) {
+                com.rubengb.kalena.ui.theme.SonoraTheme(themeMode = if (light) com.rubengb.kalena.data.settings.ThemeMode.LIGHT else com.rubengb.kalena.data.settings.ThemeMode.DARK, visual = com.rubengb.kalena.ui.theme.VisualPrefs(material = false, galaxy = true)) {
+                    androidx.compose.foundation.layout.Box(androidx.compose.ui.Modifier.fillMaxSize().background(com.rubengb.kalena.ui.theme.Sonora.colors.background)) {
+                        if (look == com.rubengb.kalena.ui.home.GalaxyHomeLook.ONEUI) com.rubengb.kalena.ui.library.GalaxyLibraryOneUi(entries, pinned, tablet) {}
+                        else com.rubengb.kalena.ui.library.GalaxyLibraryProposal(look, entries, pinned, tablet) {}
+                    }
+                }
+            }
+        }
         settle(30)
         shot(name)
     }

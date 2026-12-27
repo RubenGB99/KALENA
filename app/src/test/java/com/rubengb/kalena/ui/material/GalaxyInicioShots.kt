@@ -1,5 +1,6 @@
 package com.rubengb.kalena.ui.material
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
@@ -65,11 +66,24 @@ open class GalaxyInicioShots : MaterialShots() {
         )
     }
 
+    /** Galaxy as the app shows it, dark or light. */
+    private fun galaxy(light: Boolean, content: @androidx.compose.runtime.Composable () -> Unit) {
+        compose.setContent {
+            CompositionLocalProvider(com.rubengb.kalena.ui.navigation.LocalAppContainer provides container, com.rubengb.kalena.ui.navigation.LocalLayoutClass provides if (tablet) com.rubengb.kalena.ui.navigation.LayoutClass.EXPANDED else com.rubengb.kalena.ui.navigation.LayoutClass.COMPACT) {
+                com.rubengb.kalena.ui.theme.SonoraTheme(themeMode = if (light) com.rubengb.kalena.data.settings.ThemeMode.LIGHT else com.rubengb.kalena.data.settings.ThemeMode.DARK, visual = com.rubengb.kalena.ui.theme.VisualPrefs(material = false, galaxy = true)) {
+                    androidx.compose.foundation.layout.Box(Modifier.fillMaxSize().background(com.rubengb.kalena.ui.theme.Sonora.colors.background)) { content() }
+                }
+            }
+        }
+    }
+
     @Test fun hoy() = inicio(com.rubengb.kalena.ui.home.GalaxyHomeLook.TODAY, "galaxy_inicio_hoy")
     @Test fun aurora() = inicio(com.rubengb.kalena.ui.home.GalaxyHomeLook.AURORA, "galaxy_inicio_luz")
+    @Test fun oneui() = inicio(com.rubengb.kalena.ui.home.GalaxyHomeLook.ONEUI, "galaxy_inicio_oneui")
+    @Test fun oneuiClaro() = inicio(com.rubengb.kalena.ui.home.GalaxyHomeLook.ONEUI, "galaxy_inicio_oneui_claro", light = true)
     @Test fun cristal() = inicio(com.rubengb.kalena.ui.home.GalaxyHomeLook.GLASS, "galaxy_inicio_estrellas")
 
-    private fun inicio(look: com.rubengb.kalena.ui.home.GalaxyHomeLook, name: String) {
+    private fun inicio(look: com.rubengb.kalena.ui.home.GalaxyHomeLook, name: String, light: Boolean = false) {
         assumeTrue(System.getProperty("shots") != null)
         fakeServerCovers()
         // (The aurora never stops moving: the clock by hand, or the screen is never idle.)
@@ -80,16 +94,18 @@ open class GalaxyInicioShots : MaterialShots() {
         val extras = MaterialHomeExtras(week, HomeDay.OnThisDay("al1", "Midnight Memories", "One Direction", art("otd", 30f), 2024))
         val stations = container.radio.kalena.value.take(4)
         lateinit var st: LazyListState
-        setGalaxy {
+        galaxy(light) {
             st = rememberLazyListState()
             val nav = androidx.navigation.compose.rememberNavController()
             val navigator = remember(nav) { AppNavigator(nav) {} }
             CompositionLocalProvider(LocalNavigator provides navigator, com.rubengb.kalena.ui.home.LocalGalaxyHomeLook provides look) {
               androidx.compose.foundation.layout.Box(Modifier.fillMaxSize()) {
+                if (look == com.rubengb.kalena.ui.home.GalaxyHomeLook.ONEUI) androidx.compose.foundation.layout.Box(Modifier.fillMaxSize().background(com.rubengb.kalena.ui.home.OneUi.page))
                 if (look == com.rubengb.kalena.ui.home.GalaxyHomeLook.GLASS) com.rubengb.kalena.ui.home.HomeStars(shift = { st.firstVisibleItemIndex * 400f + st.firstVisibleItemScrollOffset })
                 LazyColumn(Modifier.fillMaxSize(), state = st) {
                     item {
-                        HomeHeader(com.rubengb.kalena.data.settings.HomeHeaderStyle.LEFT)
+                        if (look == com.rubengb.kalena.ui.home.GalaxyHomeLook.ONEUI) com.rubengb.kalena.ui.home.OneUiViewingArea("Kalena", "Buenas tardes, Jorge · 3 mezclas nuevas para ti", tablet)
+                        else HomeHeader(com.rubengb.kalena.data.settings.HomeHeaderStyle.LEFT)
                     }
                     for (s in HomeSection.entries) when (s) {
                         HomeSection.WEEK, HomeSection.ON_THIS_DAY, HomeSection.ARTIST_OF_DAY, HomeSection.STATIONS ->

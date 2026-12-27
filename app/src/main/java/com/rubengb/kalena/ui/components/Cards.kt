@@ -64,7 +64,8 @@ fun SectionHeader(
         Column(Modifier.weight(1f)) {
             // Galaxy's Inicio in its new looks (27-dic proposals): bigger, bolder headings.
             val bold = com.rubengb.kalena.ui.home.LocalGalaxyHomeLook.current != com.rubengb.kalena.ui.home.GalaxyHomeLook.TODAY
-            Text(title, style = if (bold) MaterialTheme.typography.headlineSmall.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.Bold) else MaterialTheme.typography.titleLarge, color = Sonora.colors.textPrimary)
+            val oneUi = com.rubengb.kalena.ui.home.LocalGalaxyHomeLook.current == com.rubengb.kalena.ui.home.GalaxyHomeLook.ONEUI
+            Text(title, style = if (oneUi) MaterialTheme.typography.titleLarge.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.Bold) else if (bold) MaterialTheme.typography.headlineSmall.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.Bold) else MaterialTheme.typography.titleLarge, color = Sonora.colors.textPrimary)
             if (subtitle != null && !material) {
                 Text(subtitle, style = MaterialTheme.typography.bodySmall, color = Sonora.colors.textSecondary)
             }

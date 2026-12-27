@@ -269,8 +269,8 @@ internal fun androidx.compose.foundation.lazy.LazyListScope.homeSection(
                     // Galaxy's tablet (Jorge, 21-dic, as Material's of 3.8.5): three wide mixes across the row
                     // when each still has 380 dp, else two; decided on the width the window will settle at
                     // (the player's panel may be opening), so the row never jumps halfway.
-                    if (LocalGalaxyHomeLook.current == GalaxyHomeLook.AURORA) androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxWidth()) {
-                        // «Aurora y protagonistas»: the mixes as big cards.
+                    if (LocalGalaxyHomeLook.current == GalaxyHomeLook.AURORA || LocalGalaxyHomeLook.current == GalaxyHomeLook.ONEUI) androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxWidth()) {
+                        // «Luz propia» and «One UI»: the mixes as big cards.
                         val cardW = if (columns > 2) minOf(560.dp, (maxWidth - 54.dp) / 2) else maxWidth - 40.dp
                         Carousel(mixes, key = { it.key }, spacing = 14.dp) { GalaxyHeroMixCard(it, cardW, onClick = { onPlayMix(it) }) }
                     } else if (columns > 2 && com.rubengb.kalena.ui.theme.Sonora.visual.galaxyNew) androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxWidth()) {
@@ -326,6 +326,7 @@ internal fun androidx.compose.foundation.lazy.LazyListScope.homeSection(
                 Column(Modifier.homePanel()) {
                     SectionHeader(section.title, subtitle = "Canciones que hace tiempo que no escuchas")
                     if (LocalGalaxyHomeLook.current == GalaxyHomeLook.AURORA) GalaxySongColumns(feed.forgottenFavorites, columns > 2, onClick = { k -> onSongClick(feed.forgottenFavorites, k, PlaybackContext(ContextType.QUEUE, title = section.title)) }, onLongClick = onSongMore)
+                    else if (LocalGalaxyHomeLook.current == GalaxyHomeLook.ONEUI) OneUiSongList(feed.forgottenFavorites, onClick = { k -> onSongClick(feed.forgottenFavorites, k, PlaybackContext(ContextType.QUEUE, title = section.title)) }, onLongClick = onSongMore)
                     else Carousel(feed.forgottenFavorites, key = { "ff" + it.id }) { song ->
                         SongCard(
                             song,
@@ -369,6 +370,7 @@ internal fun androidx.compose.foundation.lazy.LazyListScope.homeSection(
                 Column(Modifier.homePanel()) {
                     SectionHeader(section.title)
                     if (LocalGalaxyHomeLook.current == GalaxyHomeLook.AURORA) GalaxySongColumns(feed.recentSongs, columns > 2, onClick = { k -> onSongClick(feed.recentSongs, k, PlaybackContext(ContextType.QUEUE, title = section.title)) }, onLongClick = onSongMore)
+                    else if (LocalGalaxyHomeLook.current == GalaxyHomeLook.ONEUI) OneUiSongList(feed.recentSongs, onClick = { k -> onSongClick(feed.recentSongs, k, PlaybackContext(ContextType.QUEUE, title = section.title)) }, onLongClick = onSongMore)
                     else Carousel(feed.recentSongs, key = { it.id }) { song ->
                         SongCard(
                             song,
@@ -420,6 +422,7 @@ internal fun androidx.compose.foundation.lazy.LazyListScope.homeSection(
                     }
                     if (feed.favoriteSongs.isNotEmpty()) {
                         if (LocalGalaxyHomeLook.current == GalaxyHomeLook.AURORA) GalaxySongColumns(feed.favoriteSongs, columns > 2, onClick = { k -> onSongClick(feed.favoriteSongs, k, PlaybackContext(ContextType.FAVORITES, title = "Favoritos")) }, onLongClick = onSongMore)
+                        else if (LocalGalaxyHomeLook.current == GalaxyHomeLook.ONEUI) OneUiSongList(feed.favoriteSongs, onClick = { k -> onSongClick(feed.favoriteSongs, k, PlaybackContext(ContextType.FAVORITES, title = "Favoritos")) }, onLongClick = onSongMore)
                         else Carousel(feed.favoriteSongs, key = { "fs" + it.id }) { song ->
                             SongCard(
                                 song,
@@ -448,6 +451,7 @@ internal fun androidx.compose.foundation.lazy.LazyListScope.homeSection(
                 Column(Modifier.homePanel()) {
                     SectionHeader(section.title, subtitle = "Según tus reproducciones en Jellyfin")
                     if (LocalGalaxyHomeLook.current == GalaxyHomeLook.AURORA) GalaxySongColumns(feed.mostPlayed, columns > 2, onClick = { k -> onSongClick(feed.mostPlayed, k, PlaybackContext(ContextType.QUEUE, title = section.title)) }, onLongClick = onSongMore)
+                    else if (LocalGalaxyHomeLook.current == GalaxyHomeLook.ONEUI) OneUiSongList(feed.mostPlayed, onClick = { k -> onSongClick(feed.mostPlayed, k, PlaybackContext(ContextType.QUEUE, title = section.title)) }, onLongClick = onSongMore)
                     else Carousel(feed.mostPlayed, key = { "mp" + it.id }) { song ->
                         SongCard(
                             song,
@@ -721,14 +725,16 @@ internal fun androidx.compose.foundation.lazy.LazyListScope.galaxyExtraSection(
             item(key = "g_week") {
                 Column(Modifier.homePanel()) {
                     SectionHeader(section.title, subtitle = "Lo que más has escuchado estos 7 días")
-                    if (LocalGalaxyHomeLook.current == GalaxyHomeLook.AURORA) {
+                    if (LocalGalaxyHomeLook.current == GalaxyHomeLook.ONEUI) {
+                        OneUiSongList(extras.week, onClick = onPlayWeek, onLongClick = onSongMore)
+                    } else if (LocalGalaxyHomeLook.current == GalaxyHomeLook.AURORA) {
                         GalaxySongColumns(extras.week, LocalLayoutClass.current != LayoutClass.COMPACT, onClick = onPlayWeek, onLongClick = onSongMore)
                     } else extras.week.forEachIndexed { i, song ->
                         androidx.compose.runtime.key(song.id) {
                             com.rubengb.kalena.ui.components.SongRow(
                                 song = song, onClick = { onPlayWeek(i) }, onMore = { onSongMore(song) },
                                 isCurrent = playingId == song.id, leadingNumber = i + 1, bare = true,
-                                background = if (LocalGalaxyHomeLook.current == GalaxyHomeLook.GLASS) Color.Transparent else Sonora.colors.background,
+                                background = if (LocalGalaxyHomeLook.current == GalaxyHomeLook.GLASS || LocalGalaxyHomeLook.current == GalaxyHomeLook.ONEUI) Color.Transparent else Sonora.colors.background,
                             )
                         }
                     }

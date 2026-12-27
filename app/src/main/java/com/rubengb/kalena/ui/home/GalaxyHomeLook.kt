@@ -54,6 +54,43 @@ enum class GalaxyHomeLook {
     AURORA,
     /** «Cristal y estrellas»: a still, faint sky of stars behind Inicio (no aurora), every section in its own glass panel. */
     GLASS,
+    /**
+     * «One UI» (Jorge, 27-dic: «Galaxy tiene que representar One UI: si Samsung tuviera un servicio de música
+     * como Apple Music, ¿cómo sería?»): the big centred title in the top third (One UI's viewing area), then
+     * every section in its own rounded block (One UI's focus blocks: 26 dp, a card a shade off the background),
+     * songs as One UI's grouped lists, the shortcuts as widgets. Light or dark as the phone.
+     */
+    ONEUI,
+}
+
+/** One UI's colours for Galaxy: the page, its blocks and the tiles inside them. */
+internal object OneUi {
+    val page @Composable get() = if (Sonora.colors.isDark) Color(0xFF000000) else Color(0xFFF2F2F4)
+    val block @Composable get() = if (Sonora.colors.isDark) Color(0xFF17171A) else Color(0xFFFFFFFF)
+    val tile @Composable get() = if (Sonora.colors.isDark) Color(0xFF242428) else Color(0xFFF2F2F4)
+    val line @Composable get() = if (Sonora.colors.isDark) Color.White.copy(alpha = 0.08f) else Color.Black.copy(alpha = 0.07f)
+    val shape = RoundedCornerShape(26.dp)
+}
+
+/**
+ * One UI's viewing area: the screen's title big and centred with a line under it, in the top third,
+ * nothing to touch; what you use starts below, within the thumb's reach.
+ */
+@Composable
+internal fun OneUiViewingArea(title: String, subtitle: String?, wide: Boolean) {
+    BoxWithConstraints(Modifier.fillMaxWidth()) {
+        val screen = androidx.compose.ui.platform.LocalConfiguration.current.screenHeightDp.dp
+        Column(
+            Modifier.fillMaxWidth().height(screen * (if (wide) 0.26f else 0.30f)).padding(horizontal = 24.dp),
+            verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            Text(title, style = MaterialTheme.typography.displaySmall.copy(fontWeight = FontWeight.SemiBold), color = Sonora.colors.textPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            if (subtitle != null) {
+                Spacer(Modifier.height(8.dp))
+                Text(subtitle, style = MaterialTheme.typography.bodyMedium, color = Sonora.colors.textSecondary, maxLines = 2, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+            }
+        }
+    }
 }
 
 val LocalGalaxyHomeLook = staticCompositionLocalOf { GalaxyHomeLook.TODAY }
@@ -64,9 +101,11 @@ internal fun Modifier.homeGlass(shape: androidx.compose.ui.graphics.Shape, alpha
 
 /** A section of Inicio: in [GalaxyHomeLook.GLASS], inside its own glass panel; otherwise as it was. */
 @Composable
-internal fun Modifier.homePanel(): Modifier =
-    if (LocalGalaxyHomeLook.current != GalaxyHomeLook.GLASS) this
-    else padding(horizontal = 12.dp, vertical = 6.dp).homeGlass(RoundedCornerShape(28.dp), 0.07f).padding(top = 8.dp, bottom = 4.dp)
+internal fun Modifier.homePanel(): Modifier = when (LocalGalaxyHomeLook.current) {
+    GalaxyHomeLook.GLASS -> padding(horizontal = 12.dp, vertical = 6.dp).homeGlass(RoundedCornerShape(28.dp), 0.07f).padding(top = 8.dp, bottom = 4.dp)
+    GalaxyHomeLook.ONEUI -> padding(horizontal = 12.dp, vertical = 6.dp).clip(OneUi.shape).background(OneUi.block).padding(top = 10.dp, bottom = 6.dp)
+    else -> this
+}
 
 /** The colours of what Inicio is about: the first mix (or the first recent album). */
 @Composable
@@ -208,6 +247,28 @@ internal fun HomeStars(modifier: Modifier = Modifier, shift: () -> Float = { 0f 
             if (y > size.height) continue
             val c = if (st[4] == 1f) accent else Color.White
             drawCircle(c.copy(alpha = st[3]), radius = st[2] * density, center = Offset(st[0] * size.width, y))
+        }
+    }
+}
+
+/** One UI's grouped list: the songs as rows (cover, title, artist), a fine line between them, inside the block. */
+@Composable
+internal fun OneUiSongList(songs: List<Song>, onClick: (Int) -> Unit, onLongClick: (Song) -> Unit, max: Int = 5) {
+    Column(Modifier.fillMaxWidth()) {
+        songs.take(max).forEachIndexed { k, s ->
+            if (k > 0) androidx.compose.material3.HorizontalDivider(Modifier.padding(start = 78.dp, end = 18.dp), color = OneUi.line)
+            Row(
+                Modifier.fillMaxWidth()
+                    .combinedClickable(role = Role.Button, onClick = { onClick(k) }, onLongClick = { onLongClick(s) }, onLongClickLabel = "Más opciones")
+                    .padding(horizontal = 18.dp, vertical = 9.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Artwork(ref = s.artwork, contentDescription = null, modifier = Modifier.size(46.dp), size = ArtSize.SMALL, shape = RoundedCornerShape(12.dp))
+                Column(Modifier.weight(1f).padding(start = 14.dp)) {
+                    Text(s.title, style = MaterialTheme.typography.bodyLarge, color = Sonora.colors.textPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(s.artistLine, style = MaterialTheme.typography.bodySmall, color = Sonora.colors.textSecondary, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                }
+            }
         }
     }
 }

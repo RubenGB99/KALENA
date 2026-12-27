@@ -38,6 +38,11 @@ import com.rubengb.kalena.ui.components.Artwork
 import com.rubengb.kalena.ui.home.CoverGlow
 import com.rubengb.kalena.ui.home.GalaxyHomeLook
 import com.rubengb.kalena.ui.home.homeGlass
+import com.rubengb.kalena.ui.home.OneUi
+import com.rubengb.kalena.ui.home.OneUiViewingArea
+import androidx.compose.material.icons.rounded.Favorite
+import androidx.compose.material.icons.rounded.MusicNote
+import androidx.compose.material.icons.rounded.MoreVert
 import com.rubengb.kalena.ui.theme.Sonora
 
 /**
@@ -179,6 +184,94 @@ private fun EntryRow(e: LibraryEntry, look: GalaxyHomeLook, onClick: () -> Unit)
         Column(Modifier.weight(1f).padding(start = 14.dp)) {
             Text(e.title, style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold), color = Color.White, maxLines = 1, overflow = TextOverflow.Ellipsis)
             Text(whatOf(e), style = MaterialTheme.typography.bodySmall, color = Color.White.copy(alpha = 0.62f), maxLines = 1, overflow = TextOverflow.Ellipsis)
+        }
+    }
+}
+
+/**
+ * «One UI» for Biblioteca (Jorge, 27-dic: «Galaxy tiene que representar One UI»): the title big in the
+ * viewing area; the sections as One UI's coloured category tiles (as Mis archivos), the pinned in a
+ * block, and «Todo» (Material's, 3.13.0) as a grouped list.
+ */
+@Composable
+internal fun GalaxyLibraryOneUi(entries: List<LibraryEntry>, pinned: List<LibraryEntry>, wide: Boolean, onOpen: (LibraryEntry) -> Unit) {
+    val block = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
+    LazyColumn(Modifier.fillMaxSize().background(OneUi.page).statusBarsPadding(), contentPadding = PaddingValues(bottom = 160.dp)) {
+        item(key = "view") { OneUiViewingArea("Biblioteca", "${entries.size} en tu biblioteca · ${pinned.size} fijados", wide) }
+        item(key = "actions") {
+            Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp), horizontalArrangement = Arrangement.End) {
+                for ((icon, label) in listOf(Icons.Rounded.Search to "Buscar en la biblioteca", Icons.Rounded.GridView to "Visualización", Icons.Rounded.MoreVert to "Más opciones")) {
+                    Box(Modifier.size(48.dp).clip(CircleShape).clickable(role = Role.Button, onClickLabel = label) {}, contentAlignment = Alignment.Center) {
+                        Icon(icon, label, tint = Sonora.colors.textPrimary, modifier = Modifier.size(24.dp))
+                    }
+                }
+            }
+        }
+        item(key = "sections") {
+            val cats = listOf(
+                Triple("Canciones", Icons.Rounded.MusicNote, Color(0xFF3E8BFF)), Triple("Álbumes", Icons.Rounded.Album, Color(0xFFFF8A3D)),
+                Triple("Artistas", Icons.Rounded.Person, Color(0xFF9466FF)), Triple("Playlists", Icons.AutoMirrored.Rounded.QueueMusic, Color(0xFF22B573)),
+                Triple("Favoritas", Icons.Rounded.Favorite, Color(0xFFFF4D6A)), Triple("Descargadas", Icons.Rounded.DownloadDone, Color(0xFF13AFC0)),
+            )
+            Column(block.clip(OneUi.shape).background(OneUi.block).padding(vertical = 14.dp, horizontal = 6.dp)) {
+                cats.chunked(if (wide) 6 else 3).forEach { row ->
+                    Row(Modifier.fillMaxWidth()) {
+                        row.forEach { (t, icon, c) ->
+                            Column(Modifier.weight(1f).clip(RoundedCornerShape(18.dp)).clickable(role = Role.Button) {}.padding(vertical = 10.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                                // One UI's squircle icons: a white symbol on its colour.
+                                Box(Modifier.size(52.dp).clip(RoundedCornerShape(17.dp)).background(c), contentAlignment = Alignment.Center) {
+                                    Icon(icon, null, tint = Color.White, modifier = Modifier.size(28.dp))
+                                }
+                                Spacer(Modifier.height(8.dp))
+                                Text(t, style = MaterialTheme.typography.labelLarge, color = Sonora.colors.textPrimary, maxLines = 1)
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        if (pinned.isNotEmpty()) item(key = "pinned") {
+            Column(block.clip(OneUi.shape).background(OneUi.block).padding(vertical = 14.dp)) {
+                Text("Fijados", style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold), color = Sonora.colors.textPrimary, modifier = Modifier.padding(start = 18.dp, bottom = 10.dp))
+                LazyRow(contentPadding = PaddingValues(horizontal = 18.dp), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                    items(pinned, key = { "p" + it.kind + it.id }) { e ->
+                        Column(Modifier.width(92.dp).clickable(role = Role.Button) { onOpen(e) }.semantics(mergeDescendants = true) {}, horizontalAlignment = Alignment.CenterHorizontally) {
+                            Artwork(ref = e.artwork, localPath = e.localCover, contentDescription = null, modifier = Modifier.size(92.dp),
+                                shape = if (e.kind == "artist") CircleShape else RoundedCornerShape(22.dp), placeholderIcon = iconOf(e), monogram = if (e.kind == "artist") e.title else null)
+                            Spacer(Modifier.height(6.dp))
+                            Text(e.title, style = MaterialTheme.typography.labelLarge, color = Sonora.colors.textPrimary, maxLines = 2, minLines = 2, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center)
+                        }
+                    }
+                }
+            }
+        }
+        item(key = "all") {
+            Column(block.clip(OneUi.shape).background(OneUi.block).padding(vertical = 8.dp)) {
+                Row(Modifier.fillMaxWidth().padding(start = 18.dp, end = 10.dp, top = 6.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Text("Todo", style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold), color = Sonora.colors.textPrimary, modifier = Modifier.weight(1f))
+                    Row(Modifier.clip(CircleShape).background(OneUi.tile).clickable(role = Role.Button, onClickLabel = "Ordenar") {}.padding(horizontal = 12.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Icon(Icons.Rounded.Schedule, null, tint = Sonora.colors.textPrimary, modifier = Modifier.size(16.dp)); Spacer(Modifier.width(6.dp))
+                        Text("Recientes", style = MaterialTheme.typography.labelLarge, color = Sonora.colors.textPrimary)
+                    }
+                }
+                val rows = if (wide) entries.chunked(2) else entries.map { listOf(it) }
+                rows.forEachIndexed { i, pair ->
+                    if (i > 0) HorizontalDivider(Modifier.padding(start = 86.dp, end = 18.dp), color = OneUi.line)
+                    Row { pair.forEach { e ->
+                        Row(
+                            Modifier.weight(1f).clickable(role = Role.Button) { onOpen(e) }.semantics(mergeDescendants = true) {}.padding(horizontal = 18.dp, vertical = 9.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Artwork(ref = e.artwork, localPath = e.localCover, contentDescription = null, modifier = Modifier.size(54.dp), size = ArtSize.SMALL,
+                                shape = if (e.kind == "artist") CircleShape else RoundedCornerShape(14.dp), placeholderIcon = iconOf(e), monogram = if (e.kind == "artist") e.title else null)
+                            Column(Modifier.weight(1f).padding(start = 14.dp)) {
+                                Text(e.title, style = MaterialTheme.typography.bodyLarge, color = Sonora.colors.textPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                Text(whatOf(e), style = MaterialTheme.typography.bodySmall, color = Sonora.colors.textSecondary, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            }
+                        }
+                    }; if (pair.size == 1 && wide) Spacer(Modifier.weight(1f)) }
+                }
+            }
         }
     }
 }
