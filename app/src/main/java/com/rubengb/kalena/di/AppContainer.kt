@@ -373,6 +373,7 @@ class AppContainer(private val app: Application) {
     val radio by lazy { com.rubengb.kalena.data.radio.RadioStore(app, bareClient, "Kalena/${com.rubengb.kalena.BuildConfig.VERSION_NAME}") }
     val streamResolver = StreamResolver(settings, networkMonitor, library, identity, { offline }, mediaCaches, { uuid -> radio.find(uuid) })
     val player = PlayerConnection(app, CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate), library, settings).also { p ->
+        p.ownName = { identity.deviceName }
         // A playlist started from Kalena: «Última escuchada» in the playlists' order.
         p.onPlayContext = { context ->
             if (context.type == com.rubengb.kalena.domain.model.ContextType.PLAYLIST) context.id?.let { playlistOrder.markPlayed(it) }

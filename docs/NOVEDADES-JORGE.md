@@ -7,6 +7,10 @@ versión y lo que cambia, sin detalles técnicos.
 
 ## Versiones nuevas
 
+### 3.16.16 — Arreglos (27-dic)
+- En los dos estilos: el volumen del teléfono va de nivel en nivel, como el del propio móvil, y «Reproduciendo desde» ya no dice el nombre de este mismo aparato.
+- Solo en Material: la Cola no parpadea al soltar una canción.
+
 ### 3.16.15 — Elegir dónde suena (27-dic)
 - En Material, la lista de aparatos es ahora una tarjeta que sale de su botón, con el volumen del que suena. En Galaxy sigue la hoja de siempre; si quieres algo parecido con tu aspecto, dilo.
 - En los dos estilos: si cambias de aparato dos veces seguidas, la música acaba en el último que tocaste; y al traerla de otro aparato el reproductor no se queda vacío.
