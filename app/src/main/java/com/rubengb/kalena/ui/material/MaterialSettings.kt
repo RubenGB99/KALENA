@@ -179,19 +179,6 @@ fun MaterialSwitch(on: Boolean, interactionSource: androidx.compose.foundation.i
     )
 }
 
-/** A row with a switch at its end; the whole row toggles it. */
-@Composable
-fun MaterialSwitchRow(title: String, summary: String?, on: Boolean, icon: String? = null, enabled: Boolean = true, onChange: (Boolean) -> Unit) {
-    val source = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
-    MaterialSettingRow(
-        title, summary, icon,
-        // The row's press reaches the switch, whose handle grows as Material's does.
-        modifier = Modifier.toggleable(value = on, enabled = enabled, role = Role.Switch, interactionSource = source, indication = androidx.compose.foundation.LocalIndication.current, onValueChange = onChange),
-        enabled = enabled,
-        end = { MaterialSwitch(on, source) },
-    )
-}
-
 /** Material 3's radio button, the row choosing it (3.8.5: the official one). */
 @Composable
 fun MaterialRadioDot(on: Boolean) {

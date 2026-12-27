@@ -58,6 +58,7 @@ internal fun LyricsUpgradeGroup(status: LyricsUpgrade.Status, container: () -> L
                 if (status.gaveUpIds.size == 1) "1 canción" else "${number(status.gaveUpIds.size)} canciones",
                 null,
                 subtitle = "Sin letra. Toca para verlas.",
+                symbol = "error_outline",
                 onClick = { navigator.openSettings(LYRICS_REVIEW_PAGE) },
             )
         }
@@ -103,7 +104,7 @@ internal fun LyricsUpgradeGroup(status: LyricsUpgrade.Status, container: () -> L
             color = color,
             trackColor = track,
             stopDot = false,
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp).semantics { contentDescription = line },
+            modifier = Modifier.fillMaxWidth().padding(start = if (Sonora.visual.material) com.rubengb.kalena.ui.material.SettingLineText else 16.dp, end = if (Sonora.visual.material) 12.dp else 16.dp, top = 4.dp, bottom = 4.dp).semantics { contentDescription = line },
         )
         Action(
             if (status.paused) "Continuar" else "Pausar",
@@ -126,7 +127,7 @@ private fun Action(text: String, icon: String, filled: Boolean, onClick: () -> U
     if (Sonora.visual.material) {
         com.rubengb.kalena.ui.material.MaterialButton(
             text, icon, filled = filled, onClick = onClick, height = 48.dp,
-            modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 12.dp),
+            modifier = Modifier.padding(start = com.rubengb.kalena.ui.material.SettingLineText, end = 12.dp, top = 4.dp, bottom = 12.dp),
         )
     } else Line(text, null, accent = true, onClick = onClick)
 }
@@ -134,24 +135,17 @@ private fun Action(text: String, icon: String, filled: Boolean, onClick: () -> U
 /** A row of the group: a title and its explanation in full (Ajustes' rows cut it at two lines); tappable with [onClick]. */
 @Composable
 private fun Line(title: String, summary: String?, accent: Boolean = false, onClick: (() -> Unit)? = null) {
-    val material = Sonora.visual.material
-    val scheme = MaterialTheme.colorScheme
-    val titleColor = when {
-        accent -> if (material) scheme.primary else Sonora.colors.accent
-        material -> scheme.onSurface
-        else -> Sonora.colors.textPrimary
+    if (Sonora.visual.material) {
+        com.rubengb.kalena.ui.material.MaterialSettingLine(title, "auto_awesome", under = summary, modifier = if (onClick != null) Modifier.clickable(role = Role.Button, onClick = onClick) else Modifier)
+        return
     }
     Column(
         Modifier.fillMaxWidth()
             .then(if (onClick != null) Modifier.clickable(role = Role.Button, onClick = onClick) else Modifier)
-            .padding(horizontal = if (material) 16.dp else 20.dp, vertical = if (material) 12.dp else 16.dp),
+            .padding(horizontal = 20.dp, vertical = 16.dp),
     ) {
-        Text(title, style = MaterialTheme.typography.bodyLarge, color = titleColor)
-        if (summary != null) Text(
-            summary,
-            style = if (material) MaterialTheme.typography.bodyMedium else MaterialTheme.typography.bodySmall,
-            color = if (material) scheme.onSurfaceVariant else Sonora.colors.textSecondary,
-        )
+        Text(title, style = MaterialTheme.typography.bodyLarge, color = if (accent) Sonora.colors.accent else Sonora.colors.textPrimary)
+        if (summary != null) Text(summary, style = MaterialTheme.typography.bodySmall, color = Sonora.colors.textSecondary)
     }
 }
 

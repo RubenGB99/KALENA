@@ -2,7 +2,6 @@ package com.rubengb.kalena.ui.settings
 
 import androidx.compose.material3.AlertDialog
 import androidx.compose.ui.unit.dp
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Text
 import com.rubengb.kalena.ui.components.TextButton
 import androidx.compose.runtime.Composable
@@ -53,20 +52,22 @@ fun CacheSettings(s: AppSettings, update: ((AppSettings) -> AppSettings) -> Unit
             s.downloadQuality.label,
             onClick = { dialog = "quality" },
             subtitle = "Se aplica a las nuevas descargas.",
+            toldInside = true,
         )
-        HorizontalDivider(color = Sonora.colors.divider)
+        SettingDivider()
         SettingSwitch(
             "Descargar solo con Wi-Fi",
             null,
             s.downloadWifiOnly,
             { v -> update { it.copy(downloadWifiOnly = v) } },
         )
-        HorizontalDivider(color = Sonora.colors.divider)
+        SettingDivider()
         SettingClick(
             "Eliminar todas las descargas",
             "${com.rubengb.kalena.core.pluralEs(downloaded, "canción", "canciones")} · ${formatBytes(offlineUsage)}",
             onClick = { dialog = "remove_all" },
             subtitle = "Se mantienen en el servidor.",
+            toldInside = true,
             enabled = offlineSongs.isNotEmpty(),
         )
     }
@@ -77,15 +78,16 @@ fun CacheSettings(s: AppSettings, update: ((AppSettings) -> AppSettings) -> Unit
             s.autoCacheEnabled,
             { v -> update { it.copy(autoCacheEnabled = v) } },
         )
-        HorizontalDivider(color = Sonora.colors.divider)
+        SettingDivider()
         SettingClick(
             "Límite de la caché",
             mbLabel(s.autoCacheLimitMb),
             onClick = { dialog = "limit" },
             subtitle = "Al llenarse se borra lo más antiguo. No afecta a las descargas.",
+            toldInside = true,
             enabled = s.autoCacheEnabled,
         )
-        HorizontalDivider(color = Sonora.colors.divider)
+        SettingDivider()
         SettingSwitch(
             "Precargar la siguiente canción",
             "Para que empiece sin espera.",
@@ -93,7 +95,7 @@ fun CacheSettings(s: AppSettings, update: ((AppSettings) -> AppSettings) -> Unit
             { v -> update { it.copy(preloadNext = v) } },
             enabled = s.autoCacheEnabled,
         )
-        HorizontalDivider(color = Sonora.colors.divider)
+        SettingDivider()
         SettingSwitch(
             "Precargar también con datos",
             null,
@@ -101,7 +103,7 @@ fun CacheSettings(s: AppSettings, update: ((AppSettings) -> AppSettings) -> Unit
             { v -> update { it.copy(preloadOnMobile = v) } },
             enabled = s.autoCacheEnabled && s.preloadNext,
         )
-        HorizontalDivider(color = Sonora.colors.divider)
+        SettingDivider()
         SettingClick("Vaciar caché de canciones", formatBytes(autoUsage), onClick = {
             scope.launch {
                 container.mediaCaches.clearAuto()
@@ -137,12 +139,14 @@ fun CacheSettings(s: AppSettings, update: ((AppSettings) -> AppSettings) -> Unit
             "Límite de la caché", CacheLimits, s.autoCacheLimitMb.let { cur -> CacheLimits.minByOrNull { kotlin.math.abs(it - cur) } ?: 2048 },
             { mbLabel(it) },
             onSelect = { mb -> update { it.copy(autoCacheLimitMb = mb) } },
+            note = "Al llenarse se borra lo más antiguo. No afecta a las descargas.",
             onDismiss = { dialog = null },
         )
         "quality" -> ChoiceDialog(
             "Calidad de descarga", DownloadQuality.entries, s.downloadQuality, { it.label },
             description = { if (it == DownloadQuality.ORIGINAL) "El archivo tal cual está en tu servidor (FLAC, MP3…)." else null },
             onSelect = { q -> update { it.copy(downloadQuality = q) } },
+            note = "Se aplica a las nuevas descargas.",
             onDismiss = { dialog = null },
         )
         "remove_all" -> AlertDialog(

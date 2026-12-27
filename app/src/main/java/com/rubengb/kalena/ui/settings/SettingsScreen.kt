@@ -44,7 +44,6 @@ import com.rubengb.kalena.data.settings.NavSection
 import com.rubengb.kalena.ui.offline.formatBytes
 import com.rubengb.kalena.core.pluralEs
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import com.rubengb.kalena.ui.components.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -133,9 +132,12 @@ private fun SettingsSection(cat: SettingsCategory, contentPadding: PaddingValues
     when (cat) {
         // A list that is dragged and searched: its own page, not the usual groups of options.
         SettingsCategory.RADIO -> androidx.compose.foundation.layout.Box(Modifier.fillMaxSize().statusBarsPadding(), contentAlignment = Alignment.TopCenter) {
-            // (Beside the list, as wide as the other sections.)
-            androidx.compose.foundation.layout.Box(if (com.rubengb.kalena.ui.material.LocalSettingsBeside.current) Modifier.widthIn(max = 752.dp).fillMaxSize() else Modifier.fillMaxSize()) {
-                com.rubengb.kalena.ui.radio.RadioSettings(contentPadding) { SettingsHeader(SettingsCategory.RADIO.title) }
+            if (!Sonora.visual.material) { com.rubengb.kalena.ui.radio.RadioSettings(contentPadding) { SettingsHeader(SettingsCategory.RADIO.title) }; return@Box }
+            // Material: as wide and with the same title as the other sections (27-dic).
+            val bar = if (com.rubengb.kalena.ui.material.LocalSettingsBeside.current) null else androidx.compose.material3.TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
+            Column(Modifier.widthIn(max = 752.dp).fillMaxSize().then(if (bar != null) Modifier.nestedScroll(bar.nestedScrollConnection) else Modifier)) {
+                SettingsHeader(SettingsCategory.RADIO.title, bar)
+                com.rubengb.kalena.ui.radio.RadioSettings(contentPadding) {}
             }
         }
         else -> androidx.compose.runtime.CompositionLocalProvider(LocalSettingsFocus provides focus) { SettingsCategoryScreen(cat, contentPadding) }
@@ -148,6 +150,13 @@ private fun SettingsHeader(title: String, behavior: androidx.compose.material3.T
     val navigator = LocalNavigator.current
     SettingsTopBar(title, onBack = navigator::back, behavior = behavior)
 }
+
+/** The heading of a section with one group only: in Material its page's big title already says it. */
+@Composable
+private fun onlyGroup(title: String) = if (Sonora.visual.material) "" else title
+
+/** Biblioteca's tabs in Material, in the order Rubén chose (27-dic); «Fijados», the row on top, first. */
+private val MATERIAL_TABS = listOf(com.rubengb.kalena.data.settings.LibrarySection.PINNED, com.rubengb.kalena.data.settings.LibrarySection.ARTISTS, com.rubengb.kalena.data.settings.LibrarySection.ALBUMS, com.rubengb.kalena.data.settings.LibrarySection.SONGS, com.rubengb.kalena.data.settings.LibrarySection.PLAYLISTS)
 
 /** One row of the main «Ajustes» list: a category and a summary of its current values. */
 data class SettingsHomeRow(
@@ -274,7 +283,7 @@ private fun SettingsHome(contentPadding: PaddingValues) {
 }
 
 @Composable
-private fun Divider() = HorizontalDivider(color = Sonora.colors.divider)
+private fun Divider() = SettingDivider()
 
 private fun cacheLabel(mb: Int) = if (mb >= 1024) "${mb / 1024} GB" else "$mb MB"
 
@@ -467,12 +476,12 @@ private fun SettingsCategoryScreen(category: SettingsCategory, contentPadding: P
             when (category) {
                 SettingsCategory.SOUND -> {
                     SettingsGroup("Calidad") {
-                        SettingClick("Con Wi-Fi", s.wifiQuality.label, onClick = { dialog = Dialog.WIFI_Q }, subtitle = "«Original»: el archivo sin recomprimir.")
+                        SettingClick("Con Wi-Fi", s.wifiQuality.label, onClick = { dialog = Dialog.WIFI_Q }, subtitle = "«Original»: el archivo sin recomprimir.", toldInside = true)
                         Divider()
                         SettingClick("Con datos móviles", s.mobileQuality.label, onClick = { dialog = Dialog.MOBILE_Q }, subtitle = null)
                     }
                     SettingsGroup("Volumen y paso entre canciones") {
-                        SettingClick("Igualar volumen", s.normalization.label, onClick = { dialog = Dialog.NORMALIZATION }, subtitle = "Normaliza el volumen entre canciones.")
+                        SettingClick("Igualar volumen", s.normalization.label, onClick = { dialog = Dialog.NORMALIZATION }, subtitle = "Normaliza el volumen entre canciones.", toldInside = true)
                         Divider()
                         SettingSlider(
                             title = "Crossfade",
@@ -518,6 +527,7 @@ private fun SettingsCategoryScreen(category: SettingsCategory, contentPadding: P
                             null,
                             onClick = { dialog = Dialog.SOUND_LOG },
                             subtitle = "Diagnóstico de cortes y silencios.",
+                            toldInside = true,
                         )
                     }
                 }
@@ -613,13 +623,8 @@ private fun SettingsCategoryScreen(category: SettingsCategory, contentPadding: P
                         FontSetting(s, material = materialStyle) { t -> update(t) }
                         if (materialStyle) {
                             Divider()
-                            Text(
-                                // «Siempre es oscuro» removed (15-dic review): Material has had light theme since 3.3.0.
-                                "La paleta y la tipografía solo afectan a Material.",
-                                style = MaterialTheme.typography.bodySmall,
-                                color = Sonora.colors.textSecondary,
-                                modifier = Modifier.padding(16.dp),
-                            )
+                            // «Siempre es oscuro» removed (15-dic review): Material has had light theme since 3.3.0.
+                            SettingNote("La paleta y la tipografía solo afectan a Material.")
                         }
                     }
                     SettingsGroup("Pantalla y movimiento") {
@@ -661,7 +666,7 @@ private fun SettingsCategoryScreen(category: SettingsCategory, contentPadding: P
 
                 SettingsCategory.RADIO -> Unit // its own page (SettingsScreen)
 
-                SettingsCategory.PLAYER -> SettingsGroup("Opciones del reproductor") {
+                SettingsCategory.PLAYER -> SettingsGroup(onlyGroup("Opciones del reproductor")) {
                     PlayerLookSettings(s) { t -> update(t) }
                 }
 
@@ -716,17 +721,25 @@ private fun SettingsCategoryScreen(category: SettingsCategory, contentPadding: P
                     SettingsGroup("Pestañas") {
                         val material = s.playerStyle == com.rubengb.kalena.data.settings.PlayerStyle.IMMERSIVE
                         val tabsOn = s.librarySections.count { !it.materialOnly }
-                        com.rubengb.kalena.data.settings.LibrarySection.entries.filter { material || s.playerStyle == com.rubengb.kalena.data.settings.PlayerStyle.GALAXY || !it.materialOnly }.forEachIndexed { i, section ->
-                            if (i > 0) Divider()
-                            val on = section in s.librarySections
-                            SettingSwitch(
-                                section.title,
-                                if (on && !section.materialOnly && tabsOn == 1) "Tiene que quedar al menos un apartado." else section.description,
-                                on,
-                                { v -> update { it.copy(librarySections = if (v) it.librarySections + section else it.librarySections - section) } },
-                                enabled = !(on && !section.materialOnly && tabsOn == 1),
-                            )
+                        val last = "Tiene que quedar al menos un apartado."
+                        val shown = com.rubengb.kalena.data.settings.LibrarySection.entries.filter { material || s.playerStyle == com.rubengb.kalena.data.settings.PlayerStyle.GALAXY || !it.materialOnly }
+                        SettingTiles(across = 4) {
+                            // (Material: in the order of Biblioteca's own tabs, Rubén, 27-dic.)
+                            (if (Sonora.visual.material) shown.sortedBy { MATERIAL_TABS.indexOf(it) } else shown).forEachIndexed { i, section ->
+                                if (i > 0) Divider()
+                                val on = section in s.librarySections
+                                val only = on && !section.materialOnly && tabsOn == 1
+                                SettingSwitch(
+                                    section.title,
+                                    // (Material says it under the tiles: inside, the tile would grow and push the others.)
+                                    if (only && !Sonora.visual.material) last else section.description,
+                                    on,
+                                    { v -> update { it.copy(librarySections = if (v) it.librarySections + section else it.librarySections - section) } },
+                                    enabled = !only,
+                                )
+                            }
                         }
+                        if (Sonora.visual.material && tabsOn == 1) SettingNote(last)
                     }
                     // (3.16.5: from «Reproducción» and «Inicio y barra».)
                     SettingsGroup("Favoritos y playlists") {
@@ -756,6 +769,7 @@ private fun SettingsCategoryScreen(category: SettingsCategory, contentPadding: P
                                 "Fotos y logos de Apple Music",
                                 if (p?.running == true && p.total > 0) "${p.done}/${p.total}" else null,
                                 onClick = { if (p?.running == true) container.artistPhotos.stop() else dialog = Dialog.APPLE_PHOTOS },
+                                toldInside = p == null,
                                 subtitle = when {
                                     p == null -> "Guarda en el servidor las fotos y logos de Apple Music de tus artistas."
                                     p.error != null -> p.error
@@ -774,6 +788,7 @@ private fun SettingsCategoryScreen(category: SettingsCategory, contentPadding: P
                                 "Guardar portadas animadas en Jellyfin",
                                 if (m?.running == true && m.total > 0) "${m.done}/${m.total}" else null,
                                 onClick = { if (m?.running == true) container.motionCovers.stop() else dialog = Dialog.MOTION_COVERS },
+                                toldInside = m == null,
                                 subtitle = motionCoversSubtitle(m, s.appleSync),
                             )
                             Divider()
@@ -811,6 +826,7 @@ private fun SettingsCategoryScreen(category: SettingsCategory, contentPadding: P
                                         dialog = Dialog.COLLABORATIONS
                                     }
                                 },
+                                toldInside = c !is com.rubengb.kalena.data.library.CollaborationSplitter.State.Running && c !is com.rubengb.kalena.data.library.CollaborationSplitter.State.Done && c !is com.rubengb.kalena.data.library.CollaborationSplitter.State.Failed,
                                 subtitle = when (c) {
                                     is com.rubengb.kalena.data.library.CollaborationSplitter.State.Running -> when {
                                         c.total == 0 -> "Buscando las canciones afectadas…"
@@ -841,6 +857,7 @@ private fun SettingsCategoryScreen(category: SettingsCategory, contentPadding: P
                                 "Reiniciar todas las reproducciones",
                                 if (r?.running == true && r.total > 0) "${r.done}/${r.total}" else null,
                                 onClick = { if (r?.running != true) dialog = Dialog.PLAYS_RESET },
+                                toldInside = r?.running != true && r?.error == null,
                                 subtitle = when {
                                     r?.running == true && r.total == 0 -> "Buscando las canciones escuchadas…"
                                     r?.running == true -> "Reiniciando… Puedes salir de esta pantalla."
@@ -853,7 +870,7 @@ private fun SettingsCategoryScreen(category: SettingsCategory, contentPadding: P
                 }
 
                 SettingsCategory.CONNECTION -> {
-                    SettingsGroup("Servidor") {
+                    SettingsGroup(onlyGroup("Servidor")) {
                         SettingClick("Estado", connectionText(connection), onClick = { container.endpoints.refresh() }, subtitle = "Toca para comprobar.")
                         Divider()
                         SettingClick(
@@ -868,16 +885,18 @@ private fun SettingsCategoryScreen(category: SettingsCategory, contentPadding: P
                             modeLabel(EndpointPolicy.effectiveMode(s.networkMode, lan, wan)),
                             onClick = { dialog = Dialog.MODE },
                             subtitle = "Casa, exterior o automática.",
+                            toldInside = true,
                             enabled = EndpointPolicy.availableModes(lan, wan).size > 1,
                         )
                         Divider()
-                        SettingClick("Nombre del servidor", (session as? com.rubengb.kalena.data.session.SessionState.Active)?.session?.serverName ?: "—", onClick = {})
+                        SettingClick("Nombre del servidor", (session as? com.rubengb.kalena.data.session.SessionState.Active)?.session?.serverName ?: "—", onClick = {}, opens = false)
                         Divider()
                         SettingClick(
                             "Últimos intentos de conexión",
                             null,
                             onClick = { dialog = Dialog.CONNECTION_LOG },
                             subtitle = "Diagnóstico de conexión.",
+                            toldInside = true,
                         )
                         if (wan != null && !wan.isHttps) {
                             SettingNote("⚠ La dirección exterior usa HTTP sin cifrar: el token y la música viajan sin protección. Usa HTTPS (por ejemplo, con un proxy inverso).")
@@ -885,15 +904,15 @@ private fun SettingsCategoryScreen(category: SettingsCategory, contentPadding: P
                     }
                 }
 
-                SettingsCategory.ABOUT -> SettingsGroup("Kalena") {
-                    Text(
+                SettingsCategory.ABOUT -> SettingsGroup(onlyGroup("Kalena")) {
+                    if (Sonora.visual.material) SettingNote(ABOUT_DESCRIPTION) else Text(
                         ABOUT_DESCRIPTION,
                         style = MaterialTheme.typography.bodyMedium,
                         color = Sonora.colors.textSecondary,
                         modifier = Modifier.padding(horizontal = 20.dp, vertical = 14.dp),
                     )
                     Divider()
-                    SettingClick("Versión", BuildConfig.VERSION_NAME, onClick = {})
+                    SettingClick("Versión", BuildConfig.VERSION_NAME, onClick = {}, opens = false)
                     Divider()
                     var credits by remember { mutableStateOf(false) }
                     SettingClick("Créditos", "RubenGB y JorgeLion", onClick = { credits = true })

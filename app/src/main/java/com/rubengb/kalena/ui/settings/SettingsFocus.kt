@@ -43,7 +43,8 @@ fun SettingFocusTarget(title: String, content: @Composable () -> Unit) {
     }
     val requester = remember { BringIntoViewRequester() }
     val glow = remember { Animatable(0f) }
-    val colour = if (Sonora.visual.material) MaterialTheme.colorScheme.primary else Sonora.colors.accent
+    val material = Sonora.visual.material
+    val colour = if (material) MaterialTheme.colorScheme.primary else Sonora.colors.accent
     val reduce = Sonora.visual.reduceMotion
     var size by remember { mutableStateOf(androidx.compose.ui.unit.IntSize.Zero) }
     val margin = with(androidx.compose.ui.platform.LocalDensity.current) { 96.dp.toPx() }
@@ -71,6 +72,9 @@ fun SettingFocusTarget(title: String, content: @Composable () -> Unit) {
             .fillMaxWidth()
             .bringIntoViewRequester(requester)
             .onSizeChanged { size = it }
-            .drawBehind { if (glow.value > 0f) drawRect(colour.copy(alpha = glow.value)) },
+            .drawBehind {
+                // (Material's lines have round corners, 27-dic; Galaxy's rows fill their group.)
+                if (glow.value > 0f) drawRoundRect(colour.copy(alpha = glow.value), cornerRadius = androidx.compose.ui.geometry.CornerRadius(if (material) 22.dp.toPx() else 0f))
+            },
     ) { content() }
 }

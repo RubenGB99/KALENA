@@ -91,16 +91,11 @@ fun PaletteSetting(s: AppSettings, material: Boolean = false, update: ((AppSetti
     // chosen there was no way back).
     val current = if (material) s.materialPalette else s.palette
     SettingFocusTarget("Paleta de colores") {
-    Column(Modifier.fillMaxWidth().padding(vertical = 12.dp)) {
-        Text("Paleta de colores", style = MaterialTheme.typography.bodyLarge, color = Sonora.colors.textPrimary, modifier = Modifier.padding(horizontal = 16.dp))
-        Text(
-            if (material) "Para las pantallas sin portada propia." else "Colores de acento, degradados y fondos animados.",
-            style = MaterialTheme.typography.bodySmall,
-            color = Sonora.colors.textSecondary,
-            modifier = Modifier.padding(horizontal = 16.dp),
-        )
+    val side = if (material) 12.dp else 16.dp
+    Column(Modifier.fillMaxWidth().padding(vertical = if (material) 4.dp else 12.dp)) {
+        PieceHead("Paleta de colores", if (material) "Para las pantallas sin portada propia." else "Colores de acento, degradados y fondos animados.")
         Spacer(Modifier.height(12.dp))
-        LazyRow(contentPadding = PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+        LazyRow(contentPadding = PaddingValues(horizontal = side), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
             val offered = AccentPalette.entries.filter { it != AccentPalette.WALLPAPER || android.os.Build.VERSION.SDK_INT >= 31 }
             items(if (material) offered.sortedBy { it != AccentPalette.ARTWORK } else offered) { palette ->
                 val colors = when (palette) {
@@ -110,7 +105,8 @@ fun PaletteSetting(s: AppSettings, material: Boolean = false, update: ((AppSetti
                 val selected = current == palette
                 Column(
                     Modifier
-                        .width(72.dp)
+                        // (With big letters, wider: «Atardecer» lost its last letter to another line.)
+                        .width(72.dp * androidx.compose.ui.platform.LocalDensity.current.fontScale.coerceAtLeast(1f))
                         .selectable(selected = selected, role = Role.RadioButton) { if (!selected) update { if (material) it.copy(materialPalette = palette) else it.copy(palette = palette) } },
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
@@ -134,7 +130,7 @@ fun PaletteSetting(s: AppSettings, material: Boolean = false, update: ((AppSetti
                         }
                     }
                     Spacer(Modifier.height(6.dp))
-                    Text(palette.label, style = MaterialTheme.typography.labelSmall, color = Sonora.colors.textSecondary, maxLines = 2)
+                    Text(palette.label, style = MaterialTheme.typography.labelSmall, color = Sonora.colors.textSecondary, maxLines = 2, textAlign = if (material) androidx.compose.ui.text.style.TextAlign.Center else null)
                 }
             }
         }
@@ -144,10 +140,10 @@ fun PaletteSetting(s: AppSettings, material: Boolean = false, update: ((AppSetti
                 "Tus colores (toca uno para cambiarlo)",
                 style = MaterialTheme.typography.bodySmall,
                 color = Sonora.colors.textSecondary,
-                modifier = Modifier.padding(horizontal = 16.dp),
+                modifier = Modifier.padding(horizontal = side),
             )
             Spacer(Modifier.height(8.dp))
-            Row(Modifier.padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+            Row(Modifier.padding(horizontal = side), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
                 s.customColors.forEachIndexed { i, c ->
                     Box(
                         Modifier
@@ -181,9 +177,9 @@ fun PaletteSetting(s: AppSettings, material: Boolean = false, update: ((AppSetti
                     else "Sigue la portada de lo que suena."
                 }
                 else "Colores de tu fondo de pantalla (Material You).",
-                style = MaterialTheme.typography.bodySmall,
-                color = Sonora.colors.textTertiary,
-                modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 10.dp),
+                style = if (material) MaterialTheme.typography.bodyMedium else MaterialTheme.typography.bodySmall,
+                color = if (material) MaterialTheme.colorScheme.onSurfaceVariant else Sonora.colors.textTertiary,
+                modifier = Modifier.padding(start = side, end = side, top = 10.dp),
             )
         }
     }
@@ -234,6 +230,17 @@ internal fun SwatchDialog(onPick: (Long) -> Unit, onDismiss: () -> Unit) {
     )
 }
 
+/** The name of an option that has its own drawing under it (Estilo, Paleta): Material's, as a line of the list. */
+@Composable
+private fun PieceHead(title: String, under: String?) {
+    if (Sonora.visual.material) {
+        com.rubengb.kalena.ui.material.MaterialSettingLine(title, settingSymbols[title], under = under)
+        return
+    }
+    Text(title, style = MaterialTheme.typography.bodyLarge, color = Sonora.colors.textPrimary, modifier = Modifier.padding(horizontal = 16.dp))
+    if (under != null) Text(under, style = MaterialTheme.typography.bodySmall, color = Sonora.colors.textSecondary, modifier = Modifier.padding(horizontal = 16.dp))
+}
+
 /** Typeface chooser with a live sample, plus import of the user's own font files. */
 @Composable
 fun FontSetting(s: AppSettings, material: Boolean = false, update: ((AppSettings) -> AppSettings) -> Unit) {
@@ -263,6 +270,7 @@ fun FontSetting(s: AppSettings, material: Boolean = false, update: ((AppSettings
         current?.label ?: "Kalena",
         onClick = { open = true },
         subtitle = if (current == null) "La de Kalena (predeterminada)" else if (material && current == FontChoice.FIGTREE) "Geométrica y limpia" else current.description,
+        toldInside = true,
     )
     if (open) {
         AlertDialog(
@@ -416,6 +424,21 @@ internal fun MaterialFontChooser(
     }
 }
 
+/** Each section of the bar, by its symbol (Material's list). */
+private fun navSymbol(n: com.rubengb.kalena.data.settings.NavSection): String = when (n) {
+    com.rubengb.kalena.data.settings.NavSection.HOME -> "home"
+    com.rubengb.kalena.data.settings.NavSection.SEARCH -> "search"
+    com.rubengb.kalena.data.settings.NavSection.LIBRARY -> "library_music"
+    com.rubengb.kalena.data.settings.NavSection.SONGS, com.rubengb.kalena.data.settings.NavSection.IDENTIFY -> "music_note"
+    com.rubengb.kalena.data.settings.NavSection.ALBUMS -> "album"
+    com.rubengb.kalena.data.settings.NavSection.ARTISTS -> "person"
+    com.rubengb.kalena.data.settings.NavSection.PLAYLISTS -> "queue_music"
+    com.rubengb.kalena.data.settings.NavSection.FAVORITES -> "favorite"
+    com.rubengb.kalena.data.settings.NavSection.RADIO -> "radio"
+    com.rubengb.kalena.data.settings.NavSection.OFFLINE -> "download_done"
+    com.rubengb.kalena.data.settings.NavSection.NONE -> "remove"
+}
+
 /**
  * The tab bar's positions (Jorge's review of 2.57.0; by page on 3-nov): 1 to 8 sections, Radio and
  * «Identificar canción» among them; positions 1–4 are the first page and 5–8 the second, which is
@@ -433,10 +456,10 @@ fun NavBarSetting(s: AppSettings, update: ((AppSettings) -> AppSettings) -> Unit
     // Not chosen yet: Buscar in Material, the bar in Galaxy (Jorge, 3-nov).
     val inSearch = s.identifyInSearch ?: Sonora.visual.material
     SettingClick("Identificar canción", if (inSearch) "En Buscar" else "En la barra", onClick = { whereIdentify = true })
-    androidx.compose.material3.HorizontalDivider(color = Sonora.colors.divider)
+    SettingDivider()
     slots.forEachIndexed { i, section ->
-        if (i > 0) androidx.compose.material3.HorizontalDivider(color = Sonora.colors.divider)
-        SettingClick("Posición ${i + 1} · página ${i / nav.PER_PAGE + 1}", section.label, onClick = { editing = i })
+        if (i > 0) SettingDivider()
+        SettingClick("Posición ${i + 1} · página ${i / nav.PER_PAGE + 1}", section.label, onClick = { editing = i }, symbol = navSymbol(section))
     }
     SettingNote("Posiciones 1–4: primera página de la barra; 5–8: segunda. La app se abre en la primera sección y el perfil va siempre al final.")
     if (whereIdentify) ChoiceDialog(
@@ -491,10 +514,11 @@ fun NavBarSetting(s: AppSettings, update: ((AppSettings) -> AppSettings) -> Unit
  */
 @Composable
 fun PlayerStyleSetting(s: AppSettings, update: ((AppSettings) -> AppSettings) -> Unit) = SettingFocusTarget("Estilo") {
-    Column(Modifier.fillMaxWidth().padding(vertical = 12.dp)) {
-        Text("Estilo", style = MaterialTheme.typography.bodyLarge, color = Sonora.colors.textPrimary, modifier = Modifier.padding(horizontal = 16.dp))
-        Spacer(Modifier.height(12.dp))
-        Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+    val material = Sonora.visual.material
+    Column(Modifier.fillMaxWidth().padding(top = if (material) 0.dp else 12.dp, bottom = 12.dp)) {
+        PieceHead("Estilo", null)
+        Spacer(Modifier.height(if (material) 4.dp else 12.dp))
+        Row(Modifier.fillMaxWidth().padding(horizontal = if (material) 12.dp else 16.dp), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
             com.rubengb.kalena.data.settings.PlayerStyle.entries.forEach { style ->
                 val selected = s.playerStyle == style
                 Column(
