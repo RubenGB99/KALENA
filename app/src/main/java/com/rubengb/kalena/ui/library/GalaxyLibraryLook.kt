@@ -231,7 +231,7 @@ internal fun GalaxyLibraryOneUi(entries: List<LibraryEntry>, pinned: List<Librar
             }
         }
         if (pinned.isNotEmpty()) item(key = "pinned") {
-            Column(block.clip(OneUi.shape).background(OneUi.block).padding(vertical = 14.dp)) {
+            Column(block.fillMaxWidth().clip(OneUi.shape).background(OneUi.block).padding(vertical = 14.dp)) {
                 Text("Fijados", style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold), color = Sonora.colors.textPrimary, modifier = Modifier.padding(start = 18.dp, bottom = 10.dp))
                 LazyRow(contentPadding = PaddingValues(horizontal = 18.dp), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
                     items(pinned, key = { "p" + it.kind + it.id }) { e ->
