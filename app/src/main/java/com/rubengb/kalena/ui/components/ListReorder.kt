@@ -97,6 +97,9 @@ class ListReorder internal constructor(
     /** The row in the hand, or on its way to its place. */
     val lifted: Any? get() = dragging ?: settling
 
+    /** Let go and still far from its place: its card stays, or its words cross those it goes over. */
+    val travelling: Boolean by androidx.compose.runtime.derivedStateOf { settling != null && settle.value < 0.7f }
+
     /** Where the row lifted is drawn now, from the list's top, for who draws it over the list. */
     fun liftedTop(): Float {
         // (Already home, not yet taken off the screen: it stays where it was, not at the top.)

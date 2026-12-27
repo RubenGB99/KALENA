@@ -40,11 +40,12 @@ class ChangeOfMindTest : MaterialShots() {
         @Suppress("UNCHECKED_CAST") val state = field(container.player, "_state").get(container.player) as MutableStateFlow<com.rubengb.kalena.player.PlayerUiState>
         state.value = state.value.copy(currentContext = queueContext)
         fun settle(ms: Long) { val end = System.currentTimeMillis() + ms; while (System.currentTimeMillis() < end) { org.robolectric.shadows.ShadowLooper.idleMainLooper(); Thread.sleep(5) } }
+        var played: com.rubengb.kalena.domain.model.PlaybackContext? = null; container.player.onPlayContext = { played = it }
         settle(100); asked.clear()
         compose.runOnUiThread { connect.moveTo(ConnectDevice("st", "dt", "Tablet", "Kalena", null, null, null, 0, 0, true, emptyList(), null, 0)); connect.bringHere(null) }
         settle(800)
         assertEquals("sent, and stopped there to come back", listOf("suena ${mine.id},${song("Enemy", "").id}", "Pause"), asked.toList())
-        val played = field(connect, "sent").get(connect) as Pair<*, *>?; assertEquals("still from its playlist", queueContext, played?.second)
+        assertEquals("still from its playlist", queueContext, played)
         assertNull("nobody followed", connect.controlling.value); assertEquals(0, connect.moving.value)
         assertEquals("it is still shown", mine.id, container.player.state.value.current?.id)
     }

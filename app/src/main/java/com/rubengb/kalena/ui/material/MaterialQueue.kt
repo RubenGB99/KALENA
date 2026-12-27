@@ -326,7 +326,7 @@ internal fun HeldSong(order: com.rubengb.kalena.ui.player.QueueOrder, modifier: 
         // (Only in the hand: as its card fades away, a shadow showed through it as a stain.)
         shadowElevation = if (reorder.dragging != null) 16f else 0f
         shape = RoundedCornerShape(16.dp)
-    }) { QueueRow(e.song, held = reorder.dragging != null, plain = true, onClick = null, onMore = {}, onRemove = null, handle = Modifier.reorderHandle(reorder, e.key, immediate = true)) }
+    }) { QueueRow(e.song, held = reorder.dragging != null || reorder.travelling, plain = true, onClick = null, onMore = {}, onRemove = null, handle = Modifier.reorderHandle(reorder, e.key, immediate = true)) }
 }
 
 /** Which row of the queue shows its ⊖: one at a time, none while the list moves. */

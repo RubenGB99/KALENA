@@ -93,6 +93,8 @@ class PlayerConnection(
     private val _state = MutableStateFlow(PlayerUiState())
     /** What this device is called for the others. */
     var ownName: () -> String? = { null }
+    /** (Before whose it is has been read, it is called «S26 Ultra» only.) */
+    private fun isMe(title: String?): Boolean { val me = ownName()?.takeIf { it.isNotBlank() } ?: return false; return title != null && (title == me || title.startsWith("$me de ")) }
 
     /**
      * Kalena Connect: while another device is being controlled, the player shows what plays
@@ -337,7 +339,7 @@ class PlayerConnection(
             current = item?.let { songOf(it) },
             currentIndex = player.currentMediaItemIndex,
             // (Never «Reproduciendo desde» this very device: the music had gone to another and come back.)
-            currentContext = MediaItems.context(item)?.let { c -> if (c.title != null && c.title == ownName()) c.copy(title = null) else c },
+            currentContext = MediaItems.context(item)?.let { c -> if (isMe(c.title)) c.copy(title = null) else c },
             isPlaying = player.isPlaying,
             isBuffering = player.playbackState == Player.STATE_BUFFERING,
             playWhenReady = player.playWhenReady,
