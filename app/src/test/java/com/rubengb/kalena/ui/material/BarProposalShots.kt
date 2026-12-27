@@ -45,11 +45,11 @@ open class BarProposalShots : MaterialShots() {
             shot(name)
         } finally { com.rubengb.kalena.ui.navigation.BarTrial.style = 0 }
     }
-    @Test fun bar5() = bar("barra3_5", 5)
-    @Test fun bar6() = bar("barra3_6", 6)
-    @Test fun bar7() = bar("barra3_7", 7)
-    @Test fun bar8() = bar("barra3_8", 8)
-    @Test fun bar8open() { com.rubengb.kalena.ui.navigation.BarTrial.open = true; try { bar("barra3_9", 8) } finally { com.rubengb.kalena.ui.navigation.BarTrial.open = false } }
+    @Test fun bar0() = bar("barra4_0", 0)
+    @Test fun bar9() = bar("barra4_9", 9)
+    @Test fun bar10() = bar("barra4_10", 10)
+    @Test fun bar11() = bar("barra4_11", 11)
+    @Test fun bar12() = bar("barra4_12", 12)
 }
 
 @org.robolectric.annotation.Config(qualifiers = "w1280dp-h800dp-land-xhdpi")

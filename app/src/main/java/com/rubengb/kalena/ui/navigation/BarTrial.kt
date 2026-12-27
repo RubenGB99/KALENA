@@ -199,6 +199,53 @@ internal fun TrialBottom(destination: NavDestination?, navigator: AppNavigator, 
                 }
             }
         }
+        // Más fina y sin color: dos píldoras iguales de ancho y más bajas.
+        9 -> {
+            val pill = Modifier.clip(RoundedCornerShape(50)).background(s.surfaceContainer)
+            if (wide) Row(modifier.padding(start = 24.dp, end = 24.dp, bottom = 12.dp), horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.CenterHorizontally)) {
+                Quiet(tabs, ::selected, Modifier.weight(1f, false).widthIn(max = 480.dp).height(60.dp).then(pill).padding(horizontal = 8.dp), true)
+                Song(Modifier.weight(1f, false).widthIn(max = 440.dp).height(60.dp).then(pill), part, true, true, onExpand)
+            } else Column(modifier.padding(start = 16.dp, end = 16.dp, bottom = 12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Song(Modifier.fillMaxWidth().height(60.dp).then(pill), part, true, true, onExpand)
+                Quiet(tabs, ::selected, Modifier.fillMaxWidth().height(54.dp).then(pill).padding(horizontal = 8.dp), true)
+            }
+        }
+        // Juntas: dos bloques pegados, redondos por fuera y casi rectos donde se tocan.
+        10 -> {
+            val o = 28.dp; val i = 7.dp
+            if (wide) Box(modifier.padding(start = 24.dp, end = 24.dp, bottom = 12.dp), contentAlignment = Alignment.Center) { Row(Modifier.widthIn(max = 923.dp).clip(RoundedCornerShape(o)).background(s.background), horizontalArrangement = Arrangement.spacedBy(3.dp)) {
+                Quiet(tabs, ::selected, Modifier.weight(1f, false).widthIn(max = 480.dp).height(64.dp).clip(RoundedCornerShape(o, i, i, o)).background(s.surfaceContainerHigh).padding(horizontal = 8.dp), true)
+                Song(Modifier.weight(1f, false).widthIn(max = 440.dp).height(64.dp).clip(RoundedCornerShape(i, o, o, i)).background(s.surfaceContainerHigh), part, false, true, onExpand)
+            } } else Column(modifier.padding(start = 16.dp, end = 16.dp, bottom = 12.dp).clip(RoundedCornerShape(o)).background(s.background), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                Song(Modifier.fillMaxWidth().height(66.dp).clip(RoundedCornerShape(o, o, i, i)).background(s.surfaceContainerHigh), part, false, true, onExpand)
+                Quiet(tabs, ::selected, Modifier.fillMaxWidth().height(60.dp).clip(RoundedCornerShape(i, i, o, o)).background(s.surfaceContainerHigh).padding(horizontal = 8.dp), true)
+            }
+        }
+        // Una sola tarjeta que flota, con los mismos márgenes de ahora.
+        11 -> if (wide) Box(modifier.padding(bottom = 12.dp), contentAlignment = Alignment.Center) {
+            Row(Modifier.padding(horizontal = 24.dp).widthIn(max = 920.dp).fillMaxWidth().height(66.dp).clip(RoundedCornerShape(33.dp)).background(s.surfaceContainerHigh), verticalAlignment = Alignment.CenterVertically) {
+                Quiet(tabs, ::selected, Modifier.weight(1f).fillMaxHeight().padding(horizontal = 10.dp), false)
+                Song(Modifier.weight(1f).fillMaxHeight(), part, false, true, onExpand)
+            }
+        } else Column(modifier.padding(start = 16.dp, end = 16.dp, bottom = 12.dp).clip(RoundedCornerShape(32.dp)).background(s.surfaceContainerHigh)) {
+            Song(Modifier.fillMaxWidth().height(68.dp), part, false, true, onExpand)
+            Quiet(tabs, ::selected, Modifier.fillMaxWidth().height(52.dp).padding(horizontal = 10.dp), false)
+        }
+        // La de ahora, pero la página se apaga detrás: no asoma nada entre las píldoras.
+        12 -> {
+            val ground = Modifier.drawBehind {
+                val up = 70.dp.toPx(); val h = size.height + up + 120.dp.toPx()
+                drawRect(androidx.compose.ui.graphics.Brush.verticalGradient(0f to s.background.copy(alpha = 0f), 0.32f to s.background.copy(alpha = 0.86f), 0.5f to s.background, 1f to s.background, startY = -up, endY = h - up), Offset(0f, -up), Size(size.width, h))
+            }
+            val pill = Modifier.clip(RoundedCornerShape(50)).background(s.surfaceContainerHigh)
+            if (wide) Row(modifier.then(ground).padding(start = 24.dp, end = 24.dp, bottom = 12.dp), horizontalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterHorizontally), verticalAlignment = Alignment.CenterVertically) {
+                Row(Modifier.weight(1f, false).widthIn(max = 560.dp).height(62.dp).then(pill).padding(horizontal = 7.dp), verticalAlignment = Alignment.CenterVertically) { plain(tabs, ::selected, navigator) }
+                Song(Modifier.weight(1f, false).widthIn(max = 420.dp).height(64.dp).then(pill), part, false, true, onExpand)
+            } else Column(modifier.then(ground).padding(start = 16.dp, end = 16.dp, bottom = 12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Song(Modifier.fillMaxWidth().height(64.dp).then(pill), part, false, true, onExpand)
+                Row(Modifier.fillMaxWidth().height(62.dp).then(pill).padding(horizontal = 7.dp), verticalAlignment = Alignment.CenterVertically) { plain(tabs, ::selected, navigator) }
+            }
+        }
     }
 }
 
@@ -223,6 +270,29 @@ private fun Controls(bare: Boolean = false) {
     val s = MaterialTheme.colorScheme
     Box(Modifier.size(48.dp).clip(CircleShape).background(if (bare) Color.Transparent else s.primary), contentAlignment = Alignment.Center) { MSym("pause", fill = true, size = if (bare) 30.dp else 24.dp, tint = if (bare) s.onSurface else s.onPrimary) }
     Box(Modifier.size(48.dp), contentAlignment = Alignment.Center) { MSym("skip_next", fill = true, tint = s.onSurface) }
+}
+
+/** La canción, sin superficie: portada, textos (con el progreso debajo si [line]) y controles. */
+@Composable
+private fun Song(modifier: Modifier, part: Float, bare: Boolean, line: Boolean, onExpand: () -> Unit) =
+    Row(modifier.clickable(onClick = onExpand).padding(start = 10.dp, end = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+        Cover(Modifier.size(44.dp), RoundedCornerShape(12.dp))
+        Column(Modifier.weight(1f).padding(start = 12.dp, end = 8.dp)) { Texts(Modifier); if (line) { Spacer(Modifier.height(5.dp)); Line(part, Modifier.fillMaxWidth()) } }
+        Controls(bare)
+    }
+
+/** Las secciones, sobrias: la elegida con el icono relleno y, si [mark], una píldora gris suave detrás. */
+@Composable
+private fun Quiet(tabs: List<TopLevel>, selected: (TopLevel) -> Boolean, modifier: Modifier, mark: Boolean) = Row(modifier, verticalAlignment = Alignment.CenterVertically) {
+    val s = MaterialTheme.colorScheme
+    tabs.forEach { t ->
+        val on = selected(t)
+        Box(Modifier.weight(1f).fillMaxHeight(), contentAlignment = Alignment.Center) {
+            Box(Modifier.size(width = 58.dp, height = 40.dp).clip(RoundedCornerShape(20.dp)).background(if (on && mark) s.onSurface.copy(alpha = 0.12f) else Color.Transparent), contentAlignment = Alignment.Center) {
+                TrialIcon(t, on, if (on) s.onSurface else s.onSurfaceVariant.copy(alpha = 0.75f), 26.dp)
+            }
+        }
+    }
 }
 
 @Composable
