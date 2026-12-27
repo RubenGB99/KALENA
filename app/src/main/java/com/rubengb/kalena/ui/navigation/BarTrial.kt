@@ -294,13 +294,14 @@ internal fun TrialBottom(destination: NavDestination?, navigator: AppNavigator, 
             }
         }
         // La A con el color de la portada en la elegida, y cuatro minirreproductores.
-        21, 22, 23, 24 -> {
+        21, 22, 23, 24, 25, 26, 27 -> {
             val pill = Modifier.clip(RoundedCornerShape(50)).background(s.surfaceContainerHigh)
             val nav = @Composable { m: Modifier -> Marked(navigator, tabs, ::selected, m.height(60.dp).then(pill).padding(horizontal = 6.dp), 60.dp, 44.dp, 22.dp, s.primary, s.onPrimary) }
             val skip = @Composable { Box(Modifier.size(46.dp), contentAlignment = Alignment.Center) { MSym("skip_next", fill = true, tint = s.onSurface) } }
             val bare = @Composable { Box(Modifier.size(46.dp), contentAlignment = Alignment.Center) { MSym("pause", fill = true, size = 30.dp, tint = s.onSurface) } }
+            val match = @Composable { Box(Modifier.size(60.dp, 48.dp).clip(RoundedCornerShape(24.dp)).background(s.primary), contentAlignment = Alignment.Center) { MSym("pause", fill = true, size = 26.dp, tint = s.onPrimary) } }
             val song = @Composable { m: Modifier ->
-                Box(m.height(64.dp).then(pill).clickable(onClick = onExpand)) {
+                Box(m.height(if (BarTrial.style >= 25) 72.dp else 64.dp).then(pill).clickable(onClick = onExpand)) {
                     when (BarTrial.style) {
                         // 1: limpio, con el progreso en el borde de abajo de la píldora.
                         21 -> {
@@ -322,6 +323,27 @@ internal fun TrialBottom(destination: NavDestination?, navigator: AppNavigator, 
                                 drawArc(track, 0f, 360f, false, o, z, style = Stroke(w)); drawArc(fill, -90f, 360f * part, false, o, z, style = Stroke(w, cap = StrokeCap.Round))
                             }, contentAlignment = Alignment.Center) { Cover(Modifier.size(44.dp), CircleShape) }
                             Texts(Modifier.weight(1f).padding(horizontal = 12.dp)); bare(); skip()
+                        }
+                        // 5 (2 + 4): la portada llena la punta y la pausa, a juego.
+                        25 -> Row(Modifier.fillMaxSize().padding(end = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Cover(Modifier.size(width = 84.dp, height = 72.dp), androidx.compose.ui.graphics.RectangleShape, big = true)
+                            Column(Modifier.weight(1f).padding(start = 14.dp, end = 6.dp)) { Texts(Modifier); Spacer(Modifier.height(6.dp)); Line(part, Modifier.fillMaxWidth()) }
+                            skip(); match()
+                        }
+                        // 6 (2 + 3): portada redonda con el progreso alrededor y la pausa, a juego.
+                        26 -> Row(Modifier.fillMaxSize().padding(start = 5.dp, end = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+                            val fill = s.primary; val track = s.onSurface.copy(alpha = 0.14f)
+                            Box(Modifier.size(62.dp).drawBehind {
+                                val w = 3.5.dp.toPx(); val o = Offset(w / 2, w / 2); val z = Size(size.width - w, size.height - w)
+                                drawArc(track, 0f, 360f, false, o, z, style = Stroke(w)); drawArc(fill, -90f, 360f * part, false, o, z, style = Stroke(w, cap = StrokeCap.Round))
+                            }, contentAlignment = Alignment.Center) { Cover(Modifier.size(51.dp), CircleShape, big = true) }
+                            Texts(Modifier.weight(1f).padding(start = 12.dp, end = 6.dp)); skip(); match()
+                        }
+                        // 7: el minirreproductor entero, en un tono oscuro de la portada.
+                        27 -> Row(Modifier.fillMaxSize().background(androidx.compose.ui.graphics.lerp(s.surfaceContainerHigh, s.primary, 0.24f)).padding(start = 10.dp, end = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Cover(Modifier.size(52.dp), RoundedCornerShape(18.dp), big = true)
+                            Column(Modifier.weight(1f).padding(start = 12.dp, end = 6.dp)) { Texts(Modifier, s.onSurface.copy(alpha = 0.8f)); Spacer(Modifier.height(6.dp)); Line(part, Modifier.fillMaxWidth()) }
+                            skip(); match()
                         }
                         // 4: la portada llena la punta izquierda de la píldora.
                         else -> Row(Modifier.fillMaxSize().padding(end = 8.dp), verticalAlignment = Alignment.CenterVertically) {

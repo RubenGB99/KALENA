@@ -46,18 +46,14 @@ open class BarProposalShots : MaterialShots() {
             shot(name)
         } finally { com.rubengb.kalena.ui.navigation.BarTrial.style = 0 }
     }
-    @Test fun bar21() = bar("mini_21", 21)
-    @Test fun bar22() = bar("mini_22", 22)
-    @Test fun bar23() = bar("mini_23", 23)
-    @Test fun bar24() = bar("mini_24", 24)
-    @Test fun cover220() = bar("mini_22_LOOM", 22, "LOOM", "Believer", "Imagine Dragons")
-    @Test fun cover221() = bar("mini_22_OASIS", 22, "OASIS", "La canción", "Bad Bunny")
-    @Test fun cover222() = bar("mini_22_housewife", 22, "housewife", "just keep watching", "Tate McRae")
-    @Test fun cover223() = bar("mini_22_futurenostalgia", 22, "futurenostalgia", "Levitating", "Dua Lipa")
-    @Test fun cover230() = bar("mini_23_LOOM", 23, "LOOM", "Believer", "Imagine Dragons")
-    @Test fun cover231() = bar("mini_23_OASIS", 23, "OASIS", "La canción", "Bad Bunny")
-    @Test fun cover232() = bar("mini_23_housewife", 23, "housewife", "just keep watching", "Tate McRae")
-    @Test fun cover233() = bar("mini_23_futurenostalgia", 23, "futurenostalgia", "Levitating", "Dua Lipa")
+    @Test fun cover00() = bar("mini2_0_OASIS", 0, "OASIS", "La canción", "Bad Bunny")
+    @Test fun cover01() = bar("mini2_0_futurenostalgia", 0, "futurenostalgia", "Levitating", "Dua Lipa")
+    @Test fun cover250() = bar("mini2_25_OASIS", 25, "OASIS", "La canción", "Bad Bunny")
+    @Test fun cover251() = bar("mini2_25_futurenostalgia", 25, "futurenostalgia", "Levitating", "Dua Lipa")
+    @Test fun cover260() = bar("mini2_26_OASIS", 26, "OASIS", "La canción", "Bad Bunny")
+    @Test fun cover261() = bar("mini2_26_futurenostalgia", 26, "futurenostalgia", "Levitating", "Dua Lipa")
+    @Test fun cover270() = bar("mini2_27_OASIS", 27, "OASIS", "La canción", "Bad Bunny")
+    @Test fun cover271() = bar("mini2_27_futurenostalgia", 27, "futurenostalgia", "Levitating", "Dua Lipa")
 }
 
 @org.robolectric.annotation.Config(qualifiers = "w1280dp-h800dp-land-xhdpi")
@@ -72,13 +68,12 @@ open class BarOnLibraryShots : LibraryListShots() {
         com.rubengb.kalena.ui.navigation.BarTrial.style = n
         val p = container.player.javaClass.getDeclaredField("_position").apply { isAccessible = true }
         @Suppress("UNCHECKED_CAST") (p.get(container.player) as MutableStateFlow<Long>).value = 84_000L
-        try { app(); shot("mini_lib_$n") } finally { com.rubengb.kalena.ui.navigation.BarTrial.style = 0 }
+        try { app(); shot("mini2_lib_$n") } finally { com.rubengb.kalena.ui.navigation.BarTrial.style = 0 }
     }
     @Test fun zlib0() = lib(0)
-    @Test fun zlib21() = lib(21)
-    @Test fun zlib22() = lib(22)
-    @Test fun zlib23() = lib(23)
-    @Test fun zlib24() = lib(24)
+    @Test fun zlib25() = lib(25)
+    @Test fun zlib26() = lib(26)
+    @Test fun zlib27() = lib(27)
 }
 
 @org.robolectric.annotation.Config(qualifiers = "w1280dp-h800dp-land-xhdpi")
