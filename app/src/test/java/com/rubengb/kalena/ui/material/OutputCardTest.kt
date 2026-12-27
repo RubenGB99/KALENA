@@ -38,12 +38,13 @@ open class OutputCardTest : MaterialShots() {
     /** Another device takes this long to answer (frames), or never (-1). */
     private var slow = 0
     private var moving by mutableStateOf(false); private var known by mutableStateOf(true); private var playing by mutableStateOf<Boolean?>(true)
+    private var hint by mutableStateOf<String?>(null); private var there by mutableStateOf("Kalena")
     private val picked = ArrayList<String>()
     private val names = mutableStateMapOf("m" to "Este móvil", "a" to "MOMENTUM 4", "t" to "Tablet de Rubén", "s" to "Altavoz del salón")
-    private val icons = mapOf("m" to Icons.Rounded.PhoneAndroid, "a" to Icons.Rounded.Headphones, "t" to Icons.Rounded.TabletAndroid, "s" to Icons.Rounded.Speaker, "n" to Icons.Rounded.Tv)
+    private val icons = mutableMapOf("m" to Icons.Rounded.PhoneAndroid, "a" to Icons.Rounded.Headphones, "t" to Icons.Rounded.TabletAndroid, "s" to Icons.Rounded.Speaker, "n" to Icons.Rounded.Tv)
     private fun places() = OutputPlaces(
-        names.toSortedMap(compareBy { "matsn".indexOf(it) }).map { (k, v) -> OutputPlace(k, icons.getValue(k), v, mapOf("a" to "Bluetooth", "t" to "Kalena", "s" to "Vinculado")[k], active.value == k) { picked += k; if (slow == 0) active.value = k else coming = k } },
-        volume.floatValue, { v, _ -> volume.floatValue = v }, if (active.value == "t") ({ active.value = "m" }) else null, { other++; true }, known, moving, playing,
+        names.toSortedMap(compareBy { "matsn".indexOf(it) }).map { (k, v) -> OutputPlace(k, icons.getValue(k), v, mapOf("a" to "Bluetooth", "t" to there, "s" to "Vinculado")[k], active.value == k) { picked += k; if (slow == 0) active.value = k else coming = k } },
+        volume.floatValue, { v, _ -> volume.floatValue = v }, if (active.value == "t") ({ active.value = "m" }) else null, { other++; true }, known, moving, playing, hint,
     )
     @Suppress("UNCHECKED_CAST")
     private fun start(real: Boolean = false) {
@@ -138,6 +139,28 @@ open class OutputCardTest : MaterialShots() {
     @Test fun overTheQueue() {
         start(); tap(box("Cola").center); frames(70); val inQueue = has("Cerrar la cola"); if (!inQueue) return
         openCard(); compose.runOnUiThread { back!!.onBackPressed() }; frames(60); assertTrue("back in the queue", has("Cerrar la cola")); assertTrue(!shown())
+    }
+
+    /** The pictures for Rubén of each thing. */
+    @Test fun scenes() {
+        assumeTrue(System.getProperty("shots") != null && System.getenv("KALENA_REAL_COVERS") != null); 
+        // (On the tablet, this device is the tablet.)
+        val mine = if (tablet) "Esta tablet" else "Este teléfono"; val yours = if (tablet) "Móvil de Rubén" else "Tablet de Rubén"
+        names["m"] = mine; names["t"] = yours; if (tablet) { icons["m"] = Icons.Rounded.TabletAndroid; icons["t"] = Icons.Rounded.PhoneAndroid }
+        start(real = true)
+        fun shot(name: String) { val b = compose.onRoot().captureToImage().asAndroidBitmap(); java.io.File(out, "esc_${tag}_$name.png").outputStream().use { b.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it) }; b.recycle() }
+        fun scenes(at: String) {
+            shot("${at}antes"); openCard(); shot("${at}abierta"); there = "Sonando"; frames(5); shot("${at}sonando"); there = "Kalena"
+            slow = 1; moving = true; tap(box(yours).center); frames(40); shot("${at}cambio1")
+            tap(box(mine).center); frames(40); shot("${at}cambio2")
+            active.value = "m"; coming = null; moving = false; slow = 0; frames(40); shot("${at}cambio3")
+            active.value = "t"; frames(60); shot("${at}otro"); volume.floatValue = 0.8f; frames(40); shot("${at}otro2"); active.value = "a"; volume.floatValue = 0.55f; frames(60)
+            names["n"] = "Tele del salón"; frames(6); shot("${at}llega1"); frames(6); shot("${at}llega2"); frames(50); shot("${at}llega3"); names.remove("n"); frames(60)
+            val all = names.toMap(); active.value = "m"; listOf("a", "t", "s").forEach { names.remove(it) }; hint = "Abre Kalena con tu cuenta en otro móvil o tablet y aparecerá aquí."; frames(80); shot("${at}solo")
+            hint = null; names.putAll(all); active.value = "a"; frames(80); compose.runOnUiThread { back!!.onBackPressed() }; frames(60)
+        }
+        scenes("")
+        if (tablet) { tap(box("Pantalla completa").center); frames(70); scenes("grande_") }
     }
 
     @Test fun film() {

@@ -239,7 +239,8 @@ private fun PlaceRow(p: OutputPlace, big: Boolean, waiting: Boolean, first: Bool
             .semantics { selected = big },
     ) {
         Row(Modifier.fillMaxWidth().heightIn(min = mix(58f, 80f, t).dp).padding(horizontal = 18.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-            Box(Modifier.size(mix(24f, 48f, t).dp).clip(RoundedCornerShape(16.dp)).background(scheme.onPrimary.copy(alpha = 0.14f * t)), contentAlignment = Alignment.Center) {
+            // (Its ground, not a cut: small, it took the tablet's corners off.)
+            Box(Modifier.size(mix(24f, 48f, t).dp).background(scheme.onPrimary.copy(alpha = 0.14f * t), RoundedCornerShape(16.dp)), contentAlignment = Alignment.Center) {
                 Icon(p.icon, null, Modifier.size(mix(24f, 26f, t).dp), on)
             }
             Column(Modifier.weight(1f).padding(start = 18.dp, end = 10.dp)) {
