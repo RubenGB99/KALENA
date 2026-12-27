@@ -23,6 +23,7 @@ import com.rubengb.kalena.ui.navigation.MainScaffold
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.builtins.ListSerializer
+import androidx.compose.ui.unit.dp
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Assume.assumeTrue
@@ -249,6 +250,16 @@ class LibraryListTabletShots : LibraryListShots() {
         compose.onAllNodesWithText("Miss possessive").onFirst().assertIsDisplayed()
         Unit
     }
+    /** The list takes its share of the tablet (27-dic), and the album stays where it is while the player opens over it. */
+    @Test fun paneStaysAsThePlayerOpens() {
+        app(); tap("Radical Optimism")
+        fun left() = compose.onAllNodesWithText("Miss possessive").fetchSemanticsNodes().firstOrNull()?.positionInRoot?.x
+        val at = left()!!
+        assertTrue("$at", at > with(compose.density) { 512.dp.toPx() })
+        compose.runOnIdle { open.value = 1 }
+        repeat(12) { org.robolectric.shadows.ShadowLooper.idleMainLooper(); compose.mainClock.advanceTimeBy(32); left()?.let { x -> assertEquals("frame $it", at, x, 1f) } }
+    }
+
     @Test fun paneFrames() {
         assumeTrue(System.getProperty("shots") != null)
         app(); tap("Radical Optimism")
