@@ -174,7 +174,13 @@ private fun OutputList(close: () -> Unit) {
     }
     val drawn = (places + rows.values.filter { it.key !in present }).sortedBy { order.indexOf(it.key) }
     androidx.compose.foundation.layout.BoxWithConstraints {
-    val sizes = nameSizes(drawn, maxWidth)
+    val wanted = nameSizes(drawn, maxWidth)
+    // (With a long name that comes or goes, the others change little by little.)
+    val pace = if (still) snap<Float>() else spring(dampingRatio = 1f, stiffness = 400f)
+    val row by animateFloatAsState(wanted.row.value, pace, label = "row")
+    val inBig by animateFloatAsState(wanted.big.value, pace, label = "big")
+    val less by animateFloatAsState(wanted.small.value, pace, label = "small")
+    val sizes = NameSizes(row.sp, inBig.sp, less.sp, wanted.long)
     Column(Modifier.verticalScroll(rememberScrollState()).padding(12.dp)) {
         drawn.forEachIndexed { i, p ->
             androidx.compose.runtime.key(p.key) {
@@ -309,7 +315,7 @@ private fun PlaceRow(p: OutputPlace, big: Boolean, waiting: Boolean, first: Bool
                     autoSize = androidx.compose.foundation.text.TextAutoSize.StepBased(minFontSize = 9.sp, maxFontSize = sizes.small, stepSize = 0.5.sp),
                 )
             }
-            if (t < 0.5f) p.kind?.let { Fitted(it, MaterialTheme.typography.bodyMedium.copy(color = scheme.onSurfaceVariant, fontSize = sizes.small), Modifier.widthIn(max = 104.dp).graphicsLayer { alpha = 1f - 2f * t }) }
+            if (t < 0.5f) p.kind?.let { Fitted(it, MaterialTheme.typography.bodyMedium.copy(color = scheme.onSurfaceVariant, fontSize = sizes.small), Modifier.widthIn(max = 104.dp).graphicsLayer { alpha = (1f - 4f * t).coerceAtLeast(0f) }) }
             else if (disconnect != null) Box(
                 Modifier.graphicsLayer { alpha = 2f * t - 1f }.size(48.dp).clip(RoundedCornerShape(50)).clickable(role = Role.Button, onClickLabel = "Desconectar", onClick = disconnect).semantics { contentDescription = "Desconectar" },
                 contentAlignment = Alignment.Center,
