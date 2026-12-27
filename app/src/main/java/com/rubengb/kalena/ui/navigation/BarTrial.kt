@@ -33,7 +33,7 @@ import com.rubengb.kalena.ui.material.chosen
 import com.rubengb.kalena.ui.material.onChosen
 
 /** PROPUESTA (27-dic, segunda ronda de la barra de abajo): solo capturas de esta rama, nunca fusionar. 1 de una pieza; 2 botones sueltos; 3 todo en una línea; 4 la canción llena su píldora. */
-object BarTrial { @Volatile var style = 0 }
+object BarTrial { @Volatile var style = 0; @Volatile var open = false }
 
 @Composable
 private fun TrialIcon(item: TopLevel, sel: Boolean, tint: Color, size: Dp = 26.dp) {
@@ -137,8 +137,107 @@ internal fun TrialBottom(destination: NavDestination?, navigator: AppNavigator, 
                 }
             }
         }
+        // Una tarjeta con la portada grande a la izquierda; a su lado, arriba la canción y abajo las secciones.
+        5 -> Box(modifier.padding(start = 12.dp, end = 12.dp, bottom = 12.dp), contentAlignment = Alignment.Center) {
+            Row(Modifier.widthIn(max = 620.dp).fillMaxWidth().height(124.dp).shadow(16.dp, RoundedCornerShape(30.dp)).background(s.surfaceContainerHigh).clickable(onClick = onExpand)) {
+                Cover(Modifier.fillMaxHeight().aspectRatio(1f), RoundedCornerShape(topStart = 30.dp, bottomStart = 30.dp, topEnd = 14.dp, bottomEnd = 14.dp), big = true)
+                Column(Modifier.weight(1f).padding(start = 6.dp, end = 8.dp)) {
+                    Row(Modifier.weight(1.05f).padding(start = 8.dp), verticalAlignment = Alignment.CenterVertically) { Texts(Modifier.weight(1f)); Controls(bare = true) }
+                    Line(part, Modifier.fillMaxWidth().padding(horizontal = 8.dp))
+                    Row(Modifier.weight(1f)) {
+                        tabs.forEach { t ->
+                            val on = selected(t)
+                            Box(Modifier.weight(1f).fillMaxHeight(), contentAlignment = Alignment.Center) { TrialIcon(t, on, if (on) s.primary else s.onSurfaceVariant, 26.dp) }
+                        }
+                    }
+                }
+            }
+        }
+        // Clásica: lisa, de borde a borde, con los nombres; la canción, una franja con la portada a sangre.
+        6 -> Column(modifier.background(s.surface).drawBehind { drawRect(s.surface, size = Size(size.width, size.height + 120.dp.toPx())) }) {
+            Line(part, Modifier.fillMaxWidth())
+            if (wide) Row(Modifier.fillMaxWidth().height(72.dp), verticalAlignment = Alignment.CenterVertically) {
+                Row(Modifier.weight(0.8f), verticalAlignment = Alignment.CenterVertically) { Cover(Modifier.size(72.dp), androidx.compose.ui.graphics.RectangleShape); Texts(Modifier.weight(1f).padding(horizontal = 14.dp)); Controls(bare = true) }
+                Named(tabs, ::selected, Modifier.weight(1f).padding(horizontal = 16.dp))
+            } else {
+                Row(Modifier.fillMaxWidth().height(64.dp).background(s.surfaceContainer), verticalAlignment = Alignment.CenterVertically) { Cover(Modifier.size(64.dp), androidx.compose.ui.graphics.RectangleShape); Texts(Modifier.weight(1f).padding(horizontal = 14.dp)); Controls(bare = true) }
+                Named(tabs, ::selected, Modifier.fillMaxWidth().height(68.dp).padding(horizontal = 6.dp))
+            }
+        }
+        // La portada llena el reproductor y se funde con su color.
+        7 -> {
+            val song = @Composable { m: Modifier ->
+                Box(m.height(72.dp).shadow(14.dp, RoundedCornerShape(24.dp)).background(s.primaryContainer).clickable(onClick = onExpand)) {
+                    Cover(Modifier.align(Alignment.CenterEnd).fillMaxWidth(0.62f).fillMaxHeight(), androidx.compose.ui.graphics.RectangleShape, big = true)
+                    Box(Modifier.matchParentSize().background(androidx.compose.ui.graphics.Brush.horizontalGradient(0f to s.primaryContainer, 0.42f to s.primaryContainer, 0.8f to s.primaryContainer.copy(alpha = 0.35f), 1f to s.primaryContainer.copy(alpha = 0.25f))))
+                    Row(Modifier.fillMaxSize().padding(start = 18.dp, end = 8.dp), verticalAlignment = Alignment.CenterVertically) { Texts(Modifier.weight(1f), s.onSurface.copy(alpha = 0.8f)); Controls() }
+                    Line(part, Modifier.align(Alignment.BottomCenter).fillMaxWidth())
+                }
+            }
+            val nav = @Composable { m: Modifier -> Row(m.height(60.dp).shadow(12.dp, RoundedCornerShape(24.dp)).background(s.surfaceContainerHigh).padding(horizontal = 6.dp), verticalAlignment = Alignment.CenterVertically) { plain(tabs, ::selected, navigator) } }
+            if (wide) Row(modifier.padding(start = 24.dp, end = 24.dp, bottom = 12.dp), horizontalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterHorizontally), verticalAlignment = Alignment.CenterVertically) { nav(Modifier.weight(1f, false).widthIn(max = 460.dp)); song(Modifier.weight(1f, false).widthIn(max = 460.dp)) }
+            else Column(modifier.padding(start = 12.dp, end = 12.dp, bottom = 12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) { song(Modifier.fillMaxWidth()); nav(Modifier.fillMaxWidth()) }
+        }
+        // Solo la canción y un botón: al tocarlo salen las secciones.
+        8 -> Column(modifier.padding(start = 16.dp, end = 16.dp, bottom = 12.dp), horizontalAlignment = if (wide) Alignment.CenterHorizontally else Alignment.End) {
+            val room = if (wide) Modifier.width(560.dp) else Modifier.fillMaxWidth()
+            Column(room, horizontalAlignment = Alignment.End) {
+                if (BarTrial.open) Column(Modifier.padding(bottom = 8.dp), horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    tabs.forEach { t ->
+                        val on = selected(t)
+                        Row(Modifier.height(54.dp).shadow(10.dp, RoundedCornerShape(27.dp)).background(if (on) s.onSurface else s.surfaceContainerHigh).padding(horizontal = 20.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Text(name(t), style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight(700)), color = if (on) s.surface else s.onSurface)
+                            Spacer(Modifier.width(14.dp)); TrialIcon(t, on, if (on) s.surface else s.onSurface, 24.dp)
+                        }
+                    }
+                }
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                    MaterialMiniPlayer(onExpand, Modifier.weight(1f).height(64.dp), cider = true)
+                    Box(Modifier.size(64.dp).shadow(12.dp, RoundedCornerShape(if (BarTrial.open) 32.dp else 22.dp)).background(s.primary), contentAlignment = Alignment.Center) {
+                        if (BarTrial.open) MSym("close", size = 28.dp, tint = s.onPrimary) else tabs.firstOrNull(::selected)?.let { TrialIcon(it, true, s.onPrimary, 28.dp) }
+                    }
+                }
+            }
+        }
     }
 }
+
+@Composable
+private fun Texts(modifier: Modifier, artistColor: Color? = null) {
+    val s = MaterialTheme.colorScheme
+    val song = LocalAppContainer.current.player.state.collectAsStateWithLifecycle().value.current ?: return
+    Column(modifier) {
+        Text(song.title, style = MaterialTheme.typography.titleMedium, color = s.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Text(song.artistLine, style = MaterialTheme.typography.bodyMedium, color = artistColor ?: s.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+    }
+}
+
+@Composable
+private fun Cover(modifier: Modifier, shape: androidx.compose.ui.graphics.Shape, big: Boolean = false) {
+    val song = LocalAppContainer.current.player.state.collectAsStateWithLifecycle().value.current ?: return
+    com.rubengb.kalena.ui.components.Artwork(song.artwork, contentDescription = null, modifier = modifier, size = if (big) com.rubengb.kalena.ui.components.ArtSize.LARGE else com.rubengb.kalena.ui.components.ArtSize.SMALL, shape = shape)
+}
+
+@Composable
+private fun Controls(bare: Boolean = false) {
+    val s = MaterialTheme.colorScheme
+    Box(Modifier.size(48.dp).clip(CircleShape).background(if (bare) Color.Transparent else s.primary), contentAlignment = Alignment.Center) { MSym("pause", fill = true, size = if (bare) 30.dp else 24.dp, tint = if (bare) s.onSurface else s.onPrimary) }
+    Box(Modifier.size(48.dp), contentAlignment = Alignment.Center) { MSym("skip_next", fill = true, tint = s.onSurface) }
+}
+
+@Composable
+private fun Named(tabs: List<TopLevel>, selected: (TopLevel) -> Boolean, modifier: Modifier) = Row(modifier, verticalAlignment = Alignment.CenterVertically) {
+    val s = MaterialTheme.colorScheme
+    tabs.forEach { t ->
+        val on = selected(t)
+        Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
+            Box(Modifier.height(32.dp), contentAlignment = Alignment.Center) { TrialIcon(t, on, if (on) s.onSurface else s.onSurfaceVariant, 26.dp) }
+            Text(name(t), style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight(if (on) 750 else 500)), color = if (on) s.onSurface else s.onSurfaceVariant, maxLines = 1)
+        }
+    }
+}
+
+private fun name(t: TopLevel) = if (t.isProfile) "Perfil" else t.label
 
 @Composable
 private fun Line(part: Float, modifier: Modifier) {
