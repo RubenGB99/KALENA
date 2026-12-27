@@ -32,6 +32,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.layout.layoutId
 import androidx.compose.ui.unit.dp
 import com.rubengb.kalena.ui.theme.Sonora
 import com.rubengb.kalena.ui.theme.glass
@@ -39,6 +40,7 @@ import com.rubengb.kalena.ui.components.pressScale
 
 @Composable
 fun SettingsGroup(title: String, modifier: Modifier = Modifier, content: @Composable () -> Unit) {
+    if (settingsTrial > 0) { TrialGroup(title, content); return }
     if (Sonora.visual.material) {
         // Prototype: the heading in title-m primary, the rows on surface-container with 24 corners.
         Column(modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
@@ -62,6 +64,7 @@ fun SettingsGroup(title: String, modifier: Modifier = Modifier, content: @Compos
 /** Every option goes through [SettingFocusTarget]: the search of «Ajustes» can lead to it (3.6.20). */
 @Composable
 fun SettingSwitch(title: String, subtitle: String?, checked: Boolean, onChange: (Boolean) -> Unit, enabled: Boolean = true) {
+    if (settingsTrial > 0) { TrialRow(title, subtitle, null, checked, enabled) { onChange(!checked) }; return }
     SettingFocusTarget(title) { SettingSwitchRow(title, subtitle, checked, onChange, enabled) }
 }
 
@@ -91,6 +94,7 @@ private fun SettingSwitchRow(title: String, subtitle: String?, checked: Boolean,
 
 @Composable
 fun SettingClick(title: String, value: String?, onClick: () -> Unit, subtitle: String? = null, enabled: Boolean = true) {
+    if (settingsTrial > 0) { TrialRow(title, subtitle, value, null, enabled, onClick); return }
     SettingFocusTarget(title) { SettingClickRow(title, value, onClick, subtitle, enabled) }
 }
 
@@ -134,6 +138,7 @@ fun SettingSlider(
     subtitle: String? = null,
     enabled: Boolean = true,
 ) {
+    if (settingsTrial > 0) { TrialSlider(title, valueLabel, value, range, steps, onChange); return }
     SettingFocusTarget(title) { SettingSliderRow(title, valueLabel, value, range, steps, onChange, subtitle, enabled) }
 }
 
@@ -181,6 +186,7 @@ private fun SettingSliderRow(
 
 @Composable
 fun SettingNote(text: String) {
+    if (settingsTrial > 0) { Text(text, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.layoutId("full").padding(horizontal = 12.dp, vertical = 10.dp)); return }
     if (Sonora.visual.material) {
         Text(text, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp))
         return

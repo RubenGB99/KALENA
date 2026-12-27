@@ -274,7 +274,7 @@ private fun SettingsHome(contentPadding: PaddingValues) {
 }
 
 @Composable
-private fun Divider() = HorizontalDivider(color = Sonora.colors.divider)
+private fun Divider() = if (settingsTrial > 0) TrialGap() else HorizontalDivider(color = Sonora.colors.divider)
 
 private fun cacheLabel(mb: Int) = if (mb >= 1024) "${mb / 1024} GB" else "$mb MB"
 
@@ -464,6 +464,7 @@ private fun SettingsCategoryScreen(category: SettingsCategory, contentPadding: P
           // Material: at most 752 wide, centred, as Ajustes' first page (on a tablet the rows went
           // from edge to edge; audit of 13-nov). Galaxy as it was.
           Column(if (com.rubengb.kalena.ui.theme.Sonora.visual.material) Modifier.widthIn(max = 752.dp).fillMaxWidth() else Modifier.fillMaxWidth()) {
+            TrialHero(category)
             when (category) {
                 SettingsCategory.SOUND -> {
                     SettingsGroup("Calidad") {
