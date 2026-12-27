@@ -22,6 +22,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -195,8 +196,16 @@ private fun EntryRow(e: LibraryEntry, look: GalaxyHomeLook, onClick: () -> Unit)
  */
 @Composable
 internal fun GalaxyLibraryOneUi(entries: List<LibraryEntry>, pinned: List<LibraryEntry>, wide: Boolean, onOpen: (LibraryEntry) -> Unit) {
-    LazyColumn(Modifier.fillMaxSize().background(OneUi.page).statusBarsPadding(), contentPadding = PaddingValues(bottom = 160.dp)) {
-        item(key = "bar") { com.rubengb.kalena.ui.home.OneUiTopBar("Biblioteca", listOf(Icons.Rounded.Search to "Buscar en la biblioteca", Icons.Rounded.GridView to "Visualización", Icons.Rounded.MoreVert to "Más opciones")) }
+    val list = androidx.compose.foundation.lazy.rememberLazyListState()
+    val icons = listOf(Icons.Rounded.Search to "Buscar en la biblioteca", Icons.Rounded.GridView to "Visualización", Icons.Rounded.MoreVert to "Más opciones")
+    val tint = com.rubengb.kalena.ui.theme.rememberArtworkColors(pinned.firstOrNull()?.artwork ?: entries.firstOrNull()?.artwork).vibrant
+    Box(Modifier.fillMaxSize().background(OneUi.page)) {
+    LazyColumn(Modifier.fillMaxSize(), state = list, contentPadding = PaddingValues(bottom = 160.dp)) {
+        item(key = "bar") {
+            // «Color arriba» (27-dic): washed in the colour of what is pinned first.
+            com.rubengb.kalena.ui.home.OneUiWash(tint)
+            Box(Modifier.statusBarsPadding()) { com.rubengb.kalena.ui.home.OneUiTopBar("Biblioteca", icons) }
+        }
         item(key = "tabs") { com.rubengb.kalena.ui.home.OneUiSegmented(listOf("Todo", "Canciones", "Álbumes", "Artistas", "Playlists"), 0) }
         item(key = "filters") {
             com.rubengb.kalena.ui.home.OneUiTiles(listOf(
@@ -250,5 +259,8 @@ internal fun GalaxyLibraryOneUi(entries: List<LibraryEntry>, pinned: List<Librar
                 }
             }
         }
+    }
+    val scrolled by com.rubengb.kalena.ui.home.rememberScrolledFrom(list)
+    com.rubengb.kalena.ui.home.OneUiScrolledBar(scrolled, icons)
     }
 }

@@ -272,7 +272,15 @@ internal fun androidx.compose.foundation.lazy.LazyListScope.homeSection(
                     if (LocalGalaxyHomeLook.current == GalaxyHomeLook.ONEUI) androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxWidth()) {
                         // «One UI»: the mixes as One UI 9's banners, one after another with their 1/n.
                         val cardW = if (columns > 2) minOf(620.dp, (maxWidth - 46.dp) / 2) else maxWidth - 32.dp
-                        androidx.compose.foundation.lazy.LazyRow(contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 16.dp), horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(12.dp)) {
+                        // «Más movimiento»: they pass by themselves every 6 s, as Samsung Health's (not while touched).
+                        val row = androidx.compose.foundation.lazy.rememberLazyListState()
+                        if (!com.rubengb.kalena.ui.theme.Sonora.visual.reduceMotion) androidx.compose.runtime.LaunchedEffect(mixes.size) {
+                            while (mixes.size > 1) {
+                                kotlinx.coroutines.delay(6_000)
+                                if (!row.isScrollInProgress) row.animateScrollToItem((row.firstVisibleItemIndex + 1) % mixes.size)
+                            }
+                        }
+                        androidx.compose.foundation.lazy.LazyRow(state = row, contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 16.dp), horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(12.dp)) {
                             items(mixes.size, key = { mixes[it].key }) { i -> OneUiBanner(mixes[i], i, mixes.size, cardW, onClick = { onPlayMix(mixes[i]) }) }
                         }
                     } else if (LocalGalaxyHomeLook.current == GalaxyHomeLook.AURORA) androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxWidth()) {

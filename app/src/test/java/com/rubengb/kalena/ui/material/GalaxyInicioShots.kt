@@ -7,6 +7,8 @@ import androidx.compose.material.icons.rounded.Radio
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.runtime.getValue
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.lazy.LazyColumn
@@ -15,6 +17,9 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.asAndroidBitmap
+import androidx.compose.ui.test.captureToImage
+import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.unit.dp
 import com.rubengb.kalena.data.repository.HomeFeed
 import com.rubengb.kalena.data.repository.MixSource
@@ -89,15 +94,17 @@ open class GalaxyInicioShots : MaterialShots() {
     @Test fun hoy() = inicio(com.rubengb.kalena.ui.home.GalaxyHomeLook.TODAY, "galaxy_inicio_hoy")
     @Test fun aurora() = inicio(com.rubengb.kalena.ui.home.GalaxyHomeLook.AURORA, "galaxy_inicio_luz")
     @Test fun oneui() = inicio(com.rubengb.kalena.ui.home.GalaxyHomeLook.ONEUI, "galaxy_inicio_oneui")
+    @Test fun oneuiMovimiento() { if (!tablet) inicio(com.rubengb.kalena.ui.home.GalaxyHomeLook.ONEUI, "x", movie = true) }
     @Test fun oneuiClaro() = inicio(com.rubengb.kalena.ui.home.GalaxyHomeLook.ONEUI, "galaxy_inicio_oneui_claro", light = true)
     @Test fun cristal() = inicio(com.rubengb.kalena.ui.home.GalaxyHomeLook.GLASS, "galaxy_inicio_estrellas")
 
-    private fun inicio(look: com.rubengb.kalena.ui.home.GalaxyHomeLook, name: String, light: Boolean = false) {
+    private fun inicio(look: com.rubengb.kalena.ui.home.GalaxyHomeLook, name: String, light: Boolean = false, movie: Boolean = false) {
         assumeTrue(System.getProperty("shots") != null)
         fakeServerCovers()
         // (The aurora never stops moving: the clock by hand, or the screen is never idle.)
         compose.mainClock.autoAdvance = false
         val feed = feed()
+        val avatar = art("avatar", 40f)
         val week = listOf("Shameless" to "Camila Cabello", "Believer" to "Imagine Dragons", "Night Changes" to "One Direction", "Espresso" to "Sabrina Carpenter", "Safe and Sound" to "Capital Cities")
             .mapIndexed { i, (t, a) -> song(t, a).copy(id = "w$i", artwork = art("w$i", i * 60f)) }
         val extras = MaterialHomeExtras(week, HomeDay.OnThisDay("al1", "Midnight Memories", "One Direction", art("otd", 30f), 2024))
@@ -113,7 +120,10 @@ open class GalaxyInicioShots : MaterialShots() {
                 if (look == com.rubengb.kalena.ui.home.GalaxyHomeLook.GLASS) com.rubengb.kalena.ui.home.HomeStars(shift = { st.firstVisibleItemIndex * 400f + st.firstVisibleItemScrollOffset })
                 LazyColumn(Modifier.fillMaxSize(), state = st) {
                     item {
-                        if (look == com.rubengb.kalena.ui.home.GalaxyHomeLook.ONEUI) com.rubengb.kalena.ui.home.OneUiTopBar("Kalena", listOf(androidx.compose.material.icons.Icons.Rounded.Search to "Buscar"), avatar = art("avatar", 40f))
+                        if (look == com.rubengb.kalena.ui.home.GalaxyHomeLook.ONEUI) {
+                            com.rubengb.kalena.ui.home.OneUiWash(com.rubengb.kalena.ui.theme.rememberArtworkColors(feed.smartMixes.first().covers.first()).vibrant)
+                            androidx.compose.foundation.layout.Box(Modifier.statusBarsPadding()) { com.rubengb.kalena.ui.home.OneUiTopBar("Kalena", listOf(androidx.compose.material.icons.Icons.Rounded.Search to "Buscar"), avatar = avatar) }
+                        }
                         else HomeHeader(com.rubengb.kalena.data.settings.HomeHeaderStyle.LEFT)
                     }
                     for (s in HomeSection.entries) when (s) {
@@ -124,11 +134,27 @@ open class GalaxyInicioShots : MaterialShots() {
                     }
                     item { Spacer(Modifier.height(120.dp)) }
                 }
+                if (look == com.rubengb.kalena.ui.home.GalaxyHomeLook.ONEUI) {
+                    val scrolled by com.rubengb.kalena.ui.home.rememberScrolledFrom(st)
+                    com.rubengb.kalena.ui.home.OneUiScrolledBar(scrolled, listOf(androidx.compose.material.icons.Icons.Rounded.Search to "Buscar"), avatar)
+                }
                 if (look == com.rubengb.kalena.ui.home.GalaxyHomeLook.ONEUI) com.rubengb.kalena.ui.home.OneUiTabBar(oneUiTabs, 0, Modifier.align(androidx.compose.ui.Alignment.BottomCenter).navigationBarsPadding())
               }
             }
         }
         compose.waitForIdle()
+        if (movie) {
+            // Frames of the first scroll: the bar gathering into its pill, the sections rising in.
+            repeat(12) { org.robolectric.shadows.ShadowLooper.idleMainLooper(); compose.mainClock.advanceTimeBy(100) }
+            for (f in 0 until 48) {
+                if (f in 4 until 26) compose.runOnIdle { kotlinx.coroutines.runBlocking<Unit> { st.dispatchRawDelta(70f) } }
+                org.robolectric.shadows.ShadowLooper.idleMainLooper(); compose.mainClock.advanceTimeBy(33)
+                val b = compose.onRoot().captureToImage().asAndroidBitmap()
+                val small = android.graphics.Bitmap.createScaledBitmap(b, b.width / 2, b.height / 2, true)
+                java.io.File(out, "oneui_mov_%03d.png".format(f)).outputStream().use { small.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it) }
+            }
+            return
+        }
         for (i in 0 until 10) {
             if (i > 0) compose.runOnIdle { kotlinx.coroutines.runBlocking<Unit> { st.dispatchRawDelta(if (tablet) 1300f else 2000f) } }
             repeat(12) { Thread.sleep(60); org.robolectric.shadows.ShadowLooper.idleMainLooper(); compose.mainClock.advanceTimeBy(100); compose.waitForIdle() }

@@ -15,6 +15,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -182,7 +183,7 @@ internal fun Modifier.homeGlass(shape: androidx.compose.ui.graphics.Shape, alpha
 @Composable
 internal fun Modifier.homePanel(): Modifier = when (LocalGalaxyHomeLook.current) {
     GalaxyHomeLook.GLASS -> padding(horizontal = 12.dp, vertical = 6.dp).homeGlass(RoundedCornerShape(28.dp), 0.07f).padding(top = 8.dp, bottom = 4.dp)
-    GalaxyHomeLook.ONEUI -> padding(top = 6.dp)
+    GalaxyHomeLook.ONEUI -> oneUiAppear().padding(top = 6.dp)
     else -> this
 }
 
@@ -353,3 +354,67 @@ internal fun OneUiSongList(songs: List<Song>, onClick: (Int) -> Unit, onLongClic
 }
 
 private fun Modifier.graphicsRotation(deg: Float): Modifier = this.then(Modifier.graphicsLayer { rotationZ = deg })
+
+/**
+ * «One UI», Jorge 27-dic («sigue siendo aburrido» → «Color arriba»): the top of the page washed in a
+ * colour (what plays, or what the page is about) and fading into it, as Samsung Health's yellow-green.
+ * Drawn from the first item down, under what follows; it scrolls away with the page.
+ */
+@Composable
+internal fun OneUiWash(color: Color, tall: Dp = 460.dp) {
+    val strong = if (Sonora.colors.isDark) 0.62f else 0.40f
+    val c by androidx.compose.animation.animateColorAsState(color, androidx.compose.animation.core.tween(900), label = "wash")
+    Box(
+        Modifier.fillMaxWidth().height(0.dp).layout { m, k ->
+            val p = m.measure(k.copy(minHeight = tall.roundToPx(), maxHeight = tall.roundToPx()))
+            layout(k.maxWidth, 0) { p.place(0, 0, zIndex = -1f) }
+        },
+    ) {
+        Box(Modifier.fillMaxWidth().height(tall).background(Brush.verticalGradient(0f to c.copy(alpha = strong), 0.45f to c.copy(alpha = strong * 0.45f), 1f to Color.Transparent)))
+    }
+}
+
+/** How far a list has left its top, 0 at rest to 1 after [over] (for the bar's change). */
+@Composable
+internal fun rememberScrolledFrom(state: androidx.compose.foundation.lazy.LazyListState, over: Dp = 56.dp): androidx.compose.runtime.State<Float> {
+    val px = with(androidx.compose.ui.platform.LocalDensity.current) { over.toPx() }
+    return androidx.compose.runtime.remember(state, px) {
+        androidx.compose.runtime.derivedStateOf { if (state.firstVisibleItemIndex > 0) 1f else (state.firstVisibleItemScrollOffset / px).coerceIn(0f, 1f) }
+    }
+}
+
+/**
+ * «One UI» («Más movimiento»): once the page has scrolled, the title has gone with it and its icons
+ * gather in a floating pill at the top right (as Galería and Samsung Health), and the top edge fades
+ * the page out softly instead of cutting it (One UI 8.5). Over the list, under the status bar.
+ */
+@Composable
+internal fun OneUiScrolledBar(scrolled: Float, icons: List<Pair<androidx.compose.ui.graphics.vector.ImageVector, String>>, avatar: ArtworkRef? = null, modifier: Modifier = Modifier) {
+    val shown by androidx.compose.animation.core.animateFloatAsState(if (scrolled >= 0.9f) 1f else 0f, androidx.compose.animation.core.spring(dampingRatio = 0.75f, stiffness = 500f), label = "pill")
+    val page = OneUi.page
+    Box(modifier.fillMaxWidth()) {
+        // The soft edge.
+        Box(Modifier.fillMaxWidth().height(96.dp).graphicsLayer { alpha = scrolled }.background(Brush.verticalGradient(listOf(page, page.copy(alpha = 0.85f), Color.Transparent))))
+        if (shown > 0.01f) Row(
+            Modifier.align(Alignment.TopEnd).statusBarsPadding().padding(top = 8.dp, end = 12.dp)
+                .graphicsLayer { alpha = shown; scaleX = 0.85f + 0.15f * shown; scaleY = 0.85f + 0.15f * shown; transformOrigin = androidx.compose.ui.graphics.TransformOrigin(1f, 0f) }
+                .clip(CircleShape).background(if (Sonora.colors.isDark) Color(0xF02A2A2D) else Color(0xF2FFFFFF)).border(1.dp, OneUi.line, CircleShape).padding(horizontal = 6.dp, vertical = 4.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            for ((icon, label) in icons) Box(Modifier.size(40.dp).clip(CircleShape).clickable(role = Role.Button, onClickLabel = label) {}, contentAlignment = Alignment.Center) {
+                Icon(icon, label, tint = Sonora.colors.textPrimary, modifier = Modifier.size(22.dp))
+            }
+            if (avatar != null) Artwork(ref = avatar, contentDescription = "Perfil", modifier = Modifier.padding(horizontal = 6.dp).size(28.dp), size = ArtSize.SMALL, shape = CircleShape)
+        }
+    }
+}
+
+/** «One UI» («Más movimiento»): a section comes in with a small rise as it reaches the screen. */
+@Composable
+internal fun Modifier.oneUiAppear(): Modifier {
+    if (LocalGalaxyHomeLook.current != GalaxyHomeLook.ONEUI || Sonora.visual.reduceMotion) return this
+    val a = androidx.compose.runtime.remember { androidx.compose.animation.core.Animatable(0f) }
+    androidx.compose.runtime.LaunchedEffect(Unit) { a.animateTo(1f, androidx.compose.animation.core.spring(dampingRatio = 0.8f, stiffness = 260f)) }
+    val rise = with(androidx.compose.ui.platform.LocalDensity.current) { 28.dp.toPx() }
+    return graphicsLayer { alpha = (a.value * 1.4f).coerceAtMost(1f); translationY = (1f - a.value) * rise }
+}
