@@ -126,12 +126,9 @@ open class GalaxyInicioShots : MaterialShots() {
                         }
                         else HomeHeader(com.rubengb.kalena.data.settings.HomeHeaderStyle.LEFT)
                     }
-                    for (s in HomeSection.entries) when (s) {
-                        HomeSection.WEEK, HomeSection.ON_THIS_DAY, HomeSection.ARTIST_OF_DAY, HomeSection.STATIONS ->
-                            galaxyExtraSection(s, feed, extras, stations, onPlayWeek = {}, onSongMore = {}, onAlbum = {}, onArtist = {}, onStation = {}, playingId = null)
-                        else -> homeSection(s, feed, favorites = true, onSongClick = { _, _, _ -> }, onSongMore = {}, navigatorAlbum = {}, navigatorArtist = {}, navigatorPlaylist = {},
-                            onSeeAllPlaylists = {}, onPlayMix = {}, onQuick = {}, playingContextId = null, columns = if (tablet) 4 else 2)
-                    }
+                    com.rubengb.kalena.ui.home.galaxyHome(feed, extras, stations, HomeSection.entries.toSet(), favorites = true, compact = !tablet,
+                        onPlaySongs = { _, _, _ -> }, onSongMore = {}, onAlbum = {}, onArtist = {}, onPlaylist = {}, onSeeAllPlaylists = {}, onPlayMix = {},
+                        onQuick = {}, onPlayWeek = {}, onStation = {}, playingContextId = null, playingId = null)
                     item { Spacer(Modifier.height(120.dp)) }
                 }
                 if (look == com.rubengb.kalena.ui.home.GalaxyHomeLook.ONEUI) {
