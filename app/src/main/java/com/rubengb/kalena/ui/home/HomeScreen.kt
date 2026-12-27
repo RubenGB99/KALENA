@@ -466,7 +466,7 @@ internal fun androidx.compose.foundation.lazy.LazyListScope.homeSection(
 
 /** Kalena header of Home, in the style chosen in Settings → Inicio y barra (fixed height). */
 @Composable
-private fun HomeHeader(style: com.rubengb.kalena.data.settings.HomeHeaderStyle) {
+internal fun HomeHeader(style: com.rubengb.kalena.data.settings.HomeHeaderStyle) {
     // Style Material (prototype, Rubén 2-nov: «el título Inicio quítalo y la K va en medio»): only
     // the K, centred, in the cover's colour, scrolling away with the page. No Recap here: Material
     // has «Tu mes en Kalena» in Perfil instead.
