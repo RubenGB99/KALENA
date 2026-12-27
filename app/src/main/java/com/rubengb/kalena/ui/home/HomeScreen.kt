@@ -255,6 +255,7 @@ internal fun androidx.compose.foundation.lazy.LazyListScope.homeSection(
         HomeSection.QUICK_ACCESS -> if (feed.quickAccess.isNotEmpty()) {
             item(key = "quick") {
                 Column(Modifier.homePanel()) {
+                    if (LocalGalaxyHomeLook.current == GalaxyHomeLook.ONEUI) OneUiHero(feed.recentAlbums.take(4), navigatorAlbum)
                     QuickAccessGrid(feed.quickAccess, columns, playingContextId, onQuick)
                     Spacer(Modifier.height(18.dp))
                 }
@@ -312,7 +313,8 @@ internal fun androidx.compose.foundation.lazy.LazyListScope.homeSection(
             item(key = "new_for_you") {
                 Column(Modifier.homePanel()) {
                     SectionHeader(section.title, subtitle = "Últimas incorporaciones de tus artistas")
-                    Carousel(feed.newForYou, key = { "nfy" + it.id }) { AlbumCard(it, onClick = { navigatorAlbum(it.id) }) }
+                    if (LocalGalaxyHomeLook.current == GalaxyHomeLook.ONEUI) Carousel(feed.newForYou, key = { "nfy" + it.id }, spacing = 12.dp) { OneUiPoster(it.title, it.artistLine, it.artwork, onClick = { navigatorAlbum(it.id) }) }
+                    else Carousel(feed.newForYou, key = { "nfy" + it.id }) { AlbumCard(it, onClick = { navigatorAlbum(it.id) }) }
                     Spacer(Modifier.height(16.dp))
                 }
             }
@@ -330,7 +332,8 @@ internal fun androidx.compose.foundation.lazy.LazyListScope.homeSection(
             item(key = "radios") {
                 Column(Modifier.homePanel()) {
                     SectionHeader(section.title, subtitle = "Emisoras basadas en tu música")
-                    Carousel(feed.radios.map { it.mix }, key = { it.key }) { SmartMixCard(it, onClick = { onPlayMix(it) }) }
+                    if (LocalGalaxyHomeLook.current == GalaxyHomeLook.ONEUI) Carousel(feed.radios.map { it.mix }, key = { it.key }, spacing = 12.dp) { OneUiWideCard(it, onClick = { onPlayMix(it) }) }
+                    else Carousel(feed.radios.map { it.mix }, key = { it.key }) { SmartMixCard(it, onClick = { onPlayMix(it) }) }
                     Spacer(Modifier.height(16.dp))
                 }
             }
@@ -374,7 +377,8 @@ internal fun androidx.compose.foundation.lazy.LazyListScope.homeSection(
             item(key = "decade") {
                 Column(Modifier.homePanel()) {
                     SectionHeader("Viaje en el tiempo: ${decade.label.lowercase()}", subtitle = "Álbumes de ${decade.startYear} a ${decade.startYear + 9} en tu biblioteca")
-                    Carousel(decade.albums, key = { "dc" + it.id }) { AlbumCard(it, onClick = { navigatorAlbum(it.id) }) }
+                    if (LocalGalaxyHomeLook.current == GalaxyHomeLook.ONEUI) Carousel(decade.albums, key = { "dc" + it.id }, spacing = 12.dp) { OneUiPoster(it.title, it.artistLine, it.artwork, onClick = { navigatorAlbum(it.id) }) }
+                    else Carousel(decade.albums, key = { "dc" + it.id }) { AlbumCard(it, onClick = { navigatorAlbum(it.id) }) }
                     Spacer(Modifier.height(16.dp))
                 }
             }
@@ -412,7 +416,7 @@ internal fun androidx.compose.foundation.lazy.LazyListScope.homeSection(
             item(key = "recent_artists") {
                 Column(Modifier.homePanel()) {
                     SectionHeader(section.title)
-                    Carousel(feed.recentArtists, key = { it.id }) { ArtistCard(it, onClick = { navigatorArtist(it.id) }) }
+                    Carousel(feed.recentArtists, key = { it.id }) { ArtistCard(it, onClick = { navigatorArtist(it.id) }, width = if (LocalGalaxyHomeLook.current == GalaxyHomeLook.ONEUI) 150.dp else 128.dp) }
                     Spacer(Modifier.height(16.dp))
                 }
             }

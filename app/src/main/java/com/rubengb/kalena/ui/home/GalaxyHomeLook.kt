@@ -418,3 +418,80 @@ internal fun Modifier.oneUiAppear(): Modifier {
     val rise = with(androidx.compose.ui.platform.LocalDensity.current) { 28.dp.toPx() }
     return graphicsLayer { alpha = (a.value * 1.4f).coerceAtMost(1f); translationY = (1f - a.value) * rise }
 }
+
+/**
+ * «One UI», Jorge 27-dic («ha mejorado… no sé qué [le falta]»): Inicio was every section the same row of
+ * squares. Now a rhythm of shapes, as Galaxy Themes and Samsung Health: a big «Sigue escuchando» card at
+ * the top that passes with dots, tall posters, wide radio cards, big round artists.
+ */
+@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
+@Composable
+internal fun OneUiHero(albums: List<com.rubengb.kalena.domain.model.Album>, onOpen: (String) -> Unit) {
+    if (albums.isEmpty()) return
+    val pager = androidx.compose.foundation.pager.rememberPagerState { albums.size }
+    if (!Sonora.visual.reduceMotion && albums.size > 1) androidx.compose.runtime.LaunchedEffect(albums.size) {
+        while (true) { kotlinx.coroutines.delay(7_000); if (!pager.isScrollInProgress) pager.animateScrollToPage((pager.currentPage + 1) % albums.size) }
+    }
+    Column(Modifier.padding(top = 2.dp, bottom = 12.dp)) {
+        androidx.compose.foundation.pager.HorizontalPager(pager, contentPadding = PaddingValues(horizontal = 16.dp), pageSpacing = 12.dp) { i ->
+            val a = albums[i]
+            val c = com.rubengb.kalena.ui.theme.rememberArtworkColors(a.artwork)
+            Row(
+                Modifier.fillMaxWidth().height(220.dp).clip(RoundedCornerShape(28.dp))
+                    .background(Brush.linearGradient(listOf(c.vibrant, c.dark)))
+                    .clickable(role = Role.Button) { onOpen(a.id) }.padding(16.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Artwork(ref = a.artwork, contentDescription = null, modifier = Modifier.size(188.dp).graphicsLayer { shadowElevation = 24f; shape = RoundedCornerShape(20.dp); clip = true }, shape = RoundedCornerShape(20.dp))
+                Column(Modifier.weight(1f).padding(start = 16.dp)) {
+                    Text("SIGUE ESCUCHANDO", style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold), color = Color.White.copy(alpha = 0.8f))
+                    Spacer(Modifier.height(6.dp))
+                    Text(a.title, style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.Bold), color = Color.White, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                    Text(a.artistLine, style = MaterialTheme.typography.bodyMedium, color = Color.White.copy(alpha = 0.8f), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Spacer(Modifier.height(14.dp))
+                    Row(Modifier.clip(CircleShape).background(Color.White).padding(horizontal = 16.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Icon(Icons.Rounded.PlayArrow, null, tint = Color(0xFF121214), modifier = Modifier.size(20.dp)); Spacer(Modifier.width(4.dp))
+                        Text("Reproducir", style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold), color = Color(0xFF121214))
+                    }
+                }
+            }
+        }
+        // The dots, as Samsung Health's card.
+        Row(Modifier.align(Alignment.CenterHorizontally).padding(top = 10.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            repeat(albums.size) { k ->
+                val on = k == pager.currentPage
+                Box(Modifier.height(6.dp).width(if (on) 18.dp else 6.dp).clip(CircleShape).background(if (on) Sonora.colors.textPrimary else Sonora.colors.textTertiary))
+            }
+        }
+    }
+}
+
+/** A tall poster (as Galaxy Themes' cards): the cover filling it, its name over a dark fade at the foot. */
+@Composable
+internal fun OneUiPoster(title: String, subtitle: String, art: ArtworkRef?, onClick: () -> Unit) {
+    Box(Modifier.size(156.dp, 232.dp).clip(RoundedCornerShape(20.dp)).clickable(role = Role.Button, onClick = onClick).semantics(mergeDescendants = true) {}) {
+        Artwork(ref = art, contentDescription = null, modifier = Modifier.fillMaxSize(), shape = RoundedCornerShape(0.dp))
+        Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0.45f to Color.Transparent, 1f to Color.Black.copy(alpha = 0.8f))))
+        Column(Modifier.align(Alignment.BottomStart).padding(12.dp)) {
+            Text(title, style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold), color = Color.White, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            Text(subtitle, style = MaterialTheme.typography.bodySmall, color = Color.White.copy(alpha = 0.8f), maxLines = 1, overflow = TextOverflow.Ellipsis)
+        }
+    }
+}
+
+/** A wide card in its cover's colours, the cover round at the side (for the radios). */
+@Composable
+internal fun OneUiWideCard(mix: SmartMix, onClick: () -> Unit) {
+    val c = com.rubengb.kalena.ui.theme.rememberArtworkColors(mix.covers.firstOrNull())
+    Row(
+        Modifier.size(280.dp, 108.dp).clip(RoundedCornerShape(22.dp)).background(Brush.horizontalGradient(listOf(c.dark, c.vibrant)))
+            .clickable(role = Role.Button, onClick = onClick).semantics(mergeDescendants = true) {}.padding(14.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(Modifier.weight(1f)) {
+            Text(mix.title, style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold), color = Color.White, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            Text(mix.subtitle, style = MaterialTheme.typography.bodySmall, color = Color.White.copy(alpha = 0.8f), maxLines = 1)
+        }
+        Artwork(ref = mix.covers.firstOrNull(), contentDescription = null, modifier = Modifier.padding(start = 10.dp).size(80.dp), size = ArtSize.SMALL, shape = CircleShape)
+    }
+}
