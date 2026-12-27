@@ -8,6 +8,8 @@ import androidx.compose.material.icons.rounded.SwapHoriz
 import androidx.compose.material.icons.rounded.PhoneAndroid
 import androidx.compose.material.icons.rounded.Watch
 import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.res.vectorResource
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.material.icons.automirrored.rounded.VolumeDown
 import androidx.compose.material.icons.automirrored.rounded.VolumeOff
@@ -372,6 +374,9 @@ fun QueueScreen(
     onRefresh: () -> Unit,
     onMore: () -> Unit,
     onSkipTo: (Int) -> Unit,
+    /** Material (28-dic): where it sounds and «Añadir a lista», which left the player for the cover's sake. */
+    onOutput: () -> Unit = {},
+    onSave: () -> Unit = {},
 ) {
     val state = ui.state
     val queue = ui.queue
@@ -384,6 +389,8 @@ fun QueueScreen(
     LaunchedEffect(nearEnd, queue?.songs?.size) { if (nearEnd) onMore() }
     Scaffold(positionIndicator = { PositionIndicator(scalingLazyListState = list) }) {
         ScalingLazyColumn(state = list, modifier = Modifier.fillMaxSize()) {
+            if (WatchLook.material) materialQueueHead(state, onControl, onTimer, onOutput, onSave)
+            else {
             item { Text("Cola", style = kalenaStyle(24.sp)) }
             item { Text("Reproduciendo", color = WatchColors.TextSecondary, fontSize = 14.sp) }
             item {
@@ -407,6 +414,7 @@ fun QueueScreen(
                     Toggle(Icons.Rounded.Timer, "Temporizador", active = timerOn, below = state?.sleepMinutesLeft?.let { "$it min" }) { onTimer() }
                 }
             }
+            }
             // The song playing (Kalena's green, the bars) and the next ones, in order (Jorge's
             // note of 13-oct, night). Tapping one jumps to it.
             val songs = queue?.songs.orEmpty()
@@ -419,6 +427,54 @@ fun QueueScreen(
             }
             if (queue == null || queue.loading && songs.isEmpty()) items(3) { SkeletonLine() }
         }
+    }
+}
+
+/**
+ * Material's top of the queue: five pieces as the phone's, in the cover's colour when on: shuffle, repeat
+ * and the timer; where it sounds and «Añadir a lista»; then what it plays from.
+ */
+private fun androidx.wear.compose.foundation.lazy.ScalingLazyListScope.materialQueueHead(
+    state: WearState?, onControl: (String) -> Unit, onTimer: () -> Unit, onOutput: () -> Unit, onSave: () -> Unit,
+) {
+    item { Text("Cola", style = kalenaStyle(22.sp)) }
+    item {
+        Row(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+            QueuePiece(Icons.Rounded.Shuffle, "Aleatorio", state?.shuffle == true) { onControl(WearAction.SHUFFLE) }
+            QueuePiece(
+                if (state?.repeat == 1) Icons.Rounded.RepeatOne else Icons.Rounded.Repeat,
+                when (state?.repeat) { 1 -> "Repetir la canción"; 2 -> "Repetir todo"; else -> "Repetir" }, (state?.repeat ?: 0) != 0,
+            ) { onControl(WearAction.REPEAT) }
+            QueuePiece(Icons.Rounded.Timer, "Temporizador", state?.sleepMinutesLeft != null || state?.sleepEndOfSong == true, state?.sleepMinutesLeft?.let { "$it min" }) { onTimer() }
+        }
+    }
+    item {
+        Row(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+            QueuePiece(outputIcon(outputOf(state)), "Suena en ${outputName(state)}. Elegir dónde", false, wide = true, onClick = onOutput)
+            QueuePiece(
+                androidx.compose.ui.graphics.vector.ImageVector.vectorResource(if (state?.favorite == true) R.drawable.ic_favorite else R.drawable.ic_favorite_border),
+                if (state?.favorite == true) "Guardada. Añadir a lista" else "Añadir a lista", state?.favorite == true, wide = true, enabled = state?.songId != null, onClick = onSave,
+            )
+        }
+    }
+    item {
+        FitText(state?.contextTitle ?: "Cola de reproducción", style = kalenaStyle(15.sp), color = WatchColors.Text, minSize = 13.sp, textAlign = TextAlign.Center, modifier = Modifier.padding(top = 6.dp))
+    }
+}
+
+@Composable
+private fun QueuePiece(icon: ImageVector, label: String, active: Boolean, below: String? = null, wide: Boolean = false, enabled: Boolean = true, onClick: () -> Unit) {
+    val ink = if (active) WatchColors.OnAccent else Color.White
+    val one = androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp * 0.23f
+    val width = if (wide) (one * 1.5f + 2.5f).dp else one.dp
+    Column(
+        Modifier.size(width, 48.dp).clip(RoundedCornerShape(18.dp)).background(if (active) WatchColors.Accent else WatchColors.Surface)
+            .clickable(enabled = enabled, role = Role.Button, onClickLabel = label, onClick = onClick)
+            .semantics { contentDescription = label; stateDescription = if (active) "activado" else "" },
+        horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center,
+    ) {
+        Icon(icon, contentDescription = null, tint = if (enabled) ink else ink.copy(alpha = DIMMED), modifier = Modifier.size(if (below != null) 19.dp else 23.dp))
+        below?.let { Text(it, fontSize = 11.sp, color = ink) }
     }
 }
 

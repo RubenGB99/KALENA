@@ -169,6 +169,10 @@ class WatchViewModel(app: Application) : AndroidViewModel(app) {
         if (prefs.contains(ACCENT)) WatchColors.setAccent(prefs.getInt(ACCENT, 0))
     }
     private val _ui = MutableStateFlow(WatchUi(galaxy = prefs.getString(STYLE, null) == WearStyle.GALAXY))
+    init {
+        // The look of the last time, with the last song's colours, before the phone says anything.
+        WatchLook.set(_ui.value.galaxy, null, prefs.getInt(TONE, 0).takeIf { prefs.contains(TONE) })
+    }
     val ui: StateFlow<WatchUi> = _ui.asStateFlow()
     private val _messages = MutableSharedFlow<String>(extraBufferCapacity = 4)
     /** Short notices (shown for a moment). */
@@ -653,6 +657,32 @@ class WatchViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
+    /** Material's colours: the song's (from the phone, or from its cover without it). */
+    private fun look() {
+        val ui = _ui.value
+        val art = ui.state?.artColor ?: ui.clock?.vivid?.takeIf { ui.shownArt != null }
+        val accent = ui.state?.accentColor
+        // Nothing known of this song's colour yet: the one before stays.
+        if (art == null && accent == null && WatchLook.material == !ui.galaxy) return
+        WatchLook.set(ui.galaxy, art, accent)
+        val tone = accent ?: art ?: return
+        if (tone != prefs.getInt(TONE, 0)) prefs.edit().putInt(TONE, tone).apply()
+    }
+
+    /** The covers in big (Inicio's cards, a page's top): only the last [BIG_KEPT], they weigh. */
+    private val bigOrder = ArrayDeque<String>()
+    fun bigCover(kind: String, id: String) {
+        val key = "$BIG$kind:$id"
+        if (key in bigOrder) { bigOrder.remove(key); bigOrder.addLast(key); return }
+        bigOrder.addLast(key)
+        while (bigOrder.size > BIG_KEPT) { val old = bigOrder.removeFirst(); _covers.update { it - old } }
+        viewModelScope.launch {
+            val image = coverSlots.withPermit { call(quiet = true) { link.cover(kind, id, BIG_SIZE) } }?.let { decode(it) }
+            if (image == null) { bigOrder.remove(key); return@launch }
+            if (key in bigOrder) _covers.update { it + (key to image) }
+        }
+    }
+
     /** Asks the phone for the cover of [kind] [id] once (it then stays while Kalena is open). */
     fun cover(kind: String, id: String) {
         val key = "$kind:$id"
@@ -680,6 +710,7 @@ class WatchViewModel(app: Application) : AndroidViewModel(app) {
             prefs.edit().apply { if (state.appAccent != null) putInt(ACCENT, state.appAccent) else remove(ACCENT) }.apply()
         }
         _ui.update { it.copy(state = state, stateAt = System.currentTimeMillis(), problem = null, galaxy = galaxy ?: it.galaxy) }
+        look()
         // The watch face's icon follows what plays (also if a message from the phone got lost).
         NowPlayingIcon.sync(app, state.isPlaying && state.songId != null, state.title, state.artist)
         NowPlayingIcon.state(app, state)
@@ -762,6 +793,7 @@ class WatchViewModel(app: Application) : AndroidViewModel(app) {
         if (artKey != key) return
         withContext(Dispatchers.IO) { LastSong.rememberArt(app, bytes, key) }
         _ui.update { it.copy(art = image, artKey = key, clock = tone, artLoading = false) }
+        look()
     }
 
     /** The time's colour for the cover in [bytes] (worked out on a small copy of it). */
@@ -809,6 +841,11 @@ class WatchViewModel(app: Application) : AndroidViewModel(app) {
         private const val ACCENT = "app_accent"
         /** Covers in lists: small (they are shown at about 48 dp). */
         private const val COVER_SIZE = 120
+        /** As wide as the watch's screen (the phone gives 240 at most before 3.18.6). */
+        private const val BIG_SIZE = 450
+        private const val BIG_KEPT = 16
+        /** The last song's colour, for the first moment of the next time. */
+        private const val TONE = "materialTone"
         private const val TONE_SIZE = 32
         /** After moving the music, the devices are read again this much later. */
         private const val DEVICES_SETTLE_MS = 2_500L

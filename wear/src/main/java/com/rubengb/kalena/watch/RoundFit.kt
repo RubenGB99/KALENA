@@ -46,6 +46,13 @@ private class FitRoundNode(var margin: Dp) : Modifier.Node(), DrawModifierNode, 
             while (root.parentLayoutCoordinates != null) root = root.parentLayoutCoordinates!!
             root.size
         }
+        if (WatchLook.material) {
+            // Towards the middle of the screen, so it is as big as fits and its gap with the one beside it stays (28-dic).
+            val fit = roundFitTowardsCentre(bounds.top, bounds.bottom, bounds.width, screen.width.toFloat(), screen.height.toFloat(), margin.toPx())
+            if (fit.scale >= 1f) drawContent()
+            else scale(fit.scale, fit.scale, pivot = Offset(size.width / 2f, size.height * fit.pivot)) { this@draw.drawContent() }
+            return
+        }
         val sx = roundFitScale(
             top = bounds.top, bottom = bounds.bottom, width = bounds.width,
             screenWidth = screen.width.toFloat(), screenHeight = screen.height.toFloat(), margin = margin.toPx(),
@@ -71,6 +78,32 @@ internal fun roundFitScale(top: Float, bottom: Float, width: Float, screenWidth:
     val d = maxOf(abs(top - cy), abs(bottom - cy)).coerceAtMost(r)
     val room = 2f * sqrt(r * r - d * d) - 2f * margin
     return (room / width).coerceIn(MIN_SCALE, 1f)
+}
+
+/** How big to draw an item, and round which of its heights ([pivot], 0 its top, 1 its bottom). */
+internal data class RoundFit(val scale: Float, val pivot: Float)
+
+/**
+ * As [roundFitScale], but the item shrinks towards the middle of the screen: one below it from its
+ * top edge, one above from its bottom, one across it from in between. [top] and [bottom] as they
+ * are on the screen (cut at its edge or not).
+ */
+internal fun roundFitTowardsCentre(top: Float, bottom: Float, width: Float, screenWidth: Float, screenHeight: Float, margin: Float): RoundFit {
+    val h = bottom - top
+    if (width <= 0f || h <= 0f) return RoundFit(1f, 0.5f)
+    val r = minOf(screenWidth, screenHeight) / 2f
+    val cy = screenHeight / 2f
+    val pivot = ((cy - top) / h).coerceIn(0f, 1f)
+    val at = top + h * pivot
+    fun fits(s: Float): Boolean {
+        val d = maxOf(abs(at - h * pivot * s - cy), abs(at + h * (1f - pivot) * s - cy))
+        if (d >= r) return false
+        return 2f * sqrt(r * r - d * d) - 2f * margin >= width * s
+    }
+    if (fits(1f)) return RoundFit(1f, pivot)
+    var lo = MIN_SCALE; var hi = 1f
+    repeat(9) { val m = (lo + hi) / 2f; if (fits(m)) lo = m else hi = m }
+    return RoundFit(lo, pivot)
 }
 
 /** Never narrower than this (an item at the very edge is mostly off the screen anyway). */

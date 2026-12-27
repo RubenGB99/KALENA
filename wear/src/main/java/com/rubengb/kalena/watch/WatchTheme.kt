@@ -50,18 +50,21 @@ import com.rubengb.kalena.wearlink.WearKind
 /** Kalena's colours on the watch: pure black, Kalena's green for what is active. */
 object WatchColors {
     val Background = Color.Black
-    val Surface = Color(0xFF1C1F26)
+    val Surface: Color get() = if (WatchLook.material) Color(0xFF232323) else Color(0xFF1C1F26)
     /** Kalena's own teal, unless the phone's «Paleta de colores» says otherwise (Jorge, 10-nov). */
     val Teal = Color(0xFF5FC4BD)
     private val accent = androidx.compose.runtime.mutableStateOf(Teal)
-    val Accent: Color get() = accent.value
+    /** In Material, always the colour of the cover that plays, as the phone (28-dic). */
+    val Accent: Color get() = if (WatchLook.material) WatchLook.tones.tone else accent.value
+    /** What is written on [Accent]. */
+    val OnAccent: Color get() = if (WatchLook.material) WatchLook.tones.ink else Color.Black
 
     /** The phone's palette colour ([argb]; null: the teal), made bright enough for the black screen. */
     fun setAccent(argb: Int?) {
         accent.value = argb?.let { coverRing(it) } ?: Teal
     }
     val Text = Color.White
-    val TextSecondary = Color(0xFFA3A8B0)
+    val TextSecondary: Color get() = if (WatchLook.material) Color(0xFFC4C4C4) else Color(0xFFA3A8B0)
     /** The official logo colour. */
     val Logo = Color(0xFF3D7F7E)
 }
@@ -83,23 +86,24 @@ private val WatchFont = FontFamily(
         .map { Font(R.font.zuneki_kalena_regular, it) },
 )
 
-/** Text in Kalena's font at [size]. */
+/** Text in Kalena's font at [size]; in Material, in the phone's, bolder the bigger it is. */
 fun kalenaStyle(size: TextUnit): TextStyle =
-    TextStyle(fontFamily = HeaderFont, fontWeight = FontWeight.Normal, fontSynthesis = FontSynthesis.None, fontSize = size)
+    if (WatchLook.material) materialStyle(size, if (size.value >= 17f) 800 else 600)
+    else TextStyle(fontFamily = HeaderFont, fontWeight = FontWeight.Normal, fontSynthesis = FontSynthesis.None, fontSize = size)
 
 @Composable
 fun WatchTheme(content: @Composable () -> Unit) {
     MaterialTheme(
         colors = Colors(
             primary = WatchColors.Accent,
-            onPrimary = Color.Black,
+            onPrimary = WatchColors.OnAccent,
             background = WatchColors.Background,
             onBackground = WatchColors.Text,
             surface = WatchColors.Surface,
             onSurface = WatchColors.Text,
             onSurfaceVariant = WatchColors.TextSecondary,
         ),
-        typography = androidx.wear.compose.material.Typography(defaultFontFamily = WatchFont),
+        typography = androidx.wear.compose.material.Typography(defaultFontFamily = if (WatchLook.material) MaterialFont else WatchFont),
         content = content,
     )
 }
@@ -123,12 +127,12 @@ private val TileColors = listOf(
 )
 
 /** Where the covers come from (the phone, through [WatchViewModel]). */
-class CoverSource(val covers: Map<String, ImageBitmap?>, val ask: (kind: String, id: String) -> Unit)
+class CoverSource(val covers: Map<String, ImageBitmap?>, val askBig: (kind: String, id: String) -> Unit = { _, _ -> }, val ask: (kind: String, id: String) -> Unit)
 
 val LocalCovers = staticCompositionLocalOf { CoverSource(emptyMap()) { _, _ -> } }
 
 /** Grey of the shapes shown while something loads. */
-val Placeholder = Color(0xFF2A2D33)
+val Placeholder: Color get() = if (WatchLook.material) Color(0xFF2A2A2A) else Color(0xFF2A2D33)
 
 /**
  * The cover of [kind] [id] as the phone shows it: grey while it arrives, then the picture, or a
