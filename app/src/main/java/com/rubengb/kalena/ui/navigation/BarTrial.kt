@@ -358,6 +358,54 @@ internal fun TrialBottom(destination: NavDestination?, navigator: AppNavigator, 
                 nav(Modifier.weight(1f, false).widthIn(max = 500.dp)); song(Modifier.weight(1f, false).widthIn(max = 440.dp))
             } else Column(modifier.padding(start = 16.dp, end = 16.dp, bottom = 12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) { song(Modifier.fillMaxWidth()); nav(Modifier.fillMaxWidth()) }
         }
+        // La A con la portada entera: 31 tarjeta con esquinas a juego; 32 pausa aparte; 33 progreso en onda.
+        31, 32, 33 -> {
+            val r = if (BarTrial.style == 31) 24.dp else 34.dp
+            val shape = Modifier.clip(RoundedCornerShape(r)).background(s.surfaceContainerHigh)
+            val h = 68.dp
+            val nav = @Composable { m: Modifier -> Marked(navigator, tabs, ::selected, m.height(if (wide) h else 60.dp).then(shape).padding(horizontal = 6.dp), 60.dp, 46.dp, if (BarTrial.style == 31) 17.dp else 23.dp, s.primary, s.onPrimary) }
+            val skip = @Composable { Box(Modifier.size(46.dp), contentAlignment = Alignment.Center) { MSym("skip_next", fill = true, tint = s.onSurface) } }
+            val song = @Composable { m: Modifier ->
+                when (BarTrial.style) {
+                    // La portada, más grande, con la misma curva que la tarjeta; el progreso, de lado a lado abajo.
+                    31 -> Column(m.height(h + 6.dp).then(shape).clickable(onClick = onExpand).padding(start = 8.dp, end = 8.dp, top = 8.dp)) {
+                        Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically) {
+                            Cover(Modifier.size(52.dp), RoundedCornerShape(16.dp), big = true); Texts(Modifier.weight(1f).padding(start = 12.dp, end = 6.dp)); skip()
+                            Box(Modifier.size(60.dp, 46.dp).clip(RoundedCornerShape(17.dp)).background(s.primary), contentAlignment = Alignment.Center) { MSym("pause", fill = true, size = 26.dp, tint = s.onPrimary) }
+                        }
+                        Line(part, Modifier.padding(start = 8.dp, end = 8.dp, top = 5.dp, bottom = 6.dp).fillMaxWidth())
+                    }
+                    // La pausa, en su propio botón redondo junto a la píldora.
+                    32 -> Row(m.height(h), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Row(Modifier.weight(1f).fillMaxHeight().then(shape).clickable(onClick = onExpand).padding(start = 12.dp, end = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Cover(Modifier.size(46.dp), RoundedCornerShape(13.dp))
+                            Column(Modifier.weight(1f).padding(start = 12.dp, end = 4.dp)) { Texts(Modifier); Spacer(Modifier.height(5.dp)); Line(part, Modifier.fillMaxWidth()) }
+                            skip()
+                        }
+                        Box(Modifier.size(h).clip(CircleShape).background(s.primary), contentAlignment = Alignment.Center) { MSym("pause", fill = true, size = 30.dp, tint = s.onPrimary) }
+                    }
+                    // El progreso en onda, como el del reproductor.
+                    else -> Row(m.height(h).then(shape).clickable(onClick = onExpand).padding(start = 12.dp, end = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Cover(Modifier.size(46.dp), RoundedCornerShape(13.dp))
+                        Column(Modifier.weight(1f).padding(start = 12.dp, end = 4.dp)) {
+                            Texts(Modifier); Spacer(Modifier.height(3.dp))
+                            val fill = s.primary; val track = s.onSurface.copy(alpha = 0.16f)
+                            Box(Modifier.fillMaxWidth().height(9.dp).drawBehind {
+                                val w = 3.dp.toPx(); val mid = size.height / 2; val end = size.width * part; val len = 18.dp.toPx(); val amp = 2.6.dp.toPx()
+                                drawLine(track, Offset(end + 6.dp.toPx(), mid), Offset(size.width - w / 2, mid), w, StrokeCap.Round)
+                                val path = androidx.compose.ui.graphics.Path().apply { moveTo(w / 2, mid); var x = w / 2; while (x < end) { x += 1f; lineTo(x, mid - amp * kotlin.math.sin((x - w / 2) / len * 2 * Math.PI).toFloat()) } }
+                                drawPath(path, fill, style = Stroke(w, cap = StrokeCap.Round))
+                            })
+                        }
+                        skip()
+                        Box(Modifier.size(60.dp, 46.dp).clip(RoundedCornerShape(23.dp)).background(s.primary), contentAlignment = Alignment.Center) { MSym("pause", fill = true, size = 26.dp, tint = s.onPrimary) }
+                    }
+                }
+            }
+            if (wide) Row(modifier.padding(start = 24.dp, end = 24.dp, bottom = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally), verticalAlignment = Alignment.Bottom) {
+                nav(Modifier.weight(1f, false).widthIn(max = 500.dp).then(if (BarTrial.style == 31) Modifier.heightIn(min = h + 6.dp) else Modifier)); song(Modifier.weight(1f, false).widthIn(max = 460.dp))
+            } else Column(modifier.padding(start = 16.dp, end = 16.dp, bottom = 12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) { song(Modifier.fillMaxWidth()); nav(Modifier.fillMaxWidth()) }
+        }
     }
 }
 
