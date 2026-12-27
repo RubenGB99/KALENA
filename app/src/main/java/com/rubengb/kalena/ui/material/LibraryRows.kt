@@ -143,9 +143,9 @@ class LibraryPaneStores : ViewModel() {
     override fun onCleared() = keepOnly(emptyList())
 }
 
-/** The sections as chips: the chosen one in the page's own ink; «Descargadas», apart, is a filter of whichever is chosen. */
+/** The sections as chips: the chosen one in the page's own ink. */
 @Composable
-internal fun SectionChips(labels: List<String>, index: Int, onSelect: (Int) -> Unit, downloaded: Boolean, onDownloaded: () -> Unit, side: androidx.compose.ui.unit.Dp) {
+internal fun SectionChips(labels: List<String>, index: Int, onSelect: (Int) -> Unit, side: androidx.compose.ui.unit.Dp) {
     val list = rememberLazyListState()
     // The chosen one is always seen whole, with a bit of the one before it.
     LaunchedEffect(index) {
@@ -160,19 +160,15 @@ internal fun SectionChips(labels: List<String>, index: Int, onSelect: (Int) -> U
             val on = i == index
             Chip(labels[i], on, Modifier.selectable(selected = on, role = Role.Tab) { onSelect(i) }.semantics { contentDescription = labels[i] })
         }
-        item(key = "down") {
-            Chip("Descargadas", downloaded, Modifier.toggleable(downloaded, role = Role.Checkbox) { onDownloaded() }.semantics { contentDescription = "Descargadas" }, icon = if (downloaded) "download_done" else "download")
-        }
     }
 }
 
 @Composable
-private fun Chip(label: String, on: Boolean, touch: Modifier, icon: String? = null) {
+private fun Chip(label: String, on: Boolean, touch: Modifier) {
     val s = MaterialTheme.colorScheme
     val bg by animateColorAsState(if (on) s.onSurface else s.surfaceContainerHigh, Expressive.effects(), label = "chipBg")
     val fg by animateColorAsState(if (on) s.surface else s.onSurface, Expressive.effects(), label = "chipFg")
-    Row(Modifier.height(40.dp).clip(CircleShape).background(bg).then(touch).padding(start = if (icon != null) 12.dp else 16.dp, end = 16.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-        if (icon != null) MSym(icon, size = 18.dp, tint = fg)
+    Row(Modifier.height(40.dp).clip(CircleShape).background(bg).then(touch).padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
         Text(label, style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight(650)), color = fg, maxLines = 1)
     }
 }

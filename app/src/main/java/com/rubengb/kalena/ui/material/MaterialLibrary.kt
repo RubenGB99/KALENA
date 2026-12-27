@@ -129,8 +129,8 @@ import com.rubengb.kalena.ui.navigation.cardShell
 import kotlinx.coroutines.launch
 import kotlin.math.abs
 
-/** The prototype's tabs, in its order. */
-private val ALL_TABS = listOf(LibraryTab.PLAYLISTS to "Playlists", LibraryTab.ARTISTS to "Artistas", LibraryTab.ALBUMS to "Álbumes", LibraryTab.SONGS to "Canciones")
+/** The tabs, in Rubén's order (27-dic: «Todo | Artistas | Álbumes | Canciones | Playlists | Descargadas»). */
+private val ALL_TABS = listOf(LibraryTab.ARTISTS to "Artistas", LibraryTab.ALBUMS to "Álbumes", LibraryTab.SONGS to "Canciones", LibraryTab.PLAYLISTS to "Playlists")
 
 /**
  * The orders, each section its own, the same as Galaxy's (3.3.0, Jorge 18-nov: «que la única
@@ -231,7 +231,10 @@ fun MaterialLibraryScreen(
     var viewSheet by remember { mutableStateOf(false) }
     var searching by remember { mutableStateOf(search != null) }
     androidx.activity.compose.BackHandler(enabled = searching) { searching = false; vm.setSearch("") }
-    var onlyDown by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
+    // «Descargadas», the last tab: what is on the phone, all of it or one kind ([all] and [tab], as outside).
+    var down by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
+    /** The same, of the list on screen (it changes as the one before leaves). */
+    var onlyDown by remember { mutableStateOf(down) }
     var newPlaylist by remember { mutableStateOf(false) }
     var favoritesCount by remember { mutableStateOf<Int?>(null) }
     LaunchedEffect(Unit) { favoritesCount = runCatching { container.library.favoriteSongs(shuffle = false).size }.getOrNull() }
@@ -332,33 +335,39 @@ fun MaterialLibraryScreen(
     val artistList = rememberLazyListState()
     val albumList = rememberLazyListState()
     val songList = rememberLazyListState()
-    val listState = if (shownAll) allList else when (shownTab) {
+    val downList = rememberLazyListState()
+    val listState = if (onlyDown) downList else if (shownAll) allList else when (shownTab) {
         LibraryTab.PLAYLISTS -> playlistList; LibraryTab.ARTISTS -> artistList; LibraryTab.ALBUMS -> albumList; LibraryTab.SONGS -> songList
     }
     val reduceMotion = com.rubengb.kalena.ui.theme.Sonora.visual.reduceMotion
     // «Todo» is the first place; then the sections, in their order.
     fun placeOf(everything: Boolean, t: LibraryTab) = if (everything) -1 else tabsShown.indexOfFirst { it.first == t }
-    val go: (Boolean, LibraryTab) -> Unit = { everything, k ->
-        if (everything != all || (!everything && k != tab)) {
-            dir = if (placeOf(everything, k) > placeOf(all, tab)) 1 else -1
+    fun move(everything: Boolean, k: LibraryTab, onPhone: Boolean) {
+        if (onPhone != down || everything != all || (!everything && k != tab)) {
+            dir = if (if (onPhone != down) onPhone else placeOf(everything, k) > placeOf(all, tab)) 1 else -1
+            down = onPhone
             all = everything
             if (!everything) { tab = k; vm.selectTab(k) }
         } else scope.launch { listState.animateScrollToItem(0) } // Touched again: to its top.
     }
+    val go: (Boolean, LibraryTab) -> Unit = { everything, k -> move(everything, k, false) }
+    val goDown = { move(hasAll, tab, true) }
     val selectTab: (LibraryTab) -> Unit = { k -> go(false, k) }
     // A section switched off while it was open: the first one shown instead.
-    LaunchedEffect(tabsShown) { if (!all && tabsShown.none { it.first == tab }) selectTab(tabsShown.first().first) }
-    LaunchedEffect(tab, all) {
+    LaunchedEffect(tabsShown) { if (!all && tabsShown.none { it.first == tab }) move(false, tabsShown.first().first, down) }
+    LaunchedEffect(tab, all, down) {
         // Back to the same before it had left (two quick touches): as it was, never half gone.
-        if (tab == shownTab && all == shownAll) { leaving = false; if (listAnim.value < 1f) listAnim.snapTo(1f); return@LaunchedEffect }
-        if (all && shownAll) { shownTab = tab; leaving = false; if (listAnim.value < 1f) listAnim.snapTo(1f); return@LaunchedEffect }
-        if (reduceMotion) { shownTab = tab; shownAll = all; return@LaunchedEffect }
+        if (tab == shownTab && all == shownAll && down == onlyDown) { leaving = false; if (listAnim.value < 1f) listAnim.snapTo(1f); return@LaunchedEffect }
+        if (all && shownAll && down == onlyDown) { shownTab = tab; leaving = false; if (listAnim.value < 1f) listAnim.snapTo(1f); return@LaunchedEffect }
+        if (reduceMotion) { shownTab = tab; shownAll = all; if (down) downList.requestScrollToItem(0); onlyDown = down; return@LaunchedEffect }
         // (Its own way out: from 1 down to −1 the list began by moving to the wrong side, 3.13.0.)
         listAnim.snapTo(0f)
         leaving = true
         listAnim.animateTo(1f, tween(100, easing = EmphasizedAccelerate))
         shownTab = tab
         shownAll = all
+        if (down) downList.requestScrollToItem(0)
+        onlyDown = down
         listAnim.snapTo(0f)
         leaving = false
         listAnim.animateTo(1f, tween(340, easing = EmphasizedDecelerate))
@@ -544,26 +553,26 @@ fun MaterialLibraryScreen(
     // Swipe sideways on the list: the next or previous tab (prototype: > 60, 1.5 × more than down, < 600 ms).
     val swipe = Modifier.pointerInput(Unit) {
         awaitEachGesture {
-            val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
-            val t0 = down.uptimeMillis
-            var last = down.position
+            val touch = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
+            val t0 = touch.uptimeMillis
+            var last = touch.position
             var upTime = t0
             // A song's own swipe (its options, 3.2.5) takes the gesture: then no tab change too
             // (the independent review: a swipe on a song also moved to the next tab).
             var taken = false
             while (true) {
                 val e = awaitPointerEvent(PointerEventPass.Final)
-                val c = e.changes.firstOrNull { it.id == down.id } ?: break
-                if (c.isConsumed && c.pressed && abs(c.position.x - down.position.x) > abs(c.position.y - down.position.y)) taken = true
+                val c = e.changes.firstOrNull { it.id == touch.id } ?: break
+                if (c.isConsumed && c.pressed && abs(c.position.x - touch.position.x) > abs(c.position.y - touch.position.y)) taken = true
                 last = c.position
                 upTime = c.uptimeMillis
                 if (!c.pressed) break
             }
-            val dx = (last.x - down.position.x) / density.density
-            val dy = (last.y - down.position.y) / density.density
+            val dx = (last.x - touch.position.x) / density.density
+            val dy = (last.y - touch.position.y) / density.density
             if (!taken && abs(dx) > 60f && abs(dx) > abs(dy) * 1.5f && upTime - t0 < 600) {
-                val i = (if (all) -1 else tabsShown.indexOfFirst { it.first == tab }) + if (dx < 0) 1 else -1
-                if (i == -1 && hasAll && !all) go(true, tab) else tabsShown.getOrNull(i)?.let { selectTab(it.first) }
+                val i = (if (down) tabsShown.size else if (all) -1 else tabsShown.indexOfFirst { it.first == tab }) + if (dx < 0) 1 else -1
+                if (i == -1 && hasAll) go(true, tab) else if (i == tabsShown.size && only == null) goDown() else tabsShown.getOrNull(i)?.let { selectTab(it.first) }
             }
         }
     }
@@ -643,10 +652,10 @@ fun MaterialLibraryScreen(
             }
         }
         if (tabsShown.size > 1 || hasAll) SectionChips(
-            (if (hasAll) listOf("Todo") else emptyList()) + tabsShown.map { it.second },
-            if (all) 0 else tabsShown.indexOfFirst { it.first == tab } + if (hasAll) 1 else 0,
-            onSelect = { i -> if (hasAll && i == 0) go(true, tab) else selectTab(tabsShown[if (hasAll) i - 1 else i].first) },
-            downloaded = onlyDown, onDownloaded = { onlyDown = !onlyDown }, side = side,
+            (if (hasAll) listOf("Todo") else emptyList()) + tabsShown.map { it.second } + "Descargadas",
+            (if (down) tabsShown.size else if (all) -1 else tabsShown.indexOfFirst { it.first == tab }) + if (hasAll) 1 else 0,
+            onSelect = { n -> val i = if (hasAll) n - 1 else n; if (i == -1) go(true, tab) else if (i == tabsShown.size) goDown() else selectTab(tabsShown[i].first) },
+            side = side,
         )
     LazyColumn(
         Modifier.weight(1f).fillMaxWidth().materialDragArea(playlistDrag)
@@ -723,6 +732,25 @@ fun MaterialLibraryScreen(
                         }
                         MaterialMenu(sortOpen, { sortOpen = false }, sortEntries, fromRight = false, look = MenuLook.CHOICE)
                     }
+                    // In «Descargadas»: all of it, or one kind.
+                    if (down && (tabsShown.size > 1 || hasAll)) {
+                        var kindOpen by remember { mutableStateOf(false) }
+                        val kinds = (if (hasAll) listOf(null to "Todo") else emptyList()) + tabsShown
+                        val name = if (all) "Todo" else tabsShown.firstOrNull { it.first == tab }?.second ?: "Todo"
+                        Box {
+                            Row(
+                                Modifier.height(36.dp).clip(RoundedCornerShape(18.dp)).clickable(role = Role.Button) { kindOpen = true }.padding(start = 8.dp, end = 12.dp)
+                                    .semantics { contentDescription = "Mostrar: $name" },
+                                verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp),
+                            ) {
+                                MSym("filter_list", size = 20.dp, tint = scheme.primary)
+                                Text(name, style = MaterialTheme.typography.labelLarge, color = scheme.onSurface, maxLines = 1)
+                            }
+                            MaterialMenu(kindOpen, { kindOpen = false }, kinds.map { (k, label) ->
+                                MenuEntry(when (k) { LibraryTab.PLAYLISTS -> "queue_music"; LibraryTab.ARTISTS -> "person"; LibraryTab.ALBUMS -> "album"; LibraryTab.SONGS -> "music_note"; null -> "library_music" }, label, checked = label == name) { if (label != name) move(k == null, k ?: tab, true) }
+                            }, fromRight = false, look = MenuLook.CHOICE)
+                        }
+                    }
                     // They do not touch what is downloaded (as Galaxy's, hidden then).
                     if (!all && !onlyDown && tab != LibraryTab.PLAYLISTS && !state.favoritesLocked && (favoritesShown || state.filter.favoritesOnly)) {
                         FilterChip("Favoritos", state.filter.favoritesOnly) { vm.toggleFavoritesOnly() }
@@ -758,7 +786,7 @@ fun MaterialLibraryScreen(
             // Songs are not in «Todo»: the same search there, one touch away.
             if (query.isNotEmpty() && tabsShown.any { it.first == LibraryTab.SONGS }) item(key = "allSongs") {
                 Row(
-                    Modifier.fillMaxWidth().then(bodyLayer).padding(horizontal = side - 8.dp, vertical = 8.dp).clip(RoundedCornerShape(16.dp)).clickable(role = Role.Button) { selectTab(LibraryTab.SONGS) }.padding(horizontal = 8.dp, vertical = 14.dp),
+                    Modifier.fillMaxWidth().then(bodyLayer).padding(horizontal = side - 8.dp, vertical = 8.dp).clip(RoundedCornerShape(16.dp)).clickable(role = Role.Button) { move(false, LibraryTab.SONGS, down) }.padding(horizontal = 8.dp, vertical = 14.dp),
                     verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp),
                 ) {
                     MSym("music_note", tint = scheme.primary)

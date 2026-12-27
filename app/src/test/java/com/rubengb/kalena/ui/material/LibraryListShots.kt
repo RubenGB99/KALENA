@@ -106,7 +106,7 @@ open class LibraryListShots : MaterialShots() {
 
     @Test fun playlistsSection() {
         app()
-        tap("Playlists")
+        choose("Playlists")
         compose.onNodeWithContentDescription("Playlists").assertIsSelected()
         assertTrue(compose.onAllNodesWithText("GalaxyFest").fetchSemanticsNodes().isNotEmpty())
         if (System.getProperty("shots") != null) shot("biblio_playlists")
@@ -117,11 +117,40 @@ open class LibraryListShots : MaterialShots() {
         Unit
     }
 
+    private fun downloads() {
+        @Suppress("UNCHECKED_CAST") val f = container.offline.javaClass.getDeclaredField("_collections").apply { isAccessible = true }.get(container.offline) as MutableStateFlow<List<com.rubengb.kalena.offline.OfflineCollection>>
+        fun one(t: String, by: String, album: Boolean) = ((if (album) "al" else "pl") + t.hashCode()).let { com.rubengb.kalena.offline.OfflineCollection(it, if (album) com.rubengb.kalena.offline.OfflineCollection.Type.ALBUM else com.rubengb.kalena.offline.OfflineCollection.Type.PLAYLIST, t, by, com.rubengb.kalena.domain.model.ArtworkRef(it, "t")) }
+        f.value = listOf(one("Para el coche", "86 canciones", false), one("So Close To What", "Tate McRae", true), one("Fine Line", "Harry Styles", true), one("Gimnasio", "54 canciones", false), one("MOTOMAMI", "ROSALÍA", true))
+        settle()
+    }
+    private fun choose(t: String) { compose.onNode(androidx.compose.ui.test.hasScrollToIndexAction() and androidx.compose.ui.test.SemanticsMatcher.keyIsDefined(androidx.compose.ui.semantics.SemanticsProperties.SelectableGroup)).performScrollToIndex(listOf("Todo", "Artistas", "Álbumes", "Canciones", "Playlists", "Descargadas").indexOf(t)); settle(5); compose.onAllNodes(androidx.compose.ui.test.hasContentDescription(t) and androidx.compose.ui.test.isSelectable()).onFirst().performClick(); settle(30) }
+    private fun chosen(t: String) = compose.onAllNodesWithContentDescription(t).fetchSemanticsNodes().any { it.config.getOrElseNullable(androidx.compose.ui.semantics.SemanticsProperties.Selected) { null } == true }
+    private fun lists(t: String) = compose.onAllNodesWithText(t).fetchSemanticsNodes().isNotEmpty()
+
+    /** Rubén's order, 27-dic; «Descargadas» is one more tab: only it is chosen, and leaving it shows everything again. */
+    @Test fun hisTabs() {
+        app(); downloads()
+        val x = listOf("Todo", "Artistas", "Álbumes", "Canciones").map { t -> compose.onAllNodesWithContentDescription(t).fetchSemanticsNodes().first { androidx.compose.ui.semantics.SemanticsProperties.Selected in it.config }.positionInRoot.x }
+        assertEquals("the order", x.sorted(), x)
+        if (System.getProperty("shots") != null) shot("pest_todo")
+        choose("Descargadas")
+        assertTrue(chosen("Descargadas")); listOf("Artistas", "Álbumes", "Playlists").forEach { assertTrue(it, !chosen(it)) }
+        assertTrue(lists("Gimnasio") && lists("MOTOMAMI")); assertTrue("only what is on the phone", !lists("GalaxyFest"))
+        if (System.getProperty("shots") != null) shot("pest_descargadas")
+        compose.onNodeWithContentDescription("Mostrar: Todo").performClick(); settle(15)
+        if (System.getProperty("shots") != null) shot("pest_menu")
+        compose.onAllNodesWithText("Playlists").fetchSemanticsNodes().size.let { n -> compose.onAllNodesWithText("Playlists")[n - 1].performClick() }; settle(30)
+        assertTrue("still in Descargadas", chosen("Descargadas") && !chosen("Playlists")); assertTrue(lists("Gimnasio") && !lists("GalaxyFest")); compose.onNodeWithContentDescription("Mostrar: Playlists").assertExists()
+        choose("Playlists"); assertTrue(chosen("Playlists") && !chosen("Descargadas")); assertTrue("all of them again", lists("GalaxyFest"))
+        if (System.getProperty("shots") != null) shot("pest_playlists")
+        choose("Descargadas"); assertTrue("it opens whole", lists("MOTOMAMI")); choose("Todo"); assertTrue(chosen("Todo")); assertTrue(lists("Radical Optimism"))
+    }
+
     /** Frame by frame from «Todo» to a section: never both read one over the other, never blank for long. */
     @Test fun changingSectionFrames() {
         assumeTrue(System.getProperty("shots") != null)
         app()
-        compose.onAllNodesWithText("Playlists").onFirst().performClick()
+        compose.onAllNodesWithText("Artistas").onFirst().performClick()
         repeat(12) { f -> org.robolectric.shadows.ShadowLooper.idleMainLooper(); compose.mainClock.advanceTimeBy(48); shot("biblio_cambio_%02d".format(f)) }
     }
 }
