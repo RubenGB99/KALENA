@@ -11,7 +11,7 @@ import androidx.compose.ui.test.performTouchInput
 import org.junit.Assume.assumeTrue
 import org.junit.Test
 
-/** The bottom of 3.18.0 moving, for a video: folding, another song, another section, the player opening. The finger's place goes to a text. */
+/** The bottom of 3.18.5 moving, for a video: folding, another song, another section, the player opening. The finger's place goes to a text. */
 @org.robolectric.annotation.Config(qualifiers = "w412dp-h915dp-xhdpi")
 open class BarFilmShots : LibraryListShots() {
     override val coverColours = true

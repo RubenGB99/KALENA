@@ -117,9 +117,9 @@ fun MaterialMiniPlayer(
     /** Copy drawn inside the opening player: only texts and controls, no surface, no touch. */
     ghost: Boolean = false,
     /**
-     * The new Material's mini (Rubén's brief of 15-nov, «Cider», piece 1): a 64-high pill, the cover
-     * 44 with 12 corners 12 from the edge, play a 48 circle in the cover's accent, «next» bare, the
-     * progress under the texts. [collapse] 0 → 1 makes it the folded cover (48, Cookie 12, its
+     * The new Material's mini: since 3.18.5 (Rubén, 27-dic, «la 8») a card ([BarCard]) 74 high, the
+     * cover 52, «next» bare, play a 60 × 46 piece in the cover's colour as the chosen section, the
+     * progress from side to side along its foot. [collapse] 0 → 1 makes it the folded cover (48, Cookie 12, its
      * surface gone), its box given by the bar; [contentAlpha] fades the texts and controls.
      */
     cider: Boolean = false,

@@ -78,7 +78,7 @@ val LocalCiderTrial = compositionLocalOf { CiderTrial() }
 private fun lerp(a: Float, b: Float, t: Float) = a + (b - a) * t
 private fun smoothstep(x: Float): Float { val t = x.coerceIn(0f, 1f); return t * t * (3f - 2f * t) }
 
-/** 3.18.0 (Rubén, 27-dic, «la 8»): the bar 60 high and the mini 74, both 16 from the sides, 8 between them; side by side, both 74. */
+/** 3.18.5 (Rubén, 27-dic, «la 8»): the bar 60 high and the mini 74, both 16 from the sides, 8 between them; side by side, both 74. */
 internal const val CIDER_BAR_H = 60f
 internal const val CIDER_BAR_SIDE = 16f
 internal const val CIDER_MINI_H = 74f
@@ -185,7 +185,7 @@ internal fun CiderTabs(
                 tabs.forEachIndexed { i, item ->
                     val sel = i == (if (here >= 0) here else lastHere[0])
                     // On the bar, the icon takes the piece's ink as the piece gets to it, not before: dark ink on
-                    // the dark bar was an icon gone for two frames (3.18.0). In 8 steps, only these icons.
+                    // the dark bar was an icon gone for two frames (3.18.5). In 8 steps, only these icons.
                     val under by remember(i) { androidx.compose.runtime.derivedStateOf { (smoothstep((0.6f - kotlin.math.abs(at.value - i)) / 0.36f) * shown.value.coerceIn(0f, 1f) * 8f).roundToInt() / 8f } }
                     val faded by animateColorAsState(if (sel) onIndicator else scheme.onSurfaceVariant, MaterialMotion.springColor(), label = "ciderTab")
                     val tint = if (vertical) faded else androidx.compose.ui.graphics.lerp(scheme.onSurfaceVariant, onIndicator, under)
@@ -356,7 +356,7 @@ internal fun CiderBottomArea(
             { if (!sideBySide && showBar) MaterialPlayPill(revealK, collapsedG) },
         ),
         // The page fades into its ground behind the cards: no half lines of the list between the
-        // mini and the bar, nor under them (3.18.0). Down to the screen's edge, past the system's bar.
+        // mini and the bar, nor under them (3.18.5). Down to the screen's edge, past the system's bar.
         modifier = modifier.drawBehind {
             if (!showBar) return@drawBehind
             val barTop = size.height - (CIDER_BOTTOM + CIDER_BAR_H).dp.toPx()
