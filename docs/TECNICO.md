@@ -321,6 +321,29 @@ ver la lista de comprobación manual más abajo.
 - Reproductor, controles y letras: campos de `AppSettings` leídos por `FullPlayer`, `PlayerControls`
   y `LyricsView`. Tema «Negro» (AMOLED) y color dinámico (Material You, Android 12+).; cabecera de artista (`HeroPhoto`): en móvil la cabecera toma la forma de la foto (`aspectRatio(shape.coerceIn(1/1,24, 1))`, la forma se lee al cargarla y hasta entonces se supone cuadrada), así la foto la llena entera y sin nada añadido; en tablet, si la foto mide menos de `WIDE_FIT_BELOW` 1,5 de ancho/alto (leído con `onPicture` de `Artwork` o `onSuccess` de Coil; hasta que carga se supone 16:9 para la ancha de Apple o el fondo de Jellyfin y 1 para la foto), se dibuja entera a todo el alto de la franja (`fillMaxHeight` + `aspectRatio`) con los lados fundidos (máscara `DstIn` en capa `Offscreen`), y a los lados `EdgeSides`: la foto leída a 200 px (`EDGE_SOURCE_PX`), y por cada fila el color medio de su 3 % exterior de cada lado (`EDGE_COLUMN`), promediado con 10 filas arriba y abajo (`EDGE_SMOOTH`; `edgeColours`, probado en `EdgeColoursTest`), pintado en rectángulos hasta el borde de la pantalla y bajo el borde fundido de la foto (`SIDE_FADE` 0,08 con curva de salida rápida); las anchas se recortan como antes (`WIDE_KEEP_TOP`); el degradado (`drawHeroFade`, en la capa propia de la cabecera): desde `SHADOW_FROM` 0,4 el color de la página con `BlendMode.Luminosity` (la foto baja a su luminosidad sin perder tono ni saturación) y desde `TINT_FROM` 0,75 el color de la página normal, ambos con smoothstep de `FADE_STEPS` 10 paradas (`smoothFrom`); sin `Luminosity` (antes de Android 10) solo el color de la página desde `FADE_FROM` 0,5
 
+## 3.18.0 — Inicio de Galaxy en One UI (27-dic)
+Jorge, 27-dic: «Galaxy se está quedando obsoleta y aburrida»; «Galaxy tiene que representar One UI: si Samsung
+tuviera un servicio de música como Apple Music, ¿cómo sería?»; «eso es One UI 5, no es actual» (y un vídeo de su
+móvil: Galaxy Themes, Samsung Health, Galería, Ajustes); «Color arriba, Más movimiento»; «me gustaría que tuviera
+las mismas secciones que Material». Descartadas por el camino (capturas en la rama): aurora arriba, paneles de
+cristal, cielo de estrellas, One UI 5 con el título centrado.
+- `ui/home/GalaxyHomeLook.kt`: `GalaxyHomeLook {TODAY, ONEUI}` por `LocalGalaxyHomeLook` (ONEUI cuando
+  `Sonora.visual.galaxyNew`; el coche y los otros estilos, TODAY). Piezas: `OneUi` (colores de página, tarjeta,
+  selección, borde; oscuro y claro), `OneUiWash` (el color de lo que suena arriba, fundido; se dibuja desde la
+  cabecera bajo lo demás y se va con la página), `rememberScrolledFrom` + `OneUiScrolledBar` (al bajar, el borde de
+  arriba difumina la página; la píldora de iconos solo si hay iconos: en Inicio no, Material no tiene botones ahí),
+  `oneUiAppear` (cada sección entra con un salto de 28 dp, muelle; nada con «Reducir movimiento»), `OneUiBanner`
+  («Hecho para ti»: banner con sus colores, tres portadas en abanico y «1/n»; pasan solos cada 6 s, con imán),
+  `OneUiPoster` (Novedades y Viaje en el tiempo), `OneUiWideCard` (Radios para ti), `OneUiSongList` (canciones en
+  tarjetas de cuatro filas, todas, de lado si hay más). `SectionHeader`: en ONEUI título 21 sp en negrita, sin subtítulo.
+  Accesos rápidos en recuadros `OneUi.tile`. Artistas recientes a 150 dp.
+- `galaxyHome` + `GalaxyHomeOrder`: Inicio de Galaxy con el orden y los nombres de `materialHome` («Descubre» va
+  dentro de «Hecho para ti», con su interruptor); comentario en `materialHome` para cambiar los dos a la vez.
+- La barra de abajo y la cabecera (logo según Ajustes) siguen como estaban: la «Floating Pill» ya es la de One UI 8.5.
+- `GalaxyLibraryLook.kt` (`GalaxyLibraryOneUi`): la Biblioteca en One UI, solo en capturas; va en la próxima versión con «Todo».
+- Pruebas: `GalaxyInicioShots` (hoy, One UI oscuro y claro, móvil y tablet, fotogramas del movimiento),
+  `GalaxyBibliotecaShots` (hoy y la propuesta).
+
 ## 3.17.0 — Ajustes por dentro y pestañas de Biblioteca (27-dic)
 Rubén, 27-dic: de tres propuestas (lista limpia, mosaico, elegir ahí mismo), «¿mix de 1 y 2?»; visto el mix, «por ahora lo veo bien». Solo Material; Galaxy y Coche, igual.
 - **Piezas (`MaterialSettingLines.kt`):** `MaterialSettingsSection` (título como la lista de fuera, en una línea si cabe a 18 sp o más), `MaterialSettingLine` (símbolo, nombre, valor al final; si no caben juntos, el valor debajo), `MaterialSwitchTile`/`MaterialSettingTiles` (cuadros: 4, 2 o 1 por fila, los que quepan sin partir una palabra; el que lleva explicación, la fila entera). Encendido: `primary` al 20 %, así que sigue a la portada que suena.

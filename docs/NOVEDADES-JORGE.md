@@ -7,6 +7,12 @@ versión y lo que cambia, sin detalles técnicos.
 
 ## Versiones nuevas
 
+### 3.18.0 — Inicio de Galaxy al estilo One UI (27-dic)
+- Inicio en Galaxy parece de Samsung: arriba el color de lo que suena, «Hecho para ti» en banners anchos que pasan solos, carteles altos para las novedades, tarjetas anchas para las radios y las canciones en tarjetas.
+- Al bajar, la página se difumina arriba y las secciones entran con un saltito.
+- Mismas secciones que Material, en el mismo orden y con los mismos nombres. Los interruptores de Ajustes → Inicio valen igual en los dos.
+- La barra de abajo y el logo de arriba no cambian. Biblioteca viene en la próxima.
+
 ### 3.17.0 — Ajustes por dentro y Biblioteca (27-dic)
 El aspecto solo cambia en Material. En Galaxy, un arreglo: en «Descargadas» ya funcionan la búsqueda y el orden.
 - Las páginas de dentro de Ajustes son listas limpias, con un símbolo por opción. Las pestañas de Biblioteca y los botones del reproductor se eligen con cuadros que se encienden con el color de la portada.
