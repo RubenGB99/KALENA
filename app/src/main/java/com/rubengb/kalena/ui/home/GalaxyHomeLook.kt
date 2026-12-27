@@ -71,7 +71,7 @@ internal fun Modifier.homePanel(): Modifier =
 @Composable
 internal fun rememberHomeGlows(feed: com.rubengb.kalena.data.repository.HomeFeed?): List<Color> {
     val ref = feed?.smartMixes?.firstOrNull()?.covers?.firstOrNull() ?: feed?.recentAlbums?.firstOrNull()?.artwork
-    return rememberKnownArtworkColors(ref)?.glows ?: com.rubengb.kalena.ui.theme.GalaxyNeutral
+    return com.rubengb.kalena.ui.theme.rememberArtworkColors(ref).glows
 }
 
 /**
@@ -108,7 +108,7 @@ internal fun HomeAuroraBehind(glows: List<Color>, wide: Boolean, modifier: Modif
 @Composable
 internal fun CoverGlow(ref: ArtworkRef?, round: Boolean = false, content: @Composable () -> Unit) {
     if (LocalGalaxyHomeLook.current != GalaxyHomeLook.AURORA) { content(); return }
-    val glow = rememberKnownArtworkColors(ref)?.vibrant ?: Color.Transparent
+    val glow = com.rubengb.kalena.ui.theme.rememberArtworkColors(ref).vibrant
     Box(
         Modifier.drawBehind {
             val r = size.minDimension * 0.62f
@@ -124,9 +124,9 @@ internal fun CoverGlow(ref: ArtworkRef?, round: Boolean = false, content: @Compo
  */
 @Composable
 internal fun GalaxyHeroMixCard(mix: SmartMix, width: Dp, onClick: () -> Unit) {
-    val c = rememberKnownArtworkColors(mix.covers.firstOrNull())
-    val a = c?.glows?.getOrNull(0) ?: Color(0xFF5B3D8F)
-    val b = c?.glows?.getOrNull(1) ?: Color(0xFF2D6FA8)
+    val c = com.rubengb.kalena.ui.theme.rememberArtworkColors(mix.covers.firstOrNull())
+    val a = c.glows.getOrNull(0) ?: c.vibrant
+    val b = c.glows.getOrNull(1) ?: c.dominant
     val shape = RoundedCornerShape(28.dp)
     Row(
         Modifier.width(width).height(184.dp).clip(shape)

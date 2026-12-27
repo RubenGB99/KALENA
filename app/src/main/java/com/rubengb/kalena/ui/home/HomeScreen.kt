@@ -728,6 +728,7 @@ internal fun androidx.compose.foundation.lazy.LazyListScope.galaxyExtraSection(
                             com.rubengb.kalena.ui.components.SongRow(
                                 song = song, onClick = { onPlayWeek(i) }, onMore = { onSongMore(song) },
                                 isCurrent = playingId == song.id, leadingNumber = i + 1, bare = true,
+                                background = if (LocalGalaxyHomeLook.current == GalaxyHomeLook.GLASS) Color.Transparent else Sonora.colors.background,
                             )
                         }
                     }
