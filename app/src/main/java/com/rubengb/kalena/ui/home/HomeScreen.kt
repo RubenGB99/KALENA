@@ -269,7 +269,13 @@ internal fun androidx.compose.foundation.lazy.LazyListScope.homeSection(
                     // Galaxy's tablet (Jorge, 21-dic, as Material's of 3.8.5): three wide mixes across the row
                     // when each still has 380 dp, else two; decided on the width the window will settle at
                     // (the player's panel may be opening), so the row never jumps halfway.
-                    if (LocalGalaxyHomeLook.current == GalaxyHomeLook.AURORA || LocalGalaxyHomeLook.current == GalaxyHomeLook.ONEUI) androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxWidth()) {
+                    if (LocalGalaxyHomeLook.current == GalaxyHomeLook.ONEUI) androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxWidth()) {
+                        // «One UI»: the mixes as One UI 9's banners, one after another with their 1/n.
+                        val cardW = if (columns > 2) minOf(620.dp, (maxWidth - 46.dp) / 2) else maxWidth - 32.dp
+                        androidx.compose.foundation.lazy.LazyRow(contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 16.dp), horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(12.dp)) {
+                            items(mixes.size, key = { mixes[it].key }) { i -> OneUiBanner(mixes[i], i, mixes.size, cardW, onClick = { onPlayMix(mixes[i]) }) }
+                        }
+                    } else if (LocalGalaxyHomeLook.current == GalaxyHomeLook.AURORA) androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxWidth()) {
                         // «Luz propia» and «One UI»: the mixes as big cards.
                         val cardW = if (columns > 2) minOf(560.dp, (maxWidth - 54.dp) / 2) else maxWidth - 40.dp
                         Carousel(mixes, key = { it.key }, spacing = 14.dp) { GalaxyHeroMixCard(it, cardW, onClick = { onPlayMix(it) }) }

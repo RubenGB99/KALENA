@@ -1,7 +1,12 @@
 package com.rubengb.kalena.ui.material
 
+import androidx.compose.material.icons.rounded.Home
+import androidx.compose.material.icons.rounded.Search
+import androidx.compose.material.icons.rounded.LibraryMusic
+import androidx.compose.material.icons.rounded.Radio
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.lazy.LazyColumn
@@ -32,6 +37,10 @@ import org.junit.Test
  * every section full, scrolled down page by page, to compare with the proposals for its new look.
  */
 open class GalaxyInicioShots : MaterialShots() {
+    protected val oneUiTabs = listOf(
+        androidx.compose.material.icons.Icons.Rounded.Home to "Inicio", androidx.compose.material.icons.Icons.Rounded.Search to "Buscar",
+        androidx.compose.material.icons.Icons.Rounded.LibraryMusic to "Biblioteca", androidx.compose.material.icons.Icons.Rounded.Radio to "Radio",
+    )
     private fun feed(): HomeFeed {
         val ar = { n: String -> listOf(ArtistRef("a" + n.hashCode(), n)) }
         fun album(id: String, t: String, a: String, h: Float) = com.rubengb.kalena.domain.model.Album(id, t, ar(a), 2019, 10, null, art(id, h), false, null)
@@ -104,7 +113,7 @@ open class GalaxyInicioShots : MaterialShots() {
                 if (look == com.rubengb.kalena.ui.home.GalaxyHomeLook.GLASS) com.rubengb.kalena.ui.home.HomeStars(shift = { st.firstVisibleItemIndex * 400f + st.firstVisibleItemScrollOffset })
                 LazyColumn(Modifier.fillMaxSize(), state = st) {
                     item {
-                        if (look == com.rubengb.kalena.ui.home.GalaxyHomeLook.ONEUI) com.rubengb.kalena.ui.home.OneUiViewingArea("Kalena", "Buenas tardes, Jorge · 3 mezclas nuevas para ti", tablet)
+                        if (look == com.rubengb.kalena.ui.home.GalaxyHomeLook.ONEUI) com.rubengb.kalena.ui.home.OneUiTopBar("Kalena", listOf(androidx.compose.material.icons.Icons.Rounded.Search to "Buscar"), avatar = art("avatar", 40f))
                         else HomeHeader(com.rubengb.kalena.data.settings.HomeHeaderStyle.LEFT)
                     }
                     for (s in HomeSection.entries) when (s) {
@@ -115,6 +124,7 @@ open class GalaxyInicioShots : MaterialShots() {
                     }
                     item { Spacer(Modifier.height(120.dp)) }
                 }
+                if (look == com.rubengb.kalena.ui.home.GalaxyHomeLook.ONEUI) com.rubengb.kalena.ui.home.OneUiTabBar(oneUiTabs, 0, Modifier.align(androidx.compose.ui.Alignment.BottomCenter).navigationBarsPadding())
               }
             }
         }

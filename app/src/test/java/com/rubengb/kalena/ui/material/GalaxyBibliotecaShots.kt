@@ -1,5 +1,9 @@
 package com.rubengb.kalena.ui.material
 
+import androidx.compose.material.icons.rounded.Home
+import androidx.compose.material.icons.rounded.Search
+import androidx.compose.material.icons.rounded.LibraryMusic
+import androidx.compose.material.icons.rounded.Radio
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performTextInput
@@ -104,7 +108,13 @@ open class GalaxyBibliotecaShots : MaterialShots() {
             androidx.compose.runtime.CompositionLocalProvider(com.rubengb.kalena.ui.navigation.LocalAppContainer provides container, com.rubengb.kalena.ui.navigation.LocalLayoutClass provides if (tablet) LayoutClass.EXPANDED else LayoutClass.COMPACT) {
                 com.rubengb.kalena.ui.theme.SonoraTheme(themeMode = if (light) com.rubengb.kalena.data.settings.ThemeMode.LIGHT else com.rubengb.kalena.data.settings.ThemeMode.DARK, visual = com.rubengb.kalena.ui.theme.VisualPrefs(material = false, galaxy = true)) {
                     androidx.compose.foundation.layout.Box(androidx.compose.ui.Modifier.fillMaxSize().background(com.rubengb.kalena.ui.theme.Sonora.colors.background)) {
-                        if (look == com.rubengb.kalena.ui.home.GalaxyHomeLook.ONEUI) com.rubengb.kalena.ui.library.GalaxyLibraryOneUi(entries, pinned, tablet) {}
+                        if (look == com.rubengb.kalena.ui.home.GalaxyHomeLook.ONEUI) {
+                            com.rubengb.kalena.ui.library.GalaxyLibraryOneUi(entries, pinned, tablet) {}
+                            com.rubengb.kalena.ui.home.OneUiTabBar(listOf(
+                                androidx.compose.material.icons.Icons.Rounded.Home to "Inicio", androidx.compose.material.icons.Icons.Rounded.Search to "Buscar",
+                                androidx.compose.material.icons.Icons.Rounded.LibraryMusic to "Biblioteca", androidx.compose.material.icons.Icons.Rounded.Radio to "Radio",
+                            ), 2, androidx.compose.ui.Modifier.align(androidx.compose.ui.Alignment.BottomCenter))
+                        }
                         else com.rubengb.kalena.ui.library.GalaxyLibraryProposal(look, entries, pinned, tablet) {}
                     }
                 }

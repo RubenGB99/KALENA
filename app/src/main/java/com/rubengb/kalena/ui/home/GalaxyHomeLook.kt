@@ -24,6 +24,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.layout
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -56,54 +57,124 @@ enum class GalaxyHomeLook {
     GLASS,
     /**
      * «One UI» (Jorge, 27-dic: «Galaxy tiene que representar One UI: si Samsung tuviera un servicio de música
-     * como Apple Music, ¿cómo sería?»): the big centred title in the top third (One UI's viewing area), then
-     * every section in its own rounded block (One UI's focus blocks: 26 dp, a card a shade off the background),
-     * songs as One UI's grouped lists, the shortcuts as widgets. Light or dark as the phone.
+     * como Apple Music, ¿cómo sería?»; and «eso es One UI 5, no es actual»): One UI 8.5/9 as on his phone
+     * (his video of 27-dic: Galaxy Themes, Samsung Health, Galería, Ajustes): the title to the left with plain
+     * icons, pill segmented tabs, outlined category tiles, wide banners with a 1/n count, bold section titles
+     * with ›, songs in rounded cards, and the floating pill bar at the bottom.
      */
     ONEUI,
 }
 
-/** One UI's colours for Galaxy: the page, its blocks and the tiles inside them. */
+/** One UI 9's colours for Galaxy (measured on Jorge's phone, 27-dic): the page, its cards, the selected segment, the tiles' line. */
 internal object OneUi {
     val page @Composable get() = if (Sonora.colors.isDark) Color(0xFF000000) else Color(0xFFF2F2F4)
-    val block @Composable get() = if (Sonora.colors.isDark) Color(0xFF17171A) else Color(0xFFFFFFFF)
-    val tile @Composable get() = if (Sonora.colors.isDark) Color(0xFF242428) else Color(0xFFF2F2F4)
+    val block @Composable get() = if (Sonora.colors.isDark) Color(0xFF1C1C1E) else Color(0xFFFFFFFF)
+    val tile @Composable get() = if (Sonora.colors.isDark) Color(0xFF2C2C2F) else Color(0xFFE6E6EA)
+    val selected @Composable get() = if (Sonora.colors.isDark) Color(0xFF3A3A3D) else Color(0xFFDADADF)
+    val outline @Composable get() = if (Sonora.colors.isDark) Color(0xFF34343A) else Color(0xFFD4D4DA)
     val line @Composable get() = if (Sonora.colors.isDark) Color.White.copy(alpha = 0.08f) else Color.Black.copy(alpha = 0.07f)
     val shape = RoundedCornerShape(26.dp)
 }
 
-/**
- * One UI's viewing area: the screen's title big and centred with a line under it, in the top third,
- * nothing to touch; what you use starts below, within the thumb's reach.
- */
+/** One UI 9's app bar: the title to the left, big and bold, plain icons to the right (as Galaxy Themes, Samsung Health). */
 @Composable
-internal fun OneUiViewingArea(title: String, subtitle: String?, wide: Boolean) {
-    BoxWithConstraints(Modifier.fillMaxWidth()) {
-        val screen = androidx.compose.ui.platform.LocalConfiguration.current.screenHeightDp.dp
-        Column(
-            Modifier.fillMaxWidth().height(screen * (if (wide) 0.26f else 0.30f)).padding(horizontal = 24.dp),
-            verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally,
-        ) {
-            Text(title, style = MaterialTheme.typography.displaySmall.copy(fontWeight = FontWeight.SemiBold), color = Sonora.colors.textPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            if (subtitle != null) {
-                Spacer(Modifier.height(8.dp))
-                Text(subtitle, style = MaterialTheme.typography.bodyMedium, color = Sonora.colors.textSecondary, maxLines = 2, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+internal fun OneUiTopBar(title: String, icons: List<Pair<androidx.compose.ui.graphics.vector.ImageVector, String>>, avatar: ArtworkRef? = null) {
+    Row(Modifier.fillMaxWidth().padding(start = 20.dp, end = 8.dp, top = 10.dp, bottom = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+        Text(title, style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.Bold), color = Sonora.colors.textPrimary, modifier = Modifier.weight(1f), maxLines = 1)
+        for ((icon, label) in icons) Box(Modifier.size(44.dp).clip(CircleShape).clickable(role = Role.Button, onClickLabel = label) {}, contentAlignment = Alignment.Center) {
+            Icon(icon, label, tint = Sonora.colors.textPrimary, modifier = Modifier.size(24.dp))
+        }
+        if (avatar != null) Artwork(ref = avatar, contentDescription = "Perfil", modifier = Modifier.padding(horizontal = 8.dp).size(32.dp), size = ArtSize.SMALL, shape = CircleShape)
+    }
+}
+
+/** One UI 9's segmented tabs: a pill, the chosen one filled (as «Destacado | Mejores» in Galaxy Themes). */
+@Composable
+internal fun OneUiSegmented(labels: List<String>, selected: Int, onSelect: (Int) -> Unit = {}) {
+    LazyRow(contentPadding = PaddingValues(horizontal = 16.dp, vertical = 6.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+        itemsIndexed(labels) { i, t ->
+            val on = i == selected
+            Text(
+                t, style = MaterialTheme.typography.titleSmall.copy(fontWeight = if (on) FontWeight.SemiBold else FontWeight.Normal),
+                color = if (on) Sonora.colors.textPrimary else Sonora.colors.textSecondary,
+                modifier = Modifier.clip(CircleShape).then(if (on) Modifier.background(OneUi.selected) else Modifier)
+                    .clickable(role = Role.Tab) { onSelect(i) }.padding(horizontal = 22.dp, vertical = 11.dp),
+            )
+        }
+    }
+}
+
+/** One UI 9's category tiles: outlined rounded squares, a coloured symbol over its name (as «Mis cosas», «Nuevo»…). */
+@Composable
+internal fun OneUiTiles(tiles: List<Triple<String, androidx.compose.ui.graphics.vector.ImageVector, Color>>, onClick: (Int) -> Unit = {}) {
+    LazyRow(contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        itemsIndexed(tiles) { i, (t, icon, c) ->
+            Column(
+                Modifier.size(96.dp, 108.dp).clip(RoundedCornerShape(20.dp)).border(1.dp, OneUi.outline, RoundedCornerShape(20.dp))
+                    .clickable(role = Role.Button) { onClick(i) }.padding(8.dp),
+                horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center,
+            ) {
+                Box(Modifier.size(32.dp).clip(CircleShape).background(c.copy(alpha = 0.18f)), contentAlignment = Alignment.Center) { Icon(icon, null, tint = c, modifier = Modifier.size(20.dp)) }
+                Spacer(Modifier.height(10.dp))
+                Text(t, style = MaterialTheme.typography.labelLarge, color = Sonora.colors.textSecondary, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
         }
     }
 }
 
-val LocalGalaxyHomeLook = staticCompositionLocalOf { GalaxyHomeLook.TODAY }
+/** One UI 9's banner (as «Los temas más candentes del año 1/5»): a mix wide, in its colours, its name big, its covers to the right. */
+@Composable
+internal fun OneUiBanner(mix: SmartMix, index: Int, count: Int, width: Dp, onClick: () -> Unit) {
+    val c = com.rubengb.kalena.ui.theme.rememberArtworkColors(mix.covers.firstOrNull())
+    val a = c.glows.getOrNull(0) ?: c.vibrant
+    val b = c.glows.getOrNull(1) ?: c.dominant
+    Box(
+        Modifier.width(width).height(172.dp).clip(RoundedCornerShape(24.dp))
+            .background(Brush.linearGradient(listOf(a, b)))
+            .clickable(role = Role.Button, onClickLabel = "Reproducir", onClick = onClick).semantics(mergeDescendants = true) {},
+    ) {
+        Row(Modifier.align(Alignment.CenterEnd).padding(end = 14.dp), horizontalArrangement = Arrangement.spacedBy((-34).dp), verticalAlignment = Alignment.CenterVertically) {
+            mix.covers.take(3).forEachIndexed { k, ref ->
+                Artwork(ref = ref, contentDescription = null, modifier = Modifier.size(if (k == 1) 112.dp else 92.dp).graphicsRotation(if (k == 0) -8f else if (k == 2) 8f else 0f), size = ArtSize.SMALL, shape = RoundedCornerShape(16.dp))
+            }
+        }
+        Column(Modifier.align(Alignment.CenterStart).padding(start = 22.dp).fillMaxWidth(0.5f)) {
+            Text(mix.title, style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold), color = Color.White, maxLines = 3, overflow = TextOverflow.Ellipsis)
+            Spacer(Modifier.height(4.dp))
+            Text(mix.subtitle, style = MaterialTheme.typography.bodySmall, color = Color.White.copy(alpha = 0.85f), maxLines = 2, overflow = TextOverflow.Ellipsis)
+        }
+        Text("${index + 1}/$count", style = MaterialTheme.typography.labelMedium, color = Color.White,
+            modifier = Modifier.align(Alignment.BottomEnd).padding(10.dp).clip(CircleShape).background(Color.Black.copy(alpha = 0.35f)).padding(horizontal = 8.dp, vertical = 2.dp))
+    }
+}
 
-/** Galaxy's glass for Inicio: always light on the dark aurora (its sections are on it). */
-internal fun Modifier.homeGlass(shape: androidx.compose.ui.graphics.Shape, alpha: Float = 0.08f): Modifier =
-    clip(shape).background(Color.White.copy(alpha = alpha)).border(1.dp, Color.White.copy(alpha = 0.12f), shape)
+/** One UI 9's floating bar at the bottom: a dark pill, an icon over its name, the chosen one in a lighter pill (as Galaxy Themes, Galería). */
+@Composable
+internal fun OneUiTabBar(tabs: List<Pair<androidx.compose.ui.graphics.vector.ImageVector, String>>, selected: Int, modifier: Modifier = Modifier) {
+    Row(
+        modifier.padding(horizontal = 24.dp, vertical = 12.dp).clip(CircleShape)
+            .background(if (Sonora.colors.isDark) Color(0xF02A2A2D) else Color(0xF2FFFFFF))
+            .border(1.dp, OneUi.line, CircleShape).padding(6.dp),
+    ) {
+        tabs.forEachIndexed { i, (icon, label) ->
+            val on = i == selected
+            Column(
+                Modifier.clip(CircleShape).then(if (on) Modifier.background(OneUi.selected) else Modifier).clickable(role = Role.Tab) {}
+                    .padding(horizontal = 16.dp, vertical = 6.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                Icon(icon, label, tint = Sonora.colors.textPrimary, modifier = Modifier.size(24.dp))
+                Text(label, style = MaterialTheme.typography.labelSmall, color = Sonora.colors.textPrimary, maxLines = 1)
+            }
+        }
+    }
+}
 
 /** A section of Inicio: in [GalaxyHomeLook.GLASS], inside its own glass panel; otherwise as it was. */
 @Composable
 internal fun Modifier.homePanel(): Modifier = when (LocalGalaxyHomeLook.current) {
     GalaxyHomeLook.GLASS -> padding(horizontal = 12.dp, vertical = 6.dp).homeGlass(RoundedCornerShape(28.dp), 0.07f).padding(top = 8.dp, bottom = 4.dp)
-    GalaxyHomeLook.ONEUI -> padding(horizontal = 12.dp, vertical = 6.dp).clip(OneUi.shape).background(OneUi.block).padding(top = 10.dp, bottom = 6.dp)
+    GalaxyHomeLook.ONEUI -> padding(top = 6.dp)
     else -> this
 }
 
@@ -254,7 +325,7 @@ internal fun HomeStars(modifier: Modifier = Modifier, shift: () -> Float = { 0f 
 /** One UI's grouped list: the songs as rows (cover, title, artist), a fine line between them, inside the block. */
 @Composable
 internal fun OneUiSongList(songs: List<Song>, onClick: (Int) -> Unit, onLongClick: (Song) -> Unit, max: Int = 5) {
-    Column(Modifier.fillMaxWidth()) {
+    Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp).clip(OneUi.shape).background(OneUi.block).padding(vertical = 6.dp)) {
         songs.take(max).forEachIndexed { k, s ->
             if (k > 0) androidx.compose.material3.HorizontalDivider(Modifier.padding(start = 78.dp, end = 18.dp), color = OneUi.line)
             Row(
@@ -272,3 +343,5 @@ internal fun OneUiSongList(songs: List<Song>, onClick: (Int) -> Unit, onLongClic
         }
     }
 }
+
+private fun Modifier.graphicsRotation(deg: Float): Modifier = this.then(Modifier.graphicsLayer { rotationZ = deg })

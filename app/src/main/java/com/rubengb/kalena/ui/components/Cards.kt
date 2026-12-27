@@ -39,6 +39,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.rubengb.kalena.domain.model.Album
 import com.rubengb.kalena.domain.model.Artist
 import com.rubengb.kalena.domain.model.Playlist
@@ -65,8 +66,8 @@ fun SectionHeader(
             // Galaxy's Inicio in its new looks (27-dic proposals): bigger, bolder headings.
             val bold = com.rubengb.kalena.ui.home.LocalGalaxyHomeLook.current != com.rubengb.kalena.ui.home.GalaxyHomeLook.TODAY
             val oneUi = com.rubengb.kalena.ui.home.LocalGalaxyHomeLook.current == com.rubengb.kalena.ui.home.GalaxyHomeLook.ONEUI
-            Text(title, style = if (oneUi) MaterialTheme.typography.titleLarge.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.Bold) else if (bold) MaterialTheme.typography.headlineSmall.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.Bold) else MaterialTheme.typography.titleLarge, color = Sonora.colors.textPrimary)
-            if (subtitle != null && !material) {
+            Text(title, style = if (oneUi) MaterialTheme.typography.titleLarge.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.Bold, fontSize = 21.sp) else if (bold) MaterialTheme.typography.headlineSmall.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.Bold) else MaterialTheme.typography.titleLarge, color = Sonora.colors.textPrimary)
+            if (subtitle != null && !material && com.rubengb.kalena.ui.home.LocalGalaxyHomeLook.current != com.rubengb.kalena.ui.home.GalaxyHomeLook.ONEUI) {
                 Text(subtitle, style = MaterialTheme.typography.bodySmall, color = Sonora.colors.textSecondary)
             }
         }
