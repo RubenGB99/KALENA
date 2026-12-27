@@ -20,6 +20,11 @@ open class SettingsTrialShots : MaterialShots() {
             shot("dentro_${c}_$n")
         } finally { com.rubengb.kalena.ui.settings.settingsTrial = 0 }
     }
+    @Test fun s4() = one(4, "SOUND")
+    @Test fun l4() {
+        kotlinx.coroutines.runBlocking { container.settings.update { it.copy(librarySections = it.librarySections - com.rubengb.kalena.data.settings.LibrarySection.SONGS) } }
+        one(4, "LIBRARY")
+    }
     @Test fun s0() = one(0, "SOUND")
     @Test fun s1() = one(1, "SOUND")
     @Test fun s2() = one(2, "SOUND")

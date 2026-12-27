@@ -1,6 +1,7 @@
 package com.rubengb.kalena.ui.settings
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
@@ -25,7 +26,7 @@ import com.rubengb.kalena.ui.material.MSym
 import com.rubengb.kalena.ui.material.MaterialSlider
 import com.rubengb.kalena.ui.material.MaterialSwitch
 
-/** Only in the proposal's branch: 0 as today, 1 clean list, 2 tiles, 3 chosen right there. */
+/** Only in the proposal's branch: 0 as today, 1 clean list, 2 tiles, 3 chosen right there, 4 the list with tiles where several things go on and off. */
 internal var settingsTrial = 0
 
 private val symbols = mapOf(
@@ -34,11 +35,33 @@ private val symbols = mapOf(
     "Canciones" to "music_note", "Favoritos" to "favorite", "Nombre de las playlists" to "text_fields", "Revisar la biblioteca" to "search", "Reiniciar todas las reproducciones" to "restart_alt",
 )
 
+private val LocalTiles = androidx.compose.runtime.compositionLocalOf { false }
+
+/** The explanations that the mix keeps under the name: the ones that change what one would choose. */
+private val said = setOf("Respetar álbumes continuos", "Bit-perfect USB", "Favoritos")
+
+/** The tabs in tiles: «Fijados» (the row on top) whole, the others in twos, or in fours on the tablet. */
+@Composable
+private fun TrialTiles(content: @Composable () -> Unit) = androidx.compose.runtime.CompositionLocalProvider(LocalTiles provides true) {
+    Layout(content, Modifier.padding(horizontal = 4.dp)) { all, c ->
+        val gap = 8.dp.roundToPx(); val cols = if (c.maxWidth > 600.dp.roundToPx()) 4 else 2
+        val order = listOf("Fijados", "Artistas", "Álbumes", "Canciones", "Playlists")
+        val m = all.filter { it.layoutId != "no" }.sortedBy { order.indexOf(it.layoutId) }
+        val rows = listOf(m.take(1)) + m.drop(1).chunked(cols)
+        var y = 0; val put = ArrayList<Triple<androidx.compose.ui.layout.Placeable, Int, Int>>()
+        for (r in rows) {
+            val each = (c.maxWidth - gap * (r.size - 1)) / r.size.coerceAtLeast(1); val h = r.maxOfOrNull { it.maxIntrinsicHeight(each) } ?: 0
+            r.forEachIndexed { i, x -> put += Triple(x.measure(Constraints.fixed(each, h)), i * (each + gap), y) }; y += h + gap
+        }
+        layout(c.maxWidth, (y - gap).coerceAtLeast(0)) { put.forEach { (p, x, yy) -> p.place(x, yy) } }
+    }
+}
+
 @Composable
 internal fun TrialGroup(title: String, content: @Composable () -> Unit) {
     Column(Modifier.fillMaxWidth().padding(horizontal = if (settingsTrial == 2) 16.dp else 12.dp)) {
         if (title.isNotBlank()) Text(title, Modifier.padding(start = 8.dp, end = 8.dp, top = 24.dp, bottom = if (settingsTrial == 2) 12.dp else 6.dp), style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.onSurface, maxLines = 1, autoSize = androidx.compose.foundation.text.TextAutoSize.StepBased(minFontSize = androidx.compose.ui.unit.TextUnit(16f, androidx.compose.ui.unit.TextUnitType.Sp), maxFontSize = MaterialTheme.typography.titleLarge.fontSize))
-        if (settingsTrial != 2) content() else Layout(content) { all, c ->
+        if (settingsTrial == 4 && title == "Pestañas") TrialTiles(content) else if (settingsTrial != 2) content() else Layout(content) { all, c ->
             val gap = 10.dp.roundToPx(); val cols = if (c.maxWidth > 640.dp.roundToPx()) 3 else 2; val w = (c.maxWidth - gap * (cols - 1)) / cols
             val rows = ArrayList<List<androidx.compose.ui.layout.Measurable>>(); var now = ArrayList<androidx.compose.ui.layout.Measurable>()
             for (m in all.filter { it.layoutId != "no" }) { if (m.layoutId == "full") { if (now.isNotEmpty()) rows += now; now = ArrayList(); rows += listOf(m) } else { now += m; if (now.size == cols) { rows += now; now = ArrayList() } } }
@@ -69,13 +92,25 @@ internal fun TrialRow(title: String, under: String?, value: String?, on: Boolean
         }
         return
     }
+    if (LocalTiles.current && on != null) {
+        val ink = if (on) s.onSurface else s.onSurfaceVariant; val shape = RoundedCornerShape(if (on) 24.dp else 16.dp)
+        Row(Modifier.layoutId(title).clip(shape).then(if (on) Modifier.background(s.primary.copy(alpha = 0.2f)) else Modifier.border(1.dp, s.outlineVariant, shape)).clickable(onClick = onClick).heightIn(min = 64.dp).padding(horizontal = 16.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+            MSym(symbols[title] ?: "tune", size = 24.dp, fill = on, tint = if (on) s.primary else ink); Spacer(Modifier.width(12.dp))
+            Column(Modifier.weight(1f)) {
+                Text(title, style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight(700)), color = ink, maxLines = 1)
+                if (under != null) Text(under, style = MaterialTheme.typography.bodyMedium, color = ink.copy(alpha = 0.8f))
+            }
+            if (on) MSym("check", size = 20.dp, tint = s.primary)
+        }
+        return
+    }
     val pick = if (settingsTrial == 3) choices(title) else null
     Column(Modifier.fillMaxWidth().alpha(if (enabled) 1f else 0.4f).clip(RoundedCornerShape(22.dp)).then(if (pick == null) Modifier.clickable(onClick = onClick) else Modifier).heightIn(min = 60.dp).padding(horizontal = 12.dp, vertical = 10.dp), verticalArrangement = Arrangement.Center) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            if (settingsTrial == 1) { MSym(symbols[title] ?: "tune", size = 26.dp, tint = s.onSurface); Spacer(Modifier.width(18.dp)) }
+            if (settingsTrial == 1 || settingsTrial == 4) { MSym(symbols[title] ?: "tune", size = 26.dp, tint = s.onSurface); Spacer(Modifier.width(18.dp)) }
             Column(Modifier.weight(1f).padding(end = 12.dp)) {
                 Text(title, style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight(700)), color = s.onSurface)
-                if (under != null && settingsTrial == 3 && pick == null) Text(under, style = MaterialTheme.typography.bodyMedium, color = s.onSurfaceVariant)
+                if (under != null && (settingsTrial == 3 && pick == null || settingsTrial == 4 && title in said)) Text(under, style = MaterialTheme.typography.bodyMedium, color = s.onSurfaceVariant)
             }
             if (on != null) MaterialSwitch(on)
             else if (pick == null) {
@@ -114,7 +149,7 @@ internal fun TrialSlider(title: String, valueLabel: String, value: Float, range:
             Text(title, Modifier.weight(1f), style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight(700)), color = s.onSurface)
             Text(valueLabel, style = MaterialTheme.typography.bodyMedium, color = s.onSurfaceVariant)
         }
-        MaterialSlider(value, range, steps, onChange, label = title, modifier = Modifier.padding(top = 6.dp, start = if (settingsTrial == 1) 44.dp else 0.dp))
+        MaterialSlider(value, range, steps, onChange, label = title, modifier = Modifier.padding(top = 6.dp, start = if (settingsTrial == 1 || settingsTrial == 4) 44.dp else 0.dp))
     }
 }
 
