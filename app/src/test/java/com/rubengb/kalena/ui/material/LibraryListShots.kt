@@ -9,6 +9,7 @@ import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onFirst
+import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToIndex
@@ -106,7 +107,7 @@ open class LibraryListShots : MaterialShots() {
 
     @Test fun playlistsSection() {
         app()
-        tap("Playlists")
+        choose("Playlists")
         compose.onNodeWithContentDescription("Playlists").assertIsSelected()
         assertTrue(compose.onAllNodesWithText("GalaxyFest").fetchSemanticsNodes().isNotEmpty())
         if (System.getProperty("shots") != null) shot("biblio_playlists")
@@ -117,11 +118,102 @@ open class LibraryListShots : MaterialShots() {
         Unit
     }
 
+    private fun downloads() {
+        @Suppress("UNCHECKED_CAST") val f = container.offline.javaClass.getDeclaredField("_collections").apply { isAccessible = true }.get(container.offline) as MutableStateFlow<List<com.rubengb.kalena.offline.OfflineCollection>>
+        fun one(t: String, by: String, album: Boolean) = ((if (album) "al" else "pl") + t.hashCode()).let { com.rubengb.kalena.offline.OfflineCollection(it, if (album) com.rubengb.kalena.offline.OfflineCollection.Type.ALBUM else com.rubengb.kalena.offline.OfflineCollection.Type.PLAYLIST, t, by, com.rubengb.kalena.domain.model.ArtworkRef(it, "t")) }
+        f.value = listOf(one("Para el coche", "86 canciones", false), one("So Close To What", "Tate McRae", true), one("Fine Line", "Harry Styles", true), one("Gimnasio", "54 canciones", false), one("MOTOMAMI", "ROSALÍA", true))
+        settle()
+    }
+    private fun choose(t: String) { compose.onNode(androidx.compose.ui.test.hasScrollToIndexAction() and androidx.compose.ui.test.SemanticsMatcher.keyIsDefined(androidx.compose.ui.semantics.SemanticsProperties.SelectableGroup)).performScrollToIndex(listOf("Todo", "Artistas", "Álbumes", "Canciones", "Playlists", "Descargadas").indexOf(t)); settle(5); compose.onAllNodes(androidx.compose.ui.test.hasContentDescription(t) and androidx.compose.ui.test.isSelectable()).onFirst().performClick(); settle(30) }
+    private fun chosen(t: String) = compose.onAllNodesWithContentDescription(t).fetchSemanticsNodes().any { it.config.getOrElseNullable(androidx.compose.ui.semantics.SemanticsProperties.Selected) { null } == true }
+    private fun lists(t: String) = compose.onAllNodesWithText(t).fetchSemanticsNodes().isNotEmpty()
+
+    /** Rubén's order, 27-dic; «Descargadas» is one more tab: only it is chosen, and leaving it shows everything again. */
+    @Test fun hisTabs() {
+        app(); downloads()
+        val x = listOf("Todo", "Artistas", "Álbumes", "Canciones").map { t -> compose.onAllNodesWithContentDescription(t).fetchSemanticsNodes().first { androidx.compose.ui.semantics.SemanticsProperties.Selected in it.config }.positionInRoot.x }
+        assertEquals("the order", x.sorted(), x)
+        if (System.getProperty("shots") != null) shot("pest_todo")
+        choose("Descargadas")
+        assertTrue(chosen("Descargadas")); listOf("Artistas", "Álbumes", "Playlists").forEach { assertTrue(it, !chosen(it)) }
+        assertTrue(lists("Gimnasio") && lists("MOTOMAMI")); assertTrue("only what is on the phone", !lists("GalaxyFest"))
+        if (System.getProperty("shots") != null) shot("pest_descargadas")
+        compose.onNodeWithContentDescription("Mostrar: Todo").performClick(); settle(15)
+        if (System.getProperty("shots") != null) shot("pest_menu")
+        compose.onAllNodesWithText("Playlists").fetchSemanticsNodes().size.let { n -> compose.onAllNodesWithText("Playlists")[n - 1].performClick() }; settle(30)
+        assertTrue("still in Descargadas", chosen("Descargadas") && !chosen("Playlists")); assertTrue(lists("Gimnasio") && !lists("GalaxyFest")); compose.onNodeWithContentDescription("Mostrar: Playlists").assertExists()
+        choose("Playlists"); assertTrue(chosen("Playlists") && !chosen("Descargadas")); assertTrue("all of them again", lists("GalaxyFest"))
+        if (System.getProperty("shots") != null) shot("pest_playlists")
+        choose("Descargadas"); assertTrue("it opens whole", lists("MOTOMAMI")); choose("Todo"); assertTrue(chosen("Todo")); assertTrue(lists("Radical Optimism"))
+    }
+
+    /** Songs on the phone, two of them of no album nor playlist downloaded. */
+    @Suppress("UNCHECKED_CAST") private fun songsDown() {
+        fun f(n: String) = container.offline.javaClass.getDeclaredField(n).apply { isAccessible = true }.get(container.offline)
+        val l = listOf("Zapatillas" to "El Canto del Loco", "Amapola" to "Aitana", "Motivos" to "Zahara").mapIndexed { i, (t, by) -> song(t, by).copy(id = "dn$i", artists = listOf(com.rubengb.kalena.domain.model.ArtistRef("arr$i", by)), isFavorite = i == 1) }
+        (f("_songs") as MutableStateFlow<Map<String, com.rubengb.kalena.offline.OfflineSong>>).value = l.associate { it.id to com.rubengb.kalena.offline.OfflineSong(it, androidx.media3.exoplayer.offline.Download.STATE_COMPLETED, 100f, 1L, com.rubengb.kalena.data.settings.DownloadQuality.ORIGINAL) }
+        (f("_downloadedIds") as MutableStateFlow<Set<String>>).value = l.map { it.id }.toSet()
+        settle()
+    }
+
+    /** The review of 27-dic: the loose songs have their way in, and the search and the order do work there. */
+    @Test fun songsOfDescargadas() {
+        app(); downloads(); songsDown(); choose("Descargadas")
+        assertTrue(lists("3 en este dispositivo")); if (System.getProperty("shots") != null) shot("pest_descargadas_canciones")
+        tap("3 en este dispositivo"); assertTrue(chosen("Descargadas")); compose.onNodeWithContentDescription("Mostrar: Canciones").assertExists()
+        fun top(t: String) = compose.onAllNodesWithText(t).onFirst().fetchSemanticsNode().positionInRoot.y
+        fun order(o: String) { compose.onAllNodes(androidx.compose.ui.test.hasContentDescription("Ordenar: ", substring = true)).onFirst().performClick(); settle(15); assertTrue("not what it can not do", !lists("Más escuchadas")); compose.onAllNodesWithText(o).fetchSemanticsNodes().size.let { n -> compose.onAllNodesWithText(o)[n - 1].performClick() }; settle(20) }
+        order("Artista"); assertTrue(top("Amapola") < top("Zapatillas") && top("Zapatillas") < top("Motivos"))
+        order("Título"); assertTrue(top("Amapola") < top("Motivos") && top("Motivos") < top("Zapatillas"))
+        compose.onAllNodesWithContentDescription("Buscar en la biblioteca").onFirst().performClick(); settle(15)
+        compose.onNode(androidx.compose.ui.test.hasSetTextAction()).performTextInput("moti"); settle(40)
+        assertTrue(lists("Motivos") && !lists("Amapola"))
+        compose.onNode(androidx.compose.ui.test.hasSetTextAction()).performTextInput("zzz"); settle(40)
+        assertTrue(lists("Sin resultados") && !lists("Nada descargado"))
+    }
+
+    /** Only songs on the phone: the way to them, not «Nada descargado». */
+    @Test fun onlyLooseSongs() { app(); songsDown(); choose("Descargadas"); assertTrue(lists("3 en este dispositivo") && !lists("Nada descargado")) }
+
+    /** Frame by frame into «Descargadas» and out: never the other list for a moment, once the new one starts coming in (X: the frame that swaps them, drawn with nothing on it: its layer starts at 0). */
+    @Test fun descargadasNeverShowsTheOther() {
+        app(); downloads(); songsDown()
+        fun step(to: String, old: String, new: String) {
+            compose.onNode(androidx.compose.ui.test.hasScrollToIndexAction() and androidx.compose.ui.test.SemanticsMatcher.keyIsDefined(androidx.compose.ui.semantics.SemanticsProperties.SelectableGroup)).performScrollToIndex(if (to == "Todo") 0 else 5); settle(5)
+            compose.onAllNodes(androidx.compose.ui.test.hasContentDescription(to) and androidx.compose.ui.test.isSelectable()).onFirst().performClick()
+            val seen = StringBuilder()
+            repeat(80) { Thread.sleep(8); org.robolectric.shadows.ShadowLooper.idleMainLooper(); compose.mainClock.advanceTimeBy(16); seen.append(if (lists(old) && lists(new)) 'X' else if (lists(old)) 'o' else if (lists(new)) 'n' else '-') }
+            assertTrue("$to: $seen", Regex("o+X?-{0,2}n+").matches(seen))
+        }
+        step("Descargadas", "Radical Optimism", "3 en este dispositivo"); step("Todo", "3 en este dispositivo", "Radical Optimism")
+    }
+
+    /** Back from an album opened from «Descargadas»: the list as it was left, from its first frame. */
+    @Test fun backToDescargadasKeepsItsPlace() {
+        if (tablet) return // (There the album opens beside the list.)
+        app(); downloads(); songsDown(); choose("Descargadas")
+        val list = compose.onAllNodes(androidx.compose.ui.test.hasScrollToIndexAction()).onLast()
+        list.performScrollToIndex(5); settle(10)
+        fun y() = compose.onAllNodesWithText("MOTOMAMI").fetchSemanticsNodes().firstOrNull()?.positionInRoot?.y
+        val before = y()!!
+        tap("MOTOMAMI"); settle(20)
+        compose.onAllNodesWithContentDescription("Atrás").onLast().performClick()
+        val seen = (0 until 60).map { Thread.sleep(8); org.robolectric.shadows.ShadowLooper.idleMainLooper(); compose.mainClock.advanceTimeBy(16); y() }
+        settle(10); assertEquals(before, y()!!, 1f); assertTrue("never empty on the way back: $seen", seen.drop(3).all { it != null })
+    }
+
+    /** One section on: its tabs are still there, «Descargadas» among them. */
+    @Test fun oneSectionKeepsDescargadas() {
+        runBlocking { container.settings.update { it.copy(librarySections = setOf(com.rubengb.kalena.data.settings.LibrarySection.SONGS)) } }
+        try { app(); assertTrue(compose.onAllNodesWithContentDescription("Descargadas").fetchSemanticsNodes().isNotEmpty()) }
+        finally { runBlocking { container.settings.update { it.copy(librarySections = com.rubengb.kalena.data.settings.LibrarySection.entries.toSet()) } } }
+    }
+
     /** Frame by frame from «Todo» to a section: never both read one over the other, never blank for long. */
     @Test fun changingSectionFrames() {
         assumeTrue(System.getProperty("shots") != null)
         app()
-        compose.onAllNodesWithText("Playlists").onFirst().performClick()
+        compose.onAllNodesWithText("Artistas").onFirst().performClick()
         repeat(12) { f -> org.robolectric.shadows.ShadowLooper.idleMainLooper(); compose.mainClock.advanceTimeBy(48); shot("biblio_cambio_%02d".format(f)) }
     }
 }

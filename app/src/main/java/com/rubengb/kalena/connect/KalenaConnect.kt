@@ -1079,6 +1079,9 @@ class KalenaConnect(
      * does not start within a few seconds, the music goes on here.
      * With nothing playing here, it only starts controlling it.
      */
+    /** What was sent from here to another device, and where it was from: brought back, it is still from there. */
+    private var sent: Pair<List<String>, PlaybackContext>? = null
+
     private suspend fun transferTo(device: ConnectDevice): Boolean {
         dismissed = null
         // (Already there: nothing to move.)
@@ -1100,6 +1103,7 @@ class KalenaConnect(
             api.playOnSession(device.sessionId, "PlayNow", ids.joinToString(","), at - from, position.msToTicks())
         }
         if (!ok) return false
+        sent = local.currentContext?.takeUnless { it.isAutoplay }?.let { ids to it }
         player.pauseLocal()
         control(
             device.copy(
@@ -1188,7 +1192,8 @@ class KalenaConnect(
         // The second where it stopped there.
         val position = if (_controlling.value?.sameDevice(fresh) == true) shownPosition() else fresh.positionNow()
         stopControlling { player.clearRemoteOnceHere(list[index].id) }
-        player.play(list, index, PlaybackContext(ContextType.QUEUE, null, fresh.name), startPositionMs = position)
+        val origin = sent?.takeIf { (ids, _) -> list.map { it.id } == ids }?.second
+        player.play(list, index, origin ?: PlaybackContext(ContextType.QUEUE, null, fresh.name), startPositionMs = position)
         // No «Sonando en …» when it worked (3.6.8, Jorge, 26-nov: «el mensaje blanco que sale quítalo»): the player already says where it sounds. Only failures are told.
         return true
     }
@@ -1242,6 +1247,7 @@ class KalenaConnect(
         }
 
         override fun play(songs: List<Song>, startIndex: Int, shuffle: Boolean, startPositionMs: Long) = command { d ->
+            sent = null
             songs.forEach { this@KalenaConnect.songs[it.id] = it }
             // Shuffled here, sent in that order (Jorge, 11-nov): with «PlayShuffle» the other device
             // shuffled again and started another song, while this one showed its own pick for seconds.

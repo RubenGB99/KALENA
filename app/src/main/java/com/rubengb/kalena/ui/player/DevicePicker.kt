@@ -378,7 +378,8 @@ private fun CurrentDeviceCard(
                 VolumeRow(
                     volume,
                     onChange = {
-                        volume = it
+                        // (The level there will really be, not one in between.)
+                        volume = (it * max).roundToInt() / max.toFloat()
                         audio.setStreamVolume(AudioManager.STREAM_MUSIC, (it * max).roundToInt(), 0)
                     },
                     onDone = {},

@@ -7,6 +7,16 @@ versión y lo que cambia, sin detalles técnicos.
 
 ## Versiones nuevas
 
+### 3.17.0 — Ajustes por dentro y Biblioteca (27-dic)
+El aspecto solo cambia en Material. En Galaxy, un arreglo: en «Descargadas» ya funcionan la búsqueda y el orden.
+- Las páginas de dentro de Ajustes son listas limpias, con un símbolo por opción. Las pestañas de Biblioteca y los botones del reproductor se eligen con cuadros que se encienden con el color de la portada.
+- En Biblioteca, las pestañas van en el orden que pidió Rubén y «Descargadas» es una más. Dentro salen también las canciones sueltas.
+- Para ti: si quieres ese orden de pestañas en Galaxy, dilo.
+
+### 3.16.16 — Arreglos (27-dic)
+- En los dos estilos: el volumen del teléfono va de nivel en nivel, como el del propio móvil, y «Reproduciendo desde» ya no dice el nombre de este mismo aparato.
+- Solo en Material: la Cola no parpadea al soltar una canción.
+
 ### 3.16.15 — Elegir dónde suena (27-dic)
 - En Material, la lista de aparatos es ahora una tarjeta que sale de su botón, con el volumen del que suena. En Galaxy sigue la hoja de siempre; si quieres algo parecido con tu aspecto, dilo.
 - En los dos estilos: si cambias de aparato dos veces seguidas, la música acaba en el último que tocaste; y al traerla de otro aparato el reproductor no se queda vacío.

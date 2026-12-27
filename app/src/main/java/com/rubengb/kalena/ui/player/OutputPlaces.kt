@@ -40,6 +40,8 @@ internal data class OutputPlace(
     val active: Boolean,
     /** Choosing it takes one to Android's own list (only it can connect a paired device). */
     val leaves: Boolean = false,
+    /** Another device of the user's (it can be disconnected). */
+    val far: Boolean = false,
     val pick: () -> Unit,
 )
 
@@ -62,6 +64,8 @@ internal class OutputPlaces(
     val playing: Boolean? = true,
     /** Said when there is no other device of the user's. */
     val hint: String? = null,
+    /** How many levels its volume has; 0: any. */
+    val steps: Int = 0,
 )
 
 /** Made-up places, for the tests and the pictures. */
@@ -138,7 +142,7 @@ internal fun rememberOutputPlaces(): OutputPlaces {
         // The one followed, even if the list has not brought it yet.
         val rest = others.filterNot { d -> followed != null && (if (followed.deviceId != null && d.deviceId != null) followed.deviceId == d.deviceId else followed.sessionId == d.sessionId) }
         (listOfNotNull(followed) + rest).forEach { d ->
-            add(OutputPlace("c${d.deviceId ?: d.sessionId}", connectIcon(d), d.name, if (d !== followed && d.isPlaying && !d.isStale) "En uso" else if (d.isKalena) "Kalena" else d.client ?: "Jellyfin", d === followed) { connect.moveTo(d) })
+            add(OutputPlace("c${d.deviceId ?: d.sessionId}", connectIcon(d), d.name, if (d !== followed && d.isPlaying && !d.isStale) "En uso" else if (d.isKalena) "Kalena" else d.client ?: "Jellyfin", d === followed, far = true) { connect.moveTo(d) })
         }
         if (followed == null) bonded.filter { n -> outputs.none { it.name.equals(n, ignoreCase = true) } }.forEach { n ->
             add(OutputPlace("b$n", Icons.Rounded.Bluetooth, btName(n, OutputKind.BLUETOOTH, owner), "Vinculado", false, leaves = true) {
@@ -163,7 +167,8 @@ internal fun rememberOutputPlaces(): OutputPlaces {
             held = !done
             // (A drag begun on one device never ends on another.)
             if (far?.sessionId != followed?.sessionId) return@OutputPlaces
-            volume = v
+            // (Here, the level there will really be.)
+            volume = if (far == null) (v * max).roundToInt() / max.toFloat() else v
             if (far != null) { settled = false; told++ }
             if (far == null) audio.setStreamVolume(AudioManager.STREAM_MUSIC, (v * max).roundToInt(), 0)
             else if (done) connect.setRemoteVolume((v * 100).roundToInt())
@@ -173,6 +178,7 @@ internal fun rememberOutputPlaces(): OutputPlaces {
             if (!granted && Build.VERSION.SDK_INT >= 31) { permission.launch(Manifest.permission.BLUETOOTH_CONNECT); false }
             else { openSystemOutputSwitcher(context); true }
         },
+        steps = if (followed == null) max else 0,
         volumeKnown = followed == null || followed.volume != null || told > 0,
         moving = moving > 0,
         playing = if (player.current == null) null else player.isPlaying || player.playWhenReady && player.isBuffering,
