@@ -170,6 +170,12 @@ internal fun OneUiTabBar(tabs: List<Pair<androidx.compose.ui.graphics.vector.Ima
     }
 }
 
+val LocalGalaxyHomeLook = staticCompositionLocalOf { GalaxyHomeLook.TODAY }
+
+/** Galaxy's glass for Inicio: always light on the dark aurora (its sections are on it). */
+internal fun Modifier.homeGlass(shape: androidx.compose.ui.graphics.Shape, alpha: Float = 0.08f): Modifier =
+    clip(shape).background(Color.White.copy(alpha = alpha)).border(1.dp, Color.White.copy(alpha = 0.12f), shape)
+
 /** A section of Inicio: in [GalaxyHomeLook.GLASS], inside its own glass panel; otherwise as it was. */
 @Composable
 internal fun Modifier.homePanel(): Modifier = when (LocalGalaxyHomeLook.current) {
