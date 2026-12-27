@@ -97,8 +97,12 @@ private fun QuickTile(item: QuickItem, playing: Boolean, onClick: () -> Unit, mo
     Row(
         modifier
             .height(56.dp)
-            .clip(shape)
-            .background(if (colors.isDark) Color.White.copy(alpha = 0.08f) else Color.Black.copy(alpha = 0.05f))
+            // Galaxy's Inicio in One UI (3.18.0): One UI's rounder tiles.
+            .clip(if (LocalGalaxyHomeLook.current == GalaxyHomeLook.ONEUI) RoundedCornerShape(20.dp) else shape)
+            .background(
+                if (LocalGalaxyHomeLook.current == GalaxyHomeLook.ONEUI) OneUi.tile
+                else if (colors.isDark) Color.White.copy(alpha = 0.08f) else Color.Black.copy(alpha = 0.05f),
+            )
             .clickable(role = Role.Button, onClick = onClick)
             .semantics(mergeDescendants = true) {},
         verticalAlignment = Alignment.CenterVertically,
