@@ -20,6 +20,8 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
@@ -246,6 +248,51 @@ internal fun TrialBottom(destination: NavDestination?, navigator: AppNavigator, 
                 Row(Modifier.fillMaxWidth().height(62.dp).then(pill).padding(horizontal = 7.dp), verticalAlignment = Alignment.CenterVertically) { plain(tabs, ::selected, navigator) }
             }
         }
+        // Con las piezas de las pestañas de Biblioteca: el mismo gris liso y la elegida en blanco.
+        13 -> {
+            val pill = Modifier.clip(RoundedCornerShape(50)).background(s.surfaceContainerHigh)
+            val nav = @Composable { m: Modifier -> Marked(navigator, tabs, ::selected, m.height(60.dp).then(pill).padding(horizontal = 6.dp), 60.dp, 44.dp, 22.dp, s.onSurface, s.surface) }
+            if (wide) Row(modifier.padding(start = 24.dp, end = 24.dp, bottom = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally), verticalAlignment = Alignment.CenterVertically) {
+                nav(Modifier.weight(1f, false).widthIn(max = 500.dp)); Song(Modifier.weight(1f, false).widthIn(max = 440.dp).height(60.dp).then(pill), part, false, true, onExpand)
+            } else Column(modifier.padding(start = 16.dp, end = 16.dp, bottom = 12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Song(Modifier.fillMaxWidth().height(64.dp).then(pill), part, false, true, onExpand); nav(Modifier.fillMaxWidth())
+            }
+        }
+        // Como las listas: sin cajas, sobre el fondo de la app; la canción es una fila más.
+        14 -> {
+            val ground = Modifier.drawBehind {
+                val up = 28.dp.toPx()
+                drawRect(androidx.compose.ui.graphics.Brush.verticalGradient(listOf(s.surface.copy(alpha = 0f), s.surface), startY = -up, endY = 0f), Offset(0f, -up), Size(size.width, up))
+                drawRect(s.surface, size = Size(size.width, size.height + 120.dp.toPx()))
+            }
+            val song = @Composable { m: Modifier ->
+                Row(m.clickable(onClick = onExpand), verticalAlignment = Alignment.CenterVertically) {
+                    Cover(Modifier.size(52.dp), RoundedCornerShape(12.dp))
+                    Column(Modifier.weight(1f).padding(start = 14.dp, end = 8.dp)) {
+                        Text(state.current?.title.orEmpty(), style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight(600), fontSize = androidx.compose.ui.unit.TextUnit(17f, androidx.compose.ui.unit.TextUnitType.Sp)), color = s.primary, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Text(state.current?.artistLine.orEmpty(), style = MaterialTheme.typography.bodyMedium, color = s.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        if (wide) { Spacer(Modifier.height(5.dp)); Line(part, Modifier.fillMaxWidth()) }
+                    }
+                    Controls(bare = true)
+                }
+            }
+            if (wide) Row(modifier.then(ground).padding(horizontal = 24.dp).height(72.dp), verticalAlignment = Alignment.CenterVertically) {
+                song(Modifier.weight(0.85f)); Spacer(Modifier.width(24.dp)); Marked(navigator, tabs, ::selected, Modifier.weight(1f).fillMaxHeight(), 60.dp, 44.dp, 22.dp, Color.Transparent, s.onSurface)
+            } else Column(modifier.then(ground).padding(horizontal = 16.dp)) {
+                song(Modifier.fillMaxWidth().padding(top = 4.dp, bottom = 8.dp)); Line(part, Modifier.fillMaxWidth())
+                Marked(navigator, tabs, ::selected, Modifier.fillMaxWidth().height(62.dp), 60.dp, 44.dp, 22.dp, Color.Transparent, s.onSurface)
+            }
+        }
+        // Con los cuadros de Ajustes: la elegida, teñida con el color de la portada.
+        15 -> {
+            val nav = @Composable { m: Modifier -> Marked(navigator, tabs, ::selected, m, 62.dp, 46.dp, 18.dp, s.primary.copy(alpha = 0.2f), s.primary) }
+            if (wide) Row(modifier.padding(start = 24.dp, end = 24.dp, bottom = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally)) {
+                val card = Modifier.height(66.dp).clip(RoundedCornerShape(24.dp)).background(s.surfaceContainerHigh)
+                nav(Modifier.weight(1f, false).widthIn(max = 500.dp).then(card).padding(horizontal = 8.dp)); Song(Modifier.weight(1f, false).widthIn(max = 440.dp).then(card), part, true, true, onExpand)
+            } else Column(modifier.padding(start = 16.dp, end = 16.dp, bottom = 12.dp).clip(RoundedCornerShape(28.dp)).background(s.surfaceContainerHigh)) {
+                Song(Modifier.fillMaxWidth().height(68.dp), part, true, true, onExpand); nav(Modifier.fillMaxWidth().height(58.dp).padding(start = 8.dp, end = 8.dp, bottom = 6.dp))
+            }
+        }
     }
 }
 
@@ -280,6 +327,18 @@ private fun Song(modifier: Modifier, part: Float, bare: Boolean, line: Boolean, 
         Column(Modifier.weight(1f).padding(start = 12.dp, end = 8.dp)) { Texts(Modifier); if (line) { Spacer(Modifier.height(5.dp)); Line(part, Modifier.fillMaxWidth()) } }
         Controls(bare)
     }
+
+/** Las secciones con la marca que se pida para la elegida. */
+@Composable
+private fun Marked(nav: AppNavigator, tabs: List<TopLevel>, selected: (TopLevel) -> Boolean, modifier: Modifier, w: Dp, h: Dp, corner: Dp, ground: Color, ink: Color) = Row(modifier, verticalAlignment = Alignment.CenterVertically) {
+    val s = MaterialTheme.colorScheme
+    tabs.forEach { t ->
+        val on = selected(t)
+        Box(Modifier.weight(1f).fillMaxHeight().clickable { t.openPage?.invoke(nav) ?: nav.openTab(t.route) }.semantics { contentDescription = t.label }, contentAlignment = Alignment.Center) {
+            Box(Modifier.size(w, h).clip(RoundedCornerShape(corner)).background(if (on) ground else Color.Transparent), contentAlignment = Alignment.Center) { TrialIcon(t, on, if (on) ink else s.onSurfaceVariant, 26.dp) }
+        }
+    }
+}
 
 /** Las secciones, sobrias: la elegida con el icono relleno y, si [mark], una píldora gris suave detrás. */
 @Composable

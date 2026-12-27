@@ -45,14 +45,31 @@ open class BarProposalShots : MaterialShots() {
             shot(name)
         } finally { com.rubengb.kalena.ui.navigation.BarTrial.style = 0 }
     }
-    @Test fun bar0() = bar("barra4_0", 0)
-    @Test fun bar9() = bar("barra4_9", 9)
-    @Test fun bar10() = bar("barra4_10", 10)
-    @Test fun bar11() = bar("barra4_11", 11)
-    @Test fun bar12() = bar("barra4_12", 12)
+    @Test fun bar0() = bar("barra5_0", 0)
+    @Test fun bar13() = bar("barra5_13", 13)
+    @Test fun bar14() = bar("barra5_14", 14)
+    @Test fun bar15() = bar("barra5_15", 15)
 }
 
 @org.robolectric.annotation.Config(qualifiers = "w1280dp-h800dp-land-xhdpi")
 class BarProposalShotsTablet : BarProposalShots() {
     override val tablet = true
 }
+
+/** Las mismas, en Biblioteca. */
+open class BarOnLibraryShots : LibraryListShots() {
+    private fun lib(n: Int) {
+        assumeTrue(System.getProperty("shots") != null)
+        com.rubengb.kalena.ui.navigation.BarTrial.style = n
+        val p = container.player.javaClass.getDeclaredField("_position").apply { isAccessible = true }
+        @Suppress("UNCHECKED_CAST") (p.get(container.player) as MutableStateFlow<Long>).value = 84_000L
+        try { app(); shot("barra5_lib_$n") } finally { com.rubengb.kalena.ui.navigation.BarTrial.style = 0 }
+    }
+    @Test fun zlib0() = lib(0)
+    @Test fun zlib13() = lib(13)
+    @Test fun zlib14() = lib(14)
+    @Test fun zlib15() = lib(15)
+}
+
+@org.robolectric.annotation.Config(qualifiers = "w1280dp-h800dp-land-xhdpi")
+class BarOnLibraryShotsTablet : BarOnLibraryShots() { override val tablet = true }
