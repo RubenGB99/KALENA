@@ -327,7 +327,11 @@ fun MaterialMiniPlayer(
             .then(interactive),
     ) {
         // (The pill's surface on its own layer, fading as it becomes the folded cover.)
-        if (cider && !ghost) Box(Modifier.matchParentSize().graphicsLayer { alpha = 1f - collapse().coerceIn(0f, 1f) }.materialGlass(shape, GlassKind.MINI))
+        val trial = com.rubengb.kalena.ui.navigation.BarTrial.style
+        if (trial == 4) Box(Modifier.matchParentSize().materialGlass(shape, GlassKind.MINI).clip(shape).background(scheme.primary.copy(alpha = 0.06f)).drawBehind {
+            drawRect(scheme.primary.copy(alpha = 0.22f), size = androidx.compose.ui.geometry.Size(size.width * shown.value.coerceIn(0f, 1f), size.height))
+        }) else if (trial == 1) Unit
+        else if (cider && !ghost) Box(Modifier.matchParentSize().graphicsLayer { alpha = 1f - collapse().coerceIn(0f, 1f) }.materialGlass(shape, GlassKind.MINI))
         Row(
             Modifier.fillMaxSize().padding(start = if (cider) lerpDp(10.dp, 0.dp, k) else 8.dp, end = if (cider) lerpDp(8.dp, 0.dp, k) else lerpDp(8.dp, 2.dp, f)),
             verticalAlignment = Alignment.CenterVertically,
@@ -380,9 +384,9 @@ fun MaterialMiniPlayer(
                             },
                     ) {
                         com.rubengb.kalena.ui.components.MarqueeText(song.title, MaterialTheme.typography.titleMedium, scheme.onSurface, Modifier.fillMaxWidth())
-                        com.rubengb.kalena.ui.components.MarqueeText(song.artistLine, MaterialTheme.typography.bodyMedium, scheme.onSurfaceVariant, Modifier.fillMaxWidth())
+                        com.rubengb.kalena.ui.components.MarqueeText(song.artistLine, MaterialTheme.typography.bodyMedium, if (trial == 4) scheme.onSurface.copy(alpha = 0.85f) else scheme.onSurfaceVariant, Modifier.fillMaxWidth())
                         // The progress, a 3 line under the texts.
-                        if (!radio && !ghost) Box(
+                        if (!radio && !ghost && trial != 1 && trial != 4) Box(
                             Modifier
                                 .graphicsLayer { alpha = (1f - narrow().coerceIn(0f, 1f) * 2f).coerceIn(0f, 1f) }
                                 .padding(top = 6.dp)

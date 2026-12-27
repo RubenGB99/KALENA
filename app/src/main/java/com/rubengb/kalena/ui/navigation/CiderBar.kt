@@ -260,6 +260,7 @@ internal fun CiderBottomArea(
      */
     widths: (() -> Pair<Float, Float>)? = null,
 ) {
+    if (BarTrial.style in 1..3) { TrialBottom(destination, navigator, onExpandPlayer, showMini, sideBySide, modifier.fillMaxWidth()); return }
     val bar = rememberBarPages()
     val room by androidx.compose.animation.core.animateFloatAsState(if (miniRoom) 1f else 0f, com.rubengb.kalena.ui.material.MaterialSprings.spatial(), label = "ciderRoom")
     fun selected(item: TopLevel) = destination?.hierarchy?.any { item.matches(it) } == true
