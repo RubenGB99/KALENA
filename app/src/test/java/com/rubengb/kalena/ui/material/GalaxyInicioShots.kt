@@ -66,8 +66,8 @@ open class GalaxyInicioShots : MaterialShots() {
     }
 
     @Test fun hoy() = inicio(com.rubengb.kalena.ui.home.GalaxyHomeLook.TODAY, "galaxy_inicio_hoy")
-    @Test fun aurora() = inicio(com.rubengb.kalena.ui.home.GalaxyHomeLook.AURORA, "galaxy_inicio_aurora")
-    @Test fun cristal() = inicio(com.rubengb.kalena.ui.home.GalaxyHomeLook.GLASS, "galaxy_inicio_cristal")
+    @Test fun aurora() = inicio(com.rubengb.kalena.ui.home.GalaxyHomeLook.AURORA, "galaxy_inicio_luz")
+    @Test fun cristal() = inicio(com.rubengb.kalena.ui.home.GalaxyHomeLook.GLASS, "galaxy_inicio_estrellas")
 
     private fun inicio(look: com.rubengb.kalena.ui.home.GalaxyHomeLook, name: String) {
         assumeTrue(System.getProperty("shots") != null)
@@ -86,11 +86,9 @@ open class GalaxyInicioShots : MaterialShots() {
             val navigator = remember(nav) { AppNavigator(nav) {} }
             CompositionLocalProvider(LocalNavigator provides navigator, com.rubengb.kalena.ui.home.LocalGalaxyHomeLook provides look) {
               androidx.compose.foundation.layout.Box(Modifier.fillMaxSize()) {
-                val glows = com.rubengb.kalena.ui.home.rememberHomeGlows(feed)
-                if (look == com.rubengb.kalena.ui.home.GalaxyHomeLook.GLASS) com.rubengb.kalena.ui.home.HomeAuroraBehind(glows, tablet)
+                if (look == com.rubengb.kalena.ui.home.GalaxyHomeLook.GLASS) com.rubengb.kalena.ui.home.HomeStars(shift = { st.firstVisibleItemIndex * 400f + st.firstVisibleItemScrollOffset })
                 LazyColumn(Modifier.fillMaxSize(), state = st) {
                     item {
-                        if (look == com.rubengb.kalena.ui.home.GalaxyHomeLook.AURORA) com.rubengb.kalena.ui.home.HomeAuroraTop(glows, tablet)
                         HomeHeader(com.rubengb.kalena.data.settings.HomeHeaderStyle.LEFT)
                     }
                     for (s in HomeSection.entries) when (s) {

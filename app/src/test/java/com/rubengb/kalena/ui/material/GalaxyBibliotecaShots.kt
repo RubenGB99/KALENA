@@ -80,8 +80,8 @@ open class GalaxyBibliotecaShots : MaterialShots() {
     }
     protected fun tap(text: String) { compose.onAllNodesWithText(text).onFirst().performClick(); settle(20) }
 
-    @Test fun aurora() = proposal(com.rubengb.kalena.ui.home.GalaxyHomeLook.AURORA, "galaxy_biblio_aurora")
-    @Test fun cristal() = proposal(com.rubengb.kalena.ui.home.GalaxyHomeLook.GLASS, "galaxy_biblio_cristal")
+    @Test fun aurora() = proposal(com.rubengb.kalena.ui.home.GalaxyHomeLook.AURORA, "galaxy_biblio_luz")
+    @Test fun cristal() = proposal(com.rubengb.kalena.ui.home.GalaxyHomeLook.GLASS, "galaxy_biblio_estrellas")
 
     private fun proposal(look: com.rubengb.kalena.ui.home.GalaxyHomeLook, name: String) {
         assumeTrue(System.getProperty("shots") != null)

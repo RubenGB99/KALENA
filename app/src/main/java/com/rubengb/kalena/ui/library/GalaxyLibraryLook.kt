@@ -37,8 +37,6 @@ import com.rubengb.kalena.ui.components.ArtSize
 import com.rubengb.kalena.ui.components.Artwork
 import com.rubengb.kalena.ui.home.CoverGlow
 import com.rubengb.kalena.ui.home.GalaxyHomeLook
-import com.rubengb.kalena.ui.home.HomeAuroraBehind
-import com.rubengb.kalena.ui.home.HomeAuroraTop
 import com.rubengb.kalena.ui.home.homeGlass
 import com.rubengb.kalena.ui.theme.Sonora
 
@@ -57,14 +55,12 @@ internal fun GalaxyLibraryProposal(
     wide: Boolean,
     onOpen: (LibraryEntry) -> Unit,
 ) {
-    val glows = com.rubengb.kalena.ui.theme.rememberArtworkColors(pinned.firstOrNull()?.artwork ?: entries.firstOrNull()?.artwork).glows
     val glass = look == GalaxyHomeLook.GLASS
     androidx.compose.runtime.CompositionLocalProvider(com.rubengb.kalena.ui.home.LocalGalaxyHomeLook provides look) {
     Box(Modifier.fillMaxSize()) {
-        if (glass) HomeAuroraBehind(glows, wide)
+        if (glass) com.rubengb.kalena.ui.home.HomeStars()
         LazyColumn(Modifier.fillMaxSize().statusBarsPadding(), contentPadding = PaddingValues(bottom = 160.dp)) {
             item(key = "top") {
-                if (!glass) HomeAuroraTop(glows, wide)
                 Row(Modifier.fillMaxWidth().padding(start = 20.dp, end = 8.dp, top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                     Text("Biblioteca", style = com.rubengb.kalena.ui.theme.headerStyle(MaterialTheme.typography.headlineLarge, "Biblioteca"), color = Color.White, modifier = Modifier.weight(1f))
                     for ((icon, label) in listOf(Icons.Rounded.DownloadDone to "Descargas", Icons.Rounded.Search to "Buscar en la biblioteca", Icons.Rounded.GridView to "Visualización")) {

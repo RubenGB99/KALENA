@@ -48,10 +48,11 @@ import com.rubengb.kalena.ui.theme.rememberKnownArtworkColors
 enum class GalaxyHomeLook {
     /** As it is (3.16): flat black, every section a row of squares. */
     TODAY,
-    /** «Aurora y protagonistas»: an aurora in the colours of your music at the top, the mixes as big cards,
-     *  covers that glow in their colour, the song sections as glass lists. */
+    /** «Luz propia» (was «Aurora y protagonistas»; Jorge, 27-dic: «no podemos usar la aurora como recurso para
+     *  todo»): no aurora; black, and the light comes from the covers themselves: the mixes as big cards in their
+     *  colours, covers that glow in their colour, the song sections as glass lists. */
     AURORA,
-    /** «Paneles de cristal»: the aurora behind the whole of Inicio, still, and every section in its own glass panel. */
+    /** «Cristal y estrellas»: a still, faint sky of stars behind Inicio (no aurora), every section in its own glass panel. */
     GLASS,
 }
 
@@ -183,6 +184,30 @@ internal fun GalaxySongColumns(songs: List<Song>, wide: Boolean, onClick: (Int) 
                     }
                 }
             }
+        }
+    }
+}
+
+/**
+ * [GalaxyHomeLook.GLASS]: a faint sky of stars behind the page (Galaxy without its aurora), a few in
+ * the accent; [shift] moves it a little with the scroll (px), slower than the page.
+ */
+@Composable
+internal fun HomeStars(modifier: Modifier = Modifier, shift: () -> Float = { 0f }) {
+    val accent = Sonora.colors.accent
+    val stars = androidx.compose.runtime.remember {
+        val r = java.util.Random(27_12)
+        List(240) { floatArrayOf(r.nextFloat(), r.nextFloat(), 0.5f + r.nextFloat() * 1.2f, 0.15f + r.nextFloat() * 0.55f, if (r.nextInt(9) == 0) 1f else 0f) }
+    }
+    androidx.compose.foundation.Canvas(modifier.fillMaxSize().background(Color(0xFF07070C))) {
+        val h = size.height * 1.6f
+        val off = (shift() * 0.15f) % h
+        for (st in stars) {
+            var y = st[1] * h - off
+            if (y < 0) y += h
+            if (y > size.height) continue
+            val c = if (st[4] == 1f) accent else Color.White
+            drawCircle(c.copy(alpha = st[3]), radius = st[2] * density, center = Offset(st[0] * size.width, y))
         }
     }
 }
