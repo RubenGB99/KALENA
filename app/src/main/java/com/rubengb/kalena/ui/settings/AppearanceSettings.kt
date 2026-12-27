@@ -91,8 +91,10 @@ fun PaletteSetting(s: AppSettings, material: Boolean = false, update: ((AppSetti
     // chosen there was no way back).
     val current = if (material) s.materialPalette else s.palette
     SettingFocusTarget("Paleta de colores") {
-    val side = if (material) 12.dp else 16.dp
-    Column(Modifier.fillMaxWidth().padding(vertical = if (material) 4.dp else 12.dp)) {
+    // Its look, Material's only when that is what is drawn (in Coche it is not, though its palette is the one kept).
+    val drawn = Sonora.visual.material
+    val side = if (drawn) 12.dp else 16.dp
+    Column(Modifier.fillMaxWidth().padding(vertical = if (drawn) 4.dp else 12.dp)) {
         PieceHead("Paleta de colores", if (material) "Para las pantallas sin portada propia." else "Colores de acento, degradados y fondos animados.")
         Spacer(Modifier.height(12.dp))
         LazyRow(contentPadding = PaddingValues(horizontal = side), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
@@ -106,7 +108,7 @@ fun PaletteSetting(s: AppSettings, material: Boolean = false, update: ((AppSetti
                 Column(
                     Modifier
                         // (With big letters, wider: «Atardecer» lost its last letter to another line.)
-                        .width(72.dp * androidx.compose.ui.platform.LocalDensity.current.fontScale.coerceAtLeast(1f))
+                        .width(if (drawn) 72.dp * androidx.compose.ui.platform.LocalDensity.current.fontScale.coerceAtLeast(1f) else 72.dp)
                         .selectable(selected = selected, role = Role.RadioButton) { if (!selected) update { if (material) it.copy(materialPalette = palette) else it.copy(palette = palette) } },
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
@@ -130,7 +132,7 @@ fun PaletteSetting(s: AppSettings, material: Boolean = false, update: ((AppSetti
                         }
                     }
                     Spacer(Modifier.height(6.dp))
-                    Text(palette.label, style = MaterialTheme.typography.labelSmall, color = Sonora.colors.textSecondary, maxLines = 2, textAlign = if (material) androidx.compose.ui.text.style.TextAlign.Center else null)
+                    Text(palette.label, style = MaterialTheme.typography.labelSmall, color = Sonora.colors.textSecondary, maxLines = 2, textAlign = if (drawn) androidx.compose.ui.text.style.TextAlign.Center else null)
                 }
             }
         }
@@ -177,8 +179,8 @@ fun PaletteSetting(s: AppSettings, material: Boolean = false, update: ((AppSetti
                     else "Sigue la portada de lo que suena."
                 }
                 else "Colores de tu fondo de pantalla (Material You).",
-                style = if (material) MaterialTheme.typography.bodyMedium else MaterialTheme.typography.bodySmall,
-                color = if (material) MaterialTheme.colorScheme.onSurfaceVariant else Sonora.colors.textTertiary,
+                style = if (drawn) MaterialTheme.typography.bodyMedium else MaterialTheme.typography.bodySmall,
+                color = if (drawn) MaterialTheme.colorScheme.onSurfaceVariant else Sonora.colors.textTertiary,
                 modifier = Modifier.padding(start = side, end = side, top = 10.dp),
             )
         }

@@ -136,7 +136,7 @@ private fun Action(text: String, icon: String, filled: Boolean, onClick: () -> U
 @Composable
 private fun Line(title: String, summary: String?, accent: Boolean = false, onClick: (() -> Unit)? = null) {
     if (Sonora.visual.material) {
-        com.rubengb.kalena.ui.material.MaterialSettingLine(title, "auto_awesome", under = summary, modifier = if (onClick != null) Modifier.clickable(role = Role.Button, onClick = onClick) else Modifier)
+        com.rubengb.kalena.ui.material.MaterialSettingLine(title, "auto_awesome", under = summary, modifier = if (onClick != null) Modifier.clickable(role = Role.Button, onClick = onClick) else Modifier.semantics(mergeDescendants = true) {})
         return
     }
     Column(

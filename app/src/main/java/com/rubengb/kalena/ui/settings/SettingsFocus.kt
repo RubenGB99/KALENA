@@ -35,7 +35,7 @@ val LocalSettingsFocus = compositionLocalOf<String?> { null }
  * primary), fading out in about a second and a half.
  */
 @Composable
-fun SettingFocusTarget(title: String, content: @Composable () -> Unit) {
+fun SettingFocusTarget(title: String, /** Material: the round corners of what lights up. */ corner: androidx.compose.ui.unit.Dp = 22.dp, content: @Composable () -> Unit) {
     val focus = LocalSettingsFocus.current
     if (focus == null || focus != title) {
         content()
@@ -74,7 +74,7 @@ fun SettingFocusTarget(title: String, content: @Composable () -> Unit) {
             .onSizeChanged { size = it }
             .drawBehind {
                 // (Material's lines have round corners, 27-dic; Galaxy's rows fill their group.)
-                if (glow.value > 0f) drawRoundRect(colour.copy(alpha = glow.value), cornerRadius = androidx.compose.ui.geometry.CornerRadius(if (material) 22.dp.toPx() else 0f))
+                if (glow.value > 0f) drawRoundRect(colour.copy(alpha = glow.value), cornerRadius = androidx.compose.ui.geometry.CornerRadius(if (material) corner.toPx() else 0f))
             },
     ) { content() }
 }

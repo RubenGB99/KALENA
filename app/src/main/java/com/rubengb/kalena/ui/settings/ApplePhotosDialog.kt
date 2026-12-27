@@ -189,6 +189,7 @@ internal fun MaterialApplePhotosBody(
 ) {
     val scheme = MaterialTheme.colorScheme
     Column(Modifier.verticalScroll(rememberScrollState())) {
+        Text("Se guardan en el servidor.", style = MaterialTheme.typography.bodyMedium, color = scheme.onSurfaceVariant, modifier = Modifier.padding(bottom = 12.dp))
         Text("Qué cambiar", style = MaterialTheme.typography.labelLarge, color = scheme.primary)
         Spacer(Modifier.padding(top = 8.dp))
         Row(Modifier.fillMaxWidth(), horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(2.dp)) {

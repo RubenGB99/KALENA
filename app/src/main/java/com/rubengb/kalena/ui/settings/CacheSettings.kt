@@ -110,7 +110,7 @@ fun CacheSettings(s: AppSettings, update: ((AppSettings) -> AppSettings) -> Unit
                 refreshTick++
                 messenger.show("Caché de canciones vaciada")
             }
-        }, subtitle = "No afecta a las descargas.")
+        }, subtitle = "No afecta a las descargas.", arrow = false)
     }
     // One «Borrar caché» (2.35.0): there were two, «Borrar caché de portadas y datos» and the one
     // of Jorge's note of 19-oct, point 1. Everything shown is read again from Jellyfin.
@@ -131,6 +131,7 @@ fun CacheSettings(s: AppSettings, update: ((AppSettings) -> AppSettings) -> Unit
                 }
             },
             subtitle = "Portadas, fotos y datos. No afecta a descargas ni letras.",
+            arrow = false,
         )
     }
 

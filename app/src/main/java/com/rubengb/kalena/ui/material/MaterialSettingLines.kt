@@ -131,13 +131,13 @@ internal fun MaterialSettingLine(
     }
 }
 
-/** A line that opens something or does something; without [opens] it only tells. */
+/** A line that opens something ([arrow]) or does something; without [opens] it only tells. */
 @Composable
-internal fun MaterialClickLine(title: String, symbol: String?, value: String?, under: String?, enabled: Boolean, opens: Boolean, onClick: () -> Unit) =
+internal fun MaterialClickLine(title: String, symbol: String?, value: String?, under: String?, enabled: Boolean, opens: Boolean, arrow: Boolean, onClick: () -> Unit) =
     MaterialSettingLine(
         title, symbol, value, under, enabled = enabled,
         modifier = if (opens) Modifier.clickable(enabled = enabled, role = Role.Button, onClick = onClick) else Modifier.semantics(mergeDescendants = true) {},
-        end = if (opens) { { MSym("chevron_right", size = 22.dp, tint = MaterialTheme.colorScheme.onSurfaceVariant) } } else null,
+        end = if (arrow) { { MSym("chevron_right", size = 22.dp, tint = MaterialTheme.colorScheme.onSurfaceVariant) } } else null,
     )
 
 /** A line with a switch: the whole of it toggles. */
@@ -156,7 +156,7 @@ internal fun MaterialSwitchLine(title: String, symbol: String?, under: String?, 
 @Composable
 internal fun MaterialSliderLine(title: String, symbol: String?, valueLabel: String, value: Float, range: ClosedFloatingPointRange<Float>, steps: Int, onChange: (Float) -> Unit, under: String?, enabled: Boolean) {
     Column(Modifier.fillMaxWidth()) {
-        MaterialSettingLine(title, symbol, valueLabel, under, enabled = enabled)
+        MaterialSettingLine(title, symbol, valueLabel, under, Modifier.semantics(mergeDescendants = true) {}, enabled)
         MaterialSlider(value, range, steps, onChange, label = title, modifier = Modifier.padding(start = SettingLineText, end = 12.dp, bottom = 8.dp), enabled = enabled)
     }
 }

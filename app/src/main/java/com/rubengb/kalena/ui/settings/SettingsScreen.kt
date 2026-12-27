@@ -527,7 +527,6 @@ private fun SettingsCategoryScreen(category: SettingsCategory, contentPadding: P
                             null,
                             onClick = { dialog = Dialog.SOUND_LOG },
                             subtitle = "Diagnóstico de cortes y silencios.",
-                            toldInside = true,
                         )
                     }
                 }
@@ -624,7 +623,8 @@ private fun SettingsCategoryScreen(category: SettingsCategory, contentPadding: P
                         if (materialStyle) {
                             Divider()
                             // «Siempre es oscuro» removed (15-dic review): Material has had light theme since 3.3.0.
-                            SettingNote("La paleta y la tipografía solo afectan a Material.")
+                            if (Sonora.visual.material) SettingNote("La paleta y la tipografía solo afectan a Material.")
+                            else Text("La paleta y la tipografía solo afectan a Material.", style = MaterialTheme.typography.bodySmall, color = Sonora.colors.textSecondary, modifier = Modifier.padding(16.dp))
                         }
                     }
                     SettingsGroup("Pantalla y movimiento") {
@@ -648,6 +648,7 @@ private fun SettingsCategoryScreen(category: SettingsCategory, contentPadding: P
                                 val all = com.rubengb.kalena.data.settings.AppleMotion.entries
                                 update { it.copy(appleMotion = all[(all.indexOf(it.appleMotion) + 1) % all.size]) }
                             },
+                            arrow = false,
                             subtitle = null,
                         )
                         // «Páginas como Apple Music» and «Modo inmersivo» are gone (Jorge's note of 16-oct,
@@ -871,7 +872,7 @@ private fun SettingsCategoryScreen(category: SettingsCategory, contentPadding: P
 
                 SettingsCategory.CONNECTION -> {
                     SettingsGroup(onlyGroup("Servidor")) {
-                        SettingClick("Estado", connectionText(connection), onClick = { container.endpoints.refresh() }, subtitle = "Toca para comprobar.")
+                        SettingClick("Estado", connectionText(connection), onClick = { container.endpoints.refresh() }, subtitle = "Toca para comprobar.", arrow = false)
                         Divider()
                         SettingClick(
                             "Direcciones del servidor",
@@ -896,7 +897,6 @@ private fun SettingsCategoryScreen(category: SettingsCategory, contentPadding: P
                             null,
                             onClick = { dialog = Dialog.CONNECTION_LOG },
                             subtitle = "Diagnóstico de conexión.",
-                            toldInside = true,
                         )
                         if (wan != null && !wan.isHttps) {
                             SettingNote("⚠ La dirección exterior usa HTTP sin cifrar: el token y la música viajan sin protección. Usa HTTPS (por ejemplo, con un proxy inverso).")
@@ -965,6 +965,7 @@ private fun LyricsOfflineSettings(s: AppSettings, update: ((AppSettings) -> AppS
     SettingClick(
         "Borrar letras guardadas",
         "${pluralEs(saved.first, "letra", "letras")} · ${formatBytes(saved.second)}",
+        arrow = false,
         onClick = {
             scope.launch {
                 container.lyrics.clearCache()
@@ -1139,6 +1140,7 @@ private fun LibraryReportRow() {
     SettingClick(
         "Revisar la biblioteca",
         if (st is com.rubengb.kalena.data.library.LibraryReport.State.Running && st.total > 0) "${st.done}/${st.total}" else null,
+        arrow = false,
         onClick = {
             when (st) {
                 is com.rubengb.kalena.data.library.LibraryReport.State.Running -> container.libraryReport.stop()
@@ -1155,7 +1157,7 @@ private fun LibraryReportRow() {
     )
     if (st is com.rubengb.kalena.data.library.LibraryReport.State.Done || st is com.rubengb.kalena.data.library.LibraryReport.State.Failed) {
         Divider()
-        SettingClick("Revisar otra vez", null, onClick = { container.libraryReport.start() }, subtitle = null)
+        SettingClick("Revisar otra vez", null, onClick = { container.libraryReport.start() }, subtitle = null, arrow = false)
     }
 }
 

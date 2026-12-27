@@ -72,7 +72,7 @@ internal fun SettingTiles(across: Int = 2, content: @Composable () -> Unit) {
 fun SettingSwitch(title: String, subtitle: String?, checked: Boolean, onChange: (Boolean) -> Unit, enabled: Boolean = true, /** Its name on a tile, when the whole one is long for it. */ tileTitle: String = title) {
     if (com.rubengb.kalena.ui.material.LocalSettingTiles.current) {
         androidx.compose.foundation.layout.Box(if (subtitle != null) Modifier.layoutId(com.rubengb.kalena.ui.material.WIDE_TILE) else Modifier) {
-            SettingFocusTarget(title) { com.rubengb.kalena.ui.material.MaterialSwitchTile(tileTitle, settingSymbols[title], subtitle, checked, enabled, onChange) }
+            SettingFocusTarget(title, corner = if (checked) 24.dp else 16.dp) { com.rubengb.kalena.ui.material.MaterialSwitchTile(tileTitle, settingSymbols[title], subtitle, checked, enabled, onChange) }
         }
         return
     }
@@ -116,9 +116,11 @@ fun SettingClick(
     symbol: String? = settingSymbols[title],
     /** Material: false for what only tells something (no arrow, nothing to touch). */
     opens: Boolean = true,
+    /** Material: false for what is done there and then, with nothing to open. */
+    arrow: Boolean = opens,
 ) {
     SettingFocusTarget(title) {
-        if (Sonora.visual.material) com.rubengb.kalena.ui.material.MaterialClickLine(title, symbol, value, subtitle.takeIf { !toldInside }, enabled, opens, onClick)
+        if (Sonora.visual.material) com.rubengb.kalena.ui.material.MaterialClickLine(title, symbol, value, subtitle.takeIf { !toldInside }, enabled, opens, arrow, onClick)
         else SettingClickRow(title, value, onClick, subtitle, enabled)
     }
 }

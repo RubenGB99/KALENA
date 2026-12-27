@@ -126,6 +126,7 @@ import com.rubengb.kalena.ui.navigation.LocalAppContainer
 import com.rubengb.kalena.ui.navigation.LocalLayoutClass
 import com.rubengb.kalena.ui.navigation.LocalMessenger
 import com.rubengb.kalena.ui.navigation.cardShell
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlin.math.abs
 
@@ -235,9 +236,13 @@ fun MaterialLibraryScreen(
     var down by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
     /** The same, of the list on screen (it changes as the one before leaves). */
     var onlyDown by remember { mutableStateOf(down) }
+    /** Its «Todo» is worked out (from the touch on, so it comes in already right). */
+    var downReady by remember { mutableStateOf(false) }
     var newPlaylist by remember { mutableStateOf(false) }
-    var favoritesCount by remember { mutableStateOf<Int?>(null) }
-    LaunchedEffect(Unit) { favoritesCount = runCatching { container.library.favoriteSongs(shuffle = false).size }.getOrNull() }
+    // Which songs are favourites (null: not known, without Jellyfin; then what the downloads remember).
+    var favoriteSongs by remember { mutableStateOf<Set<String>?>(null) }
+    val favoritesCount = favoriteSongs?.size
+    LaunchedEffect(Unit) { favoriteSongs = runCatching { container.library.favoriteSongs(shuffle = false).mapTo(HashSet()) { it.id } }.getOrNull() }
     var yearDialog by remember { mutableStateOf(false) }
     var arranging by remember { mutableStateOf(false) }
     if (yearDialog) {
@@ -351,7 +356,8 @@ fun MaterialLibraryScreen(
         } else scope.launch { listState.animateScrollToItem(0) } // Touched again: to its top.
     }
     val go: (Boolean, LibraryTab) -> Unit = { everything, k -> move(everything, k, false) }
-    val goDown = { move(hasAll, tab, true) }
+    // (In Favoritos, its songs: of an album or an artist on the phone nobody says whether it is a favourite.)
+    val goDown = { move(hasAll, if (favorites) LibraryTab.SONGS else tab, true) }
     val selectTab: (LibraryTab) -> Unit = { k -> go(false, k) }
     // A section switched off while it was open: the first one shown instead.
     LaunchedEffect(tabsShown) { if (!all && tabsShown.none { it.first == tab }) move(false, tabsShown.first().first, down) }
@@ -359,11 +365,14 @@ fun MaterialLibraryScreen(
         // Back to the same before it had left (two quick touches): as it was, never half gone.
         if (tab == shownTab && all == shownAll && down == onlyDown) { leaving = false; if (listAnim.value < 1f) listAnim.snapTo(1f); return@LaunchedEffect }
         if (all && shownAll && down == onlyDown) { shownTab = tab; leaving = false; if (listAnim.value < 1f) listAnim.snapTo(1f); return@LaunchedEffect }
-        if (reduceMotion) { shownTab = tab; shownAll = all; if (down) downList.requestScrollToItem(0); onlyDown = down; return@LaunchedEffect }
+        // (Never the list before for a moment: 0.4 s at most for the right one.)
+        suspend fun right() { if (down && all) kotlinx.coroutines.withTimeoutOrNull(400) { androidx.compose.runtime.snapshotFlow { downReady }.first { it } } }
+        if (reduceMotion) { right(); shownTab = tab; shownAll = all; if (down) downList.requestScrollToItem(0); onlyDown = down; return@LaunchedEffect }
         // (Its own way out: from 1 down to −1 the list began by moving to the wrong side, 3.13.0.)
         listAnim.snapTo(0f)
         leaving = true
         listAnim.animateTo(1f, tween(100, easing = EmphasizedAccelerate))
+        right()
         shownTab = tab
         shownAll = all
         if (down) downList.requestScrollToItem(0)
@@ -409,8 +418,14 @@ fun MaterialLibraryScreen(
         onEnd = { dragOrder?.let { container.playlistOrder.setCustom(it) } },
         canMoveOver = { k -> k != FAVORITES_ID },
     )
-    val downloadedArtists = remember(downloadedIds, onlyDown) {
-        if (!onlyDown) emptyList() else container.offline.completedSongs().flatMap { it.artists }.filter { it.id != null }.distinctBy { it.id }
+    // «Descargadas», from the touch on it (before its list is on screen).
+    val needDown = down || onlyDown
+    val songsOnPhone = remember(downloadedIds, needDown, favorites, favoriteSongs) {
+        if (!needDown) emptyList() else container.offline.completedSongs().let { l -> if (favorites) l.filter { favoriteSongs?.contains(it.id) ?: it.isFavorite } else l }
+    }
+    val downSongs = remember(songsOnPhone, state.songSort, query) { downloadedInOrder(songsOnPhone.filter { it.matches(query) }, state.songSort) }
+    val downloadedArtists = remember(songsOnPhone) {
+        songsOnPhone.flatMap { it.artists }.filter { it.id != null }.distinctBy { it.id }
             .sortedBy { it.name.lowercase() }
             .map { com.rubengb.kalena.domain.model.Artist(it.id!!, it.name, com.rubengb.kalena.domain.model.ArtworkRef(it.id, null), null, null, false) }
     }
@@ -476,6 +491,14 @@ fun MaterialLibraryScreen(
             acrossBefore[k] = across[k]
         }
     }
+    // The same for «Descargadas», while it goes on showing the same kind.
+    val downNow = intArrayOf(if (!onlyDown) -2 else if (shownAll) -1 else shownTab.ordinal, if (shownAll) across[0] else if (shownTab == LibraryTab.SONGS) 1 else acrossIn(shownTab))
+    val downBefore = androidx.compose.runtime.saveable.rememberSaveable { downNow.copyOf() }
+    if (downBefore[0] == downNow[0] && downBefore[1] != downNow[1]) {
+        val first = downList.firstVisibleItemIndex
+        if (first > 1) downList.requestScrollToItem(1 + (first - 1) * downBefore[1] / downNow[1])
+    }
+    downNow.copyInto(downBefore)
     val otherCols = if (chosen != null && !native) colsOf(chosen) else 1
 
     // One thing of the library, the same everywhere: a row, or a card in «Todo» seen as a grid.
@@ -586,28 +609,39 @@ fun MaterialLibraryScreen(
     val shownPins = if (!pinsOn) emptyList() else if (favoritesShown) pins else pins.filter { it.id != FAVORITES_ID }
     val heardHere by com.rubengb.kalena.ui.library.LibraryOrderStore.heardFlow.collectAsStateWithLifecycle()
     // What is on the phone, from its own list: it is there without Jellyfin too.
-    val onPhone = remember(offlineCollections, downloadedArtists, onlyDown) {
-        if (!onlyDown) null else offlineCollections.map { com.rubengb.kalena.data.repository.LibraryEntry(if (it.type == OfflineCollection.Type.ALBUM) "album" else "playlist", it.id, it.title, it.subtitle.orEmpty(), it.artwork, it.localCover) } +
+    val onPhone = remember(offlineCollections, downloadedArtists, needDown) {
+        if (!needDown) null else offlineCollections.map { com.rubengb.kalena.data.repository.LibraryEntry(if (it.type == OfflineCollection.Type.ALBUM) "album" else "playlist", it.id, it.title, it.subtitle.orEmpty(), it.artwork, it.localCover) } +
             downloadedArtists.map { com.rubengb.kalena.data.repository.LibraryEntry("artist", it.id, it.name, "", it.artwork) }
     }
     // Worked out away from the screen's own thread (thousands of albums to order), only while «Todo» needs it.
     val needAll = hasAll && (all || shownAll || (canPane && paneStack.isEmpty()))
     val gone by container.playlists.deleted.collectAsStateWithLifecycle()
-    val worked by androidx.compose.runtime.produceState(allVm?.shown, needAll, gone, allVm?.entries, onPhone, kindsShown, shownPins, allSort, query, playlistOrder.lastPlayed, heardHere, here, favoritesShown, favoritesCount) {
-        if (!needAll) return@produceState
+    // [phone]: only what is there («Descargadas»), or null for the whole library.
+    suspend fun workOut(phone: List<com.rubengb.kalena.data.repository.LibraryEntry>?): Pair<AllSort, List<com.rubengb.kalena.data.repository.LibraryEntry>?> {
         val read = allVm?.entries
         val heardAt = com.rubengb.kalena.ui.library.LibraryOrderStore.heard + playlistOrder.lastPlayed
-        value = allSort to kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) {
-            val known = if (onPhone == null) emptyMap() else read.orEmpty().associateBy { it.kind + it.id }
-            val source = (onPhone?.map { e -> known[e.kind + e.id]?.let { e.copy(added = it.added, heard = it.heard, by = e.by.ifBlank { it.by }) } ?: e } ?: read)?.filter { it.id !in gone }
+        return allSort to kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) {
+            val known = if (phone == null) emptyMap() else read.orEmpty().associateBy { it.kind + it.id }
+            val source = (phone?.map { e -> known[e.kind + e.id]?.let { e.copy(added = it.added, heard = it.heard, by = e.by.ifBlank { it.by }) } ?: e } ?: read)?.filter { it.id !in gone }
             libraryEverything(
-                source, kindsShown, shownPins.filter { it.id !in gone }, allSort, query, onPhone?.mapTo(HashSet()) { it.id }, heardAt,
+                source, kindsShown, shownPins.filter { it.id !in gone }, allSort, query, phone?.mapTo(HashSet()) { it.id }, heardAt,
                 hidden = { id -> query.isEmpty() && here(listOf(Playlist(id, "", null, null, null))).isEmpty() },
                 favorites = if (favoritesShown) com.rubengb.kalena.data.repository.LibraryEntry("playlist", FAVORITES_ID, "Favoritas", favoritesCount?.let { if (it == 1) "1 canción" else "$it canciones" }.orEmpty(), null) else null,
             )
         }
+    }
+    val workedAll by androidx.compose.runtime.produceState(allVm?.shown, needAll, gone, allVm?.entries, kindsShown, shownPins, allSort, query, playlistOrder.lastPlayed, heardHere, here, favoritesShown, favoritesCount) {
+        if (!needAll) return@produceState
+        value = workOut(null)
         allVm?.shown = value
     }
+    // Its own, so going in and out of «Descargadas» never shows the other's list for a moment.
+    val workedDown by androidx.compose.runtime.produceState<Pair<AllSort, List<com.rubengb.kalena.data.repository.LibraryEntry>?>?>(null, hasAll, gone, allVm?.entries, onPhone, kindsShown, shownPins, allSort, query, playlistOrder.lastPlayed, heardHere, here, favoritesShown, favoritesCount) {
+        val phone = onPhone
+        if (phone == null || !hasAll) { value = null; downReady = false; return@produceState }
+        value = workOut(phone); downReady = true
+    }
+    val worked = if (onlyDown) workedDown else workedAll
     // Jellyfin is back: what could not be read is read by itself, as the other lists.
     if (allVm != null) {
         val connection by container.endpoints.state.collectAsStateWithLifecycle()
@@ -651,7 +685,7 @@ fun MaterialLibraryScreen(
             }
             }
         }
-        if (tabsShown.size > 1 || hasAll) SectionChips(
+        if (only == null) SectionChips(
             (if (hasAll) listOf("Todo") else emptyList()) + tabsShown.map { it.second } + "Descargadas",
             (if (down) tabsShown.size else if (all) -1 else tabsShown.indexOfFirst { it.first == tab }) + if (hasAll) 1 else 0,
             onSelect = { n -> val i = if (hasAll) n - 1 else n; if (i == -1) go(true, tab) else if (i == tabsShown.size) goDown() else selectTab(tabsShown[i].first) },
@@ -677,17 +711,18 @@ fun MaterialLibraryScreen(
         item(key = "tools") {
             // The order of the section shown, its own (3.3.0: Galaxy's options, «Recientes» kept),
             // and the filters: Favoritos, Año, Descargadas; they scroll sideways when they do not fit.
+            // («Descargadas»: only the orders that can be worked out on the phone, and the one it is in.)
             val sortLabel = if (all) allSort.label else when (tab) {
-                LibraryTab.SONGS -> state.songSort.label
-                LibraryTab.ALBUMS -> state.albumSort.label
+                LibraryTab.SONGS -> (if (down) downloadedOrder(state.songSort) else state.songSort).label
+                LibraryTab.ALBUMS -> (if (down) downloadedOrder(state.albumSort) else state.albumSort).label
                 LibraryTab.ARTISTS -> state.artistSort.label
                 else -> playlistOrder.sort.label
             }
             val sortEntries: List<MenuEntry> = if (all) AllSort.entries.map { o ->
                 MenuEntry(o.icon, o.label, checked = o == allSort) { allSort = o; com.rubengb.kalena.ui.library.LibraryOrderStore.put("all", o.name) }
             } else when (tab) {
-                LibraryTab.SONGS -> SongSort.entries.map { o -> MenuEntry(sortIcon(o.name), o.label, checked = o == state.songSort) { vm.setSongSort(o) } }
-                LibraryTab.ALBUMS -> AlbumSort.entries.map { o -> MenuEntry(sortIcon(o.name), o.label, checked = o == state.albumSort) { vm.setAlbumSort(o) } }
+                LibraryTab.SONGS -> SongSort.entries.filter { !down || downloadedOrder(it) == it }.map { o -> MenuEntry(sortIcon(o.name), o.label, checked = o.label == sortLabel) { vm.setSongSort(o) } }
+                LibraryTab.ALBUMS -> AlbumSort.entries.filter { !down || downloadedOrder(it) == it }.map { o -> MenuEntry(sortIcon(o.name), o.label, checked = o.label == sortLabel) { vm.setAlbumSort(o) } }
                 LibraryTab.ARTISTS -> ArtistSort.entries.map { o -> MenuEntry(sortIcon(o.name), o.label, checked = o == state.artistSort) { vm.setArtistSort(o) } }
                 // «Personalizado» opens the list to place them by hand (Galaxy drags in its grid; here a
                 // long press is the playlist's menu, so the list in a sheet).
@@ -720,7 +755,8 @@ fun MaterialLibraryScreen(
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
                     var sortOpen by remember { mutableStateOf(false) }
-                    Box {
+                    // (The artists of what is downloaded, always by name: nothing to choose.)
+                    if (!down || all || tab != LibraryTab.ARTISTS) Box {
                         Row(
                             Modifier.height(36.dp).clip(RoundedCornerShape(18.dp)).clickable(role = Role.Button) { sortOpen = true }.padding(start = 8.dp, end = 12.dp)
                                 .semantics { contentDescription = "Ordenar: $sortLabel" },
@@ -733,7 +769,7 @@ fun MaterialLibraryScreen(
                         MaterialMenu(sortOpen, { sortOpen = false }, sortEntries, fromRight = false, look = MenuLook.CHOICE)
                     }
                     // In «Descargadas»: all of it, or one kind.
-                    if (down && (tabsShown.size > 1 || hasAll)) {
+                    if (down && !favorites && (tabsShown.size > 1 || hasAll)) {
                         var kindOpen by remember { mutableStateOf(false) }
                         val kinds = (if (hasAll) listOf(null to "Todo") else emptyList()) + tabsShown
                         val name = if (all) "Todo" else tabsShown.firstOrNull { it.first == tab }?.second ?: "Todo"
@@ -752,10 +788,10 @@ fun MaterialLibraryScreen(
                         }
                     }
                     // They do not touch what is downloaded (as Galaxy's, hidden then).
-                    if (!all && !onlyDown && tab != LibraryTab.PLAYLISTS && !state.favoritesLocked && (favoritesShown || state.filter.favoritesOnly)) {
+                    if (!all && !down && tab != LibraryTab.PLAYLISTS && !state.favoritesLocked && (favoritesShown || state.filter.favoritesOnly)) {
                         FilterChip("Favoritos", state.filter.favoritesOnly) { vm.toggleFavoritesOnly() }
                     }
-                    if (!all && !onlyDown && (tab == LibraryTab.SONGS || tab == LibraryTab.ALBUMS)) {
+                    if (!all && !down && (tab == LibraryTab.SONGS || tab == LibraryTab.ALBUMS)) {
                         val y = state.filter.year
                         FilterChip(y?.toString() ?: "Año", y != null) { if (y != null) vm.setYear(null) else yearDialog = true }
                     }
@@ -769,13 +805,18 @@ fun MaterialLibraryScreen(
         // The list of the tab shown.
         if (shownAll) {
             val list = everything
+            // The songs on the phone, also those of no album nor playlist: one touch away.
+            val loose = onlyDown && query.isEmpty() && downSongs.isNotEmpty() && tabsShown.any { it.first == LibraryTab.SONGS }
+            if (loose && list != null) item(key = "downSongs") {
+                DownloadedSongsRow(downSongs.size, Modifier.fillMaxWidth().then(bodyLayer).padding(horizontal = side - 8.dp)) { move(false, LibraryTab.SONGS, true) }
+            }
             when {
                 list == null -> item(key = "allState") {
                     val err = allVm?.error
                     if (err != null) com.rubengb.kalena.ui.components.ErrorState(err, onRetry = { allVm.load() }, modifier = Modifier.then(bodyLayer))
                     else com.rubengb.kalena.ui.components.ListSkeleton(Modifier.then(bodyLayer), rows = 8)
                 }
-                list.isEmpty() && onlyDown && query.isEmpty() -> nothingDownloaded(bodyLayer)
+                list.isEmpty() && onlyDown && query.isEmpty() -> if (!loose) nothingDownloaded(bodyLayer)
                 list.isEmpty() -> item(key = "allNone") {
                     if (query.isNotEmpty()) com.rubengb.kalena.ui.components.EmptyState("Sin resultados", "Ninguna playlist, artista o álbum coincide con «$query».", Modifier.then(bodyLayer))
                     else com.rubengb.kalena.ui.components.EmptyState("Tu biblioteca está vacía", "Aquí aparecerá tu música.", Modifier.then(bodyLayer))
@@ -794,7 +835,7 @@ fun MaterialLibraryScreen(
                 }
             }
         } else when (shownTab) {
-            LibraryTab.PLAYLISTS -> if (state.playlists == null) {
+            LibraryTab.PLAYLISTS -> if (state.playlists == null && !onlyDown) {
                 // Loading or failed (3.3.0, as Galaxy): never an empty page with no word.
                 item(key = "plState") {
                     val err = state.playlistsError
@@ -805,13 +846,16 @@ fun MaterialLibraryScreen(
                 val favorites = PlaylistRow(FAVORITES_ID, "Favoritas", favoritesCount, null)
                 // Favoritos off (Ajustes → Reproducción): no «Favoritas», as Galaxy (Jorge, 10-nov).
                 val all = (if (favoritesShown) listOf(favorites) else emptyList()) + playlistsShown.map { PlaylistRow(it.id, it.name, it.songCount, it) }
-                val shown = if (onlyDown) all.filter { it.id in downloadedCollections } else all
+                // (Without Jellyfin their list is not read: then, as they were downloaded.)
+                val shown = if (!onlyDown) all else if (state.playlists != null) all.filter { it.id in downloadedCollections } else offlineCollections
+                    .filter { it.type == OfflineCollection.Type.PLAYLIST && it.title.contains(query, ignoreCase = true) }
+                    .map { PlaylistRow(it.id, it.title, it.songIds.size, Playlist(it.id, it.title, it.songIds.size, null, it.artwork, it.localCover)) }
                 val canDrag = playlistOrder.sort == com.rubengb.kalena.data.repository.PlaylistSort.CUSTOM && !onlyDown && query.isEmpty()
                 val raised: (Any) -> Boolean = { c -> (c as? PlaylistRow)?.id == playlistDrag.dragging }
                 // No «Nueva playlist» square (Jorge, 11-nov, on a tablet; Rubén, 19-nov, also on the
                 // phone: «ya está también arriba a la derecha»): the + at the top does it.
                 val cells: List<Any> = shown
-                if (onlyDown && shown.isEmpty()) nothingDownloaded(bodyLayer)
+                if (onlyDown && shown.isEmpty()) nothingDownloaded(bodyLayer, query)
                 else if (asRows) entryRows("plr", shown.map { it.entry() }, rowCols, side, bodyLayer, raised = { it.id == playlistDrag.dragging }) { e ->
                     val draggable = canDrag && e.id != FAVORITES_ID
                     entryRow(e, false, Modifier.materialDraggable(playlistDrag, e.id, draggable))
@@ -874,10 +918,11 @@ fun MaterialLibraryScreen(
             }
             LibraryTab.ALBUMS -> {
                 if (onlyDown) {
-                    val list = offlineCollections.filter { it.type == OfflineCollection.Type.ALBUM }.let { l ->
-                        if (state.albumSort == AlbumSort.TITLE) l.sortedBy { it.title.lowercase() } else l
-                    }
-                    if (list.isEmpty()) nothingDownloaded(bodyLayer)
+                    val list = offlineCollections
+                        .filter { it.type == OfflineCollection.Type.ALBUM && (it.title.contains(query, ignoreCase = true) || it.subtitle.orEmpty().contains(query, ignoreCase = true)) }
+                        .let { l -> val byName = compareBy<OfflineCollection, String>(spanish) { it.title.trim() }
+                            l.sortedWith(if (downloadedOrder(state.albumSort) == AlbumSort.ARTIST) compareBy<OfflineCollection, String>(spanish) { it.subtitle.orEmpty().trim() }.then(byName) else byName) }
+                    if (list.isEmpty()) nothingDownloaded(bodyLayer, query)
                     else if (asRows) entryRows("aldr", list.map { com.rubengb.kalena.data.repository.LibraryEntry("album", it.id, it.title, it.subtitle.orEmpty(), it.artwork, it.localCover) }, rowCols, side, bodyLayer) { e -> entryRow(e, false, Modifier) }
                     else if (!native) gridRows("aldv", list, otherCols, side, bodyLayer, rowGap = rowGapOf(chosen)) { c ->
                         LibItemView(albumItem(c.id, c.title, c.subtitle, c.artwork, c.localCover, true, nav, longPin), chosen!!.mode)
@@ -898,8 +943,9 @@ fun MaterialLibraryScreen(
                 if (onlyDown) {
                     // From the downloaded songs themselves (review of 15-nov: the filter looked only at
                     // the artists already loaded, so one far down the alphabet never showed).
-                    val down = downloadedArtists
-                    if (down.isEmpty()) item(key = "ardEmpty") { com.rubengb.kalena.ui.components.EmptyState("Sin artistas descargados", "Descarga canciones para escucharlas sin conexión.", Modifier.then(bodyLayer)) }
+                    val down = downloadedArtists.filter { it.name.contains(query, ignoreCase = true) }
+                    if (down.isEmpty() && query.isNotEmpty()) nothingDownloaded(bodyLayer, query)
+                    else if (down.isEmpty()) item(key = "ardEmpty") { com.rubengb.kalena.ui.components.EmptyState("Sin artistas descargados", "Descarga canciones para escucharlas sin conexión.", Modifier.then(bodyLayer)) }
                     else if (asRows) entryRows("ardr", down.map { com.rubengb.kalena.data.repository.LibraryEntry("artist", it.id, it.name, "Artista", it.artwork) }, rowCols, side, bodyLayer, letters = true) { e -> entryRow(e, false, Modifier) }
                     else if (!native) gridRows("ardv", down, otherCols, side, bodyLayer, rowGap = rowGapOf(chosen)) { a ->
                         LibItemView(LibItem(title = a.name, subtitle = if (chosen!!.mode.isGrid) null else "Artista", artwork = a.artwork, placeholder = androidx.compose.material.icons.Icons.Rounded.Person, monogram = a.name, round = true, onClick = { nav.openArtist(a.id) }, onLongClick = { longPin(pinOf("artist", a.id, a.name, a.artwork, null)) }), chosen!!.mode)
@@ -929,24 +975,23 @@ fun MaterialLibraryScreen(
                 }
             }
             LibraryTab.SONGS -> {
-                val downSongs = if (onlyDown) container.offline.completedSongs() else emptyList()
                 if (!onlyDown || downSongs.isNotEmpty()) item(key = "shuffle") {
                     // «Reproducir» too, as Galaxy (3.3.0): from the first, in the order shown.
                     Row(Modifier.padding(start = side, end = side, top = 8.dp, bottom = 8.dp).then(bodyLayer), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         MaterialButton("Reproducir", "play_arrow", filled = true, iconFill = true, onClick = {
-                            if (onlyDown) container.offline.completedSongs().takeIf { it.isNotEmpty() }?.let { container.player.play(it, 0, PlaybackContext(ContextType.LIBRARY, title = "Descargadas")) }
+                            if (onlyDown) downSongs.takeIf { it.isNotEmpty() }?.let { container.player.play(it, 0, PlaybackContext(ContextType.LIBRARY, title = "Descargadas")) }
                             else vm.playSongsFrom(0, songs.itemSnapshotList) { messenger.show(it) }
                         })
                         MaterialButton("Aleatorio", "shuffle", filled = false, onClick = {
                             // With «Descargadas» on, only those (3.12.5: it mixed the whole library).
-                            if (onlyDown) container.offline.completedSongs().takeIf { it.isNotEmpty() }?.let { container.player.play(it, 0, PlaybackContext(ContextType.LIBRARY, title = "Descargadas"), shuffle = true) }
+                            if (onlyDown) downSongs.takeIf { it.isNotEmpty() }?.let { container.player.play(it, 0, PlaybackContext(ContextType.LIBRARY, title = "Descargadas"), shuffle = true) }
                             else vm.shuffleAll { messenger.show(it) }
                         })
                     }
                 }
                 if (onlyDown) {
                     val list = downSongs
-                    if (list.isEmpty()) nothingDownloaded(bodyLayer)
+                    if (list.isEmpty()) nothingDownloaded(bodyLayer, query)
                     items(list.size, key = { "sd" + list[it].id }) { i ->
                         SongRow(list[i], downloaded = true, art = songArt(chosen), modifier = Modifier.padding(horizontal = side).then(bodyLayer)) {
                             container.player.play(list, i, PlaybackContext(ContextType.LIBRARY, title = "Descargadas"), keepShuffle = true)
@@ -1490,6 +1535,46 @@ private fun LibrarySearchField(query: String, onQuery: (String) -> Unit, placeho
 }
 
 /** «Descargadas» with nothing in it: said, never an empty page (3.12.5; as Galaxy's). */
-private fun androidx.compose.foundation.lazy.LazyListScope.nothingDownloaded(modifier: Modifier) = item(key = "nothingDown") {
-    com.rubengb.kalena.ui.components.EmptyState("Nada descargado", "Descarga canciones, álbumes o playlists para escucharlos sin conexión.", modifier)
+private fun androidx.compose.foundation.lazy.LazyListScope.nothingDownloaded(modifier: Modifier, query: String = "") = item(key = "nothingDown") {
+    if (query.isNotEmpty()) com.rubengb.kalena.ui.components.EmptyState("Sin resultados", "Nada de lo descargado coincide con «$query».", modifier)
+    else com.rubengb.kalena.ui.components.EmptyState("Nada descargado", "Descarga canciones, álbumes o playlists para escucharlos sin conexión.", modifier)
+}
+
+/** «Todo» of «Descargadas»: the way to its songs (those of no album nor playlist are only there). */
+@Composable
+private fun DownloadedSongsRow(count: Int, modifier: Modifier, onClick: () -> Unit) {
+    val scheme = MaterialTheme.colorScheme
+    Row(
+        modifier.clip(RoundedCornerShape(16.dp)).clickable(role = Role.Button, onClick = onClick).padding(horizontal = 8.dp, vertical = 6.dp),
+        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp),
+    ) {
+        Box(Modifier.size(64.dp).clip(RoundedCornerShape(10.dp)).background(scheme.surfaceContainerHigh), contentAlignment = Alignment.Center) { MSym("music_note", tint = scheme.primary) }
+        Column(Modifier.weight(1f)) {
+            Text("Canciones", style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight(600), fontSize = 17.sp), color = scheme.onSurface)
+            Text(if (count == 1) "1 en este dispositivo" else "$count en este dispositivo", style = MaterialTheme.typography.bodyMedium, color = scheme.onSurfaceVariant)
+        }
+        MSym("chevron_right", tint = scheme.onSurfaceVariant)
+    }
+}
+
+/** Names in their order, as Biblioteca's «Todo»: case and accents aside. */
+private val spanish: Comparator<String> = java.text.Collator.getInstance(java.util.Locale.forLanguageTag("es")).apply { strength = java.text.Collator.PRIMARY }.let { c -> Comparator { a, b -> c.compare(a, b) } }
+
+private fun Song.matches(query: String) = query.isEmpty() || title.contains(query, ignoreCase = true) || artistLine.contains(query, ignoreCase = true) || album.orEmpty().contains(query, ignoreCase = true)
+
+/** The order «Descargadas» follows for the one chosen: the same when the phone knows enough for it. */
+internal fun downloadedOrder(sort: SongSort): SongSort = when (sort) {
+    SongSort.TITLE, SongSort.ARTIST, SongSort.ALBUM, SongSort.YEAR, SongSort.DURATION -> sort
+    else -> SongSort.ARTIST
+}
+
+internal fun downloadedOrder(sort: AlbumSort): AlbumSort = if (sort == AlbumSort.ARTIST) sort else AlbumSort.TITLE
+
+/** [songs] (by artist, album and track, as they come) in the order chosen. */
+internal fun downloadedInOrder(songs: List<Song>, sort: SongSort): List<Song> = when (downloadedOrder(sort)) {
+    SongSort.TITLE -> songs.sortedWith(compareBy(spanish) { it.title.trim() })
+    SongSort.ALBUM -> songs.sortedWith(compareBy<Song, String>(spanish) { it.album.orEmpty().trim() }.thenBy { it.discNumber ?: 1 }.thenBy { it.trackNumber ?: 0 })
+    SongSort.YEAR -> songs.sortedByDescending { it.year ?: 0 }
+    SongSort.DURATION -> songs.sortedByDescending { it.durationMs }
+    else -> songs
 }
