@@ -90,6 +90,8 @@ class LibraryAllViewModel(private val library: LibraryRepository, sync: SyncMana
     var error by mutableStateOf<AppError?>(null); private set
     /** «Todo» as last worked out (ordered, searched…): there from the first frame on coming back. */
     var shown: Pair<AllSort, List<LibraryEntry>?>? = null
+    /** The same of «Descargadas». */
+    var shownDown: Pair<AllSort, List<LibraryEntry>?>? = null
     /** The last reading failed: what is shown is the copy kept, to be read again when Jellyfin is back. */
     var stale = false; private set
     private var job: kotlinx.coroutines.Job? = null

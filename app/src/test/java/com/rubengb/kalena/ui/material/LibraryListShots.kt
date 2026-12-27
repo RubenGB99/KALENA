@@ -9,6 +9,7 @@ import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onFirst
+import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToIndex
@@ -185,6 +186,20 @@ open class LibraryListShots : MaterialShots() {
             assertTrue("$to: $seen", Regex("o+X?-{0,2}n+").matches(seen))
         }
         step("Descargadas", "Radical Optimism", "3 en este dispositivo"); step("Todo", "3 en este dispositivo", "Radical Optimism")
+    }
+
+    /** Back from an album opened from «Descargadas»: the list as it was left, from its first frame. */
+    @Test fun backToDescargadasKeepsItsPlace() {
+        if (tablet) return // (There the album opens beside the list.)
+        app(); downloads(); songsDown(); choose("Descargadas")
+        val list = compose.onAllNodes(androidx.compose.ui.test.hasScrollToIndexAction()).onLast()
+        list.performScrollToIndex(5); settle(10)
+        fun y() = compose.onAllNodesWithText("MOTOMAMI").fetchSemanticsNodes().firstOrNull()?.positionInRoot?.y
+        val before = y()!!
+        tap("MOTOMAMI"); settle(20)
+        compose.onAllNodesWithContentDescription("Atrás").onLast().performClick()
+        val seen = (0 until 60).map { Thread.sleep(8); org.robolectric.shadows.ShadowLooper.idleMainLooper(); compose.mainClock.advanceTimeBy(16); y() }
+        settle(10); assertEquals(before, y()!!, 1f); assertTrue("never empty on the way back: $seen", seen.drop(3).all { it != null })
     }
 
     /** One section on: its tabs are still there, «Descargadas» among them. */

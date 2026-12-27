@@ -328,7 +328,8 @@ Rubén, 27-dic: de tres propuestas (lista limpia, mosaico, elegir ahí mismo), �
 - `SettingClick`: `toldInside` (lo explica la ventana: `ChoiceDialog(note)`), `opens = false` (solo informa), `arrow = false` (se hace al momento, sin flecha). `SettingDivider`: sin líneas en Material.
 - **Símbolos (`SettingSymbols.kt`):** uno por opción; `SettingSymbolsTest` comprueba que no falta ninguno y que están en la fuente (el que no está sale escrito como texto).
 - **Radio** en Ajustes: mismo título que se encoge, ancho y encabezados que las demás.
-- **Biblioteca:** orden de Rubén («Todo | Artistas | Álbumes | Canciones | Playlists | Descargadas»). `down` (la pestaña elegida) y `onlyDown` (la lista en pantalla). «Todo» de Descargadas se calcula aparte (`workedDown`) y no entra hasta estar listo (0,4 s como mucho): nunca se ve la otra lista. «Canciones» lleva a las sueltas. Órdenes, solo los que el teléfono sabe (`downloadedOrder`). En Favoritos, solo las canciones favoritas descargadas.
+- **Biblioteca:** orden de Rubén («Todo | Artistas | Álbumes | Canciones | Playlists | Descargadas»). `down` (la pestaña elegida) y `onlyDown` (la lista en pantalla). «Todo» de Descargadas se calcula aparte (`workedDown`) y no entra hasta estar listo (0,4 s como mucho): nunca se ve la otra lista. «Canciones» lleva a las sueltas. Órdenes, solo los que el teléfono sabe (`downloadedOrder`). En Favoritos, solo las canciones favoritas descargadas. Al volver de un álbum, `LibraryAllViewModel.shownDown` la tiene ya puesta y en su sitio.
+- **Galaxy (`DownloadedTab`):** la búsqueda y el orden funcionan también en su «Descargadas», y en Favoritos salen solo las favoritas (`ui/library/DownloadedOrder.kt`, común a los dos). Su aspecto no cambia.
 - Pruebas: `SettingSectionShots`, `SettingTilesTest`, `LibraryListShots` (`hisTabs`, `songsOfDescargadas`, `onlyLooseSongs`, `descargadasNeverShowsTheOther`, `oneSectionKeepsDescargadas`).
 
 ## 3.16.16 — Arreglos de sus vídeos (27-dic)

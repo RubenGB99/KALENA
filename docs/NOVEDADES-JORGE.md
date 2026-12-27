@@ -8,9 +8,9 @@ versión y lo que cambia, sin detalles técnicos.
 ## Versiones nuevas
 
 ### 3.17.0 — Ajustes por dentro y Biblioteca (27-dic)
-Solo cambia Material; Galaxy se queda igual.
+El aspecto solo cambia en Material. En Galaxy, un arreglo: en «Descargadas» ya funcionan la búsqueda y el orden.
 - Las páginas de dentro de Ajustes son listas limpias, con un símbolo por opción. Las pestañas de Biblioteca y los botones del reproductor se eligen con cuadros que se encienden con el color de la portada.
-- En Biblioteca, las pestañas van en el orden que pidió Rubén y «Descargadas» es una más. Dentro ya funcionan la búsqueda y el orden, y salen las canciones sueltas.
+- En Biblioteca, las pestañas van en el orden que pidió Rubén y «Descargadas» es una más. Dentro salen también las canciones sueltas.
 - Para ti: si quieres ese orden de pestañas en Galaxy, dilo.
 
 ### 3.16.16 — Arreglos (27-dic)

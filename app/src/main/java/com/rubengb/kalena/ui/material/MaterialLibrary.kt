@@ -97,6 +97,10 @@ import androidx.paging.compose.collectAsLazyPagingItems
 import com.rubengb.kalena.core.Outcome
 import com.rubengb.kalena.core.formatDuration
 import com.rubengb.kalena.ui.library.LibItem
+import com.rubengb.kalena.ui.library.downloadedInOrder
+import com.rubengb.kalena.ui.library.downloadedOrder
+import com.rubengb.kalena.ui.library.found
+import com.rubengb.kalena.ui.library.matches
 import com.rubengb.kalena.ui.library.LibItemView
 import com.rubengb.kalena.ui.library.viewSection
 import androidx.compose.ui.focus.focusRequester
@@ -369,8 +373,8 @@ fun MaterialLibraryScreen(
         suspend fun right() { if (down && all) kotlinx.coroutines.withTimeoutOrNull(400) { androidx.compose.runtime.snapshotFlow { downReady }.first { it } } }
         if (reduceMotion) { right(); shownTab = tab; shownAll = all; if (down) downList.requestScrollToItem(0); onlyDown = down; return@LaunchedEffect }
         // (Its own way out: from 1 down to −1 the list began by moving to the wrong side, 3.13.0.)
-        listAnim.snapTo(0f)
-        leaving = true
+        // (Already on its way out, or gone and waiting for the right one: it goes on from there.)
+        if (!leaving) { listAnim.snapTo(0f); leaving = true }
         listAnim.animateTo(1f, tween(100, easing = EmphasizedAccelerate))
         right()
         shownTab = tab
@@ -420,8 +424,9 @@ fun MaterialLibraryScreen(
     )
     // «Descargadas», from the touch on it (before its list is on screen).
     val needDown = down || onlyDown
-    val songsOnPhone = remember(downloadedIds, needDown, favorites, favoriteSongs) {
-        if (!needDown) emptyList() else container.offline.completedSongs().let { l -> if (favorites) l.filter { favoriteSongs?.contains(it.id) ?: it.isFavorite } else l }
+    val hearts by container.favorites.overrides.collectAsStateWithLifecycle()
+    val songsOnPhone = remember(downloadedIds, needDown, favorites, favoriteSongs, hearts) {
+        if (!needDown) emptyList() else container.offline.completedSongs().let { l -> if (favorites) l.filter { hearts[it.id] ?: favoriteSongs?.contains(it.id) ?: it.isFavorite } else l }
     }
     val downSongs = remember(songsOnPhone, state.songSort, query) { downloadedInOrder(songsOnPhone.filter { it.matches(query) }, state.songSort) }
     val downloadedArtists = remember(songsOnPhone) {
@@ -636,10 +641,11 @@ fun MaterialLibraryScreen(
         allVm?.shown = value
     }
     // Its own, so going in and out of «Descargadas» never shows the other's list for a moment.
-    val workedDown by androidx.compose.runtime.produceState<Pair<AllSort, List<com.rubengb.kalena.data.repository.LibraryEntry>?>?>(null, hasAll, gone, allVm?.entries, onPhone, kindsShown, shownPins, allSort, query, playlistOrder.lastPlayed, heardHere, here, favoritesShown, favoritesCount) {
+    val workedDown by androidx.compose.runtime.produceState<Pair<AllSort, List<com.rubengb.kalena.data.repository.LibraryEntry>?>?>(allVm?.shownDown, hasAll, gone, allVm?.entries, onPhone, kindsShown, shownPins, allSort, query, playlistOrder.lastPlayed, heardHere, here, favoritesShown, favoritesCount) {
         val phone = onPhone
-        if (phone == null || !hasAll) { value = null; downReady = false; return@produceState }
+        if (phone == null || !hasAll) { downReady = false; return@produceState }
         value = workOut(phone); downReady = true
+        allVm?.shownDown = value // Back from an album, it is there at once and in its place.
     }
     val worked = if (onlyDown) workedDown else workedAll
     // Jellyfin is back: what could not be read is read by itself, as the other lists.
@@ -918,10 +924,7 @@ fun MaterialLibraryScreen(
             }
             LibraryTab.ALBUMS -> {
                 if (onlyDown) {
-                    val list = offlineCollections
-                        .filter { it.type == OfflineCollection.Type.ALBUM && (it.title.contains(query, ignoreCase = true) || it.subtitle.orEmpty().contains(query, ignoreCase = true)) }
-                        .let { l -> val byName = compareBy<OfflineCollection, String>(spanish) { it.title.trim() }
-                            l.sortedWith(if (downloadedOrder(state.albumSort) == AlbumSort.ARTIST) compareBy<OfflineCollection, String>(spanish) { it.subtitle.orEmpty().trim() }.then(byName) else byName) }
+                    val list = offlineCollections.found(OfflineCollection.Type.ALBUM, query, state.albumSort)
                     if (list.isEmpty()) nothingDownloaded(bodyLayer, query)
                     else if (asRows) entryRows("aldr", list.map { com.rubengb.kalena.data.repository.LibraryEntry("album", it.id, it.title, it.subtitle.orEmpty(), it.artwork, it.localCover) }, rowCols, side, bodyLayer) { e -> entryRow(e, false, Modifier) }
                     else if (!native) gridRows("aldv", list, otherCols, side, bodyLayer, rowGap = rowGapOf(chosen)) { c ->
@@ -1555,26 +1558,4 @@ private fun DownloadedSongsRow(count: Int, modifier: Modifier, onClick: () -> Un
         }
         MSym("chevron_right", tint = scheme.onSurfaceVariant)
     }
-}
-
-/** Names in their order, as Biblioteca's «Todo»: case and accents aside. */
-private val spanish: Comparator<String> = java.text.Collator.getInstance(java.util.Locale.forLanguageTag("es")).apply { strength = java.text.Collator.PRIMARY }.let { c -> Comparator { a, b -> c.compare(a, b) } }
-
-private fun Song.matches(query: String) = query.isEmpty() || title.contains(query, ignoreCase = true) || artistLine.contains(query, ignoreCase = true) || album.orEmpty().contains(query, ignoreCase = true)
-
-/** The order «Descargadas» follows for the one chosen: the same when the phone knows enough for it. */
-internal fun downloadedOrder(sort: SongSort): SongSort = when (sort) {
-    SongSort.TITLE, SongSort.ARTIST, SongSort.ALBUM, SongSort.YEAR, SongSort.DURATION -> sort
-    else -> SongSort.ARTIST
-}
-
-internal fun downloadedOrder(sort: AlbumSort): AlbumSort = if (sort == AlbumSort.ARTIST) sort else AlbumSort.TITLE
-
-/** [songs] (by artist, album and track, as they come) in the order chosen. */
-internal fun downloadedInOrder(songs: List<Song>, sort: SongSort): List<Song> = when (downloadedOrder(sort)) {
-    SongSort.TITLE -> songs.sortedWith(compareBy(spanish) { it.title.trim() })
-    SongSort.ALBUM -> songs.sortedWith(compareBy<Song, String>(spanish) { it.album.orEmpty().trim() }.thenBy { it.discNumber ?: 1 }.thenBy { it.trackNumber ?: 0 })
-    SongSort.YEAR -> songs.sortedByDescending { it.year ?: 0 }
-    SongSort.DURATION -> songs.sortedByDescending { it.durationMs }
-    else -> songs
 }
