@@ -72,6 +72,8 @@ open class GalaxyInicioShots : MaterialShots() {
     private fun inicio(look: com.rubengb.kalena.ui.home.GalaxyHomeLook, name: String) {
         assumeTrue(System.getProperty("shots") != null)
         fakeServerCovers()
+        // (The aurora never stops moving: the clock by hand, or the screen is never idle.)
+        compose.mainClock.autoAdvance = false
         val feed = feed()
         val week = listOf("Shameless" to "Camila Cabello", "Believer" to "Imagine Dragons", "Night Changes" to "One Direction", "Espresso" to "Sabrina Carpenter", "Safe and Sound" to "Capital Cities")
             .mapIndexed { i, (t, a) -> song(t, a).copy(id = "w$i", artwork = art("w$i", i * 60f)) }
