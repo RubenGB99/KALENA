@@ -43,9 +43,9 @@ import com.rubengb.kalena.ui.theme.Sonora
 import com.rubengb.kalena.ui.theme.rememberKnownArtworkColors
 
 /**
- * 27-dic, Jorge: «Galaxy se está quedando obsoleta y aburrida… es plano, simple y aburrido». Two
- * proposals for Galaxy's Inicio, to choose from captures of the real app; until then Inicio stays
- * as [TODAY]. Only the look changes: the same sections, in the same order, doing the same.
+ * 27-dic, Jorge: «Galaxy se está quedando obsoleta y aburrida… es plano, simple y aburrido». Galaxy's
+ * look for Inicio (and, next, Biblioteca): One UI. Only the look changes: the same sections as
+ * Material's, in the same order, doing the same.
  */
 enum class GalaxyHomeLook {
     /** As it was (3.17): flat, every section a row of squares. Car mode and the other styles. */
@@ -145,23 +145,11 @@ internal fun OneUiBanner(mix: SmartMix, index: Int, count: Int, width: Dp, onCli
 
 val LocalGalaxyHomeLook = staticCompositionLocalOf { GalaxyHomeLook.TODAY }
 
-) {
-    val accent = Sonora.colors.accent
-    val stars = androidx.compose.runtime.remember {
-        val r = java.util.Random(27_12)
-        List(240) { floatArrayOf(r.nextFloat(), r.nextFloat(), 0.5f + r.nextFloat() * 1.2f, 0.15f + r.nextFloat() * 0.55f, if (r.nextInt(9) == 0) 1f else 0f) }
-    }
-    androidx.compose.foundation.Canvas(modifier.fillMaxSize().background(Color(0xFF07070C))) {
-        val h = size.height * 1.6f
-        val off = (shift() * 0.15f) % h
-        for (st in stars) {
-            var y = st[1] * h - off
-            if (y < 0) y += h
-            if (y > size.height) continue
-            val c = if (st[4] == 1f) accent else Color.White
-            drawCircle(c.copy(alpha = st[3]), radius = st[2] * density, center = Offset(st[0] * size.width, y))
-        }
-    }
+/** A section of Inicio: in One UI, coming in with a small rise; otherwise as it was. */
+@Composable
+internal fun Modifier.homePanel(): Modifier = when (LocalGalaxyHomeLook.current) {
+    GalaxyHomeLook.ONEUI -> oneUiAppear().padding(top = 6.dp)
+    else -> this
 }
 
 /**
