@@ -32,6 +32,7 @@ import com.rubengb.kalena.ui.home.HomeHeader
 import com.rubengb.kalena.ui.home.MaterialHomeExtras
 import com.rubengb.kalena.ui.home.galaxyExtraSection
 import com.rubengb.kalena.ui.home.homeSection
+import com.rubengb.kalena.ui.home.galaxyHome
 import com.rubengb.kalena.ui.navigation.AppNavigator
 import com.rubengb.kalena.ui.navigation.LocalNavigator
 import org.junit.Assume.assumeTrue
@@ -126,7 +127,7 @@ open class GalaxyInicioShots : MaterialShots() {
                         }
                         else HomeHeader(com.rubengb.kalena.data.settings.HomeHeaderStyle.LEFT)
                     }
-                    com.rubengb.kalena.ui.home.galaxyHome(feed, extras, stations, HomeSection.entries.toSet(), favorites = true, compact = !tablet,
+                    galaxyHome(feed, extras, stations, HomeSection.entries.toSet(), favorites = true, compact = !tablet,
                         onPlaySongs = { _, _, _ -> }, onSongMore = {}, onAlbum = {}, onArtist = {}, onPlaylist = {}, onSeeAllPlaylists = {}, onPlayMix = {},
                         onQuick = {}, onPlayWeek = {}, onStation = {}, playingContextId = null, playingId = null)
                     item { Spacer(Modifier.height(120.dp)) }
