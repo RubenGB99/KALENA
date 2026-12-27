@@ -151,8 +151,9 @@ internal fun OneUiBanner(mix: SmartMix, index: Int, count: Int, width: Dp, onCli
 /** One UI 9's floating bar at the bottom: a dark pill, an icon over its name, the chosen one in a lighter pill (as Galaxy Themes, Galería). */
 @Composable
 internal fun OneUiTabBar(tabs: List<Pair<androidx.compose.ui.graphics.vector.ImageVector, String>>, selected: Int, modifier: Modifier = Modifier) {
+    Box(modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
     Row(
-        modifier.padding(horizontal = 24.dp, vertical = 12.dp).clip(CircleShape)
+        Modifier.padding(horizontal = 24.dp, vertical = 12.dp).clip(CircleShape)
             .background(if (Sonora.colors.isDark) Color(0xF02A2A2D) else Color(0xF2FFFFFF))
             .border(1.dp, OneUi.line, CircleShape).padding(6.dp),
     ) {
@@ -167,6 +168,7 @@ internal fun OneUiTabBar(tabs: List<Pair<androidx.compose.ui.graphics.vector.Ima
                 Text(label, style = MaterialTheme.typography.labelSmall, color = Sonora.colors.textPrimary, maxLines = 1)
             }
         }
+    }
     }
 }
 
