@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.QueueMusic
@@ -129,13 +130,13 @@ internal fun MaterialControls(
 
 /** One line that moves when it does not fit [width], its letters fading at the sides instead of being cut. */
 @Composable
-private fun FadingText(text: String, style: TextStyle, color: Color, width: Dp, modifier: Modifier) {
+internal fun FadingText(text: String, style: TextStyle, color: Color, width: Dp, modifier: Modifier, /** Only as wide as its text when that is less. */ wrap: Boolean = false) {
     val measurer = rememberTextMeasurer()
     val room = with(LocalDensity.current) { width.roundToPx() }
     val long = remember(text, style, room) { measurer.measure(forKalenaFont(text), style, softWrap = false, maxLines = 1).size.width > room }
     MovingText(
         text, style, color,
-        modifier.width(width).then(
+        modifier.then(if (wrap) Modifier.widthIn(max = width) else Modifier.width(width)).then(
             if (!long) Modifier else Modifier.graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }.drawWithContent {
                 drawContent()
                 drawRect(Brush.horizontalGradient(0f to Color.Transparent, 0.07f to Color.Black, 0.9f to Color.Black, 1f to Color.Transparent), blendMode = BlendMode.DstIn)

@@ -448,7 +448,8 @@ private fun CoverPage(ui: WatchUi, state: WearState, resume: Boolean, screen: Dp
             Row(Modifier.at(240f, 396f).alpha(textAlpha), verticalAlignment = Alignment.CenterVertically) {
                 KalenaLogo(height = u * 38f, tint = artistTone(state))
                 Spacer(Modifier.width(u * 10f))
-                MovingText(state.artist.orEmpty(), kalenaStyle((u * 28f).asSp()).copy(shadow = soft), artistTone(state), Modifier.widthIn(max = u * 220f))
+                if (WatchLook.material) FadingText(state.artist.orEmpty(), materialStyle((u * 26f).asSp(), 600).copy(shadow = soft), artistTone(state), u * 232f, Modifier, wrap = true)
+                else MovingText(state.artist.orEmpty(), kalenaStyle((u * 28f).asSp()).copy(shadow = soft), artistTone(state), Modifier.widthIn(max = u * 220f))
             }
         }
     }

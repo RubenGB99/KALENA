@@ -164,7 +164,7 @@ fun SearchScreen(recents: List<String>, onQuery: (String) -> Unit, onClearRecent
     val list = rememberScalingLazyListState()
     Scaffold(positionIndicator = { PositionIndicator(scalingLazyListState = list) }) {
         ScalingLazyColumn(state = list, modifier = Modifier.fillMaxSize()) {
-            item { Text("Buscar", fontFamily = HeaderFont, fontSize = 22.sp, color = WatchColors.Text) }
+            item { Text("Buscar", style = kalenaStyle(22.sp), color = WatchColors.Text) }
             item {
                 Pill(onClick = { type() }) {
                     Icon(Icons.Rounded.Keyboard, contentDescription = null, tint = Color.White)
