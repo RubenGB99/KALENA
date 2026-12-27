@@ -63,11 +63,10 @@ fun SectionHeader(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(Modifier.weight(1f)) {
-            // Galaxy's Inicio in its new looks (27-dic proposals): bigger, bolder headings.
-            val bold = com.rubengb.kalena.ui.home.LocalGalaxyHomeLook.current != com.rubengb.kalena.ui.home.GalaxyHomeLook.TODAY
+            // Galaxy's Inicio in One UI (3.17.5, Jorge 27-dic): bold titles without the line under them, as Samsung's apps.
             val oneUi = com.rubengb.kalena.ui.home.LocalGalaxyHomeLook.current == com.rubengb.kalena.ui.home.GalaxyHomeLook.ONEUI
-            Text(title, style = if (oneUi) MaterialTheme.typography.titleLarge.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.Bold, fontSize = 21.sp) else if (bold) MaterialTheme.typography.headlineSmall.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.Bold) else MaterialTheme.typography.titleLarge, color = Sonora.colors.textPrimary)
-            if (subtitle != null && !material && com.rubengb.kalena.ui.home.LocalGalaxyHomeLook.current != com.rubengb.kalena.ui.home.GalaxyHomeLook.ONEUI) {
+            Text(title, style = if (oneUi) MaterialTheme.typography.titleLarge.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.Bold, fontSize = 21.sp) else MaterialTheme.typography.titleLarge, color = Sonora.colors.textPrimary)
+            if (subtitle != null && !material && !oneUi) {
                 Text(subtitle, style = MaterialTheme.typography.bodySmall, color = Sonora.colors.textSecondary)
             }
         }
@@ -120,14 +119,12 @@ fun AlbumCard(
             .combinedClickable(onClick = onClick, onLongClick = onLongClick ?: LocalCollectionMenu.current?.let { m -> { m(album.asCollection()) } }, onLongClickLabel = "Más opciones", role = Role.Button)
             .semantics(mergeDescendants = true) {}
     ) {
-        com.rubengb.kalena.ui.home.CoverGlow(album.artwork) {
-            Artwork(
-                ref = album.artwork,
-                contentDescription = "Portada de ${album.title}",
-                modifier = Modifier.fillMaxWidth().aspectRatio(1f),
-                shape = if (Sonora.visual.material) RoundedCornerShape(16.dp) else KalenaShapes.art,
-            )
-        }
+        Artwork(
+            ref = album.artwork,
+            contentDescription = "Portada de ${album.title}",
+            modifier = Modifier.fillMaxWidth().aspectRatio(1f),
+            shape = if (Sonora.visual.material) RoundedCornerShape(16.dp) else KalenaShapes.art,
+        )
         Spacer(Modifier.height(8.dp))
         // Album names in Kalena's own font only in Galaxy; in Inmersivo the app's font (Rubén, 19-oct).
         Text(album.title, style = if (Sonora.visual.galaxy) com.rubengb.kalena.ui.theme.headerStyle(MaterialTheme.typography.titleSmall, album.title) else MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis, color = Sonora.colors.textPrimary)
@@ -155,16 +152,14 @@ fun ArtistCard(
             .semantics(mergeDescendants = true) {},
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        com.rubengb.kalena.ui.home.CoverGlow(artist.artwork) {
-            Artwork(
-                ref = artist.artwork,
-                contentDescription = "Foto de ${artist.name}",
-                modifier = Modifier.fillMaxWidth().aspectRatio(1f),
-                shape = CircleShape,
-                placeholderIcon = Icons.Rounded.Person,
-                monogram = artist.name,
-            )
-        }
+        Artwork(
+            ref = artist.artwork,
+            contentDescription = "Foto de ${artist.name}",
+            modifier = Modifier.fillMaxWidth().aspectRatio(1f),
+            shape = CircleShape,
+            placeholderIcon = Icons.Rounded.Person,
+            monogram = artist.name,
+        )
         Spacer(Modifier.height(8.dp))
         Text(
             artist.name,
@@ -190,17 +185,15 @@ fun PlaylistCard(
             .combinedClickable(onClick = onClick, onLongClick = LocalCollectionMenu.current?.let { m -> { m(playlist.asCollection()) } }, onLongClickLabel = "Más opciones", role = Role.Button)
             .semantics(mergeDescendants = true) {}
     ) {
-        com.rubengb.kalena.ui.home.CoverGlow(playlist.artwork) {
-            Artwork(
-                ref = playlist.artwork,
-                localPath = playlist.localCoverPath,
-                contentDescription = "Portada de la playlist ${playlist.name}",
-                modifier = Modifier.fillMaxWidth().aspectRatio(1f),
-                shape = KalenaShapes.art,
-                placeholderIcon = Icons.AutoMirrored.Rounded.QueueMusic,
-                mark = CoverMark(playlist.name, outline = true),
-            )
-        }
+        Artwork(
+            ref = playlist.artwork,
+            localPath = playlist.localCoverPath,
+            contentDescription = "Portada de la playlist ${playlist.name}",
+            modifier = Modifier.fillMaxWidth().aspectRatio(1f),
+            shape = KalenaShapes.art,
+            placeholderIcon = Icons.AutoMirrored.Rounded.QueueMusic,
+            mark = CoverMark(playlist.name, outline = true),
+        )
         val names = Sonora.visual.playlistNames
         if (names.nameBelow || (names.countBelow && playlist.songCount != null)) Spacer(Modifier.height(8.dp))
         if (names.nameBelow) {
@@ -227,14 +220,12 @@ fun SongCard(
             .combinedClickable(onClick = onClick, onLongClick = onLongClick, onLongClickLabel = "Más opciones", role = Role.Button)
             .semantics(mergeDescendants = true) {}
     ) {
-        com.rubengb.kalena.ui.home.CoverGlow(song.artwork) {
-            Artwork(
-                ref = song.artwork,
-                contentDescription = null,
-                modifier = Modifier.fillMaxWidth().aspectRatio(1f),
-                shape = KalenaShapes.art,
-            )
-        }
+        Artwork(
+            ref = song.artwork,
+            contentDescription = null,
+            modifier = Modifier.fillMaxWidth().aspectRatio(1f),
+            shape = KalenaShapes.art,
+        )
         Spacer(Modifier.height(8.dp))
         Text(song.title, style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis, color = Sonora.colors.textPrimary)
         Text(song.artistLine, style = MaterialTheme.typography.bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis, color = Sonora.colors.textSecondary)

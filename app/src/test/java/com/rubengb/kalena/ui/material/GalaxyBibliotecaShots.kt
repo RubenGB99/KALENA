@@ -86,10 +86,8 @@ open class GalaxyBibliotecaShots : MaterialShots() {
     }
     protected fun tap(text: String) { compose.onAllNodesWithText(text).onFirst().performClick(); settle(20) }
 
-    @Test fun aurora() = proposal(com.rubengb.kalena.ui.home.GalaxyHomeLook.AURORA, "galaxy_biblio_luz")
     @Test fun oneui() = proposal(com.rubengb.kalena.ui.home.GalaxyHomeLook.ONEUI, "galaxy_biblio_oneui")
     @Test fun oneuiClaro() = proposal(com.rubengb.kalena.ui.home.GalaxyHomeLook.ONEUI, "galaxy_biblio_oneui_claro", light = true)
-    @Test fun cristal() = proposal(com.rubengb.kalena.ui.home.GalaxyHomeLook.GLASS, "galaxy_biblio_estrellas")
 
     private fun proposal(look: com.rubengb.kalena.ui.home.GalaxyHomeLook, name: String, light: Boolean = false) {
         assumeTrue(System.getProperty("shots") != null)
@@ -110,12 +108,8 @@ open class GalaxyBibliotecaShots : MaterialShots() {
                     androidx.compose.foundation.layout.Box(androidx.compose.ui.Modifier.fillMaxSize().background(com.rubengb.kalena.ui.theme.Sonora.colors.background)) {
                         if (look == com.rubengb.kalena.ui.home.GalaxyHomeLook.ONEUI) {
                             com.rubengb.kalena.ui.library.GalaxyLibraryOneUi(entries, pinned, tablet) {}
-                            com.rubengb.kalena.ui.home.OneUiTabBar(listOf(
-                                androidx.compose.material.icons.Icons.Rounded.Home to "Inicio", androidx.compose.material.icons.Icons.Rounded.Search to "Buscar",
-                                androidx.compose.material.icons.Icons.Rounded.LibraryMusic to "Biblioteca", androidx.compose.material.icons.Icons.Rounded.Radio to "Radio",
-                            ), 2, androidx.compose.ui.Modifier.align(androidx.compose.ui.Alignment.BottomCenter))
                         }
-                        else com.rubengb.kalena.ui.library.GalaxyLibraryProposal(look, entries, pinned, tablet) {}
+                        
                     }
                 }
             }

@@ -101,7 +101,6 @@ private fun QuickTile(item: QuickItem, playing: Boolean, onClick: () -> Unit, mo
             .then(
                 // Galaxy's Inicio in its new looks (27-dic proposals): glass tiles over the aurora.
                 if (LocalGalaxyHomeLook.current == GalaxyHomeLook.ONEUI) Modifier.clip(RoundedCornerShape(20.dp)).background(OneUi.tile)
-                else if (LocalGalaxyHomeLook.current != GalaxyHomeLook.TODAY) Modifier.homeGlass(shape, 0.10f)
                 else Modifier.background(if (colors.isDark) Color.White.copy(alpha = 0.08f) else Color.Black.copy(alpha = 0.05f)),
             )
             .clickable(role = Role.Button, onClick = onClick)

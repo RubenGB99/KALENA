@@ -43,10 +43,6 @@ import org.junit.Test
  * every section full, scrolled down page by page, to compare with the proposals for its new look.
  */
 open class GalaxyInicioShots : MaterialShots() {
-    protected val oneUiTabs = listOf(
-        androidx.compose.material.icons.Icons.Rounded.Home to "Inicio", androidx.compose.material.icons.Icons.Rounded.Search to "Buscar",
-        androidx.compose.material.icons.Icons.Rounded.LibraryMusic to "Biblioteca", androidx.compose.material.icons.Icons.Rounded.Radio to "Radio",
-    )
     private fun feed(): HomeFeed {
         val ar = { n: String -> listOf(ArtistRef("a" + n.hashCode(), n)) }
         fun album(id: String, t: String, a: String, h: Float) = com.rubengb.kalena.domain.model.Album(id, t, ar(a), 2019, 10, null, art(id, h), false, null)
@@ -93,11 +89,9 @@ open class GalaxyInicioShots : MaterialShots() {
     }
 
     @Test fun hoy() = inicio(com.rubengb.kalena.ui.home.GalaxyHomeLook.TODAY, "galaxy_inicio_hoy")
-    @Test fun aurora() = inicio(com.rubengb.kalena.ui.home.GalaxyHomeLook.AURORA, "galaxy_inicio_luz")
     @Test fun oneui() = inicio(com.rubengb.kalena.ui.home.GalaxyHomeLook.ONEUI, "galaxy_inicio_oneui")
     @Test fun oneuiMovimiento() { if (!tablet) inicio(com.rubengb.kalena.ui.home.GalaxyHomeLook.ONEUI, "x", movie = true) }
     @Test fun oneuiClaro() = inicio(com.rubengb.kalena.ui.home.GalaxyHomeLook.ONEUI, "galaxy_inicio_oneui_claro", light = true)
-    @Test fun cristal() = inicio(com.rubengb.kalena.ui.home.GalaxyHomeLook.GLASS, "galaxy_inicio_estrellas")
 
     private fun inicio(look: com.rubengb.kalena.ui.home.GalaxyHomeLook, name: String, light: Boolean = false, movie: Boolean = false) {
         assumeTrue(System.getProperty("shots") != null)
@@ -118,12 +112,11 @@ open class GalaxyInicioShots : MaterialShots() {
             CompositionLocalProvider(LocalNavigator provides navigator, com.rubengb.kalena.ui.home.LocalGalaxyHomeLook provides look) {
               androidx.compose.foundation.layout.Box(Modifier.fillMaxSize()) {
                 if (look == com.rubengb.kalena.ui.home.GalaxyHomeLook.ONEUI) androidx.compose.foundation.layout.Box(Modifier.fillMaxSize().background(com.rubengb.kalena.ui.home.OneUi.page))
-                if (look == com.rubengb.kalena.ui.home.GalaxyHomeLook.GLASS) com.rubengb.kalena.ui.home.HomeStars(shift = { st.firstVisibleItemIndex * 400f + st.firstVisibleItemScrollOffset })
                 LazyColumn(Modifier.fillMaxSize(), state = st) {
                     item {
                         if (look == com.rubengb.kalena.ui.home.GalaxyHomeLook.ONEUI) {
                             com.rubengb.kalena.ui.home.OneUiWash(com.rubengb.kalena.ui.theme.rememberArtworkColors(feed.smartMixes.first().covers.first()).vibrant)
-                            androidx.compose.foundation.layout.Box(Modifier.statusBarsPadding()) { com.rubengb.kalena.ui.home.OneUiTopBar("Kalena", listOf(androidx.compose.material.icons.Icons.Rounded.Search to "Buscar"), avatar = avatar) }
+                            HomeHeader(com.rubengb.kalena.data.settings.HomeHeaderStyle.LEFT)
                         }
                         else HomeHeader(com.rubengb.kalena.data.settings.HomeHeaderStyle.LEFT)
                     }
@@ -134,9 +127,8 @@ open class GalaxyInicioShots : MaterialShots() {
                 }
                 if (look == com.rubengb.kalena.ui.home.GalaxyHomeLook.ONEUI) {
                     val scrolled by com.rubengb.kalena.ui.home.rememberScrolledFrom(st)
-                    com.rubengb.kalena.ui.home.OneUiScrolledBar(scrolled, listOf(androidx.compose.material.icons.Icons.Rounded.Search to "Buscar"), avatar)
+                    com.rubengb.kalena.ui.home.OneUiScrolledBar(scrolled, emptyList())
                 }
-                if (look == com.rubengb.kalena.ui.home.GalaxyHomeLook.ONEUI) com.rubengb.kalena.ui.home.OneUiTabBar(oneUiTabs, 0, Modifier.align(androidx.compose.ui.Alignment.BottomCenter).navigationBarsPadding())
               }
             }
         }
