@@ -433,7 +433,10 @@ internal fun OneUiHero(albums: List<com.rubengb.kalena.domain.model.Album>, onOp
         while (true) { kotlinx.coroutines.delay(7_000); if (!pager.isScrollInProgress) pager.animateScrollToPage((pager.currentPage + 1) % albums.size) }
     }
     Column(Modifier.padding(top = 2.dp, bottom = 12.dp)) {
-        androidx.compose.foundation.pager.HorizontalPager(pager, contentPadding = PaddingValues(horizontal = 16.dp), pageSpacing = 12.dp) { i ->
+        // Tablet: two side by side at most 640 wide, not one across the whole screen.
+        val pageW = (androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp.dp - 32.dp).coerceAtMost(640.dp)
+        androidx.compose.foundation.pager.HorizontalPager(pager, contentPadding = PaddingValues(horizontal = 16.dp), pageSpacing = 12.dp,
+            pageSize = androidx.compose.foundation.pager.PageSize.Fixed(pageW)) { i ->
             val a = albums[i]
             val c = com.rubengb.kalena.ui.theme.rememberArtworkColors(a.artwork)
             Row(
