@@ -48,3 +48,26 @@ fun Modifier.materialGlass(shape: Shape, kind: GlassKind = GlassKind.BAR, elevat
         }
         .border(1.dp, Color.White.copy(alpha = 0.05f), shape)
 }
+
+/**
+ * The bottom's pieces (Rubén, 27-dic, «Me gusta la 8»): cards of 24 corners (20 folded), flat, in the
+ * grey of Biblioteca's tabs, with no edge drawn; what is chosen and play, 60 × 46 with 17, in the
+ * colour of the cover that plays; the mini's cover, whole, with 16 (the card's 24 less its 8 of air).
+ */
+internal object BarCard {
+    val corner = 24.dp
+    val foldedCorner = 20.dp
+    val pieceW = 60.dp
+    val pieceH = 46.dp
+    val pieceCorner = 17.dp
+    val cover = 52.dp
+    val foldedCover = 44.dp
+    val coverCorner = 16.dp
+    val foldedCoverCorner = 13.dp
+}
+
+@Composable
+internal fun Modifier.barCard(shape: Shape, elevation: Dp = 10.dp): Modifier = this
+    .shadow(elevation, shape, clip = false, ambientColor = Color.Black.copy(alpha = 0.35f), spotColor = Color.Black.copy(alpha = 0.35f))
+    .clip(shape)
+    .background(MaterialTheme.colorScheme.surfaceContainerHigh)

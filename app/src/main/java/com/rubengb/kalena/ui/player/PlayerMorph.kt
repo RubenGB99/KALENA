@@ -46,6 +46,8 @@ class PlayerMorph {
     /** The new Material's mini (brief of 15-nov): whether it is the pill, and how far folded into its cover (0 … 1). */
     var miniCider by mutableStateOf(false)
     var miniCollapse by androidx.compose.runtime.mutableFloatStateOf(0f)
+    /** The same, how narrow it is in the folded row (its corners, its cover and its texts' place depend on it). */
+    var miniNarrow by androidx.compose.runtime.mutableFloatStateOf(0f)
     var miniArt by mutableStateOf<Rect?>(null)
     var fullArt by mutableStateOf<FullArtTarget?>(null)
     /**

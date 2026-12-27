@@ -8,6 +8,7 @@ import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.runtime.collectAsState
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -43,6 +44,9 @@ open class LibraryListShots : MaterialShots() {
     }
     protected val open = MutableStateFlow(0)
 
+    /** The bar and the screens in the colours of the cover that plays. */
+    protected open val coverColours = false
+
     protected fun app(real: Boolean = true) {
         fakeServerCovers()
         com.rubengb.kalena.ui.library.LibraryOrderStore.put("all", "RECENT"); com.rubengb.kalena.ui.library.LibraryOrderStore.put("all_view", "list")
@@ -74,7 +78,14 @@ open class LibraryListShots : MaterialShots() {
         }
         playing(song("Sports car", "Tate McRae").copy(artwork = entries.first().artwork), isPlaying = true)
         compose.mainClock.autoAdvance = false
-        setMaterial(0xFF8D6E63.toInt()) { MainScaffold(if (tablet) LayoutClass.EXPANDED else LayoutClass.COMPACT, open, if (tablet) com.rubengb.kalena.data.settings.ScreenMode.TABLET else com.rubengb.kalena.data.settings.ScreenMode.MOBILE) }
+        setMaterial(0xFF8D6E63.toInt()) {
+            // As the app itself: the colours of what plays, changing with it.
+            val now = if (coverColours) rememberCoverColorScheme(container.player.state.collectAsState().value.current?.artwork, dark = !lightTheme) else null
+            val app: @androidx.compose.runtime.Composable () -> Unit = { MainScaffold(if (tablet) LayoutClass.EXPANDED else LayoutClass.COMPACT, open, if (tablet) com.rubengb.kalena.data.settings.ScreenMode.TABLET else com.rubengb.kalena.data.settings.ScreenMode.MOBILE) }
+            if (now == null) app() else androidx.compose.runtime.CompositionLocalProvider(LocalSchemeBeforeBlack provides now) {
+                androidx.compose.material3.MaterialTheme(now, typography = androidx.compose.material3.MaterialTheme.typography, content = app)
+            }
+        }
         settle()
         compose.onAllNodesWithContentDescription("Biblioteca").onFirst().performClick()
         settle(35)
