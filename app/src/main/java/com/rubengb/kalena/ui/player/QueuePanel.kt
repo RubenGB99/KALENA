@@ -112,7 +112,7 @@ fun QueuePanel(
     }
 
     // Moving a song: the same as Material's (3.16.5, [rememberQueueOrder]).
-    val order = rememberQueueOrder(state, move)
+    val order = rememberQueueOrder(state, move = move)
     val reform = LocalReform.current
     val reorder = order.reorder
     val history = order.history
@@ -196,7 +196,7 @@ fun QueuePanel(
             }
             items(order.rows, key = { it?.key ?: AUTO_TITLE }) { entry ->
                 if (entry == null) SectionTitle("Reproducción automática", subtitle = "Canciones parecidas de tu biblioteca")
-                else MovableRow(entry, reorder, upcoming, move, onClick = { order.follow(); player.skipTo(entry.index) }, onMore = { sheetSong = entry.song }, onRemove = if (own) ({ player.removeAt(entry.index) }) else null, modifier = if (reform) stepAside(reorder, entry, upcoming) else Modifier)
+                else MovableRow(entry, reorder, order.part(entry).first, move, onClick = { order.follow(); player.skipTo(entry.index) }, onMore = { sheetSong = entry.song }, onRemove = if (own) ({ player.removeAt(entry.index) }) else null, modifier = if (reform) stepAside(reorder, entry, upcoming) else Modifier)
             }
         }
     }

@@ -1026,12 +1026,14 @@ class KalenaConnect(
     }
 
     /** Back to showing and controlling this device (what plays elsewhere keeps playing). */
-    fun stopControlling() {
+    fun stopControlling() = stopControlling { player.clearRemote() }
+
+    private inline fun stopControlling(show: () -> Unit) {
         missing = 0
         autoFollowed = false
         pending = null
         _controlling.value = null
-        player.clearRemote()
+        show()
     }
 
     /**
@@ -1045,11 +1047,16 @@ class KalenaConnect(
         scope.launch { resumeLast(notice = false) }
     }
 
+    private val _moving = MutableStateFlow(0)
+    /** How many moves of the music, between devices, are still on their way (3.16.15). */
+    val moving: StateFlow<Int> = _moving.asStateFlow()
+
     /** The music goes to [device] (from here or from the followed device), in Kalena Connect's own scope. */
     fun moveTo(device: ConnectDevice) {
         if (isOff) return
+        _moving.value++
         scope.launch {
-            val ok = moveLock.withLock { transferTo(device) }
+            val ok = try { moveLock.withLock { transferTo(device) } } finally { _moving.value-- }
             if (!ok) _notices.tryEmit("No se pudo pasar la música a «${device.name}»")
         }
     }
@@ -1057,8 +1064,10 @@ class KalenaConnect(
     /** The music of the followed device comes here ([outputId]: through that output), in Kalena Connect's own scope. */
     fun bringHere(outputId: Int?) {
         val from = _controlling.value?.name
+        _moving.value++
         scope.launch {
-            val ok = moveLock.withLock { transferHere() }
+            // (Asked while it was still leaving, and it never left: it is here already.)
+            val ok = try { moveLock.withLock { _controlling.value == null || transferHere() } } finally { _moving.value-- }
             if (outputId != null) player.setOutputDevice(outputId)
             if (!ok) _notices.tryEmit("No se pudo traer la música de «${from ?: "el otro dispositivo"}»")
         }
@@ -1072,7 +1081,8 @@ class KalenaConnect(
      */
     private suspend fun transferTo(device: ConnectDevice): Boolean {
         dismissed = null
-        _controlling.value?.let { source -> if (!source.sameDevice(device)) return moveBetween(source, device) }
+        // (Already there: nothing to move.)
+        _controlling.value?.let { source -> return if (source.sameDevice(device)) true else moveBetween(source, device) }
         val local = player.localState.value
         val current = local.current
         if (current == null || local.queue.isEmpty()) {
@@ -1149,13 +1159,16 @@ class KalenaConnect(
      */
     private suspend fun transferHere(): Boolean {
         val device = _controlling.value ?: return false
-        val fresh = read()?.firstOrNull { it.sameDevice(device) } ?: device
+        // While it has still to do what it was last asked (3.16.15: the music just sent to it), what it
+        // says is from before: nothing, or an old song, and that is what came instead of the music.
+        val asked = pending != null
+        val fresh = if (asked) device else read()?.firstOrNull { it.sameDevice(device) } ?: device
         val playingId = fresh.nowPlayingId
         if (playingId == null) {
             stopControlling()
             return true
         }
-        val ids = queueOf(fresh)
+        val ids = if (asked && fresh.queueIds.any { sameId(it, playingId) }) fresh.queueIds else queueOf(fresh)
         val known = ids.mapNotNull { songs[it] }
         val list = if (known.size == ids.size) known else try {
             library.songsByIds(ids).also { fetched -> fetched.forEach { songs[it.id] = it } }
@@ -1174,7 +1187,7 @@ class KalenaConnect(
         resumedFrom = null
         // The second where it stopped there.
         val position = if (_controlling.value?.sameDevice(fresh) == true) shownPosition() else fresh.positionNow()
-        stopControlling()
+        stopControlling { player.clearRemoteOnceHere(list[index].id) }
         player.play(list, index, PlaybackContext(ContextType.QUEUE, null, fresh.name), startPositionMs = position)
         // No «Sonando en …» when it worked (3.6.8, Jorge, 26-nov: «el mensaje blanco que sale quítalo»): the player already says where it sounds. Only failures are told.
         return true

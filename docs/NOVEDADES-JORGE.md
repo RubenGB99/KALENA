@@ -7,6 +7,15 @@ versión y lo que cambia, sin detalles técnicos.
 
 ## Versiones nuevas
 
+### 3.16.15 — Elegir dónde suena (27-dic)
+- En Material, la lista de aparatos es ahora una tarjeta que sale de su botón, con el volumen del que suena. En Galaxy sigue la hoja de siempre; si quieres algo parecido con tu aspecto, dilo.
+- En los dos estilos: si cambias de aparato dos veces seguidas, la música acaba en el último que tocaste; y al traerla de otro aparato el reproductor no se queda vacío.
+
+### 3.16.10 — La Cola ya no se atasca (26-dic)
+- Al llevar una canción al borde de la lista, a veces se quedaba parada. Arreglado en los dos estilos.
+- Cada canción se mueve solo dentro de su grupo: las tuyas entre las tuyas y las automáticas entre las automáticas. En los dos estilos.
+- En Material se quita deslizando, con un botón rojo, como en Apple Music. En Galaxy sigue como estaba; si lo quieres igual, dilo.
+
 ### 3.16.5 — Ajustes ordenado (26-dic)
 - En Material, la primera página de Ajustes es más limpia y en la tablet cada sección se abre al lado de la lista.
 - El orden cambia en los dos estilos (el aspecto de Galaxy no): Escuchar, Tu música, Aspecto y Kalena.

@@ -321,6 +321,42 @@ ver la lista de comprobación manual más abajo.
 - Reproductor, controles y letras: campos de `AppSettings` leídos por `FullPlayer`, `PlayerControls`
   y `LyricsView`. Tema «Negro» (AMOLED) y color dinámico (Material You, Android 12+).; cabecera de artista (`HeroPhoto`): en móvil la cabecera toma la forma de la foto (`aspectRatio(shape.coerceIn(1/1,24, 1))`, la forma se lee al cargarla y hasta entonces se supone cuadrada), así la foto la llena entera y sin nada añadido; en tablet, si la foto mide menos de `WIDE_FIT_BELOW` 1,5 de ancho/alto (leído con `onPicture` de `Artwork` o `onSuccess` de Coil; hasta que carga se supone 16:9 para la ancha de Apple o el fondo de Jellyfin y 1 para la foto), se dibuja entera a todo el alto de la franja (`fillMaxHeight` + `aspectRatio`) con los lados fundidos (máscara `DstIn` en capa `Offscreen`), y a los lados `EdgeSides`: la foto leída a 200 px (`EDGE_SOURCE_PX`), y por cada fila el color medio de su 3 % exterior de cada lado (`EDGE_COLUMN`), promediado con 10 filas arriba y abajo (`EDGE_SMOOTH`; `edgeColours`, probado en `EdgeColoursTest`), pintado en rectángulos hasta el borde de la pantalla y bajo el borde fundido de la foto (`SIDE_FADE` 0,08 con curva de salida rápida); las anchas se recortan como antes (`WIDE_KEEP_TOP`); el degradado (`drawHeroFade`, en la capa propia de la cabecera): desde `SHADOW_FROM` 0,4 el color de la página con `BlendMode.Luminosity` (la foto baja a su luminosidad sin perder tono ni saturación) y desde `TINT_FROM` 0,75 el color de la página normal, ambos con smoothstep de `FADE_STEPS` 10 paradas (`smoothFrom`); sin `Luminosity` (antes de Android 10) solo el color de la página desde `FADE_FROM` 0,5
 
+## 3.16.15 — La tarjeta de dónde suena (27-dic)
+Rubén, 26-dic, con un vídeo de Apple Music: eligió la 2 de tres propuestas; al ver la animación, «me gusta mientras no tenga fallos de ningún tipo».
+- **Datos (`OutputPlaces`):** los mismos sitios y condiciones que `DevicePickerSheet` (la hoja, que Galaxy y Coche conservan). Algo que suena por una salida
+  que no está en la lista sale igualmente (`unlisted`). Un arrastre del volumen es del aparato donde empezó. Lo pedido a otro aparato se mantiene 5 s
+  (una lectura de antes lo devolvía); si no dice su volumen, no se escribe el porcentaje.
+- **Tarjeta (`OutputCard`):** crece desde el botón (`CardShape`); abrir, muelle 0,86/240 (≈0,55 s); cerrar, 1/520 (≈0,3 s), medido en su vídeo. Orden fijo
+  mientras está abierta. `going`: el elegido hasta que llega, y no antes de que termine de moverse (`KalenaConnect.moving`). Filas que aparecen o se van,
+  poco a poco. Sorda hasta la mitad de su camino (doble toque en el botón). Con ella abierta, el lector de pantalla solo lee la tarjeta.
+- **Textos (Rubén, 27-dic: «suena demasiado ambiguo»; eligió la A):** la grande dice solo «Volumen 55 %»; «En pausa» o «Sin música» delante si no suena. Otro aparato con su música: «En uso».
+- **Tamaños (`nameSizes`; Rubén, 27-dic: «¿por qué hay textos más grandes que otros según el dispositivo?»):** todos los nombres a un tamaño, el mayor con el que caben enteros (en grande, contando siempre el hueco de «Desconectar»); lo que es cada uno encoge a la vez. Un nombre larguísimo encoge solo.
+- **Reproductor:** la portada se encoge sobre la tarjeta (`overCard`); si no hay sitio, se va (`coverStays`). Radio: `OutputCardDialog`.
+- **Kalena Connect:** traer la música con otro cambio en marcha espera a ese y la trae; `clearRemoteOnceHere` deja lo que se ve hasta que la canción está aquí (3 s como mucho).
+- Pruebas: `OutputCardTest` (móvil, tablet y móvil pequeño con letra grande).
+
+## 3.16.10 — La Cola se atascaba en el borde (26-dic)
+Rubén, con vídeo (21:05): «se queda atascado a veces y no se mueve más».
+- **Causa:** con el dedo moviéndose en el borde, un cambio de sitio podía llegar entre dos fotogramas; el siguiente paso del
+  desplazamiento volvía a medir la lista con el orden viejo, LazyColumn se agarraba a la fila que cedía el sitio y el hueco de la cogida
+  quedaba fuera de la pantalla. Sin hueco, `follow` y `edgeSpeed` no hacían nada: todo quieto.
+- **Arreglo (`ListReorder`):** no se desplaza con un cambio sin colocar (`waiting`); y si el hueco se pierde por lo que sea, toma el de
+  la fila que tiene debajo (`bringBack`). Vale para todas las listas con ☰, en los dos estilos.
+- De la revisión: volver a la altura donde se cogió también hace avanzar la lista (`roamed`); un tirón del móvil no deshace el cambio
+  (`waitFrames`); soltar con el hueco perdido la deja donde está el dedo.
+- Las pruebas de antes dejaban el dedo quieto en el borde. Ahora: `upWithAFingerNeverStill`, `downWithAFingerNeverStill` (fallaban en la
+  canción 20 de 60) y `upAndDownWithoutLettingGo`, en Material, Galaxy y tablet.
+- **Como en Apple Music (Rubén, 21:19, con otro vídeo: «así tiene que funcionar en general la cola, si no funciona así, es desastre»):**
+  - Los grupos no se mezclan (cambia lo de la 3.16.5): `canMoveOver` = la misma parte; `passes` = todas las que vienen, así que la lista
+    sigue avanzando fuera de su parte, con el hueco fuera de la vista (`lost`, `seenAt`, `pin`). Al soltar vuelve a su parte. Los dos estilos.
+  - Material: la canción cogida se dibuja aparte (`HeldSong`, `ListReorder.free`), encima de títulos, portada y botones.
+  - `SwipeAway`: deslizar poco deja un ⊖ rojo (72 dp), más de media fila la quita; se llena, se cierra el hueco (180 + 220 ms) y entonces se
+    quita. Una abierta cada vez; desplazar o tocar la cierra. Sin ✕. En Galaxy, deslizar sigue como estaba (aspecto, lo decide Jorge).
+  - De la revisión: quitar va en el ámbito de la lista y por clave (`QueueOrder.take`), así que no vuelve si la fila sale de la pantalla;
+    `closed` devuelve abajo lo que se cierra para que la lista no baje; `PlaceCache` para colas de miles; la cogida no para toques;
+    en la hoja y en la tarjeta de la tablet la canción no sale de su lista (`free` solo en el panel).
+  - Pruebas: `QueueSwipeTest`, `anAutoplaySongStaysInItsPart`, `oneOfYoursStaysAmongYours`, `itGoesOverTheHeading`.
+
 ## 3.16.5 — Ajustes: la lista y el orden (26-dic)
 Rubén, de tres propuestas (recuadros, a mano, lista limpia): «la 3 con todo bien ordenado en su categoría».
 - **Lista (Material):** `SettingsList`/`SettingsLine`: símbolo, nombre y `SettingsHomeRow.value` al final; sin cajas ni explicaciones.

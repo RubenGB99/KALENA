@@ -419,7 +419,7 @@ private fun HeroControls(playing: Boolean, onPlay: () -> Unit, onStep: (Int) -> 
     var timer by remember { mutableStateOf(false) }
     var devices by remember { mutableStateOf(false) }
     if (timer) com.rubengb.kalena.ui.player.SleepTimerDialog(onDismiss = { timer = false })
-    if (devices) com.rubengb.kalena.ui.player.DevicePickerSheet(onDismiss = { devices = false })
+    if (devices) OutputCardDialog(onDismiss = { devices = false })
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(if (full) 8.dp else 2.dp)) {
         if (full) HeroRound("bedtime", "Temporizador") { timer = true }
         // Phone: smaller, so the name keeps its room beside them.

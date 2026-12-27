@@ -33,6 +33,9 @@ internal class QueueNames {
     private var last: List<Pair<String, String>> = emptyList()
     private var made = 0
 
+    /** The row [name] is on its way out: its name goes with it (the same song twice in a row, the other one took it). */
+    fun gone(name: String) { last = last.filter { it.first != name } }
+
     /** A name for each of [ids] (the songs' ids, in order): the one it had in the rows last [shown]. */
     fun of(ids: List<String>, shown: List<Pair<String, String>>? = null): List<String> {
         val before = shown ?: last
@@ -71,9 +74,17 @@ internal class QueueOrder(
     val reorder: ListReorder,
     /** A song of the list is about to be played: the list goes to it. */
     val follow: () -> Unit,
+    /** How many of [upcoming] are yours. */
+    private val split: Int,
+    private val out: (key: String, removeAt: (Int) -> Unit) -> Unit,
 ) {
-    // By where they are, as they will sound: a song Kalena added, moved among yours, is one of them.
-    private val split = upcoming.indexOfLast { it.entry.context?.isAutoplay != true } + 1
+    private val places by lazy(LazyThreadSafetyMode.NONE) { upcoming.withIndex().associate { (i, e) -> e.key to i } }
+    /** The songs of the same part as [e], and its place there (long queues: looked up, not searched). */
+    fun part(e: QueueLine): Pair<List<QueueLine>, Int> { val i = places[e.key] ?: -1; return if (i < split) next to i else auto to i - split }
+    /** Takes the row [key] out, wherever it is by now; never the one sounding. */
+    fun take(key: String, removeAt: (Int) -> Unit) = out(key, removeAt)
+
+    // (A song moves only within its own part, as in Apple Music: Rubén's video of 26-dic, 21:18.)
     val next = upcoming.subList(0, split)
     val auto = upcoming.subList(split, upcoming.size)
     /**
@@ -83,18 +94,31 @@ internal class QueueOrder(
     val rows: List<QueueLine?> = if (auto.isEmpty()) next else next + null + auto
 }
 
+private class PlaceCache {
+    private var held: Any? = null
+    private var base: Any? = null
+    private var places: Map<Any?, Int> = emptyMap()
+    fun of(held: Any?, base: Any, rows: () -> List<QueueLine>): Map<Any?, Int> {
+        if (held !== this.held || base !== this.base) { places = rows().withIndex().associate { (i, e) -> e.key to i }; this.held = held; this.base = base }
+        return places
+    }
+}
+
 private class HeldMove(val keys: List<String>, val held: String, val from: List<QueueLine>, val done: Boolean = false)
 
 /** How long a move may take to come back from the player before the list shows the queue as it is. */
 private const val MOVE_WAIT_MS = 2_000L
 
 @Composable
-internal fun rememberQueueOrder(state: PlayerUiState, move: (from: Int, to: Int) -> Unit): QueueOrder {
+internal fun rememberQueueOrder(state: PlayerUiState, free: Boolean = false, move: (from: Int, to: Int) -> Unit): QueueOrder {
     val scope = rememberCoroutineScope()
     val names = remember { QueueNames() }
     // The song held is moved here; the player gets one move on letting go.
     var held by remember { mutableStateOf<HeldMove?>(null) }
+    // The ones already sent out that the queue does not show gone yet: the rest are one place nearer.
+    val sent = remember { ArrayList<Int>() }
     val base = remember(state.queue) {
+        sent.clear()
         val shown = held?.let { h -> arrange(h.from, h.keys, h.held).map { it.key to it.song.id } }?.takeIf { held?.done == true }
         names.of(state.queue.map { it.song.id }, shown).mapIndexed { i, k -> QueueLine(k, state.queue[i]) }
     }
@@ -106,9 +130,15 @@ internal fun rememberQueueOrder(state: PlayerUiState, move: (from: Int, to: Int)
     val current = rows.getOrNull(at)
     val upcoming = if (at >= 0) rows.subList(at + 1, rows.size) else rows
 
+    // Where yours end and Kalena's begin, by where they are, as they will sound; the same while one is held.
+    val split = remember(base, at) { base.indexOfLast { it.entry.context?.isAutoplay != true }.let { maxOf(0, it - at) } }
+
     // Opens at the song sounding; «Historial» is just above, scrolling up.
     val open = if (history.isEmpty()) 0 else history.size + 1
     val list = rememberLazyListState(open)
+    // Where each row is: asked for every row on screen, every frame; made again only when something moves.
+    val cache = remember { PlaceCache() }
+    val holding = remember { arrayOfNulls<ListReorder>(1) }
     val reorder = rememberListReorder(
         list,
         onMove = { from, to ->
@@ -133,10 +163,17 @@ internal fun rememberQueueOrder(state: PlayerUiState, move: (from: Int, to: Int)
                 scope.launch { delay(MOVE_WAIT_MS); if (held === done) held = null }
             }
         },
-        // A song moves only among the ones still to play.
-        canMoveOver = { key -> upcoming.any { it.key == key } },
-        moreBeyond = { key, up -> now().let { r -> val i = r.indexOfFirst { it.key == key }; if (up) i > at + 1 else i < r.lastIndex } },
+        // A song moves only among the ones of its part still to play, but the list goes past them all.
+        canMoveOver = { key ->
+            val k = (cache.of(held, base) { now() }[key] ?: -1) - at - 1
+            val h = (cache.of(held, base) { now() }[holding[0]?.lifted] ?: -1) - at - 1
+            k >= 0 && h >= 0 && (k < split) == (h < split)
+        },
+        passes = { key -> (cache.of(held, base) { now() }[key] ?: -1) > at },
+        free = free,
+        moreBeyond = { key, up -> (cache.of(held, base) { now() }[key] ?: -1).let { i -> if (up) i > at + 1 else i < base.lastIndex } },
     )
+    holding[0] = reorder
     LaunchedEffect(base) { if (held?.done == true && held?.from !== base) held = null }
 
     // The next song: the list goes on with it, unless one is being moved or the rest of the queue looked at.
@@ -153,5 +190,8 @@ internal fun rememberQueueOrder(state: PlayerUiState, move: (from: Int, to: Int)
         asked[0] = false
         if (still) list.scrollToItem(open) else list.animateScrollToItem(open)
     }
-    return QueueOrder(history, current, upcoming, list, reorder) { asked[0] = true }
+    val latest by androidx.compose.runtime.rememberUpdatedState(base to state.currentIndex)
+    return QueueOrder(history, current, upcoming, list, reorder, { asked[0] = true }, split.coerceAtMost(upcoming.size)) { key, removeAt ->
+        latest.first.firstOrNull { it.key == key }?.takeIf { it.index != latest.second }?.let { e -> names.gone(key); removeAt(e.index - sent.count { it < e.index }); sent += e.index }
+    }
 }

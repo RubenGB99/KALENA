@@ -36,7 +36,7 @@ open class PlayerQueueTest : MaterialShots() {
         compose.mainClock.autoAdvance = false
         setMaterial(0xFFE91E63.toInt()) {
             back = androidx.activity.compose.LocalOnBackPressedDispatcherOwner.current?.onBackPressedDispatcher
-            CompositionLocalProvider(LocalQueueMove provides { a, b ->
+            CompositionLocalProvider(LocalQueueRemove provides { i -> flow.value = flow.value.let { s -> s.copy(queue = s.queue.filter { it.index != i }.mapIndexed { k, e -> e.copy(index = k) }) } }, LocalQueueMove provides { a, b ->
                 moves++
                 flow.value = flow.value.let { s -> s.copy(queue = s.queue.toMutableList().apply { add(b, removeAt(a)) }.mapIndexed { i, e -> e.copy(index = i) }) }
             }) { MainScaffold(if (tablet) LayoutClass.EXPANDED else LayoutClass.COMPACT, open, if (tablet) com.rubengb.kalena.data.settings.ScreenMode.TABLET else com.rubengb.kalena.data.settings.ScreenMode.MOBILE) }
@@ -133,6 +133,15 @@ open class PlayerQueueTest : MaterialShots() {
         compose.onRoot().performTouchInput { down(from) }; repeat(20) { compose.onRoot().performTouchInput { moveBy(Offset(0f, 30f)) }; frames(1) }
         compose.onRoot().performTouchInput { up() }; frames(120)
         assertTrue("the player is closed", !has("Cola"))
+    }
+    /** Taken out and the queue closed at once: it is gone all the same. */
+    @Test fun takenOutAndClosedAtOnce() {
+        start(); openQueue(); val t = compose.onAllNodesWithText("Tema 5", useUnmergedTree = true).fetchSemanticsNodes().last().boundsInRoot
+        val from = Offset(at("Mover Tema 5").left - 60f, t.center.y); val wide = from.x - t.left + 200f
+        compose.onRoot().performTouchInput { down(from) }; repeat(12) { compose.onRoot().performTouchInput { advanceEventTime(16); moveBy(Offset(-wide / 12, 0f)) }; frames(1) }
+        compose.onRoot().performTouchInput { advanceEventTime(100); up() }; frames(2)
+        tap(at("Cerrar el reproductor").center); frames(150)
+        assertTrue("it is gone: ${flow.value.queue.map { it.song.title }}", flow.value.queue.none { it.song.title == "Tema 5" }); assertEquals(19, flow.value.queue.size)
     }
     @Test fun nothingLeftToPlay() {
         start(); openQueue(); flow.value = PlayerUiState(connected = true); frames(60)

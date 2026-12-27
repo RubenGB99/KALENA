@@ -147,6 +147,18 @@ class PlayerConnection(
         remoteState.value = null
     }
 
+    /**
+     * The other device's music is coming here (3.16.15): it is controlled no more, but it stays shown
+     * until [songId] is on this device (or 3 s), instead of the player with nothing, or with what it had.
+     */
+    fun clearRemoteOnceHere(songId: String) {
+        remote = null
+        scope.launch {
+            kotlinx.coroutines.withTimeoutOrNull(3_000) { _state.first { it.current?.id == songId } }
+            if (remote == null) remoteState.value = null
+        }
+    }
+
     private fun remoteOrNull(): RemoteControl? = remote?.takeIf { remoteState.value != null }
 
     private val songCache = HashMap<String, Pair<String, Song>>()

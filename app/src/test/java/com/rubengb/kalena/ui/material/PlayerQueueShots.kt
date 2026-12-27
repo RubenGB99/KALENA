@@ -79,7 +79,7 @@ open class PlayerQueueShots : MaterialShots() {
                         val nav = rememberNavController(); val navigator = remember(nav) { AppNavigator(nav) {} }
                         val morph = remember { PlayerMorph() }
                         LaunchedEffect(Unit) { morph.progress.snapTo(1f) }
-                        CompositionLocalProvider(LocalNavigator provides navigator, LocalPlayerMorph provides morph, LocalQueueMove provides { a, b ->
+                        CompositionLocalProvider(LocalNavigator provides navigator, LocalPlayerMorph provides morph, LocalQueueRemove provides { a -> flow.value = flow.value.let { s -> s.copy(queue = s.queue.filter { it.index != a }.mapIndexed { i, e -> e.copy(index = i) }) } }, LocalQueueMove provides { a, b ->
                             flow.value = flow.value.let { s -> s.copy(queue = s.queue.toMutableList().apply { add(b, removeAt(a)) }.mapIndexed { i, e -> e.copy(index = i) }) }
                         }) {
                             Box((width?.let { Modifier.requiredWidth(it) } ?: Modifier.fillMaxSize()).drawWithContent {
@@ -99,6 +99,23 @@ open class PlayerQueueShots : MaterialShots() {
         }
         fun tap(at: Offset) { finger.value = at; compose.onRoot().performTouchInput { down(at) }; film(3); compose.onRoot().performTouchInput { up() }; finger.value = null }
         fun button() = compose.onAllNodes(androidx.compose.ui.test.hasContentDescription("Cola", substring = true, ignoreCase = true) and androidx.compose.ui.test.hasClickAction()).onLast().fetchSemanticsNode().boundsInRoot.center
+        fun path(title: String, steps: List<Pair<Float, Int>>) {
+            var p = compose.onAllNodesWithContentDescription("Mover $title", useUnmergedTree = true).onLast().fetchSemanticsNode().boundsInRoot.center
+            finger.value = p; compose.onRoot().performTouchInput { down(p) }; film(8)
+            for ((by, n) in steps) for (s in 1..n) {
+                val e = { x: Float -> x * x * (3 - 2 * x) }
+                val d = by * (e(s / n.toFloat()) - e((s - 1) / n.toFloat())) + if (by == 0f && s % 2 == 0) 1f else 0f
+                p += Offset(0f, d); finger.value = p; compose.onRoot().performTouchInput { moveBy(Offset(0f, d)) }; film(1)
+            }
+            compose.onRoot().performTouchInput { up() }; finger.value = null; film(26)
+        }
+        fun swipe(title: String, by: Float) {
+            val row = compose.onAllNodesWithText(title, useUnmergedTree = true).onLast().fetchSemanticsNode().positionInRoot
+            val right = compose.onRoot().fetchSemanticsNode().size.width - 200f
+            var p = Offset(right, row.y + 24f); finger.value = p; compose.onRoot().performTouchInput { down(p) }; film(2)
+            repeat(16) { p += Offset(by / 16, 0f); finger.value = p; compose.onRoot().performTouchInput { advanceEventTime(16); moveBy(Offset(by / 16, 0f)) }; film(1) }
+            film(3); compose.onRoot().performTouchInput { advanceEventTime(100); up() }; finger.value = null
+        }
         fun take(title: String, by: Float, steps: Int) {
             val h = compose.onAllNodesWithContentDescription("Mover $title", useUnmergedTree = true).onLast().fetchSemanticsNode().boundsInRoot.center
             var p = h
@@ -113,11 +130,14 @@ open class PlayerQueueShots : MaterialShots() {
             org.junit.Assert.assertEquals("the list moved", before, first, 2f)
             film(8); compose.onRoot().performTouchInput { up() }; finger.value = null; film(28)
         }
-        // A song held does not push the others down.
-        film(12)
-        tap(button()); film(34)
-        take("Delicate", reach, 44)
-        tap(button()); film(28)
+        film(10); tap(button()); film(30)
+        // One of yours down among Kalena's and let go there; one of Kalena's up over everything.
+        path("Delicate", listOf(reach to 40, 0f to 14)); if (reach > 300f) path("exes", listOf(-reach * 1.1f to 44, 0f to 10))
+        // A short swipe and its button; two long ones.
+        swipe("Enemy", -170f); film(24)
+        val b = compose.onAllNodesWithContentDescription("Quitar").onLast().fetchSemanticsNode().boundsInRoot.center; tap(b); film(26)
+        for (t in listOf("LA CANCIÓN", "Levitating")) { swipe(t, -560f); film(26) }
+        tap(button()); film(26)
     }
 }
 
