@@ -9,6 +9,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.clearAndSetSemantics
 
 import androidx.compose.foundation.background
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.foundation.clickable
 import androidx.compose.ui.draw.clip
 import androidx.compose.material.icons.rounded.Radio
@@ -160,14 +161,14 @@ fun HomeScreen(contentPadding: PaddingValues) {
         // Galaxy in One UI 9 (3.17.5, Jorge 27-dic: «Galaxy tiene que representar One UI»): One UI's page
         // colour, the top washed in what plays, and the page fading out at the top as it scrolls.
         val oneUi = Sonora.visual.galaxyNew
-        val wash = com.rubengb.kalena.ui.theme.rememberArtworkColors(player.current?.artwork ?: state.feed?.smartMixes?.firstOrNull()?.covers?.firstOrNull()).vibrant
-        androidx.compose.runtime.CompositionLocalProvider(LocalGalaxyHomeLook provides if (oneUi) GalaxyHomeLook.ONEUI else GalaxyHomeLook.TODAY) {
-        Box(Modifier.fillMaxSize().then(if (oneUi) Modifier.background(OneUi.page) else Modifier)) {
+        val (pageScroll, scrolled) = rememberPageScroll(vm.listState)
+        androidx.compose.runtime.CompositionLocalProvider(LocalGalaxyHomeLook provides if (oneUi) GalaxyHomeLook.ONEUI else GalaxyHomeLook.TODAY, LocalRisen provides vm.risen) {
+        Box(Modifier.fillMaxSize().then(if (oneUi) Modifier.background(OneUi.page).nestedScroll(pageScroll) else Modifier)) {
+        if (oneUi) OneUiWash(com.rubengb.kalena.ui.theme.rememberArtworkColors(player.current?.artwork ?: state.feed?.smartMixes?.firstOrNull()?.covers?.firstOrNull()).vibrant, scrolled)
         // The new Material (Rubén, 16-nov): the colours of what plays as a light at the top of
         // Inicio, standing still behind the page: MainScaffold's, behind every tab (its route is lit).
         LazyColumn(Modifier.fillMaxSize(), state = vm.listState, contentPadding = contentPadding) {
             item(key = "header") {
-                if (oneUi) OneUiWash(wash)
                 // Profile is reached from its tab (the user's photo in the bar), not from here.
                 HomeHeader(if (Sonora.visual.material) settings.materialHomeHeader else settings.homeHeader)
             }
@@ -223,10 +224,7 @@ fun HomeScreen(contentPadding: PaddingValues) {
                 }
             }
         }
-        if (oneUi) {
-            val scrolled by rememberScrolledFrom(vm.listState)
-            OneUiScrolledBar(scrolled, emptyList())
-        }
+        if (oneUi) OneUiTopFade(scrolled)
         }
         }
     }
@@ -255,7 +253,8 @@ internal fun androidx.compose.foundation.lazy.LazyListScope.galaxyHome(
     // «Hecho para ti» as Material's: «Descubre» first, then the mixes, each with its own switch.
     val mixes = if (HomeSection.SMART_MIXES in sections) feed.smartMixes else emptyList()
     val made = listOfNotNull(feed.discover?.takeIf { HomeSection.DISCOVER in sections }) + mixes
-    val shown = feed.copy(smartMixes = made, discover = null)
+    // «Vuelve a escuchar» leaves out what is in Accesos rápidos only when those are shown, as Material.
+    val shown = feed.copy(smartMixes = made, discover = null, quickAccess = if (HomeSection.QUICK_ACCESS in sections) feed.quickAccess else emptyList())
     for (section in GalaxyHomeOrder) {
         if (section == HomeSection.SMART_MIXES) { if (made.isEmpty()) continue } else if (section !in sections) continue
         when (section) {
@@ -305,16 +304,20 @@ internal fun androidx.compose.foundation.lazy.LazyListScope.homeSection(
                     // (the player's panel may be opening), so the row never jumps halfway.
                     if (LocalGalaxyHomeLook.current == GalaxyHomeLook.ONEUI) androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxWidth()) {
                         // «One UI»: the mixes as One UI 9's banners, one after another with their 1/n.
-                        val cardW = if (columns > 2) minOf(620.dp, (maxWidth - 46.dp) / 2) else maxWidth - 32.dp
-                        // «Más movimiento»: they pass by themselves every 6 s, as Samsung Health's (not while touched).
+                        // On the width the window will settle at, so the banners never change size halfway.
+                        val settled = maxWidth + LocalWidthToCome.current
+                        val cardW = if (columns > 2 || settled > 700.dp) minOf(620.dp, (maxWidth - 52.dp) / 2) else maxWidth - 40.dp
+                        // «Más movimiento»: they pass by themselves every 6 s, as Samsung Health's (not while touched,
+                        // nor with «Reducir movimiento» or TalkBack); at the end, back to the first.
                         val row = androidx.compose.foundation.lazy.rememberLazyListState()
-                        if (!com.rubengb.kalena.ui.theme.Sonora.visual.reduceMotion) androidx.compose.runtime.LaunchedEffect(mixes.size) {
+                        val talkBack = rememberTouchExploration()
+                        if (!com.rubengb.kalena.ui.theme.Sonora.visual.reduceMotion && !talkBack) androidx.compose.runtime.LaunchedEffect(mixes.size) {
                             while (mixes.size > 1) {
                                 kotlinx.coroutines.delay(6_000)
-                                if (!row.isScrollInProgress) row.animateScrollToItem((row.firstVisibleItemIndex + 1) % mixes.size)
+                                if (!row.isScrollInProgress) row.animateScrollToItem(if (row.canScrollForward) row.firstVisibleItemIndex + 1 else 0)
                             }
                         }
-                        androidx.compose.foundation.lazy.LazyRow(state = row, flingBehavior = androidx.compose.foundation.gestures.snapping.rememberSnapFlingBehavior(row), contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 16.dp), horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(12.dp)) {
+                        androidx.compose.foundation.lazy.LazyRow(state = row, flingBehavior = androidx.compose.foundation.gestures.snapping.rememberSnapFlingBehavior(row), contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 20.dp), horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(12.dp)) {
                             items(mixes.size, key = { mixes[it].key }) { i -> OneUiBanner(mixes[i], i, mixes.size, cardW, onClick = { onPlayMix(mixes[i]) }) }
                         }
                     } else if (columns > 2 && com.rubengb.kalena.ui.theme.Sonora.visual.galaxyNew) androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxWidth()) {
@@ -765,7 +768,7 @@ internal fun androidx.compose.foundation.lazy.LazyListScope.galaxyExtraSection(
 ) {
     when (section) {
         HomeSection.WEEK -> if (extras.week.isNotEmpty()) {
-            // One block (27-dic): as before (numbered rows) or, in the new looks, its glass lists.
+            // One block (27-dic): as before (numbered rows) or, in One UI, its cards of rows.
             item(key = "g_week") {
                 Column(Modifier.homePanel()) {
                     SectionHeader(section.title, subtitle = "Lo más escuchado en los últimos 7 días")
@@ -776,7 +779,6 @@ internal fun androidx.compose.foundation.lazy.LazyListScope.galaxyExtraSection(
                             com.rubengb.kalena.ui.components.SongRow(
                                 song = song, onClick = { onPlayWeek(i) }, onMore = { onSongMore(song) },
                                 isCurrent = playingId == song.id, leadingNumber = i + 1, bare = true,
-                                background = if (LocalGalaxyHomeLook.current == GalaxyHomeLook.ONEUI) Color.Transparent else Sonora.colors.background,
                             )
                         }
                     }

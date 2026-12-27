@@ -45,6 +45,9 @@ class HomeViewModel(
     /** Material: «Tu semana» and «Un día como hoy», kept with the scroll position (see HomeScreen). */
     var materialExtras by androidx.compose.runtime.mutableStateOf(MaterialHomeExtras())
 
+    /** Galaxy's sections that have already risen in (One UI, 3.18.0): back to Inicio, they are simply there. */
+    val risen = mutableSetOf<Int>()
+
     private val _state = MutableStateFlow(HomeUiState())
     val state: StateFlow<HomeUiState> = _state.asStateFlow()
     private var loadJob: Job? = null

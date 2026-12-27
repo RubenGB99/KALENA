@@ -20,6 +20,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.unit.dp
 import com.rubengb.kalena.data.repository.HomeFeed
 import com.rubengb.kalena.data.repository.MixSource
@@ -99,7 +101,6 @@ open class GalaxyInicioShots : MaterialShots() {
         // (The aurora never stops moving: the clock by hand, or the screen is never idle.)
         compose.mainClock.autoAdvance = false
         val feed = feed()
-        val avatar = art("avatar", 40f)
         val week = listOf("Shameless" to "Camila Cabello", "Believer" to "Imagine Dragons", "Night Changes" to "One Direction", "Espresso" to "Sabrina Carpenter", "Safe and Sound" to "Capital Cities")
             .mapIndexed { i, (t, a) -> song(t, a).copy(id = "w$i", artwork = art("w$i", i * 60f)) }
         val extras = MaterialHomeExtras(week, HomeDay.OnThisDay("al1", "Midnight Memories", "One Direction", art("otd", 30f), 2024))
@@ -109,35 +110,33 @@ open class GalaxyInicioShots : MaterialShots() {
             st = rememberLazyListState()
             val nav = androidx.navigation.compose.rememberNavController()
             val navigator = remember(nav) { AppNavigator(nav) {} }
-            CompositionLocalProvider(LocalNavigator provides navigator, com.rubengb.kalena.ui.home.LocalGalaxyHomeLook provides look) {
-              androidx.compose.foundation.layout.Box(Modifier.fillMaxSize()) {
-                if (look == com.rubengb.kalena.ui.home.GalaxyHomeLook.ONEUI) androidx.compose.foundation.layout.Box(Modifier.fillMaxSize().background(com.rubengb.kalena.ui.home.OneUi.page))
+            val oneUi = look == com.rubengb.kalena.ui.home.GalaxyHomeLook.ONEUI
+            val risen = remember { mutableSetOf<Int>() }
+            CompositionLocalProvider(LocalNavigator provides navigator, com.rubengb.kalena.ui.home.LocalGalaxyHomeLook provides look, com.rubengb.kalena.ui.home.LocalRisen provides risen) {
+              // As HomeScreen: the page, the colour behind the list moving with it, the list, the soft top edge.
+              val (pageScroll, scrolled) = com.rubengb.kalena.ui.home.rememberPageScroll(st)
+              androidx.compose.foundation.layout.Box(Modifier.fillMaxSize().then(if (oneUi) Modifier.background(com.rubengb.kalena.ui.home.OneUi.page).nestedScroll(pageScroll) else Modifier)) {
+                if (oneUi) com.rubengb.kalena.ui.home.OneUiWash(com.rubengb.kalena.ui.theme.rememberArtworkColors(feed.smartMixes.first().covers.first()).vibrant, scrolled)
                 LazyColumn(Modifier.fillMaxSize(), state = st) {
-                    item {
-                        if (look == com.rubengb.kalena.ui.home.GalaxyHomeLook.ONEUI) {
-                            com.rubengb.kalena.ui.home.OneUiWash(com.rubengb.kalena.ui.theme.rememberArtworkColors(feed.smartMixes.first().covers.first()).vibrant)
-                            HomeHeader(com.rubengb.kalena.data.settings.HomeHeaderStyle.LEFT)
-                        }
-                        else HomeHeader(com.rubengb.kalena.data.settings.HomeHeaderStyle.LEFT)
-                    }
+                    item { HomeHeader(com.rubengb.kalena.data.settings.HomeHeaderStyle.LEFT) }
                     galaxyHome(feed, extras, stations, HomeSection.entries.toSet(), favorites = true, compact = !tablet,
                         onPlaySongs = { _, _, _ -> }, onSongMore = {}, onAlbum = {}, onArtist = {}, onPlaylist = {}, onSeeAllPlaylists = {}, onPlayMix = {},
                         onQuick = {}, onPlayWeek = {}, onStation = {}, playingContextId = null, playingId = null)
                     item { Spacer(Modifier.height(120.dp)) }
                 }
-                if (look == com.rubengb.kalena.ui.home.GalaxyHomeLook.ONEUI) {
-                    val scrolled by com.rubengb.kalena.ui.home.rememberScrolledFrom(st)
-                    com.rubengb.kalena.ui.home.OneUiScrolledBar(scrolled, emptyList())
-                }
+                if (oneUi) com.rubengb.kalena.ui.home.OneUiTopFade(scrolled)
               }
             }
         }
         compose.waitForIdle()
         if (movie) {
-            // Frames of the first scroll: the bar gathering into its pill, the sections rising in.
+            // Frames of the first scroll: the colour going up with the page, the top fading, the sections rising in.
             repeat(12) { org.robolectric.shadows.ShadowLooper.idleMainLooper(); compose.mainClock.advanceTimeBy(100) }
             for (f in 0 until 48) {
-                if (f in 4 until 26) compose.runOnIdle { kotlinx.coroutines.runBlocking<Unit> { st.dispatchRawDelta(70f) } }
+                // A real finger, as the colour behind follows the scrolls the list reports.
+                if (f == 4) compose.onRoot().performTouchInput { down(androidx.compose.ui.geometry.Offset(width / 2f, height * 0.8f)) }
+                if (f in 5 until 26) compose.onRoot().performTouchInput { moveBy(androidx.compose.ui.geometry.Offset(0f, -70f)) }
+                if (f == 26) compose.onRoot().performTouchInput { up() }
                 org.robolectric.shadows.ShadowLooper.idleMainLooper(); compose.mainClock.advanceTimeBy(33)
                 val b = compose.onRoot().captureToImage().asAndroidBitmap()
                 val small = android.graphics.Bitmap.createScaledBitmap(b, b.width / 2, b.height / 2, true)

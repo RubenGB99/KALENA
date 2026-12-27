@@ -20,8 +20,6 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.layout
@@ -37,10 +35,7 @@ import com.rubengb.kalena.domain.model.ArtworkRef
 import com.rubengb.kalena.domain.model.Song
 import com.rubengb.kalena.ui.components.ArtSize
 import com.rubengb.kalena.ui.components.Artwork
-import com.rubengb.kalena.ui.theme.GalaxyBackdrop
-import com.rubengb.kalena.ui.theme.GalaxyLayout
 import com.rubengb.kalena.ui.theme.Sonora
-import com.rubengb.kalena.ui.theme.rememberKnownArtworkColors
 
 /**
  * 27-dic, Jorge: «Galaxy se está quedando obsoleta y aburrida… es plano, simple y aburrido». Galaxy's
@@ -53,39 +48,22 @@ enum class GalaxyHomeLook {
     /**
      * «One UI» (Jorge, 27-dic: «Galaxy tiene que representar One UI: si Samsung tuviera un servicio de música
      * como Apple Music, ¿cómo sería?»; and «eso es One UI 5, no es actual»): One UI 8.5/9 as on his phone
-     * (his video of 27-dic: Galaxy Themes, Samsung Health, Galería, Ajustes): the title to the left with plain
-     * icons, pill segmented tabs, outlined category tiles, wide banners with a 1/n count, bold section titles
-     * with ›, songs in rounded cards, and the floating pill bar at the bottom.
+     * (his video of 27-dic: Galaxy Themes, Samsung Health, Galería, Ajustes): the top washed in a colour, wide
+     * banners with a 1/n count, tall posters, bold section titles, songs in rounded cards, sections that rise in.
      */
     ONEUI,
 }
 
-/** One UI 9's colours for Galaxy (measured on Jorge's phone, 27-dic): the page, its cards, the selected segment, the tiles' line. */
+/** One UI 9's colours for Galaxy (from Jorge's phone, 27-dic): the page, its cards, the tiles, the fine lines. */
 internal object OneUi {
     val page @Composable get() = if (Sonora.colors.isDark) Color(0xFF000000) else Color(0xFFF2F2F4)
     val block @Composable get() = if (Sonora.colors.isDark) Color(0xFF1C1C1E) else Color(0xFFFFFFFF)
     val tile @Composable get() = if (Sonora.colors.isDark) Color(0xFF2C2C2F) else Color(0xFFE6E6EA)
-    val selected @Composable get() = if (Sonora.colors.isDark) Color(0xFF3A3A3D) else Color(0xFFDADADF)
-    val outline @Composable get() = if (Sonora.colors.isDark) Color(0xFF34343A) else Color(0xFFD4D4DA)
     val line @Composable get() = if (Sonora.colors.isDark) Color.White.copy(alpha = 0.08f) else Color.Black.copy(alpha = 0.07f)
     val shape = RoundedCornerShape(26.dp)
 }
 
-/** One UI 9's app bar: the title to the left, big and bold, plain icons to the right (as Galaxy Themes, Samsung Health). */
-@Composable
-internal fun OneUiTopBar(title: String, icons: List<Pair<androidx.compose.ui.graphics.vector.ImageVector, String>>, avatar: ArtworkRef? = null) {
-    Row(Modifier.fillMaxWidth().padding(start = 20.dp, end = 8.dp, top = 10.dp, bottom = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-        Text(title, style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.Bold), color = Sonora.colors.textPrimary, modifier = Modifier.weight(1f), maxLines = 1)
-        for ((icon, label) in icons) Box(Modifier.size(44.dp).clip(CircleShape).clickable(role = Role.Button, onClickLabel = label) {}, contentAlignment = Alignment.Center) {
-            Icon(icon, label, tint = Sonora.colors.textPrimary, modifier = Modifier.size(24.dp))
-        }
-        if (avatar != null) Artwork(ref = avatar, contentDescription = "Perfil", modifier = Modifier.padding(horizontal = 8.dp).size(32.dp), size = ArtSize.SMALL, shape = CircleShape)
-    }
-}
-
-/** One UI 9's segmented tabs: a pill, the chosen one filled (as «Destacado | Mejores» in Galaxy Themes). */
-@Composable
-internal fun OneUiSegmented(labels: List<String>, selected: Int, onSelect: (Int) -> Unit = {}) {
+) {
     LazyRow(contentPadding = PaddingValues(horizontal = 16.dp, vertical = 6.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
         itemsIndexed(labels) { i, t ->
             val on = i == selected
@@ -99,9 +77,7 @@ internal fun OneUiSegmented(labels: List<String>, selected: Int, onSelect: (Int)
     }
 }
 
-/** One UI 9's category tiles: outlined rounded squares, a coloured symbol over its name (as «Mis cosas», «Nuevo»…). */
-@Composable
-internal fun OneUiTiles(tiles: List<Triple<String, androidx.compose.ui.graphics.vector.ImageVector, Color>>, onClick: (Int) -> Unit = {}) {
+) {
     LazyRow(contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
         itemsIndexed(tiles) { i, (t, icon, c) ->
             Column(
@@ -128,11 +104,14 @@ internal fun OneUiBanner(mix: SmartMix, index: Int, count: Int, width: Dp, onCli
             .background(Brush.linearGradient(listOf(a, b)))
             .clickable(role = Role.Button, onClickLabel = "Reproducir", onClick = onClick).semantics(mergeDescendants = true) {},
     ) {
-        Row(Modifier.align(Alignment.CenterEnd).padding(end = 14.dp), horizontalArrangement = Arrangement.spacedBy((-34).dp), verticalAlignment = Alignment.CenterVertically) {
+        val small = width < 400.dp
+        Row(Modifier.align(Alignment.CenterEnd).padding(end = 14.dp), horizontalArrangement = Arrangement.spacedBy(if (small) (-30).dp else (-34).dp), verticalAlignment = Alignment.CenterVertically) {
             mix.covers.take(3).forEachIndexed { k, ref ->
-                Artwork(ref = ref, contentDescription = null, modifier = Modifier.size(if (k == 1) 112.dp else 92.dp).graphicsRotation(if (k == 0) -8f else if (k == 2) 8f else 0f), size = ArtSize.SMALL, shape = RoundedCornerShape(16.dp))
+                Artwork(ref = ref, contentDescription = null, modifier = Modifier.size(if (small) (if (k == 1) 92.dp else 74.dp) else if (k == 1) 112.dp else 92.dp).graphicsRotation(if (k == 0) -8f else if (k == 2) 8f else 0f), size = ArtSize.SMALL, shape = RoundedCornerShape(16.dp))
             }
         }
+        // A shade behind the name, so white reads on light colours and over the covers.
+        Box(Modifier.matchParentSize().background(Brush.horizontalGradient(0f to Color.Black.copy(alpha = 0.38f), 0.6f to Color.Black.copy(alpha = 0.12f), 1f to Color.Transparent)))
         Column(Modifier.align(Alignment.CenterStart).padding(start = 22.dp).fillMaxWidth(0.5f)) {
             Text(mix.title, style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold), color = Color.White, maxLines = 3, overflow = TextOverflow.Ellipsis)
             Spacer(Modifier.height(4.dp))
@@ -161,11 +140,13 @@ internal fun Modifier.homePanel(): Modifier = when (LocalGalaxyHomeLook.current)
 internal fun OneUiSongList(songs: List<Song>, onClick: (Int) -> Unit, onLongClick: (Song) -> Unit) {
     val pages = songs.chunked(4)
     BoxWithConstraints(Modifier.fillMaxWidth()) {
-        val wide = maxWidth > 700.dp
-        val w = if (pages.size == 1) maxWidth - 32.dp else if (wide) minOf(460.dp, (maxWidth - 56.dp) / 2) else maxWidth - 56.dp
+        // On the width the window will settle at (the player's panel may be opening), so nothing jumps halfway.
+        val settled = maxWidth + LocalWidthToCome.current
+        val wide = settled > 700.dp
+        val w = if (wide) minOf(460.dp, (maxWidth - 60.dp) / 2) else if (pages.size == 1) maxWidth - 40.dp else maxWidth - 60.dp
         val row = androidx.compose.foundation.lazy.rememberLazyListState()
         LazyRow(state = row, flingBehavior = androidx.compose.foundation.gestures.snapping.rememberSnapFlingBehavior(row),
-            contentPadding = PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            contentPadding = PaddingValues(horizontal = 20.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             itemsIndexed(pages) { p, page ->
                 Column(Modifier.width(w).clip(OneUi.shape).background(OneUi.block).padding(vertical = 6.dp)) {
                     page.forEachIndexed { k, s ->
@@ -193,62 +174,66 @@ private fun Modifier.graphicsRotation(deg: Float): Modifier = this.then(Modifier
 
 /**
  * «One UI», Jorge 27-dic («sigue siendo aburrido» → «Color arriba»): the top of the page washed in a
- * colour (what plays, or what the page is about) and fading into it, as Samsung Health's yellow-green.
- * Drawn from the first item down, under what follows; it scrolls away with the page.
+ * colour (what plays) fading into it, as Samsung Health's yellow-green. Behind the list, moving up
+ * with it: [scrolled] is how far the page has gone (px), so it never vanishes all at once.
  */
 @Composable
-internal fun OneUiWash(color: Color, tall: Dp = 460.dp) {
+internal fun OneUiWash(color: Color, scrolled: () -> Float, tall: Dp = 460.dp) {
     val strong = if (Sonora.colors.isDark) 0.62f else 0.40f
     val c by androidx.compose.animation.animateColorAsState(color, androidx.compose.animation.core.tween(900), label = "wash")
     Box(
-        Modifier.fillMaxWidth().height(0.dp).layout { m, k ->
-            val p = m.measure(k.copy(minHeight = tall.roundToPx(), maxHeight = tall.roundToPx()))
-            layout(k.maxWidth, 0) { p.place(0, 0, zIndex = -1f) }
-        },
-    ) {
-        Box(Modifier.fillMaxWidth().height(tall).background(Brush.verticalGradient(0f to c.copy(alpha = strong), 0.45f to c.copy(alpha = strong * 0.45f), 1f to Color.Transparent)))
-    }
-}
-
-/** How far a list has left its top, 0 at rest to 1 after [over] (for the bar's change). */
-@Composable
-internal fun rememberScrolledFrom(state: androidx.compose.foundation.lazy.LazyListState, over: Dp = 56.dp): androidx.compose.runtime.State<Float> {
-    val px = with(androidx.compose.ui.platform.LocalDensity.current) { over.toPx() }
-    return androidx.compose.runtime.remember(state, px) {
-        androidx.compose.runtime.derivedStateOf { if (state.firstVisibleItemIndex > 0) 1f else (state.firstVisibleItemScrollOffset / px).coerceIn(0f, 1f) }
-    }
+        Modifier.fillMaxWidth().height(tall)
+            .graphicsLayer { val y = scrolled(); translationY = -y; alpha = if (y >= size.height) 0f else 1f }
+            .background(Brush.verticalGradient(0f to c.copy(alpha = strong), 0.45f to c.copy(alpha = strong * 0.45f), 1f to Color.Transparent)),
+    )
 }
 
 /**
- * «One UI» («Más movimiento»): once the page has scrolled, the title has gone with it and its icons
- * gather in a floating pill at the top right (as Galería and Samsung Health), and the top edge fades
- * the page out softly instead of cutting it (One UI 8.5). Over the list, under the status bar.
+ * How far [state] has gone from its top, in px, for what moves with it from outside it: exact while
+ * the first item shows; then added up from the scrolls; if it starts already down (back to the page),
+ * far enough that nothing of the top shows.
  */
 @Composable
-internal fun OneUiScrolledBar(scrolled: Float, icons: List<Pair<androidx.compose.ui.graphics.vector.ImageVector, String>>, avatar: ArtworkRef? = null, modifier: Modifier = Modifier) {
-    val shown by androidx.compose.animation.core.animateFloatAsState(if (scrolled >= 0.9f) 1f else 0f, androidx.compose.animation.core.spring(dampingRatio = 0.75f, stiffness = 500f), label = "pill")
-    val page = OneUi.page
-    Box(modifier.fillMaxWidth()) {
-        // The soft edge.
-        Box(Modifier.fillMaxWidth().height(96.dp).graphicsLayer { alpha = scrolled }.background(Brush.verticalGradient(listOf(page, page.copy(alpha = 0.85f), Color.Transparent))))
-        if (shown > 0.01f && (icons.isNotEmpty() || avatar != null)) Row(
-            Modifier.align(Alignment.TopEnd).statusBarsPadding().padding(top = 8.dp, end = 12.dp)
-                .graphicsLayer { alpha = shown; scaleX = 0.85f + 0.15f * shown; scaleY = 0.85f + 0.15f * shown; transformOrigin = androidx.compose.ui.graphics.TransformOrigin(1f, 0f) }
-                .clip(CircleShape).background(if (Sonora.colors.isDark) Color(0xF02A2A2D) else Color(0xF2FFFFFF)).border(1.dp, OneUi.line, CircleShape).padding(horizontal = 6.dp, vertical = 4.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            for ((icon, label) in icons) Box(Modifier.size(40.dp).clip(CircleShape).clickable(role = Role.Button, onClickLabel = label) {}, contentAlignment = Alignment.Center) {
-                Icon(icon, label, tint = Sonora.colors.textPrimary, modifier = Modifier.size(22.dp))
+internal fun rememberPageScroll(state: androidx.compose.foundation.lazy.LazyListState): Pair<androidx.compose.ui.input.nestedscroll.NestedScrollConnection, () -> Float> {
+    val far = with(androidx.compose.ui.platform.LocalDensity.current) { 2000.dp.toPx() }
+    val total = androidx.compose.runtime.remember { androidx.compose.runtime.mutableFloatStateOf(if (state.firstVisibleItemIndex > 0) far else state.firstVisibleItemScrollOffset.toFloat()) }
+    val connection = androidx.compose.runtime.remember {
+        object : androidx.compose.ui.input.nestedscroll.NestedScrollConnection {
+            override fun onPostScroll(consumed: androidx.compose.ui.geometry.Offset, available: androidx.compose.ui.geometry.Offset, source: androidx.compose.ui.input.nestedscroll.NestedScrollSource): androidx.compose.ui.geometry.Offset {
+                total.floatValue = (total.floatValue - consumed.y).coerceAtLeast(0f)
+                return androidx.compose.ui.geometry.Offset.Zero
             }
-            if (avatar != null) Artwork(ref = avatar, contentDescription = "Perfil", modifier = Modifier.padding(horizontal = 6.dp).size(28.dp), size = ArtSize.SMALL, shape = CircleShape)
         }
     }
+    // At the top it is exact again (also after a jump to the top, which no scroll reports).
+    androidx.compose.runtime.LaunchedEffect(state) {
+        androidx.compose.runtime.snapshotFlow { state.firstVisibleItemIndex to state.firstVisibleItemScrollOffset }
+            .collect { (i, o) -> if (i == 0) total.floatValue = o.toFloat() }
+    }
+    return connection to { if (state.firstVisibleItemIndex == 0) state.firstVisibleItemScrollOffset.toFloat() else total.floatValue }
 }
 
-/** «One UI» («Más movimiento»): a section comes in with a small rise as it reaches the screen. */
+/**
+ * «One UI» («Más movimiento»): once the page has scrolled, its top edge fades it out softly instead
+ * of cutting it (One UI 8.5). Over the list; read only when drawing, so scrolling recomposes nothing.
+ */
+@Composable
+internal fun OneUiTopFade(scrolled: () -> Float, modifier: Modifier = Modifier) {
+    val page = OneUi.page
+    Box(modifier.fillMaxWidth().height(96.dp).graphicsLayer { alpha = (scrolled() / 56.dp.toPx()).coerceIn(0f, 1f) }.background(Brush.verticalGradient(listOf(page, page.copy(alpha = 0.85f), Color.Transparent))))
+}
+
+/** The sections of Inicio that have already risen in (kept by its ViewModel): back to Inicio, nothing rises again. */
+val LocalRisen = staticCompositionLocalOf<MutableSet<Int>?> { null }
+
+/** «One UI» («Más movimiento»): a section comes in with a small rise the first time it reaches the screen. */
 @Composable
 internal fun Modifier.oneUiAppear(): Modifier {
     if (LocalGalaxyHomeLook.current != GalaxyHomeLook.ONEUI || Sonora.visual.reduceMotion) return this
+    val id = androidx.compose.runtime.currentCompositeKeyHash
+    val risen = LocalRisen.current
+    val first = androidx.compose.runtime.remember { risen?.add(id) ?: true }
+    if (!first) return this
     val a = androidx.compose.runtime.remember { androidx.compose.animation.core.Animatable(0f) }
     androidx.compose.runtime.LaunchedEffect(Unit) { a.animateTo(1f, androidx.compose.animation.core.spring(dampingRatio = 0.8f, stiffness = 260f)) }
     val rise = with(androidx.compose.ui.platform.LocalDensity.current) { 28.dp.toPx() }
@@ -282,5 +267,14 @@ internal fun OneUiWideCard(mix: SmartMix, onClick: () -> Unit) {
             Text(mix.subtitle, style = MaterialTheme.typography.bodySmall, color = Color.White.copy(alpha = 0.8f), maxLines = 1)
         }
         Artwork(ref = mix.covers.firstOrNull(), contentDescription = null, modifier = Modifier.padding(start = 10.dp).size(80.dp), size = ArtSize.SMALL, shape = CircleShape)
+    }
+}
+
+/** Whether TalkBack (touch exploration) is on: then nothing moves by itself. */
+@Composable
+internal fun rememberTouchExploration(): Boolean {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    return androidx.compose.runtime.remember(context) {
+        (context.getSystemService(android.content.Context.ACCESSIBILITY_SERVICE) as? android.view.accessibility.AccessibilityManager)?.isTouchExplorationEnabled == true
     }
 }
