@@ -8,6 +8,7 @@ import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.runtime.collectAsState
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -22,6 +23,7 @@ import com.rubengb.kalena.ui.navigation.MainScaffold
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.builtins.ListSerializer
+import androidx.compose.ui.unit.dp
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Assume.assumeTrue
@@ -42,6 +44,14 @@ open class LibraryListShots : MaterialShots() {
         return r
     }
     protected val open = MutableStateFlow(0)
+
+    /** The one test a class of captures adds: those it inherits run where they belong, not again in each of its sizes. */
+    protected open val only: String? = null
+    @get:org.junit.Rule val testName = org.junit.rules.TestName()
+    @org.junit.Before fun onlyItsOwn() { only?.let { org.junit.Assume.assumeTrue(testName.methodName.startsWith(it)) } }
+
+    /** The bar and the screens in the colours of the cover that plays. */
+    protected open val coverColours = false
 
     protected fun app(real: Boolean = true) {
         fakeServerCovers()
@@ -74,7 +84,14 @@ open class LibraryListShots : MaterialShots() {
         }
         playing(song("Sports car", "Tate McRae").copy(artwork = entries.first().artwork), isPlaying = true)
         compose.mainClock.autoAdvance = false
-        setMaterial(0xFF8D6E63.toInt()) { MainScaffold(if (tablet) LayoutClass.EXPANDED else LayoutClass.COMPACT, open, if (tablet) com.rubengb.kalena.data.settings.ScreenMode.TABLET else com.rubengb.kalena.data.settings.ScreenMode.MOBILE) }
+        setMaterial(0xFF8D6E63.toInt()) {
+            // As the app itself: the colours of what plays, changing with it.
+            val now = if (coverColours) rememberCoverColorScheme(container.player.state.collectAsState().value.current?.artwork, dark = !lightTheme) else null
+            val app: @androidx.compose.runtime.Composable () -> Unit = { MainScaffold(if (tablet) LayoutClass.EXPANDED else LayoutClass.COMPACT, open, if (tablet) com.rubengb.kalena.data.settings.ScreenMode.TABLET else com.rubengb.kalena.data.settings.ScreenMode.MOBILE) }
+            if (now == null) app() else androidx.compose.runtime.CompositionLocalProvider(LocalSchemeBeforeBlack provides now) {
+                androidx.compose.material3.MaterialTheme(now, typography = androidx.compose.material3.MaterialTheme.typography, content = app)
+            }
+        }
         settle()
         compose.onAllNodesWithContentDescription("Biblioteca").onFirst().performClick()
         settle(35)
@@ -238,6 +255,16 @@ class LibraryListTabletShots : LibraryListShots() {
         compose.onAllNodesWithText("Miss possessive").onFirst().assertIsDisplayed()
         Unit
     }
+    /** The list takes its share of the tablet (27-dic), and the album stays where it is while the player opens over it. */
+    @Test fun paneStaysAsThePlayerOpens() {
+        app(); tap("Radical Optimism")
+        fun left() = compose.onAllNodesWithText("Miss possessive").fetchSemanticsNodes().firstOrNull()?.positionInRoot?.x
+        val at = left()!!
+        assertTrue("$at", at > with(compose.density) { 512.dp.toPx() })
+        compose.runOnIdle { open.value = 1 }
+        repeat(12) { org.robolectric.shadows.ShadowLooper.idleMainLooper(); compose.mainClock.advanceTimeBy(32); left()?.let { x -> assertEquals("frame $it", at, x, 1f) } }
+    }
+
     @Test fun paneFrames() {
         assumeTrue(System.getProperty("shots") != null)
         app(); tap("Radical Optimism")
@@ -255,3 +282,18 @@ class LibraryListLightShots : LibraryListShots() { override val lightTheme = tru
 
 @org.robolectric.annotation.Config(qualifiers = "w360dp-h740dp-xxhdpi", fontScale = 1.3f)
 class LibraryListBigTextShots : LibraryListShots()
+
+/** Room for the list, the album and the player at once: the album narrows, nothing of it under the player. */
+@org.robolectric.annotation.Config(qualifiers = "w1600dp-h1000dp-land-mdpi")
+class LibraryListHugeShots : LibraryListShots() {
+    override val tablet = true
+    override val only = "threeAtOnce"
+    @Test fun threeAtOnce() {
+        app(); tap("Radical Optimism")
+        compose.runOnIdle { open.value = 1 }; settle(40)
+        compose.onAllNodesWithText("2:37").onFirst().assertIsDisplayed()
+        val right = compose.onAllNodesWithText("2:37").onFirst().fetchSemanticsNode().boundsInRoot.right
+        assertTrue("$right", right < with(compose.density) { (1600 - 432).dp.toPx() })
+        if (System.getProperty("shots") != null) shot("biblio_enorme")
+    }
+}

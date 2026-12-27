@@ -149,8 +149,8 @@ fun MaterialPlayerOverlay(
     // screen's (on the phone only the whole screen's).
     var artPanel by remember { mutableStateOf<Rect?>(null) }
     var artFull by remember { mutableStateOf<Rect?>(null) }
-    // The mini's corners: the old card's 20, the new pill's half its height (folded: a circle).
-    val miniRadius = with(density) { if (morph.miniCider) (morph.miniBounds?.height ?: 64.dp.toPx()) / 2f else 20.dp.toPx() }
+    // The mini's corners: the old card's 20, the new one's 24 (20 in the folded row).
+    val miniRadius = with(density) { if (morph.miniCider) lerpF(BarCard.corner.toPx(), BarCard.foldedCorner.toPx(), morph.miniNarrow) else 20.dp.toPx() }
     val sideRadius = with(density) { 28.dp.toPx() }
     // Where it sits open, in the overlay's coordinates.
     fun target(): Rect {
@@ -317,6 +317,7 @@ fun MaterialPlayerOverlay(
                     MaterialMiniPlayer(
                         onExpand = {}, ghost = true, cider = morph.miniCider,
                         collapse = { morph.miniCollapse }, contentAlpha = { 1f - morph.miniCollapse },
+                        narrow = { morph.miniNarrow },
                     )
                 }
             }
@@ -357,7 +358,7 @@ fun MaterialPlayerOverlay(
                         scaleY = r.height / squarePx
                         val q = p.coerceIn(0f, 1f)
                         // (From the folded mini, a round cover: its Cookie's circle.)
-                        val from = if (morph.miniCider) lerpF(12.dp.toPx(), r.width / 2f, morph.miniCollapse) else 12.dp.toPx()
+                        val from = if (morph.miniCider) lerpF(lerpF(BarCard.coverCorner.toPx(), BarCard.foldedCoverCorner.toPx(), morph.miniNarrow), r.width / 2f, morph.miniCollapse) else 12.dp.toPx()
                         shape = RoundedCornerShape(lerpF(from, playerCoverCornerPx(big.width), q) / s)
             }
             val square = Modifier.size(with(density) { squarePx.toDp() })

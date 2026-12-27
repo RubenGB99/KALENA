@@ -444,13 +444,23 @@ fun MaterialLibraryScreen(
     androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxSize()) {
     val total = maxWidth
     // Laid out at once for the width it will end with (the player's panel may be opening or closing).
-    val settled = total + com.rubengb.kalena.ui.home.LocalWidthToCome.current
+    // (Material's tablet: the player on the side takes 432 of it as it comes; counted at once, both ways.)
+    val playerIn = LocalPlayerBeside.current
+    val opening = com.rubengb.kalena.ui.player.LocalPlayerMorph.current.progress
+    val toCome = if (!tablet || !opening.isRunning || opening.value <= 0f) 0.dp
+        else (com.rubengb.kalena.ui.navigation.MATERIAL_SIDE_WIDTH + com.rubengb.kalena.ui.navigation.MATERIAL_SIDE_GAP * 2) * (playerIn() * (1f - opening.targetValue.coerceIn(0f, 1f) / opening.value.coerceIn(0.01f, 1f)))
+    val settled = total + com.rubengb.kalena.ui.home.LocalWidthToCome.current + toCome
     // Two panes when there is room for both: held sideways, the player not open beside (then the list alone).
     val canPane = hasAll && tablet && settled >= PANE_FROM
     val paneK by androidx.compose.animation.core.animateFloatAsState(if (canPane) 1f else 0f, if (reduceMotion) androidx.compose.animation.core.snap() else tween(if (canPane) 360 else 220), label = "libraryPaneK")
-    val listW = if (canPane) PANE_LIST else settled
-    var paneW by remember { mutableStateOf(PANE_FROM - PANE_LIST) }
-    if (canPane && paneW != settled - PANE_LIST) paneW = settled - PANE_LIST
+    // The list's own share (it was 420 on every tablet; Rubén, 27-dic: «la biblioteca un poco más ancha
+    // en la tablet, se ve muy estrecha»). Both kept as they are while the pane goes.
+    var paneList by remember { mutableStateOf(paneListWidth(PANE_FROM)) }
+    var paneW by remember { mutableStateOf(PANE_FROM - paneList) }
+    // While the player comes in beside, never narrower: the album jumped to the left and its title broke
+    // in two for the moment before it went.
+    if (canPane && paneList + paneW != settled && (settled > paneList + paneW || playerIn().let { it <= 0f || it >= 1f })) { paneList = paneListWidth(settled); paneW = settled - paneList }
+    val listW = if (canPane) paneList else settled
     val panePlaces = androidx.compose.runtime.saveable.rememberSaveableStateHolder()
     // The first of the list opens by itself, so the right side is never empty.
     val nav: com.rubengb.kalena.ui.navigation.Navigator = remember(canPane, navigator) {
@@ -661,6 +671,7 @@ fun MaterialLibraryScreen(
     // The list starts below the status bar (Rubén's video of 12-nov, 13:00). The title and the
     // sections stay (3.13.0): the list goes under them, fading out as it goes up (Jorge's
     // «degradado» of 18-nov), so changing section never moves anything but the list.
+    androidx.compose.runtime.CompositionLocalProvider(LocalPaneOver provides remember { PaneOver({ paneList }, { paneK }) }) {
     Column(Modifier.wrapContentWidth(Alignment.Start, unbounded = true).width(listW).fillMaxHeight().statusBarsPadding()) {
         run {
             // The title ⇄ the search bar with «Blur Focus» (without the blur in Material), as in
@@ -1012,10 +1023,11 @@ fun MaterialLibraryScreen(
         item(key = "end") { Spacer(Modifier.height(8.dp)) }
     }
     }
+    }
     // It comes in and goes out over the list, which is already in its place.
     if (paneK > 0.001f) LibraryPane(
         paneStack, { change -> paneStack = change(paneStack) }, navigator, contentPadding, panePlaces, backOn = canPane && !searching, inside = { (paneK * 2f - 1f).coerceIn(0f, 1f) },
-        Modifier.wrapContentWidth(Alignment.Start, unbounded = true).offset(x = PANE_LIST).width(paneW).fillMaxHeight()
+        Modifier.wrapContentWidth(Alignment.Start, unbounded = true).offset(x = paneList).width(paneW).fillMaxHeight()
             .graphicsLayer { alpha = (paneK * 2f).coerceIn(0f, 1f) },
     )
     }
@@ -1056,7 +1068,7 @@ private data class PlaylistRow(val id: String, val name: String, val count: Int?
 
 /** Two panes from this width on; the list's, beside the other. */
 private val PANE_FROM = 1080.dp
-private val PANE_LIST = 420.dp
+internal fun paneListWidth(total: androidx.compose.ui.unit.Dp) = (total * 0.4f).coerceIn(420.dp, 600.dp)
 
 /**
  * «Todo» (3.13.0): the pinned first, in their order and even if [all] does not have them yet; then
@@ -1131,6 +1143,24 @@ private fun <T : Any> LazyListScope.pagedRows(key: String, paged: LazyPagingItem
 private fun pinOf(kind: String, id: String, title: String, art: ArtworkRef?, local: String?) =
     LibraryPins.Pin(kind, id, title, art?.itemId, art?.tag, art?.type ?: "Primary", local)
 
+/** The pane over the list while it comes or goes: where it starts and how much of it there is. */
+private class PaneOver(val from: () -> Dp, val shown: () -> Float)
+private val LocalPaneOver = androidx.compose.runtime.staticCompositionLocalOf { PaneOver({ 0.dp }, { 0f }) }
+
+/** Cell [c] of a row, not seen while the pane's edge cuts it (27-dic: a strip of covers showed beside the album as the player opened). */
+@Composable
+private fun Modifier.besidePane(c: Int, side: Dp): Modifier {
+    val pane = LocalPaneOver.current
+    return if (c == 0) this else graphicsLayer {
+        val k = pane.shown()
+        if (k > 0f) {
+            val left = side.toPx() + c * (size.width + 12.dp.toPx())
+            val edge = pane.from().toPx()
+            if (left < edge && left + size.width > edge + 1f) alpha = (1f - k * 2f).coerceIn(0f, 1f)
+        }
+    }
+}
+
 /** [cells] in rows of [cols], [side] from the edges, 12 between columns, [rowGap] between rows. */
 private fun <T> LazyListScope.gridRows(key: String, cells: List<T>, cols: Int, side: Dp, layer: Modifier, rowGap: Dp, raised: (T) -> Boolean = { false }, cell: @Composable (T) -> Unit) {
     val rows = (cells.size + cols - 1) / cols
@@ -1142,7 +1172,7 @@ private fun <T> LazyListScope.gridRows(key: String, cells: List<T>, cols: Int, s
                 // Keyed by the item: a row that now holds another one (the order changed) starts it
                 // afresh, not with what the one before had loaded (Jorge's video of 25-nov, Artistas
                 // by «Recientes»: Justice with Aitana's photo, then its initials, then nothing).
-                Box(Modifier.weight(1f)) { cells.getOrNull(r * cols + c)?.let { androidx.compose.runtime.key(it) { cell(it) } } }
+                Box(Modifier.weight(1f).besidePane(c, side)) { cells.getOrNull(r * cols + c)?.let { androidx.compose.runtime.key(it) { cell(it) } } }
             }
         }
     }
@@ -1160,7 +1190,7 @@ private fun <T : Any> LazyListScope.pagedGridRows(key: String, paged: LazyPaging
         Row(Modifier.fillMaxWidth().padding(start = side, end = side, top = if (r == 0) 8.dp else 0.dp, bottom = rowGap).then(layer), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             for (c in 0 until cols) {
                 val i = r * cols + c
-                Box(Modifier.weight(1f)) { if (i < paged.itemCount) paged[i]?.let { androidx.compose.runtime.key(it) { cell(it) } } }
+                Box(Modifier.weight(1f).besidePane(c, side)) { if (i < paged.itemCount) paged[i]?.let { androidx.compose.runtime.key(it) { cell(it) } } }
             }
         }
     }

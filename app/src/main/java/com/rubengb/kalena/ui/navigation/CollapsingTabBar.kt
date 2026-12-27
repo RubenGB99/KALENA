@@ -48,6 +48,7 @@ import com.rubengb.kalena.ui.player.MiniPlayer
 import com.rubengb.kalena.ui.theme.KalenaMotion
 import com.rubengb.kalena.ui.theme.Sonora
 import com.rubengb.kalena.ui.theme.liquidGlass
+import com.rubengb.kalena.ui.material.barCard
 import com.rubengb.kalena.ui.material.materialGlass
 import androidx.compose.foundation.border
 import androidx.navigation.NavDestination.Companion.hasRoute
@@ -340,7 +341,7 @@ internal fun RoundPill(
     val colors = Sonora.colors
     val tint by animateColorAsState(
         when {
-            Sonora.visual.material -> androidx.compose.material3.MaterialTheme.colorScheme.onSurface
+            Sonora.visual.material -> androidx.compose.material3.MaterialTheme.colorScheme.primary
             selected -> colors.accent
             else -> colors.textSecondary
         },
@@ -351,8 +352,7 @@ internal fun RoundPill(
             .fillMaxSize()
             // Visible only as it comes out from behind the mini-player (never seen through it).
             .graphicsLayer { alpha = (reveal() / 0.35f).coerceIn(0f, 1f) }
-            .then(if (Sonora.visual.material) Modifier.materialGlass(CircleShape) else Modifier.liquidGlass(CircleShape, elevation = 18.dp))
-            .clip(CircleShape)
+            .then(if (Sonora.visual.material) Modifier.barCard(androidx.compose.foundation.shape.RoundedCornerShape(com.rubengb.kalena.ui.material.BarCard.foldedCorner)) else Modifier.liquidGlass(CircleShape, elevation = 18.dp).clip(CircleShape))
             .then(
                 if (collapsed && onClick != null) {
                     Modifier

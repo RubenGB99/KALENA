@@ -35,6 +35,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.input.pointer.pointerInput
@@ -50,10 +51,10 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavDestination
 import androidx.navigation.NavDestination.Companion.hierarchy
-import com.rubengb.kalena.ui.material.GlassKind
 import com.rubengb.kalena.ui.material.MaterialMiniPlayer
 import com.rubengb.kalena.ui.material.MaterialMotion
-import com.rubengb.kalena.ui.material.materialGlass
+import com.rubengb.kalena.ui.material.BarCard
+import com.rubengb.kalena.ui.material.barCard
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
@@ -77,10 +78,12 @@ val LocalCiderTrial = compositionLocalOf { CiderTrial() }
 private fun lerp(a: Float, b: Float, t: Float) = a + (b - a) * t
 private fun smoothstep(x: Float): Float { val t = x.coerceIn(0f, 1f); return t * t * (3f - 2f * t) }
 
-/** The bar: 62 high [APK], 24 from the sides; the mini 64 high [APK], 16 from the sides, 8 above it [APK]. */
-internal const val CIDER_BAR_H = 62f
-internal const val CIDER_BAR_SIDE = 24f
-internal const val CIDER_MINI_H = 64f
+/** 3.18.5 (Rubén, 27-dic, «la 8»): the bar 60 high and the mini 74, both 16 from the sides, 8 between them; side by side, both 74. */
+internal const val CIDER_BAR_H = 60f
+internal const val CIDER_BAR_SIDE = 16f
+internal const val CIDER_MINI_H = 74f
+/** The mini in the folded row, as high as the buttons at its ends. */
+internal const val CIDER_MINI_FOLDED_H = 60f
 internal const val CIDER_MINI_SIDE = 16f
 internal const val CIDER_GAP = 8f
 /** Folded, the bar narrows ≈ 60 from its right to leave room for the cover, a ≈ 48 button. [VÍDEO] */
@@ -88,13 +91,13 @@ internal const val CIDER_FOLD_NARROW = 60f
 internal const val CIDER_FOLDED_COVER = 48f
 internal const val CIDER_BOTTOM = 12f
 /** The tablet's bar and mini side by side (3.2.1, as Galaxy's tablet): widths at most, and the gap. */
-internal const val CIDER_SIDE_BAR_MAX = 560f
-internal const val CIDER_SIDE_MINI_MAX = 420f
-internal const val CIDER_SIDE_GAP = 12f
+internal const val CIDER_SIDE_BAR_MAX = 500f
+internal const val CIDER_SIDE_MINI_MAX = 460f
+internal const val CIDER_SIDE_GAP = 8f
 /** The rail on a tablet: always narrow, 64, icons only. [APK] */
 internal val CIDER_RAIL_W = 64.dp
 
-/** Room the bottom takes over the lists: 12 + 62 + 8 + 64 and some air. */
+/** Room the bottom takes over the lists: 12 + 60 + 8 + 74 and some air. */
 internal val CIDER_BOTTOM_SPACE = (CIDER_BOTTOM + CIDER_BAR_H + CIDER_GAP + CIDER_MINI_H + 24f).dp
 
 /**
@@ -134,8 +137,8 @@ internal fun rememberCiderFold(folded: Boolean, reduceMotion: Boolean): CiderFol
 }
 
 /**
- * The tabs, icons only, always (piece 2): the chosen one on a 48 × 48 circle in
- * `secondaryContainer` that slides between tabs (`spring(1, 1124)`, over-damped: 50 % at 60 ms,
+ * The tabs, icons only, always (piece 2): the chosen one on a 60 × 46 piece ([BarCard]) in the
+ * colour of the cover that plays (Rubén, 27-dic; a 48 circle in the rail) that slides between tabs (`spring(1, 1124)`, over-damped: 50 % at 60 ms,
  * 95 % at 320 [VÍDEO]) and squashes to 0.92 while pressed (`SpringSquishIn` / `SpringSquishOut`);
  * the icons' tint on `SpringColor`. [vertical]: the rail's column.
  */
@@ -152,11 +155,16 @@ internal fun CiderTabs(
     // The tab left lit for the moment none is chosen (between two screens, held 300 ms below).
     val lastHere = remember { intArrayOf(chosenNow) }
     if (chosenNow >= 0) lastHere[0] = chosenNow
+    // The bar turned to its other page (swiped), with the screen you are on in the first one: none is lit.
+    val lastTabs = remember { arrayOf(tabs) }
+    if (chosenNow >= 0) lastTabs[0] = tabs
+    val turned = chosenNow < 0 && lastTabs[0] != tabs
     val here = chosenNow
     val at = remember { Animatable(here.coerceAtLeast(0).toFloat()) }
     val shown = remember { Animatable(if (here >= 0) 1f else 0f) }
-    LaunchedEffect(here) {
-        if (here >= 0) {
+    LaunchedEffect(here, turned) {
+        if (turned) shown.snapTo(0f)
+        else if (here >= 0) {
             if (shown.value == 0f) at.snapTo(here.toFloat())
             launch { shown.animateTo(1f, MaterialMotion.springColor()) }
             at.animateTo(here.toFloat(), MaterialMotion.springIndicator())
@@ -172,14 +180,19 @@ internal fun CiderTabs(
     LaunchedEffect(pressed) {
         if (pressed >= 0) squish.animateTo(0.92f, MaterialMotion.springSquishIn()) else squish.animateTo(1f, MaterialMotion.springSquishOut())
     }
-    val indicator = scheme.chosen
+    val indicator = if (vertical) scheme.chosen else scheme.primary
+    val onIndicator = if (vertical) scheme.onChosen else scheme.onPrimary
+    val indicatorShape = if (vertical) CircleShape else RoundedCornerShape(BarCard.pieceCorner)
     Layout(
         contents = listOf<@Composable () -> Unit>(
-            { Box(Modifier.fillMaxSize().graphicsLayer { scaleX = squish.value; scaleY = squish.value; alpha = shown.value }.clip(CircleShape).background(indicator)) },
+            { Box(Modifier.fillMaxSize().graphicsLayer { scaleX = squish.value; scaleY = squish.value; alpha = shown.value }.clip(indicatorShape).background(indicator)) },
             {
                 tabs.forEachIndexed { i, item ->
-                    val sel = i == (if (here >= 0) here else lastHere[0])
-                    val tint by animateColorAsState(if (sel) scheme.onChosen else scheme.onSurfaceVariant, MaterialMotion.springColor(), label = "ciderTab")
+                    val sel = i == (if (here >= 0) here else if (turned) -1 else lastHere[0])
+                    // On the bar, the icon takes the piece's ink as the piece gets to it, not before: dark ink on
+                    // the dark bar was an icon gone for two frames (3.18.5). In 8 steps, only these icons.
+                    val under by remember(i) { androidx.compose.runtime.derivedStateOf { (smoothstep((0.6f - kotlin.math.abs(at.value - i)) / 0.36f) * shown.value.coerceIn(0f, 1f) * 8f).roundToInt() / 8f } }
+                    val tint = if (vertical) animateColorAsState(if (sel) onIndicator else scheme.onSurfaceVariant, MaterialMotion.springColor(), label = "ciderTab").value else androidx.compose.ui.graphics.lerp(scheme.onSurfaceVariant, onIndicator, under)
                     val source = remember { MutableInteractionSource() }
                     val down by source.collectIsPressedAsState()
                     LaunchedEffect(down) { if (down) pressed = i else if (pressed == i) pressed = -1 }
@@ -203,15 +216,17 @@ internal fun CiderTabs(
     ) { (indM, tabM), c ->
         val n = tabM.size.coerceAtLeast(1)
         val cell = if (vertical) c.maxHeight.toFloat() / n else c.maxWidth.toFloat() / n
-        val ind = 48.dp.roundToPx()
+        // (Never past its own tab, with many of them on a narrow phone.)
+        val ind = if (vertical) 48.dp.roundToPx() else minOf(BarCard.pieceW.toPx(), cell - 4.dp.toPx()).roundToInt().coerceAtLeast(1)
+        val indH = if (vertical) ind else BarCard.pieceH.roundToPx()
         val cross = if (vertical) c.maxWidth else c.maxHeight
         val placeables = tabM.map {
             if (vertical) it.measure(Constraints.fixed(c.maxWidth, cell.roundToInt())) else it.measure(Constraints.fixed(cell.roundToInt(), c.maxHeight))
         }
-        val indP = indM.first().measure(Constraints.fixed(ind, ind))
+        val indP = indM.first().measure(Constraints.fixed(ind, indH))
         layout(c.maxWidth, c.maxHeight) {
             val pos = at.value * cell + (cell - ind) / 2f
-            if (vertical) indP.place((cross - ind) / 2, pos.roundToInt()) else indP.place(pos.roundToInt(), (cross - ind) / 2)
+            if (vertical) indP.place((cross - ind) / 2, pos.roundToInt()) else indP.place(pos.roundToInt(), (cross - indH) / 2)
             placeables.forEachIndexed { i, p -> if (vertical) p.place(0, (i * cell).roundToInt()) else p.place((i * cell).roundToInt(), 0) }
         }
     }
@@ -261,6 +276,7 @@ internal fun CiderBottomArea(
     widths: (() -> Pair<Float, Float>)? = null,
 ) {
     val bar = rememberBarPages()
+    val ground = MaterialTheme.colorScheme.surface
     val room by androidx.compose.animation.core.animateFloatAsState(if (miniRoom) 1f else 0f, com.rubengb.kalena.ui.material.MaterialSprings.spatial(), label = "ciderRoom")
     fun selected(item: TopLevel) = destination?.hierarchy?.any { item.matches(it) } == true
     val pages = bar.pages
@@ -310,7 +326,7 @@ internal fun CiderBottomArea(
                 if (showBar) Box(
                     Modifier
                         .fillMaxSize()
-                        .materialGlass(RoundedCornerShape(50), GlassKind.BAR)
+                        .barCard(RoundedCornerShape(BarCard.corner))
                         .then(if (collapsedG) Modifier.clearAndSetSemantics {} else Modifier)
                         .then(
                             if (pages.size > 1 && !collapsedG) Modifier.pointerInput(pages.size, page) {
@@ -321,7 +337,7 @@ internal fun CiderBottomArea(
                                 ) { change, amount -> change.consume(); dx += amount }
                             } else Modifier,
                         )
-                        .padding(horizontal = 7.dp),
+                        .padding(horizontal = 6.dp),
                 ) {
                     if (!collapsedG) CiderTabs(
                         tabs, ::selected, navigator,
@@ -343,7 +359,17 @@ internal fun CiderBottomArea(
             { if (!sideBySide && showBar) SectionPill(revealK, collapsedG, destination, navigator) },
             { if (!sideBySide && showBar) MaterialPlayPill(revealK, collapsedG) },
         ),
-        modifier = modifier,
+        // The page fades into its ground behind the cards: no half lines of the list between the
+        // mini and the bar, nor under them (3.18.5). Down to the screen's edge, past the system's bar.
+        modifier = modifier.drawBehind {
+            if (!showBar) return@drawBehind
+            val barTop = size.height - (CIDER_BOTTOM + CIDER_BAR_H).dp.toPx()
+            val top = if (sideBySide) 0f else lerp(lerp(barTop, 0f, miniIn.value.coerceIn(0f, 1f)), barTop, narrowK())
+            val end = size.height + 64.dp.toPx()
+            val solid = if (sideBySide) top + CIDER_MINI_H.dp.toPx() else lerp(top + CIDER_MINI_H.dp.toPx(), size.height, narrowK())
+            val brush = androidx.compose.ui.graphics.Brush.verticalGradient(0f to ground.copy(alpha = 0f), ((solid - top) / (end - top)).coerceIn(0.01f, 1f) to ground.copy(alpha = 0.94f), 1f to ground.copy(alpha = 0.94f), startY = top, endY = end)
+            drawRect(brush, androidx.compose.ui.geometry.Offset(0f, top), androidx.compose.ui.geometry.Size(size.width, end - top))
+        },
     ) { (barM, miniM, sectionM, playM), c ->
         val d = density
         fun px(v: Float) = v * d
@@ -373,10 +399,11 @@ internal fun CiderBottomArea(
             val barW = p[1]
             val miniLeft = p[2] + px(CIDER_SIDE_GAP)
             val miniW = p[3]
-            val height = px(CIDER_BOTTOM + maxOf(CIDER_BAR_H, CIDER_MINI_H)).roundToInt()
-            val barTop = height - px(CIDER_BOTTOM + CIDER_BAR_H)
-            val miniTop = barTop + px(CIDER_BAR_H - CIDER_MINI_H) / 2f
-            val barP = barM.firstOrNull()?.measure(Constraints.fixed(barW.roundToInt(), px(CIDER_BAR_H).roundToInt()))
+            // Both as high as the mini.
+            val height = px(CIDER_BOTTOM + CIDER_MINI_H).roundToInt()
+            val barTop = 0f
+            val miniTop = 0f
+            val barP = barM.firstOrNull()?.measure(Constraints.fixed(barW.roundToInt(), px(CIDER_MINI_H).roundToInt()))
             val miniP = miniM.firstOrNull()?.measure(Constraints.fixed(miniW.roundToInt(), px(CIDER_MINI_H).roundToInt()))
             return@Layout layout(c.maxWidth, height) {
                 barP?.placeWithLayer(barX.roundToInt(), barTop.roundToInt()) {}
@@ -399,14 +426,15 @@ internal fun CiderBottomArea(
         val rowL = barLeft - px(CIDER_BAR_SIDE - CIDER_MINI_SIDE)
         val rowR = barLeft + group + px(CIDER_BAR_SIDE - CIDER_MINI_SIDE)
         val rowMid = barTop + px(CIDER_BAR_H) / 2f
-        val pill = px(GALAXY_PILL)
+        val pill = px(CIDER_MINI_FOLDED_H)
         val gap = px(CIDER_GAP)
         val wholeT = barTop - px(CIDER_GAP + CIDER_MINI_H)
         val foldW = (rowR - rowL) - 2 * (pill + gap)
         val mL = lerp(rowL, rowL + pill + gap, b)
         val mW = lerp(rowR - rowL, foldW, b)
-        val mT = lerp(wholeT, rowMid - px(CIDER_MINI_H) / 2f, b)
-        val miniP = miniM.firstOrNull()?.measure(Constraints.fixed(mW.roundToInt().coerceAtLeast(1), px(CIDER_MINI_H).roundToInt()))
+        val mH = lerp(px(CIDER_MINI_H), px(CIDER_MINI_FOLDED_H), b)
+        val mT = lerp(wholeT, rowMid - px(CIDER_MINI_FOLDED_H) / 2f, b)
+        val miniP = miniM.firstOrNull()?.measure(Constraints.fixed(mW.roundToInt().coerceAtLeast(1), mH.roundToInt()))
         val pc = Constraints.fixed(pill.roundToInt(), pill.roundToInt())
         val secP = sectionM.firstOrNull()?.measure(pc)
         val playP = playM.firstOrNull()?.measure(pc)
@@ -444,28 +472,25 @@ internal fun MaterialPlayPill(reveal: () -> Float, collapsed: Boolean) {
         Modifier
             .fillMaxSize()
             .graphicsLayer { alpha = (reveal() / 0.35f).coerceIn(0f, 1f) }
-            .materialGlass(CircleShape)
-            .clip(CircleShape)
+            // (A button of its own, as the mini's play: filled, in the colour of what plays.)
+            .barCard(RoundedCornerShape(BarCard.foldedCorner))
+            .background(if (enabled) scheme.primary else scheme.onSurface.copy(alpha = 0.12f))
             .then(
                 if (collapsed) Modifier.clickable(enabled = enabled, role = Role.Button, onClickLabel = label, onClick = container.player::togglePlayPause).semantics { contentDescription = label }
                 else Modifier.clearAndSetSemantics {},
             ),
         contentAlignment = Alignment.Center,
     ) {
-        Box(
-            Modifier.size(44.dp).clip(CircleShape).background(if (enabled) scheme.primary else scheme.onSurface.copy(alpha = 0.12f)),
-            contentAlignment = Alignment.Center,
-        ) {
-            com.rubengb.kalena.ui.material.MSym(if (state.isPlaying) "pause" else "play_arrow", fill = true, tint = if (enabled) scheme.onPrimary else scheme.onSurface.copy(alpha = 0.38f))
+        run {
+            com.rubengb.kalena.ui.material.MSym(if (state.isPlaying) "pause" else "play_arrow", size = 28.dp, fill = true, tint = if (enabled) scheme.onPrimary else scheme.onSurface.copy(alpha = 0.38f))
         }
     }
 }
 
-/** Galaxy's folding (CollapsingTabBar): its clock, its steps and its round buttons' size. */
+/** Galaxy's folding (CollapsingTabBar): its clock and its steps. */
 private const val GALAXY_FOLD_MS = 560
 private const val GALAXY_HIDE_END = 0.7f
 private const val GALAXY_REVEAL_START = 0.3f
-private const val GALAXY_PILL = 56f
 
 /**
  * The tablet's A (brief, section 7): the rail on the left, always narrow (64, icons only), the

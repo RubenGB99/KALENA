@@ -22,6 +22,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.requiredWidth
+import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -116,9 +117,9 @@ fun MaterialMiniPlayer(
     /** Copy drawn inside the opening player: only texts and controls, no surface, no touch. */
     ghost: Boolean = false,
     /**
-     * The new Material's mini (Rubén's brief of 15-nov, «Cider», piece 1): a 64-high pill, the cover
-     * 44 with 12 corners 12 from the edge, play a 48 circle in the cover's accent, «next» bare, the
-     * progress under the texts. [collapse] 0 → 1 makes it the folded cover (48, Cookie 12, its
+     * The new Material's mini: since 3.18.5 (Rubén, 27-dic, «la 8») a card ([BarCard]) 74 high, the
+     * cover 52, «next» bare, play a 60 × 46 piece in the cover's colour as the chosen section, the
+     * progress from side to side along its foot. [collapse] 0 → 1 makes it the folded cover (48, Cookie 12, its
      * surface gone), its box given by the bar; [contentAlpha] fades the texts and controls.
      */
     cider: Boolean = false,
@@ -195,14 +196,15 @@ fun MaterialMiniPlayer(
     }
 
     val f = if (cider) 0f else fold().coerceIn(0f, 1f)
-    if (!ghost) androidx.compose.runtime.SideEffect { morph.miniCider = cider; morph.miniCollapse = if (cider) collapse().coerceIn(0f, 1f) else 0f }
+    if (!ghost) androidx.compose.runtime.SideEffect { morph.miniCider = cider; morph.miniCollapse = if (cider) collapse().coerceIn(0f, 1f) else 0f; morph.miniNarrow = if (cider) narrow().coerceIn(0f, 1f) else 0f }
     // Folded, play and «next» are gone: not touchable either while they fade (independent review, 15-nov).
     val controlsOn by remember { androidx.compose.runtime.derivedStateOf { contentAlpha() > 0.5f } }
     val k = if (cider) collapse().coerceIn(0f, 1f) else 0f
+    val n = if (cider) narrow().coerceIn(0f, 1f) else 0f
     val corner = lerpDp(20.dp, 18.dp, f)
-    val shape = if (cider) RoundedCornerShape(50) else RoundedCornerShape(corner)
-    val artSize = if (cider) lerpDp(44.dp, 48.dp, k) else lerpDp(48.dp, 40.dp, f)
-    val artShape = if (cider) remember { MorphShape(androidx.graphics.shapes.Morph(CiderShapes.miniCover, ExpressiveShapes.cookie12)) { collapse().coerceIn(0f, 1f) } } else RoundedCornerShape(12.dp)
+    val shape = if (cider) RoundedCornerShape(lerpDp(BarCard.corner, BarCard.foldedCorner, n)) else RoundedCornerShape(corner)
+    val artSize = if (cider) lerpDp(lerpDp(BarCard.cover, BarCard.foldedCover, n), 48.dp, k) else lerpDp(48.dp, 40.dp, f)
+    val artShape = if (cider && k == 0f) RoundedCornerShape(lerpDp(BarCard.coverCorner, BarCard.foldedCoverCorner, n)) else if (cider) remember { MorphShape(androidx.graphics.shapes.Morph(CiderShapes.miniCover, ExpressiveShapes.cookie12)) { collapse().coerceIn(0f, 1f) } } else RoundedCornerShape(12.dp)
     val fadeOf: (Float) -> Float = { x -> 1f - (abs(x) / with(density) { 180.dp.toPx() }).coerceIn(0f, 1f) * 0.8f }
 
     val interactive = if (ghost) Modifier.clearAndSetSemantics {} else Modifier
@@ -327,9 +329,12 @@ fun MaterialMiniPlayer(
             .then(interactive),
     ) {
         // (The pill's surface on its own layer, fading as it becomes the folded cover.)
-        if (cider && !ghost) Box(Modifier.matchParentSize().graphicsLayer { alpha = 1f - collapse().coerceIn(0f, 1f) }.materialGlass(shape, GlassKind.MINI))
+        if (cider && !ghost) Box(Modifier.matchParentSize().graphicsLayer { alpha = 1f - collapse().coerceIn(0f, 1f) }.barCard(shape))
         Row(
-            Modifier.fillMaxSize().padding(start = if (cider) lerpDp(10.dp, 0.dp, k) else 8.dp, end = if (cider) lerpDp(8.dp, 0.dp, k) else lerpDp(8.dp, 2.dp, f)),
+            Modifier.fillMaxSize()
+                // The new mini: 8 of air round the cover, and the progress under it all (none on the radio).
+                .then(if (cider) Modifier.padding(top = lerpDp(if (radio) 0.dp else lerpDp(8.dp, 0.dp, n), 0.dp, k), bottom = lerpDp(if (radio) 0.dp else lerpDp(14.dp, 0.dp, n), 0.dp, k)) else Modifier)
+                .padding(start = if (cider) lerpDp(8.dp, 0.dp, k) else 8.dp, end = if (cider) lerpDp(8.dp, 0.dp, k) else lerpDp(8.dp, 2.dp, f)),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             // The cover: its picture moves inside its rounded frame (overflow hidden).
@@ -379,33 +384,23 @@ fun MaterialMiniPlayer(
                                 alpha = fadeOf(dragX) * textA.value
                             },
                     ) {
-                        com.rubengb.kalena.ui.components.MarqueeText(song.title, MaterialTheme.typography.titleMedium, scheme.onSurface, Modifier.fillMaxWidth())
-                        com.rubengb.kalena.ui.components.MarqueeText(song.artistLine, MaterialTheme.typography.bodyMedium, scheme.onSurfaceVariant, Modifier.fillMaxWidth())
-                        // The progress, a 3 line under the texts.
-                        if (!radio && !ghost) Box(
-                            Modifier
-                                .graphicsLayer { alpha = (1f - narrow().coerceIn(0f, 1f) * 2f).coerceIn(0f, 1f) }
-                                .padding(top = 6.dp)
-                                .fillMaxWidth()
-                                .height(3.dp)
-                                .then(if (playingNow) Modifier.preferredFrameRate(androidx.compose.ui.FrameRateCategory.Normal) else Modifier)
-                                .drawBehind {
-                                    val r = androidx.compose.ui.geometry.CornerRadius(size.height / 2)
-                                    drawRoundRect(track, cornerRadius = r)
-                                    val w = size.width * shown.value.coerceIn(0f, 1f)
-                                    if (w > 0f) drawRoundRect(fill, size = androidx.compose.ui.geometry.Size(w.coerceAtLeast(size.height), size.height), cornerRadius = r)
-                                },
-                        )
+                        // Two lines in the 52 there are over the progress: letters no larger than × 1.15 (3.18.5: with
+                        // the phone's large text the artist lost its foot).
+                        androidx.compose.runtime.CompositionLocalProvider(LocalDensity provides androidx.compose.ui.unit.Density(density.density, density.fontScale.coerceAtMost(1.15f))) {
+                            com.rubengb.kalena.ui.components.MarqueeText(song.title, MaterialTheme.typography.titleMedium, scheme.onSurface, Modifier.fillMaxWidth())
+                            com.rubengb.kalena.ui.components.MarqueeText(song.artistLine, MaterialTheme.typography.bodyMedium, scheme.onSurfaceVariant, Modifier.fillMaxWidth())
+                        }
                     }
                     // Narrowing (the bar folding as Galaxy's): play and «next» close up and fade, as
                     // the classic mini's «next» does (width 96 → 0, fading twice as fast).
-                    val n = narrow().coerceIn(0f, 1f)
                     if (n < 1f) {
-                        Box(Modifier.width(lerpDp(104.dp, 0.dp, n)).clipToBounds().onGloballyPositioned { controlsLeft = it.rectInRoot().left }.graphicsLayer { alpha = (1f - narrow().coerceIn(0f, 1f) * 2f).coerceIn(0f, 1f) }) {
-                            Row(Modifier.requiredWidth(104.dp), verticalAlignment = Alignment.CenterVertically) {
-                                Spacer(Modifier.width(8.dp))
-                                CiderPlay(playingShown, touchable = !ghost && controlsOn && n < 0.5f, onClick = container.player::togglePlayPause)
+                        Box(Modifier.width(lerpDp(CONTROLS_W, 0.dp, n)).clipToBounds().onGloballyPositioned { controlsLeft = it.rectInRoot().left }.graphicsLayer { alpha = (1f - narrow().coerceIn(0f, 1f) * 2f).coerceIn(0f, 1f) }) {
+                            // (By its right side: centred, pause lost a straight slice of it as it closed up.)
+                            Row(Modifier.wrapContentWidth(Alignment.End, unbounded = true).requiredWidth(CONTROLS_W), verticalAlignment = Alignment.CenterVertically) {
+                                Spacer(Modifier.width(4.dp))
                                 MiniControl("skip_next", "Siguiente", touchable = !ghost && controlsOn && state.hasNext && n < 0.5f, dimmed = !state.hasNext, onClick = container.player::next)
+                                Spacer(Modifier.width(2.dp))
+                                CiderPlay(playingShown, touchable = !ghost && controlsOn && n < 0.5f, onClick = container.player::togglePlayPause)
                             }
                         }
                     } else Spacer(Modifier.width(8.dp))
@@ -455,6 +450,22 @@ fun MaterialMiniPlayer(
                 }
             }
         }
+        // The new mini's progress: from side to side along its foot; it goes as the bar folds.
+        if (cider && !radio && !ghost && n < 0.5f) Box(
+            Modifier
+                .align(Alignment.BottomStart)
+                .graphicsLayer { alpha = contentAlpha().coerceIn(0f, 1f) * (1f - narrow().coerceIn(0f, 1f) * 2f).coerceIn(0f, 1f) }
+                .padding(start = 16.dp, end = 16.dp, bottom = 6.dp)
+                .fillMaxWidth()
+                .height(3.dp)
+                .then(if (playingNow) Modifier.preferredFrameRate(androidx.compose.ui.FrameRateCategory.Normal) else Modifier)
+                .drawBehind {
+                    val r = androidx.compose.ui.geometry.CornerRadius(size.height / 2)
+                    drawRoundRect(track, cornerRadius = r)
+                    val w = size.width * shown.value.coerceIn(0f, 1f)
+                    if (w > 0f) drawRoundRect(fill, size = androidx.compose.ui.geometry.Size(w.coerceAtLeast(size.height), size.height), cornerRadius = r)
+                },
+        )
         if (!radio && !ghost && !cider) Box(
             Modifier
                 .align(Alignment.BottomStart)
@@ -472,7 +483,10 @@ fun MaterialMiniPlayer(
     }
 }
 
-/** The new mini's play / pause: a 48 circle filled with the cover's accent (piece 1). */
+/** What the new mini's «next» and play take. */
+private val CONTROLS_W = 4.dp + 48.dp + 2.dp + BarCard.pieceW
+
+/** The new mini's play / pause: the piece of the chosen tab, in the same colour (27-dic). */
 @Composable
 private fun CiderPlay(playing: Boolean, touchable: Boolean, onClick: () -> Unit) {
     val scheme = MaterialTheme.colorScheme
@@ -480,13 +494,13 @@ private fun CiderPlay(playing: Boolean, touchable: Boolean, onClick: () -> Unit)
     val label = if (playing) "Pausar" else "Reproducir"
     Box(
         Modifier
-            .size(48.dp)
-            .clip(CircleShape)
+            .size(BarCard.pieceW, BarCard.pieceH)
+            .clip(RoundedCornerShape(BarCard.pieceCorner))
             .background(bg)
             .clickable(enabled = touchable, role = Role.Button, onClickLabel = label, onClick = onClick)
             .semantics { contentDescription = label },
         contentAlignment = Alignment.Center,
-    ) { MSym(if (playing) "pause" else "play_arrow", fill = true, tint = scheme.onPrimary) }
+    ) { MSym(if (playing) "pause" else "play_arrow", size = 26.dp, fill = true, tint = scheme.onPrimary) }
 }
 
 /** A 48 round control of the mini-player (`#mini .ctl`): the icon in the text colour, filled. */
@@ -514,7 +528,7 @@ private fun MiniControl(icon: String, label: String, touchable: Boolean, dimmed:
 
 /**
  * Draws this (moving: the cider mini's cover and texts while they slide) only inside the pill
- * [pill] (its rounded left end) and left of play ([controlsLeft]), both in root px (3.6.10, Jorge,
+ * [pill] (its round left corners) and left of play ([controlsLeft]), both in root px (3.6.10, Jorge,
  * 30-nov: the cover slid out over the pill's edge, and the texts were cut at the cover's side).
  * Before it is measured, its own box (as the plain clip before).
  */
@@ -535,7 +549,7 @@ private fun Modifier.insideRoom(
                 clipRect { this@drawWithContent.drawContent() }
                 return@drawWithContent
             }
-            val r = androidx.compose.ui.geometry.CornerRadius(p.height / 2f)
+            val r = androidx.compose.ui.geometry.CornerRadius(BarCard.corner.toPx())
             val room = androidx.compose.ui.graphics.Path().apply {
                 addRoundRect(
                     androidx.compose.ui.geometry.RoundRect(

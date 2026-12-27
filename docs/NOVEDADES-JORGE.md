@@ -7,6 +7,11 @@ versión y lo que cambia, sin detalles técnicos.
 
 ## Versiones nuevas
 
+### 3.18.5 — Barra de abajo y minirreproductor nuevos (27-dic)
+Solo en Material; Galaxy no cambia.
+- La barra y el minirreproductor son dos tarjetas a juego. La sección elegida, la pausa y el progreso llevan el color de la portada que suena.
+- En la tablet, la Biblioteca es más ancha al lado del álbum.
+
 ### 3.18.0 — Inicio de Galaxy al estilo One UI (27-dic)
 - Inicio en Galaxy parece de Samsung: arriba el color de lo que suena, «Hecho para ti» en banners anchos que pasan solos, carteles altos para las novedades, tarjetas anchas para las radios y las canciones en tarjetas.
 - Al bajar, la página se difumina arriba y las secciones entran con un saltito.
