@@ -26,6 +26,8 @@ open class SettingTilesTest : MaterialShots() {
     /** (The settings of one test stay for the next.) */
     @org.junit.Before @org.junit.After fun allOn() = runBlocking { container.settings.update { it.copy(librarySections = LibrarySection.entries.toSet()) } }
     private fun settle() = repeat(8) { org.robolectric.shadows.ShadowLooper.idleMainLooper(); compose.mainClock.advanceTimeBy(100) }
+    /** The settings are saved on another thread: up to 5 s for them. */
+    private fun until(what: () -> Boolean) { var n = 0; while (!what() && n++ < 100) { Thread.sleep(50); settle() }; settle(); assertTrue(what()) }
     private fun open(c: String, focus: String? = null) {
         compose.mainClock.autoAdvance = false
         setMaterial(0xFF3D7F7E.toInt()) {
@@ -39,10 +41,10 @@ open class SettingTilesTest : MaterialShots() {
 
     @Test fun aTileTogglesItsTab() {
         open("LIBRARY"); compose.onNodeWithText("Canciones").assertIsOn()
-        compose.onNodeWithText("Canciones").performSemanticsAction(SemanticsActions.OnClick); settle()
-        compose.onNodeWithText("Canciones").assertIsOff(); assertTrue(LibrarySection.SONGS !in sections())
-        compose.onNodeWithText("Canciones").performSemanticsAction(SemanticsActions.OnClick); settle()
-        assertTrue(LibrarySection.SONGS in sections())
+        compose.onNodeWithText("Canciones").performSemanticsAction(SemanticsActions.OnClick); until { LibrarySection.SONGS !in sections() }
+        compose.onNodeWithText("Canciones").assertIsOff()
+        compose.onNodeWithText("Canciones").performSemanticsAction(SemanticsActions.OnClick); until { LibrarySection.SONGS in sections() }
+        compose.onNodeWithText("Canciones").assertIsOn()
     }
 
     @Test fun oneTabAlwaysStays() {
@@ -57,7 +59,7 @@ open class SettingTilesTest : MaterialShots() {
         val order = listOf("Fijados", "Artistas", "Álbumes", "Canciones", "Playlists")
         assertEquals(order, order.sortedWith(compareBy({ box(it).top }, { box(it).left })))
         val before = order.map(::box)
-        compose.onNodeWithText("Artistas").performSemanticsAction(SemanticsActions.OnClick); settle()
+        compose.onNodeWithText("Artistas").performSemanticsAction(SemanticsActions.OnClick); until { LibrarySection.ARTISTS !in sections() }
         assertEquals(before, order.map(::box))
     }
 
