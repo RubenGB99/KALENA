@@ -206,7 +206,8 @@ internal fun GalaxyLibraryOneUi(entries: List<LibraryEntry>, pinned: List<Librar
             com.rubengb.kalena.ui.home.OneUiWash(tint)
             Box(Modifier.statusBarsPadding()) { com.rubengb.kalena.ui.home.OneUiTopBar("Biblioteca", icons) }
         }
-        item(key = "tabs") { com.rubengb.kalena.ui.home.OneUiSegmented(listOf("Todo", "Playlists", "Artistas", "Álbumes", "Canciones"), 0) // Material's order }
+        // Material's order.
+        item(key = "tabs") { com.rubengb.kalena.ui.home.OneUiSegmented(listOf("Todo", "Playlists", "Artistas", "Álbumes", "Canciones"), 0) }
         item(key = "filters") {
             // Material's: the order, «Favoritos» and «Descargadas».
             com.rubengb.kalena.ui.home.OneUiTiles(listOf(
