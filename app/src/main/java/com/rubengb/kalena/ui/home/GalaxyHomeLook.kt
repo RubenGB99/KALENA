@@ -63,36 +63,6 @@ internal object OneUi {
     val shape = RoundedCornerShape(26.dp)
 }
 
-) {
-    LazyRow(contentPadding = PaddingValues(horizontal = 16.dp, vertical = 6.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-        itemsIndexed(labels) { i, t ->
-            val on = i == selected
-            Text(
-                t, style = MaterialTheme.typography.titleSmall.copy(fontWeight = if (on) FontWeight.SemiBold else FontWeight.Normal),
-                color = if (on) Sonora.colors.textPrimary else Sonora.colors.textSecondary,
-                modifier = Modifier.clip(CircleShape).then(if (on) Modifier.background(OneUi.selected) else Modifier)
-                    .clickable(role = Role.Tab) { onSelect(i) }.padding(horizontal = 22.dp, vertical = 11.dp),
-            )
-        }
-    }
-}
-
-) {
-    LazyRow(contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-        itemsIndexed(tiles) { i, (t, icon, c) ->
-            Column(
-                Modifier.size(96.dp, 108.dp).clip(RoundedCornerShape(20.dp)).border(1.dp, OneUi.outline, RoundedCornerShape(20.dp))
-                    .clickable(role = Role.Button) { onClick(i) }.padding(8.dp),
-                horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center,
-            ) {
-                Box(Modifier.size(32.dp).clip(CircleShape).background(c.copy(alpha = 0.18f)), contentAlignment = Alignment.Center) { Icon(icon, null, tint = c, modifier = Modifier.size(20.dp)) }
-                Spacer(Modifier.height(10.dp))
-                Text(t, style = MaterialTheme.typography.labelLarge, color = Sonora.colors.textSecondary, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            }
-        }
-    }
-}
-
 /** One UI 9's banner (as «Los temas más candentes del año 1/5»): a mix wide, in its colours, its name big, its covers to the right. */
 @Composable
 internal fun OneUiBanner(mix: SmartMix, index: Int, count: Int, width: Dp, onClick: () -> Unit) {
