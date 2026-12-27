@@ -346,7 +346,7 @@ fun LibraryScreen(
             CompositionLocalProvider(LocalListScrolled provides listScrolled) {
             tabsState.SaveableStateProvider(tab) {
             when {
-                onlyDown -> DownloadedTab(tab, contentPadding, config, onOpen)
+                onlyDown -> DownloadedTab(tab, contentPadding, config, state.filter.search.trim(), state.songSort, state.albumSort, state.favoritesLocked, onOpen)
                 else -> when (tab) {
                 LibraryTab.SONGS -> SongsTab(vm, contentPadding, config, onError = messenger::show)
                 LibraryTab.ALBUMS -> AlbumsTab(vm, contentPadding, config, onOpen)
@@ -1018,16 +1018,19 @@ internal fun rememberLibraryActions(): LibraryActions {
  * downloaded, the albums and playlists downloaded, and the artists of those songs.
  */
 @Composable
-private fun DownloadedTab(tab: LibraryTab, contentPadding: PaddingValues, config: ViewConfig, onOpen: (LibraryTarget) -> Unit) {
+private fun DownloadedTab(tab: LibraryTab, contentPadding: PaddingValues, config: ViewConfig, query: String, songSort: com.rubengb.kalena.data.repository.SongSort, albumSort: com.rubengb.kalena.data.repository.AlbumSort, /** Favoritos: only the favourite songs. */ favorites: Boolean, onOpen: (LibraryTarget) -> Unit) {
     val container = LocalAppContainer.current
     val collections by container.offline.collections.collectAsStateWithLifecycle()
     val downloadedIds = LocalDownloadedIds.current
-    val songs = remember(downloadedIds) { container.offline.completedSongs() }
+    // 3.17.0 (as Material's): the search and the order do work here too; in Favoritos, its songs.
+    val hearts by container.favorites.overrides.collectAsStateWithLifecycle()
+    val onPhone = remember(downloadedIds, favorites, hearts) { container.offline.completedSongs().let { l -> if (favorites) l.filter { hearts[it.id] ?: it.isFavorite } else l } }
+    val songs = remember(onPhone, query, songSort) { downloadedInOrder(onPhone.filter { it.matches(query) }, songSort) }
     val actions = rememberLibraryActions()
     val player by container.player.state.collectAsStateWithLifecycle()
     var sheetSong by remember { mutableStateOf<Song?>(null) }
     sheetSong?.let { SongActionsSheet(it, onDismiss = { sheetSong = null }) }
-    val empty = @Composable { EmptyState("Nada descargado", "Descarga canciones, álbumes o playlists para escucharlos sin conexión.") }
+    val empty = @Composable { if (query.isNotEmpty()) EmptyState("Sin resultados", "Nada de lo descargado coincide con «$query».") else EmptyState("Nada descargado", "Descarga canciones, álbumes o playlists para escucharlos sin conexión.") }
     if (tab == LibraryTab.SONGS) {
         if (songs.isEmpty()) { empty(); return }
         val downList = androidx.compose.foundation.lazy.rememberLazyListState()
@@ -1064,21 +1067,21 @@ private fun DownloadedTab(tab: LibraryTab, contentPadding: PaddingValues, config
         return
     }
     val items: List<Pair<String, @Composable () -> Unit>> = when (tab) {
-        LibraryTab.ALBUMS -> collections.filter { it.type == com.rubengb.kalena.offline.OfflineCollection.Type.ALBUM }.map { c ->
+        LibraryTab.ALBUMS -> collections.found(com.rubengb.kalena.offline.OfflineCollection.Type.ALBUM, query, albumSort).map { c ->
             ("a_" + c.id) to @Composable {
                 WithCardMenu(actions.albumMenu(c.id, c.title, c.subtitle, c.artwork)) { open ->
                     LibItemView(LibItem(title = c.title, subtitle = c.subtitle, artwork = c.artwork, localPath = c.localCover, placeholder = Icons.Rounded.Album, onClick = { onOpen(LibraryTarget.Album(c.id)) }, onLongClick = open, offline = true, titleFont = Sonora.visual.galaxy), config.mode)
                 }
             }
         }
-        LibraryTab.PLAYLISTS -> collections.filter { it.type == com.rubengb.kalena.offline.OfflineCollection.Type.PLAYLIST }.map { c ->
+        LibraryTab.PLAYLISTS -> collections.found(com.rubengb.kalena.offline.OfflineCollection.Type.PLAYLIST, query, albumSort).map { c ->
             ("p_" + c.id) to @Composable {
                 WithCardMenu(actions.playlistMenu(c.id, c.title, c.artwork, c.localCover)) { open ->
                     LibItemView(LibItem(title = c.title, subtitle = c.subtitle, artwork = c.artwork, localPath = c.localCover, placeholder = Icons.AutoMirrored.Rounded.QueueMusic, onClick = { onOpen(LibraryTarget.Playlist(c.id)) }, onLongClick = open, offline = true, mark = com.rubengb.kalena.ui.components.CoverMark(c.title, outline = true)), config.mode)
                 }
             }
         }
-        else -> songs.flatMap { it.artists }.filter { it.id != null }.distinctBy { it.id }.map { a ->
+        else -> onPhone.flatMap { it.artists }.filter { it.id != null && it.name.contains(query, ignoreCase = true) }.distinctBy { it.id }.map { a ->
             ("r_" + a.id) to @Composable {
                 LibItemView(LibItem(title = a.name, subtitle = if (config.mode.isGrid) null else "Artista", artwork = com.rubengb.kalena.domain.model.ArtworkRef(a.id!!, null), placeholder = Icons.Rounded.Person, monogram = a.name, onClick = { onOpen(LibraryTarget.Artist(a.id!!)) }, round = true), config.mode)
             }

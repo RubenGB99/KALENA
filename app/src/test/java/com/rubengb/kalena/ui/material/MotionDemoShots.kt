@@ -44,7 +44,7 @@ class MotionDemoShots : MaterialShots() {
             var pick by remember { mutableStateOf(0) }
             Column(Modifier.fillMaxSize().padding(24.dp), verticalArrangement = Arrangement.spacedBy(20.dp)) {
                 androidx.compose.material3.Text("Material 3 Expressive", style = MaterialTheme.typography.headlineSmall, color = MaterialTheme.colorScheme.onSurface)
-                MaterialSwitchRow("Interruptor", "El círculo crece al pulsar y al encender", on) { on = it }
+                MaterialSwitchLine("Interruptor", null, "El círculo crece al pulsar y al encender", on, true) { on = it }
                 MaterialSlider(v, 0f..100f, 0, { v = it }, "Deslizador")
                 Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     androidx.compose.foundation.layout.Box(Modifier.semantics { contentDescription = "Opción 1" }.selectable(pick == 0) { pick = 0 }) { MaterialRadioDot(pick == 0) }

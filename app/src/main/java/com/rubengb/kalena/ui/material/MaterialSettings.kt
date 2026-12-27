@@ -35,7 +35,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
-import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -176,19 +175,6 @@ fun MaterialSwitch(on: Boolean, interactionSource: androidx.compose.foundation.i
         onCheckedChange = null,
         interactionSource = interactionSource,
         thumbContent = if (on) { { MSym("check", size = androidx.compose.material3.SwitchDefaults.IconSize, tint = MaterialTheme.colorScheme.primary) } } else null,
-    )
-}
-
-/** A row with a switch at its end; the whole row toggles it. */
-@Composable
-fun MaterialSwitchRow(title: String, summary: String?, on: Boolean, icon: String? = null, enabled: Boolean = true, onChange: (Boolean) -> Unit) {
-    val source = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
-    MaterialSettingRow(
-        title, summary, icon,
-        // The row's press reaches the switch, whose handle grows as Material's does.
-        modifier = Modifier.toggleable(value = on, enabled = enabled, role = Role.Switch, interactionSource = source, indication = androidx.compose.foundation.LocalIndication.current, onValueChange = onChange),
-        enabled = enabled,
-        end = { MaterialSwitch(on, source) },
     )
 }
 

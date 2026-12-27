@@ -102,7 +102,7 @@ fun RadioSettings(contentPadding: PaddingValues, header: @Composable () -> Unit)
                     "Todavía no hay ninguna. Añádelas abajo con ＋.",
                     style = MaterialTheme.typography.bodyMedium,
                     color = Sonora.colors.textSecondary,
-                    modifier = Modifier.padding(horizontal = 32.dp, vertical = 8.dp),
+                    modifier = Modifier.padding(horizontal = if (Sonora.visual.material) 20.dp else 32.dp, vertical = 8.dp),
                 )
             }
         }
@@ -193,9 +193,9 @@ private fun AddableStation(station: RadioStation, added: Boolean, onAdd: () -> U
 
 @Composable
 private fun Caption(text: String) {
-    // Material: its headings (title-m in primary), in line with the rows.
+    // Material: its headings, as the other sections of Ajustes (27-dic).
     if (Sonora.visual.material) {
-        Text(text, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary, modifier = Modifier.padding(start = 20.dp, top = 22.dp, bottom = 8.dp).semantics { heading() })
+        Text(text, style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.onSurface, modifier = Modifier.padding(start = 20.dp, end = 20.dp, top = 24.dp, bottom = 8.dp).semantics { heading() })
         return
     }
     Text(
@@ -210,7 +210,7 @@ private fun Caption(text: String) {
 private fun StationText(station: RadioStation, modifier: Modifier) {
     Column(modifier, verticalArrangement = Arrangement.Center) {
         val m = Sonora.visual.material
-        Text(station.shownName, style = MaterialTheme.typography.bodyLarge, color = if (m) MaterialTheme.colorScheme.onSurface else Sonora.colors.textPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Text(station.shownName, style = if (m) MaterialTheme.typography.titleMedium.copy(fontWeight = androidx.compose.ui.text.font.FontWeight(700)) else MaterialTheme.typography.bodyLarge, color = if (m) MaterialTheme.colorScheme.onSurface else Sonora.colors.textPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis)
         val detail = listOfNotNull(
             if (station.customName != null) "«${station.name}»" else null,
             if (station.byAddress) "Añadida con dirección" else station.country,

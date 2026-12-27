@@ -68,13 +68,7 @@ fun MaterialEqualizer(caps: EqualizerCapabilities?, s: AppSettings, contentPaddi
             return@MaterialSettingsPage
         }
         val on = s.eqEnabled && !s.bitPerfect
-        MaterialSettingsGroup {
-            MaterialSwitchRow(
-                "Ecualizador",
-                if (s.bitPerfect) "Desactivado por el modo bit-perfect" else if (on) "Activado" else "Desactivado",
-                on, icon = "equalizer", enabled = !s.bitPerfect,
-            ) { v -> update { it.copy(eqEnabled = v) } }
-        }
+        MaterialSwitchLine("Ecualizador", "equalizer", if (s.bitPerfect) "Desactivado por el modo bit-perfect" else if (on) "Activado" else "Desactivado", on, !s.bitPerfect) { v -> update { it.copy(eqEnabled = v) } }
         Column(Modifier.padding(top = 12.dp).graphicsLayer { alpha = if (on) 1f else 0.38f }) {
             if (caps.presets.isNotEmpty()) {
                 Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {

@@ -1,6 +1,5 @@
 package com.rubengb.kalena.ui.settings
 
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -28,7 +27,7 @@ private enum class PlayerDialog { NONE, SIZE, SHAPE, MOTION, CONTROLS, PROGRESS_
 @Composable
 fun PlayerLookSettings(s: AppSettings, update: ((AppSettings) -> AppSettings) -> Unit) {
     var dialog by remember { mutableStateOf(PlayerDialog.NONE) }
-    val div: @Composable () -> Unit = { HorizontalDivider(color = Sonora.colors.divider) }
+    val div: @Composable () -> Unit = { SettingDivider() }
 
     // Only the look of Galaxy and Kalena's player: Material has its own, so not shown there
     // (Rubén, 18-nov, 3.3.0: «Ocultarlas en Material»; they did nothing in it).
@@ -39,11 +38,17 @@ fun PlayerLookSettings(s: AppSettings, update: ((AppSettings) -> AppSettings) ->
         SettingClick("Animación de la portada", s.artworkMotion.label, onClick = { dialog = PlayerDialog.MOTION }, subtitle = null); div()
         SettingClick("Tamaño de los controles", s.controlsSize.label, onClick = { dialog = PlayerDialog.CONTROLS }, subtitle = null); div()
     }
-    SettingSwitch("Botones aleatorio y repetir", null, s.showShuffleRepeat, { v -> update { it.copy(showShuffleRepeat = v) } }); div()
+    SettingTiles {
+    SettingSwitch("Botones aleatorio y repetir", null, s.showShuffleRepeat, { v -> update { it.copy(showShuffleRepeat = v) } }, tileTitle = "Aleatorio y repetir"); div()
     SettingSwitch("Botón de favorito", null, s.showFavoriteButton, { v -> update { it.copy(showFavoriteButton = v) } }); div()
     SettingSwitch("Salida de audio", null, s.showOutputChip, { v -> update { it.copy(showOutputChip = v) } }); div()
-    SettingSwitch("Información técnica", "Formato y calidad (p. ej. FLAC · 24-bit/96 kHz).", s.showTechInfo, { v -> update { it.copy(showTechInfo = v) } }); div()
+    // (Material: the one that explains itself, whole and last, so the other four go in twos.)
+    val technical: @Composable () -> Unit = { SettingSwitch("Información técnica", "Formato y calidad (p. ej. FLAC · 24-bit/96\u00a0kHz).", s.showTechInfo, { v -> update { it.copy(showTechInfo = v) } }) }
+    val material = com.rubengb.kalena.ui.theme.Sonora.visual.material
+    if (!material) { technical(); div() }
     SettingSwitch("Barra de progreso", null, s.showProgressBar, { v -> update { it.copy(showProgressBar = v) } })
+    if (material) technical()
+    }
     // Galaxy always has its own bar (Jorge's note of 16-oct, point 5) and Inmersivo its one bar,
     // «punta difuminada» (Rubén's reform, 26-oct): the choice of style stays only for Coche.
     val car = s.effectiveScreenMode(androidx.compose.ui.platform.LocalConfiguration.current.smallestScreenWidthDp >= 600) ==
@@ -97,7 +102,7 @@ fun PlayerLookSettings(s: AppSettings, update: ((AppSettings) -> AppSettings) ->
 @Composable
 fun LyricsLookSettings(s: AppSettings, update: ((AppSettings) -> AppSettings) -> Unit) {
     var dialog by remember { mutableStateOf(PlayerDialog.NONE) }
-    val div: @Composable () -> Unit = { HorizontalDivider(color = Sonora.colors.divider) }
+    val div: @Composable () -> Unit = { SettingDivider() }
     SettingSwitch("Mostrar letras", null, s.showLyrics, { v -> update { it.copy(showLyrics = v) } }); div()
     // The lyrics' look (size, typeface, side): Galaxy's and Kalena's; Material has its own (Rubén, 18-nov).
     if (!com.rubengb.kalena.ui.theme.Sonora.visual.material) {
@@ -117,6 +122,7 @@ fun LyricsLookSettings(s: AppSettings, update: ((AppSettings) -> AppSettings) ->
         s.lyricsLook.label,
         onClick = { dialog = PlayerDialog.LYRICS_LOOK },
         subtitle = "Apple Music: lo que no suena, difuminado. Spotify: el resto en el tono de la portada.",
+        toldInside = true,
         enabled = s.showLyrics,
     ); div()
     SettingSwitch("Resaltar la línea actual", null, s.lyricsHighlight, { v -> update { it.copy(lyricsHighlight = v) } }, enabled = s.showLyrics); div()
@@ -138,6 +144,7 @@ fun LyricsLookSettings(s: AppSettings, update: ((AppSettings) -> AppSettings) ->
         PlayerDialog.LYRICS_POSITION -> ChoiceDialog("Posición de las letras", LyricsPosition.entries, s.lyricsPosition, { it.label },
             onSelect = { v -> update { it.copy(lyricsPosition = v) } }, onDismiss = { dialog = PlayerDialog.NONE })
         PlayerDialog.LYRICS_LOOK -> ChoiceDialog("Aspecto de la letra", com.rubengb.kalena.data.settings.LyricsLook.entries, s.lyricsLook, { it.label },
+            note = "Apple Music: lo que no suena, difuminado. Spotify: el resto en el tono de la portada.",
             onSelect = { v -> update { it.copy(lyricsLook = v) } }, onDismiss = { dialog = PlayerDialog.NONE })
         else -> Unit
     }
