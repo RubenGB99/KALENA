@@ -1,0 +1,188 @@
+package com.rubengb.kalena.ui.home
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.PlayArrow
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.layout
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import com.rubengb.kalena.data.repository.SmartMix
+import com.rubengb.kalena.domain.model.ArtworkRef
+import com.rubengb.kalena.domain.model.Song
+import com.rubengb.kalena.ui.components.ArtSize
+import com.rubengb.kalena.ui.components.Artwork
+import com.rubengb.kalena.ui.theme.GalaxyBackdrop
+import com.rubengb.kalena.ui.theme.GalaxyLayout
+import com.rubengb.kalena.ui.theme.Sonora
+import com.rubengb.kalena.ui.theme.rememberKnownArtworkColors
+
+/**
+ * 27-dic, Jorge: «Galaxy se está quedando obsoleta y aburrida… es plano, simple y aburrido». Two
+ * proposals for Galaxy's Inicio, to choose from captures of the real app; until then Inicio stays
+ * as [TODAY]. Only the look changes: the same sections, in the same order, doing the same.
+ */
+enum class GalaxyHomeLook {
+    /** As it is (3.16): flat black, every section a row of squares. */
+    TODAY,
+    /** «Aurora y protagonistas»: an aurora in the colours of your music at the top, the mixes as big cards,
+     *  covers that glow in their colour, the song sections as glass lists. */
+    AURORA,
+    /** «Paneles de cristal»: the aurora behind the whole of Inicio, still, and every section in its own glass panel. */
+    GLASS,
+}
+
+val LocalGalaxyHomeLook = staticCompositionLocalOf { GalaxyHomeLook.TODAY }
+
+/** Galaxy's glass for Inicio: always light on the dark aurora (its sections are on it). */
+internal fun Modifier.homeGlass(shape: androidx.compose.ui.graphics.Shape, alpha: Float = 0.08f): Modifier =
+    clip(shape).background(Color.White.copy(alpha = alpha)).border(1.dp, Color.White.copy(alpha = 0.12f), shape)
+
+/** A section of Inicio: in [GalaxyHomeLook.GLASS], inside its own glass panel; otherwise as it was. */
+@Composable
+internal fun Modifier.homePanel(): Modifier =
+    if (LocalGalaxyHomeLook.current != GalaxyHomeLook.GLASS) this
+    else padding(horizontal = 12.dp, vertical = 6.dp).homeGlass(RoundedCornerShape(28.dp), 0.07f).padding(top = 8.dp, bottom = 4.dp)
+
+/** The colours of what Inicio is about: the first mix (or the first recent album). */
+@Composable
+internal fun rememberHomeGlows(feed: com.rubengb.kalena.data.repository.HomeFeed?): List<Color> {
+    val ref = feed?.smartMixes?.firstOrNull()?.covers?.firstOrNull() ?: feed?.recentAlbums?.firstOrNull()?.artwork
+    return rememberKnownArtworkColors(ref)?.glows ?: com.rubengb.kalena.ui.theme.GalaxyNeutral
+}
+
+/**
+ * [GalaxyHomeLook.AURORA]: the aurora behind the top of Inicio (header, shortcuts and mixes), fading
+ * into the page; drawn from the header down, under what follows (it scrolls away with it).
+ */
+@Composable
+internal fun HomeAuroraTop(glows: List<Color>, wide: Boolean) {
+    val tall = if (wide) 560.dp else 720.dp
+    Box(
+        Modifier.fillMaxWidth().height(0.dp).layout { m, c ->
+            val p = m.measure(c.copy(minHeight = tall.roundToPx(), maxHeight = tall.roundToPx()))
+            layout(c.maxWidth, 0) { p.place(0, 0, zIndex = -1f) }
+        },
+    ) {
+        Box(Modifier.fillMaxWidth().height(tall)) {
+            GalaxyBackdrop(glows, if (wide) GalaxyLayout.PAGE_WIDE else GalaxyLayout.PAGE, motion = !Sonora.visual.reduceMotion,
+                modifier = Modifier.matchParentSize(), fadeEnd = tall)
+        }
+    }
+}
+
+/** [GalaxyHomeLook.GLASS]: the aurora behind the whole of Inicio, standing still while it scrolls. */
+@Composable
+internal fun HomeAuroraBehind(glows: List<Color>, wide: Boolean, modifier: Modifier = Modifier) {
+    Box(modifier.fillMaxSize()) {
+        GalaxyBackdrop(glows, if (wide) GalaxyLayout.TABLET else GalaxyLayout.PHONE, motion = !Sonora.visual.reduceMotion, modifier = Modifier.matchParentSize())
+        // Enough darkness for the panels' text to read on any colour.
+        Box(Modifier.matchParentSize().background(Color.Black.copy(alpha = 0.25f)))
+    }
+}
+
+/** [GalaxyHomeLook.AURORA]: a cover with a glow of its own colour under it; as it was in the others. */
+@Composable
+internal fun CoverGlow(ref: ArtworkRef?, round: Boolean = false, content: @Composable () -> Unit) {
+    if (LocalGalaxyHomeLook.current != GalaxyHomeLook.AURORA) { content(); return }
+    val glow = rememberKnownArtworkColors(ref)?.vibrant ?: Color.Transparent
+    Box(
+        Modifier.drawBehind {
+            val r = size.minDimension * 0.62f
+            drawCircle(Brush.radialGradient(listOf(glow.copy(alpha = 0.55f), Color.Transparent), center = Offset(size.width / 2, size.height * 0.62f), radius = r),
+                radius = r, center = Offset(size.width / 2, size.height * 0.62f))
+        },
+    ) { content() }
+}
+
+/**
+ * [GalaxyHomeLook.AURORA]: a mix as a big card: its four covers on the left, its name big on a
+ * gradient of its colours, a round play button.
+ */
+@Composable
+internal fun GalaxyHeroMixCard(mix: SmartMix, width: Dp, onClick: () -> Unit) {
+    val c = rememberKnownArtworkColors(mix.covers.firstOrNull())
+    val a = c?.glows?.getOrNull(0) ?: Color(0xFF5B3D8F)
+    val b = c?.glows?.getOrNull(1) ?: Color(0xFF2D6FA8)
+    val shape = RoundedCornerShape(28.dp)
+    Row(
+        Modifier.width(width).height(184.dp).clip(shape)
+            .background(Brush.linearGradient(listOf(a.copy(alpha = 0.95f), b.copy(alpha = 0.75f), Color(0xFF101018))))
+            .border(1.dp, Color.White.copy(alpha = 0.14f), shape)
+            .clickable(role = Role.Button, onClickLabel = "Reproducir", onClick = onClick)
+            .semantics(mergeDescendants = true) {}
+            .padding(14.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(Modifier.size(156.dp).clip(RoundedCornerShape(20.dp))) {
+            for (row in 0..1) Row(Modifier.weight(1f)) {
+                for (col in 0..1) Artwork(ref = mix.covers.getOrNull(row * 2 + col), contentDescription = null, modifier = Modifier.weight(1f).fillMaxHeight(), size = ArtSize.SMALL, shape = RoundedCornerShape(0.dp))
+            }
+        }
+        Column(Modifier.weight(1f).padding(start = 16.dp)) {
+            Text("MEZCLA", style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold), color = Color.White.copy(alpha = 0.75f))
+            Spacer(Modifier.height(4.dp))
+            Text(mix.title, style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold), color = Color.White, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            Text(mix.subtitle, style = MaterialTheme.typography.bodySmall, color = Color.White.copy(alpha = 0.75f), maxLines = 2, overflow = TextOverflow.Ellipsis)
+            Spacer(Modifier.height(10.dp))
+            Box(Modifier.size(40.dp).clip(CircleShape).background(Color.White), contentAlignment = Alignment.Center) {
+                Icon(Icons.Rounded.PlayArrow, null, tint = Color(0xFF121214), modifier = Modifier.size(24.dp))
+            }
+        }
+    }
+}
+
+/**
+ * [GalaxyHomeLook.AURORA]: a section of songs as glass pages of four rows (cover, title, artist),
+ * side by side, instead of one more row of squares.
+ */
+@Composable
+internal fun GalaxySongColumns(songs: List<Song>, wide: Boolean, onClick: (Int) -> Unit, onLongClick: (Song) -> Unit) {
+    val pages = songs.chunked(4)
+    BoxWithConstraints(Modifier.fillMaxWidth()) {
+        val w = if (wide) minOf(420.dp, (maxWidth - 60.dp) / 2) else maxWidth - 64.dp
+        LazyRow(contentPadding = PaddingValues(horizontal = 20.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            itemsIndexed(pages) { p, page ->
+                Column(Modifier.width(w).homeGlass(RoundedCornerShape(24.dp)).padding(vertical = 6.dp)) {
+                    page.forEachIndexed { k, s ->
+                        Row(
+                            Modifier.fillMaxWidth()
+                                .combinedClickable(role = Role.Button, onClick = { onClick(p * 4 + k) }, onLongClick = { onLongClick(s) }, onLongClickLabel = "Más opciones")
+                                .padding(horizontal = 10.dp, vertical = 6.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Artwork(ref = s.artwork, contentDescription = null, modifier = Modifier.size(48.dp), size = ArtSize.SMALL, shape = RoundedCornerShape(10.dp))
+                            Column(Modifier.weight(1f).padding(start = 12.dp)) {
+                                Text(s.title, style = MaterialTheme.typography.titleSmall, color = Color.White, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                Text(s.artistLine, style = MaterialTheme.typography.bodySmall, color = Color.White.copy(alpha = 0.65f), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}

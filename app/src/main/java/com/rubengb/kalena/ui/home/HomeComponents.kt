@@ -98,7 +98,11 @@ private fun QuickTile(item: QuickItem, playing: Boolean, onClick: () -> Unit, mo
         modifier
             .height(56.dp)
             .clip(shape)
-            .background(if (colors.isDark) Color.White.copy(alpha = 0.08f) else Color.Black.copy(alpha = 0.05f))
+            .then(
+                // Galaxy's Inicio in its new looks (27-dic proposals): glass tiles over the aurora.
+                if (LocalGalaxyHomeLook.current != GalaxyHomeLook.TODAY) Modifier.homeGlass(shape, 0.10f)
+                else Modifier.background(if (colors.isDark) Color.White.copy(alpha = 0.08f) else Color.Black.copy(alpha = 0.05f)),
+            )
             .clickable(role = Role.Button, onClick = onClick)
             .semantics(mergeDescendants = true) {},
         verticalAlignment = Alignment.CenterVertically,

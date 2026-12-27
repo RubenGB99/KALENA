@@ -65,7 +65,11 @@ open class GalaxyInicioShots : MaterialShots() {
         )
     }
 
-    @Test fun inicio() {
+    @Test fun hoy() = inicio(com.rubengb.kalena.ui.home.GalaxyHomeLook.TODAY, "galaxy_inicio_hoy")
+    @Test fun aurora() = inicio(com.rubengb.kalena.ui.home.GalaxyHomeLook.AURORA, "galaxy_inicio_aurora")
+    @Test fun cristal() = inicio(com.rubengb.kalena.ui.home.GalaxyHomeLook.GLASS, "galaxy_inicio_cristal")
+
+    private fun inicio(look: com.rubengb.kalena.ui.home.GalaxyHomeLook, name: String) {
         assumeTrue(System.getProperty("shots") != null)
         fakeServerCovers()
         val feed = feed()
@@ -78,9 +82,15 @@ open class GalaxyInicioShots : MaterialShots() {
             st = rememberLazyListState()
             val nav = androidx.navigation.compose.rememberNavController()
             val navigator = remember(nav) { AppNavigator(nav) {} }
-            CompositionLocalProvider(LocalNavigator provides navigator) {
+            CompositionLocalProvider(LocalNavigator provides navigator, com.rubengb.kalena.ui.home.LocalGalaxyHomeLook provides look) {
+              androidx.compose.foundation.layout.Box(Modifier.fillMaxSize()) {
+                val glows = com.rubengb.kalena.ui.home.rememberHomeGlows(feed)
+                if (look == com.rubengb.kalena.ui.home.GalaxyHomeLook.GLASS) com.rubengb.kalena.ui.home.HomeAuroraBehind(glows, tablet)
                 LazyColumn(Modifier.fillMaxSize(), state = st) {
-                    item { HomeHeader(com.rubengb.kalena.data.settings.HomeHeaderStyle.LEFT) }
+                    item {
+                        if (look == com.rubengb.kalena.ui.home.GalaxyHomeLook.AURORA) com.rubengb.kalena.ui.home.HomeAuroraTop(glows, tablet)
+                        HomeHeader(com.rubengb.kalena.data.settings.HomeHeaderStyle.LEFT)
+                    }
                     for (s in HomeSection.entries) when (s) {
                         HomeSection.WEEK, HomeSection.ON_THIS_DAY, HomeSection.ARTIST_OF_DAY, HomeSection.STATIONS ->
                             galaxyExtraSection(s, feed, extras, stations, onPlayWeek = {}, onSongMore = {}, onAlbum = {}, onArtist = {}, onStation = {}, playingId = null)
@@ -89,13 +99,14 @@ open class GalaxyInicioShots : MaterialShots() {
                     }
                     item { Spacer(Modifier.height(120.dp)) }
                 }
+              }
             }
         }
         compose.waitForIdle()
         for (i in 0 until 10) {
             if (i > 0) compose.runOnIdle { kotlinx.coroutines.runBlocking<Unit> { st.dispatchRawDelta(if (tablet) 1300f else 2000f) } }
             repeat(12) { Thread.sleep(60); org.robolectric.shadows.ShadowLooper.idleMainLooper(); compose.mainClock.advanceTimeBy(100); compose.waitForIdle() }
-            shot("galaxy_inicio_hoy_$i")
+            shot("${name}_$i")
             if (!st.canScrollForward) break
         }
     }

@@ -254,7 +254,7 @@ internal fun androidx.compose.foundation.lazy.LazyListScope.homeSection(
     when (section) {
         HomeSection.QUICK_ACCESS -> if (feed.quickAccess.isNotEmpty()) {
             item(key = "quick") {
-                Column {
+                Column(Modifier.homePanel()) {
                     QuickAccessGrid(feed.quickAccess, columns, playingContextId, onQuick)
                     Spacer(Modifier.height(18.dp))
                 }
@@ -264,12 +264,16 @@ internal fun androidx.compose.foundation.lazy.LazyListScope.homeSection(
             // «Favoritos» off: no «Tus favoritas al azar».
             val mixes = if (favorites) feed.smartMixes else feed.smartMixes.filter { it.source !is MixSource.Favorites }
             if (mixes.isNotEmpty()) item(key = "smart_mixes") {
-                Column {
+                Column(Modifier.homePanel()) {
                     SectionHeader(section.title, subtitle = "Creadas al momento con tu propia música")
                     // Galaxy's tablet (Jorge, 21-dic, as Material's of 3.8.5): three wide mixes across the row
                     // when each still has 380 dp, else two; decided on the width the window will settle at
                     // (the player's panel may be opening), so the row never jumps halfway.
-                    if (columns > 2 && com.rubengb.kalena.ui.theme.Sonora.visual.galaxyNew) androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxWidth()) {
+                    if (LocalGalaxyHomeLook.current == GalaxyHomeLook.AURORA) androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxWidth()) {
+                        // «Aurora y protagonistas»: the mixes as big cards.
+                        val cardW = if (columns > 2) minOf(560.dp, (maxWidth - 54.dp) / 2) else maxWidth - 40.dp
+                        Carousel(mixes, key = { it.key }, spacing = 14.dp) { GalaxyHeroMixCard(it, cardW, onClick = { onPlayMix(it) }) }
+                    } else if (columns > 2 && com.rubengb.kalena.ui.theme.Sonora.visual.galaxyNew) androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxWidth()) {
                         val gap = 14.dp
                         val settled = maxWidth + LocalWidthToCome.current
                         val across = if ((settled - 40.dp - gap * 2) / 3 >= 380.dp) 3 else 2
@@ -283,7 +287,7 @@ internal fun androidx.compose.foundation.lazy.LazyListScope.homeSection(
         // 22-dic, Inicio «tipo app de streaming» (Rubén): the same sections as Material, in Galaxy's look.
         HomeSection.DISCOVER -> feed.discover?.let { d ->
             item(key = "discover") {
-                Column {
+                Column(Modifier.homePanel()) {
                     SectionHeader(section.title, subtitle = "Canciones sin escuchar, según tu estilo")
                     Carousel(listOf(d), key = { it.key }) { SmartMixCard(it, onClick = { onPlayMix(it) }) }
                     Spacer(Modifier.height(16.dp))
@@ -292,7 +296,7 @@ internal fun androidx.compose.foundation.lazy.LazyListScope.homeSection(
         }
         HomeSection.NEW_FOR_YOU -> if (feed.newForYou.isNotEmpty()) {
             item(key = "new_for_you") {
-                Column {
+                Column(Modifier.homePanel()) {
                     SectionHeader(section.title, subtitle = "Últimas incorporaciones de tus artistas")
                     Carousel(feed.newForYou, key = { "nfy" + it.id }) { AlbumCard(it, onClick = { navigatorAlbum(it.id) }) }
                     Spacer(Modifier.height(16.dp))
@@ -301,7 +305,7 @@ internal fun androidx.compose.foundation.lazy.LazyListScope.homeSection(
         }
         HomeSection.ESSENTIALS -> if (feed.essentials.isNotEmpty()) {
             item(key = "essentials") {
-                Column {
+                Column(Modifier.homePanel()) {
                     SectionHeader(section.title, subtitle = "Los éxitos de tus artistas más escuchados")
                     Carousel(feed.essentials.map { essentialsMix(it) }, key = { it.key }) { SmartMixCard(it, onClick = { onPlayMix(it) }) }
                     Spacer(Modifier.height(16.dp))
@@ -310,7 +314,7 @@ internal fun androidx.compose.foundation.lazy.LazyListScope.homeSection(
         }
         HomeSection.RADIOS -> if (feed.radios.isNotEmpty()) {
             item(key = "radios") {
-                Column {
+                Column(Modifier.homePanel()) {
                     SectionHeader(section.title, subtitle = "Emisoras basadas en tu música")
                     Carousel(feed.radios.map { it.mix }, key = { it.key }) { SmartMixCard(it, onClick = { onPlayMix(it) }) }
                     Spacer(Modifier.height(16.dp))
@@ -319,9 +323,10 @@ internal fun androidx.compose.foundation.lazy.LazyListScope.homeSection(
         }
         HomeSection.FORGOTTEN_FAVORITES -> if (feed.forgottenFavorites.isNotEmpty()) {
             item(key = "forgotten_favs") {
-                Column {
+                Column(Modifier.homePanel()) {
                     SectionHeader(section.title, subtitle = "Canciones que hace tiempo que no escuchas")
-                    Carousel(feed.forgottenFavorites, key = { "ff" + it.id }) { song ->
+                    if (LocalGalaxyHomeLook.current == GalaxyHomeLook.AURORA) GalaxySongColumns(feed.forgottenFavorites, columns > 2, onClick = { k -> onSongClick(feed.forgottenFavorites, k, PlaybackContext(ContextType.QUEUE, title = section.title)) }, onLongClick = onSongMore)
+                    else Carousel(feed.forgottenFavorites, key = { "ff" + it.id }) { song ->
                         SongCard(
                             song,
                             onClick = { onSongClick(feed.forgottenFavorites, feed.forgottenFavorites.indexOf(song), PlaybackContext(ContextType.QUEUE, title = section.title)) },
@@ -334,7 +339,7 @@ internal fun androidx.compose.foundation.lazy.LazyListScope.homeSection(
         }
         HomeSection.FORGOTTEN -> if (feed.forgotten.isNotEmpty()) {
             item(key = "forgotten") {
-                Column {
+                Column(Modifier.homePanel()) {
                     SectionHeader(section.title, subtitle = "Álbumes que escuchaste hace mucho")
                     Carousel(feed.forgotten, key = { "fg" + it.id }) { AlbumCard(it, onClick = { navigatorAlbum(it.id) }) }
                     Spacer(Modifier.height(16.dp))
@@ -343,7 +348,7 @@ internal fun androidx.compose.foundation.lazy.LazyListScope.homeSection(
         }
         HomeSection.UNDISCOVERED -> if (feed.undiscovered.isNotEmpty()) {
             item(key = "undiscovered") {
-                Column {
+                Column(Modifier.homePanel()) {
                     SectionHeader(section.title, subtitle = "Tienen canciones que nunca has puesto")
                     Carousel(feed.undiscovered, key = { "ud" + it.id }) { AlbumCard(it, onClick = { navigatorAlbum(it.id) }) }
                     Spacer(Modifier.height(16.dp))
@@ -352,7 +357,7 @@ internal fun androidx.compose.foundation.lazy.LazyListScope.homeSection(
         }
         HomeSection.DECADE -> feed.decade?.let { decade ->
             item(key = "decade") {
-                Column {
+                Column(Modifier.homePanel()) {
                     SectionHeader("Viaje en el tiempo: ${decade.label.lowercase()}", subtitle = "Álbumes de ${decade.startYear} a ${decade.startYear + 9} en tu biblioteca")
                     Carousel(decade.albums, key = { "dc" + it.id }) { AlbumCard(it, onClick = { navigatorAlbum(it.id) }) }
                     Spacer(Modifier.height(16.dp))
@@ -361,9 +366,10 @@ internal fun androidx.compose.foundation.lazy.LazyListScope.homeSection(
         }
         HomeSection.RECENT_PLAYED -> if (feed.recentSongs.isNotEmpty()) {
             item(key = "recent_songs") {
-                Column {
+                Column(Modifier.homePanel()) {
                     SectionHeader(section.title)
-                    Carousel(feed.recentSongs, key = { it.id }) { song ->
+                    if (LocalGalaxyHomeLook.current == GalaxyHomeLook.AURORA) GalaxySongColumns(feed.recentSongs, columns > 2, onClick = { k -> onSongClick(feed.recentSongs, k, PlaybackContext(ContextType.QUEUE, title = section.title)) }, onLongClick = onSongMore)
+                    else Carousel(feed.recentSongs, key = { it.id }) { song ->
                         SongCard(
                             song,
                             onClick = {
@@ -379,7 +385,7 @@ internal fun androidx.compose.foundation.lazy.LazyListScope.homeSection(
         HomeSection.RECENT_ALBUMS -> if (feed.recentAlbums.size > feed.quickAccess.count { it.kind == ContextType.ALBUM }) {
             item(key = "recent_albums") {
                 val inGrid = feed.quickAccess.map { it.id }.toSet()
-                Column {
+                Column(Modifier.homePanel()) {
                     SectionHeader(section.title)
                     Carousel(feed.recentAlbums.filter { it.id !in inGrid }, key = { it.id }) { AlbumCard(it, onClick = { navigatorAlbum(it.id) }) }
                     Spacer(Modifier.height(16.dp))
@@ -388,7 +394,7 @@ internal fun androidx.compose.foundation.lazy.LazyListScope.homeSection(
         }
         HomeSection.RECENT_ARTISTS -> if (feed.recentArtists.isNotEmpty()) {
             item(key = "recent_artists") {
-                Column {
+                Column(Modifier.homePanel()) {
                     SectionHeader(section.title)
                     Carousel(feed.recentArtists, key = { it.id }) { ArtistCard(it, onClick = { navigatorArtist(it.id) }) }
                     Spacer(Modifier.height(16.dp))
@@ -397,7 +403,7 @@ internal fun androidx.compose.foundation.lazy.LazyListScope.homeSection(
         }
         HomeSection.RECENTLY_ADDED -> if (feed.recentlyAdded.isNotEmpty()) {
             item(key = "recently_added") {
-                Column {
+                Column(Modifier.homePanel()) {
                     SectionHeader(section.title)
                     Carousel(feed.recentlyAdded, key = { it.id }) { AlbumCard(it, onClick = { navigatorAlbum(it.id) }, width = 180.dp) }
                     Spacer(Modifier.height(16.dp))
@@ -406,14 +412,15 @@ internal fun androidx.compose.foundation.lazy.LazyListScope.homeSection(
         }
         HomeSection.FAVORITES -> if (favorites && (feed.favoriteAlbums.isNotEmpty() || feed.favoriteSongs.isNotEmpty())) {
             item(key = "favorites") {
-                Column {
+                Column(Modifier.homePanel()) {
                     SectionHeader(section.title)
                     if (feed.favoriteAlbums.isNotEmpty()) {
                         Carousel(feed.favoriteAlbums, key = { "fa" + it.id }) { AlbumCard(it, onClick = { navigatorAlbum(it.id) }) }
                         Spacer(Modifier.height(12.dp))
                     }
                     if (feed.favoriteSongs.isNotEmpty()) {
-                        Carousel(feed.favoriteSongs, key = { "fs" + it.id }) { song ->
+                        if (LocalGalaxyHomeLook.current == GalaxyHomeLook.AURORA) GalaxySongColumns(feed.favoriteSongs, columns > 2, onClick = { k -> onSongClick(feed.favoriteSongs, k, PlaybackContext(ContextType.FAVORITES, title = "Favoritos")) }, onLongClick = onSongMore)
+                        else Carousel(feed.favoriteSongs, key = { "fs" + it.id }) { song ->
                             SongCard(
                                 song,
                                 onClick = {
@@ -429,7 +436,7 @@ internal fun androidx.compose.foundation.lazy.LazyListScope.homeSection(
         }
         HomeSection.PLAYLISTS -> if (feed.playlists.isNotEmpty()) {
             item(key = "playlists") {
-                Column {
+                Column(Modifier.homePanel()) {
                     SectionHeader(section.title, onSeeAll = onSeeAllPlaylists)
                     Carousel(feed.playlists, key = { it.id }) { PlaylistCard(it, onClick = { navigatorPlaylist(it.id) }) }
                     Spacer(Modifier.height(16.dp))
@@ -438,9 +445,10 @@ internal fun androidx.compose.foundation.lazy.LazyListScope.homeSection(
         }
         HomeSection.MOST_PLAYED -> if (feed.mostPlayed.isNotEmpty()) {
             item(key = "most_played") {
-                Column {
+                Column(Modifier.homePanel()) {
                     SectionHeader(section.title, subtitle = "Según tus reproducciones en Jellyfin")
-                    Carousel(feed.mostPlayed, key = { "mp" + it.id }) { song ->
+                    if (LocalGalaxyHomeLook.current == GalaxyHomeLook.AURORA) GalaxySongColumns(feed.mostPlayed, columns > 2, onClick = { k -> onSongClick(feed.mostPlayed, k, PlaybackContext(ContextType.QUEUE, title = section.title)) }, onLongClick = onSongMore)
+                    else Carousel(feed.mostPlayed, key = { "mp" + it.id }) { song ->
                         SongCard(
                             song,
                             onClick = { onSongClick(feed.mostPlayed, feed.mostPlayed.indexOf(song), PlaybackContext(ContextType.QUEUE, title = section.title)) },
@@ -453,7 +461,7 @@ internal fun androidx.compose.foundation.lazy.LazyListScope.homeSection(
         }
         HomeSection.REDISCOVER -> if (feed.rediscover.isNotEmpty()) {
             item(key = "rediscover") {
-                Column {
+                Column(Modifier.homePanel()) {
                     SectionHeader(section.title, subtitle = "Álbumes al azar de tu biblioteca")
                     Carousel(feed.rediscover, key = { "rd" + it.id }) { AlbumCard(it, onClick = { navigatorAlbum(it.id) }) }
                     Spacer(Modifier.height(16.dp))
@@ -709,19 +717,27 @@ internal fun androidx.compose.foundation.lazy.LazyListScope.galaxyExtraSection(
 ) {
     when (section) {
         HomeSection.WEEK -> if (extras.week.isNotEmpty()) {
-            item(key = "g_week_head") { SectionHeader(section.title, subtitle = "Lo que más has escuchado estos 7 días") }
-            items(extras.week.size, key = { "g_week" + extras.week[it].id }) { i ->
-                val song = extras.week[i]
-                com.rubengb.kalena.ui.components.SongRow(
-                    song = song, onClick = { onPlayWeek(i) }, onMore = { onSongMore(song) },
-                    isCurrent = playingId == song.id, leadingNumber = i + 1, bare = true,
-                )
+            // One block (27-dic): as before (numbered rows) or, in the new looks, its glass lists.
+            item(key = "g_week") {
+                Column(Modifier.homePanel()) {
+                    SectionHeader(section.title, subtitle = "Lo que más has escuchado estos 7 días")
+                    if (LocalGalaxyHomeLook.current == GalaxyHomeLook.AURORA) {
+                        GalaxySongColumns(extras.week, LocalLayoutClass.current != LayoutClass.COMPACT, onClick = onPlayWeek, onLongClick = onSongMore)
+                    } else extras.week.forEachIndexed { i, song ->
+                        androidx.compose.runtime.key(song.id) {
+                            com.rubengb.kalena.ui.components.SongRow(
+                                song = song, onClick = { onPlayWeek(i) }, onMore = { onSongMore(song) },
+                                isCurrent = playingId == song.id, leadingNumber = i + 1, bare = true,
+                            )
+                        }
+                    }
+                    Spacer(Modifier.height(16.dp))
+                }
             }
-            item(key = "g_week_end") { Spacer(Modifier.height(16.dp)) }
         }
         HomeSection.ON_THIS_DAY -> extras.onThisDay?.let { day ->
             item(key = "g_otd") {
-                Column {
+                Column(Modifier.homePanel()) {
                     SectionHeader(section.title, subtitle = "Lo que escuchabas este día en ${day.year}")
                     GalaxyFeatureCard(day.art, round = false, kicker = day.year.toString(), title = day.album, subtitle = day.artist) { onAlbum(day.albumId) }
                     Spacer(Modifier.height(16.dp))
@@ -730,7 +746,7 @@ internal fun androidx.compose.foundation.lazy.LazyListScope.galaxyExtraSection(
         }
         HomeSection.ARTIST_OF_DAY -> com.rubengb.kalena.ui.material.HomeDay.ofTheDay(feed.recentArtists, java.time.LocalDate.now())?.let { artist ->
             item(key = "g_spot") {
-                Column {
+                Column(Modifier.homePanel()) {
                     SectionHeader(section.title)
                     GalaxyFeatureCard(artist.artwork, round = true, kicker = "Hoy", title = artist.name, subtitle = null) { onArtist(artist.id) }
                     Spacer(Modifier.height(16.dp))
@@ -739,7 +755,7 @@ internal fun androidx.compose.foundation.lazy.LazyListScope.galaxyExtraSection(
         }
         HomeSection.STATIONS -> if (stations.isNotEmpty()) {
             item(key = "g_stations") {
-                Column {
+                Column(Modifier.homePanel()) {
                     SectionHeader(section.title)
                     Carousel(stations, key = { "st" + it.uuid }) { st ->
                         Column(
