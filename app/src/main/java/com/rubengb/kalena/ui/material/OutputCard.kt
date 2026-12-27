@@ -194,7 +194,7 @@ private fun OutputList(close: () -> Unit) {
                 ) { PlaceRow(
                     p, big = p.key == big, waiting = p.key == going, first = i == 0,
                     volume = out.volume, setVolume = out.setVolume, disconnect = out.disconnect?.takeIf { p.active },
-                    known = out.volumeKnown, playing = out.playing, sizes = sizes,
+                    known = out.volumeKnown, playing = out.playing, steps = out.steps, sizes = sizes,
                 ) {
                     if (!here) return@PlaceRow
                     if (p.leaves) { p.pick(); close() }
@@ -212,7 +212,12 @@ private fun OutputList(close: () -> Unit) {
             Icon(Icons.Rounded.Add, null, Modifier.size(24.dp), scheme.primary)
             Fitted(OTHER, MaterialTheme.typography.titleMedium.copy(color = scheme.primary, fontSize = sizes.row), Modifier.weight(1f).padding(start = 18.dp, top = 8.dp, bottom = 8.dp))
         }
-        androidx.compose.animation.AnimatedVisibility(out.hint != null) {
+        // (Down with the card: by itself it came in sideways, cut.)
+        androidx.compose.animation.AnimatedVisibility(
+            out.hint != null,
+            enter = androidx.compose.animation.expandVertically(spring(stiffness = 400f), Alignment.Top) + androidx.compose.animation.fadeIn(),
+            exit = androidx.compose.animation.shrinkVertically(spring(stiffness = 400f), Alignment.Top) + androidx.compose.animation.fadeOut(),
+        ) {
             val said = remember { mutableStateOf("") }; out.hint?.let { said.value = it }
             Text(said.value, Modifier.padding(start = 18.dp, end = 18.dp, top = 12.dp, bottom = 4.dp), style = MaterialTheme.typography.bodySmall, color = scheme.onSurfaceVariant)
         }
@@ -235,7 +240,7 @@ private fun nameSizes(places: List<OutputPlace>, width: androidx.compose.ui.unit
     val measurer = androidx.compose.ui.text.rememberTextMeasurer(0)
     val density = androidx.compose.ui.platform.LocalDensity.current
     val type = MaterialTheme.typography
-    return remember(places.map { it.name to it.kind }, width, density, type) {
+    return remember(places.map { Triple(it.name, it.kind, it.far) }, width, density, type) {
         fun wide(text: String, style: androidx.compose.ui.text.TextStyle) = measurer.measure(text, style, softWrap = false, maxLines = 1, density = density).size.width.toFloat()
         val inner = width - 24.dp - 36.dp
         val name = type.titleMedium.copy(fontWeight = FontWeight(500)); val title = name.copy(fontWeight = FontWeight(700)); val what = type.bodyMedium
@@ -251,11 +256,11 @@ private fun nameSizes(places: List<OutputPlace>, width: androidx.compose.ui.unit
         }
         fun all(max: Float, each: List<Float>) = minOf(max, each.filter { it > SMALLEST }.minOrNull() ?: max)
         with(density) {
-            val inBig = places.map { p -> fit(type.titleLarge.fontSize.value, (inner - 48.dp - 28.dp - 48.dp).toPx()) { wide(p.name, title.copy(fontSize = it.sp)) } }
-            val big = all(type.titleLarge.fontSize.value, inBig)
+            val inBig = places.map { p -> fit(type.titleLarge.fontSize.value, (inner - 48.dp - 28.dp - if (p.far) 48.dp else 0.dp).toPx()) { wide(p.name, title.copy(fontSize = it.sp)) } }
             // (The name and, beside it, what it is, get smaller together. In a row, never larger than in big.)
             val inRow = places.map { p -> fit(most, (inner - 24.dp - 28.dp).toPx()) { wide(p.name, name.copy(fontSize = it.sp)) + (p.kind?.let { k -> wide(k, what.copy(fontSize = small(it).sp)) } ?: 0f) } }
-            val long = places.filterIndexed { i, _ -> inBig[i] <= SMALLEST || inRow[i] <= SMALLEST }.map { it.name }.toSet()
+            val long = places.filterIndexed { i, _ -> inBig[i] <= SMALLEST || inRow[i] <= SMALLEST || places[i].name.length > 26 }.map { it.name }.toSet()
+            val big = all(type.titleLarge.fontSize.value, inBig.filterIndexed { i, _ -> places[i].name !in long })
             val row = minOf(big, all(most, inRow.filterIndexed { i, _ -> places[i].name !in long } + fit(most, (inner - 24.dp - 18.dp).toPx()) { wide(OTHER, name.copy(fontSize = it.sp)) }))
             NameSizes(row.sp, big.sp, small(row).sp, long)
         }
@@ -272,7 +277,7 @@ private fun Fitted(text: String, style: androidx.compose.ui.text.TextStyle, modi
 
 /** A place: a row, or, if it sounds there, big and in colour with its volume; it grows from one to the other. */
 @Composable
-private fun PlaceRow(p: OutputPlace, big: Boolean, waiting: Boolean, first: Boolean, volume: Float, setVolume: (Float, Boolean) -> Unit, disconnect: (() -> Unit)?, known: Boolean = true, playing: Boolean? = true, sizes: NameSizes, onClick: () -> Unit) {
+private fun PlaceRow(p: OutputPlace, big: Boolean, waiting: Boolean, first: Boolean, volume: Float, setVolume: (Float, Boolean) -> Unit, disconnect: (() -> Unit)?, known: Boolean = true, playing: Boolean? = true, steps: Int, sizes: NameSizes, onClick: () -> Unit) {
     val scheme = MaterialTheme.colorScheme
     val still = com.rubengb.kalena.ui.theme.Sonora.visual.reduceMotion
     val k by animateFloatAsState(if (big) 1f else 0f, if (still) snap() else spring(dampingRatio = 0.9f, stiffness = 320f), label = "place")
@@ -324,25 +329,31 @@ private fun PlaceRow(p: OutputPlace, big: Boolean, waiting: Boolean, first: Bool
         if (t > 0.02f) Box(
             Modifier.fillMaxWidth().layout { m, c -> val q = m.measure(c); layout(q.width, (q.height * t).roundToInt()) { q.place(0, 0) } }
                 .graphicsLayer { alpha = ((t - 0.35f) / 0.65f).coerceIn(0f, 1f) },
-        ) { VolumeBar(volume, p.name, enabled = big && !waiting, setVolume, Modifier.padding(start = 18.dp, end = 18.dp, bottom = 16.dp)) }
+        ) { VolumeBar(volume, p.name, enabled = big && !waiting, steps, setVolume, Modifier.padding(start = 18.dp, end = 18.dp, bottom = 16.dp)) }
     }
 }
 
 /** Material 3's slider with its handle: touch or drag anywhere on it. */
 @Composable
-private fun VolumeBar(value: Float, name: String, enabled: Boolean, set: (Float, Boolean) -> Unit, modifier: Modifier) {
+private fun VolumeBar(value: Float, name: String, enabled: Boolean, steps: Int, set: (Float, Boolean) -> Unit, modifier: Modifier) {
     val scheme = MaterialTheme.colorScheme
     val set2 by rememberUpdatedState(set)
     val now by rememberUpdatedState(value)
     var held by remember { mutableStateOf<Float?>(null) }
     val still = com.rubengb.kalena.ui.theme.Sonora.visual.reduceMotion
-    val eased by animateFloatAsState(held ?: value, if (held != null || still) snap() else spring(dampingRatio = 1f, stiffness = 500f), label = "volume")
+    // The phone's own has a few levels (15 in his): the bar goes from one to the next, as the volume does.
+    // It showed the 10 % under the finger and, let go, went by itself to the 7 % there really was (Rubén, 27-dic).
+    fun level(v: Float) = if (steps > 0) (v * steps).roundToInt() / steps.toFloat() else v
+    val aim = held?.let(::level) ?: value
+    val eased by animateFloatAsState(aim, if (still || held != null && steps == 0) snap() else spring(dampingRatio = 1f, stiffness = if (held != null) 1600f else 500f), label = "volume")
+    val haptics = androidx.compose.ui.platform.LocalHapticFeedback.current
+    if (steps > 0) LaunchedEffect(aim) { if (held != null) haptics.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.SegmentFrequentTick) }
     val thin by animateFloatAsState(if (held != null) 2f else 4f, label = "handle")
     Box(
         modifier.fillMaxWidth().height(48.dp)
             .semantics(mergeDescendants = true) {
                 contentDescription = "Volumen de $name"
-                progressBarRangeInfo = ProgressBarRangeInfo(value, 0f..1f, 15)
+                progressBarRangeInfo = ProgressBarRangeInfo(value, 0f..1f, if (steps > 0) steps - 1 else 15)
                 setProgress { v -> set2(v.coerceIn(0f, 1f), true); true }
             }
             .pointerInput(enabled) {

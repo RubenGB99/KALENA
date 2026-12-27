@@ -210,7 +210,9 @@ private fun androidx.compose.foundation.lazy.LazyItemScope.Movable(
     ) {
         QueueRow(
             e.song,
-            held = held,
+            // (Drawn over the list by [HeldSong], whose card fades as it lands: this one, unseen till then,
+            // lit up again after it. Rubén, 27-dic: «al soltar, hace un parpadeo el recuadro».)
+            held = held && !reorder.drawnApart,
             plain = plain,
             onClick = { follow(); player.skipTo(e.index) },
             onMore = onMore,
@@ -575,8 +577,34 @@ internal fun MaterialQueuePane(
             if (own && part == 0) TextButton("Borrar", scheme.primary, compact = true) { player.clearPlayed() }
             else if (own && upcoming.isNotEmpty()) TextButton("Vaciar", scheme.primary, compact = true) { confirmClear = true }
         }
+        // Let go low down, its place was behind the controls that come back: written over the bar, and then gone
+        // (Rubén's video of 27-dic). The list goes up with them until it is whole in sight.
+        val above = remember { androidx.compose.runtime.mutableIntStateOf(0) }
+        val dropped = remember { arrayOfNulls<Any>(1) }
+        val rest = with(androidx.compose.ui.platform.LocalDensity.current) { resting.toPx() }
+        val edge = with(androidx.compose.ui.platform.LocalDensity.current) { 40.dp.toPx() }
+        androidx.compose.runtime.LaunchedEffect(holding) {
+            if (holding) { dropped[0] = reorder.dragging; return@LaunchedEffect }
+            val key = dropped[0] ?: return@LaunchedEffect
+            dropped[0] = null
+            var began = 0L; var last = 0L
+            while (began == 0L || last - began < 900_000_000L) {
+                if (reorder.dragging != null || order.list.isScrollInProgress) break
+                androidx.compose.runtime.withFrameNanos { now ->
+                    if (began == 0L) { began = now; last = now }
+                    val passed = (now - last) / 1e9f; last = now
+                    val info = order.list.layoutInfo
+                    val row = info.visibleItemsInfo.firstOrNull { it.key == key } ?: return@withFrameNanos
+                    val top = (row.offset - info.viewportStartOffset).toFloat()
+                    // (Clear of the edge where the songs fade away, unless it is the last.)
+                    val over = top + row.size - (rest - above.intValue - if (row.index < info.totalItemsCount - 1) edge else 0f)
+                    val by = if (over > 0f) minOf(over, top.coerceAtLeast(0f)) else top.coerceAtMost(0f)
+                    if (by != 0f) order.list.dispatchRawDelta(if (still) by else by * (1f - kotlin.math.exp(-passed * 14f)))
+                }
+            }
+        }
         val fade by androidx.compose.animation.core.animateFloatAsState(if (holding) 0f else 1f, androidx.compose.animation.core.tween(if (still) 0 else 160), label = "borde")
-        Box(Modifier.weight(1f).fillMaxWidth().onGloballyPositioned { onList(it) }) {
+        Box(Modifier.weight(1f).fillMaxWidth().onGloballyPositioned { above.intValue = (it.parentLayoutCoordinates?.localPositionOf(it, androidx.compose.ui.geometry.Offset.Zero)?.y ?: 0f).roundToInt(); onList(it) }) {
             // With a history, room under the last song for what comes to stay at the top.
             // (All of it from the moment one is held: growing with the list, a frame late, the songs slid down.)
             val high = (if (holding || tall()) tallest else resting) - (QUEUE_COVER_TOP + QUEUE_COVER + 64.dp) - (if (modesBelow) 0.dp else 56.dp)

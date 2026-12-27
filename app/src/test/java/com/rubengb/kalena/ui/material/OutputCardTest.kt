@@ -39,12 +39,13 @@ open class OutputCardTest : MaterialShots() {
     private var slow = 0
     private var moving by mutableStateOf(false); private var known by mutableStateOf(true); private var playing by mutableStateOf<Boolean?>(true)
     private var hint by mutableStateOf<String?>(null); private var there by mutableStateOf("Kalena")
+    private var steps by mutableStateOf(0)
     private val picked = ArrayList<String>()
     private val names = mutableStateMapOf("m" to "Este móvil", "a" to "MOMENTUM 4", "t" to "Tablet de Rubén", "s" to "Altavoz del salón")
     private val icons = mutableMapOf("m" to Icons.Rounded.PhoneAndroid, "a" to Icons.Rounded.Headphones, "t" to Icons.Rounded.TabletAndroid, "s" to Icons.Rounded.Speaker, "n" to Icons.Rounded.Tv)
     private fun places() = OutputPlaces(
-        names.toSortedMap(compareBy { "matsn".indexOf(it) }).map { (k, v) -> OutputPlace(k, icons.getValue(k), v, mapOf("a" to "Bluetooth", "t" to there, "s" to "Vinculado")[k], active.value == k) { picked += k; if (slow == 0) active.value = k else coming = k } },
-        volume.floatValue, { v, _ -> volume.floatValue = v }, if (active.value == "t") ({ active.value = "m" }) else null, { other++; true }, known, moving, playing, hint,
+        names.toSortedMap(compareBy { "matsn".indexOf(it) }).map { (k, v) -> OutputPlace(k, icons.getValue(k), v, mapOf("a" to "Bluetooth", "t" to there, "s" to "Vinculado")[k], active.value == k, far = k == "t") { picked += k; if (slow == 0) active.value = k else coming = k } },
+        volume.floatValue, { v, _ -> volume.floatValue = if (steps > 0) Math.round(v * steps) / steps.toFloat() else v }, if (active.value == "t") ({ active.value = "m" }) else null, { other++; true }, known, moving, playing, hint, steps,
     )
     @Suppress("UNCHECKED_CAST")
     private fun start(real: Boolean = false) {
@@ -131,6 +132,28 @@ open class OutputCardTest : MaterialShots() {
         start(); openCard(); playing = false; frames(3); if (System.getProperty("shots") != null) { val b = compose.onRoot().captureToImage().asAndroidBitmap(); java.io.File(out, "esc_${tag}_pausa.png").outputStream().use { b.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it) } }; assertTrue(text("En pausa")); playing = null; frames(3); assertTrue(text("Sin música")); known = false; frames(3); assertTrue(has("Volumen de MOMENTUM 4"))
         assertTrue("only the card is read", compose.onAllNodesWithContentDescription("Cola").fetchSemanticsNodes().isEmpty()); compose.onNodeWithContentDescription("Volumen de MOMENTUM 4").assertExists()
     }
+    /** Real names (Rubén's): the one that sounds is still the big one. */
+    @Test fun hisOwnDevices() {
+        names["a"] = "MOMENTUM 4 de RubenGB"; names["m"] = "Este teléfono"; names.remove("s"); active.value = "m"; start(); openCard()
+        fun high(t: String) = compose.onAllNodesWithText(t, useUnmergedTree = true).fetchSemanticsNodes().last().boundsInRoot.height
+        if (resources().fontScale <= 1f) assertTrue("big ${high("Este teléfono")} over ${high("MOMENTUM 4 de RubenGB")}", high("Este teléfono") > high("MOMENTUM 4 de RubenGB") * 1.12f)
+    }
+    private fun resources() = androidx.test.core.app.ApplicationProvider.getApplicationContext<android.app.Application>().resources.configuration
+    /** The help comes down with the card, whole from the first moment, never sideways. */
+    @Test fun theHelpComesStraight() {
+        start(); openCard(); hint = "Abre Kalena con tu cuenta en otro móvil o tablet y aparecerá aquí."
+        fun x() = compose.onAllNodesWithText(hint!!, useUnmergedTree = true).fetchSemanticsNodes().lastOrNull()?.positionInRoot?.x
+        val seen = (0 until 60).mapNotNull { frames(1); x() }; assertTrue(seen.size > 40); assertEquals("it moved sideways: $seen", 1, seen.distinct().size)
+    }
+    /** The phone has 15 levels: what the bar says while held is what there is when let go. */
+    @Test fun theVolumeStaysWhereItIsLeft() {
+        steps = 15; volume.floatValue = 1f / 15; start(); openCard(); val b = box("Volumen de MOMENTUM 4")
+        val said = { compose.onAllNodesWithContentDescription("Volumen de MOMENTUM 4", useUnmergedTree = true).fetchSemanticsNodes().last().config[androidx.compose.ui.semantics.SemanticsProperties.ProgressBarRangeInfo].current }
+        compose.onRoot().performTouchInput { down(Offset(b.left + b.width * 0.07f, b.center.y)) }
+        repeat(12) { compose.onRoot().performTouchInput { advanceEventTime(16); moveBy(Offset(b.width * 0.004f + 3f, 0f)) }; frames(1); assertEquals("a level: ${said()}", 0f, said() * 15 - Math.round(said() * 15), 0.001f) }
+        val held = said(); compose.onRoot().performTouchInput { advanceEventTime(16); up() }; frames(60); assertEquals(held, said(), 0.0001f)
+    }
+
     /** Every name as tall as the others, in a row and in big (Rubén, 27-dic). */
     @Test fun theNamesAreOneSize() {
         start(); openCard(); fun high(t: String) = compose.onAllNodesWithText(t, useUnmergedTree = true).fetchSemanticsNodes().last().boundsInRoot.height

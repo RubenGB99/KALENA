@@ -91,6 +91,8 @@ class PlayerConnection(
     private var positionJob: Job? = null
 
     private val _state = MutableStateFlow(PlayerUiState())
+    /** What this device is called for the others. */
+    var ownName: () -> String? = { null }
 
     /**
      * Kalena Connect: while another device is being controlled, the player shows what plays
@@ -334,7 +336,8 @@ class PlayerConnection(
             connected = true,
             current = item?.let { songOf(it) },
             currentIndex = player.currentMediaItemIndex,
-            currentContext = MediaItems.context(item),
+            // (Never «Reproduciendo desde» this very device: the music had gone to another and come back.)
+            currentContext = MediaItems.context(item)?.let { c -> if (c.title != null && c.title == ownName()) c.copy(title = null) else c },
             isPlaying = player.isPlaying,
             isBuffering = player.playbackState == Player.STATE_BUFFERING,
             playWhenReady = player.playWhenReady,

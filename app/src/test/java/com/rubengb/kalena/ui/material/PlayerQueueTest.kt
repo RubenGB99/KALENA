@@ -2,6 +2,8 @@ package com.rubengb.kalena.ui.material
 
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.asAndroidBitmap
+import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithText
@@ -146,6 +148,25 @@ open class PlayerQueueTest : MaterialShots() {
     @Test fun nothingLeftToPlay() {
         start(); openQueue(); flow.value = PlayerUiState(connected = true); frames(60)
         val q = listOf(QueueEntry(0, song("Otra", "Artista").copy(id = "o"), ctx)); flow.value = PlayerUiState(connected = true, current = q[0].song, queue = q, currentIndex = 0, durationMs = 1000); frames(90)
+    }
+    private fun light(p: Offset): Float { val b = compose.onRoot().captureToImage().asAndroidBitmap(); val c = b.getPixel(p.x.toInt(), p.y.toInt()); b.recycle(); return (android.graphics.Color.red(c) + android.graphics.Color.green(c) + android.graphics.Color.blue(c)) / 3f }
+    /** Let go, its card fades once: it lit up again as it landed (Rubén's video of 27-dic). */
+    @Test fun theCardFadesOnlyOnce() {
+        start(); openQueue(); val step = y("Tema 5")!! - y("Tema 4")!!; val h = at("Mover Tema 4")
+        compose.onRoot().performTouchInput { down(h.center) }; repeat(12) { compose.onRoot().performTouchInput { moveBy(Offset(0f, step / 12)) }; frames(1) }; frames(30)
+        compose.onRoot().performTouchInput { up() }
+        val seen = (0 until 45).map { frames(1); val r = at("Mover Tema 4"); light(Offset(r.left - 12f, r.center.y)) }
+        val low = seen.runningFold(255f) { a, b -> minOf(a, b) }.drop(1); val again = seen.zip(low).maxOf { (a, b) -> a - b }
+        assertTrue("lit up again by $again: $seen", again < 4f)
+    }
+    /** Let go low down, where the controls come back: it ends whole in sight over them. */
+    @Test fun leftLowItStaysInSight() {
+        start(); openQueue(); val h = at("Mover Tema 5").center; val end = compose.onRoot().fetchSemanticsNode().boundsInRoot.bottom - 140f
+        compose.onRoot().performTouchInput { down(h) }; repeat(20) { compose.onRoot().performTouchInput { moveBy(Offset(0f, (end - h.y) / 20)) }; frames(1) }; frames(3)
+        compose.onRoot().performTouchInput { up() }; frames(90)
+        assertTrue("the controls are back", has("Cerrar la cola")); val r = at("Mover Tema 5"); val bar = at("Cerrar la cola").top
+        assertTrue("in sight: $r over $bar", has("Mover Tema 5") && r.height > 40f && r.bottom < bar)
+        val still = r.top; frames(30); assertEquals("and still", still, at("Mover Tema 5").top, 1f)
     }
     @Test fun aSongMovedStaysMoved() {
         start(); openQueue(); val step = y("Tema 5")!! - y("Tema 4")!!; val h = at("Mover Tema 4").center
