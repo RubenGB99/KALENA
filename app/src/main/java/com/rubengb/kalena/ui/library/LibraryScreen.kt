@@ -173,8 +173,9 @@ fun LibraryScreen(
     val wideLib = com.rubengb.kalena.ui.navigation.LocalLayoutClass.current != com.rubengb.kalena.ui.navigation.LayoutClass.COMPACT
     // How many favourite songs («Favoritas» in «Todo»): read once here, not each time «Todo» comes back.
     var favCount by rememberSaveable { mutableStateOf<Int?>(null) }
-    LaunchedEffect(hasAll, Sonora.visual.favorites) {
-        if (hasAll && Sonora.visual.favorites && favCount == null) favCount = runCatching { container.library.favoriteSongs(shuffle = false).size }.getOrNull()
+    val favoritesOn = Sonora.visual.favorites
+    LaunchedEffect(hasAll, favoritesOn) {
+        if (hasAll && favoritesOn && favCount == null) favCount = runCatching { container.library.favoriteSongs(shuffle = false).size }.getOrNull()
     }
     // The order and the view of «Todo», the same kept as Material's (a change of style keeps them).
     var allSort by remember { mutableStateOf(LibraryOrderStore.read("all", com.rubengb.kalena.ui.material.AllSort.RECENT)) }
