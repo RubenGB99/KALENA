@@ -368,7 +368,7 @@ jobs:
           mkdir -p out
           cp signed-release.apk "out/Kalena-$V.apk"
           # What Android compiles on installing (Android 12+): without it an update runs uncompiled
-          # until the phone spends a night charging (3.18.15).
+          # until the phone spends a night charging (3.19.5).
           DM=$(ls app/build/outputs/apk/release/baselineProfiles/0/*.dm 2>/dev/null | head -1 || true)
           if [ -n "$DM" ]; then cp "$DM" "out/Kalena-$V.dm"; else echo "::warning::Sin perfil de compilación (.dm): se publica sin él."; fi
           python3 -c "import json; json.load(open('docs/changelog.json'))"

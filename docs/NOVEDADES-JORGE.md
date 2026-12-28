@@ -7,11 +7,16 @@ versión y lo que cambia, sin detalles técnicos.
 
 ## Versiones nuevas
 
-### 3.18.15 — Más fluidez (28-dic, reloj 1.17.1)
+### 3.19.5 — Más fluidez (28-dic, reloj 1.17.1)
 En los dos estilos, sin cambiar el aspecto.
 - Las animaciones de abrir y cambiar de pantalla ya no se saltan el principio.
 - Android prepara Kalena al instalarla: se notará a partir de la actualización siguiente a esta.
 - En Material, la pantalla va a sus máximos hercios mientras tocas, también con música.
+### 3.19.0 — Galaxy: Biblioteca en One UI e Inicio más sólido (28-dic)
+- **Biblioteca** con el aspecto de One UI y las mismas secciones que Material: Todo · Artistas · Álbumes · Canciones · Playlists · Descargadas.
+- **«Todo»**: playlists, artistas y álbumes juntos, en lista (tarjetas como los Ajustes del Samsung) o en cuadrícula, ordenados por Recientes, Nombre o Añadidos.
+- **«Descargadas»** es ahora una pestaña; dentro eliges ver todo o un tipo.
+- **Inicio** más sólido: «Hecho para ti» en tarjetas grandes, Novedades en dos filas, «Tu semana» numerada, el artista del día en una banda y «Esenciales» con la foto limpia.
 
 ### 3.18.10 — El reloj con el Material de ahora (28-dic, reloj 1.17.0)
 Solo si el móvil está en Material; **con Galaxy el reloj se ve igual que siempre**.
