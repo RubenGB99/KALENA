@@ -308,3 +308,17 @@ internal fun OneUiArtistBand(artist: com.rubengb.kalena.domain.model.Artist, onC
         }
     }
 }
+
+/**
+ * «Esenciales de tus artistas» with the artist's photo clean, its name under it (Jorge, 28-dic: no
+ * colour fading up over the photos); a touch plays them, as Material's.
+ */
+@Composable
+internal fun OneUiEssential(mix: SmartMix, onClick: () -> Unit) {
+    Column(Modifier.width(156.dp).clip(RoundedCornerShape(20.dp)).clickable(role = Role.Button, onClickLabel = "Reproducir", onClick = onClick).semantics(mergeDescendants = true) {}) {
+        Artwork(ref = mix.covers.firstOrNull(), contentDescription = null, modifier = Modifier.size(156.dp), shape = RoundedCornerShape(20.dp), monogram = mix.title.removePrefix("Esenciales de "))
+        Spacer(Modifier.height(8.dp))
+        Text(mix.title, style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold), color = Sonora.colors.textPrimary, maxLines = 2, overflow = TextOverflow.Ellipsis)
+        Text(mix.subtitle, style = MaterialTheme.typography.bodySmall, color = Sonora.colors.textSecondary, maxLines = 1, overflow = TextOverflow.Ellipsis)
+    }
+}

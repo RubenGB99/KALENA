@@ -338,7 +338,8 @@ internal fun androidx.compose.foundation.lazy.LazyListScope.homeSection(
             item(key = "essentials") {
                 Column(Modifier.homePanel()) {
                     SectionHeader(section.title, subtitle = "Los éxitos de tus artistas más escuchados")
-                    Carousel(feed.essentials.map { essentialsMix(it) }, key = { it.key }) { SmartMixCard(it, onClick = { onPlayMix(it) }) }
+                    if (LocalGalaxyHomeLook.current == GalaxyHomeLook.ONEUI) Carousel(feed.essentials.map { essentialsMix(it) }, key = { it.key }, spacing = 12.dp) { OneUiEssential(it, onClick = { onPlayMix(it) }) }
+                    else Carousel(feed.essentials.map { essentialsMix(it) }, key = { it.key }) { SmartMixCard(it, onClick = { onPlayMix(it) }) }
                     Spacer(Modifier.height(16.dp))
                 }
             }
