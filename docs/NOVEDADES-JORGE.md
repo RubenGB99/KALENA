@@ -7,6 +7,11 @@ versión y lo que cambia, sin detalles técnicos.
 
 ## Versiones nuevas
 
+### 3.19.5 — Inicio de Galaxy al estilo de Samsung TV Plus (28-dic)
+- «Hecho para ti» en tarjetas altas de una sola foto, como las de TV Plus.
+- Esenciales, Tu semana y Favoritos olvidados en bandas con su foto arriba, como «El mundo del fútbol».
+- Los accesos de arriba y las tarjetas de canciones, de cristal en vez de gris.
+
 ### 3.19.0 — Galaxy: Biblioteca en One UI e Inicio más sólido (28-dic)
 - **Biblioteca** con el aspecto de One UI y las mismas secciones que Material: Todo · Artistas · Álbumes · Canciones · Playlists · Descargadas.
 - **«Todo»**: playlists, artistas y álbumes juntos, en lista (tarjetas como los Ajustes del Samsung) o en cuadrícula, ordenados por Recientes, Nombre o Añadidos.

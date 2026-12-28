@@ -2,6 +2,8 @@ package com.rubengb.kalena.ui.home
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.draw.blur
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.*
@@ -92,7 +94,7 @@ internal fun OneUiSongList(songs: List<Song>, onClick: (Int) -> Unit, onLongClic
         LazyRow(state = row, flingBehavior = androidx.compose.foundation.gestures.snapping.rememberSnapFlingBehavior(row),
             contentPadding = PaddingValues(horizontal = 20.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             itemsIndexed(pages) { p, page ->
-                Column(Modifier.width(w).clip(OneUi.shape).background(OneUi.block).padding(vertical = 6.dp)) {
+                Column(Modifier.width(w).oneUiGlass(OneUi.shape).padding(vertical = 6.dp)) {
                     page.forEachIndexed { k, s ->
                         if (k > 0) androidx.compose.material3.HorizontalDivider(Modifier.padding(start = if (numbered) 112.dp else 84.dp, end = 18.dp), color = OneUi.line)
                         Row(
@@ -252,8 +254,9 @@ internal fun OneUiHero(mixes: List<SmartMix>, wide: Boolean, onPlay: (SmartMix) 
     }
     BoxWithConstraints(Modifier.fillMaxWidth()) {
         val settled = maxWidth + LocalWidthToCome.current
-        val w = if (wide || settled > 700.dp) 400.dp else maxWidth - 56.dp
-        val h = (w * 1.12f).coerceAtMost(470.dp)
+        // Samsung TV Plus's tall cards (Jorge, 28-dic, «Vevo Navidad», «Mr Bean»): one picture, 3:4.
+        val w = if (wide || settled > 700.dp) 320.dp else maxWidth - 56.dp
+        val h = (w * 1.33f).coerceAtMost(500.dp)
         androidx.compose.foundation.pager.HorizontalPager(
             pager, contentPadding = PaddingValues(horizontal = if (wide || settled > 700.dp) 20.dp else 28.dp), pageSpacing = 10.dp,
             pageSize = androidx.compose.foundation.pager.PageSize.Fixed(w),
@@ -261,23 +264,20 @@ internal fun OneUiHero(mixes: List<SmartMix>, wide: Boolean, onPlay: (SmartMix) 
             val mix = mixes[i]
             val c = com.rubengb.kalena.ui.theme.rememberArtworkColors(mix.covers.firstOrNull())
             Box(
-                Modifier.size(w, h).clip(RoundedCornerShape(28.dp)).background(Brush.verticalGradient(listOf(c.vibrant, c.dark)))
+                Modifier.size(w, h).clip(RoundedCornerShape(22.dp)).background(Brush.verticalGradient(listOf(c.vibrant, c.dark)))
                     .clickable(role = Role.Button, onClickLabel = "Reproducir") { onPlay(mix) }.semantics(mergeDescendants = true) {},
             ) {
-                // The covers to the edges: four in a square when there are four, else the first.
-                if (mix.covers.size >= 4) Column(Modifier.fillMaxSize()) {
-                    for (r in 0..1) Row(Modifier.weight(1f)) {
-                        for (k in 0..1) Artwork(ref = mix.covers[r * 2 + k], contentDescription = null, modifier = Modifier.weight(1f).fillMaxHeight(), shape = RoundedCornerShape(0.dp), size = ArtSize.MEDIUM)
-                    }
-                } else if (mix.covers.isNotEmpty()) Artwork(ref = mix.covers.first(), contentDescription = null, modifier = Modifier.fillMaxSize(), shape = RoundedCornerShape(0.dp), size = ArtSize.LARGE)
-                Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0.35f to Color.Transparent, 1f to Color.Black.copy(alpha = 0.92f))))
+                // One picture to the edges, as TV Plus's (the four in a square read as Material's).
+                if (mix.covers.isNotEmpty()) Artwork(ref = mix.covers.first(), contentDescription = null, modifier = Modifier.fillMaxSize(), shape = RoundedCornerShape(0.dp), size = ArtSize.LARGE)
+                // Dark enough under the text even on a white cover (the review: from 55 % the title sat on 9–25 % black).
+                Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0.35f to Color.Transparent, 0.6f to Color.Black.copy(alpha = 0.55f), 1f to Color.Black.copy(alpha = 0.9f))))
                 Column(Modifier.align(Alignment.BottomStart).padding(20.dp)) {
                     Text("MEZCLA", style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold), color = Color.White,
                         modifier = Modifier.clip(RoundedCornerShape(6.dp)).background(Sonora.colors.accent).padding(horizontal = 7.dp, vertical = 3.dp))
                     Spacer(Modifier.height(10.dp))
-                    Text(mix.title, style = MaterialTheme.typography.headlineMedium.copy(fontWeight = FontWeight.Bold), color = Color.White, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                    Spacer(Modifier.height(4.dp))
-                    Text(mix.subtitle, style = MaterialTheme.typography.bodyMedium, color = Color.White.copy(alpha = 0.8f), maxLines = 2, overflow = TextOverflow.Ellipsis)
+                    Text(mix.title, style = MaterialTheme.typography.headlineMedium.copy(fontWeight = FontWeight.ExtraBold), color = Color.White, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                    Spacer(Modifier.height(6.dp))
+                    Text(mix.subtitle, style = MaterialTheme.typography.bodySmall, color = Color.White.copy(alpha = 0.85f), maxLines = 2, overflow = TextOverflow.Ellipsis)
                 }
             }
         }
@@ -322,10 +322,57 @@ internal fun OneUiArtistBand(artist: com.rubengb.kalena.domain.model.Artist, onC
  */
 @Composable
 internal fun OneUiEssential(mix: SmartMix, onClick: () -> Unit) {
-    Column(Modifier.width(156.dp).clip(RoundedCornerShape(20.dp)).clickable(role = Role.Button, onClickLabel = "Reproducir", onClick = onClick).semantics(mergeDescendants = true) {}) {
+    Column(Modifier.width(156.dp).clip(RoundedCornerShape(20.dp)).clickable(role = Role.Button, onClickLabel = "Reproducir", onClick = onClick).padding(bottom = 6.dp).semantics(mergeDescendants = true) {}) {
         Artwork(ref = mix.covers.firstOrNull(), contentDescription = null, modifier = Modifier.size(156.dp), shape = RoundedCornerShape(20.dp), monogram = mix.title.removePrefix("Esenciales de "))
         Spacer(Modifier.height(8.dp))
         Text(mix.title, style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold), color = Sonora.colors.textPrimary, maxLines = 2, overflow = TextOverflow.Ellipsis)
         Text(mix.subtitle, style = MaterialTheme.typography.bodySmall, color = Sonora.colors.textSecondary, maxLines = 1, overflow = TextOverflow.Ellipsis)
+    }
+}
+
+/**
+ * One UI's glass (Jorge, 28-dic: «las partes que están en una tarjeta gris cambiarlo por cristal de One UI»):
+ * a veil that lets what is behind show through (the band's blurred cover, the wash at the top), lit at its
+ * top edge, in place of the solid grey card.
+ */
+@Composable
+internal fun Modifier.oneUiGlass(shape: androidx.compose.ui.graphics.Shape): Modifier {
+    val dark = Sonora.colors.isDark
+    return this.clip(shape)
+        // In Claro on the plain page (no band behind), a hairline so the card is seen.
+        .then(if (dark) Modifier else Modifier.border(0.8.dp, Color.Black.copy(alpha = 0.07f), shape))
+        .background(if (dark) Color.White.copy(alpha = 0.09f) else Color.White.copy(alpha = 0.58f))
+        .border(
+            0.8.dp,
+            Brush.verticalGradient(listOf(Color.White.copy(alpha = if (dark) 0.24f else 0.9f), Color.White.copy(alpha = if (dark) 0.04f else 0.35f))),
+            shape,
+        )
+}
+
+/**
+ * A section as Samsung TV Plus's football band («El mundo del fútbol», Jorge, 28-dic): a wide picture on top
+ * (its first cover, dimmed) melting into the band's own ground, a shade lighter than the page; the title over
+ * the bottom of the picture and the section's row below, on that ground. Outside One UI, or without a
+ * cover, as the other sections.
+ */
+@Composable
+internal fun HomeBlock(cover: com.rubengb.kalena.domain.model.ArtworkRef?, content: @Composable androidx.compose.foundation.layout.ColumnScope.() -> Unit) {
+    if (LocalGalaxyHomeLook.current != GalaxyHomeLook.ONEUI || cover == null) { Column(Modifier.homePanel(), content = content); return }
+    val dark = Sonora.colors.isDark
+    // In Claro a shade darker than the page, so the white glass shows on it.
+    val ground = if (dark) Color(0xFF151518) else Color(0xFFE6E6EB)
+    Box(Modifier.fillMaxWidth().homePanel().padding(vertical = 8.dp).background(ground)) {
+        BoxWithConstraints(Modifier.fillMaxWidth().height(170.dp).clipToBounds(), contentAlignment = Alignment.Center) {
+            // At the width the window settles at (the player's panel may be opening), so it never grows and
+            // shrinks frame by frame; softly blurred, so a square cover widened this much shows no grain.
+            Artwork(
+                ref = cover, contentDescription = null, size = ArtSize.MEDIUM, shape = RoundedCornerShape(0.dp), transparentPlaceholder = true,
+                modifier = Modifier.requiredWidth(maxWidth + LocalWidthToCome.current).fillMaxHeight()
+                    .blur(14.dp, androidx.compose.ui.draw.BlurredEdgeTreatment.Rectangle)
+                    .graphicsLayer { alpha = if (dark) 0.7f else 0.55f },
+            )
+            Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0f to ground.copy(alpha = 0.15f), 0.55f to ground.copy(alpha = 0.45f), 1f to ground)))
+        }
+        Column(Modifier.padding(top = 118.dp, bottom = 12.dp), content = content)
     }
 }
