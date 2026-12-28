@@ -302,25 +302,8 @@ internal fun androidx.compose.foundation.lazy.LazyListScope.homeSection(
                     // Galaxy's tablet (Jorge, 21-dic, as Material's of 3.8.5): three wide mixes across the row
                     // when each still has 380 dp, else two; decided on the width the window will settle at
                     // (the player's panel may be opening), so the row never jumps halfway.
-                    if (LocalGalaxyHomeLook.current == GalaxyHomeLook.ONEUI) androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxWidth()) {
-                        // «One UI»: the mixes as One UI 9's banners, one after another with their 1/n.
-                        // On the width the window will settle at, so the banners never change size halfway.
-                        val settled = maxWidth + LocalWidthToCome.current
-                        val cardW = if (columns > 2 || settled > 700.dp) minOf(620.dp, (maxWidth - 52.dp) / 2) else maxWidth - 40.dp
-                        // «Más movimiento»: they pass by themselves every 6 s, as Samsung Health's (not while touched,
-                        // nor with «Reducir movimiento» or TalkBack); at the end, back to the first.
-                        val row = androidx.compose.foundation.lazy.rememberLazyListState()
-                        val talkBack = rememberTouchExploration()
-                        if (!com.rubengb.kalena.ui.theme.Sonora.visual.reduceMotion && !talkBack) androidx.compose.runtime.LaunchedEffect(mixes.size) {
-                            while (mixes.size > 1) {
-                                kotlinx.coroutines.delay(6_000)
-                                if (!row.isScrollInProgress) row.animateScrollToItem(if (row.canScrollForward) row.firstVisibleItemIndex + 1 else 0)
-                            }
-                        }
-                        androidx.compose.foundation.lazy.LazyRow(state = row, flingBehavior = androidx.compose.foundation.gestures.snapping.rememberSnapFlingBehavior(row), contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 20.dp), horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(12.dp)) {
-                            items(mixes.size, key = { mixes[it].key }) { i -> OneUiBanner(mixes[i], i, mixes.size, cardW, onClick = { onPlayMix(mixes[i]) }) }
-                        }
-                    } else if (columns > 2 && com.rubengb.kalena.ui.theme.Sonora.visual.galaxyNew) androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxWidth()) {
+                    if (LocalGalaxyHomeLook.current == GalaxyHomeLook.ONEUI) OneUiHero(mixes, columns > 2, onPlayMix)
+                    else if (columns > 2 && com.rubengb.kalena.ui.theme.Sonora.visual.galaxyNew) androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxWidth()) {
                         val gap = 14.dp
                         val settled = maxWidth + LocalWidthToCome.current
                         val across = if ((settled - 40.dp - gap * 2) / 3 >= 380.dp) 3 else 2
@@ -345,7 +328,7 @@ internal fun androidx.compose.foundation.lazy.LazyListScope.homeSection(
             item(key = "new_for_you") {
                 Column(Modifier.homePanel()) {
                     SectionHeader(section.title, subtitle = "Últimas incorporaciones de tus artistas")
-                    if (LocalGalaxyHomeLook.current == GalaxyHomeLook.ONEUI) Carousel(feed.newForYou, key = { "nfy" + it.id }, spacing = 12.dp) { OneUiPoster(it.title, it.artistLine, it.artwork, onClick = { navigatorAlbum(it.id) }) }
+                    if (LocalGalaxyHomeLook.current == GalaxyHomeLook.ONEUI) OneUiTwoRows(feed.newForYou, navigatorAlbum)
                     else Carousel(feed.newForYou, key = { "nfy" + it.id }) { AlbumCard(it, onClick = { navigatorAlbum(it.id) }) }
                     Spacer(Modifier.height(16.dp))
                 }
@@ -408,7 +391,7 @@ internal fun androidx.compose.foundation.lazy.LazyListScope.homeSection(
             item(key = "decade") {
                 Column(Modifier.homePanel()) {
                     SectionHeader("Viaje en el tiempo: ${decade.label.lowercase()}", subtitle = "Álbumes de ${decade.startYear} a ${decade.startYear + 9} en tu biblioteca")
-                    if (LocalGalaxyHomeLook.current == GalaxyHomeLook.ONEUI) Carousel(decade.albums, key = { "dc" + it.id }, spacing = 12.dp) { OneUiPoster(it.title, it.artistLine, it.artwork, onClick = { navigatorAlbum(it.id) }) }
+                    if (LocalGalaxyHomeLook.current == GalaxyHomeLook.ONEUI) Carousel(decade.albums, key = { "dc" + it.id }, spacing = 12.dp) { OneUiPoster(it, onClick = { navigatorAlbum(it.id) }) }
                     else Carousel(decade.albums, key = { "dc" + it.id }) { AlbumCard(it, onClick = { navigatorAlbum(it.id) }) }
                     Spacer(Modifier.height(16.dp))
                 }
@@ -773,7 +756,7 @@ internal fun androidx.compose.foundation.lazy.LazyListScope.galaxyExtraSection(
                 Column(Modifier.homePanel()) {
                     SectionHeader(section.title, subtitle = "Lo más escuchado en los últimos 7 días")
                     if (LocalGalaxyHomeLook.current == GalaxyHomeLook.ONEUI) {
-                        OneUiSongList(extras.week, onClick = onPlayWeek, onLongClick = onSongMore)
+                        OneUiSongList(extras.week, onClick = onPlayWeek, onLongClick = onSongMore, numbered = true)
                     } else extras.week.forEachIndexed { i, song ->
                         androidx.compose.runtime.key(song.id) {
                             com.rubengb.kalena.ui.components.SongRow(
@@ -799,7 +782,8 @@ internal fun androidx.compose.foundation.lazy.LazyListScope.galaxyExtraSection(
             item(key = "g_spot") {
                 Column(Modifier.homePanel()) {
                     SectionHeader(section.title)
-                    GalaxyFeatureCard(artist.artwork, round = true, kicker = "Hoy", title = artist.name, subtitle = null) { onArtist(artist.id) }
+                    if (LocalGalaxyHomeLook.current == GalaxyHomeLook.ONEUI) OneUiArtistBand(artist) { onArtist(artist.id) }
+                    else GalaxyFeatureCard(artist.artwork, round = true, kicker = "Hoy", title = artist.name, subtitle = null) { onArtist(artist.id) }
                     Spacer(Modifier.height(16.dp))
                 }
             }

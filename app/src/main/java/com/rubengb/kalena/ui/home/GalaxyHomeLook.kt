@@ -35,6 +35,7 @@ import com.rubengb.kalena.domain.model.ArtworkRef
 import com.rubengb.kalena.domain.model.Song
 import com.rubengb.kalena.ui.components.ArtSize
 import com.rubengb.kalena.ui.components.Artwork
+import com.rubengb.kalena.ui.components.asCollection
 import com.rubengb.kalena.ui.theme.Sonora
 
 /**
@@ -63,37 +64,6 @@ internal object OneUi {
     val shape = RoundedCornerShape(26.dp)
 }
 
-/** One UI 9's banner (as «Los temas más candentes del año 1/5»): a mix wide, in its colours, its name big, its covers to the right. */
-@Composable
-internal fun OneUiBanner(mix: SmartMix, index: Int, count: Int, width: Dp, onClick: () -> Unit) {
-    val c = com.rubengb.kalena.ui.theme.rememberArtworkColors(mix.covers.firstOrNull())
-    // A mix without covers yet (the server still making them) takes Kalena's colour, not a grey card.
-    val bare = mix.covers.isEmpty()
-    val a = if (bare) Sonora.colors.accent else c.glows.getOrNull(0) ?: c.vibrant
-    val b = if (bare) Sonora.colors.accent.copy(alpha = 0.55f) else c.glows.getOrNull(1) ?: c.dominant
-    Box(
-        Modifier.width(width).height(172.dp).clip(RoundedCornerShape(24.dp))
-            .background(Brush.linearGradient(listOf(a, b)))
-            .clickable(role = Role.Button, onClickLabel = "Reproducir", onClick = onClick).semantics(mergeDescendants = true) {},
-    ) {
-        val small = width < 400.dp
-        Row(Modifier.align(Alignment.CenterEnd).padding(end = 14.dp), horizontalArrangement = Arrangement.spacedBy(if (small) (-30).dp else (-34).dp), verticalAlignment = Alignment.CenterVertically) {
-            mix.covers.take(3).forEachIndexed { k, ref ->
-                Artwork(ref = ref, contentDescription = null, modifier = Modifier.size(if (small) (if (k == 1) 92.dp else 74.dp) else if (k == 1) 112.dp else 92.dp).graphicsRotation(if (k == 0) -8f else if (k == 2) 8f else 0f), size = ArtSize.SMALL, shape = RoundedCornerShape(16.dp))
-            }
-        }
-        // A shade behind the name, so white reads on light colours and over the covers.
-        Box(Modifier.matchParentSize().background(Brush.horizontalGradient(0f to Color.Black.copy(alpha = 0.38f), 0.6f to Color.Black.copy(alpha = 0.12f), 1f to Color.Transparent)))
-        Column(Modifier.align(Alignment.CenterStart).padding(start = 22.dp).fillMaxWidth(0.5f)) {
-            Text(mix.title, style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold), color = Color.White, maxLines = 3, overflow = TextOverflow.Ellipsis)
-            Spacer(Modifier.height(4.dp))
-            Text(mix.subtitle, style = MaterialTheme.typography.bodySmall, color = Color.White.copy(alpha = 0.85f), maxLines = 2, overflow = TextOverflow.Ellipsis)
-        }
-        Text("${index + 1}/$count", style = MaterialTheme.typography.labelMedium, color = Color.White,
-            modifier = Modifier.align(Alignment.BottomEnd).padding(10.dp).clip(CircleShape).background(Color.Black.copy(alpha = 0.35f)).padding(horizontal = 8.dp, vertical = 2.dp))
-    }
-}
-
 val LocalGalaxyHomeLook = staticCompositionLocalOf { GalaxyHomeLook.TODAY }
 
 /** A section of Inicio: in One UI, coming in with a small rise; otherwise as it was. */
@@ -109,7 +79,7 @@ internal fun Modifier.homePanel(): Modifier = when (LocalGalaxyHomeLook.current)
  * every song is there as in Material's row of them.
  */
 @Composable
-internal fun OneUiSongList(songs: List<Song>, onClick: (Int) -> Unit, onLongClick: (Song) -> Unit) {
+internal fun OneUiSongList(songs: List<Song>, onClick: (Int) -> Unit, onLongClick: (Song) -> Unit, numbered: Boolean = false) {
     // Up to five, one card (Tu semana's five were four and a lonely one; Jorge's video, 28-dic); more, cards of four.
     val pages = if (songs.size <= 5) listOf(songs) else songs.chunked(4)
     BoxWithConstraints(Modifier.fillMaxWidth()) {
@@ -123,14 +93,17 @@ internal fun OneUiSongList(songs: List<Song>, onClick: (Int) -> Unit, onLongClic
             itemsIndexed(pages) { p, page ->
                 Column(Modifier.width(w).clip(OneUi.shape).background(OneUi.block).padding(vertical = 6.dp)) {
                     page.forEachIndexed { k, s ->
-                        if (k > 0) androidx.compose.material3.HorizontalDivider(Modifier.padding(start = 78.dp, end = 18.dp), color = OneUi.line)
+                        if (k > 0) androidx.compose.material3.HorizontalDivider(Modifier.padding(start = if (numbered) 112.dp else 84.dp, end = 18.dp), color = OneUi.line)
                         Row(
                             Modifier.fillMaxWidth()
                                 .combinedClickable(role = Role.Button, onClick = { onClick(p * 4 + k) }, onLongClick = { onLongClick(s) }, onLongClickLabel = "Más opciones")
                                 .padding(horizontal = 18.dp, vertical = 9.dp),
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
-                            Artwork(ref = s.artwork, contentDescription = null, modifier = Modifier.size(46.dp), size = ArtSize.SMALL, shape = RoundedCornerShape(12.dp))
+                            // «Tu semana» numbered, as Material's.
+                            if (numbered) Text("${p * 4 + k + 1}", style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold), color = Sonora.colors.textSecondary,
+                                modifier = Modifier.width(28.dp))
+                            Artwork(ref = s.artwork, contentDescription = null, modifier = Modifier.size(52.dp), size = ArtSize.SMALL, shape = RoundedCornerShape(12.dp))
                             Column(Modifier.weight(1f).padding(start = 14.dp)) {
                                 Text(s.title, style = MaterialTheme.typography.bodyLarge, color = Sonora.colors.textPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis)
                                 Text(s.artistLine, style = MaterialTheme.typography.bodySmall, color = Sonora.colors.textSecondary, maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -215,8 +188,12 @@ internal fun Modifier.oneUiAppear(): Modifier {
 
 /** A tall poster (as Galaxy Themes' cards): the cover filling it, its name over a dark fade at the foot. */
 @Composable
-internal fun OneUiPoster(title: String, subtitle: String, art: ArtworkRef?, onClick: () -> Unit) {
-    Box(Modifier.size(156.dp, 232.dp).clip(RoundedCornerShape(20.dp)).clickable(role = Role.Button, onClick = onClick).semantics(mergeDescendants = true) {}) {
+internal fun OneUiPoster(album: com.rubengb.kalena.domain.model.Album, onClick: () -> Unit) {
+    val title = album.title; val subtitle = album.artistLine; val art = album.artwork
+    val menu = com.rubengb.kalena.ui.components.LocalCollectionMenu.current
+    Box(Modifier.size(156.dp, 232.dp).clip(RoundedCornerShape(20.dp))
+        .combinedClickable(role = Role.Button, onClick = onClick, onLongClick = menu?.let { m -> { m(album.asCollection()) } }, onLongClickLabel = "Más opciones")
+        .semantics(mergeDescendants = true) {}) {
         Artwork(ref = art, contentDescription = null, modifier = Modifier.fillMaxSize(), shape = RoundedCornerShape(0.dp))
         Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0.45f to Color.Transparent, 1f to Color.Black.copy(alpha = 0.8f))))
         Column(Modifier.align(Alignment.BottomStart).padding(12.dp)) {
@@ -249,5 +226,85 @@ internal fun rememberTouchExploration(): Boolean {
     val context = androidx.compose.ui.platform.LocalContext.current
     return androidx.compose.runtime.remember(context) {
         (context.getSystemService(android.content.Context.ACCESSIBILITY_SERVICE) as? android.view.accessibility.AccessibilityManager)?.isTouchExplorationEnabled == true
+    }
+}
+
+/**
+ * «Hecho para ti» as Samsung TV Plus's top (Jorge's video, 28-dic; and «el aspecto de Material lo veo más
+ * sólido»): tall cards filling the width, the mix's covers to the edges, its name big at the foot over a
+ * dark fade, a tag in Galaxy's pink, the next cards peeking at the sides; they pass by themselves.
+ */
+@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
+@Composable
+internal fun OneUiHero(mixes: List<SmartMix>, wide: Boolean, onPlay: (SmartMix) -> Unit) {
+    if (mixes.isEmpty()) return
+    val pager = androidx.compose.foundation.pager.rememberPagerState { mixes.size }
+    val talkBack = rememberTouchExploration()
+    if (!Sonora.visual.reduceMotion && !talkBack && mixes.size > 1) androidx.compose.runtime.LaunchedEffect(mixes.size) {
+        while (true) { kotlinx.coroutines.delay(6_000); if (!pager.isScrollInProgress) pager.animateScrollToPage((pager.currentPage + 1) % mixes.size) }
+    }
+    BoxWithConstraints(Modifier.fillMaxWidth()) {
+        val settled = maxWidth + LocalWidthToCome.current
+        val w = if (wide || settled > 700.dp) 400.dp else maxWidth - 56.dp
+        val h = (w * 1.12f).coerceAtMost(470.dp)
+        androidx.compose.foundation.pager.HorizontalPager(
+            pager, contentPadding = PaddingValues(horizontal = if (wide || settled > 700.dp) 20.dp else 28.dp), pageSpacing = 10.dp,
+            pageSize = androidx.compose.foundation.pager.PageSize.Fixed(w),
+        ) { i ->
+            val mix = mixes[i]
+            val c = com.rubengb.kalena.ui.theme.rememberArtworkColors(mix.covers.firstOrNull())
+            Box(
+                Modifier.size(w, h).clip(RoundedCornerShape(28.dp)).background(Brush.verticalGradient(listOf(c.vibrant, c.dark)))
+                    .clickable(role = Role.Button, onClickLabel = "Reproducir") { onPlay(mix) }.semantics(mergeDescendants = true) {},
+            ) {
+                // The covers to the edges: four in a square when there are four, else the first.
+                if (mix.covers.size >= 4) Column(Modifier.fillMaxSize()) {
+                    for (r in 0..1) Row(Modifier.weight(1f)) {
+                        for (k in 0..1) Artwork(ref = mix.covers[r * 2 + k], contentDescription = null, modifier = Modifier.weight(1f).fillMaxHeight(), shape = RoundedCornerShape(0.dp))
+                    }
+                } else if (mix.covers.isNotEmpty()) Artwork(ref = mix.covers.first(), contentDescription = null, modifier = Modifier.fillMaxSize(), shape = RoundedCornerShape(0.dp))
+                Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0.35f to Color.Transparent, 1f to Color.Black.copy(alpha = 0.92f))))
+                Column(Modifier.align(Alignment.BottomStart).padding(20.dp)) {
+                    Text("MEZCLA", style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold), color = Color.White,
+                        modifier = Modifier.clip(RoundedCornerShape(6.dp)).background(Sonora.colors.accent).padding(horizontal = 7.dp, vertical = 3.dp))
+                    Spacer(Modifier.height(10.dp))
+                    Text(mix.title, style = MaterialTheme.typography.headlineMedium.copy(fontWeight = FontWeight.Bold), color = Color.White, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                    Spacer(Modifier.height(4.dp))
+                    Text(mix.subtitle, style = MaterialTheme.typography.bodyMedium, color = Color.White.copy(alpha = 0.8f), maxLines = 2, overflow = TextOverflow.Ellipsis)
+                }
+            }
+        }
+    }
+}
+
+/** «Novedades para ti» in two rows, as Material's (the same albums, the same long-press menu); Galaxy's cards. */
+@Composable
+internal fun OneUiTwoRows(albums: List<com.rubengb.kalena.domain.model.Album>, onAlbum: (String) -> Unit) {
+    val cols = albums.chunked(2)
+    LazyRow(contentPadding = PaddingValues(horizontal = 20.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        items(cols.size, key = { "nfy2" + cols[it].first().id }) { k ->
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                cols[k].forEach { a -> com.rubengb.kalena.ui.components.AlbumCard(a, onClick = { onAlbum(a.id) }, width = 140.dp) }
+            }
+        }
+    }
+}
+
+/**
+ * «Artista del día» as Samsung TV Plus's bands («El mundo del fútbol»): the artist's picture across the
+ * whole width, darkened towards the page, the name big over it.
+ */
+@Composable
+internal fun OneUiArtistBand(artist: com.rubengb.kalena.domain.model.Artist, onClick: () -> Unit) {
+    val page = OneUi.page
+    Box(Modifier.fillMaxWidth().height(260.dp).clickable(role = Role.Button, onClickLabel = "Ver artista", onClick = onClick).semantics(mergeDescendants = true) {}) {
+        Artwork(ref = artist.artwork, contentDescription = null, modifier = Modifier.fillMaxSize(), shape = RoundedCornerShape(0.dp), monogram = artist.name)
+        Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0f to page, 0.25f to page.copy(alpha = 0.2f), 0.6f to page.copy(alpha = 0.35f), 1f to page)))
+        Column(Modifier.align(Alignment.BottomStart).padding(start = 20.dp, bottom = 18.dp)) {
+            Text("HOY", style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold), color = Color.White,
+                modifier = Modifier.clip(RoundedCornerShape(6.dp)).background(Sonora.colors.accent).padding(horizontal = 7.dp, vertical = 3.dp))
+            Spacer(Modifier.height(8.dp))
+            Text(artist.name, style = MaterialTheme.typography.headlineMedium.copy(fontWeight = FontWeight.Bold), color = Sonora.colors.textPrimary, maxLines = 2, overflow = TextOverflow.Ellipsis)
+        }
     }
 }
