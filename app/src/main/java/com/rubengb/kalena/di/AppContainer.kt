@@ -321,6 +321,12 @@ class AppContainer(private val app: Application) {
     val listeningLogSync by lazy {
         com.rubengb.kalena.data.recap.ListeningLogSync(api, sessionManager, listeningLog, json, identity.deviceId)
     }
+    /** Listens without connection, for Jellyfin when it is back (3.19.15). */
+    val pendingPlays by lazy {
+        com.rubengb.kalena.player.scrobble.PendingPlays(
+            File(app.filesDir, "plays-pending.json"), json, api, { sessionManager.activeSession()?.userId }, { listeningLogSync.resetMark() },
+        )
+    }
     /** «Reiniciar reproducciones»: Jellyfin's play counts and Kalena's history (Ajustes, as often as wanted). */
     val playsReset by lazy {
         com.rubengb.kalena.data.recap.PlaysReset(api, sessionManager, listeningLogSync, appScope) {
@@ -479,6 +485,15 @@ class AppContainer(private val app: Application) {
                     }
                 }
         }
+        // Downloaded playlists follow their playlists (3.19.15): the light reading Kalena does already
+        // tells which changed; one changed here is read again also when only its order did.
+        appScope.launch {
+            // (And again when Jellyfin is back: it may have gone away halfway.)
+            val connected = endpoints.state.map { it is com.rubengb.kalena.data.network.ConnectionState.Connected }.distinctUntilChanged()
+            combine(playlistMembership.contents, offline.collections, connected) { all, _, on -> all.takeIf { on }.orEmpty() }
+                .collect { all -> all.forEach { (id, ids) -> if (offline.isPlaylistBehind(id, ids)) followPlaylist(id) } }
+        }
+        appScope.launch { playlists.changes.collect { id -> if (offline.isCollectionDownloaded(id)) followPlaylist(id) } }
         appScope.launch { pruneArtworkCache() }
         // Lyrics used to be kept in the purgeable cache dir (up to 1.5.0).
         appScope.launch(Dispatchers.IO) { File(app.cacheDir, "lyrics").deleteRecursively() }
@@ -494,6 +509,8 @@ class AppContainer(private val app: Application) {
                 .collect { (active, connected) ->
                     if (!active) return@collect
                     if (connected) launch { listeningLogSync.flush() }
+                    if (connected) launch { pendingPlays.flush() }
+                    if (connected) launch { offline.retryFailed() }
                     // Then from Jellyfin (another device may have put one): kept on disk, and the
                     // lists read again if it changed.
                     if (connected) launch {
@@ -520,6 +537,16 @@ class AppContainer(private val app: Application) {
             }
                 .distinctUntilChanged()
                 .collect { identity.ownerName = it }
+        }
+    }
+
+    private suspend fun followPlaylist(id: String) {
+        try {
+            offline.syncPlaylist(id, library.playlistSongs(id))
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
+        } catch (_: Exception) {
+            // Without connection: when it is back.
         }
     }
 

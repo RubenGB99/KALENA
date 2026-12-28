@@ -122,7 +122,7 @@ class PlaybackService : MediaLibraryService() {
         reporter = PlaybackReporter(
             player, scope, container.appScope,
             listOf(
-                JellyfinPlaybackSink(container.api),
+                JellyfinPlaybackSink(container.api, container.pendingPlays),
                 com.rubengb.kalena.player.scrobble.ListeningLogSink(container.listeningLog, container.listeningLogSync),
             ),
         )
@@ -143,6 +143,8 @@ class PlaybackService : MediaLibraryService() {
 
         preloader = com.rubengb.kalena.player.cache.Preloader(
             player, container.mediaCaches, container.cachingSources, container.settings, container.networkMonitor, scope,
+            converted = container.streamResolver::converted,
+            onConverted = ::useConverted,
         )
         player.addListener(PlayerEvents())
         player.addAnalyticsListener(inspector)
@@ -502,15 +504,20 @@ class PlaybackService : MediaLibraryService() {
     }
 
     /** Current shuffle sequence as a list of playlist indices. */
-    private fun shuffleSequence(): MutableList<Int> {
-        val timeline = player.currentTimeline
-        val order = mutableListOf<Int>()
-        var index = timeline.getFirstWindowIndex(true)
-        while (index != C.INDEX_UNSET && order.size < timeline.windowCount) {
-            order += index
-            index = timeline.getNextWindowIndex(index, Player.REPEAT_MODE_OFF, true)
-        }
-        return order
+    private fun shuffleSequence(): MutableList<Int> = shuffledIndices(player)
+
+    /**
+     * A song coming up is already on the phone, converted whole ([Preloader]): the queue plays that
+     * one. Same song, same place.
+     */
+    private fun useConverted(from: MediaItem, to: MediaItem) {
+        if (crossfade.isFading) return
+        val index = (0 until player.mediaItemCount).firstOrNull { player.getMediaItemAt(it).localConfiguration?.uri == from.localConfiguration?.uri } ?: return
+        if (index == player.currentMediaItemIndex) return
+        // About to begin: left as it is, already being read.
+        val left = player.duration - player.currentPosition
+        if (index == player.nextMediaItemIndex && player.duration != C.TIME_UNSET && left < 10_000) return
+        replaceKeepingOrder(player, index, to)
     }
 
     /** "Play next" / "Add to queue" must also behave as expected while shuffling. */
@@ -689,6 +696,7 @@ class PlaybackService : MediaLibraryService() {
         recoveryAttempts = if (now - lastRecoveryAt < 30_000) recoveryAttempts + 1 else 1
         lastRecoveryAt = now
         if (recoveryAttempts > 6) {
+            player.pause()
             container.playerState.notify("No se puede conectar con tu servidor Jellyfin. Reproducción en pausa.")
             return
         }
@@ -700,16 +708,33 @@ class PlaybackService : MediaLibraryService() {
             fun waiting() = player.playbackState == Player.STATE_IDLE && player.mediaItemCount > 0
             if (recoveryAttempts == 1) container.playerState.notify("Conexión perdida. Reconectando…")
             container.endpoints.refresh()
-            var connected = container.endpoints.awaitConnected(15_000)
-            if (!waiting()) return@launch
-            if (connected == null && playNextAvailableOffline()) return@launch
-            if (connected == null) connected = container.endpoints.awaitConnected(105_000)
-            if (!waiting()) return@launch
-            if (connected == null) {
-                container.playerState.notify("No se puede conectar con tu servidor Jellyfin. Reproducción en pausa.")
-                return@launch
+            // The phone may sleep with the screen off: the wait has to notice the connection coming back.
+            val awake = getSystemService(android.os.PowerManager::class.java)
+                ?.newWakeLock(android.os.PowerManager.PARTIAL_WAKE_LOCK, "Kalena:conexion")?.apply { setReferenceCounted(false) }
+            if (player.playWhenReady) awake?.acquire(ConnectionWait.TOTAL_MS + 10_000L)
+            val end = try {
+                ConnectionWait.run(
+                    connected = {
+                        // Paused meanwhile: no hurry, the phone may sleep.
+                        if (!player.playWhenReady && awake?.isHeld == true) awake.release()
+                        container.endpoints.awaitConnected(it) != null
+                    },
+                    waiting = ::waiting,
+                    other = ::playNextAvailableOffline,
+                    long = { if (player.playWhenReady) container.playerState.notify("Sin conexión con Jellyfin. La música sigue sola si vuelve en unos minutos.") },
+                )
+            } finally {
+                if (awake?.isHeld == true) awake.release()
             }
-            player.prepare() // keeps current item and position
+            when (end) {
+                ConnectionWait.End.BACK -> player.prepare() // keeps current item and position
+                ConnectionWait.End.LEFT -> Unit
+                ConnectionWait.End.GIVEN_UP -> if (player.playWhenReady) {
+                    // Paused for real: it does not start by itself much later.
+                    player.pause()
+                    container.playerState.notify("No se puede conectar con tu servidor Jellyfin. Reproducción en pausa.")
+                }
+            }
         }
     }
 

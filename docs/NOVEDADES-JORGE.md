@@ -7,6 +7,14 @@ versión y lo que cambia, sin detalles técnicos.
 
 ## Versiones nuevas
 
+### 3.19.15 — Kalena fuera de casa (28-dic)
+En los dos estilos, sin cambiar el aspecto.
+- Lo que escuchas sin conexión ya cuenta también en Jellyfin: se envía cuando vuelve la conexión.
+- Las playlists descargadas se ponen al día solas. Si quitas una canción de la playlist, su descarga no se borra: se queda como canción suelta.
+- Tras un corte largo, la música vuelve sola si la conexión vuelve en unos diez minutos. Si tarda más, queda en pausa.
+- Se preparan las 3 canciones siguientes (antes una), también con la calidad limitada. Con datos móviles manda tu ajuste de precarga.
+- Las descargas a medias siguen con Kalena cerrada.
+
 ### 3.19.11 — La banda solo en Favoritos olvidados (28-dic)
 - «Favoritos olvidados» es la única sección con la banda tipo «El mundo del fútbol»: cada canción en su tarjeta y la foto de arriba cambia con la que tienes delante al deslizar.
 - Esenciales, Tu semana y las demás, sin banda.

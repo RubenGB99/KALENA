@@ -25,6 +25,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
@@ -47,6 +48,8 @@ data class OfflineCollection(
     val artwork: ArtworkRef? = null,
     val localCover: String? = null,
     val songIds: List<String> = emptyList(),
+    /** Songs of a playlist whose download was deleted by hand: not downloaded again on their own (3.19.15). */
+    val excluded: Set<String> = emptySet(),
 ) {
     @Serializable
     enum class Type { ALBUM, PLAYLIST }
@@ -116,6 +119,8 @@ class OfflineManager(
     private val _songs = MutableStateFlow<Map<String, OfflineSong>>(emptyMap())
     private var sources: Map<String, LocalSource> = emptyMap()
     private var progressJob: Job? = null
+    /** Whether [DownloadsWorker] has been asked for, for what is pending now. */
+    @Volatile private var scheduled = false
 
     /** Every download (completed, queued, failed) by song id. */
     val songs: StateFlow<Map<String, OfflineSong>> = _songs.asStateFlow()
@@ -143,6 +148,7 @@ class OfflineManager(
             settings.settings.map { it.downloadWifiOnly }.distinctUntilChanged().collect { wifiOnly ->
                 val requirements = Requirements(if (wifiOnly) Requirements.NETWORK_UNMETERED else Requirements.NETWORK)
                 withContext(Dispatchers.Main) { downloadManager.requirements = requirements }
+                if (_songs.value.values.any { it.pending }) DownloadsWorker.schedule(context, wifiOnly, again = true)
             }
         }
     }
@@ -177,7 +183,10 @@ class OfflineManager(
             save(
                 s.copy(
                     singles = s.singles - songId,
-                    collections = s.collections.map { it.copy(songIds = it.songIds - songId) },
+                    collections = s.collections.map {
+                        if (songId !in it.songIds) it
+                        else it.copy(songIds = it.songIds - songId, excluded = if (it.type == OfflineCollection.Type.PLAYLIST) it.excluded + songId else it.excluded)
+                    },
                 )
             )
         }
@@ -200,6 +209,76 @@ class OfflineManager(
     suspend fun removeAll() {
         mutex.withLock { save(OfflineState()) }
         withContext(Dispatchers.Main) { DownloadService.sendRemoveAllDownloads(context, KalenaDownloadService::class.java, false) }
+    }
+
+    /**
+     * A downloaded playlist brought up to date with [songs], what it has now in Jellyfin (3.19.15,
+     * Rubén 28-dic: the songs added to it later were never downloaded). The new ones are downloaded;
+     * the ones taken out of it leave the playlist but stay on the phone as songs of their own, so
+     * nothing is ever deleted by itself (a server with its disk away answers with a shorter list).
+     */
+    suspend fun syncPlaylist(id: String, songs: List<Song>) {
+        if (songs.isEmpty()) return
+        val fresh = mutex.withLock {
+            val s = _state.value
+            val old = s.collections.firstOrNull { it.id == id && it.type == OfflineCollection.Type.PLAYLIST } ?: return
+            val change = playlistChange(old, songs.map { it.id }) ?: return
+            val others = s.collections.filterNot { it.id == id }.flatMapTo(HashSet()) { it.songIds }
+            save(
+                s.copy(
+                    singles = s.singles + change.left.filter { it !in others && it in _songs.value },
+                    collections = s.collections.map { if (it.id == id) it.copy(songIds = change.songIds, excluded = change.excluded) else it },
+                )
+            )
+            songs.filter { it.id in change.added }.distinctBy { it.id }
+        }
+        if (fresh.isNotEmpty()) enqueue(fresh)
+    }
+
+    /** Whether a downloaded playlist is not what Jellyfin has now ([ids]): cheap, before reading it whole. */
+    fun isPlaylistBehind(id: String, ids: Set<String>): Boolean {
+        val c = _collections.value.firstOrNull { it.id == id && it.type == OfflineCollection.Type.PLAYLIST } ?: return false
+        return ids.isNotEmpty() && ids - c.excluded != c.songIds.toSet()
+    }
+
+    private val lastRetry = java.util.concurrent.atomic.AtomicLong(0)
+
+    /** The ones that failed (a cut, the server off) are tried again: when Jellyfin is back, not in a row. */
+    suspend fun retryFailed() {
+        refresh()
+        if (_songs.value.values.none { it.failed }) return
+        val now = android.os.SystemClock.elapsedRealtime()
+        val last = lastRetry.get()
+        if (last != 0L && now - last < RETRY_FAILED_MS) return
+        lastRetry.set(now)
+        val requests = withContext(Dispatchers.IO) {
+            try {
+                downloadManager.downloadIndex.getDownloads(Download.STATE_FAILED).use { c ->
+                    buildList { while (c.moveToNext()) add(c.download.request) }
+                }
+            } catch (_: Exception) {
+                emptyList()
+            }
+        }
+        add(requests)
+    }
+
+    /**
+     * What is left to download goes on for up to [maxMs], without the service (see [DownloadsWorker]).
+     * True when nothing is left.
+     */
+    suspend fun goOn(maxMs: Long): Boolean {
+        retryFailed()
+        refresh()
+        if (_songs.value.values.none { it.pending }) return true
+        withContext(Dispatchers.Main) { downloadManager.resumeDownloads() }
+        kotlinx.coroutines.withTimeoutOrNull(maxMs) {
+            while (_songs.value.values.any { it.pending }) {
+                delay(2_000)
+                refresh()
+            }
+        }
+        return _songs.value.values.none { it.pending }
     }
 
     /** Called when the app comes to the foreground: restarts downloads left pending. */
@@ -238,9 +317,7 @@ class OfflineManager(
         val existing = _songs.value
         val requests = songs.filter { s -> existing[s.id]?.let { it.completed || it.pending } != true }.map { song -> request(song, quality) }
         if (requests.isEmpty()) return
-        withContext(Dispatchers.Main) {
-            requests.forEach { DownloadService.sendAddDownload(context, KalenaDownloadService::class.java, it, false) }
-        }
+        add(requests)
         // Covers and lyrics so the offline section looks the same without connection.
         scope.launch {
             songs.forEach { song ->
@@ -250,6 +327,19 @@ class OfflineManager(
                 } catch (_: Exception) {
                     // Lyrics are optional.
                 }
+            }
+        }
+    }
+
+    private suspend fun add(requests: List<DownloadRequest>) = withContext(Dispatchers.Main) {
+        requests.forEach {
+            try {
+                DownloadService.sendAddDownload(context, KalenaDownloadService::class.java, it, false)
+            } catch (_: IllegalStateException) {
+                // Kalena in the background (a playlist changed on another device): Android does not
+                // let the service start, so they go without it, and [DownloadsWorker] sees to the rest.
+                downloadManager.addDownload(it)
+                downloadManager.resumeDownloads()
             }
         }
     }
@@ -304,7 +394,13 @@ class OfflineManager(
         sources = newSources
         _songs.value = songs
         _downloadedIds.value = songs.values.filter { it.completed }.map { it.song.id }.toSet()
-        if (songs.values.any { it.pending }) watchProgress()
+        val pending = songs.values.any { it.pending }
+        if (pending) watchProgress()
+        if (pending != scheduled) {
+            scheduled = pending
+            // Asked for as soon as there is something to download: Kalena may be closed at any moment.
+            if (pending) DownloadsWorker.schedule(context, settings.settings.first().downloadWifiOnly)
+        }
     }
 
     /** DownloadManager does not report progress by itself: poll while something is downloading. */
@@ -338,6 +434,23 @@ class OfflineManager(
             } catch (_: Exception) {
                 // Downloads themselves are tracked by DownloadManager; this only groups them.
             }
+        }
+    }
+
+    companion object {
+        private const val RETRY_FAILED_MS = 10 * 60_000L
+
+        class PlaylistChange(val songIds: List<String>, val excluded: Set<String>, val added: Set<String>, val left: List<String>)
+
+        /** From the downloaded playlist [old] to [now], its songs in Jellyfin; null when nothing changes. */
+        fun playlistChange(old: OfflineCollection, now: List<String>): PlaylistChange? {
+            if (now.isEmpty()) return null
+            val here = now.toSet()
+            val excluded = old.excluded.filterTo(HashSet()) { it in here }
+            val songIds = now.filter { it !in excluded }
+            if (songIds == old.songIds && excluded == old.excluded) return null
+            val before = old.songIds.toSet()
+            return PlaylistChange(songIds, excluded, songIds.filterTo(HashSet()) { it !in before }, before.filter { it !in here })
         }
     }
 

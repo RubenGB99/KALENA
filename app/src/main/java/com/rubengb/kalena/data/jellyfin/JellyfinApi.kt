@@ -94,6 +94,10 @@ interface JellyfinApi {
     @DELETE("UserFavoriteItems/{id}")
     suspend fun unmarkFavorite(@Path("id") id: String, @Query("userId") userId: String): UserItemDataDto
 
+    /** Played at [datePlayed] (ISO, UTC): with a date, Jellyfin adds one play and keeps it as the last one. */
+    @POST("UserPlayedItems/{id}")
+    suspend fun markPlayed(@Path("id") id: String, @Query("userId") userId: String, @Query("datePlayed") datePlayed: String): Response<Unit>
+
     /** Not played: Jellyfin also puts its play count back to 0 and forgets when it was last played. */
     @DELETE("UserPlayedItems/{id}")
     suspend fun markUnplayed(@Path("id") id: String, @Query("userId") userId: String): Response<Unit>

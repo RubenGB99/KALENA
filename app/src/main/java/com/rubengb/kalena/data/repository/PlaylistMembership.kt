@@ -31,6 +31,9 @@ class PlaylistMembership(
     private val store: JsonDiskCache,
 ) {
     private val byPlaylist = MutableStateFlow<Map<String, Set<String>>>(emptyMap())
+    /** Each playlist's songs (ids), as last read. */
+    val contents: StateFlow<Map<String, Set<String>>> = byPlaylist.asStateFlow()
+
     private val _songIds = MutableStateFlow<Set<String>>(emptySet())
 
     /** Ids of the songs that are in some playlist. */
