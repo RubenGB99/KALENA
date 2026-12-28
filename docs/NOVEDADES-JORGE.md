@@ -7,6 +7,12 @@ versión y lo que cambia, sin detalles técnicos.
 
 ## Versiones nuevas
 
+### 3.18.15 — Más fluidez (28-dic, reloj 1.17.1)
+En los dos estilos, sin cambiar el aspecto.
+- Las animaciones de abrir y cambiar de pantalla ya no se saltan el principio.
+- Android prepara Kalena al instalarla: se notará a partir de la actualización siguiente a esta.
+- En Material, la pantalla va a sus máximos hercios mientras tocas, también con música.
+
 ### 3.18.10 — El reloj con el Material de ahora (28-dic, reloj 1.17.0)
 Solo si el móvil está en Material; **con Galaxy el reloj se ve igual que siempre**.
 - El reproductor y los álbumes llevan la portada entera, fundida en su color; Inicio, tarjetas grandes.

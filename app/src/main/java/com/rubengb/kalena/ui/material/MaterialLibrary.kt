@@ -1248,7 +1248,9 @@ internal fun IconButton48(icon: String, label: String, tint: Color = MaterialThe
         seen = checked
     }
     val symbol: @Composable () -> Unit = {
-        androidx.compose.animation.Crossfade(fill, Modifier.graphicsLayer { scaleX = bump.value; scaleY = bump.value }, animationSpec = if (reduce) androidx.compose.animation.core.snap() else com.rubengb.kalena.ui.theme.Expressive.fastEffects(), label = "fill") { f ->
+        // A plain button (every row's ⋮) has nothing to fade: a list came in with a fade ready in each (28-dic).
+        if (checked == null && !fill) MSym(icon, tint = tint, fill = false)
+        else androidx.compose.animation.Crossfade(fill, Modifier.graphicsLayer { scaleX = bump.value; scaleY = bump.value }, animationSpec = if (reduce) androidx.compose.animation.core.snap() else com.rubengb.kalena.ui.theme.Expressive.fastEffects(), label = "fill") { f ->
             MSym(icon, tint = tint, fill = f)
         }
     }

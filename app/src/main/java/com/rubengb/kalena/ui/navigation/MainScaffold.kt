@@ -148,6 +148,7 @@ import com.rubengb.kalena.ui.settings.EqualizerScreen
 import com.rubengb.kalena.ui.settings.SettingsScreen
 import com.rubengb.kalena.ui.song.SongScreen
 import com.rubengb.kalena.ui.theme.Sonora
+import com.rubengb.kalena.ui.theme.steady
 import com.rubengb.kalena.ui.material.materialGlass
 import kotlinx.coroutines.flow.StateFlow
 
@@ -527,7 +528,7 @@ fun MainScaffold(
             playerExpanded = expand
         }
         morphScope.launch {
-            morph.progress.animateTo(if (expand) 1f else 0f, morph.specFor(expand), velocity)
+            morph.progress.animateTo(if (expand) 1f else 0f, com.rubengb.kalena.ui.theme.steadyIfFinite(morph.specFor(expand)), velocity)
         }
     }
     val fullOpen = if (panelMode && !materialStyle) playerExpanded && tabletFull else playerExpanded
@@ -540,7 +541,7 @@ fun MainScaffold(
     LaunchedEffect(fullOpen) {
         val target = if (fullOpen) 1f else 0f
         if (morph.progress.targetValue != target || !morph.progress.isRunning && morph.progress.value != target) {
-            morph.progress.animateTo(target, morph.specFor(fullOpen))
+            morph.progress.animateTo(target, com.rubengb.kalena.ui.theme.steadyIfFinite(morph.specFor(fullOpen)))
         }
     }
 
@@ -1360,10 +1361,10 @@ private fun AppNavHost(nav: NavHostController, navigator: AppNavigator, layout: 
     fun tab(dest: androidx.navigation.NavDestination) = isTopLevelDestination(dest)
     val slide = tween<IntOffset>(360, easing = KalenaMotion.Decelerate)
     val fade = tween<Float>(360, easing = KalenaMotion.Decelerate)
-    val tabIn: EnterTransition = fadeIn(tween(220, delayMillis = 60, easing = KalenaMotion.Standard))
-    val tabOut: ExitTransition = fadeOut(tween(120, easing = KalenaMotion.Standard))
-    val pushIn: EnterTransition = slideInHorizontally(slide) { it }
-    val pushOut: ExitTransition = slideOutHorizontally(slide) { -it / 5 } + fadeOut(fade, targetAlpha = 0.5f)
+    val tabIn: EnterTransition = fadeIn(steady(tween(220, delayMillis = 60, easing = KalenaMotion.Standard)))
+    val tabOut: ExitTransition = fadeOut(steady(tween(120, easing = KalenaMotion.Standard)))
+    val pushIn: EnterTransition = slideInHorizontally(steady(slide)) { it }
+    val pushOut: ExitTransition = slideOutHorizontally(steady(slide)) { -it / 5 } + fadeOut(steady(fade), targetAlpha = 0.5f)
     val popIn: EnterTransition = slideInHorizontally(slide) { -it / 5 } + fadeIn(fade, initialAlpha = 0.5f)
     val popOut: ExitTransition = slideOutHorizontally(slide) { it }
     // Material 3 Expressive (Rubén, 16-dic): what moves (the new page sliding in, the tab growing
@@ -1376,8 +1377,8 @@ private fun AppNavHost(nav: NavHostController, navigator: AppNavigator, layout: 
     val emDec = androidx.compose.animation.core.CubicBezierEasing(0.05f, 0.7f, 0.1f, 1f)
     val emAcc = androidx.compose.animation.core.CubicBezierEasing(0.3f, 0f, 0.8f, 0.15f)
     val std = androidx.compose.animation.core.CubicBezierEasing(0.2f, 0f, 0f, 1f)
-    val mTabIn: EnterTransition = fadeIn(tween(260, delayMillis = 90, easing = std)) + androidx.compose.animation.scaleIn(com.rubengb.kalena.ui.theme.Expressive.spatial(), initialScale = 0.94f)
-    val mTabOut: ExitTransition = fadeOut(tween(90, easing = androidx.compose.animation.core.LinearEasing))
+    val mTabIn: EnterTransition = fadeIn(steady(tween(260, delayMillis = 90, easing = std))) + androidx.compose.animation.scaleIn(steady(com.rubengb.kalena.ui.theme.Expressive.spatial()), initialScale = 0.94f)
+    val mTabOut: ExitTransition = fadeOut(steady(tween(90, easing = androidx.compose.animation.core.LinearEasing)))
     // The prototype's 30 % and 12 % were of a phone (about 120 and 48 dp); on a tablet they were of
     // 1280: the page came 384 dp from the side, both pages read over each other for most of the way
     // (audit of 13-nov, Ajustes › Letras). The phone's distances, at most.
@@ -1386,8 +1387,8 @@ private fun AppNavHost(nav: NavHostController, navigator: AppNavigator, layout: 
     // And the two pages never read over each other: the old one fades in the first 90 ms, the new
     // one after it, as Material 3's shared axis (and the player's title, 3.1.15). Measured on
     // Ajustes › Letras, 13-nov: from the 3rd to the 6th frame both were legible at once.
-    val mPushIn: EnterTransition = slideInHorizontally(com.rubengb.kalena.ui.theme.Expressive.offset()) { minOf(it * 3 / 10, pushInMax) } + fadeIn(tween(330, delayMillis = 90, easing = emDec))
-    val mPushOut: ExitTransition = slideOutHorizontally(com.rubengb.kalena.ui.theme.Expressive.offset()) { -minOf(it * 12 / 100, pushOutMax) } + fadeOut(tween(90, easing = androidx.compose.animation.core.LinearEasing))
+    val mPushIn: EnterTransition = slideInHorizontally(steady(com.rubengb.kalena.ui.theme.Expressive.offset())) { minOf(it * 3 / 10, pushInMax) } + fadeIn(steady(tween(330, delayMillis = 90, easing = emDec)))
+    val mPushOut: ExitTransition = slideOutHorizontally(steady(com.rubengb.kalena.ui.theme.Expressive.offset())) { -minOf(it * 12 / 100, pushOutMax) } + fadeOut(steady(tween(90, easing = androidx.compose.animation.core.LinearEasing)))
     // Going back (button, arrow or the back gesture, which plays it following the finger: Rubén,
     // 3-nov, «que la pantalla se vaya desvaneciendo con alguna animación que tenga sentido, no que
     // se quede estática»): the page shrinks to 90 % and moves a little to the right as it fades,
@@ -1409,12 +1410,12 @@ private fun AppNavHost(nav: NavHostController, navigator: AppNavigator, layout: 
     // Back with the arrow or the button (not the gesture, which follows the finger): Rubén, 17-dic,
     // «se puede cambiar a Material y quedará mejor?». What moves goes on Material 3 Expressive's
     // spatial spring; the fades keep their times (never two pages legible at once).
-    val mPopInSpring: EnterTransition = fadeIn(tween(320, easing = backCurve), initialAlpha = 0.5f) + androidx.compose.animation.scaleIn(com.rubengb.kalena.ui.theme.Expressive.spatial(), initialScale = 0.96f)
-    val mPopOutSpring: ExitTransition = fadeOut(tween(200, easing = backCurve)) + androidx.compose.animation.scaleOut(com.rubengb.kalena.ui.theme.Expressive.spatial(), targetScale = 0.9f) +
-        slideOutHorizontally(com.rubengb.kalena.ui.theme.Expressive.offset()) { it / 12 }
-    val mLitPopInSpring: EnterTransition = fadeIn(tween(230, delayMillis = 90, easing = backCurve)) + androidx.compose.animation.scaleIn(com.rubengb.kalena.ui.theme.Expressive.spatial(), initialScale = 0.96f)
-    val mLitPopOutSpring: ExitTransition = fadeOut(tween(90, easing = androidx.compose.animation.core.LinearEasing)) + androidx.compose.animation.scaleOut(com.rubengb.kalena.ui.theme.Expressive.spatial(), targetScale = 0.9f) +
-        slideOutHorizontally(com.rubengb.kalena.ui.theme.Expressive.offset()) { it / 12 }
+    val mPopInSpring: EnterTransition = fadeIn(steady(tween(320, easing = backCurve)), initialAlpha = 0.5f) + androidx.compose.animation.scaleIn(steady(com.rubengb.kalena.ui.theme.Expressive.spatial()), initialScale = 0.96f)
+    val mPopOutSpring: ExitTransition = fadeOut(steady(tween(200, easing = backCurve))) + androidx.compose.animation.scaleOut(steady(com.rubengb.kalena.ui.theme.Expressive.spatial()), targetScale = 0.9f) +
+        slideOutHorizontally(steady(com.rubengb.kalena.ui.theme.Expressive.offset())) { it / 12 }
+    val mLitPopInSpring: EnterTransition = fadeIn(steady(tween(230, delayMillis = 90, easing = backCurve))) + androidx.compose.animation.scaleIn(steady(com.rubengb.kalena.ui.theme.Expressive.spatial()), initialScale = 0.96f)
+    val mLitPopOutSpring: ExitTransition = fadeOut(steady(tween(90, easing = androidx.compose.animation.core.LinearEasing))) + androidx.compose.animation.scaleOut(steady(com.rubengb.kalena.ui.theme.Expressive.spatial()), targetScale = 0.9f) +
+        slideOutHorizontally(steady(com.rubengb.kalena.ui.theme.Expressive.offset())) { it / 12 }
     fun lit(dest: androidx.navigation.NavDestination) = mat && (dest.hasRoute(HomeRoute::class) || dest.hasRoute(SearchRoute::class) ||
         dest.hasRoute(LibraryRoute::class) || dest.hasRoute(ProfileRoute::class) || dest.hasRoute(RadioRoute::class) ||
         dest.hasRoute(SongsRoute::class) || dest.hasRoute(AlbumsRoute::class) || dest.hasRoute(ArtistsRoute::class) || dest.hasRoute(PlaylistsRoute::class))
