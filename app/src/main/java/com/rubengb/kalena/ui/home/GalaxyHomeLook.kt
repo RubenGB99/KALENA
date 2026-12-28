@@ -67,8 +67,10 @@ internal object OneUi {
 @Composable
 internal fun OneUiBanner(mix: SmartMix, index: Int, count: Int, width: Dp, onClick: () -> Unit) {
     val c = com.rubengb.kalena.ui.theme.rememberArtworkColors(mix.covers.firstOrNull())
-    val a = c.glows.getOrNull(0) ?: c.vibrant
-    val b = c.glows.getOrNull(1) ?: c.dominant
+    // A mix without covers yet (the server still making them) takes Kalena's colour, not a grey card.
+    val bare = mix.covers.isEmpty()
+    val a = if (bare) Sonora.colors.accent else c.glows.getOrNull(0) ?: c.vibrant
+    val b = if (bare) Sonora.colors.accent.copy(alpha = 0.55f) else c.glows.getOrNull(1) ?: c.dominant
     Box(
         Modifier.width(width).height(172.dp).clip(RoundedCornerShape(24.dp))
             .background(Brush.linearGradient(listOf(a, b)))
@@ -108,7 +110,8 @@ internal fun Modifier.homePanel(): Modifier = when (LocalGalaxyHomeLook.current)
  */
 @Composable
 internal fun OneUiSongList(songs: List<Song>, onClick: (Int) -> Unit, onLongClick: (Song) -> Unit) {
-    val pages = songs.chunked(4)
+    // Up to five, one card (Tu semana's five were four and a lonely one; Jorge's video, 28-dic); more, cards of four.
+    val pages = if (songs.size <= 5) listOf(songs) else songs.chunked(4)
     BoxWithConstraints(Modifier.fillMaxWidth()) {
         // On the width the window will settle at (the player's panel may be opening), so nothing jumps halfway.
         val settled = maxWidth + LocalWidthToCome.current
