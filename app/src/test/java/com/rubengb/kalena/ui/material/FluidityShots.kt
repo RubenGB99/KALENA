@@ -15,14 +15,14 @@ import org.junit.Test
 /**
  * What is rebuilt in each frame of the app's movements (Rubén, 28-dic: «siento que van a 30 fps»):
  * a movement should only move layers; whatever is composed again in most of its frames is work
- * the phone has 8 ms for. Writes build/fluidez_*.txt.
+ * the phone has 8 ms for. Writes build/fluidez_*.txt. A tool to measure with, not a check: only with KALENA_MEDIR=1.
  */
 @OptIn(InternalComposeTracingApi::class)
 @org.robolectric.annotation.Config(qualifiers = "w412dp-h915dp-xhdpi")
 open class FluidityShots : LibraryListShots() {
     override val coverColours = true
     override val only: String? = null
-    @org.junit.Before fun mine() = org.junit.Assume.assumeTrue(testName.methodName in setOf("movements", "samples"))
+    @org.junit.Before fun mine() = org.junit.Assume.assumeTrue(System.getenv("KALENA_MEDIR") != null && testName.methodName in setOf("movements", "samples"))
     protected open val name = "movil"
     private val counts = HashMap<String, Int>()
     private val inFrame = HashMap<String, Int>()
