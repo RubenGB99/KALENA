@@ -166,6 +166,30 @@ class PendingPlaysTest {
     }
 
     @Test
+    fun countedJustBeforeFailingIsNotCountedAgain() = runBlocking {
+        val p = plays()
+        p.add("s1", 1_000_000, unsure = false)
+        code = 500
+        p.flush()
+        // Jellyfin had written it down, and only then something of its own failed.
+        lastPlayed = java.time.Instant.ofEpochMilli(1_000_000).toString()
+        code = 200
+        p.flush()
+        assertEquals(1, marks().size)
+        assertTrue(p.all().isEmpty())
+    }
+
+    @Test
+    fun aServerFailingWithAllOfThemIsLeftAlone() = runBlocking {
+        val p = plays()
+        repeat(10) { p.add("s$it", 1_000L * it, unsure = false) }
+        code = 500
+        p.flush()
+        assertEquals(3, marks().size)
+        assertEquals(10, p.all().size)
+    }
+
+    @Test
     fun anotherAccountsAreNotSentAndAResetForgetsTheOlder() = runBlocking {
         val p = plays()
         p.add("s1", 1_000, unsure = false)

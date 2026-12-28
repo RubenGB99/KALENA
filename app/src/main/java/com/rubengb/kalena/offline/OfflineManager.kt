@@ -103,6 +103,8 @@ class OfflineManager(
     private val identity: DeviceIdentity,
     private val json: Json,
     private val scope: CoroutineScope,
+    /** Whether Jellyfin answers now. */
+    private val connected: () -> Boolean = { true },
 ) {
     val downloadManager: DownloadManager = DownloadManager(
         context,
@@ -172,7 +174,9 @@ class OfflineManager(
         val entry = collection.copy(songIds = songs.map { it.id })
         mutex.withLock {
             val others = _state.value.collections.filterNot { it.id == entry.id }
-            save(_state.value.copy(collections = others + entry))
+            // Those a playlist had let go and are in this one are its own again.
+            val back = _state.value.letGo.intersect(entry.songIds.toSet())
+            save(_state.value.let { it.copy(collections = others + entry, singles = it.singles - back, letGo = it.letGo - back) })
         }
         scope.launch { OfflineArtwork.save(collection.artwork, httpClient) }
         enqueue(songs)
@@ -254,7 +258,8 @@ class OfflineManager(
     /** The ones that failed (a cut, the server off) are tried again: when Jellyfin is back, not in a row. */
     suspend fun retryFailed(atOnce: Boolean = false) {
         refresh()
-        if (_songs.value.values.none { it.failed }) return
+        // With Jellyfin off it would only fail again.
+        if (!connected() || _songs.value.values.none { it.failed }) return
         val now = android.os.SystemClock.elapsedRealtime()
         val last = lastRetry.get()
         if (!atOnce && last != 0L && now - last < RETRY_FAILED_MS) return
@@ -277,8 +282,16 @@ class OfflineManager(
      * True when nothing is left, nor failed with tries to spare (Jellyfin off: another turn).
      */
     suspend fun goOn(maxMs: Long): Boolean {
+        kotlinx.coroutines.withTimeoutOrNull(CONNECT_MS) { while (!connected()) delay(500) }
         retryFailed(atOnce = true)
         refresh()
+        // What was just asked for takes a moment to be written down.
+        kotlinx.coroutines.withTimeoutOrNull(5_000) {
+            while (_songs.value.values.none { it.pending } && _songs.value.values.any { it.failed }) {
+                delay(250)
+                refresh()
+            }
+        }
         if (done()) return true
         withContext(Dispatchers.Main) { downloadManager.resumeDownloads() }
         kotlinx.coroutines.withTimeoutOrNull(maxMs) {
@@ -328,6 +341,7 @@ class OfflineManager(
         val existing = _songs.value
         val requests = songs.filter { s -> existing[s.id]?.let { it.completed || it.pending } != true }.map { song -> request(song, quality) }
         if (requests.isEmpty()) return
+        requests.forEach { retries.remove(it.id) }
         add(requests)
         // Covers and lyrics so the offline section looks the same without connection.
         scope.launch {
@@ -451,6 +465,7 @@ class OfflineManager(
     companion object {
         private const val RETRY_FAILED_MS = 10 * 60_000L
         private const val MAX_RETRIES = 5
+        private const val CONNECT_MS = 30_000L
 
         class PlaylistChange(val songIds: List<String>, val excluded: Set<String>, val added: Set<String>, val left: List<String>)
 

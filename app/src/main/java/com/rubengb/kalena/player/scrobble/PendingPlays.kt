@@ -63,11 +63,19 @@ class PendingPlays(
             val waiting = all().filter { it.user == user }
             if (waiting.isEmpty()) return
             val reset = resetMark()
+            var failed = 0
             for (play in waiting) {
+                // Trouble of the server, not of one song: enough for now.
+                if (failed >= 3) return
                 when (if (reset != null && play.t <= reset) Sent.YES else send(play)) {
                     Sent.YES, Sent.REFUSED -> replace(play, null)
-                    // Only this song's trouble: it does not hold up the others.
-                    Sent.FAILED -> Unit
+                    // Only this song's trouble: it does not hold up the others. Jellyfin may have
+                    // counted it before failing (an add-on of its own): asked first the next time.
+                    Sent.FAILED -> {
+                        failed++
+                        replace(play, play.copy(unsure = true))
+                    }
+                    Sent.NOT_ASKED -> failed++
                     Sent.NO -> return
                     Sent.UNSURE -> {
                         replace(play, play.copy(unsure = true))
@@ -80,11 +88,23 @@ class PendingPlays(
         }
     }
 
-    private suspend fun send(play: Play): Sent = attempt {
-        val last = api.item(play.id, play.user).userData?.lastPlayedDate?.let(::epochMs)
-        if (play.unsure && last != null && last >= play.t - SAME_LISTEN_MS) return@attempt 200
+    private suspend fun send(play: Play): Sent {
+        var last: Long? = null
+        val asked = attempt {
+            last = api.item(play.id, play.user).userData?.lastPlayedDate?.let(::epochMs)
+            200
+        }
+        when (asked) {
+            Sent.YES -> Unit
+            // Only a question was lost, not the listen.
+            Sent.UNSURE -> return Sent.NO
+            Sent.FAILED -> return Sent.NOT_ASKED
+            else -> return asked
+        }
+        if (play.unsure && last.let { it != null && it >= play.t - SAME_LISTEN_MS }) return Sent.YES
         // Heard again since, on another device: Jellyfin keeps the date it is given, so the later one.
-        api.markPlayed(play.id, play.user, Instant.ofEpochMilli(maxOf(play.t, last ?: 0L)).toString()).code()
+        val date = Instant.ofEpochMilli(maxOf(play.t, last ?: 0L)).toString()
+        return attempt { api.markPlayed(play.id, play.user, date).code() }
     }
 
     private suspend fun replace(old: Play, new: Play?) = lock.withLock {
@@ -117,7 +137,7 @@ class PendingPlays(
         }
     }
 
-    enum class Sent { YES, NO, FAILED, UNSURE, REFUSED }
+    enum class Sent { YES, NO, FAILED, NOT_ASKED, UNSURE, REFUSED }
 
     companion object {
         private const val MAX = 5_000
@@ -138,7 +158,9 @@ class PendingPlays(
         private fun answer(code: Int): Sent = when (code) {
             in 200..299 -> Sent.YES
             // Not now (session expired, too busy, Jellyfin starting): another time.
-            401, 408, 429, 502, 503, 504 -> Sent.NO
+            401, 408, 429, 503 -> Sent.NO
+            // A proxy in front of Jellyfin that got no answer from it.
+            502, 504 -> Sent.UNSURE
             // The song is no longer there.
             400, 404, 410 -> Sent.REFUSED
             else -> Sent.FAILED

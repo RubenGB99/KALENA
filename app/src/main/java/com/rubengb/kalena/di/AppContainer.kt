@@ -372,7 +372,9 @@ class AppContainer(private val app: Application) {
         com.rubengb.kalena.player.cache.CachingDataSources(mediaCaches, settings, playerFactory.networkDataSourceFactory)
     }
     val offline: com.rubengb.kalena.offline.OfflineManager by lazy {
-        com.rubengb.kalena.offline.OfflineManager(app, mediaCaches, playerFactory.networkDataSourceFactory, httpClient, settings, networkMonitor, lyrics, identity, json, appScope)
+        com.rubengb.kalena.offline.OfflineManager(app, mediaCaches, playerFactory.networkDataSourceFactory, httpClient, settings, networkMonitor, lyrics, identity, json, appScope) {
+            endpoints.currentEndpoint() != null
+        }
     }
     val queuePersistence = QueuePersistence(File(app.filesDir, "queue.json"), json)
     /** Live radio (Jorge's list of 26-oct): the stations added in Ajustes → Radio. */

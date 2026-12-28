@@ -690,6 +690,14 @@ class PlaybackService : MediaLibraryService() {
         if (player.playbackState == Player.STATE_IDLE || player.playbackState == Player.STATE_ENDED) player.prepare()
     }
 
+    /** Another app plays music or video now (a satnav's voice is not that). */
+    private fun otherMusic(): Boolean {
+        val audio = getSystemService(android.media.AudioManager::class.java) ?: return false
+        return audio.isMusicActive && audio.activePlaybackConfigurations.any {
+            it.audioAttributes.usage == android.media.AudioAttributes.USAGE_MEDIA || it.audioAttributes.usage == android.media.AudioAttributes.USAGE_GAME
+        }
+    }
+
     /** Waits for the endpoint manager to find a working LAN/WAN endpoint and resumes in place. */
     private fun recoverAfterNetworkLoss() {
         val now = System.currentTimeMillis()
@@ -731,8 +739,11 @@ class PlaybackService : MediaLibraryService() {
                     // Another app sounding meanwhile (a video put on during the cut): not over it. Not
                     // looked at just after the cut, when what sounds may still be the end of this song.
                     val other = System.currentTimeMillis() - now > 5_000 &&
-                        getSystemService(android.media.AudioManager::class.java)?.isMusicActive == true
-                    if (other) player.pause()
+                        otherMusic()
+                    if (other) {
+                        player.pause()
+                        container.playerState.notify("Vuelve la conexión con Jellyfin. Hay otra aplicación sonando: dale a reproducir para seguir.")
+                    }
                     player.prepare() // keeps current item and position
                 }
                 ConnectionWait.End.LEFT -> Unit
