@@ -7,7 +7,7 @@ versión y lo que cambia, sin detalles técnicos.
 
 ## Versiones nuevas
 
-### 3.19.5 — Más fluidez (28-dic, reloj 1.17.1)
+### 3.19.10 — Más fluidez (28-dic, reloj 1.17.1)
 En los dos estilos, sin cambiar el aspecto.
 - Las animaciones de abrir y cambiar de pantalla ya no se saltan el principio.
 - Android prepara Kalena al instalarla: se notará a partir de la actualización siguiente a esta.
