@@ -188,10 +188,12 @@ internal fun GalaxyAllTab(
     }
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val wide = maxWidth >= 600.dp
+        // The tablet's margins, 24 (MaterialGutter); the phone's, 16.
+        val side = if (wide) 24.dp else 16.dp
         val loose = down && query.isEmpty() && looseSongs > 0 && songsShown
         LazyColumn(Modifier.fillMaxSize(), state = state, contentPadding = contentPadding) {
             if (loose && list != null) item(key = "downSongs") {
-                WayRow(Icons.Rounded.DownloadDone, "Canciones descargadas", if (looseSongs == 1) "1 canción" else "$looseSongs canciones", onSongs)
+                WayRow(Icons.Rounded.DownloadDone, "Canciones descargadas", if (looseSongs == 1) "1 canción" else "$looseSongs canciones", side, onSongs)
             }
             when {
                 list == null -> item(key = "allState") {
@@ -210,7 +212,7 @@ internal fun GalaxyAllTab(
                     val cols = if (wide) (maxWidth / 170.dp).toInt().coerceIn(4, 6) else 3
                     val rows = list.chunked(cols)
                     items(rows.size, key = { "g" + rows[it].first().kind + rows[it].first().id }) { r ->
-                        Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        Row(Modifier.fillMaxWidth().padding(horizontal = side, vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                             rows[r].forEach { e -> Box(Modifier.weight(1f)) { EntryCard(e, { onOpen(e) }, hold(e)) } }
                             repeat(cols - rows[r].size) { Spacer(Modifier.weight(1f)) }
                         }
@@ -226,7 +228,7 @@ internal fun GalaxyAllTab(
                             topStart = if (first) CORNER else 0.dp, topEnd = if (first) CORNER else 0.dp,
                             bottomStart = if (last) CORNER else 0.dp, bottomEnd = if (last) CORNER else 0.dp,
                         )
-                        Column(Modifier.padding(start = 16.dp, end = 16.dp, top = if (first && r > 0) 12.dp else 0.dp).clip(shape).background(OneUi.block)) {
+                        Column(Modifier.padding(start = side, end = side, top = if (first && r > 0) 12.dp else 0.dp).clip(shape).background(OneUi.block)) {
                             if (!first) HorizontalDivider(Modifier.padding(start = 86.dp, end = 18.dp), color = OneUi.line)
                             Row(Modifier.padding(vertical = if (first) 4.dp else 0.dp).padding(bottom = if (last) 4.dp else 0.dp)) {
                                 rows[r].forEach { e -> Box(Modifier.weight(1f)) { EntryRow(e, { onOpen(e) }, hold(e)) } }
@@ -238,7 +240,7 @@ internal fun GalaxyAllTab(
             }
             // Songs are not in «Todo»: the same search there, one touch away (as Material's).
             if (query.isNotEmpty() && songsShown) item(key = "allSongs") {
-                WayRow(Icons.Rounded.MusicNote, "Buscar «$query» en Canciones", null, onSongs)
+                WayRow(Icons.Rounded.MusicNote, "Buscar «$query» en Canciones", null, side, onSongs)
             }
         }
     }
@@ -280,7 +282,7 @@ private fun EntryRow(e: LibraryEntry, onClick: () -> Unit, onLong: (() -> Unit)?
 @Composable
 private fun EntryCard(e: LibraryEntry, onClick: () -> Unit, onLong: (() -> Unit)?) {
     Column(
-        Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp))
+        Modifier.fillMaxWidth()
             .combinedClickable(role = Role.Button, onClick = onClick, onLongClick = onLong, onLongClickLabel = onLong?.let { "Más opciones" })
             .semantics(mergeDescendants = true) {},
         horizontalAlignment = if (e.kind == "artist") Alignment.CenterHorizontally else Alignment.Start,
@@ -294,9 +296,9 @@ private fun EntryCard(e: LibraryEntry, onClick: () -> Unit, onLong: (() -> Unit)
 
 /** A way to somewhere else in the list (the songs on the phone, the search in Canciones): a solid card. */
 @Composable
-private fun WayRow(icon: androidx.compose.ui.graphics.vector.ImageVector, title: String, sub: String?, onClick: () -> Unit) {
+private fun WayRow(icon: androidx.compose.ui.graphics.vector.ImageVector, title: String, sub: String?, side: androidx.compose.ui.unit.Dp, onClick: () -> Unit) {
     Row(
-        Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp).clip(RoundedCornerShape(CORNER)).background(OneUi.block)
+        Modifier.fillMaxWidth().padding(horizontal = side, vertical = 8.dp).clip(RoundedCornerShape(CORNER)).background(OneUi.block)
             .clickable(role = Role.Button, onClick = onClick).padding(horizontal = 16.dp, vertical = 14.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp),
     ) {
