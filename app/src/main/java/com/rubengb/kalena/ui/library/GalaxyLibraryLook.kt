@@ -15,6 +15,8 @@ import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
@@ -78,7 +80,7 @@ private val selectedPill @Composable get() = if (Sonora.colors.isDark) Color(0xF
 
 /** One UI 9's segmented tabs: pills, the chosen one filled (as «Destacado | Mejores» in Galaxy Themes). */
 @Composable
-internal fun OneUiSegmented(labels: List<String>, selected: Int, onSelect: (Int) -> Unit) {
+internal fun OneUiSegmented(labels: List<String>, selected: Int, onSelect: (Int) -> Unit, side: androidx.compose.ui.unit.Dp = 16.dp) {
     val state = rememberLazyListState()
     // The chosen one always in sight (chosen with a swipe on the list, too).
     LaunchedEffect(selected) {
@@ -86,7 +88,7 @@ internal fun OneUiSegmented(labels: List<String>, selected: Int, onSelect: (Int)
         val hit = seen.firstOrNull { v -> v.index == selected }
         if (hit == null || hit.offset < 0 || hit.offset + hit.size > state.layoutInfo.viewportEndOffset) state.animateScrollToItem((selected - 1).coerceAtLeast(0))
     }
-    LazyRow(state = state, contentPadding = PaddingValues(horizontal = 16.dp, vertical = 4.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+    LazyRow(Modifier.selectableGroup(), state = state, contentPadding = PaddingValues(horizontal = side - 4.dp, vertical = 0.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
         itemsIndexed(labels) { i, t ->
             val on = i == selected
             val bg by androidx.compose.animation.animateColorAsState(if (on) selectedPill else Color.Transparent, androidx.compose.animation.core.tween(180), label = "pill")
@@ -95,7 +97,8 @@ internal fun OneUiSegmented(labels: List<String>, selected: Int, onSelect: (Int)
                 style = MaterialTheme.typography.titleSmall.copy(fontWeight = if (on) FontWeight.SemiBold else FontWeight.Medium),
                 color = if (on) Sonora.colors.textPrimary else Sonora.colors.textSecondary,
                 maxLines = 1,
-                modifier = Modifier.clip(CircleShape).background(bg)
+                // 48 to touch (the pill itself 40, centred in it).
+                modifier = Modifier.heightIn(min = 48.dp).padding(vertical = 4.dp).clip(CircleShape).background(bg)
                     .clickable(role = Role.Tab) { onSelect(i) }
                     .semantics { this.selected = on }
                     .padding(horizontal = 18.dp, vertical = 10.dp),
@@ -122,7 +125,7 @@ private fun whatOf(e: LibraryEntry) = when (e.kind) {
  * shows them in their own row above the tabs.
  */
 @Composable
-internal fun rememberGalaxyAll(down: Boolean, query: String, sort: AllSort, kinds: Set<String>): Pair<LibraryAllViewModel, List<LibraryEntry>?> {
+internal fun rememberGalaxyAll(down: Boolean, query: String, sort: AllSort, kinds: Set<String>, favCount: Int?): Pair<LibraryAllViewModel, List<LibraryEntry>?> {
     val container = LocalAppContainer.current
     val vm: LibraryAllViewModel = viewModel(key = "galaxy-library-all") { LibraryAllViewModel(container.library, container.sync, container.playlists.changes) }
     val here = com.rubengb.kalena.ui.components.rememberPlaylistsHere()
@@ -132,10 +135,6 @@ internal fun rememberGalaxyAll(down: Boolean, query: String, sort: AllSort, kind
     val offline by container.offline.collections.collectAsStateWithLifecycle()
     val downloadedIds = com.rubengb.kalena.ui.components.LocalDownloadedIds.current
     val favoritesShown = Sonora.visual.favorites
-    var favCount by remember { mutableStateOf<Int?>(null) }
-    LaunchedEffect(favoritesShown) {
-        if (favoritesShown) favCount = runCatching { container.library.favoriteSongs(shuffle = false).size }.getOrNull()
-    }
     // What is on the phone, from its own list: there without Jellyfin too.
     val phone = remember(down, offline, downloadedIds) {
         if (!down) null else offline.map {

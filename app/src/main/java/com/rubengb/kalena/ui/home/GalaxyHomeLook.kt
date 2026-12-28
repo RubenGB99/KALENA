@@ -34,6 +34,7 @@ import com.rubengb.kalena.data.repository.SmartMix
 import com.rubengb.kalena.domain.model.ArtworkRef
 import com.rubengb.kalena.domain.model.Song
 import com.rubengb.kalena.ui.components.ArtSize
+import kotlinx.coroutines.launch
 import com.rubengb.kalena.ui.components.Artwork
 import com.rubengb.kalena.ui.components.asCollection
 import com.rubengb.kalena.ui.theme.Sonora
@@ -240,7 +241,14 @@ internal fun OneUiHero(mixes: List<SmartMix>, wide: Boolean, onPlay: (SmartMix) 
     val pager = androidx.compose.foundation.pager.rememberPagerState { mixes.size }
     val talkBack = rememberTouchExploration()
     if (!Sonora.visual.reduceMotion && !talkBack && mixes.size > 1) androidx.compose.runtime.LaunchedEffect(mixes.size) {
-        while (true) { kotlinx.coroutines.delay(6_000); if (!pager.isScrollInProgress) pager.animateScrollToPage((pager.currentPage + 1) % mixes.size) }
+        // Not while a finger is on it; at the end (on a tablet two or three fit, so it ends before the last), back to the first.
+        val held = pager.interactionSource.interactions
+        var pressed = false
+        launch { held.collect { pressed = it is androidx.compose.foundation.interaction.PressInteraction.Press || it is androidx.compose.foundation.interaction.DragInteraction.Start } }
+        while (true) {
+            kotlinx.coroutines.delay(6_000)
+            if (!pager.isScrollInProgress && !pressed) pager.animateScrollToPage(if (!pager.canScrollForward) 0 else (pager.currentPage + 1) % mixes.size)
+        }
     }
     BoxWithConstraints(Modifier.fillMaxWidth()) {
         val settled = maxWidth + LocalWidthToCome.current
@@ -259,9 +267,9 @@ internal fun OneUiHero(mixes: List<SmartMix>, wide: Boolean, onPlay: (SmartMix) 
                 // The covers to the edges: four in a square when there are four, else the first.
                 if (mix.covers.size >= 4) Column(Modifier.fillMaxSize()) {
                     for (r in 0..1) Row(Modifier.weight(1f)) {
-                        for (k in 0..1) Artwork(ref = mix.covers[r * 2 + k], contentDescription = null, modifier = Modifier.weight(1f).fillMaxHeight(), shape = RoundedCornerShape(0.dp))
+                        for (k in 0..1) Artwork(ref = mix.covers[r * 2 + k], contentDescription = null, modifier = Modifier.weight(1f).fillMaxHeight(), shape = RoundedCornerShape(0.dp), size = ArtSize.MEDIUM)
                     }
-                } else if (mix.covers.isNotEmpty()) Artwork(ref = mix.covers.first(), contentDescription = null, modifier = Modifier.fillMaxSize(), shape = RoundedCornerShape(0.dp))
+                } else if (mix.covers.isNotEmpty()) Artwork(ref = mix.covers.first(), contentDescription = null, modifier = Modifier.fillMaxSize(), shape = RoundedCornerShape(0.dp), size = ArtSize.LARGE)
                 Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0.35f to Color.Transparent, 1f to Color.Black.copy(alpha = 0.92f))))
                 Column(Modifier.align(Alignment.BottomStart).padding(20.dp)) {
                     Text("MEZCLA", style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold), color = Color.White,
@@ -297,7 +305,7 @@ internal fun OneUiTwoRows(albums: List<com.rubengb.kalena.domain.model.Album>, o
 internal fun OneUiArtistBand(artist: com.rubengb.kalena.domain.model.Artist, onClick: () -> Unit) {
     val page = OneUi.page
     Box(Modifier.fillMaxWidth().height(260.dp).clickable(role = Role.Button, onClickLabel = "Ver artista", onClick = onClick).semantics(mergeDescendants = true) {}) {
-        Artwork(ref = artist.artwork, contentDescription = null, modifier = Modifier.fillMaxSize(), shape = RoundedCornerShape(0.dp), monogram = artist.name)
+        Artwork(ref = artist.artwork, contentDescription = null, modifier = Modifier.fillMaxSize(), shape = RoundedCornerShape(0.dp), monogram = artist.name, size = ArtSize.XL)
         Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0f to page, 0.25f to page.copy(alpha = 0.2f), 0.6f to page.copy(alpha = 0.35f), 1f to page)))
         Column(Modifier.align(Alignment.BottomStart).padding(start = 20.dp, bottom = 18.dp)) {
             Text("HOY", style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold), color = Color.White,

@@ -169,15 +169,25 @@ fun LibraryScreen(
     var all by rememberSaveable { mutableStateOf(hasAll && initialTab == null) }
     LaunchedEffect(hasAll) { if (!hasAll) all = false }
     val allShown = hasAll && all
+    // A tablet's width (its margins, 24: MaterialGutter).
+    val wideLib = com.rubengb.kalena.ui.navigation.LocalLayoutClass.current != com.rubengb.kalena.ui.navigation.LayoutClass.COMPACT
+    // How many favourite songs («Favoritas» in «Todo»): read once here, not each time «Todo» comes back.
+    var favCount by rememberSaveable { mutableStateOf<Int?>(null) }
+    LaunchedEffect(hasAll, Sonora.visual.favorites) {
+        if (hasAll && Sonora.visual.favorites && favCount == null) favCount = runCatching { container.library.favoriteSongs(shuffle = false).size }.getOrNull()
+    }
     // The order and the view of «Todo», the same kept as Material's (a change of style keeps them).
     var allSort by remember { mutableStateOf(LibraryOrderStore.read("all", com.rubengb.kalena.ui.material.AllSort.RECENT)) }
     var allGrid by remember { mutableStateOf(LibraryOrderStore.get("all_view") == "grid") }
     LaunchedEffect(tab) { if (state.tab != tab) vm.selectTab(tab) }
+    // 3.3.0 (as Material's): only what is downloaded, in every tab.
+    var onlyDown by rememberSaveable { mutableStateOf(false) }
     // From Buscar's «Añadido recientemente» (3.3.0): Álbumes, newest added first.
     LaunchedEffect(Unit) {
         if (GalaxyLibraryLaunch.albumsByAdded && LibraryTab.ALBUMS in shown) {
             GalaxyLibraryLaunch.albumsByAdded = false
             vm.setAlbumSort(com.rubengb.kalena.data.repository.AlbumSort.ADDED)
+            all = false; onlyDown = false
             vm.selectTab(LibraryTab.ALBUMS)
         }
     }
@@ -199,8 +209,6 @@ fun LibraryScreen(
     }
     BackHandler(enabled = searching, onBack = closeSearch)
     var creatingPlaylist by remember { mutableStateOf(false) }
-    // 3.3.0 (as Material's): only what is downloaded, in every tab.
-    var onlyDown by rememberSaveable { mutableStateOf(false) }
     if (creatingPlaylist) {
         CreatePlaylistDialog(
             onDismiss = { creatingPlaylist = false },
@@ -243,7 +251,7 @@ fun LibraryScreen(
                     }
                 }
             } else {
-                Row(Modifier.padding(start = 20.dp, end = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                Row(Modifier.padding(start = if (oneUi && wideLib) 24.dp else 20.dp, end = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                     Text(
                         title,
                         // Material: the screens' big title of the prototype (750, 32/36).
@@ -294,7 +302,7 @@ fun LibraryScreen(
                     if (hasAll && n == 0) all = true else { all = false; shown.getOrNull(n - if (hasAll) 1 else 0)?.let { vm.selectTab(it) } }
                 }
             }
-            if (oneUi) OneUiSegmented((if (hasAll) listOf("Todo") else emptyList()) + shown.map { it.label } + "Descargadas", pageIndex, goPage)
+            if (oneUi) OneUiSegmented((if (hasAll) listOf("Todo") else emptyList()) + shown.map { it.label } + "Descargadas", pageIndex, goPage, side = if (wideLib) 24.dp else 16.dp)
             else if (shown.size > 1) {
                 val selectedIndex = shown.indexOf(tab)
                 ScrollableTabRow(
@@ -332,7 +340,7 @@ fun LibraryScreen(
                     if (k == null) all = true else { all = false; vm.selectTab(k) }
                 }
             })
-            if (allShown) AllBar(allSort, { o -> allSort = o; LibraryOrderStore.put("all", o.name) }, kindChip)
+            if (allShown) AllBar(allSort, { o -> allSort = o; LibraryOrderStore.put("all", o.name) }, kindChip, side = if (wideLib) 24.dp else 16.dp)
             else FilterBar(state.copy(tab = tab), vm, onlyDown, downChip = !oneUi, kindChip = kindChip) { onlyDown = !onlyDown }
         }
         // Each tab keeps where it was (Jorge, 27-oct): Canciones → Álbumes → back to Canciones shows
@@ -341,7 +349,7 @@ fun LibraryScreen(
         // 3.3.0 (as Material's): a swipe sideways on the list goes to the next or previous tab
         // (more than 60, 1.5 × more than down, under 600 ms; not when a song's own swipe took it).
         val density = androidx.compose.ui.platform.LocalDensity.current.density
-        val swipe = Modifier.pointerInput(shown, tab, all, onlyDown, hasAll) {
+        val swipe = Modifier.pointerInput(shown, tab, all, onlyDown, hasAll, oneUi) {
             awaitEachGesture {
                 val down = awaitFirstDown(requireUnconsumed = false, pass = androidx.compose.ui.input.pointer.PointerEventPass.Initial)
                 var last = down.position
@@ -398,12 +406,12 @@ fun LibraryScreen(
                 ),
         ) {
             CompositionLocalProvider(LocalListScrolled provides listScrolled) {
-            tabsState.SaveableStateProvider(if (allShown) "all$onlyDown" else tab) {
+            tabsState.SaveableStateProvider(if (allShown) "all$onlyDown" else if (oneUi && onlyDown) "down$tab" else tab) {
             when {
                 allShown -> {
                     val kinds = remember(shown) { shown.map { when (it) { LibraryTab.PLAYLISTS -> "playlist"; LibraryTab.ARTISTS -> "artist"; LibraryTab.ALBUMS -> "album"; LibraryTab.SONGS -> "song" } }.toSet() }
                     val q = state.filter.search.trim()
-                    val (allVm, list) = rememberGalaxyAll(onlyDown, q, allSort, kinds)
+                    val (allVm, list) = rememberGalaxyAll(onlyDown, q, allSort, kinds, favCount)
                     val downloadedIds = LocalDownloadedIds.current
                     val loose = remember(onlyDown, downloadedIds) { if (onlyDown) container.offline.completedSongs().size else 0 }
                     GalaxyAllTab(
@@ -1187,10 +1195,10 @@ private fun galaxyChipColors() = FilterChipDefaults.filterChipColors(
 
 /** «Todo»'s bar (One UI): its order, Material's (Recientes, Nombre, Añadidos), and in «Descargadas» what to show. */
 @Composable
-private fun AllBar(sort: com.rubengb.kalena.ui.material.AllSort, onSort: (com.rubengb.kalena.ui.material.AllSort) -> Unit, kindChip: (@Composable () -> Unit)?) {
+private fun AllBar(sort: com.rubengb.kalena.ui.material.AllSort, onSort: (com.rubengb.kalena.ui.material.AllSort) -> Unit, kindChip: (@Composable () -> Unit)?, side: androidx.compose.ui.unit.Dp) {
     var open by remember { mutableStateOf(false) }
     Row(
-        Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 4.dp),
+        Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = side, vertical = 4.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically,
     ) {
         Box {
