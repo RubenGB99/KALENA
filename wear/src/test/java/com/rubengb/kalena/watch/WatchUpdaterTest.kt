@@ -23,6 +23,13 @@ class WatchUpdaterTest {
     }
 
     @Test
+    fun itsProfileComesWithIt() {
+        val base = "https://github.com/RubenGB99/kalena-releases/releases/download/v2.39.0/"
+        assertNull(WatchUpdater.newerIn(assets + Triple("Kalena-2.39.0.dm", base + "Kalena-2.39.0.dm", 9L), "1.10.0")!!.profileUrl)
+        assertEquals(base + "Kalena-Reloj-1.10.1.dm", WatchUpdater.newerIn(assets + Triple("Kalena-Reloj-1.10.1.dm", base + "Kalena-Reloj-1.10.1.dm", 9L), "1.10.0")!!.profileUrl)
+    }
+
+    @Test
     fun neverTheSameOrOlderNorFromElsewhere() {
         assertTrue(WatchUpdater.newer("1.10.0", "1.9.1"))
         assertFalse(WatchUpdater.newer("1.9.1", "1.9.1"))

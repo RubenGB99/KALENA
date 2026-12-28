@@ -367,6 +367,10 @@ jobs:
           cat release-body.md
           mkdir -p out
           cp signed-release.apk "out/Kalena-$V.apk"
+          # What Android compiles on installing (Android 12+): without it an update runs uncompiled
+          # until the phone spends a night charging (3.19.10).
+          DM=$(ls app/build/outputs/apk/release/baselineProfiles/0/*.dm 2>/dev/null | head -1 || true)
+          if [ -n "$DM" ]; then cp "$DM" "out/Kalena-$V.dm"; else echo "::warning::Sin perfil de compilación (.dm): se publica sin él."; fi
           python3 -c "import json; json.load(open('docs/changelog.json'))"
           cp docs/changelog.json out/kalena-changelog.json
 
@@ -381,7 +385,7 @@ jobs:
         run: |
           gh release create "v$V" -R RubenGB99/kalena-releases \
             --target main --title "Kalena $V" --notes-file release-body.md --latest \
-            "out/Kalena-$V.apk" out/kalena-changelog.json
+            "out/Kalena-$V.apk" $([ -f "out/Kalena-$V.dm" ] && echo "out/Kalena-$V.dm") out/kalena-changelog.json
 
       # The watch's APK next to the phone's, as its own file (never replacing one already there).
       - name: Publish watch APK
@@ -394,7 +398,9 @@ jobs:
           W: ${{ steps.watch.outputs.version }}
         run: |
           cp signed-watch.apk "Kalena-Reloj-$W.apk"
-          gh release upload "v$V" "Kalena-Reloj-$W.apk" -R RubenGB99/kalena-releases
+          DM=$(ls wear/build/outputs/apk/release/baselineProfiles/0/*.dm 2>/dev/null | head -1 || true)
+          [ -z "$DM" ] || cp "$DM" "Kalena-Reloj-$W.dm"
+          gh release upload "v$V" "Kalena-Reloj-$W.apk" ${DM:+"Kalena-Reloj-$W.dm"} -R RubenGB99/kalena-releases
 
       # R8's map of the published APK (to read a crash the app shows), kept longer than the logs.
       - name: Collect release logs and map

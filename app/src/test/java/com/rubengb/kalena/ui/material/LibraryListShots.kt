@@ -47,6 +47,7 @@ open class LibraryListShots : MaterialShots() {
 
     /** The one test a class of captures adds: those it inherits run where they belong, not again in each of its sizes. */
     protected open val only: String? = null
+    protected var back: androidx.activity.OnBackPressedDispatcher? = null
     @get:org.junit.Rule val testName = org.junit.rules.TestName()
     @org.junit.Before fun onlyItsOwn() { only?.let { org.junit.Assume.assumeTrue(testName.methodName.startsWith(it)) } }
 
@@ -85,6 +86,7 @@ open class LibraryListShots : MaterialShots() {
         playing(song("Sports car", "Tate McRae").copy(artwork = entries.first().artwork), isPlaying = true)
         compose.mainClock.autoAdvance = false
         setMaterial(0xFF8D6E63.toInt()) {
+            back = androidx.activity.compose.LocalOnBackPressedDispatcherOwner.current?.onBackPressedDispatcher
             // As the app itself: the colours of what plays, changing with it.
             val now = if (coverColours) rememberCoverColorScheme(container.player.state.collectAsState().value.current?.artwork, dark = !lightTheme) else null
             val app: @androidx.compose.runtime.Composable () -> Unit = { MainScaffold(if (tablet) LayoutClass.EXPANDED else LayoutClass.COMPACT, open, if (tablet) com.rubengb.kalena.data.settings.ScreenMode.TABLET else com.rubengb.kalena.data.settings.ScreenMode.MOBILE) }

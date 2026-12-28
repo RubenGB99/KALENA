@@ -29,6 +29,12 @@ class UpdateRulesTest {
     }
 
     @Test
+    fun theProfileOfThatVersionComesWithIt() {
+        assertTrue(UpdateRules.updateFrom(release("Kalena-2.2.0.apk", "Kalena-2.2.0.dm"), "2.1.2")!!.profileUrl!!.endsWith("Kalena-2.2.0.dm"))
+        assertNull(UpdateRules.updateFrom(release("Kalena-2.2.0.apk", "Kalena-2.1.9.dm", "Kalena-Reloj-1.18.0.dm"), "2.1.2")!!.profileUrl)
+    }
+
+    @Test
     fun onlyTheNormalApkOfANewerVersionIsOffered() {
         val r = release("Kalena-2.2.0-pruebas.apk", "Kalena-2.2.0.aab", "Kalena-2.2.0.apk")
         val update = UpdateRules.updateFrom(r, "2.1.2")!!
