@@ -48,10 +48,15 @@ class Preloader(
     @Volatile private var writer: CacheWriter? = null
     private var writing: String? = null
     private var targets: List<Target> = emptyList()
+    /** Read whole but not kept (the player is already reading it, or it is larger than the cache): not again. */
+    private val notKept = HashSet<String>()
+
+    private enum class Written { KEPT, NOT_KEPT, CUT }
 
     /** Call on track changes, queue changes and when playback starts. Main thread. */
     fun update() {
         targets = if (allowed()) wanted() else emptyList()
+        notKept.retainAll(targets.mapTo(HashSet()) { it.key })
         settle()
         // The one being written is no longer coming up: its place is for one that is.
         if (writing != null && targets.none { it.key == writing }) cancel(keepTargets = true)
@@ -87,6 +92,7 @@ class Preloader(
                 sizes += caches.autoLength(t.key)
                 continue
             }
+            if (t.key in notKept) continue
             return t.takeIf { fits(sizes, caches.autoLimitBytes()) }
         }
         return null
@@ -110,10 +116,11 @@ class Preloader(
             if (!allowed()) return
             val target = missing() ?: return
             writing = target.key
-            val ok = write(target)
+            val result = write(target)
             writing = null
-            if (ok) {
+            if (result != Written.CUT) {
                 failures = 0
+                if (result == Written.NOT_KEPT) notKept += target.key
                 settle()
             } else {
                 // Lost coverage: what was written stays, and it goes on from there in a while.
@@ -123,17 +130,17 @@ class Preloader(
         }
     }
 
-    private suspend fun write(target: Target): Boolean = withContext(Dispatchers.IO) {
-        val uri = target.item.localConfiguration?.uri ?: return@withContext false
+    private suspend fun write(target: Target): Written = withContext(Dispatchers.IO) {
+        val uri = target.item.localConfiguration?.uri ?: return@withContext Written.NOT_KEPT
         val w = CacheWriter(sources.preloadSource(), DataSpec.Builder().setUri(uri).setKey(target.key).build(), null, null)
         writer = w
         try {
             w.cache()
-            caches.isAvailableLocally(target.key)
+            if (caches.isAvailableLocally(target.key)) Written.KEPT else Written.NOT_KEPT
         } catch (e: CancellationException) {
             throw e
         } catch (_: Exception) {
-            false
+            Written.CUT
         } finally {
             if (writer === w) writer = null
         }

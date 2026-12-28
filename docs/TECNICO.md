@@ -328,6 +328,7 @@ Los dos estilos; sin cambios de aspecto.
 - **Cortes (`player/ConnectionWait.kt`):** espera hasta 9,5 min (Media3 deja el servicio en primer plano 10 min tras pararse), con `WakeLock` parcial; después, pausa de verdad.
 - **Precarga (`player/cache/Preloader.kt`):** `AHEAD = 3`, una tras otra, cuando la que suena tiene 20 s por delante, con reintentos y sin pasar de media caché. Con calidad limitada se pide el MP3 entero (`StreamResolver.converted`, clave `dl<bitrate>:`) y ocupa el sitio del HLS en la cola (`replaceKeepingOrder` conserva el orden aleatorio).
 - **Descargas (`offline/DownloadsWorker.kt`):** WorkManager en turnos de 8 min, sin servicio: Android 12+ no deja arrancarlo con la app cerrada. Las fallidas se reintentan al reconectar (cada 10 min como mucho).
+- Revisión independiente (28-dic), arreglado: la fecha de última escucha no va hacia atrás; una escucha que falla no atasca las demás; `OfflineState.letGo` (las sueltas por la sincronización vuelven a la playlist); la descarga con el servidor apagado se reintenta, con tope; la precarga no repite lo que no cabe; al volver la conexión no se pisa otra app que suene (`isMusicActive`). Sabido: una escucha con la respuesta perdida puede no contarse si la canción se repite antes de enviarla (nunca se cuenta dos veces).
 - Pruebas: `PendingPlaysTest`, `ConnectionWaitTest`, `PlaylistChangeTest`, `PreloaderTest`. Sin comprobar en un móvil: el corte real con la pantalla apagada y la descarga con Kalena cerrada.
 
 ## 3.19.11 — La banda solo en Favoritos olvidados (28-dic)

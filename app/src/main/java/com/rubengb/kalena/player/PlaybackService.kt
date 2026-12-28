@@ -727,7 +727,14 @@ class PlaybackService : MediaLibraryService() {
                 if (awake?.isHeld == true) awake.release()
             }
             when (end) {
-                ConnectionWait.End.BACK -> player.prepare() // keeps current item and position
+                ConnectionWait.End.BACK -> {
+                    // Another app sounding meanwhile (a video put on during the cut): not over it. Not
+                    // looked at just after the cut, when what sounds may still be the end of this song.
+                    val other = System.currentTimeMillis() - now > 5_000 &&
+                        getSystemService(android.media.AudioManager::class.java)?.isMusicActive == true
+                    if (other) player.pause()
+                    player.prepare() // keeps current item and position
+                }
                 ConnectionWait.End.LEFT -> Unit
                 ConnectionWait.End.GIVEN_UP -> if (player.playWhenReady) {
                     // Paused for real: it does not start by itself much later.

@@ -61,7 +61,7 @@ class JellyfinPlaybackSink(
         counted += id
         when (PendingPlays.attempt { api.reportPlaybackStart(event.toProgress()).code() }) {
             PendingPlays.Sent.YES -> pending?.flush()
-            PendingPlays.Sent.NO -> pending?.add(event.song.id, event.timestampMs, unsure = false)
+            PendingPlays.Sent.NO, PendingPlays.Sent.FAILED -> pending?.add(event.song.id, event.timestampMs, unsure = false)
             PendingPlays.Sent.UNSURE -> pending?.add(event.song.id, event.timestampMs, unsure = true)
             PendingPlays.Sent.REFUSED -> Unit
         }

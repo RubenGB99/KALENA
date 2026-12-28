@@ -28,12 +28,14 @@ class DownloadsWorker(context: Context, params: WorkerParameters) : CoroutineWor
         // The account, for the requests to Jellyfin; without one, nothing to do.
         withTimeoutOrNull(SESSION_MS) { container.sessionManager.state.first { it !is SessionState.Loading } }
         if (container.sessionManager.activeSession() == null) return Result.success()
-        return if (container.offline.goOn(TURN_MS)) Result.success() else Result.retry()
+        return if (container.offline.goOn(TURN_MS) || runAttemptCount >= MAX_TURNS) Result.success() else Result.retry()
     }
 
     companion object {
         private const val WORK = "kalena-downloads"
         private const val TURN_MS = 8 * 60_000L
+        /** Jellyfin off for days: enough; Kalena opened goes on with it. */
+        private const val MAX_TURNS = 30
         private const val SESSION_MS = 10_000L
 
         /** One waiting for the network; [again]: the network asked for has changed. */
@@ -43,7 +45,7 @@ class DownloadsWorker(context: Context, params: WorkerParameters) : CoroutineWor
                     WORK, if (again) ExistingWorkPolicy.REPLACE else ExistingWorkPolicy.KEEP,
                     OneTimeWorkRequestBuilder<DownloadsWorker>()
                         .setConstraints(Constraints.Builder().setRequiredNetworkType(if (wifiOnly) NetworkType.UNMETERED else NetworkType.CONNECTED).build())
-                        .setBackoffCriteria(BackoffPolicy.LINEAR, 1, TimeUnit.MINUTES)
+                        .setBackoffCriteria(BackoffPolicy.LINEAR, 5, TimeUnit.MINUTES)
                         .build(),
                 )
             }

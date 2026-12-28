@@ -52,7 +52,7 @@ class PendingPlaysTest {
                         return MockResponse().setBody("""{"Id":"s1","Name":"x","UserData":{"LastPlayedDate":${lastPlayed?.let { "\"$it\"" }}}}""")
                     }
                     if (lost && !path.endsWith("Progress") && !path.endsWith("Stopped")) return MockResponse().setSocketPolicy(SocketPolicy.DISCONNECT_AFTER_REQUEST)
-                    return MockResponse().setResponseCode(code)
+                    return MockResponse().setResponseCode(if ("/bad" in path) 500 else code)
                 }
             }
             start()
@@ -145,6 +145,24 @@ class PendingPlaysTest {
         code = 404
         p.flush()
         assertTrue(p.all().isEmpty())
+    }
+
+    @Test
+    fun aLaterListenElsewhereKeepsItsDate() = runBlocking {
+        val p = plays()
+        p.add("s1", 1_000_000, unsure = false)
+        lastPlayed = "1970-01-01T02:00:00.0000000Z"
+        p.flush()
+        assertTrue(marks().single().endsWith("datePlayed=1970-01-01T02%3A00%3A00Z"))
+    }
+
+    @Test
+    fun oneThatAlwaysFailsDoesNotHoldUpTheOthers() = runBlocking {
+        val p = plays()
+        p.add("bad", 1_000, unsure = false)
+        p.add("s2", 2_000, unsure = false)
+        p.flush()
+        assertEquals(listOf("bad"), p.all().map { it.id })
     }
 
     @Test

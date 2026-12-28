@@ -55,17 +55,19 @@ class PendingPlays(
         lock.withLock { write((read() + Play(songId, at, user, unsure)).takeLast(MAX)) }
     }
 
-    /** Sends what is waiting for this account, the oldest first; stops at the first that cannot go. */
+    /** Sends what is waiting for this account, the oldest first; stops when Jellyfin cannot be reached. */
     suspend fun flush() {
         if (!sending.tryLock()) return
         try {
             val user = userId() ?: return
-            if (all().none { it.user == user }) return
+            val waiting = all().filter { it.user == user }
+            if (waiting.isEmpty()) return
             val reset = resetMark()
-            while (true) {
-                val play = all().firstOrNull { it.user == user } ?: return
+            for (play in waiting) {
                 when (if (reset != null && play.t <= reset) Sent.YES else send(play)) {
                     Sent.YES, Sent.REFUSED -> replace(play, null)
+                    // Only this song's trouble: it does not hold up the others.
+                    Sent.FAILED -> Unit
                     Sent.NO -> return
                     Sent.UNSURE -> {
                         replace(play, play.copy(unsure = true))
@@ -79,11 +81,10 @@ class PendingPlays(
     }
 
     private suspend fun send(play: Play): Sent = attempt {
-        if (play.unsure) {
-            val last = api.item(play.id, play.user).userData?.lastPlayedDate?.let(::epochMs)
-            if (last != null && last >= play.t - SAME_LISTEN_MS) return@attempt 200
-        }
-        api.markPlayed(play.id, play.user, Instant.ofEpochMilli(play.t).toString()).code()
+        val last = api.item(play.id, play.user).userData?.lastPlayedDate?.let(::epochMs)
+        if (play.unsure && last != null && last >= play.t - SAME_LISTEN_MS) return@attempt 200
+        // Heard again since, on another device: Jellyfin keeps the date it is given, so the later one.
+        api.markPlayed(play.id, play.user, Instant.ofEpochMilli(maxOf(play.t, last ?: 0L)).toString()).code()
     }
 
     private suspend fun replace(old: Play, new: Play?) = lock.withLock {
@@ -116,7 +117,7 @@ class PendingPlays(
         }
     }
 
-    enum class Sent { YES, NO, UNSURE, REFUSED }
+    enum class Sent { YES, NO, FAILED, UNSURE, REFUSED }
 
     companion object {
         private const val MAX = 5_000
@@ -125,20 +126,22 @@ class PendingPlays(
 
         /** What came of a request that answers with an HTTP code. */
         suspend fun attempt(request: suspend () -> Int): Sent = try {
-            val code = request()
-            when {
-                code in 200..299 -> Sent.YES
-                // Not now (session expired, too busy, Jellyfin starting): another time.
-                code == 401 || code == 403 || code == 408 || code == 429 || code >= 500 -> Sent.NO
-                // The song is no longer there.
-                else -> Sent.REFUSED
-            }
+            answer(request())
         } catch (e: CancellationException) {
             throw e
         } catch (e: retrofit2.HttpException) {
-            if (e.code() == 404 || e.code() == 400) Sent.REFUSED else Sent.NO
+            answer(e.code())
         } catch (e: Exception) {
             if (neverSent(e)) Sent.NO else Sent.UNSURE
+        }
+
+        private fun answer(code: Int): Sent = when (code) {
+            in 200..299 -> Sent.YES
+            // Not now (session expired, too busy, Jellyfin starting): another time.
+            401, 408, 429, 502, 503, 504 -> Sent.NO
+            // The song is no longer there.
+            400, 404, 410 -> Sent.REFUSED
+            else -> Sent.FAILED
         }
 
         private fun neverSent(e: Throwable): Boolean = generateSequence(e) { it.cause }.any {

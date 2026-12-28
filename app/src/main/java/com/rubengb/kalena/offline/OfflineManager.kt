@@ -60,6 +60,8 @@ private data class OfflineState(
     /** Songs downloaded on their own ("Descargar" on a song). */
     val singles: Set<String> = emptySet(),
     val collections: List<OfflineCollection> = emptyList(),
+    /** Those of [singles] that were let go by a playlist, not chosen one by one: back in it if they return (3.19.15). */
+    val letGo: Set<String> = emptySet(),
 )
 
 /** Metadata stored with every download so the offline section works without the server. */
@@ -162,7 +164,7 @@ class OfflineManager(
     // ---------------------------------------------------------------- Actions
 
     suspend fun downloadSongs(songs: List<Song>) {
-        mutex.withLock { save(_state.value.copy(singles = _state.value.singles + songs.map { it.id })) }
+        mutex.withLock { save(_state.value.let { s -> s.copy(singles = s.singles + songs.map { it.id }, letGo = s.letGo - songs.map { it.id }.toSet()) }) }
         enqueue(songs)
     }
 
@@ -183,6 +185,7 @@ class OfflineManager(
             save(
                 s.copy(
                     singles = s.singles - songId,
+                    letGo = s.letGo - songId,
                     collections = s.collections.map {
                         if (songId !in it.songIds) it
                         else it.copy(songIds = it.songIds - songId, excluded = if (it.type == OfflineCollection.Type.PLAYLIST) it.excluded + songId else it.excluded)
@@ -224,9 +227,12 @@ class OfflineManager(
             val old = s.collections.firstOrNull { it.id == id && it.type == OfflineCollection.Type.PLAYLIST } ?: return
             val change = playlistChange(old, songs.map { it.id }) ?: return
             val others = s.collections.filterNot { it.id == id }.flatMapTo(HashSet()) { it.songIds }
+            val gone = change.left.filter { it !in others && it !in s.singles && it in _songs.value }
+            val back = s.letGo.intersect(change.songIds.toSet())
             save(
                 s.copy(
-                    singles = s.singles + change.left.filter { it !in others && it in _songs.value },
+                    singles = s.singles - back + gone,
+                    letGo = s.letGo - back + gone,
                     collections = s.collections.map { if (it.id == id) it.copy(songIds = change.songIds, excluded = change.excluded) else it },
                 )
             )
@@ -241,36 +247,39 @@ class OfflineManager(
         return ids.isNotEmpty() && ids - c.excluded != c.songIds.toSet()
     }
 
+    /** Times each failed one was tried again since Kalena started: one that is gone from Jellyfin, not for ever. */
+    private val retries = java.util.concurrent.ConcurrentHashMap<String, Int>()
     private val lastRetry = java.util.concurrent.atomic.AtomicLong(0)
 
     /** The ones that failed (a cut, the server off) are tried again: when Jellyfin is back, not in a row. */
-    suspend fun retryFailed() {
+    suspend fun retryFailed(atOnce: Boolean = false) {
         refresh()
         if (_songs.value.values.none { it.failed }) return
         val now = android.os.SystemClock.elapsedRealtime()
         val last = lastRetry.get()
-        if (last != 0L && now - last < RETRY_FAILED_MS) return
+        if (!atOnce && last != 0L && now - last < RETRY_FAILED_MS) return
         lastRetry.set(now)
         val requests = withContext(Dispatchers.IO) {
             try {
                 downloadManager.downloadIndex.getDownloads(Download.STATE_FAILED).use { c ->
-                    buildList { while (c.moveToNext()) add(c.download.request) }
+                    buildList { while (c.moveToNext()) c.download.request.takeIf { retries.getOrDefault(it.id, 0) < MAX_RETRIES }?.let(::add) }
                 }
             } catch (_: Exception) {
                 emptyList()
             }
         }
+        requests.forEach { retries.merge(it.id, 1, Int::plus) }
         add(requests)
     }
 
     /**
      * What is left to download goes on for up to [maxMs], without the service (see [DownloadsWorker]).
-     * True when nothing is left.
+     * True when nothing is left, nor failed with tries to spare (Jellyfin off: another turn).
      */
     suspend fun goOn(maxMs: Long): Boolean {
-        retryFailed()
+        retryFailed(atOnce = true)
         refresh()
-        if (_songs.value.values.none { it.pending }) return true
+        if (done()) return true
         withContext(Dispatchers.Main) { downloadManager.resumeDownloads() }
         kotlinx.coroutines.withTimeoutOrNull(maxMs) {
             while (_songs.value.values.any { it.pending }) {
@@ -278,8 +287,10 @@ class OfflineManager(
                 refresh()
             }
         }
-        return _songs.value.values.none { it.pending }
+        return done()
     }
+
+    private fun done() = _songs.value.values.none { it.pending || (it.failed && retries.getOrDefault(it.song.id, 0) < MAX_RETRIES) }
 
     /** Called when the app comes to the foreground: restarts downloads left pending. */
     fun resumeIfPending() {
@@ -439,6 +450,7 @@ class OfflineManager(
 
     companion object {
         private const val RETRY_FAILED_MS = 10 * 60_000L
+        private const val MAX_RETRIES = 5
 
         class PlaylistChange(val songIds: List<String>, val excluded: Set<String>, val added: Set<String>, val left: List<String>)
 
