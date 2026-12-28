@@ -326,7 +326,8 @@ Jorge, 28-dic, tras la 3.19.0: «Inicio no está mal pero es muy parecido a Mate
 - **`OneUiHero`:** una sola foto (`LARGE`) en vez de cuatro en cuadrado; 3:4 (`w × 1,33`, hasta 500; 320 en tablet), esquina 22, título `ExtraBold` y descripción pequeña.
 - **`HomeBlock(cover)`:** la banda: foto ancha de 170 arriba (la primera portada, atenuada) fundida en su fondo (`0xFF151518` / `0xFFE6E6EB`), título a 118 sobre ella y la fila debajo. En Esenciales, Tu semana, Favoritos olvidados, Escuchado recientemente y Más escuchadas. Sin portada, como las demás.
 - **`Modifier.oneUiGlass`:** velo blanco translúcido (0,09 / 0,58) con borde de luz arriba, en `OneUiSongList` y en los accesos (`QuickTile`), en lugar de `OneUi.block`/`OneUi.tile`.
-- Arreglo: `OneUiEssential` recortaba con su esquina la primera letra del subtítulo (quitado el `clip` de la columna).
+- Arreglo: `OneUiEssential` recortaba con su esquina la primera letra del subtítulo (`padding(bottom = 6)` dentro del recorte).
+- Revisión independiente, arreglado: degradado del destacado más oscuro bajo el texto (0,35 → 0,6 al 55 % → 0,9); la foto de la banda en `MEDIUM` con desenfoque 14, sin logo mientras carga (`transparentPlaceholder`) y al ancho definitivo (`requiredWidth(maxWidth + LocalWidthToCome)`, sin saltos al abrir el panel); en Claro, borde fino en el cristal fuera de banda; Esenciales calculados una vez.
 
 ## 3.19.0 — Galaxy: Inicio más sólido y Biblioteca en One UI (28-dic)
 Jorge, 28-dic: Material «más sólido» y Galaxy «no está a la par»; eligió «Formas propias, más sólidas» con Samsung TV Plus de referencia, y para Biblioteca «que si cambio de estilo solo note diferencia de diseño no de uso». Solo Galaxy (`galaxyNew`); Kalena, Coche y Material, igual.
