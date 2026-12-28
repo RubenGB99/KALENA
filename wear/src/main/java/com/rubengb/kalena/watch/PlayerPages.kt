@@ -92,7 +92,8 @@ fun PlayerControls(
     onDragging: (Long?) -> Unit,
 ) {
     Box(modifier) {
-        ControlsPage(ui, state, resume, onControl, onSeek, onOutput, onQueue, onSave, onDragging)
+        if (WatchLook.material) MaterialControls(ui, state, resume, onControl, onSeek, onQueue, onDragging)
+        else ControlsPage(ui, state, resume, onControl, onSeek, onOutput, onQueue, onSave, onDragging)
         PageDots(shown = 1, Modifier)
     }
 }
@@ -304,6 +305,7 @@ internal fun PlayerGlyph(glyph: Glyph, u: Dp, color: Color) {
  */
 @Composable
 internal fun PlayDisc(glyph: Glyph, u: Dp, modifier: Modifier = Modifier) {
+    val color = if (WatchLook.material) WatchColors.Accent else Color.White
     androidx.compose.foundation.Canvas(modifier.size(u * 136f)) {
         val (w, h) = glyphSize(glyph)
         val k = size.width / 136f
@@ -313,7 +315,7 @@ internal fun PlayDisc(glyph: Glyph, u: Dp, modifier: Modifier = Modifier) {
         val disc = androidx.compose.ui.graphics.Path().apply { addOval(androidx.compose.ui.geometry.Rect(Offset.Zero, size)) }
         val hole = glyphPath(glyph, k).apply { translate(Offset(dx, dy)) }
         // The disc with the symbol taken out of it: what is behind (the cover) shows through.
-        drawPath(androidx.compose.ui.graphics.Path.combine(androidx.compose.ui.graphics.PathOperation.Difference, disc, hole), Color.White)
+        drawPath(androidx.compose.ui.graphics.Path.combine(androidx.compose.ui.graphics.PathOperation.Difference, disc, hole), color)
     }
 }
 
@@ -446,7 +448,8 @@ private fun CoverPage(ui: WatchUi, state: WearState, resume: Boolean, screen: Dp
             Row(Modifier.at(240f, 396f).alpha(textAlpha), verticalAlignment = Alignment.CenterVertically) {
                 KalenaLogo(height = u * 38f, tint = artistTone(state))
                 Spacer(Modifier.width(u * 10f))
-                MovingText(state.artist.orEmpty(), kalenaStyle((u * 28f).asSp()).copy(shadow = soft), artistTone(state), Modifier.widthIn(max = u * 220f))
+                if (WatchLook.material) FadingText(state.artist.orEmpty(), materialStyle((u * 26f).asSp(), 600).copy(shadow = soft), artistTone(state), u * 232f, Modifier, wrap = true)
+                else MovingText(state.artist.orEmpty(), kalenaStyle((u * 28f).asSp()).copy(shadow = soft), artistTone(state), Modifier.widthIn(max = u * 220f))
             }
         }
     }

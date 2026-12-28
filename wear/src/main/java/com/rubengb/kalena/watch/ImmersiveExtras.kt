@@ -148,6 +148,11 @@ private const val BIG_RING_IN_MS = 180
 /** The cover blurred and darkened (or its colour), behind a screen of its own. */
 @Composable
 private fun Backdrop(ui: WatchUi, dark: Float = 0.74f) {
+    // Material: the cover's own colour, as the phone's player, not a blur.
+    if (WatchLook.material) {
+        val t = WatchLook.tones
+        return Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(t.ground, t.deep))))
+    }
     val art = ui.shownArt
     if (art != null) {
         Image(art, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize().blur(24.dp))
@@ -319,11 +324,13 @@ fun OutputScreen(
                 }
                 if (!galaxy) item {
                     // A dome at the top of the round screen, in Kalena's green (Rubén's video of 21-oct).
+                    // Material: only the pieces, on the cover's colour.
+                    val plain = WatchLook.material
                     val dome = RoundedCornerShape(topStartPercent = 50, topEndPercent = 50, bottomStartPercent = 22, bottomEndPercent = 22)
                     Column(
-                        Modifier.fillMaxWidth().clip(dome)
+                        Modifier.fillMaxWidth().then(if (plain) Modifier else Modifier.clip(dome)
                             .background(Brush.verticalGradient(listOf(WatchColors.Accent.copy(alpha = 0.32f), WatchColors.Accent.copy(alpha = 0.16f))))
-                            .border(1.dp, WatchColors.Accent.copy(alpha = 0.3f), dome)
+                            .border(1.dp, WatchColors.Accent.copy(alpha = 0.3f), dome))
                             .padding(start = 12.dp, end = 12.dp, top = 14.dp, bottom = 10.dp)
                             .semantics { stateDescription = "Volumen al ${step * 100 / max} %" },
                         horizontalAlignment = Alignment.CenterHorizontally,
@@ -352,7 +359,7 @@ fun OutputScreen(
                     Row(
                         Modifier.then(if (galaxy) Modifier.padding(top = 14.dp).fillMaxWidth(0.82f) else Modifier.fillMaxWidth().fitRound())
                             .heightIn(min = 52.dp).clip(RoundedCornerShape(26.dp))
-                            .background(if (galaxy) Color(0xFF4A4A4E) else WatchColors.Surface)
+                            .background(if (galaxy) Color(0xFF4A4A4E) else if (WatchLook.material) Color.White.copy(alpha = 0.12f) else WatchColors.Surface)
                             .clickable(role = Role.Button, onClickLabel = "Conectar unos auriculares al reloj") {
                                 runCatching {
                                     context.startActivity(
@@ -462,7 +469,7 @@ private fun OutputRow(icon: ImageVector, name: String, below: String?, active: B
     Row(
         // The card keeps one width (not narrowed to the round screen row by row).
         Modifier.fillMaxWidth().then(if (place != null) Modifier else Modifier.fitRound()).heightIn(min = if (place != null) 58.dp else 52.dp).clip(shape)
-            .then(if (place != null) Modifier.background(Color(0xFF262628)) else Modifier)
+            .then(if (place != null) Modifier.background(Color(0xFF262628)) else if (WatchLook.material) Modifier.background(if (active) activeColor.copy(alpha = 0.22f) else Color.White.copy(alpha = 0.08f)) else Modifier)
             .drawBehind {
                 // A fine line between the card's rows, as Samsung's.
                 if (place == RowPlace.MIDDLE || place == RowPlace.LAST) {
@@ -511,9 +518,9 @@ fun SaveScreen(ui: WatchUi, onToggle: (playlistId: String?) -> Unit, onDone: () 
                             tile = {
                                 Box(
                                     Modifier.size(44.dp).clip(RoundedCornerShape(12.dp))
-                                        .background(Brush.linearGradient(listOf(WatchColors.Logo, WatchColors.Accent))),
+                                        .background(if (WatchLook.material) androidx.compose.ui.graphics.SolidColor(WatchColors.Accent) else Brush.linearGradient(listOf(WatchColors.Logo, WatchColors.Accent))),
                                     contentAlignment = Alignment.Center,
-                                ) { Icon(Icons.Rounded.Favorite, contentDescription = null, tint = Color.White, modifier = Modifier.size(22.dp)) }
+                                ) { Icon(Icons.Rounded.Favorite, contentDescription = null, tint = if (WatchLook.material) WatchColors.OnAccent else Color.White, modifier = Modifier.size(22.dp)) }
                             },
                             name = "Favoritos",
                             checked = sheet.favorite,
@@ -526,11 +533,11 @@ fun SaveScreen(ui: WatchUi, onToggle: (playlistId: String?) -> Unit, onDone: () 
             }
             item {
                 Box(
-                    Modifier.padding(top = 6.dp).clip(RoundedCornerShape(24.dp)).background(Color.White)
+                    Modifier.padding(top = 6.dp).clip(RoundedCornerShape(24.dp)).background(if (WatchLook.material) WatchColors.Accent else Color.White)
                         .alpha(if (saved == null || sheet.busy) DIMMED else 1f)
                         .clickable(enabled = saved != null && !sheet.busy, role = Role.Button, onClick = onDone)
                         .padding(horizontal = 28.dp, vertical = 10.dp),
-                ) { Text("Hecho", color = Color.Black, fontSize = 16.sp) }
+                ) { Text("Hecho", color = WatchColors.OnAccent, fontSize = 16.sp) }
             }
         }
     }
@@ -577,7 +584,7 @@ private fun CheckCircle(checked: Boolean) {
             .then(if (checked) Modifier.background(WatchColors.Accent) else Modifier.border(2.dp, Color.White.copy(alpha = 0.55f), CircleShape)),
         contentAlignment = Alignment.Center,
     ) {
-        if (checked) Icon(Icons.Rounded.Check, contentDescription = null, tint = Color.Black, modifier = Modifier.size(18.dp))
+        if (checked) Icon(Icons.Rounded.Check, contentDescription = null, tint = WatchColors.OnAccent, modifier = Modifier.size(18.dp))
     }
 }
 
@@ -635,13 +642,14 @@ fun LibraryScreen(ui: WatchUi, onDownloads: () -> Unit, onPlaylists: () -> Unit,
 @Composable
 private fun MenuRow(icon: ImageVector, label: String, count: String?, onClick: () -> Unit) {
     Row(
-        Modifier.fillMaxWidth().fitRound().heightIn(min = 54.dp).clip(RoundedCornerShape(27.dp))
+        Modifier.fillMaxWidth().fitRound().heightIn(min = 54.dp).clip(RoundedCornerShape(if (WatchLook.material) 20.dp else 27.dp))
+            .then(if (WatchLook.material) Modifier.background(WatchColors.Surface) else Modifier)
             .clickable(role = Role.Button, onClick = onClick).padding(horizontal = 14.dp, vertical = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Icon(icon, contentDescription = null, tint = Color.White, modifier = Modifier.size(26.dp))
         Spacer(Modifier.width(14.dp))
-        Text(label, style = kalenaStyle(18.sp), color = Color.White, modifier = Modifier.weight(1f))
+        FitText(label, style = kalenaStyle(18.sp), color = Color.White, minSize = 13.sp, modifier = Modifier.weight(1f))
         count?.let { Text(it, fontSize = 13.sp, color = WatchColors.TextSecondary) }
     }
 }

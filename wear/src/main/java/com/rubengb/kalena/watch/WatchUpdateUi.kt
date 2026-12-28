@@ -61,7 +61,7 @@ internal fun UpdateCard(update: WatchUpdate, failed: Boolean, onInstall: () -> U
             Modifier.fillMaxWidth().height(40.dp).clip(RoundedCornerShape(20.dp)).background(WatchColors.Accent)
                 .clickable(role = Role.Button, onClick = onInstall),
             contentAlignment = Alignment.Center,
-        ) { Text(if (failed) "Reintentar" else "Actualizar", fontSize = 15.sp, color = Color.Black) }
+        ) { Text(if (failed) "Reintentar" else "Actualizar", fontSize = 15.sp, color = WatchColors.OnAccent) }
     }
 }
 

@@ -584,7 +584,8 @@ class WearBridgeService : WearableListenerService() {
      * the phone shows it, always still; empty when it has none (the watch keeps its coloured tile).
      */
     private suspend fun cover(request: WearCoverRequest): ByteArray {
-        val size = request.size.coerceIn(48, 240)
+        // Up to the watch's whole width (watch 1.17.0: Inicio's cards and a page's cover).
+        val size = request.size.coerceIn(48, 480)
         // A mix (watch 1.8.0): the first cover of its songs, as on the phone.
         if (request.kind == WearKind.MIX) {
             val ref = mix(request.id)?.covers?.firstOrNull() ?: return ByteArray(0)

@@ -159,6 +159,10 @@ fun MainScreen(
                 // The player's two screens, one over the other, sliding up together to the start.
                 val up by animateFloatAsState(if (current == ImmersivePage.START) 1f else 0f, tween(ms, easing = FastOutSlowInEasing), label = "toStart")
                 val onCover by animateFloatAsState(if (current == ImmersivePage.COVER) 1f else 0f, tween(ms, easing = FastOutSlowInEasing), label = "toCover")
+                // Out of sight under the start: its long titles stand still.
+                val away by remember { androidx.compose.runtime.derivedStateOf { up >= 1f } }
+                val stillText = LocalStillText.current
+                androidx.compose.runtime.CompositionLocalProvider(LocalStillText provides (stillText || away)) {
                 Box(
                     Modifier.fillMaxSize()
                         .graphicsLayer { translationY = -up * screenPx }
@@ -191,6 +195,7 @@ fun MainScreen(
                         if (onCover > 0f) cover(Modifier.fillMaxSize().graphicsLayer { alpha = onCover })
                         controls(Modifier.fillMaxSize().graphicsLayer { alpha = 1f - onCover; translationY = onCover * drop })
                     }
+                }
                 }
             }
             // The start: comes up from below; scrolled past its top (finger or bezel), back to the controls.
@@ -268,7 +273,8 @@ private fun StartList(
         if (header != null) item(key = "header") { header() }
         item(key = "shortcuts") {
             Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.padding(top = 18.dp)) {
-                Icon(Icons.Rounded.Home, contentDescription = "Inicio", tint = Color.White, modifier = Modifier.size(20.dp))
+                if (WatchLook.material) Text("Inicio", style = kalenaStyle(22.sp), color = Color.White)
+                else Icon(Icons.Rounded.Home, contentDescription = "Inicio", tint = Color.White, modifier = Modifier.size(20.dp))
                 StartShortcuts(onSearch, onLibrary)
             }
         }
@@ -277,7 +283,7 @@ private fun StartList(
         if (kept.isNotEmpty()) {
             item(key = "dlt") { SectionTitle("Descargas") }
             items(kept, key = { "dl:${it.kind}:${it.id}" }) { item ->
-                Box(Modifier.padding(horizontal = 22.dp)) { ItemRow(item = item, playing = false, onClick = { onOpen(item) }) }
+                HomeItem(item, playing = false) { onOpen(item) }
             }
         }
         val home = ui.home.takeIf { ui.problem == null || kept.isEmpty() }
@@ -288,7 +294,7 @@ private fun StartList(
                 item(key = "h:$i") { SectionTitle(section.title) }
                 items(section.items, key = { "h:$i:${it.kind}:${it.id}" }) { item ->
                     val here = state?.contextId == item.id && (state.contextKind == item.kind || item.kind == WearKind.MIX)
-                    Box(Modifier.padding(horizontal = 22.dp)) { ItemRow(item = item, playing = here, downloaded = ui.downloads.isDownloaded(item.kind, item.id), onClick = { onOpen(item) }) }
+                    HomeItem(item, playing = here, downloaded = ui.downloads.isDownloaded(item.kind, item.id)) { onOpen(item) }
                 }
             }
             ui.problem != null && ui.playlists == null -> item(key = "problem") { Problem(ui.problem, onRetry) }
@@ -301,12 +307,19 @@ private fun StartList(
                 items(ui.playlists, key = { "p:${it.id}" }) { p ->
                     val here = state?.contextKind == WearKind.PLAYLIST && state.contextId == p.id
                     val item = WearItem(WearKind.PLAYLIST, p.id, p.name, p.songCount?.let(::songsLabel))
-                    Box(Modifier.padding(horizontal = 22.dp)) { ItemRow(item = item, playing = here, onClick = { onOpen(item) }) }
+                    HomeItem(item, playing = here) { onOpen(item) }
                 }
             }
         }
         item(key = "settings") { SettingsShortcut(onSettings) }
     }
+}
+
+/** Something of the start: in Material a wide card with its cover; otherwise a row. */
+@Composable
+private fun HomeItem(item: WearItem, playing: Boolean, downloaded: Boolean = false, onClick: () -> Unit) {
+    if (WatchLook.material) Box(Modifier.padding(horizontal = 12.dp, vertical = 3.dp)) { CoverCard(item, playing, downloaded, onClick) }
+    else Box(Modifier.padding(horizontal = 22.dp)) { ItemRow(item = item, playing = playing, downloaded = downloaded, onClick = onClick) }
 }
 
 /** A swipe longer than this turns the page (shorter ones are taps or nothing). */
@@ -334,6 +347,7 @@ internal fun shownState(ui: WatchUi): WearState? {
             durationMs = last.durationMs,
             volume = state?.volume,
             artColor = state?.artColor,
+            accentColor = state?.accentColor?.takeIf { WatchLook.material },
         )
         else -> null
     }
@@ -402,7 +416,7 @@ internal fun NothingPlaying(problem: String?) {
             Icon(Icons.Rounded.MusicOff, contentDescription = null, tint = WatchColors.TextSecondary, modifier = Modifier.size(24.dp))
         }
         Spacer(Modifier.height(8.dp))
-        Text("Nada sonando", style = kalenaStyle(19.sp), color = Color.White)
+        Text("Nada sonando", style = kalenaStyle(19.sp), color = Color.White, textAlign = TextAlign.Center)
         Text(
             problem ?: "Elige una playlist o busca algo y sonará en el móvil.",
             color = WatchColors.TextSecondary,
@@ -451,6 +465,8 @@ internal fun SeekRing(
     accent: Color = WatchColors.Accent,
     headDot: Boolean = false,
     trackAlpha: Float = 0.18f,
+    /** Nearer the centre than this is the play button, not the ring. */
+    inner: Dp = 31.dp,
     content: @Composable (dragging: Long?) -> Unit,
 ) {
     // Where the ring is on the screen, for the screen's centre in its own terms (the big ring).
@@ -471,6 +487,7 @@ internal fun SeekRing(
     val seekable = canSeek && duration > 0
     val haptics = androidx.compose.ui.platform.LocalHapticFeedback.current
     val density = LocalDensity.current
+    val innerEdge = inner
     val shownPosition = dragging ?: shownMs ?: position
     // Read inside the gesture without restarting it when the phone's state arrives mid-drag.
     val livePosition = androidx.compose.runtime.rememberUpdatedState(position)
@@ -488,7 +505,7 @@ internal fun SeekRing(
                         )
                     }
                     .pointerInput(Unit) {
-                        val inner = with(density) { (60.dp / 2 + 1.dp).toPx() }
+                        val inner = with(density) { innerEdge.toPx() }
                         val outer = with(density) { (touch / 2).toPx() }
                         val centre = Offset(size.width / 2f, size.height / 2f)
                         awaitEachGesture {

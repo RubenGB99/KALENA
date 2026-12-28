@@ -384,17 +384,20 @@ object WearStates {
     }
 
     private suspend fun compress(bitmap: Bitmap): ByteArray = withContext(Dispatchers.Default) {
-        ByteArrayOutputStream().use { out ->
-            bitmap.compress(Bitmap.CompressFormat.JPEG, 80, out)
-            out.toByteArray()
+        // A message to the watch takes 100 KB at most: a very detailed one goes a little lighter (3.18.10).
+        var bytes = ByteArray(0)
+        for (quality in JPEG_QUALITIES) {
+            bytes = ByteArrayOutputStream().use { out -> bitmap.compress(Bitmap.CompressFormat.JPEG, quality, out); out.toByteArray() }
+            if (bytes.size <= MAX_MESSAGE) break
         }
+        bytes
     }
 
     /** The size of the cover sent for what plays (the watch's main screen). */
     const val ART_SIZE = 320
 
     /** Covers already made for the watch (a few songs' worth). */
-    private val stills = android.util.LruCache<String, ByteArray>(24)
+    private val stills = android.util.LruCache<String, ByteArray>(48)
     private val stillLock = kotlinx.coroutines.sync.Mutex()
 
     /** The time a moving cover's frame may take before another still picture is used. */
@@ -406,7 +409,9 @@ object WearStates {
     private const val FRAME_STEP_MS = 50L
     /** Where the still pictures for the watch are kept on the phone, and how many. */
     private const val STILLS_DIR = "wear_art"
-    private const val MAX_STILL_FILES = 60
+    private const val MAX_MESSAGE = 90 * 1024
+    private val JPEG_QUALITIES = listOf(80, 60, 40, 20)
+    private const val MAX_STILL_FILES = 120
     private val colours = java.util.concurrent.ConcurrentHashMap<String, Int>()
     private val accents = java.util.concurrent.ConcurrentHashMap<String, Int>()
 }

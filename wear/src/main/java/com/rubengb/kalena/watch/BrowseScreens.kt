@@ -164,7 +164,7 @@ fun SearchScreen(recents: List<String>, onQuery: (String) -> Unit, onClearRecent
     val list = rememberScalingLazyListState()
     Scaffold(positionIndicator = { PositionIndicator(scalingLazyListState = list) }) {
         ScalingLazyColumn(state = list, modifier = Modifier.fillMaxSize()) {
-            item { Text("Buscar", fontFamily = HeaderFont, fontSize = 22.sp, color = WatchColors.Text) }
+            item { Text("Buscar", style = kalenaStyle(22.sp), color = WatchColors.Text) }
             item {
                 Pill(onClick = { type() }) {
                     Icon(Icons.Rounded.Keyboard, contentDescription = null, tint = Color.White)
@@ -173,7 +173,7 @@ fun SearchScreen(recents: List<String>, onQuery: (String) -> Unit, onClearRecent
                 }
             }
             if (recents.isNotEmpty()) {
-                item { Text("Recientes", color = WatchColors.TextSecondary, fontSize = 14.sp, modifier = Modifier.fillMaxWidth().padding(start = 12.dp, top = 6.dp)) }
+                item { Heading("Recientes") }
                 items(recents, key = { "r:$it" }) { q ->
                     Row(
                         Modifier.fillMaxWidth().fitRound().heightIn(min = 48.dp).clip(RoundedCornerShape(24.dp)).background(WatchColors.Surface)
@@ -197,6 +197,13 @@ fun SearchScreen(recents: List<String>, onQuery: (String) -> Unit, onClearRecent
             }
         }
     }
+}
+
+/** A heading in a list: in Material, as Inicio's (centred: at the side the round edge cut it). */
+@Composable
+private fun Heading(text: String) {
+    if (WatchLook.material) Text(text, style = materialStyle(15.sp, 700), color = Color.White, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth().padding(top = 6.dp))
+    else Text(text, color = WatchColors.TextSecondary, fontSize = 14.sp, modifier = Modifier.fillMaxWidth().padding(start = 12.dp, top = 6.dp))
 }
 
 private const val QUERY_KEY = "kalena_query"
@@ -243,7 +250,7 @@ private fun androidx.wear.compose.foundation.lazy.ScalingLazyListScope.section(
     onPlay: (WearItem) -> Unit,
 ) {
     if (entries.isEmpty()) return
-    item { Text(title, color = WatchColors.TextSecondary, fontSize = 14.sp, modifier = Modifier.fillMaxWidth().padding(start = 12.dp, top = 6.dp)) }
+    item { Heading(title) }
     items(entries, key = { "${it.kind}:${it.id}" }) { e ->
         // What each one is, before who (Rubén's video of 21-oct): «Álbum • Julie Bergan».
         val kind = when (e.kind) {
@@ -291,6 +298,10 @@ fun PlaylistScreen(
     // the round edge; the songs readable, the one in the middle big and those at the edges a little
     // smaller and faint (no tiny text peeking at the bottom).
     val galaxy = ui.galaxy
+    if (WatchLook.material) {
+        val songs = if (page.total < 0) "…" else songsLabel(page.total)
+        return MaterialPage(ui, page, onPlay, onMore, if (artist || album || page.durationMs <= 0) songs else "$songs · ${durationLabel(page.durationMs)}", download)
+    }
     val list = rememberScalingLazyListState(initialCenterItemIndex = if (galaxy) 2 else 1)
     val playingHere = artist || album || (ui.state?.contextKind == WearKind.PLAYLIST && ui.state.contextId == page.id)
     fun play(index: Int, shuffle: Boolean, fromSong: Boolean) = onPlay(index, shuffle, fromSong)
@@ -343,7 +354,7 @@ fun PlaylistScreen(
                         Text("Disco ${song.disc}", color = WatchColors.TextSecondary, fontSize = 14.sp, modifier = Modifier.fillMaxWidth().padding(start = 12.dp, top = 6.dp))
                     }
                 }
-                item(key = "song:${song.id}") {
+                item(key = "song:$i:${song.id}") {
                     val playing = playingHere && ui.state?.songId == song.id
                     when {
                         artist -> ItemRow(song, playing = playing) { play(i, false, fromSong = true) }
@@ -400,7 +411,7 @@ private fun GalaxyPageButtons(kind: String, id: String, enabled: Boolean, onPlay
 }
 
 /** The lively colour of a cover (a small copy of it), for Galaxy's play button. */
-private fun coverTone(image: androidx.compose.ui.graphics.ImageBitmap): Int? = runCatching {
+internal fun coverTone(image: androidx.compose.ui.graphics.ImageBitmap): Int? = runCatching {
     val small = android.graphics.Bitmap.createScaledBitmap(image.asAndroidBitmap().copy(android.graphics.Bitmap.Config.ARGB_8888, false), 24, 24, true)
     val pixels = IntArray(24 * 24)
     small.getPixels(pixels, 0, 24, 0, 0, 24, 24)

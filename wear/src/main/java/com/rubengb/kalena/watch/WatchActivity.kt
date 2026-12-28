@@ -143,7 +143,7 @@ class WatchActivity : ComponentActivity() {
                     nav.navigate(PLAYLIST) { launchSingleTop = true }
                 }
                 // «En reposo» covers the screen without losing where the person was.
-                CompositionLocalProvider(LocalCovers provides CoverSource(covers, vm::cover)) {
+                CompositionLocalProvider(LocalCovers provides CoverSource(covers, vm::bigCover, vm::cover), LocalStillText provides isAmbient) {
                 androidx.compose.foundation.layout.Box {
                 SwipeDismissableNavHost(navController = nav, startDestination = MAIN) {
                     composable(MAIN) {
@@ -221,7 +221,7 @@ class WatchActivity : ComponentActivity() {
                                         ui, p.kind, p.id,
                                         onDownload = { vm.askDownload(p.kind, p.id, p.name) },
                                         onRemove = { vm.removeDownload(p.kind, p.id) },
-                                        size = if (ui.galaxy) galaxyPageButton() else androidx.compose.ui.unit.Dp(52f),
+                                        size = if (ui.galaxy) galaxyPageButton() else pageButton(),
                                     )
                                 }
                             },
@@ -255,6 +255,11 @@ class WatchActivity : ComponentActivity() {
                             onRefresh = vm::openQueue,
                             onMore = { vm.loadMoreQueue() },
                             onSkipTo = { vm.control(com.rubengb.kalena.wearlink.WearAction.SKIP_TO, queueIndex = it) },
+                            onOutput = { nav.navigate(OUTPUT) { launchSingleTop = true } },
+                            onSave = {
+                                vm.openSave()
+                                nav.navigate(SAVE) { launchSingleTop = true }
+                            },
                         )
                     }
                     // Inmersivo, 1.8.0 (Rubén, 21-oct).

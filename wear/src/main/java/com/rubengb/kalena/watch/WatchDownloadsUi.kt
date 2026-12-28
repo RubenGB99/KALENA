@@ -111,7 +111,7 @@ fun WatchSettingsScreen(
                                 .background(if (on) WatchColors.Accent else WatchColors.Surface)
                                 .clickable(role = Role.RadioButton, onClickLabel = "$kbps kbps") { onQuality(kbps) }
                                 .padding(horizontal = 10.dp, vertical = 7.dp),
-                        ) { Text("$kbps", fontSize = 14.sp, color = if (on) Color.Black else Color.White) }
+                        ) { Text("$kbps", fontSize = 14.sp, color = if (on) WatchColors.OnAccent else Color.White) }
                     }
                 }
             }
@@ -265,7 +265,7 @@ fun DownloadAskOverlay(ask: DownloadAsk, onConfirm: () -> Unit, onClose: () -> U
                     Box(
                         Modifier.clip(RoundedCornerShape(20.dp)).background(WatchColors.Accent).clickable(role = Role.Button, onClick = onConfirm)
                             .padding(horizontal = 14.dp, vertical = 9.dp),
-                    ) { Text("Descargar", fontSize = 14.sp, color = Color.Black) }
+                    ) { Text("Descargar", fontSize = 14.sp, color = WatchColors.OnAccent) }
                 }
             }
         }
@@ -286,8 +286,9 @@ fun DownloadButton(
     val kept = ui.downloads.list(kind, id)
     val done = kept != null && kept.songIds.isNotEmpty() && ui.downloads.ready(kept) == kept.songIds.size
     var confirm by remember(kind, id) { mutableStateOf(false) }
+    val accent = LocalPageTones.current?.tone ?: WatchColors.Accent
     Box(
-        Modifier.size(size).clip(CircleShape).background(if (kept != null) WatchColors.Accent.copy(alpha = 0.25f) else WatchColors.Surface)
+        Modifier.size(size).clip(CircleShape).background(if (kept != null) accent.copy(alpha = 0.25f) else WatchColors.Surface)
             .clickable(role = Role.Button, onClickLabel = if (kept == null) "Descargar en el reloj" else "Quitar del reloj") {
                 when {
                     kept == null -> onDownload()
@@ -304,7 +305,7 @@ fun DownloadButton(
         when {
             confirm -> Icon(Icons.Rounded.Close, contentDescription = null, tint = Color(0xFFFF8A80), modifier = Modifier.size(size * 0.46f))
             kept == null -> Icon(Icons.Rounded.Download, contentDescription = null, tint = Color.White, modifier = Modifier.size(size * 0.46f))
-            else -> Icon(Icons.Rounded.DownloadDone, contentDescription = null, tint = WatchColors.Accent, modifier = Modifier.size(size * 0.46f))
+            else -> Icon(Icons.Rounded.DownloadDone, contentDescription = null, tint = accent, modifier = Modifier.size(size * 0.46f))
         }
     }
 }
