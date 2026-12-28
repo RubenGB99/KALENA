@@ -164,7 +164,7 @@ fun HomeScreen(contentPadding: PaddingValues) {
         val (pageScroll, scrolled) = rememberPageScroll(vm.listState)
         androidx.compose.runtime.CompositionLocalProvider(LocalGalaxyHomeLook provides if (oneUi) GalaxyHomeLook.ONEUI else GalaxyHomeLook.TODAY, LocalRisen provides vm.risen) {
         Box(Modifier.fillMaxSize().then(if (oneUi) Modifier.background(OneUi.page).nestedScroll(pageScroll) else Modifier)) {
-        if (oneUi) OneUiWash(com.rubengb.kalena.ui.theme.rememberArtworkColors(player.current?.artwork ?: state.feed?.smartMixes?.firstOrNull()?.covers?.firstOrNull()).vibrant, scrolled)
+        if (oneUi) OneUiAurora(com.rubengb.kalena.ui.theme.rememberArtworkColors(player.current?.artwork ?: state.feed?.smartMixes?.firstOrNull()?.covers?.firstOrNull()).vibrant, scrolled)
         // The new Material (Rubén, 16-nov): the colours of what plays as a light at the top of
         // Inicio, standing still behind the page: MainScaffold's, behind every tab (its route is lit).
         LazyColumn(Modifier.fillMaxSize(), state = vm.listState, contentPadding = contentPadding) {

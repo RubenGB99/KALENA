@@ -31,6 +31,9 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.draw.drawWithContent
+import com.rubengb.kalena.ui.theme.drawAurora
+import com.rubengb.kalena.ui.theme.GALAXY_PLAYER_AURORA_PACE
 import androidx.compose.ui.unit.dp
 import com.rubengb.kalena.data.repository.SmartMix
 import com.rubengb.kalena.domain.model.ArtworkRef
@@ -437,3 +440,34 @@ internal fun OneUiSongBand(title: String, subtitle: String, songs: List<Song>, o
 
 /** How many times round a carousel in a loop holds (started in the middle: far more than anyone slides). */
 private const val LOOP_ROUNDS = 1000
+
+/**
+ * The colour at the top of Inicio as an aurora (Jorge, 28-dic: «la zona de color de arriba que sea una
+ * aurora»): Galaxy's player aurora, in the tones of what plays, drifting slowly (still with «Reducir
+ * movimiento», and not while it is out of sight), fading into the page at its foot. As [OneUiWash], behind
+ * the list and moving up with it.
+ */
+@Composable
+internal fun OneUiAurora(color: Color, scrolled: () -> Float, tall: Dp = 520.dp) {
+    val c by androidx.compose.animation.animateColorAsState(color, androidx.compose.animation.core.tween(900), label = "aurora")
+    val motion = !Sonora.visual.reduceMotion
+    val dark = Sonora.colors.isDark
+    val time = androidx.compose.runtime.remember { androidx.compose.runtime.mutableLongStateOf(0L) }
+    val tallPx = with(androidx.compose.ui.platform.LocalDensity.current) { tall.toPx() }
+    if (motion) androidx.compose.runtime.LaunchedEffect(Unit) {
+        val base = time.longValue
+        val begin = androidx.compose.runtime.withFrameMillis { it }
+        while (true) androidx.compose.runtime.withFrameMillis { f -> if (scrolled() < tallPx) time.longValue = base + (f - begin) }
+    }
+    Box(
+        Modifier.fillMaxWidth().height(tall)
+            .graphicsLayer { val y = scrolled(); translationY = -y; alpha = if (y >= size.height) 0f else 1f; compositingStrategy = androidx.compose.ui.graphics.CompositingStrategy.Offscreen }
+            .drawWithContent {
+                val tones = com.rubengb.kalena.ui.theme.playerTones(c)
+                drawAurora(tones, time.longValue * GALAXY_PLAYER_AURORA_PACE, 1f, if (dark) 0.85f else 0.6f, 1.2f, alive = true)
+                // Melting into the page at its foot.
+                drawRect(Brush.verticalGradient(0f to Color.Black, 0.55f to Color.Black, 1f to Color.Transparent), blendMode = androidx.compose.ui.graphics.BlendMode.DstIn)
+            },
+    )
+}
+
