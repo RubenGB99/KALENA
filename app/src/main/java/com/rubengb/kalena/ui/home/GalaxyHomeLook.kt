@@ -367,7 +367,7 @@ internal fun HomeBlock(cover: com.rubengb.kalena.domain.model.ArtworkRef?, conte
             // shrinks frame by frame; softly blurred, so a square cover widened this much shows no grain.
             val wide = maxWidth + LocalWidthToCome.current
             // The picture changes softly with the song in front (Jorge, 28-dic).
-            androidx.compose.animation.Crossfade(cover, androidx.compose.ui.Modifier, androidx.compose.animation.core.tween(450), label = "band") { c ->
+            androidx.compose.animation.Crossfade(cover, androidx.compose.ui.Modifier, if (Sonora.visual.reduceMotion) androidx.compose.animation.core.snap() else androidx.compose.animation.core.tween(450), label = "band") { c ->
                 Artwork(
                     ref = c, contentDescription = null, size = ArtSize.MEDIUM, shape = RoundedCornerShape(0.dp), transparentPlaceholder = true,
                     modifier = Modifier.requiredWidth(wide).fillMaxHeight()
@@ -393,10 +393,17 @@ internal fun OneUiSongBand(title: String, subtitle: String, songs: List<Song>, o
     val front by androidx.compose.runtime.remember {
         androidx.compose.runtime.derivedStateOf {
             val first = row.layoutInfo.visibleItemsInfo.firstOrNull()
-            if (first == null) 0 else if (first.offset + first.size / 2 < row.layoutInfo.viewportStartOffset) first.index + 1 else first.index
+            // At the end the row cannot go further: the last ones would never be in front, so there, the last.
+            if (first == null) 0 else if (!row.canScrollForward && row.firstVisibleItemIndex > 0) songs.lastIndex
+            else if (first.offset + first.size / 2 < row.layoutInfo.viewportStartOffset) first.index + 1 else first.index
         }
     }
-    HomeBlock(songs.getOrNull(front)?.artwork ?: songs.firstOrNull()?.artwork) {
+    // A song without a cover keeps the one before (the band never comes and goes, the page never jumps).
+    val firstCover = androidx.compose.runtime.remember(songs) { songs.firstNotNullOfOrNull { it.artwork } }
+    val last = androidx.compose.runtime.remember(songs) { arrayOf(firstCover) }
+    val shown = songs.getOrNull(front)?.artwork ?: last[0]
+    last[0] = shown
+    HomeBlock(shown) {
         com.rubengb.kalena.ui.components.SectionHeader(title, subtitle = subtitle)
         LazyRow(
             state = row, flingBehavior = androidx.compose.foundation.gestures.snapping.rememberSnapFlingBehavior(row),
@@ -405,8 +412,8 @@ internal fun OneUiSongBand(title: String, subtitle: String, songs: List<Song>, o
             itemsIndexed(songs, key = { _, s -> "ffb" + s.id }) { i, s ->
                 Column(
                     Modifier.width(150.dp).clip(RoundedCornerShape(18.dp))
-                        .combinedClickable(role = Role.Button, onClick = { onClick(i) }, onLongClick = { onLongClick(s) }, onLongClickLabel = "Más opciones")
-                        .semantics(mergeDescendants = true) {}.padding(bottom = 6.dp),
+                        .combinedClickable(role = Role.Button, onClickLabel = "Reproducir", onClick = { onClick(i) }, onLongClick = { onLongClick(s) }, onLongClickLabel = "Más opciones")
+                        .padding(bottom = 6.dp),
                 ) {
                     Artwork(ref = s.artwork, contentDescription = null, modifier = Modifier.size(150.dp), size = ArtSize.MEDIUM, shape = RoundedCornerShape(18.dp))
                     Spacer(Modifier.height(8.dp))

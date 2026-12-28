@@ -324,6 +324,7 @@ ver la lista de comprobación manual más abajo.
 ## 3.19.6 — La banda solo en Favoritos olvidados (28-dic)
 Jorge, 28-dic: «el aspecto del mundo del fútbol solo en favoritos olvidados, las canciones que vayan independientes y conforme vas deslizando va cambiando la imagen»; visto en capturas: «Sí, publica».
 - **`OneUiSongBand`:** `HomeBlock` con la portada de la canción del frente (`derivedStateOf`: la primera visible, o la siguiente si ya pasó de la mitad), tarjetas sueltas de 150 (esquina 18, nombre y artista debajo, `padding(bottom = 6)` dentro del recorte), fila con `snap`.
+- Revisión independiente, arreglado: al final de la fila la última pasa al frente (`!canScrollForward`); una canción sin portada deja la anterior (la banda no aparece ni desaparece); sin fundido con «Reducir movimiento»; «Reproducir» al tocar.
 - **`HomeBlock`:** la foto con `Crossfade` de 450 ms al cambiar. Esenciales, Tu semana, Escuchado recientemente y Más escuchadas vuelven a `Column(homePanel)`.
 
 ## 3.19.5 — Inicio de Galaxy al estilo de Samsung TV Plus (28-dic)
