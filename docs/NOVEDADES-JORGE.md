@@ -7,6 +7,12 @@ versión y lo que cambia, sin detalles técnicos.
 
 ## Versiones nuevas
 
+### 3.18.10 — El reloj con el Material de ahora (28-dic, reloj 1.17.0)
+Solo si el móvil está en Material; **con Galaxy el reloj se ve igual que siempre**.
+- El reproductor y los álbumes llevan la portada entera, fundida en su color; Inicio, tarjetas grandes.
+- Elegir dónde suena y guardar la canción están en la Cola.
+- El móvil manda portadas más grandes al reloj.
+
 ### 3.18.5 — Barra de abajo y minirreproductor nuevos (27-dic)
 Solo en Material; Galaxy no cambia.
 - La barra y el minirreproductor son dos tarjetas a juego. La sección elegida, la pausa y el progreso llevan el color de la portada que suena.

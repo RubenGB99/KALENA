@@ -841,7 +841,7 @@ class WatchViewModel(app: Application) : AndroidViewModel(app) {
         private const val ACCENT = "app_accent"
         /** Covers in lists: small (they are shown at about 48 dp). */
         private const val COVER_SIZE = 120
-        /** As wide as the watch's screen (the phone gives 240 at most before 3.18.6). */
+        /** As wide as the watch's screen (the phone gives 240 at most before 3.18.10). */
         private const val BIG_SIZE = 450
         private const val BIG_KEPT = 16
         /** The last song's colour, for the first moment of the next time. */
