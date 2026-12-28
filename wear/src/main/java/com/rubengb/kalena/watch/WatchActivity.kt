@@ -143,7 +143,7 @@ class WatchActivity : ComponentActivity() {
                     nav.navigate(PLAYLIST) { launchSingleTop = true }
                 }
                 // «En reposo» covers the screen without losing where the person was.
-                CompositionLocalProvider(LocalCovers provides CoverSource(covers, vm::bigCover, vm::cover)) {
+                CompositionLocalProvider(LocalCovers provides CoverSource(covers, vm::bigCover, vm::cover), LocalStillText provides isAmbient) {
                 androidx.compose.foundation.layout.Box {
                 SwipeDismissableNavHost(navController = nav, startDestination = MAIN) {
                     composable(MAIN) {

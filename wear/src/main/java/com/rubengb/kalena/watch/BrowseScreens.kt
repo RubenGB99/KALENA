@@ -354,7 +354,7 @@ fun PlaylistScreen(
                         Text("Disco ${song.disc}", color = WatchColors.TextSecondary, fontSize = 14.sp, modifier = Modifier.fillMaxWidth().padding(start = 12.dp, top = 6.dp))
                     }
                 }
-                item(key = "song:${song.id}") {
+                item(key = "song:$i:${song.id}") {
                     val playing = playingHere && ui.state?.songId == song.id
                     when {
                         artist -> ItemRow(song, playing = playing) { play(i, false, fromSong = true) }

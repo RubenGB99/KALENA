@@ -105,6 +105,9 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 
+/** Nobody sees the text now (in ambient, or with another screen over it): it does not move. */
+internal val LocalStillText = androidx.compose.runtime.staticCompositionLocalOf { false }
+
 /** One line that moves by itself to show all of it when it does not fit (titles, artists). */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
@@ -115,7 +118,7 @@ fun MovingText(text: String, style: TextStyle, color: Color, modifier: Modifier 
         color = color,
         maxLines = 1,
         textAlign = TextAlign.Center,
-        modifier = modifier.basicMarquee(iterations = Int.MAX_VALUE, initialDelayMillis = 1_500, repeatDelayMillis = 2_000),
+        modifier = if (WatchLook.material && LocalStillText.current) modifier else modifier.basicMarquee(iterations = Int.MAX_VALUE, initialDelayMillis = 1_500, repeatDelayMillis = 2_000),
     )
 }
 
@@ -418,8 +421,8 @@ fun QueueScreen(
             // The song playing (Kalena's green, the bars) and the next ones, in order (Jorge's
             // note of 13-oct, night). Tapping one jumps to it.
             val songs = queue?.songs.orEmpty()
-            songs.forEach { song ->
-                item(key = "q:${song.id}") {
+            songs.forEachIndexed { i, song ->
+                item(key = "q:${song.queueIndex ?: i}:${song.id}") {
                     val playing = song.id == state?.songId
                     // With each song's cover, as Spotify's (Rubén's video of 21-oct).
                     ItemRow(song, playing = playing) { if (!playing) song.queueIndex?.let(onSkipTo) }

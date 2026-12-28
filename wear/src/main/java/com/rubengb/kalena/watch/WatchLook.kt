@@ -37,6 +37,9 @@ object WatchLook {
 /** A cover's colours, as the phone's player has them: [ground] and [deep] behind, [tone] for what is touched, its [ink] on it. */
 data class CoverTones(val ground: Color, val deep: Color, val tone: Color, val ink: Color)
 
+/** For a cover known to have no colour of its own. */
+internal val GREY = 0xFF808080.toInt()
+
 /** From the cover's colour and, when the phone says it, its progress bar's; with neither, Kalena's teal. */
 fun tonesOf(artColor: Int?, accent: Int?): CoverTones {
     val base = artColor ?: accent ?: 0xFF3D7F7E.toInt()

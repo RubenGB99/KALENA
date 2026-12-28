@@ -55,7 +55,10 @@ import com.rubengb.kalena.wearlink.WearState
 /** The colours of the song shown, from the phone or, without it, from the cover itself; they pass softly to the next song's. */
 @Composable
 internal fun songTones(ui: WatchUi, state: WearState): CoverTones {
-    val to = remember(state.artColor, state.accentColor, ui.clock?.vivid) { tonesOf(state.artColor ?: ui.clock?.vivid, state.accentColor) }
+    // Without the phone's word: the cover's own; while neither is here, the colours there were (never a flash of green).
+    val own = state.artColor ?: ui.shownArt?.let { ui.clock?.vivid ?: GREY }
+    val before = WatchLook.tones
+    val to = remember(own, state.accentColor, before) { if (own == null && state.accentColor == null) before else tonesOf(own, state.accentColor) }
     val ms = if (LocalContext.current.let { c -> remember { reduceMotion(c) } }) 0 else TONES_MS
     val ground by animateColorAsState(to.ground, tween(ms), label = "ground")
     val deep by animateColorAsState(to.deep, tween(ms), label = "deep")
@@ -103,13 +106,13 @@ internal fun MaterialControls(
         fun Modifier.at(x: Float, y: Float) = this.align(Alignment.Center).offset(u * (x - 113f), u * (y - 113f))
         MeltingCover(ui.shownArt, tones, u * 172f)
         CoverClock(Modifier.at(113f, 18f), size = (u * 14f).text())
-        FadingText(state.title.orEmpty(), materialStyle((u * 21f).text(), 800), Color.White, u * 190f, Modifier.at(113f, 109f))
-        FadingText(state.artist.orEmpty(), materialStyle((u * 13f).text(), 500), Color.White.copy(alpha = 0.82f), u * 168f, Modifier.at(113f, 127.5f))
-        Bare(Icons.Rounded.SkipPrevious, "Anterior", !resume, u, Modifier.at(49f, 168f)) { onControl(WearAction.PREVIOUS) }
-        Bare(Icons.Rounded.SkipNext, "Siguiente", !resume, u, Modifier.at(177f, 168f)) { onControl(WearAction.NEXT) }
+        FadingText(state.title.orEmpty(), materialStyle((u * 21f).text(), 800), Color.White, u * 190f, Modifier.at(113f, 107f))
+        FadingText(state.artist.orEmpty(), materialStyle((u * 13f).text(), 500), Color.White.copy(alpha = 0.82f), u * 168f, Modifier.at(113f, 125f))
+        Bare(Icons.Rounded.SkipPrevious, "Anterior", !resume, u, Modifier.at(49f, 165f)) { onControl(WearAction.PREVIOUS) }
+        Bare(Icons.Rounded.SkipNext, "Siguiente", !resume, u, Modifier.at(177f, 165f)) { onControl(WearAction.NEXT) }
         SeekRing(
             state = state, stateAt = ui.stateAt, canSeek = !resume, onSeek = onSeek,
-            modifier = Modifier.at(113f, 168f).size(u * 78f), ring = u * 62f, touch = u * 78f, stroke = u * 4f,
+            modifier = Modifier.at(113f, 165f).size(u * 78f), ring = u * 62f, touch = u * 78f, stroke = u * 4f,
             onDragging = onDragging, accent = tones.tone, trackAlpha = 0.22f, inner = u * 27f,
         ) {
             val label = if (state.isPlaying) "Pausar" else if (resume) "Seguir con la última canción" else "Reproducir"
@@ -121,10 +124,10 @@ internal fun MaterialControls(
             ) { Icon(if (state.isPlaying) Icons.Rounded.Pause else Icons.Rounded.PlayArrow, contentDescription = null, tint = tones.ink, modifier = Modifier.size(u * 30f)) }
         }
         Box(
-            Modifier.at(113f, 212f).size(u * 64f, u * 25f).clickable(role = Role.Button, onClickLabel = "Cola, dónde suena y guardar", onClick = onQueue)
+            Modifier.at(113f, 214.5f).size(u * 84f, u * 23f).clickable(role = Role.Button, onClickLabel = "Cola, dónde suena y guardar", onClick = onQueue)
                 .semantics { contentDescription = "Cola y opciones" },
             contentAlignment = Alignment.Center,
-        ) { Icon(Icons.AutoMirrored.Rounded.QueueMusic, contentDescription = null, tint = Color.White, modifier = Modifier.size(u * 19f)) }
+        ) { Icon(Icons.AutoMirrored.Rounded.QueueMusic, contentDescription = null, tint = Color.White, modifier = Modifier.size(u * 19f).offset(y = u * -2.5f)) }
     }
 }
 

@@ -159,6 +159,10 @@ fun MainScreen(
                 // The player's two screens, one over the other, sliding up together to the start.
                 val up by animateFloatAsState(if (current == ImmersivePage.START) 1f else 0f, tween(ms, easing = FastOutSlowInEasing), label = "toStart")
                 val onCover by animateFloatAsState(if (current == ImmersivePage.COVER) 1f else 0f, tween(ms, easing = FastOutSlowInEasing), label = "toCover")
+                // Out of sight under the start: its long titles stand still.
+                val away by remember { androidx.compose.runtime.derivedStateOf { up >= 1f } }
+                val stillText = LocalStillText.current
+                androidx.compose.runtime.CompositionLocalProvider(LocalStillText provides (stillText || away)) {
                 Box(
                     Modifier.fillMaxSize()
                         .graphicsLayer { translationY = -up * screenPx }
@@ -191,6 +195,7 @@ fun MainScreen(
                         if (onCover > 0f) cover(Modifier.fillMaxSize().graphicsLayer { alpha = onCover })
                         controls(Modifier.fillMaxSize().graphicsLayer { alpha = 1f - onCover; translationY = onCover * drop })
                     }
+                }
                 }
             }
             // The start: comes up from below; scrolled past its top (finger or bezel), back to the controls.
@@ -342,7 +347,7 @@ internal fun shownState(ui: WatchUi): WearState? {
             durationMs = last.durationMs,
             volume = state?.volume,
             artColor = state?.artColor,
-            accentColor = state?.accentColor,
+            accentColor = state?.accentColor?.takeIf { WatchLook.material },
         )
         else -> null
     }

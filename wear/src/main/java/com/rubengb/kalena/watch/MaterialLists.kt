@@ -127,7 +127,7 @@ internal fun MaterialPage(
     val nearEnd by remember(page) { derivedStateOf { list.layoutInfo.visibleItemsInfo.lastOrNull()?.let { it.index >= list.layoutInfo.totalItemsCount - 6 } == true } }
     LaunchedEffect(nearEnd, page.songs.size) { if (nearEnd) onMore() }
     val (cover, _) = bigCover(page.kind, page.id)
-    val tones = remember(cover) { cover?.let { tonesOf(coverTone(it), null) } } ?: remember { tonesOf(0xFF808080.toInt(), null) }
+    val tones = remember(cover) { cover?.let { tonesOf(coverTone(it) ?: GREY, null) } } ?: remember { tonesOf(GREY, null) }
     val enabled = page.total != 0
     CompositionLocalProvider(LocalPageTones provides tones) {
         Scaffold(positionIndicator = { PositionIndicator(lazyListState = list) }) {
@@ -178,7 +178,7 @@ internal fun MaterialPage(
                         if (discs && song.disc != null && song.disc != page.songs.getOrNull(i - 1)?.disc) item(key = "disc:${song.disc}:$i") {
                             Text("Disco ${song.disc}", style = materialStyle(14.sp, 700), color = Color.White, modifier = Modifier.padding(top = 8.dp, bottom = 2.dp))
                         }
-                        item(key = "song:${song.id}") {
+                        item(key = "song:$i:${song.id}") {
                             val playing = here && ui.state?.songId == song.id
                             if (artist) ItemRow(song, playing = playing) { onPlay(i, false, true) }
                             else MaterialSong(song, playing, song.track.takeIf { album }, tones) { onPlay(i, false, true) }
