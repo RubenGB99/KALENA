@@ -288,7 +288,8 @@ internal fun androidx.compose.foundation.lazy.LazyListScope.homeSection(
         HomeSection.QUICK_ACCESS -> if (feed.quickAccess.isNotEmpty()) {
             item(key = "quick") {
                 Column(Modifier.homePanel()) {
-                    QuickAccessGrid(feed.quickAccess, columns, playingContextId, onQuick)
+                    if (LocalGalaxyHomeLook.current == GalaxyHomeLook.ONEUI) OneUiQuickRow(feed.quickAccess, playingContextId, onQuick)
+                    else QuickAccessGrid(feed.quickAccess, columns, playingContextId, onQuick)
                     Spacer(Modifier.height(18.dp))
                 }
             }

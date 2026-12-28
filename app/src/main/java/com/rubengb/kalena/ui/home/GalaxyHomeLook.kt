@@ -425,3 +425,37 @@ internal fun OneUiSongBand(title: String, subtitle: String, songs: List<Song>, o
         Spacer(Modifier.height(8.dp))
     }
 }
+
+/**
+ * «Acceso rápido» in One UI (Jorge, 28-dic: «esto qué aporta?… le daba una vuelta»): the same eight, in one
+ * line that slides, as One UI's rows of shortcuts: the cover (round for an artist), its name under it, a ring
+ * in Kalena's colour on what is playing. A line instead of the four rows of the grid (on a tablet, two).
+ */
+@Composable
+internal fun OneUiQuickRow(items: List<com.rubengb.kalena.data.repository.QuickItem>, playingContextId: String?, onClick: (com.rubengb.kalena.data.repository.QuickItem) -> Unit) {
+    LazyRow(contentPadding = PaddingValues(horizontal = 20.dp), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+        items(items.size, key = { "q" + items[it].kind + items[it].id }) { i ->
+            val q = items[i]
+            val playing = q.id == playingContextId
+            val artist = q.kind == com.rubengb.kalena.domain.model.ContextType.ARTIST
+            val shape = if (artist) androidx.compose.foundation.shape.CircleShape else RoundedCornerShape(20.dp)
+            Column(
+                Modifier.width(80.dp).clip(RoundedCornerShape(16.dp)).clickable(role = Role.Button, onClickLabel = "Abrir") { onClick(q) }.semantics(mergeDescendants = true) {}.padding(bottom = 4.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                Artwork(
+                    ref = q.artwork, localPath = q.localCover, contentDescription = null, size = ArtSize.SMALL, shape = shape,
+                    monogram = if (artist) q.title else null,
+                    mark = if (q.kind == com.rubengb.kalena.domain.model.ContextType.PLAYLIST && !com.rubengb.kalena.data.radio.Radio.isRadio(q.id)) com.rubengb.kalena.ui.components.CoverMark(q.title) else null,
+                    modifier = Modifier.size(76.dp).then(if (playing) Modifier.border(2.5.dp, Sonora.colors.accent, shape) else Modifier),
+                )
+                Spacer(Modifier.height(7.dp))
+                Text(
+                    q.title, style = MaterialTheme.typography.labelMedium, color = if (playing) Sonora.colors.accent else Sonora.colors.textPrimary,
+                    maxLines = 2, minLines = 2, overflow = TextOverflow.Ellipsis, textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                )
+            }
+        }
+    }
+}
+
