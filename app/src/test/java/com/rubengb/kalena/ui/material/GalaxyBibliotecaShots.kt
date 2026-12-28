@@ -48,7 +48,7 @@ open class GalaxyBibliotecaShots : MaterialShots() {
     }
     protected val open = MutableStateFlow(0)
 
-    protected fun app(real: Boolean = true) {
+    protected fun app(real: Boolean = true, light: Boolean = false) {
         fakeServerCovers()
         com.rubengb.kalena.ui.library.LibraryOrderStore.put("all", "RECENT"); com.rubengb.kalena.ui.library.LibraryOrderStore.put("all_view", "list")
         var at = 1_000_000L
@@ -79,7 +79,15 @@ open class GalaxyBibliotecaShots : MaterialShots() {
         }
         playing(song("Sports car", "Tate McRae").copy(artwork = entries.first().artwork), isPlaying = true)
         compose.mainClock.autoAdvance = false
-        setGalaxy { MainScaffold(if (tablet) LayoutClass.EXPANDED else LayoutClass.COMPACT, open, if (tablet) com.rubengb.kalena.data.settings.ScreenMode.TABLET else com.rubengb.kalena.data.settings.ScreenMode.MOBILE) }
+        compose.setContent {
+            androidx.compose.runtime.CompositionLocalProvider(com.rubengb.kalena.ui.navigation.LocalAppContainer provides container, com.rubengb.kalena.ui.navigation.LocalLayoutClass provides if (tablet) LayoutClass.EXPANDED else LayoutClass.COMPACT) {
+                com.rubengb.kalena.ui.theme.SonoraTheme(themeMode = if (light) com.rubengb.kalena.data.settings.ThemeMode.LIGHT else com.rubengb.kalena.data.settings.ThemeMode.DARK, visual = com.rubengb.kalena.ui.theme.VisualPrefs(material = false, galaxy = true)) {
+                    androidx.compose.foundation.layout.Box(androidx.compose.ui.Modifier.fillMaxSize().background(com.rubengb.kalena.ui.theme.Sonora.colors.background)) {
+                        MainScaffold(if (tablet) LayoutClass.EXPANDED else LayoutClass.COMPACT, open, if (tablet) com.rubengb.kalena.data.settings.ScreenMode.TABLET else com.rubengb.kalena.data.settings.ScreenMode.MOBILE)
+                    }
+                }
+            }
+        }
         settle()
         compose.onAllNodesWithContentDescription("Biblioteca").onFirst().performClick()
         settle(35)
@@ -87,14 +95,26 @@ open class GalaxyBibliotecaShots : MaterialShots() {
     protected fun tap(text: String) { compose.onAllNodesWithText(text).onFirst().performClick(); settle(20) }
 
 
-    @Test fun hoy() {
+    /** 28-dic: One UI, at par with Material: «Todo» (list and grid), each tab, «Descargadas». */
+    @Test fun oneui() {
         assumeTrue(System.getProperty("shots") != null)
         app()
-        shot("galaxy_biblio_hoy_0")
-        for ((i, t) in listOf("Álbumes", "Artistas", "Playlists", "Canciones").withIndex()) {
+        shot("galaxy_biblio_oneui_0_todo")
+        runCatching { compose.onNodeWithContentDescription("Ver en cuadrícula").performClick(); settle(20) }
+        shot("galaxy_biblio_oneui_1_cuadricula")
+        runCatching { compose.onNodeWithContentDescription("Ver en lista").performClick(); settle(20) }
+        for ((i, t) in listOf("Artistas", "Álbumes", "Canciones", "Playlists", "Descargadas").withIndex()) {
             runCatching { tap(t) }
-            shot("galaxy_biblio_hoy_${i + 1}")
+            shot("galaxy_biblio_oneui_${i + 2}_" + t.lowercase().replace("á", "a"))
         }
+    }
+
+    @Test fun oneuiClaro() {
+        assumeTrue(System.getProperty("shots") != null)
+        app(light = true)
+        shot("galaxy_biblio_oneui_claro_0_todo")
+        runCatching { tap("Álbumes") }
+        shot("galaxy_biblio_oneui_claro_1_albumes")
     }
 }
 

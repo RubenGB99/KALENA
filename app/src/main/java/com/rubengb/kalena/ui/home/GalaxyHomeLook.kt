@@ -116,7 +116,6 @@ internal fun OneUiSongList(songs: List<Song>, onClick: (Int) -> Unit, onLongClic
     }
 }
 
-private fun Modifier.graphicsRotation(deg: Float): Modifier = this.then(Modifier.graphicsLayer { rotationZ = deg })
 
 /**
  * «One UI», Jorge 27-dic («sigue siendo aburrido» → «Color arriba»): the top of the page washed in a

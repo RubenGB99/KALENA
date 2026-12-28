@@ -47,10 +47,13 @@ import com.rubengb.kalena.ui.components.LocalDownloadedCollections
 import kotlinx.coroutines.launch
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.QueueMusic
 import androidx.compose.material.icons.automirrored.rounded.Sort
+import androidx.compose.material.icons.automirrored.rounded.ViewList
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Favorite
@@ -155,8 +158,20 @@ fun LibraryScreen(
     val settings by container.settings.settings.collectAsStateWithLifecycle()
     // The full Biblioteca shows only the sections switched on in Ajustes (Jorge, 4-nov); a page
     // pinned to the bar (one tab) always shows its own.
-    val shown = if (tabs.size > 1) tabs.filter { it.section in settings.librarySections }.ifEmpty { tabs } else tabs
+    val shownAny = if (tabs.size > 1) tabs.filter { it.section in settings.librarySections }.ifEmpty { tabs } else tabs
+    // Galaxy in One UI (28-dic, Jorge: «que si cambio de estilo solo note diferencia de diseño no de uso»):
+    // Material's sections, in its order, with «Todo» first and «Descargadas» last.
+    val oneUi = Sonora.visual.galaxyNew && tabs.size > 1
+    val shown = if (oneUi) shownAny.sortedBy { ONE_UI_ORDER.indexOf(it) } else shownAny
     val tab = if (state.tab in shown) state.tab else shown.first()
+    val hasAll = oneUi && !lockFavorites && initialSearch.isNullOrBlank() && shown.any { it != LibraryTab.SONGS }
+    // Where Biblioteca opens (as Material's), unless it was asked for a tab.
+    var all by rememberSaveable { mutableStateOf(hasAll && initialTab == null) }
+    LaunchedEffect(hasAll) { if (!hasAll) all = false }
+    val allShown = hasAll && all
+    // The order and the view of «Todo», the same kept as Material's (a change of style keeps them).
+    var allSort by remember { mutableStateOf(LibraryOrderStore.read("all", com.rubengb.kalena.ui.material.AllSort.RECENT)) }
+    var allGrid by remember { mutableStateOf(LibraryOrderStore.get("all_view") == "grid") }
     LaunchedEffect(tab) { if (state.tab != tab) vm.selectTab(tab) }
     // From Buscar's «Añadido recientemente» (3.3.0): Álbumes, newest added first.
     LaunchedEffect(Unit) {
@@ -201,7 +216,14 @@ fun LibraryScreen(
         }, onDismiss = { viewSheet = false })
     }
 
-    Column(modifier.fillMaxSize()) {
+    // One UI: its plain page, washed at the top in the colour of what is playing («Color arriba», 27-dic, as Inicio).
+    Box(modifier.fillMaxSize().then(if (oneUi) Modifier.background(com.rubengb.kalena.ui.home.OneUi.page) else Modifier)) {
+    if (oneUi) {
+        val playing by container.player.state.collectAsStateWithLifecycle()
+        val tint = com.rubengb.kalena.ui.theme.rememberArtworkColors(playing.current?.artwork).vibrant
+        com.rubengb.kalena.ui.home.OneUiWash(tint, { 0f }, tall = 340.dp)
+    }
+    Column(Modifier.fillMaxSize()) {
         Column(Modifier.statusBarsPadding().padding(top = 8.dp)) {
             // The title ⇄ the search bar with «Blur Focus», as in Buscar (Jorge, 10-dic: «la barra de
             // búsqueda no tiene la animación que te dije»).
@@ -211,7 +233,7 @@ fun LibraryScreen(
                     SearchField(
                         state.filter.search,
                         vm::setSearch,
-                        placeholder = "Buscar en ${tab.label.lowercase()}",
+                        placeholder = if (allShown) "Buscar en tu biblioteca" else "Buscar en ${tab.label.lowercase()}",
                         modifier = Modifier.weight(1f),
                         horizontalPadding = 8.dp,
                         autoFocus = true,
@@ -226,6 +248,8 @@ fun LibraryScreen(
                         title,
                         // Material: the screens' big title of the prototype (750, 32/36).
                         style = if (Sonora.visual.material) com.rubengb.kalena.ui.material.MaterialTitles.screen(com.rubengb.kalena.ui.navigation.LocalLayoutClass.current != com.rubengb.kalena.ui.navigation.LayoutClass.COMPACT)
+                            // One UI 9's app bar: the title big and bold, to the left (as Galaxy Themes, Samsung Health).
+                            else if (oneUi) MaterialTheme.typography.headlineMedium.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.Bold)
                             else com.rubengb.kalena.ui.theme.headerStyle(MaterialTheme.typography.headlineLarge, title),
                         color = Sonora.colors.textPrimary,
                         maxLines = 1,
@@ -239,14 +263,17 @@ fun LibraryScreen(
                     }
                     // Only when Buscar is not in the bar (Jorge, 3-nov): with it there, search there.
                     if (!searchInBar(settings)) IconButton(onClick = { searching = true }) {
-                        Icon(Icons.Rounded.Search, contentDescription = "Buscar en ${tab.label.lowercase()}", tint = Sonora.colors.textSecondary)
+                        Icon(Icons.Rounded.Search, contentDescription = if (allShown) "Buscar en tu biblioteca" else "Buscar en ${tab.label.lowercase()}", tint = Sonora.colors.textSecondary)
                     }
-                    if (tab == LibraryTab.PLAYLISTS) {
+                    if (tab == LibraryTab.PLAYLISTS || (oneUi && !lockFavorites)) {
                         IconButton(onClick = { creatingPlaylist = true }) {
                             Icon(Icons.Rounded.Add, contentDescription = "Nueva playlist", tint = Sonora.colors.textSecondary)
                         }
                     }
-                    IconButton(onClick = { viewSheet = true }) {
+                    // «Todo»: in a list or in a grid (as Material's); the rest, their «Visualización».
+                    if (allShown) IconButton(onClick = { allGrid = !allGrid; LibraryOrderStore.put("all_view", if (allGrid) "grid" else "list") }) {
+                        Icon(if (allGrid) Icons.AutoMirrored.Rounded.ViewList else Icons.Rounded.GridView, contentDescription = if (allGrid) "Ver en lista" else "Ver en cuadrícula", tint = Sonora.colors.textSecondary)
+                    } else IconButton(onClick = { viewSheet = true }) {
                         Icon(Icons.Rounded.GridView, contentDescription = "Visualización de ${section.label.lowercase()}", tint = Sonora.colors.textSecondary)
                     }
                 }
@@ -257,7 +284,18 @@ fun LibraryScreen(
             if ((com.rubengb.kalena.ui.theme.Sonora.visual.material || com.rubengb.kalena.ui.theme.Sonora.visual.galaxy) && tabs.size > 1 && !searching &&
                 com.rubengb.kalena.data.settings.LibrarySection.PINNED in settings.librarySections
             ) PinnedRow(onOpen)
-            if (shown.size > 1) {
+            // One UI: its pill tabs, «Todo» first and «Descargadas» last (as Material's).
+            val pageCount = (if (hasAll) 1 else 0) + shown.size + 1
+            val pageIndex = if (onlyDown) pageCount - 1 else if (allShown) 0 else shown.indexOf(tab) + if (hasAll) 1 else 0
+            val goPage: (Int) -> Unit = { n ->
+                if (n == pageCount - 1) onlyDown = true
+                else {
+                    onlyDown = false
+                    if (hasAll && n == 0) all = true else { all = false; shown.getOrNull(n - if (hasAll) 1 else 0)?.let { vm.selectTab(it) } }
+                }
+            }
+            if (oneUi) OneUiSegmented((if (hasAll) listOf("Todo") else emptyList()) + shown.map { it.label } + "Descargadas", pageIndex, goPage)
+            else if (shown.size > 1) {
                 val selectedIndex = shown.indexOf(tab)
                 ScrollableTabRow(
                     selectedTabIndex = selectedIndex,
@@ -286,7 +324,16 @@ fun LibraryScreen(
                     }
                 }
             }
-            FilterBar(state.copy(tab = tab), vm, onlyDown) { onlyDown = !onlyDown }
+            // In «Descargadas» (One UI): all of it or one kind, as Material's «Mostrar».
+            val kindChip: (@Composable () -> Unit)? = if (!oneUi || !onlyDown) null else ({
+                val kinds = (if (hasAll) listOf<LibraryTab?>(null) else emptyList()) + shown
+                ShowChip(if (allShown) "Todo" else tab.label, kinds.map { it?.label ?: "Todo" }) { i ->
+                    val k = kinds[i]
+                    if (k == null) all = true else { all = false; vm.selectTab(k) }
+                }
+            })
+            if (allShown) AllBar(allSort, { o -> allSort = o; LibraryOrderStore.put("all", o.name) }, kindChip)
+            else FilterBar(state.copy(tab = tab), vm, onlyDown, downChip = !oneUi, kindChip = kindChip) { onlyDown = !onlyDown }
         }
         // Each tab keeps where it was (Jorge, 27-oct): Canciones → Álbumes → back to Canciones shows
         // the list as it was left, not from the top.
@@ -294,7 +341,7 @@ fun LibraryScreen(
         // 3.3.0 (as Material's): a swipe sideways on the list goes to the next or previous tab
         // (more than 60, 1.5 × more than down, under 600 ms; not when a song's own swipe took it).
         val density = androidx.compose.ui.platform.LocalDensity.current.density
-        val swipe = Modifier.pointerInput(shown, tab) {
+        val swipe = Modifier.pointerInput(shown, tab, all, onlyDown, hasAll) {
             awaitEachGesture {
                 val down = awaitFirstDown(requireUnconsumed = false, pass = androidx.compose.ui.input.pointer.PointerEventPass.Initial)
                 var last = down.position
@@ -311,20 +358,27 @@ fun LibraryScreen(
                 val dx = (last.x - down.position.x) / density
                 val dy = (last.y - down.position.y) / density
                 if (!taken && kotlin.math.abs(dx) > 60f && kotlin.math.abs(dx) > kotlin.math.abs(dy) * 1.5f && upTime - down.uptimeMillis < 600) {
-                    shown.getOrNull(shown.indexOf(tab) + if (dx < 0) 1 else -1)?.let { vm.selectTab(it) }
+                    // One UI: through «Todo» … «Descargadas», as its tabs.
+                    if (oneUi) {
+                        val n = (if (onlyDown) shown.size + (if (hasAll) 1 else 0) else if (hasAll && all) 0 else shown.indexOf(tab) + if (hasAll) 1 else 0) + if (dx < 0) 1 else -1
+                        if (n >= 0 && n <= shown.size + (if (hasAll) 1 else 0)) {
+                            if (n == shown.size + (if (hasAll) 1 else 0)) onlyDown = true
+                            else { onlyDown = false; if (hasAll && n == 0) all = true else { all = false; vm.selectTab(shown[n - if (hasAll) 1 else 0]) } }
+                        }
+                    } else shown.getOrNull(shown.indexOf(tab) + if (dx < 0) 1 else -1)?.let { vm.selectTab(it) }
                 }
             }
         }
         // Galaxy (Jorge, 9-dic, «como está en la radio»): what scrolls up fades out under the filters
         // instead of being cut straight. Only once the list has moved, so at rest the first row is clear.
         val listScrolled = remember { mutableStateOf(false) }
-        LaunchedEffect(tab, onlyDown) { listScrolled.value = false }
+        LaunchedEffect(tab, onlyDown, allShown) { listScrolled.value = false }
         val galaxyFade = Sonora.visual.galaxy
         val libFade by androidx.compose.animation.core.animateFloatAsState(
             if (galaxyFade && listScrolled.value) 1f else 0f, androidx.compose.animation.core.tween(200), label = "libFade",
         )
         Box(
-            Modifier.weight(1f).then(if (shown.size > 1) swipe else Modifier)
+            Modifier.weight(1f).then(if (shown.size > 1 || oneUi) swipe else Modifier)
                 .then(
                     // Its own layer only while fading (the review of 9-dic: always, every frame of a
                     // scroll went through it); no clip of its own, so nothing that reaches past the
@@ -344,8 +398,27 @@ fun LibraryScreen(
                 ),
         ) {
             CompositionLocalProvider(LocalListScrolled provides listScrolled) {
-            tabsState.SaveableStateProvider(tab) {
+            tabsState.SaveableStateProvider(if (allShown) "all$onlyDown" else tab) {
             when {
+                allShown -> {
+                    val kinds = remember(shown) { shown.map { when (it) { LibraryTab.PLAYLISTS -> "playlist"; LibraryTab.ARTISTS -> "artist"; LibraryTab.ALBUMS -> "album"; LibraryTab.SONGS -> "song" } }.toSet() }
+                    val q = state.filter.search.trim()
+                    val (allVm, list) = rememberGalaxyAll(onlyDown, q, allSort, kinds)
+                    val downloadedIds = LocalDownloadedIds.current
+                    val loose = remember(onlyDown, downloadedIds) { if (onlyDown) container.offline.completedSongs().size else 0 }
+                    GalaxyAllTab(
+                        allVm, list, allGrid, onlyDown, q, loose, LibraryTab.SONGS in shown, contentPadding,
+                        onOpen = { e ->
+                            when {
+                                e.kind == "album" -> onOpen(LibraryTarget.Album(e.id))
+                                e.kind == "artist" -> onOpen(LibraryTarget.Artist(e.id))
+                                e.id == com.rubengb.kalena.ui.material.LIBRARY_FAVORITES -> (navigator as? com.rubengb.kalena.ui.navigation.AppNavigator)?.openFavoriteSongs()
+                                else -> onOpen(LibraryTarget.Playlist(e.id))
+                            }
+                        },
+                        onSongs = { all = false; vm.selectTab(LibraryTab.SONGS) },
+                    )
+                }
                 onlyDown -> DownloadedTab(tab, contentPadding, config, state.filter.search.trim(), state.songSort, state.albumSort, state.favoritesLocked, onOpen)
                 else -> when (tab) {
                 LibraryTab.SONGS -> SongsTab(vm, contentPadding, config, onError = messenger::show)
@@ -372,6 +445,7 @@ fun LibraryScreen(
             }
         }
     }
+    }
 }
 
 /** The fade under the filters (same 28 dp as the Radio's). */
@@ -381,7 +455,7 @@ private val LIST_FADE = 28.dp
 private val LocalListScrolled = androidx.compose.runtime.staticCompositionLocalOf<androidx.compose.runtime.MutableState<Boolean>?> { null }
 
 @Composable
-private fun ReportScrolled(canScrollBack: () -> Boolean) {
+internal fun ReportScrolled(canScrollBack: () -> Boolean) {
     val sink = LocalListScrolled.current ?: return
     LaunchedEffect(sink) { androidx.compose.runtime.snapshotFlow(canScrollBack).collect { sink.value = it } }
 }
@@ -494,7 +568,7 @@ fun SearchField(
 }
 
 @Composable
-private fun FilterBar(state: LibraryUiState, vm: LibraryViewModel, onlyDown: Boolean, onDownloaded: () -> Unit) {
+private fun FilterBar(state: LibraryUiState, vm: LibraryViewModel, onlyDown: Boolean, downChip: Boolean = true, kindChip: (@Composable () -> Unit)? = null, onDownloaded: () -> Unit) {
     var sortMenu by remember { mutableStateOf(false) }
     var yearDialog by remember { mutableStateOf(false) }
     val chipColors = FilterChipDefaults.filterChipColors(
@@ -553,8 +627,9 @@ private fun FilterBar(state: LibraryUiState, vm: LibraryViewModel, onlyDown: Boo
                 colors = chipColors,
             )
         }
-        // 3.3.0 (as Material's): only what is downloaded.
-        FilterChip(
+        kindChip?.invoke()
+        // 3.3.0 (as Material's): only what is downloaded (One UI: its own tab, «Descargadas»).
+        if (downChip) FilterChip(
             selected = onlyDown,
             onClick = onDownloaded,
             label = { Text("Descargadas") },
@@ -1100,5 +1175,53 @@ private fun DownloadedTab(tab: LibraryTab, contentPadding: PaddingValues, config
         modifier = Modifier.fillMaxSize(),
     ) {
         items(items.size, key = { items[it].first }) { i -> items[i].second() }
+    }
+}
+
+@Composable
+private fun galaxyChipColors() = FilterChipDefaults.filterChipColors(
+    selectedContainerColor = Sonora.colors.accent.copy(alpha = 0.22f),
+    selectedLabelColor = Sonora.colors.textPrimary,
+    labelColor = Sonora.colors.textSecondary,
+)
+
+/** «Todo»'s bar (One UI): its order, Material's (Recientes, Nombre, Añadidos), and in «Descargadas» what to show. */
+@Composable
+private fun AllBar(sort: com.rubengb.kalena.ui.material.AllSort, onSort: (com.rubengb.kalena.ui.material.AllSort) -> Unit, kindChip: (@Composable () -> Unit)?) {
+    var open by remember { mutableStateOf(false) }
+    Row(
+        Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 4.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Box {
+            FilterChip(
+                selected = false, onClick = { open = true }, label = { Text(sort.label) },
+                leadingIcon = { Icon(Icons.AutoMirrored.Rounded.Sort, contentDescription = null, modifier = Modifier.size(18.dp)) },
+                colors = galaxyChipColors(),
+            )
+            com.rubengb.kalena.ui.components.KalenaMenu(expanded = open, onDismissRequest = { open = false }, header = com.rubengb.kalena.ui.components.SheetHeader.Plain(Icons.AutoMirrored.Rounded.Sort, "Ordenar")) {
+                com.rubengb.kalena.ui.material.AllSort.entries.forEach { o ->
+                    DropdownMenuItem(text = { Text(o.label) }, onClick = { onSort(o); open = false })
+                }
+            }
+        }
+        kindChip?.invoke()
+    }
+}
+
+/** «Descargadas» (One UI): «Todo» or one kind, as Material's «Mostrar». */
+@Composable
+private fun ShowChip(name: String, labels: List<String>, onPick: (Int) -> Unit) {
+    var open by remember { mutableStateOf(false) }
+    Box {
+        FilterChip(
+            selected = true, onClick = { open = true }, label = { Text(name) },
+            leadingIcon = { Icon(Icons.Rounded.DownloadDone, contentDescription = null, modifier = Modifier.size(16.dp)) },
+            modifier = Modifier.semantics { contentDescription = "Mostrar: $name" },
+            colors = galaxyChipColors(),
+        )
+        com.rubengb.kalena.ui.components.KalenaMenu(expanded = open, onDismissRequest = { open = false }, header = com.rubengb.kalena.ui.components.SheetHeader.Plain(Icons.Rounded.DownloadDone, "Mostrar")) {
+            labels.forEachIndexed { i, l -> DropdownMenuItem(text = { Text(l) }, onClick = { onPick(i); open = false }) }
+        }
     }
 }
