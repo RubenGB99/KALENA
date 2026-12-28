@@ -365,14 +365,63 @@ internal fun HomeBlock(cover: com.rubengb.kalena.domain.model.ArtworkRef?, conte
         BoxWithConstraints(Modifier.fillMaxWidth().height(170.dp).clipToBounds(), contentAlignment = Alignment.Center) {
             // At the width the window settles at (the player's panel may be opening), so it never grows and
             // shrinks frame by frame; softly blurred, so a square cover widened this much shows no grain.
-            Artwork(
-                ref = cover, contentDescription = null, size = ArtSize.MEDIUM, shape = RoundedCornerShape(0.dp), transparentPlaceholder = true,
-                modifier = Modifier.requiredWidth(maxWidth + LocalWidthToCome.current).fillMaxHeight()
-                    .blur(14.dp, androidx.compose.ui.draw.BlurredEdgeTreatment.Rectangle)
-                    .graphicsLayer { alpha = if (dark) 0.7f else 0.55f },
-            )
+            val wide = maxWidth + LocalWidthToCome.current
+            // The picture changes softly with the song in front (Jorge, 28-dic).
+            androidx.compose.animation.Crossfade(cover, androidx.compose.ui.Modifier, if (Sonora.visual.reduceMotion) androidx.compose.animation.core.snap() else androidx.compose.animation.core.tween(450), label = "band") { c ->
+                Artwork(
+                    ref = c, contentDescription = null, size = ArtSize.MEDIUM, shape = RoundedCornerShape(0.dp), transparentPlaceholder = true,
+                    modifier = Modifier.requiredWidth(wide).fillMaxHeight()
+                        .blur(14.dp, androidx.compose.ui.draw.BlurredEdgeTreatment.Rectangle)
+                        .graphicsLayer { alpha = if (dark) 0.7f else 0.55f },
+                )
+            }
             Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0f to ground.copy(alpha = 0.15f), 0.55f to ground.copy(alpha = 0.45f), 1f to ground)))
         }
         Column(Modifier.padding(top = 118.dp, bottom = 12.dp), content = content)
+    }
+}
+
+/**
+ * «Favoritos olvidados» as Samsung TV Plus's «El mundo del fútbol» (Jorge, 28-dic: «las canciones que vayan
+ * independientes y conforme vas deslizando va cambiando la imagen»): each song its own card, and the band's
+ * picture is that of the song in front of the row (the first one more than half in sight).
+ */
+@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
+@Composable
+internal fun OneUiSongBand(title: String, subtitle: String, songs: List<Song>, onClick: (Int) -> Unit, onLongClick: (Song) -> Unit) {
+    val row = androidx.compose.foundation.lazy.rememberLazyListState()
+    val front by androidx.compose.runtime.remember {
+        androidx.compose.runtime.derivedStateOf {
+            val first = row.layoutInfo.visibleItemsInfo.firstOrNull()
+            // At the end the row cannot go further: the last ones would never be in front, so there, the last.
+            if (first == null) 0 else if (!row.canScrollForward && row.firstVisibleItemIndex > 0) songs.lastIndex
+            else if (first.offset + first.size / 2 < row.layoutInfo.viewportStartOffset) first.index + 1 else first.index
+        }
+    }
+    // A song without a cover keeps the one before (the band never comes and goes, the page never jumps).
+    val firstCover = androidx.compose.runtime.remember(songs) { songs.firstNotNullOfOrNull { it.artwork } }
+    val last = androidx.compose.runtime.remember(songs) { arrayOf(firstCover) }
+    val shown = songs.getOrNull(front)?.artwork ?: last[0]
+    last[0] = shown
+    HomeBlock(shown) {
+        com.rubengb.kalena.ui.components.SectionHeader(title, subtitle = subtitle)
+        LazyRow(
+            state = row, flingBehavior = androidx.compose.foundation.gestures.snapping.rememberSnapFlingBehavior(row),
+            contentPadding = PaddingValues(horizontal = 20.dp), horizontalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            itemsIndexed(songs, key = { _, s -> "ffb" + s.id }) { i, s ->
+                Column(
+                    Modifier.width(150.dp).clip(RoundedCornerShape(18.dp))
+                        .combinedClickable(role = Role.Button, onClickLabel = "Reproducir", onClick = { onClick(i) }, onLongClick = { onLongClick(s) }, onLongClickLabel = "Más opciones")
+                        .padding(bottom = 6.dp),
+                ) {
+                    Artwork(ref = s.artwork, contentDescription = null, modifier = Modifier.size(150.dp), size = ArtSize.MEDIUM, shape = RoundedCornerShape(18.dp))
+                    Spacer(Modifier.height(8.dp))
+                    Text(s.title, style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold), color = Sonora.colors.textPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(s.artistLine, style = MaterialTheme.typography.bodySmall, color = Sonora.colors.textSecondary, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                }
+            }
+        }
+        Spacer(Modifier.height(8.dp))
     }
 }

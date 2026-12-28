@@ -337,7 +337,7 @@ internal fun androidx.compose.foundation.lazy.LazyListScope.homeSection(
         HomeSection.ESSENTIALS -> if (feed.essentials.isNotEmpty()) {
             item(key = "essentials") {
                 val mixes = remember(feed.essentials) { feed.essentials.map { essentialsMix(it) } }
-                HomeBlock(mixes.firstOrNull()?.covers?.firstOrNull()) {
+                Column(Modifier.homePanel()) {
                     SectionHeader(section.title, subtitle = "Los éxitos de tus artistas más escuchados")
                     if (LocalGalaxyHomeLook.current == GalaxyHomeLook.ONEUI) Carousel(mixes, key = { it.key }, spacing = 12.dp) { OneUiEssential(it, onClick = { onPlayMix(it) }) }
                     else Carousel(feed.essentials.map { essentialsMix(it) }, key = { it.key }) { SmartMixCard(it, onClick = { onPlayMix(it) }) }
@@ -357,10 +357,14 @@ internal fun androidx.compose.foundation.lazy.LazyListScope.homeSection(
         }
         HomeSection.FORGOTTEN_FAVORITES -> if (feed.forgottenFavorites.isNotEmpty()) {
             item(key = "forgotten_favs") {
-                HomeBlock(feed.forgottenFavorites.firstOrNull()?.artwork) {
+                // One UI (Jorge, 28-dic): the only band, as «El mundo del fútbol»: each song its own card, the
+                // picture on top following the one in front as the row slides.
+                if (LocalGalaxyHomeLook.current == GalaxyHomeLook.ONEUI) OneUiSongBand(
+                    section.title, "Canciones que hace tiempo que no escuchas", feed.forgottenFavorites,
+                    onClick = { k -> onSongClick(feed.forgottenFavorites, k, PlaybackContext(ContextType.QUEUE, title = section.title)) }, onLongClick = onSongMore,
+                ) else Column(Modifier.homePanel()) {
                     SectionHeader(section.title, subtitle = "Canciones que hace tiempo que no escuchas")
-                    if (LocalGalaxyHomeLook.current == GalaxyHomeLook.ONEUI) OneUiSongList(feed.forgottenFavorites, onClick = { k -> onSongClick(feed.forgottenFavorites, k, PlaybackContext(ContextType.QUEUE, title = section.title)) }, onLongClick = onSongMore)
-                    else Carousel(feed.forgottenFavorites, key = { "ff" + it.id }) { song ->
+                    Carousel(feed.forgottenFavorites, key = { "ff" + it.id }) { song ->
                         SongCard(
                             song,
                             onClick = { onSongClick(feed.forgottenFavorites, feed.forgottenFavorites.indexOf(song), PlaybackContext(ContextType.QUEUE, title = section.title)) },
@@ -401,7 +405,7 @@ internal fun androidx.compose.foundation.lazy.LazyListScope.homeSection(
         }
         HomeSection.RECENT_PLAYED -> if (feed.recentSongs.isNotEmpty()) {
             item(key = "recent_songs") {
-                HomeBlock(feed.recentSongs.firstOrNull()?.artwork) {
+                Column(Modifier.homePanel()) {
                     SectionHeader(section.title)
                     if (LocalGalaxyHomeLook.current == GalaxyHomeLook.ONEUI) OneUiSongList(feed.recentSongs, onClick = { k -> onSongClick(feed.recentSongs, k, PlaybackContext(ContextType.QUEUE, title = section.title)) }, onLongClick = onSongMore)
                     else Carousel(feed.recentSongs, key = { it.id }) { song ->
@@ -480,7 +484,7 @@ internal fun androidx.compose.foundation.lazy.LazyListScope.homeSection(
         }
         HomeSection.MOST_PLAYED -> if (feed.mostPlayed.isNotEmpty()) {
             item(key = "most_played") {
-                HomeBlock(feed.mostPlayed.firstOrNull()?.artwork) {
+                Column(Modifier.homePanel()) {
                     SectionHeader(section.title, subtitle = "Según tus reproducciones en Jellyfin")
                     if (LocalGalaxyHomeLook.current == GalaxyHomeLook.ONEUI) OneUiSongList(feed.mostPlayed, onClick = { k -> onSongClick(feed.mostPlayed, k, PlaybackContext(ContextType.QUEUE, title = section.title)) }, onLongClick = onSongMore)
                     else Carousel(feed.mostPlayed, key = { "mp" + it.id }) { song ->
@@ -755,7 +759,7 @@ internal fun androidx.compose.foundation.lazy.LazyListScope.galaxyExtraSection(
         HomeSection.WEEK -> if (extras.week.isNotEmpty()) {
             // One block (27-dic): as before (numbered rows) or, in One UI, its cards of rows.
             item(key = "g_week") {
-                HomeBlock(extras.week.firstOrNull()?.artwork) {
+                Column(Modifier.homePanel()) {
                     SectionHeader(section.title, subtitle = "Lo más escuchado en los últimos 7 días")
                     if (LocalGalaxyHomeLook.current == GalaxyHomeLook.ONEUI) {
                         OneUiSongList(extras.week, onClick = onPlayWeek, onLongClick = onSongMore, numbered = true)

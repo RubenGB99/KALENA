@@ -7,6 +7,10 @@ versión y lo que cambia, sin detalles técnicos.
 
 ## Versiones nuevas
 
+### 3.19.11 — La banda solo en Favoritos olvidados (28-dic)
+- «Favoritos olvidados» es la única sección con la banda tipo «El mundo del fútbol»: cada canción en su tarjeta y la foto de arriba cambia con la que tienes delante al deslizar.
+- Esenciales, Tu semana y las demás, sin banda.
+
 ### 3.19.10 — Más fluidez (28-dic, reloj 1.17.1)
 En los dos estilos, sin cambiar el aspecto.
 - Las animaciones de abrir y cambiar de pantalla ya no se saltan el principio.
