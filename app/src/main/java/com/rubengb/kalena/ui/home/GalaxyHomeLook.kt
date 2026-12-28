@@ -2,7 +2,6 @@ package com.rubengb.kalena.ui.home
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.ui.draw.blur
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.*
@@ -253,8 +252,9 @@ internal fun OneUiHero(mixes: List<SmartMix>, wide: Boolean, onPlay: (SmartMix) 
     }
     BoxWithConstraints(Modifier.fillMaxWidth()) {
         val settled = maxWidth + LocalWidthToCome.current
-        val w = if (wide || settled > 700.dp) 400.dp else maxWidth - 56.dp
-        val h = (w * 1.12f).coerceAtMost(470.dp)
+        // Samsung TV Plus's tall cards (Jorge, 28-dic, «Vevo Navidad», «Mr Bean»): one picture, 3:4.
+        val w = if (wide || settled > 700.dp) 320.dp else maxWidth - 56.dp
+        val h = (w * 1.33f).coerceAtMost(500.dp)
         androidx.compose.foundation.pager.HorizontalPager(
             pager, contentPadding = PaddingValues(horizontal = if (wide || settled > 700.dp) 20.dp else 28.dp), pageSpacing = 10.dp,
             pageSize = androidx.compose.foundation.pager.PageSize.Fixed(w),
@@ -262,23 +262,19 @@ internal fun OneUiHero(mixes: List<SmartMix>, wide: Boolean, onPlay: (SmartMix) 
             val mix = mixes[i]
             val c = com.rubengb.kalena.ui.theme.rememberArtworkColors(mix.covers.firstOrNull())
             Box(
-                Modifier.size(w, h).clip(RoundedCornerShape(28.dp)).background(Brush.verticalGradient(listOf(c.vibrant, c.dark)))
+                Modifier.size(w, h).clip(RoundedCornerShape(22.dp)).background(Brush.verticalGradient(listOf(c.vibrant, c.dark)))
                     .clickable(role = Role.Button, onClickLabel = "Reproducir") { onPlay(mix) }.semantics(mergeDescendants = true) {},
             ) {
-                // The covers to the edges: four in a square when there are four, else the first.
-                if (mix.covers.size >= 4) Column(Modifier.fillMaxSize()) {
-                    for (r in 0..1) Row(Modifier.weight(1f)) {
-                        for (k in 0..1) Artwork(ref = mix.covers[r * 2 + k], contentDescription = null, modifier = Modifier.weight(1f).fillMaxHeight(), shape = RoundedCornerShape(0.dp), size = ArtSize.MEDIUM)
-                    }
-                } else if (mix.covers.isNotEmpty()) Artwork(ref = mix.covers.first(), contentDescription = null, modifier = Modifier.fillMaxSize(), shape = RoundedCornerShape(0.dp), size = ArtSize.LARGE)
-                Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0.35f to Color.Transparent, 1f to Color.Black.copy(alpha = 0.92f))))
+                // One picture to the edges, as TV Plus's (the four in a square read as Material's).
+                if (mix.covers.isNotEmpty()) Artwork(ref = mix.covers.first(), contentDescription = null, modifier = Modifier.fillMaxSize(), shape = RoundedCornerShape(0.dp), size = ArtSize.LARGE)
+                Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0.5f to Color.Transparent, 1f to Color.Black.copy(alpha = 0.9f))))
                 Column(Modifier.align(Alignment.BottomStart).padding(20.dp)) {
                     Text("MEZCLA", style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold), color = Color.White,
                         modifier = Modifier.clip(RoundedCornerShape(6.dp)).background(Sonora.colors.accent).padding(horizontal = 7.dp, vertical = 3.dp))
                     Spacer(Modifier.height(10.dp))
-                    Text(mix.title, style = MaterialTheme.typography.headlineMedium.copy(fontWeight = FontWeight.Bold), color = Color.White, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                    Spacer(Modifier.height(4.dp))
-                    Text(mix.subtitle, style = MaterialTheme.typography.bodyMedium, color = Color.White.copy(alpha = 0.8f), maxLines = 2, overflow = TextOverflow.Ellipsis)
+                    Text(mix.title, style = MaterialTheme.typography.headlineMedium.copy(fontWeight = FontWeight.ExtraBold), color = Color.White, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                    Spacer(Modifier.height(6.dp))
+                    Text(mix.subtitle, style = MaterialTheme.typography.bodySmall, color = Color.White.copy(alpha = 0.85f), maxLines = 2, overflow = TextOverflow.Ellipsis)
                 }
             }
         }
@@ -349,24 +345,21 @@ internal fun Modifier.oneUiGlass(shape: androidx.compose.ui.graphics.Shape): Mod
 }
 
 /**
- * A section as Samsung TV Plus's football band («El mundo del fútbol», Jorge, 28-dic): its own picture
- * (the first cover, blurred and dimmed) across the whole width behind its title and its glass card,
- * melting into the page above and below. Without a cover (or outside One UI), as the other sections.
+ * A section as Samsung TV Plus's football band («El mundo del fútbol», Jorge, 28-dic): a wide picture on top
+ * (its first cover, dimmed) melting into the band's own ground, a shade lighter than the page; the title over
+ * the bottom of the picture and the section's row below, on that ground. Outside One UI, or without a
+ * cover, as the other sections.
  */
 @Composable
 internal fun HomeBlock(cover: com.rubengb.kalena.domain.model.ArtworkRef?, content: @Composable androidx.compose.foundation.layout.ColumnScope.() -> Unit) {
     if (LocalGalaxyHomeLook.current != GalaxyHomeLook.ONEUI || cover == null) { Column(Modifier.homePanel(), content = content); return }
-    val page = OneUi.page
     val dark = Sonora.colors.isDark
-    Box(Modifier.fillMaxWidth().homePanel()) {
-        Artwork(
-            ref = cover, contentDescription = null, size = ArtSize.SMALL, shape = RoundedCornerShape(0.dp),
-            modifier = Modifier.matchParentSize().blur(56.dp, androidx.compose.ui.draw.BlurredEdgeTreatment.Rectangle)
-                .graphicsLayer { alpha = if (dark) 0.75f else 0.6f },
-        )
-        Box(Modifier.matchParentSize().background(Brush.verticalGradient(
-            0f to page, 0.22f to page.copy(alpha = if (dark) 0.35f else 0.25f), 0.8f to page.copy(alpha = if (dark) 0.35f else 0.25f), 1f to page,
-        )))
-        Column(Modifier.padding(top = 18.dp, bottom = 8.dp), content = content)
+    val ground = if (dark) Color(0xFF151518) else Color(0xFFFFFFFF)
+    Box(Modifier.fillMaxWidth().homePanel().padding(vertical = 8.dp).background(ground)) {
+        Box(Modifier.fillMaxWidth().height(170.dp)) {
+            Artwork(ref = cover, contentDescription = null, size = ArtSize.LARGE, shape = RoundedCornerShape(0.dp), modifier = Modifier.fillMaxSize().graphicsLayer { alpha = if (dark) 0.7f else 0.55f })
+            Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0f to ground.copy(alpha = 0.15f), 0.55f to ground.copy(alpha = 0.45f), 1f to ground)))
+        }
+        Column(Modifier.padding(top = 118.dp, bottom = 12.dp), content = content)
     }
 }
