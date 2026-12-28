@@ -327,6 +327,7 @@ Jorge, 28-dic: «estas dos cosas que sean en bucle», «la zona de color de arri
 - **`OneUiAurora`:** en lugar de `OneUiWash` en Inicio (Biblioteca sigue con el color liso): `drawAurora` con `playerTones` del color de lo que suena, a `GALAXY_PLAYER_AURORA_PACE`, quieta con «Reducir movimiento» y mientras no se ve; fundida abajo con `DstIn`.
 - **Tarjetas de «Hecho para ti»:** el degradado de abajo en `c.dark` (no negro) y borde blanco 0,16.
 - **«Favoritos olvidados»:** tarjetas 16:9 (240 / 300 en tablet): la portada entera en el centro sobre ella misma difuminada.
+- Revisión independiente, arreglado: bucle solo si no caben todas (tablet: más de 4 / 5) y nunca con TalkBack; `key(size, loop)` para que un feed nuevo no salte a otra tarjeta; el «frente» con la lista al día (`rememberUpdatedState`); la aurora solo pide fotogramas mientras se ve; antes de Android 12 (sin difuminado) el tono de la portada a los lados; capturas con la aurora real.
 
 ## 3.19.11 — La banda solo en Favoritos olvidados (28-dic)
 Jorge, 28-dic: «el aspecto del mundo del fútbol solo en favoritos olvidados, las canciones que vayan independientes y conforme vas deslizando va cambiando la imagen»; visto en capturas: «Sí, publica».

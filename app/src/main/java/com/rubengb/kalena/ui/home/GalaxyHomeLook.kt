@@ -40,6 +40,7 @@ import com.rubengb.kalena.domain.model.ArtworkRef
 import com.rubengb.kalena.domain.model.Song
 import com.rubengb.kalena.ui.components.ArtSize
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.flow.collectLatest
 import com.rubengb.kalena.ui.components.Artwork
 import com.rubengb.kalena.ui.components.asCollection
 import com.rubengb.kalena.ui.theme.Sonora
@@ -243,8 +244,16 @@ internal fun rememberTouchExploration(): Boolean {
 @Composable
 internal fun OneUiHero(mixes: List<SmartMix>, wide: Boolean, onPlay: (SmartMix) -> Unit) {
     if (mixes.isEmpty()) return
-    // In a loop (Jorge, 28-dic: «que sean en bucle»): pages far beyond the mixes, started in the middle on the first.
-    val loop = mixes.size > 1
+    // In a loop (Jorge, 28-dic: «que sean en bucle»), unless they all fit at once (a tablet shows nearly four:
+    // the same card twice on screen) or TalkBack is on (it would count thousands of pages).
+    val loop = mixes.size > 1 && !rememberTouchExploration() && (!(wide || LocalLayoutClassIsWide()) || mixes.size > 4)
+    // A new count (the feed read again) starts again in the middle on the first, never on another mix by chance.
+    androidx.compose.runtime.key(mixes.size, loop) { OneUiHeroPages(mixes, wide, loop, onPlay) }
+}
+
+@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
+@Composable
+private fun OneUiHeroPages(mixes: List<SmartMix>, wide: Boolean, loop: Boolean, onPlay: (SmartMix) -> Unit) {
     val pages = if (loop) mixes.size * LOOP_ROUNDS else mixes.size
     val pager = androidx.compose.foundation.pager.rememberPagerState(initialPage = if (loop) mixes.size * (LOOP_ROUNDS / 2) else 0) { pages }
     val talkBack = rememberTouchExploration()
@@ -398,12 +407,21 @@ internal fun HomeBlock(cover: com.rubengb.kalena.domain.model.ArtworkRef?, conte
 @OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
 @Composable
 internal fun OneUiSongBand(title: String, subtitle: String, songs: List<Song>, onClick: (Int) -> Unit, onLongClick: (Song) -> Unit) {
-    // In a loop too (Jorge, 28-dic): the songs over and over, started in the middle on the first.
-    val loop = songs.size > 1
+    if (songs.isEmpty()) return
+    // In a loop too (Jorge, 28-dic), unless they all fit (tablet) or TalkBack is on; a new count starts again.
+    val loop = songs.size > 1 && !rememberTouchExploration() && (!LocalLayoutClassIsWide() || songs.size > 5)
+    androidx.compose.runtime.key(songs.size, loop) { OneUiSongBandRow(title, subtitle, songs, loop, onClick, onLongClick) }
+}
+
+@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
+@Composable
+private fun OneUiSongBandRow(title: String, subtitle: String, songs: List<Song>, loop: Boolean, onClick: (Int) -> Unit, onLongClick: (Song) -> Unit) {
     val count = if (loop) songs.size * LOOP_ROUNDS else songs.size
     val row = androidx.compose.foundation.lazy.rememberLazyListState(initialFirstVisibleItemIndex = if (loop) songs.size * (LOOP_ROUNDS / 2) else 0)
+    val songsNow by androidx.compose.runtime.rememberUpdatedState(songs)
     val front by androidx.compose.runtime.remember {
         androidx.compose.runtime.derivedStateOf {
+            val songs = songsNow
             val first = row.layoutInfo.visibleItemsInfo.firstOrNull()
             // (In a loop there is no end: the next always comes.) Which song, of the round it is in.
             val i = if (first == null) 0 else if (!loop && !row.canScrollForward && row.firstVisibleItemIndex > 0) songs.lastIndex
@@ -434,8 +452,10 @@ internal fun OneUiSongBand(title: String, subtitle: String, songs: List<Song>, o
                     // Wide, as TV Plus's (Jorge, 28-dic: «ponlo más ancho»): the cover whole in the middle, its own
                     // picture blurred to the sides, so no cover is cut.
                     Box(Modifier.size(cardW, cardW * 9f / 16f).clip(RoundedCornerShape(18.dp)), contentAlignment = Alignment.Center) {
-                        Artwork(ref = s.artwork, contentDescription = null, size = ArtSize.SMALL, shape = RoundedCornerShape(0.dp), transparentPlaceholder = true,
+                        // (Before Android 12 there is no blur: its own tone instead of a sharp copy.)
+                        if (android.os.Build.VERSION.SDK_INT >= 31) Artwork(ref = s.artwork, contentDescription = null, size = ArtSize.SMALL, shape = RoundedCornerShape(0.dp), transparentPlaceholder = true,
                             modifier = Modifier.fillMaxSize().blur(24.dp, androidx.compose.ui.draw.BlurredEdgeTreatment.Rectangle).graphicsLayer { alpha = 0.85f })
+                        else Box(Modifier.fillMaxSize().background(com.rubengb.kalena.ui.theme.rememberArtworkColors(s.artwork).dark))
                         Artwork(ref = s.artwork, contentDescription = null, size = ArtSize.MEDIUM, shape = RoundedCornerShape(0.dp), modifier = Modifier.fillMaxHeight().aspectRatio(1f))
                     }
                     Spacer(Modifier.height(8.dp))
@@ -464,16 +484,21 @@ internal fun OneUiAurora(color: Color, scrolled: () -> Float, tall: Dp = 520.dp)
     val dark = Sonora.colors.isDark
     val time = androidx.compose.runtime.remember { androidx.compose.runtime.mutableLongStateOf(0L) }
     val tallPx = with(androidx.compose.ui.platform.LocalDensity.current) { tall.toPx() }
+    // Frames only while it is in sight (scrolled away, nothing asks for them).
     if (motion) androidx.compose.runtime.LaunchedEffect(Unit) {
-        val base = time.longValue
-        val begin = androidx.compose.runtime.withFrameMillis { it }
-        while (true) androidx.compose.runtime.withFrameMillis { f -> if (scrolled() < tallPx) time.longValue = base + (f - begin) }
+        androidx.compose.runtime.snapshotFlow { scrolled() < tallPx }.collectLatest { seen ->
+            if (seen) {
+                val base = time.longValue
+                val begin = androidx.compose.runtime.withFrameMillis { it }
+                while (true) androidx.compose.runtime.withFrameMillis { f -> time.longValue = base + (f - begin) }
+            }
+        }
     }
+    val tones = androidx.compose.runtime.remember(c) { com.rubengb.kalena.ui.theme.playerTones(c) }
     Box(
         Modifier.fillMaxWidth().height(tall)
             .graphicsLayer { val y = scrolled(); translationY = -y; alpha = if (y >= size.height) 0f else 1f; compositingStrategy = androidx.compose.ui.graphics.CompositingStrategy.Offscreen }
             .drawWithContent {
-                val tones = com.rubengb.kalena.ui.theme.playerTones(c)
                 drawAurora(tones, time.longValue * GALAXY_PLAYER_AURORA_PACE, 1f, if (dark) 0.85f else 0.6f, 1.2f, alive = true)
                 // Melting into the page at its foot.
                 drawRect(Brush.verticalGradient(0f to Color.Black, 0.55f to Color.Black, 1f to Color.Transparent), blendMode = androidx.compose.ui.graphics.BlendMode.DstIn)
