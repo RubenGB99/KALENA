@@ -240,7 +240,10 @@ internal fun rememberTouchExploration(): Boolean {
 @Composable
 internal fun OneUiHero(mixes: List<SmartMix>, wide: Boolean, onPlay: (SmartMix) -> Unit) {
     if (mixes.isEmpty()) return
-    val pager = androidx.compose.foundation.pager.rememberPagerState { mixes.size }
+    // In a loop (Jorge, 28-dic: «que sean en bucle»): pages far beyond the mixes, started in the middle on the first.
+    val loop = mixes.size > 1
+    val pages = if (loop) mixes.size * LOOP_ROUNDS else mixes.size
+    val pager = androidx.compose.foundation.pager.rememberPagerState(initialPage = if (loop) mixes.size * (LOOP_ROUNDS / 2) else 0) { pages }
     val talkBack = rememberTouchExploration()
     if (!Sonora.visual.reduceMotion && !talkBack && mixes.size > 1) androidx.compose.runtime.LaunchedEffect(mixes.size) {
         // Not while a finger is on it; at the end (on a tablet two or three fit, so it ends before the last), back to the first.
@@ -249,7 +252,7 @@ internal fun OneUiHero(mixes: List<SmartMix>, wide: Boolean, onPlay: (SmartMix) 
         launch { held.collect { pressed = it is androidx.compose.foundation.interaction.PressInteraction.Press || it is androidx.compose.foundation.interaction.DragInteraction.Start } }
         while (true) {
             kotlinx.coroutines.delay(6_000)
-            if (!pager.isScrollInProgress && !pressed) pager.animateScrollToPage(if (!pager.canScrollForward) 0 else (pager.currentPage + 1) % mixes.size)
+            if (!pager.isScrollInProgress && !pressed) pager.animateScrollToPage(if (!pager.canScrollForward) 0 else pager.currentPage + 1)
         }
     }
     BoxWithConstraints(Modifier.fillMaxWidth()) {
@@ -261,7 +264,7 @@ internal fun OneUiHero(mixes: List<SmartMix>, wide: Boolean, onPlay: (SmartMix) 
             pager, contentPadding = PaddingValues(horizontal = if (wide || settled > 700.dp) 20.dp else 28.dp), pageSpacing = 10.dp,
             pageSize = androidx.compose.foundation.pager.PageSize.Fixed(w),
         ) { i ->
-            val mix = mixes[i]
+            val mix = mixes[i % mixes.size]
             val c = com.rubengb.kalena.ui.theme.rememberArtworkColors(mix.covers.firstOrNull())
             Box(
                 Modifier.size(w, h).clip(RoundedCornerShape(22.dp)).background(Brush.verticalGradient(listOf(c.vibrant, c.dark)))
@@ -389,13 +392,17 @@ internal fun HomeBlock(cover: com.rubengb.kalena.domain.model.ArtworkRef?, conte
 @OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
 @Composable
 internal fun OneUiSongBand(title: String, subtitle: String, songs: List<Song>, onClick: (Int) -> Unit, onLongClick: (Song) -> Unit) {
-    val row = androidx.compose.foundation.lazy.rememberLazyListState()
+    // In a loop too (Jorge, 28-dic): the songs over and over, started in the middle on the first.
+    val loop = songs.size > 1
+    val count = if (loop) songs.size * LOOP_ROUNDS else songs.size
+    val row = androidx.compose.foundation.lazy.rememberLazyListState(initialFirstVisibleItemIndex = if (loop) songs.size * (LOOP_ROUNDS / 2) else 0)
     val front by androidx.compose.runtime.remember {
         androidx.compose.runtime.derivedStateOf {
             val first = row.layoutInfo.visibleItemsInfo.firstOrNull()
-            // At the end the row cannot go further: the last ones would never be in front, so there, the last.
-            if (first == null) 0 else if (!row.canScrollForward && row.firstVisibleItemIndex > 0) songs.lastIndex
-            else if (first.offset + first.size / 2 < row.layoutInfo.viewportStartOffset) first.index + 1 else first.index
+            // (In a loop there is no end: the next always comes.) Which song, of the round it is in.
+            val i = if (first == null) 0 else if (!loop && !row.canScrollForward && row.firstVisibleItemIndex > 0) songs.lastIndex
+                else if (first.offset + first.size / 2 < row.layoutInfo.viewportStartOffset) first.index + 1 else first.index
+            i % songs.size
         }
     }
     // A song without a cover keeps the one before (the band never comes and goes, the page never jumps).
@@ -409,7 +416,9 @@ internal fun OneUiSongBand(title: String, subtitle: String, songs: List<Song>, o
             state = row, flingBehavior = androidx.compose.foundation.gestures.snapping.rememberSnapFlingBehavior(row),
             contentPadding = PaddingValues(horizontal = 20.dp), horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            itemsIndexed(songs, key = { _, s -> "ffb" + s.id }) { i, s ->
+            items(count, key = { "ffb$it" }) { n ->
+                val i = n % songs.size
+                val s = songs[i]
                 Column(
                     Modifier.width(150.dp).clip(RoundedCornerShape(18.dp))
                         .combinedClickable(role = Role.Button, onClickLabel = "Reproducir", onClick = { onClick(i) }, onLongClick = { onLongClick(s) }, onLongClickLabel = "Más opciones")
@@ -425,3 +434,6 @@ internal fun OneUiSongBand(title: String, subtitle: String, songs: List<Song>, o
         Spacer(Modifier.height(8.dp))
     }
 }
+
+/** How many times round a carousel in a loop holds (started in the middle: far more than anyone slides). */
+private const val LOOP_ROUNDS = 1000
