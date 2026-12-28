@@ -1,0 +1,3 @@
+# Kalena's own code on the watch, compiled on installing (see app/src/main/baseline-prof.txt).
+HSPLcom/rubengb/kalena/**->**(**)**
+Lcom/rubengb/kalena/**;

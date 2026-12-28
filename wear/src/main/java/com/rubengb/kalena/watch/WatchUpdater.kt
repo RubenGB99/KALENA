@@ -27,7 +27,7 @@ import java.net.URL
 import java.security.MessageDigest
 
 /** A newer Kalena for the watch in the latest release of kalena-releases. */
-data class WatchUpdate(val version: String, val url: String, val sizeBytes: Long)
+data class WatchUpdate(val version: String, val url: String, val sizeBytes: Long, val profileUrl: String? = null)
 
 sealed interface WatchUpdateState {
     data object Idle : WatchUpdateState
@@ -97,14 +97,14 @@ object WatchUpdater {
         _state.value = WatchUpdateState.Downloading(update, 0f, viaWifi = true)
         job = scope.launch {
             try {
-                val file = withContext(Dispatchers.IO) { fetch(app, update) }
+                val file = withContext(Dispatchers.IO) { fetch(app, update).also { fetchProfile(app, update) } }
                 verify(app, file)?.let { problem ->
                     file.delete()
                     _state.value = WatchUpdateState.Failed(problem, update)
                     return@launch
                 }
                 _state.value = WatchUpdateState.Installing(update)
-                withContext(Dispatchers.IO) { install(app, file) }
+                withContext(Dispatchers.IO) { install(app, file, profileFile(app, update).takeIf { it.exists() }) }
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
@@ -120,8 +120,21 @@ object WatchUpdater {
     }
 
     /** What Android's installer said (see [WatchInstallReceiver]). */
-    internal fun onInstallResult(status: Int) {
+    internal fun onInstallResult(context: Context, status: Int) {
         val update = (_state.value as? WatchUpdateState.Installing)?.update ?: return
+        val app = context.applicationContext
+        // Not taken with its profile: once more without it, as always.
+        if (status != PackageInstaller.STATUS_SUCCESS && status != PackageInstaller.STATUS_FAILURE_ABORTED && profileFile(app, update).delete()) {
+            val file = File(File(app.cacheDir, "update"), "Kalena-Reloj-${update.version}.apk")
+            if (file.exists()) {
+                job = scope.launch {
+                    try { withContext(Dispatchers.IO) { install(app, file, null) } }
+                    catch (e: CancellationException) { throw e }
+                    catch (_: Exception) { _state.value = WatchUpdateState.Failed("Android no ha podido instalar la actualización.", update) }
+                }
+                return
+            }
+        }
         _state.value = when (status) {
             PackageInstaller.STATUS_SUCCESS -> WatchUpdateState.Idle // Android replaces and closes Kalena.
             PackageInstaller.STATUS_FAILURE_ABORTED -> WatchUpdateState.Available(update)
@@ -155,7 +168,8 @@ object WatchUpdater {
         val (name, url, size) = assets.firstOrNull { APK.matches(it.first) } ?: return null
         if (!url.startsWith("https://github.com/")) return null
         val version = APK.find(name)!!.groupValues[1]
-        return WatchUpdate(version, url, size).takeIf { newer(version, current) }
+        val profile = assets.firstOrNull { it.first == "Kalena-Reloj-$version.dm" }?.second?.takeIf { it.startsWith("https://github.com/") }
+        return WatchUpdate(version, url, size, profile).takeIf { newer(version, current) }
     }
 
     /** «1.10.0» is newer than «1.9.2» (a «-debug» end is ignored). */
@@ -250,7 +264,28 @@ object WatchUpdater {
         return signatures.orEmpty().map { sig -> sha.digest(sig.toByteArray()).joinToString("") { "%02x".format(it) } }.toSet()
     }
 
-    private fun install(context: Context, file: File) {
+    private fun profileFile(context: Context, update: WatchUpdate) = File(File(context.cacheDir, "update"), "Kalena-Reloj-${update.version}.dm")
+
+    /** What Android compiles on installing (see the phone's UpdateManager): a few KB, never in the way. */
+    private fun fetchProfile(context: Context, update: WatchUpdate) {
+        val url = update.profileUrl?.takeIf { Build.VERSION.SDK_INT >= 31 } ?: return
+        val out = profileFile(context, update)
+        runCatching {
+            val c = URL(url).openConnection() as HttpURLConnection
+            try {
+                c.connectTimeout = 10_000
+                c.readTimeout = 10_000
+                c.setRequestProperty("User-Agent", "Kalena-Reloj")
+                if (c.responseCode != 200 || c.url.protocol != "https" || c.contentLengthLong > MAX_PROFILE) return
+                val bytes = c.inputStream.use { it.readBytes() }
+                if (bytes.size in 5..MAX_PROFILE && bytes[0] == 'P'.code.toByte() && bytes[1] == 'K'.code.toByte()) out.writeBytes(bytes)
+            } finally {
+                c.disconnect()
+            }
+        }.onFailure { out.delete() }
+    }
+
+    private fun install(context: Context, file: File, profile: File?) {
         val installer = context.packageManager.packageInstaller
         val params = PackageInstaller.SessionParams(PackageInstaller.SessionParams.MODE_FULL_INSTALL).apply {
             setAppPackageName(context.packageName)
@@ -262,6 +297,13 @@ object WatchUpdater {
                 file.inputStream().use { it.copyTo(out) }
                 session.fsync(out)
             }
+            // Same name as the APK's: that is how Android pairs them.
+            profile?.let { p ->
+                session.openWrite("kalena-reloj.dm", 0, p.length()).use { out ->
+                    p.inputStream().use { it.copyTo(out) }
+                    session.fsync(out)
+                }
+            }
             val intent = Intent(context, WatchInstallReceiver::class.java).setPackage(context.packageName)
             val flags = PendingIntent.FLAG_UPDATE_CURRENT or (if (Build.VERSION.SDK_INT >= 31) PendingIntent.FLAG_MUTABLE else 0)
             session.commit(PendingIntent.getBroadcast(context, id, intent, flags).intentSender)
@@ -270,6 +312,7 @@ object WatchUpdater {
 
     private const val LATEST = "https://api.github.com/repos/RubenGB99/kalena-releases/releases/latest"
     private val APK = Regex("^Kalena-Reloj-(\\d+\\.\\d+\\.\\d+)\\.apk$")
+    private const val MAX_PROFILE = 2 * 1024 * 1024
     private const val PREFS = "watch_update"
     private const val LAST_CHECK = "last_check"
     private const val CHECK_EVERY_MS = 12 * 60 * 60 * 1000L
@@ -292,6 +335,6 @@ class WatchInstallReceiver : android.content.BroadcastReceiver() {
             confirm?.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)?.let { runCatching { context.startActivity(it) } }
             return
         }
-        WatchUpdater.onInstallResult(status)
+        WatchUpdater.onInstallResult(context, status)
     }
 }

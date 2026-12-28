@@ -29,6 +29,8 @@ data class AppUpdate(
     val sizeBytes: Long,
     /** History of every version (published next to the APK), if the release has it. */
     val changelogUrl: String? = null,
+    /** What Android compiles on installing (published next to the APK since 3.18.15), if the release has it. */
+    val profileUrl: String? = null,
 )
 
 /** Kind of change in the history. */
@@ -131,7 +133,8 @@ object UpdateRules {
         if (!newer) return null
         if (!asset.url.startsWith("https://")) return null
         val changelog = release.assets.firstOrNull { it.name == CHANGELOG_ASSET }?.url?.takeIf { it.startsWith("https://") }
-        return AppUpdate(version, notes(release.body), asset.url, asset.size, changelog)
+        val profile = release.assets.firstOrNull { it.name == "Kalena-$version.dm" }?.url?.takeIf { it.startsWith("https://") }
+        return AppUpdate(version, notes(release.body), asset.url, asset.size, changelog, profile)
     }
 
     /** "Novedades": the notes block written by the build, one point per item. */

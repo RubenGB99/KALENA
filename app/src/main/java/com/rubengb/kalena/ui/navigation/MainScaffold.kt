@@ -409,6 +409,8 @@ fun MainScaffold(
         }
     }
     val entry by nav.currentBackStackEntryAsState()
+    // A page changes without a touch too (the back gesture is the system's).
+    LaunchedEffect(entry) { com.rubengb.kalena.ui.ScreenMotion.poke() }
     val destination = entry?.destination
     // Profile and settings are "about you / the app" screens: no mini-player there.
     // Material: Perfil is a tab (prototype), with its bar and mini-player.

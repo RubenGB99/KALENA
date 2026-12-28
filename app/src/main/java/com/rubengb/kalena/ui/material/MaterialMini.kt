@@ -314,6 +314,7 @@ fun MaterialMiniPlayer(
                 frameFraction.floatValue = (container.player.voicePosition(ms).toFloat() / duration).coerceIn(0f, 1f)
             }
         }
+        val rate = if (com.rubengb.kalena.ui.ScreenMotion.moving) androidx.compose.ui.FrameRateCategory.High else androidx.compose.ui.FrameRateCategory.Normal
         val shown = if (playingNow) frameFraction else androidx.compose.runtime.rememberUpdatedState(fraction)
         val track = scheme.onSurface.copy(alpha = 0.14f)
         val fill = scheme.primary
@@ -458,7 +459,7 @@ fun MaterialMiniPlayer(
                 .padding(start = 16.dp, end = 16.dp, bottom = 6.dp)
                 .fillMaxWidth()
                 .height(3.dp)
-                .then(if (playingNow) Modifier.preferredFrameRate(androidx.compose.ui.FrameRateCategory.Normal) else Modifier)
+                .then(if (playingNow) Modifier.preferredFrameRate(rate) else Modifier)
                 .drawBehind {
                     val r = androidx.compose.ui.geometry.CornerRadius(size.height / 2)
                     drawRoundRect(track, cornerRadius = r)
@@ -472,7 +473,7 @@ fun MaterialMiniPlayer(
                 .padding(start = 20.dp, end = 20.dp, bottom = 2.dp)
                 .fillMaxWidth()
                 .height(3.dp)
-                .then(if (playingNow) Modifier.preferredFrameRate(androidx.compose.ui.FrameRateCategory.Normal) else Modifier)
+                .then(if (playingNow) Modifier.preferredFrameRate(rate) else Modifier)
                 .drawBehind {
                     val r = androidx.compose.ui.geometry.CornerRadius(size.height / 2)
                     drawRoundRect(track, cornerRadius = r)
