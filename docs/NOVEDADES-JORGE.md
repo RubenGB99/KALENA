@@ -7,6 +7,10 @@ versión y lo que cambia, sin detalles técnicos.
 
 ## Versiones nuevas
 
+### 3.19.6 — La banda solo en Favoritos olvidados (28-dic)
+- «Favoritos olvidados» es la única sección con la banda tipo «El mundo del fútbol»: cada canción en su tarjeta y la foto de arriba cambia con la que tienes delante al deslizar.
+- Esenciales, Tu semana y las demás, sin banda.
+
 ### 3.19.5 — Inicio de Galaxy al estilo de Samsung TV Plus (28-dic)
 - «Hecho para ti» en tarjetas altas de una sola foto, como las de TV Plus.
 - Esenciales, Tu semana y Favoritos olvidados en bandas con su foto arriba, como «El mundo del fútbol».
