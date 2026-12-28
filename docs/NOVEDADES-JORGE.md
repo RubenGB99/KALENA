@@ -7,6 +7,11 @@ versión y lo que cambia, sin detalles técnicos.
 
 ## Versiones nuevas
 
+### 3.19.10 — Más fluidez (28-dic, reloj 1.17.1)
+En los dos estilos, sin cambiar el aspecto.
+- Las animaciones de abrir y cambiar de pantalla ya no se saltan el principio.
+- Android prepara Kalena al instalarla: se notará a partir de la actualización siguiente a esta.
+- En Material, la pantalla va a sus máximos hercios mientras tocas, también con música.
 ### 3.19.5 — Inicio de Galaxy al estilo de Samsung TV Plus (28-dic)
 - «Hecho para ti» en tarjetas altas de una sola foto, como las de TV Plus.
 - Esenciales, Tu semana y Favoritos olvidados en bandas con su foto arriba, como «El mundo del fútbol».

@@ -193,6 +193,7 @@ class UpdateManager(
                     _state.value = UpdateState.Failed(wanted, problem)
                     return@launch
                 }
+                downloadProfile(wanted)
                 install(wanted, file)
             } catch (e: CancellationException) {
                 throw e
@@ -228,6 +229,14 @@ class UpdateManager(
     /** Result from Android's installer (see [UpdateInstallReceiver]). */
     internal fun onInstallResult(status: Int, message: String?) {
         val update = (_state.value as? UpdateState.Installing)?.update
+        // Not taken with its profile (the system's say on that file): once more, as always, without it.
+        if (update != null && NOT_TAKEN.contains(status) && File(dir, profileName(update)).delete()) {
+            val file = File(dir, apkName(update))
+            if (file.exists()) {
+                scope.launch { install(update, file) }
+                return
+            }
+        }
         when (status) {
             PackageInstaller.STATUS_SUCCESS -> Unit // Android replaces and restarts the app.
             PackageInstaller.STATUS_FAILURE_ABORTED -> update?.let { _state.value = UpdateState.Available(it) }
@@ -292,6 +301,30 @@ class UpdateManager(
         target.delete()
         if (!partial.renameTo(target)) error("rename")
         target
+    }
+
+    /**
+     * The new version's profile of what to compile (a few KB), next to its APK. Without it Android
+     * installs an update without compiling anything and leaves that for a night charging: until
+     * then every animation ran on code half translated (Rubén, 28-dic). Never stops an update.
+     */
+    private suspend fun downloadProfile(update: AppUpdate) = withContext(Dispatchers.IO) {
+        val target = File(dir, profileName(update))
+        target.delete()
+        val url = update.profileUrl?.takeIf { Build.VERSION.SDK_INT >= 31 } ?: return@withContext
+        try {
+            val request = Request.Builder().url(url).header("User-Agent", "Kalena/$currentVersion").build()
+            // It never keeps the installation waiting.
+            client.newBuilder().callTimeout(6, TimeUnit.SECONDS).build().newCall(request).execute().use { response ->
+                val bytes = if (response.isSuccessful) response.body!!.source().let { s -> if (s.request(MAX_PROFILE + 1L)) null else s.readByteArray() } else null
+                // A zip, as Android expects it.
+                if (bytes != null && bytes.size > 4 && bytes[0] == 'P'.code.toByte() && bytes[1] == 'K'.code.toByte()) target.writeBytes(bytes)
+            }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Exception) {
+            target.delete()
+        }
     }
 
     /** Null when [file] is a newer Kalena signed like this one; otherwise what is wrong. */
@@ -359,6 +392,12 @@ class UpdateManager(
                         file.inputStream().use { it.copyTo(out) }
                         session.fsync(out)
                     }
+                    // Same name as the APK's: that is how Android pairs them.
+                    val profile = File(dir, profileName(update))
+                    if (profile.exists()) session.openWrite("kalena.dm", 0, profile.length()).use { out ->
+                        profile.inputStream().use { it.copyTo(out) }
+                        session.fsync(out)
+                    }
                     val intent = Intent(context, UpdateInstallReceiver::class.java).setPackage(context.packageName)
                     val mutable = if (Build.VERSION.SDK_INT >= 31) PendingIntent.FLAG_MUTABLE else 0
                     val pending = PendingIntent.getBroadcast(context, sessionId, intent, PendingIntent.FLAG_UPDATE_CURRENT or mutable)
@@ -382,7 +421,12 @@ class UpdateManager(
 
     private fun apkName(update: AppUpdate) = "Kalena-${update.version}.apk"
 
+    private fun profileName(update: AppUpdate) = "Kalena-${update.version}.dm"
+
     private companion object {
+        /** What the installer may say of a profile it does not like (not of space, signature or a «no»). */
+        val NOT_TAKEN = setOf(PackageInstaller.STATUS_FAILURE, PackageInstaller.STATUS_FAILURE_INVALID, PackageInstaller.STATUS_FAILURE_INCOMPATIBLE)
+        const val MAX_PROFILE = 2 * 1024 * 1024
         const val PARTIAL = "download.part"
     }
 }

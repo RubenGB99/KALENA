@@ -34,6 +34,12 @@ class MainActivity : ComponentActivity() {
 
     private val notificationPermission = registerForActivityResult(ActivityResultContracts.RequestPermission()) { }
 
+    /** Every touch, before anyone takes it: the screen at its highest rate while things move (see [com.rubengb.kalena.ui.ScreenMotion]). */
+    override fun dispatchTouchEvent(event: android.view.MotionEvent?): Boolean {
+        com.rubengb.kalena.ui.ScreenMotion.poke()
+        return super.dispatchTouchEvent(event)
+    }
+
     @OptIn(ExperimentalMaterial3WindowSizeClassApi::class)
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge(
