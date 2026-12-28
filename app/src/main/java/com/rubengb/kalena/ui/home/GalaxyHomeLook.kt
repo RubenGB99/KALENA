@@ -319,7 +319,7 @@ internal fun OneUiArtistBand(artist: com.rubengb.kalena.domain.model.Artist, onC
  */
 @Composable
 internal fun OneUiEssential(mix: SmartMix, onClick: () -> Unit) {
-    Column(Modifier.width(156.dp).clip(RoundedCornerShape(20.dp)).clickable(role = Role.Button, onClickLabel = "Reproducir", onClick = onClick).semantics(mergeDescendants = true) {}) {
+    Column(Modifier.width(156.dp).clickable(role = Role.Button, onClickLabel = "Reproducir", onClick = onClick).semantics(mergeDescendants = true) {}) {
         Artwork(ref = mix.covers.firstOrNull(), contentDescription = null, modifier = Modifier.size(156.dp), shape = RoundedCornerShape(20.dp), monogram = mix.title.removePrefix("Esenciales de "))
         Spacer(Modifier.height(8.dp))
         Text(mix.title, style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold), color = Sonora.colors.textPrimary, maxLines = 2, overflow = TextOverflow.Ellipsis)
@@ -354,7 +354,8 @@ internal fun Modifier.oneUiGlass(shape: androidx.compose.ui.graphics.Shape): Mod
 internal fun HomeBlock(cover: com.rubengb.kalena.domain.model.ArtworkRef?, content: @Composable androidx.compose.foundation.layout.ColumnScope.() -> Unit) {
     if (LocalGalaxyHomeLook.current != GalaxyHomeLook.ONEUI || cover == null) { Column(Modifier.homePanel(), content = content); return }
     val dark = Sonora.colors.isDark
-    val ground = if (dark) Color(0xFF151518) else Color(0xFFFFFFFF)
+    // In Claro a shade darker than the page, so the white glass shows on it.
+    val ground = if (dark) Color(0xFF151518) else Color(0xFFE6E6EB)
     Box(Modifier.fillMaxWidth().homePanel().padding(vertical = 8.dp).background(ground)) {
         Box(Modifier.fillMaxWidth().height(170.dp)) {
             Artwork(ref = cover, contentDescription = null, size = ArtSize.LARGE, shape = RoundedCornerShape(0.dp), modifier = Modifier.fillMaxSize().graphicsLayer { alpha = if (dark) 0.7f else 0.55f })
