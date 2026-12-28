@@ -276,7 +276,10 @@ internal fun OneUiHero(mixes: List<SmartMix>, wide: Boolean, onPlay: (SmartMix) 
                 // One picture to the edges, as TV Plus's (the four in a square read as Material's).
                 if (mix.covers.isNotEmpty()) Artwork(ref = mix.covers.first(), contentDescription = null, modifier = Modifier.fillMaxSize(), shape = RoundedCornerShape(0.dp), size = ArtSize.LARGE)
                 // Dark enough under the text even on a white cover (the review: from 55 % the title sat on 9–25 % black).
-                Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0.35f to Color.Transparent, 0.6f to Color.Black.copy(alpha = 0.55f), 1f to Color.Black.copy(alpha = 0.9f))))
+                // Darkened in the card's own deep tone, never pure black, and a fine light edge: the whole shape of the card
+                // shows against the page (Jorge, 28-dic: «que se note la forma entera de la tarjeta como en Samsung TV Plus»).
+                Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0.35f to Color.Transparent, 0.62f to c.dark.copy(alpha = 0.6f), 1f to c.dark.copy(alpha = 0.92f))))
+                Box(Modifier.fillMaxSize().border(1.dp, Color.White.copy(alpha = 0.16f), RoundedCornerShape(22.dp)))
                 Column(Modifier.align(Alignment.BottomStart).padding(20.dp)) {
                     Text("MEZCLA", style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold), color = Color.White,
                         modifier = Modifier.clip(RoundedCornerShape(6.dp)).background(Sonora.colors.accent).padding(horizontal = 7.dp, vertical = 3.dp))
@@ -415,6 +418,7 @@ internal fun OneUiSongBand(title: String, subtitle: String, songs: List<Song>, o
     last[0] = shown
     HomeBlock(shown) {
         com.rubengb.kalena.ui.components.SectionHeader(title, subtitle = subtitle)
+        val cardW = if (LocalLayoutClassIsWide()) 300.dp else 240.dp
         LazyRow(
             state = row, flingBehavior = androidx.compose.foundation.gestures.snapping.rememberSnapFlingBehavior(row),
             contentPadding = PaddingValues(horizontal = 20.dp), horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -423,11 +427,17 @@ internal fun OneUiSongBand(title: String, subtitle: String, songs: List<Song>, o
                 val i = n % songs.size
                 val s = songs[i]
                 Column(
-                    Modifier.width(150.dp).clip(RoundedCornerShape(18.dp))
+                    Modifier.width(cardW).clip(RoundedCornerShape(18.dp))
                         .combinedClickable(role = Role.Button, onClickLabel = "Reproducir", onClick = { onClick(i) }, onLongClick = { onLongClick(s) }, onLongClickLabel = "Más opciones")
                         .padding(bottom = 6.dp),
                 ) {
-                    Artwork(ref = s.artwork, contentDescription = null, modifier = Modifier.size(150.dp), size = ArtSize.MEDIUM, shape = RoundedCornerShape(18.dp))
+                    // Wide, as TV Plus's (Jorge, 28-dic: «ponlo más ancho»): the cover whole in the middle, its own
+                    // picture blurred to the sides, so no cover is cut.
+                    Box(Modifier.size(cardW, cardW * 9f / 16f).clip(RoundedCornerShape(18.dp)), contentAlignment = Alignment.Center) {
+                        Artwork(ref = s.artwork, contentDescription = null, size = ArtSize.SMALL, shape = RoundedCornerShape(0.dp), transparentPlaceholder = true,
+                            modifier = Modifier.fillMaxSize().blur(24.dp, androidx.compose.ui.draw.BlurredEdgeTreatment.Rectangle).graphicsLayer { alpha = 0.85f })
+                        Artwork(ref = s.artwork, contentDescription = null, size = ArtSize.MEDIUM, shape = RoundedCornerShape(0.dp), modifier = Modifier.fillMaxHeight().aspectRatio(1f))
+                    }
                     Spacer(Modifier.height(8.dp))
                     Text(s.title, style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold), color = Sonora.colors.textPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     Text(s.artistLine, style = MaterialTheme.typography.bodySmall, color = Sonora.colors.textSecondary, maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -471,3 +481,5 @@ internal fun OneUiAurora(color: Color, scrolled: () -> Float, tall: Dp = 520.dp)
     )
 }
 
+@Composable
+private fun LocalLayoutClassIsWide() = com.rubengb.kalena.ui.navigation.LocalLayoutClass.current != com.rubengb.kalena.ui.navigation.LayoutClass.COMPACT
