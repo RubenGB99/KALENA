@@ -12,6 +12,11 @@ En los dos estilos, sin cambiar el aspecto.
 - Las animaciones de abrir y cambiar de pantalla ya no se saltan el principio.
 - Android prepara Kalena al instalarla: se notará a partir de la actualización siguiente a esta.
 - En Material, la pantalla va a sus máximos hercios mientras tocas, también con música.
+### 3.19.5 — Inicio de Galaxy al estilo de Samsung TV Plus (28-dic)
+- «Hecho para ti» en tarjetas altas de una sola foto, como las de TV Plus.
+- Esenciales, Tu semana y Favoritos olvidados en bandas con su foto arriba, como «El mundo del fútbol».
+- Los accesos de arriba y las tarjetas de canciones, de cristal en vez de gris.
+
 ### 3.19.0 — Galaxy: Biblioteca en One UI e Inicio más sólido (28-dic)
 - **Biblioteca** con el aspecto de One UI y las mismas secciones que Material: Todo · Artistas · Álbumes · Canciones · Playlists · Descargadas.
 - **«Todo»**: playlists, artistas y álbumes juntos, en lista (tarjetas como los Ajustes del Samsung) o en cuadrícula, ordenados por Recientes, Nombre o Añadidos.
