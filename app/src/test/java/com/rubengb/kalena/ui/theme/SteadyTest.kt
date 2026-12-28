@@ -26,7 +26,7 @@ class SteadyTest {
         assertEquals(16f, a.getValueFromNanos(ms(90)), 0.5f)
         assertEquals(24f, a.getValueFromNanos(ms(98)), 0.5f)
         // Asked twice in a frame, the same; with its velocity in between too.
-        a.getVelocityFromNanos(ms(98)); assertEquals(24f, a.getValueFromNanos(ms(98)), 0.5f)
+        a.getVelocityVectorFromNanos(ms(98)); assertEquals(24f, a.getValueFromNanos(ms(98)), 0.5f)
         // And it is there by its (longer) end, never a jump.
         var before = 24f
         for (t in 106..420 step 8) { val v = a.getValueFromNanos(ms(t)); assertTrue(v >= before && v - before < 9f); before = v }
