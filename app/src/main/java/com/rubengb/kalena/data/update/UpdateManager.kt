@@ -230,7 +230,7 @@ class UpdateManager(
     internal fun onInstallResult(status: Int, message: String?) {
         val update = (_state.value as? UpdateState.Installing)?.update
         // Not taken with its profile (the system's say on that file): once more, as always, without it.
-        if (update != null && status != PackageInstaller.STATUS_SUCCESS && status != PackageInstaller.STATUS_FAILURE_ABORTED && File(dir, profileName(update)).delete()) {
+        if (update != null && NOT_TAKEN.contains(status) && File(dir, profileName(update)).delete()) {
             val file = File(dir, apkName(update))
             if (file.exists()) {
                 scope.launch { install(update, file) }
@@ -314,7 +314,8 @@ class UpdateManager(
         val url = update.profileUrl?.takeIf { Build.VERSION.SDK_INT >= 31 } ?: return@withContext
         try {
             val request = Request.Builder().url(url).header("User-Agent", "Kalena/$currentVersion").build()
-            client.newCall(request).execute().use { response ->
+            // It never keeps the installation waiting.
+            client.newBuilder().callTimeout(6, TimeUnit.SECONDS).build().newCall(request).execute().use { response ->
                 val bytes = if (response.isSuccessful) response.body!!.source().let { s -> if (s.request(MAX_PROFILE + 1L)) null else s.readByteArray() } else null
                 // A zip, as Android expects it.
                 if (bytes != null && bytes.size > 4 && bytes[0] == 'P'.code.toByte() && bytes[1] == 'K'.code.toByte()) target.writeBytes(bytes)
@@ -423,6 +424,8 @@ class UpdateManager(
     private fun profileName(update: AppUpdate) = "Kalena-${update.version}.dm"
 
     private companion object {
+        /** What the installer may say of a profile it does not like (not of space, signature or a «no»). */
+        val NOT_TAKEN = setOf(PackageInstaller.STATUS_FAILURE, PackageInstaller.STATUS_FAILURE_INVALID, PackageInstaller.STATUS_FAILURE_INCOMPATIBLE)
         const val MAX_PROFILE = 2 * 1024 * 1024
         const val PARTIAL = "download.part"
     }

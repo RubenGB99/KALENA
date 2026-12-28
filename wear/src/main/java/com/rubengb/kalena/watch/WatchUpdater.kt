@@ -124,7 +124,7 @@ object WatchUpdater {
         val update = (_state.value as? WatchUpdateState.Installing)?.update ?: return
         val app = context.applicationContext
         // Not taken with its profile: once more without it, as always.
-        if (status != PackageInstaller.STATUS_SUCCESS && status != PackageInstaller.STATUS_FAILURE_ABORTED && profileFile(app, update).delete()) {
+        if (NOT_TAKEN.contains(status) && profileFile(app, update).delete()) {
             val file = File(File(app.cacheDir, "update"), "Kalena-Reloj-${update.version}.apk")
             if (file.exists()) {
                 job = scope.launch {
@@ -277,7 +277,11 @@ object WatchUpdater {
                 c.readTimeout = 10_000
                 c.setRequestProperty("User-Agent", "Kalena-Reloj")
                 if (c.responseCode != 200 || c.url.protocol != "https" || c.contentLengthLong > MAX_PROFILE) return
-                val bytes = c.inputStream.use { it.readBytes() }
+                val bytes = c.inputStream.use { input ->
+                    val out = java.io.ByteArrayOutputStream(); val buf = ByteArray(16 * 1024)
+                    while (out.size() <= MAX_PROFILE) { val n = input.read(buf); if (n < 0) break; out.write(buf, 0, n) }
+                    out.toByteArray()
+                }
                 if (bytes.size in 5..MAX_PROFILE && bytes[0] == 'P'.code.toByte() && bytes[1] == 'K'.code.toByte()) out.writeBytes(bytes)
             } finally {
                 c.disconnect()
@@ -312,6 +316,7 @@ object WatchUpdater {
 
     private const val LATEST = "https://api.github.com/repos/RubenGB99/kalena-releases/releases/latest"
     private val APK = Regex("^Kalena-Reloj-(\\d+\\.\\d+\\.\\d+)\\.apk$")
+    private val NOT_TAKEN = setOf(PackageInstaller.STATUS_FAILURE, PackageInstaller.STATUS_FAILURE_INVALID, PackageInstaller.STATUS_FAILURE_INCOMPATIBLE)
     private const val MAX_PROFILE = 2 * 1024 * 1024
     private const val PREFS = "watch_update"
     private const val LAST_CHECK = "last_check"

@@ -1361,8 +1361,11 @@ private fun AppNavHost(nav: NavHostController, navigator: AppNavigator, layout: 
     fun tab(dest: androidx.navigation.NavDestination) = isTopLevelDestination(dest)
     val slide = tween<IntOffset>(360, easing = KalenaMotion.Decelerate)
     val fade = tween<Float>(360, easing = KalenaMotion.Decelerate)
-    val tabIn: EnterTransition = fadeIn(steady(tween(220, delayMillis = 60, easing = KalenaMotion.Standard)))
-    val tabOut: ExitTransition = fadeOut(steady(tween(120, easing = KalenaMotion.Standard)))
+    val tabIn: EnterTransition = fadeIn(tween(220, delayMillis = 60, easing = KalenaMotion.Standard))
+    val tabOut: ExitTransition = fadeOut(tween(120, easing = KalenaMotion.Standard))
+    // (The same, chosen on the bar: whole from its start. Going back, a finger may drive them.)
+    val tabInTap: EnterTransition = fadeIn(steady(tween(220, delayMillis = 60, easing = KalenaMotion.Standard)))
+    val tabOutTap: ExitTransition = fadeOut(steady(tween(120, easing = KalenaMotion.Standard)))
     val pushIn: EnterTransition = slideInHorizontally(steady(slide)) { it }
     val pushOut: ExitTransition = slideOutHorizontally(steady(slide)) { -it / 5 } + fadeOut(steady(fade), targetAlpha = 0.5f)
     val popIn: EnterTransition = slideInHorizontally(slide) { -it / 5 } + fadeIn(fade, initialAlpha = 0.5f)
@@ -1514,7 +1517,7 @@ private fun AppNavHost(nav: NavHostController, navigator: AppNavigator, layout: 
         enterTransition = {
             when {
                 reduceMotion -> simpleIn
-                tab(targetState.destination) -> if (mat) mTabIn else gIn(tabIn)
+                tab(targetState.destination) -> if (mat) mTabIn else gIn(tabInTap)
                 // Out of a card: the page draws its own opening (CardPage).
                 detail(targetState.destination) && fromCard(initialState, targetState) -> EnterTransition.None
                 detail(targetState.destination) -> if (mat) mTabIn else gIn(detailIn)
@@ -1524,7 +1527,7 @@ private fun AppNavHost(nav: NavHostController, navigator: AppNavigator, layout: 
         exitTransition = {
             when {
                 reduceMotion -> simpleOut
-                tab(targetState.destination) -> if (mat) mTabOut else gOut(tabOut)
+                tab(targetState.destination) -> if (mat) mTabOut else gOut(tabOutTap)
                 // Under a page opening out of a card: it only dims a little, without moving.
                 detail(targetState.destination) && fromCard(initialState, targetState) -> cardUnderOut
                 detail(targetState.destination) -> if (mat) cardUnderOut else gOut(underOut)

@@ -314,7 +314,6 @@ fun MaterialMiniPlayer(
                 frameFraction.floatValue = (container.player.voicePosition(ms).toFloat() / duration).coerceIn(0f, 1f)
             }
         }
-        val rate = if (com.rubengb.kalena.ui.ScreenMotion.moving) androidx.compose.ui.FrameRateCategory.High else androidx.compose.ui.FrameRateCategory.Normal
         val shown = if (playingNow) frameFraction else androidx.compose.runtime.rememberUpdatedState(fraction)
         val track = scheme.onSurface.copy(alpha = 0.14f)
         val fill = scheme.primary
@@ -452,35 +451,33 @@ fun MaterialMiniPlayer(
             }
         }
         // The new mini's progress: from side to side along its foot; it goes as the bar folds.
-        if (cider && !radio && !ghost && n < 0.5f) Box(
+        if (cider && !radio && !ghost && n < 0.5f) MovingLine(
+            playingNow,
             Modifier
                 .align(Alignment.BottomStart)
                 .graphicsLayer { alpha = contentAlpha().coerceIn(0f, 1f) * (1f - narrow().coerceIn(0f, 1f) * 2f).coerceIn(0f, 1f) }
                 .padding(start = 16.dp, end = 16.dp, bottom = 6.dp)
                 .fillMaxWidth()
-                .height(3.dp)
-                .then(if (playingNow) Modifier.preferredFrameRate(rate) else Modifier)
-                .drawBehind {
-                    val r = androidx.compose.ui.geometry.CornerRadius(size.height / 2)
-                    drawRoundRect(track, cornerRadius = r)
-                    val w = size.width * shown.value.coerceIn(0f, 1f)
-                    if (w > 0f) drawRoundRect(fill, size = androidx.compose.ui.geometry.Size(w.coerceAtLeast(size.height), size.height), cornerRadius = r)
-                },
-        )
-        if (!radio && !ghost && !cider) Box(
+                .height(3.dp),
+        ) {
+            val r = androidx.compose.ui.geometry.CornerRadius(size.height / 2)
+            drawRoundRect(track, cornerRadius = r)
+            val w = size.width * shown.value.coerceIn(0f, 1f)
+            if (w > 0f) drawRoundRect(fill, size = androidx.compose.ui.geometry.Size(w.coerceAtLeast(size.height), size.height), cornerRadius = r)
+        }
+        if (!radio && !ghost && !cider) MovingLine(
+            playingNow,
             Modifier
                 .align(Alignment.BottomStart)
                 .padding(start = 20.dp, end = 20.dp, bottom = 2.dp)
                 .fillMaxWidth()
-                .height(3.dp)
-                .then(if (playingNow) Modifier.preferredFrameRate(rate) else Modifier)
-                .drawBehind {
-                    val r = androidx.compose.ui.geometry.CornerRadius(size.height / 2)
-                    drawRoundRect(track, cornerRadius = r)
-                    val w = size.width * shown.value.coerceIn(0f, 1f)
-                    if (w > 0f) drawRoundRect(fill, size = androidx.compose.ui.geometry.Size(w.coerceAtLeast(size.height), size.height), cornerRadius = r)
-                },
-        )
+                .height(3.dp),
+        ) {
+            val r = androidx.compose.ui.geometry.CornerRadius(size.height / 2)
+            drawRoundRect(track, cornerRadius = r)
+            val w = size.width * shown.value.coerceIn(0f, 1f)
+            if (w > 0f) drawRoundRect(fill, size = androidx.compose.ui.geometry.Size(w.coerceAtLeast(size.height), size.height), cornerRadius = r)
+        }
     }
 }
 
@@ -563,3 +560,14 @@ private fun Modifier.insideRoom(
             }
             clipPath(room) { this@drawWithContent.drawContent() }
         }
+
+/**
+ * A line of progress. While it [moves], at the screen's normal rate, or at its highest while
+ * something else moves (see [com.rubengb.kalena.ui.ScreenMotion]): read here, on its own, so the
+ * mini is not rebuilt at a touch.
+ */
+@Composable
+private fun MovingLine(moves: Boolean, modifier: Modifier, draw: androidx.compose.ui.graphics.drawscope.DrawScope.() -> Unit) {
+    val rate = if (com.rubengb.kalena.ui.ScreenMotion.moving) androidx.compose.ui.FrameRateCategory.High else androidx.compose.ui.FrameRateCategory.Normal
+    Box((if (moves) modifier.preferredFrameRate(rate) else modifier).drawBehind(draw))
+}
