@@ -2,6 +2,7 @@ package com.rubengb.kalena.ui.home
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.ui.draw.blur
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.*
@@ -92,7 +93,7 @@ internal fun OneUiSongList(songs: List<Song>, onClick: (Int) -> Unit, onLongClic
         LazyRow(state = row, flingBehavior = androidx.compose.foundation.gestures.snapping.rememberSnapFlingBehavior(row),
             contentPadding = PaddingValues(horizontal = 20.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             itemsIndexed(pages) { p, page ->
-                Column(Modifier.width(w).clip(OneUi.shape).background(OneUi.block).padding(vertical = 6.dp)) {
+                Column(Modifier.width(w).oneUiGlass(OneUi.shape).padding(vertical = 6.dp)) {
                     page.forEachIndexed { k, s ->
                         if (k > 0) androidx.compose.material3.HorizontalDivider(Modifier.padding(start = if (numbered) 112.dp else 84.dp, end = 18.dp), color = OneUi.line)
                         Row(
@@ -327,5 +328,45 @@ internal fun OneUiEssential(mix: SmartMix, onClick: () -> Unit) {
         Spacer(Modifier.height(8.dp))
         Text(mix.title, style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold), color = Sonora.colors.textPrimary, maxLines = 2, overflow = TextOverflow.Ellipsis)
         Text(mix.subtitle, style = MaterialTheme.typography.bodySmall, color = Sonora.colors.textSecondary, maxLines = 1, overflow = TextOverflow.Ellipsis)
+    }
+}
+
+/**
+ * One UI's glass (Jorge, 28-dic: «las partes que están en una tarjeta gris cambiarlo por cristal de One UI»):
+ * a veil that lets what is behind show through (the band's blurred cover, the wash at the top), lit at its
+ * top edge, in place of the solid grey card.
+ */
+@Composable
+internal fun Modifier.oneUiGlass(shape: androidx.compose.ui.graphics.Shape): Modifier {
+    val dark = Sonora.colors.isDark
+    return this.clip(shape)
+        .background(if (dark) Color.White.copy(alpha = 0.09f) else Color.White.copy(alpha = 0.58f))
+        .border(
+            0.8.dp,
+            Brush.verticalGradient(listOf(Color.White.copy(alpha = if (dark) 0.24f else 0.9f), Color.White.copy(alpha = if (dark) 0.04f else 0.35f))),
+            shape,
+        )
+}
+
+/**
+ * A section as Samsung TV Plus's football band («El mundo del fútbol», Jorge, 28-dic): its own picture
+ * (the first cover, blurred and dimmed) across the whole width behind its title and its glass card,
+ * melting into the page above and below. Without a cover (or outside One UI), as the other sections.
+ */
+@Composable
+internal fun HomeBlock(cover: com.rubengb.kalena.domain.model.ArtworkRef?, content: @Composable androidx.compose.foundation.layout.ColumnScope.() -> Unit) {
+    if (LocalGalaxyHomeLook.current != GalaxyHomeLook.ONEUI || cover == null) { Column(Modifier.homePanel(), content = content); return }
+    val page = OneUi.page
+    val dark = Sonora.colors.isDark
+    Box(Modifier.fillMaxWidth().homePanel()) {
+        Artwork(
+            ref = cover, contentDescription = null, size = ArtSize.SMALL, shape = RoundedCornerShape(0.dp),
+            modifier = Modifier.matchParentSize().blur(56.dp, androidx.compose.ui.draw.BlurredEdgeTreatment.Rectangle)
+                .graphicsLayer { alpha = if (dark) 0.75f else 0.6f },
+        )
+        Box(Modifier.matchParentSize().background(Brush.verticalGradient(
+            0f to page, 0.22f to page.copy(alpha = if (dark) 0.35f else 0.25f), 0.8f to page.copy(alpha = if (dark) 0.35f else 0.25f), 1f to page,
+        )))
+        Column(Modifier.padding(top = 18.dp, bottom = 8.dp), content = content)
     }
 }
