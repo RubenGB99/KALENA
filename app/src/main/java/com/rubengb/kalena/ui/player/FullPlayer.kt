@@ -324,6 +324,8 @@ fun FullPlayer(
                     colors.glows,
                     if (wide || carMode) com.rubengb.kalena.ui.theme.GalaxyLayout.TABLET else com.rubengb.kalena.ui.theme.GalaxyLayout.PHONE,
                     motion = !Sonora.visual.reduceMotion,
+                    // The whole screen an aurora (Jorge, 29-dic); Coche as it was.
+                    full = !carMode,
                 )
             } else if (Sonora.visual.material) {
                 // Material (prototype): the scheme's surfaces, a little lighter at the top.

@@ -247,7 +247,11 @@ fun LibraryScreen(
             is LibraryTarget.Playlist -> "playlist:${t.id}"
         })
     }
-    // (Jorge, 29-dic: no colour on top, the plain One UI page.)
+    // The whole page an aurora in the tones of what plays, still behind it (Jorge, 29-dic: «pon el fondo completo de aurora»).
+    if (oneUi) {
+        val playing by container.player.state.collectAsStateWithLifecycle()
+        com.rubengb.kalena.ui.home.OneUiAuroraPage(com.rubengb.kalena.ui.theme.rememberArtworkColors(playing.current?.artwork).vibrant)
+    }
     // The right side never empty: the first of «Todo» opens by itself, whatever tab the list is on (as Material's).
     if (canPane) {
         val firstAll = rememberGalaxyAll(false, "", allSort, remember(shown) { shown.map { when (it) { LibraryTab.PLAYLISTS -> "playlist"; LibraryTab.ARTISTS -> "artist"; LibraryTab.ALBUMS -> "album"; LibraryTab.SONGS -> "song" } }.toSet() }, favCount).second?.firstOrNull()
