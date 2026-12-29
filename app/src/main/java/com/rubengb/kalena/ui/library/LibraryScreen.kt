@@ -166,7 +166,8 @@ fun LibraryScreen(
     val oneUi = Sonora.visual.galaxyNew && tabs.size > 1
     val shown = if (oneUi) shownAny.sortedBy { ONE_UI_ORDER.indexOf(it) } else shownAny
     val tab = if (state.tab in shown) state.tab else shown.first()
-    val hasAll = oneUi && !lockFavorites && initialSearch.isNullOrBlank() && shown.any { it != LibraryTab.SONGS }
+    val hasAll = oneUi && !lockFavorites && initialSearch.isNullOrBlank() && shown.any { it != LibraryTab.SONGS } &&
+        com.rubengb.kalena.data.settings.LibrarySection.ALL in settings.librarySections
     // Where Biblioteca opens (as Material's), unless it was asked for a tab.
     var all by rememberSaveable { mutableStateOf(hasAll && initialTab == null) }
     LaunchedEffect(hasAll) { if (!hasAll) all = false }
@@ -246,11 +247,7 @@ fun LibraryScreen(
             is LibraryTarget.Playlist -> "playlist:${t.id}"
         })
     }
-    if (oneUi) {
-        val playing by container.player.state.collectAsStateWithLifecycle()
-        val tint = com.rubengb.kalena.ui.theme.rememberArtworkColors(playing.current?.artwork).vibrant
-        com.rubengb.kalena.ui.home.OneUiWash(tint, { 0f }, tall = 340.dp)
-    }
+    // (Jorge, 29-dic: no colour on top, the plain One UI page.)
     // The right side never empty: the first of «Todo» opens by itself, whatever tab the list is on (as Material's).
     if (canPane) {
         val firstAll = rememberGalaxyAll(false, "", allSort, remember(shown) { shown.map { when (it) { LibraryTab.PLAYLISTS -> "playlist"; LibraryTab.ARTISTS -> "artist"; LibraryTab.ALBUMS -> "album"; LibraryTab.SONGS -> "song" } }.toSet() }, favCount).second?.firstOrNull()

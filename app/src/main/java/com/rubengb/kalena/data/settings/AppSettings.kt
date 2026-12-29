@@ -127,6 +127,8 @@ enum class HomeSection(val title: String, val description: String? = null) {
  */
 enum class LibrarySection(val title: String, val description: String? = null, val materialOnly: Boolean = false) {
     PINNED("Fijados", "La fila de arriba con lo que fijas", materialOnly = true),
+    /** «Todo» (Jorge, 29-dic: «aquí añade Todo»): Material's and Galaxy's first tab; on unless switched off. */
+    ALL("Todo", "Playlists, artistas y álbumes juntos", materialOnly = true),
     PLAYLISTS("Playlists"),
     ARTISTS("Artistas"),
     ALBUMS("Álbumes"),

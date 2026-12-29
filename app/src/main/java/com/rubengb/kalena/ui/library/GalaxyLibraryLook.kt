@@ -60,6 +60,7 @@ import com.rubengb.kalena.ui.components.ArtSize
 import com.rubengb.kalena.ui.components.Artwork
 import com.rubengb.kalena.ui.components.CollectionRef
 import com.rubengb.kalena.ui.home.OneUi
+import com.rubengb.kalena.ui.home.oneUiGlass
 import com.rubengb.kalena.ui.material.AllSort
 import com.rubengb.kalena.ui.material.LIBRARY_FAVORITES
 import com.rubengb.kalena.ui.material.LibraryAllViewModel
@@ -230,7 +231,8 @@ internal fun GalaxyAllTab(
                             topStart = if (first) CORNER else 0.dp, topEnd = if (first) CORNER else 0.dp,
                             bottomStart = if (last) CORNER else 0.dp, bottomEnd = if (last) CORNER else 0.dp,
                         )
-                        Column(Modifier.padding(start = side, end = side, top = if (first && r > 0) 12.dp else 0.dp).clip(shape).background(OneUi.block)) {
+                        // Glass, not grey (Jorge, 29-dic: «en Todo cambia los cuadros grises por cristal»).
+                        Column(Modifier.padding(start = side, end = side, top = if (first && r > 0) 12.dp else 0.dp).then(Modifier.oneUiGlass(shape, edge = false))) {
                             if (!first) HorizontalDivider(Modifier.padding(start = 86.dp, end = 18.dp), color = OneUi.line)
                             Row(Modifier.padding(vertical = if (first) 4.dp else 0.dp).padding(bottom = if (last) 4.dp else 0.dp)) {
                                 rows[r].forEach { e -> Box(Modifier.weight(1f)) { EntryRow(e, { onOpen(e) }, hold(e)) } }
@@ -251,7 +253,8 @@ internal fun GalaxyAllTab(
 private const val GROUP = 8
 private val CORNER = 26.dp
 
-private fun shapeOf(e: LibraryEntry, corner: androidx.compose.ui.unit.Dp): Shape = if (e.kind == "artist") CircleShape else RoundedCornerShape(corner)
+// Artists square too (Jorge, 29-dic: «en la página de artistas las fotos ponlas cuadradas»).
+private fun shapeOf(@Suppress("UNUSED_PARAMETER") e: LibraryEntry, corner: androidx.compose.ui.unit.Dp): Shape = RoundedCornerShape(corner)
 
 @Composable
 private fun Cover(e: LibraryEntry, modifier: Modifier, corner: androidx.compose.ui.unit.Dp, size: ArtSize) {
@@ -287,7 +290,7 @@ private fun EntryCard(e: LibraryEntry, onClick: () -> Unit, onLong: (() -> Unit)
         Modifier.fillMaxWidth()
             .combinedClickable(role = Role.Button, onClick = onClick, onLongClick = onLong, onLongClickLabel = onLong?.let { "Más opciones" })
             .semantics(mergeDescendants = true) {},
-        horizontalAlignment = if (e.kind == "artist") Alignment.CenterHorizontally else Alignment.Start,
+        horizontalAlignment = Alignment.Start,
     ) {
         Cover(e, Modifier.fillMaxWidth().aspectRatio(1f), 20.dp, ArtSize.MEDIUM)
         Spacer(Modifier.height(8.dp))
@@ -300,7 +303,7 @@ private fun EntryCard(e: LibraryEntry, onClick: () -> Unit, onLong: (() -> Unit)
 @Composable
 private fun WayRow(icon: androidx.compose.ui.graphics.vector.ImageVector, title: String, sub: String?, side: androidx.compose.ui.unit.Dp, onClick: () -> Unit) {
     Row(
-        Modifier.fillMaxWidth().padding(horizontal = side, vertical = 8.dp).clip(RoundedCornerShape(CORNER)).background(OneUi.block)
+        Modifier.fillMaxWidth().padding(horizontal = side, vertical = 8.dp).then(Modifier.oneUiGlass(RoundedCornerShape(CORNER)))
             .clickable(role = Role.Button, onClick = onClick).padding(horizontal = 16.dp, vertical = 14.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp),
     ) {
