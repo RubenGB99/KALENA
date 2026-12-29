@@ -213,6 +213,8 @@ fun TransportControls(
     accent: Color? = null,
     /** Held, ⏮ / ⏭ go back / forward through the song (3.8.10); not for a radio station nor in the car. */
     scrub: Boolean = true,
+    /** Without shuffle and repeat, their places kept empty (the player's row); false: none (the Radio's, between its own buttons). */
+    gaps: Boolean = true,
 ) {
     if (accent != null) {
         ColouredTransport(state, onShuffle, onPrevious, onPlayPause, onNext, onRepeat, modifier, large, scale, showShuffleRepeat, accent, scrub)
@@ -254,7 +256,7 @@ fun TransportControls(
         horizontalArrangement = if (galaxy && phoneMode) GalaxyTransportArrangement else Arrangement.SpaceEvenly,
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        if (!showShuffleRepeat) Spacer(Modifier.size(48.dp)) else androidx.compose.material3.IconButton(
+        if (!showShuffleRepeat) { if (gaps) Spacer(Modifier.size(48.dp)) } else androidx.compose.material3.IconButton(
             onClick = onShuffle,
             // Galaxy: no circle, only while it is pressed.
             modifier = Modifier.pressScale(shuffleSource).then(if (galaxy) Modifier.flashCircle { 0.22f * shuffleFlash() } else Modifier),
@@ -324,7 +326,7 @@ fun TransportControls(
                 durationMs = if (galaxy) 300 else 340,
             )
         }
-        if (!showShuffleRepeat) Spacer(Modifier.size(48.dp)) else androidx.compose.material3.IconButton(
+        if (!showShuffleRepeat) { if (gaps) Spacer(Modifier.size(48.dp)) } else androidx.compose.material3.IconButton(
             onClick = onRepeat,
             modifier = if (galaxy) Modifier.flashCircle { 0.22f * repeatFlash() } else Modifier,
             interactionSource = repeatSource,

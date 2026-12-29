@@ -92,6 +92,8 @@ fun MaterialAlbumPage(
     pictures: (@Composable (Modifier) -> Unit)? = null,
     /** Whether Reproducir and Aleatorio do something. */
     playable: Boolean = songs.isNotEmpty(),
+    /** Several at once out of the playlist («Seleccionar»). */
+    removeSongs: ((List<Song>) -> Unit)? = null,
 ) {
     val s = MaterialTheme.colorScheme
     val density = LocalDensity.current
@@ -104,6 +106,8 @@ fun MaterialAlbumPage(
     val open = LocalPageOpen.current
     var menuOpen by remember { mutableStateOf(false) }
 
+    // Its songs can be chosen, several at once (3.19.25).
+    PickableSongs(songs.takeIf { it.isNotEmpty() }, removeSongs) {
     BoxWithConstraints(Modifier.fillMaxSize().background(s.surface)) {
         val w = with(density) { maxWidth.toPx() }; val h = with(density) { maxHeight.toPx() }
         val rect = albumCoverRect(w, h, sideways)
@@ -136,7 +140,7 @@ fun MaterialAlbumPage(
         val overCoverNow by remember(sideways, h) { derivedStateOf { past() < 0.5f && !(heart && !sideways && gone() > rect.height * 0.4f) } }
         // A cover under the clock: light icons, also in the light theme, until the bar has its ground.
         // (A tablet's page begins under the clock's bar.)
-        if (com.rubengb.kalena.ui.navigation.LocalLayoutClass.current == com.rubengb.kalena.ui.navigation.LayoutClass.COMPACT && overCoverNow) LightStatusIcons()
+        if (com.rubengb.kalena.ui.navigation.LocalLayoutClass.current == com.rubengb.kalena.ui.navigation.LayoutClass.COMPACT && overCoverNow && LocalPickScope.current?.picking != true) LightStatusIcons()
 
         val head: @Composable (Modifier) -> Unit = { m ->
             Column(m) {
@@ -253,6 +257,7 @@ fun MaterialAlbumPage(
                 MaterialMenu(menuOpen, { menuOpen = false }, menu, look = MenuLook.GROUPED)
             }
         }
+    }
     }
 }
 
@@ -399,14 +404,17 @@ internal fun AlbumTrackRow(i: Int, song: Song, now: Boolean, onPlay: (Int) -> Un
     var menuOpen by remember { mutableStateOf(false) }
     val menu = rememberSongMenu(song, onAlbumPage = !playlist, onRemoveFromPlaylist = removeFromPlaylist?.let { r -> { r(i, song) } })
     val shape = RoundedCornerShape(18.dp)
+    val picking = LocalPickScope.current?.picking == true
+    val chosen = pickedAlpha(song)
     // The album's own artist is not said again on every line; a song with someone else says them all.
     val others = song.artistLine.takeIf { it.isNotBlank() && (playlist || !it.equals(albumWho, ignoreCase = true)) }
     MaterialSongSwipe(song, modifier.padding(horizontal = 12.dp), shape) {
         Row(
-            Modifier.fillMaxWidth().clip(shape).background(if (now) s.primary.copy(alpha = 0.14f) else s.surface.copy(alpha = 0f))
-                .songRowClicks(onPlay = { onPlay(i) }, onMenu = { menuOpen = true }).heightIn(min = if (playlist) 64.dp else 58.dp).padding(start = if (playlist) 12.dp else 6.dp).semantics(mergeDescendants = false) { if (now) stateDescription = "Sonando" },
+            Modifier.fillMaxWidth().clip(shape).background(if (picking) s.primary.copy(alpha = 0.14f * chosen) else if (now) s.primary.copy(alpha = 0.14f) else s.surface.copy(alpha = 0f))
+                .pickClicks(song, Modifier.songRowClicks(onPlay = { onPlay(i) }, onMenu = { menuOpen = true })).heightIn(min = if (playlist) 64.dp else 58.dp).padding(start = if (playlist) 12.dp else 6.dp).semantics(mergeDescendants = false) { if (now && !picking) stateDescription = "Sonando" },
             verticalAlignment = Alignment.CenterVertically,
         ) {
+            PickLead(song)
             if (playlist) {
                 // Not a cover the page's opening may fly to: only its header's is (one of a song
                 // with the playlist's own picture took it down to the list).
@@ -431,7 +439,7 @@ internal fun AlbumTrackRow(i: Int, song: Song, now: Boolean, onPlay: (Int) -> Un
             if (song.durationMs > 0) Text(com.rubengb.kalena.core.formatDuration(song.durationMs), style = MaterialTheme.typography.bodyMedium.copy(fontFeatureSettings = "tnum"), color = s.onSurfaceVariant)
             // (Inside a playlist every song is in one: no ✓, as in Galaxy.)
             if (inPlaylistMark) MaterialInPlaylistMark(song.id)
-            SongMenuButton(menu, menuOpen) { menuOpen = it }
+            PickTail(menu, menuOpen) { menuOpen = it }
         }
     }
 }

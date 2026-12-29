@@ -325,9 +325,21 @@ private fun OneUiHeroPages(mixes: List<SmartMix>, wide: Boolean, loop: Boolean, 
                 // at its own time; still with «Reducir movimiento» or TalkBack.
                 val covers = mix.covers.ifEmpty { listOfNotNull(cover) }
                 val shownAtState = androidx.compose.runtime.remember(mix.key) { androidx.compose.runtime.mutableIntStateOf(0) }
+                val context = androidx.compose.ui.platform.LocalContext.current
                 if (covers.size > 1 && !Sonora.visual.reduceMotion && !talkBack) androidx.compose.runtime.LaunchedEffect(mix.key, covers.size) {
                     kotlinx.coroutines.delay(2_500L + (i % mixes.size) * 900L)
-                    while (true) { kotlinx.coroutines.delay(5_000); shownAtState.intValue = (shownAtState.intValue + 1) % covers.size }
+                    while (true) {
+                        kotlinx.coroutines.delay(5_000)
+                        // The next one read first (the review: never a frame with no cover while it loads); one that
+                        // cannot be read is passed over at the next turn.
+                        val next = (shownAtState.intValue + 1) % covers.size
+                        val ready = try {
+                            coil3.SingletonImageLoader.get(context).execute(
+                                coil3.request.ImageRequest.Builder(context).data(com.rubengb.kalena.data.artwork.ArtworkPrefetch.url(covers[next], ArtSize.LARGE.px)).build(),
+                            ) is coil3.request.SuccessResult
+                        } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (_: Exception) { false }
+                        shownAtState.intValue = if (ready) next else (next + 1) % covers.size
+                    }
                 }
                 androidx.compose.animation.Crossfade(covers.getOrNull(shownAtState.intValue % covers.size.coerceAtLeast(1)) ?: cover, Modifier.fillMaxSize(), androidx.compose.animation.core.tween(800), label = "mixCover") { ref ->
                     if (ref != null) Artwork(ref = ref, contentDescription = null, modifier = Modifier.fillMaxSize(), shape = RoundedCornerShape(0.dp), size = ArtSize.LARGE)

@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.runtime.Composable
@@ -48,11 +49,14 @@ fun rememberSongMenu(
     /** Inside a playlist: «Quitar de esta playlist». */
     onRemoveFromPlaylist: (() -> Unit)? = null,
     extra: List<MenuEntry> = emptyList(),
+    /** Off where its row has no circle to choose it with (an artist's columns of four). */
+    pickable: Boolean = true,
 ): SongMenu {
     val container = LocalAppContainer.current
     val navigator = LocalNavigator.current
     val messenger = LocalMessenger.current
     val scope = rememberCoroutineScope()
+    val pick = LocalPickScope.current.takeIf { pickable }
     var addTo by remember { mutableStateOf(false) }
     var pickArtist by remember { mutableStateOf(false) }
     var editSong by remember { mutableStateOf(false) }
@@ -75,6 +79,8 @@ fun rememberSongMenu(
         add(MenuEntry("playlist_play", "Reproducir a continuación") { container.player.playNext(listOf(song)); messenger.show("«${song.title}» sonará a continuación") })
         add(MenuEntry("queue_music", "Añadir a la cola") { container.player.addToQueue(listOf(song)); messenger.show("«${song.title}» añadida a la cola") })
         add(MenuEntry("playlist_add", "Añadir a una playlist") { addTo = true })
+        // Several at once (3.19.25), where the list lets them be chosen.
+        pick?.let { add(MenuEntry("check_circle", "Seleccionar") { it.start(song) }) }
         onRemoveFromPlaylist?.let { add(MenuEntry("playlist_remove", "Quitar de esta playlist", onClick = it)) }
         if (com.rubengb.kalena.ui.theme.Sonora.visual.favorites) add(MenuEntry("favorite", if (fav) "Quitar de Me gusta" else "Me gusta", checked = fav) { toggleFav(song.id, fav) })
         if (downloaded != null) add(MenuEntry("delete", if (downloaded.completed) "Quitar descarga" else "Cancelar descarga") {
@@ -142,18 +148,23 @@ fun MaterialSongRow(
     val menu = rememberSongMenu(song, extra = menuExtra)
     MaterialSongSwipe(song, modifier, androidx.compose.foundation.shape.RoundedCornerShape(14.dp)) {
     androidx.compose.foundation.layout.Row(
-        Modifier.fillMaxWidth().clip(androidx.compose.foundation.shape.RoundedCornerShape(14.dp)).songRowClicks(onPlay = onPlay, onMenu = { open = true })
+        Modifier.fillMaxWidth().clip(androidx.compose.foundation.shape.RoundedCornerShape(14.dp)).background(scheme.primary.copy(alpha = 0.14f * pickedAlpha(song)))
+            .pickClicks(song, Modifier.songRowClicks(onPlay = onPlay, onMenu = { open = true }))
             .padding(start = 4.dp, top = 4.dp, bottom = 4.dp),
         verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
         horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(14.dp),
     ) {
+        // (Nothing at all with no cover and no circle: it took its 14 of air.)
+        if (art != null || pickLeadHere()) androidx.compose.foundation.layout.Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+        PickLead(song)
         if (art != null) com.rubengb.kalena.ui.components.Artwork(song.artwork, contentDescription = null, modifier = Modifier.size(art), size = com.rubengb.kalena.ui.components.ArtSize.SMALL, shape = androidx.compose.foundation.shape.RoundedCornerShape(if (art < 52.dp) 8.dp else 10.dp))
+        }
         androidx.compose.foundation.layout.Column(Modifier.weight(1f)) {
             androidx.compose.material3.Text(song.title, style = androidx.compose.material3.MaterialTheme.typography.bodyLarge, color = if (current) scheme.primary else scheme.onSurface, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
             androidx.compose.material3.Text(subtitle, style = androidx.compose.material3.MaterialTheme.typography.bodyMedium, color = scheme.onSurfaceVariant, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
         }
         trailing()
-        SongMenuButton(menu, open) { open = it }
+        PickTail(menu, open) { open = it }
     }
     }
 }
@@ -176,6 +187,7 @@ fun MaterialSongSwipe(song: com.rubengb.kalena.domain.model.Song, modifier: Modi
         modifier = modifier,
         reveal = true,
         shape = shape,
+        enabled = LocalPickScope.current?.picking != true,
         content = content,
     )
 }

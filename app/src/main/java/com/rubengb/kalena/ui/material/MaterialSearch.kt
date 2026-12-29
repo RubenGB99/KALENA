@@ -140,6 +140,7 @@ fun MaterialSearchScreen(contentPadding: PaddingValues) {
     // 3.8.5 (Rubén, 17-dic, the review of Buscar): on the tablet the page's content is one centred column as
     // wide as the search bar (as Ajustes), so «Borrar todo» and «Ver todo» end where the bar ends; the lists
     // still scroll from edge to edge (the margins are their padding, not a narrower list).
+    PickableSongs(state.results?.songs) {
     androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxSize()) {
     val side = if (tablet) ((maxWidth - 752.dp) / 2).coerceAtLeast(0.dp) else 0.dp
     val ld = androidx.compose.ui.platform.LocalLayoutDirection.current
@@ -192,6 +193,8 @@ fun MaterialSearchScreen(contentPadding: PaddingValues) {
         val results = k.results
         // Each list keeps its own filter, born in «Todo» (the one going does not jump while it fades).
         var filter by remember { mutableStateOf(Filter.ALL) }
+        val picks = LocalPickScope.current
+        LaunchedEffect(filter) { picks?.end() } // Another list: nothing chosen in it would be seen.
         if (k.kind == "start") {
             // Before writing: what was opened from a search and what was identified.
             LazyColumn(Modifier.fillMaxSize(), contentPadding = listPadding) {
@@ -368,6 +371,7 @@ fun MaterialSearchScreen(contentPadding: PaddingValues) {
         }
         }
         }
+    }
     }
     }
 }
