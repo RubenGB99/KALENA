@@ -327,6 +327,9 @@ ver la lista de comprobación manual más abajo.
   `LyricsRepository`, `LyricsUpgradeWorker` y Ajustes. En Material no hay grupo «De dónde salen» ni «Mejorar
   todas las letras». El ajuste guardado no se toca: al pasar a Galaxy vuelve. «Buscar la letra», dentro de
   «Editar letra», sigue: es a mano.
+- En Material manda lo que hay en Jellyfin: una edición antigua de este aparato no pisa un archivo puesto después
+  en el servidor. La copia del aparato se sigue leyendo (no pide nada a nadie) para la segunda voz y las sílabas.
+- «Mejorar todas las letras» se para si a mitad se cambia a Material, sin dar por hechas las que quedan.
 - Limpieza (`leo/limpieza`): unas 1.800 líneas sin uso. Sin cambios de aspecto (unas 600 capturas comparadas).
 
 ## 3.19.35 — Radio de Galaxy como Material, cristal y portadas que cambian (29-dic)
