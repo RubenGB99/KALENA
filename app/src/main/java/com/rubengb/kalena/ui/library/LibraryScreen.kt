@@ -246,11 +246,7 @@ fun LibraryScreen(
             is LibraryTarget.Playlist -> "playlist:${t.id}"
         })
     }
-    if (oneUi) {
-        val playing by container.player.state.collectAsStateWithLifecycle()
-        val tint = com.rubengb.kalena.ui.theme.rememberArtworkColors(playing.current?.artwork).vibrant
-        com.rubengb.kalena.ui.home.OneUiWash(tint, { 0f }, tall = 340.dp)
-    }
+    // (Jorge, 29-dic: no colour on top, the plain One UI page.)
     // The right side never empty: the first of «Todo» opens by itself, whatever tab the list is on (as Material's).
     if (canPane) {
         val firstAll = rememberGalaxyAll(false, "", allSort, remember(shown) { shown.map { when (it) { LibraryTab.PLAYLISTS -> "playlist"; LibraryTab.ARTISTS -> "artist"; LibraryTab.ALBUMS -> "album"; LibraryTab.SONGS -> "song" } }.toSet() }, favCount).second?.firstOrNull()
