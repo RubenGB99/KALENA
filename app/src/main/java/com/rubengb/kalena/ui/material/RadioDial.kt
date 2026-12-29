@@ -114,7 +114,7 @@ internal class RadioDialData(
  * Radio in Material (3.16.0; Rubén, 26-dic: «¿no se puede hacer un mix del 1 y 2?»): the page's top is
  * the station on, in the colour of what it plays, as the player (its song's cover; its logo while it is
  * not known), with the others at its sides. Sliding tunes the next one: the dial goes with the finger and
- * the colour from one station's to the other's. Below, all of them at one touch, and Kalena's others.
+ * the colour from one station's to the other's. Below, Kalena's others to add (no «Tus emisoras» since 3.19.35: all are on the dial).
  *
  * Tuning while the radio sounds plays the new one; with it stopped it is only left ready.
  */
@@ -128,8 +128,9 @@ internal fun RadioDial(
 ) {
     val list = rememberLazyListState()
     val ground = remember { StageGround() }
-    // Galaxy: its own opaque page (the surface let the backdrop behind show, a band under the stage).
-    val page = if (com.rubengb.kalena.ui.theme.Sonora.visual.galaxyNew) com.rubengb.kalena.ui.theme.Sonora.colors.background else MaterialTheme.colorScheme.surface
+    // Galaxy: its own opaque page, black in both themes as its player (Jorge, 29-dic: «eso va negro»; the review:
+    // a light page left its white buttons and its texts, dark-themed in Galaxy, unread).
+    val page = if (com.rubengb.kalena.ui.theme.Sonora.visual.galaxyNew) com.rubengb.kalena.ui.theme.GalaxyBlack else MaterialTheme.colorScheme.surface
     val density = LocalDensity.current
     val statusTop = with(density) { com.rubengb.kalena.ui.navigation.pageStatusTop(density).toDp() } + contentPadding.calculateTopPadding()
     BoxWithConstraints(Modifier.fillMaxSize().background(page)) {
@@ -143,7 +144,7 @@ internal fun RadioDial(
             }
             // No «Tus emisoras» below (Jorge, 29-dic, both styles): they are all on the dial; taken off in Ajustes → Radio.
             if (d.stations.isEmpty()) item(key = "mine_empty") {
-                Text("Añade emisoras de «Descubre más» con el +, o en Ajustes → Radio.", Modifier.padding(horizontal = side), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text("Añade emisoras de «Descubre más» con el +, o en Ajustes → Radio.", Modifier.padding(start = side, end = side, top = 16.dp), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
             if (d.discover.isNotEmpty()) item(key = "more_head") { DialHead("Descubre más", side) }
             logos("more", d.discover, cols, side) { s, m ->
@@ -162,7 +163,7 @@ internal fun RadioDial(
             val gone = list.firstVisibleItemScrollOffset; val stage = list.layoutInfo.visibleItemsInfo.firstOrNull { it.key == "stage" }?.size
             val a = if (stage == null) 1f else (gone / 48.dp.toPx()).coerceIn(0f, 1f)
             if (a <= 0f) return@drawBehind
-            val c = if (stage == null) page else ground.at((gone + statusTop.toPx() / 2) / stage) ?: page
+            val c = if (stage == null || com.rubengb.kalena.ui.theme.Sonora.visual.galaxyNew) page else ground.at((gone + statusTop.toPx() / 2) / stage) ?: page
             drawRect(Brush.verticalGradient(0f to c.copy(alpha = a), statusTop.toPx() / this.size.height to c.copy(alpha = a), 1f to c.copy(alpha = 0f)))
         })
     }
@@ -279,8 +280,9 @@ private fun Stage(
     val sounds = d.sounding && (on || byHand || coming)
     fun picture(s: RadioStation): ArtworkRef? = d.cover?.takeIf { s.uuid == d.onAir } ?: Radio.song(s).artwork
     val colours = pages.map { s -> key(s.uuid) { stageColours(picture(s)) } }
-    // Galaxy: its own opaque page (the surface let the backdrop behind show, a band under the stage).
-    val page = if (com.rubengb.kalena.ui.theme.Sonora.visual.galaxyNew) com.rubengb.kalena.ui.theme.Sonora.colors.background else MaterialTheme.colorScheme.surface
+    // Galaxy: its own opaque page, black in both themes as its player (Jorge, 29-dic: «eso va negro»; the review:
+    // a light page left its white buttons and its texts, dark-themed in Galaxy, unread).
+    val page = if (com.rubengb.kalena.ui.theme.Sonora.visual.galaxyNew) com.rubengb.kalena.ui.theme.GalaxyBlack else MaterialTheme.colorScheme.surface
     fun mix(of: (StageColours) -> Color): Color {
         val x = pager.place().coerceIn(0f, (colours.size - 1).toFloat()); val i = floor(x).toInt()
         return lerp(of(colours[i]), of(colours[(i + 1).coerceAtMost(colours.size - 1)]), x - i)
@@ -296,9 +298,17 @@ private fun Stage(
     val galaxy = com.rubengb.kalena.ui.theme.Sonora.visual.galaxyNew
     val haze = remember { dev.chrisbanes.haze.HazeState() }
     val auroraTime = remember { androidx.compose.runtime.mutableLongStateOf(0L) }
+    val tones = remember { AuroraTones() }
+    // Frames only while it is seen: not under the full player (the review: it ran behind it every frame).
+    val morph = com.rubengb.kalena.ui.player.LocalPlayerMorph.current
     if (galaxy && !com.rubengb.kalena.ui.theme.Sonora.visual.reduceMotion) LaunchedEffect(Unit) {
-        val begin = androidx.compose.runtime.withFrameMillis { it }
-        while (true) androidx.compose.runtime.withFrameMillis { f -> auroraTime.longValue = f - begin }
+        androidx.compose.runtime.snapshotFlow { morph.progress.value < 1f }.collectLatest { seen ->
+            if (seen) {
+                val base = auroraTime.longValue
+                val begin = androidx.compose.runtime.withFrameMillis { it }
+                while (true) androidx.compose.runtime.withFrameMillis { f -> auroraTime.longValue = base + (f - begin) }
+            }
+        }
     }
     Box(
         Modifier.fillMaxWidth().then(if (galaxy) Modifier else Modifier.drawBehind {
@@ -307,7 +317,7 @@ private fun Stage(
     ) {
         if (galaxy) Box(Modifier.matchParentSize().hazeSource(haze).drawBehind {
             drawRect(page)
-            drawAurora(playerTones(mix { it.top }), auroraTime.longValue * GALAXY_PLAYER_AURORA_PACE, 1f, 1f, 1.35f, alive = true)
+            drawAurora(tones.of(mix { it.top }), auroraTime.longValue * GALAXY_PLAYER_AURORA_PACE, 1f, 1f, 1.35f, alive = true)
             drawRect(Brush.verticalGradient(0.55f to Color.Transparent, 1f to page))
         })
         androidx.compose.runtime.CompositionLocalProvider(com.rubengb.kalena.ui.theme.LocalPlayerHaze provides haze.takeIf { galaxy }, com.rubengb.kalena.ui.player.LocalGalaxyPlayer provides galaxy) {
@@ -404,8 +414,14 @@ private fun DialControls(s: RadioStation, playing: Boolean, buffering: Boolean, 
         // Galaxy: the player's own buttons (glass circles, white play), as Jorge asked.
         if (com.rubengb.kalena.ui.player.LocalGalaxyPlayer.current) com.rubengb.kalena.ui.player.TransportControls(
             state, onShuffle = {}, onPrevious = { onStep(-1) }, onPlayPause = onToggle, onNext = { onStep(1) }, onRepeat = {},
-            modifier = Modifier.width(260.dp), large = true, scale = 0.9f, showShuffleRepeat = false, scrub = false,
+            modifier = Modifier.width(236.dp), large = true, scale = 0.86f, showShuffleRepeat = false, scrub = false, gaps = false,
         ) else MaterialTransport(state, onPrevious = { onStep(-1) }, onPlayPause = onToggle, onNext = { onStep(1) }, modifier = Modifier.width(236.dp), scale = 0.86f, previousLabel = "Emisora anterior", nextLabel = "Emisora siguiente", scrub = false)
         IconButton48("speaker_group", "Dispositivos") { devices = true }
     }
+}
+
+/** The aurora's tones, made again only when its colour changes (not every frame). */
+private class AuroraTones {
+    private var last = Color.Unspecified; private var tones: List<Color> = emptyList()
+    fun of(c: Color): List<Color> { if (c != last) { last = c; tones = playerTones(c) }; return tones }
 }

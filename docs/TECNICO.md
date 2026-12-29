@@ -325,7 +325,8 @@ ver la lista de comprobación manual más abajo.
 Jorge, 29-dic: «la radio como en Material, pero la parte de color del fondo pon una aurora y los botones como los del reproductor, quita también la parte de tus emisoras de ambos estilos»; «el cristal que tienen todas las tarjetas que sea como el que tienen las barras inferiores y con su borde finito»; «Mezcla de INNA, que también vaya cambiando la imagen». «Publica lo que ya tenías».
 - **Radio:** `MaterialRadioScreen` usa `RadioDial` también con `galaxyNew`. En `Stage`, Galaxy pinta una aurora (`drawAurora` + `playerTones` del color de la emisora, `GALAXY_PLAYER_AURORA_PACE`) como fuente de `HazeState`, y `DialControls` usa `TransportControls` del reproductor con `LocalGalaxyPlayer` y `LocalPlayerHaze`. Página opaca `Sonora.colors.background`. Título en negrita. Fuera «Tus emisoras» (Material y Galaxy).
 - **`oneUiGlass`:** el velo de `liquidGlass` en Galaxy (`#66666C` al 40 % / blanco 62 %), luz arriba y borde fino; `GlassPart` para dibujar un solo borde alrededor de varias filas.
-- **`OneUiHero`:** cada tarjeta pasa por las portadas de su mezcla cada 5 s (`Crossfade` 800 ms), cada una a su hora; quieta con «Reducir movimiento» o TalkBack.
+- **`OneUiHero`:** cada tarjeta pasa por las portadas de su mezcla cada 5 s (`Crossfade` 800 ms), cada una a su hora; quieta con «Reducir movimiento» o TalkBack. La siguiente se lee antes de cambiar (nunca un fotograma sin carátula).
+- **Revisión:** página de la Radio `GalaxyBlack` en los dos temas (los textos de Galaxy van en esquema oscuro); el velo bajo el reloj del color de la página; aurora parada con el reproductor encima y tonos guardados (`AuroraTones`); `TransportControls(gaps = false)` y 236 dp para caber en 360 dp; captura `galaxy_radio_claro`.
 
 ## 3.19.30 — Seleccionar varias canciones (29-dic)
 Material; en Galaxy falta su aspecto (lo elige Jorge). Rubén, 29-dic: «3», de tres aspectos vistos en capturas.
