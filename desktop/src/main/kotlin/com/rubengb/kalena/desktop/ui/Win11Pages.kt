@@ -554,8 +554,8 @@ fun GeneralSettings(app: AppState, part: GeneralPart) {
                 Toggle(app.prefs.miniOnTop) { on -> app.updatePrefs { it.copy(miniOnTop = on) } }
             }
         }
-        // Windows 1.9.0 (Jorge, 23-nov): Kalena Connect with the window closed.
-        SettingsCard {
+        // Windows 1.9.0 (Jorge, 23-nov): Kalena Connect with the window closed. (Material: in its page «Ventana».)
+        if (app.look.galaxy) SettingsCard {
             Row(Modifier.fillMaxWidth().heightIn(min = 56.dp).padding(horizontal = 16.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
                     Text("Seguir en la bandeja al cerrar", style = Fluent.style(14))

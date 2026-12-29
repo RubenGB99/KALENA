@@ -99,7 +99,9 @@ fun KalenaWindow(app: AppState, controls: WindowControls) {
             // One distribution for both styles (Jorge, 23-nov): Galaxy's window; Material only
             // changes how it looks (its colours, letters and shapes).
             // (A new style: LocalLook is static, so the whole window draws again with its letters.)
-            GalaxyWindow(app, controls)
+            // 29-dic (Rubén: «una interfaz muy de PC, no quiero otra similar a tablet»): Material has a
+            // window of its own; Galaxy keeps this one.
+            if (look.galaxy) GalaxyWindow(app, controls) else com.rubengb.kalena.desktop.ui.pc.PcWindow(app, controls)
         }
     }
 }
@@ -145,7 +147,7 @@ private fun MainArea(app: AppState) {
             Box(Modifier.weight(1f).fillMaxHeight()) {
                 when (val r = app.route) {
                     // Galaxy's «Biblioteca»: Material has no such page, its own library instead.
-                    Route.Home -> LibraryScreen(app, LibraryTab.SONGS)
+                    Route.Home, Route.Favorites -> LibraryScreen(app, LibraryTab.SONGS)
                     is Route.Library -> LibraryScreen(app, r.tab)
                     Route.Playlists -> PlaylistsScreen(app)
                     Route.Search -> SearchScreen(app)
@@ -315,6 +317,8 @@ private fun GalaxyWindow(app: AppState, controls: WindowControls) {
                     Route.Home -> GalaxyHome(app)
                     is Route.Library -> LibraryScreen(app, r.tab)
                     Route.Playlists -> PlaylistsScreen(app)
+                    // (Only from Material's window, the style changed with it open.)
+                    Route.Favorites -> LibraryScreen(app, LibraryTab.SONGS)
                     Route.Search -> SearchScreen(app)
                     // Ajustes as Windows' own (Jorge, 12-nov): the profile is its «Inicio», Actualizaciones a page of it.
                     Route.Settings, Route.Updates, Route.Profile -> SettingsWindow(app)

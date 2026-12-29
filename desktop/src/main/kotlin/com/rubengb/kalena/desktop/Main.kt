@@ -9,7 +9,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.isAltPressed
 import androidx.compose.ui.input.key.isCtrlPressed
+import androidx.compose.ui.input.key.isShiftPressed
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.graphics.toAwtImage
@@ -31,6 +33,8 @@ import com.rubengb.kalena.desktop.ui.LocalPlayerState
 import com.rubengb.kalena.desktop.ui.MiniPlayer
 import com.rubengb.kalena.desktop.ui.WindowControls
 import java.awt.GraphicsEnvironment
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.distinctUntilChanged
 import java.awt.Rectangle
 import java.awt.event.ComponentAdapter
 import java.awt.event.ComponentEvent
@@ -38,7 +42,7 @@ import java.net.InetAddress
 import androidx.compose.ui.window.Tray
 
 /** Kalena for Windows: the main window and, while minimised and playing, the small one on top. */
-fun main() {
+fun main(args: Array<String>) {
     val store = Store()
     // One Kalena at a time (Windows 1.9.0: with the tray, opening it again from Inicio is likely):
     // a second one asks the first to come forward and goes.
@@ -73,10 +77,12 @@ fun main() {
         app.quit = ::close
         // Windows 1.9.0 (Jorge, 23-nov): closing the window leaves Kalena in the tray (when chosen):
         // the music goes on and the other devices can send it here; the tray brings it back or quits.
-        var inTray by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
+        // Opened by Windows with the session («Abrir Kalena al iniciar Windows», 29-dic): by the clock, quiet.
+        var inTray by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(StartWithWindows.QUIET in args && app.prefs.keepInTray && app.session != null) }
         fun closeWindow() {
             if (!app.prefs.keepInTray) return close()
             app.saveWindow(windowState.placement == WindowPlacement.Maximized)
+            app.putUpdateAway()
             inTray = true
         }
         var mainWindow by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf<java.awt.Window?>(null) }
@@ -90,10 +96,14 @@ fun main() {
         }
         // Another Kalena opened from Inicio asks this one to come forward.
         LaunchedEffect(Unit) { instance.listen { bringBack() } }
-        if (app.prefs.keepInTray) {
+        val trayState = androidx.compose.ui.window.rememberTrayState()
+        app.notice = { title, text -> trayState.sendNotification(androidx.compose.ui.window.Notification(title, text)) }
+        // (Windows gives its notices through the icon by the clock: with them on, it is there too.)
+        if (app.prefs.keepInTray || (app.prefs.songNotice && !app.look.galaxy)) {
             val playing by (app.player?.state ?: kotlinx.coroutines.flow.MutableStateFlow(com.rubengb.kalena.desktop.player.PlayerState())).collectAsState()
             Tray(
                 icon = icon,
+                state = trayState,
                 tooltip = playing.current?.let { "Kalena · ${it.title}" } ?: "Kalena",
                 onAction = ::bringBack,
                 menu = {
@@ -102,12 +112,15 @@ fun main() {
                 },
             )
         }
-        // Whether there is a newer Kalena: a while after opening, then twice a day while open.
+        // Whether there is a newer Kalena: on opening, then twice a day while open.
         LaunchedEffect(Unit) {
-            kotlinx.coroutines.delay(8_000)
+            kotlinx.coroutines.delay(1_500)
+            app.sayIfUpdated()
+            // (No network yet, as when it starts with Windows: a few tries more.)
+            for (n in 1..5) { app.checkForUpdate(quiet = true); kotlinx.coroutines.delay(40_000); if (app.updateAsked) break }
             while (true) {
-                app.checkForUpdate(quiet = true)
                 kotlinx.coroutines.delay(12 * 60 * 60 * 1000L)
+                app.checkForUpdate(quiet = true)
             }
         }
         Window(
@@ -119,6 +132,8 @@ fun main() {
             // After the text fields: a space typed in one (Buscar) is a space, not a pause.
             onKeyEvent = { e ->
                 if (e.type != KeyEventType.KeyDown) return@Window false
+                // Material's window has a PC program's keys (29-dic).
+                if (!app.look.galaxy) return@Window app.pc.key(e.key, e.isCtrlPressed, e.isShiftPressed, e.isAltPressed)
                 when {
                     e.key == Key.Spacebar -> { app.player?.togglePause(); true }
                     e.isCtrlPressed && e.key == Key.DirectionRight -> { app.player?.next(); true }
@@ -176,6 +191,11 @@ fun main() {
                 WindowsTaskbar.install()
             }
             val playing by (app.player?.state ?: androidx.compose.runtime.remember { kotlinx.coroutines.flow.MutableStateFlow(com.rubengb.kalena.desktop.player.PlayerState()) }).collectAsState()
+            // «Avisar al cambiar de canción»: only while something else is in front.
+            LaunchedEffect(playing.current?.id) {
+                val s = playing.current
+                if (s != null && playing.playing && app.prefs.songNotice && !app.look.galaxy && app.connect.controlled == null && (!app.windowFocused || windowState.isMinimized || inTray) && !app.miniShown) app.notice(s.title, s.artistLine)
+            }
             LaunchedEffect(playing.playing, playing.current?.id) { WindowsTaskbar.update(playing.playing, playing.current != null) }
             // 8b: the cover of what plays as the thumbnail (none: Windows' picture of the window).
             LaunchedEffect(playing.current?.art) {
@@ -225,13 +245,54 @@ fun main() {
                 KalenaTheme(app.look, app.images, state.current?.art) {
                     androidx.compose.runtime.CompositionLocalProvider(LocalPlayerState provides state) {
                         WindowDraggableArea {
-                            com.rubengb.kalena.desktop.ui.GalaxyMini(app, onExit = ::leave)
+                            if (app.look.galaxy) com.rubengb.kalena.desktop.ui.GalaxyMini(app, onExit = ::leave) else com.rubengb.kalena.desktop.ui.pc.PcMini(app, onExit = ::leave)
                         }
                     }
                 }
             }
         }
+        // Material (Rubén, 29-dic): the cover over other programs while Kalena is minimised or by the clock.
+        val away = (windowState.isMinimized || inTray) && !app.miniShown && app.session != null
+        // (Only whether it sounds and which song: the second it is at would do all this again several times a second.)
+        val sounding by remember { (app.player?.state ?: kotlinx.coroutines.flow.MutableStateFlow(com.rubengb.kalena.desktop.player.PlayerState())).map { it.playing to it.current }.distinctUntilChanged() }.collectAsState(false to null)
+        // Out only once music sounds with Kalena away, and until it comes back or it is put away.
+        var floats by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
+        var putAway by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
+        LaunchedEffect(away) { if (!away) { floats = false; putAway = false } }
+        LaunchedEffect(away, sounding.first) { if (away && sounding.first) floats = true }
+        val wanted = away && floats && !putAway && !app.look.galaxy && app.prefs.floating && sounding.second != null
+        // Something over the whole screen (a game, a video): out of its way until it ends.
+        // (Not known yet: not shown, so it never blinks over a game.)
+        var covered by androidx.compose.runtime.remember(wanted) { androidx.compose.runtime.mutableStateOf<Boolean?>(null) }
+        LaunchedEffect(wanted) { while (wanted) { covered = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { FullScreen.now() }; kotlinx.coroutines.delay(1_500) } }
+        if (wanted && covered == false) {
+            val side = com.rubengb.kalena.desktop.ui.pc.FLOAT_SIDE
+            val place = androidx.compose.runtime.remember { floatPlace(app, side) }
+            // (A dialog of nobody's: it has no button of its own on the taskbar.)
+            androidx.compose.ui.window.DialogWindow(
+                onCloseRequest = { putAway = true },
+                state = androidx.compose.ui.window.rememberDialogState(WindowPosition(place.x.dp, place.y.dp), DpSize(side.dp, side.dp)),
+                title = "Kalena", icon = icon, undecorated = true, transparent = true, resizable = false, focusable = false, alwaysOnTop = true,
+            ) {
+                androidx.compose.runtime.DisposableEffect(Unit) {
+                    onDispose { val b = window.bounds; app.updatePrefs { it.copy(floatingPlace = WindowBounds(b.x, b.y, b.width, b.height)) } }
+                }
+                val state by (app.player?.state ?: kotlinx.coroutines.flow.MutableStateFlow(com.rubengb.kalena.desktop.player.PlayerState())).collectAsState()
+                KalenaTheme(app.look, app.images, state.current?.art) {
+                    androidx.compose.runtime.CompositionLocalProvider(LocalPlayerState provides state) {
+                        WindowDraggableArea { com.rubengb.kalena.desktop.ui.pc.PcFloat(app, onOpen = ::bringBack) { putAway = true } }
+                    }
+                }
+            }
+        }
     }
+}
+
+/** Where the cover over other programs comes out: where it was left, if it is still on a screen; else over the clock. */
+private fun floatPlace(app: AppState, side: Int): java.awt.Point {
+    app.prefs.floatingPlace?.let { onScreen(WindowBounds(it.x, it.y, side, side), minWidth = 100, minHeight = 100) }?.let { return java.awt.Point(it.x, it.y) }
+    val area = runCatching { GraphicsEnvironment.getLocalGraphicsEnvironment().maximumWindowBounds }.getOrNull() ?: Rectangle(0, 0, 1280, 800)
+    return java.awt.Point(area.x + area.width - side - 4, area.y + area.height - side - 4)
 }
 
 private fun toggleMaximize(state: androidx.compose.ui.window.WindowState) {

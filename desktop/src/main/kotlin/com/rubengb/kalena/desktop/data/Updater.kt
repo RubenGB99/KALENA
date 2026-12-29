@@ -17,7 +17,7 @@ import kotlin.coroutines.coroutineContext
 
 /** What the «windows» release of kalena-releases offers (kalena-windows.json, written by the CI). */
 @Serializable
-data class UpdateInfo(val version: String, val file: String, val sha256: String, val size: Long = 0)
+data class UpdateInfo(val version: String, val file: String, val sha256: String, val size: Long = 0, /** What is new, a line each (desktop/novedades.txt). */ val notes: List<String> = emptyList())
 
 /**
  * Kalena for Windows' own updater: it reads which version the «windows» release has, downloads

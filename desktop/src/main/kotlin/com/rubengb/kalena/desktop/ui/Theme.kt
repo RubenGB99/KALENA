@@ -16,7 +16,7 @@ import androidx.compose.ui.text.platform.Font
  * The two looks of Kalena, as on the phone (Jorge's design «Kalena para Windows», 23-oct):
  * Galaxy, dark with glows of the cover's colour and the titles in Kalena's own letters; Material
  * (Inmersivo until 12-nov, Jorge: «el estilo inmersivo pasa a ser Material»), the phone's Material:
- * every colour from the cover that plays ([scheme]), Google Sans Flex and Expressive's shapes.
+ * every colour from the cover that plays ([scheme]), Bricolage Grotesque and Expressive's shapes.
  */
 @Immutable
 data class Look(
@@ -31,8 +31,8 @@ data class Look(
     /** Material: the colours of the cover that plays (null in Galaxy). */
     val scheme: ColorScheme? = null,
 ) {
-    /** Titles of screens and albums: Kalena's letters in Galaxy, Google Sans Flex in Material. */
-    val display: FontFamily get() = if (galaxy) KalenaFont else GoogleSansFlex
+    /** Titles of screens and albums: Kalena's letters in Galaxy, Bricolage Grotesque in Material. */
+    val display: FontFamily get() = if (galaxy) KalenaFont else Bricolage
     /** The round play button: see-through in Galaxy, primary in Material. */
     val playBackground: Color get() = if (galaxy) Color.White.copy(alpha = 0.16f) else scheme?.primary ?: Color.White
     val playIcon: Color get() = if (galaxy) Color.White else scheme?.onPrimary ?: Color(0xFF111111)
@@ -105,9 +105,11 @@ val KalenaFont = FontFamily(
 @Composable
 fun KalenaTheme(look: Look, images: com.rubengb.kalena.desktop.data.Images? = null, art: com.rubengb.kalena.desktop.data.Art? = null,
                 onChrome: (Color) -> Unit = {}, content: @Composable () -> Unit) {
-    Fluent.override = if (look.galaxy) null else GoogleSansFlex
+    Fluent.override = if (look.galaxy) null else Bricolage
+    if (look.galaxy) Fluent.material = null
     if (!look.galaxy) {
         val scheme = rememberCoverScheme(images, art)
+        Fluent.material = scheme.primary
         val material = look.withScheme(scheme)
         androidx.compose.runtime.LaunchedEffect(material.chrome) { onChrome(material.chrome) }
         MaterialTheme(colorScheme = scheme, typography = MaterialTypography, shapes = MaterialShapes) {

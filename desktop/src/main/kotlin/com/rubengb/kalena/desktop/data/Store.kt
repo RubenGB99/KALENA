@@ -16,6 +16,23 @@ data class Prefs(
     val galaxy: Boolean = true,
     val volume: Int = 100,
     val reduceMotion: Boolean = false,
+    /** Material's window: what is open at the right («COLA», «LETRA» or nothing). */
+    val sidePanel: String = "COLA",
+    /** Material's window: how «Canciones» is ordered (a [com.rubengb.kalena.desktop.ui.pc.Col] and «+» or «-»). */
+    val songsOrder: String = "ADDED-",
+    /** Material's window (29-dic): how wide its menu and its panel are (dp), dragged by their edges. */
+    val sideWidth: Int = 228,
+    val panelWidth: Int = 300,
+    /** Its size, in %, over Windows' own scale. */
+    val uiSize: Int = 100,
+    /** Its lists: «COMPACT», «NORMAL» or «WIDE». */
+    val rows: String = "NORMAL",
+    /** Columns taken out of its lists ([com.rubengb.kalena.desktop.ui.pc.Col] names). */
+    val hiddenColumns: Set<String> = emptySet(),
+    /** Windows' notice with each new song while Kalena is not in front. */
+    val songNotice: Boolean = false,
+    /** Where it sounds (mpv's name of the output; «auto»: Windows' own choice). */
+    val audioDevice: String = "auto",
     /** Ajustes → Sonido (as the phone's): «Calidad», a [StreamQuality] name. */
     val streamQuality: String = "ORIGINAL",
     /** Ajustes → Sonido: «Normalizar volumen» (the files' ReplayGain, through mpv). */
@@ -29,6 +46,8 @@ data class Prefs(
     val maximized: Boolean = true,
     /** When Kalena last asked whether there is a newer version (ms), for «Última comprobación». */
     val lastUpdateCheck: Long = 0,
+    /** The version that opened last time: another one now has just been installed. */
+    val lastVersion: String = "",
     /**
      * Ajustes → Inicio y barra (Jorge's Windows list 2, point 1): what each of the places of the bar
      * of sections shows ([NavSection] names; «NADA» leaves it empty), as on the phone. Four since
@@ -48,6 +67,9 @@ data class Prefs(
     val keepInTray: Boolean = true,
     /** Where the mini player was left (screen pixels), for «Donde lo dejé». */
     val miniPlace: WindowBounds? = null,
+    /** Material: the cover over other programs while Kalena is minimised, and where it was left. */
+    val floating: Boolean = true,
+    val floatingPlace: WindowBounds? = null,
     /** Galaxy's «Visualización» of each section (Windows list 2, G6), by the section's name. */
     val views: Map<String, ViewPref> = emptyMap(),
     /** The order of the playlists (Windows list 3, point 10), shared with the phone through Jellyfin. */

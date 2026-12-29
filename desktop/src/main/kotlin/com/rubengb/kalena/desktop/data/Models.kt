@@ -17,6 +17,15 @@ data class Song(
     val year: Int?,
     /** Its place in a playlist (Jellyfin's PlaylistItemId), to move it there (Windows list 3, point 10). */
     val entryId: String? = null,
+    /** When it came into the library (ISO date), where it was asked for. */
+    val added: String? = null,
+    /** Times played, as Jellyfin counts them. */
+    val plays: Int = 0,
+    /** When it was last heard (ISO date). */
+    val lastPlayed: String? = null,
+    /** The ids of [artists], in their order, when Jellyfin gives them all (empty: it does not). */
+    val artistIds: List<String> = emptyList(),
+    val genre: String? = null,
 ) {
     val artistLine: String get() = artists.joinToString(", ")
 }
@@ -31,6 +40,8 @@ data class Album(
     val durationMs: Long?,
     val art: Art?,
     val favorite: Boolean,
+    /** What Jellyfin tells about it (its description), where it was asked for. */
+    val overview: String? = null,
 )
 
 data class Artist(val id: String, val name: String, val art: Art?)
@@ -53,6 +64,8 @@ data class SearchResults(
     val albums: List<Album> = emptyList(),
     val artists: List<Artist> = emptyList(),
     val playlists: List<Playlist> = emptyList(),
+    /** The likeliest of all: «s», «a», «d» or «p» (song, artist, album, playlist) and its id. */
+    val best: String? = null,
 ) {
     val isEmpty: Boolean get() = songs.isEmpty() && albums.isEmpty() && artists.isEmpty() && playlists.isEmpty()
 }
@@ -86,3 +99,6 @@ fun lengthText(ms: Long): String {
 
 /** «1 canción», «8 canciones». */
 fun songsText(n: Int): String = if (n == 1) "1 canción" else "$n canciones"
+
+/** What Jellyfin knows of a song's file, and the gains it measured. */
+class SongFile(val file: com.rubengb.kalena.domain.model.FileAudioInfo?, val trackGain: Float?, val albumGain: Float?, val genres: List<String>)
