@@ -109,6 +109,18 @@ open class GalaxyBibliotecaShots : MaterialShots() {
         }
     }
 
+    /** 29-dic: Galaxy's Radio as Material's dial, with the aurora and the player's buttons; no «Tus emisoras». */
+    @Test fun radio() {
+        assumeTrue(System.getProperty("shots") != null)
+        container.radio.kalena.value.take(6).forEach { container.radio.add(it) }
+        coil3.SingletonImageLoader.setUnsafe(coil3.ImageLoader.Builder(androidx.test.core.app.ApplicationProvider.getApplicationContext<android.app.Application>()).components {
+            add(coil3.intercept.Interceptor { c -> val to = com.rubengb.kalena.data.radio.Radio.bundledLogoName(c.request.data as? String)?.let { "file:///android_asset/radio/$it" }; if (to != null) c.withRequest(c.request.newBuilder().data(to).build()).proceed() else c.proceed() }) }.build())
+        app()
+        compose.onAllNodesWithContentDescription("Radio").onFirst().performClick()
+        settle(35)
+        shot("galaxy_radio")
+    }
+
     @Test fun oneuiClaro() {
         assumeTrue(System.getProperty("shots") != null)
         app(light = true)
