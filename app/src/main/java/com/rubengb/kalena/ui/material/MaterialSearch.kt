@@ -193,6 +193,8 @@ fun MaterialSearchScreen(contentPadding: PaddingValues) {
         val results = k.results
         // Each list keeps its own filter, born in «Todo» (the one going does not jump while it fades).
         var filter by remember { mutableStateOf(Filter.ALL) }
+        val picks = LocalPickScope.current
+        LaunchedEffect(filter) { picks?.end() } // Another list: nothing chosen in it would be seen.
         if (k.kind == "start") {
             // Before writing: what was opened from a search and what was identified.
             LazyColumn(Modifier.fillMaxSize(), contentPadding = listPadding) {

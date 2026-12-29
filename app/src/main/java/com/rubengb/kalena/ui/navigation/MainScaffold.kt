@@ -411,6 +411,8 @@ fun MainScaffold(
             com.rubengb.kalena.widget.WidgetUpdater.KIND_ALBUM -> navigator.openAlbum(id)
         }
     }
+    // The player opens or closes: the choosing ends, so the mini is back in its place for it.
+    LaunchedEffect(playerExpanded) { picks.end() }
     val entry by nav.currentBackStackEntryAsState()
     // A page changes without a touch too (the back gesture is the system's).
     LaunchedEffect(entry) { com.rubengb.kalena.ui.ScreenMotion.poke() }
@@ -450,7 +452,8 @@ fun MainScaffold(
         )
     }
     val offlineMode = rememberOfflineMode()
-    val showOfflineChip = rememberConnectionLost() &&
+    // (Not while choosing songs: it would sit on their buttons.)
+    val showOfflineChip = rememberConnectionLost() && !picks.active &&
         destination?.hierarchy?.none { it.hasRoute(OfflineRoute::class) } != false
     // Enter / leave the contextual "Sin conexión" screen automatically (without closing the player).
     LaunchedEffect(offlineMode) {

@@ -411,7 +411,7 @@ internal fun AlbumTrackRow(i: Int, song: Song, now: Boolean, onPlay: (Int) -> Un
     MaterialSongSwipe(song, modifier.padding(horizontal = 12.dp), shape) {
         Row(
             Modifier.fillMaxWidth().clip(shape).background(if (picking) s.primary.copy(alpha = 0.14f * chosen) else if (now) s.primary.copy(alpha = 0.14f) else s.surface.copy(alpha = 0f))
-                .pickClicks(song, Modifier.songRowClicks(onPlay = { onPlay(i) }, onMenu = { menuOpen = true })).heightIn(min = if (playlist) 64.dp else 58.dp).padding(start = if (playlist) 12.dp else 6.dp).semantics(mergeDescendants = false) { if (now) stateDescription = "Sonando" },
+                .pickClicks(song, Modifier.songRowClicks(onPlay = { onPlay(i) }, onMenu = { menuOpen = true })).heightIn(min = if (playlist) 64.dp else 58.dp).padding(start = if (playlist) 12.dp else 6.dp).semantics(mergeDescendants = false) { if (now && !picking) stateDescription = "Sonando" },
             verticalAlignment = Alignment.CenterVertically,
         ) {
             PickLead(song)

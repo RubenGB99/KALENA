@@ -235,6 +235,8 @@ fun MaterialLibraryScreen(
     val pinsOn = only == null && !favorites && com.rubengb.kalena.data.settings.LibrarySection.PINNED in settings.librarySections
     var viewSheet by remember { mutableStateOf(false) }
     var searching by remember { mutableStateOf(search != null) }
+    // («Canciones» is read as it goes: no «Todas» there.)
+    val picks = rememberPickScope(null)
     androidx.activity.compose.BackHandler(enabled = searching) { searching = false; vm.setSearch("") }
     // «Descargadas», the last tab: what is on the phone, all of it or one kind ([all] and [tab], as outside).
     var down by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
@@ -608,7 +610,8 @@ fun MaterialLibraryScreen(
             }
             val dx = (last.x - touch.position.x) / density.density
             val dy = (last.y - touch.position.y) / density.density
-            if (!taken && abs(dx) > 60f && abs(dx) > abs(dy) * 1.5f && upTime - t0 < 600) {
+            // (Nor while songs are being chosen: a careless move lost them all.)
+            if (!taken && picks?.picking != true && abs(dx) > 60f && abs(dx) > abs(dy) * 1.5f && upTime - t0 < 600) {
                 val i = (if (down) tabsShown.size else if (all) -1 else tabsShown.indexOfFirst { it.first == tab }) + if (dx < 0) 1 else -1
                 if (i == -1 && hasAll) go(true, tab) else if (i == tabsShown.size && only == null) goDown() else tabsShown.getOrNull(i)?.let { selectTab(it.first) }
             }
@@ -671,8 +674,6 @@ fun MaterialLibraryScreen(
     // The list starts below the status bar (Rubén's video of 12-nov, 13:00). The title and the
     // sections stay (3.13.0): the list goes under them, fading out as it goes up (Jorge's
     // «degradado» of 18-nov), so changing section never moves anything but the list.
-    // («Canciones» is read as it goes: no «Todas» there.)
-    val picks = rememberPickScope(null)
     androidx.compose.runtime.CompositionLocalProvider(LocalPaneOver provides remember { PaneOver({ paneList }, { paneK }) }, LocalPickScope provides picks) {
     Column(Modifier.wrapContentWidth(Alignment.Start, unbounded = true).width(listW).fillMaxHeight().statusBarsPadding()) {
         run {
@@ -1032,7 +1033,7 @@ fun MaterialLibraryScreen(
     }
     // It comes in and goes out over the list, which is already in its place.
     if (paneK > 0.001f) LibraryPane(
-        paneStack, { change -> paneStack = change(paneStack) }, navigator, contentPadding, panePlaces, backOn = canPane && !searching, inside = { (paneK * 2f - 1f).coerceIn(0f, 1f) },
+        paneStack, { change -> paneStack = change(paneStack) }, navigator, contentPadding, panePlaces, backOn = canPane && !searching && picks?.picking != true, inside = { (paneK * 2f - 1f).coerceIn(0f, 1f) },
         Modifier.wrapContentWidth(Alignment.Start, unbounded = true).offset(x = paneList).width(paneW).fillMaxHeight()
             .graphicsLayer { alpha = (paneK * 2f).coerceIn(0f, 1f) },
     )

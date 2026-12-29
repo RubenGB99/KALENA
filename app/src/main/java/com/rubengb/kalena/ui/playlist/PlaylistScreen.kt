@@ -137,8 +137,7 @@ class PlaylistViewModel(
         if (entries.isEmpty()) return onMessage("No se pueden quitar estas canciones")
         _state.update { s -> s.copy(data = s.data?.let { d -> d.copy(songs = d.songs.filter { it.playlistItemId !in entries }) }) }
         viewModelScope.launch {
-            // In parts: Jellyfin reads them from the address, which has a limit.
-            val failed = entries.chunked(80).firstNotNullOfOrNull { (playlists.removeEntries(playlistId, it) as? Outcome.Failure)?.error?.message }
+            val failed = (playlists.removeEntries(playlistId, entries.toList()) as? Outcome.Failure)?.error?.message
             onMessage(failed ?: if (entries.size == 1) "Quitada de la playlist" else "${entries.size} canciones quitadas de la playlist")
             if (failed != null) load()
         }

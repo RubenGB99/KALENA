@@ -83,6 +83,8 @@ fun MaterialOfflineScreen(contentPadding: PaddingValues) {
     val context = PlaybackContext(ContextType.LIBRARY, title = "Sin conexión")
     PickableSongs(completed.takeIf { tab == 0 }) {
     androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxSize()) {
+    val picks = LocalPickScope.current
+    androidx.compose.runtime.LaunchedEffect(tab) { picks?.end() }
     // On a tablet the column stays as wide as a phone's list would want, centred.
     val side = centredSide(maxWidth)
     Column(Modifier.fillMaxSize().statusBarsPadding()) {

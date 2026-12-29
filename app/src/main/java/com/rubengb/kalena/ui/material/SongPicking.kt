@@ -48,6 +48,7 @@ import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
@@ -77,6 +78,7 @@ import kotlin.math.roundToInt
 class SongSelection {
     internal var owner by mutableStateOf<PickScope?>(null)
     val active: Boolean get() = owner != null
+    fun end() { owner = null }
 }
 
 val LocalSongSelection = staticCompositionLocalOf<SongSelection?> { null }
@@ -156,12 +158,18 @@ internal fun pickedAlpha(song: Song): Float {
     return if (Sonora.visual.reduceMotion) (if (on) 1f else 0f) else animateFloatAsState(if (on) 1f else 0f, Expressive.fastEffects(), label = "picked").value
 }
 
+/** Whether [PickLead] takes any room now. */
+@Composable
+internal fun pickLeadHere(): Boolean {
+    val scope = LocalPickScope.current ?: return false
+    return remember(scope) { derivedStateOf { scope.picking || scope.shown.value > 0f } }.value
+}
+
 /** The circle on the left of a song: it makes its room as it comes. */
 @Composable
 internal fun PickLead(song: Song) {
     val scope = LocalPickScope.current ?: return
-    val here by remember(scope) { derivedStateOf { scope.picking || scope.shown.value > 0f } }
-    if (!here) return
+    if (!pickLeadHere()) return
     val s = MaterialTheme.colorScheme
     val k = pickedAlpha(song)
     Box(
@@ -220,7 +228,8 @@ internal fun PickOverlay(scope: PickScope, modifier: Modifier) {
         )
     }
     /** Does it with the songs chosen and ends. */
-    fun act(what: (List<Song>) -> Unit) { val list = scope.picked; if (list.isNotEmpty()) { what(list); scope.end() } }
+    // (Only while choosing: the buttons are still there for a moment as they go, and a second tap did it twice.)
+    fun act(what: (List<Song>) -> Unit) { val list = scope.picked; if (scope.picking && list.isNotEmpty()) { what(list); scope.end() } }
 
     Box(modifier) {
         val inset = with(LocalDensity.current) { com.rubengb.kalena.ui.navigation.pageStatusTop(this).toDp() }
@@ -257,24 +266,26 @@ internal fun PickOverlay(scope: PickScope, modifier: Modifier) {
         ) {
             Box(Modifier.fillMaxWidth().background(Brush.verticalGradient(0f to s.surface.copy(alpha = 0f), 0.55f to s.surface.copy(alpha = 0.86f), 1f to s.surface)), contentAlignment = Alignment.Center) {
                 Row(
-                    Modifier.navigationBarsPadding().padding(start = 16.dp, end = 16.dp, top = 36.dp, bottom = 16.dp).widthIn(max = 560.dp).fillMaxWidth(),
+                    // (The gaps between the buttons too: a touch there chose the song under them.)
+                    Modifier.navigationBarsPadding().padding(top = 24.dp).pointerInput(Unit) { detectTapGestures { } }.padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 16.dp).widthIn(max = 560.dp).fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically,
                 ) {
                     val some = scope.count > 0
                     androidx.compose.foundation.layout.BoxWithConstraints(Modifier.weight(1f)) {
                         // Its whole words, or its short name where they do not fit (never cut).
                         val whole = materialButtonWidth("Añadir a playlist") - 16.dp <= maxWidth
-                        MaterialButton(if (whole) "Añadir a playlist" else "Playlist", "playlist_add", filled = true, enabled = some, onClick = { adding = scope.picked }, modifier = Modifier.fillMaxWidth(), height = 64.dp, sides = 16.dp)
+                        MaterialButton(if (whole) "Añadir a playlist" else "Playlist", "playlist_add", filled = true, enabled = some, onClick = { if (scope.picking) adding = scope.picked }, modifier = Modifier.fillMaxWidth(), height = 64.dp, sides = 16.dp)
                     }
-                    Row(Modifier.height(64.dp).barCard(CircleShape).padding(horizontal = 6.dp).graphicsLayer { alpha = if (some) 1f else 0.38f }, verticalAlignment = Alignment.CenterVertically) {
+                    Row(Modifier.height(64.dp).barCard(CircleShape).padding(horizontal = 6.dp).graphicsLayer { alpha = if (some) 1f else 0.38f }.then(if (some) Modifier else Modifier.clearAndSetSemantics { }), verticalAlignment = Alignment.CenterVertically) {
                         IconButton48("queue_music", "Añadir a la cola", tint = s.onSurface) {
                             act { l -> container.player.addToQueue(l); messenger.show(if (l.size == 1) "«${l.first().title}» añadida a la cola" else "${l.size} canciones añadidas a la cola") }
                         }
                         IconButton48("download", "Descargar", tint = s.onSurface) {
                             act { l ->
-                                val have = container.offline.songs.value
+                                // One that failed is asked for again.
+                                val have = container.offline.songs.value.filterValues { !it.failed }
                                 val list = l.filter { it.id !in have }.distinctBy { it.id }
-                                if (list.isEmpty()) messenger.show("Ya están descargadas")
+                                if (list.isEmpty()) messenger.show(if (l.any { have[it.id]?.pending == true }) "Ya se están descargando" else "Ya están descargadas")
                                 else container.appScope.launch { container.offline.downloadSongs(list); messenger.show(downloadStartedMessage(container.settings.current.downloadWifiOnly)) }
                             }
                         }
@@ -291,7 +302,7 @@ internal fun PickOverlay(scope: PickScope, modifier: Modifier) {
                                 if (likes) MenuEntry("favorite", if (allLiked) "Quitar de Me gusta" else "Me gusta", checked = allLiked) {
                                     act { l -> container.appScope.launch { like(container, l, !allLiked) { messenger.show(it) } } }
                                 } else null,
-                                scope.onRemove?.let { MenuEntry("playlist_remove", "Quitar de esta playlist") { removing = scope.picked } },
+                                scope.onRemove?.let { MenuEntry("playlist_remove", "Quitar de esta playlist") { if (scope.picking) removing = scope.picked } },
                                 if (anyDown) MenuEntry("delete", "Quitar descargas") {
                                     act { l ->
                                         val have = container.offline.songs.value
@@ -310,8 +321,9 @@ internal fun PickOverlay(scope: PickScope, modifier: Modifier) {
 
 private suspend fun like(container: com.rubengb.kalena.di.AppContainer, songs: List<Song>, on: Boolean, say: (String) -> Unit) {
     val list = songs.distinctBy { it.id }.filter { (container.favorites.overrides.value[it.id] ?: it.isFavorite) != on }
-    val failed = list.mapNotNull { (container.library.setFavorite(it.id, on) as? Outcome.Failure)?.error?.message }
-    say(failed.firstOrNull() ?: when { !on -> "Quitadas de Me gusta"; else -> "Añadidas a Me gusta" })
+    // At the first that fails it stops: without connection each one would take its seconds to say so.
+    val failed = list.firstNotNullOfOrNull { (container.library.setFavorite(it.id, on) as? Outcome.Failure)?.error?.message }
+    say(failed ?: when { !on -> "Quitadas de Me gusta"; else -> "Añadidas a Me gusta" })
 }
 
 private val MARK = 26.dp
