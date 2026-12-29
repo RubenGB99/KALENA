@@ -188,7 +188,8 @@ internal fun GalaxyAllTab(
     BoxWithConstraints(Modifier.fillMaxSize()) {
         // Beside the pane (tablet sideways) one column, as Material's; two only with the list alone and room.
         val tablet = com.rubengb.kalena.ui.navigation.LocalLayoutClass.current != com.rubengb.kalena.ui.navigation.LayoutClass.COMPACT
-        val wide = maxWidth >= 600.dp && !LocalGalaxyPane.current
+        val inPane = LocalGalaxyPane.current
+        val wide = maxWidth >= 600.dp && !inPane
         // The tablet's margins, 24 (MaterialGutter), also beside the pane; the phone's, 16.
         val side = if (tablet) 24.dp else 16.dp
         val loose = down && query.isEmpty() && looseSongs > 0 && songsShown
@@ -210,7 +211,7 @@ internal fun GalaxyAllTab(
                     else com.rubengb.kalena.ui.components.EmptyState("Tu biblioteca está vacía", "Aquí aparecerá tu música.")
                 }
                 grid -> {
-                    val cols = if (wide) (maxWidth / 170.dp).toInt().coerceIn(4, 6) else if (LocalGalaxyPane.current) 2 else 3
+                    val cols = if (wide) (maxWidth / 170.dp).toInt().coerceIn(4, 6) else if (inPane) 2 else 3
                     val rows = list.chunked(cols)
                     items(rows.size, key = { "g" + rows[it].first().kind + rows[it].first().id }) { r ->
                         Row(Modifier.fillMaxWidth().padding(horizontal = side, vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
