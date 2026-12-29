@@ -80,6 +80,7 @@ fun main(args: Array<String>) {
         fun closeWindow() {
             if (!app.prefs.keepInTray) return close()
             app.saveWindow(windowState.placement == WindowPlacement.Maximized)
+            app.putUpdateAway()
             inTray = true
         }
         var mainWindow by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf<java.awt.Window?>(null) }
@@ -113,9 +114,11 @@ fun main(args: Array<String>) {
         LaunchedEffect(Unit) {
             kotlinx.coroutines.delay(1_500)
             app.sayIfUpdated()
+            // (No network yet, as when it starts with Windows: a few tries more.)
+            for (n in 1..5) { app.checkForUpdate(quiet = true); kotlinx.coroutines.delay(40_000); if (app.updateAsked) break }
             while (true) {
-                app.checkForUpdate(quiet = true)
                 kotlinx.coroutines.delay(12 * 60 * 60 * 1000L)
+                app.checkForUpdate(quiet = true)
             }
         }
         Window(

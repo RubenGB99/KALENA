@@ -337,6 +337,7 @@ class PcState(private val app: AppState) {
      * Windows program has (Ctrl+K and Ctrl+F to look for, Ctrl+A, Supr, Intro, Alt+← and →, F11…).
      */
     fun key(key: Key, ctrl: Boolean, shift: Boolean, alt: Boolean): Boolean {
+        if (app.updateCard && key == Key.Escape && menu == null && carry == null && columnsAt == null) { app.putUpdateAway(); return true }
         if (app.session == null) return false
         val t = table?.takeIf { !app.fullPlayer }
         val chosen = t?.chosen.orEmpty()
@@ -345,7 +346,6 @@ class PcState(private val app: AppState) {
                 carry != null -> carry = null
                 menu != null -> menu = null
                 columnsAt != null -> columnsAt = null
-                app.updateCard -> app.putUpdateAway()
                 keysShown -> keysShown = false
                 searching -> searching = false
                 info != null -> info = null

@@ -395,6 +395,10 @@ class AppState(
     /** Material's card of the new version (Rubén, 29-dic): by itself when Kalena opens, later from its button up by the search. */
     var updateCard by mutableStateOf(false)
     private var offered = false
+    private val openedAt = System.currentTimeMillis()
+    /** Whether the release has answered since Kalena opened (starting with Windows there may be no network yet). */
+    val updateAsked get() = offered
+    private var installing = false
     /** «Actualizar» was pressed in the card: once downloaded it installs without asking again. */
     private var oneGo = false
 
@@ -413,7 +417,8 @@ class AppState(
 
     /** Asks the «windows» release whether there is a newer Kalena ([quiet]: no sentence if it fails). */
     fun checkForUpdate(quiet: Boolean = false) {
-        if (update is UpdateState.Checking || update is UpdateState.Downloading || update is UpdateState.Ready) return
+        if (update is UpdateState.Checking || update is UpdateState.Downloading || update is UpdateState.Ready || (quiet && updateCard)) return
+        val was = update
         // A failed installation stays told until the version is offered again (with «Reintentar»).
         val failedInstall = (update as? UpdateState.Failed)?.takeIf { it.info == null && quiet }?.message
         update = UpdateState.Checking
@@ -428,13 +433,13 @@ class AppState(
                     else -> UpdateState.Available(info)
                 }.also {
                     // Only the first time it is seen since Kalena opened: never in the middle of using it.
-                    if (info != null && quiet && !offered && !onUpdatesPage) updateCard = true
+                    if (info != null && quiet && !offered && !onUpdatesPage && !look.galaxy && System.currentTimeMillis() - openedAt < 5 * 60_000) updateCard = true
                     offered = true
                 }
             } catch (e: kotlinx.coroutines.CancellationException) {
                 throw e
             } catch (e: Exception) {
-                if (quiet) UpdateState.Idle else UpdateState.Failed(e.message ?: "No se ha podido comprobar si hay actualizaciones.", null)
+                if (quiet) was.takeIf { it is UpdateState.Available || it is UpdateState.Failed } ?: UpdateState.Idle else UpdateState.Failed(e.message ?: "No se ha podido comprobar si hay actualizaciones.", null)
             }
         }
     }
@@ -473,10 +478,13 @@ class AppState(
     /** Hands the installer to Windows and closes Kalena; the new one opens by itself. */
     fun installUpdate() {
         val u = update as? UpdateState.Ready ?: return
+        if (installing) return
+        installing = true
         try {
             updater.install(u.file, u.info.version)
             quit()
         } catch (e: Exception) {
+            installing = false
             update = UpdateState.Failed(e.message ?: "No se ha podido instalar la actualización.", u.info)
         }
     }

@@ -178,7 +178,8 @@ class ScreensRenderTest {
         val scene = ImageComposeScene(1440, 500, Density(1f)) { KalenaWindow(app, WindowControls()) }
         var t = 0L
         fun frames(n: Int) = repeat(n) { t += 50; scene.render(t * 1_000_000).close(); Thread.sleep(30) }
-        frames(30)
+        // (Time enough for the songs to come, also on a slow machine.)
+        frames(90)
         val before = listPixels(scene.render(t * 1_000_000))
         assertTrue(app.scrollKeys(androidx.compose.ui.input.key.Key.PageDown))
         frames(20)
