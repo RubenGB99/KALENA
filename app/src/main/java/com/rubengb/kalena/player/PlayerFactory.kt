@@ -63,12 +63,6 @@ class PlayerFactory(
         .setHandleAudioBecomingNoisy(false)
         .build()
 
-    /** Kalena Recap's music: takes the audio focus (other apps pause) but is not the session's player. */
-    fun createRecap(): ExoPlayer = builder(false)
-        .setAudioAttributes(audioAttributes, true)
-        .setHandleAudioBecomingNoisy(true)
-        .build()
-
     private fun builder(floatOutput: Boolean): ExoPlayer.Builder {
         // Galaxy's waves follow the music (Jorge's review of 2.46.0, point 12): Kalena's own sound
         // is measured on its way to the speaker (AudioLevelMeter), nothing else is touched.

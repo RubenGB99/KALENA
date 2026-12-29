@@ -1,5 +1,6 @@
 package com.rubengb.kalena.ui.navigation
 
+import com.rubengb.kalena.ui.material.barCard
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.tween
@@ -10,7 +11,6 @@ import androidx.compose.animation.scaleOut
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -19,7 +19,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
 import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Stable
@@ -48,10 +47,6 @@ import com.rubengb.kalena.ui.player.MiniPlayer
 import com.rubengb.kalena.ui.theme.KalenaMotion
 import com.rubengb.kalena.ui.theme.Sonora
 import com.rubengb.kalena.ui.theme.liquidGlass
-import com.rubengb.kalena.ui.material.barCard
-import com.rubengb.kalena.ui.material.materialGlass
-import androidx.compose.foundation.border
-import androidx.navigation.NavDestination.Companion.hasRoute
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
@@ -150,11 +145,7 @@ internal fun CollapsingTabBar(
     }
     val hide: () -> Float = remember(shown) { { step(shown(), 0f, HIDE_END) } }
     val narrow: () -> Float = remember(shown) { { step(shown(), NARROW_START, NARROW_END) } }
-    // Material with nothing playing (no mini-player to hide behind): the round buttons only come
-    // once the bar has gone, never both see-through at once (frames of BarShots, 3-nov).
-    val material = Sonora.visual.material
-    val revealFrom = if (material && !showMini) HIDE_END else REVEAL_START
-    val reveal: () -> Float = remember(shown, revealFrom) { { step(shown(), revealFrom, 1f) } }
+    val reveal: () -> Float = remember(shown) { { step(shown(), REVEAL_START, 1f) } }
     val collapsed by remember { derivedStateOf { collapse.progress.floatValue >= 0.5f } }
     Layout(
         contents = listOf<@Composable () -> Unit>(
@@ -169,8 +160,7 @@ internal fun CollapsingTabBar(
             },
             { HidingBar(hide, collapsed, destination, navigator) },
             { SectionPill(reveal, collapsed, destination, navigator) },
-            // Style Material (prototype): Perfil on the right; play / pause stays in the mini-player.
-            { if (Sonora.visual.material) ProfilePill(reveal, collapsed, destination, navigator) else PlayPausePill(reveal, collapsed) },
+            { PlayPausePill(reveal, collapsed) },
         ),
         modifier = Modifier.fillMaxWidth(),
     ) { (miniMeasurables, barMeasurables, homeMeasurables, searchMeasurables), constraints ->
@@ -218,7 +208,7 @@ private fun HidingBar(hide: () -> Float, collapsed: Boolean, destination: NavDes
         Modifier
             .fillMaxSize()
             .graphicsLayer { alpha = 1f - KalenaMotion.Standard.transform(hide()) }
-            .then(if (Sonora.visual.material) Modifier.materialGlass(RoundedCornerShape(50)) else Modifier.liquidGlass(RoundedCornerShape(50), elevation = 18.dp))
+            .liquidGlass(RoundedCornerShape(50), elevation = 18.dp)
             .then(if (collapsed) Modifier.clearAndSetSemantics {} else Modifier)
             .padding(horizontal = 6.dp, vertical = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -293,18 +283,6 @@ private fun PlayPausePill(reveal: () -> Float, collapsed: Boolean) {
             tint = if (galaxy) colors.textPrimary.copy(alpha = if (enabled) 1f else 0.4f) else colors.background.copy(alpha = if (enabled) 1f else 0.6f),
             modifier = Modifier.size(30.dp).semantics { contentDescription = if (state.isPlaying) "Pausar" else "Reproducir" },
         )
-    }
-}
-
-/** Style Material, right of the folded bar: your photo; a touch opens Perfil (ringed while there). */
-@Composable
-private fun ProfilePill(reveal: () -> Float, collapsed: Boolean, destination: NavDestination?, navigator: AppNavigator) {
-    val onProfile = destination?.hierarchy?.any { it.hasRoute(ProfileRoute::class) } == true
-    RoundPill(reveal, collapsed, selected = onProfile, "Perfil", onClick = { navigator.openProfile() }) {
-        val ring = if (onProfile) androidx.compose.material3.MaterialTheme.colorScheme.primary else androidx.compose.ui.graphics.Color.Transparent
-        Box(Modifier.size(40.dp).border(2.dp, ring, CircleShape).padding(3.dp), contentAlignment = Alignment.Center) {
-            com.rubengb.kalena.ui.profile.UserAvatar(size = 34.dp, decorative = true)
-        }
     }
 }
 

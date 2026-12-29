@@ -51,13 +51,6 @@ open class SettingsShots : MaterialShots() {
         render("settings_generos", "LIBRARY")
     }
 
-    @Test fun styleSheet() {
-        assumeTrue(System.getProperty("shots") != null)
-        compose.mainClock.autoAdvance = false
-        setMaterial(0xFF3D7F7E.toInt()) { MaterialStyleSheet(onDismiss = {}) }
-        repeat(20) { compose.mainClock.advanceTimeBy(100) }
-        shot("settings_style")
-    }
 }
 
 @org.robolectric.annotation.Config(qualifiers = "w1280dp-h800dp-land-xhdpi")

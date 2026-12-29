@@ -689,13 +689,6 @@ class LyricsRepository(
         if (songId == null) memory.evictAll() else memory.remove(songId)
     }
 
-    /** Forgets what the internet said (looked for again next time). */
-    suspend fun forgetOnline() {
-        memory.evictAll()
-        onlineMemory.evictAll()
-        onlineStore?.clear()
-    }
-
     companion object {
         /**
          * The mark of [lyrics]' words: only the words, in order (background vocals included), so it is

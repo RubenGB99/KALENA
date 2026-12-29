@@ -6,28 +6,19 @@ import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.CubicBezierEasing
-import androidx.compose.animation.core.animateDpAsState
-import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.gestures.detectHorizontalDragGestures
-import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
@@ -35,49 +26,32 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.geometry.CornerRadius
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.rubengb.kalena.BuildConfig
-import com.rubengb.kalena.data.settings.PlayerStyle
-import com.rubengb.kalena.data.settings.StreamQuality
-import com.rubengb.kalena.ui.navigation.LocalAppContainer
 import com.rubengb.kalena.ui.navigation.LocalNavigator
 import com.rubengb.kalena.ui.settings.SettingsCategory
-import kotlinx.coroutines.launch
-import kotlin.math.roundToInt
 
 /*
  * Ajustes in style Material, exactly the prototype's pages (`PAGES`, `settings_css`): a page bar
@@ -185,12 +159,6 @@ fun MaterialRadioDot(on: Boolean) {
     androidx.compose.material3.RadioButton(selected = on, onClick = null)
 }
 
-/** A row of a list of choices (`.srow.radio`): its texts and the dot. */
-@Composable
-fun MaterialChoiceRow(title: String, summary: String?, on: Boolean, onClick: () -> Unit) {
-    MaterialSettingRow(title, summary, null, Modifier.selectable(selected = on, role = Role.RadioButton, onClick = onClick), end = { MaterialRadioDot(on) })
-}
-
 /** Material 3 Expressive's slider (3.8.5: the official one). */
 @Composable
 fun MaterialSlider(value: Float, range: ClosedFloatingPointRange<Float>, steps: Int, onChange: (Float) -> Unit, label: String, modifier: Modifier = Modifier, enabled: Boolean = true) {
@@ -204,29 +172,6 @@ fun MaterialSlider(value: Float, range: ClosedFloatingPointRange<Float>, steps: 
         enabled = enabled,
         modifier = modifier.fillMaxWidth().semantics { contentDescription = label },
     )
-}
-
-/** `.seg`: segmented buttons (40 high, an outline, the chosen one in secondary-container with a tick). */
-@Composable
-fun <T> MaterialSegmented(options: List<T>, selected: T, label: (T) -> String, onSelect: (T) -> Unit) {
-    val scheme = MaterialTheme.colorScheme
-    Row(Modifier.fillMaxWidth().height(40.dp).clip(RoundedCornerShape(20.dp)).border(1.dp, scheme.outlineVariant, RoundedCornerShape(20.dp))) {
-        options.forEachIndexed { i, o ->
-            if (i > 0) Box(Modifier.width(1.dp).fillMaxSize().weight(0.001f).background(scheme.outlineVariant))
-            val on = o == selected
-            val tick by animateDpAsState(if (on) 18.dp else 0.dp, com.rubengb.kalena.ui.theme.Expressive.fastSpatial(), label = "segTick")
-            Row(
-                Modifier.weight(1f).fillMaxSize().background(if (on) scheme.secondaryContainer else Color.Transparent)
-                    .selectable(selected = on, role = Role.RadioButton) { onSelect(o) },
-                horizontalArrangement = Arrangement.Center,
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Box(Modifier.width(tick).clip(RoundedCornerShape(0.dp))) { if (tick > 0.dp) MSym("check", size = 18.dp, tint = scheme.onSecondaryContainer) }
-                if (tick > 0.dp) Spacer(Modifier.width(6.dp))
-                Text(label(o), style = MaterialTheme.typography.labelLarge, color = if (on) scheme.onSecondaryContainer else scheme.onSurface)
-            }
-        }
-    }
 }
 
 /** A settings page in style Material: the bar and a scrolling body with 16 at the sides. */
@@ -403,59 +348,3 @@ fun MaterialSettingsSearchBar(query: String, onQuery: (String) -> Unit, modifier
         if (query.isNotEmpty()) IconButton48("close", "Borrar búsqueda") { onQuery("") }
     }
 }
-
-/**
- * The prototype's «Estilo» sheet: its heading and note, the two styles as cards (24 corners on
- * surface-container, the chosen one ringed in primary on secondary-container) with a preview of
- * each, and «Listo». Choosing Galaxy changes the whole app to it.
- */
-@Composable
-fun MaterialStyleSheet(onDismiss: () -> Unit) {
-    val container = LocalAppContainer.current
-    val scope = rememberCoroutineScope()
-    val s by container.settings.settings.collectAsStateWithLifecycle()
-    var chosen by remember { mutableStateOf(s.playerStyle) }
-    MaterialSheet(onDismiss = {
-        if (chosen != s.playerStyle) scope.launch { container.settings.update { it.copy(playerStyle = chosen) } }
-        onDismiss()
-    }) { close ->
-        val scheme = MaterialTheme.colorScheme
-        Text("Estilo", style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight(600)), color = scheme.onSurface)
-        Text("Cambia el aspecto de toda la aplicación.", style = MaterialTheme.typography.bodyMedium, color = scheme.onSurfaceVariant, modifier = Modifier.padding(top = 4.dp, bottom = 16.dp))
-        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            StyleCard(PlayerStyle.IMMERSIVE, "Material", "Material 3 Expressive · colores de la portada", chosen == PlayerStyle.IMMERSIVE, Modifier.weight(1f)) { chosen = PlayerStyle.IMMERSIVE }
-            StyleCard(PlayerStyle.GALAXY, "Galaxy", "El estilo One UI de Kalena", chosen == PlayerStyle.GALAXY, Modifier.weight(1f)) { chosen = PlayerStyle.GALAXY }
-        }
-        MaterialButton("Listo", null, filled = true, onClick = close, modifier = Modifier.fillMaxWidth().padding(top = 18.dp))
-    }
-}
-
-@Composable
-private fun StyleCard(style: PlayerStyle, name: String, desc: String, on: Boolean, modifier: Modifier, onClick: () -> Unit) {
-    val scheme = MaterialTheme.colorScheme
-    val bg by animateColorAsState(if (on) scheme.secondaryContainer else scheme.surfaceContainer, com.rubengb.kalena.ui.theme.Expressive.effects(), label = "stileBg")
-    val ring by animateColorAsState(if (on) scheme.primary else Color.Transparent, com.rubengb.kalena.ui.theme.Expressive.effects(), label = "stileRing")
-    Column(
-        modifier.clip(RoundedCornerShape(24.dp)).background(bg).border(2.dp, ring, RoundedCornerShape(24.dp))
-            .selectable(selected = on, role = Role.RadioButton, onClick = onClick).padding(12.dp),
-    ) {
-        val galaxy = style == PlayerStyle.GALAXY
-        Column(
-            Modifier.fillMaxWidth().height(104.dp).clip(RoundedCornerShape(16.dp)).background(if (galaxy) Color.Black else scheme.surface).padding(10.dp),
-            verticalArrangement = Arrangement.spacedBy(6.dp),
-        ) {
-            val a = if (galaxy) Color(0xFF2A2A2E) else scheme.primaryContainer
-            val b = if (galaxy) Color(0xFF2A2A2E) else scheme.secondaryContainer
-            val c = if (galaxy) Color(0xFF3E91FF) else scheme.primary
-            Box(Modifier.fillMaxWidth().weight(1f).clip(RoundedCornerShape(if (galaxy) 6.dp else 18.dp)).background(a))
-            Box(Modifier.fillMaxWidth().weight(1f).clip(RoundedCornerShape(if (galaxy) 6.dp else 14.dp)).background(b))
-            Box(Modifier.fillMaxWidth(0.6f).weight(1f).clip(RoundedCornerShape(if (galaxy) 6.dp else 20.dp)).background(c))
-        }
-        Text(name, style = MaterialTheme.typography.titleMedium, color = scheme.onSurface, modifier = Modifier.padding(top = 10.dp))
-        Text(desc, style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight(500)), color = scheme.onSurfaceVariant)
-    }
-}
-
-@Suppress("unused") private val keep: Dp = 0.dp
-@Suppress("unused") private val keepSpring = spring<Float>()
-@Suppress("unused") private val keepStd = Standard
