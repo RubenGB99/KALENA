@@ -354,7 +354,7 @@ internal fun OneUiArtistBand(artist: com.rubengb.kalena.domain.model.Artist, onC
  */
 @Composable
 internal fun OneUiEssential(mix: SmartMix, onClick: () -> Unit) {
-    Column(Modifier.width(156.dp).clip(RoundedCornerShape(20.dp)).clickable(role = Role.Button, onClickLabel = "Reproducir", onClick = onClick).padding(bottom = 6.dp).semantics(mergeDescendants = true) {}) {
+    Column(Modifier.width(156.dp).clickable(role = Role.Button, onClickLabel = "Reproducir", onClick = onClick).padding(bottom = 6.dp).semantics(mergeDescendants = true) {}) {
         Artwork(ref = mix.covers.firstOrNull(), contentDescription = null, modifier = Modifier.size(156.dp), shape = RoundedCornerShape(20.dp), monogram = mix.title.removePrefix("Esenciales de "))
         Spacer(Modifier.height(8.dp))
         Text(mix.title, style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold), color = Sonora.colors.textPrimary, maxLines = 2, overflow = TextOverflow.Ellipsis)
@@ -405,7 +405,8 @@ internal fun HomeBlock(cover: com.rubengb.kalena.domain.model.ArtworkRef?, conte
                 Artwork(
                     ref = c, contentDescription = null, size = ArtSize.MEDIUM, shape = RoundedCornerShape(0.dp), transparentPlaceholder = true,
                     modifier = Modifier.requiredWidth(wide).fillMaxHeight()
-                        .blur(14.dp, androidx.compose.ui.draw.BlurredEdgeTreatment.Rectangle)
+                        // A little less blurred (Jorge, 29-dic: «quítale un poquito de desenfoque»).
+                        .blur(8.dp, androidx.compose.ui.draw.BlurredEdgeTreatment.Rectangle)
                         .graphicsLayer { alpha = if (dark) 0.7f else 0.55f },
                 )
             }
@@ -440,8 +441,11 @@ private fun OneUiSongBandRow(title: String, subtitle: String, songs: List<Song>,
             val songs = songsNow
             val first = row.layoutInfo.visibleItemsInfo.firstOrNull()
             // (In a loop there is no end: the next always comes.) Which song, of the round it is in.
-            val i = if (first == null) 0 else if (!loop && !row.canScrollForward && row.firstVisibleItemIndex > 0) songs.lastIndex
-                else if (first.offset + first.size / 2 < row.layoutInfo.viewportStartOffset) first.index + 1 else first.index
+            // The one in the middle of the screen counts (Jorge, 29-dic), not the first at the left.
+            val info = row.layoutInfo
+            val middle = (info.viewportStartOffset + info.viewportEndOffset) / 2
+            val i = if (first == null) 0
+                else info.visibleItemsInfo.minByOrNull { kotlin.math.abs(it.offset + it.size / 2 - middle) }?.index ?: first.index
             i % songs.size
         }
     }
@@ -462,7 +466,8 @@ private fun OneUiSongBandRow(title: String, subtitle: String, songs: List<Song>,
                 val i = n % songs.size
                 val s = songs[i]
                 Column(
-                    Modifier.width(cardW).clip(RoundedCornerShape(18.dp))
+                    // No clip on the column: it cut the first letter of the texts (Jorge, 29-dic); the cover keeps its corners.
+                    Modifier.width(cardW)
                         .combinedClickable(role = Role.Button, onClickLabel = "Reproducir", onClick = { onClick(i) }, onLongClick = { onLongClick(s) }, onLongClickLabel = "Más opciones")
                         .padding(bottom = 6.dp),
                 ) {
