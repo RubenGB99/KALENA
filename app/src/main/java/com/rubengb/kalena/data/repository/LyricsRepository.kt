@@ -89,7 +89,7 @@ class LyricsRepository(
      * once while [lyricsFor] checks them with Jellyfin.
      */
     suspend fun onDevice(song: Song): Lyrics? {
-        val online = if (settings.current.onlineLyrics) onlineStored(song.id)?.lyrics else null
+        val online = if (settings.current.lyricsFromInternet) onlineStored(song.id)?.lyrics else null
         (memory.get(song.id)?.result as? LyricsResult.Found)?.lyrics?.let { return Lyrics.withVoicesOf(it, online).cleaned() }
         val stored = stored(song.id)
         // Edited by hand: never the internet's for a moment first (Rubén, 20-oct).
@@ -123,7 +123,7 @@ class LyricsRepository(
             }
         }
         // Who sings each line (duets): Jellyfin's file does not keep it, the copy from lrc.red does.
-        val voiced = if (result is LyricsResult.Found && settings.current.onlineLyrics) {
+        val voiced = if (result is LyricsResult.Found && settings.current.lyricsFromInternet) {
             LyricsResult.Found(Lyrics.withVoicesOf(result.lyrics, onlineStored(song.id)?.lyrics))
         } else result
         if (voiced !is LyricsResult.Error) memory.put(song.id, Entry(voiced, System.currentTimeMillis()))
@@ -150,7 +150,7 @@ class LyricsRepository(
      */
     private suspend fun betterOrNot(song: Song, current: Lyrics?, wait: Boolean): Pair<Lyrics?, Boolean>? {
         val s = settings.current
-        if (!s.onlineLyrics) return null to false
+        if (!s.lyricsFromInternet) return null to false
         // Edited or picked by hand: they stay, on every device (3.6.10, Jorge, 30-nov: the phone kept
         // Morenito's he had picked and the tablet showed lrc.red's, which had gone over them; «es la
         // misma canción, tiene que tener la misma letra», and the one picked by hand). Until 3.6.10
@@ -202,7 +202,7 @@ class LyricsRepository(
      */
     suspend fun improve(song: Song) {
         if (com.rubengb.kalena.data.radio.Radio.isRadio(song.id)) return
-        if (!settings.current.onlineLyrics) return
+        if (!settings.current.lyricsFromInternet) return
         val current = when (val r = lyricsFor(song)) {
             is LyricsResult.Found -> r.lyrics
             LyricsResult.NotFound -> null
@@ -278,7 +278,7 @@ class LyricsRepository(
      * so Jellyfin's are compared with lrc.red's for the song, word by word.
      */
     suspend fun sourceOf(song: Song, lyrics: Lyrics): String {
-        if (lyrics.source != JELLYFIN || !settings.current.onlineLyrics) return lyrics.source
+        if (lyrics.source != JELLYFIN || !settings.current.lyricsFromInternet) return lyrics.source
         val red = onlineFor(song)?.lyrics?.takeIf { it.source == OnlineLyrics.LRC_RED } ?: return lyrics.source
         return if (savedFrom(lyrics, red)) "lrc.red (guardada en Jellyfin)" else lyrics.source
     }
@@ -653,7 +653,7 @@ class LyricsRepository(
         }
         serverLevels[song.id] = (result as? LyricsResult.Found)?.lyrics?.level ?: -1
         // With who sings each line, as lyricsFor keeps them (opened soon after, they came from here).
-        val voiced = if (result is LyricsResult.Found && s.onlineLyrics) LyricsResult.Found(Lyrics.withVoicesOf(result.lyrics, onlineStored(song.id)?.lyrics)) else result
+        val voiced = if (result is LyricsResult.Found && s.lyricsFromInternet) LyricsResult.Found(Lyrics.withVoicesOf(result.lyrics, onlineStored(song.id)?.lyrics)) else result
         memory.put(song.id, Entry(voiced, System.currentTimeMillis()))
         keep(song.id, stored, (result as? LyricsResult.Found)?.lyrics)
     }

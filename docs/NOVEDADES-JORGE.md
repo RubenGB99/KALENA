@@ -7,6 +7,10 @@ versión y lo que cambia, sin detalles técnicos.
 
 ## Versiones nuevas
 
+### 3.19.40 — Letras puestas a mano en Material y limpieza (sin publicar)
+- En Material ya no se buscan letras en lrc.red: salen las que hay en Jellyfin. **En Galaxy no cambia nada:** el ajuste sigue en Ajustes › Letras.
+- Limpieza por dentro: fuera lo que ya no se usaba. No cambia cómo se ve.
+
 ### 3.19.35 — Radio nueva, cristal y portadas que cambian (29-dic)
 - La Radio de Galaxy como la de Material: emisoras en el dial, aurora de fondo y los botones del reproductor.
 - Sin «Tus emisoras» en la Radio (en los dos estilos).

@@ -423,6 +423,13 @@ data class AppSettings(
 
     val crossfadeEnabled: Boolean get() = crossfadeSeconds > 0
 
+    /**
+     * Lyrics looked for on lrc.red by themselves: only in Galaxy, where it is chosen. Not in Material since
+     * 3.19.40 (Rubén, 29-dic: «ya no quiero lrc.red, usaré letras puestas manualmente», «puedes dejarlo
+     * porque otras personas que usan Galaxy si lo usan»): there, the lyrics are the ones in Jellyfin.
+     */
+    val lyricsFromInternet: Boolean get() = onlineLyrics && playerStyle != PlayerStyle.IMMERSIVE
+
     // Jorge's note of 16-oct, points 3, 4 and 6: these were switches, now each style decides.
     /** Artist and album pages as Apple Music shows them (logo, picture fading into the page, colours): Inmersivo. */
     // 3.0.0: Material takes Inmersivo's place and leaves Apple Music behind (Rubén, 28-oct): no

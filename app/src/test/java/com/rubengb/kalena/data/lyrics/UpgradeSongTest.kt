@@ -1,5 +1,6 @@
 package com.rubengb.kalena.data.lyrics
 
+import com.rubengb.kalena.data.settings.PlayerStyle
 import retrofit2.converter.kotlinx.serialization.asConverterFactory
 import com.rubengb.kalena.data.jellyfin.JellyfinApi
 import com.rubengb.kalena.data.repository.LyricsRepository
@@ -73,7 +74,12 @@ class UpgradeSongTest : com.rubengb.kalena.ui.material.MaterialShots() {
         false, 3, "flac", null, null, hasLyrics = true,
     )
 
-    private fun repository(jellyfinDown: Boolean = false, edited: Boolean = false): LyricsRepository {
+    private fun repository(jellyfinDown: Boolean = false, edited: Boolean = false, style: PlayerStyle = PlayerStyle.GALAXY): LyricsRepository {
+        // lrc.red is looked at only in Galaxy since 3.19.40.
+        runBlocking {
+            container.settings.update { it.copy(playerStyle = style) }
+            kotlinx.coroutines.withTimeout(5_000) { while (container.settings.current.playerStyle != style) kotlinx.coroutines.delay(20) }
+        }
         val client = server(jellyfinDown, edited)
         val api = Retrofit.Builder().baseUrl("http://jellyfin.test/").client(client)
             .addConverterFactory(json.asConverterFactory("application/json".toMediaType())).build().create(JellyfinApi::class.java)
@@ -84,6 +90,11 @@ class UpgradeSongTest : com.rubengb.kalena.ui.material.MaterialShots() {
         (f.get(session) as kotlinx.coroutines.flow.MutableStateFlow<Any>).value =
             com.rubengb.kalena.data.session.SessionState.Active(StoredSession("srv", null, "u1", "Rubén", "http://jellyfin.test", null, "t"))
         return LyricsRepository(api, client, json, container.settings, session = session)
+    }
+
+    /** Material (Rubén, 29-dic): the lyrics put by hand in Jellyfin stay as they are. */
+    @Test fun inMaterialNothingIsLookedForNorSaved() = runBlocking {
+        assertEquals(Upgrade.KEPT, repository(style = PlayerStyle.IMMERSIVE).upgrade(song))
     }
 
     @Test fun byLineInJellyfinGetsLrcRedsSaved() = runBlocking {
