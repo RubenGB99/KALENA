@@ -56,6 +56,10 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.dropShadow
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
+import com.rubengb.kalena.ui.theme.GALAXY_PLAYER_AURORA_PACE
+import com.rubengb.kalena.ui.theme.playerTones
+import com.rubengb.kalena.ui.theme.drawAurora
+import dev.chrisbanes.haze.hazeSource
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.StrokeCap
@@ -136,12 +140,9 @@ internal fun RadioDial(
                 if (front == null) DialTitle(tablet, Modifier.padding(top = statusTop))
                 else Stage(d, front, tablet, statusTop, ground, onTune, onPlay, onToggle, onStep, onOpen)
             }
-            item(key = "mine_head") { DialHead("Tus emisoras", side) }
+            // No «Tus emisoras» below (Jorge, 29-dic, both styles): they are all on the dial; taken off in Ajustes → Radio.
             if (d.stations.isEmpty()) item(key = "mine_empty") {
                 Text("Añade emisoras de «Descubre más» con el +, o en Ajustes → Radio.", Modifier.padding(horizontal = side), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            }
-            logos("mine", d.stations, cols, side) { s, m ->
-                StationLogo(s, on = s.uuid == d.onAir, playing = d.sounding, onPlay = { onPlay(s) }, onRemove = { onRemove(s) }, modifier = m)
             }
             if (d.discover.isNotEmpty()) item(key = "more_head") { DialHead("Descubre más", side) }
             logos("more", d.discover, cols, side) { s, m ->
@@ -168,7 +169,7 @@ internal fun RadioDial(
 
 @Composable
 private fun DialTitle(tablet: Boolean, modifier: Modifier = Modifier) =
-    Text("Radio", modifier.padding(start = if (tablet) 24.dp else 16.dp, end = 16.dp, top = 12.dp, bottom = 4.dp).semantics { heading() }, style = MaterialTitles.screen(tablet), color = MaterialTheme.colorScheme.onSurface)
+    Text("Radio", modifier.padding(start = if (tablet) 24.dp else 16.dp, end = 16.dp, top = 12.dp, bottom = 4.dp).semantics { heading() }, style = if (com.rubengb.kalena.ui.theme.Sonora.visual.galaxyNew) MaterialTheme.typography.headlineMedium.copy(fontWeight = FontWeight.Bold) else MaterialTitles.screen(tablet), color = MaterialTheme.colorScheme.onSurface)
 
 @Composable
 private fun DialHead(title: String, side: Dp) =
@@ -289,11 +290,25 @@ private fun Stage(
     val plain = rememberCoverColorScheme(picture(shown), dark = dark, idle = first)
     val scheme: ColorScheme = remember(plain) { plain.onPlayerGround() }
 
+    // Galaxy: an aurora in the station's colours (the player's), its glass buttons frosting it.
+    val galaxy = com.rubengb.kalena.ui.theme.Sonora.visual.galaxyNew
+    val haze = remember { dev.chrisbanes.haze.HazeState() }
+    val auroraTime = remember { androidx.compose.runtime.mutableLongStateOf(0L) }
+    if (galaxy && !com.rubengb.kalena.ui.theme.Sonora.visual.reduceMotion) LaunchedEffect(Unit) {
+        val begin = androidx.compose.runtime.withFrameMillis { it }
+        while (true) androidx.compose.runtime.withFrameMillis { f -> auroraTime.longValue = f - begin }
+    }
     Box(
-        Modifier.fillMaxWidth().drawBehind {
+        Modifier.fillMaxWidth().then(if (galaxy) Modifier else Modifier.drawBehind {
             drawRect(Brush.verticalGradient(0f to mix { it.top }, StageGround.MIDDLE to mix { it.middle }, 1f to page))
-        },
+        }),
     ) {
+        if (galaxy) Box(Modifier.matchParentSize().hazeSource(haze).drawBehind {
+            drawRect(page)
+            drawAurora(playerTones(mix { it.top }), auroraTime.longValue * GALAXY_PLAYER_AURORA_PACE, 1f, 1f, 1.35f, alive = true)
+            drawRect(Brush.verticalGradient(0.55f to Color.Transparent, 1f to page))
+        })
+        androidx.compose.runtime.CompositionLocalProvider(com.rubengb.kalena.ui.theme.LocalPlayerHaze provides haze.takeIf { galaxy }, com.rubengb.kalena.ui.player.LocalGalaxyPlayer provides galaxy) {
         MaterialTheme(colorScheme = scheme, typography = MaterialTheme.typography, shapes = MaterialTheme.shapes) {
             Column(Modifier.fillMaxWidth().padding(top = statusTop), horizontalAlignment = Alignment.CenterHorizontally) {
                 DialTitle(tablet, Modifier.fillMaxWidth())
@@ -331,6 +346,7 @@ private fun Stage(
                 }
                 DialControls(shown, sounds, sounds && d.buffering, { if (on || coming) onToggle() else onPlay(shown) }, onStep, Modifier.padding(top = 16.dp, bottom = if (tablet) 20.dp else 28.dp))
             }
+        }
         }
     }
 }
@@ -383,7 +399,11 @@ private fun DialControls(s: RadioStation, playing: Boolean, buffering: Boolean, 
     val state = remember(s, playing, buffering) { PlayerUiState(connected = true, current = Radio.song(s), isPlaying = playing, playWhenReady = playing, isBuffering = buffering, hasNext = true, hasPrevious = true) }
     Row(modifier, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
         IconButton48("bedtime", "Temporizador") { timer = true }
-        MaterialTransport(state, onPrevious = { onStep(-1) }, onPlayPause = onToggle, onNext = { onStep(1) }, modifier = Modifier.width(236.dp), scale = 0.86f, previousLabel = "Emisora anterior", nextLabel = "Emisora siguiente", scrub = false)
+        // Galaxy: the player's own buttons (glass circles, white play), as Jorge asked.
+        if (com.rubengb.kalena.ui.player.LocalGalaxyPlayer.current) com.rubengb.kalena.ui.player.TransportControls(
+            state, onShuffle = {}, onPrevious = { onStep(-1) }, onPlayPause = onToggle, onNext = { onStep(1) }, onRepeat = {},
+            modifier = Modifier.width(260.dp), large = true, scale = 0.9f, showShuffleRepeat = false, scrub = false,
+        ) else MaterialTransport(state, onPrevious = { onStep(-1) }, onPlayPause = onToggle, onNext = { onStep(1) }, modifier = Modifier.width(236.dp), scale = 0.86f, previousLabel = "Emisora anterior", nextLabel = "Emisora siguiente", scrub = false)
         IconButton48("speaker_group", "Dispositivos") { devices = true }
     }
 }

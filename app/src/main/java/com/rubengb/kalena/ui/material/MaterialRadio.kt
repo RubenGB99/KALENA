@@ -118,7 +118,9 @@ fun MaterialRadioScreen(contentPadding: PaddingValues) {
     }
     val discover = kalena.filter { k -> stations.none { it.uuid == k.uuid } }
 
-    if (!galaxy) {
+    // Galaxy too since 3.19.30 (Jorge, 29-dic: «la radio como en Material, pero la parte de color del fondo pon
+    // una aurora y los botones como los del reproductor»): the same dial, Galaxy's aurora and buttons.
+    if (!galaxy || com.rubengb.kalena.ui.theme.Sonora.visual.galaxyNew) {
         // Material's own page (3.16.0). Picked on the dial with the radio stopped or paused: at the front, ready.
         var picked by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf<String?>(null) }
         // Tuned while it sounds: it is about to, till the player says so (or five seconds have gone).
