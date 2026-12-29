@@ -479,7 +479,7 @@ internal fun androidx.compose.foundation.lazy.LazyListScope.homeSection(
                     SectionHeader(section.title, onSeeAll = onSeeAllPlaylists)
                     // One UI: each playlist on its own glass card (Jorge, 29-dic).
                     if (LocalGalaxyHomeLook.current == GalaxyHomeLook.ONEUI) Carousel(feed.playlists, key = { it.id }, spacing = 12.dp) {
-                        Box(Modifier.oneUiGlass(RoundedCornerShape(24.dp)).padding(10.dp)) { PlaylistCard(it, onClick = { navigatorPlaylist(it.id) }, width = 150.dp) }
+                        Box(Modifier.oneUiGlass(RoundedCornerShape(24.dp), radius = 24.dp).padding(10.dp)) { PlaylistCard(it, onClick = { navigatorPlaylist(it.id) }, width = 150.dp) }
                     } else Carousel(feed.playlists, key = { it.id }) { PlaylistCard(it, onClick = { navigatorPlaylist(it.id) }) }
                     Spacer(Modifier.height(16.dp))
                 }

@@ -4,6 +4,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.blur
+import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.*
@@ -108,7 +109,7 @@ internal fun OneUiSongList(songs: List<Song>, onClick: (Int) -> Unit, onLongClic
         LazyRow(state = row, flingBehavior = androidx.compose.foundation.gestures.snapping.rememberSnapFlingBehavior(row),
             contentPadding = PaddingValues(horizontal = 20.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             itemsIndexed(pages) { p, page ->
-                Column(Modifier.width(w).oneUiGlass(OneUi.shape).padding(vertical = 6.dp)) {
+                Column(Modifier.width(w).oneUiGlass(OneUi.shape, radius = 26.dp).padding(vertical = 6.dp)) {
                     page.forEachIndexed { k, s ->
                         if (k > 0) androidx.compose.material3.HorizontalDivider(Modifier.padding(start = if (numbered) 112.dp else 84.dp, end = 18.dp), color = OneUi.line)
                         Row(
@@ -381,20 +382,37 @@ internal fun OneUiEssential(mix: SmartMix, onClick: () -> Unit) {
  * top edge, in place of the solid grey card.
  */
 @Composable
-internal fun Modifier.oneUiGlass(shape: androidx.compose.ui.graphics.Shape, edge: Boolean = true): Modifier {
+internal fun Modifier.oneUiGlass(shape: androidx.compose.ui.graphics.Shape, part: GlassPart = GlassPart.WHOLE, radius: Dp = 26.dp): Modifier {
+    // The glass of the bars below (Jorge, 29-dic: «el cristal que tienen todas las tarjetas que sea como el que
+    // tienen las barras inferiores y con su borde finito»): the same grey veil and top light as `liquidGlass` in
+    // Galaxy, and a fine edge. [part]: one piece of a card made of several rows (the edge only where it goes).
     val dark = Sonora.colors.isDark
-    // [edge] false: only the veil (a row in the middle of a card of several: one card, not stripes).
-    if (!edge) return this.clip(shape).background(if (dark) Color.White.copy(alpha = 0.09f) else Color.White.copy(alpha = 0.58f))
-    return this.clip(shape)
-        // In Claro on the plain page (no band behind), a hairline so the card is seen.
-        .then(if (dark) Modifier else Modifier.border(0.8.dp, Color.Black.copy(alpha = 0.07f), shape))
-        .background(if (dark) Color.White.copy(alpha = 0.09f) else Color.White.copy(alpha = 0.58f))
-        .border(
-            0.8.dp,
-            Brush.verticalGradient(listOf(Color.White.copy(alpha = if (dark) 0.24f else 0.9f), Color.White.copy(alpha = if (dark) 0.04f else 0.35f))),
-            shape,
-        )
+    val fill = if (dark) Color(0xFF66666C).copy(alpha = 0.40f) else Color.White.copy(alpha = 0.62f)
+    val top = part == GlassPart.WHOLE || part == GlassPart.TOP
+    val bottom = part == GlassPart.WHOLE || part == GlassPart.BOTTOM
+    return this.clip(shape).background(fill).drawWithCache {
+        val r = radius.toPx()
+        val w = 0.8.dp.toPx()
+        val ext = r * 2f + w
+        val y0 = if (top) w / 2f else -ext
+        val y1 = if (bottom) size.height - w / 2f else size.height + ext
+        val edgePath = androidx.compose.ui.graphics.Path().apply {
+            addRoundRect(androidx.compose.ui.geometry.RoundRect(w / 2f, y0, size.width - w / 2f, y1, androidx.compose.ui.geometry.CornerRadius(r)))
+        }
+        val edgeColor = if (dark) Color.White.copy(alpha = 0.14f) else Color.Black.copy(alpha = 0.08f)
+        val topEdge = if (dark) Color.White.copy(alpha = 0.22f) else Color.White.copy(alpha = 0.85f)
+        val edgeBrush = if (top) Brush.verticalGradient(0f to topEdge, (r * 1.5f / size.height).coerceIn(0.05f, 1f) to edgeColor) else androidx.compose.ui.graphics.SolidColor(edgeColor)
+        val light = Brush.verticalGradient(0f to Color.White.copy(alpha = if (dark) 0.06f else 0.22f), 0.45f to Color.White.copy(alpha = 0f), endY = maxOf(size.height, 1f).coerceAtMost(r * 6f))
+        onDrawWithContent {
+            if (top) drawRect(light)
+            drawContent()
+            drawPath(edgePath, edgeBrush, style = androidx.compose.ui.graphics.drawscope.Stroke(width = w))
+        }
+    }
 }
+
+/** Which piece of a glass card a row is (a card of several rows draws one edge round all of them). */
+internal enum class GlassPart { WHOLE, TOP, MIDDLE, BOTTOM }
 
 /**
  * A section as Samsung TV Plus's football band («El mundo del fútbol», Jorge, 28-dic): a wide picture on top
