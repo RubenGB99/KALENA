@@ -917,6 +917,8 @@ class LibraryRepository(
         if (generation == liteGeneration) {
             lite = System.currentTimeMillis() to all
             keepLite(all)
+            // Signed out while it was being written.
+            if (generation != liteGeneration) liteFile?.let { f -> runCatching { f.delete() } }
         }
         all
     }
@@ -1228,8 +1230,8 @@ class LibraryRepository(
      */
     suspend fun warmSearch(ready: () -> Unit = {}) {
         try {
-            if (keptLite() != null && searchNames() != null) ready()
-            val before = names
+            var before = names
+            if (keptLite() != null && searchNames() !== before) { before = names; ready() }
             liteSongs()
             if (searchNames() !== before) ready()
         } catch (e: kotlinx.coroutines.CancellationException) {

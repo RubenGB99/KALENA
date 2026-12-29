@@ -68,7 +68,9 @@ class PlaybackReporter(
         if (previous != null && previous.song.id == mediaItem?.mediaId && reason == Player.MEDIA_ITEM_TRANSITION_REASON_REPEAT) {
             finish(completed = true)
         } else {
-            finish(completed = reason == Player.MEDIA_ITEM_TRANSITION_REASON_AUTO, positionMs = left, skipped = reason == Player.MEDIA_ITEM_TRANSITION_REASON_SEEK)
+            finish(completed = reason == Player.MEDIA_ITEM_TRANSITION_REASON_AUTO, positionMs = left,
+                // Stopped by a cut or a file that failed, it is Kalena that moves on, not the user.
+                skipped = reason == Player.MEDIA_ITEM_TRANSITION_REASON_SEEK && player.playbackState != Player.STATE_IDLE)
         }
         mediaItem?.let { begin(it) }
     }
