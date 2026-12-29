@@ -131,6 +131,18 @@ class PlaylistViewModel(
         }
     }
 
+    /** Several at once («Seleccionar», 3.19.25). */
+    fun removeAll(songs: List<Song>, onMessage: (String) -> Unit) {
+        val entries = songs.mapNotNull { it.playlistItemId }.toSet()
+        if (entries.isEmpty()) return onMessage("No se pueden quitar estas canciones")
+        _state.update { s -> s.copy(data = s.data?.let { d -> d.copy(songs = d.songs.filter { it.playlistItemId !in entries }) }) }
+        viewModelScope.launch {
+            val failed = (playlists.removeEntries(playlistId, entries.toList()) as? Outcome.Failure)?.error?.message
+            onMessage(failed ?: if (entries.size == 1) "Quitada de la playlist" else "${entries.size} canciones quitadas de la playlist")
+            if (failed != null) load()
+        }
+    }
+
     /** The order saved in Jellyfin before a drag started (to go back to it if saving fails). */
     private var beforeDrag: List<Song>? = null
 

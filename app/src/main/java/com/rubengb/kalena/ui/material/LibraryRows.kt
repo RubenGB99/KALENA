@@ -258,6 +258,8 @@ internal fun LibraryPane(
         .then(if (galaxy) Modifier.border(1.dp, if (com.rubengb.kalena.ui.theme.Sonora.colors.isDark) androidx.compose.ui.graphics.Color.White.copy(alpha = 0.12f) else androidx.compose.ui.graphics.Color.Black.copy(alpha = 0.08f), paneShape) else Modifier)) {
         CompositionLocalProvider(
             LocalLibraryPane provides true,
+            // The list beside it chooses its own songs, not these.
+            LocalPickScope provides null,
             // Its covers do not fly: nothing goes from one page to another here.
             com.rubengb.kalena.ui.navigation.LocalArtSpots provides null,
             com.rubengb.kalena.ui.navigation.LocalCiderTrial provides trial,

@@ -300,6 +300,7 @@ fun MaterialPlaylistScreen(playlistId: String, contentPadding: PaddingValues) {
         badges = { com.rubengb.kalena.ui.components.OfflineBadge(d.songs.map { it.id }, p.id) },
         notice = state.error?.let { "Mostrando datos guardados: ${it.message}" }, onRefresh = vm::load, refreshedWith = d, tools = tools, below = below,
         albumId = p.id, playlist = true, removeFromPlaylist = { _, song -> vm.remove(song) { messenger.show(it) } },
+        removeSongs = { list -> vm.removeAll(list) { messenger.show(it) } },
     )
     }
 }
