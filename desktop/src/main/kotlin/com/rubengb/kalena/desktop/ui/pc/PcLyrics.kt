@@ -77,7 +77,7 @@ internal var pcNow: () -> Long = System::nanoTime
  * clock goes on by itself from when it was said, so the words fill without steps. Only read where it is drawn.
  */
 @Composable
-private fun rememberClock(state: PlayerState): State<Long> {
+internal fun rememberClock(state: PlayerState): State<Long> {
     val at = remember { mutableLongStateOf(state.positionMs) }
     // What mpv said last, and when it came.
     val told = remember { longArrayOf(state.positionMs, pcNow()) }

@@ -2519,6 +2519,8 @@ otra similar a tablet». Hasta ahora los dos estilos compartían `GalaxyWindow` 
   botón en la barra de Windows (`DialogWindow`). Sale con Kalena minimizada o junto al reloj cuando suena música, se
   esconde a pantalla completa (`FullScreen`), recuerda su sitio y se apaga en Ajustes › Ventana. Al cambiar de canción
   enseña el nombre 3,5 s.
+- Barra de la canción (Rubén, 30-dic: «no es la de Material»): `PcWave`, la onda del móvil con sus medidas. A pantalla
+  completa, los tiempos debajo y la calidad entre los dos, como en el móvil. Quieta en pausa o con otro programa delante.
 - Fluidez medida (`KALENA_FPS=1`, `PcWindowTest.howLongEachPictureTakes`): lo de Kalena, 0,2-4 ms por imagen (60 Hz = 16,7);
   al cambiar de página, 15-26 ms solo en la primera. El fondo del reproductor se desenfoca una vez (`Soft`), no en cada
   imagen, y la ventana tapada no se dibuja: pintarlo cuesta un 60 % menos. Aquí pinta el procesador; en un PC, la gráfica.

@@ -501,13 +501,13 @@ internal fun Transport(app: AppState, state: PlayerState, radio: Boolean, scale:
 }
 
 @Composable
-internal fun TimeRow(app: AppState, radio: Boolean, colour: Color = S.primary, rest: Color = S.surfaceContainerHighest, text: Color = S.onSurfaceVariant, edges: Boolean = false) = Row(
+internal fun TimeRow(app: AppState, radio: Boolean, colour: Color = S.primary, rest: Color = S.secondaryContainer, text: Color = S.onSurfaceVariant, edges: Boolean = false) = Row(
     Modifier.fillMaxWidth().height(16.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.CenterHorizontally),
 ) {
     val state = LocalPlayerState.current
     if (radio) { T(if (state.playing) "En directo" else "Parada", 11, FontWeight.SemiBold, if (state.playing) colour else text); return@Row }
     val length = state.durationMs
     T(clock(state.positionMs), 11, c = text, m = Modifier.width(if (edges) 32.dp else 40.dp), align = if (edges) null else androidx.compose.ui.text.style.TextAlign.End)
-    PcSlider(if (length > 0) state.positionMs.toFloat() / length else 0f, "Progreso", Modifier.weight(1f), enabled = length > 0, colour = colour, rest = rest, onChange = { f -> app.player?.seek((f * length).toLong()) })
+    PcWave(app, Modifier.weight(1f), 16.dp, colour, rest)
     T(clock(length), 11, c = text, m = Modifier.width(if (edges) 32.dp else 40.dp), align = if (edges) androidx.compose.ui.text.style.TextAlign.End else null)
 }
