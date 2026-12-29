@@ -255,7 +255,10 @@ internal fun OneUiHero(mixes: List<SmartMix>, wide: Boolean, onPlay: (SmartMix) 
 @Composable
 private fun OneUiHeroPages(mixes: List<SmartMix>, wide: Boolean, loop: Boolean, onPlay: (SmartMix) -> Unit) {
     val pages = if (loop) mixes.size * LOOP_ROUNDS else mixes.size
-    val pool = androidx.compose.runtime.remember(mixes) { mixes.flatMap { it.covers }.distinctBy { it.itemId } }
+    val pool = androidx.compose.runtime.remember(mixes) {
+        val firsts = mixes.mapNotNull { it.covers.firstOrNull()?.itemId }.toSet()
+        mixes.flatMap { it.covers }.distinctBy { it.itemId }.filter { it.itemId !in firsts }.ifEmpty { mixes.flatMap { it.covers }.distinctBy { it.itemId } }
+    }
     val pager = androidx.compose.foundation.pager.rememberPagerState(initialPage = if (loop) mixes.size * (LOOP_ROUNDS / 2) else 0) { pages }
     val talkBack = rememberTouchExploration()
     if (!Sonora.visual.reduceMotion && !talkBack && mixes.size > 1) androidx.compose.runtime.LaunchedEffect(mixes.size) {
@@ -278,14 +281,14 @@ private fun OneUiHeroPages(mixes: List<SmartMix>, wide: Boolean, loop: Boolean, 
             pageSize = androidx.compose.foundation.pager.PageSize.Fixed(w),
         ) { i ->
             val mix = mixes[i % mixes.size]
-            val c = com.rubengb.kalena.ui.theme.rememberArtworkColors(mix.covers.firstOrNull())
+            // Every card with a picture (Jorge, 29-dic): a mix without covers borrows one the others do not show first.
+            val cover = mix.covers.firstOrNull() ?: pool.takeIf { it.isNotEmpty() }?.let { it[(i % mixes.size * 7) % it.size] }
+            val c = com.rubengb.kalena.ui.theme.rememberArtworkColors(cover)
             Box(
                 Modifier.size(w, h).clip(RoundedCornerShape(22.dp)).background(Brush.verticalGradient(listOf(c.vibrant, c.dark)))
                     .clickable(role = Role.Button, onClickLabel = "Reproducir") { onPlay(mix) }.semantics(mergeDescendants = true) {},
             ) {
                 // One picture to the edges, as TV Plus's (the four in a square read as Material's).
-                // Every card with a picture (Jorge, 29-dic): a mix without covers borrows one of the others'.
-                val cover = mix.covers.firstOrNull() ?: pool.takeIf { it.isNotEmpty() }?.let { it[(i % mixes.size * 7) % it.size] }
                 if (cover != null) Artwork(ref = cover, contentDescription = null, modifier = Modifier.fillMaxSize(), shape = RoundedCornerShape(0.dp), size = ArtSize.LARGE)
                 // Dark enough under the text even on a white cover (the review: from 55 % the title sat on 9–25 % black).
                 // Darkened in the card's own deep tone, never pure black, and a fine light edge: the whole shape of the card

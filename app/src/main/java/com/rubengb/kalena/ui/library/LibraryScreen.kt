@@ -251,6 +251,12 @@ fun LibraryScreen(
         val tint = com.rubengb.kalena.ui.theme.rememberArtworkColors(playing.current?.artwork).vibrant
         com.rubengb.kalena.ui.home.OneUiWash(tint, { 0f }, tall = 340.dp)
     }
+    // The right side never empty: the first of «Todo» opens by itself, whatever tab the list is on (as Material's).
+    if (canPane) {
+        val firstAll = rememberGalaxyAll(false, "", allSort, remember(shown) { shown.map { when (it) { LibraryTab.PLAYLISTS -> "playlist"; LibraryTab.ARTISTS -> "artist"; LibraryTab.ALBUMS -> "album"; LibraryTab.SONGS -> "song" } }.toSet() }, favCount).second?.firstOrNull()
+        LaunchedEffect(paneStack.isEmpty(), firstAll?.id) { if (paneStack.isEmpty()) firstAll?.let { paneStack = listOf("${it.kind}:${it.id}") } }
+    }
+    androidx.compose.runtime.CompositionLocalProvider(LocalGalaxyPane provides canPane) {
     Column(if (canPane) Modifier.width(paneList).fillMaxHeight() else Modifier.fillMaxSize()) {
         Column(Modifier.statusBarsPadding().padding(top = 8.dp)) {
             // The title ⇄ the search bar with «Blur Focus», as in Buscar (Jorge, 10-dic: «la barra de
@@ -447,10 +453,6 @@ fun LibraryScreen(
                         },
                         onSongs = { all = false; vm.selectTab(LibraryTab.SONGS) },
                     )
-                    // The right side never empty: the first of «Todo» opens by itself (as Material's).
-                    LaunchedEffect(canPane, paneStack.isEmpty(), list?.firstOrNull()?.id) {
-                        if (canPane && paneStack.isEmpty()) list?.firstOrNull()?.let { paneStack = listOf("${it.kind}:${it.id}") }
-                    }
                 }
                 onlyDown -> DownloadedTab(tab, contentPadding, config, state.filter.search.trim(), state.songSort, state.albumSort, state.favoritesLocked, onOpen)
                 else -> when (tab) {
@@ -471,6 +473,7 @@ fun LibraryScreen(
                     vm::loadPlaylists,
                     searching = state.filter.search.isNotBlank(),
                     onNew = { creatingPlaylist = true },
+                    onFavorites = if (canPane) ({ paneStack = listOf("playlist:${com.rubengb.kalena.ui.material.LIBRARY_FAVORITES}") }) else null,
                 )
                 }
             }
@@ -478,9 +481,13 @@ fun LibraryScreen(
             }
         }
     }
-    if (canPane) com.rubengb.kalena.ui.material.LibraryPane(
-        paneStack, { change -> paneStack = change(paneStack) }, navigator, contentPadding, panePlaces, backOn = !searching, inside = { 1f },
-        Modifier.wrapContentWidth(Alignment.Start, unbounded = true).offset(x = paneList).width(settled - paneList).fillMaxHeight(),
+    }
+    // It comes and goes softly (the tablet turned, the player opened beside), as Material's.
+    val paneK by androidx.compose.animation.core.animateFloatAsState(if (canPane) 1f else 0f, if (Sonora.visual.reduceMotion) androidx.compose.animation.core.snap() else androidx.compose.animation.core.tween(if (canPane) 360 else 220), label = "galaxyPane")
+    if (paneK > 0.001f) com.rubengb.kalena.ui.material.LibraryPane(
+        paneStack, { change -> paneStack = change(paneStack) }, navigator, contentPadding, panePlaces, backOn = canPane && !searching, inside = { (paneK * 2f - 1f).coerceIn(0f, 1f) },
+        Modifier.wrapContentWidth(Alignment.Start, unbounded = true).offset(x = paneList).width(settled - paneList).fillMaxHeight()
+            .graphicsLayer { alpha = (paneK * 2f).coerceIn(0f, 1f) },
     )
     }
 }
@@ -895,6 +902,8 @@ private fun PlaylistsTab(
     onRetry: () -> Unit,
     searching: Boolean = false,
     onNew: () -> Unit = {},
+    /** With Biblioteca's pane: «Favoritas» opens beside the list, as from «Todo». */
+    onFavorites: (() -> Unit)? = null,
 ) {
     val offline = LocalDownloadedCollections.current
     val actions = rememberLibraryActions()
@@ -954,7 +963,7 @@ private fun PlaylistsTab(
                                 title = "Favoritas",
                                 subtitle = favoritesCount?.let { com.rubengb.kalena.core.pluralEs(it, "canción", "canciones") },
                                 artwork = null, placeholder = Icons.Rounded.Favorite,
-                                onClick = { (navigator as? com.rubengb.kalena.ui.navigation.AppNavigator)?.openFavoriteSongs() },
+                                onClick = { onFavorites?.invoke() ?: (navigator as? com.rubengb.kalena.ui.navigation.AppNavigator)?.openFavoriteSongs() },
                                 onLongClick = open,
                             ),
                             config.mode,
