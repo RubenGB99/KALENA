@@ -474,7 +474,8 @@ class LyricsRepository(
         if (lyrics != null && !settings.current.lyricsFromInternet) return lyrics
         // Edited, but Jellyfin has others (or none) now: the copy, and saved there again.
         val copy = (mark.syl ?: mark.lrc)?.let(LrcParser::fromFile)?.copy(edited = true, source = JELLYFIN)?.cleaned() ?: return lyrics
-        scope?.launch { restore(song, copy) }
+        // (In Material it is only shown: another may be about to be put there.)
+        if (settings.current.lyricsFromInternet) scope?.launch { restore(song, copy) }
         return copy
     }
 
