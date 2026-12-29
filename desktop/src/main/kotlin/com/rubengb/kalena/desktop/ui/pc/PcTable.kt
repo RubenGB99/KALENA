@@ -89,7 +89,7 @@ import java.util.Locale
 
 /** The columns of a list of songs; the click on a head orders by it, the next one the other way round. */
 enum class Col(val label: String, val downFirst: Boolean = false) {
-    TITLE("Título"), ARTIST("Artista"), ALBUM("Álbum"), ADDED("Añadida", true), PLAYS("Veces", true), LENGTH("Duración")
+    TITLE("Título"), ARTIST("Artista"), ALBUM("Álbum"), ADDED("Añadida", true), PLAYS("Reproducciones", true), LENGTH("Duración")
 }
 
 data class Order(val col: Col, val down: Boolean) {
@@ -256,7 +256,7 @@ internal fun PcTable(
         val hidden = app.prefs.hiddenColumns
         val cols = remember(maxWidth, without, hidden) {
             val w = maxWidth
-            Col.entries.filter { c -> c !in without && (c == Col.TITLE || c == Col.LENGTH || c.name !in hidden) && when (c) { Col.ALBUM -> w >= 640.dp; Col.ADDED -> w >= 760.dp; Col.PLAYS -> w >= 480.dp; else -> true } }
+            Col.entries.filter { c -> c !in without && (c == Col.TITLE || c == Col.LENGTH || c.name !in hidden) && when (c) { Col.ALBUM -> w >= 640.dp; Col.ADDED -> w >= 760.dp; Col.PLAYS -> w >= 540.dp; else -> true } }
         }
         // Ordered or filtered another way: the rows come in again, quickly; only a song placed or taken out moves the others.
         val seen = remember { androidx.compose.animation.core.Animatable(1f) }
@@ -314,7 +314,9 @@ internal fun nextOrder(now: Order?, c: Col, own: Boolean): Order? = when {
 /** Ajustes → Ventana → Listas. */
 internal fun rowHeight(app: AppState) = when (app.prefs.rows) { "COMPACT" -> 32.dp; "WIDE" -> 46.dp; else -> 38.dp }
 
-private fun Col.weight() = when (this) { Col.TITLE -> 2.6f; Col.ARTIST -> 1.6f; Col.ALBUM -> 1.7f; Col.ADDED -> 0.95f; Col.PLAYS -> 0.6f; Col.LENGTH -> 0f }
+private fun Col.weight() = when (this) { Col.TITLE -> 2.6f; Col.ARTIST -> 1.6f; Col.ALBUM -> 1.7f; Col.ADDED -> 0.95f; Col.PLAYS, Col.LENGTH -> 0f }
+/** «Reproducciones» whole, with its arrow. */
+private val PLAYS = 128.dp
 
 @Composable
 private fun Heads(app: AppState, cols: List<Col>, order: Order?, side: androidx.compose.ui.unit.Dp, without: Set<Col>, onClick: (Col) -> Unit) = Column(Modifier.fillMaxWidth().background(S.surfaceContainerLow).padding(horizontal = side - 12.dp)) {
@@ -323,7 +325,7 @@ private fun Heads(app: AppState, cols: List<Col>, order: Order?, side: androidx.
         cols.forEach { c ->
             val end = c == Col.PLAYS || c == Col.LENGTH
             Row(
-                (if (c == Col.LENGTH) Modifier.width(74.dp) else Modifier.weight(c.weight()).padding(end = 14.dp)).fillMaxHeight()
+                (if (c == Col.LENGTH) Modifier.width(74.dp) else (if (c == Col.PLAYS) Modifier.width(PLAYS) else Modifier.weight(c.weight())).padding(end = 14.dp)).fillMaxHeight()
                     .tap("Ordenar por ${c.label.lowercase()}") { onClick(c) }.semantics { contentDescription = "Ordenar por ${c.label.lowercase()}" },
                 horizontalArrangement = if (end) Arrangement.End else Arrangement.Start, verticalAlignment = Alignment.CenterVertically,
             ) {
@@ -450,4 +452,4 @@ internal fun Artists(app: AppState, s: Song, size: Int = 13, c: Color = S.onSurf
 
 @Composable
 private fun RowScope.Cell(c: Col, at: Arrangement.Horizontal = Arrangement.Start, content: @Composable RowScope.() -> Unit) =
-    Row(Modifier.weight(c.weight()).padding(end = 14.dp), at, Alignment.CenterVertically, content)
+    Row((if (c == Col.PLAYS) Modifier.width(PLAYS) else Modifier.weight(c.weight())).padding(end = 14.dp), at, Alignment.CenterVertically, content)

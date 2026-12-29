@@ -172,6 +172,7 @@ class PcWindowTest {
         app.open(Route.Library(LibraryTab.SONGS))
         shown(app, d = d) { frames(20); click(520, 210); rest(); click(520, 324, shift = true); rest(); click(560, 286, PointerButton.Secondary); frames(8); save("canciones") }
         app.pc.menu = null
+        app.updatePrefs { it.copy(songsOrder = "PLAYS-") }; shown(app, d = d) { frames(20); save("reproducciones") }; app.updatePrefs { it.copy(songsOrder = "ADDED-") }
         app.open(Route.Artist("ar-${"Tate McRae".hashCode()}", "Tate McRae")); shown(app, d = d) { frames(20); save("artistas") }
         app.open(Route.Library(LibraryTab.ALBUMS)); shown(app, d = d) { frames(20); save("albumes") }
         app.updatePrefs { it.copy(sidePanel = "LETRA") }

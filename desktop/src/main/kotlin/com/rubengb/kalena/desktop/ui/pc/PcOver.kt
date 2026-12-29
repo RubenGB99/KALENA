@@ -614,7 +614,7 @@ private fun BoxScope.Info(app: AppState, s: Song) = Column(Modifier.align(Alignm
     Spacer(Modifier.height(14.dp))
     listOf(
         "Álbum" to s.album, "Año" to s.year?.toString(), "Pista" to s.track?.let { t -> if ((s.disc ?: 1) > 1) "$t (disco ${s.disc})" else "$t" }, "Duración" to clock(s.durationMs),
-        "Añadida" to dayText(s.added).ifBlank { null }, "Veces escuchada" to "${s.plays}", "Última vez" to dayText(s.lastPlayed).ifBlank { null },
+        "Añadida" to dayText(s.added).ifBlank { null }, "Reproducciones" to "${s.plays}", "Última vez" to dayText(s.lastPlayed).ifBlank { null },
     ).forEach { (k, v) ->
         if (!v.isNullOrBlank()) Row(Modifier.fillMaxWidth().padding(vertical = 5.dp)) { T(k, 13, c = S.onSurfaceVariant, m = Modifier.width(130.dp)); T(v, 13, m = Modifier.weight(1f), lines = 2) }
     }
