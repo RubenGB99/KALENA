@@ -4,6 +4,9 @@ import android.app.Application
 import coil3.ImageLoader
 import coil3.PlatformContext
 import coil3.SingletonImageLoader
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import com.rubengb.kalena.di.AppContainer
 
@@ -35,6 +38,10 @@ class KalenaApp : Application(), SingletonImageLoader.Factory {
         com.rubengb.kalena.data.artwork.ArtistPhotosWorker.schedule(this)
         com.rubengb.kalena.data.artwork.MotionCoversWorker.schedule(this)
         removeLyricsAi()
+        // Changed to Material (or lrc.red turned off or on): the lyrics just seen are asked again.
+        container.appScope.launch {
+            container.settings.settings.map { it.lyricsFromInternet }.distinctUntilChanged().drop(1).collect { container.lyrics.invalidate() }
+        }
         // «Mejorar todas las letras» going on and waiting for its turn: Kalena on screen starts it now (3.1.4).
         container.appScope.launch(kotlinx.coroutines.Dispatchers.Main) {
             androidx.lifecycle.ProcessLifecycleOwner.get().lifecycle.addObserver(object : androidx.lifecycle.DefaultLifecycleObserver {

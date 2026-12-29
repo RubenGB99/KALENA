@@ -177,7 +177,7 @@ class AppContainer(private val app: Application) {
     /** «Sincronizar letra» (3.6.8): how much each song's lyrics are moved, here and in Jellyfin. */
     val lyricsOffsets = com.rubengb.kalena.data.repository.LyricsOffsets(api, sessionManager, app.getSharedPreferences("lyrics_offsets", android.content.Context.MODE_PRIVATE), appScope)
     /** «Mejorar todas las letras» (3.1.3). */
-    val lyricsUpgrade by lazy { com.rubengb.kalena.data.lyrics.LyricsUpgrade(File(app.filesDir, "lyrics-upgrade"), json, library::songsByPlays, lyrics::upgrade, internetAsked = { lyrics.internetAsked.get() }) }
+    val lyricsUpgrade by lazy { com.rubengb.kalena.data.lyrics.LyricsUpgrade(File(app.filesDir, "lyrics-upgrade"), json, library::songsByPlays, lyrics::upgrade, internetAsked = { lyrics.internetAsked.get() }, allowed = { settings.current.let { it.lyricsFromInternet && it.saveOnlineLyrics } }) }
     /** «Traducir letras»: Google Translate (Gemini went in 3.8.0, Rubén, 17-dic). */
     val translator by lazy {
         com.rubengb.kalena.data.lyrics.LyricsTranslator(bareClient, json, api, sessionManager, File(app.filesDir, "lyrics-translations"), appScope)

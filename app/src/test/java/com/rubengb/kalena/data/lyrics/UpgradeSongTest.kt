@@ -92,9 +92,26 @@ class UpgradeSongTest : com.rubengb.kalena.ui.material.MaterialShots() {
         return LyricsRepository(api, client, json, container.settings, session = session)
     }
 
+    /** The settings are kept between tests: the style goes back to what it was. */
+    @org.junit.After fun styleBack() = runBlocking { container.settings.update { it.copy(playerStyle = PlayerStyle.IMMERSIVE) } }
+
     /** Material (Rubén, 29-dic): the lyrics put by hand in Jellyfin stay as they are. */
     @Test fun inMaterialNothingIsLookedForNorSaved() = runBlocking {
         assertEquals(Upgrade.KEPT, repository(style = PlayerStyle.IMMERSIVE).upgrade(song))
+    }
+
+    /** …also over an old edit of this device: a file put in Jellyfin since then is the one seen. With none there, the edit. */
+    @Test fun inMaterialAnOldEditHereNeverGoesOverJellyfins() = runBlocking {
+        fun line(t: String, at: Long) = com.rubengb.kalena.domain.model.LyricLine(t, at, emptyList())
+        val r = repository(style = PlayerStyle.IMMERSIVE)
+        val mine = Lyrics(listOf(line("Otra letra", 1_000), line("de antes", 3_000)), com.rubengb.kalena.domain.model.LyricsSync.LINE, "Jellyfin")
+        assertEquals(null, r.saveEdited(song, mine))
+        uploads.clear(); marks.clear()
+        val jellyfins = Lyrics(listOf(line("Lluvia neón", 4_340), line("Bajo la luz", 6_500)), com.rubengb.kalena.domain.model.LyricsSync.LINE, "Jellyfin")
+        assertEquals(null, r.better(song, jellyfins))
+        assertEquals(listOf("Otra letra", "de antes"), r.better(song, null)!!.lines.map { it.text })
+        assertTrue(uploads.isEmpty())
+        assertTrue(marks.isEmpty())
     }
 
     @Test fun byLineInJellyfinGetsLrcRedsSaved() = runBlocking {

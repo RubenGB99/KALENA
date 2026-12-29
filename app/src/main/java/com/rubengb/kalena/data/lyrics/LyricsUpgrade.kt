@@ -40,6 +40,8 @@ class LyricsUpgrade(
     private val upgradeSong: suspend (Song) -> LyricsRepository.Upgrade,
     /** How many times the internet has been asked so far: the pause is only after a song that asked it. */
     private val internetAsked: () -> Long = { 0L },
+    /** Whether it may go on (not in Material, nor with lrc.red or «Guardar en Jellyfin» off): looked at before each song. */
+    private val allowed: () -> Boolean = { true },
     /** For the tests: the pause between songs. */
     private val pauseMs: Long = PAUSE_MS,
 ) {
@@ -192,7 +194,8 @@ class LyricsUpgrade(
             val streak = ArrayList<String>()
             for (song in pending) {
                 if (now() - since >= budgetMs) return Outcome.MORE
-                if (_status.value.paused) return Outcome.OFF
+                // (Changed to Material, or turned off, half way: the rest are left for when it is back.)
+                if (_status.value.paused || !allowed()) return Outcome.OFF
                 val askedBefore = internetAsked()
                 val result = withTimeoutOrNull(SONG_TIMEOUT_MS) { upgradeSong(song) } ?: LyricsRepository.Upgrade.FAILED
                 if (result == LyricsRepository.Upgrade.FAILED) {
