@@ -139,6 +139,7 @@ class PcWindowTest {
                     path.startsWith("/Items?") && "parentId=" in path -> json(items((0 until 9).map { songJson(it * 10 + q.queryParameter("parentId")!!.removePrefix("al").toInt()) }))
                     path.startsWith("/Items?") && "isPlayed=false" in path -> json(items((45 until 60).map { songJson(it) }))
                     path.startsWith("/Items?") -> json(items((0 until total).map { songJson(it) }.part()))
+                    path.startsWith("/release/") -> MockResponse().setBody(Buffer().write(ByteArray(2_000)))
                     path.startsWith("/Audio/") && "/Lyrics" in path && byWords -> json(wordLyrics)
                     path.startsWith("/Audio/") && "/Lyrics" in path -> json("""{"Lyrics":[${lyrics.mapIndexed { i, l -> """{"Text":"$l","Start":${(40_000L + i * 11_000) * 10_000}}""" }.joinToString(",")}]}""")
                     else -> MockResponse().setResponseCode(204)
@@ -461,6 +462,41 @@ class PcWindowTest {
             }
         } finally { pcNow = System::nanoTime }
         File(d, "log.txt").writeText(log.toString())
+    }
+
+    /** The new version's card (Rubén, 29-dic): one button does it all; put away, its button stays up by the search. */
+    @Test
+    fun theNewVersionsCard() {
+        val lines = File("novedades.txt").readLines().filter { it.isNotBlank() }
+        assertEquals("novedades.txt says what is new in this version", BuildInfo.VERSION, lines.first())
+        val info = com.rubengb.kalena.desktop.data.UpdateInfo("9.0.0", "Kalena-Windows-9.0.0.msi", "0".repeat(64), 152_784_425, lines.drop(1))
+        val app = newApp(); app.update = UpdateState.Available(info); app.updateCard = true
+        shown(app) {
+            frames(30); save("actualizar_ventana")
+            // The keys are not for what is under it; Esc puts it away.
+            val playing = app.player!!.state.value.playing
+            ui { app.pc.key(Key.Spacebar, false, false, false) }; assertEquals(playing, app.player.state.value.playing)
+            ui { app.update = UpdateState.Downloading(info, 0.46f) }; frames(25); save("actualizar_ventana_descargando")
+            ui { app.pc.key(Key.Escape, false, false, false) }; assertEquals(false, app.updateCard); frames(25); save("actualizar_pildora_descargando")
+            ui { app.update = UpdateState.Ready(info, File("x.msi")) }; frames(20); save("actualizar_pildora_lista")
+            ui { app.update = UpdateState.Failed("Se ha cortado la descarga. Inténtalo de nuevo.", info); app.updateCard = true }; frames(25); save("actualizar_ventana_fallo")
+        }
+    }
+
+    /** «Actualizar»: downloaded, it goes on by itself; put away meanwhile, it waits for the person. */
+    @Test
+    fun oneClickGoesAllTheWay() {
+        val sha = java.security.MessageDigest.getInstance("SHA-256").digest(ByteArray(2_000)).joinToString("") { "%02x".format(it) }
+        val info = com.rubengb.kalena.desktop.data.UpdateInfo("9.0.0", "Kalena-Windows-9.0.0.msi", sha, 2_000)
+        fun run(away: Boolean): UpdateState {
+            val app = newApp(); app.updater = com.rubengb.kalena.desktop.data.Updater(okhttp3.OkHttpClient(), server.url("/release").toString(), File(dir, "msi$away"))
+            app.update = UpdateState.Available(info); app.updateCard = true
+            app.updateNow(); if (away) app.putUpdateAway()
+            Thread.sleep(2_600); return app.update
+        }
+        // (Not Windows here: trying to install says so, which is how far it goes.)
+        val u = run(false); assertTrue("$u", u is UpdateState.Failed && "Windows" in u.message)
+        assertTrue(run(true) is UpdateState.Ready)
     }
 
     /** Lyrics put by hand in Jellyfin (Rubén, 29-dic), with their syllables: nothing asked outside the server. */

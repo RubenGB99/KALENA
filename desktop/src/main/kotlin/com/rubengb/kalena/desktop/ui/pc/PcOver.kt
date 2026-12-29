@@ -319,7 +319,7 @@ internal fun BoxScope.PcOver(app: AppState) {
 
 /** The window dark behind [content]; a press outside closes it. */
 @Composable
-private fun Dim(dark: Float, onClose: () -> Unit, content: @Composable BoxScope.() -> Unit) =
+internal fun Dim(dark: Float, onClose: () -> Unit, content: @Composable BoxScope.() -> Unit) =
     Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = dark)).swallow(onClose), content = content)
 
 /** Every press that nothing inside took: [onPress]. Nothing under it hears the mouse. */
@@ -340,7 +340,7 @@ private fun Modifier.swallow(onPress: () -> Unit): Modifier {
 private val sheet = RoundedCornerShape(16.dp)
 
 @Composable
-private fun Modifier.sheet(app: AppState, w: Dp) = grow(app).width(w).shadow(30.dp, sheet).clip(sheet).background(S.surfaceContainerHigh).border(1.dp, Color.White.copy(alpha = 0.09f), sheet).swallow {}
+internal fun Modifier.sheet(app: AppState, w: Dp) = grow(app).width(w).shadow(30.dp, sheet).clip(sheet).background(S.surfaceContainerHigh).border(1.dp, Color.White.copy(alpha = 0.09f), sheet).swallow {}
 
 // ------------------------------------------------------------------------------- Ctrl + K
 

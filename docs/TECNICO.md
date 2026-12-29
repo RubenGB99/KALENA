@@ -2505,6 +2505,11 @@ otra similar a tablet». Hasta ahora los dos estilos compartían `GalaxyWindow` 
 - Letra: lo que guarda Jellyfin no dice quién canta, así que la segunda voz de un dueto no sale a la derecha en Windows.
 - Si se desconecta la salida elegida a mitad de canción, `Report.mended` pasa a la de Windows y la canción sigue en su
   segundo. Un salto solo cuenta si lo da el usuario (`Report.skipped`), no al cerrar.
+- Versión nueva (Rubén, 29-dic: «que al abrir Kalena te salga una nueva versión y actualizarla sin tener que estar
+  buscando el .exe»): `PcUpdate` en vez de la barra. Al abrir (1,5 s) sale la tarjeta con las novedades; «Actualizar»
+  descarga, instala y vuelve a abrir (`AppState.updateNow`). Apartada, queda un botón junto al buscador y al terminar
+  espera a la persona. Las novedades salen de `desktop/novedades.txt` (primera línea, la versión: hay que ponerlo al
+  día en cada una; lo comprueba `PcWindowTest`) y viajan en `kalena-windows.json`. Galaxy sigue con su barra.
 - «Identificar canción» no está en Windows (haría falta el micrófono): no se enseña.
 - Pruebas: `PcWindowTest` (ratón y teclas contra un Jellyfin simulado; capturas `pcr_*`).
 

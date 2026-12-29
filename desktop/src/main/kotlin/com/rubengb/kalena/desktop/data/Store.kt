@@ -46,6 +46,8 @@ data class Prefs(
     val maximized: Boolean = true,
     /** When Kalena last asked whether there is a newer version (ms), for «Última comprobación». */
     val lastUpdateCheck: Long = 0,
+    /** The version that opened last time: another one now has just been installed. */
+    val lastVersion: String = "",
     /**
      * Ajustes → Inicio y barra (Jorge's Windows list 2, point 1): what each of the places of the bar
      * of sections shows ([NavSection] names; «NADA» leaves it empty), as on the phone. Four since

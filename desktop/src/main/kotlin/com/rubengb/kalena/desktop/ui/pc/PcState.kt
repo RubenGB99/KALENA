@@ -345,6 +345,7 @@ class PcState(private val app: AppState) {
                 carry != null -> carry = null
                 menu != null -> menu = null
                 columnsAt != null -> columnsAt = null
+                app.updateCard -> app.putUpdateAway()
                 keysShown -> keysShown = false
                 searching -> searching = false
                 info != null -> info = null
@@ -358,6 +359,7 @@ class PcState(private val app: AppState) {
             // Something is open over the window: the rest is not for what is under it.
             columnsAt != null -> columnsAt = null
             carry != null -> return false
+            app.updateCard -> return false
             key == Key.F1 -> { menu = null; searching = false; keysShown = !keysShown }
             keysShown || searching || info != null || newPlaylist != null || app.zoomed != null -> return false
             menu != null -> { menu = null; return key(key, ctrl, shift, alt) }

@@ -109,9 +109,10 @@ fun main(args: Array<String>) {
                 },
             )
         }
-        // Whether there is a newer Kalena: a while after opening, then twice a day while open.
+        // Whether there is a newer Kalena: on opening, then twice a day while open.
         LaunchedEffect(Unit) {
-            kotlinx.coroutines.delay(8_000)
+            kotlinx.coroutines.delay(1_500)
+            app.sayIfUpdated()
             while (true) {
                 app.checkForUpdate(quiet = true)
                 kotlinx.coroutines.delay(12 * 60 * 60 * 1000L)

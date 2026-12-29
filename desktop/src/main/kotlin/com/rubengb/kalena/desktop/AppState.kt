@@ -374,9 +374,17 @@ class AppState(
 
     fun say(text: String) { message = text }
 
+    /** The first time a new version opens, a sentence says so (Material). */
+    fun sayIfUpdated() {
+        val before = prefs.lastVersion
+        if (before == BuildInfo.VERSION) return
+        prefs = store.update { it.copy(lastVersion = BuildInfo.VERSION) }
+        if (before.isNotEmpty() && !look.galaxy) say("Kalena se ha actualizado a la ${BuildInfo.VERSION}")
+    }
+
     // ------------------------------------------------------------------ Actualizaciones
 
-    val updater = com.rubengb.kalena.desktop.data.Updater(jellyfin.httpClient)
+    internal var updater = com.rubengb.kalena.desktop.data.Updater(jellyfin.httpClient)
     /** If the last installation did not get applied, it says so here (Jorge, 27-oct). */
     var update by mutableStateOf<UpdateState>(
         updater.lastResult(BuildInfo.VERSION)?.let { UpdateState.Failed(it, null) } ?: UpdateState.Idle,
@@ -384,6 +392,21 @@ class AppState(
         internal set
     /** The bar at the top with «Actualización disponible», until «Más tarde». */
     var updateBarHidden by mutableStateOf(false)
+    /** Material's card of the new version (Rubén, 29-dic): by itself when Kalena opens, later from its button up by the search. */
+    var updateCard by mutableStateOf(false)
+    private var offered = false
+    /** «Actualizar» was pressed in the card: once downloaded it installs without asking again. */
+    private var oneGo = false
+
+    /** All in one go: it downloads, installs, and Kalena opens again. */
+    fun updateNow() {
+        oneGo = true
+        if (update is UpdateState.Ready) installUpdate() else downloadUpdate()
+    }
+
+    /** The card put away: a download goes on, and at the end it waits for the person (the music is not cut without warning). */
+    fun putUpdateAway() { updateCard = false; oneGo = false }
+
     /** Closes Kalena as the window's ✕ does (set by the window). */
     var quit: () -> Unit = {}
     private var updateJob: kotlinx.coroutines.Job? = null
@@ -403,6 +426,10 @@ class AppState(
                     info == null -> UpdateState.UpToDate
                     failedInstall != null -> UpdateState.Failed(failedInstall, info)
                     else -> UpdateState.Available(info)
+                }.also {
+                    // Only the first time it is seen since Kalena opened: never in the middle of using it.
+                    if (info != null && quiet && !offered && !onUpdatesPage) updateCard = true
+                    offered = true
                 }
             } catch (e: kotlinx.coroutines.CancellationException) {
                 throw e
@@ -423,7 +450,9 @@ class AppState(
         updateJob = scope.launch {
             update = try {
                 val file = updater.download(info) { f -> scope.launch { if (update is UpdateState.Downloading) update = UpdateState.Downloading(info, f) } }
-                UpdateState.Ready(info, file)
+                UpdateState.Ready(info, file).also {
+                    if (oneGo) scope.launch { kotlinx.coroutines.delay(1_200); if (oneGo && update is UpdateState.Ready) installUpdate() }
+                }
             } catch (e: kotlinx.coroutines.CancellationException) {
                 throw e
             } catch (e: Exception) {
@@ -437,6 +466,7 @@ class AppState(
         if (u is UpdateState.Downloading) {
             updateJob?.cancel()
             update = UpdateState.Available(u.info)
+            oneGo = false
         }
     }
 

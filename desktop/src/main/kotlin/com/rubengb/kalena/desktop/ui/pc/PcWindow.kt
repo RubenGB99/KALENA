@@ -105,7 +105,6 @@ import com.rubengb.kalena.desktop.ui.LocalBottomInset
 import com.rubengb.kalena.desktop.ui.LocalPlayerState
 import com.rubengb.kalena.desktop.ui.LoginScreen
 import com.rubengb.kalena.desktop.ui.ProfilePicture
-import com.rubengb.kalena.desktop.ui.UpdateInfoBar
 import com.rubengb.kalena.desktop.ui.WindowControls
 import com.rubengb.kalena.desktop.ui.ZoomedPicture
 import com.rubengb.kalena.desktop.ui.barHit
@@ -149,7 +148,6 @@ private fun PcInside(app: AppState, controls: WindowControls) {
                 return@Column
             }
             LaunchedEffect(app.session) { pc.loadPlaylists(); app.loadProfile() }
-            if (!app.onUpdatesPage) UpdateInfoBar(app, Modifier.padding(start = 8.dp, end = 8.dp, bottom = 8.dp))
             Row(Modifier.weight(1f).fillMaxWidth().padding(horizontal = 8.dp)) {
                 if (narrow) Rail(app) else Side(app)
                 if (narrow) Spacer(Modifier.width(8.dp))
@@ -167,6 +165,7 @@ private fun PcInside(app: AppState, controls: WindowControls) {
             if (full || pc.full.value > 0f) PcFull(app)
             PcOver(app)
         }
+        UpdateOver(app)
         // The window's own buttons, over everything of Kalena's (the full player, the search): only once.
         if (controls.merged || controls.ownTitleBar) Box(Modifier.align(Alignment.TopEnd).height(CAPTION)) { CaptionButtons(controls) }
         CoverZoom(app)
@@ -215,6 +214,7 @@ private fun Caption(app: AppState, controls: WindowControls, narrow: Boolean) = 
         ) {
             I(Icons.Rounded.Search, 16); Spacer(Modifier.width(8.dp)); T("Buscar en tu música", 13, c = S.onSurfaceVariant, m = Modifier.weight(1f)); KeyCap("Ctrl K")
         }
+        if (!app.fullPlayer) UpdatePill(app, narrow, Modifier.align(Alignment.CenterEnd).padding(end = if (controls.merged || controls.ownTitleBar) 150.dp else 14.dp).onBar(app, "update"))
     }
 }
 
