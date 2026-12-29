@@ -244,7 +244,8 @@ fun MaterialAlbumPage(
             )
         }
 
-        Row(Modifier.fillMaxWidth().padding(top = inset + 4.dp, start = 12.dp, end = 12.dp).comesIn(open, 0, rise = false)) {
+        if (SongPicking.on && SongPicking.look == 3) PickTop(inset)
+        else Row(Modifier.fillMaxWidth().padding(top = inset + 4.dp, start = 12.dp, end = 12.dp).comesIn(open, 0, rise = false)) {
             // In Biblioteca's panel the first page has nowhere to go back to.
             if (!(pane && LocalPaneRoot.current)) OverButton("arrow_back", "Atrás", overCoverNow && !pane, onBack)
             Spacer(Modifier.weight(1f))
@@ -399,18 +400,26 @@ internal fun AlbumTrackRow(i: Int, song: Song, now: Boolean, onPlay: (Int) -> Un
     var menuOpen by remember { mutableStateOf(false) }
     val menu = rememberSongMenu(song, onAlbumPage = !playlist, onRemoveFromPlaylist = removeFromPlaylist?.let { r -> { r(i, song) } })
     val shape = RoundedCornerShape(18.dp)
+    val picking = SongPicking.on
+    val picked = picking && song.id in SongPicking.ids
     // The album's own artist is not said again on every line; a song with someone else says them all.
     val others = song.artistLine.takeIf { it.isNotBlank() && (playlist || !it.equals(albumWho, ignoreCase = true)) }
     MaterialSongSwipe(song, modifier.padding(horizontal = 12.dp), shape) {
         Row(
-            Modifier.fillMaxWidth().clip(shape).background(if (now) s.primary.copy(alpha = 0.14f) else s.surface.copy(alpha = 0f))
-                .songRowClicks(onPlay = { onPlay(i) }, onMenu = { menuOpen = true }).heightIn(min = if (playlist) 64.dp else 58.dp).padding(start = if (playlist) 12.dp else 6.dp).semantics(mergeDescendants = false) { if (now) stateDescription = "Sonando" },
+            Modifier.fillMaxWidth().clip(shape).background(if (if (picking) picked && SongPicking.look != 2 else now) s.primary.copy(alpha = 0.14f) else s.surface.copy(alpha = 0f))
+                .songRowClicks(onPlay = { if (picking) SongPicking.toggle(song.id) else onPlay(i) }, onMenu = { menuOpen = true }).heightIn(min = if (playlist) 64.dp else 58.dp).padding(start = if (playlist) 12.dp else 6.dp).semantics(mergeDescendants = false) { if (now) stateDescription = "Sonando" },
             verticalAlignment = Alignment.CenterVertically,
         ) {
             if (playlist) {
                 // Not a cover the page's opening may fly to: only its header's is (one of a song
                 // with the playlist's own picture took it down to the list).
-                CompositionLocalProvider(com.rubengb.kalena.ui.navigation.LocalArtSpots provides null) { SongCover(song, now) }
+                CompositionLocalProvider(com.rubengb.kalena.ui.navigation.LocalArtSpots provides null) {
+                    if (picking && SongPicking.look == 3) { PickMark(picked); Spacer(Modifier.width(14.dp)) }
+                    Box {
+                        SongCover(song, now && !picking)
+                        if (picked && SongPicking.look == 1) Box(Modifier.matchParentSize().clip(RoundedCornerShape(10.dp)).background(s.primary.copy(alpha = 0.88f)), contentAlignment = Alignment.Center) { MSym("check", size = 28.dp, weight = 700, tint = s.onPrimary) }
+                    }
+                }
             } else Box(Modifier.width(36.dp), contentAlignment = Alignment.Center) {
                 if (now) MSym("graphic_eq", size = 22.dp, tint = s.primary)
                 else Text(number, style = MaterialTheme.typography.bodyLarge.copy(fontFeatureSettings = "tnum"), color = s.onSurfaceVariant, maxLines = 1, softWrap = false)
@@ -431,7 +440,9 @@ internal fun AlbumTrackRow(i: Int, song: Song, now: Boolean, onPlay: (Int) -> Un
             if (song.durationMs > 0) Text(com.rubengb.kalena.core.formatDuration(song.durationMs), style = MaterialTheme.typography.bodyMedium.copy(fontFeatureSettings = "tnum"), color = s.onSurfaceVariant)
             // (Inside a playlist every song is in one: no ✓, as in Galaxy.)
             if (inPlaylistMark) MaterialInPlaylistMark(song.id)
-            SongMenuButton(menu, menuOpen) { menuOpen = it }
+            if (!picking) SongMenuButton(menu, menuOpen) { menuOpen = it }
+            else if (SongPicking.look == 2) Box(Modifier.size(48.dp), contentAlignment = Alignment.Center) { PickMark(picked) }
+            else Spacer(Modifier.width(16.dp))
         }
     }
 }

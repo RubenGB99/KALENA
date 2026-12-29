@@ -275,6 +275,7 @@ internal fun CiderBottomArea(
      */
     widths: (() -> Pair<Float, Float>)? = null,
 ) {
+    if (com.rubengb.kalena.ui.material.SongPicking.on) { com.rubengb.kalena.ui.material.PickBottom(modifier); return }
     val bar = rememberBarPages()
     val ground = MaterialTheme.colorScheme.surface
     val room by androidx.compose.animation.core.animateFloatAsState(if (miniRoom) 1f else 0f, com.rubengb.kalena.ui.material.MaterialSprings.spatial(), label = "ciderRoom")
