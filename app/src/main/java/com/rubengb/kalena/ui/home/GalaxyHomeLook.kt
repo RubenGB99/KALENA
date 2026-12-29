@@ -555,9 +555,11 @@ internal fun OneUiAuroraPage(color: Color) {
             }
         }
     }
-    val tones = androidx.compose.runtime.remember(c) { com.rubengb.kalena.ui.theme.playerTones(c) }
+    // No black anywhere: the colour's own deep (or pale) ground, and five tones of it (Jorge, 29-dic).
+    val aurora = androidx.compose.runtime.remember(c, dark) { com.rubengb.kalena.ui.theme.pageAurora(c, dark) }
     androidx.compose.foundation.layout.Spacer(Modifier.fillMaxSize().then(Modifier.drawWithContent {
-        drawAurora(tones, time.longValue * GALAXY_PLAYER_AURORA_PACE, 1f, if (dark) 0.85f else 0.6f, 1.2f, alive = true)
+        drawRect(aurora.ground)
+        drawAurora(aurora.tones, time.longValue * GALAXY_PLAYER_AURORA_PACE, 1f, 1f, 1.3f, alive = true)
     }))
 }
 

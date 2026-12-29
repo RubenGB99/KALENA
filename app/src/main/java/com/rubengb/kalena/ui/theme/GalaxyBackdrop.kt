@@ -66,22 +66,31 @@ fun GalaxyBackdrop(
             }
         }
     }
+    val first = glows.firstOrNull() ?: GalaxyNeutral[0]
+    val fullAurora = remember(full, first) { if (full) pageAurora(first, dark = true) else null }
     Spacer(
         modifier
             .fillMaxSize()
             .then(if (fadeEnd != null) Modifier.graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen } else Modifier)
             .drawWithContent {
-                if (fadeEnd == null) drawRect(GalaxyBlack)
-                if (layout.player) {
-                    // The opening's aurora (Jorge, 10-nov), in the cover's tones and slower.
-                    val tones = playerTones(glows.firstOrNull() ?: GalaxyNeutral[0])
-                    drawAurora(tones, (if (motion) time else 0L) * GALAXY_PLAYER_AURORA_PACE, 1f, 1f, PLAYER_AURORA_STRENGTH, alive = true)
-                } else {
-                    layout.glows.forEachIndexed { i, glow ->
-                        drawGlow(glow, glows.getOrElse(i) { GalaxyNeutral[i % GalaxyNeutral.size] }, layout, if (motion) time else 0L)
+                val page = fullAurora
+                if (page != null) {
+                    // The whole screen in the colour's tones, no black anywhere (Jorge, 29-dic).
+                    drawRect(page.ground)
+                    drawAurora(page.tones, (if (motion) time else 0L) * GALAXY_PLAYER_AURORA_PACE, 1f, 1f, PLAYER_AURORA_STRENGTH, alive = true)
+                } else if (fadeEnd == null) drawRect(GalaxyBlack)
+                if (page == null) {
+                    if (layout.player) {
+                        // The opening's aurora (Jorge, 10-nov), in the cover's tones and slower.
+                        val tones = playerTones(glows.firstOrNull() ?: GalaxyNeutral[0])
+                        drawAurora(tones, (if (motion) time else 0L) * GALAXY_PLAYER_AURORA_PACE, 1f, 1f, PLAYER_AURORA_STRENGTH, alive = true)
+                    } else {
+                        layout.glows.forEachIndexed { i, glow ->
+                            drawGlow(glow, glows.getOrElse(i) { GalaxyNeutral[i % GalaxyNeutral.size] }, layout, if (motion) time else 0L)
+                        }
                     }
                 }
-                if (layout.player && !full) {
+                if (layout.player && page == null) {
                     // Black at the top, behind the cover; the colour comes in from the middle down.
                     drawRect(
                         Brush.verticalGradient(
@@ -170,6 +179,28 @@ enum class GlowPath(val periodMs: Int, val start: Triple<Float, Float, Float>, v
  * The player's three tones (G5): the cover's main glow colour, more saturated than the pages'
  * (never shouting, and dark enough for white text), and two close to it.
  */
+/**
+ * A whole-page aurora's colours (Jorge, 29-dic: «que no tenga zonas negras, y la aurora que tenga varios tonos
+ * del mismo color»): its ground, the colour itself deep (dark) or pale (light), never black or white, and five
+ * tones of that one colour (lighter, deeper, more and less vivid; the hue barely moves), one per glow.
+ */
+internal class PageAurora(val ground: Color, val tones: List<Color>)
+
+internal fun pageAurora(main: Color, dark: Boolean): PageAurora {
+    val hsv = FloatArray(3)
+    android.graphics.Color.colorToHSV(main.toArgb(), hsv)
+    val neutral = hsv[1] < 0.12f
+    val base = if (neutral) hsv[1] else hsv[1].coerceIn(0.5f, 0.85f)
+    fun c(hueShift: Float, sat: Float, v: Float) = Color(android.graphics.Color.HSVToColor(floatArrayOf((hsv[0] + hueShift + 360f) % 360f, (base * sat).coerceIn(0f, 1f), v.coerceIn(0f, 1f))))
+    return if (dark) PageAurora(
+        ground = c(0f, 1.05f, 0.24f),
+        tones = listOf(c(0f, 1f, 0.72f), c(6f, 0.8f, 0.88f), c(-5f, 1.15f, 0.5f), c(3f, 0.6f, 0.62f), c(-8f, 1.1f, 0.38f)),
+    ) else PageAurora(
+        ground = c(0f, 0.22f, 0.97f),
+        tones = listOf(c(0f, 0.75f, 0.95f), c(6f, 0.45f, 1f), c(-5f, 1f, 0.85f), c(3f, 0.3f, 1f), c(-8f, 0.6f, 0.9f)),
+    )
+}
+
 internal fun playerTones(main: Color): List<Color> {
     val hsv = FloatArray(3)
     android.graphics.Color.colorToHSV(main.toArgb(), hsv)
