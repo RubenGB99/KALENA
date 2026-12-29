@@ -19,12 +19,16 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.Logout
+import androidx.compose.material.icons.rounded.DesktopWindows
 import androidx.compose.material.icons.rounded.Person
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -32,11 +36,19 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.rubengb.kalena.desktop.AppState
 import com.rubengb.kalena.desktop.SettingsSection
+import com.rubengb.kalena.desktop.StartWithWindows
+import com.rubengb.kalena.desktop.player.Engine
 import com.rubengb.kalena.desktop.ui.ProfilePicture
 import com.rubengb.kalena.desktop.ui.ScrollList
+import com.rubengb.kalena.desktop.ui.SettingRadio
+import com.rubengb.kalena.desktop.ui.SettingRow
+import com.rubengb.kalena.desktop.ui.SettingsCard
+import com.rubengb.kalena.desktop.ui.SettingsGroup
 import com.rubengb.kalena.desktop.ui.SettingsPage
+import com.rubengb.kalena.desktop.ui.Toggle
 import com.rubengb.kalena.desktop.ui.UpdatePanel
 import com.rubengb.kalena.desktop.ui.icon
+import kotlinx.coroutines.delay
 
 /** What this window does not have: Galaxy's bar at the top and the rows of its Biblioteca. */
 private val PAGES = SettingsSection.entries - setOf(SettingsSection.BAR, SettingsSection.LIBRARY)
@@ -44,27 +56,25 @@ private val PAGES = SettingsSection.entries - setOf(SettingsSection.BAR, Setting
 /** Ajustes: its pages at the left, the one open beside (the same settings as in Galaxy, that this window has). */
 @Composable
 internal fun PcSettings(app: AppState) {
+    val window = app.pc.windowPage
     val on = app.settingsSection.takeIf { it in PAGES } ?: SettingsSection.HOME
+    // Opened at a page of its own (Actualizaciones, from its notice; Radio, from Radio).
+    val first = remember { app.settingsSection }
+    LaunchedEffect(app.settingsSection) { if (app.settingsSection != first) app.pc.windowPage = false }
     Row(Modifier.fillMaxSize()) {
         Column(Modifier.width(226.dp).fillMaxHeight().padding(horizontal = 10.dp, vertical = 14.dp)) {
             T("Ajustes", 24, FontWeight.ExtraBold, m = Modifier.padding(start = 8.dp, bottom = 10.dp))
             PAGES.forEach { p ->
-                val source = remember { MutableInteractionSource() }
-                val hover by source.collectIsHoveredAsState()
-                val here = p == on
-                val name = if (p == SettingsSection.HOME) "Cuenta" else p.title
-                Row(Modifier.fillMaxWidth().height(36.dp).rowBack(hover, here).hoverable(source).tap(name, source = source) { app.settingsSection = p }.padding(horizontal = 10.dp), verticalAlignment = Alignment.CenterVertically) {
-                    I(if (p == SettingsSection.HOME) Icons.Rounded.Person else p.icon(), 17, if (here) S.onPrimaryContainer else S.onSurfaceVariant); Spacer(Modifier.width(12.dp))
-                    T(name, 13, if (here) FontWeight.Bold else FontWeight.Medium, if (here) S.onPrimaryContainer else S.onSurface)
-                }
+                if (p == SettingsSection.DESIGN) Page(Icons.Rounded.DesktopWindows, "Ventana", window) { app.pc.windowPage = true }
+                Page(if (p == SettingsSection.HOME) Icons.Rounded.Person else p.icon(), if (p == SettingsSection.HOME) "Cuenta" else p.title, !window && p == on) { app.settingsSection = p; app.pc.windowPage = false }
             }
         }
         Box(Modifier.width(1.dp).fillMaxHeight().background(S.outlineVariant))
-        androidx.compose.runtime.key(on) {
+        androidx.compose.runtime.key(on, window) {
             ScrollList(app, Modifier.fillMaxSize().padding(start = 24.dp, end = 10.dp)) {
                 item {
                     Box(Modifier.padding(end = 14.dp, top = 14.dp, bottom = 20.dp).widthIn(max = 860.dp)) {
-                        when (on) {
+                        if (window) Column { T("Ventana", 28, FontWeight.ExtraBold, m = Modifier.padding(bottom = 14.dp)); WindowPage(app) } else when (on) {
                             SettingsSection.HOME -> Account(app)
                             SettingsSection.UPDATES -> UpdatePanel(app)
                             else -> Column { T(on.title, 28, FontWeight.ExtraBold, m = Modifier.padding(bottom = 14.dp)); SettingsPage(app, on) }
@@ -95,5 +105,67 @@ private fun Account(app: AppState) = Column {
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         Btn(Icons.Rounded.Refresh, "Volver a conectar") { app.loadProfile(); app.pc.loadPlaylists() }
         Btn(Icons.AutoMirrored.Rounded.Logout, "Cerrar sesión") { app.signOut() }
+    }
+}
+
+@Composable
+private fun Page(icon: androidx.compose.ui.graphics.vector.ImageVector, name: String, here: Boolean, onClick: () -> Unit) {
+    val source = remember { MutableInteractionSource() }
+    val hover by source.collectIsHoveredAsState()
+    Row(Modifier.fillMaxWidth().height(36.dp).rowBack(hover, here).hoverable(source).tap(name, source = source, onClick = onClick).padding(horizontal = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+        I(icon, 17, if (here) S.onPrimaryContainer else S.onSurfaceVariant); Spacer(Modifier.width(12.dp))
+        T(name, 13, if (here) FontWeight.Bold else FontWeight.Medium, if (here) S.onPrimaryContainer else S.onSurface)
+    }
+}
+
+private val SIZES = listOf(90, 100, 110, 125, 150)
+private val ROWS = listOf("COMPACT" to "Compactas", "NORMAL" to "Normales", "WIDE" to "Amplias")
+
+/** What a program for a computer needs and the phone's does not (Rubén, 29-dic). */
+@Composable
+private fun WindowPage(app: AppState) = Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+    val p = app.prefs
+    SettingsGroup("Aspecto")
+    SettingRow("Tamaño de la interfaz", "Se suma a la escala de Windows.") { Choices(SIZES.map { "$it %" }, SIZES.indexOf(p.uiSize).coerceAtLeast(0)) { i -> app.updatePrefs { it.copy(uiSize = SIZES[i]) } } }
+    SettingRow("Filas de las listas", null) { Choices(ROWS.map { it.second }, ROWS.indexOfFirst { it.first == p.rows }.coerceAtLeast(0)) { i -> app.updatePrefs { it.copy(rows = ROWS[i].first) } } }
+    SettingRow("Columnas", "También con el botón derecho sobre sus títulos.") {
+        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            Col.entries.filter { it != Col.TITLE }.forEach { c ->
+                val on = c.name !in p.hiddenColumns
+                val source = remember { MutableInteractionSource() }
+                val hover by source.collectIsHoveredAsState()
+                Box(Modifier.height(30.dp).clip(RoundedCornerShape(8.dp)).background(if (on) S.primaryContainer else if (hover) S.surfaceContainerHighest else S.surfaceContainerHigh).hoverable(source)
+                    .tap(c.label, source = source) { app.updatePrefs { it.copy(hiddenColumns = if (on) it.hiddenColumns + c.name else it.hiddenColumns - c.name) } }.padding(horizontal = 11.dp), contentAlignment = Alignment.Center) {
+                    T(c.label, 12, FontWeight.SemiBold, if (on) S.onPrimaryContainer else S.onSurfaceVariant)
+                }
+            }
+        }
+    }
+    SettingsGroup("Windows")
+    if (StartWithWindows.possible) {
+        var on by remember { mutableStateOf(StartWithWindows.isOn()) }
+        SettingRow("Abrir Kalena al iniciar Windows", if (p.keepInTray) "Se queda junto al reloj, sin abrir la ventana." else null) {
+            Toggle(on) { want -> if (StartWithWindows.set(want)) on = want else { on = StartWithWindows.isOn(); app.say("Windows no ha dejado cambiarlo.") } }
+        }
+    }
+    SettingRow("Seguir junto al reloj al cerrar", "La música sigue sonando. «Salir», en su menú, la cierra del todo.") { Toggle(p.keepInTray) { v -> app.updatePrefs { it.copy(keepInTray = v) } } }
+    SettingRow("Avisar al cambiar de canción", "Un aviso de Windows mientras usas otro programa.") { Toggle(p.songNotice) { v -> app.updatePrefs { it.copy(songNotice = v) } } }
+    SettingsGroup("Teclado")
+    SettingRow("Atajos de teclado", "También con F1.") { Btn(null, "Ver atajos") { app.pc.keysShown = true } }
+}
+
+/** Ajustes → Sonido → Salida: the speakers or headphones it sounds through, as Windows names them. */
+@Composable
+fun OutputSetting(app: AppState) {
+    val found by produceState<List<Engine.Output>?>(null) { while (true) { value = app.outputs(); delay(4_000) } }
+    val chosen = app.prefs.audioDevice
+    val list = listOf("auto" to "La de Windows") + found.orEmpty().map { it.name to it.label }
+    SettingsGroup("Salida")
+    SettingsCard {
+        Column(Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
+            list.forEach { (name, label) -> SettingRadio(label, if (name == "auto") "Cambia sola al conectar unos cascos." else null, chosen == name) { app.updatePrefs { it.copy(audioDevice = name) } } }
+            // Chosen before and not connected now.
+            if (found != null && list.none { it.first == chosen }) SettingRadio("La elegida no está conectada", "Mientras tanto suena por la de Windows.", true) {}
+        }
     }
 }

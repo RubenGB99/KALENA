@@ -309,6 +309,8 @@ class AppState(
         jellyfin.quality = com.rubengb.kalena.desktop.data.StreamQuality.entries.firstOrNull { it.name == p.streamQuality }?.bitrate
         runCatching { engine?.setOption("replaygain", if (p.normalize) "track" else "no") }
         runCatching { engine?.setOption("audio-exclusive", if (p.exclusive) "yes" else "no") }
+        // An output unplugged since: mpv goes to Windows' own by itself.
+        runCatching { engine?.setOption("audio-device", p.audioDevice) }
         player?.autoplay = if (p.autoplay) { song -> jellyfin.instantMix(song.id) } else null
     }
 
@@ -317,8 +319,14 @@ class AppState(
     fun updatePrefs(change: (Prefs) -> Prefs) {
         val before = prefs
         prefs = store.update(change)
-        if (before.streamQuality != prefs.streamQuality || before.normalize != prefs.normalize || before.exclusive != prefs.exclusive || before.autoplay != prefs.autoplay) applyPlayback()
+        if (before.streamQuality != prefs.streamQuality || before.normalize != prefs.normalize || before.exclusive != prefs.exclusive || before.audioDevice != prefs.audioDevice || before.autoplay != prefs.autoplay) applyPlayback()
     }
+
+    /** The outputs of this computer (asked to mpv, out of the window's thread). */
+    suspend fun outputs(): List<Engine.Output> = kotlinx.coroutines.withContext(Dispatchers.IO) { runCatching { engine?.outputs() }.getOrNull().orEmpty() }
+
+    /** Shows a notice of Windows' (set by the window, which has the icon by the clock). */
+    var notice: (title: String, text: String) -> Unit = { _, _ -> }
 
     fun say(text: String) { message = text }
 

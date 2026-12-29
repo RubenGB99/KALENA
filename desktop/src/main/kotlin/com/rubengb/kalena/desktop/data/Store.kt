@@ -20,6 +20,19 @@ data class Prefs(
     val sidePanel: String = "COLA",
     /** Material's window: how «Canciones» is ordered (a [com.rubengb.kalena.desktop.ui.pc.Col] and «+» or «-»). */
     val songsOrder: String = "ADDED-",
+    /** Material's window (29-dic): how wide its menu and its panel are (dp), dragged by their edges. */
+    val sideWidth: Int = 228,
+    val panelWidth: Int = 300,
+    /** Its size, in %, over Windows' own scale. */
+    val uiSize: Int = 100,
+    /** Its lists: «COMPACT», «NORMAL» or «WIDE». */
+    val rows: String = "NORMAL",
+    /** Columns taken out of its lists ([com.rubengb.kalena.desktop.ui.pc.Col] names). */
+    val hiddenColumns: Set<String> = emptySet(),
+    /** Windows' notice with each new song while Kalena is not in front. */
+    val songNotice: Boolean = false,
+    /** Where it sounds (mpv's name of the output; «auto»: Windows' own choice). */
+    val audioDevice: String = "auto",
     /** Ajustes → Sonido (as the phone's): «Calidad», a [StreamQuality] name. */
     val streamQuality: String = "ORIGINAL",
     /** Ajustes → Sonido: «Normalizar volumen» (the files' ReplayGain, through mpv). */

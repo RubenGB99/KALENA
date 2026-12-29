@@ -35,6 +35,9 @@ class DragOrder<K : Any>(initial: List<K>) {
         if (dragging == null) items = list
     }
 
+    /** Where the mouse is while it drags (the window's pixels). */
+    internal val at: Offset get() = pointer
+
     internal fun start(key: K, at: Offset) {
         val b = bounds[key] ?: return
         before = items

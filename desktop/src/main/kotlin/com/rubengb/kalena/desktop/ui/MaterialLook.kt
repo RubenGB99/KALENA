@@ -126,7 +126,7 @@ object CoverScheme {
             surfaceContainerLowest = c(s.surfaceContainerLowest), surfaceContainerLow = c(s.surfaceContainerLow),
             surfaceContainer = c(s.surfaceContainer), surfaceContainerHigh = c(s.surfaceContainerHigh),
             surfaceContainerHighest = c(s.surfaceContainerHighest),
-        ).let(::calm)
+        ).let(::calm).let { if (seed != null) it else it.copy(primary = Color(0xFFEDEDED), onPrimary = Color(0xFF141414), primaryContainer = Color(0xFF3A3A3A), onPrimaryContainer = Color(0xFFF1F1F1)) }
     }
 
     /** The phone's calm colours (3.9.0, Rubén: «me cansa tanto color por todos lados»): greys; only the accents are the cover's. */

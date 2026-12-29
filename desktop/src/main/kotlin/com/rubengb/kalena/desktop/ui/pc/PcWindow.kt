@@ -109,7 +109,9 @@ import com.rubengb.kalena.desktop.ui.UpdateInfoBar
 import com.rubengb.kalena.desktop.ui.WindowControls
 import com.rubengb.kalena.desktop.ui.ZoomedPicture
 import com.rubengb.kalena.desktop.ui.barHit
+import androidx.compose.ui.layout.boundsInWindow
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 
 /*
  * Material's window on Windows (Rubén, 29-dic: «actualizar todo Kalena de Windows al Material de ahora»,
@@ -123,15 +125,23 @@ private val CAPTION = 46.dp
 private val BAR = 84.dp
 /** Under this width the menu is only icons. */
 private val NARROW = 1180.dp
+/** Under this one (a small window with a big interface) there is no room for the panel either. */
+private val TIGHT = 860.dp
 
 @Composable
-fun PcWindow(app: AppState, controls: WindowControls) = WithStill { PcInside(app, controls) }
+fun PcWindow(app: AppState, controls: WindowControls) {
+    // «Tamaño de la interfaz»: over Windows' own scale, everything in the same measure.
+    val d = androidx.compose.ui.platform.LocalDensity.current
+    val size = app.prefs.uiSize / 100f
+    CompositionLocalProvider(androidx.compose.ui.platform.LocalDensity provides androidx.compose.ui.unit.Density(d.density * size, d.fontScale)) { WithStill { PcInside(app, controls) } }
+}
 
 @Composable
 private fun PcInside(app: AppState, controls: WindowControls) {
     val pc = app.pc
     BoxWithConstraints(Modifier.fillMaxSize().background(S.surfaceContainerLowest)) {
         val narrow = maxWidth < NARROW
+        val tight = maxWidth < TIGHT
         Column(Modifier.fillMaxSize()) {
             Caption(app, controls, narrow)
             if (app.session == null) {
@@ -142,18 +152,19 @@ private fun PcInside(app: AppState, controls: WindowControls) {
             if (!app.onUpdatesPage) UpdateInfoBar(app, Modifier.padding(start = 8.dp, end = 8.dp, bottom = 8.dp))
             Row(Modifier.weight(1f).fillMaxWidth().padding(horizontal = 8.dp)) {
                 if (narrow) Rail(app) else Side(app)
-                Spacer(Modifier.width(8.dp))
+                if (narrow) Spacer(Modifier.width(8.dp))
+                else Edge("Ancho del menú", { by -> pc.pull(menu = by) }, pc::pulled) { pc.pull(menu = 228f - pc.sideWidth) }
                 Box(Modifier.weight(1f).fillMaxHeight().clip(RoundedCornerShape(12.dp)).background(S.surfaceContainerLow)) { Pages(app) }
-                Panel(app)
+                if (!tight) Panel(app)
             }
-            PlayerBar(app, narrow)
+            PlayerBar(app, narrow, tight)
         }
         if (app.session != null) {
             Notice(app, BAR + 16.dp)
             val song = LocalStill.current.current
-            AnimatedVisibility(app.fullPlayer && song != null, enter = fadeIn(tween(if (app.look.reduceMotion) 0 else 180)), exit = fadeOut(tween(if (app.look.reduceMotion) 0 else 140))) {
-                PcFull(app)
-            }
+            val full = app.fullPlayer && song != null
+            LaunchedEffect(full) { pc.full.animateTo(if (full) 1f else 0f, tween(if (app.look.reduceMotion) 0 else if (full) 340 else 260, easing = Arrive)) }
+            if (full || pc.full.value > 0f) PcFull(app)
             PcOver(app)
         }
         // The window's own buttons, over everything of Kalena's (the full player, the search): only once.
@@ -228,11 +239,28 @@ private fun Route.place(): Route = when (this) {
 }
 
 @Composable
-private fun Side(app: AppState) = Column(Modifier.width(228.dp).fillMaxHeight()) {
+private fun Side(app: AppState) = Column(Modifier.width(app.pc.sideWidth.dp).fillMaxHeight()) {
     val at = app.route.place()
-    PLACES.forEach { NavRow(it, at == it.to) { app.open(it.to) } }
-    Head("Biblioteca")
-    LIBRARY.forEach { NavRow(it, at == it.to) { app.open(it.to) } }
+    Box {
+        // What marks the place open goes from one to another; out of them (a playlist, Ajustes) it fades away.
+        val i = PLACES.indexOfFirst { it.to == at }; val j = LIBRARY.indexOfFirst { it.to == at }
+        val to = if (i >= 0) i * 34f else if (j >= 0) PLACES.size * 34f + 42f + j * 34f else null
+        val y = remember { Animatable(to ?: 0f) }
+        val seen = remember { Animatable(if (to != null) 1f else 0f) }
+        LaunchedEffect(to) {
+            val calm = app.look.reduceMotion
+            if (to == null) seen.animateTo(0f, tween(if (calm) 0 else 120))
+            else if (seen.value == 0f || calm) { y.snapTo(to); seen.animateTo(1f, tween(if (calm) 0 else 120)) }
+            else { launch { seen.animateTo(1f, tween(120)) }; y.animateTo(to, tween(200, easing = Arrive)) }
+        }
+        val mark = S.primaryContainer
+        Box(Modifier.fillMaxWidth().height(34.dp).graphicsLayer { translationY = y.value * density; alpha = seen.value }.clip(RoundedCornerShape(8.dp)).background(mark))
+        Column {
+            PLACES.forEach { NavRow(it, at == it.to) { app.open(it.to) } }
+            Head("Biblioteca")
+            LIBRARY.forEach { NavRow(it, at == it.to) { app.open(it.to) } }
+        }
+    }
     Head("Playlists") { Tool(Icons.Rounded.Add, "Nueva playlist", 16, 24.dp) { app.pc.newPlaylist = emptyList() } }
     val lists = playlists(app)
     val state = rememberLazyListState()
@@ -271,7 +299,7 @@ private fun Head(t: String, more: @Composable () -> Unit = {}) = Row(Modifier.fi
 private fun NavRow(p: Place, on: Boolean, onClick: () -> Unit) {
     val source = remember { MutableInteractionSource() }
     val hover by source.collectIsHoveredAsState()
-    Row(Modifier.fillMaxWidth().height(34.dp).rowBack(hover, on).hoverable(source).tap(p.label, source = source, onClick = onClick).padding(horizontal = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+    Row(Modifier.fillMaxWidth().height(34.dp).rowBack(hover, on, slides = true).hoverable(source).tap(p.label, source = source, onClick = onClick).padding(horizontal = 10.dp), verticalAlignment = Alignment.CenterVertically) {
         I(p.icon, 18, if (on) S.onPrimaryContainer else S.onSurfaceVariant); Spacer(Modifier.width(12.dp))
         T(p.label, 13, if (on) FontWeight.Bold else FontWeight.Medium, if (on) S.onPrimaryContainer else S.onSurface.copy(alpha = 0.88f))
     }
@@ -281,7 +309,10 @@ private fun NavRow(p: Place, on: Boolean, onClick: () -> Unit) {
 private fun PlaylistRow(app: AppState, p: Playlist, on: Boolean) {
     val source = remember { MutableInteractionSource() }
     val hover by source.collectIsHoveredAsState()
-    Row(Modifier.fillMaxWidth().height(34.dp).rowBack(hover, on).hoverable(source).tap(p.name, source = source) { app.open(Route.Playlist(p.id, p.name)) }.padding(start = 10.dp, end = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+    // Songs carried with the mouse can be left on it.
+    androidx.compose.runtime.DisposableEffect(p.id) { onDispose { app.pc.shelves.remove(p.id) } }
+    val taking = app.pc.carry?.over == p.id
+    Row(Modifier.fillMaxWidth().height(34.dp).onGloballyPositioned { app.pc.shelves[p.id] = it.boundsInWindow() }.then(if (taking) Modifier.border(2.dp, S.primary, RoundedCornerShape(8.dp)) else Modifier).rowBack(hover, on).hoverable(source).tap(p.name, source = source) { app.open(Route.Playlist(p.id, p.name)) }.padding(start = 10.dp, end = 6.dp), verticalAlignment = Alignment.CenterVertically) {
         Cover(app.images, p.art, 96, Modifier.size(24.dp), RoundedCornerShape(5.dp)); Spacer(Modifier.width(10.dp))
         T(p.name, 13, if (on) FontWeight.Bold else FontWeight.Normal, if (on) S.onPrimaryContainer else S.onSurface.copy(alpha = 0.88f), Modifier.weight(1f))
         if (hover) Tool(Icons.Rounded.PlayArrow, "Reproducir ${p.name}", 17, 26.dp, tint = if (on) S.onPrimaryContainer else S.onSurface) { app.pc.play(p) }
@@ -357,7 +388,9 @@ private fun Panel(app: AppState) {
     val ms = if (app.look.reduceMotion) 0 else 190
     // (Its content keeps its width while it opens and closes: nothing is squeezed.)
     AnimatedVisibility(open.isNotBlank(), enter = expandHorizontally(tween(ms), Alignment.Start) + fadeIn(tween(ms)), exit = shrinkHorizontally(tween(ms), Alignment.Start) + fadeOut(tween(ms))) {
-        Column(Modifier.padding(start = 8.dp).width(300.dp).fillMaxHeight().clip(RoundedCornerShape(12.dp)).background(S.surfaceContainerLow)) {
+        Row {
+        Edge("Ancho del panel", { by -> app.pc.pull(panel = -by) }, app.pc::pulled) { app.pc.pull(panel = 300f - app.pc.panelWidth) }
+        Column(Modifier.width(app.pc.panelWidth.dp).fillMaxHeight().clip(RoundedCornerShape(12.dp)).background(S.surfaceContainerLow)) {
             Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 8.dp, top = 8.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(18.dp)) {
                 listOf("COLA" to "Cola", "LETRA" to "Letra").forEach { (k, l) ->
                     val on = k == shown
@@ -370,6 +403,7 @@ private fun Panel(app: AppState) {
             }
             Box(Modifier.weight(1f)) { if (shown == "LETRA") PcLyrics(app, 19) else PcQueue(app) }
         }
+        }
     }
 }
 
@@ -378,14 +412,14 @@ private fun Panel(app: AppState) {
 /** The player: what plays at the left, the controls and the time in the middle, the rest at the right. */
 @OptIn(ExperimentalComposeUiApi::class)
 @Composable
-private fun PlayerBar(app: AppState, narrow: Boolean) = Row(Modifier.fillMaxWidth().height(BAR).padding(horizontal = 18.dp), verticalAlignment = Alignment.CenterVertically) {
+private fun PlayerBar(app: AppState, narrow: Boolean, tight: Boolean) = Row(Modifier.fillMaxWidth().height(BAR).padding(horizontal = 18.dp), verticalAlignment = Alignment.CenterVertically) {
     val state = LocalStill.current
     val radio = com.rubengb.kalena.desktop.data.Radio.isRadio(state.current?.id)
     val song = state.current?.let { com.rubengb.kalena.desktop.data.Radio.shown(it, state.liveTitle) }
     Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically) {
         if (song != null) {
             Box(Modifier.tap("Ver la portada en grande") { app.zoomed = ZoomedPicture(song.art, "Portada de ${song.album ?: song.title}") }) {
-                Cover(app.images, song.art, 192, Modifier.size(56.dp), RoundedCornerShape(10.dp), "Portada de ${song.album ?: song.title}")
+                SoftCover(app, song.art, 192, Modifier.size(56.dp).onGloballyPositioned { app.pc.coverAt = it.boundsInWindow() }.graphicsLayer { alpha = if (app.pc.full.value > 0f) 0f else 1f }, RoundedCornerShape(10.dp), "Portada de ${song.album ?: song.title}")
             }
             Spacer(Modifier.width(14.dp))
             Column(Modifier.weight(1f, fill = false)) {
@@ -400,15 +434,15 @@ private fun PlayerBar(app: AppState, narrow: Boolean) = Row(Modifier.fillMaxWidt
             }
         } else T(app.playerProblem ?: "Nada sonando", 13, c = S.onSurfaceVariant, lines = 2)
     }
-    Column(Modifier.width(if (narrow) 380.dp else 560.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+    Column(Modifier.width(if (tight) 250.dp else if (narrow) 380.dp else 560.dp), horizontalAlignment = Alignment.CenterHorizontally) {
         Transport(app, state, radio, 1f)
         Spacer(Modifier.height(3.dp))
         TimeRow(app, radio)
     }
-    Row(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(4.dp, Alignment.End), verticalAlignment = Alignment.CenterVertically) {
+    Row(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(if (tight) 0.dp else 4.dp, Alignment.End), verticalAlignment = Alignment.CenterVertically) {
         val open = app.prefs.sidePanel
-        Tool(Icons.Rounded.Lyrics, "Letra (Ctrl L)", on = open == "LETRA") { app.pc.panel("LETRA") }
-        Tool(Icons.AutoMirrored.Rounded.QueueMusic, "Cola (Ctrl J)", 19, on = open == "COLA") { app.pc.panel("COLA") }
+        if (!tight) Tool(Icons.Rounded.Lyrics, "Letra (Ctrl L)", on = open == "LETRA") { app.pc.panel("LETRA") }
+        if (!tight) Tool(Icons.AutoMirrored.Rounded.QueueMusic, "Cola (Ctrl J)", 19, on = open == "COLA") { app.pc.panel("COLA") }
         Box {
             var devices by remember { mutableStateOf(false) }
             val there = app.connect.controlled

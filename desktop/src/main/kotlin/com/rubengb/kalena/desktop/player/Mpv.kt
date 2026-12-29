@@ -45,6 +45,9 @@ interface Engine {
     fun setHeaders(headers: List<String>)
     /** An mpv option at run time (Ajustes → Sonido: «replaygain», «audio-exclusive»). */
     fun setOption(name: String, value: String) {}
+    /** The computer's outputs (speakers, headphones…), as mpv names them; empty when it cannot say. */
+    fun outputs(): List<Output> = emptyList()
+    data class Output(val name: String, val label: String)
     fun stop()
     fun close()
     /** Changes reported by the engine (time, length, pause, playlist position, idle). */
@@ -195,6 +198,8 @@ class MpvEngine(mpvPath: File, volume: Int) : Engine {
 
     override fun setOption(name: String, value: String) = setProperty(name, JsonPrimitive(value))
 
+    override fun outputs(): List<Engine.Output> = parseOutputs(request(orders, JsonPrimitive("get_property"), JsonPrimitive("audio-device-list")))
+
     override fun setHeaders(headers: List<String>) {
         // One by one with «append»: a header has commas, which a whole list would split.
         command("change-list", JsonPrimitive("http-header-fields"), JsonPrimitive("clr"), JsonPrimitive(""))
@@ -301,6 +306,15 @@ class MpvEngine(mpvPath: File, volume: Int) : Engine {
     }
 
     companion object {
+        /** mpv's list: its own «auto» goes apart; only Windows' outputs (WASAPI), each once. */
+        internal fun parseOutputs(e: JsonElement?): List<Engine.Output> {
+            val all = (e as? JsonArray).orEmpty().mapNotNull { it as? JsonObject }.mapNotNull { o ->
+                val name = (o["name"] as? JsonPrimitive)?.contentOrNull ?: return@mapNotNull null
+                Engine.Output(name, (o["description"] as? JsonPrimitive)?.contentOrNull?.takeIf { it.isNotBlank() } ?: name)
+            }.filter { it.name != "auto" && "/" in it.name }
+            return all.filter { it.name.startsWith("wasapi/") }.ifEmpty { all }.distinctBy { it.name }
+        }
+
         /** mpv next to the app (the installer puts it there), or on the PATH while developing. */
         fun find(): File? {
             val resources = System.getProperty("compose.application.resources.dir")?.let(::File)

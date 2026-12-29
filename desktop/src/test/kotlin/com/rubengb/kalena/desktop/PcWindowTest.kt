@@ -142,11 +142,12 @@ class PcWindowTest {
             ui { scene.sendPointerEvent(PointerEventType.Press, at(x, y), timeMillis = t, buttons = b, keyboardModifiers = mods, button = button); scene.render(t * 1_000_000).close() }; t += 30
             ui { scene.sendPointerEvent(PointerEventType.Release, at(x, y), timeMillis = t, buttons = PointerButtons(), keyboardModifiers = mods, button = button); scene.render(t * 1_000_000).close() }; t += 30
         }
-        fun drag(x: Int, from: Int, to: Int) {
+        fun drag(x: Int, from: Int, to: Int, toX: Int = x, before: () -> Unit = {}) {
             move(x, from); val b = PointerButtons(isPrimaryPressed = true)
             ui { scene.sendPointerEvent(PointerEventType.Press, at(x, from), timeMillis = t, buttons = b, button = PointerButton.Primary) }; frames(2)
-            for (i in 1..12) { ui { scene.sendPointerEvent(PointerEventType.Move, at(x, from + (to - from) * i / 12), timeMillis = t, buttons = b) }; frames(1) }
-            ui { scene.sendPointerEvent(PointerEventType.Release, at(x, to), timeMillis = t, buttons = PointerButtons(), button = PointerButton.Primary) }; frames(2)
+            for (i in 1..12) { ui { scene.sendPointerEvent(PointerEventType.Move, at(x + (toX - x) * i / 12, from + (to - from) * i / 12), timeMillis = t, buttons = b) }; frames(1) }
+            before()
+            ui { scene.sendPointerEvent(PointerEventType.Release, at(toX, to), timeMillis = t, buttons = PointerButtons(), button = PointerButton.Primary) }; frames(2)
         }
         fun rest() { t += 600; frames(3) }
         fun key(k: Key, ctrl: Boolean = false, shift: Boolean = false, alt: Boolean = false) = ui { app.pc.key(k, ctrl, shift, alt) }.also { frames(4) }
@@ -184,6 +185,7 @@ class PcWindowTest {
         app.open(Route.Settings); shown(app, d = d) { frames(20); save("ajustes") }
         app.settingsSection = SettingsSection.SOUND; shown(app, d = d) { frames(20); save("ajustes_sonido") }
         app.settingsSection = SettingsSection.UPDATES; shown(app, d = d) { frames(20); save("ajustes_actualizaciones") }
+        app.settingsSection = SettingsSection.HOME; app.pc.windowPage = true; shown(app, d = d) { frames(20); save("ajustes_ventana"); key(Key.F1); frames(10); save("atajos"); key(Key.Escape) }; app.pc.windowPage = false
         app.open(Route.Radio); shown(app, d = d) { frames(30); save("radio") }
         app.open(Route.Home)
         app.fullPlayer = true; shown(app, d = d) { frames(30); save("completo") }; app.fullPlayer = false
@@ -284,6 +286,84 @@ class PcWindowTest {
             // After Ctrl + A the arrows start from the first one.
             key(Key.Escape); key(Key.A, ctrl = true); key(Key.DirectionDown); assertEquals(1, app.pc.table!!.chosen.size)
         }
+    }
+
+    /** Songs chosen are carried with the mouse to a playlist of the menu; Esc on the way leaves them. */
+    @Test
+    fun songsAreCarriedToAPlaylist() {
+        val app = newApp(play = false)
+        app.open(Route.Library(LibraryTab.SONGS))
+        shown(app) {
+            frames(20)
+            click(520, row(1)); rest(); click(520, row(3), shift = true); rest()
+            val three = app.pc.table!!.chosen
+            val shelf = app.pc.shelves["pl2"]!!.center
+            drag(520, row(2), shelf.y.toInt(), toX = shelf.x.toInt()) { assertEquals("pl2", app.pc.carry!!.over); save("arrastrar") }
+            frames(8)
+            assertEquals(3, three.size); assertNull(app.pc.carry)
+            assertTrue(asked.any { it.startsWith("POST /Playlists/pl2/Items") && three.joinToString("%2C") { s -> s.id } in it })
+            val before = asked.count { it.startsWith("POST /Playlists") }
+            drag(520, row(2), shelf.y.toInt(), toX = shelf.x.toInt()) { key(Key.Escape) }; frames(5)
+            assertEquals(before, asked.count { it.startsWith("POST /Playlists") })
+            // Let go without dragging: only that one is left chosen.
+            rest(); click(520, row(2)); assertEquals(1, app.pc.table!!.chosen.size)
+        }
+    }
+
+    @Test
+    fun theEdgesAndTheSizesAreKept() {
+        val app = newApp()
+        shown(app) {
+            frames(10)
+            drag(240, 400, 400, toX = 300); frames(5)
+            assertEquals(288f, app.pc.sideWidth, 2f); assertEquals(288f, app.prefs.sideWidth.toFloat(), 2f)
+            drag(240 + 60, 400, 400, toX = 900); frames(5); assertEquals(340, app.prefs.sideWidth)
+        }
+        app.updatePrefs { it.copy(uiSize = 125, rows = "COMPACT", hiddenColumns = setOf("PLAYS")) }
+        app.open(Route.Library(LibraryTab.SONGS))
+        shown(app, 1800, 1000) { frames(20); save("tamano_125") }
+        // The smallest window with the biggest interface still fits.
+        app.updatePrefs { it.copy(uiSize = 150, rows = "NORMAL") }
+        shown(app, 1000, 640) { frames(20); save("tamano_150") }
+    }
+
+    @Test
+    fun windowsThings() {
+        assertEquals("\"C:\\Kalena\\Kalena.exe\" --en-la-bandeja", StartWithWindows.order("C:\\Kalena\\Kalena.exe"))
+        assertTrue(StartWithWindows.allowed(null)); assertTrue(StartWithWindows.allowed(byteArrayOf(2, 0))); assertFalse(StartWithWindows.allowed(byteArrayOf(3, 0)))
+        val o = com.rubengb.kalena.desktop.player.MpvEngine.parseOutputs(kotlinx.serialization.json.Json.parseToJsonElement("""[{"name":"auto","description":"Autoselect device"},{"name":"wasapi/{a}","description":"Altavoces (Realtek)"},{"name":"sdl/x","description":"Default"},{"name":"wasapi/{b}","description":"Cascos"}]"""))
+        assertEquals(listOf("Altavoces (Realtek)", "Cascos"), o.map { it.label })
+    }
+
+    /** Everything that moves, 60 pictures a second, to look at one by one (only with KALENA_FILM). */
+    @Test
+    fun film() {
+        org.junit.Assume.assumeTrue(System.getenv("KALENA_FILM") != null)
+        val d = File("build/screens/film").apply { deleteRecursively(); mkdirs() }
+        val app = newApp()
+        var n = 0
+        val log = StringBuilder()
+        shown(app) {
+            var x = 720f; var y = 450f
+            fun roll(k: Int, say: String = "") = repeat(k) { ui { File(d, "%04d.png".format(n)).writeBytes(scene.render(t * 1_000_000).encodeToData(EncodedImageFormat.PNG, 100)!!.bytes) }; log.append("$n $x $y $say\n"); n++; t += 16 }
+            fun go(tx: Int, ty: Int, k: Int = 22, b: PointerButtons = PointerButtons()) { val x0 = x; val y0 = y; for (i in 1..k) { val f = (i / k.toFloat()).let { it * it * (3 - 2 * it) }; x = x0 + (tx - x0) * f; y = y0 + (ty - y0) * f; ui { scene.sendPointerEvent(PointerEventType.Move, Offset(x, y), timeMillis = t, buttons = b) }; roll(1) } }
+            fun press(b: PointerButton = PointerButton.Primary) = ui { scene.sendPointerEvent(PointerEventType.Press, Offset(x, y), timeMillis = t, buttons = PointerButtons(isPrimaryPressed = b == PointerButton.Primary, isSecondaryPressed = b != PointerButton.Primary), button = b) }
+            fun release(b: PointerButton = PointerButton.Primary) = ui { scene.sendPointerEvent(PointerEventType.Release, Offset(x, y), timeMillis = t, buttons = PointerButtons(), button = b) }
+            fun tap(b: PointerButton = PointerButton.Primary) { press(b); roll(4); release(b) }
+            frames(30)
+            roll(15); go(1406, 858); roll(6); tap(); roll(60)
+            go(33, 23); tap(); roll(45)
+            go(120, 172); tap(); roll(35)
+            go(330, 120); tap(); roll(35)
+            go(480, row(3)); tap(); roll(12); tap(PointerButton.Secondary); roll(40); go(520, row(3) + 130, 14); roll(35)
+            ui { app.pc.key(Key.Escape, false, false, false) }; roll(15)
+            go(480, row(2)); press(); roll(3); val s = app.pc.shelves["pl2"]!!.center; go(s.x.toInt(), s.y.toInt(), 45, PointerButtons(isPrimaryPressed = true)); roll(22); release(); roll(40)
+            go(770, 858); tap(); roll(50)
+            ui { app.pc.key(Key.K, true, false, false) }; roll(45); ui { app.pc.key(Key.Escape, false, false, false) }; roll(20)
+            go(1300, 300); press(); go(1300, 460, 40, PointerButtons(isPrimaryPressed = true)); release(); roll(35)
+            go(1128, 400); press(); go(1040, 400, 26, PointerButtons(isPrimaryPressed = true)); roll(8); go(1128, 400, 22, PointerButtons(isPrimaryPressed = true)); release(); roll(25)
+        }
+        File(d, "log.txt").writeText(log.toString())
     }
 
     @Test

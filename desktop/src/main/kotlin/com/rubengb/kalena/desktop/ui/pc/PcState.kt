@@ -73,6 +73,19 @@ class PcState(private val app: AppState) {
     /** «Nueva playlist» is asked, with these songs in it (empty: none yet). */
     var newPlaylist by mutableStateOf<List<Song>?>(null)
     var table: TableActions? = null
+    /** «Atajos de teclado» is open (F1). */
+    /** The heads' menu: where, and the columns that page does not have. */
+    var columnsAt by mutableStateOf<Pair<Offset, Set<Col>>?>(null)
+    /** Ajustes → «Ventana» is open (a page only this window has). */
+    var windowPage by mutableStateOf(false)
+    var keysShown by mutableStateOf(false)
+    /** Songs carried by the mouse, and where each playlist of the menu is to leave them on it. */
+    internal var carry by mutableStateOf<Carry?>(null)
+    internal val shelves = HashMap<String, androidx.compose.ui.geometry.Rect>()
+    /** Where the player's cover is: it grows from there to the whole window, and comes back. */
+    internal var coverAt: androidx.compose.ui.geometry.Rect? = null
+    /** 0: the window; 1: the player over all of it. */
+    internal val full = androidx.compose.animation.core.Animatable(0f)
     /** Asks the list open to put the writing in its filter (Ctrl+F). */
     var filterAsked by mutableStateOf(0)
     /** A list's filter is being written in: the keys that touch the list are not for it. */
@@ -96,7 +109,7 @@ class PcState(private val app: AppState) {
     fun forget() {
         songsJob?.cancel(); homeJob?.cancel(); listsJob?.cancel(); changes.clear(); songsProblem = null
         songs = null; playlists = null; home = null; homeProblem = null; favourites.clear(); kept.clear()
-        songsAt = 0; homeAt = 0; searching = false; menu = null; info = null; newPlaylist = null; songsLoading = false
+        songsAt = 0; homeAt = 0; searching = false; menu = null; carry = null; keysShown = false; shelves.clear(); info = null; newPlaylist = null; songsLoading = false
     }
 
     /** The library's songs, read in parts; read again quietly if they are more than five minutes old. */
@@ -229,6 +242,25 @@ class PcState(private val app: AppState) {
         }
     }
 
+    /** The menu's and the panel's widths while an edge is dragged; kept when it is let go. */
+    var sideWidth by mutableStateOf(app.prefs.sideWidth.toFloat()); private set
+    var panelWidth by mutableStateOf(app.prefs.panelWidth.toFloat()); private set
+    internal fun pull(menu: Float = 0f, panel: Float = 0f) { sideWidth = (sideWidth + menu).coerceIn(180f, 340f); panelWidth = (panelWidth + panel).coerceIn(260f, 460f) }
+    internal fun pulled() = app.updatePrefs { it.copy(sideWidth = sideWidth.toInt(), panelWidth = panelWidth.toInt()) }
+
+    internal fun carryTo(at: Offset) {
+        val c = carry ?: return
+        c.at = at
+        c.over = shelves.entries.firstOrNull { it.value.contains(at) }?.key
+    }
+
+    /** Let go: on a playlist, they go into it. */
+    internal fun leave() {
+        val c = carry ?: return
+        carry = null
+        playlists?.firstOrNull { it.id == c.over }?.let { addTo(it, c.songs) }
+    }
+
     /** An artist's page from a song, whose list may only have the name. */
     fun openArtist(s: Song, which: Int = 0) {
         val name = s.artists.getOrNull(which) ?: return
@@ -276,17 +308,22 @@ class PcState(private val app: AppState) {
         val chosen = t?.chosen.orEmpty()
         when {
             key == Key.Escape -> when {
+                carry != null -> carry = null
                 menu != null -> menu = null
+                columnsAt != null -> columnsAt = null
+                keysShown -> keysShown = false
                 searching -> searching = false
                 info != null -> info = null
                 newPlaylist != null -> newPlaylist = null
                 app.zoomed != null -> app.zoomed = null
                 app.fullPlayer -> app.fullPlayer = false
+                writing -> return false
                 chosen.isNotEmpty() -> t?.clear()
                 else -> return false
             }
             // Something is open over the window: the rest is not for what is under it.
-            searching || info != null || newPlaylist != null || app.zoomed != null -> return false
+            key == Key.F1 -> { menu = null; searching = false; keysShown = !keysShown }
+            keysShown || searching || info != null || newPlaylist != null || app.zoomed != null -> return false
             menu != null -> { menu = null; return key(key, ctrl, shift, alt) }
             ctrl && key == Key.K -> searching = true
             ctrl && key == Key.F -> if (app.fullPlayer) return false else filterAsked++

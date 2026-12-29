@@ -37,6 +37,8 @@ import androidx.compose.material.icons.automirrored.rounded.PlaylistPlay
 import androidx.compose.material.icons.automirrored.rounded.QueueMusic
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Album
+import androidx.compose.material.icons.rounded.CheckBox
+import androidx.compose.material.icons.rounded.CheckBoxOutlineBlank
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.CloseFullscreen
 import androidx.compose.material.icons.rounded.Delete
@@ -52,6 +54,7 @@ import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.PushPin
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -81,6 +84,9 @@ import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.input.pointer.isPrimaryPressed
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.layout.boundsInRoot
+import androidx.compose.ui.layout.boundsInWindow
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -128,7 +134,9 @@ internal fun PcQueue(app: AppState) {
     }
     val list = rememberLazyListState()
     val remote = app.player?.controlling == true
-    Box(Modifier.fillMaxSize()) {
+    var place by remember { mutableStateOf<androidx.compose.ui.geometry.Rect?>(null) }
+    DragScroll(drag, list) { place }
+    Box(Modifier.fillMaxSize().onGloballyPositioned { place = it.boundsInRoot() }) {
         LazyColumn(Modifier.fillMaxSize(), list, contentPadding = PaddingValues(start = 8.dp, end = 8.dp, bottom = 10.dp)) {
             item(key = "now") {
                 Label("Sonando")
@@ -140,8 +148,9 @@ internal fun PcQueue(app: AppState) {
                 val i = index[k] ?: return@items
                 val s = upcoming.getOrNull(i) ?: return@items
                 val at = state.index + 1 + i
+                DisposableEffect(k) { onDispose { drag.bounds.remove(k) } }
                 QueueRow(app, s, false, { app.player?.skipTo(at) }, if (remote) null else ({ app.player?.remove(setOf(at)) }),
-                    Modifier.dragToOrder(drag, k, !remote) { drop(it) })
+                    placed(app, drag.dragging == k).dragToOrder(drag, k, !remote) { drop(it) })
             }
         }
         ListScrollbar(rememberScrollbarAdapter(list))
@@ -257,15 +266,27 @@ internal fun PcFull(app: AppState) {
     state.current?.let { kept = Radio.shown(it, state.liveTitle) }
     val song = kept ?: return
     val radio = Radio.isRadio(song.id)
-    BoxWithConstraints(Modifier.fillMaxSize().background(Color.Black).pointerInput(Unit) { awaitPointerEventScope { while (true) awaitPointerEvent().changes.forEach { it.consume() } } }) {
-        Glow(app.images, song.art, 1f, null)
-        Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.52f)))
+    val p = app.pc.full
+    BoxWithConstraints(Modifier.fillMaxSize().pointerInput(Unit) { awaitPointerEventScope { while (true) awaitPointerEvent().changes.forEach { it.consume() } } }) {
+        Box(Modifier.fillMaxSize().graphicsLayer { alpha = (p.value * 1.6f).coerceAtMost(1f) }.background(Color.Black)) { Glow(app.images, song.art, 1f, null); Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.52f))) }
         val small = maxWidth < 1180.dp
         val side = if (small) 48.dp else 96.dp
         val cover = minOf(maxHeight - 340.dp, (maxWidth - side * 2) * 0.42f, 560.dp).coerceAtLeast(200.dp)
         Row(Modifier.fillMaxSize().padding(start = side, end = side - 18.dp, top = 56.dp, bottom = 24.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(if (radio) 0.dp else 70.dp, Alignment.CenterHorizontally)) {
             Column(Modifier.width(cover)) {
-                Cover(app.images, song.art, 1200, Modifier.fillMaxWidth().aspectRatio(1f).shadow(30.dp, RoundedCornerShape(24.dp)), RoundedCornerShape(24.dp), "Portada de ${song.album ?: song.title}")
+                // It grows from the player's own cover, and goes back to it.
+                var mine by remember { mutableStateOf<androidx.compose.ui.geometry.Rect?>(null) }
+                Box(Modifier.fillMaxWidth().aspectRatio(1f).onGloballyPositioned { mine = it.boundsInWindow() }.graphicsLayer {
+                    val from = app.pc.coverAt; val to = mine
+                    if (p.value < 1f && from != null && to != null && to.width > 0f) {
+                        val f = 1f - p.value
+                        val k = 1f + (from.width / to.width - 1f) * f
+                        scaleX = k; scaleY = k; transformOrigin = androidx.compose.ui.graphics.TransformOrigin(0f, 0f)
+                        translationX = (from.left - to.left) * f; translationY = (from.top - to.top) * f
+                    }
+                    shadowElevation = 30.dp.toPx() * p.value; shape = RoundedCornerShape(24.dp + 66.dp * (1f - p.value)); clip = false
+                }) { SoftCover(app, song.art, 1200, Modifier.fillMaxSize(), RoundedCornerShape(24.dp + 66.dp * (1f - p.value)), "Portada de ${song.album ?: song.title}", small = 192) }
+                Column(Modifier.graphicsLayer { alpha = ((p.value - 0.86f) / 0.14f).coerceIn(0f, 1f) }) {
                 Spacer(Modifier.height(20.dp))
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
@@ -277,10 +298,11 @@ internal fun PcFull(app: AppState) {
                 Spacer(Modifier.height(12.dp))
                 TimeRow(app, radio, S.primary, Color.White.copy(alpha = 0.22f), Color.White.copy(alpha = 0.75f), edges = true)
                 Box(Modifier.fillMaxWidth().padding(top = 8.dp), contentAlignment = Alignment.Center) { Transport(app, state, radio, 1.35f, Color.White.copy(alpha = 0.7f), Color.White) }
+                }
             }
-            if (!radio) Box(Modifier.weight(1f).fillMaxHeight()) { PcLyrics(app, if (small) 26 else 34, Color.White, 0.dp, middle = true) }
+            if (!radio) Box(Modifier.weight(1f).fillMaxHeight().graphicsLayer { alpha = ((p.value - 0.86f) / 0.14f).coerceIn(0f, 1f) }) { PcLyrics(app, if (small) 26 else 34, Color.White, 0.dp, middle = true) }
         }
-        Row(Modifier.align(Alignment.TopStart).padding(start = 14.dp, top = 7.dp), verticalAlignment = Alignment.CenterVertically) {
+        Row(Modifier.align(Alignment.TopStart).graphicsLayer { alpha = ((p.value - 0.86f) / 0.14f).coerceIn(0f, 1f) }.padding(start = 14.dp, top = 7.dp), verticalAlignment = Alignment.CenterVertically) {
             Tool(Icons.Rounded.CloseFullscreen, "Volver a Kalena (Esc)", 18, tint = Color.White, above = false, modifier = Modifier.barHit("full")) { app.fullPlayer = false }
         }
     }
@@ -299,7 +321,7 @@ private fun MiniInside(app: AppState, onExit: () -> Unit) {
     Box(Modifier.fillMaxSize().clip(shape).background(S.surfaceContainer).border(1.dp, Color.White.copy(alpha = 0.1f), shape)) {
         if (song == null) T("Nada sonando", 13, c = S.onSurfaceVariant, m = Modifier.align(Alignment.Center))
         else Row(Modifier.fillMaxSize().padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
-            Cover(app.images, song.art, 256, Modifier.fillMaxHeight().aspectRatio(1f), RoundedCornerShape(10.dp), "Portada de ${song.album ?: song.title}"); Spacer(Modifier.width(14.dp))
+            SoftCover(app, song.art, 256, Modifier.fillMaxHeight().aspectRatio(1f), RoundedCornerShape(10.dp), "Portada de ${song.album ?: song.title}"); Spacer(Modifier.width(14.dp))
             Column(Modifier.weight(1f)) {
                 Column(Modifier.padding(end = 62.dp)) { T(song.title, 15, FontWeight.Bold); T(song.artistLine, 12, c = S.onSurfaceVariant) }
                 Spacer(Modifier.height(8.dp)); TimeRow(app, radio); Spacer(Modifier.height(6.dp))
@@ -320,10 +342,22 @@ private fun MiniInside(app: AppState, onExit: () -> Unit) {
 @Composable
 internal fun BoxScope.PcOver(app: AppState) {
     val pc = app.pc
-    if (pc.searching) Dim(0.55f, { pc.searching = false }) { Palette(app) }
-    pc.info?.let { s -> Dim(0.5f, { pc.info = null }) { Info(app, s) } }
-    pc.newPlaylist?.let { l -> Dim(0.5f, { pc.newPlaylist = null }) { NewPlaylist(app, l) } }
-    pc.menu?.let { SongsMenu(app, it) }
+    Over(app, Unit.takeIf { pc.searching }) { Dim(0.55f, { pc.searching = false }) { Palette(app) } }
+    Over(app, pc.info) { s -> Dim(0.5f, { pc.info = null }) { Info(app, s) } }
+    Over(app, pc.newPlaylist) { l -> Dim(0.5f, { pc.newPlaylist = null }) { NewPlaylist(app, l) } }
+    Over(app, Unit.takeIf { pc.keysShown }) { Dim(0.5f, { pc.keysShown = false }) { Keys(app) } }
+    Over(app, pc.menu) { androidx.compose.runtime.key(it) { SongsMenu(app, it) } }
+    Over(app, pc.columnsAt) { (at, without) ->
+        Box(Modifier.fillMaxSize().swallow { pc.columnsAt = null }) {
+            Beside(at, {
+                Column(Modifier.grow(app, androidx.compose.ui.graphics.TransformOrigin(0f, 0f)).menu(210.dp)) {
+                    T("Columnas", 12, FontWeight.SemiBold, S.onSurfaceVariant, Modifier.padding(start = 9.dp, top = 6.dp, bottom = 4.dp))
+                    Col.entries.filter { it != Col.TITLE && it !in without }.forEach { c -> ColumnRow(app, c) }
+                }
+            }) {}
+        }
+    }
+    Carried(app)
 }
 
 /** The window dark behind [content]; a press outside closes it. */
@@ -349,7 +383,7 @@ private fun Modifier.swallow(onPress: () -> Unit): Modifier {
 private val sheet = RoundedCornerShape(16.dp)
 
 @Composable
-private fun Modifier.sheet(w: Dp) = width(w).shadow(30.dp, sheet).clip(sheet).background(S.surfaceContainerHigh).border(1.dp, Color.White.copy(alpha = 0.09f), sheet).swallow {}
+private fun Modifier.sheet(app: AppState, w: Dp) = grow(app).width(w).shadow(30.dp, sheet).clip(sheet).background(S.surfaceContainerHigh).border(1.dp, Color.White.copy(alpha = 0.09f), sheet).swallow {}
 
 // ------------------------------------------------------------------------------- Ctrl + K
 
@@ -410,7 +444,7 @@ private fun BoxScope.Palette(app: AppState) {
         if (v.isNotEmpty() && (line <= v.first().index || line >= v.last().index)) list.animateScrollToItem(if (here == 0) 0 else (line - 4).coerceAtLeast(0))
     }
     Column(
-        Modifier.align(Alignment.TopCenter).padding(top = 84.dp, bottom = 24.dp).sheet(640.dp).onPreviewKeyEvent { e ->
+        Modifier.align(Alignment.TopCenter).padding(top = 84.dp, bottom = 24.dp).sheet(app, 640.dp).onPreviewKeyEvent { e ->
             if (e.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
             when (e.key) {
                 Key.Escape -> app.pc.searching = false
@@ -492,14 +526,14 @@ private fun SongsMenu(app: AppState, m: MenuAt) {
     )
     Box(Modifier.fillMaxSize().swallow { pc.menu = null }) {
         Beside(m.at, {
-            Column(Modifier.menu(268.dp)) {
+            Column(Modifier.grow(app, androidx.compose.ui.graphics.TransformOrigin(0f, 0f)).menu(268.dp)) {
                 groups.forEachIndexed { i, g ->
                     if (i > 0) Box(Modifier.padding(vertical = 5.dp, horizontal = 8.dp).fillMaxWidth().height(1.dp).background(Color.White.copy(alpha = 0.08f)))
                     g.forEach { l -> MenuRow(l, l.sub && lists) { if (it) lists = l.sub } }
                 }
             }
         }) {
-            if (lists) Column(Modifier.menu(230.dp)) {
+            if (lists) Column(Modifier.grow(app, androidx.compose.ui.graphics.TransformOrigin(0f, 0.3f)).menu(230.dp)) {
                 MenuRow(Line(Icons.Rounded.Add, "Nueva playlist…") { done { pc.newPlaylist = songs } })
                 Box(Modifier.padding(vertical = 5.dp, horizontal = 8.dp).fillMaxWidth().height(1.dp).background(Color.White.copy(alpha = 0.08f)))
                 val all = playlists(app)
@@ -541,6 +575,13 @@ private fun MenuRow(l: Line, open: Boolean = false, onHover: (Boolean) -> Unit =
     }
 }
 
+/** A column on or off, in the heads' menu and in Ajustes. */
+@Composable
+private fun ColumnRow(app: AppState, c: Col) {
+    val on = c.name !in app.prefs.hiddenColumns
+    MenuRow(Line(if (on) Icons.Rounded.CheckBox else Icons.Rounded.CheckBoxOutlineBlank, c.label) { app.updatePrefs { it.copy(hiddenColumns = if (on) it.hiddenColumns + c.name else it.hiddenColumns - c.name) } })
+}
+
 /** A menu at [at] (the window's pixels) and its second one beside it, both always inside the window. */
 @Composable
 private fun Beside(at: Offset, first: @Composable () -> Unit, second: @Composable () -> Unit) = Layout(contents = listOf(first, second)) { (a, b), c ->
@@ -564,7 +605,7 @@ private fun Beside(at: Offset, first: @Composable () -> Unit, second: @Composabl
 // ---------------------------------------------------------------------------- Ventanitas
 
 @Composable
-private fun BoxScope.Info(app: AppState, s: Song) = Column(Modifier.align(Alignment.Center).sheet(460.dp).padding(22.dp)) {
+private fun BoxScope.Info(app: AppState, s: Song) = Column(Modifier.align(Alignment.Center).sheet(app, 460.dp).padding(22.dp)) {
     Row(verticalAlignment = Alignment.CenterVertically) {
         Cover(app.images, s.art, 256, Modifier.size(84.dp), RoundedCornerShape(10.dp)); Spacer(Modifier.width(16.dp))
         Column { T(s.title, 20, FontWeight.ExtraBold, lines = 2); T(s.artistLine, 13, c = S.onSurfaceVariant, lines = 2) }
@@ -579,13 +620,38 @@ private fun BoxScope.Info(app: AppState, s: Song) = Column(Modifier.align(Alignm
     Row(Modifier.fillMaxWidth().padding(top = 14.dp), Arrangement.End) { Btn(null, "Cerrar", true) { app.pc.info = null } }
 }
 
+/** F1: every key of this window. */
+@Composable
+private fun BoxScope.Keys(app: AppState) = Column(Modifier.align(Alignment.Center).sheet(app, 720.dp).padding(24.dp)) {
+    T("Atajos de teclado", 20, FontWeight.ExtraBold)
+    Spacer(Modifier.height(14.dp))
+    Row(horizontalArrangement = Arrangement.spacedBy(32.dp)) {
+        KEYS.forEach { side -> Column(Modifier.weight(1f)) { side.forEach { (t, l) ->
+            T(t, 13, FontWeight.Bold, S.primary, Modifier.padding(top = 8.dp, bottom = 4.dp))
+            l.forEach { (k, what) -> Row(Modifier.fillMaxWidth().height(27.dp), verticalAlignment = Alignment.CenterVertically) { T(what, 13, m = Modifier.weight(1f)); KeyCap(k) } }
+        } } }
+    }
+    Row(Modifier.fillMaxWidth().padding(top = 14.dp), Arrangement.End) { Btn(null, "Cerrar", true) { app.pc.keysShown = false } }
+}
+
+private val KEYS = listOf(
+    listOf(
+        "Reproductor" to listOf("Espacio" to "Reproducir o pausar", "Ctrl →" to "Siguiente", "Ctrl ←" to "Anterior", "Ctrl ↑  Ctrl ↓" to "Volumen", "F11" to "Pantalla completa", "Ctrl L" to "Letra", "Ctrl J" to "Cola"),
+        "Moverse" to listOf("Ctrl K" to "Buscar", "Ctrl F" to "Filtrar la lista", "Alt ←" to "Atrás", "Alt →" to "Adelante", "F1" to "Esta lista"),
+    ),
+    listOf(
+        "En una lista" to listOf("↑  ↓" to "Elegir otra canción", "Mayús ↑  Mayús ↓" to "Elegir varias seguidas", "Ctrl clic" to "Añadir o quitar una", "Mayús clic" to "Elegir hasta ahí", "Ctrl A" to "Elegir todas", "Esc" to "No elegir ninguna"),
+        "Con lo elegido" to listOf("Intro" to "Reproducir", "Ctrl Q" to "Añadir a la cola", "Ctrl D" to "Favoritas", "Supr" to "Quitar de la playlist", "Alt Intro" to "Información"),
+    ),
+)
+
 @Composable
 private fun BoxScope.NewPlaylist(app: AppState, songs: List<Song>) {
     var name by remember { mutableStateOf("") }
     val focus = remember { FocusRequester() }
     LaunchedEffect(Unit) { runCatching { focus.requestFocus() } }
     fun create() { val n = name.trim(); if (n.isEmpty()) return; app.pc.newPlaylist = null; app.pc.create(n, songs) }
-    Column(Modifier.align(Alignment.Center).sheet(400.dp).padding(22.dp).onPreviewKeyEvent { e ->
+    Column(Modifier.align(Alignment.Center).sheet(app, 400.dp).padding(22.dp).onPreviewKeyEvent { e ->
         if (e.type != KeyEventType.KeyDown) false else when (e.key) { Key.Enter, Key.NumPadEnter -> { create(); true }; Key.Escape -> { app.pc.newPlaylist = null; true }; else -> false }
     }) {
         T("Nueva playlist", 20, FontWeight.ExtraBold)

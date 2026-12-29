@@ -153,7 +153,7 @@ private fun NavRow(icon: ImageVector, tint: Color, label: String, selected: Bool
 
 /** A card with a title, an explanation and, at its right, its control. */
 @Composable
-private fun SettingRow(title: String, text: String?, control: @Composable () -> Unit) {
+internal fun SettingRow(title: String, text: String?, control: @Composable () -> Unit) {
     SettingsCard {
         Row(Modifier.fillMaxWidth().heightIn(min = 64.dp).padding(horizontal = 16.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f).padding(end = 16.dp)) {
@@ -164,6 +164,9 @@ private fun SettingRow(title: String, text: String?, control: @Composable () -> 
         }
     }
 }
+
+@Composable
+internal fun SettingsGroup(title: String) = Group(title)
 
 @Composable
 private fun Group(title: String) {
@@ -186,6 +189,8 @@ internal fun SettingsPage(app: AppState, section: SettingsSection) {
                         }
                     }
                 }
+                // Material's window for a PC (29-dic): where it sounds.
+                if (!app.look.galaxy) com.rubengb.kalena.desktop.ui.pc.OutputSetting(app)
                 Group("Volumen")
                 SettingRow("Normalizar volumen", "Que todas las canciones suenen igual de fuerte (con la ganancia de cada archivo).") {
                     Toggle(p.normalize) { on -> app.updatePrefs { it.copy(normalize = on) } }
@@ -210,7 +215,7 @@ internal fun SettingsPage(app: AppState, section: SettingsSection) {
                     }
                 }
                 Group("Pantalla y movimiento")
-                SettingRow("Reducir movimiento", "Menos animaciones: las ondas de la barra no se mueven.") {
+                SettingRow("Reducir movimiento", if (p.galaxy) "Menos animaciones: las ondas de la barra no se mueven." else "Sin animaciones: todo cambia al momento.") {
                     Toggle(p.reduceMotion) { on -> app.setReduceMotion(on) }
                 }
             }

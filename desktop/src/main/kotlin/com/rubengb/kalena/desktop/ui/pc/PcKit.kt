@@ -271,9 +271,10 @@ internal fun Empty(text: String, sub: String? = null, button: String? = null, on
 }
 
 /** A row that a list repeats: its background with the pointer over it, or chosen. */
+/** ([slides]: what marks it chosen is drawn apart, going from one to another.) */
 @Composable
-internal fun Modifier.rowBack(hover: Boolean, on: Boolean, corner: Dp = 8.dp): Modifier =
-    clip(RoundedCornerShape(corner)).background(if (on) S.primaryContainer else if (hover) S.onSurface.copy(alpha = 0.06f) else Color.Transparent)
+internal fun Modifier.rowBack(hover: Boolean, on: Boolean, corner: Dp = 8.dp, slides: Boolean = false): Modifier =
+    clip(RoundedCornerShape(corner)).background(if (on && !slides) S.primaryContainer else if (hover && !on) S.onSurface.copy(alpha = 0.06f) else Color.Transparent)
 
 /** Words that open something: underlined with the pointer over them. */
 @Composable

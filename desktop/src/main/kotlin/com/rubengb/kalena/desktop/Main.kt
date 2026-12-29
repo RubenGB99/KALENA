@@ -40,7 +40,7 @@ import java.net.InetAddress
 import androidx.compose.ui.window.Tray
 
 /** Kalena for Windows: the main window and, while minimised and playing, the small one on top. */
-fun main() {
+fun main(args: Array<String>) {
     val store = Store()
     // One Kalena at a time (Windows 1.9.0: with the tray, opening it again from Inicio is likely):
     // a second one asks the first to come forward and goes.
@@ -75,7 +75,8 @@ fun main() {
         app.quit = ::close
         // Windows 1.9.0 (Jorge, 23-nov): closing the window leaves Kalena in the tray (when chosen):
         // the music goes on and the other devices can send it here; the tray brings it back or quits.
-        var inTray by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
+        // Opened by Windows with the session («Abrir Kalena al iniciar Windows», 29-dic): by the clock, quiet.
+        var inTray by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(StartWithWindows.QUIET in args && app.prefs.keepInTray && app.session != null) }
         fun closeWindow() {
             if (!app.prefs.keepInTray) return close()
             app.saveWindow(windowState.placement == WindowPlacement.Maximized)
@@ -92,10 +93,14 @@ fun main() {
         }
         // Another Kalena opened from Inicio asks this one to come forward.
         LaunchedEffect(Unit) { instance.listen { bringBack() } }
-        if (app.prefs.keepInTray) {
+        val trayState = androidx.compose.ui.window.rememberTrayState()
+        app.notice = { title, text -> trayState.sendNotification(androidx.compose.ui.window.Notification(title, text)) }
+        // (Windows gives its notices through the icon by the clock: with them on, it is there too.)
+        if (app.prefs.keepInTray || app.prefs.songNotice) {
             val playing by (app.player?.state ?: kotlinx.coroutines.flow.MutableStateFlow(com.rubengb.kalena.desktop.player.PlayerState())).collectAsState()
             Tray(
                 icon = icon,
+                state = trayState,
                 tooltip = playing.current?.let { "Kalena · ${it.title}" } ?: "Kalena",
                 onAction = ::bringBack,
                 menu = {
@@ -180,6 +185,11 @@ fun main() {
                 WindowsTaskbar.install()
             }
             val playing by (app.player?.state ?: androidx.compose.runtime.remember { kotlinx.coroutines.flow.MutableStateFlow(com.rubengb.kalena.desktop.player.PlayerState()) }).collectAsState()
+            // «Avisar al cambiar de canción»: only while something else is in front.
+            LaunchedEffect(playing.current?.id) {
+                val s = playing.current
+                if (s != null && playing.playing && app.prefs.songNotice && (!app.windowFocused || windowState.isMinimized || inTray) && !app.miniShown) app.notice(s.title, s.artistLine)
+            }
             LaunchedEffect(playing.playing, playing.current?.id) { WindowsTaskbar.update(playing.playing, playing.current != null) }
             // 8b: the cover of what plays as the thumbnail (none: Windows' picture of the window).
             LaunchedEffect(playing.current?.art) {

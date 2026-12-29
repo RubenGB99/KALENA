@@ -49,6 +49,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.input.pointer.isCtrlPressed
 import androidx.compose.ui.input.pointer.isPrimaryPressed
@@ -56,6 +57,7 @@ import androidx.compose.ui.input.pointer.isSecondaryPressed
 import androidx.compose.ui.input.pointer.isShiftPressed
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.LayoutCoordinates
+import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.semantics.contentDescription
@@ -246,28 +248,44 @@ internal fun PcTable(
     LaunchedEffect(keys) { drag.reset(keys) }
     // (The drag keeps the first lambda it was given: this one always says the list of now.)
     val drop by rememberUpdatedState { l: List<String> -> onMove?.invoke(l.mapNotNull { index[it] }.map { shown[it] }) ?: Unit }
+    var place by remember { mutableStateOf<androidx.compose.ui.geometry.Rect?>(null) }
+    val ordersSeen = remember { java.util.concurrent.atomic.AtomicInteger() }
     val canDrag = onMove != null && filter.isBlank() && order == null
     BoxWithConstraints(modifier.fillMaxSize()) {
         // The columns that fit: the least said go first.
-        val cols = remember(maxWidth, without) {
+        val hidden = app.prefs.hiddenColumns
+        val cols = remember(maxWidth, without, hidden) {
             val w = maxWidth
-            Col.entries.filter { c -> c !in without && when (c) { Col.ALBUM -> w >= 640.dp; Col.ADDED -> w >= 760.dp; Col.PLAYS -> w >= 480.dp; else -> true } }
+            Col.entries.filter { c -> c !in without && (c == Col.TITLE || c.name !in hidden) && when (c) { Col.ALBUM -> w >= 640.dp; Col.ADDED -> w >= 760.dp; Col.PLAYS -> w >= 480.dp; else -> true } }
+        }
+        // Ordered or filtered another way: the rows come in again, quickly; only a song placed or taken out moves the others.
+        val seen = remember { androidx.compose.animation.core.Animatable(1f) }
+        var settled by remember(order, filter) { mutableStateOf(false) }
+        LaunchedEffect(order, filter) {
+            if (ordersSeen.get() > 1 && !app.look.reduceMotion) { seen.snapTo(0.25f); launch { seen.animateTo(1f, androidx.compose.animation.core.tween(150)) } }
+            repeat(3) { androidx.compose.runtime.withFrameNanos { } }
+            settled = true
         }
         val inOrder = if (canDrag) drag.items else keys
-        LazyColumn(Modifier.fillMaxSize(), state, contentPadding = PaddingValues(bottom = 16.dp)) {
+        DragScroll(drag, state) { place }
+        // Another order: the rows go to their places and the list stays where it is, not after its first song.
+        remember(order) { if (ordersSeen.getAndIncrement() > 0) state.requestScrollToItem(state.firstVisibleItemIndex, state.firstVisibleItemScrollOffset) }
+        LazyColumn(Modifier.fillMaxSize().onGloballyPositioned { place = it.boundsInRoot() }, state, contentPadding = PaddingValues(bottom = 16.dp)) {
             head()
-            stickyHeader(key = "columns") { Heads(cols, order, own, side) { c -> onOrder(nextOrder(order, c, own)) } }
+            stickyHeader(key = "columns") { Heads(app, cols, order, side, without) { c -> onOrder(nextOrder(order, c, own)) } }
             itemsIndexed(inOrder, key = { _, k -> k }, contentType = { _, _ -> "song" }) { _, k ->
                 val i = index[k] ?: return@itemsIndexed
                 val s = shown[i]
+                DisposableEffect(k) { onDispose { drag.bounds.remove(k) } }
                 SongLine(
                     app, s, numbers(s, i), cols, covers, k in marked, isCurrent = current.current?.id == s.id, isPlaying = current.playing,
+                    onCarry = if (canDrag) null else ({ actions.chosen }),
                     onPick = { ctrl, shift -> actions.pick(i, ctrl, shift) }, onPlay = { play(i) },
                     onMenu = { at ->
                         if (k !in marked) actions.pick(i, ctrl = false, shift = false)
                         app.pc.menu = MenuAt(at, actions.chosen, actions)
                     },
-                    modifier = Modifier.padding(horizontal = side - 12.dp).dragToOrder(drag, k, canDrag) { drop(it) },
+                    modifier = (if (settled && canDrag) placed(app, drag.dragging == k) else Modifier).graphicsLayer { alpha = seen.value }.padding(horizontal = side - 12.dp).dragToOrder(drag, k, canDrag) { drop(it) },
                 )
             }
             if (shown.isEmpty() && songs.isNotEmpty() && filter.isNotBlank()) item(key = "none") { T("Nada con «$filter» en esta lista.", 13, c = S.onSurfaceVariant, m = Modifier.padding(start = side, top = 20.dp)) }
@@ -293,11 +311,14 @@ internal fun nextOrder(now: Order?, c: Col, own: Boolean): Order? = when {
     else -> Order(c, c.downFirst)
 }
 
+/** Ajustes → Ventana → Listas. */
+internal fun rowHeight(app: AppState) = when (app.prefs.rows) { "COMPACT" -> 32.dp; "WIDE" -> 46.dp; else -> 38.dp }
+
 private fun Col.weight() = when (this) { Col.TITLE -> 2.6f; Col.ARTIST -> 1.6f; Col.ALBUM -> 1.7f; Col.ADDED -> 0.95f; Col.PLAYS -> 0.6f; Col.LENGTH -> 0f }
 
 @Composable
-private fun Heads(cols: List<Col>, order: Order?, own: Boolean, side: androidx.compose.ui.unit.Dp, onClick: (Col) -> Unit) = Column(Modifier.fillMaxWidth().background(S.surfaceContainerLow).padding(horizontal = side - 12.dp)) {
-    Row(Modifier.fillMaxWidth().height(32.dp).padding(horizontal = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+private fun Heads(app: AppState, cols: List<Col>, order: Order?, side: androidx.compose.ui.unit.Dp, without: Set<Col>, onClick: (Col) -> Unit) = Column(Modifier.fillMaxWidth().background(S.surfaceContainerLow).padding(horizontal = side - 12.dp)) {
+    Row(Modifier.fillMaxWidth().height(32.dp).rightClick { app.pc.columnsAt = it to without }.padding(horizontal = 12.dp), verticalAlignment = Alignment.CenterVertically) {
         T("#", 12, FontWeight.SemiBold, S.onSurfaceVariant, Modifier.width(34.dp))
         cols.forEach { c ->
             val end = c == Col.PLAYS || c == Col.LENGTH
@@ -321,24 +342,44 @@ private fun Heads(cols: List<Col>, order: Order?, own: Boolean, side: androidx.c
 @Composable
 private fun SongLine(
     app: AppState, s: Song, number: String, cols: List<Col>, covers: Boolean, on: Boolean, isCurrent: Boolean, isPlaying: Boolean,
-    onPick: (ctrl: Boolean, shift: Boolean) -> Unit, onPlay: () -> Unit, onMenu: (Offset) -> Unit, modifier: Modifier,
+    onCarry: (() -> List<Song>)?, onPick: (ctrl: Boolean, shift: Boolean) -> Unit, onPlay: () -> Unit, onMenu: (Offset) -> Unit, modifier: Modifier,
 ) {
     val source = remember { MutableInteractionSource() }
     val hover by source.collectIsHoveredAsState()
     val pick by rememberUpdatedState(onPick)
     val play by rememberUpdatedState(onPlay)
     val menu by rememberUpdatedState(onMenu)
+    val chosen by rememberUpdatedState(on)
+    val carried by rememberUpdatedState(onCarry)
     val focus = LocalFocusManager.current
     var place by remember { mutableStateOf<LayoutCoordinates?>(null) }
     Row(
-        modifier.fillMaxWidth().height(38.dp).clip(on, hover).hoverable(source).onGloballyPositioned { place = it }
+        modifier.fillMaxWidth().height(rowHeight(app)).clip(on, hover).hoverable(source).onGloballyPositioned { place = it }
             .semantics(mergeDescendants = true) { selected = on }
             .pointerInput(Unit) {
                 awaitPointerEventScope {
                     var before = 0L
-                    while (true) {
+                    // Pressed and not let go yet: where, and whether letting it go leaves only this one chosen.
+                    var from: Offset? = null
+                    var alone = false
+                    // Carried since it was pressed (Esc on the way leaves them, until the next press).
+                    var went = false
+                    try { while (true) {
                         val e = awaitPointerEvent()
                         val c = e.changes.firstOrNull() ?: continue
+                        val at = from
+                        if (at != null && e.type == PointerEventType.Move && e.buttons.isPrimaryPressed) {
+                            // Dragged a little: the chosen songs go with the mouse to a playlist of the menu.
+                            val w = place?.takeIf { it.isAttached }?.localToWindow(c.position)
+                            if (!went && (c.position - at).getDistance() > viewConfiguration.touchSlop.coerceAtMost(8f)) carried?.let { app.pc.carry = Carry(it()); alone = false; went = true }
+                            if (app.pc.carry != null && w != null) { app.pc.carryTo(w); c.consume() }
+                            continue
+                        }
+                        if (at != null && e.type == PointerEventType.Release) {
+                            from = null
+                            if (went) app.pc.leave() else if (alone) pick(false, false)
+                            continue
+                        }
                         if (e.type != PointerEventType.Press || c.isConsumed) continue
                         focus.clearFocus()
                         val mods = e.keyboardModifiers
@@ -347,9 +388,13 @@ private fun SongLine(
                         } else if (e.buttons.isPrimaryPressed) {
                             val twice = c.uptimeMillis - before < 400 && !mods.isCtrlPressed && !mods.isShiftPressed
                             before = if (twice) 0L else c.uptimeMillis
-                            if (twice) play() else pick(mods.isCtrlPressed, mods.isShiftPressed)
+                            from = c.position
+                            went = false
+                            // One of several chosen: they stay until it is let go (they may be about to be dragged).
+                            alone = chosen && !mods.isCtrlPressed && !mods.isShiftPressed
+                            if (twice) { alone = false; play() } else if (!alone) pick(mods.isCtrlPressed, mods.isShiftPressed)
                         }
-                    }
+                    } } finally { if (from != null) app.pc.carry = null }
                 }
             }.padding(horizontal = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
