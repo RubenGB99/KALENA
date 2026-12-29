@@ -7,6 +7,12 @@ versión y lo que cambia, sin detalles técnicos.
 
 ## Versiones nuevas
 
+### 3.19.35 — Radio nueva, cristal y portadas que cambian (29-dic)
+- La Radio de Galaxy como la de Material: emisoras en el dial, aurora de fondo y los botones del reproductor.
+- Sin «Tus emisoras» en la Radio (en los dos estilos).
+- Las tarjetas de cristal con el mismo cristal que la barra de abajo y su borde fino.
+- «Hecho para ti»: cada tarjeta va pasando por las portadas de su mezcla.
+
 ### 3.19.30 — Seleccionar varias canciones (29-dic, Material)
 - En el menú de una canción, «Seleccionar»: sale un círculo a la izquierda de cada una, arriba cuántas llevas y abajo qué hacer con ellas (playlist, cola, descargar y, en los tres puntos, a continuación, Me gusta o quitar de la playlist).
 - En playlists, álbumes, Favoritas, géneros, Biblioteca, Buscar y Descargas.
