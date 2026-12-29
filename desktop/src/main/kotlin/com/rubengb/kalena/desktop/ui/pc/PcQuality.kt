@@ -151,7 +151,7 @@ internal fun BoxScope.SongInfo(app: AppState, s: Song) = Column(Modifier.align(A
         }
         Column(Modifier.weight(1f)) {
             Part("Archivo")
-            if (file == null) T(if (known == null) "Leyendo…" else "Jellyfin no ha dado información técnica de este archivo.", 13, c = S.onSurfaceVariant, lines = 3)
+            if (file == null) T(if (known == null && app.pc.filesProblem) "No se ha podido leer. Comprueba la conexión con Jellyfin." else if (known == null) "Leyendo…" else "Jellyfin no ha dado información técnica de este archivo.", 13, c = S.onSurfaceVariant, lines = 3)
             else FileLines(app, file)
         }
     }

@@ -84,15 +84,17 @@ class PcState(private val app: AppState) {
     /** The files of the songs asked for ([askFiles]): Dolby Atmos, Hi-Res, their resolution… */
     val files = androidx.compose.runtime.mutableStateMapOf<String, com.rubengb.kalena.desktop.data.SongFile>()
     private val filesAsked = HashSet<String>()
+    var filesProblem by mutableStateOf(false)
+        private set
 
     /** Reads the files of [songs] not known yet; without connection they are asked for again the next time. */
     fun askFiles(songs: List<Song>) {
         val ids = songs.map { it.id }.filter { it !in files && !com.rubengb.kalena.desktop.data.Radio.isRadio(it) && filesAsked.add(it) }
         if (ids.isEmpty()) return
         app.scope.launch {
-            try { val got = app.jellyfin.files(ids); if (ids.first() in filesAsked) files.putAll(got) }
+            try { val got = app.jellyfin.files(ids); if (ids.first() in filesAsked) { filesProblem = false; ids.forEach { files[it] = got[it] ?: com.rubengb.kalena.desktop.data.SongFile(null, null, null, emptyList()) } } }
             catch (e: kotlinx.coroutines.CancellationException) { throw e }
-            catch (_: Exception) { filesAsked.removeAll(ids.toSet()) }
+            catch (_: Exception) { filesAsked.removeAll(ids.toSet()); filesProblem = true }
         }
     }
     /** Songs carried by the mouse, and where each playlist of the menu is to leave them on it. */

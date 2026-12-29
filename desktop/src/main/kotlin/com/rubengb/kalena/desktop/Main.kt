@@ -33,6 +33,8 @@ import com.rubengb.kalena.desktop.ui.LocalPlayerState
 import com.rubengb.kalena.desktop.ui.MiniPlayer
 import com.rubengb.kalena.desktop.ui.WindowControls
 import java.awt.GraphicsEnvironment
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.distinctUntilChanged
 import java.awt.Rectangle
 import java.awt.event.ComponentAdapter
 import java.awt.event.ComponentEvent
@@ -251,17 +253,19 @@ fun main(args: Array<String>) {
         }
         // Material (Rubén, 29-dic): the cover over other programs while Kalena is minimised or by the clock.
         val away = (windowState.isMinimized || inTray) && !app.miniShown && app.session != null
-        val sounding by (app.player?.state ?: kotlinx.coroutines.flow.MutableStateFlow(com.rubengb.kalena.desktop.player.PlayerState())).collectAsState()
+        // (Only whether it sounds and which song: the second it is at would do all this again several times a second.)
+        val sounding by remember { (app.player?.state ?: kotlinx.coroutines.flow.MutableStateFlow(com.rubengb.kalena.desktop.player.PlayerState())).map { it.playing to it.current }.distinctUntilChanged() }.collectAsState(false to null)
         // Out only once music sounds with Kalena away, and until it comes back or it is put away.
         var floats by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
         var putAway by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
         LaunchedEffect(away) { if (!away) { floats = false; putAway = false } }
-        LaunchedEffect(away, sounding.playing) { if (away && sounding.playing) floats = true }
-        val wanted = away && floats && !putAway && !app.look.galaxy && app.prefs.floating && sounding.current != null
+        LaunchedEffect(away, sounding.first) { if (away && sounding.first) floats = true }
+        val wanted = away && floats && !putAway && !app.look.galaxy && app.prefs.floating && sounding.second != null
         // Something over the whole screen (a game, a video): out of its way until it ends.
-        var covered by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
-        LaunchedEffect(wanted) { covered = false; while (wanted) { covered = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { FullScreen.now() }; kotlinx.coroutines.delay(1_500) } }
-        if (wanted && !covered) {
+        // (Not known yet: not shown, so it never blinks over a game.)
+        var covered by androidx.compose.runtime.remember(wanted) { androidx.compose.runtime.mutableStateOf<Boolean?>(null) }
+        LaunchedEffect(wanted) { while (wanted) { covered = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { FullScreen.now() }; kotlinx.coroutines.delay(1_500) } }
+        if (wanted && covered == false) {
             val side = com.rubengb.kalena.desktop.ui.pc.FLOAT_SIDE
             val place = androidx.compose.runtime.remember { floatPlace(app, side) }
             // (A dialog of nobody's: it has no button of its own on the taskbar.)
@@ -273,8 +277,9 @@ fun main(args: Array<String>) {
                 androidx.compose.runtime.DisposableEffect(Unit) {
                     onDispose { val b = window.bounds; app.updatePrefs { it.copy(floatingPlace = WindowBounds(b.x, b.y, b.width, b.height)) } }
                 }
-                KalenaTheme(app.look, app.images, sounding.current?.art) {
-                    androidx.compose.runtime.CompositionLocalProvider(LocalPlayerState provides sounding) {
+                val state by (app.player?.state ?: kotlinx.coroutines.flow.MutableStateFlow(com.rubengb.kalena.desktop.player.PlayerState())).collectAsState()
+                KalenaTheme(app.look, app.images, state.current?.art) {
+                    androidx.compose.runtime.CompositionLocalProvider(LocalPlayerState provides state) {
                         WindowDraggableArea { com.rubengb.kalena.desktop.ui.pc.PcFloat(app, onOpen = ::bringBack) { putAway = true } }
                     }
                 }
