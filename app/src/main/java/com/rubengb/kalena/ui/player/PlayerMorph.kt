@@ -124,9 +124,6 @@ class PlayerMorph {
         return card.localBoundingBoxOf(c, clipBounds = false).translate(sheetOrigin)
     }
 
-    /** How far down the card is now (0 when open): it moves exactly as the finger does. */
-    val sheetOffsetNow: Float get() = sheetOffset(progress.value)
-
     fun sheetOffset(p: Float): Float = if (sheet && !(reform && reduceMotion)) (1f - p.coerceIn(0f, 1f)) * travelPx else 0f
 
     /**

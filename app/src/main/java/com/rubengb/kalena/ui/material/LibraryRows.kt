@@ -14,20 +14,17 @@ import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.selection.selectable
@@ -246,8 +243,6 @@ internal fun LibraryPane(
         before.value = stack
         stores.keepOnly(stack)
     }
-    // The album's page in one column here: with its cover and songs side by side there were three.
-    val trial = com.rubengb.kalena.ui.navigation.LocalCiderTrial.current.copy(album = com.rubengb.kalena.ui.navigation.CiderAlbumTablet.COLUMN)
     val outer = MaterialTheme.colorScheme
     // Galaxy (29-dic, Jorge: «partida como en Material»): the same pane, on Galaxy's ground, with Galaxy's pages
     // (its own colours untouched), its edge drawn so it never melts into the list.
@@ -262,7 +257,6 @@ internal fun LibraryPane(
             LocalPickScope provides null,
             // Its covers do not fly: nothing goes from one page to another here.
             com.rubengb.kalena.ui.navigation.LocalArtSpots provides null,
-            com.rubengb.kalena.ui.navigation.LocalCiderTrial provides trial,
         ) {
             AnimatedContent(
                 stack.size to stack.lastOrNull(), Modifier.graphicsLayer { alpha = inside() },

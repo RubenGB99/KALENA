@@ -3,7 +3,6 @@ package com.rubengb.kalena.ui.theme
 import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.SpringSpec
 import androidx.compose.animation.core.spring
-import androidx.compose.ui.unit.dp
 
 /**
  * Inmersivo's design language (Rubén's reform of 27-oct: «la estética One UI y la portada circular
@@ -76,13 +75,6 @@ object ImmersiveMotion {
     const val CALM_FADE_MS = 160
 }
 
-/** Inmersivo's shapes and sizes (the reform's radii; [KalenaShapes] keeps the rest of Kalena's). */
-object ImmersiveShapes {
-    /** The mini-player's glass (§9). */
-    val MINI_RADIUS = 14.dp
-}
-
-/** Inmersivo's player layout on a phone (§1): every gap is a share of the player's height. */
 object ImmersiveLayout {
     /**
      * Each extra gap between the player's parts, added to their own margins (≈ 10 dp on an 844 dp

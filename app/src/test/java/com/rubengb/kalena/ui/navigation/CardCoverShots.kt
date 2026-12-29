@@ -33,7 +33,6 @@ import androidx.navigation.compose.rememberNavController
 import com.rubengb.kalena.domain.model.ArtworkRef
 import com.rubengb.kalena.ui.components.ArtSize
 import com.rubengb.kalena.ui.components.Artwork
-import com.rubengb.kalena.ui.material.MaterialCollectionPage
 import com.rubengb.kalena.ui.material.MaterialShots
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -172,7 +171,6 @@ open class CardCoverShots : MaterialShots() {
     /** How Kalena lays the screens out: the phone's here, a tablet's in [CardCoverTabletShots]. */
     protected open val layoutClass = LayoutClass.COMPACT
     /** The new Material's trial shown (Rubén's brief of 15-nov, 0.1): which album layout on a tablet held sideways. */
-    protected open val trial = CiderTrial()
 
     /** Room under the artist's page to scroll it; with the photo on the left its texts stand on that room, as over the real bar. */
     private var longArtist = false
@@ -199,7 +197,7 @@ open class CardCoverShots : MaterialShots() {
             val popExit: androidx.compose.animation.AnimatedContentTransitionScope<androidx.navigation.NavBackStackEntry>.() -> ExitTransition = {
                 if (intoCard(initialState, targetState)) ExitTransition.None else fadeOut()
             }
-            CompositionLocalProvider(LocalArtSpots provides transform, LocalNavigator provides navigator, LocalLayoutClass provides layoutClass, LocalCiderTrial provides trial) {
+            CompositionLocalProvider(LocalArtSpots provides transform, LocalNavigator provides navigator, LocalLayoutClass provides layoutClass) {
                 NavHost(
                     nav, startDestination = HomeRoute, modifier = Modifier.cardTaps(transform),
                     // As MainScaffold: asking it is what records the card the page opens from.
@@ -844,21 +842,13 @@ open class CardCoverShots : MaterialShots() {
     }
 }
 
-/** Trial A (brief of 15-nov, 0.1): the album in two panes, a tablet held sideways; the cover flies to the left pane and back. */
+/** The album in two panes, a tablet held sideways; the cover flies to the left pane and back. */
 @org.robolectric.annotation.Config(qualifiers = "w1280dp-h800dp-land-xhdpi")
 class CardCoverSplitShots : CardCoverShots() {
     override val layoutClass = LayoutClass.EXPANDED
-    override val trial = CiderTrial(album = CiderAlbumTablet.SPLIT)
 }
 
-/** Trial B: one centred column (the cover 320), a tablet held sideways. */
-@org.robolectric.annotation.Config(qualifiers = "w1280dp-h800dp-land-xhdpi")
-class CardCoverColumnShots : CardCoverShots() {
-    override val layoutClass = LayoutClass.EXPANDED
-    override val trial = CiderTrial(album = CiderAlbumTablet.COLUMN)
-}
-
-/** A tablet held upright: one column in both trials. */
+/** A tablet held upright: one column. */
 @org.robolectric.annotation.Config(qualifiers = "w800dp-h1280dp-port-xhdpi")
 class CardCoverPortraitShots : CardCoverShots() {
     override val layoutClass = LayoutClass.EXPANDED

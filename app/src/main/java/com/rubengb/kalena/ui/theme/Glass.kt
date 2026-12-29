@@ -2,9 +2,6 @@ package com.rubengb.kalena.ui.theme
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxScope
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -46,16 +43,6 @@ fun Modifier.glass(
         .background(tint, shape)
         .background(sheen, shape)
         .border(borderWidth, border, shape)
-}
-
-@Composable
-fun GlassPanel(
-    modifier: Modifier = Modifier,
-    shape: Shape = KalenaShapes.container,
-    strength: Float = 1f,
-    content: @Composable BoxScope.() -> Unit,
-) {
-    Box(modifier = modifier.glass(shape, strength), content = content)
 }
 
 /**

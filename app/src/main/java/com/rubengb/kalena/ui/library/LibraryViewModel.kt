@@ -158,7 +158,6 @@ class LibraryViewModel(
         _state.update { it.copy(filter = it.filter.copy(favoritesOnly = !it.filter.favoritesOnly)) }
     }
     fun setYear(y: Int?) = _state.update { it.copy(filter = it.filter.copy(year = y)) }
-    fun clearFilters() = _state.update { it.copy(filter = LibraryFilter(search = it.filter.search, favoritesOnly = lockFavorites)) }
 
     /**
      * The playlists: the ones kept on the phone at once, then Jellyfin's. Jorge's note of 20-oct,

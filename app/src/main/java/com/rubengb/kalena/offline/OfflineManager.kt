@@ -480,7 +480,4 @@ class OfflineManager(
             return PlaylistChange(songIds, excluded, songIds.filterTo(HashSet()) { it !in before }, before.filter { it !in here })
         }
     }
-
-    @Suppress("unused")
-    private fun onCellular(): Boolean = networkStatus.status.value.type == com.rubengb.kalena.data.network.NetworkType.CELLULAR
 }

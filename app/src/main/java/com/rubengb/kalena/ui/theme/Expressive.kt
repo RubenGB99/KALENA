@@ -29,6 +29,5 @@ object Expressive {
 
     /** For slides of whole pages (pixel offsets). */
     fun offset(): SpringSpec<IntOffset> = spatial(IntOffset(1, 1))
-    fun offsetFast(): SpringSpec<IntOffset> = fastSpatial(IntOffset(1, 1))
     fun size(): SpringSpec<IntSize> = spatial(IntSize(1, 1))
 }

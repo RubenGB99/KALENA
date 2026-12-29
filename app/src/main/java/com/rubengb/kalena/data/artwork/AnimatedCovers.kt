@@ -134,12 +134,6 @@ class AnimatedCovers(
         runCatching { file?.delete() }
     }
 
-    /** Width and height of [ref] if it is an animated file, null otherwise (or if unknown). */
-    suspend fun animatedSize(ref: ArtworkRef): Pair<Int, Int>? {
-        animatedUrl(ref) ?: return null
-        return sizes["${ref.itemId}:${ref.tag}:${ref.type}"]
-    }
-
     companion object {
         private const val HEADER_BYTES = 32
         private const val MAX_FILE_BYTES = 2L * 1024 * 1024

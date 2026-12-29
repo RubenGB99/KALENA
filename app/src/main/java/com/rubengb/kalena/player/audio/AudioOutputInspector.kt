@@ -99,9 +99,6 @@ class AudioOutputInspector(
         clearBitPerfect()
     }
 
-    /** Re-reads the output now (after playback starts, a route change…). */
-    fun refreshDevice() = updateDevice()
-
     // ---------------------------------------------------------------- ExoPlayer analytics
 
     override fun onAudioInputFormatChanged(

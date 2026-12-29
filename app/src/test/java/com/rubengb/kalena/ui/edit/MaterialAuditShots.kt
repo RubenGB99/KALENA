@@ -12,9 +12,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.padding
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.test.onNodeWithTag
-import androidx.compose.ui.test.onNodeWithText
-import androidx.compose.ui.test.performClick
 
 /** Rubén, 11-nov, 11:16: «todo lo que no esté en Material pasarlo a Material». What each window looks like in Material. */
 class MaterialAuditShots : com.rubengb.kalena.ui.material.MaterialShots() {
@@ -41,7 +38,6 @@ class MaterialAuditShots : com.rubengb.kalena.ui.material.MaterialShots() {
     @Test fun displayName() = show("display_name") { com.rubengb.kalena.ui.profile.MaterialDisplayNameBody("Rubén") {} }
     @Test fun sleep() = show("sleep") { com.rubengb.kalena.ui.player.SleepTimerDialog(onDismiss = {}) }
     @Test fun credits() = show("credits") { com.rubengb.kalena.ui.settings.CreditsSheet(onDismiss = {}) }
-    @Test fun goTo() = show("goto") { com.rubengb.kalena.ui.player.GoToSheet(song("LA GRACIOSA", "Quevedo"), onDismiss = {}) }
     @Test fun quality() = show("quality") { com.rubengb.kalena.ui.player.QualitySheet(song("LA GRACIOSA", "Quevedo"), onDismiss = {}) }
     // Rubén, 17-dic: with the data of a real FLAC (24 bits, 96 kHz, Dolby Atmos too).
     @Test fun qualityFull() = show("quality_full") {

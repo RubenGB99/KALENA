@@ -28,8 +28,6 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.unit.dp
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.statusBars
 import com.rubengb.kalena.R
 import com.rubengb.kalena.ui.components.StartIntroState
 import kotlinx.coroutines.flow.first
@@ -72,7 +70,6 @@ fun MaterialStartIntro(reduceMotion: Boolean) {
     val scheme = MaterialTheme.colorScheme
     val density = LocalDensity.current
     val logo = painterResource(R.drawable.kalena_logo_white)
-    val topInset = WindowInsets.statusBars.getTop(density).toFloat()
     var rot by remember { mutableFloatStateOf(0f) }
     var shapeScale by remember { mutableFloatStateOf(0f) }
     var markIn by remember { mutableFloatStateOf(0f) }

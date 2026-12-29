@@ -5,17 +5,14 @@ import android.graphics.Bitmap
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onRoot
-import androidx.compose.ui.unit.dp
 import androidx.test.core.app.ApplicationProvider
 import com.rubengb.kalena.di.AppContainer
 import com.rubengb.kalena.ui.navigation.LocalAppContainer
@@ -127,7 +124,7 @@ abstract class MaterialShots {
     /** A tab as MainScaffold's MaterialTab shows it: the light of what plays behind it (the new Material, 16-nov). */
     @androidx.compose.runtime.Composable
     protected fun AsTab(content: @androidx.compose.runtime.Composable () -> Unit) {
-        androidx.compose.foundation.layout.Box(androidx.compose.ui.Modifier.fillMaxSize()) { MaterialAura(); content() }
+        androidx.compose.foundation.layout.Box(androidx.compose.ui.Modifier.fillMaxSize()) { content() }
     }
 
     /** A cover drawn here (a diagonal gradient of [hue] with rings), saved as a file the app's Artwork can show. */
