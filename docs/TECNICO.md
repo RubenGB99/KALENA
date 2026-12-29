@@ -2496,6 +2496,12 @@ otra similar a tablet». Hasta ahora los dos estilos compartían `GalaxyWindow` 
 - Ajustes → Ventana (`PcSettings`): tamaño, filas, columnas, abrir con Windows (`StartWithWindows`,
   HKCU…Run con `--en-la-bandeja`), seguir junto al reloj, aviso de canción y atajos (F1). Sonido → Salida:
   `AppState.followOutput` manda a mpv la elegida solo mientras está conectada (mpv no busca otra). En Galaxy no actúan.
+- Letra: solo la de Jellyfin (Rubén, 29-dic), por sílabas o palabras si las trae (`Jellyfin.timedLyrics`,
+  `PcLyrics`: el relleno solo se redibuja, con un reloj propio entre avisos de mpv). Portadas animadas
+  (`Moving`, `MovingCover`): en la página del álbum y en la pantalla completa. Buscar que perdona errores
+  (`Names`) y reproducción automática como la del móvil (`Going`, `Skips`; en los dos estilos).
+- Compartido con el móvil, un solo archivo para los dos (tarea `phonesOwn`): `Lyrics`, `LrcParser`,
+  `SearchIndex`, `KeepGoing`. Cambiarlos en `app` cambia también Windows.
 - «Identificar canción» no está en Windows (haría falta el micrófono): no se enseña.
 - Pruebas: `PcWindowTest` (ratón y teclas contra un Jellyfin simulado; capturas `pcr_*`).
 

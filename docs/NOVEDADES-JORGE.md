@@ -14,6 +14,8 @@ versión y lo que cambia, sin detalles técnicos.
 - Inicio con «Hecho para ti», «Tu semana» y «Nuevo en tu biblioteca»; añadir canciones a playlists, crearlas y quitar canciones.
 - Arrastrar canciones a una playlist del menú, cambiar el ancho del menú y de la cola, y lista de atajos con F1.
 - Ajustes nuevos solo en Material por ahora: salida de sonido, tamaño de la interfaz, filas y columnas de las listas, abrir Kalena al iniciar Windows y aviso al cambiar de canción.
+- Letra por sílabas, portadas animadas en el álbum y a pantalla completa, y un buscador que perdona errores.
+- En los dos estilos: la reproducción automática elige como la del móvil.
 - **Jorge decide si quiere alguna de estas funciones en Galaxy** y con qué aspecto.
 
 ### 3.19.35 — Radio nueva, cristal y portadas que cambian (29-dic)
