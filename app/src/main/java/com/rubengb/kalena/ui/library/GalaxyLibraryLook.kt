@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.itemsIndexed
@@ -28,6 +29,8 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.QueueMusic
 import androidx.compose.material.icons.rounded.Album
+import androidx.compose.material.icons.rounded.ArrowDownward
+import androidx.compose.material.icons.automirrored.rounded.Sort
 import androidx.compose.material.icons.rounded.DownloadDone
 import androidx.compose.material.icons.rounded.MusicNote
 import androidx.compose.material.icons.rounded.Person
@@ -77,7 +80,8 @@ import com.rubengb.kalena.ui.theme.Sonora
 /** Material's order of the tabs (Rubén, 27-dic), for Galaxy's too. */
 internal val ONE_UI_ORDER = listOf(LibraryTab.ARTISTS, LibraryTab.ALBUMS, LibraryTab.SONGS, LibraryTab.PLAYLISTS)
 
-private val selectedPill @Composable get() = if (Sonora.colors.isDark) Color(0xFF3A3A3D) else Color(0xFFDADADF)
+// (Jorge's mock-ups, 29-dic: the chosen one white with black letters; the others grey pills.)
+private val selectedPill @Composable get() = Sonora.colors.textPrimary
 
 /** One UI 9's segmented tabs: pills, the chosen one filled (as «Destacado | Mejores» in Galaxy Themes). */
 @Composable
@@ -92,11 +96,11 @@ internal fun OneUiSegmented(labels: List<String>, selected: Int, onSelect: (Int)
     LazyRow(Modifier.selectableGroup(), state = state, contentPadding = PaddingValues(horizontal = side - 4.dp, vertical = 0.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
         itemsIndexed(labels) { i, t ->
             val on = i == selected
-            val bg by androidx.compose.animation.animateColorAsState(if (on) selectedPill else Color.Transparent, androidx.compose.animation.core.tween(180), label = "pill")
+            val bg by androidx.compose.animation.animateColorAsState(if (on) selectedPill else OneUi.block, androidx.compose.animation.core.tween(180), label = "pill")
             Text(
                 t,
                 style = MaterialTheme.typography.titleSmall.copy(fontWeight = if (on) FontWeight.SemiBold else FontWeight.Medium),
-                color = if (on) Sonora.colors.textPrimary else Sonora.colors.textSecondary,
+                color = if (on) OneUi.page else Sonora.colors.textPrimary,
                 maxLines = 1,
                 // 48 to touch (the pill itself 40, centred in it).
                 modifier = Modifier.heightIn(min = 48.dp).padding(vertical = 4.dp).clip(CircleShape).background(bg)
@@ -177,6 +181,7 @@ internal fun rememberGalaxyAll(down: Boolean, query: String, sort: AllSort, kind
 internal fun GalaxyAllTab(
     vm: LibraryAllViewModel, list: List<LibraryEntry>?, grid: Boolean, down: Boolean, query: String, looseSongs: Int, songsShown: Boolean,
     contentPadding: PaddingValues, onOpen: (LibraryEntry) -> Unit, onSongs: () -> Unit,
+    sort: AllSort? = null, onSort: ((AllSort) -> Unit)? = null,
 ) {
     val state = rememberLazyListState()
     ReportScrolled { state.canScrollBackward }
@@ -195,6 +200,10 @@ internal fun GalaxyAllTab(
         val side = if (tablet) 24.dp else 16.dp
         val loose = down && query.isEmpty() && looseSongs > 0 && songsShown
         LazyColumn(Modifier.fillMaxSize(), state = state, contentPadding = contentPadding) {
+            // «214 elementos» and the order at the right (Jorge's mock-ups).
+            if (sort != null && onSort != null && list != null && list.isNotEmpty()) item(key = "allCount") {
+                CountAndOrder(list.size, sort, onSort, side)
+            }
             if (loose && list != null) item(key = "downSongs") {
                 WayRow(Icons.Rounded.DownloadDone, "Canciones descargadas", if (looseSongs == 1) "1 canción" else "$looseSongs canciones", side, onSongs)
             }
@@ -232,7 +241,7 @@ internal fun GalaxyAllTab(
                             bottomStart = if (last) CORNER else 0.dp, bottomEnd = if (last) CORNER else 0.dp,
                         )
                         // Glass, not grey (Jorge, 29-dic: «en Todo cambia los cuadros grises por cristal»).
-                        Column(Modifier.padding(start = side, end = side, top = if (first && r > 0) 12.dp else 0.dp).then(Modifier.oneUiGlass(shape, part = when { first && last -> com.rubengb.kalena.ui.home.GlassPart.WHOLE; first -> com.rubengb.kalena.ui.home.GlassPart.TOP; last -> com.rubengb.kalena.ui.home.GlassPart.BOTTOM; else -> com.rubengb.kalena.ui.home.GlassPart.MIDDLE }, radius = CORNER))) {
+                        Column(Modifier.padding(start = side, end = side, top = if (first && r > 0) 12.dp else 0.dp).clip(shape).background(OneUi.block)) {
                             if (!first) HorizontalDivider(Modifier.padding(start = 86.dp, end = 18.dp), color = OneUi.line)
                             Row(Modifier.padding(vertical = if (first) 4.dp else 0.dp).padding(bottom = if (last) 4.dp else 0.dp)) {
                                 rows[r].forEach { e -> Box(Modifier.weight(1f)) { EntryRow(e, { onOpen(e) }, hold(e)) } }
@@ -250,7 +259,8 @@ internal fun GalaxyAllTab(
     }
 }
 
-private const val GROUP = 8
+// One card for the whole list (the mock-ups).
+private const val GROUP = Int.MAX_VALUE
 private val CORNER = 26.dp
 
 // Artists square too (Jorge, 29-dic: «en la página de artistas las fotos ponlas cuadradas»).
@@ -303,7 +313,7 @@ private fun EntryCard(e: LibraryEntry, onClick: () -> Unit, onLong: (() -> Unit)
 @Composable
 private fun WayRow(icon: androidx.compose.ui.graphics.vector.ImageVector, title: String, sub: String?, side: androidx.compose.ui.unit.Dp, onClick: () -> Unit) {
     Row(
-        Modifier.fillMaxWidth().padding(horizontal = side, vertical = 8.dp).then(Modifier.oneUiGlass(RoundedCornerShape(CORNER), radius = CORNER))
+        Modifier.fillMaxWidth().padding(horizontal = side, vertical = 8.dp).clip(RoundedCornerShape(CORNER)).background(OneUi.block)
             .clickable(role = Role.Button, onClick = onClick).padding(horizontal = 16.dp, vertical = 14.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp),
     ) {
@@ -319,3 +329,26 @@ private fun WayRow(icon: androidx.compose.ui.graphics.vector.ImageVector, title:
 
 /** True beside Biblioteca's pane (tablet sideways): the list narrow, one column. */
 internal val LocalGalaxyPane = androidx.compose.runtime.staticCompositionLocalOf { false }
+
+/** «N elementos» at the left, the order at the right with its arrow (Jorge's mock-ups, 29-dic). */
+@Composable
+private fun CountAndOrder(n: Int, sort: AllSort, onSort: (AllSort) -> Unit, side: androidx.compose.ui.unit.Dp) {
+    var open by remember { mutableStateOf(false) }
+    Row(Modifier.fillMaxWidth().padding(start = side + 4.dp, end = side - 4.dp, bottom = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+        Text(if (n == 1) "1 elemento" else "$n elementos", style = MaterialTheme.typography.bodyLarge, color = Sonora.colors.textSecondary, modifier = Modifier.weight(1f))
+        Box {
+            Row(
+                Modifier.clip(CircleShape).clickable(role = Role.Button, onClickLabel = "Cambiar el orden") { open = true }.padding(horizontal = 10.dp, vertical = 8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Icon(Icons.AutoMirrored.Rounded.Sort, contentDescription = null, tint = Sonora.colors.textSecondary, modifier = Modifier.size(18.dp))
+                Spacer(Modifier.width(6.dp))
+                Text(sort.label, style = MaterialTheme.typography.bodyLarge, color = Sonora.colors.textSecondary)
+                Icon(Icons.Rounded.ArrowDownward, contentDescription = null, tint = Sonora.colors.textSecondary, modifier = Modifier.padding(start = 4.dp).size(16.dp))
+            }
+            com.rubengb.kalena.ui.components.KalenaMenu(expanded = open, onDismissRequest = { open = false }, header = com.rubengb.kalena.ui.components.SheetHeader.Plain(Icons.AutoMirrored.Rounded.Sort, "Ordenar")) {
+                AllSort.entries.forEach { o -> androidx.compose.material3.DropdownMenuItem(text = { Text(o.label) }, onClick = { onSort(o); open = false }) }
+            }
+        }
+    }
+}

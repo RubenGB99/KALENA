@@ -89,6 +89,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.flow.map
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -280,13 +281,16 @@ fun LibraryScreen(
                         // Material: the screens' big title of the prototype (750, 32/36).
                         style = if (Sonora.visual.material) com.rubengb.kalena.ui.material.MaterialTitles.screen(com.rubengb.kalena.ui.navigation.LocalLayoutClass.current != com.rubengb.kalena.ui.navigation.LayoutClass.COMPACT)
                             // One UI 9's app bar: the title big and bold, to the left (as Galaxy Themes, Samsung Health).
-                            else if (oneUi) MaterialTheme.typography.headlineMedium.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.Bold)
+                            // (Jorge's mock-ups, 29-dic: bigger still.)
+                            else if (oneUi) MaterialTheme.typography.headlineLarge.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.Bold, fontSize = 36.sp)
                             else com.rubengb.kalena.ui.theme.headerStyle(MaterialTheme.typography.headlineLarge, title),
                         color = Sonora.colors.textPrimary,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.weight(1f),
                     )
+                    // One UI (Jorge's mock-ups): the buttons together in a grey pill.
+                    ActionsPill(oneUi) {
                     if (tabs.size > 1) {
                         IconButton(onClick = { navigator.openOffline() }) {
                             Icon(Icons.Rounded.DownloadDone, contentDescription = "Descargas", tint = Sonora.colors.textSecondary)
@@ -306,6 +310,7 @@ fun LibraryScreen(
                         Icon(if (allGrid) Icons.AutoMirrored.Rounded.ViewList else Icons.Rounded.GridView, contentDescription = if (allGrid) "Ver en lista" else "Ver en cuadrícula", tint = Sonora.colors.textSecondary)
                     } else IconButton(onClick = { viewSheet = true }) {
                         Icon(Icons.Rounded.GridView, contentDescription = "Visualización de ${section.label.lowercase()}", tint = Sonora.colors.textSecondary)
+                    }
                     }
                 }
             }
@@ -363,7 +368,9 @@ fun LibraryScreen(
                     if (k == null) all = true else { all = false; vm.selectTab(k) }
                 }
             })
-            if (allShown) AllBar(allSort, { o -> allSort = o; LibraryOrderStore.put("all", o.name) }, kindChip, side = if (wideLib) 24.dp else 16.dp)
+            // One UI: «Todo»'s order goes with its count over the list (the mock-ups); here only «Mostrar» in «Descargadas».
+            if (allShown && oneUi) { if (kindChip != null) AllBar(allSort, null, kindChip, side = if (wideLib) 24.dp else 16.dp) }
+            else if (allShown) AllBar(allSort, { o -> allSort = o; LibraryOrderStore.put("all", o.name) }, kindChip, side = if (wideLib) 24.dp else 16.dp)
             else FilterBar(state.copy(tab = tab), vm, onlyDown, downChip = !oneUi, kindChip = kindChip) { onlyDown = !onlyDown }
         }
         // Each tab keeps where it was (Jorge, 27-oct): Canciones → Álbumes → back to Canciones shows
@@ -449,6 +456,7 @@ fun LibraryScreen(
                             }
                         },
                         onSongs = { all = false; vm.selectTab(LibraryTab.SONGS) },
+                        sort = allSort, onSort = { o -> allSort = o; LibraryOrderStore.put("all", o.name) },
                     )
                 }
                 onlyDown -> DownloadedTab(tab, contentPadding, config, state.filter.search.trim(), state.songSort, state.albumSort, state.favoritesLocked, onOpen)
@@ -1230,13 +1238,13 @@ private fun galaxyChipColors() = FilterChipDefaults.filterChipColors(
 
 /** «Todo»'s bar (One UI): its order, Material's (Recientes, Nombre, Añadidos), and in «Descargadas» what to show. */
 @Composable
-private fun AllBar(sort: com.rubengb.kalena.ui.material.AllSort, onSort: (com.rubengb.kalena.ui.material.AllSort) -> Unit, kindChip: (@Composable () -> Unit)?, side: androidx.compose.ui.unit.Dp) {
+private fun AllBar(sort: com.rubengb.kalena.ui.material.AllSort, onSort: ((com.rubengb.kalena.ui.material.AllSort) -> Unit)?, kindChip: (@Composable () -> Unit)?, side: androidx.compose.ui.unit.Dp) {
     var open by remember { mutableStateOf(false) }
     Row(
         Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = side, vertical = 4.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically,
     ) {
-        Box {
+        if (onSort != null) Box {
             FilterChip(
                 selected = false, onClick = { open = true }, label = { Text(sort.label) },
                 leadingIcon = { Icon(Icons.AutoMirrored.Rounded.Sort, contentDescription = null, modifier = Modifier.size(18.dp)) },
@@ -1267,4 +1275,14 @@ private fun ShowChip(name: String, labels: List<String>, onPick: (Int) -> Unit) 
             labels.forEachIndexed { i, l -> DropdownMenuItem(text = { Text(l) }, onClick = { onPick(i); open = false }) }
         }
     }
+}
+
+/** One UI (Jorge's mock-ups, 29-dic): the title's buttons together in a grey pill; otherwise as they were. */
+@Composable
+private fun ActionsPill(on: Boolean, content: @Composable androidx.compose.foundation.layout.RowScope.() -> Unit) {
+    if (!on) Row(verticalAlignment = Alignment.CenterVertically, content = content)
+    else Row(
+        Modifier.clip(androidx.compose.foundation.shape.CircleShape).background(com.rubengb.kalena.ui.home.OneUi.block).padding(horizontal = 4.dp),
+        verticalAlignment = Alignment.CenterVertically, content = content,
+    )
 }
