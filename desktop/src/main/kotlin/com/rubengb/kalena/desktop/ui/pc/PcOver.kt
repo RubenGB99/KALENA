@@ -377,19 +377,24 @@ private fun BoxScope.Palette(app: AppState) {
     var asked by remember { mutableStateOf("") }
     var found by remember { mutableStateOf(SearchResults()) }
     var problem by remember { mutableStateOf<String?>(null) }
-    var at by remember { mutableIntStateOf(0) }
+    // The line the arrows are on (none: the first), kept when Jellyfin's results join the library's.
+    var chosen by remember { mutableStateOf<String?>(null) }
+    var waiting by remember { mutableStateOf(false) }
     val focus = remember { FocusRequester() }
     LaunchedEffect(Unit) { runCatching { focus.requestFocus() }; app.pc.warmSearch() }
     LaunchedEffect(words) {
         val w = words.trim()
-        if (w.isEmpty()) { found = SearchResults(); asked = ""; problem = null; return@LaunchedEffect }
+        if (w.isEmpty()) { found = SearchResults(); asked = ""; problem = null; chosen = null; waiting = false; return@LaunchedEffect }
         delay(180)
-        try { found = app.pc.search(w) { found = it; problem = null; asked = w; at = 0 }; problem = null } catch (e: CancellationException) { throw e } catch (e: Exception) { problem = failureText(e, "No se ha podido buscar."); found = SearchResults() }
-        if (asked != w) { asked = w; at = 0 }
+        waiting = true
+        try { found = app.pc.search(w) { found = it; problem = null; asked = w; chosen = null }; problem = null } catch (e: CancellationException) { throw e } catch (e: Exception) { problem = failureText(e, "No se ha podido buscar."); found = SearchResults() }
+        waiting = false
+        if (asked != w) { asked = w; chosen = null }
     }
     val groups = remember(found, asked, app.pc.playlists) { if (asked.isEmpty()) places(app) else hits(app, asked, found) }
     val flat = groups.flatMap { it.second }
-    val here = at.coerceIn(0, (flat.size - 1).coerceAtLeast(0))
+    val ids = groups.flatMap { (g, l) -> l.map { "$g${it.key}" } }
+    val here = ids.indexOf(chosen).coerceAtLeast(0)
     fun enter(h: Hit, ctrl: Boolean) { if (ctrl && h.ctrl != null) h.onCtrl() else h.onEnter(); app.pc.searching = false }
     val list = rememberLazyListState()
     // The line chosen always in sight (the groups' names count as lines too).
@@ -404,8 +409,8 @@ private fun BoxScope.Palette(app: AppState) {
             if (e.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
             when (e.key) {
                 Key.Escape -> app.pc.searching = false
-                Key.DirectionDown -> if (flat.isNotEmpty()) at = (here + 1) % flat.size
-                Key.DirectionUp -> if (flat.isNotEmpty()) at = (here - 1 + flat.size) % flat.size
+                Key.DirectionDown -> if (flat.isNotEmpty()) chosen = ids[(here + 1) % flat.size]
+                Key.DirectionUp -> if (flat.isNotEmpty()) chosen = ids[(here - 1 + flat.size) % flat.size]
                 Key.Enter, Key.NumPadEnter -> flat.getOrNull(here)?.takeIf { words.trim() == asked }?.let { enter(it, e.isCtrlPressed) }
                 Key.K -> if (e.isCtrlPressed) app.pc.searching = false else return@onPreviewKeyEvent false
                 else -> return@onPreviewKeyEvent false
@@ -422,7 +427,7 @@ private fun BoxScope.Palette(app: AppState) {
             KeyCap("Esc")
         }
         Box(Modifier.fillMaxWidth().height(1.dp).background(S.outlineVariant))
-        val none = problem ?: if (asked.isNotEmpty() && found.isEmpty) "No hay nada con «$asked»." else null
+        val none = problem ?: if (asked.isNotEmpty() && found.isEmpty && !waiting) "No hay nada con «$asked»." else null
         if (none != null) T(none, 13, c = S.onSurfaceVariant, m = Modifier.padding(horizontal = 18.dp, vertical = 18.dp), lines = 2)
         else LazyColumn(Modifier.weight(1f, fill = false), list, PaddingValues(horizontal = 8.dp, vertical = 6.dp)) {
             groups.forEach { (g, l) ->

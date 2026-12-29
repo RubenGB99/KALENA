@@ -363,14 +363,14 @@ class Player(
         else -> null
     }
 
-    @Volatile private var deafUntil = 0L
-
     private fun onEvent(e: Engine.Event) {
         when (e) {
             is Engine.Event.Time -> _state.update { it.copy(positionMs = (e.seconds * 1000).toLong()) }
             is Engine.Event.Length -> if (e.seconds > 0) _state.update { it.copy(durationMs = (e.seconds * 1000).toLong()) }
             is Engine.Event.Paused -> _state.update { it.copy(playing = !e.paused && it.current != null) }
-            is Engine.Event.PlaylistPos -> if (e.pos == 1 && System.currentTimeMillis() >= deafUntil) {
+            is Engine.Event.PlaylistPos -> if (e.pos == 1) {
+                // (Said before the song was put again, as when its output went: mpv is no longer there.)
+                if (engine.playlistPos() == 0) return
                 // The waiting song has started: it is now the current one.
                 val n = preparedNext ?: return
                 stopReport()
@@ -405,11 +405,7 @@ class Player(
             }
             is Engine.Event.Failed -> if (_state.value.current?.isRadio == true) radioDropped(failed = true) else {
                 val song = _state.value.current
-                if (song != null && report.mended(song)) {
-                    // (mpv may have gone on to the one after already: what it says of that is of before.)
-                    deafUntil = System.currentTimeMillis() + 1_000
-                    startCurrent(_state.value.positionMs)
-                } else _state.update { it.copy(error = e.message) }
+                if (song != null && e.output && report.mended(song)) startCurrent(_state.value.positionMs) else _state.update { it.copy(error = e.message) }
             }
             Engine.Event.Next -> scope.launch { next() }
             Engine.Event.Previous -> scope.launch { previous() }

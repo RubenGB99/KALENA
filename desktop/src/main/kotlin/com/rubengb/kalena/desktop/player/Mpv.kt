@@ -39,6 +39,8 @@ interface Engine {
     fun loadAt(url: String, seconds: Double, cover: String?) = loadAt(url, seconds)
     fun removeFromPlaylist(index: Int)
     fun playlistCount(): Int
+    /** Which one mpv is on now (0 or 1); null when it cannot say. */
+    fun playlistPos(): Int? = null
     fun setPause(paused: Boolean)
     fun seek(seconds: Double)
     fun setVolume(percent: Int)
@@ -59,7 +61,7 @@ interface Engine {
         data class Paused(val paused: Boolean) : Event
         data class PlaylistPos(val pos: Int) : Event
         data class Idle(val idle: Boolean) : Event
-        data class Failed(val message: String) : Event
+        data class Failed(val message: String, /** The output could not be opened (not the song). */ val output: Boolean = false) : Event
         /** What a radio station says is on now (ICY «StreamTitle»); null when it says nothing. */
         data class LiveTitle(val text: String?) : Event
         /** Next or previous asked outside Kalena's window (media keys, Windows' media panel). */
@@ -192,6 +194,9 @@ class MpvEngine(mpvPath: File, volume: Int) : Engine {
     override fun playlistCount(): Int =
         (request(orders, JsonPrimitive("get_property"), JsonPrimitive("playlist-count")) as? JsonPrimitive)?.contentOrNull?.toIntOrNull() ?: 0
 
+    override fun playlistPos(): Int? =
+        (request(orders, JsonPrimitive("get_property"), JsonPrimitive("playlist-pos")) as? JsonPrimitive)?.contentOrNull?.toIntOrNull()
+
     override fun setPause(paused: Boolean) = setProperty("pause", JsonPrimitive(paused))
     override fun seek(seconds: Double) = command("seek", JsonPrimitive(seconds), JsonPrimitive("absolute"))
     override fun setVolume(percent: Int) = setProperty("volume", JsonPrimitive(percent.coerceIn(0, 100)))
@@ -259,7 +264,7 @@ class MpvEngine(mpvPath: File, volume: Int) : Engine {
                     else -> null
                 }
                 "file-loaded" -> { addCover(); null }
-                "end-file" -> if ((o["reason"] as? JsonPrimitive)?.contentOrNull == "error") Engine.Event.Failed("No se ha podido reproducir la canción.") else null
+                "end-file" -> if ((o["reason"] as? JsonPrimitive)?.contentOrNull == "error") Engine.Event.Failed("No se ha podido reproducir la canción.", output = (o["file_error"] as? JsonPrimitive)?.contentOrNull?.contains("audio output") == true) else null
                 else -> null
             }
             e?.let { runCatching { listener(it) } }

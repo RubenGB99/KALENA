@@ -76,6 +76,12 @@ class Moving(private val jellyfin: Jellyfin, private val dir: File) {
         }
     }
 
+    /** [file] could not be read: its still cover, and it is not asked for again until Kalena opens another day. */
+    fun unreadable(file: File) {
+        known[file.nameWithoutExtension] = false
+        runCatching { file.delete() }
+    }
+
     companion object {
         private const val HEAD = 32
 
@@ -99,7 +105,7 @@ internal fun MovingCover(app: AppState, art: Art?, modifier: Modifier, shape: Sh
     LaunchedEffect(art) {
         val file = app.moving.file(art) ?: return@LaunchedEffect
         withContext(Dispatchers.Default) {
-            val codec = runCatching { Codec.makeFromData(Data.makeFromBytes(file.readBytes())) }.getOrNull() ?: return@withContext
+            val codec = runCatching { Codec.makeFromData(Data.makeFromBytes(file.readBytes())) }.getOrNull() ?: return@withContext app.moving.unreadable(file)
             val work = Bitmap().apply { allocPixels(codec.imageInfo) }
             try {
                 val frames = codec.frameCount
@@ -122,9 +128,8 @@ internal fun MovingCover(app: AppState, art: Art?, modifier: Modifier, shape: Sh
                     if (wait > 0) delay(wait) else { next = pcNow(); delay(1) }
                 }
             } catch (e: CancellationException) { throw e } catch (_: Exception) {
-                // A file that cannot be read: its still cover, and it is asked for again another day.
                 withContext(kotlinx.coroutines.NonCancellable + Dispatchers.Main) { val old = now; now = null; old?.close() }
-                runCatching { file.delete() }
+                app.moving.unreadable(file)
             } finally { work.close(); codec.close() }
         }
     }

@@ -338,7 +338,9 @@ class PcWindowTest {
         // Unplugged while it sounds: the song goes on where it was, through Windows' own.
         app.signedIn(Session(server.url("/").toString().trimEnd('/'), "u1", "Rubén", "token-de-prueba"))
         val songs = kotlinx.coroutines.runBlocking { app.jellyfin.songsPart(0, 5) }
-        ui { app.player!!.play(songs, 1) }; ui { e.listener(Engine.Event.Time(42.0)) }; e.there = emptyList(); ui { e.listener(Engine.Event.Failed("x")); e.listener(Engine.Event.PlaylistPos(1)) }
+        // (A song that fails by itself changes no output.)
+        ui { app.player!!.play(songs, 1) }; ui { e.listener(Engine.Event.Time(42.0)) }; val before = e.device; ui { e.listener(Engine.Event.Failed("x")) }; Thread.sleep(100); assertEquals(before, e.device)
+        e.there = emptyList(); e.pos = 0; ui { e.listener(Engine.Event.Failed("x", output = true)); e.listener(Engine.Event.PlaylistPos(1)) }
         Thread.sleep(200); assertEquals("auto", e.device); assertEquals(songs[1].id, app.player!!.state.value.current!!.id); assertEquals(42_000L, app.player.state.value.positionMs)
         app.setStyle(true); Thread.sleep(200); assertEquals("auto", e.device)
     }
@@ -636,6 +638,8 @@ class PcWindowTest {
         override fun load(url: String, replace: Boolean) { count = if (replace) 1 else count + 1 }
         override fun removeFromPlaylist(index: Int) { count-- }
         override fun playlistCount() = count
+        @Volatile var pos: Int? = null
+        override fun playlistPos() = pos
         override fun setPause(paused: Boolean) {}
         override fun seek(seconds: Double) { listener(Engine.Event.Time(seconds)) }
         override fun setVolume(percent: Int) {}
