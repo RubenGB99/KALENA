@@ -128,7 +128,8 @@ internal fun RadioDial(
 ) {
     val list = rememberLazyListState()
     val ground = remember { StageGround() }
-    val page = MaterialTheme.colorScheme.surface
+    // Galaxy: its own opaque page (the surface let the backdrop behind show, a band under the stage).
+    val page = if (com.rubengb.kalena.ui.theme.Sonora.visual.galaxyNew) com.rubengb.kalena.ui.theme.Sonora.colors.background else MaterialTheme.colorScheme.surface
     val density = LocalDensity.current
     val statusTop = with(density) { com.rubengb.kalena.ui.navigation.pageStatusTop(density).toDp() } + contentPadding.calculateTopPadding()
     BoxWithConstraints(Modifier.fillMaxSize().background(page)) {
@@ -278,7 +279,8 @@ private fun Stage(
     val sounds = d.sounding && (on || byHand || coming)
     fun picture(s: RadioStation): ArtworkRef? = d.cover?.takeIf { s.uuid == d.onAir } ?: Radio.song(s).artwork
     val colours = pages.map { s -> key(s.uuid) { stageColours(picture(s)) } }
-    val page = MaterialTheme.colorScheme.surface
+    // Galaxy: its own opaque page (the surface let the backdrop behind show, a band under the stage).
+    val page = if (com.rubengb.kalena.ui.theme.Sonora.visual.galaxyNew) com.rubengb.kalena.ui.theme.Sonora.colors.background else MaterialTheme.colorScheme.surface
     fun mix(of: (StageColours) -> Color): Color {
         val x = pager.place().coerceIn(0f, (colours.size - 1).toFloat()); val i = floor(x).toInt()
         return lerp(of(colours[i]), of(colours[(i + 1).coerceAtMost(colours.size - 1)]), x - i)
