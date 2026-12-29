@@ -7,6 +7,13 @@ versión y lo que cambia, sin detalles técnicos.
 
 ## Versiones nuevas
 
+### Windows 1.11.0 — Material con su propia ventana (sin publicar)
+**Galaxy no cambia nada:** cada uno elige su estilo en su ordenador y Galaxy sigue con su distribución, igual que ahora (comprobado comparando las capturas de antes y después).
+- En Material, Kalena para Windows es una ventana pensada para ordenador (petición de Rubén, 29-dic): menú fijo con las playlists, listas en columnas que se ordenan pulsando su título, varias canciones a la vez con Ctrl y Mayús, menú con el botón derecho y teclas.
+- Buscador con Ctrl K, cola o letra a la derecha, reproductor entero con F11, atrás y adelante como en un navegador.
+- Inicio con «Hecho para ti», «Tu semana» y «Nuevo en tu biblioteca»; añadir canciones a playlists, crearlas y quitar canciones.
+- **Jorge decide si quiere alguna de estas funciones en Galaxy** y con qué aspecto.
+
 ### 3.19.35 — Radio nueva, cristal y portadas que cambian (29-dic)
 - La Radio de Galaxy como la de Material: emisoras en el dial, aurora de fondo y los botones del reproductor.
 - Sin «Tus emisoras» en la Radio (en los dos estilos).

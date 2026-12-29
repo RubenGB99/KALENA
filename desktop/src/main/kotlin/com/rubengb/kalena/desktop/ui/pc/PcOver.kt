@@ -113,9 +113,9 @@ import kotlin.math.abs
 /** The queue: a double click plays one, dragging places it, Supr or the ✕ takes it out. */
 @Composable
 internal fun PcQueue(app: AppState) {
-    val state = LocalPlayerState.current
+    val state = LocalStill.current
     val now = state.current ?: return Empty("No hay nada en la cola", "Haz doble clic en una canción para empezar.")
-    val upcoming = state.upcoming
+    val upcoming = remember(state.queue, state.index) { state.upcoming }
     val keys = remember(upcoming) { rowKeys(upcoming) }
     val index = remember(keys) { keys.withIndex().associate { (i, k) -> k to i } }
     val drag = remember { DragOrder(keys) }
@@ -251,7 +251,7 @@ private suspend fun androidx.compose.foundation.lazy.LazyListState.glide(px: Flo
 /** What plays over the whole window (F11): the cover and its controls, the lyrics beside. */
 @Composable
 internal fun PcFull(app: AppState) {
-    val state = LocalPlayerState.current
+    val state = LocalStill.current
     var kept by remember { mutableStateOf<Song?>(null) }
     state.current?.let { kept = Radio.shown(it, state.liveTitle) }
     val song = kept ?: return
@@ -274,7 +274,7 @@ internal fun PcFull(app: AppState) {
                     if (!radio) { val fav = app.pc.isFavourite(song); Tool(if (fav) Icons.Rounded.Favorite else Icons.Rounded.FavoriteBorder, if (fav) "Quitar de favoritas" else "Añadir a favoritas", 22, 38.dp, on = fav, tint = if (fav) null else Color.White) { app.pc.favourite(listOf(song)) } }
                 }
                 Spacer(Modifier.height(12.dp))
-                TimeRow(app, state, radio, S.primary, Color.White.copy(alpha = 0.22f), Color.White.copy(alpha = 0.75f), edges = true)
+                TimeRow(app, radio, S.primary, Color.White.copy(alpha = 0.22f), Color.White.copy(alpha = 0.75f), edges = true)
                 Box(Modifier.fillMaxWidth().padding(top = 8.dp), contentAlignment = Alignment.Center) { Transport(app, state, radio, 1.35f, Color.White.copy(alpha = 0.7f), Color.White) }
             }
             if (!radio) Box(Modifier.weight(1f).fillMaxHeight()) { PcLyrics(app, if (small) 26 else 34, Color.White, 0.dp, middle = true) }
@@ -287,8 +287,11 @@ internal fun PcFull(app: AppState) {
 
 /** The small player, always on top of other programs: Material's. */
 @Composable
-fun PcMini(app: AppState, onExit: () -> Unit) {
-    val state = LocalPlayerState.current
+fun PcMini(app: AppState, onExit: () -> Unit) = WithStill { MiniInside(app, onExit) }
+
+@Composable
+private fun MiniInside(app: AppState, onExit: () -> Unit) {
+    val state = LocalStill.current
     val shape = RoundedCornerShape(14.dp)
     val song = state.current?.let { Radio.shown(it, state.liveTitle) }
     val radio = Radio.isRadio(state.current?.id)
@@ -298,7 +301,7 @@ fun PcMini(app: AppState, onExit: () -> Unit) {
             Cover(app.images, song.art, 256, Modifier.fillMaxHeight().aspectRatio(1f), RoundedCornerShape(10.dp), "Portada de ${song.album ?: song.title}"); Spacer(Modifier.width(14.dp))
             Column(Modifier.weight(1f)) {
                 Column(Modifier.padding(end = 62.dp)) { T(song.title, 15, FontWeight.Bold); T(song.artistLine, 12, c = S.onSurfaceVariant) }
-                Spacer(Modifier.height(8.dp)); TimeRow(app, state, radio); Spacer(Modifier.height(6.dp))
+                Spacer(Modifier.height(8.dp)); TimeRow(app, radio); Spacer(Modifier.height(6.dp))
                 Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) { Transport(app, state, radio, 0.86f) }
             }
         }

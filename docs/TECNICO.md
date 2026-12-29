@@ -2470,6 +2470,26 @@ Programado sin poder compilar (sin presupuesto de Actions); el detalle de cada p
   junto a la barra en la tablet); la copia del mini dentro de la caja se va al 12 % (`GHOST_GONE`,
   antes 25 %, la carátula que vuela la cruzaba) y el reproductor entra del 8 % al 45 % (antes 20–60 %).
 
+## Windows 1.11.0 — Material con ventana propia, de PC (Rubén, 29-dic; sin publicar)
+«Actualizar todo Kalena de Windows al Material de ahora», «que sea una interfaz muy de PC, no quiero
+otra similar a tablet». Hasta ahora los dos estilos compartían `GalaxyWindow` (23-nov); desde aquí
+`KalenaWindow` abre `ui/pc/PcWindow` si el estilo es Material y Galaxy sigue con la suya, sin cambios.
+- `ui/pc`: `PcWindow` (barra de título, menú, panel, reproductor), `PcTable` (columnas, selección,
+  arrastrar), `PcPages`, `PcSettings`, `PcOver` (cola, letra, reproductor entero, mini, Ctrl K,
+  botón derecho, información, nueva playlist), `PcKit` (piezas) y `PcState` (biblioteca leída por
+  partes de 500, páginas guardadas, órdenes y teclas; `AppState.pc`).
+- `LocalStill`: lo que suena sin el segundo, para que las listas no se redibujen con el tiempo; solo
+  la barra de tiempo y la letra leen `LocalPlayerState`.
+- Colores del móvil desde la 3.9.0 (`CoverScheme.calm`: grises, y de la portada solo los acentos) y
+  Bricolage Grotesque en vez de Google Sans Flex.
+- Las teclas pasan por `PcState.key` desde `Main` (después de los campos de texto). Los botones no
+  toman el foco: el espacio sigue siendo pausa tras pulsar cualquiera.
+- `AppState.open/forward/replace`: historial como un navegador, solo en esta ventana.
+- Jellyfin: `DateCreated`, veces, última vez e ids de artistas en `Song`; `songsPart`, `songsBy`,
+  `newAlbums`, `artistNamed`, `addToPlaylist`, `removeFromPlaylist`, `createPlaylist`. `Player.remove`.
+- «Identificar canción» no está en Windows (haría falta el micrófono): no se enseña.
+- Pruebas: `PcWindowTest` (ratón y teclas contra un Jellyfin simulado; capturas `pcr_*`).
+
 ## Windows 1.10.3 — carátulas animadas en el panel de Windows (Jorge, 6-dic)
 Con la 1.10.2 la carátula salía en el panel de medios de Windows y en la isla de WindLion salvo
 en las canciones con carátula animada (el álbum de GTA VI): Jellyfin la sirve en su formato

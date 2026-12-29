@@ -76,6 +76,25 @@ import com.rubengb.kalena.desktop.ui.Bricolage
 
 /* The small pieces of Material's window for a PC (Rubén, 29-dic): measures for a mouse, not for a finger. */
 
+/**
+ * What plays, without the second it is at: a list of songs does not draw itself again with every tick
+ * of the time. Only the time's bar and the lyrics read [com.rubengb.kalena.desktop.ui.LocalPlayerState].
+ */
+internal val LocalStill = androidx.compose.runtime.compositionLocalOf { com.rubengb.kalena.desktop.player.PlayerState() }
+
+/** [content] with [LocalStill] kept from the window's player. */
+@Composable
+internal fun WithStill(content: @Composable () -> Unit) {
+    val now = androidx.compose.runtime.rememberUpdatedState(com.rubengb.kalena.desktop.ui.LocalPlayerState.current)
+    val still by remember { androidx.compose.runtime.derivedStateOf(androidx.compose.runtime.structuralEqualityPolicy()) { now.value.copy(positionMs = 0) } }
+    Still({ still }, content)
+}
+
+/** (Apart, so only this reads it.) */
+@Composable
+private fun Still(state: () -> com.rubengb.kalena.desktop.player.PlayerState, content: @Composable () -> Unit) =
+    androidx.compose.runtime.CompositionLocalProvider(LocalStill provides state(), content = content)
+
 internal val S @Composable get() = MaterialTheme.colorScheme
 
 internal fun pcStyle(size: Int, w: FontWeight = FontWeight.Normal, c: Color = Color.Unspecified) = TextStyle(

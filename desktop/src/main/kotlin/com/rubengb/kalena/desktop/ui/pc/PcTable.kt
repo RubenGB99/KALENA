@@ -72,7 +72,6 @@ import com.rubengb.kalena.desktop.ui.Cover
 import com.rubengb.kalena.desktop.ui.DragOrder
 import com.rubengb.kalena.desktop.ui.KeyScroll
 import com.rubengb.kalena.desktop.ui.ListScrollbar
-import com.rubengb.kalena.desktop.ui.LocalPlayerState
 import com.rubengb.kalena.desktop.ui.dragToOrder
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -236,7 +235,7 @@ internal fun PcTable(
         onDispose { if (app.pc.table === actions) app.pc.table = null }
     }
     KeyScroll(app, state)
-    val current = LocalPlayerState.current
+    val current = LocalStill.current
     val drag = remember { DragOrder(keys) }
     LaunchedEffect(keys) { drag.reset(keys) }
     val canDrag = onMove != null && filter.isBlank() && order == null

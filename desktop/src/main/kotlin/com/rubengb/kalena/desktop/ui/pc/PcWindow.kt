@@ -125,7 +125,10 @@ private val BAR = 84.dp
 private val NARROW = 1180.dp
 
 @Composable
-fun PcWindow(app: AppState, controls: WindowControls) {
+fun PcWindow(app: AppState, controls: WindowControls) = WithStill { PcInside(app, controls) }
+
+@Composable
+private fun PcInside(app: AppState, controls: WindowControls) {
     val pc = app.pc
     BoxWithConstraints(Modifier.fillMaxSize().background(S.surfaceContainerLowest)) {
         val narrow = maxWidth < NARROW
@@ -147,7 +150,7 @@ fun PcWindow(app: AppState, controls: WindowControls) {
         }
         if (app.session != null) {
             Notice(app, BAR + 16.dp)
-            val song = LocalPlayerState.current.current
+            val song = LocalStill.current.current
             AnimatedVisibility(app.fullPlayer && song != null, enter = fadeIn(tween(if (app.look.reduceMotion) 0 else 180)), exit = fadeOut(tween(if (app.look.reduceMotion) 0 else 140))) {
                 PcFull(app)
             }
@@ -373,7 +376,7 @@ private fun Panel(app: AppState) {
 @OptIn(ExperimentalComposeUiApi::class)
 @Composable
 private fun PlayerBar(app: AppState, narrow: Boolean) = Row(Modifier.fillMaxWidth().height(BAR).padding(horizontal = 18.dp), verticalAlignment = Alignment.CenterVertically) {
-    val state = LocalPlayerState.current
+    val state = LocalStill.current
     val radio = com.rubengb.kalena.desktop.data.Radio.isRadio(state.current?.id)
     val song = state.current?.let { com.rubengb.kalena.desktop.data.Radio.shown(it, state.liveTitle) }
     Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically) {
@@ -397,7 +400,7 @@ private fun PlayerBar(app: AppState, narrow: Boolean) = Row(Modifier.fillMaxWidt
     Column(Modifier.width(if (narrow) 380.dp else 560.dp), horizontalAlignment = Alignment.CenterHorizontally) {
         Transport(app, state, radio, 1f)
         Spacer(Modifier.height(3.dp))
-        TimeRow(app, state, radio)
+        TimeRow(app, radio)
     }
     Row(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(4.dp, Alignment.End), verticalAlignment = Alignment.CenterVertically) {
         val open = app.prefs.sidePanel
@@ -458,9 +461,10 @@ internal fun Transport(app: AppState, state: PlayerState, radio: Boolean, scale:
 }
 
 @Composable
-internal fun TimeRow(app: AppState, state: PlayerState, radio: Boolean, colour: Color = S.primary, rest: Color = S.surfaceContainerHighest, text: Color = S.onSurfaceVariant, edges: Boolean = false) = Row(
+internal fun TimeRow(app: AppState, radio: Boolean, colour: Color = S.primary, rest: Color = S.surfaceContainerHighest, text: Color = S.onSurfaceVariant, edges: Boolean = false) = Row(
     Modifier.fillMaxWidth().height(16.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.CenterHorizontally),
 ) {
+    val state = LocalPlayerState.current
     if (radio) { T(if (state.playing) "En directo" else "Parada", 11, FontWeight.SemiBold, if (state.playing) colour else text); return@Row }
     val length = state.durationMs
     T(clock(state.positionMs), 11, c = text, m = Modifier.width(if (edges) 32.dp else 40.dp), align = if (edges) null else androidx.compose.ui.text.style.TextAlign.End)

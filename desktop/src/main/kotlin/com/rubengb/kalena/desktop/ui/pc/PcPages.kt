@@ -94,7 +94,6 @@ import com.rubengb.kalena.desktop.data.lengthText
 import com.rubengb.kalena.desktop.ui.Cover
 import com.rubengb.kalena.desktop.ui.KeyScroll
 import com.rubengb.kalena.desktop.ui.ListScrollbar
-import com.rubengb.kalena.desktop.ui.LocalPlayerState
 import com.rubengb.kalena.desktop.ui.StationLogo
 import com.rubengb.kalena.desktop.ui.ZoomedPicture
 import com.rubengb.kalena.desktop.ui.failureText
@@ -240,7 +239,7 @@ private fun AlbumCard(app: AppState, a: Album, m: Modifier = Modifier) = CoverCa
 private fun SmallSong(app: AppState, s: Song, right: String, onPlay: () -> Unit) {
     val source = remember { MutableInteractionSource() }
     val hover by source.collectIsHoveredAsState()
-    val on = LocalPlayerState.current.current?.id == s.id
+    val on = LocalStill.current.current?.id == s.id
     Row(Modifier.fillMaxWidth().height(44.dp).rowBack(hover, false).hoverable(source).rightClick { app.pc.menu = MenuAt(it, listOf(s), null) }.tap("Reproducir ${s.title}", source = source, onClick = onPlay).padding(horizontal = 6.dp), verticalAlignment = Alignment.CenterVertically) {
         Cover(app.images, s.art, 128, Modifier.size(34.dp), RoundedCornerShape(6.dp)); Spacer(Modifier.width(12.dp))
         T(s.title, 13, FontWeight.SemiBold, if (on) S.primary else S.onSurface, Modifier.weight(1f)); Spacer(Modifier.width(12.dp))
@@ -567,7 +566,7 @@ internal fun PcRadio(app: AppState) {
     LaunchedEffect(Unit) { runCatching { app.seedStations() }.onFailure { if (it is CancellationException) throw it }; ready = true }
     val stations = app.stations
     if (stations.isEmpty() && !ready) return Waiting()
-    val state = LocalPlayerState.current
+    val state = LocalStill.current
     val onAir = state.current?.id?.takeIf { Radio.isRadio(it) }
     LaunchedEffect(onAir) { onAir?.removePrefix(Radio.PREFIX)?.let(app::heardRadio) }
     val more = app.kalenaStations.filter { k -> stations.none { it.uuid == k.uuid } }
