@@ -606,7 +606,7 @@ private fun Beside(at: Offset, first: @Composable () -> Unit, second: @Composabl
 // ---------------------------------------------------------------------------- Ventanitas
 
 @Composable
-private fun BoxScope.Info(app: AppState, s: Song) = Column(Modifier.align(Alignment.Center).padding(vertical = 12.dp).sheet(app, 460.dp).verticalScroll(androidx.compose.foundation.rememberScrollState()).padding(22.dp)) {
+private fun BoxScope.Info(app: AppState, s: Song) = Column(Modifier.align(Alignment.Center).padding(start = 12.dp, end = 12.dp, top = 54.dp, bottom = 12.dp).sheet(app, 460.dp).verticalScroll(androidx.compose.foundation.rememberScrollState()).padding(22.dp)) {
     Row(verticalAlignment = Alignment.CenterVertically) {
         Cover(app.images, s.art, 256, Modifier.size(84.dp), RoundedCornerShape(10.dp)); Spacer(Modifier.width(16.dp))
         Column { T(s.title, 20, FontWeight.ExtraBold, lines = 2); T(s.artistLine, 13, c = S.onSurfaceVariant, lines = 2) }
@@ -623,7 +623,7 @@ private fun BoxScope.Info(app: AppState, s: Song) = Column(Modifier.align(Alignm
 
 /** F1: every key of this window. */
 @Composable
-private fun BoxScope.Keys(app: AppState) = Column(Modifier.align(Alignment.Center).padding(vertical = 12.dp).sheet(app, 720.dp).verticalScroll(androidx.compose.foundation.rememberScrollState()).padding(24.dp)) {
+private fun BoxScope.Keys(app: AppState) = Column(Modifier.align(Alignment.Center).padding(start = 12.dp, end = 12.dp, top = 54.dp, bottom = 12.dp).sheet(app, 720.dp).verticalScroll(androidx.compose.foundation.rememberScrollState()).padding(24.dp)) {
     T("Atajos de teclado", 20, FontWeight.ExtraBold)
     Spacer(Modifier.height(14.dp))
     Row(horizontalArrangement = Arrangement.spacedBy(32.dp)) {

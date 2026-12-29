@@ -292,7 +292,10 @@ class PcWindowTest {
         Thread.sleep(500); assertEquals(null, e.device)
         e.there = listOf(Engine.Output("wasapi/{b}", "Cascos")); Thread.sleep(3_500); assertEquals("wasapi/{b}", e.device)
         e.there = emptyList(); Thread.sleep(3_500); assertEquals("auto", e.device)
-        app.setStyle(true)
+        // Another one chosen: the first is not looked for any more.
+        e.there = listOf(Engine.Output("wasapi/{b}", "Cascos"), Engine.Output("wasapi/{c}", "Altavoces")); app.updatePrefs { it.copy(audioDevice = "wasapi/{c}") }
+        repeat(8) { Thread.sleep(500); if (it > 0) assertEquals("wasapi/{c}", e.device) }
+        app.setStyle(true); Thread.sleep(200); assertEquals("auto", e.device)
     }
 
     @Test

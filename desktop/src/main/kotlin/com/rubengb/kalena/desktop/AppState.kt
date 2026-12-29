@@ -169,6 +169,10 @@ class AppState(
     /** Kalena Connect: this computer controlled from the other devices, and sending the music to them. */
     val connect = Connect(this, jellyfin, scope)
 
+    // (Before the init, which already follows the output: set after it, they would forget what it did.)
+    private var outputJob: kotlinx.coroutines.Job? = null
+    private var output = "auto"
+
     init {
         var problem: String? = null
         val e = runCatching { engine() }.onFailure { problem = "No se ha podido iniciar el reproductor (mpv)." }.getOrNull()
@@ -339,8 +343,6 @@ class AppState(
             }
         }
     }
-    private var outputJob: kotlinx.coroutines.Job? = null
-    private var output = "auto"
     private fun give(name: String) { if (name != output) runCatching { engine?.setOption("audio-device", name) }.onSuccess { output = name } }
 
     /** The outputs of this computer (asked to mpv, out of the window's thread). */
