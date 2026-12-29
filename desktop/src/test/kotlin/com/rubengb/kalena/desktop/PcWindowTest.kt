@@ -19,6 +19,7 @@ import com.rubengb.kalena.desktop.ui.KalenaTheme
 import com.rubengb.kalena.desktop.ui.KalenaWindow
 import com.rubengb.kalena.desktop.ui.LocalPlayerState
 import com.rubengb.kalena.desktop.ui.WindowControls
+import com.rubengb.kalena.desktop.ui.pc.pcNow
 import com.rubengb.kalena.desktop.ui.pc.Col
 import com.rubengb.kalena.desktop.ui.pc.Order
 import com.rubengb.kalena.desktop.ui.pc.PcMini
@@ -127,7 +128,7 @@ class PcWindowTest {
                 val limit = q.queryParameter("limit")?.toInt() ?: 1000
                 fun <T> List<T>.part() = drop(at).take(limit)
                 return when {
-                    "/Images/" in path && "maxWidth" !in path -> if (moving) MockResponse().setBody(Buffer().write(if (broken) gif.copyOf(gif.size / 2) else gif)) else MockResponse().setBody(Buffer().write(cover(path)))
+                    "/Images/" in path && "maxWidth" !in path -> if (moving) MockResponse().setBody(Buffer().write(if (broken) gif.copyOf(gif.size / 2) else System.getenv("KALENA_MOVING")?.let { File(it).readBytes() } ?: gif)) else MockResponse().setBody(Buffer().write(cover(path)))
                     "/Images/" in path -> MockResponse().setBody(Buffer().write(cover(path))).setHeader("Content-Type", "image/png")
                     path.startsWith("/Artists") -> json(items(albums.flatMap { a -> a.a.split(", ").map { it to albums.indexOf(a) } }.distinctBy { it.first }.sortedBy { it.first }.map { (n, i) -> """{"Id":"ar-${n.hashCode()}","Name":"$n","ImageTags":{"Primary":"k$i"}}""" }.part()))
                     path.startsWith("/Playlists/") && request.method == "GET" -> json(items((0 until 14).map { songJson(it * 3 % 40, "e$it") }))
@@ -434,6 +435,29 @@ class PcWindowTest {
             go(1300, 300); press(); go(1300, 460, 40, PointerButtons(isPrimaryPressed = true)); release(); roll(35)
             go(1128, 400); press(); go(1040, 400, 26, PointerButtons(isPrimaryPressed = true)); roll(8); go(1128, 400, 22, PointerButtons(isPrimaryPressed = true)); release(); roll(25)
         }
+        File(d, "log.txt").writeText(log.toString())
+    }
+
+    /** The lyrics filling and a cover that moves, as [film] (KALENA_MOVING: the cover's file). */
+    @Test
+    fun filmLyrics() {
+        org.junit.Assume.assumeTrue(System.getenv("KALENA_FILM") != null)
+        val d = File("build/screens/film").apply { deleteRecursively(); mkdirs() }
+        byWords = true; moving = true
+        val app = newApp(); app.updatePrefs { it.copy(sidePanel = "LETRA") }
+        app.player!!.seek(81_000)
+        val log = StringBuilder(); var n = 0
+        try {
+            shown(app) {
+                pcNow = { t * 1_000_000 }
+                val from = t
+                fun roll(k: Int) = repeat(k) {
+                    if (n % 6 == 0) ui { app.player.seek(81_000 + t - from) }
+                    ui { File(d, "%04d.png".format(n)).writeBytes(scene.render(t * 1_000_000).encodeToData(EncodedImageFormat.PNG, 100)!!.bytes) }; log.append("$n 1400 880\n"); n++; t += 16
+                }
+                roll(230); ui { app.fullPlayer = true }; roll(330)
+            }
+        } finally { pcNow = System::nanoTime }
         File(d, "log.txt").writeText(log.toString())
     }
 

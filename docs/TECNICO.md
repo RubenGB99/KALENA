@@ -2502,6 +2502,9 @@ otra similar a tablet». Hasta ahora los dos estilos compartían `GalaxyWindow` 
   (`Names`) y reproducción automática como la del móvil (`Going`, `Skips`; en los dos estilos).
 - Compartido con el móvil, un solo archivo para los dos (tarea `phonesOwn`): `Lyrics`, `LrcParser`,
   `SearchIndex`, `KeepGoing`. Cambiarlos en `app` cambia también Windows.
+- Letra: lo que guarda Jellyfin no dice quién canta, así que la segunda voz de un dueto no sale a la derecha en Windows.
+- Si se desconecta la salida elegida a mitad de canción, `Report.mended` pasa a la de Windows y la canción sigue en su
+  segundo. Un salto solo cuenta si lo da el usuario (`Report.skipped`), no al cerrar.
 - «Identificar canción» no está en Windows (haría falta el micrófono): no se enseña.
 - Pruebas: `PcWindowTest` (ratón y teclas contra un Jellyfin simulado; capturas `pcr_*`).
 

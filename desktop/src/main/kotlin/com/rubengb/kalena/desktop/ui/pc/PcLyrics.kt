@@ -69,6 +69,9 @@ import com.rubengb.kalena.domain.model.LyricsSync
 import kotlinx.coroutines.CancellationException
 import kotlin.math.abs
 
+/** The computer's clock (the pictures of the tests put their own). */
+internal var pcNow: () -> Long = System::nanoTime
+
 /**
  * The second the music is at, every frame: mpv says it a few times a second, and between them the
  * clock goes on by itself from when it was said, so the words fill without steps. Only read where it is drawn.
@@ -77,18 +80,18 @@ import kotlin.math.abs
 private fun rememberClock(state: PlayerState): State<Long> {
     val at = remember { mutableLongStateOf(state.positionMs) }
     // What mpv said last, and when it came.
-    val told = remember { longArrayOf(state.positionMs, System.nanoTime()) }
-    if (told[0] != state.positionMs) { told[0] = state.positionMs; told[1] = System.nanoTime() }
+    val told = remember { longArrayOf(state.positionMs, pcNow()) }
+    if (told[0] != state.positionMs) { told[0] = state.positionMs; told[1] = pcNow() }
     LaunchedEffect(state.positionMs, state.playing) { if (!state.playing) at.longValue = state.positionMs }
     LaunchedEffect(state.current?.id, state.playing) {
-        told[1] = System.nanoTime()
+        told[1] = pcNow()
         at.longValue = told[0]
         if (!state.playing) return@LaunchedEffect
         var exact = told[0].toDouble()
         var before = withFrameNanos { it }
         while (true) withFrameNanos { t ->
             // (Nothing said for two seconds: it waits, the music may be stopped loading.)
-            val real = told[0] + ((System.nanoTime() - told[1]) / 1e6).coerceAtMost(2_000.0)
+            val real = told[0] + ((pcNow() - told[1]) / 1e6).coerceAtMost(2_000.0)
             val step = ((t - before) / 1e6).coerceIn(0.0, 100.0)
             before = t
             // Far from it, a jump; near, it goes on at its pace and joins it softly, never back.

@@ -106,7 +106,7 @@ internal fun MovingCover(app: AppState, art: Art?, modifier: Modifier, shape: Sh
                 if (frames < 2) return@withContext
                 val infos = codec.framesInfo
                 val lengths = infos.map { it.duration.toLong().let { d -> if (d < 20) 100L else d } }
-                var next = System.nanoTime()
+                var next = pcNow()
                 while (true) for (i in 0 until frames) {
                     // Each picture is drawn over the one before, as its file asks.
                     // (After one that is taken away again, it is made whole, from the ones it needs.)
@@ -118,8 +118,8 @@ internal fun MovingCover(app: AppState, art: Art?, modifier: Modifier, shape: Sh
                     // With the window away (in the tray) there are no frames, and it waits here.
                     withFrameNanos { }
                     next += lengths[i] * 1_000_000
-                    val wait = (next - System.nanoTime()) / 1_000_000
-                    if (wait > 0) delay(wait) else { next = System.nanoTime(); delay(1) }
+                    val wait = (next - pcNow()) / 1_000_000
+                    if (wait > 0) delay(wait) else { next = pcNow(); delay(1) }
                 }
             } catch (e: CancellationException) { throw e } catch (_: Exception) {
                 // A file that cannot be read: its still cover, and it is asked for again another day.
