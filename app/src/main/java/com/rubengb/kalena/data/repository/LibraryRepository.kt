@@ -1,5 +1,8 @@
 package com.rubengb.kalena.data.repository
 
+import kotlinx.coroutines.launch
+import kotlinx.serialization.json.decodeFromStream
+import kotlinx.serialization.json.encodeToStream
 import android.util.LruCache
 import androidx.paging.Pager
 import androidx.paging.PagingConfig
@@ -882,6 +885,7 @@ class LibraryRepository(
     @Volatile var appleSongGenres: (suspend () -> Map<String, String>)? = null
 
     /** A song as Buscar's genres need it: small, so a whole library fits ([liteSongs]). */
+    @kotlinx.serialization.Serializable
     private class LiteSong(
         val id: String, val name: String, val plays: Int, val fileGenre: String?, val artwork: com.rubengb.kalena.domain.model.ArtworkRef?, val year: Int?,
         // For the search that forgives mistakes and for going on by itself (3.19.20).
@@ -895,7 +899,7 @@ class LibraryRepository(
     private val liteLock = kotlinx.coroutines.sync.Mutex()
 
     /** Signing out or changing server. */
-    fun forgetLiteSongs() { liteGeneration++; lite = null; names = null; shownHome = null }
+    fun forgetLiteSongs() { liteGeneration++; lite = null; names = null; liteFile?.let { f -> runCatching { f.delete() } }; shownHome = null }
 
     private suspend fun liteSongs(maxAgeMs: Long = 30 * 60_000L): List<LiteSong> = liteLock.withLock {
         lite?.takeIf { System.currentTimeMillis() - it.first < maxAgeMs }?.let { return@withLock it.second }
@@ -910,8 +914,53 @@ class LibraryRepository(
                     )
                 }
         }
-        if (generation == liteGeneration) lite = System.currentTimeMillis() to all
+        if (generation == liteGeneration) {
+            lite = System.currentTimeMillis() to all
+            keepLite(all)
+        }
         all
+    }
+
+    /** Where the light list stays between one opening of Kalena and the next (3.19.20); set by the container. */
+    @Volatile var liteFile: java.io.File? = null
+
+    @kotlinx.serialization.Serializable
+    private class KeptLite(val user: String, val at: Long, val songs: List<LiteSong>)
+
+    @OptIn(kotlinx.serialization.ExperimentalSerializationApi::class)
+    private suspend fun keepLite(songs: List<LiteSong>) {
+        val file = liteFile ?: return
+        val user = session.activeSession()?.userId ?: return
+        withContext(kotlinx.coroutines.Dispatchers.IO) {
+            try {
+                val tmp = java.io.File(file.parentFile, file.name + ".tmp")
+                java.util.zip.GZIPOutputStream(tmp.outputStream().buffered()).use { out ->
+                    LITE_JSON.encodeToStream(KeptLite.serializer(), KeptLite(user, System.currentTimeMillis(), songs), out)
+                }
+                tmp.renameTo(file)
+            } catch (_: java.io.IOException) {
+                // Read from Jellyfin the next time.
+            }
+        }
+    }
+
+    /** The light list as it is on the phone (in memory, else its file), without asking Jellyfin; null: none. */
+    @OptIn(kotlinx.serialization.ExperimentalSerializationApi::class)
+    private suspend fun keptLite(): Pair<Long, List<LiteSong>>? {
+        lite?.let { return it }
+        val file = liteFile ?: return null
+        val generation = liteGeneration
+        val kept = withContext(kotlinx.coroutines.Dispatchers.IO) {
+            try {
+                if (!file.exists()) null
+                else java.util.zip.GZIPInputStream(file.inputStream().buffered()).use { LITE_JSON.decodeFromStream(KeptLite.serializer(), it) }
+            } catch (_: Exception) {
+                null
+            }
+        }?.takeIf { it.user == session.activeSession()?.userId } ?: return null
+        return liteLock.withLock {
+            lite ?: (kept.at to kept.songs).also { if (generation == liteGeneration) lite = it }
+        }
     }
 
     /**
@@ -936,10 +985,15 @@ class LibraryRepository(
      * What goes on after [last] (what has just sounded, the latest at the end), chosen for the user
      * ([KeepGoing], 3.19.20). Empty when there is nothing to choose from.
      */
-    suspend fun keepGoing(last: List<String>, not: Set<String>, playlists: Collection<Set<String>>, heard: Map<String, Long>, skips: Map<String, Int>, count: Int): List<Song> {
+    suspend fun keepGoing(last: List<String>, not: Set<String>, playlists: Collection<Set<String>>, heard: Map<String, Long>, skips: Map<String, Int>, count: Int, mayReadLibrary: Boolean = true): List<Song> {
         val seed = last.lastOrNull() ?: return emptyList()
-        // Half a day old is as good for this: a big library is not read again for every queue that ends.
-        val songs = liteSongs(maxAgeMs = 12 * 3_600_000L)
+        // The copy on the phone will do, even some days old. The whole library is only read with Wi-Fi, and
+        // on the side: the music does not wait for it (nor pays for it with mobile data).
+        val kept = keptLite()
+        if (mayReadLibrary && (kept == null || System.currentTimeMillis() - kept.first > 12 * 3_600_000L)) {
+            background.launch { runCatching { liteSongs() } }
+        }
+        val songs = kept?.second ?: return emptyList()
         val apple = runCatching { appleSongGenres?.invoke() }.getOrNull().orEmpty()
         val alike = try {
             instantMix(seed).map { it.id }
@@ -1165,11 +1219,19 @@ class LibraryRepository(
     @Volatile private var names: Names? = null
     private val namesLock = kotlinx.coroutines.sync.Mutex()
 
-    /** Buscar is opened: the names are read while the user begins to write. */
-    suspend fun warmSearch() {
+    /** What goes on with nobody waiting for it. */
+    private val background = kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.SupervisorJob() + kotlinx.coroutines.Dispatchers.Default)
+
+    /**
+     * Buscar is opened: the names are made ready while the user begins to write; first those kept on
+     * the phone, then, if they are half an hour old, those in Jellyfin. [ready] each time there are some.
+     */
+    suspend fun warmSearch(ready: () -> Unit = {}) {
         try {
+            if (keptLite() != null && searchNames() != null) ready()
+            val before = names
             liteSongs()
-            searchNames()
+            if (searchNames() !== before) ready()
         } catch (e: kotlinx.coroutines.CancellationException) {
             throw e
         } catch (_: Exception) {
@@ -1212,9 +1274,12 @@ class LibraryRepository(
      * and title together; the likeliest first.
      */
     suspend fun search(term: String): SearchResults = coroutineScope {
-        val fromServer = async { searchServer(term) }
-        val names = searchNames()
-        val server = if (names == null) return@coroutineScope fromServer.await() else fromServer
+        val server = async { searchServer(term) }
+        // Never waits for them: until they are ready, what Jellyfin finds.
+        val names = names ?: run {
+            background.launch { runCatching { if (keptLite() != null) searchNames() } }
+            return@coroutineScope server.await()
+        }
         val t = term.trim()
         val (songHits, albumHits, artistHits) = withContext(kotlinx.coroutines.Dispatchers.Default) {
             Triple(names.songs.search(t, SEARCH_LIMIT), names.albums.search(t, SEARCH_LIMIT), names.artists.search(t, SEARCH_LIMIT))
@@ -1229,29 +1294,50 @@ class LibraryRepository(
         val songs = async { found.songs + missing(songHits, found.songs.map { it.id }, ::songsByIds) }
         val albums = async { found.albums + missing(albumHits, found.albums.map { it.id }) { ids -> api.items(query().ids(ids).images().build()).items.map { it.toAlbum() } } }
         val artists = async { found.artists + missing(artistHits, found.artists.map { it.id }) { ids -> api.items(query().ids(ids).images().build()).items.map { it.toArtist() } } }
-        val lists = async {
-            val kept = try { keptPlaylists().orEmpty() } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (_: Exception) { emptyList() }
-            val index = com.rubengb.kalena.data.search.SearchIndex(kept.map { com.rubengb.kalena.data.search.SearchIndex.Item(it.id, it.name) })
-            byHits((found.playlists + kept).distinctBy { it.id }, index.search(t, 10), found.playlists.map { it.id }) { it.id }.take(10)
-        }
-        val allArtists = byHits(artists.await(), artistHits, found.artists.map { it.id }) { it.id }
+        val kept = try { keptPlaylists().orEmpty() } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (_: Exception) { emptyList() }
+        val listIndex = com.rubengb.kalena.data.search.SearchIndex(kept.map { com.rubengb.kalena.data.search.SearchIndex.Item(it.id, it.name) })
+
+        val rankedSongs = withServer(t, songHits, found.songs.map { com.rubengb.kalena.data.search.SearchIndex.Item(it.id, it.title, it.artistLine) })
+        val rankedAlbums = withServer(t, albumHits, found.albums.map { com.rubengb.kalena.data.search.SearchIndex.Item(it.id, it.title, it.artistLine) })
+        val rankedArtists = withServer(t, artistHits, found.artists.map { com.rubengb.kalena.data.search.SearchIndex.Item(it.id, it.name) })
+        val rankedLists = withServer(t, listIndex.search(t, 10), found.playlists.map { com.rubengb.kalena.data.search.SearchIndex.Item(it.id, it.name) })
+        val artistsFound = artists.await()
+        val allArtists = inOrder(artistsFound, rankedArtists) { it.id }
             .groupBy { it.name.trim().lowercase() }.values.map { same -> same.firstOrNull { it.artwork != null } ?: same.first() }
-        val topSong = songHits.firstOrNull()
-        val topArtist = artistHits.firstOrNull()?.takeIf { a -> topSong == null || a.score >= topSong.score || (topSong.guessed && !a.guessed) }
-            ?.let { hit -> artists.await().firstOrNull { it.id == hit.id }?.name?.trim()?.lowercase() }
+        val topSong = rankedSongs.firstOrNull()
+        val topArtist = rankedArtists.firstOrNull()?.takeIf { a -> topSong == null || (a.score >= topSong.score && a.guessed == topSong.guessed) || (topSong.guessed && !a.guessed) }
+            ?.let { hit -> artistsFound.firstOrNull { it.id == hit.id }?.name?.trim()?.lowercase() }
             ?.let { name -> allArtists.firstOrNull { it.name.trim().lowercase() == name } }
         SearchResults(
             t,
-            byHits(songs.await(), songHits, found.songs.map { it.id }) { it.id }.take(SEARCH_LIMIT),
-            byHits(albums.await(), albumHits, found.albums.map { it.id }) { it.id }.take(SEARCH_LIMIT),
-            allArtists.take(SEARCH_LIMIT), lists.await(), topArtist, ranked = true,
+            inOrder(songs.await(), rankedSongs) { it.id }.take(SEARCH_LIMIT),
+            inOrder(albums.await(), rankedAlbums) { it.id }.take(SEARCH_LIMIT),
+            allArtists.take(SEARCH_LIMIT),
+            inOrder((found.playlists + kept).distinctBy { it.id }, rankedLists) { it.id }.take(10),
+            // Names made only of signs («!!!»): Jellyfin's, by the rule there was.
+            topArtist, ranked = rankedArtists.isNotEmpty() && com.rubengb.kalena.data.search.SearchIndex.fold(t).isNotEmpty(),
         )
     }
 
-    /** [all] in the order of [hits]; then what only Jellyfin found ([server]), in its order. */
-    private fun <T> byHits(all: List<T>, hits: List<com.rubengb.kalena.data.search.SearchIndex.Hit>, server: List<String>, id: (T) -> String): List<T> {
+    /**
+     * [hits] with what only Jellyfin found ([server]: come in a moment ago, or in a script of its own),
+     * each in its place: it has what was written in it, so it goes before any guess.
+     */
+    private fun withServer(term: String, hits: List<com.rubengb.kalena.data.search.SearchIndex.Hit>, server: List<com.rubengb.kalena.data.search.SearchIndex.Item>): List<com.rubengb.kalena.data.search.SearchIndex.Hit> {
+        val known = hits.filter { !it.guessed }.mapTo(HashSet()) { it.id }
+        val only = server.filter { it.id !in known }
+        val scored = com.rubengb.kalena.data.search.SearchIndex(only).search(term, only.size).associateBy { it.id }
+        val theirs = only.map { com.rubengb.kalena.data.search.SearchIndex.Hit(it.id, scored[it.id]?.score ?: com.rubengb.kalena.data.search.SearchIndex.WHOLE_PART, guessed = false) }
+        val ids = only.mapTo(HashSet()) { it.id }
+        val all = hits.filter { it.id !in ids } + theirs
+        val sure = all.count { !it.guessed }
+        return (if (sure >= com.rubengb.kalena.data.search.SearchIndex.ENOUGH) all.filter { !it.guessed } else all)
+            .sortedWith(compareBy<com.rubengb.kalena.data.search.SearchIndex.Hit> { it.guessed }.thenByDescending { it.score })
+    }
+
+    private fun <T> inOrder(all: List<T>, hits: List<com.rubengb.kalena.data.search.SearchIndex.Hit>, id: (T) -> String): List<T> {
         val byId = all.associateBy(id)
-        return (hits.map { it.id } + server).distinct().mapNotNull { byId[it] }
+        return hits.mapNotNull { byId[it.id] }
     }
 
     private suspend fun searchServer(term: String): SearchResults = coroutineScope {
@@ -1324,6 +1410,7 @@ class LibraryRepository(
         const val MAX_QUEUE = 500
         const val MIX_SIZE = 100
         private const val SEARCH_LIMIT = 12
+        private val LITE_JSON = kotlinx.serialization.json.Json { ignoreUnknownKeys = true }
         // «Recientes» of albums and artists: how many songs heard last decide the order, and how many lead.
         private const val RECENT_SONGS = 400
         private const val RECENT_HEAD = 200

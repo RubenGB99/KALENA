@@ -25,4 +25,6 @@ data class PlayEvent(
     /** Song ids of the queue in play order, for Kalena Connect (other devices see it). */
     val queue: List<String> = emptyList(),
     val timestampMs: Long = System.currentTimeMillis(),
+    /** At its stop: left for another of the queue (3.19.20), not by closing Kalena or putting on something else. */
+    val skipped: Boolean = false,
 )

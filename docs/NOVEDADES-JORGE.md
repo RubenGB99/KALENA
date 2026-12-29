@@ -7,6 +7,11 @@ versión y lo que cambia, sin detalles técnicos.
 
 ## Versiones nuevas
 
+### 3.19.20 — Buscar perdona errores y la música sigue a tu gusto (29-dic)
+En los dos estilos, sin cambiar el aspecto.
+- Buscar encuentra lo que escribes aunque te equivoques, entiende artista y título juntos («malamente rosalia») y pone primero lo más probable. Al buscar un artista salen también sus canciones más escuchadas.
+- Al acabar la cola, la reproducción automática elige según lo que sonaba, tus playlists y lo que más escuchas. No repite lo de las últimas horas, deja fuera lo que sueles saltar y no pone dos seguidas del mismo artista.
+
 ### 3.19.15 — Kalena fuera de casa (28-dic)
 En los dos estilos, sin cambiar el aspecto.
 - Lo que escuchas sin conexión ya cuenta también en Jellyfin: se envía cuando vuelve la conexión.

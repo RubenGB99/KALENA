@@ -106,6 +106,7 @@ fun MaterialSearchScreen(contentPadding: PaddingValues) {
     val navigator = LocalNavigator.current
     val messenger = LocalMessenger.current
     val vm: SearchViewModel = viewModel { SearchViewModel(container.library) }
+    androidx.compose.runtime.LaunchedEffect(vm) { vm.warm() }
     val state by vm.state.collectAsStateWithLifecycle()
     val recents by container.recentSearches.items.collectAsStateWithLifecycle()
     // The library's genres and decades (22-dic), worked out once while Kalena is open.

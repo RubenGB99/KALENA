@@ -27,12 +27,19 @@ class SkipLog(private val file: File, private val json: Json) : ScrobbleSink {
 
     suspend fun clear() = mutex.withLock { write(LinkedHashMap()) }
 
+    /** Where the one playing began: a queue left paused halfway did not sound at all. */
+    private var began: Pair<String, Long>? = null
+
+    override suspend fun onStart(event: PlayEvent) { began = event.playSessionId to event.positionMs }
+
     override suspend fun onStop(event: PlayEvent, completed: Boolean) {
+        val from = began?.takeIf { it.first == event.playSessionId }?.second ?: 0L
+        val length = event.song.durationMs.takeIf { it > 0 } ?: Long.MAX_VALUE
         val id = event.song.id
         val change = when {
             completed || ListeningLog.counts(event.positionMs, event.song.durationMs) -> -1
             // Hardly begun, it is someone going through the queue, not a song disliked.
-            event.positionMs in FROM_MS..TO_MS -> 1
+            event.skipped && event.positionMs - from >= FROM_MS && event.positionMs <= minOf(TO_MS, length / 2) -> 1
             else -> return
         }
         mutex.withLock {

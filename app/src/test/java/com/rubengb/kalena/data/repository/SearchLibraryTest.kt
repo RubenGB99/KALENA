@@ -110,10 +110,12 @@ class SearchLibraryTest {
     }
 
     @Test
-    fun whatHasJustComeInIsFoundToo() = runBlocking {
+    fun whatHasJustComeInIsFoundTooAndBeforeAnyGuess() = runBlocking {
         library.warmSearch()
         songs += S("n", "Rosas nuevas", "Nueva", "Recién", "Pop", 0)
-        assertTrue(library.search("rosas").songs.any { it.id == "n" })
+        assertEquals("n", library.search("rosas").songs.first().id)
+        songs += S("j", "夜に駆ける", "YOASOBI", "Yoru", "Pop", 0)
+        assertEquals("j", library.search("駆け").songs.first().id)
     }
 
     @Test
@@ -126,7 +128,16 @@ class SearchLibraryTest {
 
     @Test
     fun itGoesOnWithTheSameStyle() = runBlocking {
-        val next = library.keepGoing(listOf("m"), setOf("m", "d"), emptyList(), emptyMap(), emptyMap(), 25).map { it.id }
+        val file = java.io.File.createTempFile("lite", ".gz").also { it.delete() }
+        library.liteFile = file
+        // Mobile data and nothing on the phone: Jellyfin's mix, as always.
+        assertTrue(library.keepGoing(listOf("m"), setOf("m"), emptyList(), emptyMap(), emptyMap(), 25, mayReadLibrary = false).isEmpty())
+        library.warmSearch()
+        assertTrue(file.exists())
+        // Kalena closed and opened again: from its copy.
+        val f = LibraryRepository::class.java.getDeclaredField("lite").apply { isAccessible = true }
+        f.set(library, null)
+        val next = library.keepGoing(listOf("m"), setOf("m", "d"), emptyList(), emptyMap(), emptyMap(), 25, mayReadLibrary = false).map { it.id }
         assertEquals(setOf("s", "l", "a", "b"), next.toSet())
     }
 }

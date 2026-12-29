@@ -79,9 +79,11 @@ class SearchIndex(items: List<Item>) {
     companion object {
         private const val EXTRA = 0.6
         private const val PLAYS = 0.3
-        private const val ENOUGH = 3
+        const val ENOUGH = 3
         /** From here on, the word has what was written in it as it was written. */
-        private const val WHOLE_PART = 0.6
+        const val WHOLE_PART = 0.6
+        /** From here on, scripts written without spaces between words (Japanese, Chinese, Korean). */
+        private const val NO_SPACES = '\u2E80'
 
         /** Small letters, without accents or signs: «Beyoncé» → «beyonce», «AC/DC» → «ac dc», «Don't» → «dont». */
         fun fold(text: String): String = Normalizer.normalize(text.lowercase(), Normalizer.Form.NFD)
@@ -95,7 +97,7 @@ class SearchIndex(items: List<Item>) {
         fun alike(asked: String, word: String): Double {
             if (asked == word) return 1.0
             if (word.startsWith(asked)) return 0.8 + 0.1 * asked.length / word.length
-            if (asked.length >= 3 && word.contains(asked)) return WHOLE_PART
+            if ((asked.length >= 3 || asked.any { it >= NO_SPACES }) && word.contains(asked)) return WHOLE_PART
             val slips = when {
                 asked.length < 4 -> return 0.0
                 asked.length < 8 -> 1

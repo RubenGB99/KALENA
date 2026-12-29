@@ -230,7 +230,7 @@ class PlayerConnection(
                 val now = controller ?: break
                 if (now.currentMediaItem?.mediaId != seedId || (wait > 0L && now.playbackState == Player.STATE_ENDED)) break
                 candidates = try {
-                    keepGoing?.invoke(last, notAgain, AUTOPLAY_BATCH).orEmpty().ifEmpty { library.instantMix(seedId) }
+                    chosen(last, notAgain).ifEmpty { library.instantMix(seedId) }
                 } catch (e: Exception) {
                     if (e is kotlinx.coroutines.CancellationException) throw e
                     null
@@ -250,6 +250,15 @@ class PlayerConnection(
             while (autoplayed.size > AUTOPLAY_MEMORY) autoplayed.removeFirst()
             c.addMediaItems(picked.map { MediaItems.fromSong(it, PlaybackContext.Autoplay) })
         }
+    }
+
+    /** What [keepGoing] chooses; nothing if it fails or takes long: then Jellyfin's mix, as always. */
+    private suspend fun chosen(last: List<String>, not: Set<String>): List<Song> = try {
+        kotlinx.coroutines.withTimeoutOrNull(8_000) { keepGoing?.invoke(last, not, AUTOPLAY_BATCH) }.orEmpty()
+    } catch (e: kotlinx.coroutines.CancellationException) {
+        throw e
+    } catch (_: Exception) {
+        emptyList()
     }
 
     /** The [count] songs before the one playing, in the order they played (radios out). */

@@ -238,7 +238,10 @@ class AppContainer(private val app: Application) {
             runCatching { androidx.lifecycle.ProcessLifecycleOwner.get().lifecycle.currentState.isAtLeast(androidx.lifecycle.Lifecycle.State.STARTED) }.getOrDefault(true)
         },
         writer = genreWriter,
-    ).also { g -> library.appleSongGenres = { g.songGenres() } }
+    ).also { g ->
+        library.appleSongGenres = { g.songGenres() }
+        library.liteFile = File(app.filesDir, "songs-lite.json.gz")
+    }
 
     /** «Portadas animadas de Apple Music» saved in Jellyfin as animated WebP (3.6.0). */
     val motionCovers = com.rubengb.kalena.data.artwork.MotionCovers(
@@ -391,7 +394,7 @@ class AppContainer(private val app: Application) {
             val skips = skipLog.all()
             // What was skipped on the way says nothing of what is wanted now.
             val seeds = last.dropLast(1).filter { (skips[it] ?: 0) == 0 } + last.takeLast(1)
-            library.keepGoing(seeds, not, playlistMembership.contents.value.values, heard, skips, count)
+            library.keepGoing(seeds, not, playlistMembership.contents.value.values, heard, skips, count, mayReadLibrary = !networkMonitor.status.value.metered)
         }
         p.ownName = { identity.deviceName }
         // A playlist started from Kalena: «Última escuchada» in the playlists' order.

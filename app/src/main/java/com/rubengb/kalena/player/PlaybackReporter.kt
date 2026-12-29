@@ -68,7 +68,7 @@ class PlaybackReporter(
         if (previous != null && previous.song.id == mediaItem?.mediaId && reason == Player.MEDIA_ITEM_TRANSITION_REASON_REPEAT) {
             finish(completed = true)
         } else {
-            finish(completed = reason == Player.MEDIA_ITEM_TRANSITION_REASON_AUTO, positionMs = left)
+            finish(completed = reason == Player.MEDIA_ITEM_TRANSITION_REASON_AUTO, positionMs = left, skipped = reason == Player.MEDIA_ITEM_TRANSITION_REASON_SEEK)
         }
         mediaItem?.let { begin(it) }
     }
@@ -116,9 +116,9 @@ class PlaybackReporter(
         if (player.isPlaying) startProgressLoop()
     }
 
-    private fun finish(completed: Boolean, positionMs: Long? = null) {
+    private fun finish(completed: Boolean, positionMs: Long? = null, skipped: Boolean = false) {
         val tracked = current ?: return
-        val event = eventFor(tracked, if (completed) tracked.song.durationMs else positionMs ?: player.currentPosition)
+        val event = eventFor(tracked, if (completed) tracked.song.durationMs else positionMs ?: player.currentPosition).copy(skipped = skipped)
         current = null
         ioScope.launch(serial) { sinks.forEach { it.onStop(event, completed) } }
     }
