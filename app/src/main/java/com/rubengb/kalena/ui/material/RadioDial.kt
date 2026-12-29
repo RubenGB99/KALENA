@@ -52,6 +52,7 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.dropShadow
 import androidx.compose.ui.geometry.Offset
@@ -145,7 +146,7 @@ internal fun RadioDial(
             }
             // No «Tus emisoras» below (Jorge, 29-dic, both styles): they are all on the dial; taken off in Ajustes → Radio.
             if (d.stations.isEmpty()) item(key = "mine_empty") {
-                Text("Añade emisoras de «Descubre más» con el +, o en Ajustes → Radio.", Modifier.padding(start = side, end = side, top = 16.dp), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text("Añade emisoras de «Descubre más» con el +, o en Ajustes → Radio.", Modifier.padding(start = side, end = side, top = 16.dp), style = MaterialTheme.typography.bodyMedium, color = onPage(variant = true))
             }
             if (d.discover.isNotEmpty()) item(key = "more_head") { DialHead("Descubre más", side) }
             logos("more", d.discover, cols, side) { s, m ->
@@ -176,7 +177,7 @@ private fun DialTitle(tablet: Boolean, modifier: Modifier = Modifier) =
 
 @Composable
 private fun DialHead(title: String, side: Dp) =
-    Text(title, Modifier.fillMaxWidth().padding(start = side, end = side, top = 24.dp, bottom = 12.dp).semantics { heading() }, style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.onSurface)
+    Text(title, Modifier.fillMaxWidth().padding(start = side, end = side, top = 24.dp, bottom = 12.dp).semantics { heading() }, style = MaterialTheme.typography.titleLarge, color = onPage())
 
 /** Logos in rows of [cols], each with its name under it. */
 private fun LazyListScope.logos(key: String, list: List<RadioStation>, cols: Int, side: Dp, logo: @Composable (RadioStation, Modifier) -> Unit) {
@@ -187,7 +188,7 @@ private fun LazyListScope.logos(key: String, list: List<RadioStation>, cols: Int
                     Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
                         logo(s, Modifier.fillMaxWidth())
                         // (Its logo says it already to who cannot see it.)
-                        Text(s.shownName, Modifier.padding(top = 6.dp).clearAndSetSemantics {}, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center)
+                        Text(s.shownName, Modifier.padding(top = 6.dp).clearAndSetSemantics {}, style = MaterialTheme.typography.labelMedium, color = onPage(variant = true), maxLines = 1, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center)
                     }
                 }
                 repeat(cols - row.size) { Spacer(Modifier.weight(1f)) }
@@ -316,7 +317,8 @@ private fun Stage(
             drawRect(Brush.verticalGradient(0f to mix { it.top }, StageGround.MIDDLE to mix { it.middle }, 1f to page))
         }),
     ) {
-        if (galaxy) Box(Modifier.matchParentSize().hazeSource(haze).drawBehind {
+        // (Clipped: the aurora spread below the stage, over «Descubre más».)
+        if (galaxy) Box(Modifier.matchParentSize().clipToBounds().hazeSource(haze).drawBehind {
             drawRect(page)
             drawAurora(tones.of(mix { it.top }), auroraTime.longValue * GALAXY_PLAYER_AURORA_PACE, 1f, 1f, 1.35f, alive = true)
             drawRect(Brush.verticalGradient(0.55f to Color.Transparent, 1f to page))
@@ -426,3 +428,9 @@ private class AuroraTones {
     private var last = Color.Unspecified; private var tones: List<Color> = emptyList()
     fun of(c: Color): List<Color> { if (c != last) { last = c; tones = playerTones(c) }; return tones }
 }
+
+/** The texts on the page under the stage: Galaxy's page is black in both themes, so they are light there. */
+@Composable
+private fun onPage(variant: Boolean = false): Color =
+    if (com.rubengb.kalena.ui.theme.Sonora.visual.galaxyNew) Color.White.copy(alpha = if (variant) 0.7f else 1f)
+    else if (variant) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurface
