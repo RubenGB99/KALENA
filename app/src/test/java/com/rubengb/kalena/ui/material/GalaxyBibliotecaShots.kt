@@ -109,6 +109,33 @@ open class GalaxyBibliotecaShots : MaterialShots() {
         }
     }
 
+    /** The player with the aurora over the whole screen (Jorge, 29-dic). */
+    @Test fun reproductor() {
+        assumeTrue(System.getProperty("shots") != null)
+        app()
+        compose.onAllNodesWithText("Sports car").onFirst().performClick()
+        settle(40)
+        shot("galaxy_reproductor")
+    }
+
+    /** The same in the light theme (the review: text over the pale aurora). */
+    @Test fun reproductorClaro() {
+        assumeTrue(System.getProperty("shots") != null)
+        app(light = true)
+        compose.onAllNodesWithText("Sports car").onFirst().performClick()
+        settle(40)
+        shot("galaxy_reproductor_claro")
+    }
+
+    /** Inicio in the app, with what plays: its aurora over the whole page (Jorge, 29-dic). */
+    @Test fun inicio() {
+        assumeTrue(System.getProperty("shots") != null)
+        app()
+        compose.onAllNodesWithContentDescription("Inicio").onFirst().performClick()
+        settle(40)
+        shot("galaxy_inicio_app")
+    }
+
     /** 29-dic: Galaxy's Radio as Material's dial, with the aurora and the player's buttons; no «Tus emisoras». */
     @Test fun radio() = radioShot(false)
 

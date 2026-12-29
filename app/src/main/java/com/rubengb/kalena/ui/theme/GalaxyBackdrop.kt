@@ -43,6 +43,8 @@ fun GalaxyBackdrop(
     modifier: Modifier = Modifier,
     /** Pages: where the glows have faded out (from the top of this backdrop); null in the player. */
     fadeEnd: Dp? = null,
+    /** The player's aurora over the whole screen, no black at the top (Jorge, 29-dic: «fondo completo de aurora»). */
+    full: Boolean = false,
 ) {
     var time by remember { mutableLongStateOf(0L) }
     LaunchedEffect(motion) {
@@ -64,22 +66,31 @@ fun GalaxyBackdrop(
             }
         }
     }
+    val first = glows.firstOrNull() ?: GalaxyNeutral[0]
+    val fullAurora = remember(full, first) { if (full) pageAurora(first, dark = true) else null }
     Spacer(
         modifier
             .fillMaxSize()
             .then(if (fadeEnd != null) Modifier.graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen } else Modifier)
             .drawWithContent {
-                if (fadeEnd == null) drawRect(GalaxyBlack)
-                if (layout.player) {
-                    // The opening's aurora (Jorge, 10-nov), in the cover's tones and slower.
-                    val tones = playerTones(glows.firstOrNull() ?: GalaxyNeutral[0])
-                    drawAurora(tones, (if (motion) time else 0L) * GALAXY_PLAYER_AURORA_PACE, 1f, 1f, PLAYER_AURORA_STRENGTH, alive = true)
-                } else {
-                    layout.glows.forEachIndexed { i, glow ->
-                        drawGlow(glow, glows.getOrElse(i) { GalaxyNeutral[i % GalaxyNeutral.size] }, layout, if (motion) time else 0L)
+                val page = fullAurora
+                if (page != null) {
+                    // The whole screen in the colour's tones, no black anywhere (Jorge, 29-dic).
+                    drawRect(page.ground)
+                    drawAurora(page.tones, (if (motion) time else 0L) * GALAXY_PLAYER_AURORA_PACE, 1f, 1f, PLAYER_AURORA_STRENGTH, alive = true)
+                } else if (fadeEnd == null) drawRect(GalaxyBlack)
+                if (page == null) {
+                    if (layout.player) {
+                        // The opening's aurora (Jorge, 10-nov), in the cover's tones and slower.
+                        val tones = playerTones(glows.firstOrNull() ?: GalaxyNeutral[0])
+                        drawAurora(tones, (if (motion) time else 0L) * GALAXY_PLAYER_AURORA_PACE, 1f, 1f, PLAYER_AURORA_STRENGTH, alive = true)
+                    } else {
+                        layout.glows.forEachIndexed { i, glow ->
+                            drawGlow(glow, glows.getOrElse(i) { GalaxyNeutral[i % GalaxyNeutral.size] }, layout, if (motion) time else 0L)
+                        }
                     }
                 }
-                if (layout.player) {
+                if (layout.player && page == null) {
                     // Black at the top, behind the cover; the colour comes in from the middle down.
                     drawRect(
                         Brush.verticalGradient(
@@ -162,6 +173,30 @@ enum class GlowPath(val periodMs: Int, val start: Triple<Float, Float, Float>, v
     D(4_600, Triple(0f, 0f, 1f), Triple(70f, -40f, 1.12f), Triple(-40f, 30f, 0.94f)),
     E(5_900, Triple(0f, 0f, 1f), Triple(-80f, 30f, 0.9f), Triple(50f, -50f, 1.1f)),
     F(7_300, Triple(0f, 0f, 1.04f), Triple(60f, 40f, 0.93f), Triple(-60f, -30f, 1.12f)),
+}
+
+/**
+ * A whole-page aurora's colours (Jorge, 29-dic: «que no tenga zonas negras, y la aurora que tenga varios tonos
+ * del mismo color»): its ground, the colour itself deep (dark) or pale (light), never black or white, and five
+ * tones of that one colour (lighter, deeper, more and less vivid; the hue barely moves), one per glow.
+ */
+internal class PageAurora(val ground: Color, val tones: List<Color>)
+
+internal fun pageAurora(main: Color, dark: Boolean): PageAurora {
+    val hsv = FloatArray(3)
+    android.graphics.Color.colorToHSV(main.toArgb(), hsv)
+    val neutral = hsv[1] < 0.12f
+    val base = if (neutral) hsv[1] else hsv[1].coerceIn(0.5f, 0.85f)
+    fun c(hueShift: Float, sat: Float, v: Float) = Color(android.graphics.Color.HSVToColor(floatArrayOf((hsv[0] + hueShift + 360f) % 360f, (base * sat).coerceIn(0f, 1f), v.coerceIn(0f, 1f))))
+    return if (dark) PageAurora(
+        ground = c(0f, 1.05f, 0.24f),
+        // (Never brighter than the player's tones, 0.65: white text stays readable on a yellow or cyan cover.)
+        tones = listOf(c(0f, 1f, 0.62f), c(6f, 0.8f, 0.65f), c(-5f, 1.15f, 0.48f), c(3f, 0.6f, 0.56f), c(-8f, 1.1f, 0.36f)),
+    ) else PageAurora(
+        ground = c(0f, 0.22f, 0.97f),
+        // (Soft: dark and grey text stays readable on a blue or purple cover.)
+        tones = listOf(c(0f, 0.45f, 0.97f), c(6f, 0.3f, 1f), c(-5f, 0.5f, 0.92f), c(3f, 0.2f, 1f), c(-8f, 0.38f, 0.95f)),
+    )
 }
 
 /**

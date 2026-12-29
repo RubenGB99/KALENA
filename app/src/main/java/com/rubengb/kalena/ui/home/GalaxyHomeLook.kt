@@ -177,14 +177,20 @@ internal fun rememberPageScroll(state: androidx.compose.foundation.lazy.LazyList
 }
 
 /**
- * «One UI» («Más movimiento»): once the page has scrolled, its top edge fades it out softly instead
- * of cutting it (One UI 8.5). Over the list; read only when drawing, so scrolling recomposes nothing.
+ * The page fading out at the top as it scrolls, as a mask on the list (3.19.40): what goes up melts into the aurora
+ * behind instead of a band of the page's colour over it (Jorge, 29-dic: «que no tenga zonas negras»). Its own
+ * layer only while scrolled.
  */
-@Composable
-internal fun OneUiTopFade(scrolled: () -> Float, modifier: Modifier = Modifier) {
-    val page = OneUi.page
-    Box(modifier.fillMaxWidth().height(96.dp).graphicsLayer { alpha = (scrolled() / 56.dp.toPx()).coerceIn(0f, 1f) }.background(Brush.verticalGradient(listOf(page, page.copy(alpha = 0.85f), Color.Transparent))))
-}
+internal fun Modifier.oneUiTopMask(scrolled: () -> Float): Modifier = this
+    .graphicsLayer { compositingStrategy = if (scrolled() > 0f) androidx.compose.ui.graphics.CompositingStrategy.Offscreen else androidx.compose.ui.graphics.CompositingStrategy.Auto }
+    .drawWithContent {
+        drawContent()
+        val a = (scrolled() / 56.dp.toPx()).coerceIn(0f, 1f)
+        if (a > 0f) drawRect(
+            Brush.verticalGradient(0f to Color.Black.copy(alpha = 1f - a), 0.5f to Color.Black.copy(alpha = 1f - a * 0.85f), 1f to Color.Black, startY = 0f, endY = 96.dp.toPx()),
+            blendMode = androidx.compose.ui.graphics.BlendMode.DstIn,
+        )
+    }
 
 /** The sections of Inicio that have already risen in (kept by its ViewModel): back to Inicio, nothing rises again. */
 val LocalRisen = staticCompositionLocalOf<MutableSet<Int>?> { null }
@@ -363,8 +369,14 @@ internal fun OneUiTwoRows(albums: List<com.rubengb.kalena.domain.model.Album>, o
 internal fun OneUiArtistBand(artist: com.rubengb.kalena.domain.model.Artist, onClick: () -> Unit) {
     val page = OneUi.page
     Box(Modifier.fillMaxWidth().height(260.dp).clickable(role = Role.Button, onClickLabel = "Ver artista", onClick = onClick).semantics(mergeDescendants = true) {}) {
-        Artwork(ref = artist.artwork, contentDescription = null, modifier = Modifier.fillMaxSize(), shape = RoundedCornerShape(0.dp), monogram = artist.name, size = ArtSize.XL)
-        Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0f to page, 0.25f to page.copy(alpha = 0.2f), 0.6f to page.copy(alpha = 0.35f), 1f to page)))
+        // Melting into what is behind at its top and foot (a mask: on the aurora, no bands of the page's colour).
+        Box(Modifier.fillMaxSize().graphicsLayer { compositingStrategy = androidx.compose.ui.graphics.CompositingStrategy.Offscreen }.drawWithContent {
+            drawContent()
+            drawRect(Brush.verticalGradient(0f to Color.Transparent, 0.25f to Color.Black, 0.7f to Color.Black, 1f to Color.Transparent), blendMode = androidx.compose.ui.graphics.BlendMode.DstIn)
+        }) {
+            Artwork(ref = artist.artwork, contentDescription = null, modifier = Modifier.fillMaxSize(), shape = RoundedCornerShape(0.dp), monogram = artist.name, size = ArtSize.XL)
+            Box(Modifier.fillMaxSize().background(page.copy(alpha = 0.3f)))
+        }
         Column(Modifier.align(Alignment.BottomStart).padding(start = 20.dp, bottom = 18.dp)) {
             Text("HOY", style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold), color = Color.White,
                 modifier = Modifier.clip(RoundedCornerShape(6.dp)).background(Sonora.colors.accent).padding(horizontal = 7.dp, vertical = 3.dp))
@@ -534,10 +546,38 @@ private fun OneUiSongBandRow(title: String, subtitle: String, songs: List<Song>,
 private const val LOOP_ROUNDS = 1000
 
 /**
- * The colour at the top of Inicio as an aurora (Jorge, 28-dic: «la zona de color de arriba que sea una
- * aurora»): Galaxy's player aurora, in the tones of what plays, drifting slowly (still with «Reducir
- * movimiento», and not while it is out of sight), fading into the page at its foot. As [OneUiWash], behind
- * the list and moving up with it.
+ * The whole page an aurora (Jorge, 29-dic: «pon el fondo completo de aurora», Inicio and Biblioteca): Galaxy's
+ * player aurora in the tones of what plays, standing still behind the page while it scrolls, drifting slowly
+ * (still with «Reducir movimiento», and not under the full player).
+ */
+@Composable
+internal fun OneUiAuroraPage(color: Color) {
+    val c by androidx.compose.animation.animateColorAsState(color, androidx.compose.animation.core.tween(900), label = "auroraPage")
+    val motion = !Sonora.visual.reduceMotion
+    val dark = Sonora.colors.isDark
+    val time = androidx.compose.runtime.remember { androidx.compose.runtime.mutableLongStateOf(0L) }
+    // Frames only while it is seen: not under the full player.
+    val morph = com.rubengb.kalena.ui.player.LocalPlayerMorph.current
+    if (motion) androidx.compose.runtime.LaunchedEffect(Unit) {
+        androidx.compose.runtime.snapshotFlow { morph.progress.value < 1f }.collectLatest { seen ->
+            if (seen) {
+                val base = time.longValue
+                val begin = androidx.compose.runtime.withFrameMillis { it }
+                while (true) androidx.compose.runtime.withFrameMillis { f -> time.longValue = base + (f - begin) }
+            }
+        }
+    }
+    // No black anywhere: the colour's own deep (or pale) ground, and five tones of it (Jorge, 29-dic).
+    val aurora = androidx.compose.runtime.remember(c, dark) { com.rubengb.kalena.ui.theme.pageAurora(c, dark) }
+    androidx.compose.foundation.layout.Spacer(Modifier.fillMaxSize().then(Modifier.drawWithContent {
+        drawRect(aurora.ground)
+        drawAurora(aurora.tones, time.longValue * GALAXY_PLAYER_AURORA_PACE, 1f, 1f, 1.3f, alive = true)
+    }))
+}
+
+/**
+ * The top of the page in the colours of what plays (3.19.12), going up with the page. Not used since
+ * 3.19.25 (Jorge: no colour on top); the whole page's, [OneUiAuroraPage], since 3.19.40.
  */
 @Composable
 internal fun OneUiAurora(color: Color, scrolled: () -> Float, tall: Dp = 520.dp) {

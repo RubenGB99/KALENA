@@ -21,6 +21,9 @@ versión y lo que cambia, sin detalles técnicos.
 - En los dos estilos: la reproducción automática elige como la del móvil.
 - **Jorge decide si quiere alguna de estas funciones en Galaxy** y con qué aspecto.
 
+### 3.19.40 — Aurora en toda la pantalla (29-dic)
+- Inicio, Biblioteca y el reproductor de Galaxy con una aurora de fondo en toda la pantalla, en varios tonos del color de lo que suena y sin zonas negras.
+
 ### 3.19.35 — Radio nueva, cristal y portadas que cambian (29-dic)
 - La Radio de Galaxy como la de Material: emisoras en el dial, aurora de fondo y los botones del reproductor.
 - Sin «Tus emisoras» en la Radio (en los dos estilos).

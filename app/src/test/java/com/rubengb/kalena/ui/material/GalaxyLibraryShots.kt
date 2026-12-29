@@ -14,6 +14,8 @@ import org.junit.Test
 /** 3.3.0, for Jorge: Galaxy's Biblioteca with Material's «Descargadas» (and the shots of it). */
 open class GalaxyLibraryShots : MaterialShots() {
     @Test fun downloadedFilter() {
+        // (Galaxy's page aurora never stops moving: the clock by hand, or the screen is never idle.)
+        compose.mainClock.autoAdvance = false
         setGalaxy {
             val nav = rememberNavController()
             val navigator = remember(nav) { AppNavigator(nav) {} }
@@ -21,9 +23,9 @@ open class GalaxyLibraryShots : MaterialShots() {
                 com.rubengb.kalena.ui.library.LibraryScreen(androidx.compose.foundation.layout.PaddingValues(), null, onOpen = {}, initialTab = com.rubengb.kalena.ui.library.LibraryTab.SONGS)
             }
         }
-        compose.waitForIdle()
+        compose.mainClock.advanceTimeBy(2_000)
         compose.onNodeWithText("Descargadas").performClick()
-        compose.waitForIdle()
+        compose.mainClock.advanceTimeBy(2_000)
         assertTrue(compose.onAllNodesWithText("Nada descargado").fetchSemanticsNodes().isNotEmpty())
         if (System.getProperty("shots") != null) shot("galaxy_biblioteca_descargadas")
     }
