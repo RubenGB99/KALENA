@@ -7,6 +7,9 @@ versión y lo que cambia, sin detalles técnicos.
 
 ## Versiones nuevas
 
+### 3.19.13 — Favoritos olvidados: la foto más alta (29-dic)
+- La foto de fondo de «Favoritos olvidados» es más alta y las tarjetas vuelven a ser cuadradas.
+
 ### 3.19.12 — Inicio de Galaxy: bucle, aurora y tarjetas (28-dic)
 - «Hecho para ti» y «Favoritos olvidados» en bucle.
 - Arriba, una aurora en los colores de lo que suena.

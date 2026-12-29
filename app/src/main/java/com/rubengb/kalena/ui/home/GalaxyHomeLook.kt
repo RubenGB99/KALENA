@@ -379,8 +379,10 @@ internal fun HomeBlock(cover: com.rubengb.kalena.domain.model.ArtworkRef?, conte
     val dark = Sonora.colors.isDark
     // In Claro a shade darker than the page, so the white glass shows on it.
     val ground = if (dark) Color(0xFF151518) else Color(0xFFE6E6EB)
+    // The picture taller, as TV Plus's stadium (Jorge, 29-dic: «el fondo un poco más alto/grande»).
+    val bandTall = if (LocalLayoutClassIsWide()) 300.dp else 250.dp
     Box(Modifier.fillMaxWidth().homePanel().padding(vertical = 8.dp).background(ground)) {
-        BoxWithConstraints(Modifier.fillMaxWidth().height(170.dp).clipToBounds(), contentAlignment = Alignment.Center) {
+        BoxWithConstraints(Modifier.fillMaxWidth().height(bandTall).clipToBounds(), contentAlignment = Alignment.Center) {
             // At the width the window settles at (the player's panel may be opening), so it never grows and
             // shrinks frame by frame; softly blurred, so a square cover widened this much shows no grain.
             val wide = maxWidth + LocalWidthToCome.current
@@ -395,7 +397,7 @@ internal fun HomeBlock(cover: com.rubengb.kalena.domain.model.ArtworkRef?, conte
             }
             Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0f to ground.copy(alpha = 0.15f), 0.55f to ground.copy(alpha = 0.45f), 1f to ground)))
         }
-        Column(Modifier.padding(top = 118.dp, bottom = 12.dp), content = content)
+        Column(Modifier.padding(top = bandTall - 52.dp, bottom = 12.dp), content = content)
     }
 }
 
@@ -436,7 +438,8 @@ private fun OneUiSongBandRow(title: String, subtitle: String, songs: List<Song>,
     last[0] = shown
     HomeBlock(shown) {
         com.rubengb.kalena.ui.components.SectionHeader(title, subtitle = subtitle)
-        val cardW = if (LocalLayoutClassIsWide()) 300.dp else 240.dp
+        // Square, as they were (Jorge, 29-dic: «el fondo más alto, no las tarjetas más anchas»).
+        val cardW = 150.dp
         LazyRow(
             state = row, flingBehavior = androidx.compose.foundation.gestures.snapping.rememberSnapFlingBehavior(row),
             contentPadding = PaddingValues(horizontal = 20.dp), horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -449,15 +452,7 @@ private fun OneUiSongBandRow(title: String, subtitle: String, songs: List<Song>,
                         .combinedClickable(role = Role.Button, onClickLabel = "Reproducir", onClick = { onClick(i) }, onLongClick = { onLongClick(s) }, onLongClickLabel = "Más opciones")
                         .padding(bottom = 6.dp),
                 ) {
-                    // Wide, as TV Plus's (Jorge, 28-dic: «ponlo más ancho»): the cover whole in the middle, its own
-                    // picture blurred to the sides, so no cover is cut.
-                    Box(Modifier.size(cardW, cardW * 9f / 16f).clip(RoundedCornerShape(18.dp)), contentAlignment = Alignment.Center) {
-                        // (Before Android 12 there is no blur: its own tone instead of a sharp copy.)
-                        if (android.os.Build.VERSION.SDK_INT >= 31) Artwork(ref = s.artwork, contentDescription = null, size = ArtSize.SMALL, shape = RoundedCornerShape(0.dp), transparentPlaceholder = true,
-                            modifier = Modifier.fillMaxSize().blur(24.dp, androidx.compose.ui.draw.BlurredEdgeTreatment.Rectangle).graphicsLayer { alpha = 0.85f })
-                        else Box(Modifier.fillMaxSize().background(com.rubengb.kalena.ui.theme.rememberArtworkColors(s.artwork).dark))
-                        Artwork(ref = s.artwork, contentDescription = null, size = ArtSize.MEDIUM, shape = RoundedCornerShape(0.dp), modifier = Modifier.fillMaxHeight().aspectRatio(1f))
-                    }
+                    Artwork(ref = s.artwork, contentDescription = null, modifier = Modifier.size(cardW), size = ArtSize.MEDIUM, shape = RoundedCornerShape(18.dp))
                     Spacer(Modifier.height(8.dp))
                     Text(s.title, style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold), color = Sonora.colors.textPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     Text(s.artistLine, style = MaterialTheme.typography.bodySmall, color = Sonora.colors.textSecondary, maxLines = 1, overflow = TextOverflow.Ellipsis)
