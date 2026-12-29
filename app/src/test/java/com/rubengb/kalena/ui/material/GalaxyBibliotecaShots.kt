@@ -110,6 +110,15 @@ open class GalaxyBibliotecaShots : MaterialShots() {
     }
 
     /** 29-dic: Galaxy's Radio as Material's dial, with the aurora and the player's buttons; no «Tus emisoras». */
+    /** The player with the aurora over the whole screen (Jorge, 29-dic). */
+    @Test fun reproductor() {
+        assumeTrue(System.getProperty("shots") != null)
+        app()
+        compose.onAllNodesWithText("Sports car").onFirst().performClick()
+        settle(40)
+        shot("galaxy_reproductor")
+    }
+
     @Test fun radio() = radioShot(false)
 
     /** In the light theme too (the review: its page stays black, its buttons and texts readable). */

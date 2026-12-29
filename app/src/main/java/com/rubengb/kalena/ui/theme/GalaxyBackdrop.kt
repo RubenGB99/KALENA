@@ -43,6 +43,8 @@ fun GalaxyBackdrop(
     modifier: Modifier = Modifier,
     /** Pages: where the glows have faded out (from the top of this backdrop); null in the player. */
     fadeEnd: Dp? = null,
+    /** The player's aurora over the whole screen, no black at the top (Jorge, 29-dic: «fondo completo de aurora»). */
+    full: Boolean = false,
 ) {
     var time by remember { mutableLongStateOf(0L) }
     LaunchedEffect(motion) {
@@ -79,7 +81,7 @@ fun GalaxyBackdrop(
                         drawGlow(glow, glows.getOrElse(i) { GalaxyNeutral[i % GalaxyNeutral.size] }, layout, if (motion) time else 0L)
                     }
                 }
-                if (layout.player) {
+                if (layout.player && !full) {
                     // Black at the top, behind the cover; the colour comes in from the middle down.
                     drawRect(
                         Brush.verticalGradient(

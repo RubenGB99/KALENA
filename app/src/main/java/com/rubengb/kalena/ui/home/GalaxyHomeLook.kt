@@ -534,10 +534,36 @@ private fun OneUiSongBandRow(title: String, subtitle: String, songs: List<Song>,
 private const val LOOP_ROUNDS = 1000
 
 /**
- * The colour at the top of Inicio as an aurora (Jorge, 28-dic: «la zona de color de arriba que sea una
- * aurora»): Galaxy's player aurora, in the tones of what plays, drifting slowly (still with «Reducir
- * movimiento», and not while it is out of sight), fading into the page at its foot. As [OneUiWash], behind
- * the list and moving up with it.
+ * The whole page an aurora (Jorge, 29-dic: «pon el fondo completo de aurora», Inicio and Biblioteca): Galaxy's
+ * player aurora in the tones of what plays, standing still behind the page while it scrolls, drifting slowly
+ * (still with «Reducir movimiento», and not under the full player).
+ */
+@Composable
+internal fun OneUiAuroraPage(color: Color) {
+    val c by androidx.compose.animation.animateColorAsState(color, androidx.compose.animation.core.tween(900), label = "auroraPage")
+    val motion = !Sonora.visual.reduceMotion
+    val dark = Sonora.colors.isDark
+    val time = androidx.compose.runtime.remember { androidx.compose.runtime.mutableLongStateOf(0L) }
+    // Frames only while it is seen: not under the full player.
+    val morph = com.rubengb.kalena.ui.player.LocalPlayerMorph.current
+    if (motion) androidx.compose.runtime.LaunchedEffect(Unit) {
+        androidx.compose.runtime.snapshotFlow { morph.progress.value < 1f }.collectLatest { seen ->
+            if (seen) {
+                val base = time.longValue
+                val begin = androidx.compose.runtime.withFrameMillis { it }
+                while (true) androidx.compose.runtime.withFrameMillis { f -> time.longValue = base + (f - begin) }
+            }
+        }
+    }
+    val tones = androidx.compose.runtime.remember(c) { com.rubengb.kalena.ui.theme.playerTones(c) }
+    androidx.compose.foundation.layout.Spacer(Modifier.fillMaxSize().then(Modifier.drawWithContent {
+        drawAurora(tones, time.longValue * GALAXY_PLAYER_AURORA_PACE, 1f, if (dark) 0.85f else 0.6f, 1.2f, alive = true)
+    }))
+}
+
+/**
+ * The top of the page in the colours of what plays (3.19.12), going up with the page. Not used since
+ * 3.19.25 (Jorge: no colour on top); the whole page's, [OneUiAuroraPage], since 3.19.40.
  */
 @Composable
 internal fun OneUiAurora(color: Color, scrolled: () -> Float, tall: Dp = 520.dp) {
