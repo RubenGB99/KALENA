@@ -106,6 +106,7 @@ fun MaterialSearchScreen(contentPadding: PaddingValues) {
     val navigator = LocalNavigator.current
     val messenger = LocalMessenger.current
     val vm: SearchViewModel = viewModel { SearchViewModel(container.library) }
+    androidx.compose.runtime.LaunchedEffect(vm) { vm.warm() }
     val state by vm.state.collectAsStateWithLifecycle()
     val recents by container.recentSearches.items.collectAsStateWithLifecycle()
     // The library's genres and decades (22-dic), worked out once while Kalena is open.
@@ -290,8 +291,7 @@ fun MaterialSearchScreen(contentPadding: PaddingValues) {
         LazyColumn(Modifier.fillMaxSize(), contentPadding = listPadding) {
             // The best match first: an artist whose name is what was written, else the first song.
             if (all) {
-                val q = results.query.trim().lowercase()
-                val artist = results.artists.firstOrNull { it.name.lowercase().startsWith(q) }
+                val artist = results.bestArtist()
                 item(key = "top") {
                     if (artist != null) TopHit(artist.artwork, "Artista", artist.name, null, round = true) {
                         remember(RecentSearches.Item("artist", artist.id, artist.name, artist.artwork?.itemId, artist.artwork?.tag, artist.artwork?.type ?: "Primary"))

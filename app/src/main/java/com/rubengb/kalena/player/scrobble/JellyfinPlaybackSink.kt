@@ -16,7 +16,11 @@ import kotlinx.coroutines.CancellationException
  * never add a play), and the «started» report — the play — is sent only once it has been heard as
  * long as Kalena's own history asks ([ListeningLog.counts], 90 %), or when it plays to its end.
  */
-class JellyfinPlaybackSink(private val api: JellyfinApi) : ScrobbleSink {
+class JellyfinPlaybackSink(
+    private val api: JellyfinApi,
+    /** Where a listen waits when Jellyfin cannot be told (3.19.15). */
+    private val pending: PendingPlays? = null,
+) : ScrobbleSink {
 
     /** When each play session began (real time), and the ones already counted. */
     private val began = HashMap<String, Long>()
@@ -55,7 +59,12 @@ class JellyfinPlaybackSink(private val api: JellyfinApi) : ScrobbleSink {
         val heard = minOf(event.positionMs, duration.takeIf { it > 0 } ?: Long.MAX_VALUE, event.timestampMs - start)
         if (!completed && !com.rubengb.kalena.data.recap.ListeningLog.counts(heard, duration)) return
         counted += id
-        api.reportPlaybackStart(event.toProgress())
+        when (PendingPlays.attempt { api.reportPlaybackStart(event.toProgress()).code() }) {
+            PendingPlays.Sent.YES -> pending?.flush()
+            PendingPlays.Sent.NO -> pending?.add(event.song.id, event.timestampMs, unsure = false)
+            PendingPlays.Sent.UNSURE, PendingPlays.Sent.FAILED, PendingPlays.Sent.NOT_ASKED -> pending?.add(event.song.id, event.timestampMs, unsure = true)
+            PendingPlays.Sent.REFUSED -> Unit
+        }
     }
 
     private fun PlayEvent.toProgress() = PlaybackProgressInfoDto(

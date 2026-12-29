@@ -195,6 +195,11 @@ class PlayerConnection(
 
     /** Item the last autoplay request was made for (one request per song reaching the end). */
     private var autoplaySeed: String? = null
+    /**
+     * What goes on after the songs just heard (the latest last), but for those not wanted again
+     * ([com.rubengb.kalena.data.repository.KeepGoing], 3.19.20); set by the container.
+     */
+    var keepGoing: (suspend (last: List<String>, not: Set<String>, count: Int) -> List<Song>)? = null
     /** Songs autoplay already brought, so it does not keep offering the same ones. */
     private val autoplayed = ArrayDeque<String>()
 
@@ -214,6 +219,8 @@ class PlayerConnection(
         if (seedKey == autoplaySeed) return
         autoplaySeed = seedKey
         val seedId = item.mediaId
+        val last = heardBefore(player, 4) + seedId
+        val notAgain = (0 until player.mediaItemCount).mapTo(HashSet()) { player.getMediaItemAt(it).mediaId } + autoplayed
         scope.launch {
             // Without connection it is asked for again while this song lasts (3.12.5: it was not, and the
             // music ended there though the connection had come back).
@@ -223,7 +230,7 @@ class PlayerConnection(
                 val now = controller ?: break
                 if (now.currentMediaItem?.mediaId != seedId || (wait > 0L && now.playbackState == Player.STATE_ENDED)) break
                 candidates = try {
-                    library.instantMix(seedId)
+                    chosen(last, notAgain).ifEmpty { library.instantMix(seedId) }
                 } catch (e: Exception) {
                     if (e is kotlinx.coroutines.CancellationException) throw e
                     null
@@ -243,6 +250,28 @@ class PlayerConnection(
             while (autoplayed.size > AUTOPLAY_MEMORY) autoplayed.removeFirst()
             c.addMediaItems(picked.map { MediaItems.fromSong(it, PlaybackContext.Autoplay) })
         }
+    }
+
+    /** What [keepGoing] chooses; nothing if it fails or takes long: then Jellyfin's mix, as always. */
+    private suspend fun chosen(last: List<String>, not: Set<String>): List<Song> = try {
+        kotlinx.coroutines.withTimeoutOrNull(8_000) { keepGoing?.invoke(last, not, AUTOPLAY_BATCH) }.orEmpty()
+    } catch (e: kotlinx.coroutines.CancellationException) {
+        throw e
+    } catch (_: Exception) {
+        emptyList()
+    }
+
+    /** The [count] songs before the one playing, in the order they played (radios out). */
+    private fun heardBefore(player: Player, count: Int): List<String> {
+        val timeline = player.currentTimeline
+        val out = ArrayDeque<String>()
+        var i = player.currentMediaItemIndex
+        while (!timeline.isEmpty && out.size < count) {
+            i = timeline.getPreviousWindowIndex(i, Player.REPEAT_MODE_OFF, player.shuffleModeEnabled)
+            if (i == androidx.media3.common.C.INDEX_UNSET) break
+            player.getMediaItemAt(i).mediaId.takeIf { !com.rubengb.kalena.data.radio.Radio.isRadio(it) }?.let(out::addFirst)
+        }
+        return out
     }
 
     fun connect() {

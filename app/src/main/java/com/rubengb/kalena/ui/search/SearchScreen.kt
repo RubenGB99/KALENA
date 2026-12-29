@@ -99,10 +99,18 @@ class SearchViewModel(private val library: LibraryRepository) : ViewModel() {
     private val _state = MutableStateFlow(SearchUiState())
     val state: StateFlow<SearchUiState> = _state.asStateFlow()
     private val queries = MutableStateFlow("")
+    private val names = MutableStateFlow(0)
+    private var warming: kotlinx.coroutines.Job? = null
+
+    /** Buscar is on screen: the library's names, so what is written with a mistake is found too (3.19.20). */
+    fun warm() {
+        if (warming?.isActive != true) warming = viewModelScope.launch { library.warmSearch { names.update { it + 1 } } }
+    }
 
     init {
         viewModelScope.launch {
-            queries.debounce(300).distinctUntilChanged().collectLatest { q -> search(q) }
+            // Looked for again when the names are ready: what was written before may have a mistake.
+            kotlinx.coroutines.flow.combine(queries.debounce(300).distinctUntilChanged(), names) { q, _ -> q }.collectLatest { q -> search(q) }
         }
     }
 
@@ -145,6 +153,7 @@ fun SearchScreen(contentPadding: PaddingValues) {
     val navigator = LocalNavigator.current
     val messenger = com.rubengb.kalena.ui.navigation.LocalMessenger.current
     val vm: SearchViewModel = viewModel { SearchViewModel(container.library) }
+    androidx.compose.runtime.LaunchedEffect(vm) { vm.warm() }
     val state by vm.state.collectAsStateWithLifecycle()
     val player by container.player.state.collectAsStateWithLifecycle()
     val favorites by container.favorites.overrides.collectAsStateWithLifecycle()
@@ -345,8 +354,7 @@ fun SearchScreen(contentPadding: PaddingValues) {
                 val all = filter == SearchFilter.ALL
                 LazyColumn(Modifier.fillMaxSize(), contentPadding = contentPadding) {
                     if (all) {
-                        val q = results.query.trim().lowercase()
-                        val artist = results.artists.firstOrNull { it.name.lowercase().startsWith(q) }
+                        val artist = results.bestArtist()
                         item(key = "top") {
                             if (artist != null) GalaxyTopHit(artist.artwork, "Artista", artist.name, null, round = true) {
                                 keep(com.rubengb.kalena.data.search.RecentSearches.Item("artist", artist.id, artist.name, artist.artwork?.itemId, artist.artwork?.tag, artist.artwork?.type ?: "Primary"))

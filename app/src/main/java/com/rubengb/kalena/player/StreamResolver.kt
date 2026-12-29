@@ -57,7 +57,11 @@ class StreamResolver(
         val infos: Map<String, FileAudioInfo?> = if (needsFileInfo && !forceTranscode) {
             safeFileInfos(items.map { it.mediaId }.filterNot { it in local })
         } else emptyMap()
-        return items.map { item -> local[item.mediaId] ?: resolveOne(item, quality, infos[item.mediaId], forceTranscode) }
+        return items.map { item ->
+            local[item.mediaId] ?: resolveOne(item, quality, infos[item.mediaId], forceTranscode).let { r ->
+                converted(r)?.takeIf { caches?.isAvailableLocally(it.localConfiguration?.customCacheKey) == true } ?: r
+            }
+        }
     }
 
     /** Downloaded song, or a song fully kept in the automatic cache (untouched original). */
@@ -83,6 +87,22 @@ class StreamResolver(
                 .buildUpon().setUri(JellyfinUrls.staticStream(id)).setMimeType(null).setCustomCacheKey(key).build()
         }
         return null
+    }
+
+    /**
+     * [item] converted whole by Jellyfin at the limited quality, with an address and a key that do not
+     * change: what is kept ahead in the automatic cache (3.19.15; the usual conversion, in parts and with
+     * a new address each time, cannot be). Null when [item] is not one of those.
+     */
+    fun converted(item: MediaItem): MediaItem? {
+        val d = MediaItems.delivery(item) ?: return null
+        val key = item.localConfiguration?.customCacheKey ?: return null
+        val bitrate = d.transcodeBitrate ?: return null
+        // «Formato no compatible con este dispositivo» too: MP3 always plays.
+        if (d.method != DeliveryMethod.TRANSCODED || !key.startsWith("aac")) return null
+        return withDelivery(item, DeliveryMethod.TRANSCODED, bitrate, "En la caché del dispositivo (convertida por Jellyfin a MP3 ${bitrate / 1000} kbps)")
+            .buildUpon().setUri(JellyfinUrls.progressiveMp3(item.mediaId, bitrate, identity.deviceId))
+            .setMimeType(null).setCustomCacheKey("dl$bitrate:${item.mediaId}").build()
     }
 
     /**

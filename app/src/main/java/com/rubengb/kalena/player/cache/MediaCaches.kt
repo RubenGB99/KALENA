@@ -71,6 +71,15 @@ class MediaCaches(context: Context, private val settings: SettingsRepository, sc
         false
     }
 
+    /** Whole length of [key] in the automatic cache (0: not there). */
+    fun autoLength(key: String): Long = try {
+        ContentMetadata.getContentLength(autoCache.getContentMetadata(key)).coerceAtLeast(0)
+    } catch (_: Exception) {
+        0
+    }
+
+    fun autoLimitBytes(): Long = evictor.maxBytes
+
     fun autoUsageBytes(): Long = autoCache.cacheSpace
     fun offlineUsageBytes(): Long = offlineCache.cacheSpace
 

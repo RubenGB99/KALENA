@@ -238,7 +238,10 @@ class AppContainer(private val app: Application) {
             runCatching { androidx.lifecycle.ProcessLifecycleOwner.get().lifecycle.currentState.isAtLeast(androidx.lifecycle.Lifecycle.State.STARTED) }.getOrDefault(true)
         },
         writer = genreWriter,
-    ).also { g -> library.appleSongGenres = { g.songGenres() } }
+    ).also { g ->
+        library.appleSongGenres = { g.songGenres() }
+        library.liteFile = File(app.filesDir, "songs-lite.json.gz")
+    }
 
     /** «Portadas animadas de Apple Music» saved in Jellyfin as animated WebP (3.6.0). */
     val motionCovers = com.rubengb.kalena.data.artwork.MotionCovers(
@@ -318,8 +321,16 @@ class AppContainer(private val app: Application) {
     }
     /** Kalena's own listening history (source of Kalena Recap), shared through the Jellyfin account. */
     val listeningLog by lazy { com.rubengb.kalena.data.recap.ListeningLog(File(app.filesDir, "listening"), json) }
+    /** The songs usually skipped, for «Reproducción automática» (3.19.20). */
+    val skipLog by lazy { com.rubengb.kalena.data.recap.SkipLog(File(app.filesDir, "skips.json"), json) }
     val listeningLogSync by lazy {
         com.rubengb.kalena.data.recap.ListeningLogSync(api, sessionManager, listeningLog, json, identity.deviceId)
+    }
+    /** Listens without connection, for Jellyfin when it is back (3.19.15). */
+    val pendingPlays by lazy {
+        com.rubengb.kalena.player.scrobble.PendingPlays(
+            File(app.filesDir, "plays-pending.json"), json, api, { sessionManager.activeSession()?.userId }, { listeningLogSync.resetMark() },
+        )
     }
     /** «Reiniciar reproducciones»: Jellyfin's play counts and Kalena's history (Ajustes, as often as wanted). */
     val playsReset by lazy {
@@ -366,13 +377,25 @@ class AppContainer(private val app: Application) {
         com.rubengb.kalena.player.cache.CachingDataSources(mediaCaches, settings, playerFactory.networkDataSourceFactory)
     }
     val offline: com.rubengb.kalena.offline.OfflineManager by lazy {
-        com.rubengb.kalena.offline.OfflineManager(app, mediaCaches, playerFactory.networkDataSourceFactory, httpClient, settings, networkMonitor, lyrics, identity, json, appScope)
+        com.rubengb.kalena.offline.OfflineManager(app, mediaCaches, playerFactory.networkDataSourceFactory, httpClient, settings, networkMonitor, lyrics, identity, json, appScope) {
+            endpoints.currentEndpoint() != null
+        }
     }
     val queuePersistence = QueuePersistence(File(app.filesDir, "queue.json"), json)
     /** Live radio (Jorge's list of 26-oct): the stations added in Ajustes → Radio. */
     val radio by lazy { com.rubengb.kalena.data.radio.RadioStore(app, bareClient, "Kalena/${com.rubengb.kalena.BuildConfig.VERSION_NAME}") }
     val streamResolver = StreamResolver(settings, networkMonitor, library, identity, { offline }, mediaCaches, { uuid -> radio.find(uuid) })
     val player = PlayerConnection(app, CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate), library, settings).also { p ->
+        p.keepGoing = { last, not, count ->
+            val month = java.time.YearMonth.now()
+            // What this phone heard these days: Jellyfin's own dates may be hours old here.
+            val heard = HashMap<String, Long>()
+            (listeningLog.month(month.minusMonths(1)) + listeningLog.month(month)).forEach { heard.merge(it.id, it.t, ::maxOf) }
+            val skips = skipLog.all()
+            // What was skipped on the way says nothing of what is wanted now.
+            val seeds = last.dropLast(1).filter { (skips[it] ?: 0) == 0 } + last.takeLast(1)
+            library.keepGoing(seeds, not, playlistMembership.contents.value.values, heard, skips, count, mayReadLibrary = !networkMonitor.status.value.metered)
+        }
         p.ownName = { identity.deviceName }
         // A playlist started from Kalena: «Última escuchada» in the playlists' order.
         p.onPlayContext = { context ->
@@ -427,6 +450,7 @@ class AppContainer(private val app: Application) {
             // Buscar's genres, decades and shortcuts were the old library's (review of 3.11.0).
             com.rubengb.kalena.ui.material.SearchExploreData.clear()
             library.forgetLiteSongs()
+            appScope.launch { skipLog.clear() }
             appleGenres.cancel()
             com.rubengb.kalena.ui.material.SearchCategories.kept = null
             settings.update { it.copy(localPlaylistCovers = emptyMap(), localAvatarPath = null, localDisplayName = null) }
@@ -479,6 +503,15 @@ class AppContainer(private val app: Application) {
                     }
                 }
         }
+        // Downloaded playlists follow their playlists (3.19.15): the light reading Kalena does already
+        // tells which changed; one changed here is read again also when only its order did.
+        appScope.launch {
+            // (And again when Jellyfin is back: it may have gone away halfway.)
+            val connected = endpoints.state.map { it is com.rubengb.kalena.data.network.ConnectionState.Connected }.distinctUntilChanged()
+            combine(playlistMembership.contents, offline.collections, connected) { all, _, on -> all.takeIf { on }.orEmpty() }
+                .collect { all -> all.forEach { (id, ids) -> if (offline.isPlaylistBehind(id, ids)) followPlaylist(id) } }
+        }
+        appScope.launch { playlists.changes.collect { id -> if (offline.isCollectionDownloaded(id)) followPlaylist(id) } }
         appScope.launch { pruneArtworkCache() }
         // Lyrics used to be kept in the purgeable cache dir (up to 1.5.0).
         appScope.launch(Dispatchers.IO) { File(app.cacheDir, "lyrics").deleteRecursively() }
@@ -494,6 +527,8 @@ class AppContainer(private val app: Application) {
                 .collect { (active, connected) ->
                     if (!active) return@collect
                     if (connected) launch { listeningLogSync.flush() }
+                    if (connected) launch { pendingPlays.flush() }
+                    if (connected) launch { offline.retryFailed() }
                     // Then from Jellyfin (another device may have put one): kept on disk, and the
                     // lists read again if it changed.
                     if (connected) launch {
@@ -520,6 +555,16 @@ class AppContainer(private val app: Application) {
             }
                 .distinctUntilChanged()
                 .collect { identity.ownerName = it }
+        }
+    }
+
+    private suspend fun followPlaylist(id: String) {
+        try {
+            offline.syncPlaylist(id, library.playlistSongs(id))
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
+        } catch (_: Exception) {
+            // Without connection: when it is back.
         }
     }
 

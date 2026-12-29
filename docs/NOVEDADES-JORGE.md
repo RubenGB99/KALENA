@@ -7,6 +7,19 @@ versión y lo que cambia, sin detalles técnicos.
 
 ## Versiones nuevas
 
+### 3.19.20 — Buscar perdona errores y la música sigue a tu gusto (29-dic)
+En los dos estilos, sin cambiar el aspecto.
+- Buscar encuentra lo que escribes aunque te equivoques, entiende artista y título juntos («malamente rosalia») y pone primero lo más probable. Al buscar un artista salen también sus canciones más escuchadas.
+- Al acabar la cola, la reproducción automática elige según lo que sonaba, tus playlists y lo que más escuchas. No repite lo de las últimas horas, deja fuera lo que sueles saltar y no pone dos seguidas del mismo artista.
+
+### 3.19.15 — Kalena fuera de casa (28-dic)
+En los dos estilos, sin cambiar el aspecto.
+- Lo que escuchas sin conexión ya cuenta también en Jellyfin: se envía cuando vuelve la conexión.
+- Las playlists descargadas se ponen al día solas. Si quitas una canción de la playlist, su descarga no se borra: se queda como canción suelta.
+- Tras un corte largo, la música vuelve sola si la conexión vuelve en unos diez minutos. Si tarda más, queda en pausa.
+- Se preparan las 3 canciones siguientes (antes una), también con la calidad limitada. Con datos móviles manda tu ajuste de precarga.
+- Las descargas a medias siguen con Kalena cerrada.
+
 ### 3.19.13 — Biblioteca partida en tablet y retoques de Inicio (29-dic)
 - La foto de fondo de «Favoritos olvidados» es más alta y las tarjetas vuelven a ser cuadradas.
 - Biblioteca en la tablet en horizontal partida en dos, como en Material.
