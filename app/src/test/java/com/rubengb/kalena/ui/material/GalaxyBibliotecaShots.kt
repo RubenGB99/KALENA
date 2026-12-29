@@ -119,6 +119,15 @@ open class GalaxyBibliotecaShots : MaterialShots() {
         shot("galaxy_reproductor")
     }
 
+    /** Inicio in the app, with what plays: its aurora over the whole page (Jorge, 29-dic). */
+    @Test fun inicio() {
+        assumeTrue(System.getProperty("shots") != null)
+        app()
+        compose.onAllNodesWithContentDescription("Inicio").onFirst().performClick()
+        settle(40)
+        shot("galaxy_inicio_app")
+    }
+
     @Test fun radio() = radioShot(false)
 
     /** In the light theme too (the review: its page stays black, its buttons and texts readable). */
