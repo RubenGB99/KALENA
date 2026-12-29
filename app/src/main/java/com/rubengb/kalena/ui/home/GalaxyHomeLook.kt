@@ -77,8 +77,27 @@ val LocalGalaxyHomeLook = staticCompositionLocalOf { GalaxyHomeLook.TODAY }
 /** A section of Inicio: in One UI, coming in with a small rise; otherwise as it was. */
 @Composable
 internal fun Modifier.homePanel(): Modifier = when (LocalGalaxyHomeLook.current) {
-    GalaxyHomeLook.ONEUI -> oneUiAppear().padding(top = 6.dp)
+    // Each section in its own glass card, its title inside (Jorge's One UI apps, 29-dic: Samsung Health's
+    // «Actividad diaria», SmartThings, his LeoHome's «Ambiente»), over the page's colour.
+    GalaxyHomeLook.ONEUI -> if (LocalPlainPanel.current) oneUiAppear().padding(top = 6.dp)
+        else oneUiAppear().padding(start = 12.dp, end = 12.dp, top = 6.dp, bottom = 6.dp).oneUiGlass(RoundedCornerShape(28.dp), radius = 28.dp).padding(top = 6.dp, bottom = 4.dp)
     else -> this
+}
+
+/** True for a section that is not boxed in a card of its own (the shortcuts, already tiles). */
+internal val LocalPlainPanel = androidx.compose.runtime.staticCompositionLocalOf { false }
+
+/**
+ * The page in the colour of what plays (SmartThings' indigo, Health's tint, 29-dic): deep at the top, a little
+ * deeper down, never plain black. Changes softly with the song.
+ */
+@Composable
+internal fun oneUiPageBrush(color: Color): Brush {
+    val dark = Sonora.colors.isDark
+    val base = OneUi.page
+    val top by androidx.compose.animation.animateColorAsState(androidx.compose.ui.graphics.lerp(base, color, if (dark) 0.42f else 0.22f), androidx.compose.animation.core.tween(900), label = "pageTop")
+    val bottom by androidx.compose.animation.animateColorAsState(androidx.compose.ui.graphics.lerp(base, color, if (dark) 0.16f else 0.08f), androidx.compose.animation.core.tween(900), label = "pageBottom")
+    return Brush.verticalGradient(0f to top, 0.55f to androidx.compose.ui.graphics.lerp(top, bottom, 0.6f), 1f to bottom)
 }
 
 /**

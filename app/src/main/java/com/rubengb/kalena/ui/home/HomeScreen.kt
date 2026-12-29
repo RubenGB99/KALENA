@@ -163,7 +163,8 @@ fun HomeScreen(contentPadding: PaddingValues) {
         val oneUi = Sonora.visual.galaxyNew
         val (pageScroll, scrolled) = rememberPageScroll(vm.listState)
         androidx.compose.runtime.CompositionLocalProvider(LocalGalaxyHomeLook provides if (oneUi) GalaxyHomeLook.ONEUI else GalaxyHomeLook.TODAY, LocalRisen provides vm.risen) {
-        Box(Modifier.fillMaxSize().then(if (oneUi) Modifier.background(OneUi.page).nestedScroll(pageScroll) else Modifier)) {
+        val pageTint = com.rubengb.kalena.ui.theme.rememberArtworkColors(player.current?.artwork ?: state.feed?.smartMixes?.firstOrNull()?.covers?.firstOrNull()).dark
+        Box(Modifier.fillMaxSize().then(if (oneUi) Modifier.background(oneUiPageBrush(pageTint)).nestedScroll(pageScroll) else Modifier)) {
         // (Jorge, 29-dic: «quita la aurora de Inicio y de Biblioteca»: the plain One UI page, no colour on top.)
         // The new Material (Rubén, 16-nov): the colours of what plays as a light at the top of
         // Inicio, standing still behind the page: MainScaffold's, behind every tab (its route is lit).
@@ -287,9 +288,11 @@ internal fun androidx.compose.foundation.lazy.LazyListScope.homeSection(
     when (section) {
         HomeSection.QUICK_ACCESS -> if (feed.quickAccess.isNotEmpty()) {
             item(key = "quick") {
+                androidx.compose.runtime.CompositionLocalProvider(LocalPlainPanel provides true) {
                 Column(Modifier.homePanel()) {
                     QuickAccessGrid(feed.quickAccess, columns, playingContextId, onQuick)
                     Spacer(Modifier.height(18.dp))
+                }
                 }
             }
         }
