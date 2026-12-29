@@ -123,7 +123,6 @@ open class GalaxyInicioShots : MaterialShots() {
                         onQuick = {}, onPlayWeek = {}, onStation = {}, playingContextId = null, playingId = null)
                     item { Spacer(Modifier.height(120.dp)) }
                 }
-                if (oneUi) com.rubengb.kalena.ui.home.OneUiTopFade(scrolled)
               }
             }
         }

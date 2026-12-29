@@ -176,10 +176,6 @@ enum class GlowPath(val periodMs: Int, val start: Triple<Float, Float, Float>, v
 }
 
 /**
- * The player's three tones (G5): the cover's main glow colour, more saturated than the pages'
- * (never shouting, and dark enough for white text), and two close to it.
- */
-/**
  * A whole-page aurora's colours (Jorge, 29-dic: «que no tenga zonas negras, y la aurora que tenga varios tonos
  * del mismo color»): its ground, the colour itself deep (dark) or pale (light), never black or white, and five
  * tones of that one colour (lighter, deeper, more and less vivid; the hue barely moves), one per glow.
@@ -194,13 +190,19 @@ internal fun pageAurora(main: Color, dark: Boolean): PageAurora {
     fun c(hueShift: Float, sat: Float, v: Float) = Color(android.graphics.Color.HSVToColor(floatArrayOf((hsv[0] + hueShift + 360f) % 360f, (base * sat).coerceIn(0f, 1f), v.coerceIn(0f, 1f))))
     return if (dark) PageAurora(
         ground = c(0f, 1.05f, 0.24f),
-        tones = listOf(c(0f, 1f, 0.72f), c(6f, 0.8f, 0.88f), c(-5f, 1.15f, 0.5f), c(3f, 0.6f, 0.62f), c(-8f, 1.1f, 0.38f)),
+        // (Never brighter than the player's tones, 0.65: white text stays readable on a yellow or cyan cover.)
+        tones = listOf(c(0f, 1f, 0.62f), c(6f, 0.8f, 0.65f), c(-5f, 1.15f, 0.48f), c(3f, 0.6f, 0.56f), c(-8f, 1.1f, 0.36f)),
     ) else PageAurora(
         ground = c(0f, 0.22f, 0.97f),
-        tones = listOf(c(0f, 0.75f, 0.95f), c(6f, 0.45f, 1f), c(-5f, 1f, 0.85f), c(3f, 0.3f, 1f), c(-8f, 0.6f, 0.9f)),
+        // (Soft: dark and grey text stays readable on a blue or purple cover.)
+        tones = listOf(c(0f, 0.45f, 0.97f), c(6f, 0.3f, 1f), c(-5f, 0.5f, 0.92f), c(3f, 0.2f, 1f), c(-8f, 0.38f, 0.95f)),
     )
 }
 
+/**
+ * The player's three tones (G5): the cover's main glow colour, more saturated than the pages'
+ * (never shouting, and dark enough for white text), and two close to it.
+ */
 internal fun playerTones(main: Color): List<Color> {
     val hsv = FloatArray(3)
     android.graphics.Color.colorToHSV(main.toArgb(), hsv)

@@ -165,10 +165,11 @@ fun HomeScreen(contentPadding: PaddingValues) {
         androidx.compose.runtime.CompositionLocalProvider(LocalGalaxyHomeLook provides if (oneUi) GalaxyHomeLook.ONEUI else GalaxyHomeLook.TODAY, LocalRisen provides vm.risen) {
         Box(Modifier.fillMaxSize().then(if (oneUi) Modifier.background(OneUi.page).nestedScroll(pageScroll) else Modifier)) {
         // The whole page an aurora in the tones of what plays, still behind it (Jorge, 29-dic: «pon el fondo completo de aurora»).
-        if (oneUi) OneUiAuroraPage(com.rubengb.kalena.ui.theme.rememberArtworkColors(player.current?.artwork ?: state.feed?.smartMixes?.firstOrNull()?.covers?.firstOrNull()).vibrant)
+        // (Only what plays, as Biblioteca: the same colour going from one tab to the other.)
+        if (oneUi) OneUiAuroraPage(com.rubengb.kalena.ui.theme.rememberArtworkColors(player.current?.artwork).vibrant)
         // The new Material (Rubén, 16-nov): the colours of what plays as a light at the top of
         // Inicio, standing still behind the page: MainScaffold's, behind every tab (its route is lit).
-        LazyColumn(Modifier.fillMaxSize(), state = vm.listState, contentPadding = contentPadding) {
+        LazyColumn(Modifier.fillMaxSize().then(if (oneUi) Modifier.oneUiTopMask(scrolled) else Modifier), state = vm.listState, contentPadding = contentPadding) {
             item(key = "header") {
                 // Profile is reached from its tab (the user's photo in the bar), not from here.
                 HomeHeader(if (Sonora.visual.material) settings.materialHomeHeader else settings.homeHeader)
@@ -225,7 +226,7 @@ fun HomeScreen(contentPadding: PaddingValues) {
                 }
             }
         }
-        if (oneUi) OneUiTopFade(scrolled)
+        // (No band over the aurora: the list itself fades at the top, oneUiTopMask.)
         }
         }
     }

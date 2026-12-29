@@ -324,8 +324,9 @@ ver la lista de comprobación manual más abajo.
 ## 3.19.40 — Galaxy: aurora en toda la pantalla (29-dic)
 Jorge, 29-dic: «pon el fondo completo de aurora» (Inicio, Biblioteca, reproductor; la Radio, no), «que no tenga zonas negras, y la aurora que tenga varios tonos del mismo color», «vamos a probar así».
 - `pageAurora(main, dark)` (`GalaxyBackdrop.kt`): fondo del propio color (oscuro V 0,24 / pálido V 0,97) y cinco tonos del mismo color (tono ±8°, distinta saturación y brillo), uno por mancha.
-- `OneUiAuroraPage` (`GalaxyHomeLook.kt`): página entera, quieta al desplazar, en Inicio y Biblioteca (color de lo que suena; en Inicio, sin nada sonando, la primera mezcla). Parada con el reproductor a pantalla completa.
+- `OneUiAuroraPage` (`GalaxyHomeLook.kt`): página entera, quieta al desplazar, en Inicio y Biblioteca (color de lo que suena, el mismo en las dos). Parada con el reproductor a pantalla completa.
 - `GalaxyBackdrop(full = true)` en el reproductor (no en Coche): sin el negro de arriba, con `pageAurora`; colores calculados una vez (`remember`).
+- Revisión: sin franjas del color de página encima (Inicio se difumina arriba con máscara, `oneUiTopMask`; la banda del artista del día, también con máscara); tonos con brillo como máximo 0,65 en oscuro y suaves en claro, para leer los textos; `GalaxyLibraryShots.downloadedFilter` con el reloj a mano.
 - La página de la derecha de la Biblioteca partida (tablet) sigue con su fondo. Pruebas: `GalaxyBibliotecaShots.inicio` y `.reproductor`.
 
 ## 3.19.35 — Radio de Galaxy como Material, cristal y portadas que cambian (29-dic)

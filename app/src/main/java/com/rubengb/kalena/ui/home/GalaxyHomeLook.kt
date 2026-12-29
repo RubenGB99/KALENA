@@ -177,14 +177,20 @@ internal fun rememberPageScroll(state: androidx.compose.foundation.lazy.LazyList
 }
 
 /**
- * «One UI» («Más movimiento»): once the page has scrolled, its top edge fades it out softly instead
- * of cutting it (One UI 8.5). Over the list; read only when drawing, so scrolling recomposes nothing.
+ * The page fading out at the top as it scrolls, as a mask on the list (3.19.40): what goes up melts into the aurora
+ * behind instead of a band of the page's colour over it (Jorge, 29-dic: «que no tenga zonas negras»). Its own
+ * layer only while scrolled.
  */
-@Composable
-internal fun OneUiTopFade(scrolled: () -> Float, modifier: Modifier = Modifier) {
-    val page = OneUi.page
-    Box(modifier.fillMaxWidth().height(96.dp).graphicsLayer { alpha = (scrolled() / 56.dp.toPx()).coerceIn(0f, 1f) }.background(Brush.verticalGradient(listOf(page, page.copy(alpha = 0.85f), Color.Transparent))))
-}
+internal fun Modifier.oneUiTopMask(scrolled: () -> Float): Modifier = this
+    .graphicsLayer { compositingStrategy = if (scrolled() > 0f) androidx.compose.ui.graphics.CompositingStrategy.Offscreen else androidx.compose.ui.graphics.CompositingStrategy.Auto }
+    .drawWithContent {
+        drawContent()
+        val a = (scrolled() / 56.dp.toPx()).coerceIn(0f, 1f)
+        if (a > 0f) drawRect(
+            Brush.verticalGradient(0f to Color.Black.copy(alpha = 1f - a), 0.5f to Color.Black.copy(alpha = 1f - a * 0.85f), 1f to Color.Black, startY = 0f, endY = 96.dp.toPx()),
+            blendMode = androidx.compose.ui.graphics.BlendMode.DstIn,
+        )
+    }
 
 /** The sections of Inicio that have already risen in (kept by its ViewModel): back to Inicio, nothing rises again. */
 val LocalRisen = staticCompositionLocalOf<MutableSet<Int>?> { null }
@@ -363,8 +369,14 @@ internal fun OneUiTwoRows(albums: List<com.rubengb.kalena.domain.model.Album>, o
 internal fun OneUiArtistBand(artist: com.rubengb.kalena.domain.model.Artist, onClick: () -> Unit) {
     val page = OneUi.page
     Box(Modifier.fillMaxWidth().height(260.dp).clickable(role = Role.Button, onClickLabel = "Ver artista", onClick = onClick).semantics(mergeDescendants = true) {}) {
-        Artwork(ref = artist.artwork, contentDescription = null, modifier = Modifier.fillMaxSize(), shape = RoundedCornerShape(0.dp), monogram = artist.name, size = ArtSize.XL)
-        Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0f to page, 0.25f to page.copy(alpha = 0.2f), 0.6f to page.copy(alpha = 0.35f), 1f to page)))
+        // Melting into what is behind at its top and foot (a mask: on the aurora, no bands of the page's colour).
+        Box(Modifier.fillMaxSize().graphicsLayer { compositingStrategy = androidx.compose.ui.graphics.CompositingStrategy.Offscreen }.drawWithContent {
+            drawContent()
+            drawRect(Brush.verticalGradient(0f to Color.Transparent, 0.25f to Color.Black, 0.7f to Color.Black, 1f to Color.Transparent), blendMode = androidx.compose.ui.graphics.BlendMode.DstIn)
+        }) {
+            Artwork(ref = artist.artwork, contentDescription = null, modifier = Modifier.fillMaxSize(), shape = RoundedCornerShape(0.dp), monogram = artist.name, size = ArtSize.XL)
+            Box(Modifier.fillMaxSize().background(page.copy(alpha = 0.3f)))
+        }
         Column(Modifier.align(Alignment.BottomStart).padding(start = 20.dp, bottom = 18.dp)) {
             Text("HOY", style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold), color = Color.White,
                 modifier = Modifier.clip(RoundedCornerShape(6.dp)).background(Sonora.colors.accent).padding(horizontal = 7.dp, vertical = 3.dp))
