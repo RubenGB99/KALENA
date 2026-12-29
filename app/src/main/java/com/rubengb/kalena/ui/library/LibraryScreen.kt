@@ -166,7 +166,8 @@ fun LibraryScreen(
     val oneUi = Sonora.visual.galaxyNew && tabs.size > 1
     val shown = if (oneUi) shownAny.sortedBy { ONE_UI_ORDER.indexOf(it) } else shownAny
     val tab = if (state.tab in shown) state.tab else shown.first()
-    val hasAll = oneUi && !lockFavorites && initialSearch.isNullOrBlank() && shown.any { it != LibraryTab.SONGS }
+    val hasAll = oneUi && !lockFavorites && initialSearch.isNullOrBlank() && shown.any { it != LibraryTab.SONGS } &&
+        com.rubengb.kalena.data.settings.LibrarySection.ALL in settings.librarySections
     // Where Biblioteca opens (as Material's), unless it was asked for a tab.
     var all by rememberSaveable { mutableStateOf(hasAll && initialTab == null) }
     LaunchedEffect(hasAll) { if (!hasAll) all = false }

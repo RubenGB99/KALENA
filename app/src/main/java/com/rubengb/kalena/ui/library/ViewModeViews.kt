@@ -336,6 +336,10 @@ fun ViewOptionsSheet(section: ViewSection, config: ViewConfig, onChange: (ViewCo
                 Text("Visualización · ${section.label}", style = MaterialTheme.typography.titleLarge, color = Sonora.colors.textPrimary)
                 Spacer(Modifier.height(14.dp))
             }
+            // Galaxy (Jorge, 29-dic: «esta sección quítala y deja como establecida la que está seleccionada, lo
+            // mismo en Álbumes y Artistas»): no «Modo» for those three, each keeps the one chosen.
+            val fixedMode = Sonora.visual.galaxy && section in setOf(ViewSection.PLAYLISTS, ViewSection.ALBUMS, ViewSection.ARTISTS)
+            if (!fixedMode) {
             Text("Modo", style = MaterialTheme.typography.labelLarge, color = Sonora.colors.textSecondary)
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 section.modes.forEach { mode ->
@@ -346,6 +350,7 @@ fun ViewOptionsSheet(section: ViewSection, config: ViewConfig, onChange: (ViewCo
                         colors = chipColors,
                     )
                 }
+            }
             }
             if (section == ViewSection.PLAYLISTS) {
                 // The order of the list of playlists, the same on every device (kept in Jellyfin).

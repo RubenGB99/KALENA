@@ -27,7 +27,7 @@ internal val settingSymbols: Map<String, String> = mapOf(
     // Inicio y barra
     "Logo de Kalena" to "image", "Identificar canción" to "music_note", "Compactar barras al desplazar" to "unfold_less", "Botón de la izquierda al compactar" to "dock",
     // Biblioteca
-    "Fijados" to "push_pin", "Playlists" to "queue_music", "Artistas" to "person", "Álbumes" to "album", "Canciones" to "music_note",
+    "Fijados" to "push_pin", "Todo" to "grid_view", "Playlists" to "queue_music", "Artistas" to "person", "Álbumes" to "album", "Canciones" to "music_note",
     "Favoritos" to "favorite", "Nombre de las playlists" to "text_fields", "Revisar la biblioteca" to "manage_search", "Revisar otra vez" to "refresh",
     "Fotos y logos de Apple Music" to "photo_camera", "Guardar portadas animadas en Jellyfin" to "play_circle", "Mantener al día con Apple Music" to "sync",
     "Guardar géneros en Jellyfin" to "category", "Restaurar géneros originales" to "restore", "Separar colaboraciones" to "group",
