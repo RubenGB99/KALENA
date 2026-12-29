@@ -331,6 +331,14 @@ Los dos estilos; sin cambios de aspecto.
 - Revisión independiente (28-dic), arreglado: la fecha de última escucha no va hacia atrás; una escucha que falla no atasca las demás; `OfflineState.letGo` (las sueltas por la sincronización vuelven a la playlist); la descarga con el servidor apagado se reintenta, con tope; la precarga no repite lo que no cabe; al volver la conexión no se pisa otra app que suene (`isMusicActive`). Sabido: una escucha con la respuesta perdida puede no contarse si la canción se repite antes de enviarla (nunca se cuenta dos veces).
 - Pruebas: `PendingPlaysTest`, `ConnectionWaitTest`, `PlaylistChangeTest`, `PreloaderTest`. Sin comprobar en un móvil: el corte real con la pantalla apagada y la descarga con Kalena cerrada.
 
+## 3.19.12 — Inicio de Galaxy: bucle, aurora y tarjetas (28-dic)
+Jorge, 28-dic: «estas dos cosas que sean en bucle», «la zona de color de arriba que sea una aurora», «el difuminado inferior negro que no se fusione con el fondo, quiero que se note la forma entera de la tarjeta como en Samsung TV Plus», «favoritos olvidados ponlo más ancho»; visto en capturas: «saca solo eso». Solo Galaxy One UI.
+- **Bucle:** `OneUiHero` y `OneUiSongBand` con `LOOP_ROUNDS` (1000) vueltas, empezando en la del medio sobre la primera; índice `% size`; el avance automático ya no vuelve a 0.
+- **`OneUiAurora`:** en lugar de `OneUiWash` en Inicio (Biblioteca sigue con el color liso): `drawAurora` con `playerTones` del color de lo que suena, a `GALAXY_PLAYER_AURORA_PACE`, quieta con «Reducir movimiento» y mientras no se ve; fundida abajo con `DstIn`.
+- **Tarjetas de «Hecho para ti»:** el degradado de abajo en `c.dark` (no negro) y borde blanco 0,16.
+- **«Favoritos olvidados»:** tarjetas 16:9 (240 / 300 en tablet): la portada entera en el centro sobre ella misma difuminada.
+- Revisión independiente, arreglado: bucle solo si no caben todas (tablet: más de 4 / 5) y nunca con TalkBack; `key(size, loop)` para que un feed nuevo no salte a otra tarjeta; el «frente» con la lista al día (`rememberUpdatedState`); la aurora solo pide fotogramas mientras se ve; antes de Android 12 (sin difuminado) el tono de la portada a los lados; capturas con la aurora real.
+
 ## 3.19.11 — La banda solo en Favoritos olvidados (28-dic)
 Jorge, 28-dic: «el aspecto del mundo del fútbol solo en favoritos olvidados, las canciones que vayan independientes y conforme vas deslizando va cambiando la imagen»; visto en capturas: «Sí, publica».
 - **`OneUiSongBand`:** `HomeBlock` con la portada de la canción del frente (`derivedStateOf`: la primera visible, o la siguiente si ya pasó de la mitad), tarjetas sueltas de 150 (esquina 18, nombre y artista debajo, `padding(bottom = 6)` dentro del recorte), fila con `snap`.

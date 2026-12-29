@@ -15,6 +15,11 @@ En los dos estilos, sin cambiar el aspecto.
 - Se preparan las 3 canciones siguientes (antes una), también con la calidad limitada. Con datos móviles manda tu ajuste de precarga.
 - Las descargas a medias siguen con Kalena cerrada.
 
+### 3.19.12 — Inicio de Galaxy: bucle, aurora y tarjetas (28-dic)
+- «Hecho para ti» y «Favoritos olvidados» en bucle.
+- Arriba, una aurora en los colores de lo que suena.
+- Las tarjetas de «Hecho para ti» con su forma entera a la vista; «Favoritos olvidados» con tarjetas anchas.
+
 ### 3.19.11 — La banda solo en Favoritos olvidados (28-dic)
 - «Favoritos olvidados» es la única sección con la banda tipo «El mundo del fútbol»: cada canción en su tarjeta y la foto de arriba cambia con la que tienes delante al deslizar.
 - Esenciales, Tu semana y las demás, sin banda.
