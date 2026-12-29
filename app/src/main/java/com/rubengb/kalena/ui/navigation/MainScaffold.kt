@@ -380,6 +380,8 @@ fun MainScaffold(
 ) {
     val container = LocalAppContainer.current
     val nav = rememberNavController()
+    // Several songs being chosen in a page (3.19.25): the bar leaves its place to what is done with them.
+    val picks = remember { com.rubengb.kalena.ui.material.SongSelection() }
     var playerExpanded by rememberSaveable { mutableStateOf(false) }
     // While the player is docked as a side panel (Tablet), browsing on the left keeps it open.
     val keepPanelOnNavigation = remember { mutableStateOf(false) }
@@ -553,6 +555,7 @@ fun MainScaffold(
 
     val collectionMenu = androidx.compose.runtime.remember { com.rubengb.kalena.ui.components.CollectionMenuState() }
     CompositionLocalProvider(
+        com.rubengb.kalena.ui.material.LocalSongSelection provides picks,
         LocalNavigator provides navigator,
         // 3.8.10: albums, playlists and artists held open their menu (CollectionActions; the sheet
         // itself drawn where the other locals are already given).
@@ -656,6 +659,7 @@ fun MainScaffold(
                             val fullPx = with(dens) { fullWidth.toPx() }
                             val roomPx = with(dens) { room.toPx() }
                             com.rubengb.kalena.ui.material.PlayingColours {
+                            AnimatedVisibility(visible = !picks.active, enter = barEnter, exit = barExit) {
                             CiderRailMini(
                                 fold, tabletMini, onExpandPlayer = expandPlayer,
                                 contentLeft = { railPx },
@@ -664,12 +668,15 @@ fun MainScaffold(
                                 reduceMotion = reduceMotion,
                             )
                             }
+                            }
                         }
                     } else {
                         // B: the phone's pill, centred in the content's room, at most 560, the mini over it.
                         Column(Modifier.align(Alignment.BottomStart).width(fullWidth - room * sideK()).navigationBarsPadding().hideUnderKeyboard()) {
                             OfflineChip(showOfflineChip, Modifier.align(Alignment.CenterHorizontally).padding(bottom = 8.dp))
                             com.rubengb.kalena.ui.material.PlayingColours {
+                            // Choosing several songs: its buttons take this place (3.19.25).
+                            AnimatedVisibility(visible = !picks.active, enter = barEnter, exit = barExit) {
                             CiderBottomArea(
                                 fold, tabletMini, destination, navigator, onExpandPlayer = expandPlayer,
                                 modifier = Modifier.fillMaxWidth(), maxWidth = 560.dp, reduceMotion = reduceMotion,
@@ -677,6 +684,7 @@ fun MainScaffold(
                                 miniRoomK = { 1f - sideK() },
                                 widths = { with(dens) { fullWidth.toPx() to (fullWidth - room).toPx() } },
                             )
+                            }
                             }
                         }
                     }
@@ -923,7 +931,7 @@ fun MainScaffold(
                 }
                 Column(Modifier.align(Alignment.BottomCenter).fillMaxWidth().navigationBarsPadding().hideUnderKeyboard()) {
                     OfflineChip(showOfflineChip, Modifier.align(Alignment.CenterHorizontally).padding(bottom = 8.dp))
-                    AnimatedVisibility(visible = !onProfile, enter = barEnter, exit = barExit) {
+                    AnimatedVisibility(visible = !onProfile && !picks.active, enter = barEnter, exit = barExit) {
                         com.rubengb.kalena.ui.material.PlayingColours {
                             CiderBottomArea(fold, miniVisible, destination, navigator, onExpandPlayer = expandPlayer, modifier = Modifier.fillMaxWidth(), reduceMotion = reduceMotion)
                         }

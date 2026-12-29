@@ -7,6 +7,11 @@ versión y lo que cambia, sin detalles técnicos.
 
 ## Versiones nuevas
 
+### 3.19.25 — Seleccionar varias canciones (29-dic, Material)
+- En el menú de una canción, «Seleccionar»: sale un círculo a la izquierda de cada una, arriba cuántas llevas y abajo qué hacer con ellas (playlist, cola, descargar y, en los tres puntos, a continuación, Me gusta o quitar de la playlist).
+- En playlists, álbumes, Favoritas, géneros, Biblioteca, Buscar y Descargas.
+- **Galaxy no lo tiene todavía: falta que Jorge elija cómo se ve allí.** Las tres propuestas que vio Rubén están hechas; él eligió la 3.
+
 ### 3.19.20 — Buscar perdona errores y la música sigue a tu gusto (29-dic)
 En los dos estilos, sin cambiar el aspecto.
 - Buscar encuentra lo que escribes aunque te equivoques, entiende artista y título juntos («malamente rosalia») y pone primero lo más probable. Al buscar un artista salen también sus canciones más escuchadas.

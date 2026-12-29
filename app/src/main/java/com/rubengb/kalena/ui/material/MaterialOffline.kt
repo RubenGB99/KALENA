@@ -81,6 +81,7 @@ fun MaterialOfflineScreen(contentPadding: PaddingValues) {
     val albums = collections.filter { it.type == OfflineCollection.Type.ALBUM }
     val playlists = collections.filter { it.type == OfflineCollection.Type.PLAYLIST }
     val context = PlaybackContext(ContextType.LIBRARY, title = "Sin conexión")
+    PickableSongs(completed.takeIf { tab == 0 }) {
     androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxSize()) {
     // On a tablet the column stays as wide as a phone's list would want, centred.
     val side = centredSide(maxWidth)
@@ -151,6 +152,7 @@ fun MaterialOfflineScreen(contentPadding: PaddingValues) {
                 container.player.play(container.offline.completedSongs(c.songIds), 0, PlaybackContext(ContextType.PLAYLIST, c.id, c.title))
             }
         }
+    }
     }
     }
 }

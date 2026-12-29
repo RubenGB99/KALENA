@@ -49,6 +49,8 @@ open class SettingTilesTest : MaterialShots() {
 
     @Test fun oneTabAlwaysStays() {
         runBlocking { container.settings.update { it.copy(librarySections = setOf(LibrarySection.ALBUMS, LibrarySection.PINNED)) } }
+        // (Saved on another thread: GitHub's slower machine opened the screen before it was; 29-dic.)
+        run { var n = 0; while (sections().size != 2 && n++ < 100) Thread.sleep(50) }
         open("LIBRARY"); compose.onNodeWithText("Álbumes").assertIsNotEnabled()
         assertEquals(1, compose.onAllNodesWithText("Tiene que quedar al menos un apartado.").fetchSemanticsNodes().size)
     }

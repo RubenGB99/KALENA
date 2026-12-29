@@ -671,7 +671,9 @@ fun MaterialLibraryScreen(
     // The list starts below the status bar (Rubén's video of 12-nov, 13:00). The title and the
     // sections stay (3.13.0): the list goes under them, fading out as it goes up (Jorge's
     // «degradado» of 18-nov), so changing section never moves anything but the list.
-    androidx.compose.runtime.CompositionLocalProvider(LocalPaneOver provides remember { PaneOver({ paneList }, { paneK }) }) {
+    // («Canciones» is read as it goes: no «Todas» there.)
+    val picks = rememberPickScope(null)
+    androidx.compose.runtime.CompositionLocalProvider(LocalPaneOver provides remember { PaneOver({ paneList }, { paneK }) }, LocalPickScope provides picks) {
     Column(Modifier.wrapContentWidth(Alignment.Start, unbounded = true).width(listW).fillMaxHeight().statusBarsPadding()) {
         run {
             // The title ⇄ the search bar with «Blur Focus» (without the blur in Material), as in
@@ -1023,6 +1025,10 @@ fun MaterialLibraryScreen(
         item(key = "end") { Spacer(Modifier.height(8.dp)) }
     }
     }
+    }
+    if (picks != null) {
+        LaunchedEffect(tab, all, onlyDown) { picks.end() }
+        PickOverlay(picks, Modifier.wrapContentWidth(Alignment.Start, unbounded = true).width(listW).fillMaxHeight())
     }
     // It comes in and goes out over the list, which is already in its place.
     if (paneK > 0.001f) LibraryPane(

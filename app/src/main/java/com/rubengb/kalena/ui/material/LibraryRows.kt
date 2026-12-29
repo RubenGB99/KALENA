@@ -252,6 +252,8 @@ internal fun LibraryPane(
     Box(modifier.clip(RoundedCornerShape(topStart = 28.dp, bottomStart = 28.dp)).background(MaterialTheme.colorScheme.surface)) {
         CompositionLocalProvider(
             LocalLibraryPane provides true,
+            // The list beside it chooses its own songs, not these.
+            LocalPickScope provides null,
             // Its covers do not fly: nothing goes from one page to another here.
             com.rubengb.kalena.ui.navigation.LocalArtSpots provides null,
             com.rubengb.kalena.ui.navigation.LocalCiderTrial provides trial,

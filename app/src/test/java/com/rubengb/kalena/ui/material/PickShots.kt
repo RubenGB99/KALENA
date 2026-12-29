@@ -10,11 +10,15 @@ import com.rubengb.kalena.data.jellyfin.dto.BaseItemDto
 import com.rubengb.kalena.data.jellyfin.dto.NameGuidPair
 import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.builtins.ListSerializer
-import org.junit.Assume.assumeTrue
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import androidx.compose.ui.test.longClick
+import androidx.compose.ui.test.onLast
+import androidx.compose.ui.test.onAllNodesWithContentDescription
 import org.junit.Test
 import java.io.File
 
-/** PROPUESTA (29-dic): elegir varias canciones, en la app entera. */
+/** 3.19.25: choosing several songs at once, in the whole app. */
 @org.robolectric.annotation.Config(qualifiers = "w412dp-h915dp-xhdpi")
 open class PickShots : LibraryListShots() {
     override val coverColours = true
@@ -22,7 +26,6 @@ open class PickShots : LibraryListShots() {
     protected open val name = "movil"
 
     @Test fun zpick() {
-        assumeTrue(System.getProperty("shots") != null)
         app()
         val covers = File(System.getenv("KALENA_REAL_COVERS") ?: "/none").listFiles()?.filter { it.extension == "png" }?.sortedBy { it.name }.orEmpty()
         val id = "pl" + "Para el coche".hashCode()
@@ -39,13 +42,42 @@ open class PickShots : LibraryListShots() {
         val x = size.width * if (tablet) 0.75f else 0.5f
         compose.onRoot().performTouchInput { val p = Offset(x, size.height * 0.75f); down(p); repeat(if (tablet) 14 else 17) { moveBy(Offset(0f, -size.height * 0.035f)) }; repeat(5) { advanceEventTime(60); move() }; up() }
         settle(30)
-        shot("elegir_${name}_0")
-        for (look in 1..3) {
-            SongPicking.look = look; SongPicking.ids = setOf("ps2", "ps4", "ps5"); SongPicking.on = true
-            settle(20); shot("elegir_${name}_$look")
-        }
-        SongPicking.on = false
+        val shots = System.getProperty("shots") != null
+        fun take(n: String) { if (shots) shot("elegir_${name}_$n") }
+        take("0")
+        compose.onAllNodesWithText("Espresso").onFirst().performTouchInput { longClick() }; settle(15)
+        take("1menu")
+        compose.onAllNodesWithText("Seleccionar").onFirst().performClick()
+        repeat(6) { Thread.sleep(20); org.robolectric.shadows.ShadowLooper.idleMainLooper(); compose.mainClock.advanceTimeBy(48); take("2entra$it") }
+        settle(20)
+        compose.onAllNodesWithText("1 seleccionada").onFirst().assertExists()
+        tap("Watermelon Sugar"); tap("HE KNOWS")
+        compose.onAllNodesWithText("3 seleccionadas").onFirst().assertExists()
+        take("3tres")
+        // Touched again, it is let go; and it did not play.
+        tap("HE KNOWS"); compose.onAllNodesWithText("2 seleccionadas").onFirst().assertExists()
+        assertEquals("Sports car", container.player.state.value.current?.title)
+        tap("Todas"); compose.onAllNodesWithText("12 seleccionadas").onFirst().assertExists()
+        take("4todas")
+        tap("Ninguna"); compose.onAllNodesWithText("Elige canciones").onFirst().assertExists()
+        take("5ninguna")
+        tap("Las Babys")
+        compose.onAllNodesWithContentDescription("Más opciones").onLast().performClick(); settle(15)
+        compose.onAllNodesWithText("Quitar de esta playlist").onFirst().assertExists()
+        take("6mas")
+        tap("Quitar de esta playlist"); take("7quitar"); tap("Cancelar")
+        // Back: only the choosing ends, the page stays; and the bar is there again.
+        compose.runOnUiThread { back!!.onBackPressed() }; settle(25)
+        compose.onAllNodesWithText("Las Babys").onFirst().assertExists()
+        assertTrue(compose.onAllNodesWithText("1 seleccionada").fetchSemanticsNodes().isEmpty())
+        compose.onAllNodesWithContentDescription("Biblioteca").onFirst().assertExists()
+        take("8fin")
     }
 }
 @org.robolectric.annotation.Config(qualifiers = "w1280dp-h800dp-land-hdpi")
 class PickTabletShots : PickShots() { override val tablet = true; override val name = "tablet" }
+@org.robolectric.annotation.Config(qualifiers = "w360dp-h740dp-xhdpi", fontScale = 1.5f)
+class PickBigShots : PickShots() { override val name = "grande" }
+class PickLightShots : PickShots() { override val lightTheme = true; override val name = "claro" }
+@org.robolectric.annotation.Config(qualifiers = "w800dp-h1280dp-port-hdpi")
+class PickPortraitShots : PickShots() { override val tablet = true; override val name = "vertical" }
