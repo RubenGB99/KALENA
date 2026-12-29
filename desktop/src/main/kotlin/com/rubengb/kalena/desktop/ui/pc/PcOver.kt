@@ -98,7 +98,6 @@ import com.rubengb.kalena.desktop.AppState
 import com.rubengb.kalena.desktop.LibraryTab
 import com.rubengb.kalena.desktop.Route
 import com.rubengb.kalena.desktop.data.Art
-import com.rubengb.kalena.desktop.data.LyricLine
 import com.rubengb.kalena.desktop.data.PlayContext
 import com.rubengb.kalena.desktop.data.Radio
 import com.rubengb.kalena.desktop.data.SearchResults
@@ -201,55 +200,12 @@ private fun Modifier.doubleClick(onClick: () -> Unit): Modifier {
 
 // ------------------------------------------------------------------------------- La letra
 
-/** The lyrics going with the song; a click on a line goes to it. Moved with the wheel, they wait a moment before following again. */
-@Composable
-internal fun PcLyrics(app: AppState, size: Int, bright: Color = S.onSurface, side: Dp = 18.dp, middle: Boolean = false) {
-    val state = LocalPlayerState.current
-    val song = state.current ?: return Empty("La letra de lo que suene sale aquí")
-    if (Radio.isRadio(song.id)) return Empty("La radio en directo no tiene letra")
-    val lines by produceState<List<LyricLine>?>(app.pc.page("lyrics:${song.id}"), song.id) {
-        value = app.pc.page("lyrics:${song.id}")
-        if (value == null) value = runCatching { app.jellyfin.lyrics(song.id) }.getOrElse { if (it is CancellationException) throw it; emptyList() }.also { if (it.isNotEmpty()) app.pc.keep("lyrics:${song.id}", it) }
-    }
-    val l = lines ?: return Waiting()
-    if (l.isEmpty()) return Empty("Esta canción no tiene letra")
-    val synced = l.any { it.startMs != null }
-    val on = if (synced) l.indexOfLast { (it.startMs ?: Long.MAX_VALUE) <= state.positionMs + 250 } else -1
-    val list = remember(song.id) { androidx.compose.foundation.lazy.LazyListState() }
-    var tall by remember { mutableIntStateOf(0) }
-    var handAt by remember { mutableStateOf(0L) }
-    val calm = app.look.reduceMotion
-    LaunchedEffect(on, tall, song.id) {
-        if (on < 0 || tall == 0 || System.currentTimeMillis() - handAt < 4_000) return@LaunchedEffect
-        val row = list.layoutInfo.visibleItemsInfo.firstOrNull { it.index == on }
-        val aim = (tall * if (middle) 0.38f else 0.3f).toInt()
-        if (row == null || calm) list.scrollToItem(on, -aim + (row?.size ?: 0) / 2)
-        else list.glide(row.offset + row.size / 2f - aim)
-    }
-    Box(Modifier.fillMaxSize().onSizeChanged { tall = it.height }.pointerInput(Unit) { awaitPointerEventScope { while (true) if (awaitPointerEvent(androidx.compose.ui.input.pointer.PointerEventPass.Initial).type == PointerEventType.Scroll) handAt = System.currentTimeMillis() } }) {
-        val density = androidx.compose.ui.platform.LocalDensity.current
-        val foot = with(density) { (tall * 0.6f).toDp() }
-        // Its lines come in and go out softly at the top and the foot.
-        LazyColumn(Modifier.fillMaxSize().soft(if (middle) 0.12f else 0.05f), list, PaddingValues(top = if (middle) foot * 0.55f else 14.dp, bottom = if (synced) foot else 20.dp)) {
-            itemsIndexed(l) { i, line ->
-                val source = remember { MutableInteractionSource() }
-                val hover by source.collectIsHoveredAsState()
-                val light by androidx.compose.animation.core.animateFloatAsState(if (!synced || i == on) 1f else if (hover) 0.75f else if (i < on) 0.28f else 0.42f, androidx.compose.animation.core.tween(if (calm) 0 else 220), label = "line")
-                T(line.text.ifBlank { "♪" }, size, if (size > 24) FontWeight.ExtraBold else FontWeight.Bold, bright.copy(alpha = light),
-                    Modifier.fillMaxWidth().then(if (synced && line.startMs != null) Modifier.hoverable(source).tap("Ir a esta línea", source = source) { handAt = 0; app.player?.seek(line.startMs) } else Modifier)
-                        .padding(horizontal = side, vertical = (size * 0.42f).dp), lines = 8)
-            }
-        }
-        if (!synced) ListScrollbar(rememberScrollbarAdapter(list))
-    }
-}
-
-private fun Modifier.soft(edge: Float) = graphicsLayer(compositingStrategy = androidx.compose.ui.graphics.CompositingStrategy.Offscreen).drawWithContent {
+internal fun Modifier.soft(edge: Float) = graphicsLayer(compositingStrategy = androidx.compose.ui.graphics.CompositingStrategy.Offscreen).drawWithContent {
     drawContent()
     drawRect(androidx.compose.ui.graphics.Brush.verticalGradient(0f to Color.Transparent, edge to Color.Black, 1f - edge to Color.Black, 1f to Color.Transparent), blendMode = androidx.compose.ui.graphics.BlendMode.DstIn)
 }
 
-private suspend fun androidx.compose.foundation.lazy.LazyListState.glide(px: Float) {
+internal suspend fun androidx.compose.foundation.lazy.LazyListState.glide(px: Float) {
     if (abs(px) < 1f) return
     var done = 0f
     scroll {
@@ -286,7 +242,7 @@ internal fun PcFull(app: AppState) {
                         translationX = (from.left - to.left) * f; translationY = (from.top - to.top) * f
                     }
                     shadowElevation = 30.dp.toPx() * p.value; shape = RoundedCornerShape(24.dp + 66.dp * (1f - p.value)); clip = false
-                }) { SoftCover(app, song.art, 1200, Modifier.fillMaxSize(), RoundedCornerShape(24.dp + 66.dp * (1f - p.value)), "Portada de ${song.album ?: song.title}", small = 192) }
+                }) { SoftCover(app, song.art, 1200, Modifier.fillMaxSize(), RoundedCornerShape(24.dp + 66.dp * (1f - p.value)), "Portada de ${song.album ?: song.title}", small = 192); MovingCover(app, song.art, Modifier.fillMaxSize(), RoundedCornerShape(24.dp + 66.dp * (1f - p.value))) }
                 Column(Modifier.graphicsLayer { alpha = ((p.value - 0.86f) / 0.14f).coerceIn(0f, 1f) }) {
                 Spacer(Modifier.height(20.dp))
                 Row(verticalAlignment = Alignment.CenterVertically) {
@@ -400,7 +356,7 @@ internal fun hits(app: AppState, words: String, r: SearchResults): List<Pair<Str
     val lists = r.playlists.take(3).map { p -> Hit("p${p.id}", p.name, p.songCount?.let(::countText) ?: "Playlist", p.art, ctrl = "reproducir", onCtrl = { pc.play(p) }) { app.open(Route.Playlist(p.id, p.name)) } }
     val all = artists + albums + songs + lists
     val w = plain(words).trim()
-    val best = all.firstOrNull { plain(it.title) == w } ?: all.firstOrNull { plain(it.title).startsWith(w) } ?: all.firstOrNull()
+    val best = all.firstOrNull { it.key == r.best } ?: all.firstOrNull { plain(it.title) == w } ?: all.firstOrNull { plain(it.title).startsWith(w) } ?: all.firstOrNull()
     return listOf("Mejor resultado" to listOfNotNull(best), "Canciones" to songs - setOfNotNull(best), "Artistas" to artists - setOfNotNull(best), "Álbumes" to albums - setOfNotNull(best), "Playlists" to lists - setOfNotNull(best)).filter { it.second.isNotEmpty() }
 }
 
@@ -423,12 +379,12 @@ private fun BoxScope.Palette(app: AppState) {
     var problem by remember { mutableStateOf<String?>(null) }
     var at by remember { mutableIntStateOf(0) }
     val focus = remember { FocusRequester() }
-    LaunchedEffect(Unit) { runCatching { focus.requestFocus() } }
+    LaunchedEffect(Unit) { runCatching { focus.requestFocus() }; app.pc.warmSearch() }
     LaunchedEffect(words) {
         val w = words.trim()
         if (w.isEmpty()) { found = SearchResults(); asked = ""; problem = null; return@LaunchedEffect }
         delay(180)
-        try { found = app.jellyfin.search(w); problem = null } catch (e: CancellationException) { throw e } catch (e: Exception) { problem = failureText(e, "No se ha podido buscar."); found = SearchResults() }
+        try { found = app.pc.search(w); problem = null } catch (e: CancellationException) { throw e } catch (e: Exception) { problem = failureText(e, "No se ha podido buscar."); found = SearchResults() }
         asked = w
         at = 0
     }

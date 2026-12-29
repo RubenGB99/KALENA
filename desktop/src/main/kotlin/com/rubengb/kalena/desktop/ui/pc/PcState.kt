@@ -94,6 +94,35 @@ class PcState(private val app: AppState) {
     /** Playlists changed from elsewhere in the window: the page open reads them again. */
     val changes = mutableStateMapOf<String, Int>()
 
+    /** The library's names for Buscar, made again when the songs are read again. */
+    private var names: Pair<Any, com.rubengb.kalena.desktop.data.Names>? = null
+
+    /** What [term] finds: Jellyfin's, and the library's names, which forgive mistakes. */
+    suspend fun search(term: String): com.rubengb.kalena.desktop.data.SearchResults {
+        val all = songs
+        val server = try { app.jellyfin.search(term) } catch (e: CancellationException) { throw e } catch (e: Exception) { if (all.isNullOrEmpty()) throw e else com.rubengb.kalena.desktop.data.SearchResults() }
+        if (all.isNullOrEmpty()) return server
+        val lists = playlists.orEmpty()
+        return kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) {
+            val n = names?.takeIf { it.first === all }?.second ?: com.rubengb.kalena.desktop.data.Names(all, page<List<Artist>>("artists").orEmpty()).also { names = all to it }
+            n.find(term, server, lists)
+        }
+    }
+
+    /** The search opens: the names and the artists' photos are made ready while the user writes. */
+    fun warmSearch() {
+        loadSongs()
+        if (page<List<Artist>>("artists") == null) app.scope.launch {
+            runCatching { readArtists() }.onSuccess { keep("artists", it); names = null }.onFailure { if (it is CancellationException) throw it }
+        }
+    }
+
+    suspend fun readArtists(): List<Artist> {
+        val l = ArrayList<Artist>()
+        while (true) { val part = app.jellyfin.artists(l.size, 500); val had = l.size; l += part.filter { a -> l.none { it.id == a.id } }; if (part.size < 500 || l.size == had) break }
+        return l.toList()
+    }
+
     private val kept = LinkedHashMap<String, Any>()
     private var songsAt = 0L
     private var homeAt = 0L
@@ -108,7 +137,7 @@ class PcState(private val app: AppState) {
 
     fun forget() {
         songsJob?.cancel(); homeJob?.cancel(); listsJob?.cancel(); changes.clear(); songsProblem = null
-        songs = null; playlists = null; home = null; homeProblem = null; favourites.clear(); kept.clear()
+        songs = null; names = null; playlists = null; home = null; homeProblem = null; favourites.clear(); kept.clear()
         songsAt = 0; homeAt = 0; searching = false; menu = null; carry = null; columnsAt = null; keysShown = false; shelves.clear(); info = null; newPlaylist = null; songsLoading = false
     }
 

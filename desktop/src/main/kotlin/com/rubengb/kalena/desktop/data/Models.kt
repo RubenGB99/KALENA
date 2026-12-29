@@ -25,6 +25,7 @@ data class Song(
     val lastPlayed: String? = null,
     /** The ids of [artists], in their order, when Jellyfin gives them all (empty: it does not). */
     val artistIds: List<String> = emptyList(),
+    val genre: String? = null,
 ) {
     val artistLine: String get() = artists.joinToString(", ")
 }
@@ -61,6 +62,8 @@ data class SearchResults(
     val albums: List<Album> = emptyList(),
     val artists: List<Artist> = emptyList(),
     val playlists: List<Playlist> = emptyList(),
+    /** The likeliest of all: «s», «a», «d» or «p» (song, artist, album, playlist) and its id. */
+    val best: String? = null,
 ) {
     val isEmpty: Boolean get() = songs.isEmpty() && albums.isEmpty() && artists.isEmpty() && playlists.isEmpty()
 }

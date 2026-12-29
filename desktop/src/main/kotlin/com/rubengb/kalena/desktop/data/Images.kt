@@ -14,7 +14,7 @@ import java.security.MessageDigest
  * Covers from Jellyfin: kept in memory (the last ones) and on disk (%LOCALAPPDATA%\Kalena\covers),
  * so scrolling the library does not ask again. A few downloads at a time.
  */
-class Images(private val jellyfin: Jellyfin, private val dir: File = defaultDir()) {
+class Images(private val jellyfin: Jellyfin, val dir: File = defaultDir()) {
     private val memory = object : LinkedHashMap<String, ImageBitmap>(256, 0.75f, true) {
         override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, ImageBitmap>?) = size > 400
     }
@@ -29,7 +29,7 @@ class Images(private val jellyfin: Jellyfin, private val dir: File = defaultDir(
     /** Ajustes → Almacenamiento: forgets the covers kept (they come back from Jellyfin when needed). */
     fun clearDisk() {
         synchronized(memory) { memory.clear() }
-        runCatching { dir.listFiles()?.forEach { if (it.isFile) it.delete() } }
+        runCatching { dir.walkTopDown().filter { it.isFile }.forEach { it.delete() } }
     }
 
     fun cached(art: Art, size: Int): ImageBitmap? = synchronized(memory) { memory[key(art, size)] }

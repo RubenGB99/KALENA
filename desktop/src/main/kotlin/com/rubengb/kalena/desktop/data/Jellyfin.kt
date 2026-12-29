@@ -125,7 +125,7 @@ class Jellyfin(
     /** The library's songs in parts, the newest first, with when they came in (Canciones in columns). */
     suspend fun songsPart(start: Int, limit: Int, favorites: Boolean = false): List<Song> =
         items(mapOf("userId" to uid(), "includeItemTypes" to "Audio", "recursive" to "true", "sortBy" to "DateCreated,SortName", "sortOrder" to "Descending,Ascending",
-            "fields" to "DateCreated") + page(start, limit) + images() + (if (favorites) mapOf("isFavorite" to "true") else emptyMap())).map(::song)
+            "fields" to "DateCreated,Genres") + page(start, limit) + images() + (if (favorites) mapOf("isFavorite" to "true") else emptyMap())).map(::song)
 
     /** Songs by [sort] («DatePlayed», «PlayCount», «Random»); [played] true: only the ones heard; false: only the ones not. */
     suspend fun songsBy(sort: String, limit: Int, played: Boolean): List<Song> =
@@ -197,6 +197,31 @@ class Jellyfin(
             artists = distinctArtists(found.filter { it.str("Type") == "MusicArtist" }.map(::artist)),
             playlists = found.filter { it.str("Type") == "Playlist" }.map(::playlist),
         )
+    }
+
+    /**
+     * The song's lyrics as they are in Jellyfin (29-dic, Rubén: «usaré letras puestas manualmente», none from
+     * the internet), with the times of each word or syllable their file has; null when it has none. The
+     * ones put with Kalena on the phone by syllables come from the copy it keeps, as Jellyfin's file
+     * only holds whole words.
+     */
+    suspend fun timedLyrics(songId: String): com.rubengb.kalena.domain.model.Lyrics? {
+        val o = try { get("Audio/$songId/Lyrics", emptyMap()) } catch (e: JellyfinException) { if (e.code == 404) return null else throw e } ?: return null
+        val l = com.rubengb.kalena.domain.model.Lyrics.fromJellyfin(json.decodeFromJsonElement(com.rubengb.kalena.data.jellyfin.dto.LyricDto.serializer(), o)) ?: return null
+        if (l.syllables || l.sync != com.rubengb.kalena.domain.model.LyricsSync.WORD) return l
+        val copy = runCatching { displayPreferences("kalena-ed-" + songId.replace("-", ""), "kalena") }.getOrElse { if (it is kotlinx.coroutines.CancellationException) throw it; null }
+        val syl = ((copy?.get("CustomPrefs") as? JsonObject)?.get("syl") as? JsonPrimitive)?.contentOrNull ?: return l
+        val fine = com.rubengb.kalena.data.repository.LrcParser.fromFile(syl)?.cleaned() ?: return l
+        // Only of these same lyrics: the same words in lines that start at the same time.
+        fun starts(x: com.rubengb.kalena.domain.model.Lyrics) = x.lines.map { (it.startMs ?: -1) / 10 }
+        return if (fine.syllables && com.rubengb.kalena.domain.model.Lyrics.sameText(fine, l) && starts(fine) == starts(l)) fine else l
+    }
+
+    /** The picture itself, as it was put in Jellyfin (an animated one keeps moving), or only its first [bytes]. */
+    fun originalRequest(art: Art, bytes: Int? = null): Request {
+        val s = session ?: error("Sin sesión")
+        return Request.Builder().url("${s.server}/Items/${art.itemId}/Images/Primary?tag=${enc(art.tag)}").header("Authorization", authorization())
+            .apply { if (bytes != null) header("Range", "bytes=0-${bytes - 1}") }.build()
     }
 
     /** The song's lyrics (synced when Jellyfin has the times); empty when it has none. */
@@ -534,6 +559,7 @@ class Jellyfin(
             added = o.str("DateCreated"),
             plays = ((o["UserData"] as? JsonObject)?.get("PlayCount") as? JsonPrimitive)?.intOrNull ?: 0,
             lastPlayed = ((o["UserData"] as? JsonObject)?.get("LastPlayedDate") as? JsonPrimitive)?.contentOrNull,
+            genre = o.names("Genres").firstOrNull(),
             artistIds = (o["ArtistItems"] as? JsonArray).orEmpty().mapNotNull { (it as? JsonObject)?.str("Id") }.takeIf { it.size == o.names("Artists").size }.orEmpty(),
         )
 

@@ -49,6 +49,19 @@ val writeVersion by tasks.registering {
 }
 kotlin.sourceSets.main { kotlin.srcDir(writeVersion) }
 
+// What the phone and Windows do exactly alike is one file for both, the phone's: the lyrics (their times by
+// words and syllables), Buscar that forgives mistakes and what goes on after the queue. Plain Kotlin.
+val phonesOwn by tasks.registering(Sync::class) {
+    from(rootProject.file("app/src/main/java")) {
+        include("com/rubengb/kalena/core/Time.kt", "com/rubengb/kalena/data/jellyfin/dto/Dtos.kt", "com/rubengb/kalena/domain/model/Lyrics.kt",
+            "com/rubengb/kalena/data/search/SearchIndex.kt", "com/rubengb/kalena/data/repository/KeepGoing.kt", "com/rubengb/kalena/data/repository/LrcParser.kt")
+    }
+    // (The same function, reached through the file that comes here.)
+    filter { it.replace("OnlineLyrics.splitsWords", "Lyrics.splitsWords") }
+    into(layout.buildDirectory.dir("generated/phone"))
+}
+kotlin.sourceSets.main { kotlin.srcDir(phonesOwn) }
+
 // «Emisoras de Kalena»: the phone's own copy of the list goes inside the Windows app too (one file
 // for both; the current one is read from the «radio» release).
 tasks.processResources {

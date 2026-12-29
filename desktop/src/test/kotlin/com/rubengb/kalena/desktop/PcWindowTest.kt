@@ -79,6 +79,41 @@ class PcWindowTest {
     private fun albumJson(n: Int) = albums[n].let { """{"Id":"al$n","Name":"${it.t}","AlbumArtist":"${it.a}","AlbumArtists":[{"Name":"${it.a}","Id":"ar-${it.a.hashCode()}"}],"ProductionYear":${it.y},"ChildCount":9,"Type":"MusicAlbum","ImageTags":{"Primary":"k$n"}}""" }
     private val names = listOf("Para el coche", "Pop de ahora", "Tarde tranquila", "Gimnasio", "Verano", "Descubrimientos", "Clásicos de casa", "Bandas sonoras", "Para dormir", "Fiesta", "Viajes largos", "Domingos")
     private var total = 60
+    private var byWords = false
+    private var moving = false
+
+    /** Invented words, timed by syllables, by words, with a backing line and a pause. */
+    private val wordLyrics: String by lazy {
+        fun line(at: Long, vararg parts: Pair<String, Long>): String {
+            val text = StringBuilder(); val cues = ArrayList<String>(); var t = at
+            parts.forEach { (p, ms) -> val from = text.length; text.append(p); val shown = p.trimEnd(); cues += """{"Position":$from,"EndPosition":${from + shown.length},"Start":${t * 10_000},"End":${(t + ms) * 10_000}}"""; t += ms }
+            return """{"Text":"${text.toString().trimEnd()}","Start":${at * 10_000},"Cues":[${cues.joinToString(",")}]}"""
+        }
+        """{"Metadata":{"IsSynced":true},"Lyrics":[${listOf(
+            line(74_000, "Una " to 500, "línea " to 700, "ya " to 400, "cantada" to 900),
+            line(79_000, "Ca" to 400, "mi" to 400, "nando " to 700, "por " to 500, "la " to 400, "ori" to 600, "lla " to 700, "de " to 500, "la " to 500, "tar" to 700, "de" to 1_600),
+            line(85_200, "(ca" to 300, "mi" to 300, "nando " to 500, "más)" to 400),
+            line(88_000, "y " to 300, "lue" to 400, "go " to 400, "vol" to 400, "ver" to 900),
+            line(97_000, "des" to 300, "pués " to 500, "del " to 300, "si" to 400, "len" to 400, "cio" to 800)).joinToString(",")}]}"""
+    }
+
+    /** Two pictures, red and blue, half a second each. */
+    private val gif: ByteArray by lazy {
+        val out = ByteArrayOutputStream(); val w = ImageIO.getImageWritersByFormatName("gif").next()
+        ImageIO.createImageOutputStream(out).use { o ->
+            w.output = o; w.prepareWriteSequence(null)
+            listOf(Color.RED, Color.BLUE).forEach { c ->
+                val img = BufferedImage(64, 64, BufferedImage.TYPE_INT_RGB); img.createGraphics().apply { paint = c; fillRect(0, 0, 64, 64); dispose() }
+                val meta = w.getDefaultImageMetadata(javax.imageio.ImageTypeSpecifier.createFromRenderedImage(img), null); val f = meta.nativeMetadataFormatName
+                val root = meta.getAsTree(f) as javax.imageio.metadata.IIOMetadataNode
+                val g = (0 until root.length).map { root.item(it) as javax.imageio.metadata.IIOMetadataNode }.first { it.nodeName == "GraphicControlExtension" }
+                g.setAttribute("delayTime", "50"); meta.setFromTree(f, root)
+                w.writeToSequence(javax.imageio.IIOImage(img, null, meta), null)
+            }
+            w.endWriteSequence()
+        }
+        out.toByteArray()
+    }
 
     @Before
     fun start() {
@@ -91,6 +126,7 @@ class PcWindowTest {
                 val limit = q.queryParameter("limit")?.toInt() ?: 1000
                 fun <T> List<T>.part() = drop(at).take(limit)
                 return when {
+                    "/Images/" in path && "maxWidth" !in path -> if (moving) MockResponse().setBody(Buffer().write(gif)) else MockResponse().setBody(Buffer().write(cover(path)))
                     "/Images/" in path -> MockResponse().setBody(Buffer().write(cover(path))).setHeader("Content-Type", "image/png")
                     path.startsWith("/Artists") -> json(items(albums.flatMap { a -> a.a.split(", ").map { it to albums.indexOf(a) } }.distinctBy { it.first }.sortedBy { it.first }.map { (n, i) -> """{"Id":"ar-${n.hashCode()}","Name":"$n","ImageTags":{"Primary":"k$i"}}""" }.part()))
                     path.startsWith("/Playlists/") && request.method == "GET" -> json(items((0 until 14).map { songJson(it * 3 % 40, "e$it") }))
@@ -101,6 +137,7 @@ class PcWindowTest {
                     path.startsWith("/Items?") && "parentId=" in path -> json(items((0 until 9).map { songJson(it * 10 + q.queryParameter("parentId")!!.removePrefix("al").toInt()) }))
                     path.startsWith("/Items?") && "isPlayed=false" in path -> json(items((45 until 60).map { songJson(it) }))
                     path.startsWith("/Items?") -> json(items((0 until total).map { songJson(it) }.part()))
+                    path.startsWith("/Audio/") && "/Lyrics" in path && byWords -> json(wordLyrics)
                     path.startsWith("/Audio/") && "/Lyrics" in path -> json("""{"Lyrics":[${lyrics.mapIndexed { i, l -> """{"Text":"$l","Start":${(40_000L + i * 11_000) * 10_000}}""" }.joinToString(",")}]}""")
                     else -> MockResponse().setResponseCode(204)
                 }
@@ -392,6 +429,60 @@ class PcWindowTest {
             go(1128, 400); press(); go(1040, 400, 26, PointerButtons(isPrimaryPressed = true)); roll(8); go(1128, 400, 22, PointerButtons(isPrimaryPressed = true)); release(); roll(25)
         }
         File(d, "log.txt").writeText(log.toString())
+    }
+
+    /** Lyrics put by hand in Jellyfin (Rubén, 29-dic), with their syllables: nothing asked outside the server. */
+    @Test
+    fun theLyricsFillBySyllables() {
+        byWords = true
+        val app = newApp(); app.updatePrefs { it.copy(sidePanel = "LETRA") }
+        val l = kotlinx.coroutines.runBlocking { app.jellyfin.timedLyrics("s0")!! }
+        assertEquals(4, l.lines.size); assertTrue(l.syllables); assertEquals("(caminando más)", l.lines[1].background!!.text)
+        app.player!!.togglePause(); app.player.seek(81_700)
+        shown(app, d = 1.5f) { frames(30); save("letra_silabas"); ui { app.player.seek(93_000) }; frames(25); save("letra_pausa") }
+        app.player.seek(82_000); app.fullPlayer = true
+        shown(app, d = 1.5f) { frames(40); save("letra_completo") }
+    }
+
+    /** As on the phone: a slip of the fingers, and artist and title together. */
+    @Test
+    fun theSearchForgives() {
+        val app = newApp()
+        shown(app) {
+            ui { app.pc.warmSearch() }; frames(20)
+            fun find(t: String) = kotlinx.coroutines.runBlocking { app.pc.search(t) }
+            assertEquals("Taylor Swift", find("tailor swift").artists.first().name)
+            assertEquals("Medianoche", find("medianoche taylor").songs.first().title)
+            assertEquals("Dua Lipa", find("dua lipa").artists.first().name); assertTrue(find("dua lipa").best!!.startsWith("a"))
+            assertTrue(find("qwertyuiop").songs.isEmpty())
+        }
+    }
+
+    @Test
+    fun whatGoesOnAfterTheQueue() {
+        val app = newApp(play = false)
+        val skips = com.rubengb.kalena.desktop.data.Skips(File(dir, "s.json"))
+        repeat(3) { skips.stopped("s41", 0, 9_000, 200_000) }; skips.stopped("s42", 0, 1_000, 200_000); skips.stopped("s43", 0, 9_000, 200_000); skips.stopped("s43", 0, 195_000, 200_000)
+        assertEquals(mapOf("s41" to 3), com.rubengb.kalena.desktop.data.Skips(File(dir, "s.json")).counts())
+        val going = com.rubengb.kalena.desktop.data.Going(app.jellyfin, skips)
+        val all = kotlinx.coroutines.runBlocking { app.jellyfin.songsPart(0, 60) }
+        val more = kotlinx.coroutines.runBlocking { going.after(listOf(all[3]), all, setOf("s3", "s6")) }
+        assertTrue(more.isNotEmpty()); assertTrue(more.none { it.id in setOf("s3", "s6", "s41") })
+        assertTrue(more.take(12).zipWithNext().none { (a, b) -> a.artists.first() == b.artists.first() })
+    }
+
+    /** A cover that moves does so in its album and over the whole window; in the lists it stays still. */
+    @Test
+    fun theCoverMoves() {
+        moving = true
+        val app = newApp(); app.updatePrefs { it.copy(sidePanel = "") }
+        app.open(Route.Album("al0"))
+        shown(app) {
+            val seen = HashSet<Int>()
+            repeat(30) { frames(3); val b = ui { org.jetbrains.skia.Bitmap.makeFromImage(scene.render(t * 1_000_000)) }; seen += b.getColor(344, 146); b.close() }
+            assertTrue("no se mueve: $seen", 0xFFFF0000.toInt() in seen && 0xFF0000FF.toInt() in seen)
+        }
+        assertTrue(com.rubengb.kalena.desktop.ui.pc.Moving.moves("GIF89a".toByteArray())); assertFalse(com.rubengb.kalena.desktop.ui.pc.Moving.moves(cover("tag=k0")))
     }
 
     @Test

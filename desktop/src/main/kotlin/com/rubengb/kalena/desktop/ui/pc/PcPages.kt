@@ -351,11 +351,7 @@ internal fun Choices(options: List<String>, on: Int, onPick: (Int) -> Unit) = Ro
 /** Every artist at the left; the one chosen beside, with the albums and the songs, without leaving the page. */
 @Composable
 internal fun PcArtists(app: AppState, open: Route.Artist?) {
-    val all = read(app, "artists", "No se han podido cargar los artistas.") {
-        val l = ArrayList<Artist>()
-        while (true) { val part = app.jellyfin.artists(l.size, 500); val had = l.size; l += part.filter { a -> l.none { it.id == a.id } }; if (part.size < 500 || l.size == had) break }
-        l.toList()
-    }.orWait() ?: return
+    val all = read(app, "artists", "No se han podido cargar los artistas.") { app.pc.readArtists() }.orWait() ?: return
     if (all.isEmpty() && open == null) return Empty("No hay artistas en tu biblioteca")
     var filter by rememberSaveable { mutableStateOf("") }
     var firstId by rememberSaveable { mutableStateOf<String?>(null) }
@@ -474,7 +470,7 @@ internal fun PcAlbum(app: AppState, id: String) {
         numbers = { s, i -> (s.track ?: (i + 1)).let { n -> if (discs) "${s.disc ?: 1}.$n" else "$n" } },
         head = {
             item(key = "head") {
-                Header(app, a.art, a.title, onPlay = { app.player?.play(d.songs, 0, context) }, onShuffle = { app.player?.play(d.songs, -1, context, shuffle = true) }, onMenu = { app.pc.menu = MenuAt(it, d.songs, null) }, some = d.songs.isNotEmpty(),
+                Header(app, a.art, a.title, moves = true, onPlay = { app.player?.play(d.songs, 0, context) }, onShuffle = { app.player?.play(d.songs, -1, context, shuffle = true) }, onMenu = { app.pc.menu = MenuAt(it, d.songs, null) }, some = d.songs.isNotEmpty(),
                     under = {
                         LinkText(a.artist, 14, S.onSurface, FontWeight.SemiBold) { val s = d.songs.firstOrNull(); if (a.artistId != null) app.open(Route.Artist(a.artistId, a.artist)) else if (s != null) app.pc.openArtist(s) }
                         T("  ·  " + listOfNotNull(a.year?.toString(), countText(d.songs.size), lengthText(d.songs.sumOf { it.durationMs })).joinToString(" · "), 13, c = S.onSurfaceVariant)
@@ -530,11 +526,11 @@ internal fun PcPlaylist(app: AppState, id: String, name: String) {
 @Composable
 private fun Header(
     app: AppState, art: Art?, title: String, onPlay: () -> Unit, onShuffle: () -> Unit, onMenu: (Offset) -> Unit, some: Boolean,
-    under: @Composable () -> Unit, extra: @Composable () -> Unit = {}, end: @Composable () -> Unit = {},
+    under: @Composable () -> Unit, extra: @Composable () -> Unit = {}, end: @Composable () -> Unit = {}, moves: Boolean = false,
 ) = Box(Modifier.fillMaxWidth().height(204.dp)) {
     Glow(app.images, art, 0.5f, S.surfaceContainerLow)
     Row(Modifier.fillMaxSize().padding(horizontal = SIDE), verticalAlignment = Alignment.CenterVertically) {
-        Box(Modifier.tap("Ver la portada en grande", art != null) { app.zoomed = ZoomedPicture(art, "Portada de $title") }) { Cover(app.images, art, 400, Modifier.size(152.dp), RoundedCornerShape(14.dp), "Portada de $title") }
+        Box(Modifier.tap("Ver la portada en grande", art != null) { app.zoomed = ZoomedPicture(art, "Portada de $title") }) { Cover(app.images, art, 400, Modifier.size(152.dp), RoundedCornerShape(14.dp), "Portada de $title"); if (moves) MovingCover(app, art, Modifier.size(152.dp), RoundedCornerShape(14.dp)) }
         Spacer(Modifier.width(24.dp))
         Column(Modifier.weight(1f)) {
             // A long name goes smaller rather than being cut.

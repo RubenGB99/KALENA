@@ -80,6 +80,8 @@ class AppState(
 ) {
     val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
     val images = Images(jellyfin)
+    /** The covers that move, kept beside the still ones (Material's window). */
+    val moving = com.rubengb.kalena.desktop.ui.pc.Moving(jellyfin, java.io.File(images.dir, "moving"))
 
     var prefs by mutableStateOf(store.prefs())
         private set
@@ -169,6 +171,10 @@ class AppState(
     /** Kalena Connect: this computer controlled from the other devices, and sending the music to them. */
     val connect = Connect(this, jellyfin, scope)
 
+    private val skips = com.rubengb.kalena.desktop.data.Skips(java.io.File(store.dir, "skips.json"))
+    private val going = com.rubengb.kalena.desktop.data.Going(jellyfin, skips)
+    /** Where the song playing began (a queue brought half way did not sound until there). */
+    @Volatile private var beganAt = 0L
     // (Before the init, which already follows the output: set after it, they would forget what it did.)
     private var outputJob: kotlinx.coroutines.Job? = null
     private var output = "auto"
@@ -182,9 +188,9 @@ class AppState(
         player = e?.let { en ->
             // A radio station sounds from its own address and is not reported to Jellyfin (Windows list 3, point 9).
             Player(en, scope, urlOf = { s -> if (Radio.isRadio(s.id)) stationUrl(s.id) else jellyfin.streamUrl(s.id) }, report = object : Player.Reporter {
-                override fun playing(song: Song) { if (!Radio.isRadio(song.id)) scope.launch { jellyfin.reportPlaying(song.id, connect.extra()) } }
+                override fun playing(song: Song) { beganAt = player?.state?.value?.positionMs?.takeIf { player.state.value.current?.id == song.id } ?: 0L; going.heard(song.id); if (!Radio.isRadio(song.id)) scope.launch { jellyfin.reportPlaying(song.id, connect.extra()) } }
                 override fun progress(song: Song, positionMs: Long, paused: Boolean) { if (!Radio.isRadio(song.id)) scope.launch { jellyfin.reportProgress(song.id, positionMs, paused, connect.extra()) } }
-                override fun stopped(song: Song, positionMs: Long) { if (!Radio.isRadio(song.id)) scope.launch { jellyfin.reportStopped(song.id, positionMs) } }
+                override fun stopped(song: Song, positionMs: Long) { if (!Radio.isRadio(song.id)) skips.stopped(song.id, beganAt, positionMs, song.durationMs); if (!Radio.isRadio(song.id)) scope.launch { jellyfin.reportStopped(song.id, positionMs) } }
             }, volume = prefs.volume,
             // Windows' media panel shows the cover too (Jorge, 5-dic: WindLion's island and the panel had none).
             // Always as a still JPEG: animated covers (GIF/WebP in Jellyfin, like the GTA VI album's) left Windows'
@@ -230,6 +236,7 @@ class AppState(
             stack.add(startRoute())
             forward.clear()
             pc.forget()
+            going.forget()
         }
     }
 
@@ -316,7 +323,12 @@ class AppState(
         runCatching { engine?.setOption("replaygain", if (p.normalize) "track" else "no") }
         runCatching { engine?.setOption("audio-exclusive", if (p.exclusive) "yes" else "no") }
         followOutput(p)
-        player?.autoplay = if (p.autoplay) { song -> jellyfin.instantMix(song.id) } else null
+        // As on the phone since 3.19.20, in both styles: by what sounded, not only the last song.
+        player?.autoplay = if (p.autoplay) { song ->
+            val q = player.state.value.queue
+            kotlinx.coroutines.withContext(Dispatchers.Main) { pc.loadSongs() }
+            going.after((q.filterNot { Radio.isRadio(it.id) }.takeLast(5)).ifEmpty { listOf(song) }, pc.songs?.takeIf { !pc.songsLoading }, q.mapTo(HashSet()) { it.id })
+        } else null
     }
 
     fun setReduceMotion(on: Boolean) { prefs = store.update { it.copy(reduceMotion = on) } }
