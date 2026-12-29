@@ -79,8 +79,9 @@ val LocalGalaxyHomeLook = staticCompositionLocalOf { GalaxyHomeLook.TODAY }
 internal fun Modifier.homePanel(): Modifier = when (LocalGalaxyHomeLook.current) {
     // Each section in its own glass card, its title inside (Jorge's One UI apps, 29-dic: Samsung Health's
     // «Actividad diaria», SmartThings, his LeoHome's «Ambiente»), over the page's colour.
-    GalaxyHomeLook.ONEUI -> if (LocalPlainPanel.current) oneUiAppear().padding(top = 6.dp)
-        else oneUiAppear().padding(start = 12.dp, end = 12.dp, top = 6.dp, bottom = 6.dp).oneUiGlass(RoundedCornerShape(28.dp), radius = 28.dp).padding(top = 6.dp, bottom = 4.dp)
+    // (Jorge's mock-ups, 29-dic: solid grey cards on the black page, close together, no glass or edge.)
+    GalaxyHomeLook.ONEUI -> if (LocalPlainPanel.current) oneUiAppear().padding(top = 5.dp, bottom = 5.dp)
+        else oneUiAppear().padding(start = 12.dp, end = 12.dp, top = 5.dp, bottom = 5.dp).clip(RoundedCornerShape(28.dp)).background(OneUi.block).padding(top = 8.dp, bottom = 6.dp)
     else -> this
 }
 
@@ -106,7 +107,7 @@ internal fun oneUiPageBrush(color: Color): Brush {
  * every song is there as in Material's row of them.
  */
 @Composable
-internal fun OneUiSongList(songs: List<Song>, onClick: (Int) -> Unit, onLongClick: (Song) -> Unit, numbered: Boolean = false) {
+internal fun OneUiSongList(songs: List<Song>, onClick: (Int) -> Unit, onLongClick: (Song) -> Unit, numbered: Boolean = false, bare: Boolean = false) {
     // Up to five, one card (Tu semana's five were four and a lonely one; Jorge's video, 28-dic); more, cards of four.
     BoxWithConstraints(Modifier.fillMaxWidth()) {
         // On the width the window will settle at (the player's panel may be opening), so nothing jumps halfway.
@@ -128,7 +129,8 @@ internal fun OneUiSongList(songs: List<Song>, onClick: (Int) -> Unit, onLongClic
         LazyRow(state = row, flingBehavior = androidx.compose.foundation.gestures.snapping.rememberSnapFlingBehavior(row),
             contentPadding = PaddingValues(horizontal = 20.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             itemsIndexed(pages) { p, page ->
-                Column(Modifier.width(w).oneUiGlass(OneUi.shape, radius = 26.dp).padding(vertical = 6.dp)) {
+                // [bare]: already in its section's card (the mock-ups): just the rows.
+                Column(Modifier.width(w).then(if (bare) Modifier else Modifier.oneUiGlass(OneUi.shape, radius = 26.dp)).padding(vertical = if (bare) 0.dp else 6.dp)) {
                     page.forEachIndexed { k, s ->
                         if (k > 0) androidx.compose.material3.HorizontalDivider(Modifier.padding(start = if (numbered) 112.dp else 84.dp, end = 18.dp), color = OneUi.line)
                         Row(

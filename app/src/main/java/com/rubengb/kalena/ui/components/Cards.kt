@@ -65,8 +65,9 @@ fun SectionHeader(
         Column(Modifier.weight(1f)) {
             // Galaxy's Inicio in One UI (3.17.5, Jorge 27-dic): bold titles without the line under them, as Samsung's apps.
             val oneUi = com.rubengb.kalena.ui.home.LocalGalaxyHomeLook.current == com.rubengb.kalena.ui.home.GalaxyHomeLook.ONEUI
-            Text(title, style = if (oneUi) MaterialTheme.typography.titleLarge.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.Bold, fontSize = 21.sp) else MaterialTheme.typography.titleLarge, color = Sonora.colors.textPrimary)
-            if (subtitle != null && !material) {
+            Text(title, style = if (oneUi) MaterialTheme.typography.titleLarge.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.Bold, fontSize = 20.sp) else MaterialTheme.typography.titleLarge, color = Sonora.colors.textPrimary)
+            // (One UI, Jorge's mock-ups of 29-dic: the title alone in its card.)
+            if (subtitle != null && !material && !oneUi) {
                 Text(subtitle, style = MaterialTheme.typography.bodySmall, color = Sonora.colors.textSecondary)
             }
         }
