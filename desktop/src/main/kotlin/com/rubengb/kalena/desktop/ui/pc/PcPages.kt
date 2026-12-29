@@ -58,7 +58,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.geometry.Offset
@@ -96,6 +95,9 @@ import com.rubengb.kalena.desktop.ui.ListScrollbar
 import com.rubengb.kalena.desktop.ui.StationLogo
 import com.rubengb.kalena.desktop.ui.ZoomedPicture
 import com.rubengb.kalena.desktop.ui.failureText
+import androidx.compose.ui.graphics.asSkiaBitmap
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 
@@ -548,13 +550,43 @@ private fun Header(
     }
 }
 
-/** A cover blurred over the whole of its place, going into [into] at the foot. */
+/**
+ * [art] very soft behind something, darkened into [into]. It is softened once, small, and drawn big: softening
+ * the whole window again in every picture was most of the work of the full player (Rubén, 29-dic: smooth).
+ */
 @Composable
 internal fun Glow(images: Images, art: Art?, strength: Float, into: Color?) {
-    val b by produceState<ImageBitmap?>(art?.let { images.cached(it, 64) }, art) { value = art?.let { images.load(it, 64) } }
+    val b by produceState<ImageBitmap?>(art?.let { images.cached(it, 64) }?.let(Soft::of), art) {
+        value = art?.let { images.load(it, 64) }?.let { withContext(Dispatchers.Default) { Soft.of(it) } }
+    }
     Box(Modifier.fillMaxSize().clipToBounds()) {
-        b?.let { Image(it, null, Modifier.fillMaxSize().graphicsLayer { alpha = strength; scaleX = 1.3f; scaleY = 1.3f; clip = true; shape = RectangleShape }.blur(60.dp), contentScale = ContentScale.Crop) }
+        b?.let { Image(it, null, Modifier.fillMaxSize().graphicsLayer { alpha = strength; scaleX = 1.3f; scaleY = 1.3f; clip = true; shape = RectangleShape }, contentScale = ContentScale.Crop, filterQuality = androidx.compose.ui.graphics.FilterQuality.Low) }
         if (into != null) Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(into.copy(alpha = 0.35f), into))))
+    }
+}
+
+/** Covers already softened, the last ones: as Compose's blur of 60 over the whole window, in 256 of side. */
+private object Soft {
+    private const val SIDE = 256
+    private val kept = object : LinkedHashMap<ImageBitmap, ImageBitmap>(16, 0.75f, true) {
+        override fun removeEldestEntry(eldest: MutableMap.MutableEntry<ImageBitmap, ImageBitmap>?) = size > 12
+    }
+
+    @Synchronized
+    fun of(cover: ImageBitmap): ImageBitmap = kept.getOrPut(cover) {
+        val out = ImageBitmap(SIDE, SIDE)
+        val whole = org.jetbrains.skia.Rect.makeWH(SIDE.toFloat(), SIDE.toFloat())
+        val soft = org.jetbrains.skia.ImageFilter.makeBlur(SIDE * 0.027f, SIDE * 0.027f, org.jetbrains.skia.FilterTileMode.CLAMP, null, org.jetbrains.skia.IRect.makeWH(SIDE, SIDE))
+        org.jetbrains.skia.Image.makeFromBitmap(cover.asSkiaBitmap()).use { img ->
+            val side = minOf(img.width, img.height).toFloat()
+            val from = org.jetbrains.skia.Rect.makeXYWH((img.width - side) / 2, (img.height - side) / 2, side, side)
+            org.jetbrains.skia.Paint().use { p ->
+                p.imageFilter = soft
+                org.jetbrains.skia.Canvas(out.asSkiaBitmap()).use { it.drawImageRect(img, from, whole, org.jetbrains.skia.SamplingMode.LINEAR, p, true) }
+            }
+        }
+        soft.close()
+        out
     }
 }
 

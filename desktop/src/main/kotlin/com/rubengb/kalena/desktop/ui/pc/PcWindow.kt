@@ -75,6 +75,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -141,7 +142,8 @@ private fun PcInside(app: AppState, controls: WindowControls) {
     BoxWithConstraints(Modifier.fillMaxSize().background(S.surfaceContainerLowest)) {
         val narrow = maxWidth < NARROW
         val tight = maxWidth < TIGHT
-        Column(Modifier.fillMaxSize()) {
+        // (Under the full player, once it covers everything, nothing of this is drawn.)
+        Column(Modifier.fillMaxSize().drawWithContent { if (pc.full.value < 0.7f || app.session == null) drawContent() }) {
             Caption(app, controls, narrow)
             if (app.session == null) {
                 Box(Modifier.weight(1f).fillMaxWidth()) { LoginScreen(app); Notice(app, 28.dp) }

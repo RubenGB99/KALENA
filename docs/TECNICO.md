@@ -2510,6 +2510,9 @@ otra similar a tablet». Hasta ahora los dos estilos compartían `GalaxyWindow` 
   descarga, instala y vuelve a abrir (`AppState.updateNow`). Apartada, queda un botón junto al buscador y al terminar
   espera a la persona. Las novedades salen de `desktop/novedades.txt` (primera línea, la versión: hay que ponerlo al
   día en cada una; lo comprueba `PcWindowTest`) y viajan en `kalena-windows.json`. Galaxy sigue con su barra.
+- Fluidez medida (`KALENA_FPS=1`, `PcWindowTest.howLongEachPictureTakes`): lo de Kalena, 0,2-4 ms por imagen (60 Hz = 16,7);
+  al cambiar de página, 15-26 ms solo en la primera. El fondo del reproductor se desenfoca una vez (`Soft`), no en cada
+  imagen, y la ventana tapada no se dibuja: pintarlo cuesta un 60 % menos. Aquí pinta el procesador; en un PC, la gráfica.
 - «Identificar canción» no está en Windows (haría falta el micrófono): no se enseña.
 - Pruebas: `PcWindowTest` (ratón y teclas contra un Jellyfin simulado; capturas `pcr_*`).
 

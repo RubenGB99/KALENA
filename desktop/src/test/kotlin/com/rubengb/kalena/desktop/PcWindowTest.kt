@@ -499,6 +499,55 @@ class PcWindowTest {
         assertTrue(run(true) is UpdateState.Ready)
     }
 
+    /**
+     * How long each picture takes while something moves (only with KALENA_FPS): Kalena's own part («kalena», what
+     * the computer does too) and drawing it with the processor («pintar», on a computer the graphics card's).
+     */
+    @Test
+    fun howLongEachPictureTakes() {
+        org.junit.Assume.assumeTrue(System.getenv("KALENA_FPS") != null)
+        val app = newApp(); val out = StringBuilder(); var t = 0L
+        val scene = ui { ImageComposeScene(1440, 900, Density(1f)) { KalenaWindow(app, WindowControls(merged = true)) } }
+        val field = ImageComposeScene::class.java.getDeclaredField("surface").apply { isAccessible = true }
+        val real = field.get(scene) as org.jetbrains.skia.Surface
+        val nowhere = org.jetbrains.skia.Surface.makeNull(1440, 900)
+        // Composed, measured and told what to draw, with nowhere to draw it; and then for real, the difference.
+        fun picture(): Pair<Double, Double> {
+            field.set(scene, nowhere); val n = System.nanoTime()
+            runCatching { scene.render(t * 1_000_000).close() }; val m = System.nanoTime()
+            field.set(scene, real); scene.render(t * 1_000_000).close()
+            return (m - n) / 1e6 to (System.nanoTime() - m) / 1e6
+        }
+        fun rest(k: Int) = repeat(k) { ui { picture() }; t += 40; Thread.sleep(20) }
+        rest(60)
+        fun measure(name: String, k: Int = 30, each: () -> Unit = {}, start: () -> Unit) {
+            val mine = ArrayList<Double>(); val paint = ArrayList<Double>(); val first = ArrayList<Double>()
+            for (round in 1..8) {
+                ui { start() }
+                repeat(k) { i -> var r = 0.0 to 0.0; ui { each(); r = picture() }; t += 16; if (round > 2) { mine += r.first; paint += r.second; if (i == 0) first += r.first } }
+                rest(25)
+            }
+            val l = mine.sorted(); val q = paint.sorted()
+            out.append("%-28s kalena: media %5.1f p95 %5.1f peor %5.1f primera %5.1f  >16,7: %3d de %d | pintar: media %5.1f p95 %5.1f\n".format(name, l.average(), l[l.size * 95 / 100], l.last(), first.average(), l.count { it > 16.7 }, l.size, q.average(), q[q.size * 95 / 100]))
+        }
+        measure("quieta") {}
+        var n = 0; var turn = 0
+        for ((name, page) in listOf("ir a Canciones" to Route.Library(LibraryTab.SONGS), "ir a Álbumes" to Route.Library(LibraryTab.ALBUMS), "ir a un álbum" to Route.Album("al1"), "ir a una playlist" to Route.Playlist("pl1", "Domingos"), "ir a Inicio" to Route.Home)) {
+            measure(name, 16) { app.open(page.takeIf { n++ % 2 == 0 } ?: Route.Radio) }
+        }
+        fun wheel() { scene.sendPointerEvent(PointerEventType.Scroll, Offset(700f, 500f), scrollDelta = Offset(0f, if (turn % 2 == 0) 2f else -2f), timeMillis = t) }
+        ui { app.open(Route.Library(LibraryTab.SONGS)) }; rest(40)
+        measure("lista de canciones", 40, ::wheel) { turn++ }
+        ui { app.open(Route.Library(LibraryTab.ALBUMS)) }; rest(40)
+        measure("cuadrícula de álbumes", 40, ::wheel) { turn++ }
+        measure("abrir y cerrar reproductor", 24) { app.fullPlayer = !app.fullPlayer }
+        ui { app.fullPlayer = true }; rest(40); measure("reproductor abierto, letra", 30) {}
+        ui { app.fullPlayer = false }; rest(30)
+        measure("buscador", 16) { app.pc.searching = !app.pc.searching }
+        ui { scene.close() }
+        File("build/screens").mkdirs(); File("build/screens/tiempos.txt").writeText(out.toString())
+    }
+
     /** Lyrics put by hand in Jellyfin (Rubén, 29-dic), with their syllables: nothing asked outside the server. */
     @Test
     fun theLyricsFillBySyllables() {
