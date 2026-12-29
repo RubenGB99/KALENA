@@ -133,6 +133,7 @@ internal fun RadioDial(
     val page = if (com.rubengb.kalena.ui.theme.Sonora.visual.galaxyNew) com.rubengb.kalena.ui.theme.GalaxyBlack else MaterialTheme.colorScheme.surface
     val density = LocalDensity.current
     val statusTop = with(density) { com.rubengb.kalena.ui.navigation.pageStatusTop(density).toDp() } + contentPadding.calculateTopPadding()
+    val galaxyPage = com.rubengb.kalena.ui.theme.Sonora.visual.galaxyNew
     BoxWithConstraints(Modifier.fillMaxSize().background(page)) {
         val side = if (tablet) 24.dp else 16.dp
         val cols = if (maxWidth < 600.dp) 4 else ((maxWidth - side * 2 + 14.dp) / 126.dp).toInt().coerceIn(4, 12)
@@ -163,7 +164,7 @@ internal fun RadioDial(
             val gone = list.firstVisibleItemScrollOffset; val stage = list.layoutInfo.visibleItemsInfo.firstOrNull { it.key == "stage" }?.size
             val a = if (stage == null) 1f else (gone / 48.dp.toPx()).coerceIn(0f, 1f)
             if (a <= 0f) return@drawBehind
-            val c = if (stage == null || com.rubengb.kalena.ui.theme.Sonora.visual.galaxyNew) page else ground.at((gone + statusTop.toPx() / 2) / stage) ?: page
+            val c = if (stage == null || galaxyPage) page else ground.at((gone + statusTop.toPx() / 2) / stage) ?: page
             drawRect(Brush.verticalGradient(0f to c.copy(alpha = a), statusTop.toPx() / this.size.height to c.copy(alpha = a), 1f to c.copy(alpha = 0f)))
         })
     }
