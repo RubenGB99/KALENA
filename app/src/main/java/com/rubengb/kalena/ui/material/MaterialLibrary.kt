@@ -1067,7 +1067,7 @@ private data class PlaylistRow(val id: String, val name: String, val count: Int?
 }
 
 /** Two panes from this width on; the list's, beside the other. */
-private val PANE_FROM = 1080.dp
+internal val PANE_FROM = 1080.dp
 internal fun paneListWidth(total: androidx.compose.ui.unit.Dp) = (total * 0.4f).coerceIn(420.dp, 600.dp)
 
 /**

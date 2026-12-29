@@ -20,6 +20,11 @@ En los dos estilos, sin cambiar el aspecto.
 - Se preparan las 3 canciones siguientes (antes una), también con la calidad limitada. Con datos móviles manda tu ajuste de precarga.
 - Las descargas a medias siguen con Kalena cerrada.
 
+### 3.19.13 — Biblioteca partida en tablet y retoques de Inicio (29-dic)
+- La foto de fondo de «Favoritos olvidados» es más alta y las tarjetas vuelven a ser cuadradas.
+- Biblioteca en la tablet en horizontal partida en dos, como en Material.
+- «Hecho para ti» con el oscurecido negro de antes, el borde fino y foto en todas.
+
 ### 3.19.12 — Inicio de Galaxy: bucle, aurora y tarjetas (28-dic)
 - «Hecho para ti» y «Favoritos olvidados» en bucle.
 - Arriba, una aurora en los colores de lo que suena.
