@@ -7,6 +7,15 @@ versión y lo que cambia, sin detalles técnicos.
 
 ## Versiones nuevas
 
+### 3.19.21 — Galaxy: sin aurora, cristal y retoques (29-dic)
+- Inicio y Biblioteca sin aurora ni color arriba.
+- En la tablet, «Tu semana» llena todo el ancho.
+- Favoritos olvidados: la foto de fondo es la de la canción del centro, algo menos difuminada, y los textos ya no se cortan.
+- «Tus playlists» y «Todo» de la Biblioteca en tarjetas de cristal.
+- Ajustes › Biblioteca: interruptor para «Todo».
+- «Visualización» de Playlists, Álbumes y Artistas sin «Modo» (se queda el que tenías).
+- Fotos de artistas cuadradas en la Biblioteca.
+
 ### 3.19.20 — Buscar perdona errores y la música sigue a tu gusto (29-dic)
 En los dos estilos, sin cambiar el aspecto.
 - Buscar encuentra lo que escribes aunque te equivoques, entiende artista y título juntos («malamente rosalia») y pone primero lo más probable. Al buscar un artista salen también sus canciones más escuchadas.
