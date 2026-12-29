@@ -232,7 +232,7 @@ internal fun GalaxyAllTab(
                             bottomStart = if (last) CORNER else 0.dp, bottomEnd = if (last) CORNER else 0.dp,
                         )
                         // Glass, not grey (Jorge, 29-dic: «en Todo cambia los cuadros grises por cristal»).
-                        Column(Modifier.padding(start = side, end = side, top = if (first && r > 0) 12.dp else 0.dp).then(Modifier.oneUiGlass(shape, edge = false))) {
+                        Column(Modifier.padding(start = side, end = side, top = if (first && r > 0) 12.dp else 0.dp).then(Modifier.oneUiGlass(shape, part = when { first && last -> com.rubengb.kalena.ui.home.GlassPart.WHOLE; first -> com.rubengb.kalena.ui.home.GlassPart.TOP; last -> com.rubengb.kalena.ui.home.GlassPart.BOTTOM; else -> com.rubengb.kalena.ui.home.GlassPart.MIDDLE }, radius = CORNER))) {
                             if (!first) HorizontalDivider(Modifier.padding(start = 86.dp, end = 18.dp), color = OneUi.line)
                             Row(Modifier.padding(vertical = if (first) 4.dp else 0.dp).padding(bottom = if (last) 4.dp else 0.dp)) {
                                 rows[r].forEach { e -> Box(Modifier.weight(1f)) { EntryRow(e, { onOpen(e) }, hold(e)) } }
@@ -303,7 +303,7 @@ private fun EntryCard(e: LibraryEntry, onClick: () -> Unit, onLong: (() -> Unit)
 @Composable
 private fun WayRow(icon: androidx.compose.ui.graphics.vector.ImageVector, title: String, sub: String?, side: androidx.compose.ui.unit.Dp, onClick: () -> Unit) {
     Row(
-        Modifier.fillMaxWidth().padding(horizontal = side, vertical = 8.dp).then(Modifier.oneUiGlass(RoundedCornerShape(CORNER)))
+        Modifier.fillMaxWidth().padding(horizontal = side, vertical = 8.dp).then(Modifier.oneUiGlass(RoundedCornerShape(CORNER), radius = CORNER))
             .clickable(role = Role.Button, onClick = onClick).padding(horizontal = 16.dp, vertical = 14.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp),
     ) {
