@@ -88,12 +88,19 @@ internal fun Modifier.homePanel(): Modifier = when (LocalGalaxyHomeLook.current)
 @Composable
 internal fun OneUiSongList(songs: List<Song>, onClick: (Int) -> Unit, onLongClick: (Song) -> Unit, numbered: Boolean = false) {
     // Up to five, one card (Tu semana's five were four and a lonely one; Jorge's video, 28-dic); more, cards of four.
-    val pages = if (songs.size <= 5) listOf(songs) else songs.chunked(4)
     BoxWithConstraints(Modifier.fillMaxWidth()) {
         // On the width the window will settle at (the player's panel may be opening), so nothing jumps halfway.
         val settled = maxWidth + LocalWidthToCome.current
         val wide = settled > 700.dp
-        val w = if (wide) minOf(460.dp, (maxWidth - 60.dp) / 2) else if (pages.size == 1) maxWidth - 40.dp else maxWidth - 60.dp
+        // A tablet: the width filled, never a card alone with black beside it (Jorge, 29-dic): the songs shared
+        // out among as many cards as fit side by side (two songs, two cards); many, cards of four that slide.
+        val avail = maxWidth - 40.dp
+        val cols = ((avail + 10.dp) / 340.dp).toInt().coerceIn(2, 4)
+        val pages = if (!wide) { if (songs.size <= 5) listOf(songs) else songs.chunked(4) }
+            else if (songs.size <= cols * 5) songs.chunked((songs.size + cols - 1) / cols) else songs.chunked(4)
+        val starts = pages.runningFold(0) { a, pg -> a + pg.size }
+        val w = if (wide) (if (pages.size <= cols) (avail - 10.dp * (pages.size - 1)) / pages.size else (avail - 10.dp * (cols - 1)) / cols)
+            else if (pages.size == 1) maxWidth - 40.dp else maxWidth - 60.dp
         val row = androidx.compose.foundation.lazy.rememberLazyListState()
         LazyRow(state = row, flingBehavior = androidx.compose.foundation.gestures.snapping.rememberSnapFlingBehavior(row),
             contentPadding = PaddingValues(horizontal = 20.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -103,12 +110,12 @@ internal fun OneUiSongList(songs: List<Song>, onClick: (Int) -> Unit, onLongClic
                         if (k > 0) androidx.compose.material3.HorizontalDivider(Modifier.padding(start = if (numbered) 112.dp else 84.dp, end = 18.dp), color = OneUi.line)
                         Row(
                             Modifier.fillMaxWidth()
-                                .combinedClickable(role = Role.Button, onClick = { onClick(p * 4 + k) }, onLongClick = { onLongClick(s) }, onLongClickLabel = "Más opciones")
+                                .combinedClickable(role = Role.Button, onClick = { onClick(starts[p] + k) }, onLongClick = { onLongClick(s) }, onLongClickLabel = "Más opciones")
                                 .padding(horizontal = 18.dp, vertical = 9.dp),
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
                             // «Tu semana» numbered, as Material's.
-                            if (numbered) Text("${p * 4 + k + 1}", style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold), color = Sonora.colors.textSecondary,
+                            if (numbered) Text("${starts[p] + k + 1}", style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold), color = Sonora.colors.textSecondary,
                                 modifier = Modifier.width(28.dp))
                             Artwork(ref = s.artwork, contentDescription = null, modifier = Modifier.size(52.dp), size = ArtSize.SMALL, shape = RoundedCornerShape(12.dp))
                             Column(Modifier.weight(1f).padding(start = 14.dp)) {
