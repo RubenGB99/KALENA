@@ -25,7 +25,7 @@ open class PickShots : LibraryListShots() {
     override val only: String? = "zpick"
     protected open val name = "movil"
 
-    @Test fun zpick() {
+    private fun prepare() {
         app()
         val covers = File(System.getenv("KALENA_REAL_COVERS") ?: "/none").listFiles()?.filter { it.extension == "png" }?.sortedBy { it.name }.orEmpty()
         val id = "pl" + "Para el coche".hashCode()
@@ -42,6 +42,10 @@ open class PickShots : LibraryListShots() {
         val x = size.width * if (tablet) 0.75f else 0.5f
         compose.onRoot().performTouchInput { val p = Offset(x, size.height * 0.75f); down(p); repeat(if (tablet) 14 else 17) { moveBy(Offset(0f, -size.height * 0.035f)) }; repeat(5) { advanceEventTime(60); move() }; up() }
         settle(30)
+    }
+
+    @Test fun zpick() {
+        prepare()
         val shots = System.getProperty("shots") != null
         fun take(n: String) { if (shots) shot("elegir_${name}_$n") }
         take("0")
@@ -72,6 +76,19 @@ open class PickShots : LibraryListShots() {
         assertTrue(compose.onAllNodesWithText("1 seleccionada").fetchSemanticsNodes().isEmpty())
         compose.onAllNodesWithContentDescription("Biblioteca").onFirst().assertExists()
         take("8fin")
+    }
+
+    /** The whole of it as a film (only when asked for: -Pshots and KALENA_FILM). */
+    @Test fun zpickFilm() {
+        org.junit.Assume.assumeTrue(System.getProperty("shots") != null && System.getenv("KALENA_FILM") != null)
+        prepare()
+        var n = 0
+        fun roll(ms: Int) = repeat(ms / 33) { org.robolectric.shadows.ShadowLooper.idleMainLooper(); compose.mainClock.advanceTimeBy(33); shot("film_${name}_%04d".format(n++)) }
+        fun on(t: String) = compose.onAllNodesWithText(t).onFirst()
+        roll(500); on("Espresso").performTouchInput { longClick() }; roll(900)
+        on("Seleccionar").performClick(); roll(1100)
+        on("Watermelon Sugar").performClick(); roll(500); on("HE KNOWS").performClick(); roll(700)
+        compose.onAllNodesWithContentDescription("Dejar de seleccionar").onFirst().performClick(); roll(1000)
     }
 }
 @org.robolectric.annotation.Config(qualifiers = "w1280dp-h800dp-land-hdpi")
