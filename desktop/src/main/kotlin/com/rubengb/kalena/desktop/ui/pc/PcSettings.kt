@@ -16,7 +16,9 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.Logout
 import androidx.compose.material.icons.rounded.DesktopWindows
@@ -62,7 +64,7 @@ internal fun PcSettings(app: AppState) {
     val first = remember { app.settingsSection }
     LaunchedEffect(app.settingsSection) { if (app.settingsSection != first) app.pc.windowPage = false }
     Row(Modifier.fillMaxSize()) {
-        Column(Modifier.width(226.dp).fillMaxHeight().padding(horizontal = 10.dp, vertical = 14.dp)) {
+        Column(Modifier.width(226.dp).fillMaxHeight().verticalScroll(rememberScrollState()).padding(horizontal = 10.dp, vertical = 14.dp)) {
             T("Ajustes", 24, FontWeight.ExtraBold, m = Modifier.padding(start = 8.dp, bottom = 10.dp))
             PAGES.forEach { p ->
                 if (p == SettingsSection.DESIGN) Page(Icons.Rounded.DesktopWindows, "Ventana", window) { app.pc.windowPage = true }

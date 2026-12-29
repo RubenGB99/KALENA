@@ -348,7 +348,7 @@ class PcWindowTest {
         // The smallest window with the biggest interface still fits.
         app.updatePrefs { it.copy(uiSize = 150, rows = "NORMAL") }
         shown(app, 1000, 640) { frames(20); save("tamano_150") }
-        app.pc.windowPage = true; app.open(Route.Settings); shown(app, 1000, 640) { frames(20); save("ajustes_150") }
+        app.pc.windowPage = true; app.open(Route.Settings); shown(app, 1000, 640) { frames(20); save("ajustes_150"); key(Key.F1); frames(12); save("atajos_150") }
     }
 
     @Test
