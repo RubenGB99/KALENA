@@ -124,6 +124,7 @@ class PlaybackService : MediaLibraryService() {
             listOf(
                 JellyfinPlaybackSink(container.api, container.pendingPlays),
                 com.rubengb.kalena.player.scrobble.ListeningLogSink(container.listeningLog, container.listeningLogSync),
+                container.skipLog,
             ),
         )
         crossfade = CrossfadeController(

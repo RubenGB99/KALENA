@@ -101,6 +101,8 @@ class SearchViewModel(private val library: LibraryRepository) : ViewModel() {
     private val queries = MutableStateFlow("")
 
     init {
+        // The library's names, so what is written with a mistake is found too (3.19.20).
+        viewModelScope.launch { library.warmSearch() }
         viewModelScope.launch {
             queries.debounce(300).distinctUntilChanged().collectLatest { q -> search(q) }
         }
@@ -345,8 +347,7 @@ fun SearchScreen(contentPadding: PaddingValues) {
                 val all = filter == SearchFilter.ALL
                 LazyColumn(Modifier.fillMaxSize(), contentPadding = contentPadding) {
                     if (all) {
-                        val q = results.query.trim().lowercase()
-                        val artist = results.artists.firstOrNull { it.name.lowercase().startsWith(q) }
+                        val artist = results.bestArtist()
                         item(key = "top") {
                             if (artist != null) GalaxyTopHit(artist.artwork, "Artista", artist.name, null, round = true) {
                                 keep(com.rubengb.kalena.data.search.RecentSearches.Item("artist", artist.id, artist.name, artist.artwork?.itemId, artist.artwork?.tag, artist.artwork?.type ?: "Primary"))

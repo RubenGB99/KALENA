@@ -239,7 +239,15 @@ data class SearchResults(
     val albums: List<Album> = emptyList(),
     val artists: List<Artist> = emptyList(),
     val playlists: List<Playlist> = emptyList(),
+    /** The artist it was most likely about, for the best match (3.19.20); null: a song, or not known. */
+    val topArtist: Artist? = null,
+    /** Whether [topArtist] was looked for: the best match is a song when there is none. */
+    val ranked: Boolean = false,
 ) {
+    /** The artist of the best match, else its first song. */
+    fun bestArtist(): Artist? = topArtist ?: if (ranked && songs.isNotEmpty()) null
+        else artists.firstOrNull { it.name.lowercase().startsWith(query.trim().lowercase()) }
+
     val isEmpty: Boolean
         get() = songs.isEmpty() && albums.isEmpty() && artists.isEmpty() && playlists.isEmpty()
 }

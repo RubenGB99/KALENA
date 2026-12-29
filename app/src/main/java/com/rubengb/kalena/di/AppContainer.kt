@@ -318,6 +318,8 @@ class AppContainer(private val app: Application) {
     }
     /** Kalena's own listening history (source of Kalena Recap), shared through the Jellyfin account. */
     val listeningLog by lazy { com.rubengb.kalena.data.recap.ListeningLog(File(app.filesDir, "listening"), json) }
+    /** The songs usually skipped, for «Reproducción automática» (3.19.20). */
+    val skipLog by lazy { com.rubengb.kalena.data.recap.SkipLog(File(app.filesDir, "skips.json"), json) }
     val listeningLogSync by lazy {
         com.rubengb.kalena.data.recap.ListeningLogSync(api, sessionManager, listeningLog, json, identity.deviceId)
     }
@@ -381,6 +383,16 @@ class AppContainer(private val app: Application) {
     val radio by lazy { com.rubengb.kalena.data.radio.RadioStore(app, bareClient, "Kalena/${com.rubengb.kalena.BuildConfig.VERSION_NAME}") }
     val streamResolver = StreamResolver(settings, networkMonitor, library, identity, { offline }, mediaCaches, { uuid -> radio.find(uuid) })
     val player = PlayerConnection(app, CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate), library, settings).also { p ->
+        p.keepGoing = { last, not, count ->
+            val month = java.time.YearMonth.now()
+            // What this phone heard these days: Jellyfin's own dates may be hours old here.
+            val heard = HashMap<String, Long>()
+            (listeningLog.month(month.minusMonths(1)) + listeningLog.month(month)).forEach { heard.merge(it.id, it.t, ::maxOf) }
+            val skips = skipLog.all()
+            // What was skipped on the way says nothing of what is wanted now.
+            val seeds = last.dropLast(1).filter { (skips[it] ?: 0) == 0 } + last.takeLast(1)
+            library.keepGoing(seeds, not, playlistMembership.contents.value.values, heard, skips, count)
+        }
         p.ownName = { identity.deviceName }
         // A playlist started from Kalena: «Última escuchada» in the playlists' order.
         p.onPlayContext = { context ->
@@ -435,6 +447,7 @@ class AppContainer(private val app: Application) {
             // Buscar's genres, decades and shortcuts were the old library's (review of 3.11.0).
             com.rubengb.kalena.ui.material.SearchExploreData.clear()
             library.forgetLiteSongs()
+            appScope.launch { skipLog.clear() }
             appleGenres.cancel()
             com.rubengb.kalena.ui.material.SearchCategories.kept = null
             settings.update { it.copy(localPlaylistCovers = emptyMap(), localAvatarPath = null, localDisplayName = null) }
