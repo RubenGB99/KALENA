@@ -95,7 +95,7 @@ class LyricsRepository(
         val stored = stored(song.id)
         // Material: Jellyfin's, and this device's edit only when it is those same words by syllables (or all there is).
         if (!s.lyricsFromInternet) {
-            val own = online?.takeIf { it.edited && (stored == null || it.sameWordsAs(stored)) }
+            val own = online?.takeIf { it.edited && (stored == null || (it.sameWordsAs(stored) && it.sameTimesAs(stored))) }
             return (own ?: stored)?.let { Lyrics.withVoicesOf(it, online) }?.cleaned()
         }
         // Edited by hand: never the internet's for a moment first (Rubén, 20-oct).
@@ -163,7 +163,7 @@ class LyricsRepository(
         // lrc.red's went over them (Rubén, 11-nov: «prioriza lrc.red… incluso las editadas por mí»).
         // This device's own copy only when it has the same words (it keeps the syllables).
         if (current?.edited == true) {
-            val same = onlineStored(song.id)?.lyrics?.takeIf { it.edited && it.sameWordsAs(current) }
+            val same = onlineStored(song.id)?.lyrics?.takeIf { it.edited && it.sameWordsAs(current) && (s.lyricsFromInternet || it.sameTimesAs(current)) }
             // This device has them by syllables and Jellyfin only by words: kept with the mark for
             // the other devices (once per session; marks from before 3.6.11 have none).
             if (same != null && same.syllables && !current.syllables && shareSyllablesDone.add(song.id)) {
@@ -381,6 +381,12 @@ class LyricsRepository(
 
     private fun Lyrics.sameWordsAs(other: Lyrics) = lines.map { it.text } == other.lines.map { it.text }
 
+    /** Timed as [other]: each line and, if [other] has them, each word (a file with its times put right is another). */
+    private fun Lyrics.sameTimesAs(other: Lyrics): Boolean {
+        val a = wordTimes(this); val b = wordTimes(other)
+        return if (other.sync == com.rubengb.kalena.domain.model.LyricsSync.WORD) a == b else a.map { it.first } == b.map { it.first }
+    }
+
     private suspend fun onlineStored(songId: String): OnlineEntry? =
         onlineMemory.get(songId) ?: onlineStore?.get(songId, OnlineEntry.serializer())?.also { onlineMemory.put(songId, it) }
 
@@ -464,6 +470,8 @@ class LyricsRepository(
         unknownMarks -= songId
         if (mark.text.isEmpty()) return lyrics
         if (matches(mark)) return lyrics?.let { mark.bySyllables(it) ?: it.copy(edited = true) }
+        // Material: others put in Jellyfin since then are the ones wanted (Rubén, 29-dic); the copy only when there are none.
+        if (lyrics != null && !settings.current.lyricsFromInternet) return lyrics
         // Edited, but Jellyfin has others (or none) now: the copy, and saved there again.
         val copy = (mark.syl ?: mark.lrc)?.let(LrcParser::fromFile)?.copy(edited = true, source = JELLYFIN)?.cleaned() ?: return lyrics
         scope?.launch { restore(song, copy) }

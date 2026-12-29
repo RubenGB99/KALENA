@@ -39,6 +39,8 @@ class UpgradeSongTest : com.rubengb.kalena.ui.material.MaterialShots() {
     private var redByLine = false
     /** The edit was made since 3.1.11 (its mark says so). */
     private var editedSince = false
+    /** The copy kept with the mark of an edit made before, when Jellyfin has another file now. */
+    private var keptCopy: String? = null
     /** Jellyfin's lyrics word by word, not by line. */
     private var jellyfinWords = false
     private val ttmlByLine = """<tt xmlns="http://www.w3.org/ns/ttml" xmlns:lrc="http://lrc.red/lyric-ttml-internal" lrc:timing="Line" xml:lang="es"><body dur="200.8"><div begin="4.340" end="9.000"><p begin="4.340" end="6.062">Lluvia neón</p><p begin="6.500" end="9.000">Bajo la luz</p></div></body></tt>"""
@@ -57,6 +59,7 @@ class UpgradeSongTest : com.rubengb.kalena.ui.material.MaterialShots() {
             path == "/Audio/s1/Lyrics" && r.method == "GET" -> 200 to """{"Metadata":{${if (edited) "\"By\":\"${Lyrics.EDITED_MARK}\"" else ""}},"Lyrics":${if (jellyfinWords) words else """[{"Text":"Lluvia neón","Start":43400000},{"Text":"Bajo la luz","Start":65000000}]"""}}"""
             path == "/Audio/s1/Lyrics" -> { uploads += okio.Buffer().also { r.body!!.writeTo(it) }.readUtf8(); 200 to "" }
             path.startsWith("/DisplayPreferences/") && r.method == "POST" -> { marks += okio.Buffer().also { r.body!!.writeTo(it) }.readUtf8(); 204 to "" }
+            path.startsWith("/DisplayPreferences/") && keptCopy != null -> 200 to ("{\"CustomPrefs\":{\"text\":\"otra\",\"lrc\":" + kotlinx.serialization.json.JsonPrimitive(keptCopy) + "}}")
             path.startsWith("/DisplayPreferences/") -> 200 to (if (edited) """{"CustomPrefs":{"text":"x"${if (editedSince) ""","since":"3.1.11"""" else ""}}}""" else """{"CustomPrefs":{}}""")
             path == "/Users/Me" -> 200 to """{"Id":"u1","Policy":{"IsAdministrator":true}}"""
             path == "/Items/s1" -> 200 to """{"Id":"s1","Path":"/music/Mira Sol/Neon Rain.flac"}"""
@@ -98,6 +101,24 @@ class UpgradeSongTest : com.rubengb.kalena.ui.material.MaterialShots() {
     /** Material (Rubén, 29-dic): the lyrics put by hand in Jellyfin stay as they are. */
     @Test fun inMaterialNothingIsLookedForNorSaved() = runBlocking {
         assertEquals(Upgrade.KEPT, repository(style = PlayerStyle.IMMERSIVE).upgrade(song))
+    }
+
+    /** Edited in Kalena once, and another file put in Jellyfin since: in Material the file; in Galaxy the edit, as always. */
+    @Test fun inMaterialAFilePutInJellyfinSinceAnEditIsTheOneSeen() = runBlocking {
+        keptCopy = "[00:01.00]Otra letra\n[00:03.00]de antes"
+        fun words(r: LyricsRepository) = runBlocking { (r.lyricsFor(song) as com.rubengb.kalena.data.repository.LyricsResult.Found).lyrics.lines.map { it.text } }
+        assertEquals(listOf("Lluvia neón", "Bajo la luz"), words(repository(style = PlayerStyle.IMMERSIVE)))
+        assertEquals(listOf("Otra letra", "de antes"), words(repository()))
+    }
+
+    /** The same words with their times put right in Jellyfin: those, not this device's. */
+    @Test fun inMaterialTimesPutRightInJellyfinAreTheOnesSeen() = runBlocking {
+        fun line(t: String, at: Long) = com.rubengb.kalena.domain.model.LyricLine(t, at, emptyList())
+        val r = repository(style = PlayerStyle.IMMERSIVE)
+        fun of(shift: Long) = Lyrics(listOf(line("Lluvia neón", 4_340 + shift), line("Bajo la luz", 6_500 + shift)), com.rubengb.kalena.domain.model.LyricsSync.LINE, "Jellyfin", edited = true)
+        assertEquals(null, r.saveEdited(song, of(0)))
+        assertEquals(null, r.better(song, of(400)))
+        assertTrue(r.better(song, of(0)) != null)
     }
 
     /** …also over an old edit of this device: a file put in Jellyfin since then is the one seen. With none there, the edit. */

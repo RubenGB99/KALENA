@@ -6,6 +6,7 @@ import coil3.PlatformContext
 import coil3.SingletonImageLoader
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.flow.dropWhile
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import com.rubengb.kalena.di.AppContainer
@@ -40,7 +41,12 @@ class KalenaApp : Application(), SingletonImageLoader.Factory {
         removeLyricsAi()
         // Changed to Material (or lrc.red turned off or on): the lyrics just seen are asked again.
         container.appScope.launch {
-            container.settings.settings.map { it.lyricsFromInternet }.distinctUntilChanged().drop(1).collect { container.lyrics.invalidate() }
+            // (From the value saved: until it is read the settings are the defaults.)
+            val saved = container.settings.load().lyricsFromInternet
+            container.settings.settings.map { it.lyricsFromInternet }.dropWhile { it != saved }.distinctUntilChanged().drop(1).collect { on ->
+                container.lyrics.invalidate()
+                if (on) runCatching { com.rubengb.kalena.data.lyrics.LyricsUpgradeWorker.resume(this@KalenaApp, container.lyricsUpgrade) }
+            }
         }
         // «Mejorar todas las letras» going on and waiting for its turn: Kalena on screen starts it now (3.1.4).
         container.appScope.launch(kotlinx.coroutines.Dispatchers.Main) {
