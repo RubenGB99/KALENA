@@ -13,6 +13,7 @@ import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
@@ -248,8 +249,13 @@ internal fun LibraryPane(
     // The album's page in one column here: with its cover and songs side by side there were three.
     val trial = com.rubengb.kalena.ui.navigation.LocalCiderTrial.current.copy(album = com.rubengb.kalena.ui.navigation.CiderAlbumTablet.COLUMN)
     val outer = MaterialTheme.colorScheme
-    MaterialTheme(outer.copy(surface = outer.surfaceContainerLow), shapes = MaterialTheme.shapes, typography = MaterialTheme.typography) {
-    Box(modifier.clip(RoundedCornerShape(topStart = 28.dp, bottomStart = 28.dp)).background(MaterialTheme.colorScheme.surface)) {
+    // Galaxy (29-dic, Jorge: «partida como en Material»): the same pane, on Galaxy's ground, with Galaxy's pages
+    // (its own colours untouched), its edge drawn so it never melts into the list.
+    val galaxy = !com.rubengb.kalena.ui.theme.Sonora.visual.material
+    MaterialTheme(if (galaxy) outer else outer.copy(surface = outer.surfaceContainerLow), shapes = MaterialTheme.shapes, typography = MaterialTheme.typography) {
+    val paneShape = RoundedCornerShape(topStart = 28.dp, bottomStart = 28.dp)
+    Box(modifier.clip(paneShape).background(if (galaxy) com.rubengb.kalena.ui.theme.Sonora.colors.background else MaterialTheme.colorScheme.surface)
+        .then(if (galaxy) Modifier.border(1.dp, if (com.rubengb.kalena.ui.theme.Sonora.colors.isDark) androidx.compose.ui.graphics.Color.White.copy(alpha = 0.12f) else androidx.compose.ui.graphics.Color.Black.copy(alpha = 0.08f), paneShape) else Modifier)) {
         CompositionLocalProvider(
             LocalLibraryPane provides true,
             // Its covers do not fly: nothing goes from one page to another here.
@@ -288,7 +294,20 @@ internal fun LibraryPane(
                         }
                         CompositionLocalProvider(LocalPaneRoot provides (depth <= 1), LocalNavigator provides inside, androidx.lifecycle.viewmodel.compose.LocalViewModelStoreOwner provides owner) {
                             places.SaveableStateProvider(key) {
-                                when (libraryPaneKind(key)) {
+                                if (galaxy) when (libraryPaneKind(key)) {
+                                    "album" -> com.rubengb.kalena.ui.album.AlbumScreen(libraryPaneId(key), contentPadding, showBack = depth > 1)
+                                    "artist" -> com.rubengb.kalena.ui.artist.ArtistScreen(libraryPaneId(key), contentPadding, showBack = depth > 1)
+                                    else -> if (libraryPaneId(key) == LIBRARY_FAVORITES) com.rubengb.kalena.ui.library.LibraryScreen(
+                                        contentPadding, null, title = "Favoritas", tabs = listOf(com.rubengb.kalena.ui.library.LibraryTab.SONGS), lockFavorites = true,
+                                        onOpen = { t ->
+                                            when (t) {
+                                                is com.rubengb.kalena.ui.library.LibraryTarget.Album -> inside.openAlbum(t.id)
+                                                is com.rubengb.kalena.ui.library.LibraryTarget.Artist -> inside.openArtist(t.id)
+                                                is com.rubengb.kalena.ui.library.LibraryTarget.Playlist -> inside.openPlaylist(t.id)
+                                            }
+                                        },
+                                    ) else com.rubengb.kalena.ui.playlist.PlaylistScreen(libraryPaneId(key), contentPadding, showBack = depth > 1)
+                                } else when (libraryPaneKind(key)) {
                                     "album" -> MaterialAlbumScreen(libraryPaneId(key), contentPadding)
                                     "artist" -> MaterialArtistScreen(libraryPaneId(key), contentPadding)
                                     else -> if (libraryPaneId(key) == LIBRARY_FAVORITES) MaterialFavoritesScreen(contentPadding) else MaterialPlaylistScreen(libraryPaneId(key), contentPadding)

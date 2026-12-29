@@ -255,6 +255,10 @@ internal fun OneUiHero(mixes: List<SmartMix>, wide: Boolean, onPlay: (SmartMix) 
 @Composable
 private fun OneUiHeroPages(mixes: List<SmartMix>, wide: Boolean, loop: Boolean, onPlay: (SmartMix) -> Unit) {
     val pages = if (loop) mixes.size * LOOP_ROUNDS else mixes.size
+    val pool = androidx.compose.runtime.remember(mixes) {
+        val firsts = mixes.mapNotNull { it.covers.firstOrNull()?.itemId }.toSet()
+        mixes.flatMap { it.covers }.distinctBy { it.itemId }.filter { it.itemId !in firsts }.ifEmpty { mixes.flatMap { it.covers }.distinctBy { it.itemId } }
+    }
     val pager = androidx.compose.foundation.pager.rememberPagerState(initialPage = if (loop) mixes.size * (LOOP_ROUNDS / 2) else 0) { pages }
     val talkBack = rememberTouchExploration()
     if (!Sonora.visual.reduceMotion && !talkBack && mixes.size > 1) androidx.compose.runtime.LaunchedEffect(mixes.size) {
@@ -277,17 +281,20 @@ private fun OneUiHeroPages(mixes: List<SmartMix>, wide: Boolean, loop: Boolean, 
             pageSize = androidx.compose.foundation.pager.PageSize.Fixed(w),
         ) { i ->
             val mix = mixes[i % mixes.size]
-            val c = com.rubengb.kalena.ui.theme.rememberArtworkColors(mix.covers.firstOrNull())
+            // Every card with a picture (Jorge, 29-dic): a mix without covers borrows one the others do not show first.
+            val cover = mix.covers.firstOrNull() ?: pool.takeIf { it.isNotEmpty() }?.let { it[(i % mixes.size * 7) % it.size] }
+            val c = com.rubengb.kalena.ui.theme.rememberArtworkColors(cover)
             Box(
                 Modifier.size(w, h).clip(RoundedCornerShape(22.dp)).background(Brush.verticalGradient(listOf(c.vibrant, c.dark)))
                     .clickable(role = Role.Button, onClickLabel = "Reproducir") { onPlay(mix) }.semantics(mergeDescendants = true) {},
             ) {
                 // One picture to the edges, as TV Plus's (the four in a square read as Material's).
-                if (mix.covers.isNotEmpty()) Artwork(ref = mix.covers.first(), contentDescription = null, modifier = Modifier.fillMaxSize(), shape = RoundedCornerShape(0.dp), size = ArtSize.LARGE)
+                if (cover != null) Artwork(ref = cover, contentDescription = null, modifier = Modifier.fillMaxSize(), shape = RoundedCornerShape(0.dp), size = ArtSize.LARGE)
                 // Dark enough under the text even on a white cover (the review: from 55 % the title sat on 9–25 % black).
                 // Darkened in the card's own deep tone, never pure black, and a fine light edge: the whole shape of the card
                 // shows against the page (Jorge, 28-dic: «que se note la forma entera de la tarjeta como en Samsung TV Plus»).
-                Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0.35f to Color.Transparent, 0.62f to c.dark.copy(alpha = 0.6f), 1f to c.dark.copy(alpha = 0.92f))))
+                // (Jorge, 29-dic: the fine edge stays, the dark fade black again, as it was.)
+                Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0.35f to Color.Transparent, 0.6f to Color.Black.copy(alpha = 0.55f), 1f to Color.Black.copy(alpha = 0.9f))))
                 Box(Modifier.fillMaxSize().border(1.dp, Color.White.copy(alpha = 0.16f), RoundedCornerShape(22.dp)))
                 Column(Modifier.align(Alignment.BottomStart).padding(20.dp)) {
                     Text("MEZCLA", style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold), color = Color.White,
@@ -379,8 +386,10 @@ internal fun HomeBlock(cover: com.rubengb.kalena.domain.model.ArtworkRef?, conte
     val dark = Sonora.colors.isDark
     // In Claro a shade darker than the page, so the white glass shows on it.
     val ground = if (dark) Color(0xFF151518) else Color(0xFFE6E6EB)
+    // The picture taller, as TV Plus's stadium (Jorge, 29-dic: «el fondo un poco más alto/grande»).
+    val bandTall = if (LocalLayoutClassIsWide()) 300.dp else 250.dp
     Box(Modifier.fillMaxWidth().homePanel().padding(vertical = 8.dp).background(ground)) {
-        BoxWithConstraints(Modifier.fillMaxWidth().height(170.dp).clipToBounds(), contentAlignment = Alignment.Center) {
+        BoxWithConstraints(Modifier.fillMaxWidth().height(bandTall).clipToBounds(), contentAlignment = Alignment.Center) {
             // At the width the window settles at (the player's panel may be opening), so it never grows and
             // shrinks frame by frame; softly blurred, so a square cover widened this much shows no grain.
             val wide = maxWidth + LocalWidthToCome.current
@@ -395,7 +404,7 @@ internal fun HomeBlock(cover: com.rubengb.kalena.domain.model.ArtworkRef?, conte
             }
             Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0f to ground.copy(alpha = 0.15f), 0.55f to ground.copy(alpha = 0.45f), 1f to ground)))
         }
-        Column(Modifier.padding(top = 118.dp, bottom = 12.dp), content = content)
+        Column(Modifier.padding(top = bandTall - 52.dp, bottom = 12.dp), content = content)
     }
 }
 
@@ -436,7 +445,8 @@ private fun OneUiSongBandRow(title: String, subtitle: String, songs: List<Song>,
     last[0] = shown
     HomeBlock(shown) {
         com.rubengb.kalena.ui.components.SectionHeader(title, subtitle = subtitle)
-        val cardW = if (LocalLayoutClassIsWide()) 300.dp else 240.dp
+        // Square, as they were (Jorge, 29-dic: «el fondo más alto, no las tarjetas más anchas»).
+        val cardW = 150.dp
         LazyRow(
             state = row, flingBehavior = androidx.compose.foundation.gestures.snapping.rememberSnapFlingBehavior(row),
             contentPadding = PaddingValues(horizontal = 20.dp), horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -449,15 +459,7 @@ private fun OneUiSongBandRow(title: String, subtitle: String, songs: List<Song>,
                         .combinedClickable(role = Role.Button, onClickLabel = "Reproducir", onClick = { onClick(i) }, onLongClick = { onLongClick(s) }, onLongClickLabel = "Más opciones")
                         .padding(bottom = 6.dp),
                 ) {
-                    // Wide, as TV Plus's (Jorge, 28-dic: «ponlo más ancho»): the cover whole in the middle, its own
-                    // picture blurred to the sides, so no cover is cut.
-                    Box(Modifier.size(cardW, cardW * 9f / 16f).clip(RoundedCornerShape(18.dp)), contentAlignment = Alignment.Center) {
-                        // (Before Android 12 there is no blur: its own tone instead of a sharp copy.)
-                        if (android.os.Build.VERSION.SDK_INT >= 31) Artwork(ref = s.artwork, contentDescription = null, size = ArtSize.SMALL, shape = RoundedCornerShape(0.dp), transparentPlaceholder = true,
-                            modifier = Modifier.fillMaxSize().blur(24.dp, androidx.compose.ui.draw.BlurredEdgeTreatment.Rectangle).graphicsLayer { alpha = 0.85f })
-                        else Box(Modifier.fillMaxSize().background(com.rubengb.kalena.ui.theme.rememberArtworkColors(s.artwork).dark))
-                        Artwork(ref = s.artwork, contentDescription = null, size = ArtSize.MEDIUM, shape = RoundedCornerShape(0.dp), modifier = Modifier.fillMaxHeight().aspectRatio(1f))
-                    }
+                    Artwork(ref = s.artwork, contentDescription = null, modifier = Modifier.size(cardW), size = ArtSize.MEDIUM, shape = RoundedCornerShape(18.dp))
                     Spacer(Modifier.height(8.dp))
                     Text(s.title, style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold), color = Sonora.colors.textPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     Text(s.artistLine, style = MaterialTheme.typography.bodySmall, color = Sonora.colors.textSecondary, maxLines = 1, overflow = TextOverflow.Ellipsis)
