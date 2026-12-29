@@ -21,6 +21,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
@@ -466,6 +467,10 @@ internal fun PcAlbum(app: AppState, id: String) {
     var order by remember { mutableStateOf<Order?>(null) }
     val context = PlayContext(PlayContext.Kind.ALBUM, a.title)
     val discs = d.songs.mapNotNull { it.disc }.distinct().size > 1
+    LaunchedEffect(d) { app.pc.askFiles(d.songs) }
+    val more by produceState<List<Album>>(emptyList(), id) {
+        value = if (a.artistId == null) emptyList() else try { app.jellyfin.artistAlbums(a.artistId).filter { it.id != id } } catch (e: CancellationException) { throw e } catch (_: Exception) { emptyList() }
+    }
     PcTable(
         app, d.songs, context, order = order, onOrder = { order = it }, covers = false, without = setOf(Col.ALBUM, Col.ADDED), side = SIDE, headItems = 1,
         // With several discs, which one goes before the song's number.
@@ -475,9 +480,24 @@ internal fun PcAlbum(app: AppState, id: String) {
                 Header(app, a.art, a.title, moves = true, onPlay = { app.player?.play(d.songs, 0, context) }, onShuffle = { app.player?.play(d.songs, -1, context, shuffle = true) }, onMenu = { app.pc.menu = MenuAt(it, d.songs, null) }, some = d.songs.isNotEmpty(),
                     under = {
                         LinkText(a.artist, 14, S.onSurface, FontWeight.SemiBold) { val s = d.songs.firstOrNull(); if (a.artistId != null) app.open(Route.Artist(a.artistId, a.artist)) else if (s != null) app.pc.openArtist(s) }
-                        T("  ·  " + listOfNotNull(a.year?.toString(), countText(d.songs.size), lengthText(d.songs.sumOf { it.durationMs })).joinToString(" · "), 13, c = S.onSurfaceVariant)
+                        T("  ·  " + listOfNotNull(kindOf(a.title), a.year?.toString(), countText(d.songs.size), lengthText(d.songs.sumOf { it.durationMs })).joinToString(" · "), 13, c = S.onSurfaceVariant)
                     },
-                    extra = { val fav = app.pc.isFavourite(a); Tool(if (fav) Icons.Rounded.Favorite else Icons.Rounded.FavoriteBorder, if (fav) "Quitar el álbum de favoritos" else "Añadir el álbum a favoritos", 19, on = fav) { app.pc.favouriteAlbum(a) } })
+                    extra = { val fav = app.pc.isFavourite(a); Tool(if (fav) Icons.Rounded.Favorite else Icons.Rounded.FavoriteBorder, if (fav) "Quitar el álbum de favoritos" else "Añadir el álbum a favoritos", 19, on = fav) { app.pc.favouriteAlbum(a) } },
+                    end = { AlbumQualityTags(app, d.songs) })
+            }
+        },
+        foot = {
+            if (a.overview != null) item(key = "about") {
+                Column(Modifier.padding(start = SIDE, end = SIDE, top = 26.dp)) { T("Información", 18, FontWeight.ExtraBold); Spacer(Modifier.height(6.dp)); T(a.overview, 13, c = S.onSurfaceVariant, m = Modifier.widthIn(max = 760.dp), lines = 40) }
+            }
+            if (more.isNotEmpty()) item(key = "more") {
+                Column(Modifier.padding(top = 26.dp)) {
+                    T("Más de ${a.artist}", 18, FontWeight.ExtraBold, m = Modifier.padding(start = SIDE, bottom = 10.dp))
+                    BoxWithConstraints(Modifier.fillMaxWidth().padding(horizontal = SIDE)) {
+                        val n = (maxWidth / 168.dp).toInt().coerceAtLeast(2)
+                        Column(verticalArrangement = Arrangement.spacedBy(20.dp)) { more.take(n * 2).chunked(n).forEach { row -> Row(horizontalArrangement = Arrangement.spacedBy(18.dp)) { row.forEach { AlbumCard(app, it, Modifier.weight(1f)) }; repeat(n - row.size) { Spacer(Modifier.weight(1f)) } } } }
+                    }
+                }
             }
         },
     )
@@ -522,6 +542,12 @@ internal fun PcPlaylist(app: AppState, id: String, name: String) {
             if (list.isEmpty()) item(key = "empty") { T("Esta playlist está vacía. Con el botón derecho sobre una canción puedes añadirla aquí.", 13, c = S.onSurfaceVariant, m = Modifier.padding(horizontal = SIDE, vertical = 12.dp), lines = 2) }
         },
     )
+}
+
+/** «Single», «EP» or «Álbum», by its title, as the phone's. */
+internal fun kindOf(title: String): String {
+    val t = title.lowercase()
+    return if (listOf(" - single", "(single)", "[single]").any(t::endsWith)) "Single" else if (listOf(" - ep", " ep", "(ep)", "[ep]").any(t::endsWith)) "EP" else "Álbum"
 }
 
 /** An album's or a playlist's head: its cover, its name, what it is and its buttons, the cover's own light behind. */

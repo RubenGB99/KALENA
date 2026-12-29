@@ -40,6 +40,8 @@ data class Album(
     val durationMs: Long?,
     val art: Art?,
     val favorite: Boolean,
+    /** What Jellyfin tells about it (its description), where it was asked for. */
+    val overview: String? = null,
 )
 
 data class Artist(val id: String, val name: String, val art: Art?)
@@ -97,3 +99,6 @@ fun lengthText(ms: Long): String {
 
 /** «1 canción», «8 canciones». */
 fun songsText(n: Int): String = if (n == 1) "1 canción" else "$n canciones"
+
+/** What Jellyfin knows of a song's file, and the gains it measured. */
+class SongFile(val file: com.rubengb.kalena.domain.model.FileAudioInfo?, val trackGain: Float?, val albumGain: Float?, val genres: List<String>)

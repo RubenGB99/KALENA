@@ -15,6 +15,8 @@ versión y lo que cambia, sin detalles técnicos.
 - Arrastrar canciones a una playlist del menú, cambiar el ancho del menú y de la cola, y lista de atajos con F1.
 - Ajustes nuevos solo en Material por ahora: salida de sonido, tamaño de la interfaz, filas y columnas de las listas, abrir Kalena al iniciar Windows y aviso al cambiar de canción.
 - Letra por sílabas, portadas animadas en el álbum y a pantalla completa, y un buscador que perdona errores.
+- Etiqueta de calidad con los logos de Dolby Atmos y Hi-Res en el reproductor y los álbumes, y «Información» completa, como en el móvil.
+- Reproductor flotante: solo la portada, encima de otros programas, al minimizar Kalena; los botones salen al pasar el ratón.
 - Al abrir Kalena, si hay versión nueva sale una tarjeta con las novedades y un botón que la descarga, la instala y vuelve a abrir Kalena. En Galaxy sigue la barra de arriba, que ahora sale antes.
 - En los dos estilos: la reproducción automática elige como la del móvil.
 - **Jorge decide si quiere alguna de estas funciones en Galaxy** y con qué aspecto.

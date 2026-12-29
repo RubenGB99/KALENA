@@ -158,6 +158,7 @@ private fun WindowPage(app: AppState) = Column(verticalArrangement = Arrangement
         }
     }
     SettingRow("Seguir junto al reloj al cerrar", "La música sigue sonando. «Salir», en su menú, la cierra del todo.") { Toggle(p.keepInTray) { v -> app.updatePrefs { it.copy(keepInTray = v) } } }
+    SettingRow("Reproductor flotante", "La portada, encima de otros programas, al minimizar Kalena con música. Se esconde a pantalla completa.") { Toggle(p.floating) { v -> app.updatePrefs { it.copy(floating = v) } } }
     SettingRow("Avisar al cambiar de canción", "Un aviso de Windows mientras usas otro programa.") { Toggle(p.songNotice) { v -> app.updatePrefs { it.copy(songNotice = v) } } }
     SettingsGroup("Teclado")
     SettingRow("Atajos de teclado", "También con F1.") { Btn(null, "Ver atajos") { app.pc.keysShown = true } }

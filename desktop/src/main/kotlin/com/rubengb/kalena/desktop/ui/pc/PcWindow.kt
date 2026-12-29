@@ -443,6 +443,7 @@ private fun PlayerBar(app: AppState, narrow: Boolean, tight: Boolean) = Row(Modi
     }
     Row(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(if (tight) 0.dp else 4.dp, Alignment.End), verticalAlignment = Alignment.CenterVertically) {
         val open = app.prefs.sidePanel
+        if (!narrow && !radio) state.current?.let { QualityTag(app, it); Spacer(Modifier.width(6.dp)) }
         if (!tight) Tool(Icons.Rounded.Lyrics, "Letra (Ctrl L)", on = open == "LETRA") { app.pc.panel("LETRA") }
         if (!tight) Tool(Icons.AutoMirrored.Rounded.QueueMusic, "Cola (Ctrl J)", 19, on = open == "COLA") { app.pc.panel("COLA") }
         Box {

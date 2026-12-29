@@ -79,6 +79,22 @@ class PcState(private val app: AppState) {
     /** Ajustes → «Ventana» is open (a page only this window has). */
     var windowPage by mutableStateOf(false)
     var keysShown by mutableStateOf(false)
+    /** An album whose songs are not alike: the quality of each («Calidad mixta»). */
+    var mixed by mutableStateOf<List<Song>?>(null)
+    /** The files of the songs asked for ([askFiles]): Dolby Atmos, Hi-Res, their resolution… */
+    val files = androidx.compose.runtime.mutableStateMapOf<String, com.rubengb.kalena.desktop.data.SongFile>()
+    private val filesAsked = HashSet<String>()
+
+    /** Reads the files of [songs] not known yet; without connection they are asked for again the next time. */
+    fun askFiles(songs: List<Song>) {
+        val ids = songs.map { it.id }.filter { it !in files && !com.rubengb.kalena.desktop.data.Radio.isRadio(it) && filesAsked.add(it) }
+        if (ids.isEmpty()) return
+        app.scope.launch {
+            try { val got = app.jellyfin.files(ids); if (ids.first() in filesAsked) files.putAll(got) }
+            catch (e: kotlinx.coroutines.CancellationException) { throw e }
+            catch (_: Exception) { filesAsked.removeAll(ids.toSet()) }
+        }
+    }
     /** Songs carried by the mouse, and where each playlist of the menu is to leave them on it. */
     internal var carry by mutableStateOf<Carry?>(null)
     internal val shelves = HashMap<String, androidx.compose.ui.geometry.Rect>()
@@ -143,7 +159,7 @@ class PcState(private val app: AppState) {
     fun forget() {
         songsJob?.cancel(); homeJob?.cancel(); listsJob?.cancel(); artistsJob?.cancel(); changes.clear(); songsProblem = null
         songs = null; names = null; playlists = null; home = null; homeProblem = null; favourites.clear(); kept.clear()
-        songsAt = 0; homeAt = 0; searching = false; menu = null; carry = null; columnsAt = null; keysShown = false; shelves.clear(); info = null; newPlaylist = null; songsLoading = false
+        songsAt = 0; homeAt = 0; searching = false; menu = null; carry = null; columnsAt = null; keysShown = false; mixed = null; files.clear(); filesAsked.clear(); shelves.clear(); info = null; newPlaylist = null; songsLoading = false
     }
 
     /** The library's songs, read in parts; read again quietly if they are more than five minutes old. */
@@ -347,6 +363,7 @@ class PcState(private val app: AppState) {
                 menu != null -> menu = null
                 columnsAt != null -> columnsAt = null
                 keysShown -> keysShown = false
+                mixed != null -> mixed = null
                 searching -> searching = false
                 info != null -> info = null
                 newPlaylist != null -> newPlaylist = null
@@ -361,7 +378,7 @@ class PcState(private val app: AppState) {
             carry != null -> return false
             app.updateCard -> return false
             key == Key.F1 -> { menu = null; searching = false; keysShown = !keysShown }
-            keysShown || searching || info != null || newPlaylist != null || app.zoomed != null -> return false
+            keysShown || mixed != null || searching || info != null || newPlaylist != null || app.zoomed != null -> return false
             menu != null -> { menu = null; return key(key, ctrl, shift, alt) }
             ctrl && key == Key.K -> searching = true
             ctrl && key == Key.F -> if (app.fullPlayer) return false else filterAsked++

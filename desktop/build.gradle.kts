@@ -54,7 +54,8 @@ kotlin.sourceSets.main { kotlin.srcDir(writeVersion) }
 val phonesOwn by tasks.registering(Sync::class) {
     from(rootProject.file("app/src/main/java")) {
         include("com/rubengb/kalena/core/Time.kt", "com/rubengb/kalena/data/jellyfin/dto/Dtos.kt", "com/rubengb/kalena/domain/model/Lyrics.kt",
-            "com/rubengb/kalena/data/search/SearchIndex.kt", "com/rubengb/kalena/data/repository/KeepGoing.kt", "com/rubengb/kalena/data/repository/LrcParser.kt")
+            "com/rubengb/kalena/data/search/SearchIndex.kt", "com/rubengb/kalena/data/repository/KeepGoing.kt", "com/rubengb/kalena/data/repository/LrcParser.kt",
+            "com/rubengb/kalena/domain/model/AudioQuality.kt")
     }
     filteringCharset = "UTF-8"
     // (The same function, reached through the file that comes here.)
@@ -67,6 +68,9 @@ kotlin.sourceSets.main { kotlin.srcDir(phonesOwn) }
 // for both; the current one is read from the «radio» release).
 tasks.processResources {
     from(rootProject.file("app/src/main/assets")) { include("kalena-radio.json") }
+    // The logos of the quality tag, the phone's own.
+    from(rootProject.file("app/src/main/res/drawable")) { include("ic_dolby_atmos.xml", "ic_360_reality_audio.xml"); into("kalena") }
+    from(rootProject.file("app/src/main/res/drawable-nodpi")) { include("ic_hires_audio.png"); into("kalena") }
 }
 
 compose.desktop {

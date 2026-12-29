@@ -178,6 +178,7 @@ internal fun PcTable(
     side: androidx.compose.ui.unit.Dp = 20.dp,
     head: LazyListScope.() -> Unit = {},
     headItems: Int = 0,
+    foot: LazyListScope.() -> Unit = {},
 ) {
     val quick = songs.size < 400
     val cache = "shown:${context.kind}:${context.title}"
@@ -289,6 +290,7 @@ internal fun PcTable(
                 )
             }
             if (shown.isEmpty() && songs.isNotEmpty() && filter.isNotBlank()) item(key = "none") { T("Nada con «$filter» en esta lista.", 13, c = S.onSurfaceVariant, m = Modifier.padding(start = side, top = 20.dp)) }
+            foot()
         }
         ListScrollbar(rememberScrollbarAdapter(state))
     }

@@ -249,7 +249,45 @@ fun main(args: Array<String>) {
                 }
             }
         }
+        // Material (Rubén, 29-dic): the cover over other programs while Kalena is minimised or by the clock.
+        val away = (windowState.isMinimized || inTray) && !app.miniShown && app.session != null
+        val sounding by (app.player?.state ?: kotlinx.coroutines.flow.MutableStateFlow(com.rubengb.kalena.desktop.player.PlayerState())).collectAsState()
+        // Out only once music sounds with Kalena away, and until it comes back or it is put away.
+        var floats by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
+        var putAway by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
+        LaunchedEffect(away) { if (!away) { floats = false; putAway = false } }
+        LaunchedEffect(away, sounding.playing) { if (away && sounding.playing) floats = true }
+        val wanted = away && floats && !putAway && !app.look.galaxy && app.prefs.floating && sounding.current != null
+        // Something over the whole screen (a game, a video): out of its way until it ends.
+        var covered by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
+        LaunchedEffect(wanted) { covered = false; while (wanted) { covered = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { FullScreen.now() }; kotlinx.coroutines.delay(1_500) } }
+        if (wanted && !covered) {
+            val side = com.rubengb.kalena.desktop.ui.pc.FLOAT_SIDE
+            val place = androidx.compose.runtime.remember { floatPlace(app, side) }
+            // (A dialog of nobody's: it has no button of its own on the taskbar.)
+            androidx.compose.ui.window.DialogWindow(
+                onCloseRequest = { putAway = true },
+                state = androidx.compose.ui.window.rememberDialogState(WindowPosition(place.x.dp, place.y.dp), DpSize(side.dp, side.dp)),
+                title = "Kalena", icon = icon, undecorated = true, transparent = true, resizable = false, focusable = false, alwaysOnTop = true,
+            ) {
+                androidx.compose.runtime.DisposableEffect(Unit) {
+                    onDispose { val b = window.bounds; app.updatePrefs { it.copy(floatingPlace = WindowBounds(b.x, b.y, b.width, b.height)) } }
+                }
+                KalenaTheme(app.look, app.images, sounding.current?.art) {
+                    androidx.compose.runtime.CompositionLocalProvider(LocalPlayerState provides sounding) {
+                        WindowDraggableArea { com.rubengb.kalena.desktop.ui.pc.PcFloat(app, onOpen = ::bringBack) { putAway = true } }
+                    }
+                }
+            }
+        }
     }
+}
+
+/** Where the cover over other programs comes out: where it was left, if it is still on a screen; else over the clock. */
+private fun floatPlace(app: AppState, side: Int): java.awt.Point {
+    app.prefs.floatingPlace?.let { onScreen(WindowBounds(it.x, it.y, side, side), minWidth = 100, minHeight = 100) }?.let { return java.awt.Point(it.x, it.y) }
+    val area = runCatching { GraphicsEnvironment.getLocalGraphicsEnvironment().maximumWindowBounds }.getOrNull() ?: Rectangle(0, 0, 1280, 800)
+    return java.awt.Point(area.x + area.width - side - 4, area.y + area.height - side - 4)
 }
 
 private fun toggleMaximize(state: androidx.compose.ui.window.WindowState) {

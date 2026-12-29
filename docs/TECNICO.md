@@ -2510,6 +2510,15 @@ otra similar a tablet». Hasta ahora los dos estilos compartían `GalaxyWindow` 
   descarga, instala y vuelve a abrir (`AppState.updateNow`). Apartada, queda un botón junto al buscador y al terminar
   espera a la persona. Las novedades salen de `desktop/novedades.txt` (primera línea, la versión: hay que ponerlo al
   día en cada una; lo comprueba `PcWindowTest`) y viajan en `kalena-windows.json`. Galaxy sigue con su barra.
+- Información como en el móvil (Rubén, 29-dic: «falta lo de Dolby Atmos», «cosas de información que sí tengo en móvil
+  y tablet»): `PcQuality` (etiqueta con los logos en la barra, a pantalla completa y en el álbum; «Calidad mixta»;
+  «Información» con detalles y archivo), con las mismas reglas del móvil (`AudioQuality.kt`, compartido). Los datos se
+  piden solo de lo que se ve (`PcState.askFiles`). En un ordenador Atmos se mezcla en estéreo (`Mpv`) y se dice. En el
+  álbum: tipo (Single, EP, Álbum), «Información» y «Más de…».
+- Reproductor flotante (Rubén, 29-dic; de cuatro diseños eligió el 3, solo la portada): `PcFloat`, en una ventana sin
+  botón en la barra de Windows (`DialogWindow`). Sale con Kalena minimizada o junto al reloj cuando suena música, se
+  esconde a pantalla completa (`FullScreen`), recuerda su sitio y se apaga en Ajustes › Ventana. Al cambiar de canción
+  enseña el nombre 3,5 s.
 - Fluidez medida (`KALENA_FPS=1`, `PcWindowTest.howLongEachPictureTakes`): lo de Kalena, 0,2-4 ms por imagen (60 Hz = 16,7);
   al cambiar de página, 15-26 ms solo en la primera. El fondo del reproductor se desenfoca una vez (`Soft`), no en cada
   imagen, y la ventana tapada no se dibuja: pintarlo cuesta un 60 % menos. Aquí pinta el procesador; en un PC, la gráfica.

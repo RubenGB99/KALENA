@@ -228,7 +228,7 @@ internal fun PcFull(app: AppState) {
         Box(Modifier.fillMaxSize().graphicsLayer { alpha = (p.value * 1.6f).coerceAtMost(1f) }.background(Color.Black)) { Glow(app.images, song.art, 1f, null); Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.52f))) }
         val small = maxWidth < 1180.dp
         val side = if (small) 48.dp else 96.dp
-        val cover = minOf(maxHeight - 340.dp, (maxWidth - side * 2) * 0.42f, 560.dp).coerceAtLeast(200.dp)
+        val cover = minOf(maxHeight - 382.dp, (maxWidth - side * 2) * 0.42f, 560.dp).coerceAtLeast(200.dp)
         Row(Modifier.fillMaxSize().padding(start = side, end = side - 18.dp, top = 56.dp, bottom = 24.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(if (radio) 0.dp else 70.dp, Alignment.CenterHorizontally)) {
             Column(Modifier.width(cover)) {
                 // It grows from the player's own cover, and goes back to it.
@@ -255,6 +255,7 @@ internal fun PcFull(app: AppState) {
                 Spacer(Modifier.height(12.dp))
                 TimeRow(app, radio, S.primary, Color.White.copy(alpha = 0.22f), Color.White.copy(alpha = 0.75f), edges = true)
                 Box(Modifier.fillMaxWidth().padding(top = 8.dp), contentAlignment = Alignment.Center) { Transport(app, state, radio, 1.35f, Color.White.copy(alpha = 0.7f), Color.White) }
+                if (!radio) Box(Modifier.fillMaxWidth().padding(top = 14.dp).height(28.dp), contentAlignment = Alignment.Center) { state.current?.let { QualityTag(app, it, light = true) } }
                 }
             }
             if (!radio) Box(Modifier.weight(1f).fillMaxHeight().graphicsLayer { alpha = ((p.value - 0.86f) / 0.14f).coerceIn(0f, 1f) }) { PcLyrics(app, if (small) 26 else 34, Color.White, 0.dp, middle = true) }
@@ -300,7 +301,8 @@ private fun MiniInside(app: AppState, onExit: () -> Unit) {
 internal fun BoxScope.PcOver(app: AppState) {
     val pc = app.pc
     Over(app, Unit.takeIf { pc.searching }) { Dim(0.55f, { pc.searching = false }) { Palette(app) } }
-    Over(app, pc.info) { s -> Dim(0.5f, { pc.info = null }) { Info(app, s) } }
+    Over(app, pc.info) { s -> Dim(0.5f, { pc.info = null }) { SongInfo(app, s) } }
+    Over(app, pc.mixed) { l -> Dim(0.5f, { pc.mixed = null }) { MixedQuality(app, l) } }
     Over(app, pc.newPlaylist) { l -> Dim(0.5f, { pc.newPlaylist = null }) { NewPlaylist(app, l) } }
     Over(app, Unit.takeIf { pc.keysShown }) { Dim(0.5f, { pc.keysShown = false }) { Keys(app) } }
     Over(app, pc.menu) { androidx.compose.runtime.key(it) { SongsMenu(app, it) } }
@@ -564,22 +566,6 @@ private fun Beside(at: Offset, first: @Composable () -> Unit, second: @Composabl
 }
 
 // ---------------------------------------------------------------------------- Ventanitas
-
-@Composable
-private fun BoxScope.Info(app: AppState, s: Song) = Column(Modifier.align(Alignment.Center).padding(start = 12.dp, end = 12.dp, top = 54.dp, bottom = 12.dp).sheet(app, 460.dp).verticalScroll(androidx.compose.foundation.rememberScrollState()).padding(22.dp)) {
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        Cover(app.images, s.art, 256, Modifier.size(84.dp), RoundedCornerShape(10.dp)); Spacer(Modifier.width(16.dp))
-        Column { T(s.title, 20, FontWeight.ExtraBold, lines = 2); T(s.artistLine, 13, c = S.onSurfaceVariant, lines = 2) }
-    }
-    Spacer(Modifier.height(14.dp))
-    listOf(
-        "Álbum" to s.album, "Año" to s.year?.toString(), "Pista" to s.track?.let { t -> if ((s.disc ?: 1) > 1) "$t (disco ${s.disc})" else "$t" }, "Duración" to clock(s.durationMs),
-        "Añadida" to dayText(s.added).ifBlank { null }, "Reproducciones" to "${s.plays}", "Última vez" to dayText(s.lastPlayed).ifBlank { null },
-    ).forEach { (k, v) ->
-        if (!v.isNullOrBlank()) Row(Modifier.fillMaxWidth().padding(vertical = 5.dp)) { T(k, 13, c = S.onSurfaceVariant, m = Modifier.width(130.dp)); T(v, 13, m = Modifier.weight(1f), lines = 2) }
-    }
-    Row(Modifier.fillMaxWidth().padding(top = 14.dp), Arrangement.End) { Btn(null, "Cerrar", true) { app.pc.info = null } }
-}
 
 /** F1: every key of this window. */
 @Composable

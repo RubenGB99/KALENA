@@ -96,7 +96,7 @@ class Jellyfin(
             .map(::playlist)
 
     suspend fun album(id: String): Album =
-        items(mapOf("userId" to uid(), "ids" to id, "fields" to "ChildCount,CumulativeRunTimeTicks") + images()).firstOrNull()?.let(::album)
+        items(mapOf("userId" to uid(), "ids" to id, "fields" to "ChildCount,CumulativeRunTimeTicks,Overview") + images()).firstOrNull()?.let(::album)
             ?: throw JellyfinException("No se ha encontrado el álbum.")
 
     suspend fun albumSongs(id: String): List<Song> =
@@ -131,6 +131,15 @@ class Jellyfin(
     suspend fun songsBy(sort: String, limit: Int, played: Boolean): List<Song> =
         items(mapOf("userId" to uid(), "includeItemTypes" to "Audio", "recursive" to "true", "sortBy" to sort, "sortOrder" to "Descending",
             "isPlayed" to played.toString(), "limit" to limit.toString()) + images()).map(::song)
+
+    /** The file of each of [ids], as Jellyfin analysed it: format, resolution, Dolby Atmos… (the phone's «Información»). */
+    suspend fun files(ids: List<String>): Map<String, SongFile> = ids.distinct().chunked(50).flatMap { part ->
+        items(mapOf("userId" to uid(), "ids" to part.joinToString(","), "fields" to "MediaSources,Genres"))
+    }.mapNotNull { o ->
+        runCatching { json.decodeFromJsonElement(com.rubengb.kalena.data.jellyfin.dto.BaseItemDto.serializer(), o) }.getOrNull()?.let { d ->
+            d.id to SongFile(com.rubengb.kalena.domain.model.FileAudioInfo.from(d), d.normalizationGain, d.albumNormalizationGain, d.genres.orEmpty())
+        }
+    }.toMap()
 
     /** The albums that came in last. */
     suspend fun newAlbums(limit: Int): List<Album> =
@@ -573,6 +582,7 @@ class Jellyfin(
             durationMs = (o.long("CumulativeRunTimeTicks") ?: o.long("RunTimeTicks"))?.let { it / 10_000 },
             art = o.art(),
             favorite = o.fav(),
+            overview = o.str("Overview")?.trim()?.takeIf { it.isNotEmpty() },
         )
 
         /**

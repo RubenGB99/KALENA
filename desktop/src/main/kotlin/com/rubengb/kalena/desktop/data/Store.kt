@@ -67,6 +67,9 @@ data class Prefs(
     val keepInTray: Boolean = true,
     /** Where the mini player was left (screen pixels), for «Donde lo dejé». */
     val miniPlace: WindowBounds? = null,
+    /** Material: the cover over other programs while Kalena is minimised, and where it was left. */
+    val floating: Boolean = true,
+    val floatingPlace: WindowBounds? = null,
     /** Galaxy's «Visualización» of each section (Windows list 2, G6), by the section's name. */
     val views: Map<String, ViewPref> = emptyMap(),
     /** The order of the playlists (Windows list 3, point 10), shared with the phone through Jellyfin. */

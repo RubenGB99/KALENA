@@ -2,6 +2,8 @@ package com.rubengb.kalena.desktop
 
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.ImageComposeScene
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.pointer.PointerButton
@@ -78,6 +80,17 @@ class PcWindowTest {
         return """{"Id":"s$i","Name":"${words[(i * 7 + i / 10) % words.size]}${if (i >= 10) " ${i / 10 + 1}" else ""}","Artists":[${names.joinToString(",") { "\"$it\"" }}],"ArtistItems":[${names.joinToString(",") { "{\"Name\":\"$it\",\"Id\":\"ar-${it.hashCode()}\"}" }}],"Album":"${al.t}","AlbumId":"al$n","RunTimeTicks":${(150_000L + i * 1_300 % 90_000) * 10_000},"IndexNumber":${i / 10 + 1},"ParentIndexNumber":1,"Type":"Audio","AlbumPrimaryImageTag":"k$n","ProductionYear":${al.y},"DateCreated":"$added","UserData":{"PlayCount":${(97 - i * 3).coerceAtLeast(0)},"IsFavorite":${i % 6 == 0},"LastPlayedDate":"$last"}${entry?.let { ",\"PlaylistItemId\":\"$it\"" } ?: ""}}"""
     }
     private fun albumJson(n: Int) = albums[n].let { """{"Id":"al$n","Name":"${it.t}","AlbumArtist":"${it.a}","AlbumArtists":[{"Name":"${it.a}","Id":"ar-${it.a.hashCode()}"}],"ProductionYear":${it.y},"ChildCount":9,"Type":"MusicAlbum","ImageTags":{"Primary":"k$n"}}""" }
+    /** Imagine Dragons' in Atmos; Taylor's of all kinds; the rest in FLAC, one of them Hi-Res. */
+    private fun fileJson(id: String): String {
+        val i = id.removePrefix("s").toInt(); val n = i % albums.size
+        val kind = if (n == 0) 0 else if (n == 1) i / 10 % 3 else if (n == 2) 1 else 2
+        val s = when (kind) {
+            0 -> """"Codec":"eac3","Profile":"Dolby Digital Plus + Dolby Atmos","BitRate":768000,"SampleRate":48000,"Channels":6,"ChannelLayout":"5.1","AudioSpatialFormat":"DolbyAtmos""""
+            1 -> """"Codec":"flac","BitRate":2890000,"BitDepth":24,"SampleRate":96000,"Channels":2,"ChannelLayout":"stereo""""
+            else -> """"Codec":"flac","BitRate":1010000,"BitDepth":16,"SampleRate":44100,"Channels":2,"ChannelLayout":"stereo""""
+        }
+        return """{"Id":"$id","Type":"Audio","Genres":["Pop"],"NormalizationGain":-8.4,"AlbumNormalizationGain":-7.9,"MediaSources":[{"Container":"${if (kind == 0) "m4a" else "flac"}","Size":${15_000_000 + i * 90_000},"MediaStreams":[{"Type":"Audio",$s}]}]}"""
+    }
     private val names = listOf("Para el coche", "Pop de ahora", "Tarde tranquila", "Gimnasio", "Verano", "Descubrimientos", "Clásicos de casa", "Bandas sonoras", "Para dormir", "Fiesta", "Viajes largos", "Domingos")
     private var total = 60
     private var byWords = false
@@ -135,6 +148,7 @@ class PcWindowTest {
                     path.startsWith("/Items?") && "MusicAlbum" in path && "albumArtistIds" in path -> json(items(albums.indices.filter { "ar-${albums[it].a.hashCode()}" == q.queryParameter("albumArtistIds") }.map(::albumJson)))
                     path.startsWith("/Items?") && "MusicAlbum" in path -> json(items(albums.indices.map(::albumJson).part()))
                     path.startsWith("/Items?") && "Playlist" in path -> json(items(names.mapIndexed { i, n -> """{"Id":"pl$i","Name":"$n","ChildCount":${12 + i * 7},"DateCreated":"2026-0${i % 9 + 1}-01T00:00:00Z","ImageTags":{"Primary":"k${(i * 3 + 8) % albums.size}"}}""" }))
+                    path.startsWith("/Items?") && "MediaSources" in path -> json(items(q.queryParameter("ids")!!.split(",").map(::fileJson)))
                     path.startsWith("/Items?") && "ids=" in path -> json(items(listOf(albumJson(q.queryParameter("ids")!!.removePrefix("al").toIntOrNull() ?: 0))))
                     path.startsWith("/Items?") && "parentId=" in path -> json(items((0 until 9).map { songJson(it * 10 + q.queryParameter("parentId")!!.removePrefix("al").toInt()) }))
                     path.startsWith("/Items?") && "isPlayed=false" in path -> json(items((45 until 60).map { songJson(it) }))
@@ -546,6 +560,47 @@ class PcWindowTest {
         measure("buscador", 16) { app.pc.searching = !app.pc.searching }
         ui { scene.close() }
         File("build/screens").mkdirs(); File("build/screens/tiempos.txt").writeText(out.toString())
+    }
+
+    /** Dolby Atmos and the rest of what a file is, as on the phone (Rubén, 29-dic). */
+    @Test
+    fun whatTheFileIs() {
+        val app = newApp(); app.open(Route.Album("al1"))
+        shown(app, d = 1.5f) {
+            frames(40); save("calidad_mixta_album")
+            assertEquals(com.rubengb.kalena.domain.model.SpatialFormat.DOLBY_ATMOS, app.pc.files["s0"]!!.file!!.spatial)
+            ui { app.pc.mixed = kotlinx.coroutines.runBlocking { app.jellyfin.albumSongs("al1") } }; frames(30); save("calidad_mixta")
+            ui { app.pc.key(Key.Escape, false, false, false) }; assertEquals(null, app.pc.mixed)
+            ui { app.pc.info = app.player!!.state.value.current }; frames(30); save("informacion")
+        }
+        // Read once, not each time it is seen.
+        val times = asked.count { "MediaSources" in it }; app.pc.askFiles(listOf(app.player!!.state.value.current!!)); Thread.sleep(200)
+        assertEquals(times, asked.count { "MediaSources" in it })
+        app.pc.info = null; app.open(Route.Album("al0")); shown(app, d = 1.5f) { frames(40); save("album_atmos") }
+    }
+
+    /** The cover over other programs: the name for a moment, only the cover, and the buttons with the mouse over it. */
+    @Test
+    fun theCoverOverOtherPrograms() {
+        val app = newApp(); var opened = 0; var closed = 0; val side = com.rubengb.kalena.desktop.ui.pc.FLOAT_SIDE
+        val d = 2f
+        val scene = ui { ImageComposeScene((side * d).toInt(), (side * d).toInt(), Density(d)) { val s by app.player!!.state.collectAsState(); KalenaTheme(app.look, app.images, s.current?.art) { androidx.compose.runtime.CompositionLocalProvider(LocalPlayerState provides s) { com.rubengb.kalena.desktop.ui.pc.PcFloat(app, { opened++ }) { closed++ } } } } }
+        var t = 0L
+        fun frames(n: Int) = repeat(n) { ui { scene.render(t * 1_000_000).close() }; t += 40; Thread.sleep(40) }
+        fun save(n: String) = ui { File("build/screens/pcr_$n.png").writeBytes(scene.render(t * 1_000_000).encodeToData(EncodedImageFormat.PNG)!!.bytes) }
+        fun move(x: Int, y: Int) { ui { scene.sendPointerEvent(PointerEventType.Move, Offset(x * d, y * d), timeMillis = t) }; frames(3) }
+        fun click(x: Int, y: Int) {
+            move(x, y); ui { scene.sendPointerEvent(PointerEventType.Press, Offset(x * d, y * d), timeMillis = t, buttons = PointerButtons(isPrimaryPressed = true), button = PointerButton.Primary) }; frames(2)
+            ui { scene.sendPointerEvent(PointerEventType.Release, Offset(x * d, y * d), timeMillis = t, buttons = PointerButtons(), button = PointerButton.Primary) }; frames(3)
+        }
+        frames(25); save("flotante_nombre"); frames(80); save("flotante_quieta")
+        move(112, 100); frames(8); save("flotante_raton")
+        val first = app.player!!.state.value.current!!.id; val foot = side - 12 - 12 - 18
+        click(side / 2 + 50, foot); assertTrue("the next one", app.player.state.value.current!!.id != first)
+        val playing = app.player.state.value.playing; click(side / 2, foot); assertEquals(!playing, app.player.state.value.playing)
+        click(side - 12 - 6 - 14 - 28, 32); assertEquals(1, opened); click(side - 12 - 6 - 14, 32); assertEquals(1, closed)
+        ui { scene.close() }
+        assertTrue(FullScreen.busy(3)); assertTrue(!FullScreen.busy(5))
     }
 
     /** Lyrics put by hand in Jellyfin (Rubén, 29-dic), with their syllables: nothing asked outside the server. */
