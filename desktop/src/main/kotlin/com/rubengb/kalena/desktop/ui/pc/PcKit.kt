@@ -51,11 +51,17 @@ import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
 import androidx.compose.ui.input.pointer.PointerIcon
 import androidx.compose.ui.input.pointer.pointerHoverIcon
 import androidx.compose.ui.input.pointer.pointerInput
@@ -234,15 +240,20 @@ internal fun PcSlider(fraction: Float, label: String, modifier: Modifier = Modif
 
 /** A small field to filter the list open (Ctrl+F puts the writing in it). */
 @Composable
-internal fun FilterField(value: String, hint: String, icon: ImageVector, asked: Int, modifier: Modifier = Modifier, onChange: (String) -> Unit) {
+internal fun FilterField(value: String, hint: String, icon: ImageVector, asked: Int, modifier: Modifier = Modifier, onWriting: (Boolean) -> Unit = {}, onChange: (String) -> Unit) {
     val focus = remember { FocusRequester() }
     val first = remember { asked }
     LaunchedEffect(asked) { if (asked != first) runCatching { focus.requestFocus() } }
+    val manager = LocalFocusManager.current
+    androidx.compose.runtime.DisposableEffect(Unit) { onDispose { onWriting(false) } }
     Row(modifier.height(30.dp).clip(RoundedCornerShape(8.dp)).background(S.surfaceContainerHigh).padding(start = 9.dp, end = 4.dp), verticalAlignment = Alignment.CenterVertically) {
         I(icon, 15); Spacer(Modifier.width(8.dp))
         Box(Modifier.weight(1f)) {
             if (value.isEmpty()) T(hint, 12, c = S.onSurfaceVariant)
-            BasicTextField(value, onChange, Modifier.fillMaxWidth().focusRequester(focus).semantics { contentDescription = hint }, singleLine = true, textStyle = pcStyle(12, c = S.onSurface), cursorBrush = SolidColor(S.primary))
+            BasicTextField(value, onChange, Modifier.fillMaxWidth().focusRequester(focus).onFocusChanged { onWriting(it.isFocused) }.onPreviewKeyEvent { e ->
+                // Intro and Esc go back to the list.
+                if (e.type == KeyEventType.KeyDown && (e.key == Key.Enter || e.key == Key.NumPadEnter || e.key == Key.Escape)) { manager.clearFocus(); true } else false
+            }.semantics { contentDescription = hint }, singleLine = true, textStyle = pcStyle(12, c = S.onSurface), cursorBrush = SolidColor(S.primary))
         }
         if (value.isNotEmpty()) Tool(Icons.Rounded.Close, "Quitar el filtro", 13, 24.dp) { onChange("") }
     }

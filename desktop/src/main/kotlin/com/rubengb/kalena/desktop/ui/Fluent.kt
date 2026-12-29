@@ -110,7 +110,7 @@ object Fluent {
     private fun hasFamily(name: String) = runCatching { org.jetbrains.skia.FontMgr.default.matchFamily(name).count() > 0 }.getOrDefault(false)
 
     /**
-     * The letters of what is drawn now: Material's (Google Sans Flex) in Material, Windows' in Galaxy
+     * The letters of what is drawn now: Material's (Bricolage Grotesque) in Material, Windows' in Galaxy
      * (one distribution for both, 23-nov). Set by [KalenaTheme] as it draws; the window starts over
      * when the style changes, so every text takes the new one.
      */

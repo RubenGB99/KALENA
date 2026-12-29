@@ -286,9 +286,11 @@ class Player(
         val s = _state.value
         val out = positions.filter { it in s.queue.indices && it != s.index }.toSet()
         if (out.isEmpty()) return
-        val gone = out.map { s.queue[it].id }.toMutableList()
+        // Of a song that is more than once, its same time in the order without shuffling.
+        val gone = out.map { i -> s.queue[i].id to s.queue.take(i).count { it.id == s.queue[i].id } }.toSet()
+        val times = HashMap<String, Int>()
         _state.update { it.copy(queue = it.queue.filterIndexed { i, _ -> i !in out }, index = it.index - out.count { i -> i < it.index }) }
-        original = original.filterNot { gone.remove(it.id) }
+        original = original.filterNot { o -> (o.id to (times.merge(o.id, 1, Int::plus)!! - 1)) in gone }
         refreshNext()
     }
 

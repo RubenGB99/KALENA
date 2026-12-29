@@ -188,16 +188,16 @@ private fun Caption(app: AppState, controls: WindowControls, narrow: Boolean) = 
         if (controls.merged || controls.ownTitleBar || narrow) Icon(painterResource("kalena/kalena_logo_white.png"), "Kalena", Modifier.size(24.dp), S.primary)
         if (!narrow) { Spacer(Modifier.width(9.dp)); T("Kalena", 14, FontWeight.Bold, m = Modifier.width(168.dp)) } else Spacer(Modifier.width(18.dp))
         if (signedIn) {
-            Tool(Icons.AutoMirrored.Rounded.ArrowBack, "Atrás (Alt ←)", 18, 32.dp, enabled = app.canGoBack, tint = S.onSurface, above = false, modifier = Modifier.barHit("back")) { app.back() }
+            Tool(Icons.AutoMirrored.Rounded.ArrowBack, "Atrás (Alt ←)", 18, 32.dp, enabled = app.canGoBack, tint = S.onSurface, above = false, modifier = Modifier.onBar(app, "back")) { app.back() }
             Spacer(Modifier.width(2.dp))
-            Tool(Icons.AutoMirrored.Rounded.ArrowForward, "Adelante (Alt →)", 18, 32.dp, enabled = app.canGoForward, tint = S.onSurface, above = false, modifier = Modifier.barHit("forward")) { app.forward() }
+            Tool(Icons.AutoMirrored.Rounded.ArrowForward, "Adelante (Alt →)", 18, 32.dp, enabled = app.canGoForward, tint = S.onSurface, above = false, modifier = Modifier.onBar(app, "forward")) { app.forward() }
         }
     }
     if (signedIn) {
         val source = remember { MutableInteractionSource() }
         val hover by source.collectIsHoveredAsState()
         Row(
-            Modifier.align(Alignment.Center).width(if (narrow) 320.dp else 420.dp).height(32.dp).barHit("search").clip(RoundedCornerShape(8.dp))
+            Modifier.align(Alignment.Center).width(if (narrow) 320.dp else 420.dp).height(32.dp).onBar(app, "search").clip(RoundedCornerShape(8.dp))
                 .background(if (hover) S.surfaceContainerHighest else S.surfaceContainerHigh).border(1.dp, S.outlineVariant, RoundedCornerShape(8.dp))
                 .hoverable(source).tap("Buscar en tu música", source = source) { app.pc.searching = true }.semantics { contentDescription = "Buscar en tu música" }.padding(horizontal = 10.dp),
             verticalAlignment = Alignment.CenterVertically,
@@ -208,6 +208,9 @@ private fun Caption(app: AppState, controls: WindowControls, narrow: Boolean) = 
 }
 
 // ------------------------------------------------------------------------------- El menú
+
+/** A part of the caption to press; under the full player it is not there, and the window is dragged from it. */
+private fun Modifier.onBar(app: AppState, key: String) = if (app.fullPlayer) this else barHit(key)
 
 private class Place(val icon: ImageVector, val label: String, val to: Route)
 

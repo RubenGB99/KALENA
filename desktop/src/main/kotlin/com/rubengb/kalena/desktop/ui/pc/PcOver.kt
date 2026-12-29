@@ -120,6 +120,12 @@ internal fun PcQueue(app: AppState) {
     val index = remember(keys) { keys.withIndex().associate { (i, k) -> k to i } }
     val drag = remember { DragOrder(keys) }
     LaunchedEffect(keys) { drag.reset(keys) }
+    // (The drag keeps the first lambda it was given: this one always says the queue of now.)
+    val drop by androidx.compose.runtime.rememberUpdatedState { l: List<String> ->
+        val k = movedKey(keys, l)
+        val from = k?.let { index[it] }
+        if (k != null && from != null) app.player?.move(state.index + 1 + from, state.index + 1 + l.indexOf(k)) ?: Unit
+    }
     val list = rememberLazyListState()
     val remote = app.player?.controlling == true
     Box(Modifier.fillMaxSize()) {
@@ -135,12 +141,7 @@ internal fun PcQueue(app: AppState) {
                 val s = upcoming.getOrNull(i) ?: return@items
                 val at = state.index + 1 + i
                 QueueRow(app, s, false, { app.player?.skipTo(at) }, if (remote) null else ({ app.player?.remove(setOf(at)) }),
-                    Modifier.dragToOrder(drag, k, !remote) { l ->
-                        // Only one moved: the first place where the new order says something else.
-                        val to = l.indexOf(movedKey(keys, l) ?: return@dragToOrder)
-                        val from = index[l[to]] ?: return@dragToOrder
-                        app.player?.move(state.index + 1 + from, state.index + 1 + to)
-                    })
+                    Modifier.dragToOrder(drag, k, !remote) { drop(it) })
             }
         }
         ListScrollbar(rememberScrollbarAdapter(list))

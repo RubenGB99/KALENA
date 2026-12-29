@@ -142,6 +142,12 @@ class PcWindowTest {
             ui { scene.sendPointerEvent(PointerEventType.Press, at(x, y), timeMillis = t, buttons = b, keyboardModifiers = mods, button = button); scene.render(t * 1_000_000).close() }; t += 30
             ui { scene.sendPointerEvent(PointerEventType.Release, at(x, y), timeMillis = t, buttons = PointerButtons(), keyboardModifiers = mods, button = button); scene.render(t * 1_000_000).close() }; t += 30
         }
+        fun drag(x: Int, from: Int, to: Int) {
+            move(x, from); val b = PointerButtons(isPrimaryPressed = true)
+            ui { scene.sendPointerEvent(PointerEventType.Press, at(x, from), timeMillis = t, buttons = b, button = PointerButton.Primary) }; frames(2)
+            for (i in 1..12) { ui { scene.sendPointerEvent(PointerEventType.Move, at(x, from + (to - from) * i / 12), timeMillis = t, buttons = b) }; frames(1) }
+            ui { scene.sendPointerEvent(PointerEventType.Release, at(x, to), timeMillis = t, buttons = PointerButtons(), button = PointerButton.Primary) }; frames(2)
+        }
         fun rest() { t += 600; frames(3) }
         fun key(k: Key, ctrl: Boolean = false, shift: Boolean = false, alt: Boolean = false) = ui { app.pc.key(k, ctrl, shift, alt) }.also { frames(4) }
         fun save(name: String) { File("build/screens").mkdirs(); ui { File("build/screens/pcr_$name.png").writeBytes(scene.render(t * 1_000_000).encodeToData(EncodedImageFormat.PNG)!!.bytes) } }
@@ -239,6 +245,44 @@ class PcWindowTest {
             key(Key.Escape); assertTrue(app.pc.table!!.chosen.isEmpty())
             // Taking a song out of the library is not for a key: the list has no «Quitar».
             click(520, row(0)); assertFalse(key(Key.Delete))
+        }
+    }
+
+    /** Independent review (29-dic): a playlist's song queued again, two drags one after another, keys with something over the list. */
+    @Test
+    fun theQueueIsDraggedRight() {
+        val app = newApp()
+        app.open(Route.Playlist("pl2", "Tarde tranquila"))
+        shown(app) {
+            frames(20)
+            val list = kotlinx.coroutines.runBlocking { app.jellyfin.playlistSongs("pl2") }.take(6)
+            app.player!!.play(list, 0, PlayContext(PlayContext.Kind.PLAYLIST, "Tarde tranquila")); frames(6)
+            app.player.addToQueue(listOf(list[2])); frames(6)
+            fun ids() = app.player.state.value.queue.map { it.id }
+            val q = ids()
+            // The rows of the queue: 48 high, the first one after the one playing.
+            fun y(i: Int) = 217 + i * 48
+            drag(1200, y(4), y(0)); frames(10)
+            val one = q.toMutableList().apply { add(1, removeAt(5)) }
+            assertEquals(one, ids())
+            drag(1200, y(4), y(1)); frames(10)
+            assertEquals(one.toMutableList().apply { add(2, removeAt(5)) }, ids())
+        }
+    }
+
+    @Test
+    fun nothingUnderTheCoverIsTakenOut() {
+        val app = newApp()
+        app.open(Route.Playlist("pl2", "Tarde tranquila"))
+        shown(app) {
+            frames(20); click(520, 330); rest()
+            app.zoomed = com.rubengb.kalena.desktop.ui.ZoomedPicture(null, "x"); frames(4)
+            assertFalse(key(Key.Delete))
+            key(Key.Escape); assertNull(app.zoomed)
+            app.pc.writing = true; assertFalse(key(Key.Delete)); assertFalse(key(Key.Spacebar)); app.pc.writing = false
+            assertTrue(asked.none { it.startsWith("DELETE") })
+            // After Ctrl + A the arrows start from the first one.
+            key(Key.Escape); key(Key.A, ctrl = true); key(Key.DirectionDown); assertEquals(1, app.pc.table!!.chosen.size)
         }
     }
 
@@ -341,6 +385,7 @@ class PcWindowTest {
         assertNull(nextOrder(Order(Col.PLAYS, false), Col.PLAYS, true)); assertEquals(Order(Col.PLAYS, true), nextOrder(Order(Col.PLAYS, false), Col.PLAYS, false))
         assertEquals(Order(Col.ADDED, true), Order.of("ADDED-")); assertNull(Order.of("x"))
         assertEquals(listOf("1", "2", "1#2"), rowKeys(listOf(l[0], l[1], l[0])))
+        val e = l[0].copy(entryId = "e"); assertEquals(listOf("e", "e#2"), rowKeys(listOf(e, e)))
         val today = LocalDate.of(2026, 12, 29)
         assertEquals("Hoy", dayText("2026-12-29", today)); assertEquals("Ayer", dayText("2026-12-28", today)); assertEquals("26 dic", dayText("2026-12-26", today)); assertEquals("4 oct 2025", dayText("2025-10-04", today)); assertEquals("", dayText(null, today))
         assertEquals("a", movedKey(listOf("a", "b", "c"), listOf("b", "c", "a"))); assertEquals("c", movedKey(listOf("a", "b", "c"), listOf("c", "a", "b"))); assertNull(movedKey(listOf("a"), listOf("a")))

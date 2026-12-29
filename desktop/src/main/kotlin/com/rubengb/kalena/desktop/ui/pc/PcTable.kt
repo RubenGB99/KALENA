@@ -178,8 +178,13 @@ internal fun PcTable(
     headItems: Int = 0,
 ) {
     val quick = songs.size < 400
-    val shownNow by produceState(if (quick) ordered(filtered(songs, filter), order) else app.pc.page<Shown>("shown")?.takeIf { it.from === songs && it.filter == filter && it.order == order }?.list ?: emptyList(), songs, filter, order) {
-        value = if (quick) ordered(filtered(songs, filter), order) else withContext(Dispatchers.Default) { ordered(filtered(songs, filter), order) }.also { app.pc.keep("shown", Shown(songs, filter, order, it)) }
+    val cache = "shown:${context.kind}:${context.title}"
+    val shownNow = if (quick) remember(songs, filter, order) { ordered(filtered(songs, filter), order) } else {
+        // Thousands: ordered apart, not to stop the window; the last time's is there at once on coming back.
+        val l by produceState(app.pc.page<Shown>(cache)?.takeIf { it.filter == filter && it.order == order && it.from == songs }?.list ?: emptyList(), songs, filter, order) {
+            value = withContext(Dispatchers.Default) { ordered(filtered(songs, filter), order) }.also { app.pc.keep(cache, Shown(songs, filter, order, it)) }
+        }
+        l
     }
     // One and the same list for everything drawn from it this time (rows drawn later do not see the next one).
     val shown = shownNow
@@ -191,6 +196,7 @@ internal fun PcTable(
     // What is no longer in the list (filtered, taken out) is not marked either.
     LaunchedEffect(index) { if (marked.any { it !in index }) marked = marked.filterTo(HashSet()) { it in index } }
     val scope = rememberCoroutineScope()
+    val headsPx = with(androidx.compose.ui.platform.LocalDensity.current) { 38.dp.toPx() }
     fun play(i: Int) { if (i !in shown.indices) return; onPlay(); app.player?.play(shown, i, context) }
     val now by rememberUpdatedState(shown)
     val nowKeys by rememberUpdatedState(keys)
@@ -207,13 +213,13 @@ internal fun PcTable(
                 if (at.size == 1) playing(at[0]) else if (at.size > 1) app.player?.play(at.map { now[it] }, 0, context)
             }
             override fun move(by: Int, extend: Boolean) {
-                val from = (last?.let { nowIndex[it] } ?: return)
+                val from = last?.let { nowIndex[it] } ?: marked.mapNotNull { nowIndex[it] }.minOrNull() ?: return
                 val to = (from + by).coerceIn(0, now.lastIndex)
                 pick(to, ctrl = false, shift = extend)
                 scope.launch {
                     val info = state.layoutInfo
                     val row = info.visibleItemsInfo.firstOrNull { it.index == to + headItems + 1 }
-                    if (row == null || row.offset < 40 || row.offset + row.size > info.viewportEndOffset) state.animateScrollToItem((to + headItems - 3).coerceAtLeast(0))
+                    if (row == null || row.offset < headsPx || row.offset + row.size > info.viewportEndOffset) state.animateScrollToItem((to + headItems - 3).coerceAtLeast(0))
                 }
             }
             fun pick(i: Int, ctrl: Boolean, shift: Boolean) {
@@ -238,6 +244,8 @@ internal fun PcTable(
     val current = LocalStill.current
     val drag = remember { DragOrder(keys) }
     LaunchedEffect(keys) { drag.reset(keys) }
+    // (The drag keeps the first lambda it was given: this one always says the list of now.)
+    val drop by rememberUpdatedState { l: List<String> -> onMove?.invoke(l.mapNotNull { index[it] }.map { shown[it] }) ?: Unit }
     val canDrag = onMove != null && filter.isBlank() && order == null
     BoxWithConstraints(modifier.fillMaxSize()) {
         // The columns that fit: the least said go first.
@@ -259,7 +267,7 @@ internal fun PcTable(
                         if (k !in marked) actions.pick(i, ctrl = false, shift = false)
                         app.pc.menu = MenuAt(at, actions.chosen, actions)
                     },
-                    modifier = Modifier.padding(horizontal = side - 12.dp).dragToOrder(drag, k, canDrag) { l -> onMove?.invoke(l.mapNotNull { index[it] }.map { shown[it] }) },
+                    modifier = Modifier.padding(horizontal = side - 12.dp).dragToOrder(drag, k, canDrag) { drop(it) },
                 )
             }
             if (shown.isEmpty() && songs.isNotEmpty() && filter.isNotBlank()) item(key = "none") { T("Nada con «$filter» en esta lista.", 13, c = S.onSurfaceVariant, m = Modifier.padding(start = side, top = 20.dp)) }
@@ -273,7 +281,8 @@ private class Shown(val from: List<Song>, val filter: String, val order: Order?,
 /** A key for each row that is still its own when the list changes: the song, and which of its times if it is there more than once. */
 internal fun rowKeys(songs: List<Song>): List<String> {
     val times = HashMap<String, Int>()
-    return songs.map { s -> s.entryId ?: (times.merge(s.id, 1, Int::plus)!!).let { n -> if (n == 1) s.id else "${s.id}#$n" } }
+    // (A playlist's song queued again goes twice with the same entryId too.)
+    return songs.map { s -> (s.entryId ?: s.id).let { k -> val n = times.merge(k, 1, Int::plus)!!; if (n == 1) k else "$k#$n" } }
 }
 
 /** Click on a head: that column; again, the other way round; and in a list with [own] order, a third time gives it back. */

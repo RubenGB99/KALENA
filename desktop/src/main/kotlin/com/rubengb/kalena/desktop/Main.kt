@@ -122,7 +122,7 @@ fun main() {
             onKeyEvent = { e ->
                 if (e.type != KeyEventType.KeyDown) return@Window false
                 // Material's window has a PC program's keys (29-dic).
-                if (!app.look.galaxy && app.pc.key(e.key, e.isCtrlPressed, e.isShiftPressed, e.isAltPressed)) return@Window true
+                if (!app.look.galaxy) return@Window app.pc.key(e.key, e.isCtrlPressed, e.isShiftPressed, e.isAltPressed)
                 when {
                     e.key == Key.Spacebar -> { app.player?.togglePause(); true }
                     e.isCtrlPressed && e.key == Key.DirectionRight -> { app.player?.next(); true }

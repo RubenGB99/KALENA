@@ -53,7 +53,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -106,14 +105,18 @@ private val SIDE = 24.dp
 private class Read<T : Any>(val value: T?, val problem: String?, val again: () -> Unit, val set: (T) -> Unit)
 
 @Composable
-private fun <T : Any> read(app: AppState, key: String, failed: String, from: suspend () -> T): Read<T> {
+private fun <T : Any> read(app: AppState, key: String, failed: String, changes: Int = 0, from: suspend () -> T): Read<T> {
     var value by remember(key) { mutableStateOf(app.pc.page<T>(key)) }
     var problem by remember(key) { mutableStateOf<String?>(null) }
     var times by remember(key) { mutableStateOf(0) }
-    LaunchedEffect(key, times) {
+    // Changed by hand while it was being read: what comes is older than what is on screen.
+    var edits by remember(key) { mutableStateOf(0) }
+    LaunchedEffect(key, times, changes) {
         problem = null
+        val before = edits
         try {
             val v = from()
+            if (edits != before) return@LaunchedEffect
             app.pc.keep(key, v)
             value = v
         } catch (e: CancellationException) {
@@ -122,7 +125,7 @@ private fun <T : Any> read(app: AppState, key: String, failed: String, from: sus
             if (value == null) problem = failureText(e, failed)
         }
     }
-    return Read(value, problem, { times++ }) { v -> app.pc.keep(key, v); value = v }
+    return Read(value, problem, { times++ }) { v -> edits++; app.pc.keep(key, v); value = v }
 }
 
 /** The page while there is nothing to show yet: waiting, or why it cannot be. */
@@ -253,7 +256,7 @@ private fun SmallSong(app: AppState, s: Song, right: String, onPlay: () -> Unit)
 @Composable
 internal fun PcSongs(app: AppState) {
     LaunchedEffect(Unit) { app.pc.loadSongs() }
-    SongsPage(app, "Canciones", app.pc.songs, app.pc.songsLoading)
+    SongsPage(app, "Canciones", app.pc.songs, app.pc.songsLoading, app.pc.songsProblem)
 }
 
 @Composable
@@ -271,10 +274,10 @@ internal fun PcFavourites(app: AppState) {
 }
 
 @Composable
-private fun SongsPage(app: AppState, title: String, songs: List<Song>?, loading: Boolean) {
+private fun SongsPage(app: AppState, title: String, songs: List<Song>?, loading: Boolean, problem: String? = null) {
     var filter by rememberSaveable { mutableStateOf("") }
     val order = Order.of(app.prefs.songsOrder) ?: Order(Col.ADDED, true)
-    val list = songs ?: return Waiting()
+    val list = songs ?: return if (problem != null) Empty(problem, button = "Reintentar") { app.pc.loadSongs() } else Waiting()
     if (list.isEmpty() && !loading) return Empty("No hay canciones en tu biblioteca", "Añade música a tu servidor Jellyfin y aparecerá aquí.")
     val context = PlayContext(PlayContext.Kind.LIBRARY, title)
     BoxWithConstraints { val tight = maxWidth < 700.dp; Column(Modifier.fillMaxSize().padding(top = 14.dp)) {
@@ -282,7 +285,7 @@ private fun SongsPage(app: AppState, title: String, songs: List<Song>?, loading:
         Row(Modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, bottom = 10.dp), verticalAlignment = Alignment.CenterVertically) {
             T(title, 28, FontWeight.ExtraBold); Spacer(Modifier.width(12.dp))
             T(if (loading) "Cargando… ${countText(list.size)}" else if (filter.isNotBlank()) "${countText(found.size)} de ${"%,d".format(java.util.Locale.forLanguageTag("es-ES"), list.size)}" else countText(list.size), 12, c = S.onSurfaceVariant, m = Modifier.padding(top = 9.dp).weight(1f))
-            FilterField(filter, "Filtrar esta lista", Icons.Rounded.FilterList, app.pc.filterAsked, Modifier.width(if (tight) 150.dp else 180.dp)) { filter = it }
+            FilterField(filter, "Filtrar esta lista", Icons.Rounded.FilterList, app.pc.filterAsked, Modifier.width(if (tight) 150.dp else 180.dp), { app.pc.writing = it }) { filter = it }
             Spacer(Modifier.width(8.dp)); Btn(Icons.Rounded.PlayArrow, "Reproducir", true, found.isNotEmpty()) { app.player?.play(ordered(found, order), 0, context) }
             Spacer(Modifier.width(6.dp)); if (tight) Tool(Icons.Rounded.Shuffle, "Aleatorio", enabled = found.isNotEmpty()) { app.player?.play(found, -1, context, shuffle = true) }
             else Btn(Icons.Rounded.Shuffle, "Aleatorio", enabled = found.isNotEmpty()) { app.player?.play(found, -1, context, shuffle = true) }
@@ -320,7 +323,7 @@ internal fun PcAlbums(app: AppState) {
         Row(Modifier.fillMaxWidth().padding(start = SIDE, end = 20.dp, bottom = 10.dp), verticalAlignment = Alignment.CenterVertically) {
             T("Álbumes", 28, FontWeight.ExtraBold); Spacer(Modifier.width(12.dp)); T("${shown.size}", 12, c = S.onSurfaceVariant, m = Modifier.padding(top = 9.dp).weight(1f))
             Choices(AlbumOrder.entries.map { it.label }, by.ordinal) { by = AlbumOrder.entries[it] }
-            Spacer(Modifier.width(10.dp)); FilterField(filter, "Filtrar álbumes", Icons.Rounded.FilterList, app.pc.filterAsked, Modifier.width(180.dp)) { filter = it }
+            Spacer(Modifier.width(10.dp)); FilterField(filter, "Filtrar álbumes", Icons.Rounded.FilterList, app.pc.filterAsked, Modifier.width(180.dp), { app.pc.writing = it }) { filter = it }
         }
         Box(Modifier.weight(1f)) {
             LazyVerticalGrid(GridCells.Adaptive(156.dp), Modifier.fillMaxSize(), grid, PaddingValues(start = SIDE, end = SIDE, top = 6.dp, bottom = 20.dp), horizontalArrangement = Arrangement.spacedBy(18.dp), verticalArrangement = Arrangement.spacedBy(20.dp)) {
@@ -369,7 +372,7 @@ internal fun PcArtists(app: AppState, open: Route.Artist?) {
     Row(Modifier.fillMaxSize()) {
         Column(Modifier.width(226.dp).fillMaxHeight().padding(top = 14.dp)) {
             T("Artistas", 24, FontWeight.ExtraBold, m = Modifier.padding(start = 18.dp, bottom = 10.dp))
-            FilterField(filter, "Filtrar artistas", Icons.Rounded.FilterList, app.pc.filterAsked, Modifier.fillMaxWidth().padding(start = 14.dp, end = 14.dp, bottom = 8.dp)) { filter = it }
+            FilterField(filter, "Filtrar artistas", Icons.Rounded.FilterList, app.pc.filterAsked, Modifier.fillMaxWidth().padding(start = 14.dp, end = 14.dp, bottom = 8.dp), { app.pc.writing = it }) { filter = it }
             Box(Modifier.weight(1f)) {
                 LazyColumn(Modifier.fillMaxSize(), state, contentPadding = PaddingValues(start = 10.dp, end = 10.dp, bottom = 12.dp)) {
                     items(shown, key = { it.id }) { a ->
@@ -399,7 +402,9 @@ private fun ArtistBeside(app: AppState, a: Route.Artist, art: Art?) = Box(Modifi
     val album = d.albums.firstOrNull { it.id == chosen }
     val inAlbum by produceState<List<Song>?>(album?.let { app.pc.page("album:${it.id}:songs") }, album?.id) {
         value = album?.let { app.pc.page("album:${it.id}:songs") }
-        if (album != null && value == null) value = runCatching { app.jellyfin.albumSongs(album.id) }.getOrElse { if (it is CancellationException) throw it; app.say("No se ha podido cargar el álbum."); emptyList() }.also { app.pc.keep("album:${album.id}:songs", it) }
+        if (album != null && value == null) value = try {
+            app.jellyfin.albumSongs(album.id).also { app.pc.keep("album:${album.id}:songs", it) }
+        } catch (e: CancellationException) { throw e } catch (e: Exception) { app.say("No se ha podido cargar el álbum."); chosen = null; null }
     }
     val songs = if (album == null) d.songs else inAlbum.orEmpty()
     val context = if (album == null) PlayContext(PlayContext.Kind.ARTIST, a.name) else PlayContext(PlayContext.Kind.ALBUM, album.title)
@@ -482,11 +487,10 @@ internal fun PcAlbum(app: AppState, id: String) {
 
 @Composable
 internal fun PcPlaylist(app: AppState, id: String, name: String) {
-    val r = read(app, "playlist:$id", "No se ha podido cargar la playlist.") { app.jellyfin.playlistSongs(id) }
+    val r = read(app, "playlist:$id", "No se ha podido cargar la playlist.", app.pc.changes[id] ?: 0) { app.jellyfin.playlistSongs(id) }
     val list = r.orWait() ?: return
     var order by remember { mutableStateOf<Order?>(null) }
     var filter by rememberSaveable { mutableStateOf("") }
-    val scope = rememberCoroutineScope()
     val context = PlayContext(PlayContext.Kind.PLAYLIST, name)
     val art = app.pc.playlists?.firstOrNull { it.id == id }?.art ?: app.playlistArt[id] ?: list.firstOrNull { it.art != null }?.art
     // Jellyfin says each song's place in the playlist when it lets change it.
@@ -497,15 +501,15 @@ internal fun PcPlaylist(app: AppState, id: String, name: String) {
         remove = if (!mine) null else { gone ->
             val out = gone.mapNotNull { it.entryId }.toSet()
             r.set(list.filterNot { it.entryId in out })
-            scope.launch {
+            app.scope.launch {
                 val ok = runCatching { app.jellyfin.removeFromPlaylist(id, out.toList()) }.onFailure { if (it is CancellationException) throw it }.isSuccess
-                app.say(if (!ok) "Jellyfin no ha dejado quitarla de esta playlist." else if (out.size == 1) "Quitada de «$name»" else "${out.size} canciones quitadas de «$name»")
+                app.say(if (!ok) (if (out.size == 1) "Jellyfin no ha dejado quitarla de esta playlist." else "Jellyfin no ha dejado quitarlas de esta playlist.") else if (out.size == 1) "Quitada de «$name»" else "${out.size} canciones quitadas de «$name»")
                 if (ok) app.pc.loadPlaylists() else r.again()
             }
         },
         onMove = if (!mine) null else { l ->
             r.set(l)
-            scope.launch {
+            app.scope.launch {
                 val ok = runCatching { app.reorderPlaylist(id, l.mapNotNull { it.entryId }) }.getOrDefault(false)
                 if (!ok) { app.say("Jellyfin no ha dejado cambiar el orden de esta playlist."); r.again() }
             }
@@ -515,7 +519,7 @@ internal fun PcPlaylist(app: AppState, id: String, name: String) {
                 Header(app, art, name, onPlay = { app.markPlaylistPlayed(id); app.player?.play(list, 0, context) }, onShuffle = { app.markPlaylistPlayed(id); app.player?.play(list, -1, context, shuffle = true) },
                     onMenu = { app.pc.menu = MenuAt(it, list, null) }, some = list.isNotEmpty(),
                     under = { T("Playlist · ${countText(list.size)} · ${lengthText(list.sumOf { it.durationMs })}", 13, c = S.onSurfaceVariant) },
-                    end = { FilterField(filter, "Filtrar esta playlist", Icons.Rounded.FilterList, app.pc.filterAsked, Modifier.width(190.dp)) { filter = it } })
+                    end = { FilterField(filter, "Filtrar esta playlist", Icons.Rounded.FilterList, app.pc.filterAsked, Modifier.width(190.dp), { app.pc.writing = it }) { filter = it } })
             }
             if (list.isEmpty()) item(key = "empty") { T("Esta playlist está vacía. Con el botón derecho sobre una canción puedes añadirla aquí.", 13, c = S.onSurfaceVariant, m = Modifier.padding(horizontal = SIDE, vertical = 12.dp), lines = 2) }
         },
