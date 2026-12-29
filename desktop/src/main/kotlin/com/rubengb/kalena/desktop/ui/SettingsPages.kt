@@ -105,7 +105,7 @@ fun SettingsWindow(app: AppState) {
 }
 
 /** Windows' coloured icons of its Settings list, one tone per page. */
-private fun SettingsSection.icon(): ImageVector = when (this) {
+internal fun SettingsSection.icon(): ImageVector = when (this) {
     SettingsSection.HOME -> Icons.Rounded.Home
     SettingsSection.SOUND -> Icons.Rounded.GraphicEq
     SettingsSection.PLAYBACK -> Icons.Rounded.PlayArrow
@@ -171,7 +171,7 @@ private fun Group(title: String) {
 }
 
 @Composable
-private fun SettingsPage(app: AppState, section: SettingsSection) {
+internal fun SettingsPage(app: AppState, section: SettingsSection) {
     val p = app.prefs
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
         when (section) {
@@ -231,7 +231,7 @@ private fun SettingsPage(app: AppState, section: SettingsSection) {
                 SettingRow("Servidor", listOfNotNull(app.profile?.serverName, app.profile?.serverVersion?.let { "Jellyfin $it" }).joinToString(" · ").ifBlank { app.session?.server.orEmpty() }) {}
                 Group("Licencias")
                 SettingRow("Reproductor", "mpv (GPL / LGPL)") {}
-                SettingRow("Tipografías", "Google Sans Flex (SIL Open Font License) · ZunekiKalena") {}
+                SettingRow("Tipografías", "Bricolage Grotesque (SIL Open Font License) · ZunekiKalena") {}
             }
             SettingsSection.HOME, SettingsSection.UPDATES -> Unit
         }

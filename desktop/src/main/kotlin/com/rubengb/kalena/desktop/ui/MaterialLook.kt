@@ -57,10 +57,8 @@ import androidx.compose.ui.input.pointer.pointerHoverIcon
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.ExperimentalTextApi
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
-import androidx.compose.ui.text.font.FontVariation
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.platform.Font
 import androidx.compose.ui.unit.Dp
@@ -85,8 +83,8 @@ import kotlin.math.sin
 /*
  * Style Material on Windows (Jorge, 12-nov: «el estilo inmersivo pasa a ser Material y adaptar el
  * lenguaje gráfico a tal estilo»): the phone's Material, the same steps and measures — the whole
- * window takes its colours from the cover that plays (Material 3's dynamic colour), Google Sans
- * Flex, Expressive's corners, the button group of the player and the wavy seek bar.
+ * window takes its colours from the cover that plays (Material 3's dynamic colour), Bricolage
+ * Grotesque, Expressive's corners, the button group of the player and the wavy seek bar.
  */
 
 // ------------------------------------------------------------------------------ Colours
@@ -128,8 +126,17 @@ object CoverScheme {
             surfaceContainerLowest = c(s.surfaceContainerLowest), surfaceContainerLow = c(s.surfaceContainerLow),
             surfaceContainer = c(s.surfaceContainer), surfaceContainerHigh = c(s.surfaceContainerHigh),
             surfaceContainerHighest = c(s.surfaceContainerHighest),
-        )
+        ).let(::calm)
     }
+
+    /** The phone's calm colours (3.9.0, Rubén: «me cansa tanto color por todos lados»): greys; only the accents are the cover's. */
+    private fun calm(s: ColorScheme) = s.copy(
+        background = Color(0xFF0E0E0E), surface = Color(0xFF0E0E0E), surfaceDim = Color(0xFF0E0E0E), surfaceBright = Color(0xFF2A2A2A), surfaceTint = Color(0xFF0E0E0E),
+        surfaceContainerLowest = Color(0xFF090909), surfaceContainerLow = Color(0xFF141414), surfaceContainer = Color(0xFF191919),
+        surfaceContainerHigh = Color(0xFF202020), surfaceContainerHighest = Color(0xFF282828), surfaceVariant = Color(0xFF232323),
+        secondaryContainer = Color(0xFF2C2C2C), onSecondaryContainer = Color(0xFFF1F1F1),
+        onBackground = Color(0xFFF1F1F1), onSurface = Color(0xFFF1F1F1), onSurfaceVariant = Color(0xFFA9A9A9), outline = Color(0xFF6E6E6E), outlineVariant = Color(0xFF2C2C2C),
+    )
 
     private val seeds = HashMap<String, Int>()
     private const val NO_SEED = 0
@@ -199,32 +206,29 @@ private fun lerpScheme(a: ColorScheme, b: ColorScheme, f: Float): ColorScheme {
 
 // ------------------------------------------------------------------------- Type and shapes
 
-/** Google Sans Flex, the phone's Material typeface: each weight one instance of the variable file. */
-@OptIn(ExperimentalTextApi::class)
-private fun flex(weight: Int, opsz: Float) = Font(
-    "kalena/google_sans_flex.ttf",
-    weight = FontWeight(weight),
-    variationSettings = FontVariation.Settings(FontVariation.weight(weight), FontVariation.Setting("opsz", opsz)),
-)
-
-val GoogleSansFlex = FontFamily(
-    flex(400, 18f), flex(500, 18f), flex(580, 16f), flex(600, 18f), flex(620, 20f), flex(700, 18f), flex(750, 32f), flex(760, 14f),
+/** Kalena's own typeface in Material since 3.9.0 (Rubén, 21-dic), each weight its own file, as on the phone. */
+val Bricolage = FontFamily(
+    Font("kalena/bricolage_grotesque_regular.ttf", FontWeight.Normal),
+    Font("kalena/bricolage_grotesque_medium.ttf", FontWeight.Medium),
+    Font("kalena/bricolage_grotesque_semibold.ttf", FontWeight.SemiBold),
+    Font("kalena/bricolage_grotesque_bold.ttf", FontWeight.Bold),
+    Font("kalena/bricolage_grotesque_extrabold.ttf", FontWeight.ExtraBold),
 )
 
 /** The phone's Material sizes and weights, role by role. */
 val MaterialTypography = Typography(
-    displaySmall = TextStyle(fontFamily = GoogleSansFlex, fontWeight = FontWeight(750), fontSize = 32.sp, lineHeight = 40.sp),
-    headlineMedium = TextStyle(fontFamily = GoogleSansFlex, fontWeight = FontWeight(750), fontSize = 28.sp, lineHeight = 36.sp),
-    headlineSmall = TextStyle(fontFamily = GoogleSansFlex, fontWeight = FontWeight(750), fontSize = 24.sp, lineHeight = 32.sp),
-    titleLarge = TextStyle(fontFamily = GoogleSansFlex, fontWeight = FontWeight(620), fontSize = 22.sp, lineHeight = 28.sp),
-    titleMedium = TextStyle(fontFamily = GoogleSansFlex, fontWeight = FontWeight(500), fontSize = 16.sp, lineHeight = 24.sp),
-    titleSmall = TextStyle(fontFamily = GoogleSansFlex, fontWeight = FontWeight(500), fontSize = 14.sp, lineHeight = 20.sp),
-    bodyLarge = TextStyle(fontFamily = GoogleSansFlex, fontWeight = FontWeight(400), fontSize = 16.sp, lineHeight = 24.sp),
-    bodyMedium = TextStyle(fontFamily = GoogleSansFlex, fontWeight = FontWeight(400), fontSize = 14.sp, lineHeight = 20.sp),
-    bodySmall = TextStyle(fontFamily = GoogleSansFlex, fontWeight = FontWeight(400), fontSize = 12.sp, lineHeight = 16.sp),
-    labelLarge = TextStyle(fontFamily = GoogleSansFlex, fontWeight = FontWeight(500), fontSize = 14.sp, lineHeight = 20.sp),
-    labelMedium = TextStyle(fontFamily = GoogleSansFlex, fontWeight = FontWeight(580), fontSize = 12.sp, lineHeight = 16.sp),
-    labelSmall = TextStyle(fontFamily = GoogleSansFlex, fontWeight = FontWeight(500), fontSize = 11.sp, lineHeight = 16.sp),
+    displaySmall = TextStyle(fontFamily = Bricolage, fontWeight = FontWeight.ExtraBold, fontSize = 32.sp, lineHeight = 40.sp),
+    headlineMedium = TextStyle(fontFamily = Bricolage, fontWeight = FontWeight.ExtraBold, fontSize = 28.sp, lineHeight = 36.sp),
+    headlineSmall = TextStyle(fontFamily = Bricolage, fontWeight = FontWeight.ExtraBold, fontSize = 24.sp, lineHeight = 32.sp),
+    titleLarge = TextStyle(fontFamily = Bricolage, fontWeight = FontWeight.SemiBold, fontSize = 22.sp, lineHeight = 28.sp),
+    titleMedium = TextStyle(fontFamily = Bricolage, fontWeight = FontWeight(500), fontSize = 16.sp, lineHeight = 24.sp),
+    titleSmall = TextStyle(fontFamily = Bricolage, fontWeight = FontWeight(500), fontSize = 14.sp, lineHeight = 20.sp),
+    bodyLarge = TextStyle(fontFamily = Bricolage, fontWeight = FontWeight(400), fontSize = 16.sp, lineHeight = 24.sp),
+    bodyMedium = TextStyle(fontFamily = Bricolage, fontWeight = FontWeight(400), fontSize = 14.sp, lineHeight = 20.sp),
+    bodySmall = TextStyle(fontFamily = Bricolage, fontWeight = FontWeight(400), fontSize = 12.sp, lineHeight = 16.sp),
+    labelLarge = TextStyle(fontFamily = Bricolage, fontWeight = FontWeight(500), fontSize = 14.sp, lineHeight = 20.sp),
+    labelMedium = TextStyle(fontFamily = Bricolage, fontWeight = FontWeight.Medium, fontSize = 12.sp, lineHeight = 16.sp),
+    labelSmall = TextStyle(fontFamily = Bricolage, fontWeight = FontWeight(500), fontSize = 11.sp, lineHeight = 16.sp),
 )
 
 /** Material 3 Expressive's corner scale (cards 16–28, sheets 28). */

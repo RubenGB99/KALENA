@@ -280,6 +280,18 @@ class Player(
         refreshNext()
     }
 
+    /** Takes songs out of the queue (positions in the whole queue); the one playing stays. */
+    fun remove(positions: Set<Int>) {
+        if (remote != null) return
+        val s = _state.value
+        val out = positions.filter { it in s.queue.indices && it != s.index }.toSet()
+        if (out.isEmpty()) return
+        val gone = out.map { s.queue[it].id }.toMutableList()
+        _state.update { it.copy(queue = it.queue.filterIndexed { i, _ -> i !in out }, index = it.index - out.count { i -> i < it.index }) }
+        original = original.filterNot { gone.remove(it.id) }
+        refreshNext()
+    }
+
     /** Stops and empties the queue (signing out). */
     fun stop() {
         cold = false

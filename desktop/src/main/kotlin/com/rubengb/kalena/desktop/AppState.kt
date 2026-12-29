@@ -41,6 +41,8 @@ sealed interface Route {
     data object Home : Route
     data class Library(val tab: LibraryTab = LibraryTab.SONGS) : Route
     data object Playlists : Route
+    /** «Favoritas»: the songs marked, in columns (Material's window). */
+    data object Favorites : Route
     data object Search : Route
     data object Settings : Route
     data class Album(val id: String) : Route
@@ -222,11 +224,14 @@ class AppState(
             session = null
             stack.clear()
             stack.add(startRoute())
+            forward.clear()
+            pc.forget()
         }
     }
 
     fun go(r: Route) {
         fullPlayer = false
+        forward.clear()
         // The sections start their own history. Ajustes and Actualizaciones open over the profile
         // (Windows list 3, point 13: back takes there).
         // Galaxy (review of Windows 1.4.0): only Biblioteca, Radio and the profile start one; the
@@ -259,8 +264,32 @@ class AppState(
     }
 
     fun back() {
-        if (stack.size > 1) stack.removeAt(stack.lastIndex)
+        if (stack.size > 1) forward.add(stack.removeAt(stack.lastIndex))
     }
+
+    // ------------------------------------------------------ Material's window, a PC's (29-dic)
+
+    /** The pages left with «Atrás», for «Adelante». */
+    private val forward = mutableStateListOf<Route>()
+    val canGoForward: Boolean get() = forward.isNotEmpty()
+    fun forward() { if (forward.isNotEmpty()) { fullPlayer = false; stack.add(forward.removeAt(forward.lastIndex)) } }
+
+    /** Opens [r] over what there is, whatever it is: in a PC's window nothing clears the way back. */
+    fun open(r: Route) {
+        fullPlayer = false
+        if (route == r) return
+        if (r == Route.Home || r == Route.Radio) {
+            forward.clear()
+            stack.add(r)
+        } else go(r)
+        while (stack.size > 60) stack.removeAt(0)
+    }
+
+    /** The page open takes another's place (the artist chosen in the list of Artistas). */
+    fun replace(r: Route) { stack[stack.lastIndex] = r }
+
+    /** What Material's window keeps between pages: the library's songs, the playlists. */
+    val pc = com.rubengb.kalena.desktop.ui.pc.PcState(this)
 
     fun setStyle(galaxy: Boolean) {
         val here = route

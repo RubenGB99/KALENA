@@ -9,7 +9,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.isAltPressed
 import androidx.compose.ui.input.key.isCtrlPressed
+import androidx.compose.ui.input.key.isShiftPressed
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.graphics.toAwtImage
@@ -119,6 +121,8 @@ fun main() {
             // After the text fields: a space typed in one (Buscar) is a space, not a pause.
             onKeyEvent = { e ->
                 if (e.type != KeyEventType.KeyDown) return@Window false
+                // Material's window has a PC program's keys (29-dic).
+                if (!app.look.galaxy && app.pc.key(e.key, e.isCtrlPressed, e.isShiftPressed, e.isAltPressed)) return@Window true
                 when {
                     e.key == Key.Spacebar -> { app.player?.togglePause(); true }
                     e.isCtrlPressed && e.key == Key.DirectionRight -> { app.player?.next(); true }
@@ -225,7 +229,7 @@ fun main() {
                 KalenaTheme(app.look, app.images, state.current?.art) {
                     androidx.compose.runtime.CompositionLocalProvider(LocalPlayerState provides state) {
                         WindowDraggableArea {
-                            com.rubengb.kalena.desktop.ui.GalaxyMini(app, onExit = ::leave)
+                            if (app.look.galaxy) com.rubengb.kalena.desktop.ui.GalaxyMini(app, onExit = ::leave) else com.rubengb.kalena.desktop.ui.pc.PcMini(app, onExit = ::leave)
                         }
                     }
                 }

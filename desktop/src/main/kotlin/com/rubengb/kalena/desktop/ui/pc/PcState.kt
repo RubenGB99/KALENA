@@ -1,0 +1,317 @@
+package com.rubengb.kalena.desktop.ui.pc
+
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateMapOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.input.key.Key
+import com.rubengb.kalena.desktop.AppState
+import com.rubengb.kalena.desktop.Route
+import com.rubengb.kalena.desktop.data.Album
+import com.rubengb.kalena.desktop.data.Art
+import com.rubengb.kalena.desktop.data.Artist
+import com.rubengb.kalena.desktop.data.PlayContext
+import com.rubengb.kalena.desktop.data.Playlist
+import com.rubengb.kalena.desktop.data.Radio
+import com.rubengb.kalena.desktop.data.Song
+import com.rubengb.kalena.desktop.ui.failureText
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.launch
+import java.time.Instant
+import java.time.temporal.ChronoUnit
+
+/** Something to play or open from Inicio. */
+sealed interface Pick {
+    val title: String
+    val art: Art?
+
+    data class OfPlaylist(val p: Playlist) : Pick { override val title get() = p.name; override val art get() = p.art }
+    data class OfAlbum(val id: String, override val title: String, override val art: Art?) : Pick
+}
+
+/** A mix of «Hecho para ti»: made when it is played, so it is never the same. */
+data class Mix(val title: String, val text: String, val art: Art?, val songs: suspend () -> List<Song>)
+
+data class HomeData(val quick: List<Pick>, val mixes: List<Mix>, val week: List<Song>, val albums: List<Album>)
+
+/** The menu of the right button: where, over which songs and what list they are in. */
+data class MenuAt(val at: Offset, val songs: List<Song>, val table: TableActions?)
+
+/** What the keys and the menu can do with the list open (set by the table that shows). */
+interface TableActions {
+    val chosen: List<Song>
+    fun selectAll()
+    fun clear()
+    fun move(by: Int, extend: Boolean)
+    fun playChosen()
+    /** Takes the chosen songs out of the list (a playlist's); null: the list does not let. */
+    val remove: ((List<Song>) -> Unit)?
+    val removeLabel: String get() = "Quitar de la playlist"
+}
+
+/**
+ * What Material's window for a PC (29-dic) keeps while Kalena is open: the library's songs, the
+ * playlists of the side menu, Inicio, the pages already read (going back shows them at once, where
+ * they were) and what is open over the window (the search, a menu, «Información»).
+ */
+class PcState(private val app: AppState) {
+    var songs by mutableStateOf<List<Song>?>(null); private set
+    var songsLoading by mutableStateOf(false); private set
+    var playlists by mutableStateOf<List<Playlist>?>(null); private set
+    var home by mutableStateOf<HomeData?>(null); private set
+    var homeProblem by mutableStateOf<String?>(null); private set
+    /** Favourites changed here, over what Jellyfin said when each list was read. */
+    private val favourites = mutableStateMapOf<String, Boolean>()
+
+    var searching by mutableStateOf(false)
+    var menu by mutableStateOf<MenuAt?>(null)
+    var info by mutableStateOf<Song?>(null)
+    /** «Nueva playlist» is asked, with these songs in it (empty: none yet). */
+    var newPlaylist by mutableStateOf<List<Song>?>(null)
+    var table: TableActions? = null
+    /** Asks the list open to put the writing in its filter (Ctrl+F). */
+    var filterAsked by mutableStateOf(0)
+
+    private val kept = LinkedHashMap<String, Any>()
+    private var songsAt = 0L
+    private var homeAt = 0L
+    private var songsJob: Job? = null
+    private var homeJob: Job? = null
+
+    /** What page [key] showed last (the newest 40 are kept). */
+    @Suppress("UNCHECKED_CAST")
+    fun <T : Any> page(key: String): T? = kept[key] as T?
+    fun keep(key: String, value: Any) { kept.remove(key); kept[key] = value; while (kept.size > 40) kept.remove(kept.keys.first()) }
+
+    fun forget() {
+        songsJob?.cancel(); homeJob?.cancel()
+        songs = null; playlists = null; home = null; homeProblem = null; favourites.clear(); kept.clear()
+        songsAt = 0; homeAt = 0; searching = false; menu = null; info = null; newPlaylist = null; songsLoading = false
+    }
+
+    /** The library's songs, read in parts; read again quietly if they are more than five minutes old. */
+    fun loadSongs() {
+        if (songsJob?.isActive == true || (songs != null && System.currentTimeMillis() - songsAt < 300_000)) return
+        songsJob = app.scope.launch {
+            songsLoading = true
+            try {
+                val all = ArrayList<Song>()
+                val seen = HashSet<String>()
+                while (true) {
+                    val part = app.jellyfin.songsPart(all.size, PART)
+                    val fresh = part.filter { seen.add(it.id) }
+                    all += fresh
+                    // The first time they show as they come; later, all at once.
+                    if (songsAt == 0L) songs = all.toList()
+                    // (A server that gives the same songs again has no more.)
+                    if (part.size < PART || fresh.isEmpty()) break
+                }
+                songs = all
+                songsAt = System.currentTimeMillis()
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                failureText(e, "No se han podido cargar las canciones.")?.let(app::say)
+                if (songs == null) songs = emptyList()
+            } finally {
+                songsLoading = false
+            }
+        }
+    }
+
+    fun loadPlaylists() {
+        app.scope.launch {
+            app.syncPlaylistOrder()
+            runCatching { app.jellyfin.playlists() }.onSuccess { l ->
+                l.forEach { p -> p.art?.let { app.playlistArt[p.id] = it } }
+                playlists = l
+            }.onFailure { if (it is CancellationException) throw it }
+        }
+    }
+
+    fun loadHome() {
+        if (homeJob?.isActive == true || (home != null && System.currentTimeMillis() - homeAt < 600_000)) return
+        homeJob = app.scope.launch {
+            homeProblem = null
+            try {
+                home = readHome()
+                homeAt = System.currentTimeMillis()
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                if (home == null) homeProblem = failureText(e, "No se ha podido cargar Inicio.")
+            }
+        }
+    }
+
+    private suspend fun readHome(): HomeData = coroutineScope {
+        val j = app.jellyfin
+        val recent = async { j.songsBy("DatePlayed", 200, played = true) }
+        val most = async { j.songsBy("PlayCount", 200, played = true) }
+        val unheard = async { j.songsBy("Random", 50, played = false) }
+        val fresh = async { j.newAlbums(12) }
+        val lists = async { runCatching { j.playlists() }.getOrElse { if (it is CancellationException) throw it; emptyList() } }
+        val heard = recent.await()
+        val order = app.playlistOrder.lastPlayed
+        val quickLists = lists.await().sortedByDescending { order[it.id] ?: 0L }.take(4).map(Pick::OfPlaylist)
+        val quickAlbums = heard.filter { it.albumId != null }.distinctBy { it.albumId }.map { Pick.OfAlbum(it.albumId!!, it.album ?: it.title, it.art) }
+        // Playlists and albums in turns; what one lacks, the other fills.
+        val quick = ArrayList<Pick>()
+        for (i in 0 until 8) { quickLists.getOrNull(i)?.let(quick::add); quickAlbums.getOrNull(i)?.let(quick::add) }
+        val mixes = ArrayList<Mix>()
+        val new = unheard.await()
+        val top = most.await()
+        top.groupBy { it.artists.firstOrNull().orEmpty() }.filterKeys { it.isNotBlank() }.entries
+            .sortedByDescending { (_, l) -> l.sumOf { it.plays } }.take(4).forEach { (name, l) ->
+                mixes += Mix("Mezcla de $name", "Sus canciones y otras parecidas", l.first().art) {
+                    val from = l.take(10).random()
+                    (listOf(from) + app.jellyfin.instantMix(from.id)).distinctBy { it.id }
+                }
+            }
+        if (new.isNotEmpty()) mixes.add(minOf(1, mixes.size), Mix("Descubre", "Lo que aún no has escuchado", new.first().art) { new.shuffled() })
+        if (top.size >= 10) mixes += Mix("Lo que más escuchas", "Tus canciones de siempre", top.first().art) { top.take(100).shuffled() }
+        val since = Instant.now().minus(7, ChronoUnit.DAYS)
+        val week = heard.filter { s -> s.lastPlayed?.let { runCatching { Instant.parse(it) }.getOrNull() }?.isAfter(since) == true }
+            .sortedByDescending { it.plays }.take(10)
+        HomeData(quick.take(8), mixes, week, fresh.await())
+    }
+
+    // ------------------------------------------------------------------ Órdenes
+
+    fun isFavourite(s: Song): Boolean = favourites[s.id] ?: s.favorite
+
+    fun favourite(list: List<Song>) {
+        val real = list.filterNot { Radio.isRadio(it.id) }.ifEmpty { return }
+        val on = !real.all(::isFavourite)
+        real.forEach { s ->
+            if (isFavourite(s) == on) return@forEach
+            favourites[s.id] = on
+            app.favorite(s.id, on) { favourites[s.id] = it }
+        }
+        app.say(if (on) (if (real.size == 1) "Añadida a favoritas" else "${real.size} canciones añadidas a favoritas") else (if (real.size == 1) "Quitada de favoritas" else "${real.size} canciones quitadas de favoritas"))
+    }
+
+    fun favouriteAlbum(a: Album) {
+        val on = !(favourites[a.id] ?: a.favorite)
+        favourites[a.id] = on
+        app.favorite(a.id, on) { favourites[a.id] = it }
+    }
+    fun isFavourite(a: Album): Boolean = favourites[a.id] ?: a.favorite
+
+    fun playNext(list: List<Song>) { app.player?.playNext(list); app.say(if (list.size == 1) "Sonará a continuación" else "${list.size} canciones sonarán a continuación") }
+    fun queue(list: List<Song>) { app.player?.addToQueue(list); app.say(if (list.size == 1) "Añadida a la cola" else "${list.size} canciones añadidas a la cola") }
+
+    fun addTo(p: Playlist, list: List<Song>) {
+        app.scope.launch {
+            val ok = runCatching { app.jellyfin.addToPlaylist(p.id, list.map { it.id }) }.isSuccess
+            app.say(when { !ok -> "No se ha podido añadir a «${p.name}»."; list.size == 1 -> "Añadida a «${p.name}»"; else -> "${list.size} canciones añadidas a «${p.name}»" })
+            if (ok) { kept.remove("playlist:${p.id}"); loadPlaylists() }
+        }
+    }
+
+    fun create(name: String, list: List<Song>) {
+        app.scope.launch {
+            val ok = runCatching { app.jellyfin.createPlaylist(name, list.map { it.id }) }.isSuccess
+            app.say(if (ok) "Playlist «$name» creada" else "No se ha podido crear la playlist.")
+            if (ok) loadPlaylists()
+        }
+    }
+
+    /** An artist's page from a song, whose list may only have the name. */
+    fun openArtist(s: Song, which: Int = 0) {
+        val name = s.artists.getOrNull(which) ?: return
+        val id = s.artistIds.getOrNull(which)
+        if (id != null) return app.open(Route.Artist(id, name))
+        app.scope.launch {
+            val a = runCatching { app.jellyfin.artistNamed(name) }.getOrNull()
+            if (a != null) app.open(Route.Artist(a.id, a.name)) else app.say("No se ha encontrado a «$name».")
+        }
+    }
+
+    fun openAlbum(s: Song) { s.albumId?.let { app.open(Route.Album(it)) } }
+
+    /** The right button over a cover: its songs are read and the menu opens there. */
+    fun menuOf(at: Offset, title: String, read: suspend () -> List<Song>) {
+        app.scope.launch {
+            val list = runCatching { read() }.getOrElse { if (it is CancellationException) throw it; app.say("No se ha podido leer «$title»."); return@launch }
+            if (list.isEmpty()) app.say("«$title» no tiene canciones.") else menu = MenuAt(at, list, null)
+        }
+    }
+
+    /** Plays what [read] gives, saying so if it cannot be read. */
+    fun play(title: String, kind: PlayContext.Kind, shuffle: Boolean = false, read: suspend () -> List<Song>) {
+        app.scope.launch {
+            val list = runCatching { read() }.getOrElse { if (it is CancellationException) throw it; app.say("No se ha podido reproducir «$title»."); return@launch }
+            if (list.isEmpty()) app.say("«$title» no tiene canciones.") else app.player?.play(list, if (shuffle) -1 else 0, PlayContext(kind, title), shuffle = shuffle)
+        }
+    }
+
+    fun play(p: Playlist) { app.markPlaylistPlayed(p.id); play(p.name, PlayContext.Kind.PLAYLIST) { app.jellyfin.playlistSongs(p.id) } }
+    fun playAlbum(id: String, title: String) = play(title, PlayContext.Kind.ALBUM) { app.jellyfin.albumSongs(id) }
+    fun playArtist(a: Artist) = play(a.name, PlayContext.Kind.ARTIST) { app.jellyfin.artistSongs(a.id) }
+
+    fun panel(which: String) = app.updatePrefs { it.copy(sidePanel = if (it.sidePanel == which) "" else which) }
+
+    // ------------------------------------------------------------------ Teclado
+
+    /**
+     * A key pressed in the window that no text field took: true if it was for something. The keys a
+     * Windows program has (Ctrl+K and Ctrl+F to look for, Ctrl+A, Supr, Intro, Alt+← and →, F11…).
+     */
+    fun key(key: Key, ctrl: Boolean, shift: Boolean, alt: Boolean): Boolean {
+        if (app.session == null) return false
+        val t = table?.takeIf { !app.fullPlayer }
+        val chosen = t?.chosen.orEmpty()
+        when {
+            key == Key.Escape -> when {
+                menu != null -> menu = null
+                searching -> searching = false
+                info != null -> info = null
+                newPlaylist != null -> newPlaylist = null
+                app.zoomed != null -> app.zoomed = null
+                app.fullPlayer -> app.fullPlayer = false
+                chosen.isNotEmpty() -> t?.clear()
+                else -> return false
+            }
+            // Something is open over the window: the rest is not for what is under it.
+            searching || info != null || newPlaylist != null -> return false
+            menu != null -> { menu = null; return key(key, ctrl, shift, alt) }
+            ctrl && key == Key.K -> searching = true
+            ctrl && key == Key.F -> filterAsked++
+            key == Key.F11 -> if (app.player?.state?.value?.current != null) app.fullPlayer = !app.fullPlayer
+            key == Key.Spacebar && !ctrl && !alt -> app.player?.togglePause()
+            ctrl && key == Key.DirectionRight -> app.player?.next()
+            ctrl && key == Key.DirectionLeft -> app.player?.previous()
+            ctrl && key == Key.DirectionUp -> volume(5)
+            ctrl && key == Key.DirectionDown -> volume(-5)
+            alt && key == Key.DirectionLeft -> if (app.fullPlayer) app.fullPlayer = false else app.back()
+            alt && key == Key.DirectionRight -> app.forward()
+            ctrl && key == Key.L -> panel("LETRA")
+            ctrl && key == Key.J -> panel("COLA")
+            t != null && ctrl && key == Key.A -> t.selectAll()
+            t != null && !ctrl && !alt && key == Key.DirectionDown && chosen.isNotEmpty() -> t.move(1, shift)
+            t != null && !ctrl && !alt && key == Key.DirectionUp && chosen.isNotEmpty() -> t.move(-1, shift)
+            chosen.isEmpty() -> return false
+            alt && (key == Key.Enter || key == Key.NumPadEnter) -> info = chosen.first()
+            key == Key.Enter || key == Key.NumPadEnter -> t!!.playChosen()
+            ctrl && key == Key.Q -> queue(chosen)
+            ctrl && key == Key.D -> favourite(chosen)
+            key == Key.Delete -> t!!.remove?.invoke(chosen) ?: return false
+            else -> return false
+        }
+        return true
+    }
+
+    fun volume(by: Int) {
+        val p = app.player ?: return
+        val v = (p.state.value.volume + by).coerceIn(0, 100)
+        p.setVolume(v)
+        if (!p.controlling) app.saveVolume(v)
+    }
+
+    private companion object { const val PART = 500 }
+}

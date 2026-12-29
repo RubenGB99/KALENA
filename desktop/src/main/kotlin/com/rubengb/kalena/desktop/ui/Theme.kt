@@ -32,7 +32,7 @@ data class Look(
     val scheme: ColorScheme? = null,
 ) {
     /** Titles of screens and albums: Kalena's letters in Galaxy, Google Sans Flex in Material. */
-    val display: FontFamily get() = if (galaxy) KalenaFont else GoogleSansFlex
+    val display: FontFamily get() = if (galaxy) KalenaFont else Bricolage
     /** The round play button: see-through in Galaxy, primary in Material. */
     val playBackground: Color get() = if (galaxy) Color.White.copy(alpha = 0.16f) else scheme?.primary ?: Color.White
     val playIcon: Color get() = if (galaxy) Color.White else scheme?.onPrimary ?: Color(0xFF111111)
@@ -105,9 +105,11 @@ val KalenaFont = FontFamily(
 @Composable
 fun KalenaTheme(look: Look, images: com.rubengb.kalena.desktop.data.Images? = null, art: com.rubengb.kalena.desktop.data.Art? = null,
                 onChrome: (Color) -> Unit = {}, content: @Composable () -> Unit) {
-    Fluent.override = if (look.galaxy) null else GoogleSansFlex
+    Fluent.override = if (look.galaxy) null else Bricolage
+    if (look.galaxy) Fluent.material = null
     if (!look.galaxy) {
         val scheme = rememberCoverScheme(images, art)
+        Fluent.material = scheme.primary
         val material = look.withScheme(scheme)
         androidx.compose.runtime.LaunchedEffect(material.chrome) { onChrome(material.chrome) }
         MaterialTheme(colorScheme = scheme, typography = MaterialTypography, shapes = MaterialShapes) {

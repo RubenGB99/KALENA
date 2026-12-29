@@ -671,11 +671,12 @@ fun LoginScreen(app: AppState) {
         }
     }
     Box(Modifier.fillMaxSize().background(look.background)) {
-        Glows(Color(0xFF3FA7A0), Glow(0.3f, 0.2f, 0.7f, 0.25f), Glow(0.75f, 0.8f, 0.6f, 0.15f))
+        // (Material has no glows since 3.9.0.)
+        if (look.galaxy) Glows(Color(0xFF3FA7A0), Glow(0.3f, 0.2f, 0.7f, 0.25f), Glow(0.75f, 0.8f, 0.6f, 0.15f))
         Column(Modifier.align(Alignment.Center).width(380.dp), horizontalAlignment = Alignment.CenterHorizontally) {
             KalenaLogo(Modifier.size(96.dp))
             Spacer(Modifier.height(16.dp))
-            Text("Kalena", color = Color.White, fontSize = 36.sp, fontFamily = KalenaFont)
+            Text("Kalena", color = Color.White, fontSize = 36.sp, fontFamily = look.display, fontWeight = if (look.galaxy) null else FontWeight.ExtraBold)
             Text("Entra con tu cuenta de Jellyfin", color = look.textSecondary, fontSize = 14.sp)
             Spacer(Modifier.height(24.dp))
             val colors = OutlinedTextFieldDefaults.colors(focusedBorderColor = Color.White.copy(alpha = 0.6f), unfocusedBorderColor = Color.White.copy(alpha = 0.2f), cursorColor = Color.White)

@@ -112,9 +112,48 @@ class Jellyfin(
     suspend fun artistArt(artistId: String): Art? =
         items(mapOf("userId" to uid(), "ids" to artistId) + images()).firstOrNull()?.let(::artist)?.art
 
+    /** One artist by its name (a link in a list that only has the name). */
+    suspend fun artistNamed(name: String): Artist? =
+        list(get("Artists", mapOf("userId" to uid(), "searchTerm" to name, "limit" to "20") + images())).map(::artist).firstOrNull { it.name.equals(name, ignoreCase = true) }
+
     suspend fun artistSongs(artistId: String): List<Song> =
         items(mapOf("userId" to uid(), "artistIds" to artistId, "includeItemTypes" to "Audio", "recursive" to "true", "sortBy" to "PlayCount,SortName",
             "sortOrder" to "Descending", "limit" to "100") + images()).map(::song)
+
+    // ------------------------------------------------------------- Material's window (29-dic)
+
+    /** The library's songs in parts, the newest first, with when they came in (Canciones in columns). */
+    suspend fun songsPart(start: Int, limit: Int, favorites: Boolean = false): List<Song> =
+        items(mapOf("userId" to uid(), "includeItemTypes" to "Audio", "recursive" to "true", "sortBy" to "DateCreated,SortName", "sortOrder" to "Descending,Ascending",
+            "fields" to "DateCreated") + page(start, limit) + images() + (if (favorites) mapOf("isFavorite" to "true") else emptyMap())).map(::song)
+
+    /** Songs by [sort] («DatePlayed», «PlayCount», «Random»); [played] true: only the ones heard; false: only the ones not. */
+    suspend fun songsBy(sort: String, limit: Int, played: Boolean): List<Song> =
+        items(mapOf("userId" to uid(), "includeItemTypes" to "Audio", "recursive" to "true", "sortBy" to sort, "sortOrder" to "Descending",
+            "isPlayed" to played.toString(), "limit" to limit.toString()) + images()).map(::song)
+
+    /** The albums that came in last. */
+    suspend fun newAlbums(limit: Int): List<Album> =
+        items(mapOf("userId" to uid(), "includeItemTypes" to "MusicAlbum", "recursive" to "true", "sortBy" to "DateCreated", "sortOrder" to "Descending",
+            "limit" to limit.toString(), "fields" to "ChildCount") + images()).map(::album)
+
+    suspend fun addToPlaylist(id: String, songs: List<String>) {
+        val s = session ?: throw JellyfinException("Inicia sesión primero.")
+        songs.chunked(100).forEach { part ->
+            call(s.server.toHttpUrlOrNull()!!, "Playlists/$id/Items", query = mapOf("userId" to uid(), "ids" to part.joinToString(",")), post = JsonObject(emptyMap()))
+        }
+    }
+
+    suspend fun removeFromPlaylist(id: String, entries: List<String>) {
+        val s = session ?: throw JellyfinException("Inicia sesión primero.")
+        entries.chunked(100).forEach { part -> call(s.server.toHttpUrlOrNull()!!, "Playlists/$id/Items", query = mapOf("entryIds" to part.joinToString(",")), delete = true) }
+    }
+
+    suspend fun createPlaylist(name: String, songs: List<String>) {
+        val s = session ?: throw JellyfinException("Inicia sesión primero.")
+        call(s.server.toHttpUrlOrNull()!!, "Playlists", post = JsonObject(mapOf("Name" to JsonPrimitive(name), "UserId" to JsonPrimitive(uid()), "MediaType" to JsonPrimitive("Audio"),
+            "Ids" to JsonArray(songs.map { JsonPrimitive(it) }))))
+    }
 
     /** Songs like [songId] (Jellyfin's «mezcla instantánea»), for «Reproducción automática». */
     suspend fun instantMix(songId: String, limit: Int = 50): List<Song> =
@@ -492,6 +531,10 @@ class Jellyfin(
             favorite = o.fav(),
             year = o.int("ProductionYear"),
             entryId = o.str("PlaylistItemId"),
+            added = o.str("DateCreated"),
+            plays = ((o["UserData"] as? JsonObject)?.get("PlayCount") as? JsonPrimitive)?.intOrNull ?: 0,
+            lastPlayed = ((o["UserData"] as? JsonObject)?.get("LastPlayedDate") as? JsonPrimitive)?.contentOrNull,
+            artistIds = (o["ArtistItems"] as? JsonArray).orEmpty().mapNotNull { (it as? JsonObject)?.str("Id") }.takeIf { it.size == o.names("Artists").size }.orEmpty(),
         )
 
         internal fun album(o: JsonObject) = Album(

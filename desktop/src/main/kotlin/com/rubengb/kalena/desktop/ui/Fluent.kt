@@ -75,7 +75,8 @@ object Fluent {
     val text = Color.White
     val textSecondary = Color(0xFFC5C5C5)
     val textTertiary = Color(0xFF9E9E9E)
-    val card = Color(0xFF2B2B2B)
+    /** (Material: its own container, as the rest of its window.) */
+    val card: Color get() = if (material != null) Color(0xFF191919) else Color(0xFF2B2B2B)
     val cardStroke = Color(0x0DFFFFFF)
     val control = Color(0x0FFFFFFF)
     val controlHover = Color(0x15FFFFFF)
@@ -87,7 +88,10 @@ object Fluent {
     val criticalBackground = Color(0xFF442726)
 
     /** The accent the user chose in Windows (its lighter tone, as Windows uses it on dark). */
-    val accent: Color by lazy { WindowsAccent.light2() ?: Color(0xFF60CDFF) }
+    private val windowsAccent: Color by lazy { WindowsAccent.light2() ?: Color(0xFF60CDFF) }
+    /** Material's accent (the cover's), set by [KalenaTheme] as it draws; null in Galaxy: Windows' own. */
+    @Volatile internal var material: Color? = null
+    val accent: Color get() = material ?: windowsAccent
     val onAccent = Color.Black
 
     val font: FontFamily by lazy {
@@ -156,6 +160,7 @@ fun FluentButton(label: String, onClick: () -> Unit, accent: Boolean = false, en
     val source = remember { MutableInteractionSource() }
     val hovered by source.collectIsHoveredAsState()
     val pressed by source.collectIsPressedAsState()
+    val corner = RoundedCornerShape(if (LocalLook.current.scheme != null) 9.dp else 4.dp)
     val fill = when {
         !enabled -> if (accent) Color(0x29FFFFFF) else Color(0x0AFFFFFF)
         accent -> LocalLook.current.highlight.copy(alpha = if (pressed) 0.8f else if (hovered) 0.9f else 1f)
@@ -170,8 +175,8 @@ fun FluentButton(label: String, onClick: () -> Unit, accent: Boolean = false, en
         else -> Fluent.text
     }
     Box(
-        modifier.heightIn(min = 32.dp).widthIn(min = 96.dp).clip(RoundedCornerShape(4.dp)).background(fill)
-            .then(if (accent) Modifier else Modifier.border(1.dp, Fluent.controlStroke, RoundedCornerShape(4.dp)))
+        modifier.heightIn(min = 32.dp).widthIn(min = 96.dp).clip(corner).background(fill)
+            .then(if (accent) Modifier else Modifier.border(1.dp, Fluent.controlStroke, corner))
             .hoverable(source)
             .then(if (enabled) Modifier.clickable(source, null, onClickLabel = label, onClick = onClick).pointerHoverIcon(PointerIcon.Default) else Modifier)
             .padding(horizontal = 12.dp, vertical = 5.dp),
@@ -199,7 +204,8 @@ fun FluentProgress(fraction: Float?, modifier: Modifier = Modifier) {
 /** Windows' card of a settings page. */
 @Composable
 private fun FluentCard(modifier: Modifier = Modifier, content: @Composable () -> Unit) {
-    Box(modifier.fillMaxWidth().clip(RoundedCornerShape(8.dp)).background(Fluent.card).border(1.dp, Fluent.cardStroke, RoundedCornerShape(8.dp))) { content() }
+    val shape = RoundedCornerShape(if (LocalLook.current.scheme != null) 16.dp else 8.dp)
+    Box(modifier.fillMaxWidth().clip(shape).background(Fluent.card).border(1.dp, Fluent.cardStroke, shape)) { content() }
 }
 
 /**
@@ -219,9 +225,9 @@ fun UpdateInfoBar(app: AppState, modifier: Modifier = Modifier) {
     if (info == null || app.updateBarHidden) return
     val failed = u is UpdateState.Failed
     Row(
-        modifier.fillMaxWidth().clip(RoundedCornerShape(4.dp))
+        modifier.fillMaxWidth().clip(RoundedCornerShape(if (LocalLook.current.scheme != null) 12.dp else 4.dp))
             .background(if (failed) Fluent.criticalBackground else Fluent.card)
-            .border(1.dp, Fluent.cardStroke, RoundedCornerShape(4.dp))
+            .border(1.dp, Fluent.cardStroke, RoundedCornerShape(if (LocalLook.current.scheme != null) 12.dp else 4.dp))
             .padding(start = 16.dp, end = 4.dp, top = 8.dp, bottom = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {

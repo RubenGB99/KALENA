@@ -16,6 +16,10 @@ data class Prefs(
     val galaxy: Boolean = true,
     val volume: Int = 100,
     val reduceMotion: Boolean = false,
+    /** Material's window: what is open at the right («COLA», «LETRA» or nothing). */
+    val sidePanel: String = "COLA",
+    /** Material's window: how «Canciones» is ordered (a [com.rubengb.kalena.desktop.ui.pc.Col] and «+» or «-»). */
+    val songsOrder: String = "ADDED-",
     /** Ajustes → Sonido (as the phone's): «Calidad», a [StreamQuality] name. */
     val streamQuality: String = "ORIGINAL",
     /** Ajustes → Sonido: «Normalizar volumen» (the files' ReplayGain, through mpv). */

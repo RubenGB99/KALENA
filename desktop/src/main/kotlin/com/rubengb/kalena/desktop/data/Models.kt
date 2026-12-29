@@ -17,6 +17,14 @@ data class Song(
     val year: Int?,
     /** Its place in a playlist (Jellyfin's PlaylistItemId), to move it there (Windows list 3, point 10). */
     val entryId: String? = null,
+    /** When it came into the library (ISO date), where it was asked for. */
+    val added: String? = null,
+    /** Times played, as Jellyfin counts them. */
+    val plays: Int = 0,
+    /** When it was last heard (ISO date). */
+    val lastPlayed: String? = null,
+    /** The ids of [artists], in their order, when Jellyfin gives them all (empty: it does not). */
+    val artistIds: List<String> = emptyList(),
 ) {
     val artistLine: String get() = artists.joinToString(", ")
 }

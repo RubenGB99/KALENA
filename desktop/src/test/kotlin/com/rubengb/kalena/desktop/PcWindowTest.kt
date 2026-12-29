@@ -1,0 +1,378 @@
+package com.rubengb.kalena.desktop
+
+import androidx.compose.ui.ExperimentalComposeUiApi
+import androidx.compose.ui.ImageComposeScene
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.pointer.PointerButton
+import androidx.compose.ui.input.pointer.PointerButtons
+import androidx.compose.ui.input.pointer.PointerEventType
+import androidx.compose.ui.input.pointer.PointerKeyboardModifiers
+import androidx.compose.ui.unit.Density
+import com.rubengb.kalena.desktop.data.Jellyfin
+import com.rubengb.kalena.desktop.data.PlayContext
+import com.rubengb.kalena.desktop.data.Session
+import com.rubengb.kalena.desktop.data.Song
+import com.rubengb.kalena.desktop.data.Store
+import com.rubengb.kalena.desktop.player.Engine
+import com.rubengb.kalena.desktop.ui.KalenaTheme
+import com.rubengb.kalena.desktop.ui.KalenaWindow
+import com.rubengb.kalena.desktop.ui.LocalPlayerState
+import com.rubengb.kalena.desktop.ui.WindowControls
+import com.rubengb.kalena.desktop.ui.pc.Col
+import com.rubengb.kalena.desktop.ui.pc.Order
+import com.rubengb.kalena.desktop.ui.pc.PcMini
+import com.rubengb.kalena.desktop.ui.pc.dayText
+import com.rubengb.kalena.desktop.ui.pc.filtered
+import com.rubengb.kalena.desktop.ui.pc.movedKey
+import com.rubengb.kalena.desktop.ui.pc.nextOrder
+import com.rubengb.kalena.desktop.ui.pc.ordered
+import com.rubengb.kalena.desktop.ui.pc.rowKeys
+import okhttp3.mockwebserver.Dispatcher
+import okhttp3.mockwebserver.MockResponse
+import okhttp3.mockwebserver.MockWebServer
+import okhttp3.mockwebserver.RecordedRequest
+import okio.Buffer
+import org.jetbrains.skia.EncodedImageFormat
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Test
+import java.awt.Color
+import java.awt.GradientPaint
+import java.awt.image.BufferedImage
+import java.io.ByteArrayOutputStream
+import java.io.File
+import java.nio.file.Files
+import java.time.Instant
+import java.time.LocalDate
+import java.time.temporal.ChronoUnit
+import java.util.concurrent.CopyOnWriteArrayList
+import javax.imageio.ImageIO
+
+/**
+ * Material's window for a PC (Rubén, 29-dic), drawn and used with a mouse and keys against a Jellyfin
+ * of mentirijillas. Pictures in build/screens/pcr_*; with KALENA_REAL_COVERS the covers of that folder.
+ */
+@OptIn(ExperimentalComposeUiApi::class)
+class PcWindowTest {
+    private val server = MockWebServer()
+    private lateinit var dir: File
+    private val asked = CopyOnWriteArrayList<String>()
+    private val real = System.getenv("KALENA_REAL_COVERS")?.let(::File)?.listFiles { f -> f.extension == "png" }?.sortedBy { it.name }.orEmpty()
+
+    // Invented songs; only the names of a few real albums, so the pictures look like a library.
+    private class Al(val t: String, val a: String, val y: Int, val file: String)
+    private val albums = listOf(Al("LOOM", "Imagine Dragons", 2024, "LOOM"), Al("The Life of a Showgirl", "Taylor Swift", 2025, "Showgirl"), Al("So Close To What", "Tate McRae", 2025, "soclosetowhat"), Al("Future Nostalgia", "Dua Lipa", 2020, "futurenostalgia"),
+        Al("Mercury", "Imagine Dragons", 2022, "Mercury"), Al("Fine Line", "Harry Styles", 2019, "tpwk"), Al("reputation", "Taylor Swift", 2017, "reputation"), Al("THINK LATER", "Tate McRae", 2023, "thinklater"), Al("OASIS", "J Balvin, Bad Bunny", 2019, "OASIS"), Al("Just Keep Watching", "Tate McRae", 2025, "justkeepwatching"))
+    private val words = listOf("Una tarde cualquiera", "Ámbar", "Luz de enero", "Cartas sin sello", "El último metro", "Zigzag", "Ola tras ola", "Medianoche", "Papel de plata", "Todo lo que queda por decir antes de que amanezca")
+    private fun songJson(i: Int, entry: String? = null): String {
+        val n = i % albums.size; val al = albums[n]
+        val names = al.a.split(", ")
+        val added = Instant.now().minus(i * 9L, ChronoUnit.HOURS); val last = Instant.now().minus(i * 5L, ChronoUnit.HOURS)
+        return """{"Id":"s$i","Name":"${words[(i * 7 + i / 10) % words.size]}${if (i >= 10) " ${i / 10 + 1}" else ""}","Artists":[${names.joinToString(",") { "\"$it\"" }}],"ArtistItems":[${names.joinToString(",") { "{\"Name\":\"$it\",\"Id\":\"ar-${it.hashCode()}\"}" }}],"Album":"${al.t}","AlbumId":"al$n","RunTimeTicks":${(150_000L + i * 1_300 % 90_000) * 10_000},"IndexNumber":${i / 10 + 1},"ParentIndexNumber":1,"Type":"Audio","AlbumPrimaryImageTag":"k$n","ProductionYear":${al.y},"DateCreated":"$added","UserData":{"PlayCount":${(97 - i * 3).coerceAtLeast(0)},"IsFavorite":${i % 6 == 0},"LastPlayedDate":"$last"}${entry?.let { ",\"PlaylistItemId\":\"$it\"" } ?: ""}}"""
+    }
+    private fun albumJson(n: Int) = albums[n].let { """{"Id":"al$n","Name":"${it.t}","AlbumArtist":"${it.a}","AlbumArtists":[{"Name":"${it.a}","Id":"ar-${it.a.hashCode()}"}],"ProductionYear":${it.y},"ChildCount":9,"Type":"MusicAlbum","ImageTags":{"Primary":"k$n"}}""" }
+    private val names = listOf("Para el coche", "Pop de ahora", "Tarde tranquila", "Gimnasio", "Verano", "Descubrimientos", "Clásicos de casa", "Bandas sonoras", "Para dormir", "Fiesta", "Viajes largos", "Domingos")
+    private var total = 60
+
+    @Before
+    fun start() {
+        server.dispatcher = object : Dispatcher() {
+            override fun dispatch(request: RecordedRequest): MockResponse {
+                val path = request.path.orEmpty()
+                if ("/Images/" !in path) asked += "${request.method} $path"
+                val q = request.requestUrl!!
+                val at = q.queryParameter("startIndex")?.toInt() ?: 0
+                val limit = q.queryParameter("limit")?.toInt() ?: 1000
+                fun <T> List<T>.part() = drop(at).take(limit)
+                return when {
+                    "/Images/" in path -> MockResponse().setBody(Buffer().write(cover(path))).setHeader("Content-Type", "image/png")
+                    path.startsWith("/Artists") -> json(items(albums.flatMap { a -> a.a.split(", ").map { it to albums.indexOf(a) } }.distinctBy { it.first }.sortedBy { it.first }.map { (n, i) -> """{"Id":"ar-${n.hashCode()}","Name":"$n","ImageTags":{"Primary":"k$i"}}""" }.part()))
+                    path.startsWith("/Playlists/") && request.method == "GET" -> json(items((0 until 14).map { songJson(it * 3 % 40, "e$it") }))
+                    path.startsWith("/Items?") && "MusicAlbum" in path && "albumArtistIds" in path -> json(items(albums.indices.filter { "ar-${albums[it].a.hashCode()}" == q.queryParameter("albumArtistIds") }.map(::albumJson)))
+                    path.startsWith("/Items?") && "MusicAlbum" in path -> json(items(albums.indices.map(::albumJson).part()))
+                    path.startsWith("/Items?") && "Playlist" in path -> json(items(names.mapIndexed { i, n -> """{"Id":"pl$i","Name":"$n","ChildCount":${12 + i * 7},"DateCreated":"2026-0${i % 9 + 1}-01T00:00:00Z","ImageTags":{"Primary":"k${(i * 3 + 8) % albums.size}"}}""" }))
+                    path.startsWith("/Items?") && "ids=" in path -> json(items(listOf(albumJson(q.queryParameter("ids")!!.removePrefix("al").toIntOrNull() ?: 0))))
+                    path.startsWith("/Items?") && "parentId=" in path -> json(items((0 until 9).map { songJson(it * 10 + q.queryParameter("parentId")!!.removePrefix("al").toInt()) }))
+                    path.startsWith("/Items?") && "isPlayed=false" in path -> json(items((45 until 60).map { songJson(it) }))
+                    path.startsWith("/Items?") -> json(items((0 until total).map { songJson(it) }.part()))
+                    path.startsWith("/Audio/") && "/Lyrics" in path -> json("""{"Lyrics":[${lyrics.mapIndexed { i, l -> """{"Text":"$l","Start":${(40_000L + i * 11_000) * 10_000}}""" }.joinToString(",")}]}""")
+                    else -> MockResponse().setResponseCode(204)
+                }
+            }
+        }
+        server.start()
+        dir = Files.createTempDirectory("kalena-pc").toFile()
+    }
+
+    private val lyrics = listOf("Una línea que ya ha pasado", "y otra que se acaba de cantar", "Esta no la canta nadie", "Esta es la que suena ahora", "la siguiente espera su turno", "y detrás viene otra más", "hasta que llega el estribillo", "que ocupa dos líneas cuando es larga de verdad", "y vuelve a empezar", "poco a poco", "hasta el final")
+
+    @After
+    fun stop() { server.shutdown(); dir.deleteRecursively() }
+
+    private fun newApp(play: Boolean = true): AppState {
+        val store = Store(dir)
+        store.update { it.copy(galaxy = false) }
+        val app = AppState(store, Jellyfin("test-device", "Equipo", "1.0.0")) { FakeEngine() }
+        app.signedIn(Session(server.url("/").toString().trimEnd('/'), "u1", "Rubén", "token-de-prueba"))
+        if (play) {
+            val songs = kotlinx.coroutines.runBlocking { app.jellyfin.songsPart(0, 30) }
+            app.player!!.play(songs, 0, PlayContext(PlayContext.Kind.PLAYLIST, "Para el coche"))
+            app.player.seek(84_000)
+        }
+        return app
+    }
+
+    /** The window drawn, with a clock of its own; the mouse and the keys as Windows gives them. */
+    private inner class Shown(val app: AppState, w: Int = 1440, h: Int = 900, val d: Float = 1f) {
+        val scene = ui { ImageComposeScene((w * d).toInt(), (h * d).toInt(), Density(d)) { KalenaWindow(app, WindowControls(merged = true)) } }
+        var t = 0L
+        fun frames(n: Int = 25) { repeat(n) { ui { scene.render(t * 1_000_000).close() }; t += 40; Thread.sleep(20) } }
+        private fun at(x: Int, y: Int) = Offset(x * d, y * d)
+        fun move(x: Int, y: Int) { ui { scene.sendPointerEvent(PointerEventType.Move, at(x, y), timeMillis = t) }; frames(2) }
+        fun click(x: Int, y: Int, button: PointerButton = PointerButton.Primary, ctrl: Boolean = false, shift: Boolean = false) {
+            move(x, y)
+            val mods = PointerKeyboardModifiers(isCtrlPressed = ctrl, isShiftPressed = shift)
+            val b = if (button == PointerButton.Primary) PointerButtons(isPrimaryPressed = true) else PointerButtons(isSecondaryPressed = true)
+            ui { scene.sendPointerEvent(PointerEventType.Press, at(x, y), timeMillis = t, buttons = b, keyboardModifiers = mods, button = button); scene.render(t * 1_000_000).close() }; t += 30
+            ui { scene.sendPointerEvent(PointerEventType.Release, at(x, y), timeMillis = t, buttons = PointerButtons(), keyboardModifiers = mods, button = button); scene.render(t * 1_000_000).close() }; t += 30
+        }
+        fun rest() { t += 600; frames(3) }
+        fun key(k: Key, ctrl: Boolean = false, shift: Boolean = false, alt: Boolean = false) = ui { app.pc.key(k, ctrl, shift, alt) }.also { frames(4) }
+        fun save(name: String) { File("build/screens").mkdirs(); ui { File("build/screens/pcr_$name.png").writeBytes(scene.render(t * 1_000_000).encodeToData(EncodedImageFormat.PNG)!!.bytes) } }
+        fun close() = ui { scene.close() }
+    }
+    /** On the window's own thread, as in Kalena: what the app reads and what is drawn never cross. */
+    private fun <R> ui(what: () -> R): R {
+        var r: Result<R>? = null
+        javax.swing.SwingUtilities.invokeAndWait { r = runCatching(what) }
+        return r!!.getOrThrow()
+    }
+
+    private fun <R> shown(app: AppState = newApp(), w: Int = 1440, h: Int = 900, d: Float = 1f, use: Shown.() -> R): R = Shown(app, w, h, d).run { try { frames(30); use() } finally { close() } }
+
+    @Test
+    fun pictures() {
+        val d = if (real.isEmpty()) 1f else 1.5f
+        val app = newApp()
+        shown(app, d = d) { frames(40); save("inicio"); move(700, 350); frames(5); save("inicio_raton") }
+        app.updatePrefs { it.copy(sidePanel = "") }
+        app.open(Route.Library(LibraryTab.SONGS))
+        shown(app, d = d) { frames(20); click(520, 210); rest(); click(520, 324, shift = true); rest(); click(560, 286, PointerButton.Secondary); frames(8); save("canciones") }
+        app.pc.menu = null
+        app.open(Route.Artist("ar-${"Tate McRae".hashCode()}", "Tate McRae")); shown(app, d = d) { frames(20); save("artistas") }
+        app.open(Route.Library(LibraryTab.ALBUMS)); shown(app, d = d) { frames(20); save("albumes") }
+        app.updatePrefs { it.copy(sidePanel = "LETRA") }
+        app.open(Route.Album("al0")); shown(app, d = d) { frames(25); save("album") }
+        app.open(Route.Playlist("pl2", "Tarde tranquila")); shown(app, d = d) { frames(20); save("playlist") }
+        app.open(Route.Favorites); shown(app, d = d) { frames(20); save("favoritas") }
+        app.updatePrefs { it.copy(sidePanel = "COLA") }
+        app.open(Route.Home)
+        shown(app, d = d) { frames(20); key(Key.K, ctrl = true); frames(8); save("buscar") }
+        app.pc.searching = false
+        app.open(Route.Settings); shown(app, d = d) { frames(20); save("ajustes") }
+        app.settingsSection = SettingsSection.SOUND; shown(app, d = d) { frames(20); save("ajustes_sonido") }
+        app.settingsSection = SettingsSection.UPDATES; shown(app, d = d) { frames(20); save("ajustes_actualizaciones") }
+        app.open(Route.Radio); shown(app, d = d) { frames(30); save("radio") }
+        app.open(Route.Home)
+        app.fullPlayer = true; shown(app, d = d) { frames(30); save("completo") }; app.fullPlayer = false
+        shown(app, 1000, 640, d) { frames(20); save("pequena") }
+        app.open(Route.Library(LibraryTab.SONGS)); shown(app, 1000, 640, d) { frames(20); save("pequena_canciones") }
+        val scene = ImageComposeScene(800, 296, Density(2f)) { KalenaTheme(app.look, app.images, app.player!!.state.value.current?.art) { androidx.compose.runtime.CompositionLocalProvider(LocalPlayerState provides app.player.state.value) { PcMini(app) {} } } }
+        repeat(30) { scene.render(it * 40_000_000L); Thread.sleep(20) }
+        File("build/screens/pcr_mini.png").writeBytes(scene.render(2_000_000_000).encodeToData(EncodedImageFormat.PNG)!!.bytes); scene.close()
+        assertTrue(File("build/screens/pcr_canciones.png").length() > 10_000)
+    }
+
+    // ---------------------------------------------------------------- El ratón y las teclas
+
+    private val row = { i: Int -> 172 + i * 38 }
+
+    @Test
+    fun aListIsUsedWithTheMouse() {
+        val app = newApp(play = false)
+        app.updatePrefs { it.copy(sidePanel = "") }
+        app.open(Route.Library(LibraryTab.SONGS))
+        shown(app) {
+            frames(20)
+            click(520, row(1)); rest()
+            assertEquals(1, app.pc.table!!.chosen.size)
+            click(520, row(4), shift = true); rest()
+            assertEquals(4, app.pc.table!!.chosen.size)
+            click(520, row(6), ctrl = true); rest()
+            assertEquals(5, app.pc.table!!.chosen.size)
+            val five = app.pc.table!!.chosen
+            // The right button over one of them: the menu is for the five; over another, only for it.
+            click(520, row(2), PointerButton.Secondary); frames(5)
+            assertEquals(five, app.pc.menu!!.songs)
+            assertTrue(key(Key.Escape)); assertNull(app.pc.menu)
+            click(520, row(8), PointerButton.Secondary); frames(5)
+            assertEquals(1, app.pc.menu!!.songs.size)
+            key(Key.Escape)
+            // Double click plays that one, with the list behind it.
+            rest(); click(520, row(3)); click(520, row(3)); frames(5)
+            assertEquals(app.pc.table!!.chosen.single().id, app.player!!.state.value.current!!.id)
+            assertEquals(60, app.player.state.value.queue.size)
+            // The space is play and pause after any click of the mouse.
+            key(Key.Spacebar); assertFalse(app.player.state.value.playing)
+        }
+    }
+
+    @Test
+    fun aListIsUsedWithTheKeys() {
+        val app = newApp(play = false)
+        app.open(Route.Library(LibraryTab.SONGS))
+        shown(app) {
+            frames(20)
+            click(520, row(0)); rest()
+            val first = app.pc.table!!.chosen.single()
+            key(Key.DirectionDown); key(Key.DirectionDown, shift = true)
+            assertEquals(2, app.pc.table!!.chosen.size); assertFalse(first in app.pc.table!!.chosen)
+            key(Key.Enter); assertEquals(2, app.player!!.state.value.queue.size)
+            key(Key.Q, ctrl = true); assertEquals(4, app.player.state.value.queue.size)
+            key(Key.A, ctrl = true); assertEquals(60, app.pc.table!!.chosen.size)
+            key(Key.Escape); assertTrue(app.pc.table!!.chosen.isEmpty())
+            // Taking a song out of the library is not for a key: the list has no «Quitar».
+            click(520, row(0)); assertFalse(key(Key.Delete))
+        }
+    }
+
+    @Test
+    fun backAndForwardLikeABrowser() {
+        val app = newApp()
+        app.open(Route.Library(LibraryTab.ALBUMS)); app.open(Route.Album("al0")); app.open(Route.Home)
+        shown(app) {
+            assertTrue(app.canGoBack); assertFalse(app.canGoForward)
+            key(Key.DirectionLeft, alt = true); assertEquals(Route.Album("al0"), app.route)
+            key(Key.DirectionLeft, alt = true); key(Key.DirectionRight, alt = true); assertEquals(Route.Album("al0"), app.route)
+            app.open(Route.Favorites); assertFalse(app.canGoForward)
+        }
+    }
+
+    @Test
+    fun aPageComesBackWhereItWas() {
+        total = 400
+        val app = newApp()
+        app.open(Route.Library(LibraryTab.SONGS))
+        shown(app) {
+            frames(30)
+            repeat(12) { ui { scene.sendPointerEvent(PointerEventType.Scroll, Offset(600f, 500f), scrollDelta = Offset(0f, 5f), timeMillis = t) }; frames(2) }
+            frames(10)
+            val before = pixels()
+            app.open(Route.Album("al0")); frames(20)
+            app.back(); frames(20)
+            assertTrue("Canciones no vuelve donde estaba", before.contentEquals(pixels()))
+        }
+    }
+
+    private fun Shown.pixels(): IntArray { val b = ui { org.jetbrains.skia.Bitmap.makeFromImage(scene.render(t * 1_000_000)) }; return IntArray(400 * 200) { b.getColor(300 + it % 400, 300 + it / 400) } }
+
+    @Test
+    fun theSearchOpensWritesAndPlays() {
+        val app = newApp(play = false)
+        shown(app) {
+            frames(10)
+            key(Key.K, ctrl = true); assertTrue(app.pc.searching)
+            // Under it nothing hears the keys: they are for the writing.
+            assertFalse(key(Key.Spacebar)); assertFalse(key(Key.A, ctrl = true))
+            key(Key.Escape); assertFalse(app.pc.searching)
+            click(720, 23); frames(4); assertTrue(app.pc.searching)
+            click(200, 700); frames(4); assertFalse(app.pc.searching)
+        }
+    }
+
+    @Test
+    fun aPlaylistLosesASongAndGetsAnother() {
+        val app = newApp()
+        app.open(Route.Playlist("pl2", "Tarde tranquila"))
+        shown(app) {
+            frames(25)
+            click(520, 330); rest()
+            val gone = app.pc.table!!.chosen.single()
+            assertNotNull(gone.entryId)
+            assertTrue(key(Key.Delete)); frames(10)
+            assertTrue(asked.any { it.startsWith("DELETE /Playlists/pl2/Items") && "entryIds=${gone.entryId}" in it })
+            app.pc.addTo(app.pc.playlists!!.first { it.id == "pl3" }, listOf(gone)); frames(10)
+            assertTrue(asked.any { it.startsWith("POST /Playlists/pl3/Items") && "ids=${gone.id}" in it })
+        }
+    }
+
+    @Test
+    fun aBigLibraryIsReadWhole() {
+        total = 1_230
+        val app = newApp()
+        app.open(Route.Library(LibraryTab.SONGS))
+        shown(app) { frames(60); assertEquals(1_230, app.pc.songs!!.size); assertFalse(app.pc.songsLoading) }
+        assertEquals(3, asked.count { "DateCreated%2CSortName" in it && "limit=500" in it })
+    }
+
+    @Test
+    fun theQueueLosesSongs() {
+        val app = newApp(); val p = app.player!!
+        Thread.sleep(200)
+        val q = p.state.value.queue
+        p.skipTo(2)
+        p.remove(setOf(0, 2, 5)); Thread.sleep(200)
+        // The one playing stays, wherever it is.
+        assertEquals(q[2].id, p.state.value.current!!.id); assertEquals(1, p.state.value.index)
+        assertEquals(q.filterIndexed { i, _ -> i != 0 && i != 5 }.map { it.id }, p.state.value.queue.map { it.id })
+    }
+
+    // -------------------------------------------------------------------------------- Cuentas
+
+    private fun s(id: String, title: String, artist: String = "A", album: String = "B", track: Int = 1, plays: Int = 0, added: String? = null) =
+        Song(id, title, listOf(artist), album, "al", 1000, track, 1, null, false, null, added = added, plays = plays)
+
+    @Test
+    fun orderFilterAndDates() {
+        val l = listOf(s("1", "zeta", plays = 3), s("2", "Ámbar", plays = 9), s("3", "alba", plays = 1))
+        fun ids(o: Order?) = ordered(l, o).joinToString("") { it.id }
+        assertEquals("321", ids(Order(Col.TITLE, false))); assertEquals("213", ids(Order(Col.PLAYS, true))); assertEquals("123", ids(null))
+        // An album the other way round still goes from its first song to its last.
+        val a = listOf(s("1", "x", album = "Uno", track = 2), s("2", "y", album = "Uno", track = 1), s("3", "z", album = "Dos"))
+        assertEquals("213", ordered(a, Order(Col.ALBUM, true)).joinToString("") { it.id })
+        assertEquals(listOf("2"), filtered(l, "ambar a").map { it.id })
+        assertEquals(Order(Col.PLAYS, true), nextOrder(null, Col.PLAYS, true)); assertEquals(Order(Col.PLAYS, false), nextOrder(Order(Col.PLAYS, true), Col.PLAYS, true))
+        assertNull(nextOrder(Order(Col.PLAYS, false), Col.PLAYS, true)); assertEquals(Order(Col.PLAYS, true), nextOrder(Order(Col.PLAYS, false), Col.PLAYS, false))
+        assertEquals(Order(Col.ADDED, true), Order.of("ADDED-")); assertNull(Order.of("x"))
+        assertEquals(listOf("1", "2", "1#2"), rowKeys(listOf(l[0], l[1], l[0])))
+        val today = LocalDate.of(2026, 12, 29)
+        assertEquals("Hoy", dayText("2026-12-29", today)); assertEquals("Ayer", dayText("2026-12-28", today)); assertEquals("26 dic", dayText("2026-12-26", today)); assertEquals("4 oct 2025", dayText("2025-10-04", today)); assertEquals("", dayText(null, today))
+        assertEquals("a", movedKey(listOf("a", "b", "c"), listOf("b", "c", "a"))); assertEquals("c", movedKey(listOf("a", "b", "c"), listOf("c", "a", "b"))); assertNull(movedKey(listOf("a"), listOf("a")))
+    }
+
+    // -------------------------------------------------------------------------------- Piezas
+
+    private class FakeEngine : Engine {
+        override var listener: (Engine.Event) -> Unit = {}
+        private var count = 0
+        override fun load(url: String, replace: Boolean) { count = if (replace) 1 else count + 1 }
+        override fun removeFromPlaylist(index: Int) { count-- }
+        override fun playlistCount() = count
+        override fun setPause(paused: Boolean) {}
+        override fun seek(seconds: Double) { listener(Engine.Event.Time(seconds)) }
+        override fun setVolume(percent: Int) {}
+        override fun setHeaders(headers: List<String>) {}
+        override fun stop() {}
+        override fun close() {}
+    }
+
+    private fun json(body: String) = MockResponse().setBody(body).setHeader("Content-Type", "application/json")
+    private fun items(list: List<String>) = """{"Items":[${list.joinToString(",")}],"TotalRecordCount":${list.size}}"""
+
+    private fun cover(path: String): ByteArray {
+        val n = Regex("tag=k(\\d+)").find(path)?.groupValues?.get(1)?.toIntOrNull() ?: 0
+        real.firstOrNull { it.nameWithoutExtension == albums[n % albums.size].file }?.let { return it.readBytes() }
+        val hues = listOf(0.04f, 0.6f, 0.92f, 0.08f, 0.8f, 0.12f, 0.45f, 0.7f, 0.3f, 0.55f)
+        val img = BufferedImage(256, 256, BufferedImage.TYPE_INT_RGB)
+        val g = img.createGraphics()
+        g.paint = GradientPaint(0f, 0f, Color.getHSBColor(hues[n % 10], 0.75f, 0.85f), 256f, 256f, Color.getHSBColor(hues[n % 10] + 0.08f, 0.8f, 0.35f))
+        g.fillRect(0, 0, 256, 256); g.dispose()
+        return ByteArrayOutputStream().also { ImageIO.write(img, "png", it) }.toByteArray()
+    }
+}

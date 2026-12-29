@@ -493,7 +493,7 @@ private fun TopBarLayout(left: @Composable () -> Unit, center: @Composable (with
  * is on it and when it is clicked.
  */
 @Composable
-private fun CaptionButtons(controls: WindowControls) {
+internal fun CaptionButtons(controls: WindowControls) {
     Row(Modifier.fillMaxHeight()) {
         CaptionButton(Icons.Rounded.Remove, "Minimizar", controls.minimize, Modifier.barHit("min"))
         val native = controls.merged
@@ -541,7 +541,7 @@ private fun CaptionButton(
 }
 
 /** A part of the bar that is Kalena's own, not Windows' caption (where the window is dragged). */
-private fun Modifier.barHit(key: String): Modifier = this.then(
+internal fun Modifier.barHit(key: String): Modifier = this.then(
     Modifier.onGloballyPositioned { c ->
         if (c.isAttached) com.rubengb.kalena.desktop.WindowChrome.interactive[key] = c.boundsInWindow()
     },
