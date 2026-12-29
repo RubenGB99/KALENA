@@ -303,12 +303,12 @@ private fun OneUiHeroPages(mixes: List<SmartMix>, wide: Boolean, loop: Boolean, 
                 // Its covers one after another (Jorge, 29-dic: «que también vaya cambiando la imagen»), softly, each card
                 // at its own time; still with «Reducir movimiento» or TalkBack.
                 val covers = mix.covers.ifEmpty { listOfNotNull(cover) }
-                var shownAt by androidx.compose.runtime.remember(mix.key) { androidx.compose.runtime.mutableIntStateOf(0) }
+                val shownAtState = androidx.compose.runtime.remember(mix.key) { androidx.compose.runtime.mutableIntStateOf(0) }
                 if (covers.size > 1 && !Sonora.visual.reduceMotion && !talkBack) androidx.compose.runtime.LaunchedEffect(mix.key, covers.size) {
                     kotlinx.coroutines.delay(2_500L + (i % mixes.size) * 900L)
-                    while (true) { kotlinx.coroutines.delay(5_000); shownAt = (shownAt + 1) % covers.size }
+                    while (true) { kotlinx.coroutines.delay(5_000); shownAtState.intValue = (shownAtState.intValue + 1) % covers.size }
                 }
-                androidx.compose.animation.Crossfade(covers.getOrNull(shownAt % covers.size.coerceAtLeast(1)) ?: cover, Modifier.fillMaxSize(), androidx.compose.animation.core.tween(800), label = "mixCover") { ref ->
+                androidx.compose.animation.Crossfade(covers.getOrNull(shownAtState.intValue % covers.size.coerceAtLeast(1)) ?: cover, Modifier.fillMaxSize(), androidx.compose.animation.core.tween(800), label = "mixCover") { ref ->
                     if (ref != null) Artwork(ref = ref, contentDescription = null, modifier = Modifier.fillMaxSize(), shape = RoundedCornerShape(0.dp), size = ArtSize.LARGE)
                 }
                 // Dark enough under the text even on a white cover (the review: from 55 % the title sat on 9–25 % black).
