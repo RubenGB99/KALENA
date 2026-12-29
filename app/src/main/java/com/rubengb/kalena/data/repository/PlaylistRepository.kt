@@ -120,8 +120,15 @@ class PlaylistRepository(
     }
 
     suspend fun removeEntries(playlistId: String, entryIds: List<String>): Outcome<Unit> = outcome {
-        api.removeFromPlaylist(playlistId, entryIds.joinToString(",")).orThrow()
-        changed(playlistId)
+        // Many at once go in parts (Jellyfin reads them from the address, which has a limit), all of
+        // them even if the page is left, and said once: a page read again halfway showed the rest.
+        kotlinx.coroutines.withContext(kotlinx.coroutines.NonCancellable) {
+            try {
+                entryIds.chunked(80).forEach { api.removeFromPlaylist(playlistId, it.joinToString(",")).orThrow() }
+            } finally {
+                changed(playlistId)
+            }
+        }
     }
 
     /**

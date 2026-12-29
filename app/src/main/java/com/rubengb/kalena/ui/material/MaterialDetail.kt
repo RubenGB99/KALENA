@@ -1091,7 +1091,7 @@ internal fun SongColumns(key: String, songs: List<Song>, artistId: String?, belo
                 pages[p].forEachIndexed { j, s ->
                     val i = p * 4 + j
                     var songMenuOpen by remember { mutableStateOf(false) }
-                    val songMenu = rememberSongMenu(s, onArtistPage = artistId)
+                    val songMenu = rememberSongMenu(s, onArtistPage = artistId, pickable = false)
                     // No boxes (3.14.0), as an album's songs; the one that plays on its colour.
                     val now = s.id == playing
                     Row(

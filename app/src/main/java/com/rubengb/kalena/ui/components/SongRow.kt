@@ -209,6 +209,8 @@ fun SongSwipe(
     modifier: Modifier = Modifier,
     reveal: Boolean = false,
     shape: androidx.compose.ui.graphics.Shape = androidx.compose.ui.graphics.RectangleShape,
+    /** Off, it stays as it is but does not move (while choosing several songs). */
+    enabled: Boolean = true,
     content: @Composable () -> Unit,
 ) {
     @Suppress("NAME_SHADOWING")
@@ -289,8 +291,8 @@ fun SongSwipe(
     SwipeToDismissBox(
         state = state,
         modifier = modifier.onSizeChanged { rowWidth = it.width },
-        enableDismissFromStartToEnd = right != null,
-        enableDismissFromEndToStart = left != null,
+        enableDismissFromStartToEnd = enabled && right != null,
+        enableDismissFromEndToStart = enabled && left != null,
         backgroundContent = {
             val direction = state.dismissDirection
             fun look(a: SwipeAction?, alignment: Alignment): Quad = when (a) {

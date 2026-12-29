@@ -245,7 +245,12 @@ internal fun SheetAction(icon: ImageVector, label: String, onClick: () -> Unit) 
 
 /** Picks a Jellyfin playlist (or creates one) and adds the songs to it. */
 @Composable
-fun AddToPlaylistSheet(songIds: List<String>, onDismiss: () -> Unit) {
+fun AddToPlaylistSheet(
+    songIds: List<String>,
+    onDismiss: () -> Unit,
+    /** They are in one (or out of it, if they were): not when it is only closed, nor if it failed. */
+    onAdded: () -> Unit = {},
+) {
     val container = LocalAppContainer.current
     val messenger = LocalMessenger.current
     val scope = rememberCoroutineScope()
@@ -288,6 +293,7 @@ fun AddToPlaylistSheet(songIds: List<String>, onDismiss: () -> Unit) {
                     val failed = songIds.mapNotNull { (container.playlists.removeSong(playlist.id, it) as? Outcome.Failure)?.error?.message }.firstOrNull()
                     messenger.show(failed ?: "Quitada de «${playlist.name}»")
                     offerRemove = null
+                    if (failed == null) onAdded()
                     onDismiss()
                 }
             },
@@ -301,7 +307,7 @@ fun AddToPlaylistSheet(songIds: List<String>, onDismiss: () -> Unit) {
             onCreate = { name ->
                 scope.launch {
                     when (val r = container.playlists.create(name, songIds)) {
-                        is Outcome.Success -> messenger.show("Playlist «$name» creada")
+                        is Outcome.Success -> { messenger.show("Playlist «$name» creada"); onAdded() }
                         is Outcome.Failure -> messenger.show(r.error.message)
                     }
                     creating = false
@@ -320,7 +326,7 @@ fun AddToPlaylistSheet(songIds: List<String>, onDismiss: () -> Unit) {
                 if (playlist.id in holding) offerRemove = playlist
                 else scope.launch {
                     when (val r = container.playlists.addSongs(playlist.id, songIds)) {
-                        is Outcome.Success -> messenger.show(addedMessage(r.value, playlist.name))
+                        is Outcome.Success -> { messenger.show(addedMessage(r.value, playlist.name)); onAdded() }
                         is Outcome.Failure -> messenger.show(r.error.message)
                     }
                     onDismiss()
@@ -360,7 +366,7 @@ fun AddToPlaylistSheet(songIds: List<String>, onDismiss: () -> Unit) {
                                     }
                                     scope.launch {
                                         when (val r = container.playlists.addSongs(playlist.id, songIds)) {
-                                            is Outcome.Success -> messenger.show(addedMessage(r.value, playlist.name))
+                                            is Outcome.Success -> { messenger.show(addedMessage(r.value, playlist.name)); onAdded() }
                                             is Outcome.Failure -> messenger.show(r.error.message)
                                         }
                                         onDismiss()
