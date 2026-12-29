@@ -78,7 +78,7 @@ class UpgradeSongTest : com.rubengb.kalena.ui.material.MaterialShots() {
     )
 
     private fun repository(jellyfinDown: Boolean = false, edited: Boolean = false, style: PlayerStyle = PlayerStyle.GALAXY): LyricsRepository {
-        // lrc.red is looked at only in Galaxy since 3.19.40.
+        // lrc.red is looked at only in Galaxy since 3.19.45.
         runBlocking {
             container.settings.update { it.copy(playerStyle = style) }
             kotlinx.coroutines.withTimeout(5_000) { while (container.settings.current.playerStyle != style) kotlinx.coroutines.delay(20) }
