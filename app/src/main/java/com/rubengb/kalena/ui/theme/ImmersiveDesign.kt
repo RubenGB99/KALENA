@@ -75,6 +75,7 @@ object ImmersiveMotion {
     const val CALM_FADE_MS = 160
 }
 
+/** Inmersivo's player layout on a phone (§1): every gap is a share of the player's height. */
 object ImmersiveLayout {
     /**
      * Each extra gap between the player's parts, added to their own margins (≈ 10 dp on an 844 dp

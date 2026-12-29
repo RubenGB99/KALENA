@@ -170,7 +170,6 @@ open class CardCoverShots : MaterialShots() {
 
     /** How Kalena lays the screens out: the phone's here, a tablet's in [CardCoverTabletShots]. */
     protected open val layoutClass = LayoutClass.COMPACT
-    /** The new Material's trial shown (Rubén's brief of 15-nov, 0.1): which album layout on a tablet held sideways. */
 
     /** Room under the artist's page to scroll it; with the photo on the left its texts stand on that room, as over the real bar. */
     private var longArtist = false

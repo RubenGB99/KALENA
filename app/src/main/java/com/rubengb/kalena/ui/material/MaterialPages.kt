@@ -97,7 +97,7 @@ private fun rememberPageMenu(
     return entries to sheets
 }
 
-/** An album in style Material ([MaterialCollectionPage]). */
+/** An album in style Material ([MaterialAlbumPage]). */
 @Composable
 fun MaterialAlbumScreen(albumId: String, contentPadding: PaddingValues) {
     val container = LocalAppContainer.current
