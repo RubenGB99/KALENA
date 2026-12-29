@@ -45,8 +45,8 @@ interface Engine {
     fun setHeaders(headers: List<String>)
     /** An mpv option at run time (Ajustes → Sonido: «replaygain», «audio-exclusive»). */
     fun setOption(name: String, value: String) {}
-    /** The computer's outputs (speakers, headphones…), as mpv names them; empty when it cannot say. */
-    fun outputs(): List<Output> = emptyList()
+    /** The computer's outputs (speakers, headphones…), as mpv names them; null when it cannot say. */
+    fun outputs(): List<Output>? = emptyList()
     data class Output(val name: String, val label: String)
     fun stop()
     fun close()
@@ -198,7 +198,7 @@ class MpvEngine(mpvPath: File, volume: Int) : Engine {
 
     override fun setOption(name: String, value: String) = setProperty(name, JsonPrimitive(value))
 
-    override fun outputs(): List<Engine.Output> = parseOutputs(request(orders, JsonPrimitive("get_property"), JsonPrimitive("audio-device-list")))
+    override fun outputs(): List<Engine.Output>? = request(orders, JsonPrimitive("get_property"), JsonPrimitive("audio-device-list"))?.let(::parseOutputs)
 
     override fun setHeaders(headers: List<String>) {
         // One by one with «append»: a header has commas, which a whole list would split.

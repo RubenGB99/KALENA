@@ -97,11 +97,15 @@ class PcState(private val app: AppState) {
     /** The library's names for Buscar, made again when the songs are read again. */
     private var names: Pair<Any, com.rubengb.kalena.desktop.data.Names>? = null
 
-    /** What [term] finds: Jellyfin's, and the library's names, which forgive mistakes. */
-    suspend fun search(term: String): com.rubengb.kalena.desktop.data.SearchResults {
+    /** What [term] finds: the library's names, which forgive mistakes, at once ([first]), and then with Jellyfin's. */
+    suspend fun search(term: String, first: (com.rubengb.kalena.desktop.data.SearchResults) -> Unit = {}): com.rubengb.kalena.desktop.data.SearchResults {
         val all = songs
+        if (!all.isNullOrEmpty()) first(joined(term, all, com.rubengb.kalena.desktop.data.SearchResults()))
         val server = try { app.jellyfin.search(term) } catch (e: CancellationException) { throw e } catch (e: Exception) { if (all.isNullOrEmpty()) throw e else com.rubengb.kalena.desktop.data.SearchResults() }
-        if (all.isNullOrEmpty()) return server
+        return if (all.isNullOrEmpty()) server else joined(term, all, server)
+    }
+
+    private suspend fun joined(term: String, all: List<Song>, server: com.rubengb.kalena.desktop.data.SearchResults): com.rubengb.kalena.desktop.data.SearchResults {
         val lists = playlists.orEmpty()
         return kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) {
             val n = names?.takeIf { it.first === all }?.second ?: com.rubengb.kalena.desktop.data.Names(all, page<List<Artist>>("artists").orEmpty()).also { names = all to it }
@@ -112,7 +116,7 @@ class PcState(private val app: AppState) {
     /** The search opens: the names and the artists' photos are made ready while the user writes. */
     fun warmSearch() {
         loadSongs()
-        if (page<List<Artist>>("artists") == null) app.scope.launch {
+        if (page<List<Artist>>("artists") == null && artistsJob?.isActive != true) artistsJob = app.scope.launch {
             runCatching { readArtists() }.onSuccess { keep("artists", it); names = null }.onFailure { if (it is CancellationException) throw it }
         }
     }
@@ -129,6 +133,7 @@ class PcState(private val app: AppState) {
     private var songsJob: Job? = null
     private var homeJob: Job? = null
     private var listsJob: Job? = null
+    private var artistsJob: Job? = null
 
     /** What page [key] showed last (the newest 40 are kept). */
     @Suppress("UNCHECKED_CAST")
@@ -136,7 +141,7 @@ class PcState(private val app: AppState) {
     fun keep(key: String, value: Any) { kept.remove(key); kept[key] = value; while (kept.size > 40) kept.remove(kept.keys.first()) }
 
     fun forget() {
-        songsJob?.cancel(); homeJob?.cancel(); listsJob?.cancel(); changes.clear(); songsProblem = null
+        songsJob?.cancel(); homeJob?.cancel(); listsJob?.cancel(); artistsJob?.cancel(); changes.clear(); songsProblem = null
         songs = null; names = null; playlists = null; home = null; homeProblem = null; favourites.clear(); kept.clear()
         songsAt = 0; homeAt = 0; searching = false; menu = null; carry = null; columnsAt = null; keysShown = false; shelves.clear(); info = null; newPlaylist = null; songsLoading = false
     }
@@ -351,7 +356,7 @@ class PcState(private val app: AppState) {
                 else -> return false
             }
             // Something is open over the window: the rest is not for what is under it.
-            columnsAt != null -> { columnsAt = null; return key(key, ctrl, shift, alt) }
+            columnsAt != null -> columnsAt = null
             carry != null -> return false
             key == Key.F1 -> { menu = null; searching = false; keysShown = !keysShown }
             keysShown || searching || info != null || newPlaylist != null || app.zoomed != null -> return false

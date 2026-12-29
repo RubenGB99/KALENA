@@ -173,6 +173,12 @@ class AppState(
 
     private val skips = com.rubengb.kalena.desktop.data.Skips(java.io.File(store.dir, "skips.json"))
     private val going = com.rubengb.kalena.desktop.data.Going(jellyfin, skips)
+    /** Near the end of the queue, with «Reproducción automática» on: what it chooses by is read before it is needed. */
+    private fun warmGoing() {
+        if (!prefs.autoplay) return
+        val s = player?.state?.value ?: return
+        if (s.upcoming.size <= 2) scope.launch { pc.loadSongs(); going.warm() }
+    }
     /** Where the song playing began (a queue brought half way did not sound until there). */
     @Volatile private var beganAt = 0L
     // (Before the init, which already follows the output: set after it, they would forget what it did.)
@@ -188,9 +194,12 @@ class AppState(
         player = e?.let { en ->
             // A radio station sounds from its own address and is not reported to Jellyfin (Windows list 3, point 9).
             Player(en, scope, urlOf = { s -> if (Radio.isRadio(s.id)) stationUrl(s.id) else jellyfin.streamUrl(s.id) }, report = object : Player.Reporter {
-                override fun playing(song: Song) { beganAt = player?.state?.value?.positionMs?.takeIf { player.state.value.current?.id == song.id } ?: 0L; going.heard(song.id); if (!Radio.isRadio(song.id)) scope.launch { jellyfin.reportPlaying(song.id, connect.extra()) } }
+                override fun playing(song: Song) { beganAt = player?.state?.value?.positionMs?.takeIf { player.state.value.current?.id == song.id } ?: 0L; going.heard(song.id); warmGoing(); if (!Radio.isRadio(song.id)) scope.launch { jellyfin.reportPlaying(song.id, connect.extra()) } }
                 override fun progress(song: Song, positionMs: Long, paused: Boolean) { if (!Radio.isRadio(song.id)) scope.launch { jellyfin.reportProgress(song.id, positionMs, paused, connect.extra()) } }
-                override fun stopped(song: Song, positionMs: Long) { if (!Radio.isRadio(song.id)) skips.stopped(song.id, beganAt, positionMs, song.durationMs); if (!Radio.isRadio(song.id)) scope.launch { jellyfin.reportStopped(song.id, positionMs) } }
+                override fun stopped(song: Song, positionMs: Long) { if (!Radio.isRadio(song.id) && song.durationMs > 0 && positionMs >= song.durationMs * 9 / 10) skips.stopped(song.id, beganAt, positionMs, song.durationMs); if (!Radio.isRadio(song.id)) scope.launch { jellyfin.reportStopped(song.id, positionMs) } }
+                override fun skipped(song: Song, positionMs: Long) { if (!Radio.isRadio(song.id) && positionMs < song.durationMs * 9 / 10) skips.stopped(song.id, beganAt, positionMs, song.durationMs) }
+                // The output chosen went while it sounded (headphones unplugged): Windows' own, and the same song goes on.
+                override fun mended(song: Song): Boolean = if (output == "auto") false else { give("auto"); true }
             }, volume = prefs.volume,
             // Windows' media panel shows the cover too (Jorge, 5-dic: WindLion's island and the panel had none).
             // Always as a still JPEG: animated covers (GIF/WebP in Jellyfin, like the GTA VI album's) left Windows'
@@ -350,7 +359,7 @@ class AppState(
         if (wanted == "auto") return give("auto")
         outputJob = scope.launch {
             while (true) {
-                give(if (outputs().any { it.name == wanted }) wanted else "auto")
+                kotlinx.coroutines.withContext(Dispatchers.IO) { runCatching { engine?.outputs() }.getOrNull() }?.let { l -> give(if (l.any { it.name == wanted }) wanted else "auto") }
                 kotlinx.coroutines.delay(3_000)
             }
         }

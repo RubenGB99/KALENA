@@ -81,6 +81,7 @@ class PcWindowTest {
     private var total = 60
     private var byWords = false
     private var moving = false
+    private var broken = false
 
     /** Invented words, timed by syllables, by words, with a backing line and a pause. */
     private val wordLyrics: String by lazy {
@@ -126,7 +127,7 @@ class PcWindowTest {
                 val limit = q.queryParameter("limit")?.toInt() ?: 1000
                 fun <T> List<T>.part() = drop(at).take(limit)
                 return when {
-                    "/Images/" in path && "maxWidth" !in path -> if (moving) MockResponse().setBody(Buffer().write(gif)) else MockResponse().setBody(Buffer().write(cover(path)))
+                    "/Images/" in path && "maxWidth" !in path -> if (moving) MockResponse().setBody(Buffer().write(if (broken) gif.copyOf(gif.size / 2) else gif)) else MockResponse().setBody(Buffer().write(cover(path)))
                     "/Images/" in path -> MockResponse().setBody(Buffer().write(cover(path))).setHeader("Content-Type", "image/png")
                     path.startsWith("/Artists") -> json(items(albums.flatMap { a -> a.a.split(", ").map { it to albums.indexOf(a) } }.distinctBy { it.first }.sortedBy { it.first }.map { (n, i) -> """{"Id":"ar-${n.hashCode()}","Name":"$n","ImageTags":{"Primary":"k$i"}}""" }.part()))
                     path.startsWith("/Playlists/") && request.method == "GET" -> json(items((0 until 14).map { songJson(it * 3 % 40, "e$it") }))
@@ -333,6 +334,11 @@ class PcWindowTest {
         // Another one chosen: the first is not looked for any more.
         e.there = listOf(Engine.Output("wasapi/{b}", "Cascos"), Engine.Output("wasapi/{c}", "Altavoces")); app.updatePrefs { it.copy(audioDevice = "wasapi/{c}") }
         repeat(8) { Thread.sleep(500); if (it > 0) assertEquals("wasapi/{c}", e.device) }
+        // Unplugged while it sounds: the song goes on where it was, through Windows' own.
+        app.signedIn(Session(server.url("/").toString().trimEnd('/'), "u1", "Rubén", "token-de-prueba"))
+        val songs = kotlinx.coroutines.runBlocking { app.jellyfin.songsPart(0, 5) }
+        ui { app.player!!.play(songs, 1) }; ui { e.listener(Engine.Event.Time(42.0)) }; e.there = emptyList(); ui { e.listener(Engine.Event.Failed("x")); e.listener(Engine.Event.PlaylistPos(1)) }
+        Thread.sleep(200); assertEquals("auto", e.device); assertEquals(songs[1].id, app.player!!.state.value.current!!.id); assertEquals(42_000L, app.player.state.value.positionMs)
         app.setStyle(true); Thread.sleep(200); assertEquals("auto", e.device)
     }
 
@@ -483,6 +489,14 @@ class PcWindowTest {
             assertTrue("no se mueve: $seen", 0xFFFF0000.toInt() in seen && 0xFF0000FF.toInt() in seen)
         }
         assertTrue(com.rubengb.kalena.desktop.ui.pc.Moving.moves("GIF89a".toByteArray())); assertFalse(com.rubengb.kalena.desktop.ui.pc.Moving.moves(cover("tag=k0")))
+    }
+
+    /** A cover file that cannot be read leaves the still one, and nothing else happens. */
+    @Test
+    fun aBrokenCoverStaysStill() {
+        moving = true; broken = true
+        val app = newApp(); app.open(Route.Album("al0"))
+        shown(app) { frames(60); assertEquals(Route.Album("al0"), app.route) }
     }
 
     @Test

@@ -84,12 +84,13 @@ internal fun SoftCover(app: AppState, art: Art?, size: Int, modifier: Modifier, 
     val seen = remember { Animatable(1f) }
     val calm = app.look.reduceMotion
     LaunchedEffect(art, size) {
+        // Cut half way by the song after: it stays on the cover that was coming in until the next is read.
+        before = null
+        seen.snapTo(1f)
         suspend fun put(b: ImageBitmap?) {
             if (b === now) return
             // The same picture, sharper: no fade.
             val same = nowOf == art
-            // (Cut half way by the song after: it starts from the cover that was coming in.)
-            seen.snapTo(1f)
             before = if (same || calm) null else now
             now = b
             nowOf = art

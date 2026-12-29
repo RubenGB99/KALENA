@@ -384,9 +384,8 @@ private fun BoxScope.Palette(app: AppState) {
         val w = words.trim()
         if (w.isEmpty()) { found = SearchResults(); asked = ""; problem = null; return@LaunchedEffect }
         delay(180)
-        try { found = app.pc.search(w); problem = null } catch (e: CancellationException) { throw e } catch (e: Exception) { problem = failureText(e, "No se ha podido buscar."); found = SearchResults() }
-        asked = w
-        at = 0
+        try { found = app.pc.search(w) { found = it; problem = null; asked = w; at = 0 }; problem = null } catch (e: CancellationException) { throw e } catch (e: Exception) { problem = failureText(e, "No se ha podido buscar."); found = SearchResults() }
+        if (asked != w) { asked = w; at = 0 }
     }
     val groups = remember(found, asked, app.pc.playlists) { if (asked.isEmpty()) places(app) else hits(app, asked, found) }
     val flat = groups.flatMap { it.second }

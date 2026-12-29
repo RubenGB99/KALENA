@@ -32,7 +32,6 @@ import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
@@ -72,23 +71,29 @@ import kotlin.math.abs
 
 /**
  * The second the music is at, every frame: mpv says it a few times a second, and between them the
- * clock goes on by itself, so the words fill without steps. Only read where it is drawn.
+ * clock goes on by itself from when it was said, so the words fill without steps. Only read where it is drawn.
  */
 @Composable
 private fun rememberClock(state: PlayerState): State<Long> {
-    val now by rememberUpdatedState(state)
     val at = remember { mutableLongStateOf(state.positionMs) }
-    LaunchedEffect(state.positionMs, state.playing, state.current?.id) {
-        val told = now.positionMs
-        // A little ahead or behind what mpv says: it catches up softly; more than that is a jump.
-        val from = if (abs(at.longValue - told) < 220 && now.playing) at.longValue else told
-        at.longValue = from
-        if (!now.playing) return@LaunchedEffect
-        val began = withFrameNanos { it }
+    // What mpv said last, and when it came.
+    val told = remember { longArrayOf(state.positionMs, System.nanoTime()) }
+    if (told[0] != state.positionMs) { told[0] = state.positionMs; told[1] = System.nanoTime() }
+    LaunchedEffect(state.positionMs, state.playing) { if (!state.playing) at.longValue = state.positionMs }
+    LaunchedEffect(state.current?.id, state.playing) {
+        told[1] = System.nanoTime()
+        at.longValue = told[0]
+        if (!state.playing) return@LaunchedEffect
+        var exact = told[0].toDouble()
+        var before = withFrameNanos { it }
         while (true) withFrameNanos { t ->
-            val gone = (t - began) / 1_000_000
             // (Nothing said for two seconds: it waits, the music may be stopped loading.)
-            if (gone < 2_000) at.longValue = maxOf(at.longValue, told + gone - ((told - from) * (1f - gone / 300f).coerceAtLeast(0f)).toLong())
+            val real = told[0] + ((System.nanoTime() - told[1]) / 1e6).coerceAtMost(2_000.0)
+            val step = ((t - before) / 1e6).coerceIn(0.0, 100.0)
+            before = t
+            // Far from it, a jump; near, it goes on at its pace and joins it softly, never back.
+            exact = if (abs(real - exact) > 250) real else maxOf(exact, exact + step + (real - exact - step) * 0.12)
+            at.longValue = exact.toLong()
         }
     }
     return at

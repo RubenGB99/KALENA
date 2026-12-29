@@ -51,6 +51,10 @@ class Player(
         fun playing(song: Song) {}
         fun progress(song: Song, positionMs: Long, paused: Boolean) {}
         fun stopped(song: Song, positionMs: Long) {}
+        /** Left by the user for one further on (not closed, nor ended). */
+        fun skipped(song: Song, positionMs: Long) {}
+        /** It could not go on sounding: true if what was wrong has been put right, to try it again. */
+        fun mended(song: Song): Boolean = false
         object None : Reporter
     }
 
@@ -208,6 +212,7 @@ class Player(
         remote?.let { it.skipTo(index); return }
         val s = _state.value
         if (index !in s.queue.indices) return
+        if (index > s.index && !cold) s.current?.let { report.skipped(it, s.positionMs) }
         stopReport()
         _state.update { it.copy(index = index, positionMs = 0, durationMs = s.queue[index].durationMs, liveTitle = null, error = null) }
         startCurrent()
@@ -358,12 +363,14 @@ class Player(
         else -> null
     }
 
+    @Volatile private var deafUntil = 0L
+
     private fun onEvent(e: Engine.Event) {
         when (e) {
             is Engine.Event.Time -> _state.update { it.copy(positionMs = (e.seconds * 1000).toLong()) }
             is Engine.Event.Length -> if (e.seconds > 0) _state.update { it.copy(durationMs = (e.seconds * 1000).toLong()) }
             is Engine.Event.Paused -> _state.update { it.copy(playing = !e.paused && it.current != null) }
-            is Engine.Event.PlaylistPos -> if (e.pos == 1) {
+            is Engine.Event.PlaylistPos -> if (e.pos == 1 && System.currentTimeMillis() >= deafUntil) {
                 // The waiting song has started: it is now the current one.
                 val n = preparedNext ?: return
                 stopReport()
@@ -396,7 +403,14 @@ class Player(
                     skipTo(_state.value.index + 1)
                 }
             }
-            is Engine.Event.Failed -> if (_state.value.current?.isRadio == true) radioDropped(failed = true) else _state.update { it.copy(error = e.message) }
+            is Engine.Event.Failed -> if (_state.value.current?.isRadio == true) radioDropped(failed = true) else {
+                val song = _state.value.current
+                if (song != null && report.mended(song)) {
+                    // (mpv may have gone on to the one after already: what it says of that is of before.)
+                    deafUntil = System.currentTimeMillis() + 1_000
+                    startCurrent(_state.value.positionMs)
+                } else _state.update { it.copy(error = e.message) }
+            }
             Engine.Event.Next -> scope.launch { next() }
             Engine.Event.Previous -> scope.launch { previous() }
         }

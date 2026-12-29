@@ -44,6 +44,8 @@ class Going(private val jellyfin: Jellyfin, private val skips: Skips) {
     @Synchronized private fun heardNow() = HashMap(heardHere)
     @Synchronized fun forget() { playlists = emptyList(); playlistsAt = 0; heardHere.clear() }
 
+    suspend fun warm() { lists() }
+
     private suspend fun lists(): List<Set<String>> {
         if (System.currentTimeMillis() - playlistsAt < 3_600_000) return playlists
         val read = runCatching { jellyfin.playlists().take(60).map { p -> jellyfin.playlistSongs(p.id).mapTo(HashSet()) { it.id } } }
@@ -58,7 +60,8 @@ class Going(private val jellyfin: Jellyfin, private val skips: Skips) {
         val seed = last.lastOrNull() ?: return emptyList()
         val mix = runCatching { jellyfin.instantMix(seed.id) }.getOrElse { if (it is CancellationException) throw it; emptyList() }
         if (library.isNullOrEmpty()) return mix
-        val lists = lists()
+        // Not read yet and slow to come: without them, rather than a silence.
+        val lists = kotlinx.coroutines.withTimeoutOrNull(1_500) { lists() } ?: playlists
         return withContext(Dispatchers.Default) {
             val heard = HashMap<String, Long>()
             library.forEach { s -> s.lastPlayed?.let { t -> runCatching { Instant.parse(t).toEpochMilli() }.getOrNull()?.let { heard[s.id] = it } } }

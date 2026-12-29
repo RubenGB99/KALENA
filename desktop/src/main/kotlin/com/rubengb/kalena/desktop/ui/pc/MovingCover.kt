@@ -8,6 +8,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Shape
@@ -20,7 +21,10 @@ import com.rubengb.kalena.desktop.data.Radio
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
+import org.jetbrains.skia.AnimationDisposalMode
 import org.jetbrains.skia.Bitmap
 import org.jetbrains.skia.Codec
 import org.jetbrains.skia.Data
@@ -37,6 +41,8 @@ import java.util.concurrent.ConcurrentHashMap
  */
 class Moving(private val jellyfin: Jellyfin, private val dir: File) {
     private val known = ConcurrentHashMap<String, Boolean>()
+    /** One reading of each at a time: whoever comes while it is read waits for it. */
+    private val reading = ConcurrentHashMap<String, Mutex>()
 
     suspend fun file(art: Art): File? = withContext(Dispatchers.IO) {
         if (Radio.isRadio(art.itemId)) return@withContext null
@@ -44,6 +50,8 @@ class Moving(private val jellyfin: Jellyfin, private val dir: File) {
         val f = File(dir, "$key.mov")
         if (f.exists()) return@withContext f
         if (known[key] == false) return@withContext null
+        reading.getOrPut(key) { Mutex() }.withLock {
+        if (f.exists()) return@withContext f
         try {
             if (known[key] == null) {
                 val head = jellyfin.httpClient.newCall(jellyfin.originalRequest(art, HEAD)).execute().use { r ->
@@ -58,11 +66,14 @@ class Moving(private val jellyfin: Jellyfin, private val dir: File) {
                 if (!r.isSuccessful) return@withContext null
                 val part = File(dir, "$key.part")
                 dir.mkdirs()
-                r.body?.byteStream()?.use { i -> part.outputStream().use { i.copyTo(it) } }
-                part.renameTo(f)
+                val body = r.body ?: return@withContext null
+                body.byteStream().use { i -> part.outputStream().use { i.copyTo(it) } }
+                // Cut half way: not kept.
+                if (body.contentLength() > 0 && part.length() != body.contentLength()) part.delete() else part.renameTo(f)
             }
             f.takeIf { it.exists() }
         } catch (e: CancellationException) { throw e } catch (_: Exception) { null }
+        }
     }
 
     companion object {
@@ -93,18 +104,27 @@ internal fun MovingCover(app: AppState, art: Art?, modifier: Modifier, shape: Sh
             try {
                 val frames = codec.frameCount
                 if (frames < 2) return@withContext
-                val lengths = codec.framesInfo.map { it.duration.toLong().let { d -> if (d < 20) 100L else d } }
+                val infos = codec.framesInfo
+                val lengths = infos.map { it.duration.toLong().let { d -> if (d < 20) 100L else d } }
                 var next = System.nanoTime()
                 while (true) for (i in 0 until frames) {
                     // Each picture is drawn over the one before, as its file asks.
-                    if (i == 0) work.erase(0)
-                    codec.readPixels(work, i, if (i == 0) -1 else i - 1)
+                    // (After one that is taken away again, it is made whole, from the ones it needs.)
+                    val before = if (i == 0 || infos[i - 1].disposalMethod == AnimationDisposalMode.RESTORE_PREVIOUS || i - 1 < infos[i].requiredFrame) -1 else i - 1
+                    if (before == -1) work.erase(0)
+                    codec.readPixels(work, i, before)
                     val image = Image.makeFromBitmap(work)
                     withContext(Dispatchers.Main) { val old = now; now = image; old?.close() }
+                    // With the window away (in the tray) there are no frames, and it waits here.
+                    withFrameNanos { }
                     next += lengths[i] * 1_000_000
                     val wait = (next - System.nanoTime()) / 1_000_000
                     if (wait > 0) delay(wait) else { next = System.nanoTime(); delay(1) }
                 }
+            } catch (e: CancellationException) { throw e } catch (_: Exception) {
+                // A file that cannot be read: its still cover, and it is asked for again another day.
+                withContext(kotlinx.coroutines.NonCancellable + Dispatchers.Main) { val old = now; now = null; old?.close() }
+                runCatching { file.delete() }
             } finally { work.close(); codec.close() }
         }
     }

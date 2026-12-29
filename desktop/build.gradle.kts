@@ -56,6 +56,7 @@ val phonesOwn by tasks.registering(Sync::class) {
         include("com/rubengb/kalena/core/Time.kt", "com/rubengb/kalena/data/jellyfin/dto/Dtos.kt", "com/rubengb/kalena/domain/model/Lyrics.kt",
             "com/rubengb/kalena/data/search/SearchIndex.kt", "com/rubengb/kalena/data/repository/KeepGoing.kt", "com/rubengb/kalena/data/repository/LrcParser.kt")
     }
+    filteringCharset = "UTF-8"
     // (The same function, reached through the file that comes here.)
     filter { it.replace("OnlineLyrics.splitsWords", "Lyrics.splitsWords") }
     into(layout.buildDirectory.dir("generated/phone"))
