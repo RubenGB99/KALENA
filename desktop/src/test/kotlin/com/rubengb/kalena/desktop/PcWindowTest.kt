@@ -502,15 +502,16 @@ class PcWindowTest {
     fun oneClickGoesAllTheWay() {
         val sha = java.security.MessageDigest.getInstance("SHA-256").digest(ByteArray(2_000)).joinToString("") { "%02x".format(it) }
         val info = com.rubengb.kalena.desktop.data.UpdateInfo("9.0.0", "Kalena-Windows-9.0.0.msi", sha, 2_000)
+        val installed = mutableListOf<String>(); var quits = 0
         fun run(away: Boolean): UpdateState {
             val app = newApp(); app.updater = com.rubengb.kalena.desktop.data.Updater(okhttp3.OkHttpClient(), server.url("/release").toString(), File(dir, "msi$away"))
+            app.install = { file, v -> installed += "${file.name} $v" }; app.quit = { quits++ }
             app.update = UpdateState.Available(info); app.updateCard = true
             app.updateNow(); if (away) app.putUpdateAway()
             Thread.sleep(2_600); return app.update
         }
-        // (Not Windows here: trying to install says so, which is how far it goes.)
-        val u = run(false); assertTrue("$u", u is UpdateState.Failed && "Windows" in u.message)
-        assertTrue(run(true) is UpdateState.Ready)
+        run(false); assertEquals(listOf("Kalena-Windows-9.0.0.msi 9.0.0"), installed); assertEquals(1, quits)
+        assertTrue(run(true) is UpdateState.Ready); assertEquals(1, installed.size); assertEquals(1, quits)
     }
 
     /**

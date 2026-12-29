@@ -399,6 +399,8 @@ class AppState(
     /** Whether the release has answered since Kalena opened (starting with Windows there may be no network yet). */
     val updateAsked get() = offered
     private var installing = false
+    /** Hands the installer to Windows (the tests, to nobody). */
+    internal var install: (java.io.File, String) -> Unit = { file, version -> updater.install(file, version) }
     /** «Actualizar» was pressed in the card: once downloaded it installs without asking again. */
     private var oneGo = false
 
@@ -481,7 +483,7 @@ class AppState(
         if (installing) return
         installing = true
         try {
-            updater.install(u.file, u.info.version)
+            install(u.file, u.info.version)
             quit()
         } catch (e: Exception) {
             installing = false
