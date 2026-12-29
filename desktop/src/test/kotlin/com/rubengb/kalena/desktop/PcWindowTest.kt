@@ -548,6 +548,19 @@ class PcWindowTest {
         File("build/screens").mkdirs(); File("build/screens/tiempos.txt").writeText(out.toString())
     }
 
+    @Test
+    fun floats() {
+        val app = newApp()
+        val all = listOf<Pair<String, @androidx.compose.runtime.Composable (Boolean) -> Unit>>(
+            "1 · Pastilla" to { com.rubengb.kalena.desktop.ui.pc.FloatPill(app, it) }, "2 · Tarjeta con el color de la portada" to { com.rubengb.kalena.desktop.ui.pc.FloatCard(app, it) },
+            "3 · Solo la portada" to { com.rubengb.kalena.desktop.ui.pc.FloatCover(app, it) }, "4 · Con la letra que suena" to { com.rubengb.kalena.desktop.ui.pc.FloatLyric(app, it, "la siguiente espera su turno") })
+        all.forEachIndexed { i, (n, c) ->
+            val scene = ImageComposeScene(1500, 1200, Density(1.5f)) { KalenaTheme(app.look, app.images, app.player!!.state.value.current?.art) { androidx.compose.runtime.CompositionLocalProvider(LocalPlayerState provides app.player.state.value) { com.rubengb.kalena.desktop.ui.pc.FloatStage(app, n, c) } } }
+            var t = 0L; repeat(60) { scene.render(t * 1_000_000).close(); t += 40; Thread.sleep(20) }
+            File("build/screens/flotante_${i + 1}.png").writeBytes(scene.render(t * 1_000_000).encodeToData(EncodedImageFormat.PNG, 100)!!.bytes); scene.close()
+        }
+    }
+
     /** Lyrics put by hand in Jellyfin (Rubén, 29-dic), with their syllables: nothing asked outside the server. */
     @Test
     fun theLyricsFillBySyllables() {
