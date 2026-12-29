@@ -226,7 +226,8 @@ fun MaterialLibraryScreen(
         else if (favorites) listOf(LibraryTab.SONGS to "Canciones", LibraryTab.ALBUMS to "Álbumes", LibraryTab.ARTISTS to "Artistas")
         else ALL_TABS.filter { it.first.section in settings.librarySections }.ifEmpty { ALL_TABS }
     // «Todo» (3.13.0): playlists, artists and albums in one list; where Biblioteca opens.
-    val hasAll = only == null && !favorites && search == null && tabsShown.any { it.first != LibraryTab.SONGS }
+    val hasAll = only == null && !favorites && search == null && tabsShown.any { it.first != LibraryTab.SONGS } &&
+        com.rubengb.kalena.data.settings.LibrarySection.ALL in settings.librarySections
     var all by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(hasAll) }
     var allSort by remember { mutableStateOf(com.rubengb.kalena.ui.library.LibraryOrderStore.read("all", AllSort.RECENT)) }
     var allGrid by remember { mutableStateOf(com.rubengb.kalena.ui.library.LibraryOrderStore.get("all_view") == "grid") }

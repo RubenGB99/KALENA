@@ -9,7 +9,7 @@ import androidx.compose.ui.test.performTouchInput
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** 3.19.25: «Seleccionar» on an album's page, over its cover, and what ends it. */
+/** 3.19.30: «Seleccionar» on an album's page, over its cover, and what ends it. */
 @org.robolectric.annotation.Config(qualifiers = "w412dp-h915dp-xhdpi")
 open class PickPlacesShots : LibraryListShots() {
     override val coverColours = true

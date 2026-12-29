@@ -120,7 +120,7 @@ fun LibItemView(item: LibItem, mode: ViewMode, modifier: Modifier = Modifier) {
     val colors = Sonora.colors
     val clickable = Modifier
         .combinedClickable(role = Role.Button, onClick = item.onClick, onLongClick = item.onLongClick)
-    val artShape = if (item.round) CircleShape else KalenaShapes.art
+    val artShape = if (item.round && !Sonora.visual.galaxyNew) CircleShape else KalenaShapes.art
     // Playlists (the items with Kalena's mark) follow «Nombre de las playlists» in the views with
     // text under the cover; when the name is not written there, TalkBack still reads it.
     // Galaxy (Jorge's list of 24-oct, G8): its own wide overlay cards for playlists.
@@ -179,7 +179,8 @@ fun LibItemView(item: LibItem, mode: ViewMode, modifier: Modifier = Modifier) {
             OfflineMark()
         }
         ViewMode.GRID, ViewMode.GRID_ROUND -> {
-            val round = mode == ViewMode.GRID_ROUND
+            // Galaxy: artists' photos square (Jorge, 29-dic).
+            val round = mode == ViewMode.GRID_ROUND && !Sonora.visual.galaxyNew
             Column(
                 modifier.fillMaxWidth().then(clickable).semantics(mergeDescendants = true) {}.then(spokenTitle),
                 horizontalAlignment = if (round) Alignment.CenterHorizontally else Alignment.Start,
@@ -210,7 +211,7 @@ fun LibItemView(item: LibItem, mode: ViewMode, modifier: Modifier = Modifier) {
             Column(
                 modifier.fillMaxWidth().then(card).then(clickable).padding(10.dp).semantics(mergeDescendants = true) {}.then(spokenTitle),
             ) {
-                Art(Modifier.fillMaxWidth().aspectRatio(1f), if (item.round) CircleShape else KalenaShapes.art)
+                Art(Modifier.fillMaxWidth().aspectRatio(1f), if (item.round && !Sonora.visual.galaxyNew) CircleShape else KalenaShapes.art)
                 if (titleBelow || countBelow || item.offline) Spacer(Modifier.height(8.dp))
                 if (titleBelow) Text(item.title, style = item.titleStyle(MaterialTheme.typography.titleSmall), color = cardText, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 if (countBelow || item.offline) Row(verticalAlignment = Alignment.CenterVertically) {
@@ -233,7 +234,7 @@ fun LibItemView(item: LibItem, mode: ViewMode, modifier: Modifier = Modifier) {
             modifier.fillMaxWidth().then(card).then(clickable).padding(8.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Art(Modifier.size(72.dp), if (mode == ViewMode.GRID_WIDE_ROUND) CircleShape else KalenaShapes.art, ArtSize.SMALL)
+            Art(Modifier.size(72.dp), if (mode == ViewMode.GRID_WIDE_ROUND && !Sonora.visual.galaxyNew) CircleShape else KalenaShapes.art, ArtSize.SMALL)
             Spacer(Modifier.width(12.dp))
             Column(Modifier.weight(1f)) {
                 Text(item.title, style = item.titleStyle(MaterialTheme.typography.titleSmall), color = cardText, maxLines = 2, overflow = TextOverflow.Ellipsis)
@@ -336,6 +337,10 @@ fun ViewOptionsSheet(section: ViewSection, config: ViewConfig, onChange: (ViewCo
                 Text("Visualización · ${section.label}", style = MaterialTheme.typography.titleLarge, color = Sonora.colors.textPrimary)
                 Spacer(Modifier.height(14.dp))
             }
+            // Galaxy (Jorge, 29-dic: «esta sección quítala y deja como establecida la que está seleccionada, lo
+            // mismo en Álbumes y Artistas»): no «Modo» for those three, each keeps the one chosen.
+            val fixedMode = Sonora.visual.galaxyNew && section in setOf(ViewSection.PLAYLISTS, ViewSection.ALBUMS, ViewSection.ARTISTS)
+            if (!fixedMode) {
             Text("Modo", style = MaterialTheme.typography.labelLarge, color = Sonora.colors.textSecondary)
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 section.modes.forEach { mode ->
@@ -346,6 +351,7 @@ fun ViewOptionsSheet(section: ViewSection, config: ViewConfig, onChange: (ViewCo
                         colors = chipColors,
                     )
                 }
+            }
             }
             if (section == ViewSection.PLAYLISTS) {
                 // The order of the list of playlists, the same on every device (kept in Jellyfin).

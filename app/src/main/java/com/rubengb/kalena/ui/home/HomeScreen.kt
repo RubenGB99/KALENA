@@ -164,7 +164,7 @@ fun HomeScreen(contentPadding: PaddingValues) {
         val (pageScroll, scrolled) = rememberPageScroll(vm.listState)
         androidx.compose.runtime.CompositionLocalProvider(LocalGalaxyHomeLook provides if (oneUi) GalaxyHomeLook.ONEUI else GalaxyHomeLook.TODAY, LocalRisen provides vm.risen) {
         Box(Modifier.fillMaxSize().then(if (oneUi) Modifier.background(OneUi.page).nestedScroll(pageScroll) else Modifier)) {
-        if (oneUi) OneUiAurora(com.rubengb.kalena.ui.theme.rememberArtworkColors(player.current?.artwork ?: state.feed?.smartMixes?.firstOrNull()?.covers?.firstOrNull()).vibrant, scrolled)
+        // (Jorge, 29-dic: «quita la aurora de Inicio y de Biblioteca»: the plain One UI page, no colour on top.)
         // The new Material (Rubén, 16-nov): the colours of what plays as a light at the top of
         // Inicio, standing still behind the page: MainScaffold's, behind every tab (its route is lit).
         LazyColumn(Modifier.fillMaxSize(), state = vm.listState, contentPadding = contentPadding) {
@@ -477,7 +477,10 @@ internal fun androidx.compose.foundation.lazy.LazyListScope.homeSection(
             item(key = "playlists") {
                 Column(Modifier.homePanel()) {
                     SectionHeader(section.title, onSeeAll = onSeeAllPlaylists)
-                    Carousel(feed.playlists, key = { it.id }) { PlaylistCard(it, onClick = { navigatorPlaylist(it.id) }) }
+                    // One UI: each playlist on its own glass card (Jorge, 29-dic).
+                    if (LocalGalaxyHomeLook.current == GalaxyHomeLook.ONEUI) Carousel(feed.playlists, key = { it.id }, spacing = 12.dp) {
+                        Box(Modifier.oneUiGlass(RoundedCornerShape(24.dp)).padding(10.dp)) { PlaylistCard(it, onClick = { navigatorPlaylist(it.id) }, width = 150.dp) }
+                    } else Carousel(feed.playlists, key = { it.id }) { PlaylistCard(it, onClick = { navigatorPlaylist(it.id) }) }
                     Spacer(Modifier.height(16.dp))
                 }
             }

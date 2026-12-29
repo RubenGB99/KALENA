@@ -18,7 +18,7 @@ import androidx.compose.ui.test.onAllNodesWithContentDescription
 import org.junit.Test
 import java.io.File
 
-/** 3.19.25: choosing several songs at once, in the whole app. */
+/** 3.19.30: choosing several songs at once, in the whole app. */
 @org.robolectric.annotation.Config(qualifiers = "w412dp-h915dp-xhdpi")
 open class PickShots : LibraryListShots() {
     override val coverColours = true

@@ -116,7 +116,6 @@ open class GalaxyInicioShots : MaterialShots() {
               // As HomeScreen: the page, the colour behind the list moving with it, the list, the soft top edge.
               val (pageScroll, scrolled) = com.rubengb.kalena.ui.home.rememberPageScroll(st)
               androidx.compose.foundation.layout.Box(Modifier.fillMaxSize().then(if (oneUi) Modifier.background(com.rubengb.kalena.ui.home.OneUi.page).nestedScroll(pageScroll) else Modifier)) {
-                if (oneUi) com.rubengb.kalena.ui.home.OneUiAurora(com.rubengb.kalena.ui.theme.rememberArtworkColors(feed.smartMixes.first().covers.first()).vibrant, scrolled)
                 LazyColumn(Modifier.fillMaxSize(), state = st) {
                     item { HomeHeader(com.rubengb.kalena.data.settings.HomeHeaderStyle.LEFT) }
                     galaxyHome(feed, extras, stations, HomeSection.entries.toSet(), favorites = true, compact = !tablet,

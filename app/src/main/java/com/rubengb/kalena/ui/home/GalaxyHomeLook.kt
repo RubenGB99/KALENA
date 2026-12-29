@@ -88,12 +88,22 @@ internal fun Modifier.homePanel(): Modifier = when (LocalGalaxyHomeLook.current)
 @Composable
 internal fun OneUiSongList(songs: List<Song>, onClick: (Int) -> Unit, onLongClick: (Song) -> Unit, numbered: Boolean = false) {
     // Up to five, one card (Tu semana's five were four and a lonely one; Jorge's video, 28-dic); more, cards of four.
-    val pages = if (songs.size <= 5) listOf(songs) else songs.chunked(4)
     BoxWithConstraints(Modifier.fillMaxWidth()) {
         // On the width the window will settle at (the player's panel may be opening), so nothing jumps halfway.
         val settled = maxWidth + LocalWidthToCome.current
         val wide = settled > 700.dp
-        val w = if (wide) minOf(460.dp, (maxWidth - 60.dp) / 2) else if (pages.size == 1) maxWidth - 40.dp else maxWidth - 60.dp
+        // A tablet: the width filled, never a card alone with black beside it (Jorge, 29-dic): the songs shared
+        // out among as many cards as fit side by side (two songs, two cards); many, cards of four that slide.
+        val avail = maxWidth - 40.dp
+        // How many across from the width it settles at (the player's panel may be opening: no reshuffle halfway).
+        val cols = ((settled - 40.dp + 10.dp) / 340.dp).toInt().coerceIn(2, 4)
+        // Many: as even as can be, never a card with one song left over (13 → 4, 3, 3, 3).
+        val even = { per: Int -> val n = (songs.size + per - 1) / per; songs.chunked((songs.size + n - 1) / n) }
+        val pages = if (!wide) { if (songs.size <= 5) listOf(songs) else even(4) }
+            else if (songs.size <= cols * 5) songs.chunked((songs.size + cols - 1) / cols) else even(4)
+        val starts = pages.runningFold(0) { a, pg -> a + pg.size }
+        val w = if (wide) (if (pages.size <= cols) (avail - 10.dp * (pages.size - 1)) / pages.size else (avail - 10.dp * (cols - 1)) / cols)
+            else if (pages.size == 1) maxWidth - 40.dp else maxWidth - 60.dp
         val row = androidx.compose.foundation.lazy.rememberLazyListState()
         LazyRow(state = row, flingBehavior = androidx.compose.foundation.gestures.snapping.rememberSnapFlingBehavior(row),
             contentPadding = PaddingValues(horizontal = 20.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -103,12 +113,12 @@ internal fun OneUiSongList(songs: List<Song>, onClick: (Int) -> Unit, onLongClic
                         if (k > 0) androidx.compose.material3.HorizontalDivider(Modifier.padding(start = if (numbered) 112.dp else 84.dp, end = 18.dp), color = OneUi.line)
                         Row(
                             Modifier.fillMaxWidth()
-                                .combinedClickable(role = Role.Button, onClick = { onClick(p * 4 + k) }, onLongClick = { onLongClick(s) }, onLongClickLabel = "Más opciones")
+                                .combinedClickable(role = Role.Button, onClick = { onClick(starts[p] + k) }, onLongClick = { onLongClick(s) }, onLongClickLabel = "Más opciones")
                                 .padding(horizontal = 18.dp, vertical = 9.dp),
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
                             // «Tu semana» numbered, as Material's.
-                            if (numbered) Text("${p * 4 + k + 1}", style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold), color = Sonora.colors.textSecondary,
+                            if (numbered) Text("${starts[p] + k + 1}", style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold), color = Sonora.colors.textSecondary,
                                 modifier = Modifier.width(28.dp))
                             Artwork(ref = s.artwork, contentDescription = null, modifier = Modifier.size(52.dp), size = ArtSize.SMALL, shape = RoundedCornerShape(12.dp))
                             Column(Modifier.weight(1f).padding(start = 14.dp)) {
@@ -347,7 +357,7 @@ internal fun OneUiArtistBand(artist: com.rubengb.kalena.domain.model.Artist, onC
  */
 @Composable
 internal fun OneUiEssential(mix: SmartMix, onClick: () -> Unit) {
-    Column(Modifier.width(156.dp).clip(RoundedCornerShape(20.dp)).clickable(role = Role.Button, onClickLabel = "Reproducir", onClick = onClick).padding(bottom = 6.dp).semantics(mergeDescendants = true) {}) {
+    Column(Modifier.width(156.dp).clickable(role = Role.Button, onClickLabel = "Reproducir", onClick = onClick).padding(bottom = 6.dp).semantics(mergeDescendants = true) {}) {
         Artwork(ref = mix.covers.firstOrNull(), contentDescription = null, modifier = Modifier.size(156.dp), shape = RoundedCornerShape(20.dp), monogram = mix.title.removePrefix("Esenciales de "))
         Spacer(Modifier.height(8.dp))
         Text(mix.title, style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold), color = Sonora.colors.textPrimary, maxLines = 2, overflow = TextOverflow.Ellipsis)
@@ -361,8 +371,10 @@ internal fun OneUiEssential(mix: SmartMix, onClick: () -> Unit) {
  * top edge, in place of the solid grey card.
  */
 @Composable
-internal fun Modifier.oneUiGlass(shape: androidx.compose.ui.graphics.Shape): Modifier {
+internal fun Modifier.oneUiGlass(shape: androidx.compose.ui.graphics.Shape, edge: Boolean = true): Modifier {
     val dark = Sonora.colors.isDark
+    // [edge] false: only the veil (a row in the middle of a card of several: one card, not stripes).
+    if (!edge) return this.clip(shape).background(if (dark) Color.White.copy(alpha = 0.09f) else Color.White.copy(alpha = 0.58f))
     return this.clip(shape)
         // In Claro on the plain page (no band behind), a hairline so the card is seen.
         .then(if (dark) Modifier else Modifier.border(0.8.dp, Color.Black.copy(alpha = 0.07f), shape))
@@ -398,7 +410,8 @@ internal fun HomeBlock(cover: com.rubengb.kalena.domain.model.ArtworkRef?, conte
                 Artwork(
                     ref = c, contentDescription = null, size = ArtSize.MEDIUM, shape = RoundedCornerShape(0.dp), transparentPlaceholder = true,
                     modifier = Modifier.requiredWidth(wide).fillMaxHeight()
-                        .blur(14.dp, androidx.compose.ui.draw.BlurredEdgeTreatment.Rectangle)
+                        // A little less blurred (Jorge, 29-dic: «quítale un poquito de desenfoque»).
+                        .blur(8.dp, androidx.compose.ui.draw.BlurredEdgeTreatment.Rectangle)
                         .graphicsLayer { alpha = if (dark) 0.7f else 0.55f },
                 )
             }
@@ -433,8 +446,14 @@ private fun OneUiSongBandRow(title: String, subtitle: String, songs: List<Song>,
             val songs = songsNow
             val first = row.layoutInfo.visibleItemsInfo.firstOrNull()
             // (In a loop there is no end: the next always comes.) Which song, of the round it is in.
-            val i = if (first == null) 0 else if (!loop && !row.canScrollForward && row.firstVisibleItemIndex > 0) songs.lastIndex
-                else if (first.offset + first.size / 2 < row.layoutInfo.viewportStartOffset) first.index + 1 else first.index
+            // The one in the middle of the screen counts (Jorge, 29-dic), not the first at the left.
+            val info = row.layoutInfo
+            val middle = (info.viewportStartOffset + info.viewportEndOffset) / 2
+            // Without a loop, the first and the last also get their turn: at the start the first, at the end the last.
+            val i = if (first == null) 0
+                else if (!loop && !row.canScrollBackward) 0
+                else if (!loop && !row.canScrollForward) songs.lastIndex
+                else info.visibleItemsInfo.minByOrNull { kotlin.math.abs(it.offset + it.size / 2 - middle) }?.index ?: first.index
             i % songs.size
         }
     }
@@ -455,7 +474,8 @@ private fun OneUiSongBandRow(title: String, subtitle: String, songs: List<Song>,
                 val i = n % songs.size
                 val s = songs[i]
                 Column(
-                    Modifier.width(cardW).clip(RoundedCornerShape(18.dp))
+                    // No clip on the column: it cut the first letter of the texts (Jorge, 29-dic); the cover keeps its corners.
+                    Modifier.width(cardW)
                         .combinedClickable(role = Role.Button, onClickLabel = "Reproducir", onClick = { onClick(i) }, onLongClick = { onLongClick(s) }, onLongClickLabel = "Más opciones")
                         .padding(bottom = 6.dp),
                 ) {

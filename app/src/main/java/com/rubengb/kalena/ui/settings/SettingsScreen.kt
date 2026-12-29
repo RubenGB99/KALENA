@@ -156,7 +156,7 @@ private fun SettingsHeader(title: String, behavior: androidx.compose.material3.T
 private fun onlyGroup(title: String) = if (Sonora.visual.material) "" else title
 
 /** Biblioteca's tabs in Material, in the order Rubén chose (27-dic); «Fijados», the row on top, first. */
-private val MATERIAL_TABS = listOf(com.rubengb.kalena.data.settings.LibrarySection.PINNED, com.rubengb.kalena.data.settings.LibrarySection.ARTISTS, com.rubengb.kalena.data.settings.LibrarySection.ALBUMS, com.rubengb.kalena.data.settings.LibrarySection.SONGS, com.rubengb.kalena.data.settings.LibrarySection.PLAYLISTS)
+private val MATERIAL_TABS = listOf(com.rubengb.kalena.data.settings.LibrarySection.PINNED, com.rubengb.kalena.data.settings.LibrarySection.ALL, com.rubengb.kalena.data.settings.LibrarySection.ARTISTS, com.rubengb.kalena.data.settings.LibrarySection.ALBUMS, com.rubengb.kalena.data.settings.LibrarySection.SONGS, com.rubengb.kalena.data.settings.LibrarySection.PLAYLISTS)
 
 /** One row of the main «Ajustes» list: a category and a summary of its current values. */
 data class SettingsHomeRow(
@@ -726,7 +726,8 @@ private fun SettingsCategoryScreen(category: SettingsCategory, contentPadding: P
                         val shown = com.rubengb.kalena.data.settings.LibrarySection.entries.filter { material || s.playerStyle == com.rubengb.kalena.data.settings.PlayerStyle.GALAXY || !it.materialOnly }
                         SettingTiles(across = 4) {
                             // (Material: in the order of Biblioteca's own tabs, Rubén, 27-dic.)
-                            (if (Sonora.visual.material) shown.sortedBy { MATERIAL_TABS.indexOf(it) } else shown).forEachIndexed { i, section ->
+                            // (Galaxy too since 3.19.0: its tabs go in Material's order.)
+                            (if (Sonora.visual.material || Sonora.visual.galaxyNew) shown.sortedBy { MATERIAL_TABS.indexOf(it) } else shown).forEachIndexed { i, section ->
                                 if (i > 0) Divider()
                                 val on = section in s.librarySections
                                 val only = on && !section.materialOnly && tabsOn == 1

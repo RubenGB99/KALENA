@@ -58,7 +58,7 @@ open class SettingTilesTest : MaterialShots() {
     /** Todo | Artistas | Álbumes | Canciones | Playlists, as the tabs; nothing moves as they go on and off. */
     @Test fun inTheOrderOfTheTabs() {
         open("LIBRARY")
-        val order = listOf("Fijados", "Artistas", "Álbumes", "Canciones", "Playlists")
+        val order = listOf("Fijados", "Todo", "Artistas", "Álbumes", "Canciones", "Playlists")
         assertEquals(order, order.sortedWith(compareBy({ box(it).top }, { box(it).left })))
         val before = order.map(::box)
         compose.onNodeWithText("Artistas").performSemanticsAction(SemanticsActions.OnClick); until { LibrarySection.ARTISTS !in sections() }

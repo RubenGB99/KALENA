@@ -69,7 +69,7 @@ import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
 
 /**
- * Choosing several songs at once (3.19.25; Rubén, 29-dic: «Si y vamos con lo siguiente», and «3» of three
+ * Choosing several songs at once (3.19.30; Rubén, 29-dic: «Si y vamos con lo siguiente», and «3» of three
  * looks): «Seleccionar» in a song's menu, a circle on the left of each song, how many above and, in the
  * place of the bar and the mini, a big «Añadir a playlist» and the rest beside it.
  *
