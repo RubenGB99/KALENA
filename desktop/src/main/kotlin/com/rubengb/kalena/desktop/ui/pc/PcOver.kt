@@ -215,6 +215,8 @@ internal suspend fun androidx.compose.foundation.lazy.LazyListState.glide(px: Fl
 
 // ------------------------------------------------------------------- El reproductor entero
 
+internal var tagAt = 0
+
 /** What plays over the whole window (F11): the cover and its controls, the lyrics beside. */
 @Composable
 internal fun PcFull(app: AppState) {
@@ -228,7 +230,7 @@ internal fun PcFull(app: AppState) {
         Box(Modifier.fillMaxSize().graphicsLayer { alpha = (p.value * 1.6f).coerceAtMost(1f) }.background(Color.Black)) { Glow(app.images, song.art, 1f, null); Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.52f))) }
         val small = maxWidth < 1180.dp
         val side = if (small) 48.dp else 96.dp
-        val cover = minOf(maxHeight - 382.dp, (maxWidth - side * 2) * 0.42f, 560.dp).coerceAtLeast(200.dp)
+        val cover = minOf(maxHeight - (if (tagAt == 1) 370.dp else 340.dp), (maxWidth - side * 2) * 0.42f, 560.dp).coerceAtLeast(200.dp)
         Row(Modifier.fillMaxSize().padding(start = side, end = side - 18.dp, top = 56.dp, bottom = 24.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(if (radio) 0.dp else 70.dp, Alignment.CenterHorizontally)) {
             Column(Modifier.width(cover)) {
                 // It grows from the player's own cover, and goes back to it.
@@ -250,18 +252,26 @@ internal fun PcFull(app: AppState) {
                         T(song.title, 28, FontWeight.ExtraBold, Color.White, lines = 2)
                         T(listOfNotNull(song.artistLine, song.album.takeIf { !radio }).joinToString(" · "), 15, c = Color.White.copy(alpha = 0.75f))
                     }
+                    if (tagAt == 2 && !radio) { state.current?.let { QualityTag(app, it, light = true) }; Spacer(Modifier.width(6.dp)) }
                     if (!radio) { val fav = app.pc.isFavourite(song); Tool(if (fav) Icons.Rounded.Favorite else Icons.Rounded.FavoriteBorder, if (fav) "Quitar de favoritas" else "Añadir a favoritas", 22, 38.dp, on = fav, tint = if (fav) null else Color.White) { app.pc.favourite(listOf(song)) } }
                 }
                 Spacer(Modifier.height(12.dp))
-                TimeRow(app, radio, S.primary, Color.White.copy(alpha = 0.22f), Color.White.copy(alpha = 0.75f), edges = true)
+                if (tagAt == 1 && !radio) {
+                    val now = LocalPlayerState.current; val len = now.durationMs
+                    PcSlider(if (len > 0) now.positionMs.toFloat() / len else 0f, "Progreso", Modifier.fillMaxWidth(), enabled = len > 0, colour = S.primary, rest = Color.White.copy(alpha = 0.22f), onChange = { f -> app.player?.seek((f * len).toLong()) })
+                    Box(Modifier.fillMaxWidth().padding(top = 3.dp, bottom = 8.dp).height(28.dp)) {
+                        T(clock(now.positionMs), 12, c = Color.White.copy(alpha = 0.75f), m = Modifier.align(Alignment.CenterStart)); T(clock(len), 12, c = Color.White.copy(alpha = 0.75f), m = Modifier.align(Alignment.CenterEnd))
+                        Box(Modifier.align(Alignment.Center)) { state.current?.let { QualityTag(app, it, light = true) } }
+                    }
+                } else TimeRow(app, radio, S.primary, Color.White.copy(alpha = 0.22f), Color.White.copy(alpha = 0.75f), edges = true)
                 Box(Modifier.fillMaxWidth().padding(top = 8.dp), contentAlignment = Alignment.Center) { Transport(app, state, radio, 1.35f, Color.White.copy(alpha = 0.7f), Color.White) }
-                if (!radio) Box(Modifier.fillMaxWidth().padding(top = 14.dp).height(28.dp), contentAlignment = Alignment.Center) { state.current?.let { QualityTag(app, it, light = true) } }
                 }
             }
             if (!radio) Box(Modifier.weight(1f).fillMaxHeight().graphicsLayer { alpha = ((p.value - 0.86f) / 0.14f).coerceIn(0f, 1f) }) { PcLyrics(app, if (small) 26 else 34, Color.White, 0.dp, middle = true) }
         }
         Row(Modifier.align(Alignment.TopStart).graphicsLayer { alpha = ((p.value - 0.86f) / 0.14f).coerceIn(0f, 1f) }.padding(start = 14.dp, top = 7.dp), verticalAlignment = Alignment.CenterVertically) {
             Tool(Icons.Rounded.CloseFullscreen, "Volver a Kalena (Esc)", 18, tint = Color.White, above = false, modifier = Modifier.barHit("full")) { app.fullPlayer = false }
+            if (tagAt == 3 && !radio) { Spacer(Modifier.width(8.dp)); state.current?.let { QualityTag(app, it, light = true) } }
         }
     }
 }

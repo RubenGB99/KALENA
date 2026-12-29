@@ -603,6 +603,12 @@ class PcWindowTest {
         assertTrue(FullScreen.busy(3)); assertTrue(!FullScreen.busy(5))
     }
 
+    @Test
+    fun tags() {
+        val app = newApp(); app.fullPlayer = true
+        for (n in 0..3) { com.rubengb.kalena.desktop.ui.pc.tagAt = n; shown(app, d = 1.5f) { frames(40); save("etiqueta_$n") } }
+    }
+
     /** Lyrics put by hand in Jellyfin (Rubén, 29-dic), with their syllables: nothing asked outside the server. */
     @Test
     fun theLyricsFillBySyllables() {
