@@ -109,7 +109,7 @@ class PcState(private val app: AppState) {
     fun forget() {
         songsJob?.cancel(); homeJob?.cancel(); listsJob?.cancel(); changes.clear(); songsProblem = null
         songs = null; playlists = null; home = null; homeProblem = null; favourites.clear(); kept.clear()
-        songsAt = 0; homeAt = 0; searching = false; menu = null; carry = null; keysShown = false; shelves.clear(); info = null; newPlaylist = null; songsLoading = false
+        songsAt = 0; homeAt = 0; searching = false; menu = null; carry = null; columnsAt = null; keysShown = false; shelves.clear(); info = null; newPlaylist = null; songsLoading = false
     }
 
     /** The library's songs, read in parts; read again quietly if they are more than five minutes old. */
@@ -322,6 +322,8 @@ class PcState(private val app: AppState) {
                 else -> return false
             }
             // Something is open over the window: the rest is not for what is under it.
+            columnsAt != null -> { columnsAt = null; return key(key, ctrl, shift, alt) }
+            carry != null -> return false
             key == Key.F1 -> { menu = null; searching = false; keysShown = !keysShown }
             keysShown || searching || info != null || newPlaylist != null || app.zoomed != null -> return false
             menu != null -> { menu = null; return key(key, ctrl, shift, alt) }

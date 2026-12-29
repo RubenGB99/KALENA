@@ -272,6 +272,29 @@ class PcWindowTest {
         }
     }
 
+    /** Held past the foot of the list, it goes on to the end with the row under the mouse, and nothing is left half dragged. */
+    @Test
+    fun theQueueGoesOnWhileDragging() {
+        val app = newApp()
+        shown(app) {
+            frames(20)
+            val q = app.player!!.state.value.queue.map { it.id }
+            drag(1200, 217, 890) { frames(140) }; frames(20)
+            assertEquals(q.toMutableList().apply { add(removeAt(1)) }, app.player.state.value.queue.map { it.id })
+        }
+    }
+
+    /** An output chosen and gone: it sounds through Windows' own, and comes back with it. */
+    @Test
+    fun theOutputChosenOnlyWhileItIsThere() {
+        val e = FakeEngine(); val store = Store(dir); store.update { it.copy(galaxy = false, audioDevice = "wasapi/{b}") }
+        val app = AppState(store, Jellyfin("test-device", "Equipo", "1.0.0")) { e }
+        Thread.sleep(500); assertEquals(null, e.device)
+        e.there = listOf(Engine.Output("wasapi/{b}", "Cascos")); Thread.sleep(3_500); assertEquals("wasapi/{b}", e.device)
+        e.there = emptyList(); Thread.sleep(3_500); assertEquals("auto", e.device)
+        app.setStyle(true)
+    }
+
     @Test
     fun nothingUnderTheCoverIsTakenOut() {
         val app = newApp()
@@ -325,6 +348,7 @@ class PcWindowTest {
         // The smallest window with the biggest interface still fits.
         app.updatePrefs { it.copy(uiSize = 150, rows = "NORMAL") }
         shown(app, 1000, 640) { frames(20); save("tamano_150") }
+        app.pc.windowPage = true; app.open(Route.Settings); shown(app, 1000, 640) { frames(20); save("ajustes_150") }
     }
 
     @Test
@@ -485,6 +509,10 @@ class PcWindowTest {
         override fun setHeaders(headers: List<String>) {}
         override fun stop() {}
         override fun close() {}
+        @Volatile var device: String? = null
+        @Volatile var there = emptyList<Engine.Output>()
+        override fun outputs() = there
+        override fun setOption(name: String, value: String) { if (name == "audio-device") device = value }
     }
 
     private fun json(body: String) = MockResponse().setBody(body).setHeader("Content-Type", "application/json")

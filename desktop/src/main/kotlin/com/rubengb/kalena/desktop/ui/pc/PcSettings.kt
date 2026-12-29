@@ -118,6 +118,13 @@ private fun Page(icon: androidx.compose.ui.graphics.vector.ImageVector, name: St
     }
 }
 
+/** A setting whose control is wide: beside its name, or under it when there is no room. */
+@Composable
+private fun Fitting(title: String, text: String?, control: @Composable () -> Unit) = androidx.compose.foundation.layout.BoxWithConstraints {
+    if (maxWidth >= 520.dp) SettingRow(title, text, control)
+    else SettingsCard { Column(Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) { T(title, 14); if (text != null) T(text, 12, c = S.onSurfaceVariant, lines = 2); Spacer(Modifier.height(8.dp)); control() } }
+}
+
 private val SIZES = listOf(90, 100, 110, 125, 150)
 private val ROWS = listOf("COMPACT" to "Compactas", "NORMAL" to "Normales", "WIDE" to "Amplias")
 
@@ -126,11 +133,11 @@ private val ROWS = listOf("COMPACT" to "Compactas", "NORMAL" to "Normales", "WID
 private fun WindowPage(app: AppState) = Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
     val p = app.prefs
     SettingsGroup("Aspecto")
-    SettingRow("Tamaño de la interfaz", "Se suma a la escala de Windows.") { Choices(SIZES.map { "$it %" }, SIZES.indexOf(p.uiSize).coerceAtLeast(0)) { i -> app.updatePrefs { it.copy(uiSize = SIZES[i]) } } }
-    SettingRow("Filas de las listas", null) { Choices(ROWS.map { it.second }, ROWS.indexOfFirst { it.first == p.rows }.coerceAtLeast(0)) { i -> app.updatePrefs { it.copy(rows = ROWS[i].first) } } }
-    SettingRow("Columnas", "También con el botón derecho sobre sus títulos.") {
+    Fitting("Tamaño de la interfaz", "Se suma a la escala de Windows.") { Choices(SIZES.map { "$it %" }, SIZES.indexOf(p.uiSize).coerceAtLeast(0)) { i -> app.updatePrefs { it.copy(uiSize = SIZES[i]) } } }
+    Fitting("Filas de las listas", null) { Choices(ROWS.map { it.second }, ROWS.indexOfFirst { it.first == p.rows }.coerceAtLeast(0)) { i -> app.updatePrefs { it.copy(rows = ROWS[i].first) } } }
+    Fitting("Columnas", "También con el botón derecho sobre sus títulos.") {
         Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            Col.entries.filter { it != Col.TITLE }.forEach { c ->
+            Col.entries.filter { it != Col.TITLE && it != Col.LENGTH }.forEach { c ->
                 val on = c.name !in p.hiddenColumns
                 val source = remember { MutableInteractionSource() }
                 val hover by source.collectIsHoveredAsState()

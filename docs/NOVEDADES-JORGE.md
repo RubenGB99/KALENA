@@ -12,6 +12,8 @@ versión y lo que cambia, sin detalles técnicos.
 - En Material, Kalena para Windows es una ventana pensada para ordenador (petición de Rubén, 29-dic): menú fijo con las playlists, listas en columnas que se ordenan pulsando su título, varias canciones a la vez con Ctrl y Mayús, menú con el botón derecho y teclas.
 - Buscador con Ctrl K, cola o letra a la derecha, reproductor entero con F11, atrás y adelante como en un navegador.
 - Inicio con «Hecho para ti», «Tu semana» y «Nuevo en tu biblioteca»; añadir canciones a playlists, crearlas y quitar canciones.
+- Arrastrar canciones a una playlist del menú, cambiar el ancho del menú y de la cola, y lista de atajos con F1.
+- Ajustes nuevos solo en Material por ahora: salida de sonido, tamaño de la interfaz, filas y columnas de las listas, abrir Kalena al iniciar Windows y aviso al cambiar de canción.
 - **Jorge decide si quiere alguna de estas funciones en Galaxy** y con qué aspecto.
 
 ### 3.19.35 — Radio nueva, cristal y portadas que cambian (29-dic)

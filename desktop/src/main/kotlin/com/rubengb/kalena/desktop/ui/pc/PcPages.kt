@@ -581,7 +581,7 @@ internal fun PcRadio(app: AppState) {
             item(span = { GridItemSpan(maxLineSpan) }) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     T("Radio", 28, FontWeight.ExtraBold, m = Modifier.weight(1f))
-                    Btn(null, "Ordenar y quitar") { app.settingsSection = SettingsSection.RADIO; app.open(Route.Settings); app.settingsSection = SettingsSection.RADIO }
+                    Btn(null, "Ordenar y quitar") { app.pc.windowPage = false; app.settingsSection = SettingsSection.RADIO; app.open(Route.Settings); app.settingsSection = SettingsSection.RADIO }
                 }
             }
             if (stations.isEmpty()) item(span = { GridItemSpan(maxLineSpan) }) { T("Añade abajo las emisoras que quieras escuchar.", 13, c = S.onSurfaceVariant) }

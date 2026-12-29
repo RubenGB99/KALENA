@@ -96,7 +96,7 @@ fun main(args: Array<String>) {
         val trayState = androidx.compose.ui.window.rememberTrayState()
         app.notice = { title, text -> trayState.sendNotification(androidx.compose.ui.window.Notification(title, text)) }
         // (Windows gives its notices through the icon by the clock: with them on, it is there too.)
-        if (app.prefs.keepInTray || app.prefs.songNotice) {
+        if (app.prefs.keepInTray || (app.prefs.songNotice && !app.look.galaxy)) {
             val playing by (app.player?.state ?: kotlinx.coroutines.flow.MutableStateFlow(com.rubengb.kalena.desktop.player.PlayerState())).collectAsState()
             Tray(
                 icon = icon,
@@ -188,7 +188,7 @@ fun main(args: Array<String>) {
             // «Avisar al cambiar de canción»: only while something else is in front.
             LaunchedEffect(playing.current?.id) {
                 val s = playing.current
-                if (s != null && playing.playing && app.prefs.songNotice && (!app.windowFocused || windowState.isMinimized || inTray) && !app.miniShown) app.notice(s.title, s.artistLine)
+                if (s != null && playing.playing && app.prefs.songNotice && !app.look.galaxy && app.connect.controlled == null && (!app.windowFocused || windowState.isMinimized || inTray) && !app.miniShown) app.notice(s.title, s.artistLine)
             }
             LaunchedEffect(playing.playing, playing.current?.id) { WindowsTaskbar.update(playing.playing, playing.current != null) }
             // 8b: the cover of what plays as the thumbnail (none: Windows' picture of the window).

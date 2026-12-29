@@ -245,6 +245,7 @@ class AppState(
         if (r == Route.Settings && route == Route.Settings) return
         if (r == Route.Updates && route == Route.Updates) return
         if (r == Route.Profile) loadProfile()
+        if (r == Route.Profile || r == Route.Updates) pc.windowPage = false
         // Ajustes, the profile and Actualizaciones are one window as Windows' Settings: the profile its «Inicio».
         if (r == Route.Profile) settingsSection = SettingsSection.HOME
         if (r == Route.Updates) settingsSection = SettingsSection.UPDATES
@@ -294,6 +295,7 @@ class AppState(
     fun setStyle(galaxy: Boolean) {
         val here = route
         prefs = store.update { it.copy(galaxy = galaxy) }
+        followOutput(prefs)
         // Chosen in Ajustes: Ajustes stays open.
         if ((here == Route.Settings || here == Route.Profile || here == Route.Updates) && route != here) stack.add(here)
     }
@@ -309,8 +311,7 @@ class AppState(
         jellyfin.quality = com.rubengb.kalena.desktop.data.StreamQuality.entries.firstOrNull { it.name == p.streamQuality }?.bitrate
         runCatching { engine?.setOption("replaygain", if (p.normalize) "track" else "no") }
         runCatching { engine?.setOption("audio-exclusive", if (p.exclusive) "yes" else "no") }
-        // An output unplugged since: mpv goes to Windows' own by itself.
-        runCatching { engine?.setOption("audio-device", p.audioDevice) }
+        followOutput(p)
         player?.autoplay = if (p.autoplay) { song -> jellyfin.instantMix(song.id) } else null
     }
 
@@ -321,6 +322,26 @@ class AppState(
         prefs = store.update(change)
         if (before.streamQuality != prefs.streamQuality || before.normalize != prefs.normalize || before.exclusive != prefs.exclusive || before.audioDevice != prefs.audioDevice || before.autoplay != prefs.autoplay) applyPlayback()
     }
+
+    /**
+     * Material's «Salida» (29-dic): the output chosen, only while it is there. mpv does not look for
+     * another one by itself: asked for headphones that are gone, no song would sound. Without them,
+     * Windows' own; when they are back, them again. (Galaxy has no such setting: Windows' own.)
+     */
+    private fun followOutput(p: Prefs) {
+        outputJob?.cancel()
+        val wanted = if (p.galaxy) "auto" else p.audioDevice
+        if (wanted == "auto") return give("auto")
+        outputJob = scope.launch {
+            while (true) {
+                give(if (outputs().any { it.name == wanted }) wanted else "auto")
+                kotlinx.coroutines.delay(3_000)
+            }
+        }
+    }
+    private var outputJob: kotlinx.coroutines.Job? = null
+    private var output = "auto"
+    private fun give(name: String) { if (name != output) runCatching { engine?.setOption("audio-device", name) }.onSuccess { output = name } }
 
     /** The outputs of this computer (asked to mpv, out of the window's thread). */
     suspend fun outputs(): List<Engine.Output> = kotlinx.coroutines.withContext(Dispatchers.IO) { runCatching { engine?.outputs() }.getOrNull().orEmpty() }

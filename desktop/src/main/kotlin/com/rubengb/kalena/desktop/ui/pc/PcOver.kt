@@ -148,7 +148,7 @@ internal fun PcQueue(app: AppState) {
                 val i = index[k] ?: return@items
                 val s = upcoming.getOrNull(i) ?: return@items
                 val at = state.index + 1 + i
-                DisposableEffect(k) { onDispose { drag.bounds.remove(k) } }
+                DisposableEffect(k) { onDispose { drag.bounds.remove(k); if (drag.dragging == k) drag.cancel() } }
                 QueueRow(app, s, false, { app.player?.skipTo(at) }, if (remote) null else ({ app.player?.remove(setOf(at)) }),
                     placed(app, drag.dragging == k).dragToOrder(drag, k, !remote) { drop(it) })
             }
@@ -352,7 +352,7 @@ internal fun BoxScope.PcOver(app: AppState) {
             Beside(at, {
                 Column(Modifier.grow(app, androidx.compose.ui.graphics.TransformOrigin(0f, 0f)).menu(210.dp)) {
                     T("Columnas", 12, FontWeight.SemiBold, S.onSurfaceVariant, Modifier.padding(start = 9.dp, top = 6.dp, bottom = 4.dp))
-                    Col.entries.filter { it != Col.TITLE && it !in without }.forEach { c -> ColumnRow(app, c) }
+                    Col.entries.filter { it != Col.TITLE && it != Col.LENGTH && it !in without }.forEach { c -> ColumnRow(app, c) }
                 }
             }) {}
         }

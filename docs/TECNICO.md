@@ -2487,6 +2487,15 @@ otra similar a tablet». Hasta ahora los dos estilos compartían `GalaxyWindow` 
 - `AppState.open/forward/replace`: historial como un navegador, solo en esta ventana.
 - Jellyfin: `DateCreated`, veces, última vez e ids de artistas en `Song`; `songsPart`, `songsBy`,
   `newAlbums`, `artistNamed`, `addToPlaylist`, `removeFromPlaylist`, `createPlaylist`. `Player.remove`.
+- Animaciones propias de PC (`PcMotion`, 90-340 ms; ninguna con «Reducir movimiento»): la portada va del
+  reproductor a la pantalla completa y vuelve, menús y ventanitas crecen desde su sitio, la marca del menú
+  se desliza, las filas van a su sitio al mover o quitar (al ordenar, un fundido corto: moverlas todas se
+  leía mal), portada con fundido al cambiar de canción (`SoftCover`).
+- Arrastrar: canciones a una playlist del menú (`Carry`), bordes del menú y del panel (`Edge`), la lista
+  sigue al llegar al borde (`DragScroll`; lo que hay bajo el ratón lo dice la lista, `DragOrder.under`).
+- Ajustes → Ventana (`PcSettings`): tamaño, filas, columnas, abrir con Windows (`StartWithWindows`,
+  HKCU…Run con `--en-la-bandeja`), seguir junto al reloj, aviso de canción y atajos (F1). Sonido → Salida:
+  `AppState.followOutput` manda a mpv la elegida solo mientras está conectada (mpv no busca otra). En Galaxy no actúan.
 - «Identificar canción» no está en Windows (haría falta el micrófono): no se enseña.
 - Pruebas: `PcWindowTest` (ratón y teclas contra un Jellyfin simulado; capturas `pcr_*`).
 

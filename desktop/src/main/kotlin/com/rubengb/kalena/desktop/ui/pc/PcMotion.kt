@@ -88,6 +88,8 @@ internal fun SoftCover(app: AppState, art: Art?, size: Int, modifier: Modifier, 
             if (b === now) return
             // The same picture, sharper: no fade.
             val same = nowOf == art
+            // (Cut half way by the song after: it starts from the cover that was coming in.)
+            seen.snapTo(1f)
             before = if (same || calm) null else now
             now = b
             nowOf = art
@@ -115,7 +117,11 @@ internal fun <T : Any> Over(app: AppState, value: T?, content: @Composable (T) -
     var last by remember { mutableStateOf(value) }
     if (value != null) last = value
     val calm = app.look.reduceMotion
-    AnimatedVisibility(value != null, enter = fadeIn(tween(if (calm) 0 else 110)), exit = fadeOut(tween(if (calm) 0 else 90))) { last?.let { content(it) } }
+    AnimatedVisibility(value != null, enter = fadeIn(tween(if (calm) 0 else 110)), exit = fadeOut(tween(if (calm) 0 else 90))) {
+        last?.let { content(it) }
+        // Going away it hears nothing more: a second click does not do it twice.
+        if (value == null) Box(Modifier.fillMaxSize().pointerInput(Unit) { awaitPointerEventScope { while (true) awaitPointerEvent(androidx.compose.ui.input.pointer.PointerEventPass.Initial).changes.forEach { it.consume() } } })
+    }
 }
 
 /** The card itself grows to its size from [from] (a menu, from the corner by the pointer). */
@@ -137,7 +143,21 @@ internal fun LazyItemScope.placed(app: AppState, dragged: Boolean): Modifier =
  * mouse; and the list does not run after the row when it was the first in sight.
  */
 @Composable
-internal fun <K : Any> DragScroll(drag: DragOrder<K>, list: LazyListState, place: () -> Rect?) {
+internal fun <K : Any> DragScroll(drag: DragOrder<K>, list: LazyListState, top: Float = 0f, place: () -> Rect?) {
+    // By the places the list gives, not where the rows are seen on their way to them; past an end, the row at the end.
+    remember(drag, list) {
+        drag.under = { p ->
+            place()?.let { r ->
+                val y = p.y.coerceIn(r.top + top + 2f, r.bottom - 2f) - r.top
+                val rows = list.layoutInfo.visibleItemsInfo.filter { it.key in drag.items }
+                val first = rows.firstOrNull()?.let { drag.items.indexOf(it.key) } ?: 0
+                // (Moved and not laid out again yet: those places are the old ones.)
+                @Suppress("UNCHECKED_CAST")
+                if (rows.withIndex().any { (i, x) -> drag.items.getOrNull(first + i) != x.key }) null
+                else rows.firstOrNull { y >= it.offset && y < it.offset + it.size }?.key as K?
+            }
+        }
+    }
     val items = drag.items
     val dragging = drag.dragging != null
     remember(items) { if (dragging) list.requestScrollToItem(list.firstVisibleItemIndex, list.firstVisibleItemScrollOffset); items }
@@ -148,7 +168,7 @@ internal fun <K : Any> DragScroll(drag: DragOrder<K>, list: LazyListState, place
             withFrameNanos { }
             val r = place() ?: continue
             val y = drag.at.y
-            val by = when { y < r.top + edge -> -((r.top + edge - y) / edge).coerceAtMost(1f); y > r.bottom - edge -> ((y - r.bottom + edge) / edge).coerceAtMost(1f); else -> 0f }
+            val by = when { y < r.top + top + edge -> -((r.top + top + edge - y) / edge).coerceAtMost(1f); y > r.bottom - edge -> ((y - r.bottom + edge) / edge).coerceAtMost(1f); else -> 0f }
             if (by != 0f) { list.scrollBy(by * edge * 0.25f); drag.drag(Offset.Zero) }
         }
     }

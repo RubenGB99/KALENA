@@ -256,18 +256,18 @@ internal fun PcTable(
         val hidden = app.prefs.hiddenColumns
         val cols = remember(maxWidth, without, hidden) {
             val w = maxWidth
-            Col.entries.filter { c -> c !in without && (c == Col.TITLE || c.name !in hidden) && when (c) { Col.ALBUM -> w >= 640.dp; Col.ADDED -> w >= 760.dp; Col.PLAYS -> w >= 480.dp; else -> true } }
+            Col.entries.filter { c -> c !in without && (c == Col.TITLE || c == Col.LENGTH || c.name !in hidden) && when (c) { Col.ALBUM -> w >= 640.dp; Col.ADDED -> w >= 760.dp; Col.PLAYS -> w >= 480.dp; else -> true } }
         }
         // Ordered or filtered another way: the rows come in again, quickly; only a song placed or taken out moves the others.
         val seen = remember { androidx.compose.animation.core.Animatable(1f) }
         var settled by remember(order, filter) { mutableStateOf(false) }
+        LaunchedEffect(order) { if (ordersSeen.get() > 1 && !app.look.reduceMotion) { seen.snapTo(0.25f); launch { seen.animateTo(1f, androidx.compose.animation.core.tween(150)) } } }
         LaunchedEffect(order, filter) {
-            if (ordersSeen.get() > 1 && !app.look.reduceMotion) { seen.snapTo(0.25f); launch { seen.animateTo(1f, androidx.compose.animation.core.tween(150)) } }
             repeat(3) { androidx.compose.runtime.withFrameNanos { } }
             settled = true
         }
         val inOrder = if (canDrag) drag.items else keys
-        DragScroll(drag, state) { place }
+        DragScroll(drag, state, headsPx) { place }
         // Another order: the rows go to their places and the list stays where it is, not after its first song.
         remember(order) { if (ordersSeen.getAndIncrement() > 0) state.requestScrollToItem(state.firstVisibleItemIndex, state.firstVisibleItemScrollOffset) }
         LazyColumn(Modifier.fillMaxSize().onGloballyPositioned { place = it.boundsInRoot() }, state, contentPadding = PaddingValues(bottom = 16.dp)) {
@@ -276,7 +276,7 @@ internal fun PcTable(
             itemsIndexed(inOrder, key = { _, k -> k }, contentType = { _, _ -> "song" }) { _, k ->
                 val i = index[k] ?: return@itemsIndexed
                 val s = shown[i]
-                DisposableEffect(k) { onDispose { drag.bounds.remove(k) } }
+                DisposableEffect(k) { onDispose { drag.bounds.remove(k); if (drag.dragging == k) drag.cancel() } }
                 SongLine(
                     app, s, numbers(s, i), cols, covers, k in marked, isCurrent = current.current?.id == s.id, isPlaying = current.playing,
                     onCarry = if (canDrag) null else ({ actions.chosen }),
@@ -371,16 +371,16 @@ private fun SongLine(
                         if (at != null && e.type == PointerEventType.Move && e.buttons.isPrimaryPressed) {
                             // Dragged a little: the chosen songs go with the mouse to a playlist of the menu.
                             val w = place?.takeIf { it.isAttached }?.localToWindow(c.position)
-                            if (!went && (c.position - at).getDistance() > viewConfiguration.touchSlop.coerceAtMost(8f)) carried?.let { app.pc.carry = Carry(it()); alone = false; went = true }
+                            if (!went && (c.position - at).getDistance() > viewConfiguration.touchSlop.coerceAtMost(8f)) carried?.takeIf { app.pc.shelves.isNotEmpty() }?.invoke()?.takeIf { it.isNotEmpty() }?.let { app.pc.carry = Carry(it); alone = false; went = true }
                             if (app.pc.carry != null && w != null) { app.pc.carryTo(w); c.consume() }
                             continue
                         }
-                        if (at != null && e.type == PointerEventType.Release) {
+                        if (at != null && e.type == PointerEventType.Release && !e.buttons.isPrimaryPressed) {
                             from = null
                             if (went) app.pc.leave() else if (alone) pick(false, false)
                             continue
                         }
-                        if (e.type != PointerEventType.Press || c.isConsumed) continue
+                        if (e.type != PointerEventType.Press || c.isConsumed || at != null) continue
                         focus.clearFocus()
                         val mods = e.keyboardModifiers
                         if (e.buttons.isSecondaryPressed) {
