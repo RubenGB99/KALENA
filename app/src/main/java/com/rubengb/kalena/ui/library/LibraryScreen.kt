@@ -6,6 +6,8 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.material.icons.rounded.PushPin
 import com.rubengb.kalena.ui.theme.KalenaShapes
 import androidx.activity.compose.BackHandler
@@ -226,13 +228,30 @@ fun LibraryScreen(
     }
 
     // One UI: its plain page, washed at the top in the colour of what is playing («Color arriba», 27-dic, as Inicio).
-    Box(modifier.fillMaxSize().then(if (oneUi) Modifier.background(com.rubengb.kalena.ui.home.OneUi.page) else Modifier)) {
+    // On a tablet held sideways, the list and what you open beside it, as Material's (Jorge, 29-dic: «la
+    // biblioteca en tablet que esté partida como en Material»): the same pane, with Galaxy's pages in it.
+    var paneStack by rememberSaveable { mutableStateOf(emptyList<String>()) }
+    val panePlaces = androidx.compose.runtime.saveable.rememberSaveableStateHolder()
+    androidx.compose.foundation.layout.BoxWithConstraints(modifier.fillMaxSize().then(if (oneUi) Modifier.background(com.rubengb.kalena.ui.home.OneUi.page) else Modifier)) {
+    // Laid out for the width it will end with (the player's panel may be opening beside).
+    val settled = maxWidth + com.rubengb.kalena.ui.home.LocalWidthToCome.current
+    val canPane = hasAll && wideLib && settled >= com.rubengb.kalena.ui.material.PANE_FROM
+    val paneList = com.rubengb.kalena.ui.material.paneListWidth(settled)
+    val openOuter = onOpen
+    // With the pane, what the list opens goes beside it (one at a time); else, its page, as always.
+    val onOpen: (LibraryTarget) -> Unit = { t ->
+        if (!canPane) openOuter(t) else paneStack = listOf(when (t) {
+            is LibraryTarget.Album -> "album:${t.id}"
+            is LibraryTarget.Artist -> "artist:${t.id}"
+            is LibraryTarget.Playlist -> "playlist:${t.id}"
+        })
+    }
     if (oneUi) {
         val playing by container.player.state.collectAsStateWithLifecycle()
         val tint = com.rubengb.kalena.ui.theme.rememberArtworkColors(playing.current?.artwork).vibrant
         com.rubengb.kalena.ui.home.OneUiWash(tint, { 0f }, tall = 340.dp)
     }
-    Column(Modifier.fillMaxSize()) {
+    Column(if (canPane) Modifier.width(paneList).fillMaxHeight() else Modifier.fillMaxSize()) {
         Column(Modifier.statusBarsPadding().padding(top = 8.dp)) {
             // The title ⇄ the search bar with «Blur Focus», as in Buscar (Jorge, 10-dic: «la barra de
             // búsqueda no tiene la animación que te dije»).
@@ -421,12 +440,17 @@ fun LibraryScreen(
                             when {
                                 e.kind == "album" -> onOpen(LibraryTarget.Album(e.id))
                                 e.kind == "artist" -> onOpen(LibraryTarget.Artist(e.id))
-                                e.id == com.rubengb.kalena.ui.material.LIBRARY_FAVORITES -> (navigator as? com.rubengb.kalena.ui.navigation.AppNavigator)?.openFavoriteSongs()
+                                e.id == com.rubengb.kalena.ui.material.LIBRARY_FAVORITES -> if (canPane) paneStack = listOf("playlist:${com.rubengb.kalena.ui.material.LIBRARY_FAVORITES}")
+                                    else (navigator as? com.rubengb.kalena.ui.navigation.AppNavigator)?.openFavoriteSongs()
                                 else -> onOpen(LibraryTarget.Playlist(e.id))
                             }
                         },
                         onSongs = { all = false; vm.selectTab(LibraryTab.SONGS) },
                     )
+                    // The right side never empty: the first of «Todo» opens by itself (as Material's).
+                    LaunchedEffect(canPane, paneStack.isEmpty(), list?.firstOrNull()?.id) {
+                        if (canPane && paneStack.isEmpty()) list?.firstOrNull()?.let { paneStack = listOf("${it.kind}:${it.id}") }
+                    }
                 }
                 onlyDown -> DownloadedTab(tab, contentPadding, config, state.filter.search.trim(), state.songSort, state.albumSort, state.favoritesLocked, onOpen)
                 else -> when (tab) {
@@ -454,6 +478,10 @@ fun LibraryScreen(
             }
         }
     }
+    if (canPane) com.rubengb.kalena.ui.material.LibraryPane(
+        paneStack, { change -> paneStack = change(paneStack) }, navigator, contentPadding, panePlaces, backOn = !searching, inside = { 1f },
+        Modifier.wrapContentWidth(Alignment.Start, unbounded = true).offset(x = paneList).width(settled - paneList).fillMaxHeight(),
+    )
     }
 }
 

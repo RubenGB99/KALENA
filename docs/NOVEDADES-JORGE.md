@@ -7,8 +7,10 @@ versión y lo que cambia, sin detalles técnicos.
 
 ## Versiones nuevas
 
-### 3.19.13 — Favoritos olvidados: la foto más alta (29-dic)
+### 3.19.13 — Biblioteca partida en tablet y retoques de Inicio (29-dic)
 - La foto de fondo de «Favoritos olvidados» es más alta y las tarjetas vuelven a ser cuadradas.
+- Biblioteca en la tablet en horizontal partida en dos, como en Material.
+- «Hecho para ti» con el oscurecido negro de antes, el borde fino y foto en todas.
 
 ### 3.19.12 — Inicio de Galaxy: bucle, aurora y tarjetas (28-dic)
 - «Hecho para ti» y «Favoritos olvidados» en bucle.
