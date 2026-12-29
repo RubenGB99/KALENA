@@ -95,9 +95,12 @@ internal fun OneUiSongList(songs: List<Song>, onClick: (Int) -> Unit, onLongClic
         // A tablet: the width filled, never a card alone with black beside it (Jorge, 29-dic): the songs shared
         // out among as many cards as fit side by side (two songs, two cards); many, cards of four that slide.
         val avail = maxWidth - 40.dp
-        val cols = ((avail + 10.dp) / 340.dp).toInt().coerceIn(2, 4)
-        val pages = if (!wide) { if (songs.size <= 5) listOf(songs) else songs.chunked(4) }
-            else if (songs.size <= cols * 5) songs.chunked((songs.size + cols - 1) / cols) else songs.chunked(4)
+        // How many across from the width it settles at (the player's panel may be opening: no reshuffle halfway).
+        val cols = ((settled - 40.dp + 10.dp) / 340.dp).toInt().coerceIn(2, 4)
+        // Many: as even as can be, never a card with one song left over (13 → 4, 3, 3, 3).
+        val even = { per: Int -> val n = (songs.size + per - 1) / per; songs.chunked((songs.size + n - 1) / n) }
+        val pages = if (!wide) { if (songs.size <= 5) listOf(songs) else even(4) }
+            else if (songs.size <= cols * 5) songs.chunked((songs.size + cols - 1) / cols) else even(4)
         val starts = pages.runningFold(0) { a, pg -> a + pg.size }
         val w = if (wide) (if (pages.size <= cols) (avail - 10.dp * (pages.size - 1)) / pages.size else (avail - 10.dp * (cols - 1)) / cols)
             else if (pages.size == 1) maxWidth - 40.dp else maxWidth - 60.dp
@@ -368,8 +371,10 @@ internal fun OneUiEssential(mix: SmartMix, onClick: () -> Unit) {
  * top edge, in place of the solid grey card.
  */
 @Composable
-internal fun Modifier.oneUiGlass(shape: androidx.compose.ui.graphics.Shape): Modifier {
+internal fun Modifier.oneUiGlass(shape: androidx.compose.ui.graphics.Shape, edge: Boolean = true): Modifier {
     val dark = Sonora.colors.isDark
+    // [edge] false: only the veil (a row in the middle of a card of several: one card, not stripes).
+    if (!edge) return this.clip(shape).background(if (dark) Color.White.copy(alpha = 0.09f) else Color.White.copy(alpha = 0.58f))
     return this.clip(shape)
         // In Claro on the plain page (no band behind), a hairline so the card is seen.
         .then(if (dark) Modifier else Modifier.border(0.8.dp, Color.Black.copy(alpha = 0.07f), shape))
@@ -444,7 +449,10 @@ private fun OneUiSongBandRow(title: String, subtitle: String, songs: List<Song>,
             // The one in the middle of the screen counts (Jorge, 29-dic), not the first at the left.
             val info = row.layoutInfo
             val middle = (info.viewportStartOffset + info.viewportEndOffset) / 2
+            // Without a loop, the first and the last also get their turn: at the start the first, at the end the last.
             val i = if (first == null) 0
+                else if (!loop && !row.canScrollBackward) 0
+                else if (!loop && !row.canScrollForward) songs.lastIndex
                 else info.visibleItemsInfo.minByOrNull { kotlin.math.abs(it.offset + it.size / 2 - middle) }?.index ?: first.index
             i % songs.size
         }

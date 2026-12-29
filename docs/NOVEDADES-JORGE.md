@@ -7,7 +7,7 @@ versión y lo que cambia, sin detalles técnicos.
 
 ## Versiones nuevas
 
-### 3.19.21 — Galaxy: sin aurora, cristal y retoques (29-dic)
+### 3.19.25 — Galaxy: sin aurora, cristal y retoques (29-dic)
 - Inicio y Biblioteca sin aurora ni color arriba.
 - En la tablet, «Tu semana» llena todo el ancho.
 - Favoritos olvidados: la foto de fondo es la de la canción del centro, algo menos difuminada, y los textos ya no se cortan.

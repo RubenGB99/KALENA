@@ -232,7 +232,7 @@ internal fun GalaxyAllTab(
                             bottomStart = if (last) CORNER else 0.dp, bottomEnd = if (last) CORNER else 0.dp,
                         )
                         // Glass, not grey (Jorge, 29-dic: «en Todo cambia los cuadros grises por cristal»).
-                        Column(Modifier.padding(start = side, end = side, top = if (first && r > 0) 12.dp else 0.dp).then(Modifier.oneUiGlass(shape))) {
+                        Column(Modifier.padding(start = side, end = side, top = if (first && r > 0) 12.dp else 0.dp).then(Modifier.oneUiGlass(shape, edge = false))) {
                             if (!first) HorizontalDivider(Modifier.padding(start = 86.dp, end = 18.dp), color = OneUi.line)
                             Row(Modifier.padding(vertical = if (first) 4.dp else 0.dp).padding(bottom = if (last) 4.dp else 0.dp)) {
                                 rows[r].forEach { e -> Box(Modifier.weight(1f)) { EntryRow(e, { onOpen(e) }, hold(e)) } }
