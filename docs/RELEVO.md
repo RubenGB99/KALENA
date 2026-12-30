@@ -31,3 +31,6 @@ Aurora nº 8/9 APROBADA (Jorge 👍, 30-dic 19:59), boceto `docs/bocetos/aurora-
 
 LISTA CERRADA (30-dic 19:59). Siguiente: construir todo en esta rama, revisión independiente, completa y publicar 3.21.0.
 Lista de diseño completa (Inicio, Biblioteca, Buscar, barras, reproductor). Falta el boceto en movimiento de la aurora (nº 8 y 9).
+
+
+**3.21.0 PUBLICADA (30-dic, PR #492, publicación 52845337259).** Lista cerrada entera. Siguiente: lo que diga Jorge al probarla.
