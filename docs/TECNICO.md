@@ -2508,7 +2508,7 @@ Programado sin poder compilar (sin presupuesto de Actions); el detalle de cada p
   junto a la barra en la tablet); la copia del mini dentro de la caja se va al 12 % (`GHOST_GONE`,
   antes 25 %, la carátula que vuela la cruzaba) y el reproductor entra del 8 % al 45 % (antes 20–60 %).
 
-## Windows 1.11.5 — Los clics del ratón y los artistas con Apple Music (Rubén, 30-dic; sin publicar)
+## Windows 1.11.5 — Los clics del ratón y los artistas con Apple Music (Rubén, 30-dic; publicada el 30-dic)
 **«Al pulsar con el ratón tiene como retraso de respuesta o a veces no hace caso»** (con Kalena de verdad, mpv y un ratón de verdad en
 una pantalla virtual; con 1 px de movimiento entre pulsar y soltar, 0 aciertos de cada 6):
 - `swallow` (menús, buscador, ventanitas, reproductor entero) consumía también los movimientos y el botón de dentro soltaba el clic.
