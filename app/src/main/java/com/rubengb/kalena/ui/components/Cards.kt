@@ -129,14 +129,11 @@ fun AlbumCard(
         )
         Spacer(Modifier.height(8.dp))
         // Album names in Kalena's own font only in Galaxy; in Inmersivo the app's font (Rubén, 19-oct).
-        Text(album.title, style = if (Sonora.visual.galaxy) com.rubengb.kalena.ui.theme.headerStyle(MaterialTheme.typography.titleSmall, album.title) else MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis, color = Sonora.colors.textPrimary)
-        Text(
-            listOfNotNull(album.artistLine.ifBlank { null }, album.year?.toString()).joinToString(" · "),
-            style = MaterialTheme.typography.bodySmall,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-            color = Sonora.colors.textSecondary,
-        )
+        // What does not fit moves in a loop, both lines together (Jorge, 30-dic).
+        SyncedLines(album.id) {
+            MarqueeText(album.title, if (Sonora.visual.galaxy) com.rubengb.kalena.ui.theme.headerStyle(MaterialTheme.typography.titleSmall, album.title) else MaterialTheme.typography.titleSmall, Sonora.colors.textPrimary)
+            MarqueeText(listOfNotNull(album.artistLine.ifBlank { null }, album.year?.toString()).joinToString(" · "), MaterialTheme.typography.bodySmall, Sonora.colors.textSecondary)
+        }
     }
 }
 
@@ -199,7 +196,7 @@ fun PlaylistCard(
         val names = Sonora.visual.playlistNames
         if (names.nameBelow || (names.countBelow && playlist.songCount != null)) Spacer(Modifier.height(8.dp))
         if (names.nameBelow) {
-            Text(playlist.name, style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis, color = Sonora.colors.textPrimary)
+            MarqueeText(playlist.name, MaterialTheme.typography.titleSmall, Sonora.colors.textPrimary)
         }
         if (names.countBelow) playlist.songCount?.let {
             Text(com.rubengb.kalena.core.pluralEs(it, "canción", "canciones"), style = MaterialTheme.typography.bodySmall, color = Sonora.colors.textSecondary)
@@ -229,8 +226,10 @@ fun SongCard(
             shape = KalenaShapes.art,
         )
         Spacer(Modifier.height(8.dp))
-        Text(song.title, style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis, color = Sonora.colors.textPrimary)
-        Text(song.artistLine, style = MaterialTheme.typography.bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis, color = Sonora.colors.textSecondary)
+        SyncedLines(song.id) {
+            MarqueeText(song.title, MaterialTheme.typography.titleSmall, Sonora.colors.textPrimary)
+            MarqueeText(song.artistLine, MaterialTheme.typography.bodySmall, Sonora.colors.textSecondary)
+        }
     }
 }
 

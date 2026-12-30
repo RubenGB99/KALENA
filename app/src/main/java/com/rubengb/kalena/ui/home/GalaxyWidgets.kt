@@ -181,8 +181,10 @@ internal fun OneUiSongSquare(title: String, songs: List<Song>, modifier: Modifie
                     PlayDot({ onPlay(i) }, size = 38.dp)
                 }
                 Spacer(Modifier.weight(1f))
-                Text(s.title, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold, color = Sonora.colors.textPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                Text(s.artistLine, style = MaterialTheme.typography.bodySmall, color = Sonora.colors.textSecondary, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                com.rubengb.kalena.ui.components.SyncedLines(s.id) {
+                    com.rubengb.kalena.ui.components.MarqueeText(s.title, MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold), Sonora.colors.textPrimary)
+                    com.rubengb.kalena.ui.components.MarqueeText(s.artistLine, MaterialTheme.typography.bodySmall, Sonora.colors.textSecondary)
+                }
             }
             }
         }
@@ -282,8 +284,10 @@ private fun AlbumTile(a: Album, modifier: Modifier, big: Boolean, onAlbum: (Stri
         if (big) {
             Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0.55f to Color.Transparent, 1f to Color.Black.copy(alpha = 0.8f))))
             Column(Modifier.align(Alignment.BottomStart).padding(12.dp)) {
-                Text(a.title, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold, color = Color.White, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                Text(listOfNotNull(a.artists.joinToString { it.name }.ifBlank { null }, a.year?.toString()).joinToString(" · "), style = MaterialTheme.typography.bodySmall, color = Color.White.copy(alpha = 0.8f), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                com.rubengb.kalena.ui.components.SyncedLines(a.id) {
+                    com.rubengb.kalena.ui.components.MarqueeText(a.title, MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold), Color.White)
+                    com.rubengb.kalena.ui.components.MarqueeText(listOfNotNull(a.artists.joinToString { it.name }.ifBlank { null }, a.year?.toString()).joinToString(" · "), MaterialTheme.typography.bodySmall, Color.White.copy(alpha = 0.8f))
+                }
             }
         }
     }
@@ -310,8 +314,10 @@ internal fun OneUiWeekWidget(title: String, songs: List<Song>, modifier: Modifie
             Artwork(s.artwork, contentDescription = null, size = ArtSize.SMALL, shape = RoundedCornerShape(10.dp), modifier = Modifier.size(44.dp))
             Spacer(Modifier.width(8.dp))
             Column(Modifier.weight(1f)) {
-                Text("${i + 1} · ${s.title}", style = MaterialTheme.typography.labelLarge, color = Sonora.colors.textPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                Text(s.artistLine, style = MaterialTheme.typography.bodySmall, color = Sonora.colors.textSecondary, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                com.rubengb.kalena.ui.components.SyncedLines(s.id) {
+                    com.rubengb.kalena.ui.components.MarqueeText("${i + 1} · ${s.title}", MaterialTheme.typography.labelLarge, Sonora.colors.textPrimary)
+                    com.rubengb.kalena.ui.components.MarqueeText(s.artistLine, MaterialTheme.typography.bodySmall, Sonora.colors.textSecondary)
+                }
             }
         }
         if (wide) {
@@ -327,8 +333,10 @@ internal fun OneUiWeekWidget(title: String, songs: List<Song>, modifier: Modifie
                         Artwork(top.artwork, contentDescription = null, size = ArtSize.MEDIUM, shape = RoundedCornerShape(18.dp), modifier = Modifier.size(side))
                         Spacer(Modifier.height(8.dp))
                         Text("Nº 1", style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold, color = Sonora.colors.accent)
-                        Text(top.title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = Sonora.colors.textPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        Text(top.artistLine, style = MaterialTheme.typography.bodySmall, color = Sonora.colors.textSecondary, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        com.rubengb.kalena.ui.components.SyncedLines(top.id) {
+                            com.rubengb.kalena.ui.components.MarqueeText(top.title, MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold), Sonora.colors.textPrimary)
+                            com.rubengb.kalena.ui.components.MarqueeText(top.artistLine, MaterialTheme.typography.bodySmall, Sonora.colors.textSecondary)
+                        }
                     }
                 }
                 Column(Modifier.weight(1.3f).fillMaxHeight(), verticalArrangement = if (rest.size == 4) Arrangement.SpaceBetween else Arrangement.spacedBy(10.dp)) {

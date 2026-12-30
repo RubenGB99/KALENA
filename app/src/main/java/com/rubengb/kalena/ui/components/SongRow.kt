@@ -152,7 +152,8 @@ fun SongRow(
             Column(Modifier.weight(1f)) {
                 val titleStyle = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.Medium)
                 val titleColor = if (isCurrent) colors.accent else colors.textPrimary
-                if (marquee) {
+                // In long lists only the row that plays moves (Jorge, 30-dic), its two lines together.
+                if (marquee || isCurrent) SyncedLines(song.id) {
                     MarqueeText(song.title, titleStyle, titleColor)
                     MarqueeText(subtitle, MaterialTheme.typography.bodySmall, colors.textSecondary)
                 } else {

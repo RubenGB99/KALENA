@@ -211,7 +211,7 @@ fun MiniPlayer(
                     contentKey = { it.id },
                 ) { s ->
                     Column {
-                        if (galaxy && !ghost) {
+                        if (galaxy && !ghost) com.rubengb.kalena.ui.components.SyncedLines(s.id) {
                             com.rubengb.kalena.ui.components.MarqueeText(s.title, MaterialTheme.typography.titleSmall, Sonora.colors.textPrimary)
                             com.rubengb.kalena.ui.components.MarqueeText(s.artistLine, MaterialTheme.typography.bodySmall, Sonora.colors.textSecondary)
                         } else {
