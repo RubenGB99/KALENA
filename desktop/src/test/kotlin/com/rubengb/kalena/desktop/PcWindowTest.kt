@@ -197,17 +197,26 @@ class PcWindowTest {
         val mpv = com.rubengb.kalena.desktop.player.MpvEngine.find()
         assertTrue("on GitHub's Windows there is an mpv", mpv != null || System.getenv("GITHUB_ACTIONS") == null)
         org.junit.Assume.assumeTrue(mpv != null)
-        val seen = ArrayList<Int>()
+        val seen = ArrayList<Int>(); val stop = androidx.compose.runtime.mutableStateOf(false)
         val clock = object : androidx.compose.runtime.MonotonicFrameClock { override suspend fun <R> withFrameNanos(onFrame: (Long) -> R): R = onFrame(System.nanoTime()) }
         kotlinx.coroutines.runBlocking {
-            val job = launch(clock) { com.rubengb.kalena.desktop.ui.pc.frames(mpv!!, clip) { i -> val b = org.jetbrains.skia.Bitmap.makeFromImage(i); assertEquals("solid", 255, b.getColor(10, 10) ushr 24); seen += b.getColor(0, 90) xor b.getColor(160, 5) * 31 xor (0 until 320 step 3).sumOf { b.getColor(it, 100) * (it + 1) }; b.close(); i.close() } }
+            val job = launch(clock) { com.rubengb.kalena.desktop.ui.pc.frames(mpv!!, clip, { stop.value }) { i -> val b = org.jetbrains.skia.Bitmap.makeFromImage(i); assertEquals("solid", 255, b.getColor(10, 10) ushr 24); seen += b.getColor(0, 90) xor b.getColor(160, 5) * 31 xor (0 until 320 step 3).sumOf { b.getColor(it, 100) * (it + 1) }; b.close(); i.close() } }
             val t = System.nanoTime()
             while (seen.size < 110 && System.nanoTime() - t < 20_000_000_000) kotlinx.coroutines.delay(20)
             val took = (System.nanoTime() - t) / 1e9
+            // With Kalena away it stops, and goes on when it is back.
+            stop.value = true; androidx.compose.runtime.snapshots.Snapshot.sendApplyNotifications(); kotlinx.coroutines.delay(200)
+            val held = seen.size; kotlinx.coroutines.delay(500); assertEquals(held, seen.size)
+            stop.value = false; androidx.compose.runtime.snapshots.Snapshot.sendApplyNotifications(); kotlinx.coroutines.delay(500); assertTrue(seen.size > held)
             job.cancel(); job.join()
             assertTrue("${seen.size}", seen.size >= 110); assertTrue("at its own pace: $took s", took > 3.5)
         }
         assertEquals("the second time round, the same (48 pictures)", seen.subList(0, 40), seen.subList(48, 88))
+        // As big as an artist's: fast enough for its pace, with something to spare.
+        val p = com.rubengb.kalena.desktop.ui.pc.reader(mpv!!, clip.file, 1600, 900); val whole = ByteArray(1600 * 900 * 4)
+        p.inputStream.readNBytes(whole, 0, whole.size); val t = System.nanoTime(); repeat(72) { p.inputStream.readNBytes(whole, 0, whole.size) }
+        val rate = 72 / ((System.nanoTime() - t) / 1e9); p.destroyForcibly(); println("KALENA imágenes por segundo a 1600x900: ${rate.toInt()}")
+        assertTrue("$rate", rate > 45)
         Thread.sleep(300); assertTrue("mpv ended", ProcessHandle.current().descendants().noneMatch { it.info().command().orElse("").contains("mpv") })
     }
 

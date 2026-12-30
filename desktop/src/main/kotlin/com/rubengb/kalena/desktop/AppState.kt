@@ -120,6 +120,8 @@ class AppState(
      * window next to it (the big one hides while it shows, one icon on the taskbar).
      */
     var miniShown by mutableStateOf(false)
+    /** The window minimised or by the clock: nothing in it moves meanwhile (Windows goes on asking for pictures of a minimised one). */
+    var away by mutableStateOf(false)
 
     /** Each playlist's own cover, once the list of playlists has been read (its page shows it). */
     val playlistArt = mutableMapOf<String, com.rubengb.kalena.desktop.data.Art>()

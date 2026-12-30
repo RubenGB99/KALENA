@@ -23,6 +23,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.BiasAlignment
@@ -49,11 +50,14 @@ import com.rubengb.kalena.desktop.player.MpvEngine
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 import org.jetbrains.skia.ColorAlphaType
 import org.jetbrains.skia.ColorType
 import org.jetbrains.skia.ImageInfo
@@ -70,6 +74,22 @@ private fun art(a: AppleArt, width: Int, png: Boolean = false) = Art(APPLE, a.ur
 /** The wide picture (the first of the video, if it moves), good enough to fill the page: the tablet's rule. */
 internal fun wideOf(look: ArtistLook?): AppleArt? = look?.wideVideo?.preview ?: (look?.wide ?: look?.header)?.takeIf { it.width >= it.height * 1.5f && it.width >= 1000 }
 
+/**
+ * [id] as Apple Music has them, with its pictures read, so the page opens already as it will stay: nothing
+ * moves under the pointer when they come. Waited for a moment only; what comes later is for the next visit.
+ */
+internal suspend fun readLook(app: AppState, id: String, name: String, albums: List<String>, songs: List<String>) {
+    if (!app.prefs.applePictures) return
+    val job = app.scope.async {
+        runCatching {
+            val look = app.looks.of(id, name, albums, songs) ?: return@runCatching
+            look.logo?.let { app.images.load(art(it, 700, png = true), 700) }
+            wideOf(look)?.let { app.images.load(art(it, 1600), 1600) }
+        }
+    }
+    withTimeoutOrNull(1_500) { job.await() }
+}
+
 /** The artist's logo, or [name] while there is none. */
 @Composable
 internal fun LogoOrName(app: AppState, look: ArtistLook?, name: String, high: Dp, size: Int, modifier: Modifier = Modifier) {
@@ -83,12 +103,12 @@ internal fun LogoOrName(app: AppState, look: ArtistLook?, name: String, high: Dp
 
 /** The band across the page: the picture, the video over it, both melting into the page; the logo and [buttons] at its foot. */
 @Composable
-internal fun ArtistHero(app: AppState, look: ArtistLook, name: String, page: Color, buttons: @Composable () -> Unit) = BoxWithConstraints(Modifier.fillMaxWidth()) {
+internal fun ArtistHero(app: AppState, look: ArtistLook, name: String, page: Color, onFail: () -> Unit, buttons: @Composable () -> Unit) = BoxWithConstraints(Modifier.fillMaxWidth()) {
     val high = (maxWidth * 0.5f).coerceIn(260.dp, 400.dp)
     val still = wideOf(look)!!
     Box(Modifier.fillMaxWidth().height(high).clipToBounds()) {
         val a = art(still, 1600)
-        val picture by produceState<ImageBitmap?>(app.images.cached(a, 1600), a) { value = app.images.load(a, 1600) }
+        val picture by produceState<ImageBitmap?>(app.images.cached(a, 1600), a) { value = app.images.load(a, 1600).also { if (it == null) onFail() } }
         val seen by animateFloatAsState(if (picture != null) 1f else 0f, tween(if (app.look.reduceMotion) 0 else 250), label = "picture")
         picture?.let { Image(it, "Foto de $name", Modifier.fillMaxSize().graphicsLayer { alpha = seen }, alignment = BiasAlignment(0f, KEEP_TOP), contentScale = ContentScale.Crop) }
         look.wideVideo?.let { if (!app.look.reduceMotion) LoopingVideo(app, it, Modifier.fillMaxSize()) }
@@ -116,7 +136,8 @@ internal fun LoopingVideo(app: AppState, video: AppleVideo, modifier: Modifier) 
         val mpv = MpvEngine.find() ?: return@LaunchedEffect
         val clip = app.clips.of(video.url) ?: return@LaunchedEffect
         try {
-            frames(mpv, clip) { image -> withContext(Dispatchers.Main) { val old = now; now = image; old?.close() } }
+            // Stopped, mpv too, while nobody sees it: Kalena away or the player over the page.
+            frames(mpv, clip, { app.away || app.fullPlayer }) { image -> withContext(Dispatchers.Main) { val old = now; now = image; old?.close() } }
             // Not one picture came out of it: the file is no good.
             if (now == null) app.clips.drop(clip)
         } catch (e: CancellationException) { throw e } catch (_: Exception) {
@@ -135,14 +156,10 @@ internal fun LoopingVideo(app: AppState, video: AppleVideo, modifier: Modifier) 
 }
 
 /** Every picture of [clip] at its time, round and round, until the coroutine is cancelled (or mpv ends). */
-internal suspend fun frames(mpv: java.io.File, clip: Clip, show: suspend (org.jetbrains.skia.Image) -> Unit) = coroutineScope {
+internal suspend fun frames(mpv: java.io.File, clip: Clip, hidden: () -> Boolean = { false }, show: suspend (org.jetbrains.skia.Image) -> Unit) = coroutineScope {
     val w = minOf(clip.width, 1600) / 2 * 2; val h = (w.toLong() * clip.height / clip.width).toInt() / 2 * 2
-    val process = withContext(Dispatchers.IO) {
-        ProcessBuilder(
-            mpv.path, "--no-config", "--no-terminal", "--msg-level=all=no", "--no-audio", "--no-sub", "--loop-file=inf",
-            "--vf=scale=$w:$h,format=bgra", "--o=-", "--of=rawvideo", "--ovc=rawvideo", clip.file.path,
-        ).redirectError(ProcessBuilder.Redirect.DISCARD).start()
-    }
+    // (Not to be left half way: a process begun and not known of would stay.)
+    val process = withContext(NonCancellable + Dispatchers.IO) { reader(mpv, clip.file, w, h) }
     // Ends it the moment the page is left, also while the next picture is being waited for.
     val end = launch(start = kotlinx.coroutines.CoroutineStart.UNDISPATCHED) { try { awaitCancellation() } finally { process.destroyForcibly() } }
     val info = ImageInfo(w, h, ColorType.BGRA_8888, ColorAlphaType.OPAQUE)
@@ -159,8 +176,14 @@ internal suspend fun frames(mpv: java.io.File, clip: Clip, show: suspend (org.je
             if (wait > 0) delay(wait) else if (wait < -200) next = pcNow()
             show(image)
             next += each
-            // With the window away there are no frames: it waits here, and mpv with it.
             withFrameNanos { }
+            if (hidden()) { snapshotFlow(hidden).first { !it }; next = pcNow() }
         }
-    } finally { end.cancel() }
+    } finally { end.cancel(); process.destroyForcibly() }
 }
+
+/** mpv giving the pictures of [file] through its output, [w] by [h], four bytes a point, round and round. */
+internal fun reader(mpv: java.io.File, file: java.io.File, w: Int, h: Int): Process = ProcessBuilder(
+    mpv.path, "--no-config", "--no-terminal", "--msg-level=all=no", "--no-audio", "--no-sub", "--loop-file=inf",
+    "--vf=scale=$w:$h,format=bgra", "--o=-", "--of=rawvideo", "--ovc=rawvideo", file.path,
+).redirectError(ProcessBuilder.Redirect.DISCARD).start()

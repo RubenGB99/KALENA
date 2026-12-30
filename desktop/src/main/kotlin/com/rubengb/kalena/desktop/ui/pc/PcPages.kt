@@ -1,7 +1,5 @@
 package com.rubengb.kalena.desktop.ui.pc
 
-import androidx.compose.animation.animateContentSize
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -397,7 +395,9 @@ private class ArtistData(val albums: List<Album>, val songs: List<Song>)
 
 @Composable
 private fun ArtistBeside(app: AppState, a: Route.Artist, art: Art?) = Box(Modifier.fillMaxSize()) {
-    val d = read(app, "artist:${a.id}", "No se ha podido cargar el artista.") { ArtistData(app.jellyfin.artistAlbums(a.id), app.jellyfin.artistSongs(a.id)) }.orWait() ?: return@Box
+    val d = read(app, "artist:${a.id}", "No se ha podido cargar el artista.") {
+        ArtistData(app.jellyfin.artistAlbums(a.id), app.jellyfin.artistSongs(a.id)).also { r -> readLook(app, a.id, a.name, r.albums.map { it.title }, r.songs.take(20).map { it.title }) }
+    }.orWait() ?: return@Box
     var chosen by rememberSaveable { mutableStateOf<String?>(null) }
     var order by remember { mutableStateOf<Order?>(null) }
     val album = d.albums.firstOrNull { it.id == chosen }
@@ -409,17 +409,16 @@ private fun ArtistBeside(app: AppState, a: Route.Artist, art: Art?) = Box(Modifi
     }
     val songs = if (album == null) d.songs else inAlbum.orEmpty()
     val context = if (album == null) PlayContext(PlayContext.Kind.ARTIST, a.name) else PlayContext(PlayContext.Kind.ALBUM, album.title)
-    // Apple Music's picture, logo and video, by the phone's rules: among namesakes, by their albums and songs.
+    // Apple Music's picture, logo and video, by the phone's rules. The page does not change while it is open.
     val apple = app.prefs.applePictures
-    val look by produceState(if (apple) app.looks.peek(a.id) else null, a.id, apple) {
-        value = if (!apple) null else app.looks.peek(a.id) ?: try { app.looks.of(a.id, a.name, d.albums.map { it.title }, d.songs.take(20).map { it.title }) } catch (e: CancellationException) { throw e } catch (_: Exception) { null }
-    }
+    val look = remember(d, apple) { if (apple) app.looks.peek(a.id) else null }
+    var plain by remember(look) { mutableStateOf(false) }
     PcTable(
         app, songs, context, order = order, onOrder = { order = it }, covers = album == null, without = if (album != null) setOf(Col.ALBUM, Col.ADDED, Col.ARTIST) else setOf(Col.ARTIST, Col.ADDED),
         numbers = { s, i -> if (album != null) "${s.track ?: (i + 1)}" else "${i + 1}" }, headItems = 1,
         head = {
             item(key = "head") {
-                val wide = wideOf(look) != null
+                val wide = !plain && wideOf(look) != null
                 val buttons = @Composable {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Btn(Icons.Rounded.PlayArrow, "Reproducir", true, d.songs.isNotEmpty()) { app.player?.play(d.songs, 0, PlayContext(PlayContext.Kind.ARTIST, a.name)) }
@@ -429,9 +428,8 @@ private fun ArtistBeside(app: AppState, a: Route.Artist, art: Art?) = Box(Modifi
                         }
                     }
                 }
-                // (It grows to its picture softly when it comes later than the page.)
-                Column(Modifier.fillMaxWidth().then(if (app.look.reduceMotion) Modifier else Modifier.animateContentSize(tween(260)))) {
-                    if (wide) ArtistHero(app, look!!, a.name, S.surfaceContainerLow, buttons)
+                Column(Modifier.fillMaxWidth()) {
+                    if (wide) ArtistHero(app, look!!, a.name, S.surfaceContainerLow, { plain = true }, buttons)
                     else Row(Modifier.padding(start = 20.dp, end = 20.dp, top = 20.dp), verticalAlignment = Alignment.CenterVertically) {
                         val photo = art ?: look?.photo?.let { Art(com.rubengb.kalena.desktop.data.APPLE, it.url(600)) }
                         if (photo != null) { Box(Modifier.tap("Ver la foto en grande") { app.zoomed = ZoomedPicture(photo, a.name, round = true) }) { Cover(app.images, photo, 400, Modifier.size(124.dp), CircleShape, "Foto de ${a.name}") }; Spacer(Modifier.width(20.dp)) }

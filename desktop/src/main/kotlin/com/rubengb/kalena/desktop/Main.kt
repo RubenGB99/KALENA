@@ -254,6 +254,7 @@ fun main(args: Array<String>) {
         // Material (Rubén, 29-dic): the cover over other programs while Kalena is minimised or by the clock.
         val away = (windowState.isMinimized || inTray) && !app.miniShown && app.session != null
         // (Only whether it sounds and which song: the second it is at would do all this again several times a second.)
+        LaunchedEffect(windowState.isMinimized, inTray) { app.away = windowState.isMinimized || inTray }
         val sounding by remember { (app.player?.state ?: kotlinx.coroutines.flow.MutableStateFlow(com.rubengb.kalena.desktop.player.PlayerState())).map { it.playing to it.current }.distinctUntilChanged() }.collectAsState(false to null)
         // Out only once music sounds with Kalena away, and until it comes back or it is put away.
         var floats by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }

@@ -66,10 +66,12 @@ class Clip(val file: File, val width: Int, val height: Int, val fps: Float)
  */
 class Clips(private val dir: File, private val client: OkHttpClient = OkHttpClient()) {
     private val reading = Mutex()
+    /** The ones that could not be shown: not read again until Kalena opens another day. */
+    private val bad = java.util.concurrent.ConcurrentHashMap.newKeySet<String>()
 
     suspend fun of(url: String): Clip? = withContext(Dispatchers.IO) {
         val name = MessageDigest.getInstance("SHA-1").digest(url.substringBefore('?').toByteArray()).take(12).joinToString("") { "%02x".format(it) }
-        kept(name) ?: reading.withLock {
+        if (name in bad) null else kept(name) ?: reading.withLock {
             kept(name) ?: try { save(url, name); kept(name) } catch (e: CancellationException) { throw e } catch (_: Exception) { null }
         }
     }
@@ -101,6 +103,8 @@ class Clips(private val dir: File, private val client: OkHttpClient = OkHttpClie
                 }
             }
             File(dir, "$name.txt").writeText("${v.width} ${v.height} ${v.fps}")
+            // (One left without its data: Windows does not rename over it.)
+            File(dir, "$name.mp4").delete()
             if (!part.renameTo(File(dir, "$name.mp4"))) error("sin guardar")
         } finally { part.delete() }
         trim()
@@ -113,8 +117,8 @@ class Clips(private val dir: File, private val client: OkHttpClient = OkHttpClie
         dir.listFiles { f -> f.name.endsWith(".mp4") }.orEmpty().sortedByDescending { it.lastModified() }.forEach { left -= it.length(); if (left < 0) { it.delete(); File(dir, it.nameWithoutExtension + ".txt").delete() } }
     }
 
-    /** A clip that cannot be shown: it is read again another time. */
-    fun drop(c: Clip) { c.file.delete() }
+    /** A clip that cannot be shown: the still picture stays. */
+    fun drop(c: Clip) { bad += c.file.nameWithoutExtension; c.file.delete() }
 
     private companion object { const val MAX_WIDTH = 1920; const val LIMIT = 500L * 1024 * 1024 }
 }
