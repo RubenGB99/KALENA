@@ -132,8 +132,11 @@ fun MaterialAlbumCard(title: String, subtitle: String?, art: ArtworkRef?, collec
             .combinedClickable(role = Role.Button, onClick = onClick, onLongClick = longClick, onLongClickLabel = if (longClick != null) "Más opciones" else null).padding(8.dp).semantics(mergeDescendants = true) {},
     ) {
         Artwork(art, contentDescription = null, modifier = Modifier.size(148.dp), size = ArtSize.MEDIUM, shape = RoundedCornerShape(18.dp), placeholderIcon = Icons.Rounded.Album)
-        Text(title, style = MaterialTheme.typography.titleSmall.copy(fontWeight = androidx.compose.ui.text.font.FontWeight(650)), color = onCard(tint), maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(start = 4.dp, end = 4.dp, top = 10.dp))
-        Text(subtitle ?: " ", style = MaterialTheme.typography.bodyMedium, color = onCard(tint, variant = true), maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(start = 4.dp, end = 4.dp, bottom = 4.dp))
+        // What does not fit moves in a loop, both lines together (Jorge, 30-dic, both styles).
+        com.rubengb.kalena.ui.components.SyncedLines(title + subtitle) {
+            com.rubengb.kalena.ui.components.MarqueeText(title, MaterialTheme.typography.titleSmall.copy(fontWeight = androidx.compose.ui.text.font.FontWeight(650)), onCard(tint), Modifier.padding(start = 4.dp, end = 4.dp, top = 10.dp))
+            com.rubengb.kalena.ui.components.MarqueeText(subtitle ?: " ", MaterialTheme.typography.bodyMedium, onCard(tint, variant = true), Modifier.padding(start = 4.dp, end = 4.dp, bottom = 4.dp))
+        }
     }
 }
 
@@ -309,8 +312,10 @@ private fun MaterialSongCard(s: Song, onPlay: () -> Unit) {
                 .songRowClicks(onPlay = onPlay, onMenu = { open = true }).padding(8.dp),
         ) {
             Artwork(s.artwork, contentDescription = null, modifier = Modifier.size(148.dp), size = ArtSize.MEDIUM, shape = RoundedCornerShape(18.dp))
-            Text(s.title, style = MaterialTheme.typography.titleSmall.copy(fontWeight = androidx.compose.ui.text.font.FontWeight(650)), color = onCard(tint), maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(start = 4.dp, end = 4.dp, top = 10.dp))
-            Text(s.artistLine.ifBlank { " " }, style = MaterialTheme.typography.bodyMedium, color = onCard(tint, variant = true), maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(start = 4.dp, end = 4.dp, bottom = 4.dp))
+            com.rubengb.kalena.ui.components.SyncedLines(s.id) {
+                com.rubengb.kalena.ui.components.MarqueeText(s.title, MaterialTheme.typography.titleSmall.copy(fontWeight = androidx.compose.ui.text.font.FontWeight(650)), onCard(tint), Modifier.padding(start = 4.dp, end = 4.dp, top = 10.dp))
+                com.rubengb.kalena.ui.components.MarqueeText(s.artistLine.ifBlank { " " }, MaterialTheme.typography.bodyMedium, onCard(tint, variant = true), Modifier.padding(start = 4.dp, end = 4.dp, bottom = 4.dp))
+            }
         }
         MaterialMenu(open, { open = false }, menu.entries, look = MenuLook.GROUPED)
     }
