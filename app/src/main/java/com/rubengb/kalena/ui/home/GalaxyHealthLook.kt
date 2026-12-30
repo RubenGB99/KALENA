@@ -64,7 +64,8 @@ private fun healthStops(main: Color, dark: Boolean): List<Color> {
     val sat = if (hsv[1] < 0.12f) hsv[1] else hsv[1].coerceIn(0.45f, 0.8f)
     fun c(hue: Float, s: Float, v: Float) = Color(android.graphics.Color.HSVToColor(floatArrayOf((hsv[0] + hue + 360f) % 360f, (sat * s).coerceIn(0f, 1f), v)))
     // Samsung Health's: a night blue at the top, the colour in the middle, a little warmer lower down.
-    return if (dark) listOf(c(-25f, 0.9f, 0.10f), c(-8f, 0.85f, 0.22f), c(10f, 0.8f, 0.24f), c(0f, 0.8f, 0.12f))
+    // (3.20.0: as the approved mock-up, the gradient seen, not almost one flat colour.)
+    return if (dark) listOf(c(-30f, 0.85f, 0.19f), c(-12f, 0.85f, 0.29f), c(8f, 0.8f, 0.31f), c(0f, 0.75f, 0.15f))
     else listOf(c(-25f, 0.18f, 0.97f), c(-8f, 0.25f, 0.94f), c(10f, 0.22f, 0.95f), c(0f, 0.15f, 0.97f))
 }
 

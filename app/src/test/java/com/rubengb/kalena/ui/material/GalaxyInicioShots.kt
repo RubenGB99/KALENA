@@ -120,10 +120,9 @@ open class GalaxyInicioShots : MaterialShots() {
                 if (oneUi) com.rubengb.kalena.ui.home.OneUiHealthBackdrop(androidx.compose.ui.graphics.Color(0xFF9D4EDD))
                 LazyColumn(Modifier.fillMaxSize(), state = st) {
                     item { HomeHeader(com.rubengb.kalena.data.settings.HomeHeaderStyle.LEFT) }
-                    if (oneUi) item { com.rubengb.kalena.ui.home.OneUiNowPlaying(week[0], playing = true, onOpen = {}, onPlayPause = {}, onNext = {}, onPrevious = {}) }
                     galaxyHome(feed, extras, stations, HomeSection.entries.toSet(), favorites = true, compact = !tablet,
                         onPlaySongs = { _, _, _ -> }, onSongMore = {}, onAlbum = {}, onArtist = {}, onPlaylist = {}, onSeeAllPlaylists = {}, onPlayMix = {},
-                        onQuick = {}, onPlayWeek = {}, onStation = {}, playingContextId = null, playingId = null)
+                        onQuick = {}, onPlayWeek = {}, onStation = {}, playingContextId = null, playingId = null, widgets = oneUi)
                     item { Spacer(Modifier.height(120.dp)) }
                 }
               }
