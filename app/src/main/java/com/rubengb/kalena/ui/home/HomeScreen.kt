@@ -167,7 +167,12 @@ fun HomeScreen(contentPadding: PaddingValues) {
         Box(Modifier.fillMaxSize().then(if (oneUi) Modifier.background(OneUi.page).nestedScroll(pageScroll) else Modifier)) {
         // (Only what plays, as Biblioteca: the same colour going from one tab to the other.)
         // As Samsung Health (Jorge, 30-dic): dark, in a soft gradient of the colour of what plays.
-        if (oneUi) OneUiHealthBackdrop(com.rubengb.kalena.ui.theme.rememberArtworkColors(player.current?.artwork).vibrant)
+        // The aurora C (Jorge, 30-dic): the cover of what plays, blurred and turning; nothing playing, the page's gradient.
+        if (oneUi) com.rubengb.kalena.ui.theme.CoverAurora(
+            player.current?.artwork, light = !Sonora.colors.isDark,
+            paused = com.rubengb.kalena.ui.theme.coverAuroraPaused(),
+            fallback = { OneUiHealthBackdrop(com.rubengb.kalena.ui.theme.rememberArtworkColors(player.current?.artwork).vibrant) },
+        )
         // The new Material (Rubén, 16-nov): the colours of what plays as a light at the top of
         // Inicio, standing still behind the page: MainScaffold's, behind every tab (its route is lit).
         LazyColumn(Modifier.fillMaxSize().then(if (oneUi) Modifier.oneUiTopMask(scrolled) else Modifier), state = vm.listState, contentPadding = contentPadding) {

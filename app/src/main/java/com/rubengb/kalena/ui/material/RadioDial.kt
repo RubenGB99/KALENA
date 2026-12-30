@@ -299,30 +299,19 @@ private fun Stage(
     // Galaxy: an aurora in the station's colours (the player's), its glass buttons frosting it.
     val galaxy = com.rubengb.kalena.ui.theme.Sonora.visual.galaxyNew
     val haze = remember { dev.chrisbanes.haze.HazeState() }
-    val auroraTime = remember { androidx.compose.runtime.mutableLongStateOf(0L) }
-    val tones = remember { AuroraTones() }
     // Frames only while it is seen: not under the full player (the review: it ran behind it every frame).
     val morph = com.rubengb.kalena.ui.player.LocalPlayerMorph.current
-    if (galaxy && !com.rubengb.kalena.ui.theme.Sonora.visual.reduceMotion) LaunchedEffect(Unit) {
-        androidx.compose.runtime.snapshotFlow { morph.progress.value < 1f }.collectLatest { seen ->
-            if (seen) {
-                val base = auroraTime.longValue
-                val begin = androidx.compose.runtime.withFrameMillis { it }
-                while (true) androidx.compose.runtime.withFrameMillis { f -> auroraTime.longValue = base + (f - begin) }
-            }
-        }
-    }
     Box(
         Modifier.fillMaxWidth().then(if (galaxy) Modifier else Modifier.drawBehind {
             drawRect(Brush.verticalGradient(0f to mix { it.top }, StageGround.MIDDLE to mix { it.middle }, 1f to page))
         }),
     ) {
         // (Clipped: the aurora spread below the stage, over «Descubre más».)
-        if (galaxy) Box(Modifier.matchParentSize().clipToBounds().hazeSource(haze).drawBehind {
-            drawRect(page)
-            drawAurora(tones.of(mix { it.top }), auroraTime.longValue * GALAXY_PLAYER_AURORA_PACE, 1f, 1f, 1.35f, alive = true)
-            drawRect(Brush.verticalGradient(0.55f to Color.Transparent, 1f to page))
-        })
+        // The aurora C (Jorge, 30-dic): the station's own picture, blurred and turning, melting into the page below.
+        if (galaxy) Box(Modifier.matchParentSize().clipToBounds().hazeSource(haze)) {
+            com.rubengb.kalena.ui.theme.CoverAurora(com.rubengb.kalena.data.radio.Radio.song(front).artwork, paused = com.rubengb.kalena.ui.theme.coverAuroraPaused())
+            Box(Modifier.matchParentSize().drawBehind { drawRect(Brush.verticalGradient(0.55f to Color.Transparent, 1f to page)) })
+        }
         androidx.compose.runtime.CompositionLocalProvider(com.rubengb.kalena.ui.theme.LocalPlayerHaze provides haze.takeIf { galaxy }, com.rubengb.kalena.ui.player.LocalGalaxyPlayer provides galaxy) {
         MaterialTheme(colorScheme = scheme, typography = MaterialTheme.typography, shapes = MaterialTheme.shapes) {
             Column(Modifier.fillMaxWidth().padding(top = statusTop), horizontalAlignment = Alignment.CenterHorizontally) {
