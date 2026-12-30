@@ -2508,6 +2508,16 @@ Programado sin poder compilar (sin presupuesto de Actions); el detalle de cada p
   junto a la barra en la tablet); la copia del mini dentro de la caja se va al 12 % (`GHOST_GONE`,
   antes 25 %, la carátula que vuela la cruzaba) y el reproductor entra del 8 % al 45 % (antes 20–60 %).
 
+## Windows 1.11.5 — Los artistas con Apple Music (Rubén, 30-dic; sin publicar)
+- «En PC los artistas no me salen con el vídeo animado ese de Apple Music + la foto»: faltaba. Página de artista en Material
+  como la de la tablet: foto ancha, logo y vídeo en bucle (`ArtistHero`). Sin foto ancha, la foto grande con el logo al lado.
+- Quién es cada artista lo decide el mismo código del móvil (`AppleLooks`, compartido), con lo marcado en «Quitar imágenes de
+  Apple Music» (`kalena-noapple` en Jellyfin). Solo se envían nombres.
+- El vídeo se guarda una vez como un solo archivo (`Clips`, hasta 500 MB) y lo lee otro mpv que da las imágenes una a una por
+  la salida estándar (`frames`), dibujadas por Kalena. Se apaga al salir de la página, con «Reducir movimiento» no sale, y se
+  quita todo en Ajustes › Ventana, «Artistas con Apple Music».
+- Galaxy en Windows sigue igual: que lo decida Jorge.
+
 ## Windows 1.11.0 — Material con ventana propia, de PC (Rubén, 29-dic; publicada el 30-dic)
 «Actualizar todo Kalena de Windows al Material de ahora», «que sea una interfaz muy de PC, no quiero
 otra similar a tablet». Hasta ahora los dos estilos compartían `GalaxyWindow` (23-nov); desde aquí

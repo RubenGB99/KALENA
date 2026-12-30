@@ -1,5 +1,7 @@
 package com.rubengb.kalena.desktop.ui.pc
 
+import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -407,20 +409,33 @@ private fun ArtistBeside(app: AppState, a: Route.Artist, art: Art?) = Box(Modifi
     }
     val songs = if (album == null) d.songs else inAlbum.orEmpty()
     val context = if (album == null) PlayContext(PlayContext.Kind.ARTIST, a.name) else PlayContext(PlayContext.Kind.ALBUM, album.title)
+    // Apple Music's picture, logo and video, by the phone's rules: among namesakes, by their albums and songs.
+    val apple = app.prefs.applePictures
+    val look by produceState(if (apple) app.looks.peek(a.id) else null, a.id, apple) {
+        value = if (!apple) null else app.looks.peek(a.id) ?: try { app.looks.of(a.id, a.name, d.albums.map { it.title }, d.songs.take(20).map { it.title }) } catch (e: CancellationException) { throw e } catch (_: Exception) { null }
+    }
     PcTable(
         app, songs, context, order = order, onOrder = { order = it }, covers = album == null, without = if (album != null) setOf(Col.ALBUM, Col.ADDED, Col.ARTIST) else setOf(Col.ARTIST, Col.ADDED),
         numbers = { s, i -> if (album != null) "${s.track ?: (i + 1)}" else "${i + 1}" }, headItems = 1,
         head = {
             item(key = "head") {
-                Column(Modifier.fillMaxWidth().padding(top = 16.dp)) {
-                    Row(Modifier.padding(horizontal = 20.dp), verticalAlignment = Alignment.CenterVertically) {
-                        if (art != null) { Box(Modifier.tap("Ver la foto en grande") { app.zoomed = ZoomedPicture(art, a.name, round = true) }) { Cover(app.images, art, 256, Modifier.size(64.dp), CircleShape, "Foto de ${a.name}") }; Spacer(Modifier.width(16.dp)) }
-                        T(a.name, 28, FontWeight.ExtraBold, m = Modifier.weight(1f))
+                val wide = wideOf(look) != null
+                val buttons = @Composable {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
                         Btn(Icons.Rounded.PlayArrow, "Reproducir", true, d.songs.isNotEmpty()) { app.player?.play(d.songs, 0, PlayContext(PlayContext.Kind.ARTIST, a.name)) }
                         Spacer(Modifier.width(6.dp))
                         Btn(Icons.Rounded.Radio, "Radio", enabled = d.songs.isNotEmpty()) {
                             app.pc.play("Radio de ${a.name}", PlayContext.Kind.ARTIST) { val s = d.songs.take(10).random(); (listOf(s) + app.jellyfin.instantMix(s.id)).distinctBy { it.id } }
                         }
+                    }
+                }
+                // (It grows to its picture softly when it comes later than the page.)
+                Column(Modifier.fillMaxWidth().then(if (app.look.reduceMotion) Modifier else Modifier.animateContentSize(tween(260)))) {
+                    if (wide) ArtistHero(app, look!!, a.name, S.surfaceContainerLow, buttons)
+                    else Row(Modifier.padding(start = 20.dp, end = 20.dp, top = 20.dp), verticalAlignment = Alignment.CenterVertically) {
+                        val photo = art ?: look?.photo?.let { Art(com.rubengb.kalena.desktop.data.APPLE, it.url(600)) }
+                        if (photo != null) { Box(Modifier.tap("Ver la foto en grande") { app.zoomed = ZoomedPicture(photo, a.name, round = true) }) { Cover(app.images, photo, 400, Modifier.size(124.dp), CircleShape, "Foto de ${a.name}") }; Spacer(Modifier.width(20.dp)) }
+                        LogoOrName(app, look, a.name, 76.dp, 32, Modifier.weight(1f)); Spacer(Modifier.width(16.dp)); buttons()
                     }
                     if (d.albums.isNotEmpty()) {
                         Spacer(Modifier.height(14.dp))

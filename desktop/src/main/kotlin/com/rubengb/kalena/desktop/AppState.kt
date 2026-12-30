@@ -83,6 +83,10 @@ class AppState(
     /** The covers that move, kept beside the still ones (Material's window). */
     val moving = com.rubengb.kalena.desktop.ui.pc.Moving(jellyfin, java.io.File(images.dir, "moving"))
 
+    /** The artists as Apple Music shows them, and their moving pictures (Material's window). */
+    val looks = com.rubengb.kalena.desktop.data.ArtistLooks(jellyfin, java.io.File(images.dir, "apple"))
+    internal var clips = com.rubengb.kalena.desktop.data.Clips(java.io.File(images.dir, "clips"))
+
     var prefs by mutableStateOf(store.prefs())
         private set
     var session by mutableStateOf<Session?>(null)

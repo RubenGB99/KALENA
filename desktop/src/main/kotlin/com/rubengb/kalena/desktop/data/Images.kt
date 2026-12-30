@@ -43,9 +43,9 @@ class Images(private val jellyfin: Jellyfin, val dir: File = defaultDir()) {
                 runCatching {
                     // A radio station's logo (Windows list 3, point 9): from its own address, with
                     // nothing of Jellyfin's (no header: the session's token only goes to Jellyfin).
-                    val request = if (Radio.isRadio(art.itemId)) okhttp3.Request.Builder().url(art.tag).build()
+                    val request = if (foreign(art)) okhttp3.Request.Builder().url(art.tag).build()
                     else jellyfin.request(jellyfin.imageUrl(art, size))
-                    val client = if (Radio.isRadio(art.itemId)) outside else jellyfin.httpClient
+                    val client = if (foreign(art)) outside else jellyfin.httpClient
                     client.newCall(request).execute().use { r ->
                         if (!r.isSuccessful) null else r.body?.bytes()
                     }
@@ -71,6 +71,9 @@ class Images(private val jellyfin: Jellyfin, val dir: File = defaultDir()) {
         synchronized(colours) { colours[art.tag] = c }
         return c
     }
+
+    /** A station's logo or a picture of Apple Music's: from its own address. */
+    private fun foreign(art: Art) = Radio.isRadio(art.itemId) || art.itemId == APPLE
 
     private fun key(art: Art, size: Int): String {
         val d = MessageDigest.getInstance("SHA-1").digest("${art.itemId}/${art.tag}/$size".toByteArray())

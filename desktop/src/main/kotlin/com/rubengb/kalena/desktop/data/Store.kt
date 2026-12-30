@@ -69,6 +69,8 @@ data class Prefs(
     val miniPlace: WindowBounds? = null,
     /** Material: the cover over other programs while Kalena is minimised, and where it was left. */
     val floating: Boolean = true,
+    /** Material: the artists with Apple Music's picture, logo and moving picture. */
+    val applePictures: Boolean = true,
     val floatingPlace: WindowBounds? = null,
     /** Galaxy's «Visualización» of each section (Windows list 2, G6), by the section's name. */
     val views: Map<String, ViewPref> = emptyMap(),

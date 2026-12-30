@@ -159,7 +159,7 @@ class PcState(private val app: AppState) {
     fun keep(key: String, value: Any) { kept.remove(key); kept[key] = value; while (kept.size > 40) kept.remove(kept.keys.first()) }
 
     fun forget() {
-        songsJob?.cancel(); homeJob?.cancel(); listsJob?.cancel(); artistsJob?.cancel(); changes.clear(); songsProblem = null
+        songsJob?.cancel(); homeJob?.cancel(); app.looks.forget(); listsJob?.cancel(); artistsJob?.cancel(); changes.clear(); songsProblem = null
         songs = null; names = null; playlists = null; home = null; homeProblem = null; favourites.clear(); kept.clear()
         songsAt = 0; homeAt = 0; searching = false; menu = null; carry = null; columnsAt = null; keysShown = false; mixed = null; files.clear(); filesAsked.clear(); shelves.clear(); info = null; newPlaylist = null; songsLoading = false
     }

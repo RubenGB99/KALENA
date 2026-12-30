@@ -32,6 +32,7 @@ import com.rubengb.kalena.desktop.ui.pc.nextOrder
 import com.rubengb.kalena.desktop.ui.pc.ordered
 import com.rubengb.kalena.desktop.ui.pc.rowKeys
 import okhttp3.mockwebserver.Dispatcher
+import kotlinx.coroutines.launch
 import okhttp3.mockwebserver.MockResponse
 import okhttp3.mockwebserver.MockWebServer
 import okhttp3.mockwebserver.RecordedRequest
@@ -153,6 +154,7 @@ class PcWindowTest {
                     path.startsWith("/Items?") && "parentId=" in path -> json(items((0 until 9).map { songJson(it * 10 + q.queryParameter("parentId")!!.removePrefix("al").toInt()) }))
                     path.startsWith("/Items?") && "isPlayed=false" in path -> json(items((45 until 60).map { songJson(it) }))
                     path.startsWith("/Items?") -> json(items((0 until total).map { songJson(it) }.part()))
+                    path.startsWith("/hls/") -> hls(path.removePrefix("/hls/"), request.getHeader("Range"))
                     path.startsWith("/release/") -> MockResponse().setBody(Buffer().write(ByteArray(2_000)))
                     path.startsWith("/Audio/") && "/Lyrics" in path && byWords -> json(wordLyrics)
                     path.startsWith("/Audio/") && "/Lyrics" in path -> json("""{"Lyrics":[${lyrics.mapIndexed { i, l -> """{"Text":"$l","Start":${(40_000L + i * 11_000) * 10_000}}""" }.joinToString(",")}]}""")
@@ -169,10 +171,65 @@ class PcWindowTest {
     @After
     fun stop() { server.shutdown(); dir.deleteRecursively() }
 
+    /** An artist's loop as Apple gives it: a list of versions, the one of H.264, and its only file by pieces. (KALENA_SHOW: another, for the pictures.) */
+    private fun hls(name: String, range: String?): MockResponse {
+        val show = System.getenv("KALENA_SHOW")?.let(::File)
+        if (name == "todo.m3u8") return MockResponse().setBody("#EXTM3U\n#EXT-X-STREAM-INF:BANDWIDTH=9000000,RESOLUTION=3840x2160,CODECS=\"hvc1.2.4\",FRAME-RATE=24.000\nno.m3u8\n#EXT-X-STREAM-INF:BANDWIDTH=900000,RESOLUTION=${if (show != null) "1600x900" else "320x180"},CODECS=\"avc1.64\",FRAME-RATE=24.000\nuna.m3u8\n")
+        val bytes = when (name) {
+            "una.m3u8" -> show?.readBytes() ?: javaClass.getResource("/hls/loop.m3u8")!!.readBytes()
+            "ancha.jpg" -> show?.let { File(it.parentFile, "show.jpg").readBytes() }
+            "logo.png" -> show?.let { File(it.parentFile, "logo.png").readBytes() }
+            else -> if (show != null) File(show.parentFile, name).readBytes() else javaClass.getResource("/hls/$name")?.readBytes()
+        } ?: return MockResponse().setResponseCode(404)
+        val (a, b) = range?.removePrefix("bytes=")?.split('-')?.map { it.toInt() } ?: return MockResponse().setBody(Buffer().write(bytes))
+        return MockResponse().setResponseCode(206).setBody(Buffer().write(bytes, a, b - a + 1))
+    }
+
+    /** The artists with Apple Music's (Rubén, 30-dic): kept as one file, its pictures one after another, round and round, and nothing left running. */
+    @Test
+    fun theArtistsLoop() {
+        val dir = File(dir, "bucle"); val clips = com.rubengb.kalena.desktop.data.Clips(dir)
+        val clip = kotlinx.coroutines.runBlocking { clips.of(server.url("/hls/todo.m3u8").toString()) }!!
+        assertEquals(320, clip.width); assertEquals(24f, clip.fps)
+        assertTrue("the file whole", clip.file.readBytes().contentEquals(javaClass.getResource("/hls/loop.m4s")!!.readBytes()))
+        val before = server.requestCount
+        assertEquals(clip.file, kotlinx.coroutines.runBlocking { clips.of(server.url("/hls/todo.m3u8").toString()) }!!.file); assertEquals("kept: nothing asked", before, server.requestCount)
+        val mpv = com.rubengb.kalena.desktop.player.MpvEngine.find()
+        assertTrue("on GitHub's Windows there is an mpv", mpv != null || System.getenv("GITHUB_ACTIONS") == null)
+        org.junit.Assume.assumeTrue(mpv != null)
+        val seen = ArrayList<Int>()
+        val clock = object : androidx.compose.runtime.MonotonicFrameClock { override suspend fun <R> withFrameNanos(onFrame: (Long) -> R): R = onFrame(System.nanoTime()) }
+        kotlinx.coroutines.runBlocking {
+            val job = launch(clock) { com.rubengb.kalena.desktop.ui.pc.frames(mpv!!, clip) { i -> val b = org.jetbrains.skia.Bitmap.makeFromImage(i); assertEquals("solid", 255, b.getColor(10, 10) ushr 24); seen += b.getColor(0, 90) xor b.getColor(160, 5) * 31 xor (0 until 320 step 3).sumOf { b.getColor(it, 100) * (it + 1) }; b.close(); i.close() } }
+            val t = System.nanoTime()
+            while (seen.size < 110 && System.nanoTime() - t < 20_000_000_000) kotlinx.coroutines.delay(20)
+            val took = (System.nanoTime() - t) / 1e9
+            job.cancel(); job.join()
+            assertTrue("${seen.size}", seen.size >= 110); assertTrue("at its own pace: $took s", took > 3.5)
+        }
+        assertEquals("the second time round, the same (48 pictures)", seen.subList(0, 40), seen.subList(48, 88))
+        Thread.sleep(300); assertTrue("mpv ended", ProcessHandle.current().descendants().noneMatch { it.info().command().orElse("").contains("mpv") })
+    }
+
+    @Test
+    fun theArtistsPage() {
+        val app = newApp(); fun a(n: String, w: Int, h: Int) = com.rubengb.kalena.data.artwork.AppleArt(server.url("/hls/$n").toString(), w, h)
+        app.looks.ask = { _, name, albums, _ ->
+            if (name != "Imagine Dragons") null
+            else { assertTrue(albums.isNotEmpty()); com.rubengb.kalena.data.artwork.ArtistLook(logo = a("logo.png", 900, 260), wideVideo = com.rubengb.kalena.data.artwork.AppleVideo(server.url("/hls/todo.m3u8").toString(), a("ancha.jpg", 1600, 900))) }
+        }
+        app.open(Route.Artist("ar-${"Imagine Dragons".hashCode()}", "Imagine Dragons"))
+        shown(app, d = 1.5f) { frames(90); save("artista_video"); frames(20); save("artista_video_2") }
+        app.open(Route.Library(LibraryTab.ARTISTS)); shown(app, d = 1.5f) { frames(40); save("artista_foto") }
+    }
+
     private fun newApp(play: Boolean = true): AppState {
         val store = Store(dir)
         store.update { it.copy(galaxy = false) }
         val app = AppState(store, Jellyfin("test-device", "Equipo", "1.0.0")) { FakeEngine() }
+        // (Nobody outside is asked in the tests.)
+        app.looks.ask = { _, _, _, _ -> null }
+        app.clips = com.rubengb.kalena.desktop.data.Clips(File(dir, "clips"))
         app.signedIn(Session(server.url("/").toString().trimEnd('/'), "u1", "Rubén", "token-de-prueba"))
         if (play) {
             val songs = kotlinx.coroutines.runBlocking { app.jellyfin.songsPart(0, 30) }
