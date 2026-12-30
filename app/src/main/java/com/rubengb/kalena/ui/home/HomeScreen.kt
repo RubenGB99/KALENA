@@ -164,15 +164,30 @@ fun HomeScreen(contentPadding: PaddingValues) {
         val (pageScroll, scrolled) = rememberPageScroll(vm.listState)
         androidx.compose.runtime.CompositionLocalProvider(LocalGalaxyHomeLook provides if (oneUi) GalaxyHomeLook.ONEUI else GalaxyHomeLook.TODAY, LocalRisen provides vm.risen) {
         Box(Modifier.fillMaxSize().then(if (oneUi) Modifier.background(OneUi.page).nestedScroll(pageScroll) else Modifier)) {
-        // The whole page an aurora in the tones of what plays, still behind it (Jorge, 29-dic: «pon el fondo completo de aurora»).
         // (Only what plays, as Biblioteca: the same colour going from one tab to the other.)
-        if (oneUi) OneUiAuroraPage(com.rubengb.kalena.ui.theme.rememberArtworkColors(player.current?.artwork).vibrant)
+        // As Samsung Health (Jorge, 30-dic): dark, in a soft gradient of the colour of what plays.
+        if (oneUi) OneUiHealthBackdrop(com.rubengb.kalena.ui.theme.rememberArtworkColors(player.current?.artwork).vibrant)
         // The new Material (Rubén, 16-nov): the colours of what plays as a light at the top of
         // Inicio, standing still behind the page: MainScaffold's, behind every tab (its route is lit).
         LazyColumn(Modifier.fillMaxSize().then(if (oneUi) Modifier.oneUiTopMask(scrolled) else Modifier), state = vm.listState, contentPadding = contentPadding) {
             item(key = "header") {
                 // Profile is reached from its tab (the user's photo in the bar), not from here.
                 HomeHeader(if (Sonora.visual.material) settings.materialHomeHeader else settings.homeHeader)
+            }
+            // One UI (Jorge, 30-dic, as Samsung Health's big card on top): what plays, on glass, with its controls.
+            // (Coming and going softly, never the whole page jumping; a station shows the song on air, as the mini player.)
+            if (oneUi && player.current != null) item(key = "now_playing") {
+                val now = player.current
+                if (now != null) Box(Modifier.animateItem()) {
+                    OneUiNowPlaying(
+                        com.rubengb.kalena.data.radio.Radio.shown(now, player.liveTitle),
+                        playing = player.isPlaying || (player.playWhenReady && player.isBuffering),
+                        onOpen = { navigator.openPlayer() },
+                        onPlayPause = { container.player.togglePlayPause() },
+                        onNext = { container.player.next() },
+                        onPrevious = { if (com.rubengb.kalena.data.radio.Radio.isRadio(now.id)) container.player.previousSong() else container.player.previous() },
+                    )
+                }
             }
 
             val feed = state.feed?.let { f -> f.copy(playlists = here(f.playlists)) }
@@ -289,7 +304,7 @@ internal fun androidx.compose.foundation.lazy.LazyListScope.homeSection(
     when (section) {
         HomeSection.QUICK_ACCESS -> if (feed.quickAccess.isNotEmpty()) {
             item(key = "quick") {
-                Column(Modifier.homePanel()) {
+                Column(Modifier.homePanel(card = false)) {
                     QuickAccessGrid(feed.quickAccess, columns, playingContextId, onQuick)
                     Spacer(Modifier.height(18.dp))
                 }
@@ -299,7 +314,7 @@ internal fun androidx.compose.foundation.lazy.LazyListScope.homeSection(
             // «Favoritos» off: no «Tus favoritas al azar».
             val mixes = if (favorites) feed.smartMixes else feed.smartMixes.filter { it.source !is MixSource.Favorites }
             if (mixes.isNotEmpty()) item(key = "smart_mixes") {
-                Column(Modifier.homePanel()) {
+                Column(Modifier.homePanel(card = false)) {
                     SectionHeader("Hecho para ti", subtitle = "Mezclas personalizadas de tu biblioteca")
                     // Galaxy's tablet (Jorge, 21-dic, as Material's of 3.8.5): three wide mixes across the row
                     // when each still has 380 dp, else two; decided on the width the window will settle at
@@ -407,7 +422,7 @@ internal fun androidx.compose.foundation.lazy.LazyListScope.homeSection(
         }
         HomeSection.RECENT_PLAYED -> if (feed.recentSongs.isNotEmpty()) {
             item(key = "recent_songs") {
-                Column(Modifier.homePanel()) {
+                Column(Modifier.homePanel(card = false)) {
                     SectionHeader(section.title)
                     if (LocalGalaxyHomeLook.current == GalaxyHomeLook.ONEUI) OneUiSongList(feed.recentSongs, onClick = { k -> onSongClick(feed.recentSongs, k, PlaybackContext(ContextType.QUEUE, title = section.title)) }, onLongClick = onSongMore)
                     else Carousel(feed.recentSongs, key = { it.id }) { song ->
@@ -477,7 +492,7 @@ internal fun androidx.compose.foundation.lazy.LazyListScope.homeSection(
         }
         HomeSection.PLAYLISTS -> if (feed.playlists.isNotEmpty()) {
             item(key = "playlists") {
-                Column(Modifier.homePanel()) {
+                Column(Modifier.homePanel(card = false)) {
                     SectionHeader(section.title, onSeeAll = onSeeAllPlaylists)
                     // One UI: each playlist on its own glass card (Jorge, 29-dic).
                     if (LocalGalaxyHomeLook.current == GalaxyHomeLook.ONEUI) Carousel(feed.playlists, key = { it.id }, spacing = 12.dp) {
@@ -489,7 +504,7 @@ internal fun androidx.compose.foundation.lazy.LazyListScope.homeSection(
         }
         HomeSection.MOST_PLAYED -> if (feed.mostPlayed.isNotEmpty()) {
             item(key = "most_played") {
-                Column(Modifier.homePanel()) {
+                Column(Modifier.homePanel(card = false)) {
                     SectionHeader(section.title, subtitle = "Según tus reproducciones en Jellyfin")
                     if (LocalGalaxyHomeLook.current == GalaxyHomeLook.ONEUI) OneUiSongList(feed.mostPlayed, onClick = { k -> onSongClick(feed.mostPlayed, k, PlaybackContext(ContextType.QUEUE, title = section.title)) }, onLongClick = onSongMore)
                     else Carousel(feed.mostPlayed, key = { "mp" + it.id }) { song ->
@@ -764,7 +779,7 @@ internal fun androidx.compose.foundation.lazy.LazyListScope.galaxyExtraSection(
         HomeSection.WEEK -> if (extras.week.isNotEmpty()) {
             // One block (27-dic): as before (numbered rows) or, in One UI, its cards of rows.
             item(key = "g_week") {
-                Column(Modifier.homePanel()) {
+                Column(Modifier.homePanel(card = false)) {
                     SectionHeader(section.title, subtitle = "Lo más escuchado en los últimos 7 días")
                     if (LocalGalaxyHomeLook.current == GalaxyHomeLook.ONEUI) {
                         OneUiSongList(extras.week, onClick = onPlayWeek, onLongClick = onSongMore, numbered = true)
@@ -791,7 +806,7 @@ internal fun androidx.compose.foundation.lazy.LazyListScope.galaxyExtraSection(
         }
         HomeSection.ARTIST_OF_DAY -> com.rubengb.kalena.ui.material.HomeDay.ofTheDay(feed.recentArtists, java.time.LocalDate.now())?.let { artist ->
             item(key = "g_spot") {
-                Column(Modifier.homePanel()) {
+                Column(Modifier.homePanel(card = false)) {
                     SectionHeader(section.title)
                     if (LocalGalaxyHomeLook.current == GalaxyHomeLook.ONEUI) OneUiArtistBand(artist) { onArtist(artist.id) }
                     else GalaxyFeatureCard(artist.artwork, round = true, kicker = "Hoy", title = artist.name, subtitle = null) { onArtist(artist.id) }

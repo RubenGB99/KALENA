@@ -7,6 +7,11 @@ versión y lo que cambia, sin detalles técnicos.
 
 ## Versiones nuevas
 
+### 3.19.50 — Inicio como Samsung Health (30-dic)
+- Fondo oscuro con un degradado suave del color de lo que suena (también en Biblioteca).
+- Arriba, «Ahora suena» en cristal con la portada y los botones.
+- Cada sección en su tarjeta: oscuras las de portadas y de cristal las de canciones y playlists. «Hecho para ti» sigue igual.
+
 ### 3.19.45 — Letras puestas a mano en Material y limpieza (30-dic)
 - En Material ya no se buscan letras en lrc.red: salen las que hay en Jellyfin. **En Galaxy no cambia nada:** el ajuste sigue en Ajustes › Letras.
 - Limpieza por dentro: fuera lo que ya no se usaba. No cambia cómo se ve.
