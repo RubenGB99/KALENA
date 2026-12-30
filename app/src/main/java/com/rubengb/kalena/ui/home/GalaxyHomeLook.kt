@@ -302,7 +302,8 @@ private fun OneUiHeroPages(mixes: List<SmartMix>, wide: Boolean, loop: Boolean, 
     if (!Sonora.visual.reduceMotion && !talkBack) androidx.compose.runtime.LaunchedEffect(mixes) {
         var next = 0
         while (true) {
-            val inView = pager.layoutInfo.visiblePagesInfo.filter { it.offset >= -it.size / 4 && it.offset + it.size <= pager.layoutInfo.viewportSize.width + it.size / 4 }.map { it.index }
+            val size = pager.layoutInfo.pageSize
+            val inView = pager.layoutInfo.visiblePagesInfo.filter { it.offset >= -size / 4 && it.offset + size <= pager.layoutInfo.viewportSize.width + size / 4 }.map { it.index }
             // About every 15 s for each card in view, one at a time.
             kotlinx.coroutines.delay((15_000L / inView.size.coerceAtLeast(1)).coerceAtLeast(4_000L))
             // Out of view (the ones next to the screen): a new cover at once, unseen.

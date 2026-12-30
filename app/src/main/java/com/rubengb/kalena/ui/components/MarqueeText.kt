@@ -126,9 +126,9 @@ fun rememberMarqueeSync(key: Any?): MarqueeSync {
             sync.alpha = 1f
             kotlinx.coroutines.delay(MARQUEE_WAIT_MS.toLong())
             // (Endless: an infinite animation's frames, which the tests do not wait for.)
-            val start = androidx.compose.ui.platform.withInfiniteAnimationFrameMillis { it }
+            val start = androidx.compose.animation.core.withInfiniteAnimationFrameMillis { it }
             while (sync.scrolled < longest) {
-                val now = androidx.compose.ui.platform.withInfiniteAnimationFrameMillis { it }
+                val now = androidx.compose.animation.core.withInfiniteAnimationFrameMillis { it }
                 sync.scrolled = ((now - start) / 1000f * speed).coerceAtMost(longest)
             }
             kotlinx.coroutines.delay(MARQUEE_END_WAIT_MS)

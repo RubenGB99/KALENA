@@ -386,7 +386,7 @@ private fun OneUiEssentials(mixes: List<SmartMix>, onPlayMix: (SmartMix) -> Unit
         SectionHeader(HomeSection.ESSENTIALS.title, subtitle = "Los éxitos de tus artistas más escuchados")
         // All of them fit (a tablet): spread across the card (Jorge, 30-dic), else the carousel.
         androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxWidth()) {
-            if (mixes.size * 112.dp + (mixes.size - 1) * 14.dp + 40.dp <= maxWidth) {
+            if (112.dp * mixes.size + 14.dp * (mixes.size - 1) + 40.dp <= maxWidth) {
                 androidx.compose.foundation.layout.Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp), horizontalArrangement = androidx.compose.foundation.layout.Arrangement.SpaceEvenly) {
                     mixes.forEach { OneUiEssentialRound(it, onClick = { onPlayMix(it) }) }
                 }

@@ -77,7 +77,7 @@ fun CoverAurora(
     // Still: the same still moment in every aurora (their pieces meet at the seam all the same).
     val now: () -> Long = if (motion) ({ clock.longValue }) else ({ 0L })
     if (motion) LaunchedEffect(Unit) {
-        while (true) androidx.compose.ui.platform.withInfiniteAnimationFrameMillis { clock.longValue = android.os.SystemClock.uptimeMillis() }
+        while (true) androidx.compose.animation.core.withInfiniteAnimationFrameMillis { clock.longValue = android.os.SystemClock.uptimeMillis() }
     }
     // Where this aurora sits in the window, and the window's size: it draws its piece of the window's aurora.
     var at by remember { mutableStateOf(Offset.Zero) }
