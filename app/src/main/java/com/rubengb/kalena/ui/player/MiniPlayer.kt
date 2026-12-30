@@ -86,6 +86,8 @@ fun MiniPlayer(
      * Buscar buttons: the "next" button folds away so the title keeps its room.
      */
     compact: () -> Float = { 0f },
+    /** Inside Galaxy's bar card (3.21.0): no capsule of its own, the card is its glass. */
+    bare: Boolean = false,
 ) {
     // Style Material: the prototype's own mini-player (nothing of this one).
     if (Sonora.visual.material) {
@@ -114,7 +116,7 @@ fun MiniPlayer(
     val interactive = if (ghost) {
         Modifier.clearAndSetSemantics {}
     } else Modifier.then(Modifier
-        .then(Modifier.liquidGlass(shape, elevation = 14.dp))
+        .then(if (bare) Modifier else Modifier.liquidGlass(shape, elevation = 14.dp))
         .onGloballyPositioned { morph.miniBounds = it.rectInRoot() }
         .pointerInput(song.id) {
             var vertical = false
