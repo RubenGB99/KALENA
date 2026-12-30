@@ -22,5 +22,7 @@ Rama `leo/galaxy-siguiente` (sale de main tras la 3.20.5). Hechos ya en la rama:
 
 15. Barras, opción C (boceto `bocetos/bar.html`): barra y mini reproductor en una sola tarjeta de cristal; arriba lo que suena (portada, título, artista, anterior/pausa/siguiente), abajo las pestañas con nombre (Inicio, Biblioteca, Radio, Identificar) y el perfil. Sin nada sonando, solo las pestañas. Compactada (ajuste de Jorge, hoy apagado): se esconden las pestañas, queda la fila de lo que suena con el icono de la página a la izquierda; tocarlo las muestra. Tablet: la misma tarjeta en una fila (lo que suena a la izquierda, pestañas a la derecha), centrada; con el panel del reproductor abierto, en la parte de la página.
 
+16. Reproductor, opción A (boceto `bocetos/rep2.html`): portada grande; debajo la vista previa de la letra SIN tarjeta (frase actual y la siguiente más tenue, tocar abre la letra); tarjeta de cristal con título, favorito, progreso, aleatorio/anterior/pausa (blanco grande)/siguiente/repetir; abajo una píldora con Letra, Salida y Cola. Tablet panel: igual en el panel, aurora continua (nº 9). Tablet pantalla completa: izquierda portada+tarjeta+píldora, derecha la letra grande (o la cola).
+
 Pendiente de respuesta de Jorge: quitar también el difuminado de arriba en Biblioteca (propuesto: sí); portada más grande en «Favoritos olvidados» en tablet.
-Siguiente pantalla por diseñar: el reproductor.
+Lista de diseño completa (Inicio, Biblioteca, Buscar, barras, reproductor). Falta el boceto en movimiento de la aurora (nº 8 y 9).
