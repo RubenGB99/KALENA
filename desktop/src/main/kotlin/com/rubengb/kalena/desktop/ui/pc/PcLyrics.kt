@@ -77,16 +77,18 @@ internal var pcNow: () -> Long = System::nanoTime
  * clock goes on by itself from when it was said, so the words fill without steps. Only read where it is drawn.
  */
 @Composable
-internal fun rememberClock(state: PlayerState): State<Long> {
+internal fun rememberClock(state: PlayerState, calm: Boolean = false): State<Long> {
     val at = remember { mutableLongStateOf(state.positionMs) }
     // What mpv said last, and when it came.
     val told = remember { longArrayOf(state.positionMs, pcNow()) }
     if (told[0] != state.positionMs) { told[0] = state.positionMs; told[1] = pcNow() }
     LaunchedEffect(state.positionMs, state.playing) { if (!state.playing) at.longValue = state.positionMs }
-    LaunchedEffect(state.current?.id, state.playing) {
+    LaunchedEffect(state.current?.id, state.playing, calm) {
         told[1] = pcNow()
         at.longValue = told[0]
         if (!state.playing) return@LaunchedEffect
+        // Nobody looks at it closely: a few times a second, and the window rests in between.
+        while (calm) { at.longValue = told[0] + ((pcNow() - told[1]) / 1_000_000).coerceAtMost(2_000); kotlinx.coroutines.delay(200) }
         var exact = told[0].toDouble()
         var before = withFrameNanos { it }
         while (true) withFrameNanos { t ->

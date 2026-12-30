@@ -158,7 +158,7 @@ class Store(val dir: File = defaultDir()) {
     private val prefsFile get() = File(dir, "prefs.json")
     private val tokenFile get() = File(dir, "session.bin")
 
-    fun prefs(): Prefs = runCatching { json.decodeFromString(Prefs.serializer(), prefsFile.readText()) }.getOrNull()
+    fun prefs(): Prefs = onTheWay[prefsFile.absoluteFile] ?: runCatching { json.decodeFromString(Prefs.serializer(), prefsFile.readText()) }.getOrNull()
         ?.let(::withFourPlaces)
         ?: Prefs().also(::save)
 
@@ -173,12 +173,27 @@ class Store(val dir: File = defaultDir()) {
         return p.copy(navPositions = p.navPositions + fill)
     }
 
+    /**
+     * Kept at once for who asks, and written apart: the disk (and Windows' antivirus, which looks at each
+     * file) never holds the click that changed it. Several in a row are written once, the last one.
+     */
     fun save(p: Prefs) {
-        dir.mkdirs()
-        val tmp = File(dir, "prefs.json.tmp")
-        tmp.writeText(json.encodeToString(Prefs.serializer(), p))
-        tmp.renameTo(prefsFile) || run { prefsFile.delete(); tmp.renameTo(prefsFile) }
+        val file = prefsFile.absoluteFile
+        onTheWay[file] = p
+        writer.execute {
+            val last = onTheWay[file] ?: return@execute
+            runCatching {
+                dir.mkdirs()
+                val tmp = File(dir, "prefs.json.tmp")
+                tmp.writeText(json.encodeToString(Prefs.serializer(), last))
+                // The old one is there until the new one takes its place: never a moment without either.
+                java.nio.file.Files.move(tmp.toPath(), file.toPath(), java.nio.file.StandardCopyOption.REPLACE_EXISTING)
+            }.onSuccess { onTheWay.remove(file, last) }
+        }
     }
+
+    /** Everything asked to be kept is on the disk (before Kalena ends). */
+    fun settle() { runCatching { writer.submit {}.get(3, java.util.concurrent.TimeUnit.SECONDS) } }
 
     fun update(change: (Prefs) -> Prefs): Prefs = change(prefs()).also(::save)
 
@@ -205,6 +220,14 @@ class Store(val dir: File = defaultDir()) {
     companion object {
         /** Places of the bar of sections (Windows list 3, point 2). */
         const val NAV_PLACES = 4
+
+        /** The preferences not written yet, by their file. */
+        private val onTheWay = java.util.concurrent.ConcurrentHashMap<File, Prefs>()
+        private val writer = java.util.concurrent.Executors.newSingleThreadExecutor { r -> Thread(r, "kalena-prefs").apply { isDaemon = true } }
+
+        init {
+            Runtime.getRuntime().addShutdownHook(Thread { runCatching { writer.submit {}.get(3, java.util.concurrent.TimeUnit.SECONDS) } })
+        }
 
         fun defaultDir(): File {
             val appData = System.getenv("APPDATA")

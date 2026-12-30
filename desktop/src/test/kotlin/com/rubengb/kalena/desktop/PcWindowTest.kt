@@ -262,7 +262,9 @@ class PcWindowTest {
             val mods = PointerKeyboardModifiers(isCtrlPressed = ctrl, isShiftPressed = shift)
             val b = if (button == PointerButton.Primary) PointerButtons(isPrimaryPressed = true) else PointerButtons(isSecondaryPressed = true)
             ui { scene.sendPointerEvent(PointerEventType.Press, at(x, y), timeMillis = t, buttons = b, keyboardModifiers = mods, button = button); scene.render(t * 1_000_000).close() }; t += 30
-            ui { scene.sendPointerEvent(PointerEventType.Release, at(x, y), timeMillis = t, buttons = PointerButtons(), keyboardModifiers = mods, button = button); scene.render(t * 1_000_000).close() }; t += 30
+            // (A hand never holds the mouse still: it goes two pixels between pressing and letting go. Rubén, 30-dic: «a veces no hace caso».)
+            ui { scene.sendPointerEvent(PointerEventType.Move, at(x + 2, y + 1), timeMillis = t, buttons = b); scene.render(t * 1_000_000).close() }; t += 16
+            ui { scene.sendPointerEvent(PointerEventType.Release, at(x + 2, y + 1), timeMillis = t, buttons = PointerButtons(), keyboardModifiers = mods, button = button); scene.render(t * 1_000_000).close() }; t += 30
         }
         fun drag(x: Int, from: Int, to: Int, toX: Int = x, before: () -> Unit = {}) {
             move(x, from); val b = PointerButtons(isPrimaryPressed = true)
@@ -413,8 +415,8 @@ class PcWindowTest {
         val e = FakeEngine(); val store = Store(dir); store.update { it.copy(galaxy = false, audioDevice = "wasapi/{b}") }
         val app = AppState(store, Jellyfin("test-device", "Equipo", "1.0.0")) { e }
         Thread.sleep(500); assertEquals(null, e.device)
-        e.there = listOf(Engine.Output("wasapi/{b}", "Cascos")); Thread.sleep(3_500); assertEquals("wasapi/{b}", e.device)
-        e.there = emptyList(); Thread.sleep(3_500); assertEquals("auto", e.device)
+        e.now(Engine.Output("wasapi/{b}", "Cascos")); Thread.sleep(300); assertEquals("wasapi/{b}", e.device)
+        e.now(); Thread.sleep(300); assertEquals("auto", e.device)
         // Another one chosen: the first is not looked for any more.
         e.there = listOf(Engine.Output("wasapi/{b}", "Cascos"), Engine.Output("wasapi/{c}", "Altavoces")); app.updatePrefs { it.copy(audioDevice = "wasapi/{c}") }
         repeat(8) { Thread.sleep(500); if (it > 0) assertEquals("wasapi/{c}", e.device) }
@@ -857,6 +859,8 @@ class PcWindowTest {
         override fun close() {}
         @Volatile var device: String? = null
         @Volatile var there = emptyList<Engine.Output>()
+        /** Plugged in or out, as mpv says it. */
+        fun now(vararg l: Engine.Output) { there = l.toList(); listener(Engine.Event.Outputs(there)) }
         override fun outputs() = there
         override fun setOption(name: String, value: String) { if (name == "audio-device") device = value }
     }

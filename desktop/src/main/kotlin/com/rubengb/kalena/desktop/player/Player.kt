@@ -55,6 +55,8 @@ class Player(
         fun skipped(song: Song, positionMs: Long) {}
         /** It could not go on sounding: true if what was wrong has been put right, to try it again. */
         fun mended(song: Song): Boolean = false
+        /** The computer's outputs changed. */
+        fun outputs(list: List<Engine.Output>) {}
         object None : Reporter
     }
 
@@ -104,7 +106,9 @@ class Player(
     /** The order before shuffling, to go back to it. */
     private var original: List<Song> = emptyList()
     /** Index (in the queue) of the song waiting behind the current one in the engine, if any. */
-    private var preparedNext: Int? = null
+    @Volatile private var preparedNext: Int? = null
+    /** Songs started from here so far: what the engine says of before the last one is not of this one. */
+    @Volatile private var turns = 0
     private var progressJob: Job? = null
     /** A station that dropped: tries so far and the wait before the next (Windows list 3, point 9). */
     private var radioRetries = 0
@@ -181,8 +185,9 @@ class Player(
             startCurrent()
             return
         }
-        engine.setPause(s.playing)
+        // (Said first: the button changes with the click, whatever the engine takes.)
         _state.update { it.copy(playing = !s.playing) }
+        engine.setPause(s.playing)
     }
 
     fun next() {
@@ -225,14 +230,14 @@ class Player(
             _state.update { it.copy(positionMs = ms.coerceAtLeast(0)) }
             return
         }
-        engine.seek(ms / 1000.0)
         _state.update { it.copy(positionMs = ms) }
+        engine.seek(ms / 1000.0)
     }
 
     fun setVolume(percent: Int) {
         remote?.let { it.setVolume(percent); return }
-        engine.setVolume(percent)
         _state.update { it.copy(volume = percent.coerceIn(0, 100)) }
+        engine.setVolume(percent)
     }
 
     fun toggleShuffle() {
@@ -302,6 +307,7 @@ class Player(
     /** Stops and empties the queue (signing out). */
     fun stop() {
         cold = false
+        turns++
         stopReport()
         engine.stop()
         preparedNext = null
@@ -321,6 +327,7 @@ class Player(
         val s = _state.value
         val song = s.current ?: return
         cold = false
+        turns++
         radioJob?.cancel()
         if (song.isRadio) radioRetries = 0
         when {
@@ -329,7 +336,6 @@ class Player(
             else -> engine.load(urlOf(song), replace = true, cover = coverOf(song))
         }
         engine.setPause(false)
-        preparedNext = null
         _state.update { it.copy(playing = true) }
         report.playing(song)
         prepareNext()
@@ -339,19 +345,15 @@ class Player(
     private fun prepareNext() {
         val s = _state.value
         // A live station never ends: nothing waits behind it (nor is a station opened before its turn).
-        if (s.current?.isRadio == true) return
-        val n = nextIndex(s, manual = false) ?: return
-        if (s.queue[n].isRadio) return
-        engine.load(urlOf(s.queue[n]), replace = false, cover = coverOf(s.queue[n]))
+        val n = if (s.current?.isRadio == true) null else nextIndex(s, manual = false)?.takeIf { !s.queue[it].isRadio }
         preparedNext = n
+        engine.follow(n?.let { urlOf(s.queue[it]) }, n?.let { coverOf(s.queue[it]) })
     }
 
     /** The queue changed: the song waiting behind the current one is replaced. */
     private fun refreshNext() {
         // Brought from another device and not started: nothing is in the engine yet.
         if (_state.value.current == null || cold) return
-        if (preparedNext != null && engine.playlistCount() > 1) engine.removeFromPlaylist(1)
-        preparedNext = null
         prepareNext()
     }
 
@@ -365,12 +367,14 @@ class Player(
 
     private fun onEvent(e: Engine.Event) {
         when (e) {
-            is Engine.Event.Time -> _state.update { it.copy(positionMs = (e.seconds * 1000).toLong()) }
+            // (mpv says it dozens of times a second: four are enough, and the window does not draw itself again with each.)
+            is Engine.Event.Time -> (e.seconds * 1000).toLong().let { ms -> if (ms < _state.value.positionMs || ms - _state.value.positionMs >= 250) _state.update { it.copy(positionMs = ms) } }
             is Engine.Event.Length -> if (e.seconds > 0) _state.update { it.copy(durationMs = (e.seconds * 1000).toLong()) }
             is Engine.Event.Paused -> _state.update { it.copy(playing = !e.paused && it.current != null) }
             is Engine.Event.PlaylistPos -> if (e.pos == 1) {
                 // (Said before the song was put again, as when its output went: mpv is no longer there.)
-                if (engine.playlistPos() == 0) return
+                val turn = turns
+                if (engine.playlistPos() == 0 || turn != turns) return
                 // The waiting song has started: it is now the current one.
                 val n = preparedNext ?: return
                 stopReport()
@@ -407,6 +411,7 @@ class Player(
                 val song = _state.value.current
                 if (song != null && e.output && report.mended(song)) startCurrent(_state.value.positionMs) else _state.update { it.copy(error = e.message) }
             }
+            is Engine.Event.Outputs -> report.outputs(e.list)
             Engine.Event.Next -> scope.launch { next() }
             Engine.Event.Previous -> scope.launch { previous() }
         }
