@@ -7,6 +7,15 @@ versión y lo que cambia, sin detalles técnicos.
 
 ## Versiones nuevas
 
+### 3.21.0 — Biblioteca, Buscar, barras y reproductor nuevos (30-dic)
+- **Aurora:** coge toda la portada y sus dos colores más vivos, se mueve por la pantalla y ya no tiene zonas negras. En tablet es una sola aurora detrás de la página y del reproductor. Los álbumes, artistas y playlists llevan la aurora de su portada.
+- **Biblioteca:** al entrar, los widgets (Álbumes, Artistas, Playlists, Canciones, Descargadas) y los fijados; en el móvil, «Todo» al bajar. Cada apartado se abre en su página con píldoras y ‹ para volver. En tablet, los widgets a la izquierda y el apartado a la derecha; al abrir un álbum, la portada a la izquierda y las canciones a la derecha.
+- **Buscar:** cada parte en su bloque, micrófono para buscar hablando y el mejor resultado en grande con «Reproducir» y «Abrir».
+- **Abajo:** lo que suena y las pestañas con nombre en una sola tarjeta; si compactas, queda lo que suena con el icono de la página.
+- **Reproductor:** la letra debajo de la portada sin tarjeta, los controles en una tarjeta de cristal y una píldora con Letra, salida y Cola.
+- **Inicio:** los bloques de varias páginas pasan solos, Tu semana sin hueco en tablet, las emisoras en fila con nombre cuando caben, los Esenciales repartidos, Hecho para ti cambia portadas de una en una y fuera el difuminado de arriba.
+- **En los dos estilos:** los textos que no caben se mueven en bucle, título y artista a la vez; y el micrófono en Buscar.
+
 ### 3.20.5 — La aurora nueva (30-dic)
 - La aurora C que elegiste: la portada de lo que suena muy desenfocada, girando despacio, en Inicio, Biblioteca, el reproductor y la Radio. Al cambiar de canción pasa a la nueva portada con un fundido.
 
