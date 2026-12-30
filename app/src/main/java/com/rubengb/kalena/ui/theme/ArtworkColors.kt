@@ -48,6 +48,8 @@ data class ArtworkColors(
      * to a new cover's in ≈ 600 ms.
      */
     val signature: Color = bars.first(),
+    /** Galaxy's aurora (Jorge, 30-dic): the picture's two most vivid colours, none if it has no colour (see [auroraVivid]). */
+    val vivid: List<Color> = emptyList(),
 ) {
     companion object {
         val Default = ArtworkColors(Color(0xFF2A1B3D), Color(0xFFFF4F7B), Color(0xFF0B0B10))
@@ -160,7 +162,7 @@ private fun rememberColors(key: String?, data: Any?, fallback: ArtworkColors): A
     val bar2 by animateColorAsState(target.bars[2], fade(GLOW_FADE_MS), label = "bar2")
     val bar3 by animateColorAsState(target.bars[3], fade(GLOW_FADE_MS), label = "bar3")
     val signature by animateColorAsState(target.bars[0], fade(600), label = "signature")
-    return ArtworkColors(dominant, vibrant, dark, tone, listOf(glow0, glow1, glow2), listOf(bar0, bar1, bar2, bar3), signature)
+    return ArtworkColors(dominant, vibrant, dark, tone, listOf(glow0, glow1, glow2), listOf(bar0, bar1, bar2, bar3), signature, target.vivid)
 }
 
 /**
@@ -221,8 +223,34 @@ internal fun extract(bitmap: Bitmap): ArtworkColors {
     val tone = pickTone(swatches)?.let { Color(it) } ?: dominant
     val glows = glowColours(swatches).map { Color(it) }
     val bars = barTones(swatches, vibrant.toArgbInt()).map { Color(it) }
-    return ArtworkColors(dominant = darken(dominant, 0.18f), vibrant = ensureVisible(vibrant), dark = dark, tone = tone, glows = glows, bars = bars)
+    return ArtworkColors(dominant = darken(dominant, 0.18f), vibrant = ensureVisible(vibrant), dark = dark, tone = tone, glows = glows, bars = bars, vivid = auroraVivid(swatches).map { Color(it) })
 }
+
+/**
+ * Galaxy's aurora (Jorge, 30-dic, with Sia's «This Is Acting», all grey wall but for its rainbow tears and
+ * red circle): the picture's two most vivid colours ([swatches]: ARGB and pixel count), for two patches of
+ * colour over the blurred cover. Only colours with colour (saturation 0.45, value 0.35 at least), grouped by
+ * hue in twelve slices of 30°; the two slices with most colour (pixels × saturation) give their mean colour.
+ * A picture with no such colour gives none.
+ */
+internal fun auroraVivid(swatches: List<Pair<Int, Int>>): List<Int> {
+    class Slice { var weight = 0f; var r = 0.0; var g = 0.0; var b = 0.0; var n = 0 }
+    val slices = Array(12) { Slice() }
+    for ((rgb, population) in swatches) {
+        val (h, sat, v) = hsvOf(rgb).let { Triple(it[0], it[1], it[2]) }
+        if (sat < VIVID_MIN_SATURATION || v < VIVID_MIN_VALUE || population <= 0) continue
+        val slice = slices[(h / 30f).toInt().coerceIn(0, 11)]
+        slice.weight += population * sat
+        slice.r += (rgb shr 16 and 0xFF) * population.toDouble(); slice.g += (rgb shr 8 and 0xFF) * population.toDouble(); slice.b += (rgb and 0xFF) * population.toDouble()
+        slice.n += population
+    }
+    return slices.filter { it.n > 0 }.sortedByDescending { it.weight }.take(2).map {
+        (0xFF shl 24) or ((it.r / it.n).toInt() shl 16) or ((it.g / it.n).toInt() shl 8) or (it.b / it.n).toInt()
+    }
+}
+
+private const val VIVID_MIN_SATURATION = 0.45f
+private const val VIVID_MIN_VALUE = 0.35f
 
 /**
  * «Galaxia» (Jorge's note of 14-oct): three colours for the background's glows, from the picture's

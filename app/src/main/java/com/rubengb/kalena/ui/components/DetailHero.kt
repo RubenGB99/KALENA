@@ -131,7 +131,9 @@ fun DetailHero(
         heroCoords?.takeIf { it.isAttached }?.let { hero -> coverRect = hero.localBoundingBoxOf(c) }
     }
     Box(modifier.fillMaxWidth().then(if (galaxy) Modifier.onGloballyPositioned { heroCoords = it; heroHeight = it.size.height.toFloat() } else Modifier)) {
-        if (galaxy && wide) {
+        if (galaxy && Sonora.visual.galaxyNew) {
+            // Nothing: the page's own aurora is behind (GalaxyCoverGround, Jorge 30-dic).
+        } else if (galaxy && wide) {
             val c = coverRect
             val fadeTo = c?.let { minOf(it.bottom + it.width * 0.3f, heroHeight) } ?: heroHeight
             com.rubengb.kalena.ui.theme.GalaxyCoverGlow(

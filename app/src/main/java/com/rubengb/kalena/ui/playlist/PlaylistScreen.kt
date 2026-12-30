@@ -303,8 +303,10 @@ fun PlaylistScreen(playlistId: String, contentPadding: PaddingValues, showBack: 
             )
             // Pull down to read the page again from Jellyfin (Jorge's note of 19-oct, point 1).
             PullToRefresh(onRefresh = vm::load, refreshedWith = detail) {
+                // Galaxy: the aurora of its own cover behind the whole page (Jorge, 30-dic).
+                com.rubengb.kalena.ui.theme.GalaxyCoverGround(playlist.artwork, playlist.localCoverPath)
                 LazyColumn(
-                    Modifier.fillMaxSize().then(if (galaxy) Modifier.background(com.rubengb.kalena.ui.theme.GalaxyBlack) else Modifier),
+                    Modifier.fillMaxSize().then(if (galaxy && !com.rubengb.kalena.ui.theme.Sonora.visual.galaxyNew) Modifier.background(com.rubengb.kalena.ui.theme.GalaxyBlack) else Modifier),
                     state = listState,
                     contentPadding = PaddingValues(bottom = contentPadding.calculateBottomPadding() + 16.dp),
                 ) {

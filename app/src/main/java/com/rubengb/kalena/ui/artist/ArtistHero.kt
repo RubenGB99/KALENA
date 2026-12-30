@@ -225,7 +225,9 @@ private fun GalaxyArtistHero(
     var photoRect by remember { mutableStateOf<androidx.compose.ui.geometry.Rect?>(null) }
     var heroHeight by remember { mutableStateOf(0f) }
     Box(Modifier.fillMaxWidth().onGloballyPositioned { heroCoords = it; heroHeight = it.size.height.toFloat() }) {
-        if (wide) {
+        if (com.rubengb.kalena.ui.theme.Sonora.visual.galaxyNew) {
+            // Nothing: the page's own aurora is behind (GalaxyCoverGround, Jorge 30-dic).
+        } else if (wide) {
             val buttons = buttonsTop?.let { with(density) { it.toPx() } }
             val fadeTo = buttons?.let { minOf(it + with(density) { 100.dp.toPx() }, heroHeight) } ?: heroHeight
             com.rubengb.kalena.ui.theme.GalaxyCoverGlow(

@@ -183,9 +183,11 @@ fun AlbumScreen(albumId: String, contentPadding: PaddingValues, showBack: Boolea
             androidx.compose.foundation.layout.Box(Modifier.fillMaxSize()) {
             // Pull down to read the page again from Jellyfin (Jorge's note of 19-oct, point 1).
             PullToRefresh(onRefresh = vm::load, refreshedWith = detail) {
+                // Galaxy: the aurora of its own cover behind the whole page (Jorge, 30-dic).
+                com.rubengb.kalena.ui.theme.GalaxyCoverGround(album.artwork?.still())
                 LazyColumn(
                     Modifier.fillMaxSize().then(
-                        if (galaxy || settings.appleLooks) Modifier.background(page) else Modifier,
+                        if ((galaxy && !com.rubengb.kalena.ui.theme.Sonora.visual.galaxyNew) || (!galaxy && settings.appleLooks)) Modifier.background(page) else Modifier,
                     ),
                     state = listState,
                     contentPadding = PaddingValues(bottom = contentPadding.calculateBottomPadding() + 16.dp),

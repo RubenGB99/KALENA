@@ -221,6 +221,8 @@ fun ArtistScreen(artistId: String, contentPadding: PaddingValues, showBack: Bool
             ).joinToString(" · ")
             // Pull down to read the page again from Jellyfin (Jorge's note of 19-oct, point 1).
             PullToRefresh(onRefresh = vm::load, refreshedWith = detail) {
+                // Galaxy: the aurora of its own cover behind the whole page (Jorge, 30-dic).
+                com.rubengb.kalena.ui.theme.GalaxyCoverGround(artist.artwork)
                 // Galaxy (Jorge, 12-nov, as Material since 3.1.12): every song of the artist, also
                 // the others' they take part in, newest album first, each with all its artists under
                 // it, as Spotify; elsewhere the most heard.
@@ -235,7 +237,7 @@ fun ArtistScreen(artistId: String, contentPadding: PaddingValues, showBack: Bool
                 }
                 LazyColumn(
                     Modifier.fillMaxSize().then(
-                        if (galaxy || apple) Modifier.background(page) else Modifier,
+                        if ((galaxy && !com.rubengb.kalena.ui.theme.Sonora.visual.galaxyNew) || (!galaxy && apple)) Modifier.background(page) else Modifier,
                     ),
                     contentPadding = PaddingValues(bottom = contentPadding.calculateBottomPadding() + 16.dp),
                 ) {
