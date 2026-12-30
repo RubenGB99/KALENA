@@ -1,5 +1,10 @@
 package com.rubengb.kalena.ui.artist
 
+import com.rubengb.kalena.ui.home.oneUiGlass
+import androidx.compose.ui.draw.clip
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.outlined.PushPin
 import androidx.compose.material.icons.rounded.PushPin
 import com.rubengb.kalena.ui.components.pressScale
@@ -235,13 +240,10 @@ fun ArtistScreen(artistId: String, contentPadding: PaddingValues, showBack: Bool
                     !ownSongs.first -> emptyList()
                     else -> ownSongs.second?.takeIf { it.isNotEmpty() } ?: detail.topSongs
                 }
-                LazyColumn(
-                    Modifier.fillMaxSize().then(
-                        if ((galaxy && !com.rubengb.kalena.ui.theme.Sonora.visual.galaxyNew) || (!galaxy && apple)) Modifier.background(page) else Modifier,
-                    ),
-                    contentPadding = PaddingValues(bottom = contentPadding.calculateBottomPadding() + 16.dp),
-                ) {
-                    if (apple) item(key = "hero") {
+                // Galaxy on a tablet (Jorge, 30-dic): the cover and its buttons on the left, what it has on the right.
+                val twoPane = com.rubengb.kalena.ui.theme.Sonora.visual.galaxyNew && com.rubengb.kalena.ui.navigation.LocalLayoutClass.current != com.rubengb.kalena.ui.navigation.LayoutClass.COMPACT && !com.rubengb.kalena.ui.material.LocalLibraryPane.current
+                val heroPane: @androidx.compose.runtime.Composable () -> Unit = {
+                    if (apple) run {
                         ArtistHero(
                             artist = artist,
                             look = look,
@@ -275,7 +277,7 @@ fun ArtistScreen(artistId: String, contentPadding: PaddingValues, showBack: Bool
                                 }
                             }
                         }
-                    } else item(key = "hero") {
+                    } else run {
                         DetailHero(
                             artwork = artist.artwork,
                             colors = colors,
@@ -300,6 +302,19 @@ fun ArtistScreen(artistId: String, contentPadding: PaddingValues, showBack: Bool
                             }
                         }
                     }
+                }
+                androidx.compose.foundation.layout.Row(Modifier.fillMaxSize()) {
+                if (twoPane) androidx.compose.foundation.layout.Column(Modifier.width(380.dp).fillMaxHeight().verticalScroll(androidx.compose.foundation.rememberScrollState()).padding(bottom = contentPadding.calculateBottomPadding())) {
+                    androidx.compose.runtime.CompositionLocalProvider(com.rubengb.kalena.ui.navigation.LocalLayoutClass provides com.rubengb.kalena.ui.navigation.LayoutClass.COMPACT) { heroPane() }
+                }
+                LazyColumn(
+                    Modifier.weight(1f).then(if (twoPane) Modifier.statusBarsPadding().padding(top = 8.dp, end = 24.dp, bottom = 12.dp).oneUiGlass(androidx.compose.foundation.shape.RoundedCornerShape(28.dp)).clip(androidx.compose.foundation.shape.RoundedCornerShape(28.dp)) else Modifier).fillMaxSize().then(
+                        if ((galaxy && !com.rubengb.kalena.ui.theme.Sonora.visual.galaxyNew) || (!galaxy && apple)) Modifier.background(page) else Modifier,
+                    ),
+                    contentPadding = PaddingValues(bottom = contentPadding.calculateBottomPadding() + 16.dp),
+                ) {
+                    if (!twoPane) item(key = "hero") { heroPane() }
+                    else item(key = "top") { androidx.compose.foundation.layout.Spacer(Modifier.height(8.dp)) }
                     // The artist's song and album added last, in cards like Apple Music's latest
                     // release (Rubén, 13-oct): tapping one opens its album, its small play plays it.
                     // Jorge, 11-nov: no «latest» cards in Galaxy.
@@ -432,6 +447,7 @@ fun ArtistScreen(artistId: String, contentPadding: PaddingValues, showBack: Bool
                             }
                         }
                     }
+                }
                 }
             }
         }

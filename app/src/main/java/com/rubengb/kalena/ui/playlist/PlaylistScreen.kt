@@ -1,5 +1,11 @@
 package com.rubengb.kalena.ui.playlist
 
+import com.rubengb.kalena.ui.home.oneUiGlass
+import androidx.compose.ui.draw.clip
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.verticalScroll
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
@@ -305,12 +311,10 @@ fun PlaylistScreen(playlistId: String, contentPadding: PaddingValues, showBack: 
             PullToRefresh(onRefresh = vm::load, refreshedWith = detail) {
                 // Galaxy: the aurora of its own cover behind the whole page (Jorge, 30-dic).
                 com.rubengb.kalena.ui.theme.GalaxyCoverGround(playlist.artwork, playlist.localCoverPath)
-                LazyColumn(
-                    Modifier.fillMaxSize().then(if (galaxy && !com.rubengb.kalena.ui.theme.Sonora.visual.galaxyNew) Modifier.background(com.rubengb.kalena.ui.theme.GalaxyBlack) else Modifier),
-                    state = listState,
-                    contentPadding = PaddingValues(bottom = contentPadding.calculateBottomPadding() + 16.dp),
-                ) {
-                    item(key = "hero") {
+                // Galaxy on a tablet (Jorge, 30-dic): the cover and its buttons on the left, what it has on the right.
+                val twoPane = com.rubengb.kalena.ui.theme.Sonora.visual.galaxyNew && com.rubengb.kalena.ui.navigation.LocalLayoutClass.current != com.rubengb.kalena.ui.navigation.LayoutClass.COMPACT && !com.rubengb.kalena.ui.material.LocalLibraryPane.current
+                val heroPane: @androidx.compose.runtime.Composable () -> Unit = {
+                    run {
                         DetailHero(
                             galaxy = galaxy,
                             titleOnCover = true,
@@ -404,6 +408,18 @@ fun PlaylistScreen(playlistId: String, contentPadding: PaddingValues, showBack: 
                             ShuffleButton(onClick = { container.player.play(songs, 0, context, shuffle = true) }, enabled = songs.isNotEmpty())
                         }
                     }
+                }
+                androidx.compose.foundation.layout.Row(Modifier.fillMaxSize()) {
+                if (twoPane) androidx.compose.foundation.layout.Column(Modifier.width(380.dp).fillMaxHeight().verticalScroll(androidx.compose.foundation.rememberScrollState()).padding(bottom = contentPadding.calculateBottomPadding())) {
+                    androidx.compose.runtime.CompositionLocalProvider(com.rubengb.kalena.ui.navigation.LocalLayoutClass provides com.rubengb.kalena.ui.navigation.LayoutClass.COMPACT) { heroPane() }
+                }
+                LazyColumn(
+                    Modifier.weight(1f).then(if (twoPane) Modifier.statusBarsPadding().padding(top = 8.dp, end = 24.dp, bottom = 12.dp).oneUiGlass(androidx.compose.foundation.shape.RoundedCornerShape(28.dp)).clip(androidx.compose.foundation.shape.RoundedCornerShape(28.dp)) else Modifier).fillMaxSize().then(if (galaxy && !com.rubengb.kalena.ui.theme.Sonora.visual.galaxyNew) Modifier.background(com.rubengb.kalena.ui.theme.GalaxyBlack) else Modifier),
+                    state = listState,
+                    contentPadding = PaddingValues(bottom = contentPadding.calculateBottomPadding() + 16.dp),
+                ) {
+                    if (!twoPane) item(key = "hero") { heroPane() }
+                    else item(key = "top") { androidx.compose.foundation.layout.Spacer(Modifier.height(8.dp)) }
                     if (detail.songs.isEmpty()) {
                         item(key = "empty") {
                             EmptyState("Playlist vacía", "Añade canciones desde cualquier lista con «Añadir a una playlist».")
@@ -472,6 +488,7 @@ fun PlaylistScreen(playlistId: String, contentPadding: PaddingValues, showBack: 
                             )
                         }
                     }
+                }
                 }
             }
         }
