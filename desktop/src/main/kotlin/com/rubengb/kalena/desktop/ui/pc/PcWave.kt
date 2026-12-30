@@ -43,7 +43,7 @@ internal fun PcWave(app: AppState, modifier: Modifier, high: Dp = 24.dp, colour:
     val state = LocalPlayerState.current
     val length = state.durationMs
     val waves = state.playing && !app.look.reduceMotion && !app.slowScreen && (app.windowFocused || app.miniShown)
-    val at = rememberClock(state, calm = !waves)
+    val at = rememberClock(state, if (waves) 0 else 250)
     var amp by remember { mutableFloatStateOf(0f) }
     var phase by remember { mutableFloatStateOf(0f) }
     var dragged by remember { mutableStateOf<Float?>(null) }

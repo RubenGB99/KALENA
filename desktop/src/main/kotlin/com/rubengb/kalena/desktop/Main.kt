@@ -34,6 +34,7 @@ import com.rubengb.kalena.desktop.ui.MiniPlayer
 import com.rubengb.kalena.desktop.ui.WindowControls
 import java.awt.GraphicsEnvironment
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.flow.distinctUntilChanged
 import java.awt.Rectangle
 import java.awt.event.ComponentAdapter
@@ -148,7 +149,8 @@ fun main(args: Array<String>) {
             LaunchedEffect(Unit) {
                 mainWindow = window
                 // Without the graphics card the processor draws the whole window each time: nothing in it moves for its own sake.
-                app.slowScreen = runCatching { window.renderApi.name.contains("SOFTWARE") }.getOrDefault(false)
+                // (Asked again a little later: it falls back to it on drawing the first time.)
+                launch { repeat(3) { app.slowScreen = runCatching { window.renderApi.name.contains("SOFTWARE") }.getOrDefault(false); kotlinx.coroutines.delay(2_000) } }
                 window.minimumSize = java.awt.Dimension(1000, 640)
                 // Windows' own bar in Kalena's colours (dark, as the design's), so the window
                 // moves, snaps to half the screen, takes Win + arrows and resizes as any other.

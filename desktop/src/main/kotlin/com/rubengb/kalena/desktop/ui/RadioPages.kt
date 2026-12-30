@@ -276,7 +276,8 @@ fun RadioSettings(app: AppState) {
     // «Emisoras de Kalena» up to date, as on the phone (review of Windows 1.5.0).
     LaunchedEffect(Unit) { app.seedStations() }
     Column(Modifier.widthIn(max = 1000.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        Text("Radio", style = Fluent.style(20, FontWeight.SemiBold), modifier = Modifier.padding(top = 32.dp, bottom = 8.dp))
+        // (Material's page already has its title over it.)
+        if (app.look.galaxy) Text("Radio", style = Fluent.style(20, FontWeight.SemiBold), modifier = Modifier.padding(top = 32.dp, bottom = 8.dp))
         Text("Tus emisoras", style = Fluent.style(14, FontWeight.SemiBold), modifier = Modifier.padding(top = 8.dp, bottom = 4.dp))
         if (saved.isEmpty()) Text("Todavía no hay ninguna. Añádelas abajo con ＋.", style = Fluent.style(13, color = Fluent.textSecondary))
         drag.items.mapNotNull(byId::get).forEach { s ->

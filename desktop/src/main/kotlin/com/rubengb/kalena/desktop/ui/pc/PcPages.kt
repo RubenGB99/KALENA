@@ -246,7 +246,10 @@ private fun SmallSong(app: AppState, s: Song, right: String, onPlay: () -> Unit)
     val source = remember { MutableInteractionSource() }
     val hover by source.collectIsHoveredAsState()
     val on = LocalStill.current.current?.id == s.id
-    Row(Modifier.fillMaxWidth().height(44.dp).rowBack(hover, false).hoverable(source).rightClick { app.pc.menu = MenuAt(it, listOf(s), null) }.tap("Reproducir ${s.title}", source = source, onClick = onPlay).padding(horizontal = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+    // (A double click, as in the lists, is one play: not the song started twice.)
+    var before by remember { mutableStateOf(0L) }
+    val once = { val now = System.currentTimeMillis(); if (now - before > 400) onPlay(); before = now }
+    Row(Modifier.fillMaxWidth().height(44.dp).rowBack(hover, false).hoverable(source).rightClick { app.pc.menu = MenuAt(it, listOf(s), null) }.tap("Reproducir ${s.title}", source = source, onClick = once).padding(horizontal = 6.dp), verticalAlignment = Alignment.CenterVertically) {
         Cover(app.images, s.art, 128, Modifier.size(34.dp), RoundedCornerShape(6.dp)); Spacer(Modifier.width(12.dp))
         T(s.title, 13, FontWeight.SemiBold, if (on) S.primary else S.onSurface, Modifier.weight(1f)); Spacer(Modifier.width(12.dp))
         Box(Modifier.weight(0.8f)) { Artists(app, s, 12) }

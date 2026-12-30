@@ -32,6 +32,7 @@ import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
@@ -77,18 +78,23 @@ internal var pcNow: () -> Long = System::nanoTime
  * clock goes on by itself from when it was said, so the words fill without steps. Only read where it is drawn.
  */
 @Composable
-internal fun rememberClock(state: PlayerState, calm: Boolean = false): State<Long> {
+internal fun rememberClock(state: PlayerState, every: Long = 0, matters: (from: Long, to: Long) -> Boolean = { _, _ -> true }): State<Long> {
     val at = remember { mutableLongStateOf(state.positionMs) }
     // What mpv said last, and when it came.
     val told = remember { longArrayOf(state.positionMs, pcNow()) }
     if (told[0] != state.positionMs) { told[0] = state.positionMs; told[1] = pcNow() }
+    val says by rememberUpdatedState(matters)
     LaunchedEffect(state.positionMs, state.playing) { if (!state.playing) at.longValue = state.positionMs }
-    LaunchedEffect(state.current?.id, state.playing, calm) {
+    LaunchedEffect(state.current?.id, state.playing, every) {
         told[1] = pcNow()
         at.longValue = told[0]
         if (!state.playing) return@LaunchedEffect
-        // Nobody looks at it closely: a few times a second, and the window rests in between.
-        while (calm) { at.longValue = told[0] + ((pcNow() - told[1]) / 1_000_000).coerceAtMost(2_000); kotlinx.coroutines.delay(200) }
+        // [every] so many ms and not at each picture of the screen: the window rests in between, for the mouse.
+        // (Said only when something changes with it: each time it is said, the whole window is drawn again.)
+        while (every > 0) {
+            val t = told[0] + ((pcNow() - told[1]) / 1_000_000).coerceAtMost(2_000)
+            if (says(at.longValue, t)) at.longValue = t
+            kotlinx.coroutines.delay(every) }
         var exact = told[0].toDouble()
         var before = withFrameNanos { it }
         while (true) withFrameNanos { t ->
@@ -126,7 +132,12 @@ internal fun PcLyrics(app: AppState, size: Int, bright: Color = S.onSurface, sid
         value = key to r
     }
     val lyrics = (read?.takeIf { it.first == key } ?: return Waiting()).second.lyrics ?: return Empty("Esta canción no tiene letra")
-    val clock = rememberClock(LocalPlayerState.current)
+    // Only what fills word by word needs each picture; the lines light at their time all the same.
+    val marks = remember(lyrics) { (lyrics.lines.mapNotNull { it.startMs }.flatMap { listOf(it, it - 200) } + lyrics.sungEnds().filterNotNull()).toLongArray() }
+    val pauses = remember(lyrics) { lyrics.gaps() }
+    val clock = rememberClock(LocalPlayerState.current, if (lyrics.sync == LyricsSync.WORD && !app.slowScreen && (app.windowFocused || app.miniShown)) 0 else 40) { from, to ->
+        to < from || to - from > 1_000 || (lyrics.sync == LyricsSync.WORD) || marks.any { it in (from + 1)..to } || pauses.any { to >= it.startMs && from <= it.endMs }
+    }
     val synced = lyrics.sync != LyricsSync.NONE
     val ends = remember(lyrics) { lyrics.sungEnds() }
     val gaps = remember(lyrics) { lyrics.gaps() }
