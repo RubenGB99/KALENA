@@ -71,6 +71,8 @@ open class GalaxyBibliotecaShots : MaterialShots() {
                         BaseItemDto(id = a.id + "s$i", name = t, type = "Audio", artists = listOf(a.by), artistItems = who, albumArtists = who, album = a.title, albumId = a.id, indexNumber = i + 1, runTimeTicks = (150L + i * 7) * 10_000_000, albumPrimaryImageTag = "t")
                     })
             }
+            // The player in Galaxy's own style too (before, the shots' player was Kalena's).
+            container.settings.update { it.copy(playerStyle = com.rubengb.kalena.data.settings.PlayerStyle.GALAXY) }
             container.libraryPins.load()
             listOf("Tate McRae", "Para el coche", "So Close To What").reversed().forEach { t ->
                 val e = entries.first { it.title == t }
