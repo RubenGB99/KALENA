@@ -8,7 +8,7 @@ plugins {
 }
 
 /** Kalena for Windows: its own version, apart from the phone's (MSI needs major ≥ 1). */
-val kalenaWindowsVersion = "1.11.0"
+val kalenaWindowsVersion = "1.11.5"
 
 kotlin {
     compilerOptions { jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17) }
@@ -55,7 +55,8 @@ val phonesOwn by tasks.registering(Sync::class) {
     from(rootProject.file("app/src/main/java")) {
         include("com/rubengb/kalena/core/Time.kt", "com/rubengb/kalena/data/jellyfin/dto/Dtos.kt", "com/rubengb/kalena/domain/model/Lyrics.kt",
             "com/rubengb/kalena/data/search/SearchIndex.kt", "com/rubengb/kalena/data/repository/KeepGoing.kt", "com/rubengb/kalena/data/repository/LrcParser.kt",
-            "com/rubengb/kalena/domain/model/AudioQuality.kt")
+            "com/rubengb/kalena/domain/model/AudioQuality.kt", "com/rubengb/kalena/data/artwork/AppleLooks.kt",
+            "com/rubengb/kalena/data/recognition/RecognitionModels.kt", "com/rubengb/kalena/data/recognition/SpotifyLinks.kt")
     }
     filteringCharset = "UTF-8"
     // (The same function, reached through the file that comes here.)
@@ -72,6 +73,9 @@ tasks.processResources {
     from(rootProject.file("app/src/main/res/drawable")) { include("ic_dolby_atmos.xml", "ic_360_reality_audio.xml"); into("kalena") }
     from(rootProject.file("app/src/main/res/drawable-nodpi")) { include("ic_hires_audio.png"); into("kalena") }
 }
+
+// A test that fails says why in the log (GitHub's Windows is the only one there is).
+tasks.withType<Test>().configureEach { testLogging { exceptionFormat = org.gradle.api.tasks.testing.logging.TestExceptionFormat.FULL } }
 
 compose.desktop {
     application {

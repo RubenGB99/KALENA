@@ -1,6 +1,7 @@
 package com.rubengb.kalena.desktop.ui
 
-import androidx.compose.foundation.gestures.detectDragGestures
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
@@ -9,9 +10,14 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.pointer.PointerInputChange
+import androidx.compose.ui.input.pointer.PointerInputScope
+import androidx.compose.ui.input.pointer.isPrimaryPressed
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.input.pointer.positionChange
 import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
 
 /**
@@ -80,6 +86,40 @@ class DragOrder<K : Any>(initial: List<K>) {
     }
 }
 
+/**
+ * How far the mouse goes, pressed, before it is a drag. Compose's own for a mouse is an eighth of a point: with
+ * the hand moving one pixel while pressing, the ✕, the heart or the name of a song in a list that can be placed
+ * by hand lost their click (Rubén, 30-dic: «a veces no hace caso»). Windows' own is 4 pixels.
+ */
+internal val MOUSE_SLOP = 5.dp
+
+/** A drag with the mouse's main button, which only starts past [MOUSE_SLOP]: until then the press is of what is under it. */
+internal suspend fun PointerInputScope.detectMouseDrag(onDragStart: (Offset) -> Unit, onDragEnd: () -> Unit, onDragCancel: () -> Unit, onDrag: (PointerInputChange, Offset) -> Unit) = awaitEachGesture {
+    val down = awaitFirstDown(requireUnconsumed = false)
+    if (!currentEvent.buttons.isPrimaryPressed) return@awaitEachGesture
+    val slop = MOUSE_SLOP.toPx()
+    while (true) {
+        val c = awaitPointerEvent().changes.firstOrNull { it.id == down.id } ?: return@awaitEachGesture
+        // (Taken by a bar inside, or let go: it was a click.)
+        if (!c.pressed || c.isConsumed) return@awaitEachGesture
+        val gone = c.position - down.position
+        if (gone.getDistance() < slop) continue
+        onDragStart(down.position)
+        onDrag(c, gone)
+        c.consume()
+        break
+    }
+    var done = false
+    try {
+        while (true) {
+            val c = awaitPointerEvent().changes.firstOrNull { it.id == down.id } ?: break
+            if (!c.pressed) { done = !c.isConsumed; c.consume(); break }
+            val by = c.positionChange()
+            if (by != Offset.Zero) { onDrag(c, by); c.consume() }
+        }
+    } finally { if (done) onDragEnd() else onDragCancel() }
+}
+
 /** [key] of [order] can be dragged ([enabled]); [onDrop] gets the new order when it is let go. */
 fun <K : Any> Modifier.dragToOrder(order: DragOrder<K>, key: K, enabled: Boolean, onDrop: (List<K>) -> Unit): Modifier {
     // Where it is laid out is read outside the drag's own move, so the move does not feed back.
@@ -97,7 +137,7 @@ fun <K : Any> Modifier.dragToOrder(order: DragOrder<K>, key: K, enabled: Boolean
             }
         }
         .pointerInput(key) {
-            detectDragGestures(
+            detectMouseDrag(
                 onDragStart = { at -> order.start(key, at) },
                 onDragEnd = { order.end()?.let(onDrop) },
                 onDragCancel = { order.cancel() },

@@ -69,6 +69,8 @@ data class Prefs(
     val miniPlace: WindowBounds? = null,
     /** Material: the cover over other programs while Kalena is minimised, and where it was left. */
     val floating: Boolean = true,
+    /** Material: the artists with Apple Music's picture, logo and moving picture. */
+    val applePictures: Boolean = true,
     val floatingPlace: WindowBounds? = null,
     /** Galaxy's «Visualización» of each section (Windows list 2, G6), by the section's name. */
     val views: Map<String, ViewPref> = emptyMap(),
@@ -156,9 +158,24 @@ class Store(val dir: File = defaultDir()) {
     private val prefsFile get() = File(dir, "prefs.json")
     private val tokenFile get() = File(dir, "session.bin")
 
-    fun prefs(): Prefs = runCatching { json.decodeFromString(Prefs.serializer(), prefsFile.readText()) }.getOrNull()
-        ?.let(::withFourPlaces)
-        ?: Prefs().also(::save)
+    /** The last ones: the disk is only read once, on opening. */
+    @Volatile private var kept: Prefs? = null
+
+    fun prefs(): Prefs = kept ?: (onTheWay[prefsFile.absoluteFile] ?: read() ?: Prefs().also(::save)).also { kept = it }
+
+    /** What could not be read is not lost under the new ones: it stays beside them. */
+    private fun aside(): Prefs? { runCatching { prefsFile.copyTo(File(dir, "prefs-anterior.json"), overwrite = true) }; return null }
+
+    private fun read(): Prefs? {
+        // (Held a moment by the antivirus or a backup: tried again, never taken for a first time, which would forget everything.)
+        for (n in 0 until 6) {
+            if (!prefsFile.exists()) return null
+            val text = runCatching { prefsFile.readText() }.getOrNull()
+            if (text == null) { Thread.sleep(80); continue }
+            return runCatching { json.decodeFromString(Prefs.serializer(), text) }.getOrNull()?.let(::withFourPlaces) ?: aside()
+        }
+        return aside()
+    }
 
     /**
      * Windows list 3, point 2: the bar has four places. Whoever had three gets «Canciones» in the
@@ -171,12 +188,26 @@ class Store(val dir: File = defaultDir()) {
         return p.copy(navPositions = p.navPositions + fill)
     }
 
+    /**
+     * Kept at once for who asks, and written apart: the disk (and Windows' antivirus, which looks at each
+     * file) never holds the click that changed it. Several in a row are written once, the last one.
+     */
     fun save(p: Prefs) {
-        dir.mkdirs()
-        val tmp = File(dir, "prefs.json.tmp")
-        tmp.writeText(json.encodeToString(Prefs.serializer(), p))
-        tmp.renameTo(prefsFile) || run { prefsFile.delete(); tmp.renameTo(prefsFile) }
+        val file = prefsFile.absoluteFile
+        kept = p
+        onTheWay[file] = p
+        apart {
+            val last = onTheWay[file] ?: return@apart
+            for (n in 0 until 6) if (runCatching {
+                dir.mkdirs()
+                val tmp = File(dir, "prefs.json.tmp")
+                tmp.writeText(json.encodeToString(Prefs.serializer(), last))
+                // The old one is there until the new one takes its place: never a moment without either.
+                java.nio.file.Files.move(tmp.toPath(), file.toPath(), java.nio.file.StandardCopyOption.REPLACE_EXISTING)
+            }.isSuccess) { onTheWay.remove(file, last); break } else Thread.sleep(80)
+        }
     }
+
 
     fun update(change: (Prefs) -> Prefs): Prefs = change(prefs()).also(::save)
 
@@ -203,6 +234,20 @@ class Store(val dir: File = defaultDir()) {
     companion object {
         /** Places of the bar of sections (Windows list 3, point 2). */
         const val NAV_PLACES = 4
+
+        /** The preferences not written yet, by their file. */
+        private val onTheWay = java.util.concurrent.ConcurrentHashMap<File, Prefs>()
+        private val writer = java.util.concurrent.Executors.newSingleThreadExecutor { r -> Thread(r, "kalena-prefs").apply { isDaemon = true } }
+
+        /** Something for the disk, in its turn and never in the window's thread. */
+        internal fun apart(run: () -> Unit) { writer.execute { runCatching(run) } }
+
+        /** Waits until everything asked to be kept is on the disk (before Kalena ends). */
+        internal fun settle() { runCatching { writer.submit {}.get(3, java.util.concurrent.TimeUnit.SECONDS) } }
+
+        init {
+            Runtime.getRuntime().addShutdownHook(Thread(::settle))
+        }
 
         fun defaultDir(): File {
             val appData = System.getenv("APPDATA")

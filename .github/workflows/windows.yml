@@ -6,9 +6,9 @@ name: Windows build
 on:
   push:
     branches: [ main ]
-    paths: [ 'desktop/**', '.github/workflows/windows.yml', 'gradle/libs.versions.toml', 'app/src/main/java/com/rubengb/kalena/core/Time.kt', 'app/src/main/java/com/rubengb/kalena/data/jellyfin/dto/Dtos.kt', 'app/src/main/java/com/rubengb/kalena/domain/model/Lyrics.kt', 'app/src/main/java/com/rubengb/kalena/data/search/SearchIndex.kt', 'app/src/main/java/com/rubengb/kalena/data/repository/KeepGoing.kt', 'app/src/main/java/com/rubengb/kalena/data/repository/LrcParser.kt', 'app/src/main/java/com/rubengb/kalena/domain/model/AudioQuality.kt' ]
+    paths: [ 'desktop/**', '.github/workflows/windows.yml', 'gradle/libs.versions.toml', 'app/src/main/java/com/rubengb/kalena/core/Time.kt', 'app/src/main/java/com/rubengb/kalena/data/jellyfin/dto/Dtos.kt', 'app/src/main/java/com/rubengb/kalena/domain/model/Lyrics.kt', 'app/src/main/java/com/rubengb/kalena/data/search/SearchIndex.kt', 'app/src/main/java/com/rubengb/kalena/data/repository/KeepGoing.kt', 'app/src/main/java/com/rubengb/kalena/data/repository/LrcParser.kt', 'app/src/main/java/com/rubengb/kalena/domain/model/AudioQuality.kt', 'app/src/main/java/com/rubengb/kalena/data/artwork/AppleLooks.kt', 'app/src/main/java/com/rubengb/kalena/data/recognition/RecognitionModels.kt', 'app/src/main/java/com/rubengb/kalena/data/recognition/SpotifyLinks.kt' ]
   pull_request:
-    paths: [ 'desktop/**', '.github/workflows/windows.yml', 'app/src/main/java/com/rubengb/kalena/core/Time.kt', 'app/src/main/java/com/rubengb/kalena/data/jellyfin/dto/Dtos.kt', 'app/src/main/java/com/rubengb/kalena/domain/model/Lyrics.kt', 'app/src/main/java/com/rubengb/kalena/data/search/SearchIndex.kt', 'app/src/main/java/com/rubengb/kalena/data/repository/KeepGoing.kt', 'app/src/main/java/com/rubengb/kalena/data/repository/LrcParser.kt', 'app/src/main/java/com/rubengb/kalena/domain/model/AudioQuality.kt' ]
+    paths: [ 'desktop/**', '.github/workflows/windows.yml', 'app/src/main/java/com/rubengb/kalena/core/Time.kt', 'app/src/main/java/com/rubengb/kalena/data/jellyfin/dto/Dtos.kt', 'app/src/main/java/com/rubengb/kalena/domain/model/Lyrics.kt', 'app/src/main/java/com/rubengb/kalena/data/search/SearchIndex.kt', 'app/src/main/java/com/rubengb/kalena/data/repository/KeepGoing.kt', 'app/src/main/java/com/rubengb/kalena/data/repository/LrcParser.kt', 'app/src/main/java/com/rubengb/kalena/domain/model/AudioQuality.kt', 'app/src/main/java/com/rubengb/kalena/data/artwork/AppleLooks.kt', 'app/src/main/java/com/rubengb/kalena/data/recognition/RecognitionModels.kt', 'app/src/main/java/com/rubengb/kalena/data/recognition/SpotifyLinks.kt' ]
   workflow_dispatch:
     inputs:
       publish_release:
@@ -78,7 +78,9 @@ jobs:
 
       - name: Tests
         shell: bash
-        run: ./gradlew :desktop:test 2>&1 | tee desktop-tests.log
+        run: |
+          ./gradlew :desktop:test 2>&1 | tee desktop-tests.log
+          grep -h "KALENA im" desktop/build/test-results/test/*.xml || true
 
       - name: Build MSI
         shell: bash

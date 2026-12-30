@@ -38,9 +38,18 @@ interface Engine {
     fun load(url: String, replace: Boolean, cover: String?) = load(url, replace)
     fun loadAt(url: String, seconds: Double, cover: String?) = loadAt(url, seconds)
     fun removeFromPlaylist(index: Int)
+    /** What waits behind the song that sounds is now [url], and only it (null: nothing). */
+    fun follow(url: String?, cover: String?) {
+        for (i in playlistCount() - 1 downTo (playlistPos() ?: 0) + 1) removeFromPlaylist(i)
+        if (url != null) load(url, replace = false, cover = cover)
+    }
     fun playlistCount(): Int
     /** Which one mpv is on now (0 or 1); null when it cannot say. */
     fun playlistPos(): Int? = null
+    /** The address of what sounds now; null when it cannot say. */
+    fun path(): String? = null
+    /** Nothing is open in it; null when it cannot say. */
+    fun idle(): Boolean? = null
     fun setPause(paused: Boolean)
     fun seek(seconds: Double)
     fun setVolume(percent: Int)
@@ -67,6 +76,8 @@ interface Engine {
         /** Next or previous asked outside Kalena's window (media keys, Windows' media panel). */
         data object Next : Event
         data object Previous : Event
+        /** An output came or went (headphones plugged in): the ones there are now. */
+        data class Outputs(val list: List<Output>) : Event
     }
 }
 
@@ -119,11 +130,13 @@ class MpvEngine(mpvPath: File, volume: Int) : Engine {
         // Next and previous (keys or the media panel) are Kalena's: its queue decides.
         listOf("NEXT", "MEDIA_NEXT", "MBTN_FORWARD").forEach { runCatching { command("keybind", it, "script-message kalena-next") } }
         listOf("PREV", "MEDIA_PREV", "MBTN_BACK").forEach { runCatching { command("keybind", it, "script-message kalena-previous") } }
-        listOf("time-pos", "duration", "pause", "playlist-pos", "idle-active", "metadata/by-key/icy-title").forEachIndexed { i, p ->
+        listOf("time-pos", "duration", "pause", "playlist-pos", "idle-active", "metadata/by-key/icy-title", "audio-device-list").forEachIndexed { i, p ->
             events.write(buildJsonObject {
                 put("command", JsonArray(listOf(JsonPrimitive("observe_property"), JsonPrimitive(i + 1), JsonPrimitive(p))))
             }.toString())
         }
+        // However Kalena ends, mpv goes with it (never music from a Kalena that is not there).
+        Runtime.getRuntime().addShutdownHook(Thread { process.destroyForcibly() })
         Thread({ readEvents() }, "kalena-mpv-events").apply { isDaemon = true }.start()
     }
 
@@ -197,6 +210,9 @@ class MpvEngine(mpvPath: File, volume: Int) : Engine {
     override fun playlistPos(): Int? =
         (request(orders, JsonPrimitive("get_property"), JsonPrimitive("playlist-pos")) as? JsonPrimitive)?.contentOrNull?.toIntOrNull()
 
+    override fun path(): String? = (request(orders, JsonPrimitive("get_property"), JsonPrimitive("path")) as? JsonPrimitive)?.contentOrNull
+    override fun idle(): Boolean? = (request(orders, JsonPrimitive("get_property"), JsonPrimitive("idle-active")) as? JsonPrimitive)?.contentOrNull?.toBooleanStrictOrNull()
+
     override fun setPause(paused: Boolean) = setProperty("pause", JsonPrimitive(paused))
     override fun seek(seconds: Double) = command("seek", JsonPrimitive(seconds), JsonPrimitive("absolute"))
     override fun setVolume(percent: Int) = setProperty("volume", JsonPrimitive(percent.coerceIn(0, 100)))
@@ -246,7 +262,7 @@ class MpvEngine(mpvPath: File, volume: Int) : Engine {
             val o = runCatching { json.parseToJsonElement(line) as? JsonObject }.getOrNull() ?: continue
             val event = (o["event"] as? JsonPrimitive)?.contentOrNull ?: continue
             val e: Engine.Event? = when (event) {
-                "property-change" -> {
+                "property-change" -> if ((o["name"] as? JsonPrimitive)?.contentOrNull == "audio-device-list") (o["data"] as? JsonArray)?.let { Engine.Event.Outputs(parseOutputs(it)) } else {
                     val data = o["data"] as? JsonPrimitive
                     when ((o["name"] as? JsonPrimitive)?.contentOrNull) {
                         "time-pos" -> data?.contentOrNull?.toDoubleOrNull()?.let { Engine.Event.Time(it) }

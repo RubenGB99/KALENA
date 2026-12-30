@@ -42,12 +42,14 @@ import kotlin.math.sin
 internal fun PcWave(app: AppState, modifier: Modifier, high: Dp = 24.dp, colour: Color = S.primary, rest: Color = S.secondaryContainer) {
     val state = LocalPlayerState.current
     val length = state.durationMs
-    val at = rememberClock(state)
-    val waves = state.playing && !app.look.reduceMotion && (app.windowFocused || app.miniShown)
+    val waves = state.playing && !app.look.reduceMotion && !app.slowScreen && (app.windowFocused || app.miniShown)
+    val at = rememberClock(state, if (waves) 0 else 250)
     var amp by remember { mutableFloatStateOf(0f) }
     var phase by remember { mutableFloatStateOf(0f) }
     var dragged by remember { mutableStateOf<Float?>(null) }
     fun part() = if (length > 0) (at.value.toFloat() / length).coerceIn(0f, 1f) else 0f
+    // The place drawn, by thousandths: at rest the bar draws itself again when it is seen to move, not at every picture.
+    val seen by remember(length) { androidx.compose.runtime.derivedStateOf { kotlin.math.round(part() * 2_000f) / 2_000f } }
     val seek by rememberUpdatedState { f: Float -> if (length > 0) app.player?.seek((f * length).toLong()) }
     LaunchedEffect(waves, length) {
         var last = 0L
@@ -75,7 +77,7 @@ internal fun PcWave(app: AppState, modifier: Modifier, high: Dp = 24.dp, colour:
                     } finally { dragged = null }
                 }
             },
-    ) { drawSeekWave(dragged ?: part(), amp, phase, colour, rest, high.toPx()) }
+    ) { drawSeekWave(dragged ?: if (waves) part() else seen, amp, phase, colour, rest, high.toPx()) }
 }
 
 /** Material 3's wavy indicator measures (dp). */

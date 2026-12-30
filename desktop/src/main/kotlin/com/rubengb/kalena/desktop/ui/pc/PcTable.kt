@@ -200,12 +200,15 @@ internal fun PcTable(
     LaunchedEffect(index) { if (marked.any { it !in index }) marked = marked.filterTo(HashSet()) { it in index } }
     val scope = rememberCoroutineScope()
     val headsPx = with(androidx.compose.ui.platform.LocalDensity.current) { 38.dp.toPx() }
-    fun play(i: Int) { if (i !in shown.indices) return; onPlay(); app.player?.play(shown, i, context) }
     val now by rememberUpdatedState(shown)
+    val played by rememberUpdatedState(onPlay)
+    val where by rememberUpdatedState(context)
+    // Always the list of now. (Kept as «::play», Compose took it for the same as the first one, from when a long
+    // list was still empty: «Reproducir» in the menu and Intro did nothing, or played what was there before ordering.)
+    fun play(i: Int) { if (i !in now.indices) return; played(); app.player?.play(now, i, where) }
     val nowKeys by rememberUpdatedState(keys)
     val nowIndex by rememberUpdatedState(index)
     val taking by rememberUpdatedState(remove)
-    val playing by rememberUpdatedState(::play)
     val actions = remember {
         object : TableActions {
             override val chosen: List<Song> get() = marked.mapNotNull { nowIndex[it] }.sorted().map { now[it] }
@@ -213,7 +216,7 @@ internal fun PcTable(
             override fun clear() { marked = emptySet() }
             override fun playChosen() {
                 val at = marked.mapNotNull { nowIndex[it] }.sorted()
-                if (at.size == 1) playing(at[0]) else if (at.size > 1) app.player?.play(at.map { now[it] }, 0, context)
+                if (at.size == 1) play(at[0]) else if (at.size > 1) app.player?.play(at.map { now[it] }, 0, where)
             }
             override fun move(by: Int, extend: Boolean) {
                 val from = last?.let { nowIndex[it] } ?: marked.mapNotNull { nowIndex[it] }.minOrNull() ?: return
