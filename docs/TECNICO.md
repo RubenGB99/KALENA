@@ -327,7 +327,7 @@ Jorge, 30-dic (tras bocetos con sus portadas): «el 3 y el 4 me gusta», «no lo
 - `OneUiNowPlaying`: tarjeta de cristal arriba de Inicio con lo que suena (abrir reproductor, anterior, pausa, siguiente); solo si hay algo en cola; título en dos líneas fijas (sin saltos), aparece y se va con `animateItem`, emisoras con `Radio.shown` y «anterior» = emisora anterior.
 - `homePanel(card)`: en One UI cada sección en tarjeta oscura (`OneUi.card`, márgenes 12/24 dp, esquinas 28). Sin tarjeta (ya son cristal o foto): accesos, «Hecho para ti», canciones (recientes, más escuchadas, Tu semana), playlists, artista del día. La banda de Favoritos olvidados, ahora tarjeta con márgenes.
 
-## 3.19.45 — Letras solo de Jellyfin en Material y limpieza (Rubén, 29-dic; sin publicar)
+## 3.19.45 — Letras solo de Jellyfin en Material y limpieza (Rubén, 29-dic; publicada el 30-dic)
 - «Ya no quiero lrc.red, usaré letras puestas manualmente, puedes dejarlo porque otras personas que usan
   Galaxy si lo usan»: `AppSettings.lyricsFromInternet` (el ajuste, y nunca en Material) manda en
   `LyricsRepository`, `LyricsUpgradeWorker` y Ajustes. En Material no hay grupo «De dónde salen» ni «Mejorar
@@ -2495,7 +2495,7 @@ Programado sin poder compilar (sin presupuesto de Actions); el detalle de cada p
   junto a la barra en la tablet); la copia del mini dentro de la caja se va al 12 % (`GHOST_GONE`,
   antes 25 %, la carátula que vuela la cruzaba) y el reproductor entra del 8 % al 45 % (antes 20–60 %).
 
-## Windows 1.11.0 — Material con ventana propia, de PC (Rubén, 29-dic; sin publicar)
+## Windows 1.11.0 — Material con ventana propia, de PC (Rubén, 29-dic; publicada el 30-dic)
 «Actualizar todo Kalena de Windows al Material de ahora», «que sea una interfaz muy de PC, no quiero
 otra similar a tablet». Hasta ahora los dos estilos compartían `GalaxyWindow` (23-nov); desde aquí
 `KalenaWindow` abre `ui/pc/PcWindow` si el estilo es Material y Galaxy sigue con la suya, sin cambios.

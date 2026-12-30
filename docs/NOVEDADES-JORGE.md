@@ -12,11 +12,11 @@ versión y lo que cambia, sin detalles técnicos.
 - Arriba, «Ahora suena» en cristal con la portada y los botones.
 - Cada sección en su tarjeta: oscuras las de portadas y de cristal las de canciones y playlists. «Hecho para ti» sigue igual.
 
-### 3.19.45 — Letras puestas a mano en Material y limpieza (sin publicar)
+### 3.19.45 — Letras puestas a mano en Material y limpieza (30-dic)
 - En Material ya no se buscan letras en lrc.red: salen las que hay en Jellyfin. **En Galaxy no cambia nada:** el ajuste sigue en Ajustes › Letras.
 - Limpieza por dentro: fuera lo que ya no se usaba. No cambia cómo se ve.
 
-### Windows 1.11.0 — Material con su propia ventana (sin publicar)
+### Windows 1.11.0 — Material con su propia ventana (30-dic)
 **Galaxy no cambia nada:** cada uno elige su estilo en su ordenador y Galaxy sigue con su distribución, igual que ahora (comprobado comparando las capturas de antes y después).
 - En Material, Kalena para Windows es una ventana pensada para ordenador (petición de Rubén, 29-dic): menú fijo con las playlists, listas en columnas que se ordenan pulsando su título, varias canciones a la vez con Ctrl y Mayús, menú con el botón derecho y teclas.
 - Buscador con Ctrl K, cola o letra a la derecha, reproductor entero con F11, atrás y adelante como en un navegador.
