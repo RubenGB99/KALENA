@@ -41,6 +41,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.layout.layout
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -252,7 +253,7 @@ internal fun androidx.compose.foundation.lazy.LazyListScope.galaxyHome(
     onPlaySongs: (List<Song>, Int, PlaybackContext) -> Unit, onSongMore: (Song) -> Unit, onAlbum: (String) -> Unit, onArtist: (String) -> Unit,
     onPlaylist: (String) -> Unit, onSeeAllPlaylists: () -> Unit, onPlayMix: (SmartMix) -> Unit, onQuick: (QuickItem) -> Unit,
     onPlayWeek: (Int) -> Unit, onStation: (com.rubengb.kalena.data.radio.RadioStation) -> Unit, playingContextId: String?, playingId: String?,
-    /** One UI's Inicio in widgets (3.19.55); off: the sections as before. */
+    /** One UI's Inicio in widgets (3.20.0); off: the sections as before. */
     widgets: Boolean = false,
     onAllStations: () -> Unit = {},
 ) {
@@ -325,22 +326,28 @@ private fun androidx.compose.foundation.lazy.LazyListScope.oneUiWidgetHome(
 
     if (compact) {
         // A phone: two small ones side by side, the wide ones across (Jorge's mock-up).
-        if (favCell != null || discoverCell != null) item(key = "w_pair1") { OneUiPair(favCell, discoverCell, height = 214.dp) }
+        if (favCell != null || discoverCell != null) item(key = "w_pair1") { OneUiPair(favCell, discoverCell, height = scaled(214.dp)) }
         if (radioCell != null) item(key = "w_radios") { OneUiRow(listOf(radioCell to 1f)) }
         if (newOn) item(key = "w_new") { OneUiAlbumBento(HomeSection.NEW_FOR_YOU.title, "Últimas incorporaciones de tus artistas", feed.newForYou, wide = !compact, onAlbum = onAlbum) }
         if (weekCell != null) item(key = "w_week") { OneUiRow(listOf(weekCell to 1f)) }
         if (essentials.isNotEmpty()) item(key = "w_essentials") { OneUiEssentials(essentials, onPlayMix) }
-        if (dayCell != null || stationsCell != null) item(key = "w_pair2") { OneUiPair(dayCell, stationsCell, height = 196.dp) }
+        if (dayCell != null || stationsCell != null) item(key = "w_pair2") { OneUiPair(dayCell, stationsCell, height = scaled(196.dp)) }
     } else {
         // A tablet: four shares across, two squares and a wide one in a row.
-        if (favCell != null || discoverCell != null || radioCell != null) item(key = "w_row1") { OneUiRow(listOf(favCell to 1f, discoverCell to 1f, radioCell to 2f), height = 214.dp) }
+        if (favCell != null || discoverCell != null || radioCell != null) item(key = "w_row1") { OneUiRow(listOf(favCell to 1f, discoverCell to 1f, radioCell to 2f), height = scaled(214.dp)) }
         if (newOn) item(key = "w_new") { OneUiAlbumBento(HomeSection.NEW_FOR_YOU.title, "Últimas incorporaciones de tus artistas", feed.newForYou, wide = !compact, onAlbum = onAlbum) }
-        if (weekCell != null || dayCell != null || stationsCell != null) item(key = "w_row2") { OneUiRow(listOf(weekCell to 2f, dayCell to 1f, stationsCell to 1f), height = 276.dp) }
+        if (weekCell != null || dayCell != null || stationsCell != null) item(key = "w_row2") { OneUiRow(listOf(weekCell to 2f, dayCell to 1f, stationsCell to 1f), height = scaled(290.dp)) }
         if (essentials.isNotEmpty()) item(key = "w_essentials") { OneUiEssentials(essentials, onPlayMix) }
     }
     if (on(HomeSection.PLAYLISTS) && feed.playlists.isNotEmpty()) item(key = "w_playlists") {
         Column {
-            SectionHeader(HomeSection.PLAYLISTS.title, onSeeAll = onSeeAllPlaylists)
+            // (Its title in line with the tiles: the widgets' side, less the header's own 20 dp.)
+            val inset = 20.dp - widgetSide()
+            Box(Modifier.layout { m, c ->
+                val d = inset.roundToPx()
+                val p = m.measure(c.copy(minWidth = 0, maxWidth = (c.maxWidth + 2 * d).coerceAtLeast(0)))
+                layout(c.maxWidth, p.height) { p.place(-d, 0) }
+            }) { SectionHeader(HomeSection.PLAYLISTS.title, onSeeAll = onSeeAllPlaylists) }
             OneUiPlaylistTiles(feed.playlists, onPlaylist)
         }
     }
@@ -358,6 +365,10 @@ private fun androidx.compose.foundation.lazy.LazyListScope.oneUiWidgetHome(
         }
     }
 }
+
+/** A widget row's height, grown with the system's text size (the review: big text cut its last rows). */
+@Composable
+private fun scaled(h: androidx.compose.ui.unit.Dp) = h * androidx.compose.ui.platform.LocalDensity.current.fontScale.coerceAtLeast(1f)
 
 /** «Esenciales de tus artistas» in the widgets: its card, the artists in circles (the approved mock-up). */
 @Composable

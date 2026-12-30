@@ -45,6 +45,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -59,6 +60,7 @@ import com.rubengb.kalena.ui.theme.Sonora
 import com.rubengb.kalena.domain.model.Album
 import com.rubengb.kalena.domain.model.Playlist
 import com.rubengb.kalena.domain.model.Song
+import com.rubengb.kalena.ui.components.asCollection
 
 /*
  * Galaxy's Inicio in widgets (Jorge, 30-dic, his mock-up approved: «sí»). The same sections as Material and the
@@ -111,18 +113,24 @@ private fun Dots(count: Int, current: Int, light: Boolean = false) {
     if (count < 2) return
     val on = if (light) Color.White else Sonora.colors.textPrimary
     Row(horizontalArrangement = Arrangement.spacedBy(5.dp), verticalAlignment = Alignment.CenterVertically) {
-        repeat(count.coerceAtMost(8)) { i ->
-            Box(Modifier.height(6.dp).width(if (i == current) 16.dp else 6.dp).clip(CircleShape).background(if (i == current) on else on.copy(alpha = 0.35f)))
+        // Up to 8 dots; more pages, the 8 share them (the 12th still lights the last).
+        val dots = count.coerceAtMost(8)
+        val lit = if (count <= 8) current else current * dots / count
+        repeat(dots) { i ->
+            Box(Modifier.height(6.dp).width(if (i == lit) 16.dp else 6.dp).clip(CircleShape).background(if (i == lit) on else on.copy(alpha = 0.35f)))
         }
     }
 }
 
 @Composable
-private fun PlayDot(onClick: () -> Unit, size: androidx.compose.ui.unit.Dp = 40.dp, label: String = "Reproducir") {
+private fun PlayDot(onClick: () -> Unit, size: androidx.compose.ui.unit.Dp = 40.dp, label: String = "Reproducir", onColour: Boolean = false) {
+    // On glass in the light theme a white dot is lost: the page's dark one there. The whole widget already
+    // plays it on a touch, so this is a mark to the eye, not a second button for TalkBack.
+    val light = !onColour && !Sonora.colors.isDark
     Box(
-        Modifier.size(size).clip(CircleShape).background(Color.White).clickable(role = Role.Button, onClickLabel = label, onClick = onClick),
+        Modifier.size(size).clip(CircleShape).background(if (light) Sonora.colors.textPrimary else Color.White).clickable(onClick = onClick).clearAndSetSemantics {},
         contentAlignment = Alignment.Center,
-    ) { Icon(Icons.Rounded.PlayArrow, label, tint = Color.Black, modifier = Modifier.size(size * 0.6f)) }
+    ) { Icon(Icons.Rounded.PlayArrow, null, tint = if (light) Sonora.colors.background else Color.Black, modifier = Modifier.size(size * 0.6f)) }
 }
 
 /** «Favoritos olvidados» as a square of glass: one song at a time, slide to choose, ▶ (or a touch) plays it. */
@@ -135,7 +143,7 @@ internal fun OneUiSongSquare(title: String, songs: List<Song>, modifier: Modifie
         HorizontalPager(pager, Modifier.weight(1f).fillMaxWidth(), key = { songs[it].id }) { i ->
             val s = songs[i]
             Column(
-                Modifier.fillMaxSize().combinedClickable(onClickLabel = "Reproducir", onLongClick = { onLongClick(s) }, onClick = { onPlay(i) }).padding(horizontal = 16.dp, vertical = 10.dp),
+                Modifier.fillMaxSize().combinedClickable(onClickLabel = "Reproducir", onLongClickLabel = "Más opciones", onLongClick = { onLongClick(s) }, onClick = { onPlay(i) }).padding(horizontal = 16.dp, vertical = 10.dp),
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Artwork(s.artwork, contentDescription = null, size = ArtSize.SMALL, shape = RoundedCornerShape(14.dp), modifier = Modifier.size(66.dp))
@@ -188,7 +196,7 @@ internal fun OneUiRadioWide(title: String, mixes: List<SmartMix>, modifier: Modi
                     m.subtitle?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = Color.White.copy(alpha = 0.78f), maxLines = 1, overflow = TextOverflow.Ellipsis) }
                 }
                 Spacer(Modifier.width(10.dp))
-                PlayDot({ onPlay(m) }, size = 46.dp)
+                PlayDot({ onPlay(m) }, size = 46.dp, onColour = true)
             }
         }
         Box(Modifier.padding(start = 100.dp, top = 8.dp)) { Dots(mixes.size, pager.currentPage, light = true) }
@@ -201,6 +209,11 @@ internal fun OneUiRadioWide(title: String, mixes: List<SmartMix>, modifier: Modi
 internal fun OneUiAlbumBento(title: String, subtitle: String, albums: List<Album>, wide: Boolean, onAlbum: (String) -> Unit) {
     val pages = remember(albums) { albums.chunked(3) }
     val pager = rememberPagerState { pages.size }
+    val halves = remember(wide, pages.size > 1) {
+        if (wide && pages.size > 1) object : androidx.compose.foundation.pager.PageSize {
+            override fun androidx.compose.ui.unit.Density.calculateMainAxisPageSize(availableSpace: Int, pageSpacing: Int) = (availableSpace - pageSpacing) / 2
+        } else androidx.compose.foundation.pager.PageSize.Fill
+    }
     OneUiWide { m ->
         Column(m.widget(glass = false).padding(vertical = 16.dp)) {
             Text(title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = Sonora.colors.textPrimary, modifier = Modifier.padding(horizontal = 16.dp))
@@ -209,9 +222,7 @@ internal fun OneUiAlbumBento(title: String, subtitle: String, albums: List<Album
             // A tablet: two pages in view (one alone ran across the whole width, a strip).
             HorizontalPager(
                 pager, Modifier.fillMaxWidth(), pageSpacing = 12.dp, contentPadding = PaddingValues(horizontal = 16.dp),
-                pageSize = if (wide) object : androidx.compose.foundation.pager.PageSize {
-                    override fun androidx.compose.ui.unit.Density.calculateMainAxisPageSize(availableSpace: Int, pageSpacing: Int) = (availableSpace - pageSpacing) / 2
-                } else androidx.compose.foundation.pager.PageSize.Fill,
+                pageSize = halves,
             ) { p ->
                 val page = pages[p]
                 Row(Modifier.fillMaxWidth().height(230.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -230,7 +241,9 @@ internal fun OneUiAlbumBento(title: String, subtitle: String, albums: List<Album
 @Composable
 private fun AlbumTile(a: Album, modifier: Modifier, big: Boolean, onAlbum: (String) -> Unit) {
     val shape = RoundedCornerShape(if (big) 20.dp else 16.dp)
-    Box(modifier.clip(shape).clickable(role = Role.Button, onClickLabel = "Abrir") { onAlbum(a.id) }.semantics(mergeDescendants = true) {}) {
+    val menu = com.rubengb.kalena.ui.components.LocalCollectionMenu.current
+    Box(modifier.clip(shape).combinedClickable(role = Role.Button, onClickLabel = "Abrir", onClick = { onAlbum(a.id) },
+        onLongClick = menu?.let { m -> { m(a.asCollection()) } }, onLongClickLabel = "Más opciones").semantics(mergeDescendants = true) {}) {
         Artwork(a.artwork, contentDescription = a.title, size = if (big) ArtSize.LARGE else ArtSize.MEDIUM, shape = RoundedCornerShape(0.dp), modifier = Modifier.fillMaxSize())
         if (big) {
             Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0.55f to Color.Transparent, 1f to Color.Black.copy(alpha = 0.8f))))
@@ -246,13 +259,12 @@ private fun AlbumTile(a: Album, modifier: Modifier, big: Boolean, onAlbum: (Stri
 @Composable
 internal fun OneUiWeekWidget(title: String, songs: List<Song>, modifier: Modifier, onPlay: (Int) -> Unit, onLongClick: (Song) -> Unit) {
     if (songs.isEmpty()) return
-    run {
-        Column(modifier.widget(glass = true).padding(16.dp)) {
+    Column(modifier.widget(glass = true).padding(16.dp)) {
             Text(title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = Sonora.colors.textPrimary)
             Spacer(Modifier.height(12.dp))
             val top = songs[0]
             Row(
-                Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).combinedClickable(onClickLabel = "Reproducir", onLongClick = { onLongClick(top) }, onClick = { onPlay(0) }),
+                Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).combinedClickable(onClickLabel = "Reproducir", onLongClickLabel = "Más opciones", onLongClick = { onLongClick(top) }, onClick = { onPlay(0) }),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Artwork(top.artwork, contentDescription = null, size = ArtSize.MEDIUM, shape = RoundedCornerShape(18.dp), modifier = Modifier.size(88.dp))
@@ -269,7 +281,7 @@ internal fun OneUiWeekWidget(title: String, songs: List<Song>, modifier: Modifie
                     row.forEachIndexed { c, s ->
                         val i = 1 + r * 2 + c
                         Row(
-                            Modifier.weight(1f).clip(RoundedCornerShape(12.dp)).combinedClickable(onClickLabel = "Reproducir", onLongClick = { onLongClick(s) }, onClick = { onPlay(i) }),
+                            Modifier.weight(1f).clip(RoundedCornerShape(12.dp)).combinedClickable(onClickLabel = "Reproducir", onLongClickLabel = "Más opciones", onLongClick = { onLongClick(s) }, onClick = { onPlay(i) }),
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
                             Artwork(s.artwork, contentDescription = null, size = ArtSize.SMALL, shape = RoundedCornerShape(10.dp), modifier = Modifier.size(44.dp))
@@ -284,7 +296,6 @@ internal fun OneUiWeekWidget(title: String, songs: List<Song>, modifier: Modifie
                 }
             }
         }
-    }
 }
 
 /** «Un día como hoy» as a square of glass: the year, and what played; a touch opens it. */
@@ -342,14 +353,16 @@ internal fun OneUiPlaylistTiles(playlists: List<Playlist>, onPlaylist: (String) 
         val wide = side > 12.dp
         val across = if (wide) 4 else 2
         val w = (maxWidth - side * 2 - 12.dp * (across - 1)) / across
+        val menu = com.rubengb.kalena.ui.components.LocalCollectionMenu.current
         LazyRow(contentPadding = PaddingValues(horizontal = side), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             items(playlists, key = { it.id }) { p ->
-                Box(Modifier.width(w).aspectRatio(1f).clip(Block).clickable(role = Role.Button, onClickLabel = "Abrir") { onPlaylist(p.id) }.semantics(mergeDescendants = true) {}) {
+                Box(Modifier.width(w).aspectRatio(1f).clip(Block).combinedClickable(role = Role.Button, onClickLabel = "Abrir", onClick = { onPlaylist(p.id) },
+                    onLongClick = menu?.let { m -> { m(p.asCollection()) } }, onLongClickLabel = "Más opciones").semantics(mergeDescendants = true) {}) {
                     Artwork(p.artwork, localPath = p.localCoverPath, contentDescription = p.name, size = ArtSize.LARGE, shape = RoundedCornerShape(0.dp), modifier = Modifier.fillMaxSize(),
                         mark = com.rubengb.kalena.ui.components.CoverMark(p.name))
                     // (At the top: the cover's own name is at its foot.)
                     p.songCount?.let {
-                        Text("$it canciones", style = MaterialTheme.typography.labelMedium, color = Color.White, modifier = Modifier.align(Alignment.TopStart).padding(10.dp)
+                        Text(if (it == 1) "1 canción" else "$it canciones", style = MaterialTheme.typography.labelMedium, color = Color.White, modifier = Modifier.align(Alignment.TopStart).padding(10.dp)
                             .clip(CircleShape).background(Color.Black.copy(alpha = 0.45f)).padding(horizontal = 10.dp, vertical = 4.dp))
                     }
                 }
