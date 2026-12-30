@@ -8,6 +8,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -21,6 +22,7 @@ import com.rubengb.kalena.desktop.data.Radio
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
@@ -123,6 +125,7 @@ internal fun MovingCover(app: AppState, art: Art?, modifier: Modifier, shape: Sh
                     withContext(Dispatchers.Main) { val old = now; now = image; old?.close() }
                     // With the window away (in the tray) there are no frames, and it waits here.
                     withFrameNanos { }
+                    if (app.away) { snapshotFlow { app.away }.first { !it }; next = pcNow() }
                     next += lengths[i] * 1_000_000
                     val wait = (next - pcNow()) / 1_000_000
                     if (wait > 0) delay(wait) else { next = pcNow(); delay(1) }

@@ -2518,6 +2518,34 @@ Programado sin poder compilar (sin presupuesto de Actions); el detalle de cada p
   junto a la barra en la tablet); la copia del mini dentro de la caja se va al 12 % (`GHOST_GONE`,
   antes 25 %, la carátula que vuela la cruzaba) y el reproductor entra del 8 % al 45 % (antes 20–60 %).
 
+## Windows 1.11.5 — Los clics del ratón y los artistas con Apple Music (Rubén, 30-dic; publicada el 30-dic)
+**«Al pulsar con el ratón tiene como retraso de respuesta o a veces no hace caso»** (con Kalena de verdad, mpv y un ratón de verdad en
+una pantalla virtual; con 1 px de movimiento entre pulsar y soltar, 0 aciertos de cada 6):
+- `swallow` (menús, buscador, ventanitas, reproductor entero) consumía también los movimientos y el botón de dentro soltaba el clic.
+  Ahora solo pulsaciones y rueda. **Un padre no debe consumir los movimientos si dentro hay botones.**
+- `dragToOrder` (cola, playlists; los dos estilos): el arrastre de Compose con ratón empieza a 0,125 dp. `detectMouseDrag`, a 5 dp.
+- Los avisos de los botones (`TooltipArea`) eran una ventana que se quedaba el clic: `Tip`/`TipsShown`, solo dibujados.
+- `rememberUpdatedState(::play)` no cambia nunca (Compose ve la misma función): «Reproducir» del menú e Intro no hacían nada en las
+  listas largas. **No guardar así funciones locales.**
+- `Orders`: las órdenes a mpv en su hilo; antes cada una paraba la ventana hasta la respuesta. Descarta lo que ya no sirve (cinco
+  «siguiente» abren solo la última) y no oye lo que mpv dice de antes de una orden en camino. `Engine.follow`, `path`, `idle`.
+- Al acabarse la cola, reproducir vuelve a abrir la canción (`cold`); lo que sale en pantalla lo dice mpv (`path`).
+- Mientras suena: `Main` se rehacía entero con cada segundo (`app.sounding`), la posición llega 4 veces por segundo, y la letra por
+  líneas y la barra quieta solo dibujan cuando cambian (`rememberClock(every, matters)`). Sin tarjeta gráfica (`slowScreen`), sin onda.
+- Ajustes (`Store`) en memoria y al disco aparte, con reintentos: leer mal el archivo ya no lo deja como recién instalado.
+- `PcWindowTest.click` mueve siempre 2 px entre pulsar y soltar: ningún botón puede volver a esto sin que falle una prueba.
+
+**Los artistas con Apple Music:**
+- «En PC los artistas no me salen con el vídeo animado ese de Apple Music + la foto»: faltaba. Página de artista en Material
+  como la de la tablet: foto ancha, logo y vídeo en bucle (`ArtistHero`). Sin foto ancha, la foto grande con el logo al lado.
+- Quién es cada artista lo decide el mismo código del móvil (`AppleLooks`, compartido), con lo marcado en «Quitar imágenes de
+  Apple Music» (`kalena-noapple` en Jellyfin). Solo se envían nombres.
+- El vídeo se guarda una vez como un solo archivo (`Clips`, hasta 500 MB) y lo lee otro mpv que da las imágenes una a una
+  (`Reader`, por una conexión dentro del propio equipo: la salida estándar de Windows era lenta), dibujadas por Kalena.
+  Se para minimizada, junto al reloj o bajo el reproductor grande. Se apaga al salir de la página, con «Reducir movimiento» no sale, y se
+  quita todo en Ajustes › Ventana, «Artistas con Apple Music».
+- Galaxy en Windows sigue igual: que lo decida Jorge.
+
 ## Windows 1.11.0 — Material con ventana propia, de PC (Rubén, 29-dic; publicada el 30-dic)
 «Actualizar todo Kalena de Windows al Material de ahora», «que sea una interfaz muy de PC, no quiero
 otra similar a tablet». Hasta ahora los dos estilos compartían `GalaxyWindow` (23-nov); desde aquí

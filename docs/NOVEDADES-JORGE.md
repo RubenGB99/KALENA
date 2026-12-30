@@ -34,6 +34,10 @@ versión y lo que cambia, sin detalles técnicos.
 - En Material ya no se buscan letras en lrc.red: salen las que hay en Jellyfin. **En Galaxy no cambia nada:** el ajuste sigue en Ajustes › Letras.
 - Limpieza por dentro: fuera lo que ya no se usaba. No cambia cómo se ve.
 
+### Windows 1.11.5 — Clics del ratón y artistas con Apple Music (30-dic)
+- En los dos estilos: al mover un poco el ratón mientras pulsas un botón de una canción que se puede arrastrar, ya no se pierde el clic; la ventana no se para mientras se abre una canción; y al acabarse la cola, reproducir vuelve a ponerla. El aspecto de Galaxy no cambia.
+- En Material, la página de cada artista tiene su foto ancha, su logo y su vídeo de Apple Music, como en la tablet. En Galaxy no se ha tocado: si lo quieres, tú decides cómo.
+
 ### Windows 1.11.0 — Material con su propia ventana (30-dic)
 **Galaxy no cambia nada:** cada uno elige su estilo en su ordenador y Galaxy sigue con su distribución, igual que ahora (comprobado comparando las capturas de antes y después).
 - En Material, Kalena para Windows es una ventana pensada para ordenador (petición de Rubén, 29-dic): menú fijo con las playlists, listas en columnas que se ordenan pulsando su título, varias canciones a la vez con Ctrl y Mayús, menú con el botón derecho y teclas.

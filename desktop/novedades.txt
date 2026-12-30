@@ -1,9 +1,5 @@
-1.11.0
-Material nuevo, con una ventana pensada para PC: menú con tus playlists y listas en columnas
-Busca desde cualquier sitio con Ctrl K, aunque escribas mal el nombre
-Arrastra canciones a tus playlists y elige varias a la vez
-Letra que se rellena al cantar y portadas animadas
-Reproductor flotante: la portada sobre otros programas al minimizar Kalena
-Dolby Atmos, Hi-Res y toda la información de cada canción
-La reproducción automática elige según lo que escuchas
-Elige por dónde suena, el tamaño de la interfaz y si se abre con Windows
+1.11.5
+Los botones responden siempre al primer clic: menús, buscador, cola, playlists y reproductor entero
+La ventana ya no se para mientras el reproductor abre una canción
+«Reproducir» vuelve a funcionar cuando se acaba la cola
+Los artistas con su foto ancha, su logo y su vídeo de Apple Music, como en la tablet

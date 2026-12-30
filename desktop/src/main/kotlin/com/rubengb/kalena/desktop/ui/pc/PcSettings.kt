@@ -150,6 +150,7 @@ private fun WindowPage(app: AppState) = Column(verticalArrangement = Arrangement
             }
         }
     }
+    SettingRow("Artistas con Apple Music", "Su foto ancha, su logo y su vídeo. A Apple solo se envían los nombres del artista y su música.") { Toggle(p.applePictures) { v -> app.updatePrefs { it.copy(applePictures = v) } } }
     SettingsGroup("Windows")
     if (StartWithWindows.possible) {
         var on by remember { mutableStateOf(StartWithWindows.isOn()) }

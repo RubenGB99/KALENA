@@ -34,6 +34,7 @@ import com.rubengb.kalena.desktop.ui.MiniPlayer
 import com.rubengb.kalena.desktop.ui.WindowControls
 import java.awt.GraphicsEnvironment
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.flow.distinctUntilChanged
 import java.awt.Rectangle
 import java.awt.event.ComponentAdapter
@@ -54,7 +55,7 @@ fun main(args: Array<String>) {
     val prefs = store.prefs()
     val computer = runCatching { InetAddress.getLocalHost().hostName }.getOrNull()?.takeIf { it.isNotBlank() } ?: "Windows"
     val jellyfin = Jellyfin(prefs.deviceId, computer, BuildInfo.VERSION)
-    val app = AppState(store, jellyfin) { MpvEngine.find()?.let { MpvEngine(it, prefs.volume) } }
+    val app = AppState(store, jellyfin) { MpvEngine.find()?.let { com.rubengb.kalena.desktop.player.Orders(MpvEngine(it, prefs.volume)) } }
 
     application {
         // Jorge's list 1, point 2: the first time maximised inside the work area (the taskbar
@@ -100,7 +101,7 @@ fun main(args: Array<String>) {
         app.notice = { title, text -> trayState.sendNotification(androidx.compose.ui.window.Notification(title, text)) }
         // (Windows gives its notices through the icon by the clock: with them on, it is there too.)
         if (app.prefs.keepInTray || (app.prefs.songNotice && !app.look.galaxy)) {
-            val playing by (app.player?.state ?: kotlinx.coroutines.flow.MutableStateFlow(com.rubengb.kalena.desktop.player.PlayerState())).collectAsState()
+            val playing by remember { app.sounding }.collectAsState(com.rubengb.kalena.desktop.player.PlayerState())
             Tray(
                 icon = icon,
                 state = trayState,
@@ -147,6 +148,9 @@ fun main(args: Array<String>) {
             var merged by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
             LaunchedEffect(Unit) {
                 mainWindow = window
+                // Without the graphics card the processor draws the whole window each time: nothing in it moves for its own sake.
+                // (Asked again a little later: it falls back to it on drawing the first time.)
+                launch { repeat(3) { app.slowScreen = runCatching { window.renderApi.name.contains("SOFTWARE") }.getOrDefault(false); kotlinx.coroutines.delay(2_000) } }
                 window.minimumSize = java.awt.Dimension(1000, 640)
                 // Windows' own bar in Kalena's colours (dark, as the design's), so the window
                 // moves, snaps to half the screen, takes Win + arrows and resizes as any other.
@@ -190,7 +194,7 @@ fun main(args: Array<String>) {
                 }
                 WindowsTaskbar.install()
             }
-            val playing by (app.player?.state ?: androidx.compose.runtime.remember { kotlinx.coroutines.flow.MutableStateFlow(com.rubengb.kalena.desktop.player.PlayerState()) }).collectAsState()
+            val playing by remember { app.sounding }.collectAsState(com.rubengb.kalena.desktop.player.PlayerState())
             // «Avisar al cambiar de canción»: only while something else is in front.
             LaunchedEffect(playing.current?.id) {
                 val s = playing.current
@@ -254,6 +258,7 @@ fun main(args: Array<String>) {
         // Material (Rubén, 29-dic): the cover over other programs while Kalena is minimised or by the clock.
         val away = (windowState.isMinimized || inTray) && !app.miniShown && app.session != null
         // (Only whether it sounds and which song: the second it is at would do all this again several times a second.)
+        LaunchedEffect(windowState.isMinimized, inTray) { app.away = windowState.isMinimized || inTray }
         val sounding by remember { (app.player?.state ?: kotlinx.coroutines.flow.MutableStateFlow(com.rubengb.kalena.desktop.player.PlayerState())).map { it.playing to it.current }.distinctUntilChanged() }.collectAsState(false to null)
         // Out only once music sounds with Kalena away, and until it comes back or it is put away.
         var floats by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }

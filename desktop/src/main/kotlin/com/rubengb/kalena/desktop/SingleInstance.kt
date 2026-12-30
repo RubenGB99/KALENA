@@ -35,10 +35,8 @@ class SingleInstance(dir: File) {
         runCatching { showFile.delete() }
         while (true) {
             delay(500)
-            if (showFile.exists()) {
-                runCatching { showFile.delete() }
-                show()
-            }
+            // (The disk, never from the window's thread.)
+            if (kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { showFile.exists().also { if (it) runCatching { showFile.delete() } } }) show()
         }
     }
 }

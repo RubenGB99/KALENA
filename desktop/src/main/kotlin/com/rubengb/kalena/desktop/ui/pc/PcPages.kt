@@ -246,7 +246,10 @@ private fun SmallSong(app: AppState, s: Song, right: String, onPlay: () -> Unit)
     val source = remember { MutableInteractionSource() }
     val hover by source.collectIsHoveredAsState()
     val on = LocalStill.current.current?.id == s.id
-    Row(Modifier.fillMaxWidth().height(44.dp).rowBack(hover, false).hoverable(source).rightClick { app.pc.menu = MenuAt(it, listOf(s), null) }.tap("Reproducir ${s.title}", source = source, onClick = onPlay).padding(horizontal = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+    // (A double click, as in the lists, is one play: not the song started twice.)
+    var before by remember { mutableStateOf(0L) }
+    val once = { val now = System.currentTimeMillis(); if (now - before > 400) onPlay(); before = now }
+    Row(Modifier.fillMaxWidth().height(44.dp).rowBack(hover, false).hoverable(source).rightClick { app.pc.menu = MenuAt(it, listOf(s), null) }.tap("Reproducir ${s.title}", source = source, onClick = once).padding(horizontal = 6.dp), verticalAlignment = Alignment.CenterVertically) {
         Cover(app.images, s.art, 128, Modifier.size(34.dp), RoundedCornerShape(6.dp)); Spacer(Modifier.width(12.dp))
         T(s.title, 13, FontWeight.SemiBold, if (on) S.primary else S.onSurface, Modifier.weight(1f)); Spacer(Modifier.width(12.dp))
         Box(Modifier.weight(0.8f)) { Artists(app, s, 12) }
@@ -395,7 +398,9 @@ private class ArtistData(val albums: List<Album>, val songs: List<Song>)
 
 @Composable
 private fun ArtistBeside(app: AppState, a: Route.Artist, art: Art?) = Box(Modifier.fillMaxSize()) {
-    val d = read(app, "artist:${a.id}", "No se ha podido cargar el artista.") { ArtistData(app.jellyfin.artistAlbums(a.id), app.jellyfin.artistSongs(a.id)) }.orWait() ?: return@Box
+    val d = read(app, "artist:${a.id}", "No se ha podido cargar el artista.") {
+        ArtistData(app.jellyfin.artistAlbums(a.id), app.jellyfin.artistSongs(a.id)).also { r -> readLook(app, a.id, a.name, r.albums.map { it.title }, r.songs.take(20).map { it.title }) }
+    }.orWait() ?: return@Box
     var chosen by rememberSaveable { mutableStateOf<String?>(null) }
     var order by remember { mutableStateOf<Order?>(null) }
     val album = d.albums.firstOrNull { it.id == chosen }
@@ -407,20 +412,31 @@ private fun ArtistBeside(app: AppState, a: Route.Artist, art: Art?) = Box(Modifi
     }
     val songs = if (album == null) d.songs else inAlbum.orEmpty()
     val context = if (album == null) PlayContext(PlayContext.Kind.ARTIST, a.name) else PlayContext(PlayContext.Kind.ALBUM, album.title)
+    // Apple Music's picture, logo and video, by the phone's rules. The page does not change while it is open.
+    val apple = app.prefs.applePictures
+    val look = remember(d, apple) { if (apple) app.looks.peek(a.id) else null }
+    var plain by remember(look) { mutableStateOf(false) }
     PcTable(
         app, songs, context, order = order, onOrder = { order = it }, covers = album == null, without = if (album != null) setOf(Col.ALBUM, Col.ADDED, Col.ARTIST) else setOf(Col.ARTIST, Col.ADDED),
         numbers = { s, i -> if (album != null) "${s.track ?: (i + 1)}" else "${i + 1}" }, headItems = 1,
         head = {
             item(key = "head") {
-                Column(Modifier.fillMaxWidth().padding(top = 16.dp)) {
-                    Row(Modifier.padding(horizontal = 20.dp), verticalAlignment = Alignment.CenterVertically) {
-                        if (art != null) { Box(Modifier.tap("Ver la foto en grande") { app.zoomed = ZoomedPicture(art, a.name, round = true) }) { Cover(app.images, art, 256, Modifier.size(64.dp), CircleShape, "Foto de ${a.name}") }; Spacer(Modifier.width(16.dp)) }
-                        T(a.name, 28, FontWeight.ExtraBold, m = Modifier.weight(1f))
+                val wide = !plain && wideOf(look) != null
+                val buttons = @Composable {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
                         Btn(Icons.Rounded.PlayArrow, "Reproducir", true, d.songs.isNotEmpty()) { app.player?.play(d.songs, 0, PlayContext(PlayContext.Kind.ARTIST, a.name)) }
                         Spacer(Modifier.width(6.dp))
                         Btn(Icons.Rounded.Radio, "Radio", enabled = d.songs.isNotEmpty()) {
                             app.pc.play("Radio de ${a.name}", PlayContext.Kind.ARTIST) { val s = d.songs.take(10).random(); (listOf(s) + app.jellyfin.instantMix(s.id)).distinctBy { it.id } }
                         }
+                    }
+                }
+                Column(Modifier.fillMaxWidth()) {
+                    if (wide) ArtistHero(app, look!!, a.name, S.surfaceContainerLow, { plain = true }, buttons)
+                    else Row(Modifier.padding(start = 20.dp, end = 20.dp, top = 20.dp), verticalAlignment = Alignment.CenterVertically) {
+                        val photo = art ?: look?.photo?.let { Art(com.rubengb.kalena.desktop.data.APPLE, it.url(600)) }
+                        if (photo != null) { Box(Modifier.tap("Ver la foto en grande") { app.zoomed = ZoomedPicture(photo, a.name, round = true) }) { Cover(app.images, photo, 400, Modifier.size(124.dp), CircleShape, "Foto de ${a.name}") }; Spacer(Modifier.width(20.dp)) }
+                        LogoOrName(app, look, a.name, 76.dp, 32, Modifier.weight(1f)); Spacer(Modifier.width(16.dp)); buttons()
                     }
                     if (d.albums.isNotEmpty()) {
                         Spacer(Modifier.height(14.dp))

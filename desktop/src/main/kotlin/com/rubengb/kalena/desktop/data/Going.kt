@@ -30,7 +30,9 @@ class Skips(private val file: File) {
         all.remove(id)
         if (now > 0) all[id] = now
         while (all.size > 3_000) all.remove(all.keys.first())
-        runCatching { file.parentFile?.mkdirs(); file.writeText(Json.encodeToString(kind, all)) }
+        // (Apart: it is pressing «siguiente» that brings here.)
+        val text = Json.encodeToString(kind, all)
+        Store.apart { file.parentFile?.mkdirs(); file.writeText(text) }
     }
 }
 

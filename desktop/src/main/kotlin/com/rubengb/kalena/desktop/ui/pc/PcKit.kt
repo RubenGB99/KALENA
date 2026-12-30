@@ -2,9 +2,6 @@ package com.rubengb.kalena.desktop.ui.pc
 
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
-import androidx.compose.foundation.ExperimentalFoundationApi
-import androidx.compose.foundation.TooltipArea
-import androidx.compose.foundation.TooltipPlacement
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -65,6 +62,8 @@ import androidx.compose.ui.input.key.type
 import androidx.compose.ui.input.pointer.PointerIcon
 import androidx.compose.ui.input.pointer.pointerHoverIcon
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.boundsInRoot
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -74,7 +73,6 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
@@ -99,7 +97,7 @@ internal fun WithStill(content: @Composable () -> Unit) {
 /** (Apart, so only this reads it.) */
 @Composable
 private fun Still(state: () -> com.rubengb.kalena.desktop.player.PlayerState, content: @Composable () -> Unit) =
-    androidx.compose.runtime.CompositionLocalProvider(LocalStill provides state(), content = content)
+    remember { Tips() }.let { tips -> androidx.compose.runtime.CompositionLocalProvider(LocalStill provides state(), LocalTips provides tips) { Box { content(); Box(Modifier.matchParentSize()) { TipsShown(tips) } } } }
 
 internal val S @Composable get() = MaterialTheme.colorScheme
 
@@ -126,20 +124,59 @@ internal fun Modifier.tap(label: String? = null, enabled: Boolean = true, hand: 
         .then(if (hand && enabled) Modifier.pointerHoverIcon(PointerIcon.Hand) else Modifier)
 }
 
-/** What a button without words does, when the pointer stays on it. */
-@OptIn(ExperimentalFoundationApi::class)
+/** The name of the button the pointer rests on: said by the window ([TipsShown]), one at a time. */
+internal class Tips {
+    class Said(val text: String, val at: androidx.compose.ui.geometry.Rect, val above: Boolean)
+    var said by mutableStateOf<Said?>(null)
+}
+internal val LocalTips = androidx.compose.runtime.staticCompositionLocalOf { Tips() }
+
+/**
+ * What a button without words does, when the pointer stays on it. Only drawn: in a window of its own, as
+ * Compose's, it took the click meant for what was under it (Rubén, 30-dic: «a veces no hace caso»).
+ */
 @Composable
-internal fun Tip(text: String, above: Boolean = true, content: @Composable () -> Unit) = TooltipArea(
-    tooltip = {
-        Box(Modifier.shadow(8.dp, RoundedCornerShape(7.dp)).clip(RoundedCornerShape(7.dp)).background(S.surfaceContainerHighest).border(1.dp, Color.White.copy(alpha = 0.08f), RoundedCornerShape(7.dp)).padding(horizontal = 9.dp, vertical = 5.dp)) {
-            T(text, 12)
+internal fun Tip(text: String, above: Boolean = true, content: @Composable () -> Unit) {
+    val tips = LocalTips.current
+    val source = remember { MutableInteractionSource() }
+    val hover by source.collectIsHoveredAsState()
+    var place by remember { mutableStateOf<androidx.compose.ui.layout.LayoutCoordinates?>(null) }
+    // Pressed: it goes, and does not come out again until the pointer comes back.
+    var pressed by remember { mutableStateOf(false) }
+    val now by rememberUpdatedState(text)
+    LaunchedEffect(hover, pressed) {
+        if (!hover) { pressed = false; return@LaunchedEffect }
+        if (pressed) return@LaunchedEffect
+        kotlinx.coroutines.delay(550)
+        val at = place?.takeIf { it.isAttached } ?: return@LaunchedEffect
+        val mine = Tips.Said(now, at.boundsInRoot(), above)
+        tips.said = mine
+        try { kotlinx.coroutines.awaitCancellation() } finally { if (tips.said === mine) tips.said = null }
+    }
+    Box(Modifier.onGloballyPositioned { place = it }.hoverable(source).pointerInput(Unit) {
+        awaitPointerEventScope { while (true) if (awaitPointerEvent(androidx.compose.ui.input.pointer.PointerEventPass.Initial).type == androidx.compose.ui.input.pointer.PointerEventType.Press) pressed = true }
+    }) { content() }
+}
+
+/** The name said now, over everything of the window and touching nothing. */
+@Composable
+private fun TipsShown(tips: Tips) = androidx.compose.ui.layout.Layout({
+    tips.said?.let {
+        Box(Modifier.shadow(8.dp, RoundedCornerShape(7.dp)).clip(RoundedCornerShape(7.dp)).background(S.surfaceContainerHighest).border(1.dp, Color.White.copy(alpha = 0.08f), RoundedCornerShape(7.dp)).padding(horizontal = 9.dp, vertical = 5.dp)) { T(it.text, 12) }
+    }
+}) { m, c ->
+    val p = m.firstOrNull()?.measure(c.copy(minWidth = 0, minHeight = 0))
+    layout(c.maxWidth, c.maxHeight) {
+        val s = tips.said
+        if (p != null && s != null) {
+            val gap = 6.dp.roundToPx()
+            val up = s.at.top.toInt() - gap - p.height
+            val down = s.at.bottom.toInt() + gap
+            val y = if (s.above) (if (up >= 0) up else down) else if (down + p.height <= c.maxHeight) down else up
+            p.place((s.at.center.x.toInt() - p.width / 2).coerceIn(gap, (c.maxWidth - p.width - gap).coerceAtLeast(gap)), y)
         }
-    },
-    delayMillis = 550,
-    tooltipPlacement = if (above) TooltipPlacement.ComponentRect(Alignment.TopCenter, Alignment.TopCenter, DpOffset(0.dp, (-6).dp))
-    else TooltipPlacement.ComponentRect(Alignment.BottomCenter, Alignment.BottomCenter, DpOffset(0.dp, 6.dp)),
-    content = content,
-)
+    }
+}
 
 /** An icon to press: 32 of side, a soft background with the pointer over it. */
 @Composable

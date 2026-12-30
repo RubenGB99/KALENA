@@ -69,6 +69,9 @@ sealed interface UpdateState {
 
 enum class LibraryTab(val label: String) { SONGS("Canciones"), ALBUMS("Álbumes"), ARTISTS("Artistas"), PLAYLISTS("Playlists") }
 
+/** How often the outputs are asked for, besides what mpv says when one changes. */
+private const val OUTPUTS_EVERY_MS = 20_000L
+
 /**
  * Everything Kalena for Windows holds while open: the session, the look, where the window is, the
  * player and whether its panel, the full player or the floating mini player are showing.
@@ -82,6 +85,10 @@ class AppState(
     val images = Images(jellyfin)
     /** The covers that move, kept beside the still ones (Material's window). */
     val moving = com.rubengb.kalena.desktop.ui.pc.Moving(jellyfin, java.io.File(images.dir, "moving"))
+
+    /** The artists as Apple Music shows them, and their moving pictures (Material's window). */
+    val looks = com.rubengb.kalena.desktop.data.ArtistLooks(jellyfin, java.io.File(images.dir, "apple"))
+    internal var clips = com.rubengb.kalena.desktop.data.Clips(java.io.File(images.dir, "clips"))
 
     var prefs by mutableStateOf(store.prefs())
         private set
@@ -116,6 +123,8 @@ class AppState(
      * window next to it (the big one hides while it shows, one icon on the taskbar).
      */
     var miniShown by mutableStateOf(false)
+    /** The window minimised or by the clock: nothing in it moves meanwhile (Windows goes on asking for pictures of a minimised one). */
+    var away by mutableStateOf(false)
 
     /** Each playlist's own cover, once the list of playlists has been read (its page shows it). */
     val playlistArt = mutableMapOf<String, com.rubengb.kalena.desktop.data.Art>()
@@ -166,6 +175,14 @@ class AppState(
 
     /** The player, once mpv has started (null while it cannot: a sentence says why). */
     val player: Player?
+    /** This computer draws the window without its graphics card. */
+    var slowScreen by mutableStateOf(false)
+    /**
+     * What sounds, without the second it is at: for what only needs the song and whether it plays (the window,
+     * the icon by the clock, the taskbar), not to be made again with every tick of the time.
+     */
+    val sounding: kotlinx.coroutines.flow.Flow<com.rubengb.kalena.desktop.player.PlayerState>
+        get() = (player?.state ?: kotlinx.coroutines.flow.flowOf(com.rubengb.kalena.desktop.player.PlayerState())).map { it.copy(positionMs = 0) }.distinctUntilChanged()
     val playerProblem: String?
     private val engine: Engine?
     /** Kalena Connect: this computer controlled from the other devices, and sending the music to them. */
@@ -199,6 +216,7 @@ class AppState(
                 override fun stopped(song: Song, positionMs: Long) { if (!Radio.isRadio(song.id) && song.durationMs > 0 && positionMs >= song.durationMs * 9 / 10) skips.stopped(song.id, beganAt, positionMs, song.durationMs); if (!Radio.isRadio(song.id)) scope.launch { jellyfin.reportStopped(song.id, positionMs) } }
                 override fun skipped(song: Song, positionMs: Long) { if (!Radio.isRadio(song.id) && positionMs < song.durationMs * 9 / 10) skips.stopped(song.id, beganAt, positionMs, song.durationMs) }
                 // The output chosen went while it sounded (headphones unplugged): Windows' own, and the same song goes on.
+                override fun outputs(list: List<Engine.Output>) { scope.launch { heardOutputs(list) } }
                 override fun mended(song: Song): Boolean = if (output == "auto") false else { give("auto"); true }
             }, volume = prefs.volume,
             // Windows' media panel shows the cover too (Jorge, 5-dic: WindLion's island and the panel had none).
@@ -358,11 +376,16 @@ class AppState(
         val wanted = if (p.galaxy) "auto" else p.audioDevice
         if (wanted == "auto") return give("auto")
         outputJob = scope.launch {
+            // (mpv says when one comes or goes, [heardOutputs]; asked now and then too, in case it did not.)
             while (true) {
-                kotlinx.coroutines.withContext(Dispatchers.IO) { runCatching { engine?.outputs() }.getOrNull() }?.let { l -> give(if (l.any { it.name == wanted }) wanted else "auto") }
-                kotlinx.coroutines.delay(3_000)
+                kotlinx.coroutines.withContext(Dispatchers.IO) { runCatching { engine?.outputs() }.getOrNull() }?.let(::heardOutputs)
+                kotlinx.coroutines.delay(OUTPUTS_EVERY_MS)
             }
         }
+    }
+    private fun heardOutputs(l: List<Engine.Output>) {
+        val wanted = if (prefs.galaxy) "auto" else prefs.audioDevice
+        if (wanted != "auto") give(if (l.any { it.name == wanted }) wanted else "auto")
     }
     private fun give(name: String) { if (name != output) runCatching { engine?.setOption("audio-device", name) }.onSuccess { output = name } }
 

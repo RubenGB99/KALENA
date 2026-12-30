@@ -32,6 +32,7 @@ import com.rubengb.kalena.desktop.ui.pc.nextOrder
 import com.rubengb.kalena.desktop.ui.pc.ordered
 import com.rubengb.kalena.desktop.ui.pc.rowKeys
 import okhttp3.mockwebserver.Dispatcher
+import kotlinx.coroutines.launch
 import okhttp3.mockwebserver.MockResponse
 import okhttp3.mockwebserver.MockWebServer
 import okhttp3.mockwebserver.RecordedRequest
@@ -153,6 +154,7 @@ class PcWindowTest {
                     path.startsWith("/Items?") && "parentId=" in path -> json(items((0 until 9).map { songJson(it * 10 + q.queryParameter("parentId")!!.removePrefix("al").toInt()) }))
                     path.startsWith("/Items?") && "isPlayed=false" in path -> json(items((45 until 60).map { songJson(it) }))
                     path.startsWith("/Items?") -> json(items((0 until total).map { songJson(it) }.part()))
+                    path.startsWith("/hls/") -> hls(path.removePrefix("/hls/"), request.getHeader("Range"))
                     path.startsWith("/release/") -> MockResponse().setBody(Buffer().write(ByteArray(2_000)))
                     path.startsWith("/Audio/") && "/Lyrics" in path && byWords -> json(wordLyrics)
                     path.startsWith("/Audio/") && "/Lyrics" in path -> json("""{"Lyrics":[${lyrics.mapIndexed { i, l -> """{"Text":"$l","Start":${(40_000L + i * 11_000) * 10_000}}""" }.joinToString(",")}]}""")
@@ -169,10 +171,76 @@ class PcWindowTest {
     @After
     fun stop() { server.shutdown(); dir.deleteRecursively() }
 
+    /** An artist's loop as Apple gives it: a list of versions, the one of H.264, and its only file by pieces. (KALENA_SHOW: another, for the pictures.) */
+    private fun hls(name: String, range: String?): MockResponse {
+        val show = System.getenv("KALENA_SHOW")?.let(::File)
+        if (name == "todo.m3u8") return MockResponse().setBody("#EXTM3U\n#EXT-X-STREAM-INF:BANDWIDTH=9000000,RESOLUTION=3840x2160,CODECS=\"hvc1.2.4\",FRAME-RATE=24.000\nno.m3u8\n#EXT-X-STREAM-INF:BANDWIDTH=900000,RESOLUTION=${if (show != null) "1600x900" else "320x180"},CODECS=\"avc1.64\",FRAME-RATE=24.000\nuna.m3u8\n")
+        val bytes = when (name) {
+            "una.m3u8" -> show?.readBytes() ?: javaClass.getResource("/hls/loop.m3u8")!!.readBytes()
+            "ancha.jpg" -> show?.let { File(it.parentFile, "show.jpg").readBytes() }
+            "logo.png" -> show?.let { File(it.parentFile, "logo.png").readBytes() }
+            else -> if (show != null) File(show.parentFile, name).readBytes() else javaClass.getResource("/hls/$name")?.readBytes()
+        } ?: return MockResponse().setResponseCode(404)
+        val (a, b) = range?.removePrefix("bytes=")?.split('-')?.map { it.toInt() } ?: return MockResponse().setBody(Buffer().write(bytes))
+        return MockResponse().setResponseCode(206).setBody(Buffer().write(bytes, a, b - a + 1))
+    }
+
+    /** The artists with Apple Music's (Rubén, 30-dic): kept as one file, its pictures one after another, round and round, and nothing left running. */
+    @Test
+    fun theArtistsLoop() {
+        val dir = File(dir, "bucle"); val clips = com.rubengb.kalena.desktop.data.Clips(dir)
+        val clip = kotlinx.coroutines.runBlocking { clips.of(server.url("/hls/todo.m3u8").toString()) }!!
+        assertEquals(320, clip.width); assertEquals(24f, clip.fps)
+        assertTrue("the file whole", clip.file.readBytes().contentEquals(javaClass.getResource("/hls/loop.m4s")!!.readBytes()))
+        val before = server.requestCount
+        assertEquals(clip.file, kotlinx.coroutines.runBlocking { clips.of(server.url("/hls/todo.m3u8").toString()) }!!.file); assertEquals("kept: nothing asked", before, server.requestCount)
+        val mpv = com.rubengb.kalena.desktop.player.MpvEngine.find()
+        assertTrue("on GitHub's Windows there is an mpv", mpv != null || System.getenv("GITHUB_ACTIONS") == null)
+        org.junit.Assume.assumeTrue(mpv != null)
+        val seen = ArrayList<Int>(); val stop = androidx.compose.runtime.mutableStateOf(false)
+        val clock = object : androidx.compose.runtime.MonotonicFrameClock { override suspend fun <R> withFrameNanos(onFrame: (Long) -> R): R = onFrame(System.nanoTime()) }
+        kotlinx.coroutines.runBlocking {
+            val job = launch(clock) { com.rubengb.kalena.desktop.ui.pc.frames(mpv!!, clip, { stop.value }) { i -> val b = org.jetbrains.skia.Bitmap.makeFromImage(i); assertEquals("solid", 255, b.getColor(10, 10) ushr 24); seen += b.getColor(0, 90) xor b.getColor(160, 5) * 31 xor (0 until 320 step 3).sumOf { b.getColor(it, 100) * (it + 1) }; b.close(); i.close() } }
+            val t = System.nanoTime()
+            while (seen.size < 110 && System.nanoTime() - t < 20_000_000_000) kotlinx.coroutines.delay(20)
+            val took = (System.nanoTime() - t) / 1e9
+            // With Kalena away it stops, and goes on when it is back.
+            stop.value = true; androidx.compose.runtime.snapshots.Snapshot.sendApplyNotifications(); kotlinx.coroutines.delay(200)
+            val held = seen.size; kotlinx.coroutines.delay(500); assertEquals(held, seen.size)
+            stop.value = false; androidx.compose.runtime.snapshots.Snapshot.sendApplyNotifications(); kotlinx.coroutines.delay(500); assertTrue(seen.size > held)
+            job.cancel(); job.join()
+            assertTrue("${seen.size}", seen.size >= 110); assertTrue("at its own pace: $took s", took > 3.5)
+        }
+        assertEquals("the second time round, the same (48 pictures)", seen.subList(0, 40), seen.subList(48, 88))
+        // As big as an artist's: fast enough for its pace, with something to spare.
+        val whole = ByteArray(1600 * 900 * 4)
+        val rate = com.rubengb.kalena.desktop.ui.pc.Reader(mpv!!, clip.file, 1600, 900).use { p ->
+            assertTrue(p.next(whole)); val t = System.nanoTime(); repeat(96) { assertTrue(p.next(whole)) }; 96 / ((System.nanoTime() - t) / 1e9)
+        }
+        println("KALENA imágenes por segundo a 1600x900: ${rate.toInt()}")
+        assertTrue("$rate", rate > 45)
+        Thread.sleep(300); assertTrue("mpv ended", ProcessHandle.current().descendants().noneMatch { it.info().command().orElse("").contains("mpv") })
+    }
+
+    @Test
+    fun theArtistsPage() {
+        val app = newApp(); fun a(n: String, w: Int, h: Int) = com.rubengb.kalena.data.artwork.AppleArt(server.url("/hls/$n").toString(), w, h)
+        app.looks.ask = { _, name, albums, _ ->
+            if (name != "Imagine Dragons") null
+            else { assertTrue(albums.isNotEmpty()); com.rubengb.kalena.data.artwork.ArtistLook(logo = a("logo.png", 900, 260), wideVideo = com.rubengb.kalena.data.artwork.AppleVideo(server.url("/hls/todo.m3u8").toString(), a("ancha.jpg", 1600, 900))) }
+        }
+        app.open(Route.Artist("ar-${"Imagine Dragons".hashCode()}", "Imagine Dragons"))
+        shown(app, d = 1.5f) { frames(90); save("artista_video"); frames(20); save("artista_video_2") }
+        app.open(Route.Library(LibraryTab.ARTISTS)); shown(app, d = 1.5f) { frames(40); save("artista_foto") }
+    }
+
     private fun newApp(play: Boolean = true): AppState {
         val store = Store(dir)
         store.update { it.copy(galaxy = false) }
         val app = AppState(store, Jellyfin("test-device", "Equipo", "1.0.0")) { FakeEngine() }
+        // (Nobody outside is asked in the tests.)
+        app.looks.ask = { _, _, _, _ -> null }
+        app.clips = com.rubengb.kalena.desktop.data.Clips(File(dir, "clips"))
         app.signedIn(Session(server.url("/").toString().trimEnd('/'), "u1", "Rubén", "token-de-prueba"))
         if (play) {
             val songs = kotlinx.coroutines.runBlocking { app.jellyfin.songsPart(0, 30) }
@@ -194,7 +262,9 @@ class PcWindowTest {
             val mods = PointerKeyboardModifiers(isCtrlPressed = ctrl, isShiftPressed = shift)
             val b = if (button == PointerButton.Primary) PointerButtons(isPrimaryPressed = true) else PointerButtons(isSecondaryPressed = true)
             ui { scene.sendPointerEvent(PointerEventType.Press, at(x, y), timeMillis = t, buttons = b, keyboardModifiers = mods, button = button); scene.render(t * 1_000_000).close() }; t += 30
-            ui { scene.sendPointerEvent(PointerEventType.Release, at(x, y), timeMillis = t, buttons = PointerButtons(), keyboardModifiers = mods, button = button); scene.render(t * 1_000_000).close() }; t += 30
+            // (A hand never holds the mouse still: it goes two pixels between pressing and letting go. Rubén, 30-dic: «a veces no hace caso».)
+            ui { scene.sendPointerEvent(PointerEventType.Move, at(x + 2, y + 1), timeMillis = t, buttons = b); scene.render(t * 1_000_000).close() }; t += 16
+            ui { scene.sendPointerEvent(PointerEventType.Release, at(x + 2, y + 1), timeMillis = t, buttons = PointerButtons(), keyboardModifiers = mods, button = button); scene.render(t * 1_000_000).close() }; t += 30
         }
         fun drag(x: Int, from: Int, to: Int, toX: Int = x, before: () -> Unit = {}) {
             move(x, from); val b = PointerButtons(isPrimaryPressed = true)
@@ -255,6 +325,26 @@ class PcWindowTest {
     // ---------------------------------------------------------------- El ratón y las teclas
 
     private val row = { i: Int -> 172 + i * 38 }
+
+    /** A long list is ordered apart and starts empty: «Reproducir» of its menu plays the row pressed, also ordered another way (30-dic). */
+    @Test
+    fun theMenuOfALongListPlaysItsRow() {
+        total = 1_230
+        val app = newApp(play = false); app.updatePrefs { it.copy(sidePanel = "") }; app.open(Route.Library(LibraryTab.SONGS))
+        shown(app) {
+            frames(60)
+            repeat(2) { n ->
+                click(520, row(3 + n), PointerButton.Secondary); frames(8)
+                val song = app.pc.menu!!.songs.single(); val m = app.pc.menu!!.at
+                click(m.x.toInt() + 60, m.y.toInt() + 21); frames(5)
+                assertEquals(null, app.pc.menu)
+                assertEquals(song.id, app.player!!.state.value.current?.id)
+                rest(); key(Key.DirectionDown); val next = app.pc.table!!.chosen.single(); key(Key.Enter)
+                assertEquals(next.id, app.player.state.value.current?.id)
+                click(420, 138); rest(); frames(40)
+            }
+        }
+    }
 
     @Test
     fun aListIsUsedWithTheMouse() {
@@ -345,8 +435,8 @@ class PcWindowTest {
         val e = FakeEngine(); val store = Store(dir); store.update { it.copy(galaxy = false, audioDevice = "wasapi/{b}") }
         val app = AppState(store, Jellyfin("test-device", "Equipo", "1.0.0")) { e }
         Thread.sleep(500); assertEquals(null, e.device)
-        e.there = listOf(Engine.Output("wasapi/{b}", "Cascos")); Thread.sleep(3_500); assertEquals("wasapi/{b}", e.device)
-        e.there = emptyList(); Thread.sleep(3_500); assertEquals("auto", e.device)
+        e.now(Engine.Output("wasapi/{b}", "Cascos")); Thread.sleep(300); assertEquals("wasapi/{b}", e.device)
+        e.now(); Thread.sleep(300); assertEquals("auto", e.device)
         // Another one chosen: the first is not looked for any more.
         e.there = listOf(Engine.Output("wasapi/{b}", "Cascos"), Engine.Output("wasapi/{c}", "Altavoces")); app.updatePrefs { it.copy(audioDevice = "wasapi/{c}") }
         repeat(8) { Thread.sleep(500); if (it > 0) assertEquals("wasapi/{c}", e.device) }
@@ -636,6 +726,7 @@ class PcWindowTest {
         val app = newApp(play = false)
         val skips = com.rubengb.kalena.desktop.data.Skips(File(dir, "s.json"))
         repeat(3) { skips.stopped("s41", 0, 9_000, 200_000) }; skips.stopped("s42", 0, 1_000, 200_000); skips.stopped("s43", 0, 9_000, 200_000); skips.stopped("s43", 0, 195_000, 200_000)
+        com.rubengb.kalena.desktop.data.Store.settle()
         assertEquals(mapOf("s41" to 3), com.rubengb.kalena.desktop.data.Skips(File(dir, "s.json")).counts())
         val going = com.rubengb.kalena.desktop.data.Going(app.jellyfin, skips)
         val all = kotlinx.coroutines.runBlocking { app.jellyfin.songsPart(0, 60) }
@@ -789,6 +880,8 @@ class PcWindowTest {
         override fun close() {}
         @Volatile var device: String? = null
         @Volatile var there = emptyList<Engine.Output>()
+        /** Plugged in or out, as mpv says it. */
+        fun now(vararg l: Engine.Output) { there = l.toList(); listener(Engine.Event.Outputs(there)) }
         override fun outputs() = there
         override fun setOption(name: String, value: String) { if (name == "audio-device") device = value }
     }
