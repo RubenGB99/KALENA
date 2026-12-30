@@ -1668,7 +1668,8 @@ private fun PlaybackBlock(
 /** Frosted glass over the full player's background (its own blur source), as the tab bar's. */
 @Composable
 private fun Modifier.liquidGlassOver(shape: androidx.compose.ui.graphics.Shape): Modifier =
-    liquidGlass(shape, state = com.rubengb.kalena.ui.theme.LocalPlayerHaze.current)
+    // Dark glass in both themes: the player's text is white over its aurora (the light theme's white glass hid it).
+    liquidGlass(shape, state = com.rubengb.kalena.ui.theme.LocalPlayerHaze.current, tint = Color(0xFF26262B))
 
 @Composable
 private fun GalaxyControlsCard(content: @Composable () -> Unit) {
