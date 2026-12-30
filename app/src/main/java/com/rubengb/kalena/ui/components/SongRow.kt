@@ -153,7 +153,7 @@ fun SongRow(
                 val titleStyle = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.Medium)
                 val titleColor = if (isCurrent) colors.accent else colors.textPrimary
                 // In long lists only the row that plays moves (Jorge, 30-dic), its two lines together.
-                if (marquee || isCurrent) SyncedLines(song.id) {
+                if (marquee || (isCurrent && (Sonora.visual.galaxy || Sonora.visual.material) && !Sonora.visual.car)) SyncedLines(song.id) {
                     MarqueeText(song.title, titleStyle, titleColor)
                     MarqueeText(subtitle, MaterialTheme.typography.bodySmall, colors.textSecondary)
                 } else {

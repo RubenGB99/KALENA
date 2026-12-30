@@ -302,14 +302,17 @@ private fun OneUiHeroPages(mixes: List<SmartMix>, wide: Boolean, loop: Boolean, 
     if (!Sonora.visual.reduceMotion && !talkBack) androidx.compose.runtime.LaunchedEffect(mixes) {
         var next = 0
         while (true) {
-            val size = pager.layoutInfo.pageSize
-            val inView = pager.layoutInfo.visiblePagesInfo.filter { it.offset >= -size / 4 && it.offset + size <= pager.layoutInfo.viewportSize.width + size / 4 }.map { it.index }
             // About every 15 s for each card in view, one at a time.
-            kotlinx.coroutines.delay((15_000L / inView.size.coerceAtLeast(1)).coerceAtLeast(4_000L))
+            kotlinx.coroutines.delay((15_000L / pager.layoutInfo.visiblePagesInfo.size.coerceAtLeast(1)).coerceAtLeast(4_000L))
+            if (pager.isScrollInProgress) continue
+            // What is in view now, even a card only peeping in (it never changes at once where it is seen).
+            val size = pager.layoutInfo.pageSize
+            val inView = pager.layoutInfo.visiblePagesInfo.map { it.index }
+            val whole = pager.layoutInfo.visiblePagesInfo.filter { it.offset >= -size / 4 && it.offset + size <= pager.layoutInfo.viewportSize.width + size / 4 }.map { it.index }
             // Out of view (the ones next to the screen): a new cover at once, unseen.
             val near = (pager.currentPage - 3..pager.currentPage + 6).filter { it in 0 until pages && it !in inView }
             near.forEach { k -> val c = mixes[k % mixes.size].covers.size; if (c > 1) turns[k] = ((turns[k]?.first ?: 0) + 1) % c to false }
-            val k = inView.filter { mixes[it % mixes.size].covers.size > 1 }.let { if (it.isEmpty()) null else it[next++ % it.size] } ?: continue
+            val k = whole.filter { mixes[it % mixes.size].covers.size > 1 }.let { if (it.isEmpty()) null else it[next++ % it.size] } ?: continue
             val covers = mixes[k % mixes.size].covers
             val want = ((turns[k]?.first ?: 0) + 1) % covers.size
             // The next one read first (never a frame with no cover while it loads); one that cannot be read is passed over.

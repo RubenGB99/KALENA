@@ -67,7 +67,8 @@ private val Widget = RoundedCornerShape(26.dp)
 internal fun rememberLibraryOverview(): LibraryRepository.LibraryOverview? {
     val library = LocalAppContainer.current.library
     var overview by remember { mutableStateOf(library.keptOverview()) }
-    LaunchedEffect(Unit) { if (overview == null) overview = runCatching { library.libraryOverview() }.getOrNull() }
+    // What it showed last comes at once; read again when it is more than ten minutes old.
+    LaunchedEffect(Unit) { runCatching { library.libraryOverview() }.getOrNull()?.let { overview = it } }
     return overview
 }
 

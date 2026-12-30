@@ -1109,15 +1109,16 @@ class LibraryRepository(
      * Galaxy's Biblioteca widgets (Jorge, 30-dic): the newest albums and how many there are, some album artists with
      * their photo and how many, and how many songs. Asked once per opening of Kalena (kept in memory).
      */
-    suspend fun libraryOverview(): LibraryOverview = overview ?: coroutineScope {
+    suspend fun libraryOverview(): LibraryOverview = overview?.takeIf { System.currentTimeMillis() - overviewAt < 10 * 60_000L } ?: coroutineScope {
         val albums = async { api.items(query().types(ItemQuery.MUSIC_ALBUM).recursive().sort(ItemQuery.DATE_CREATED, descending = true).page(0, 6).totalCount(true).images().build()) }
         val artists = async { api.albumArtists(query().sort(ItemQuery.PLAY_COUNT, descending = true).page(0, 8).totalCount(true).images().build()) }
         val songs = async { api.items(query().types(ItemQuery.AUDIO).recursive().page(0, 1).totalCount(true).build()) }
         val a = albums.await(); val ar = artists.await(); val so = songs.await()
         LibraryOverview(a.items.map { it.toAlbum() }, a.totalRecordCount, ar.items.map { it.toArtist() }.filter { it.artwork != null }.take(5), ar.totalRecordCount, so.totalRecordCount)
-    }.also { overview = it }
+    }.also { overview = it; overviewAt = System.currentTimeMillis() }
 
     @Volatile private var overview: LibraryOverview? = null
+    @Volatile private var overviewAt = 0L
 
     /** What the overview showed (before it is asked again: the widgets come at once). */
     fun keptOverview(): LibraryOverview? = overview

@@ -143,6 +143,16 @@ fun rememberMarqueeSync(key: Any?): MarqueeSync {
 }
 
 /**
+ * A line that loops when it does not fit in Galaxy and Material (Jorge, 30-dic); in Kalena's own style (and
+ * the car), cut with «…» as before.
+ */
+@Composable
+fun LoopText(text: String, style: TextStyle, color: Color, modifier: Modifier = Modifier) {
+    if ((Sonora.visual.galaxy || Sonora.visual.material) && !Sonora.visual.car) MarqueeText(text, style, color, modifier)
+    else Text(text, style = style, color = color, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = modifier)
+}
+
+/**
  * The lines of one thing (a song's title and artists, an album's name and artist) moving together (Jorge, 30-dic,
  * both styles: «que se muevan los dos a la vez paralelamente; si uno de los dos es corto solo se mueve el que no
  * entra»): the [MarqueeText]s inside share one [MarqueeSync], started again when [key] changes.

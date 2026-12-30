@@ -131,8 +131,8 @@ fun AlbumCard(
         // Album names in Kalena's own font only in Galaxy; in Inmersivo the app's font (Rubén, 19-oct).
         // What does not fit moves in a loop, both lines together (Jorge, 30-dic).
         SyncedLines(album.id) {
-            MarqueeText(album.title, if (Sonora.visual.galaxy) com.rubengb.kalena.ui.theme.headerStyle(MaterialTheme.typography.titleSmall, album.title) else MaterialTheme.typography.titleSmall, Sonora.colors.textPrimary)
-            MarqueeText(listOfNotNull(album.artistLine.ifBlank { null }, album.year?.toString()).joinToString(" · "), MaterialTheme.typography.bodySmall, Sonora.colors.textSecondary)
+            LoopText(album.title, if (Sonora.visual.galaxy) com.rubengb.kalena.ui.theme.headerStyle(MaterialTheme.typography.titleSmall, album.title) else MaterialTheme.typography.titleSmall, Sonora.colors.textPrimary)
+            LoopText(listOfNotNull(album.artistLine.ifBlank { null }, album.year?.toString()).joinToString(" · "), MaterialTheme.typography.bodySmall, Sonora.colors.textSecondary)
         }
     }
 }
@@ -196,7 +196,7 @@ fun PlaylistCard(
         val names = Sonora.visual.playlistNames
         if (names.nameBelow || (names.countBelow && playlist.songCount != null)) Spacer(Modifier.height(8.dp))
         if (names.nameBelow) {
-            MarqueeText(playlist.name, MaterialTheme.typography.titleSmall, Sonora.colors.textPrimary)
+            LoopText(playlist.name, MaterialTheme.typography.titleSmall, Sonora.colors.textPrimary)
         }
         if (names.countBelow) playlist.songCount?.let {
             Text(com.rubengb.kalena.core.pluralEs(it, "canción", "canciones"), style = MaterialTheme.typography.bodySmall, color = Sonora.colors.textSecondary)
@@ -227,8 +227,8 @@ fun SongCard(
         )
         Spacer(Modifier.height(8.dp))
         SyncedLines(song.id) {
-            MarqueeText(song.title, MaterialTheme.typography.titleSmall, Sonora.colors.textPrimary)
-            MarqueeText(song.artistLine, MaterialTheme.typography.bodySmall, Sonora.colors.textSecondary)
+            LoopText(song.title, MaterialTheme.typography.titleSmall, Sonora.colors.textPrimary)
+            LoopText(song.artistLine, MaterialTheme.typography.bodySmall, Sonora.colors.textSecondary)
         }
     }
 }

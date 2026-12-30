@@ -81,6 +81,9 @@ fun CoverAurora(
     }
     // Where this aurora sits in the window, and the window's size: it draws its piece of the window's aurora.
     var at by remember { mutableStateOf(Offset.Zero) }
+    // (Until it is placed, the screen's size: no first frame laid out at its own size.)
+    val config = androidx.compose.ui.platform.LocalConfiguration.current
+    val screen = with(LocalDensity.current) { IntSize(config.screenWidthDp.dp.roundToPx(), config.screenHeightDp.dp.roundToPx()) }
     var window by remember { mutableStateOf(IntSize.Zero) }
     // (Not cards to open an album from: the whole screen would be the cover the album flies from.)
     androidx.compose.runtime.CompositionLocalProvider(com.rubengb.kalena.ui.navigation.LocalArtSpots provides null) {
@@ -90,8 +93,8 @@ fun CoverAurora(
     ) {
         Box(
             Modifier.layout { measurable, constraints ->
-                val w = if (window.width > 0) window.width else constraints.maxWidth
-                val h = if (window.height > 0) window.height else constraints.maxHeight
+                val w = if (window.width > 0) window.width else maxOf(screen.width, constraints.maxWidth)
+                val h = if (window.height > 0) window.height else maxOf(screen.height, constraints.maxHeight)
                 val p = measurable.measure(androidx.compose.ui.unit.Constraints.fixed(w, h))
                 layout(constraints.maxWidth, constraints.maxHeight) { p.place(-at.x.roundToInt(), -at.y.roundToInt()) }
             },
@@ -146,6 +149,9 @@ private fun CoverPieces(which: kotlin.Pair<ArtworkRef?, String?>, clock: () -> L
     val density = LocalDensity.current
     val blurs = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
     val vivid = rememberKnownArtworkColors(ref, path)?.vivid.orEmpty()
+    // Made once (a new effect each frame would blur everything anew).
+    val groundEffect = remember(density) { auroraEffect(with(density) { 60.dp.toPx() }, saturation = 1.8f, brightness = 0.9f) }
+    val pieceEffect = remember(density) { auroraEffect(with(density) { 34.dp.toPx() }, saturation = 1.9f, brightness = 1f) }
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val w = constraints.maxWidth.toFloat()
         val h = constraints.maxHeight.toFloat()
@@ -156,14 +162,13 @@ private fun CoverPieces(which: kotlin.Pair<ArtworkRef?, String?>, clock: () -> L
             transparentPlaceholder = true, onPicture = { onPicture() },
             modifier = Modifier.fillMaxSize().graphicsLayer {
                 scaleX = 1.4f; scaleY = 1.4f
-                if (blurs) renderEffect = auroraEffect(with(density) { 60.dp.toPx() }, saturation = 1.8f, brightness = 0.9f)
+                if (blurs) renderEffect = groundEffect
             },
         )
         if (blurs) {
             // Each piece: 95 % × 62 % of a phone (62 % × 95 % of a landscape tablet), past the screen's edge in its corner.
             val pw = if (wide) w * 0.62f else w * 0.95f
             val ph = if (wide) h * 0.95f else h * 0.62f
-            val blur = with(density) { 34.dp.toPx() }
             Pieces.forEach { piece ->
                 val (x, y) = when (piece.align) {
                     Alignment.TopStart -> -0.25f * w to -0.15f * h
@@ -181,7 +186,7 @@ private fun CoverPieces(which: kotlin.Pair<ArtworkRef?, String?>, clock: () -> L
                             rotationZ = piece.turn * d
                             val sc = piece.s0 + (piece.s1 - piece.s0) * d
                             scaleX = sc; scaleY = sc
-                            renderEffect = auroraEffect(blur, saturation = 1.9f, brightness = 1f)
+                            renderEffect = pieceEffect
                         },
                 ) {
                     // A quarter of the cover: the cover twice the piece's size, the piece showing its corner.

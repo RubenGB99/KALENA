@@ -703,7 +703,9 @@ fun MainScaffold(
                     val fullWidth = maxWidth
                     // Galaxy (Jorge, 30-dic): one aurora for the whole tablet, the gaps between the windows too
                     // (each window draws its piece of the same aurora: CoverAurora).
-                    if (Sonora.visual.galaxyNew) com.rubengb.kalena.ui.theme.CoverAurora(player.current?.artwork, light = !Sonora.colors.isDark)
+                    if (Sonora.visual.galaxyNew && player.current != null) com.rubengb.kalena.ui.theme.CoverAurora(
+                        player.current?.artwork, light = !Sonora.colors.isDark, paused = com.rubengb.kalena.ui.theme.coverAuroraPaused(),
+                    )
                     // The content and the integrated player are two windows side by side, framed
                     // the same at the top and at the bottom: they start just under the status bar
                     // and end just above the gesture bar (which falls in the dark strip below them),

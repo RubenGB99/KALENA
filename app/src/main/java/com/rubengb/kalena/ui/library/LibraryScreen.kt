@@ -180,6 +180,8 @@ fun LibraryScreen(
     // Galaxy (Jorge, 30-dic): Biblioteca opens on its widgets, each opening its section's page (‹ back to them).
     val homeOk = oneUi && !lockFavorites && initialSearch.isNullOrBlank()
     var home by rememberSaveable { mutableStateOf(homeOk && initialTab == null) }
+    // Opened on a section (asked for a tab, Buscar's «Añadido recientemente»): back leaves, as before.
+    var homeBehind by rememberSaveable { mutableStateOf(initialTab == null) }
     LaunchedEffect(homeOk) { if (!homeOk) home = false }
     // A tablet's width (its margins, 24: MaterialGutter).
     val wideLib = com.rubengb.kalena.ui.navigation.LocalLayoutClass.current != com.rubengb.kalena.ui.navigation.LayoutClass.COMPACT
@@ -200,7 +202,7 @@ fun LibraryScreen(
         if (GalaxyLibraryLaunch.albumsByAdded && LibraryTab.ALBUMS in shown) {
             GalaxyLibraryLaunch.albumsByAdded = false
             vm.setAlbumSort(com.rubengb.kalena.data.repository.AlbumSort.ADDED)
-            all = false; onlyDown = false; home = false
+            all = false; onlyDown = false; home = false; homeBehind = false
             vm.selectTab(LibraryTab.ALBUMS)
         }
     }
@@ -222,7 +224,7 @@ fun LibraryScreen(
     }
     BackHandler(enabled = searching, onBack = closeSearch)
     // A section's page goes back to the widgets.
-    BackHandler(enabled = homeOk && !home && !searching) { home = true; onlyDown = false }
+    BackHandler(enabled = homeOk && !home && homeBehind && !searching) { home = true; onlyDown = false }
     // A tablet: the widgets on the left and a section on the right (Álbumes, Artistas or Playlists).
     val tabletHome = homeOk && home && wideLib
     val phoneHome = homeOk && home && !wideLib
@@ -329,6 +331,8 @@ fun LibraryScreen(
             PinnedRow(onOpen, heading = "Fijados")
         }
     }
+    // Each tab keeps where it was, also while the widgets' page is in front (the review of 3.21.0).
+    val tabsState = androidx.compose.runtime.saveable.rememberSaveableStateHolder()
     androidx.compose.runtime.CompositionLocalProvider(LocalGalaxyPane provides canPane) {
     if (phoneHome) {
         // A phone: the widgets, what is pinned and, scrolling down, «Todo» in its order (the approved mock-up).
@@ -344,10 +348,13 @@ fun LibraryScreen(
                     }
                 }
         }
-        if (hasAll) GalaxyAllTab(
-            allVm, list, allGrid, false, "", 0, LibraryTab.SONGS in shown, contentPadding,
-            onOpen = openEntry, onSongs = { openSpot(LibrarySpot.SONGS) }, header = phoneHeader,
-        ) else androidx.compose.foundation.lazy.LazyColumn(Modifier.fillMaxSize(), contentPadding = contentPadding) { phoneHeader() }
+        // (Where it was kept when a section opens and back.)
+        tabsState.SaveableStateProvider("home") {
+            if (hasAll) GalaxyAllTab(
+                allVm, list, allGrid, false, "", 0, LibraryTab.SONGS in shown, contentPadding,
+                onOpen = openEntry, onSongs = { openSpot(LibrarySpot.SONGS) }, header = phoneHeader,
+            ) else androidx.compose.foundation.lazy.LazyColumn(Modifier.fillMaxSize(), contentPadding = contentPadding) { phoneHeader() }
+        }
     } else Row(Modifier.fillMaxSize()) {
     if (tabletHome) Column(Modifier.width(paneList).fillMaxHeight().verticalScroll(androidx.compose.foundation.rememberScrollState()).padding(bottom = contentPadding.calculateBottomPadding())) {
         homeHeader()
@@ -380,7 +387,7 @@ fun LibraryScreen(
             } else {
                 Row(Modifier.padding(start = if (homeOk && !home) 4.dp else if (oneUi && wideLib) 24.dp else 20.dp, end = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                     // A section's page: ‹ back to the widgets, and the section's name.
-                    if (homeOk && !home) IconButton(onClick = { home = true; onlyDown = false }) {
+                    if (homeOk && !home) IconButton(onClick = { home = true; homeBehind = true; onlyDown = false }) {
                         Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "Volver a Biblioteca", tint = Sonora.colors.textPrimary)
                     }
                     Text(
@@ -427,7 +434,16 @@ fun LibraryScreen(
             val pageCount = (if (hasAll) 1 else 0) + shown.size + 1
             val pageIndex = if (onlyDown) pageCount - 1 else if (allShown) 0 else shown.indexOf(tab) + if (hasAll) 1 else 0
             val goPage: (Int) -> Unit = { n ->
-                if (n == pageCount - 1) onlyDown = true
+                // Beside the widgets (tablet): «Todo», «Canciones» and «Descargadas» open their own page, as their widgets do.
+                val spot = when {
+                    !tabletHome -> null
+                    n == pageCount - 1 -> LibrarySpot.DOWNLOADED
+                    hasAll && n == 0 -> LibrarySpot.ALL
+                    shown.getOrNull(n - if (hasAll) 1 else 0) == LibraryTab.SONGS -> LibrarySpot.SONGS
+                    else -> null
+                }
+                if (spot != null) openSpot(spot)
+                else if (n == pageCount - 1) onlyDown = true
                 else {
                     onlyDown = false
                     if (hasAll && n == 0) all = true else { all = false; shown.getOrNull(n - if (hasAll) 1 else 0)?.let { vm.selectTab(it) } }
@@ -476,7 +492,6 @@ fun LibraryScreen(
         }
         // Each tab keeps where it was (Jorge, 27-oct): Canciones → Álbumes → back to Canciones shows
         // the list as it was left, not from the top.
-        val tabsState = androidx.compose.runtime.saveable.rememberSaveableStateHolder()
         // 3.3.0 (as Material's): a swipe sideways on the list goes to the next or previous tab
         // (more than 60, 1.5 × more than down, under 600 ms; not when a song's own swipe took it).
         val density = androidx.compose.ui.platform.LocalDensity.current.density

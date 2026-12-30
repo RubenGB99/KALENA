@@ -1674,7 +1674,8 @@ private fun Modifier.liquidGlassOver(shape: androidx.compose.ui.graphics.Shape):
 private fun GalaxyControlsCard(content: @Composable () -> Unit) {
     if (!LocalGalaxyPlayer.current || !Sonora.visual.galaxyNew) { content(); return }
     val shape = RoundedCornerShape(28.dp)
-    Box(Modifier.fillMaxWidth().padding(top = 8.dp).liquidGlassOver(shape).padding(start = 16.dp, end = 16.dp, bottom = 12.dp)) { content() }
+    // (Docked: it comes in with its blocks, never an empty glass first.)
+    Box(Modifier.fillMaxWidth().dockedBlock(2).padding(top = 8.dp).liquidGlassOver(shape).padding(start = 16.dp, end = 16.dp, bottom = 12.dp)) { content() }
 }
 
 @Composable
@@ -1780,6 +1781,9 @@ private fun GalaxyActionsPill(panel: PlayerPanel, onPanel: (PlayerPanel) -> Unit
     val controlling by container.connect.controlling.collectAsStateWithLifecycle()
     val device = diagnostics.device
     val (icon, label) = controlling?.let { connectDeviceIcon(it) to it.name } ?: outputChip(device?.kind, device?.name)
+    // «Mostrar salida de audio» off: no output (unless it sounds on another device); nothing at all, no pill.
+    val output = playerLook().showOutputChip || controlling != null
+    if (!showLyrics && !showQueue && !output) return
     Box(Modifier.fillMaxWidth().dockedBlock(4).padding(top = 12.dp + LocalPlayerGap.current * 0.6f), contentAlignment = Alignment.Center) {
         Row(Modifier.height(44.dp).liquidGlassOver(RoundedCornerShape(50)).padding(horizontal = 6.dp), verticalAlignment = Alignment.CenterVertically) {
             @Composable
@@ -1794,7 +1798,7 @@ private fun GalaxyActionsPill(panel: PlayerPanel, onPanel: (PlayerPanel) -> Unit
                 }
             }
             if (showLyrics) Item(Icons.Rounded.FormatQuote, "Letra", panel == PlayerPanel.LYRICS, if (panel == PlayerPanel.LYRICS) "Ocultar letra" else "Mostrar letra") { onPanel(PlayerPanel.LYRICS) }
-            Item(icon, label, controlling != null, if (controlling != null) "Sonando en $label" else "Elegir dispositivo de salida: $label", onOutput)
+            if (output) Item(icon, label, controlling != null, if (controlling != null) "Sonando en $label" else "Elegir dispositivo de salida: $label", onOutput)
             if (showQueue) Item(Icons.AutoMirrored.Rounded.QueueMusic, "Cola", panel == PlayerPanel.QUEUE, if (panel == PlayerPanel.QUEUE) "Ocultar cola" else "Mostrar cola") { onPanel(PlayerPanel.QUEUE) }
         }
     }
