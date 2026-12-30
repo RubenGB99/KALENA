@@ -1105,8 +1105,27 @@ class LibraryRepository(
         api.items(query().types(ItemQuery.MUSIC_ALBUM).recursive().sort(ItemQuery.SORT_NAME).page(start, limit).build())
             .let { r -> r.items.map { it.toAlbum() } to r.totalRecordCount }
 
-    suspend fun albumArtistsForBrowse(): List<Artist> =
+    /**
+     * Galaxy's Biblioteca widgets (Jorge, 30-dic): the newest albums and how many there are, some album artists with
+     * their photo and how many, and how many songs. Asked once per opening of Kalena (kept in memory).
+     */
+    suspend fun libraryOverview(): LibraryOverview = overview ?: coroutineScope {
+        val albums = async { api.items(query().types(ItemQuery.MUSIC_ALBUM).recursive().sort(ItemQuery.DATE_CREATED, descending = true).page(0, 6).totalCount(true).images().build()) }
+        val artists = async { api.albumArtists(query().sort(ItemQuery.PLAY_COUNT, descending = true).page(0, 8).totalCount(true).images().build()) }
+        val songs = async { api.items(query().types(ItemQuery.AUDIO).recursive().page(0, 1).totalCount(true).build()) }
+        val a = albums.await(); val ar = artists.await(); val so = songs.await()
+        LibraryOverview(a.items.map { it.toAlbum() }, a.totalRecordCount, ar.items.map { it.toArtist() }.filter { it.artwork != null }.take(5), ar.totalRecordCount, so.totalRecordCount)
+    }.also { overview = it }
+
+    @Volatile private var overview: LibraryOverview? = null
+
+    /** What the overview showed (before it is asked again: the widgets come at once). */
+    fun keptOverview(): LibraryOverview? = overview
+
+        suspend fun albumArtistsForBrowse(): List<Artist> =
         api.albumArtists(query().sort(ItemQuery.SORT_NAME).limit(500).images().build()).items.map { it.toArtist() }
+
+    data class LibraryOverview(val albums: List<Album>, val albumCount: Int, val artists: List<Artist>, val artistCount: Int, val songCount: Int)
 
     /** An artist with the names of its albums and of the songs it sings («Fotos y logos de Apple Music»). */
     data class ArtistMusic(val artist: Artist, val albums: List<String>, val songs: List<String>)

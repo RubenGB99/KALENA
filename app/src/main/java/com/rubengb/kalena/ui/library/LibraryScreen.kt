@@ -1,6 +1,10 @@
 package com.rubengb.kalena.ui.library
 
 import androidx.compose.ui.draw.clip
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import com.rubengb.kalena.ui.home.oneUiGlass
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.runtime.CompositionLocalProvider
@@ -172,6 +176,10 @@ fun LibraryScreen(
     var all by rememberSaveable { mutableStateOf(hasAll && initialTab == null) }
     LaunchedEffect(hasAll) { if (!hasAll) all = false }
     val allShown = hasAll && all
+    // Galaxy (Jorge, 30-dic): Biblioteca opens on its widgets, each opening its section's page (‹ back to them).
+    val homeOk = oneUi && !lockFavorites && initialSearch.isNullOrBlank()
+    var home by rememberSaveable { mutableStateOf(homeOk && initialTab == null) }
+    LaunchedEffect(homeOk) { if (!homeOk) home = false }
     // A tablet's width (its margins, 24: MaterialGutter).
     val wideLib = com.rubengb.kalena.ui.navigation.LocalLayoutClass.current != com.rubengb.kalena.ui.navigation.LayoutClass.COMPACT
     // How many favourite songs («Favoritas» in «Todo»): read once here, not each time «Todo» comes back.
@@ -191,7 +199,7 @@ fun LibraryScreen(
         if (GalaxyLibraryLaunch.albumsByAdded && LibraryTab.ALBUMS in shown) {
             GalaxyLibraryLaunch.albumsByAdded = false
             vm.setAlbumSort(com.rubengb.kalena.data.repository.AlbumSort.ADDED)
-            all = false; onlyDown = false
+            all = false; onlyDown = false; home = false
             vm.selectTab(LibraryTab.ALBUMS)
         }
     }
@@ -212,6 +220,35 @@ fun LibraryScreen(
         vm.setSearch("")
     }
     BackHandler(enabled = searching, onBack = closeSearch)
+    // A section's page goes back to the widgets.
+    BackHandler(enabled = homeOk && !home && !searching) { home = true; onlyDown = false }
+    // A tablet: the widgets on the left and a section on the right (Álbumes, Artistas or Playlists).
+    val tabletHome = homeOk && home && wideLib
+    val phoneHome = homeOk && home && !wideLib
+    LaunchedEffect(tabletHome) {
+        if (tabletHome && (all || onlyDown || tab == LibraryTab.SONGS)) {
+            all = false; onlyDown = false
+            shown.firstOrNull { it != LibraryTab.SONGS }?.let { vm.selectTab(if (LibraryTab.ALBUMS in shown) LibraryTab.ALBUMS else it) }
+        }
+    }
+    val openSpot: (LibrarySpot) -> Unit = { spot ->
+        when (spot) {
+            LibrarySpot.ALBUMS, LibrarySpot.ARTISTS, LibrarySpot.PLAYLISTS -> {
+                all = false; onlyDown = false
+                vm.selectTab(when (spot) { LibrarySpot.ALBUMS -> LibraryTab.ALBUMS; LibrarySpot.ARTISTS -> LibraryTab.ARTISTS; else -> LibraryTab.PLAYLISTS })
+                if (!wideLib) home = false
+            }
+            LibrarySpot.SONGS -> { all = false; onlyDown = false; vm.selectTab(LibraryTab.SONGS); home = false }
+            LibrarySpot.DOWNLOADED -> { all = hasAll; onlyDown = true; home = false }
+            LibrarySpot.ALL -> { all = true; onlyDown = false; home = false }
+        }
+    }
+    val spots = remember(shown, hasAll) {
+        shown.map { when (it) { LibraryTab.ALBUMS -> LibrarySpot.ALBUMS; LibraryTab.ARTISTS -> LibrarySpot.ARTISTS; LibraryTab.PLAYLISTS -> LibrarySpot.PLAYLISTS; LibraryTab.SONGS -> LibrarySpot.SONGS } }.toSet() +
+            LibrarySpot.DOWNLOADED + (if (hasAll) setOf(LibrarySpot.ALL) else emptySet())
+    }
+    // The section's name on its page (the widgets' page is «Biblioteca»).
+    val heading = when { onlyDown -> "Descargadas"; allShown -> "Todo"; else -> tab.label }
     var creatingPlaylist by remember { mutableStateOf(false) }
     if (creatingPlaylist) {
         CreatePlaylistDialog(
@@ -236,7 +273,7 @@ fun LibraryScreen(
     androidx.compose.foundation.layout.BoxWithConstraints(modifier.fillMaxSize().then(if (oneUi) Modifier.background(com.rubengb.kalena.ui.home.OneUi.page) else Modifier)) {
     // Laid out for the width it will end with (the player's panel may be opening beside).
     val settled = maxWidth + com.rubengb.kalena.ui.home.LocalWidthToCome.current
-    val canPane = hasAll && wideLib && settled >= com.rubengb.kalena.ui.material.PANE_FROM
+    val canPane = !tabletHome && hasAll && wideLib && settled >= com.rubengb.kalena.ui.material.PANE_FROM
     val paneList = com.rubengb.kalena.ui.material.paneListWidth(settled)
     val openOuter = onOpen
     // With the pane, what the list opens goes beside it (one at a time); else, its page, as always.
@@ -261,9 +298,67 @@ fun LibraryScreen(
         val firstAll = rememberGalaxyAll(false, "", allSort, remember(shown) { shown.map { when (it) { LibraryTab.PLAYLISTS -> "playlist"; LibraryTab.ARTISTS -> "artist"; LibraryTab.ALBUMS -> "album"; LibraryTab.SONGS -> "song" } }.toSet() }, favCount).second?.firstOrNull()
         LaunchedEffect(paneStack.isEmpty(), firstAll?.id) { if (paneStack.isEmpty()) firstAll?.let { paneStack = listOf("${it.kind}:${it.id}") } }
     }
+    val openEntry: (com.rubengb.kalena.data.repository.LibraryEntry) -> Unit = { e ->
+        when {
+            e.kind == "album" -> onOpen(LibraryTarget.Album(e.id))
+            e.kind == "artist" -> onOpen(LibraryTarget.Artist(e.id))
+            e.id == com.rubengb.kalena.ui.material.LIBRARY_FAVORITES -> if (canPane) paneStack = listOf("playlist:${com.rubengb.kalena.ui.material.LIBRARY_FAVORITES}")
+                else (navigator as? com.rubengb.kalena.ui.navigation.AppNavigator)?.openFavoriteSongs()
+            else -> onOpen(LibraryTarget.Playlist(e.id))
+        }
+    }
+    // The widgets' page's own header: «Biblioteca» and its buttons.
+    val homeHeader: @Composable () -> Unit = {
+        Row(Modifier.statusBarsPadding().padding(top = 8.dp, start = if (wideLib) 24.dp else 20.dp, end = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+            Text(title, style = MaterialTheme.typography.headlineMedium.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.Bold), color = Sonora.colors.textPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+            IconButton(onClick = { navigator.openOffline() }) { Icon(Icons.Rounded.DownloadDone, contentDescription = "Descargas", tint = Sonora.colors.textSecondary) }
+            if (!searchInBar(settings)) IconButton(onClick = { all = hasAll; onlyDown = false; home = false; searching = true }) {
+                Icon(Icons.Rounded.Search, contentDescription = "Buscar en tu biblioteca", tint = Sonora.colors.textSecondary)
+            }
+            IconButton(onClick = { creatingPlaylist = true }) { Icon(Icons.Rounded.Add, contentDescription = "Nueva playlist", tint = Sonora.colors.textSecondary) }
+        }
+    }
+    val homeWidgets: @Composable (Boolean) -> Unit = { tablet ->
+        val overview = rememberLibraryOverview()
+        val downloadedIds = LocalDownloadedIds.current
+        val down = remember(downloadedIds) { container.offline.completedSongs().size }
+        GalaxyLibraryWidgets(overview, state.playlists?.let { here(it) }, down, spots, allRow = tablet, side = if (wideLib) 24.dp else 16.dp, onSpot = openSpot)
+        if (com.rubengb.kalena.data.settings.LibrarySection.PINNED in settings.librarySections) {
+            Spacer(Modifier.height(16.dp))
+            PinnedRow(onOpen, heading = "Fijados")
+        }
+    }
     androidx.compose.runtime.CompositionLocalProvider(LocalGalaxyPane provides canPane) {
-    Column(if (canPane) Modifier.width(paneList).fillMaxHeight() else Modifier.fillMaxSize()) {
-        Column(Modifier.statusBarsPadding().padding(top = 8.dp)) {
+    if (phoneHome) {
+        // A phone: the widgets, what is pinned and, scrolling down, «Todo» in its order (the approved mock-up).
+        val kinds = remember(shown) { shown.map { when (it) { LibraryTab.PLAYLISTS -> "playlist"; LibraryTab.ARTISTS -> "artist"; LibraryTab.ALBUMS -> "album"; LibraryTab.SONGS -> "song" } }.toSet() }
+        val (allVm, list) = rememberGalaxyAll(false, "", allSort, kinds, favCount)
+        val phoneHeader: androidx.compose.foundation.lazy.LazyListScope.() -> Unit = {
+                item(key = "libHead") { homeHeader() }
+                item(key = "libWidgets") { Column(Modifier.padding(top = 8.dp)) { homeWidgets(false) } }
+                if (hasAll) item(key = "libAll") {
+                    Column(Modifier.padding(top = 12.dp)) {
+                        Text("Todo", style = MaterialTheme.typography.titleMedium, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold, color = Sonora.colors.textPrimary, modifier = Modifier.padding(horizontal = 20.dp))
+                        AllBar(allSort, { o -> allSort = o; LibraryOrderStore.put("all", o.name) }, null, side = 16.dp)
+                    }
+                }
+        }
+        if (hasAll) GalaxyAllTab(
+            allVm, list, allGrid, false, "", 0, LibraryTab.SONGS in shown, contentPadding,
+            onOpen = openEntry, onSongs = { openSpot(LibrarySpot.SONGS) }, header = phoneHeader,
+        ) else androidx.compose.foundation.lazy.LazyColumn(Modifier.fillMaxSize(), contentPadding = contentPadding) { phoneHeader() }
+    } else Row(Modifier.fillMaxSize()) {
+    if (tabletHome) Column(Modifier.width(paneList).fillMaxHeight().verticalScroll(androidx.compose.foundation.rememberScrollState()).padding(bottom = contentPadding.calculateBottomPadding())) {
+        homeHeader()
+        Spacer(Modifier.height(8.dp))
+        homeWidgets(true)
+    }
+    Column(
+        if (tabletHome) Modifier.weight(1f).fillMaxHeight().statusBarsPadding().padding(top = 8.dp, end = 24.dp, bottom = (contentPadding.calculateBottomPadding() - 8.dp).coerceAtLeast(0.dp))
+            .oneUiGlass(RoundedCornerShape(28.dp)).clip(RoundedCornerShape(28.dp))
+        else if (canPane) Modifier.width(paneList).fillMaxHeight() else Modifier.fillMaxSize(),
+    ) {
+        Column(Modifier.then(if (tabletHome) Modifier else Modifier.statusBarsPadding()).padding(top = 8.dp)) {
             // The title ⇄ the search bar with «Blur Focus», as in Buscar (Jorge, 10-dic: «la barra de
             // búsqueda no tiene la animación que te dije»).
             com.rubengb.kalena.ui.components.FocusSwap(searching) { searchingNow ->
@@ -282,9 +377,13 @@ fun LibraryScreen(
                     }
                 }
             } else {
-                Row(Modifier.padding(start = if (oneUi && wideLib) 24.dp else 20.dp, end = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                Row(Modifier.padding(start = if (homeOk && !home) 4.dp else if (oneUi && wideLib) 24.dp else 20.dp, end = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                    // A section's page: ‹ back to the widgets, and the section's name.
+                    if (homeOk && !home) IconButton(onClick = { home = true; onlyDown = false }) {
+                        Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "Volver a Biblioteca", tint = Sonora.colors.textPrimary)
+                    }
                     Text(
-                        title,
+                        if (homeOk) heading else title,
                         // Material: the screens' big title of the prototype (750, 32/36).
                         style = if (Sonora.visual.material) com.rubengb.kalena.ui.material.MaterialTitles.screen(com.rubengb.kalena.ui.navigation.LocalLayoutClass.current != com.rubengb.kalena.ui.navigation.LayoutClass.COMPACT)
                             // One UI 9's app bar: the title big and bold, to the left (as Galaxy Themes, Samsung Health).
@@ -295,7 +394,7 @@ fun LibraryScreen(
                         overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.weight(1f),
                     )
-                    if (tabs.size > 1) {
+                    if (tabs.size > 1 && !homeOk) {
                         IconButton(onClick = { navigator.openOffline() }) {
                             Icon(Icons.Rounded.DownloadDone, contentDescription = "Descargas", tint = Sonora.colors.textSecondary)
                         }
@@ -304,7 +403,7 @@ fun LibraryScreen(
                     if (!searchInBar(settings)) IconButton(onClick = { searching = true }) {
                         Icon(Icons.Rounded.Search, contentDescription = if (allShown) "Buscar en tu biblioteca" else "Buscar en ${tab.label.lowercase()}", tint = Sonora.colors.textSecondary)
                     }
-                    if (tab == LibraryTab.PLAYLISTS || (oneUi && !lockFavorites)) {
+                    if (tab == LibraryTab.PLAYLISTS || (oneUi && !lockFavorites && !tabletHome)) {
                         IconButton(onClick = { creatingPlaylist = true }) {
                             Icon(Icons.Rounded.Add, contentDescription = "Nueva playlist", tint = Sonora.colors.textSecondary)
                         }
@@ -320,7 +419,7 @@ fun LibraryScreen(
             }
             Spacer(Modifier.height(6.dp))
             // Galaxy too (Jorge, 11-nov: «los fijados en Galaxy no funcionan»: pinned, nothing showed).
-            if ((com.rubengb.kalena.ui.theme.Sonora.visual.material || com.rubengb.kalena.ui.theme.Sonora.visual.galaxy) && tabs.size > 1 && !searching &&
+            if ((com.rubengb.kalena.ui.theme.Sonora.visual.material || com.rubengb.kalena.ui.theme.Sonora.visual.galaxy) && tabs.size > 1 && !searching && !homeOk &&
                 com.rubengb.kalena.data.settings.LibrarySection.PINNED in settings.librarySections
             ) PinnedRow(onOpen)
             // One UI: its pill tabs, «Todo» first and «Descargadas» last (as Material's).
@@ -448,15 +547,7 @@ fun LibraryScreen(
                     val loose = remember(onlyDown, downloadedIds) { if (onlyDown) container.offline.completedSongs().size else 0 }
                     GalaxyAllTab(
                         allVm, list, allGrid, onlyDown, q, loose, LibraryTab.SONGS in shown, contentPadding,
-                        onOpen = { e ->
-                            when {
-                                e.kind == "album" -> onOpen(LibraryTarget.Album(e.id))
-                                e.kind == "artist" -> onOpen(LibraryTarget.Artist(e.id))
-                                e.id == com.rubengb.kalena.ui.material.LIBRARY_FAVORITES -> if (canPane) paneStack = listOf("playlist:${com.rubengb.kalena.ui.material.LIBRARY_FAVORITES}")
-                                    else (navigator as? com.rubengb.kalena.ui.navigation.AppNavigator)?.openFavoriteSongs()
-                                else -> onOpen(LibraryTarget.Playlist(e.id))
-                            }
-                        },
+                        onOpen = openEntry,
                         onSongs = { all = false; vm.selectTab(LibraryTab.SONGS) },
                     )
                 }
@@ -488,6 +579,7 @@ fun LibraryScreen(
         }
     }
     }
+    }
     // It comes and goes softly (the tablet turned, the player opened beside), as Material's.
     val paneK by androidx.compose.animation.core.animateFloatAsState(if (canPane) 1f else 0f, if (Sonora.visual.reduceMotion) androidx.compose.animation.core.snap() else androidx.compose.animation.core.tween(if (canPane) 360 else 220), label = "galaxyPane")
     if (paneK > 0.001f) com.rubengb.kalena.ui.material.LibraryPane(
@@ -512,12 +604,13 @@ internal fun ReportScrolled(canScrollBack: () -> Boolean) {
 
 /** Style Material: what is pinned, small and in a row above the tabs (round for artists). */
 @Composable
-private fun PinnedRow(onOpen: (LibraryTarget) -> Unit) {
+private fun PinnedRow(onOpen: (LibraryTarget) -> Unit, heading: String? = null) {
     val container = LocalAppContainer.current
     val pins by container.libraryPins.pins.collectAsStateWithLifecycle()
     LaunchedEffect(Unit) { runCatching { container.libraryPins.load() } }
     if (pins.isEmpty()) return
     val scheme = MaterialTheme.colorScheme
+    if (heading != null) Text(heading, style = MaterialTheme.typography.titleMedium, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold, color = Sonora.colors.textPrimary, modifier = Modifier.padding(start = 20.dp, bottom = 10.dp))
     androidx.compose.foundation.lazy.LazyRow(
         contentPadding = PaddingValues(horizontal = 16.dp),
         horizontalArrangement = Arrangement.spacedBy(12.dp),

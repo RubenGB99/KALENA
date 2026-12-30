@@ -177,6 +177,8 @@ internal fun rememberGalaxyAll(down: Boolean, query: String, sort: AllSort, kind
 internal fun GalaxyAllTab(
     vm: LibraryAllViewModel, list: List<LibraryEntry>?, grid: Boolean, down: Boolean, query: String, looseSongs: Int, songsShown: Boolean,
     contentPadding: PaddingValues, onOpen: (LibraryEntry) -> Unit, onSongs: () -> Unit,
+    /** What goes above the list in the same scroll (Biblioteca's widgets on a phone, 3.21.0). */
+    header: (androidx.compose.foundation.lazy.LazyListScope.() -> Unit)? = null,
 ) {
     val state = rememberLazyListState()
     ReportScrolled { state.canScrollBackward }
@@ -195,6 +197,7 @@ internal fun GalaxyAllTab(
         val side = if (tablet) 24.dp else 16.dp
         val loose = down && query.isEmpty() && looseSongs > 0 && songsShown
         LazyColumn(Modifier.fillMaxSize(), state = state, contentPadding = contentPadding) {
+            header?.invoke(this)
             if (loose && list != null) item(key = "downSongs") {
                 WayRow(Icons.Rounded.DownloadDone, "Canciones descargadas", if (looseSongs == 1) "1 canción" else "$looseSongs canciones", side, onSongs)
             }
