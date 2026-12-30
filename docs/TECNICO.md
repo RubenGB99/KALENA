@@ -2513,8 +2513,9 @@ Programado sin poder compilar (sin presupuesto de Actions); el detalle de cada p
   como la de la tablet: foto ancha, logo y vídeo en bucle (`ArtistHero`). Sin foto ancha, la foto grande con el logo al lado.
 - Quién es cada artista lo decide el mismo código del móvil (`AppleLooks`, compartido), con lo marcado en «Quitar imágenes de
   Apple Music» (`kalena-noapple` en Jellyfin). Solo se envían nombres.
-- El vídeo se guarda una vez como un solo archivo (`Clips`, hasta 500 MB) y lo lee otro mpv que da las imágenes una a una por
-  la salida estándar (`frames`), dibujadas por Kalena. Se apaga al salir de la página, con «Reducir movimiento» no sale, y se
+- El vídeo se guarda una vez como un solo archivo (`Clips`, hasta 500 MB) y lo lee otro mpv que da las imágenes una a una
+  (`Reader`, por una conexión dentro del propio equipo: la salida estándar de Windows era lenta), dibujadas por Kalena.
+  Se para minimizada, junto al reloj o bajo el reproductor grande. Se apaga al salir de la página, con «Reducir movimiento» no sale, y se
   quita todo en Ajustes › Ventana, «Artistas con Apple Music».
 - Galaxy en Windows sigue igual: que lo decida Jorge.
 

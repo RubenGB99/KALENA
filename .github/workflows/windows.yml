@@ -78,7 +78,9 @@ jobs:
 
       - name: Tests
         shell: bash
-        run: ./gradlew :desktop:test 2>&1 | tee desktop-tests.log
+        run: |
+          ./gradlew :desktop:test 2>&1 | tee desktop-tests.log
+          grep -h "KALENA im" desktop/build/test-results/test/*.xml || true
 
       - name: Build MSI
         shell: bash

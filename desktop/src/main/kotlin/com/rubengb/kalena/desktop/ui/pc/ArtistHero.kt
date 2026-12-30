@@ -159,17 +159,16 @@ internal fun LoopingVideo(app: AppState, video: AppleVideo, modifier: Modifier) 
 internal suspend fun frames(mpv: java.io.File, clip: Clip, hidden: () -> Boolean = { false }, show: suspend (org.jetbrains.skia.Image) -> Unit) = coroutineScope {
     val w = minOf(clip.width, 1600) / 2 * 2; val h = (w.toLong() * clip.height / clip.width).toInt() / 2 * 2
     // (Not to be left half way: a process begun and not known of would stay.)
-    val process = withContext(NonCancellable + Dispatchers.IO) { reader(mpv, clip.file, w, h) }
+    val reader = withContext(NonCancellable + Dispatchers.IO) { Reader(mpv, clip.file, w, h) }
     // Ends it the moment the page is left, also while the next picture is being waited for.
-    val end = launch(start = kotlinx.coroutines.CoroutineStart.UNDISPATCHED) { try { awaitCancellation() } finally { process.destroyForcibly() } }
+    val end = launch(start = kotlinx.coroutines.CoroutineStart.UNDISPATCHED) { try { awaitCancellation() } finally { reader.close() } }
     val info = ImageInfo(w, h, ColorType.BGRA_8888, ColorAlphaType.OPAQUE)
     val bytes = ByteArray(w * h * 4)
     val each = (1e9 / clip.fps).toLong()
     try {
-        val from = process.inputStream
         var next = pcNow()
         while (true) {
-            val whole = withContext(Dispatchers.IO) { from.readNBytes(bytes, 0, bytes.size) == bytes.size }
+            val whole = withContext(Dispatchers.IO) { reader.next(bytes) }
             if (!whole) break
             val image = org.jetbrains.skia.Image.makeRaster(info, bytes, w * 4)
             val wait = (next - pcNow()) / 1_000_000
@@ -179,11 +178,31 @@ internal suspend fun frames(mpv: java.io.File, clip: Clip, hidden: () -> Boolean
             withFrameNanos { }
             if (hidden()) { snapshotFlow(hidden).first { !it }; next = pcNow() }
         }
-    } finally { end.cancel(); process.destroyForcibly() }
+    } finally { end.cancel(); reader.close() }
 }
 
-/** mpv giving the pictures of [file] through its output, [w] by [h], four bytes a point, round and round. */
-internal fun reader(mpv: java.io.File, file: java.io.File, w: Int, h: Int): Process = ProcessBuilder(
-    mpv.path, "--no-config", "--no-terminal", "--msg-level=all=no", "--no-audio", "--no-sub", "--loop-file=inf",
-    "--vf=scale=$w:$h,format=bgra", "--o=-", "--of=rawvideo", "--ovc=rawvideo", file.path,
-).redirectError(ProcessBuilder.Redirect.DISCARD).start()
+/**
+ * mpv giving the pictures of [file], [w] by [h], four bytes a point, round and round. Not through its
+ * output: Windows' has 4 KB of room, 1,400 turns for each picture, and it was slow (measured, 30-dic); a
+ * connection inside the computer (127.0.0.1, one, only for this) takes them in big pieces.
+ */
+internal class Reader(mpv: java.io.File, file: java.io.File, w: Int, h: Int) : java.io.Closeable {
+    private val door = java.net.ServerSocket().apply { receiveBufferSize = 4 * 1024 * 1024; soTimeout = 15_000; bind(java.net.InetSocketAddress(java.net.InetAddress.getLoopbackAddress(), 0), 1) }
+    private val process = try {
+        ProcessBuilder(
+            mpv.path, "--no-config", "--no-terminal", "--msg-level=all=no", "--no-audio", "--no-sub", "--loop-file=inf",
+            "--vf=scale=$w:$h,format=bgra", "--o=tcp://127.0.0.1:${door.localPort}", "--of=rawvideo", "--ovc=rawvideo", file.path,
+        ).redirectErrorStream(true).redirectOutput(ProcessBuilder.Redirect.DISCARD).start()
+    } catch (e: java.io.IOException) { door.close(); throw e }
+    // mpv gone before knocking: nobody is waited for.
+    init { process.onExit().thenRun { runCatching { door.close() } } }
+    private var line: java.net.Socket? = null
+
+    /** The next picture into [bytes]; false when there are no more. */
+    fun next(bytes: ByteArray): Boolean = try {
+        val l = line ?: door.accept().also { line = it; door.close() }
+        l.getInputStream().readNBytes(bytes, 0, bytes.size) == bytes.size
+    } catch (_: java.io.IOException) { false }
+
+    override fun close() { process.destroyForcibly(); runCatching { door.close() }; runCatching { line?.close() } }
+}

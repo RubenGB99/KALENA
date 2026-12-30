@@ -213,9 +213,11 @@ class PcWindowTest {
         }
         assertEquals("the second time round, the same (48 pictures)", seen.subList(0, 40), seen.subList(48, 88))
         // As big as an artist's: fast enough for its pace, with something to spare.
-        val p = com.rubengb.kalena.desktop.ui.pc.reader(mpv!!, clip.file, 1600, 900); val whole = ByteArray(1600 * 900 * 4)
-        p.inputStream.readNBytes(whole, 0, whole.size); val t = System.nanoTime(); repeat(72) { p.inputStream.readNBytes(whole, 0, whole.size) }
-        val rate = 72 / ((System.nanoTime() - t) / 1e9); p.destroyForcibly(); println("KALENA imágenes por segundo a 1600x900: ${rate.toInt()}")
+        val whole = ByteArray(1600 * 900 * 4)
+        val rate = com.rubengb.kalena.desktop.ui.pc.Reader(mpv!!, clip.file, 1600, 900).use { p ->
+            assertTrue(p.next(whole)); val t = System.nanoTime(); repeat(96) { assertTrue(p.next(whole)) }; 96 / ((System.nanoTime() - t) / 1e9)
+        }
+        println("KALENA imágenes por segundo a 1600x900: ${rate.toInt()}")
         assertTrue("$rate", rate > 45)
         Thread.sleep(300); assertTrue("mpv ended", ProcessHandle.current().descendants().noneMatch { it.info().command().orElse("").contains("mpv") })
     }

@@ -74,6 +74,9 @@ tasks.processResources {
     from(rootProject.file("app/src/main/res/drawable-nodpi")) { include("ic_hires_audio.png"); into("kalena") }
 }
 
+// A test that fails says why in the log (GitHub's Windows is the only one there is).
+tasks.withType<Test>().configureEach { testLogging { exceptionFormat = org.gradle.api.tasks.testing.logging.TestExceptionFormat.FULL } }
+
 compose.desktop {
     application {
         mainClass = "com.rubengb.kalena.desktop.MainKt"
