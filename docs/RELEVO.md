@@ -20,5 +20,7 @@ Rama `leo/galaxy-siguiente` (sale de main tras la 3.20.5). Hechos ya en la rama:
 13. En páginas de álbum, artista y playlist la aurora usa su portada.
 14. Buscar nuevo, opción A (boceto `bocetos/bus.html`): buscador arriba con micro, Identificar en el botón ≋; bloques: Recientes (píldoras con portada, «Borrar todo»), Géneros (cuadrados de color con portada asomando), Décadas (píldoras), Añadido recientemente, Tus favoritos, Identificadas. Resultados: filtros, mejor resultado grande con «Reproducir» y «Abrir», canciones en tarjeta, álbumes/artistas/playlists en fila. Tablet: géneros de cuatro en cuatro, Recientes e Identificadas en columna al lado.
 
+15. Barras, opción C (boceto `bocetos/bar.html`): barra y mini reproductor en una sola tarjeta de cristal; arriba lo que suena (portada, título, artista, anterior/pausa/siguiente), abajo las pestañas con nombre (Inicio, Biblioteca, Radio, Identificar) y el perfil. Sin nada sonando, solo las pestañas. Compactada (ajuste de Jorge, hoy apagado): se esconden las pestañas, queda la fila de lo que suena con el icono de la página a la izquierda; tocarlo las muestra. Tablet: la misma tarjeta en una fila (lo que suena a la izquierda, pestañas a la derecha), centrada; con el panel del reproductor abierto, en la parte de la página.
+
 Pendiente de respuesta de Jorge: quitar también el difuminado de arriba en Biblioteca (propuesto: sí); portada más grande en «Favoritos olvidados» en tablet.
-Siguientes pantallas por diseñar: reproductor, barra de abajo y mini reproductor.
+Siguiente pantalla por diseñar: el reproductor.
