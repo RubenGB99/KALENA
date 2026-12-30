@@ -2489,6 +2489,63 @@ Programado sin poder compilar (sin presupuesto de Actions); el detalle de cada p
   junto a la barra en la tablet); la copia del mini dentro de la caja se va al 12 % (`GHOST_GONE`,
   antes 25 %, la carátula que vuela la cruzaba) y el reproductor entra del 8 % al 45 % (antes 20–60 %).
 
+## Windows 1.11.0 — Material con ventana propia, de PC (Rubén, 29-dic; sin publicar)
+«Actualizar todo Kalena de Windows al Material de ahora», «que sea una interfaz muy de PC, no quiero
+otra similar a tablet». Hasta ahora los dos estilos compartían `GalaxyWindow` (23-nov); desde aquí
+`KalenaWindow` abre `ui/pc/PcWindow` si el estilo es Material y Galaxy sigue con la suya, sin cambios.
+- `ui/pc`: `PcWindow` (barra de título, menú, panel, reproductor), `PcTable` (columnas, selección,
+  arrastrar), `PcPages`, `PcSettings`, `PcOver` (cola, letra, reproductor entero, mini, Ctrl K,
+  botón derecho, información, nueva playlist), `PcKit` (piezas) y `PcState` (biblioteca leída por
+  partes de 500, páginas guardadas, órdenes y teclas; `AppState.pc`).
+- `LocalStill`: lo que suena sin el segundo, para que las listas no se redibujen con el tiempo; solo
+  la barra de tiempo y la letra leen `LocalPlayerState`.
+- Colores del móvil desde la 3.9.0 (`CoverScheme.calm`: grises, y de la portada solo los acentos) y
+  Bricolage Grotesque en vez de Google Sans Flex.
+- Las teclas pasan por `PcState.key` desde `Main` (después de los campos de texto). Los botones no
+  toman el foco: el espacio sigue siendo pausa tras pulsar cualquiera.
+- `AppState.open/forward/replace`: historial como un navegador, solo en esta ventana.
+- Jellyfin: `DateCreated`, veces, última vez e ids de artistas en `Song`; `songsPart`, `songsBy`,
+  `newAlbums`, `artistNamed`, `addToPlaylist`, `removeFromPlaylist`, `createPlaylist`. `Player.remove`.
+- Animaciones propias de PC (`PcMotion`, 90-340 ms; ninguna con «Reducir movimiento»): la portada va del
+  reproductor a la pantalla completa y vuelve, menús y ventanitas crecen desde su sitio, la marca del menú
+  se desliza, las filas van a su sitio al mover o quitar (al ordenar, un fundido corto: moverlas todas se
+  leía mal), portada con fundido al cambiar de canción (`SoftCover`).
+- Arrastrar: canciones a una playlist del menú (`Carry`), bordes del menú y del panel (`Edge`), la lista
+  sigue al llegar al borde (`DragScroll`; lo que hay bajo el ratón lo dice la lista, `DragOrder.under`).
+- Ajustes → Ventana (`PcSettings`): tamaño, filas, columnas, abrir con Windows (`StartWithWindows`,
+  HKCU…Run con `--en-la-bandeja`), seguir junto al reloj, aviso de canción y atajos (F1). Sonido → Salida:
+  `AppState.followOutput` manda a mpv la elegida solo mientras está conectada (mpv no busca otra). En Galaxy no actúan.
+- Letra: solo la de Jellyfin (Rubén, 29-dic), por sílabas o palabras si las trae (`Jellyfin.timedLyrics`,
+  `PcLyrics`: el relleno solo se redibuja, con un reloj propio entre avisos de mpv). Portadas animadas
+  (`Moving`, `MovingCover`): en la página del álbum y en la pantalla completa. Buscar que perdona errores
+  (`Names`) y reproducción automática como la del móvil (`Going`, `Skips`; en los dos estilos).
+- Compartido con el móvil, un solo archivo para los dos (tarea `phonesOwn`): `Lyrics`, `LrcParser`,
+  `SearchIndex`, `KeepGoing`. Cambiarlos en `app` cambia también Windows.
+- Letra: lo que guarda Jellyfin no dice quién canta, así que la segunda voz de un dueto no sale a la derecha en Windows.
+- Si se desconecta la salida elegida a mitad de canción, `Report.mended` pasa a la de Windows y la canción sigue en su
+  segundo. Un salto solo cuenta si lo da el usuario (`Report.skipped`), no al cerrar.
+- Versión nueva (Rubén, 29-dic: «que al abrir Kalena te salga una nueva versión y actualizarla sin tener que estar
+  buscando el .exe»): `PcUpdate` en vez de la barra. Al abrir (1,5 s) sale la tarjeta con las novedades; «Actualizar»
+  descarga, instala y vuelve a abrir (`AppState.updateNow`). Apartada, queda un botón junto al buscador y al terminar
+  espera a la persona. Las novedades salen de `desktop/novedades.txt` (primera línea, la versión: hay que ponerlo al
+  día en cada una; lo comprueba `PcWindowTest`) y viajan en `kalena-windows.json`. Galaxy sigue con su barra.
+- Información como en el móvil (Rubén, 29-dic: «falta lo de Dolby Atmos», «cosas de información que sí tengo en móvil
+  y tablet»): `PcQuality` (etiqueta con los logos en la barra, a pantalla completa y en el álbum; «Calidad mixta»;
+  «Información» con detalles y archivo), con las mismas reglas del móvil (`AudioQuality.kt`, compartido). Los datos se
+  piden solo de lo que se ve (`PcState.askFiles`). En un ordenador Atmos se mezcla en estéreo (`Mpv`) y se dice. En el
+  álbum: tipo (Single, EP, Álbum), «Información» y «Más de…».
+- Reproductor flotante (Rubén, 29-dic; de cuatro diseños eligió el 3, solo la portada): `PcFloat`, en una ventana sin
+  botón en la barra de Windows (`DialogWindow`). Sale con Kalena minimizada o junto al reloj cuando suena música, se
+  esconde a pantalla completa (`FullScreen`), recuerda su sitio y se apaga en Ajustes › Ventana. Al cambiar de canción
+  enseña el nombre 3,5 s.
+- Barra de la canción (Rubén, 30-dic: «no es la de Material»): `PcWave`, la onda del móvil con sus medidas. A pantalla
+  completa, los tiempos debajo y la calidad entre los dos, como en el móvil. Quieta en pausa o con otro programa delante.
+- Fluidez medida (`KALENA_FPS=1`, `PcWindowTest.howLongEachPictureTakes`): lo de Kalena, 0,2-4 ms por imagen (60 Hz = 16,7);
+  al cambiar de página, 15-26 ms solo en la primera. El fondo del reproductor se desenfoca una vez (`Soft`), no en cada
+  imagen, y la ventana tapada no se dibuja: pintarlo cuesta un 60 % menos. Aquí pinta el procesador; en un PC, la gráfica.
+- «Identificar canción» no está en Windows (haría falta el micrófono): no se enseña.
+- Pruebas: `PcWindowTest` (ratón y teclas contra un Jellyfin simulado; capturas `pcr_*`).
+
 ## Windows 1.10.3 — carátulas animadas en el panel de Windows (Jorge, 6-dic)
 Con la 1.10.2 la carátula salía en el panel de medios de Windows y en la isla de WindLion salvo
 en las canciones con carátula animada (el álbum de GTA VI): Jellyfin la sirve en su formato

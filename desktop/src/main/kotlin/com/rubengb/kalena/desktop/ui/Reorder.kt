@@ -35,6 +35,11 @@ class DragOrder<K : Any>(initial: List<K>) {
         if (dragging == null) items = list
     }
 
+    /** Where the mouse is while it drags (the window's pixels). */
+    internal val at: Offset get() = pointer
+    /** What is under the mouse, when the list says it better than [bounds] (its rows go to their places moving). */
+    internal var under: ((Offset) -> K?)? = null
+
     internal fun start(key: K, at: Offset) {
         val b = bounds[key] ?: return
         before = items
@@ -46,7 +51,8 @@ class DragOrder<K : Any>(initial: List<K>) {
     internal fun drag(delta: Offset) {
         val key = dragging ?: return
         pointer += delta
-        val over = bounds.entries.firstOrNull { (k, r) -> k != key && k in items && r.contains(pointer) }?.key ?: return
+        val find = under
+        val over = (if (find != null) find(pointer)?.takeIf { it != key && it in items } else bounds.entries.firstOrNull { (k, r) -> k != key && k in items && r.contains(pointer) }?.key) ?: return
         val from = items.indexOf(key)
         val to = items.indexOf(over)
         if (from < 0 || to < 0 || from == to) return

@@ -96,7 +96,7 @@ class Jellyfin(
             .map(::playlist)
 
     suspend fun album(id: String): Album =
-        items(mapOf("userId" to uid(), "ids" to id, "fields" to "ChildCount,CumulativeRunTimeTicks") + images()).firstOrNull()?.let(::album)
+        items(mapOf("userId" to uid(), "ids" to id, "fields" to "ChildCount,CumulativeRunTimeTicks,Overview") + images()).firstOrNull()?.let(::album)
             ?: throw JellyfinException("No se ha encontrado el álbum.")
 
     suspend fun albumSongs(id: String): List<Song> =
@@ -112,9 +112,57 @@ class Jellyfin(
     suspend fun artistArt(artistId: String): Art? =
         items(mapOf("userId" to uid(), "ids" to artistId) + images()).firstOrNull()?.let(::artist)?.art
 
+    /** One artist by its name (a link in a list that only has the name). */
+    suspend fun artistNamed(name: String): Artist? =
+        list(get("Artists", mapOf("userId" to uid(), "searchTerm" to name, "limit" to "20") + images())).map(::artist).firstOrNull { it.name.equals(name, ignoreCase = true) }
+
     suspend fun artistSongs(artistId: String): List<Song> =
         items(mapOf("userId" to uid(), "artistIds" to artistId, "includeItemTypes" to "Audio", "recursive" to "true", "sortBy" to "PlayCount,SortName",
             "sortOrder" to "Descending", "limit" to "100") + images()).map(::song)
+
+    // ------------------------------------------------------------- Material's window (29-dic)
+
+    /** The library's songs in parts, the newest first, with when they came in (Canciones in columns). */
+    suspend fun songsPart(start: Int, limit: Int, favorites: Boolean = false): List<Song> =
+        items(mapOf("userId" to uid(), "includeItemTypes" to "Audio", "recursive" to "true", "sortBy" to "DateCreated,SortName", "sortOrder" to "Descending,Ascending",
+            "fields" to "DateCreated,Genres") + page(start, limit) + images() + (if (favorites) mapOf("isFavorite" to "true") else emptyMap())).map(::song)
+
+    /** Songs by [sort] («DatePlayed», «PlayCount», «Random»); [played] true: only the ones heard; false: only the ones not. */
+    suspend fun songsBy(sort: String, limit: Int, played: Boolean): List<Song> =
+        items(mapOf("userId" to uid(), "includeItemTypes" to "Audio", "recursive" to "true", "sortBy" to sort, "sortOrder" to "Descending",
+            "isPlayed" to played.toString(), "limit" to limit.toString()) + images()).map(::song)
+
+    /** The file of each of [ids], as Jellyfin analysed it: format, resolution, Dolby Atmos… (the phone's «Información»). */
+    suspend fun files(ids: List<String>): Map<String, SongFile> = ids.distinct().chunked(50).flatMap { part ->
+        items(mapOf("userId" to uid(), "ids" to part.joinToString(","), "fields" to "MediaSources,Genres"))
+    }.mapNotNull { o ->
+        runCatching { json.decodeFromJsonElement(com.rubengb.kalena.data.jellyfin.dto.BaseItemDto.serializer(), o) }.getOrNull()?.let { d ->
+            d.id to SongFile(com.rubengb.kalena.domain.model.FileAudioInfo.from(d), d.normalizationGain, d.albumNormalizationGain, d.genres.orEmpty())
+        }
+    }.toMap()
+
+    /** The albums that came in last. */
+    suspend fun newAlbums(limit: Int): List<Album> =
+        items(mapOf("userId" to uid(), "includeItemTypes" to "MusicAlbum", "recursive" to "true", "sortBy" to "DateCreated", "sortOrder" to "Descending",
+            "limit" to limit.toString(), "fields" to "ChildCount") + images()).map(::album)
+
+    suspend fun addToPlaylist(id: String, songs: List<String>) {
+        val s = session ?: throw JellyfinException("Inicia sesión primero.")
+        songs.chunked(100).forEach { part ->
+            call(s.server.toHttpUrlOrNull()!!, "Playlists/$id/Items", query = mapOf("userId" to uid(), "ids" to part.joinToString(",")), post = JsonObject(emptyMap()))
+        }
+    }
+
+    suspend fun removeFromPlaylist(id: String, entries: List<String>) {
+        val s = session ?: throw JellyfinException("Inicia sesión primero.")
+        entries.chunked(100).forEach { part -> call(s.server.toHttpUrlOrNull()!!, "Playlists/$id/Items", query = mapOf("entryIds" to part.joinToString(",")), delete = true) }
+    }
+
+    suspend fun createPlaylist(name: String, songs: List<String>) {
+        val s = session ?: throw JellyfinException("Inicia sesión primero.")
+        call(s.server.toHttpUrlOrNull()!!, "Playlists", post = JsonObject(mapOf("Name" to JsonPrimitive(name), "UserId" to JsonPrimitive(uid()), "MediaType" to JsonPrimitive("Audio"),
+            "Ids" to JsonArray(songs.map { JsonPrimitive(it) }))))
+    }
 
     /** Songs like [songId] (Jellyfin's «mezcla instantánea»), for «Reproducción automática». */
     suspend fun instantMix(songId: String, limit: Int = 50): List<Song> =
@@ -158,6 +206,31 @@ class Jellyfin(
             artists = distinctArtists(found.filter { it.str("Type") == "MusicArtist" }.map(::artist)),
             playlists = found.filter { it.str("Type") == "Playlist" }.map(::playlist),
         )
+    }
+
+    /**
+     * The song's lyrics as they are in Jellyfin (29-dic, Rubén: «usaré letras puestas manualmente», none from
+     * the internet), with the times of each word or syllable their file has; null when it has none. The
+     * ones put with Kalena on the phone by syllables come from the copy it keeps, as Jellyfin's file
+     * only holds whole words.
+     */
+    suspend fun timedLyrics(songId: String): com.rubengb.kalena.domain.model.Lyrics? {
+        val o = try { get("Audio/$songId/Lyrics", emptyMap()) } catch (e: JellyfinException) { if (e.code == 404) return null else throw e } ?: return null
+        val l = com.rubengb.kalena.domain.model.Lyrics.fromJellyfin(json.decodeFromJsonElement(com.rubengb.kalena.data.jellyfin.dto.LyricDto.serializer(), o)) ?: return null
+        if (l.syllables || l.sync != com.rubengb.kalena.domain.model.LyricsSync.WORD) return l
+        val copy = runCatching { displayPreferences("kalena-ed-" + songId.replace("-", ""), "kalena") }.getOrElse { if (it is kotlinx.coroutines.CancellationException) throw it; null }
+        val syl = ((copy?.get("CustomPrefs") as? JsonObject)?.get("syl") as? JsonPrimitive)?.contentOrNull ?: return l
+        val fine = com.rubengb.kalena.data.repository.LrcParser.fromFile(syl)?.cleaned() ?: return l
+        // Only of these same lyrics: the same words in lines that start at the same time.
+        fun starts(x: com.rubengb.kalena.domain.model.Lyrics) = x.lines.map { (it.startMs ?: -1) / 10 }
+        return if (fine.syllables && com.rubengb.kalena.domain.model.Lyrics.sameText(fine, l) && starts(fine) == starts(l)) fine else l
+    }
+
+    /** The picture itself, as it was put in Jellyfin (an animated one keeps moving), or only its first [bytes]. */
+    fun originalRequest(art: Art, bytes: Int? = null): Request {
+        val s = session ?: error("Sin sesión")
+        return Request.Builder().url("${s.server}/Items/${art.itemId}/Images/Primary?tag=${enc(art.tag)}").header("Authorization", authorization())
+            .apply { if (bytes != null) header("Range", "bytes=0-${bytes - 1}") }.build()
     }
 
     /** The song's lyrics (synced when Jellyfin has the times); empty when it has none. */
@@ -492,6 +565,11 @@ class Jellyfin(
             favorite = o.fav(),
             year = o.int("ProductionYear"),
             entryId = o.str("PlaylistItemId"),
+            added = o.str("DateCreated"),
+            plays = ((o["UserData"] as? JsonObject)?.get("PlayCount") as? JsonPrimitive)?.intOrNull ?: 0,
+            lastPlayed = ((o["UserData"] as? JsonObject)?.get("LastPlayedDate") as? JsonPrimitive)?.contentOrNull,
+            genre = o.names("Genres").firstOrNull(),
+            artistIds = (o["ArtistItems"] as? JsonArray).orEmpty().mapNotNull { (it as? JsonObject)?.str("Id") }.takeIf { it.size == o.names("Artists").size }.orEmpty(),
         )
 
         internal fun album(o: JsonObject) = Album(
@@ -504,6 +582,7 @@ class Jellyfin(
             durationMs = (o.long("CumulativeRunTimeTicks") ?: o.long("RunTimeTicks"))?.let { it / 10_000 },
             art = o.art(),
             favorite = o.fav(),
+            overview = o.str("Overview")?.trim()?.takeIf { it.isNotEmpty() },
         )
 
         /**

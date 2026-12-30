@@ -8,7 +8,7 @@ plugins {
 }
 
 /** Kalena for Windows: its own version, apart from the phone's (MSI needs major ≥ 1). */
-val kalenaWindowsVersion = "1.10.3"
+val kalenaWindowsVersion = "1.11.0"
 
 kotlin {
     compilerOptions { jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17) }
@@ -49,10 +49,28 @@ val writeVersion by tasks.registering {
 }
 kotlin.sourceSets.main { kotlin.srcDir(writeVersion) }
 
+// What the phone and Windows do exactly alike is one file for both, the phone's: the lyrics (their times by
+// words and syllables), Buscar that forgives mistakes and what goes on after the queue. Plain Kotlin.
+val phonesOwn by tasks.registering(Sync::class) {
+    from(rootProject.file("app/src/main/java")) {
+        include("com/rubengb/kalena/core/Time.kt", "com/rubengb/kalena/data/jellyfin/dto/Dtos.kt", "com/rubengb/kalena/domain/model/Lyrics.kt",
+            "com/rubengb/kalena/data/search/SearchIndex.kt", "com/rubengb/kalena/data/repository/KeepGoing.kt", "com/rubengb/kalena/data/repository/LrcParser.kt",
+            "com/rubengb/kalena/domain/model/AudioQuality.kt")
+    }
+    filteringCharset = "UTF-8"
+    // (The same function, reached through the file that comes here.)
+    filter { it.replace("OnlineLyrics.splitsWords", "Lyrics.splitsWords") }
+    into(layout.buildDirectory.dir("generated/phone"))
+}
+kotlin.sourceSets.main { kotlin.srcDir(phonesOwn) }
+
 // «Emisoras de Kalena»: the phone's own copy of the list goes inside the Windows app too (one file
 // for both; the current one is read from the «radio» release).
 tasks.processResources {
     from(rootProject.file("app/src/main/assets")) { include("kalena-radio.json") }
+    // The logos of the quality tag, the phone's own.
+    from(rootProject.file("app/src/main/res/drawable")) { include("ic_dolby_atmos.xml", "ic_360_reality_audio.xml"); into("kalena") }
+    from(rootProject.file("app/src/main/res/drawable-nodpi")) { include("ic_hires_audio.png"); into("kalena") }
 }
 
 compose.desktop {

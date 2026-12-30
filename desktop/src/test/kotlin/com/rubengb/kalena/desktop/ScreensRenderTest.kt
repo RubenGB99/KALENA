@@ -132,7 +132,7 @@ class ScreensRenderTest {
     private fun settingsShot(app: AppState, file: File) {
         val scene = ImageComposeScene(1440, 900, Density(1f)) { KalenaWindow(app, WindowControls()) }
         var t = 0L
-        repeat(10) { scene.render(t * 1_000_000); t += 50; Thread.sleep(30) }
+        repeat(10) { scene.render(t * 1_000_000).close(); t += 50; Thread.sleep(30) }
         app.scrollKeys(androidx.compose.ui.input.key.Key.MoveEnd)
         render(scene, file, t)
     }
@@ -150,7 +150,7 @@ class ScreensRenderTest {
         app.go(Route.Library())
         val scene = ImageComposeScene(1440, 500, Density(1f)) { KalenaWindow(app, WindowControls()) }
         var t = 0L
-        repeat(30) { scene.render(t * 1_000_000); t += 50; Thread.sleep(40) }
+        repeat(30) { scene.render(t * 1_000_000).close(); t += 50; Thread.sleep(40) }
         val before = scene.render(t * 1_000_000).let { listPixels(it) }
         repeat(6) {
             scene.sendPointerEvent(androidx.compose.ui.input.pointer.PointerEventType.Move, androidx.compose.ui.geometry.Offset(600f, 300f))
@@ -160,9 +160,9 @@ class ScreensRenderTest {
                 scrollDelta = androidx.compose.ui.geometry.Offset(0f, 3f),
             )
             t += 50
-            scene.render(t * 1_000_000)
+            scene.render(t * 1_000_000).close()
         }
-        repeat(10) { t += 50; scene.render(t * 1_000_000); Thread.sleep(30) }
+        repeat(10) { t += 50; scene.render(t * 1_000_000).close(); Thread.sleep(30) }
         val after = scene.render(t * 1_000_000).let { listPixels(it) }
         scene.close()
         assertTrue("the list did not move with the wheel", !before.contentEquals(after))
@@ -177,8 +177,9 @@ class ScreensRenderTest {
         app.go(Route.Library())
         val scene = ImageComposeScene(1440, 500, Density(1f)) { KalenaWindow(app, WindowControls()) }
         var t = 0L
-        fun frames(n: Int) = repeat(n) { t += 50; scene.render(t * 1_000_000); Thread.sleep(30) }
-        frames(30)
+        fun frames(n: Int) = repeat(n) { t += 50; scene.render(t * 1_000_000).close(); Thread.sleep(30) }
+        // (Time enough for the songs to come, also on a slow machine.)
+        frames(90)
         val before = listPixels(scene.render(t * 1_000_000))
         assertTrue(app.scrollKeys(androidx.compose.ui.input.key.Key.PageDown))
         frames(20)
@@ -228,7 +229,7 @@ class ScreensRenderTest {
     private fun render(scene: ImageComposeScene, file: File, start: Long = 0L) {
         var t = start
         repeat(40) {
-            scene.render(t * 1_000_000)
+            scene.render(t * 1_000_000).close()
             t += 50
             Thread.sleep(60)
         }

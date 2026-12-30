@@ -41,6 +41,8 @@ sealed interface Route {
     data object Home : Route
     data class Library(val tab: LibraryTab = LibraryTab.SONGS) : Route
     data object Playlists : Route
+    /** «Favoritas»: the songs marked, in columns (Material's window). */
+    data object Favorites : Route
     data object Search : Route
     data object Settings : Route
     data class Album(val id: String) : Route
@@ -78,6 +80,8 @@ class AppState(
 ) {
     val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
     val images = Images(jellyfin)
+    /** The covers that move, kept beside the still ones (Material's window). */
+    val moving = com.rubengb.kalena.desktop.ui.pc.Moving(jellyfin, java.io.File(images.dir, "moving"))
 
     var prefs by mutableStateOf(store.prefs())
         private set
@@ -167,6 +171,20 @@ class AppState(
     /** Kalena Connect: this computer controlled from the other devices, and sending the music to them. */
     val connect = Connect(this, jellyfin, scope)
 
+    private val skips = com.rubengb.kalena.desktop.data.Skips(java.io.File(store.dir, "skips.json"))
+    private val going = com.rubengb.kalena.desktop.data.Going(jellyfin, skips)
+    /** Near the end of the queue, with «Reproducción automática» on: what it chooses by is read before it is needed. */
+    private fun warmGoing() {
+        if (!prefs.autoplay) return
+        val s = player?.state?.value ?: return
+        if (s.upcoming.size <= 2) scope.launch { pc.loadSongs(); going.warm() }
+    }
+    /** Where the song playing began (a queue brought half way did not sound until there). */
+    @Volatile private var beganAt = 0L
+    // (Before the init, which already follows the output: set after it, they would forget what it did.)
+    private var outputJob: kotlinx.coroutines.Job? = null
+    private var output = "auto"
+
     init {
         var problem: String? = null
         val e = runCatching { engine() }.onFailure { problem = "No se ha podido iniciar el reproductor (mpv)." }.getOrNull()
@@ -176,9 +194,12 @@ class AppState(
         player = e?.let { en ->
             // A radio station sounds from its own address and is not reported to Jellyfin (Windows list 3, point 9).
             Player(en, scope, urlOf = { s -> if (Radio.isRadio(s.id)) stationUrl(s.id) else jellyfin.streamUrl(s.id) }, report = object : Player.Reporter {
-                override fun playing(song: Song) { if (!Radio.isRadio(song.id)) scope.launch { jellyfin.reportPlaying(song.id, connect.extra()) } }
+                override fun playing(song: Song) { beganAt = player?.state?.value?.positionMs?.takeIf { player.state.value.current?.id == song.id } ?: 0L; going.heard(song.id); warmGoing(); if (!Radio.isRadio(song.id)) scope.launch { jellyfin.reportPlaying(song.id, connect.extra()) } }
                 override fun progress(song: Song, positionMs: Long, paused: Boolean) { if (!Radio.isRadio(song.id)) scope.launch { jellyfin.reportProgress(song.id, positionMs, paused, connect.extra()) } }
-                override fun stopped(song: Song, positionMs: Long) { if (!Radio.isRadio(song.id)) scope.launch { jellyfin.reportStopped(song.id, positionMs) } }
+                override fun stopped(song: Song, positionMs: Long) { if (!Radio.isRadio(song.id) && song.durationMs > 0 && positionMs >= song.durationMs * 9 / 10) skips.stopped(song.id, beganAt, positionMs, song.durationMs); if (!Radio.isRadio(song.id)) scope.launch { jellyfin.reportStopped(song.id, positionMs) } }
+                override fun skipped(song: Song, positionMs: Long) { if (!Radio.isRadio(song.id) && positionMs < song.durationMs * 9 / 10) skips.stopped(song.id, beganAt, positionMs, song.durationMs) }
+                // The output chosen went while it sounded (headphones unplugged): Windows' own, and the same song goes on.
+                override fun mended(song: Song): Boolean = if (output == "auto") false else { give("auto"); true }
             }, volume = prefs.volume,
             // Windows' media panel shows the cover too (Jorge, 5-dic: WindLion's island and the panel had none).
             // Always as a still JPEG: animated covers (GIF/WebP in Jellyfin, like the GTA VI album's) left Windows'
@@ -222,11 +243,15 @@ class AppState(
             session = null
             stack.clear()
             stack.add(startRoute())
+            forward.clear()
+            pc.forget()
+            going.forget()
         }
     }
 
     fun go(r: Route) {
         fullPlayer = false
+        forward.clear()
         // The sections start their own history. Ajustes and Actualizaciones open over the profile
         // (Windows list 3, point 13: back takes there).
         // Galaxy (review of Windows 1.4.0): only Biblioteca, Radio and the profile start one; the
@@ -240,6 +265,7 @@ class AppState(
         if (r == Route.Settings && route == Route.Settings) return
         if (r == Route.Updates && route == Route.Updates) return
         if (r == Route.Profile) loadProfile()
+        if (r == Route.Profile || r == Route.Updates) pc.windowPage = false
         // Ajustes, the profile and Actualizaciones are one window as Windows' Settings: the profile its «Inicio».
         if (r == Route.Profile) settingsSection = SettingsSection.HOME
         if (r == Route.Updates) settingsSection = SettingsSection.UPDATES
@@ -259,12 +285,37 @@ class AppState(
     }
 
     fun back() {
-        if (stack.size > 1) stack.removeAt(stack.lastIndex)
+        if (stack.size > 1) forward.add(stack.removeAt(stack.lastIndex))
     }
+
+    // ------------------------------------------------------ Material's window, a PC's (29-dic)
+
+    /** The pages left with «Atrás», for «Adelante». */
+    private val forward = mutableStateListOf<Route>()
+    val canGoForward: Boolean get() = forward.isNotEmpty()
+    fun forward() { if (forward.isNotEmpty()) { fullPlayer = false; stack.add(forward.removeAt(forward.lastIndex)) } }
+
+    /** Opens [r] over what there is, whatever it is: in a PC's window nothing clears the way back. */
+    fun open(r: Route) {
+        fullPlayer = false
+        if (route == r) return
+        if (r == Route.Home || r == Route.Radio) {
+            forward.clear()
+            stack.add(r)
+        } else go(r)
+        while (stack.size > 60) stack.removeAt(0)
+    }
+
+    /** The page open takes another's place (the artist chosen in the list of Artistas). */
+    fun replace(r: Route) { stack[stack.lastIndex] = r }
+
+    /** What Material's window keeps between pages: the library's songs, the playlists. */
+    val pc = com.rubengb.kalena.desktop.ui.pc.PcState(this)
 
     fun setStyle(galaxy: Boolean) {
         val here = route
         prefs = store.update { it.copy(galaxy = galaxy) }
+        followOutput(prefs)
         // Chosen in Ajustes: Ajustes stays open.
         if ((here == Route.Settings || here == Route.Profile || here == Route.Updates) && route != here) stack.add(here)
     }
@@ -280,7 +331,13 @@ class AppState(
         jellyfin.quality = com.rubengb.kalena.desktop.data.StreamQuality.entries.firstOrNull { it.name == p.streamQuality }?.bitrate
         runCatching { engine?.setOption("replaygain", if (p.normalize) "track" else "no") }
         runCatching { engine?.setOption("audio-exclusive", if (p.exclusive) "yes" else "no") }
-        player?.autoplay = if (p.autoplay) { song -> jellyfin.instantMix(song.id) } else null
+        followOutput(p)
+        // As on the phone since 3.19.20, in both styles: by what sounded, not only the last song.
+        player?.autoplay = if (p.autoplay) { song ->
+            val q = player.state.value.queue
+            kotlinx.coroutines.withContext(Dispatchers.Main) { pc.loadSongs() }
+            going.after((q.filterNot { Radio.isRadio(it.id) }.takeLast(5)).ifEmpty { listOf(song) }, pc.songs?.takeIf { !pc.songsLoading }, q.mapTo(HashSet()) { it.id })
+        } else null
     }
 
     fun setReduceMotion(on: Boolean) { prefs = store.update { it.copy(reduceMotion = on) } }
@@ -288,14 +345,46 @@ class AppState(
     fun updatePrefs(change: (Prefs) -> Prefs) {
         val before = prefs
         prefs = store.update(change)
-        if (before.streamQuality != prefs.streamQuality || before.normalize != prefs.normalize || before.exclusive != prefs.exclusive || before.autoplay != prefs.autoplay) applyPlayback()
+        if (before.streamQuality != prefs.streamQuality || before.normalize != prefs.normalize || before.exclusive != prefs.exclusive || before.audioDevice != prefs.audioDevice || before.autoplay != prefs.autoplay) applyPlayback()
     }
+
+    /**
+     * Material's «Salida» (29-dic): the output chosen, only while it is there. mpv does not look for
+     * another one by itself: asked for headphones that are gone, no song would sound. Without them,
+     * Windows' own; when they are back, them again. (Galaxy has no such setting: Windows' own.)
+     */
+    private fun followOutput(p: Prefs) {
+        outputJob?.cancel()
+        val wanted = if (p.galaxy) "auto" else p.audioDevice
+        if (wanted == "auto") return give("auto")
+        outputJob = scope.launch {
+            while (true) {
+                kotlinx.coroutines.withContext(Dispatchers.IO) { runCatching { engine?.outputs() }.getOrNull() }?.let { l -> give(if (l.any { it.name == wanted }) wanted else "auto") }
+                kotlinx.coroutines.delay(3_000)
+            }
+        }
+    }
+    private fun give(name: String) { if (name != output) runCatching { engine?.setOption("audio-device", name) }.onSuccess { output = name } }
+
+    /** The outputs of this computer (asked to mpv, out of the window's thread). */
+    suspend fun outputs(): List<Engine.Output> = kotlinx.coroutines.withContext(Dispatchers.IO) { runCatching { engine?.outputs() }.getOrNull().orEmpty() }
+
+    /** Shows a notice of Windows' (set by the window, which has the icon by the clock). */
+    var notice: (title: String, text: String) -> Unit = { _, _ -> }
 
     fun say(text: String) { message = text }
 
+    /** The first time a new version opens, a sentence says so (Material). */
+    fun sayIfUpdated() {
+        val before = prefs.lastVersion
+        if (before == BuildInfo.VERSION) return
+        prefs = store.update { it.copy(lastVersion = BuildInfo.VERSION) }
+        if (before.isNotEmpty() && !look.galaxy) say("Kalena se ha actualizado a la ${BuildInfo.VERSION}")
+    }
+
     // ------------------------------------------------------------------ Actualizaciones
 
-    val updater = com.rubengb.kalena.desktop.data.Updater(jellyfin.httpClient)
+    internal var updater = com.rubengb.kalena.desktop.data.Updater(jellyfin.httpClient)
     /** If the last installation did not get applied, it says so here (Jorge, 27-oct). */
     var update by mutableStateOf<UpdateState>(
         updater.lastResult(BuildInfo.VERSION)?.let { UpdateState.Failed(it, null) } ?: UpdateState.Idle,
@@ -303,13 +392,35 @@ class AppState(
         internal set
     /** The bar at the top with «Actualización disponible», until «Más tarde». */
     var updateBarHidden by mutableStateOf(false)
+    /** Material's card of the new version (Rubén, 29-dic): by itself when Kalena opens, later from its button up by the search. */
+    var updateCard by mutableStateOf(false)
+    private var offered = false
+    private val openedAt = System.currentTimeMillis()
+    /** Whether the release has answered since Kalena opened (starting with Windows there may be no network yet). */
+    val updateAsked get() = offered
+    private var installing = false
+    /** Hands the installer to Windows (the tests, to nobody). */
+    internal var install: (java.io.File, String) -> Unit = { file, version -> updater.install(file, version) }
+    /** «Actualizar» was pressed in the card: once downloaded it installs without asking again. */
+    private var oneGo = false
+
+    /** All in one go: it downloads, installs, and Kalena opens again. */
+    fun updateNow() {
+        oneGo = true
+        if (update is UpdateState.Ready) installUpdate() else downloadUpdate()
+    }
+
+    /** The card put away: a download goes on, and at the end it waits for the person (the music is not cut without warning). */
+    fun putUpdateAway() { updateCard = false; oneGo = false }
+
     /** Closes Kalena as the window's ✕ does (set by the window). */
     var quit: () -> Unit = {}
     private var updateJob: kotlinx.coroutines.Job? = null
 
     /** Asks the «windows» release whether there is a newer Kalena ([quiet]: no sentence if it fails). */
     fun checkForUpdate(quiet: Boolean = false) {
-        if (update is UpdateState.Checking || update is UpdateState.Downloading || update is UpdateState.Ready) return
+        if (update is UpdateState.Checking || update is UpdateState.Downloading || update is UpdateState.Ready || (quiet && updateCard)) return
+        val was = update
         // A failed installation stays told until the version is offered again (with «Reintentar»).
         val failedInstall = (update as? UpdateState.Failed)?.takeIf { it.info == null && quiet }?.message
         update = UpdateState.Checking
@@ -322,11 +433,15 @@ class AppState(
                     info == null -> UpdateState.UpToDate
                     failedInstall != null -> UpdateState.Failed(failedInstall, info)
                     else -> UpdateState.Available(info)
+                }.also {
+                    // Only the first time it is seen since Kalena opened: never in the middle of using it.
+                    if (info != null && quiet && !offered && !onUpdatesPage && !look.galaxy && System.currentTimeMillis() - openedAt < 5 * 60_000) updateCard = true
+                    offered = true
                 }
             } catch (e: kotlinx.coroutines.CancellationException) {
                 throw e
             } catch (e: Exception) {
-                if (quiet) UpdateState.Idle else UpdateState.Failed(e.message ?: "No se ha podido comprobar si hay actualizaciones.", null)
+                if (quiet) was.takeIf { it is UpdateState.Available || it is UpdateState.Failed } ?: UpdateState.Idle else UpdateState.Failed(e.message ?: "No se ha podido comprobar si hay actualizaciones.", null)
             }
         }
     }
@@ -342,7 +457,9 @@ class AppState(
         updateJob = scope.launch {
             update = try {
                 val file = updater.download(info) { f -> scope.launch { if (update is UpdateState.Downloading) update = UpdateState.Downloading(info, f) } }
-                UpdateState.Ready(info, file)
+                UpdateState.Ready(info, file).also {
+                    if (oneGo) scope.launch { kotlinx.coroutines.delay(1_200); if (oneGo && update is UpdateState.Ready) installUpdate() }
+                }
             } catch (e: kotlinx.coroutines.CancellationException) {
                 throw e
             } catch (e: Exception) {
@@ -356,16 +473,20 @@ class AppState(
         if (u is UpdateState.Downloading) {
             updateJob?.cancel()
             update = UpdateState.Available(u.info)
+            oneGo = false
         }
     }
 
     /** Hands the installer to Windows and closes Kalena; the new one opens by itself. */
     fun installUpdate() {
         val u = update as? UpdateState.Ready ?: return
+        if (installing) return
+        installing = true
         try {
-            updater.install(u.file, u.info.version)
+            install(u.file, u.info.version)
             quit()
         } catch (e: Exception) {
+            installing = false
             update = UpdateState.Failed(e.message ?: "No se ha podido instalar la actualización.", u.info)
         }
     }

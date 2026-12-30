@@ -51,6 +51,10 @@ class Player(
         fun playing(song: Song) {}
         fun progress(song: Song, positionMs: Long, paused: Boolean) {}
         fun stopped(song: Song, positionMs: Long) {}
+        /** Left by the user for one further on (not closed, nor ended). */
+        fun skipped(song: Song, positionMs: Long) {}
+        /** It could not go on sounding: true if what was wrong has been put right, to try it again. */
+        fun mended(song: Song): Boolean = false
         object None : Reporter
     }
 
@@ -208,6 +212,7 @@ class Player(
         remote?.let { it.skipTo(index); return }
         val s = _state.value
         if (index !in s.queue.indices) return
+        if (index > s.index && !cold) s.current?.let { report.skipped(it, s.positionMs) }
         stopReport()
         _state.update { it.copy(index = index, positionMs = 0, durationMs = s.queue[index].durationMs, liveTitle = null, error = null) }
         startCurrent()
@@ -277,6 +282,20 @@ class Player(
         val q = s.queue.toMutableList()
         q.add(to, q.removeAt(from))
         _state.update { it.copy(queue = q) }
+        refreshNext()
+    }
+
+    /** Takes songs out of the queue (positions in the whole queue); the one playing stays. */
+    fun remove(positions: Set<Int>) {
+        if (remote != null) return
+        val s = _state.value
+        val out = positions.filter { it in s.queue.indices && it != s.index }.toSet()
+        if (out.isEmpty()) return
+        // Of a song that is more than once, its same time in the order without shuffling.
+        val gone = out.map { i -> s.queue[i].id to s.queue.take(i).count { it.id == s.queue[i].id } }.toSet()
+        val times = HashMap<String, Int>()
+        _state.update { it.copy(queue = it.queue.filterIndexed { i, _ -> i !in out }, index = it.index - out.count { i -> i < it.index }) }
+        original = original.filterNot { o -> (o.id to (times.merge(o.id, 1, Int::plus)!! - 1)) in gone }
         refreshNext()
     }
 
@@ -350,6 +369,8 @@ class Player(
             is Engine.Event.Length -> if (e.seconds > 0) _state.update { it.copy(durationMs = (e.seconds * 1000).toLong()) }
             is Engine.Event.Paused -> _state.update { it.copy(playing = !e.paused && it.current != null) }
             is Engine.Event.PlaylistPos -> if (e.pos == 1) {
+                // (Said before the song was put again, as when its output went: mpv is no longer there.)
+                if (engine.playlistPos() == 0) return
                 // The waiting song has started: it is now the current one.
                 val n = preparedNext ?: return
                 stopReport()
@@ -382,7 +403,10 @@ class Player(
                     skipTo(_state.value.index + 1)
                 }
             }
-            is Engine.Event.Failed -> if (_state.value.current?.isRadio == true) radioDropped(failed = true) else _state.update { it.copy(error = e.message) }
+            is Engine.Event.Failed -> if (_state.value.current?.isRadio == true) radioDropped(failed = true) else {
+                val song = _state.value.current
+                if (song != null && e.output && report.mended(song)) startCurrent(_state.value.positionMs) else _state.update { it.copy(error = e.message) }
+            }
             Engine.Event.Next -> scope.launch { next() }
             Engine.Event.Previous -> scope.launch { previous() }
         }

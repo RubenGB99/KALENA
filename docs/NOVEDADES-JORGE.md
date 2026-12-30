@@ -11,6 +11,20 @@ versión y lo que cambia, sin detalles técnicos.
 - En Material ya no se buscan letras en lrc.red: salen las que hay en Jellyfin. **En Galaxy no cambia nada:** el ajuste sigue en Ajustes › Letras.
 - Limpieza por dentro: fuera lo que ya no se usaba. No cambia cómo se ve.
 
+### Windows 1.11.0 — Material con su propia ventana (sin publicar)
+**Galaxy no cambia nada:** cada uno elige su estilo en su ordenador y Galaxy sigue con su distribución, igual que ahora (comprobado comparando las capturas de antes y después).
+- En Material, Kalena para Windows es una ventana pensada para ordenador (petición de Rubén, 29-dic): menú fijo con las playlists, listas en columnas que se ordenan pulsando su título, varias canciones a la vez con Ctrl y Mayús, menú con el botón derecho y teclas.
+- Buscador con Ctrl K, cola o letra a la derecha, reproductor entero con F11, atrás y adelante como en un navegador.
+- Inicio con «Hecho para ti», «Tu semana» y «Nuevo en tu biblioteca»; añadir canciones a playlists, crearlas y quitar canciones.
+- Arrastrar canciones a una playlist del menú, cambiar el ancho del menú y de la cola, y lista de atajos con F1.
+- Ajustes nuevos solo en Material por ahora: salida de sonido, tamaño de la interfaz, filas y columnas de las listas, abrir Kalena al iniciar Windows y aviso al cambiar de canción.
+- Letra por sílabas, portadas animadas en el álbum y a pantalla completa, y un buscador que perdona errores.
+- Etiqueta de calidad con los logos de Dolby Atmos y Hi-Res en el reproductor y los álbumes, y «Información» completa, como en el móvil.
+- Reproductor flotante: solo la portada, encima de otros programas, al minimizar Kalena; los botones salen al pasar el ratón.
+- Al abrir Kalena, si hay versión nueva sale una tarjeta con las novedades y un botón que la descarga, la instala y vuelve a abrir Kalena. En Galaxy sigue la barra de arriba, que ahora sale antes.
+- En los dos estilos: la reproducción automática elige como la del móvil.
+- **Jorge decide si quiere alguna de estas funciones en Galaxy** y con qué aspecto.
+
 ### 3.19.40 — Aurora en toda la pantalla (29-dic)
 - Inicio, Biblioteca y el reproductor de Galaxy con una aurora de fondo en toda la pantalla, en varios tonos del color de lo que suena y sin zonas negras.
 

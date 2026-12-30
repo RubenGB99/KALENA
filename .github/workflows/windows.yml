@@ -6,9 +6,9 @@ name: Windows build
 on:
   push:
     branches: [ main ]
-    paths: [ 'desktop/**', '.github/workflows/windows.yml', 'gradle/libs.versions.toml' ]
+    paths: [ 'desktop/**', '.github/workflows/windows.yml', 'gradle/libs.versions.toml', 'app/src/main/java/com/rubengb/kalena/core/Time.kt', 'app/src/main/java/com/rubengb/kalena/data/jellyfin/dto/Dtos.kt', 'app/src/main/java/com/rubengb/kalena/domain/model/Lyrics.kt', 'app/src/main/java/com/rubengb/kalena/data/search/SearchIndex.kt', 'app/src/main/java/com/rubengb/kalena/data/repository/KeepGoing.kt', 'app/src/main/java/com/rubengb/kalena/data/repository/LrcParser.kt', 'app/src/main/java/com/rubengb/kalena/domain/model/AudioQuality.kt' ]
   pull_request:
-    paths: [ 'desktop/**', '.github/workflows/windows.yml' ]
+    paths: [ 'desktop/**', '.github/workflows/windows.yml', 'app/src/main/java/com/rubengb/kalena/core/Time.kt', 'app/src/main/java/com/rubengb/kalena/data/jellyfin/dto/Dtos.kt', 'app/src/main/java/com/rubengb/kalena/domain/model/Lyrics.kt', 'app/src/main/java/com/rubengb/kalena/data/search/SearchIndex.kt', 'app/src/main/java/com/rubengb/kalena/data/repository/KeepGoing.kt', 'app/src/main/java/com/rubengb/kalena/data/repository/LrcParser.kt', 'app/src/main/java/com/rubengb/kalena/domain/model/AudioQuality.kt' ]
   workflow_dispatch:
     inputs:
       publish_release:
@@ -94,7 +94,9 @@ jobs:
           # What Kalena's own updater reads: the version, its installer and the installer's SHA-256.
           SHA=$(sha256sum "out/Kalena-Windows-$V.msi" | cut -d' ' -f1)
           SIZE=$(stat -c %s "out/Kalena-Windows-$V.msi")
-          printf '{"version":"%s","file":"Kalena-Windows-%s.msi","sha256":"%s","size":%s}\n' "$V" "$V" "$SHA" "$SIZE" > out/kalena-windows.json
+          # …and what is new, for the card it shows (the first line of the file is its version).
+          jq -cn --arg v "$V" --arg sha "$SHA" --argjson size "$SIZE" --rawfile n desktop/novedades.txt \
+            '($n | gsub("\r"; "") | split("\n") | map(select(. != ""))) as $l | {version: $v, file: "Kalena-Windows-\($v).msi", sha256: $sha, size: $size, notes: (if $l[0] == $v then $l[1:] else [] end)}' > out/kalena-windows.json
           cat out/kalena-windows.json
           cp -r desktop/build/screens out/screens 2>/dev/null || true
           echo "version=$V" >> "$GITHUB_OUTPUT"
