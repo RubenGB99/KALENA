@@ -18,6 +18,7 @@ Rama `leo/galaxy-siguiente` (sale de main tras la 3.20.5). Hechos ya en la rama:
 11. Hecho para ti: las tarjetas que no se ven cambian de portada sin animación; las visibles cada ~15 s, de una en una, fundido más largo.
 12. Biblioteca nueva (boceto aprobado, `bocetos/bib3.html`, `bib6.html`, `bib7.html`, `bib8.html` en la sesión): widgets Álbumes (mosaico), Artistas (caras), Playlists, Canciones, Descargadas y Todo; fijados; en móvil, «Todo» al bajar. Cada apartado su página con píldoras. Tablet: al entrar widgets izquierda + Álbumes derecha; Álbumes/Artistas/Playlists se abren a la derecha; Canciones/Descargadas/Todo a pantalla completa con ‹. Al abrir álbum/artista/playlist en tablet: portada y botones a la izquierda (en el sitio de los widgets), contenido en toda la derecha; ‹ vuelve. Móvil: portada arriba, contenido debajo.
 13. En páginas de álbum, artista y playlist la aurora usa su portada.
+14. Buscar nuevo, opción A (boceto `bocetos/bus.html`): buscador arriba con micro, Identificar en el botón ≋; bloques: Recientes (píldoras con portada, «Borrar todo»), Géneros (cuadrados de color con portada asomando), Décadas (píldoras), Añadido recientemente, Tus favoritos, Identificadas. Resultados: filtros, mejor resultado grande con «Reproducir» y «Abrir», canciones en tarjeta, álbumes/artistas/playlists en fila. Tablet: géneros de cuatro en cuatro, Recientes e Identificadas en columna al lado.
 
 Pendiente de respuesta de Jorge: quitar también el difuminado de arriba en Biblioteca (propuesto: sí); portada más grande en «Favoritos olvidados» en tablet.
-Siguientes pantallas por diseñar: Buscar, reproductor, barra de abajo y mini reproductor.
+Siguientes pantallas por diseñar: reproductor, barra de abajo y mini reproductor.
