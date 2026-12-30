@@ -24,5 +24,10 @@ Rama `leo/galaxy-siguiente` (sale de main tras la 3.20.5). Hechos ya en la rama:
 
 16. Reproductor, opción A (boceto `bocetos/rep2.html`): portada grande; debajo la vista previa de la letra SIN tarjeta (frase actual y la siguiente más tenue, tocar abre la letra); tarjeta de cristal con título, favorito, progreso, aleatorio/anterior/pausa (blanco grande)/siguiente/repetir; abajo una píldora con Letra, Salida y Cola. Tablet panel: igual en el panel, aurora continua (nº 9). Tablet pantalla completa: izquierda portada+tarjeta+píldora, derecha la letra grande (o la cola).
 
-Pendiente de respuesta de Jorge: quitar también el difuminado de arriba en Biblioteca (propuesto: sí); portada más grande en «Favoritos olvidados» en tablet.
+17. Biblioteca: fuera también el difuminado de arriba al desplazar (Jorge: sí).
+18. Tablet: «Favoritos olvidados» con la portada más grande, ocupando el hueco (Jorge: sí).
+
+Aurora nº 8/9 APROBADA (Jorge 👍, 30-dic 19:59), boceto `docs/bocetos/aurora-nueva.html`: capa base = portada entera muy difuminada (sin zonas negras); encima cuatro trozos (cada cuarto de la portada, ~95%×62% de la pantalla, desenfoque ~34 dp, saturación 1.9) en las cuatro esquinas, moviéndose y girando (23/29/26/31 s ida y vuelta); más dos manchas con los dos colores más vivos de la portada (Palette: tonos con saturación ≥0,45 y brillo ≥0,35, los dos grupos de tono más fuertes); velo negro 0,18→0,38. Tablet: una sola aurora a todo el ancho.
+
+LISTA CERRADA (30-dic 19:59). Siguiente: construir todo en esta rama, revisión independiente, completa y publicar 3.21.0.
 Lista de diseño completa (Inicio, Biblioteca, Buscar, barras, reproductor). Falta el boceto en movimiento de la aurora (nº 8 y 9).
