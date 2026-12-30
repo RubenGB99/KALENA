@@ -174,21 +174,6 @@ fun HomeScreen(contentPadding: PaddingValues) {
                 // Profile is reached from its tab (the user's photo in the bar), not from here.
                 HomeHeader(if (Sonora.visual.material) settings.materialHomeHeader else settings.homeHeader)
             }
-            // One UI (Jorge, 30-dic, as Samsung Health's big card on top): what plays, on glass, with its controls.
-            // (Coming and going softly, never the whole page jumping; a station shows the song on air, as the mini player.)
-            if (oneUi && player.current != null) item(key = "now_playing") {
-                val now = player.current
-                if (now != null) Box(Modifier.animateItem()) {
-                    OneUiNowPlaying(
-                        com.rubengb.kalena.data.radio.Radio.shown(now, player.liveTitle),
-                        playing = player.isPlaying || (player.playWhenReady && player.isBuffering),
-                        onOpen = { navigator.openPlayer() },
-                        onPlayPause = { container.player.togglePlayPause() },
-                        onNext = { container.player.next() },
-                        onPrevious = { if (com.rubengb.kalena.data.radio.Radio.isRadio(now.id)) container.player.previousSong() else container.player.previous() },
-                    )
-                }
-            }
 
             val feed = state.feed?.let { f -> f.copy(playlists = here(f.playlists)) }
             when {
@@ -236,7 +221,8 @@ fun HomeScreen(contentPadding: PaddingValues) {
                         },
                         onPlayWeek = { i -> container.player.play(extras.week, i, PlaybackContext(ContextType.QUEUE, title = "Tu semana"), keepShuffle = true) },
                         onStation = { st -> container.player.playRadio(stations, stations.indexOfFirst { it.uuid == st.uuid }.coerceAtLeast(0)) },
-                        playingContextId = player.currentContext?.id, playingId = player.current?.id)
+                        playingContextId = player.currentContext?.id, playingId = player.current?.id,
+                        widgets = oneUi, onAllStations = { navigator.openRadio() })
                     item(key = "bottom_space") { Spacer(Modifier.height(24.dp)) }
                 }
             }
@@ -266,7 +252,15 @@ internal fun androidx.compose.foundation.lazy.LazyListScope.galaxyHome(
     onPlaySongs: (List<Song>, Int, PlaybackContext) -> Unit, onSongMore: (Song) -> Unit, onAlbum: (String) -> Unit, onArtist: (String) -> Unit,
     onPlaylist: (String) -> Unit, onSeeAllPlaylists: () -> Unit, onPlayMix: (SmartMix) -> Unit, onQuick: (QuickItem) -> Unit,
     onPlayWeek: (Int) -> Unit, onStation: (com.rubengb.kalena.data.radio.RadioStation) -> Unit, playingContextId: String?, playingId: String?,
+    /** One UI's Inicio in widgets (3.19.55); off: the sections as before. */
+    widgets: Boolean = false,
+    onAllStations: () -> Unit = {},
 ) {
+    if (widgets) {
+        oneUiWidgetHome(feed, extras, stations, sections, favorites, compact, onPlaySongs, onSongMore, onAlbum, onArtist, onPlaylist,
+            onSeeAllPlaylists, onPlayMix, onQuick, onPlayWeek, onStation, playingContextId, playingId, onAllStations)
+        return
+    }
     // «Hecho para ti» as Material's: «Descubre» first, then the mixes, each with its own switch.
     val mixes = if (HomeSection.SMART_MIXES in sections) feed.smartMixes else emptyList()
     val made = listOfNotNull(feed.discover?.takeIf { HomeSection.DISCOVER in sections }) + mixes
@@ -278,6 +272,82 @@ internal fun androidx.compose.foundation.lazy.LazyListScope.galaxyHome(
             HomeSection.WEEK, HomeSection.ON_THIS_DAY, HomeSection.ARTIST_OF_DAY, HomeSection.STATIONS ->
                 galaxyExtraSection(section, shown, extras, stations, onPlayWeek = onPlayWeek, onSongMore = onSongMore,
                     onAlbum = onAlbum, onArtist = onArtist, onStation = onStation, playingId = playingId)
+            else -> homeSection(section, shown, favorites = favorites, onSongClick = onPlaySongs, onSongMore = onSongMore, navigatorAlbum = onAlbum,
+                navigatorArtist = onArtist, navigatorPlaylist = onPlaylist, onSeeAllPlaylists = onSeeAllPlaylists, onPlayMix = onPlayMix,
+                onQuick = onQuick, playingContextId = playingContextId, columns = if (compact) 2 else 4)
+        }
+    }
+}
+
+/**
+ * Galaxy's One UI Inicio in widgets (Jorge, 30-dic, his mock-up): the same sections as Material, each its own
+ * shape; two small ones side by side. The ones with no widget of their own keep their card of 3.19.50.
+ */
+private fun androidx.compose.foundation.lazy.LazyListScope.oneUiWidgetHome(
+    feed: HomeFeed, extras: MaterialHomeExtras, stations: List<com.rubengb.kalena.data.radio.RadioStation>, sections: Set<HomeSection>,
+    favorites: Boolean, compact: Boolean,
+    onPlaySongs: (List<Song>, Int, PlaybackContext) -> Unit, onSongMore: (Song) -> Unit, onAlbum: (String) -> Unit, onArtist: (String) -> Unit,
+    onPlaylist: (String) -> Unit, onSeeAllPlaylists: () -> Unit, onPlayMix: (SmartMix) -> Unit, onQuick: (QuickItem) -> Unit,
+    onPlayWeek: (Int) -> Unit, onStation: (com.rubengb.kalena.data.radio.RadioStation) -> Unit, playingContextId: String?, playingId: String?,
+    onAllStations: () -> Unit,
+) {
+    fun on(s: HomeSection) = s in sections
+    val quick = if (on(HomeSection.QUICK_ACCESS)) feed.quickAccess else emptyList()
+    val shown = feed.copy(quickAccess = quick)
+    val mixes = if (on(HomeSection.SMART_MIXES)) feed.smartMixes.filter { favorites || it.source !is MixSource.Favorites } else emptyList()
+    val discover = feed.discover?.takeIf { on(HomeSection.DISCOVER) }
+    val forgotten = feed.forgottenFavorites.takeIf { on(HomeSection.FORGOTTEN_FAVORITES) && it.isNotEmpty() }
+    val day = extras.onThisDay?.takeIf { on(HomeSection.ON_THIS_DAY) }
+    val myStations = stations.takeIf { on(HomeSection.STATIONS) && it.isNotEmpty() }
+
+    if (quick.isNotEmpty()) item(key = "w_quick") {
+        OneUiWide { m -> Box(m.clip(RoundedCornerShape(28.dp)).background(OneUi.card).padding(vertical = 16.dp)) { OneUiQuickIcons(quick, wide = !compact, playingContextId, onQuick) } }
+    }
+    if (mixes.isNotEmpty()) item(key = "w_mixes") {
+        Column(Modifier.homePanel(card = false)) {
+            SectionHeader("Hecho para ti", subtitle = "Mezclas personalizadas de tu biblioteca")
+            OneUiHero(mixes, !compact, onPlayMix)
+            Spacer(Modifier.height(10.dp))
+        }
+    }
+    if (forgotten != null || discover != null) item(key = "w_pair1") {
+        OneUiPair(
+            forgotten?.let { list -> { m: Modifier -> OneUiSongSquare(HomeSection.FORGOTTEN_FAVORITES.title, list, m,
+                onPlay = { k -> onPlaySongs(list, k, PlaybackContext(ContextType.QUEUE, title = HomeSection.FORGOTTEN_FAVORITES.title)) }, onLongClick = onSongMore) } },
+            discover?.let { d -> { m: Modifier -> OneUiMixSquare(HomeSection.DISCOVER.title, d, m, onPlayMix) } },
+        )
+    }
+    if (on(HomeSection.RADIOS) && feed.radios.isNotEmpty()) item(key = "w_radios") {
+        OneUiWide { m -> OneUiRadioWide(HomeSection.RADIOS.title, feed.radios.map { it.mix }, m, onPlayMix) }
+    }
+    if (on(HomeSection.NEW_FOR_YOU) && feed.newForYou.isNotEmpty()) item(key = "w_new") {
+        OneUiAlbumBento(HomeSection.NEW_FOR_YOU.title, "Últimas incorporaciones de tus artistas", feed.newForYou, onAlbum)
+    }
+    if (on(HomeSection.WEEK) && extras.week.isNotEmpty()) item(key = "w_week") {
+        OneUiWeekWidget(HomeSection.WEEK.title, extras.week, onPlayWeek, onSongMore)
+    }
+    if (on(HomeSection.ESSENTIALS)) homeSection(HomeSection.ESSENTIALS, shown, favorites, onPlaySongs, onSongMore, onAlbum, onArtist, onPlaylist,
+        onSeeAllPlaylists, onPlayMix, onQuick, playingContextId, if (compact) 2 else 4)
+    if (day != null || myStations != null) item(key = "w_pair2") {
+        OneUiPair(
+            day?.let { d -> { m: Modifier -> OneUiDaySquare(HomeSection.ON_THIS_DAY.title, d.year, d.album, d.art, m) { onAlbum(d.albumId) } } },
+            myStations?.let { list -> { m: Modifier -> OneUiStationsSquare(HomeSection.STATIONS.title, list, m, onStation, onAllStations) } },
+        )
+    }
+    if (on(HomeSection.PLAYLISTS) && feed.playlists.isNotEmpty()) item(key = "w_playlists") {
+        Column {
+            SectionHeader(HomeSection.PLAYLISTS.title, onSeeAll = onSeeAllPlaylists)
+            OneUiPlaylistTiles(feed.playlists, onPlaylist)
+        }
+    }
+    // The rest, with their cards (as 3.19.50), in Galaxy's order.
+    val done = setOf(HomeSection.QUICK_ACCESS, HomeSection.SMART_MIXES, HomeSection.DISCOVER, HomeSection.FORGOTTEN_FAVORITES, HomeSection.RADIOS,
+        HomeSection.NEW_FOR_YOU, HomeSection.WEEK, HomeSection.ESSENTIALS, HomeSection.ON_THIS_DAY, HomeSection.STATIONS, HomeSection.PLAYLISTS)
+    for (section in GalaxyHomeOrder) {
+        if (section in done || section !in sections) continue
+        when (section) {
+            HomeSection.ARTIST_OF_DAY -> galaxyExtraSection(section, shown, extras, stations, onPlayWeek = onPlayWeek, onSongMore = onSongMore,
+                onAlbum = onAlbum, onArtist = onArtist, onStation = onStation, playingId = playingId)
             else -> homeSection(section, shown, favorites = favorites, onSongClick = onPlaySongs, onSongMore = onSongMore, navigatorAlbum = onAlbum,
                 navigatorArtist = onArtist, navigatorPlaylist = onPlaylist, onSeeAllPlaylists = onSeeAllPlaylists, onPlayMix = onPlayMix,
                 onQuick = onQuick, playingContextId = playingContextId, columns = if (compact) 2 else 4)
