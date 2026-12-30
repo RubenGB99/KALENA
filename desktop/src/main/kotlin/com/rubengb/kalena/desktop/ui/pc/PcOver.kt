@@ -224,8 +224,7 @@ internal fun PcFull(app: AppState) {
     val song = kept ?: return
     val radio = Radio.isRadio(song.id)
     val p = app.pc.full
-    // (Closing, the window under it already hears.)
-    BoxWithConstraints(Modifier.fillMaxSize().then(if (app.fullPlayer) Modifier.swallow {} else Modifier)) {
+    BoxWithConstraints(Modifier.fillMaxSize().swallow {}) {
         Box(Modifier.fillMaxSize().graphicsLayer { alpha = (p.value * 1.6f).coerceAtMost(1f) }.background(Color.Black)) { Glow(app.images, song.art, 1f, null); Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.52f))) }
         val small = maxWidth < 1180.dp
         val side = if (small) 48.dp else 96.dp
@@ -263,6 +262,8 @@ internal fun PcFull(app: AppState) {
         Row(Modifier.align(Alignment.TopStart).graphicsLayer { alpha = ((p.value - 0.86f) / 0.14f).coerceIn(0f, 1f) }.padding(start = 14.dp, top = 7.dp), verticalAlignment = Alignment.CenterVertically) {
             Tool(Icons.Rounded.CloseFullscreen, "Volver a Kalena (Esc)", 18, tint = Color.White, above = false, modifier = Modifier.barHit("full")) { app.fullPlayer = false }
         }
+        // Going away (a quarter of a second) its buttons, no longer seen, are not pressed by who aims at what is under them.
+        if (!app.fullPlayer) Box(Modifier.fillMaxSize().pointerInput(Unit) {})
     }
 }
 

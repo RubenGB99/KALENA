@@ -376,7 +376,11 @@ class Player(
     private fun onEvent(e: Engine.Event) {
         when (e) {
             // (mpv says it dozens of times a second: four are enough, and the window does not draw itself again with each.)
-            is Engine.Event.Time -> (e.seconds * 1000).toLong().let { ms -> if (ms < _state.value.positionMs || ms - _state.value.positionMs >= 250) _state.update { it.copy(positionMs = ms) } }
+            is Engine.Event.Time -> (e.seconds * 1000).toLong().let { ms ->
+                // (It counts: it is open, even if its length was not said for being the same as the one before.)
+                if (!opened && ms > 0) { opened = true; seekAsked?.let { seekAsked = null; engine.seek(it / 1000.0); return } }
+                if (ms < _state.value.positionMs || ms - _state.value.positionMs >= 250) _state.update { it.copy(positionMs = ms) }
+            }
             is Engine.Event.Length -> if (e.seconds > 0) {
                 _state.update { it.copy(durationMs = (e.seconds * 1000).toLong()) }
                 opened = true
@@ -399,6 +403,9 @@ class Player(
                     stopReport()
                     engine.removeFromPlaylist(0)
                     preparedNext = null
+                    // (What was asked of the song before is not for this one.)
+                    opened = false
+                    seekAsked = null
                     _state.update { it.copy(index = n, positionMs = 0, durationMs = it.queue[n].durationMs) }
                     _state.value.current?.let(report::playing)
                     prepareNext()
@@ -413,19 +420,25 @@ class Player(
             } else if (e.idle && _state.value.playing && preparedNext != null) {
                 // Neither this one nor the next could be opened: it says so, and play tries again.
                 val turn = turns
-                if (engine.idle() != true || turn != turns) return
-                cold = true
-                preparedNext = null
-                _state.update { it.copy(playing = false, error = it.error ?: "No se ha podido reproducir la canción.") }
+                if (engine.idle() != true) return
+                synchronized(turning) {
+                    if (turn != turns) return
+                    cold = true
+                    preparedNext = null
+                    _state.update { it.copy(playing = false, error = it.error ?: "No se ha podido reproducir la canción.") }
+                }
             } else if (e.idle && _state.value.playing && preparedNext == null) {
                 // The last song ended. (Unless another one was put meanwhile: this was said of the one before.)
                 val turn = turns
-                if (engine.idle() == false || turn != turns) return
-                // Nothing is open any more: play starts it again, instead of taking the pause off nothing.
-                cold = true
+                if (engine.idle() == false) return
                 val last = _state.value.current
-                stopReport()
-                _state.update { it.copy(playing = false, positionMs = 0) }
+                synchronized(turning) {
+                    if (turn != turns) return
+                    // Nothing is open any more: play starts it again, instead of taking the pause off nothing.
+                    cold = true
+                    stopReport()
+                    _state.update { it.copy(playing = false, positionMs = 0) }
+                }
                 // «Reproducción automática»: similar songs go on after it.
                 val more = autoplay
                 if (last != null && more != null) scope.launch {

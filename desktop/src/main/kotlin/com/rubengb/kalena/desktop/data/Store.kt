@@ -163,15 +163,18 @@ class Store(val dir: File = defaultDir()) {
 
     fun prefs(): Prefs = kept ?: (onTheWay[prefsFile.absoluteFile] ?: read() ?: Prefs().also(::save)).also { kept = it }
 
+    /** What could not be read is not lost under the new ones: it stays beside them. */
+    private fun aside(): Prefs? { runCatching { prefsFile.copyTo(File(dir, "prefs-anterior.json"), overwrite = true) }; return null }
+
     private fun read(): Prefs? {
         // (Held a moment by the antivirus or a backup: tried again, never taken for a first time, which would forget everything.)
         for (n in 0 until 6) {
             if (!prefsFile.exists()) return null
             val text = runCatching { prefsFile.readText() }.getOrNull()
             if (text == null) { Thread.sleep(80); continue }
-            return runCatching { json.decodeFromString(Prefs.serializer(), text) }.getOrNull()?.let(::withFourPlaces)
+            return runCatching { json.decodeFromString(Prefs.serializer(), text) }.getOrNull()?.let(::withFourPlaces) ?: aside()
         }
-        return null
+        return aside()
     }
 
     /**

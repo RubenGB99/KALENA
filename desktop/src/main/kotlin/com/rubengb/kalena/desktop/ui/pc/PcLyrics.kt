@@ -86,9 +86,9 @@ internal fun rememberClock(state: PlayerState, every: Long = 0, matters: (from: 
     val says by rememberUpdatedState(matters)
     LaunchedEffect(state.positionMs, state.playing) { if (!state.playing && (state.positionMs > at.longValue || at.longValue - state.positionMs > 400)) at.longValue = state.positionMs }
     LaunchedEffect(state.current?.id, state.playing, every) {
+        if (!state.playing) return@LaunchedEffect
         told[1] = pcNow()
         at.longValue = told[0]
-        if (!state.playing) return@LaunchedEffect
         // [every] so many ms and not at each picture of the screen: the window rests in between, for the mouse.
         // (Said only when something changes with it: each time it is said, the whole window is drawn again.)
         while (every > 0) {

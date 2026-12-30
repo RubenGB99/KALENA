@@ -1,2 +1,5 @@
 1.11.5
+Los botones responden siempre al primer clic: menús, buscador, cola, playlists y reproductor entero
+La ventana ya no se para mientras el reproductor abre una canción
+«Reproducir» vuelve a funcionar cuando se acaba la cola
 Los artistas con su foto ancha, su logo y su vídeo de Apple Music, como en la tablet
