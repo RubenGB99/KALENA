@@ -1,5 +1,6 @@
 package com.rubengb.kalena.ui.library
 
+import androidx.compose.material.icons.rounded.Mic
 import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -670,6 +671,8 @@ fun SearchField(
     modifier: Modifier = Modifier,
     horizontalPadding: androidx.compose.ui.unit.Dp = 20.dp,
     autoFocus: Boolean = false,
+    /** Searching by voice (Buscar, 3.21.0), when the phone can. */
+    onVoice: (() -> Unit)? = null,
 ) {
     val focus = remember { androidx.compose.ui.focus.FocusRequester() }
     if (autoFocus) LaunchedEffect(Unit) { runCatching { focus.requestFocus() } }
@@ -706,6 +709,8 @@ fun SearchField(
             IconButton(onClick = { onChange("") }) {
                 Icon(Icons.Rounded.Close, contentDescription = "Borrar búsqueda", tint = Sonora.colors.textSecondary)
             }
+        } else if (onVoice != null) IconButton(onClick = onVoice) {
+            Icon(androidx.compose.material.icons.Icons.Rounded.Mic, contentDescription = "Buscar por voz", tint = Sonora.colors.textSecondary)
         }
     }
 }

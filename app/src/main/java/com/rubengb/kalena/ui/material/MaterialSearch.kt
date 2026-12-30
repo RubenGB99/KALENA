@@ -1,5 +1,6 @@
 package com.rubengb.kalena.ui.material
 
+import androidx.compose.material.icons.rounded.Mic
 import androidx.compose.foundation.layout.isImeVisible
 import com.rubengb.kalena.ui.components.asCollection
 import androidx.compose.foundation.combinedClickable
@@ -160,6 +161,7 @@ fun MaterialSearchScreen(contentPadding: PaddingValues) {
                 Text("Buscar", style = MaterialTitles.screen(tablet), color = MaterialTheme.colorScheme.onSurface, modifier = Modifier.padding(start = 16.dp, top = 12.dp, bottom = 8.dp))
             }
             SearchBar(
+                onVoice = com.rubengb.kalena.ui.components.rememberVoiceSearch { vm.onQuery(it) },
                 query = state.query,
                 onQuery = vm::onQuery,
                 searching = searching,
@@ -296,7 +298,12 @@ fun MaterialSearchScreen(contentPadding: PaddingValues) {
             if (all) {
                 val artist = results.bestArtist()
                 item(key = "top") {
-                    if (artist != null) TopHit(artist.artwork, "Artista", artist.name, null, round = true) {
+                    if (artist != null) TopHit(artist.artwork, "Artista", artist.name, null, round = true, onPlay = {
+                        scope.launch {
+                            runCatching { container.library.artistSongs(artist.id, shuffle = false) }.getOrNull()?.takeIf { it.isNotEmpty() }
+                                ?.let { container.player.play(it, 0, PlaybackContext(ContextType.ARTIST, artist.id, artist.name)) }
+                        }
+                    }) {
                         remember(RecentSearches.Item("artist", artist.id, artist.name, artist.artwork?.itemId, artist.artwork?.tag, artist.artwork?.type ?: "Primary"))
                         navigator.openArtist(artist.id)
                     } else results.songs.firstOrNull()?.let { s ->
@@ -392,6 +399,8 @@ private fun SearchBar(
     onLead: () -> Unit,
     onIdentify: (() -> Unit)?,
     modifier: Modifier = Modifier,
+    /** Searching by voice (3.21.0, both styles), when the phone can. */
+    onVoice: (() -> Unit)? = null,
 ) {
     val scheme = MaterialTheme.colorScheme
     val focusRequester = remember { FocusRequester() }
@@ -429,6 +438,9 @@ private fun SearchBar(
             )
         }
         if (query.isNotEmpty()) IconButton48("close", "Borrar") { onQuery("") }
+        else if (onVoice != null) androidx.compose.material3.IconButton(onClick = onVoice, modifier = Modifier.semantics { contentDescription = "Buscar por voz" }) {
+            Icon(Icons.Rounded.Mic, contentDescription = null, tint = scheme.onSurfaceVariant)
+        }
         // 3.8.5: Material 3 Expressive's tonal icon button (its circle squares up while pressed).
         val idPress = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
         if (onIdentify != null) androidx.compose.material3.FilledTonalIconButton(
@@ -550,7 +562,7 @@ internal fun whenIdentified(time: Long): String {
 
 /** The best match: a wide card with a play button. */
 @Composable
-private fun TopHit(art: com.rubengb.kalena.domain.model.ArtworkRef?, kind: String, title: String, subtitle: String?, round: Boolean, onClick: () -> Unit) {
+private fun TopHit(art: com.rubengb.kalena.domain.model.ArtworkRef?, kind: String, title: String, subtitle: String?, round: Boolean, onPlay: (() -> Unit)? = null, onClick: () -> Unit) {
     val scheme = MaterialTheme.colorScheme
     Row(
         Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp).clip(RoundedCornerShape(24.dp)).background(scheme.surfaceContainer).clickable(role = Role.Button, onClick = onClick).padding(12.dp),
@@ -562,8 +574,13 @@ private fun TopHit(art: com.rubengb.kalena.domain.model.ArtworkRef?, kind: Strin
             Text(title, style = MaterialTheme.typography.headlineSmall, color = scheme.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis)
             if (subtitle != null) Text(subtitle, style = MaterialTheme.typography.bodyMedium, color = scheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
-        Box(Modifier.size(48.dp).clip(CircleShape).background(scheme.primary), contentAlignment = Alignment.Center) {
-            Icon(Icons.Rounded.PlayArrow, contentDescription = null, tint = scheme.onPrimary)
+        // ▶ plays it (an artist: their songs; 3.21.0, as Galaxy's «Reproducir»); the card opens it.
+        Box(
+            Modifier.size(48.dp).clip(CircleShape).background(scheme.primary)
+                .then(if (onPlay != null) Modifier.clickable(role = Role.Button, onClickLabel = "Reproducir", onClick = onPlay) else Modifier),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(Icons.Rounded.PlayArrow, contentDescription = if (onPlay != null) "Reproducir" else null, tint = scheme.onPrimary)
         }
     }
 }
