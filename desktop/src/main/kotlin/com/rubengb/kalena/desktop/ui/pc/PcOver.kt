@@ -224,7 +224,8 @@ internal fun PcFull(app: AppState) {
     val song = kept ?: return
     val radio = Radio.isRadio(song.id)
     val p = app.pc.full
-    BoxWithConstraints(Modifier.fillMaxSize().pointerInput(Unit) { awaitPointerEventScope { while (true) awaitPointerEvent().changes.forEach { it.consume() } } }) {
+    // (Closing, the window under it already hears.)
+    BoxWithConstraints(Modifier.fillMaxSize().then(if (app.fullPlayer) Modifier.swallow {} else Modifier)) {
         Box(Modifier.fillMaxSize().graphicsLayer { alpha = (p.value * 1.6f).coerceAtMost(1f) }.background(Color.Black)) { Glow(app.images, song.art, 1f, null); Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.52f))) }
         val small = maxWidth < 1180.dp
         val side = if (small) 48.dp else 96.dp
@@ -334,7 +335,11 @@ internal fun BoxScope.PcOver(app: AppState) {
 internal fun Dim(dark: Float, onClose: () -> Unit, content: @Composable BoxScope.() -> Unit) =
     Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = dark)).swallow(onClose), content = content)
 
-/** Every press that nothing inside took: [onPress]. Nothing under it hears the mouse. */
+/**
+ * Every press that nothing inside took: [onPress]. Nothing under it hears the mouse. Only presses and the wheel are
+ * taken: taking the moves too, a button inside gave its click up when the hand moved one pixel while pressing it
+ * (Rubén, 30-dic: «a veces no hace caso»; the menus, the search, the windows and the whole player).
+ */
 @Composable
 private fun Modifier.swallow(onPress: () -> Unit): Modifier {
     val press by androidx.compose.runtime.rememberUpdatedState(onPress)
@@ -343,7 +348,7 @@ private fun Modifier.swallow(onPress: () -> Unit): Modifier {
             while (true) {
                 val e = awaitPointerEvent()
                 if (e.type == PointerEventType.Press && e.changes.none { it.isConsumed }) press()
-                e.changes.forEach { it.consume() }
+                if (e.type == PointerEventType.Press || e.type == PointerEventType.Scroll) e.changes.forEach { it.consume() }
             }
         }
     }

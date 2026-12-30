@@ -326,6 +326,26 @@ class PcWindowTest {
 
     private val row = { i: Int -> 172 + i * 38 }
 
+    /** A long list is ordered apart and starts empty: «Reproducir» of its menu plays the row pressed, also ordered another way (30-dic). */
+    @Test
+    fun theMenuOfALongListPlaysItsRow() {
+        total = 1_230
+        val app = newApp(play = false); app.updatePrefs { it.copy(sidePanel = "") }; app.open(Route.Library(LibraryTab.SONGS))
+        shown(app) {
+            frames(60)
+            repeat(2) { n ->
+                click(520, row(3 + n), PointerButton.Secondary); frames(8)
+                val song = app.pc.menu!!.songs.single(); val m = app.pc.menu!!.at
+                click(m.x.toInt() + 60, m.y.toInt() + 21); frames(5)
+                assertEquals(null, app.pc.menu)
+                assertEquals(song.id, app.player!!.state.value.current?.id)
+                rest(); key(Key.DirectionDown); val next = app.pc.table!!.chosen.single(); key(Key.Enter)
+                assertEquals(next.id, app.player.state.value.current?.id)
+                click(420, 138); rest(); frames(40)
+            }
+        }
+    }
+
     @Test
     fun aListIsUsedWithTheMouse() {
         val app = newApp(play = false)
@@ -706,6 +726,7 @@ class PcWindowTest {
         val app = newApp(play = false)
         val skips = com.rubengb.kalena.desktop.data.Skips(File(dir, "s.json"))
         repeat(3) { skips.stopped("s41", 0, 9_000, 200_000) }; skips.stopped("s42", 0, 1_000, 200_000); skips.stopped("s43", 0, 9_000, 200_000); skips.stopped("s43", 0, 195_000, 200_000)
+        com.rubengb.kalena.desktop.data.Store.settle()
         assertEquals(mapOf("s41" to 3), com.rubengb.kalena.desktop.data.Skips(File(dir, "s.json")).counts())
         val going = com.rubengb.kalena.desktop.data.Going(app.jellyfin, skips)
         val all = kotlinx.coroutines.runBlocking { app.jellyfin.songsPart(0, 60) }

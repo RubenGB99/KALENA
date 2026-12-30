@@ -89,9 +89,12 @@ class Orders(private val real: Engine) : Engine {
     override fun setHeaders(headers: List<String>) = ask(Kind.OTHER) { real.setHeaders(headers) }
     override fun setOption(name: String, value: String) = ask(Kind.OTHER) { real.setOption(name, value) }
 
-    override fun playlistCount(): Int = answer(real::playlistCount)
-    override fun playlistPos(): Int? = answer(real::playlistPos)
-    override fun outputs(): List<Engine.Output>? = answer(real::outputs)
+    // (Too long without an answer: «it cannot say», and Kalena goes on.)
+    override fun playlistCount(): Int = runCatching { answer(real::playlistCount) }.getOrDefault(0)
+    override fun playlistPos(): Int? = runCatching { answer(real::playlistPos) }.getOrNull()
+    override fun path(): String? = runCatching { answer(real::path) }.getOrNull()
+    override fun idle(): Boolean? = runCatching { answer(real::idle) }.getOrNull()
+    override fun outputs(): List<Engine.Output>? = runCatching { answer(real::outputs) }.getOrNull()
 
     /** Kalena closes: what was waiting is no longer worth it, and mpv does not hold it for long. */
     override fun close() {

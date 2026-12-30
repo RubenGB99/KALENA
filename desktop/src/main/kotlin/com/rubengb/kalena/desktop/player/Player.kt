@@ -109,6 +109,10 @@ class Player(
     @Volatile private var preparedNext: Int? = null
     /** Songs started from here so far: what the engine says of before the last one is not of this one. */
     @Volatile private var turns = 0
+    private val turning = Any()
+    /** The song has been opened (its length is known): before, the engine does not go to a second of it. */
+    @Volatile private var opened = false
+    @Volatile private var seekAsked: Long? = null
     private var progressJob: Job? = null
     /** A station that dropped: tries so far and the wait before the next (Windows list 3, point 9). */
     private var radioRetries = 0
@@ -148,7 +152,7 @@ class Player(
      * Kalena Connect (Windows 1.10.0, Jorge, 24-nov): the last song that sounded on another device,
      * ready here and paused at [startMs]; it only sounds (from that second) on play.
      */
-    private var cold = false
+    @Volatile private var cold = false
 
     fun load(songs: List<Song>, start: Int, context: PlayContext?, startMs: Long) {
         if (remote != null || songs.isEmpty() || _state.value.playing) return
@@ -231,6 +235,8 @@ class Player(
             return
         }
         _state.update { it.copy(positionMs = ms) }
+        // (Still opening: asked again once it is open.)
+        if (!opened) seekAsked = ms
         engine.seek(ms / 1000.0)
     }
 
@@ -323,11 +329,13 @@ class Player(
 
     // ------------------------------------------------------------------ Engine
 
-    private fun startCurrent(startMs: Long = 0) {
+    private fun startCurrent(startMs: Long = 0): Unit = synchronized(turning) {
         val s = _state.value
-        val song = s.current ?: return
+        val song = s.current ?: return@synchronized
         cold = false
         turns++
+        opened = false
+        seekAsked = null
         radioJob?.cancel()
         if (song.isRadio) radioRetries = 0
         when {
@@ -369,20 +377,32 @@ class Player(
         when (e) {
             // (mpv says it dozens of times a second: four are enough, and the window does not draw itself again with each.)
             is Engine.Event.Time -> (e.seconds * 1000).toLong().let { ms -> if (ms < _state.value.positionMs || ms - _state.value.positionMs >= 250) _state.update { it.copy(positionMs = ms) } }
-            is Engine.Event.Length -> if (e.seconds > 0) _state.update { it.copy(durationMs = (e.seconds * 1000).toLong()) }
+            is Engine.Event.Length -> if (e.seconds > 0) {
+                _state.update { it.copy(durationMs = (e.seconds * 1000).toLong()) }
+                opened = true
+                seekAsked?.let { seekAsked = null; engine.seek(it / 1000.0) }
+            }
             is Engine.Event.Paused -> _state.update { it.copy(playing = !e.paused && it.current != null) }
             is Engine.Event.PlaylistPos -> if (e.pos == 1) {
                 // (Said before the song was put again, as when its output went: mpv is no longer there.)
                 val turn = turns
-                if (engine.playlistPos() == 0 || turn != turns) return
-                // The waiting song has started: it is now the current one.
-                val n = preparedNext ?: return
-                stopReport()
-                engine.removeFromPlaylist(0)
-                preparedNext = null
-                _state.update { it.copy(index = n, positionMs = 0, durationMs = it.queue[n].durationMs) }
-                _state.value.current?.let(report::playing)
-                prepareNext()
+                if (engine.playlistPos() == 0) return
+                // What sounds is said by the engine: the queue may have been changed at that very moment.
+                val path = engine.path()
+                synchronized(turning) {
+                    if (turn != turns) return
+                    // The waiting song has started: it is now the current one.
+                    val s = _state.value
+                    val n = preparedNext?.takeIf { path == null || s.queue.getOrNull(it)?.let(urlOf) == path }
+                        ?: path?.let { p -> (s.index + 1 until s.queue.size).firstOrNull { urlOf(s.queue[it]) == p } ?: s.queue.indexOfFirst { urlOf(it) == p }.takeIf { it >= 0 } }
+                        ?: preparedNext ?: return
+                    stopReport()
+                    engine.removeFromPlaylist(0)
+                    preparedNext = null
+                    _state.update { it.copy(index = n, positionMs = 0, durationMs = it.queue[n].durationMs) }
+                    _state.value.current?.let(report::playing)
+                    prepareNext()
+                }
             }
             is Engine.Event.LiveTitle -> if (_state.value.current?.isRadio == true) {
                 _state.update { it.copy(liveTitle = com.rubengb.kalena.desktop.data.Radio.liveText(e.text)) }
@@ -390,8 +410,19 @@ class Player(
             }
             is Engine.Event.Idle -> if (e.idle && _state.value.playing && _state.value.current?.isRadio == true) {
                 radioDropped(failed = false)
+            } else if (e.idle && _state.value.playing && preparedNext != null) {
+                // Neither this one nor the next could be opened: it says so, and play tries again.
+                val turn = turns
+                if (engine.idle() != true || turn != turns) return
+                cold = true
+                preparedNext = null
+                _state.update { it.copy(playing = false, error = it.error ?: "No se ha podido reproducir la canción.") }
             } else if (e.idle && _state.value.playing && preparedNext == null) {
-                // The last song ended.
+                // The last song ended. (Unless another one was put meanwhile: this was said of the one before.)
+                val turn = turns
+                if (engine.idle() == false || turn != turns) return
+                // Nothing is open any more: play starts it again, instead of taking the pause off nothing.
+                cold = true
                 val last = _state.value.current
                 stopReport()
                 _state.update { it.copy(playing = false, positionMs = 0) }

@@ -46,6 +46,10 @@ interface Engine {
     fun playlistCount(): Int
     /** Which one mpv is on now (0 or 1); null when it cannot say. */
     fun playlistPos(): Int? = null
+    /** The address of what sounds now; null when it cannot say. */
+    fun path(): String? = null
+    /** Nothing is open in it; null when it cannot say. */
+    fun idle(): Boolean? = null
     fun setPause(paused: Boolean)
     fun seek(seconds: Double)
     fun setVolume(percent: Int)
@@ -205,6 +209,9 @@ class MpvEngine(mpvPath: File, volume: Int) : Engine {
 
     override fun playlistPos(): Int? =
         (request(orders, JsonPrimitive("get_property"), JsonPrimitive("playlist-pos")) as? JsonPrimitive)?.contentOrNull?.toIntOrNull()
+
+    override fun path(): String? = (request(orders, JsonPrimitive("get_property"), JsonPrimitive("path")) as? JsonPrimitive)?.contentOrNull
+    override fun idle(): Boolean? = (request(orders, JsonPrimitive("get_property"), JsonPrimitive("idle-active")) as? JsonPrimitive)?.contentOrNull?.toBooleanStrictOrNull()
 
     override fun setPause(paused: Boolean) = setProperty("pause", JsonPrimitive(paused))
     override fun seek(seconds: Double) = command("seek", JsonPrimitive(seconds), JsonPrimitive("absolute"))

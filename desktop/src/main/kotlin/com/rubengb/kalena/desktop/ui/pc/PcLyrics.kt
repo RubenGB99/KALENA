@@ -84,7 +84,7 @@ internal fun rememberClock(state: PlayerState, every: Long = 0, matters: (from: 
     val told = remember { longArrayOf(state.positionMs, pcNow()) }
     if (told[0] != state.positionMs) { told[0] = state.positionMs; told[1] = pcNow() }
     val says by rememberUpdatedState(matters)
-    LaunchedEffect(state.positionMs, state.playing) { if (!state.playing) at.longValue = state.positionMs }
+    LaunchedEffect(state.positionMs, state.playing) { if (!state.playing && (state.positionMs > at.longValue || at.longValue - state.positionMs > 400)) at.longValue = state.positionMs }
     LaunchedEffect(state.current?.id, state.playing, every) {
         told[1] = pcNow()
         at.longValue = told[0]
@@ -136,7 +136,7 @@ internal fun PcLyrics(app: AppState, size: Int, bright: Color = S.onSurface, sid
     val marks = remember(lyrics) { (lyrics.lines.mapNotNull { it.startMs }.flatMap { listOf(it, it - 200) } + lyrics.sungEnds().filterNotNull()).toLongArray() }
     val pauses = remember(lyrics) { lyrics.gaps() }
     val clock = rememberClock(LocalPlayerState.current, if (lyrics.sync == LyricsSync.WORD && !app.slowScreen && (app.windowFocused || app.miniShown)) 0 else 40) { from, to ->
-        to < from || to - from > 1_000 || (lyrics.sync == LyricsSync.WORD) || marks.any { it in (from + 1)..to } || pauses.any { to >= it.startMs && from <= it.endMs }
+        from - to > 250 || to - from > 1_000 || (lyrics.sync == LyricsSync.WORD) || marks.any { it in (from + 1)..to } || pauses.any { to >= it.startMs && from <= it.endMs }
     }
     val synced = lyrics.sync != LyricsSync.NONE
     val ends = remember(lyrics) { lyrics.sungEnds() }

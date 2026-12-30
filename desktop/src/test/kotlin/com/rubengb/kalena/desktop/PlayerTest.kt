@@ -84,6 +84,21 @@ class PlayerTest {
         player.play(songs, 4)
         engine.listener(Engine.Event.Idle(true))
         assertFalse(player.state.value.playing)
+        // Play starts the last one again (mpv has nothing open: taking the pause off did nothing).
+        engine.playlist.clear()
+        player.togglePause()
+        assertTrue(player.state.value.playing)
+        assertEquals(listOf("u:s5"), engine.playlist)
+    }
+
+    /** The queue changed at the very moment the next one started: what is shown is what sounds. */
+    @Test
+    fun whatSoundsIsWhatIsShown() {
+        player.play(songs, 0)
+        engine.now = "u:s2"
+        player.playNext(listOf(songs[4]))
+        engine.listener(Engine.Event.PlaylistPos(1))
+        assertEquals("s2", player.state.value.current?.id)
     }
 
     @Test
@@ -144,6 +159,8 @@ class PlayerTest {
         override var listener: (Engine.Event) -> Unit = {}
         val playlist = mutableListOf<String>()
         var lastSeek = -1.0
+        var now: String? = null
+        override fun path() = now
         val outside = mutableListOf<String>()
         override fun load(url: String, replace: Boolean) {
             if (replace) playlist.clear()

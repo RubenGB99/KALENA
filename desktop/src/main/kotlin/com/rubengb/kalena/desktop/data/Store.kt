@@ -158,9 +158,21 @@ class Store(val dir: File = defaultDir()) {
     private val prefsFile get() = File(dir, "prefs.json")
     private val tokenFile get() = File(dir, "session.bin")
 
-    fun prefs(): Prefs = onTheWay[prefsFile.absoluteFile] ?: runCatching { json.decodeFromString(Prefs.serializer(), prefsFile.readText()) }.getOrNull()
-        ?.let(::withFourPlaces)
-        ?: Prefs().also(::save)
+    /** The last ones: the disk is only read once, on opening. */
+    @Volatile private var kept: Prefs? = null
+
+    fun prefs(): Prefs = kept ?: (onTheWay[prefsFile.absoluteFile] ?: read() ?: Prefs().also(::save)).also { kept = it }
+
+    private fun read(): Prefs? {
+        // (Held a moment by the antivirus or a backup: tried again, never taken for a first time, which would forget everything.)
+        for (n in 0 until 6) {
+            if (!prefsFile.exists()) return null
+            val text = runCatching { prefsFile.readText() }.getOrNull()
+            if (text == null) { Thread.sleep(80); continue }
+            return runCatching { json.decodeFromString(Prefs.serializer(), text) }.getOrNull()?.let(::withFourPlaces)
+        }
+        return null
+    }
 
     /**
      * Windows list 3, point 2: the bar has four places. Whoever had three gets «Canciones» in the
@@ -179,21 +191,20 @@ class Store(val dir: File = defaultDir()) {
      */
     fun save(p: Prefs) {
         val file = prefsFile.absoluteFile
+        kept = p
         onTheWay[file] = p
-        writer.execute {
-            val last = onTheWay[file] ?: return@execute
-            runCatching {
+        apart {
+            val last = onTheWay[file] ?: return@apart
+            for (n in 0 until 6) if (runCatching {
                 dir.mkdirs()
                 val tmp = File(dir, "prefs.json.tmp")
                 tmp.writeText(json.encodeToString(Prefs.serializer(), last))
                 // The old one is there until the new one takes its place: never a moment without either.
                 java.nio.file.Files.move(tmp.toPath(), file.toPath(), java.nio.file.StandardCopyOption.REPLACE_EXISTING)
-            }.onSuccess { onTheWay.remove(file, last) }
+            }.isSuccess) { onTheWay.remove(file, last); break } else Thread.sleep(80)
         }
     }
 
-    /** Everything asked to be kept is on the disk (before Kalena ends). */
-    fun settle() { runCatching { writer.submit {}.get(3, java.util.concurrent.TimeUnit.SECONDS) } }
 
     fun update(change: (Prefs) -> Prefs): Prefs = change(prefs()).also(::save)
 
@@ -225,8 +236,14 @@ class Store(val dir: File = defaultDir()) {
         private val onTheWay = java.util.concurrent.ConcurrentHashMap<File, Prefs>()
         private val writer = java.util.concurrent.Executors.newSingleThreadExecutor { r -> Thread(r, "kalena-prefs").apply { isDaemon = true } }
 
+        /** Something for the disk, in its turn and never in the window's thread. */
+        internal fun apart(run: () -> Unit) { writer.execute { runCatching(run) } }
+
+        /** Waits until everything asked to be kept is on the disk (before Kalena ends). */
+        internal fun settle() { runCatching { writer.submit {}.get(3, java.util.concurrent.TimeUnit.SECONDS) } }
+
         init {
-            Runtime.getRuntime().addShutdownHook(Thread { runCatching { writer.submit {}.get(3, java.util.concurrent.TimeUnit.SECONDS) } })
+            Runtime.getRuntime().addShutdownHook(Thread(::settle))
         }
 
         fun defaultDir(): File {
