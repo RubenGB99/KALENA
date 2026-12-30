@@ -95,28 +95,6 @@ open class ColourShots : MaterialShots() {
         shot("color_inicio_$tag")
     }
 
-    private fun albumPage(name: String, title: String, who: String) {
-        val c = realCovers()
-        fakeServerCovers()
-        val cover = c.getValue(name)
-        val songs = (1..9).map { song("Canción $it", who).copy(id = "$name$it", durationMs = 200_000L) }
-        compose.mainClock.autoAdvance = false
-        setApp(c.getValue("parachutes_coldplay")) {
-            MaterialPageTheme(cover) {
-                MaterialCollectionPage(
-                    title = title, who = who, meta = "Álbum · 2020 · 9 canciones", cover = cover, localCover = null, songs = songs,
-                    onBack = {}, onPlay = {}, onShuffle = {}, onWho = {}, menu = emptyList(), contentPadding = PaddingValues(bottom = 120.dp),
-                    listState = androidx.compose.foundation.lazy.LazyListState(),
-                )
-            }
-        }
-        settle()
-        shot("color_album_${name.substringBefore('_')}_$tag")
-    }
-
-    @Test fun albumBlue() = albumPage("divide_ed_sheeran", "Lullaby Renditions", "Ed Sheeran")
-    @Test fun albumBeige() = albumPage("1989_taylor_swift", "1989", "Taylor Swift")
-
     @Test fun player() {
         val c = realCovers()
         fakeServerCovers()

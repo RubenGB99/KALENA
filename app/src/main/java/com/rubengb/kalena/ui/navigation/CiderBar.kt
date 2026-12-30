@@ -11,11 +11,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -27,7 +23,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -64,17 +59,6 @@ import kotlin.math.roundToInt
  * section 7). Sizes in dp; [APK] read from Cider's code, [VÍDEO] measured at 120 Hz.
  */
 
-/** The tablet's two ways for Rubén to choose from (brief, 0.1): A, the side rail; B, the pill at the bottom. */
-enum class CiderTabletNav { RAIL, PILL }
-
-/** The album on a tablet held sideways (brief, 0.1): A, two panes; B, one centred column. */
-enum class CiderAlbumTablet { SPLIT, COLUMN }
-
-/** What Rubén chose from the Cider trial (B pill on tablet, A two-pane album), shipped in 3.2.0; not a setting. */
-data class CiderTrial(val nav: CiderTabletNav = CiderTabletNav.PILL, val album: CiderAlbumTablet = CiderAlbumTablet.SPLIT)
-
-val LocalCiderTrial = compositionLocalOf { CiderTrial() }
-
 private fun lerp(a: Float, b: Float, t: Float) = a + (b - a) * t
 private fun smoothstep(x: Float): Float { val t = x.coerceIn(0f, 1f); return t * t * (3f - 2f * t) }
 
@@ -86,55 +70,14 @@ internal const val CIDER_MINI_H = 74f
 internal const val CIDER_MINI_FOLDED_H = 60f
 internal const val CIDER_MINI_SIDE = 16f
 internal const val CIDER_GAP = 8f
-/** Folded, the bar narrows ≈ 60 from its right to leave room for the cover, a ≈ 48 button. [VÍDEO] */
-internal const val CIDER_FOLD_NARROW = 60f
-internal const val CIDER_FOLDED_COVER = 48f
 internal const val CIDER_BOTTOM = 12f
 /** The tablet's bar and mini side by side (3.2.1, as Galaxy's tablet): widths at most, and the gap. */
 internal const val CIDER_SIDE_BAR_MAX = 500f
 internal const val CIDER_SIDE_MINI_MAX = 460f
 internal const val CIDER_SIDE_GAP = 8f
-/** The rail on a tablet: always narrow, 64, icons only. [APK] */
-internal val CIDER_RAIL_W = 64.dp
 
 /** Room the bottom takes over the lists: 12 + 60 + 8 + 74 and some air. */
 internal val CIDER_BOTTOM_SPACE = (CIDER_BOTTOM + CIDER_BAR_H + CIDER_GAP + CIDER_MINI_H + 24f).dp
-
-/**
- * How folded the bottom is, each piece on its own clock (brief 2.2, measured three times):
- * folding, the mini's texts go in ≈ 80 ms, the bar narrows on `tween(220, EaseStandard)` and the
- * cover travels on `SpringSheet`; unfolding, the bar widens on `spring(0.81, 650)` (a little
- * bounce, 95 % at 142–150 ms), the cover comes back on `SpringSheet` and the texts come in ≈ 120 ms
- * later, once the pill has widened.
- */
-internal class CiderFold {
-    val bar = Animatable(0f)
-    val cover = Animatable(0f)
-    val text = Animatable(1f)
-}
-
-@Composable
-internal fun rememberCiderFold(folded: Boolean, reduceMotion: Boolean): CiderFold {
-    val f = remember { CiderFold() }
-    LaunchedEffect(folded, reduceMotion) {
-        if (reduceMotion) {
-            val to = if (folded) 1f else 0f
-            f.bar.snapTo(to); f.cover.snapTo(to); f.text.snapTo(1f - to)
-            return@LaunchedEffect
-        }
-        if (folded) {
-            launch { f.text.animateTo(0f, com.rubengb.kalena.ui.theme.Expressive.fastEffects()) }
-            launch { f.bar.animateTo(1f, com.rubengb.kalena.ui.theme.Expressive.spatial()) }
-            launch { f.cover.animateTo(1f, MaterialMotion.springSheet()) }
-        } else {
-            // (The cover rises first: widening at once, the bar's end went under it, over the profile.)
-            launch { delay(70); f.bar.animateTo(0f, com.rubengb.kalena.ui.theme.Expressive.spatial()) }
-            launch { f.cover.animateTo(0f, MaterialMotion.springSheet()) }
-            launch { delay(120); f.text.animateTo(1f, com.rubengb.kalena.ui.theme.Expressive.effects()) }
-        }
-    }
-    return f
-}
 
 /**
  * The tabs, icons only, always (piece 2): the chosen one on a 60 × 46 piece ([BarCard]) in the
@@ -491,82 +434,3 @@ internal fun MaterialPlayPill(reveal: () -> Float, collapsed: Boolean) {
 private const val GALAXY_FOLD_MS = 560
 private const val GALAXY_HIDE_END = 0.7f
 private const val GALAXY_REVEAL_START = 0.3f
-
-/**
- * The tablet's A (brief, section 7): the rail on the left, always narrow (64, icons only), the
- * chosen tab on its 48 circle; the profile at its foot, over the place the folded cover docks.
- */
-@Composable
-internal fun CiderRail(destination: NavDestination?, navigator: AppNavigator, modifier: Modifier = Modifier, dockRoom: Dp = 0.dp) {
-    val bar = rememberBarPages()
-    fun selected(item: TopLevel) = destination?.hierarchy?.any { item.matches(it) } == true
-    val tabs = bar.pages.flatten()
-    Column(modifier.width(CIDER_RAIL_W).fillMaxHeight(), horizontalAlignment = Alignment.CenterHorizontally) {
-        CiderTabs(tabs, ::selected, navigator, Modifier.padding(top = 12.dp).fillMaxWidth().height((64 * tabs.size).dp), vertical = true)
-        Box(Modifier.weight(1f))
-        CiderTabs(listOf(bar.profile), ::selected, navigator, Modifier.fillMaxWidth().height(64.dp), vertical = true)
-        Box(Modifier.height(dockRoom))
-    }
-}
-
-/**
- * The tablet's A, its mini (section 7): floating at the bottom, centred in the content's room, at
- * most 560 wide; folding, it becomes the 48 Cookie 12 and docks at the rail's foot (the same
- * travel and clocks as the phone's).
- */
-@Composable
-internal fun CiderRailMini(
-    fold: MaterialNavFold,
-    showMini: Boolean,
-    onExpandPlayer: () -> Unit,
-    /** The content's room (from the rail's right edge to the panel), px from this box's left. */
-    contentLeft: () -> Float,
-    contentWidth: () -> Float,
-    modifier: Modifier = Modifier,
-    reduceMotion: Boolean = false,
-) {
-    val miniIn = remember { Animatable(if (showMini) 1f else 0f) }
-    var miniComposed by remember { mutableStateOf(showMini) }
-    val folded = (showMini || miniComposed) && fold.folded
-    val k = rememberCiderFold(folded, reduceMotion)
-    LaunchedEffect(showMini) {
-        if (showMini) { miniComposed = true; miniIn.animateTo(1f, com.rubengb.kalena.ui.material.MaterialSprings.spatial()) }
-        else { miniIn.animateTo(0f, com.rubengb.kalena.ui.material.MaterialSprings.spatial()); miniComposed = false }
-    }
-    Layout(
-        content = {
-            if (miniComposed) MaterialMiniPlayer(
-                onExpand = onExpandPlayer,
-                modifier = Modifier.fillMaxSize(),
-                cider = true,
-                collapse = { k.cover.value },
-                contentAlpha = { k.text.value },
-            )
-        },
-        modifier = modifier,
-    ) { m, c ->
-        val d = density
-        fun px(v: Float) = v * d
-        val height = px(CIDER_BOTTOM + CIDER_MINI_H).roundToInt()
-        val roomW = contentWidth()
-        val w = minOf(roomW - px(2 * CIDER_BAR_SIDE), px(560f))
-        val wholeL = contentLeft() + (roomW - w) / 2f
-        val wholeT = height - px(CIDER_BOTTOM + CIDER_MINI_H)
-        // Docked: centred in the rail (64), its bottom 12 above the bottom like the mini's.
-        val dockL = (CIDER_RAIL_W.toPx() - px(CIDER_FOLDED_COVER)) / 2f
-        val dockT = height - px(CIDER_BOTTOM + CIDER_FOLDED_COVER)
-        val ck = k.cover.value
-        val mL = lerp(wholeL, dockL, ck)
-        val mW = lerp(w, px(CIDER_FOLDED_COVER), ck)
-        val mT = lerp(wholeT, dockT, ck)
-        val mH = lerp(px(CIDER_MINI_H), px(CIDER_FOLDED_COVER), ck)
-        val p = m.firstOrNull()?.measure(Constraints.fixed(mW.roundToInt().coerceAtLeast(1), mH.roundToInt()))
-        layout(c.maxWidth, height) {
-            p?.placeWithLayer(mL.roundToInt(), mT.roundToInt()) {
-                val a = miniIn.value
-                alpha = (a * 1.6f).coerceIn(0f, 1f)
-                translationY = (1f - a) * px(20f)
-            }
-        }
-    }
-}

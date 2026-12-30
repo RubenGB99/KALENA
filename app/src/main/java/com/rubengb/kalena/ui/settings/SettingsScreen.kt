@@ -577,28 +577,31 @@ private fun SettingsCategoryScreen(category: SettingsCategory, contentPadding: P
                     SettingsGroup("Cómo se ven") {
                         LyricsLookSettings(s) { t -> update(t) }
                     }
-                    SettingsGroup("De dónde salen") {
-                        SettingSwitch(
-                            "Buscar letras en lrc.red",
-                            "Letras mejor sincronizadas. Solo se envían título y artista.",
-                            s.onlineLyrics,
-                            { v ->
-                                update { it.copy(onlineLyrics = v) }
-                                container.lyrics.invalidate()
-                            },
-                        )
-                        if (s.onlineLyrics) {
-                            Divider()
+                    // Not in Material since 3.19.40 (Rubén, 29-dic: his lyrics are put by hand in Jellyfin).
+                    if (s.playerStyle != com.rubengb.kalena.data.settings.PlayerStyle.IMMERSIVE) {
+                        SettingsGroup("De dónde salen") {
                             SettingSwitch(
-                                "Guardar en Jellyfin",
-                                "Guarda en el servidor las letras mejoradas.",
-                                s.saveOnlineLyrics,
-                                { v -> update { it.copy(saveOnlineLyrics = v) } },
+                                "Buscar letras en lrc.red",
+                                "Letras mejor sincronizadas. Solo se envían título y artista.",
+                                s.onlineLyrics,
+                                { v ->
+                                    update { it.copy(onlineLyrics = v) }
+                                    container.lyrics.invalidate()
+                                },
                             )
+                            if (s.onlineLyrics) {
+                                Divider()
+                                SettingSwitch(
+                                    "Guardar en Jellyfin",
+                                    "Guarda en el servidor las letras mejoradas.",
+                                    s.saveOnlineLyrics,
+                                    { v -> update { it.copy(saveOnlineLyrics = v) } },
+                                )
+                            }
                         }
+                        // «Mejorar todas las letras» (3.1.3), while there is something to do.
+                        LyricsUpgradeSetting(s.onlineLyrics, s.saveOnlineLyrics)
                     }
-                    // «Mejorar todas las letras» (3.1.3), while there is something to do.
-                    LyricsUpgradeSetting(s.onlineLyrics, s.saveOnlineLyrics)
                     SettingsGroup("Letras sin conexión") {
                         LyricsOfflineSettings(s) { t -> update(t) }
                     }

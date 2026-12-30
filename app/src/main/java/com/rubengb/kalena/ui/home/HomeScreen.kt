@@ -164,7 +164,6 @@ fun HomeScreen(contentPadding: PaddingValues) {
         val (pageScroll, scrolled) = rememberPageScroll(vm.listState)
         androidx.compose.runtime.CompositionLocalProvider(LocalGalaxyHomeLook provides if (oneUi) GalaxyHomeLook.ONEUI else GalaxyHomeLook.TODAY, LocalRisen provides vm.risen) {
         Box(Modifier.fillMaxSize().then(if (oneUi) Modifier.background(OneUi.page).nestedScroll(pageScroll) else Modifier)) {
-        // The whole page an aurora in the tones of what plays, still behind it (Jorge, 29-dic: «pon el fondo completo de aurora»).
         // (Only what plays, as Biblioteca: the same colour going from one tab to the other.)
         // As Samsung Health (Jorge, 30-dic): dark, in a soft gradient of the colour of what plays.
         if (oneUi) OneUiHealthBackdrop(com.rubengb.kalena.ui.theme.rememberArtworkColors(player.current?.artwork).vibrant)
@@ -176,15 +175,19 @@ fun HomeScreen(contentPadding: PaddingValues) {
                 HomeHeader(if (Sonora.visual.material) settings.materialHomeHeader else settings.homeHeader)
             }
             // One UI (Jorge, 30-dic, as Samsung Health's big card on top): what plays, on glass, with its controls.
+            // (Coming and going softly, never the whole page jumping; a station shows the song on air, as the mini player.)
             if (oneUi && player.current != null) item(key = "now_playing") {
-                val song = player.current
-                if (song != null) OneUiNowPlaying(
-                    song, player.isPlaying,
-                    onOpen = { navigator.openPlayer() },
-                    onPlayPause = { container.player.togglePlayPause() },
-                    onNext = { container.player.next() },
-                    onPrevious = { container.player.previous() },
-                )
+                val now = player.current
+                if (now != null) Box(Modifier.animateItem()) {
+                    OneUiNowPlaying(
+                        com.rubengb.kalena.data.radio.Radio.shown(now, player.liveTitle),
+                        playing = player.isPlaying || (player.playWhenReady && player.isBuffering),
+                        onOpen = { navigator.openPlayer() },
+                        onPlayPause = { container.player.togglePlayPause() },
+                        onNext = { container.player.next() },
+                        onPrevious = { if (com.rubengb.kalena.data.radio.Radio.isRadio(now.id)) container.player.previousSong() else container.player.previous() },
+                    )
+                }
             }
 
             val feed = state.feed?.let { f -> f.copy(playlists = here(f.playlists)) }

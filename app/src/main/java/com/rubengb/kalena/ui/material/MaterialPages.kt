@@ -97,7 +97,7 @@ private fun rememberPageMenu(
     return entries to sheets
 }
 
-/** An album in style Material ([MaterialCollectionPage]). */
+/** An album in style Material ([MaterialAlbumPage]). */
 @Composable
 fun MaterialAlbumScreen(albumId: String, contentPadding: PaddingValues) {
     val container = LocalAppContainer.current
@@ -406,7 +406,6 @@ fun MaterialArtistScreen(artistId: String, contentPadding: PaddingValues) {
     // artista en el móvil» (Ajustes → Diseño → Páginas de artista).
     val tablet = LocalLayoutClass.current != LayoutClass.COMPACT
     val settings by container.settings.settings.collectAsStateWithLifecycle()
-    val wantsVideo = tablet || settings.artistVideoPhone
     // What is already in memory, from the first frame (Rubén, 19-nov): the wide picture or the video
     // start coming at once on a page seen before, not after the question to Apple.
     // A photo changed by hand (Jorge, 10-nov) is never covered by Apple's pictures, as in Galaxy's

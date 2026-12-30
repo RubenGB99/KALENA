@@ -1,7 +1,5 @@
 package com.rubengb.kalena.data.jellyfin
 
-import com.rubengb.kalena.data.jellyfin.dto.AuthenticateByNameRequest
-import com.rubengb.kalena.data.jellyfin.dto.AuthenticationResult
 import com.rubengb.kalena.data.jellyfin.dto.BaseItemDto
 import com.rubengb.kalena.data.jellyfin.dto.ClientCapabilitiesDto
 import com.rubengb.kalena.data.jellyfin.dto.CreatePlaylistRequest
@@ -34,9 +32,6 @@ interface JellyfinApi {
 
     @GET("System/Info/Public")
     suspend fun publicInfo(): PublicSystemInfo
-
-    @POST("Users/AuthenticateByName")
-    suspend fun authenticateByName(@Body body: AuthenticateByNameRequest): AuthenticationResult
 
     @GET("Users/Me")
     suspend fun me(): UserDto
@@ -72,9 +67,6 @@ interface JellyfinApi {
     /** The artist Jellyfin finds by [name] (the card with a photo if any of theirs has one). */
     @GET("Artists/{name}")
     suspend fun artistByName(@Path("name") name: String, @Query("userId") userId: String): BaseItemDto
-
-    @GET("MusicGenres")
-    suspend fun musicGenres(@QueryMap query: Map<String, String>): ItemsResult
 
     @GET("Items/{id}/Similar")
     suspend fun similar(
@@ -169,10 +161,6 @@ interface JellyfinApi {
     @POST("Items/{id}/Images/Primary")
     suspend fun uploadPrimaryImage(@Path("id") id: String, @Body base64Image: RequestBody): Response<Unit>
 
-    /** Removes an item's own cover (administrators). */
-    @DELETE("Items/{id}/Images/Primary")
-    suspend fun deletePrimaryImage(@Path("id") id: String): Response<Unit>
-
     /** Removes an item's picture of [type] number [index] (administrators). */
     @DELETE("Items/{id}/Images/{type}/{index}")
     suspend fun deleteItemImage(@Path("id") id: String, @Path("type") type: String, @Path("index") index: Int): Response<Unit>
@@ -222,9 +210,6 @@ interface JellyfinApi {
     suspend fun updateItem(@Path("id") id: String, @Body body: kotlinx.serialization.json.JsonObject): Response<Unit>
 
     /** Body: the lyrics file (LRC or plain text). Jellyfin keeps it as the song's lyrics. */
-    @DELETE("Audio/{id}/Lyrics")
-    suspend fun deleteLyrics(@Path("id") id: String): Response<Unit>
-
     @POST("Audio/{id}/Lyrics")
     suspend fun uploadLyrics(@Path("id") id: String, @Query("fileName") fileName: String, @Body lyrics: RequestBody): Response<Unit>
 

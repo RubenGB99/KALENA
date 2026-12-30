@@ -15,7 +15,6 @@ import androidx.compose.ui.unit.dp
 import com.rubengb.kalena.ui.components.CollectionRef
 import com.rubengb.kalena.ui.components.LocalCollectionMenu
 import com.rubengb.kalena.ui.components.holdToRepeat
-import com.rubengb.kalena.ui.components.rememberCollectionMenu
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test

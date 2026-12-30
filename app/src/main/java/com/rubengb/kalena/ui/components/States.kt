@@ -1,6 +1,5 @@
 package com.rubengb.kalena.ui.components
 
-import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
@@ -34,7 +33,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.CloudOff
 import androidx.compose.material.icons.rounded.LibraryMusic
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -159,12 +157,6 @@ fun MessageState(
             FilledTonalButton(onClick = onAction) { Text(actionLabel) }
         }
     }
-}
-
-/** Skeleton block for progressive loading. */
-@Composable
-fun Placeholder(width: Dp, height: Dp, modifier: Modifier = Modifier, radius: Dp = 12.dp) {
-    SkeletonBox(modifier.size(width, height), RoundedCornerShape(radius))
 }
 
 /**

@@ -102,15 +102,7 @@ data class AudioDiagnostics(
     val crossfadeActive: Boolean = false,
     val floatOutput: Boolean = false,
 ) {
-    val activeProcessing: List<String>
-        get() = buildList {
-            normalizationDb?.let { add("Normalización (${String.format(java.util.Locale.US, "%+.1f", it)} dB)") }
-            if (equalizerActive) add("Ecualizador")
-            if (crossfadeActive) add("Crossfade")
-        }
 }
-
-data class EqualizerBand(val centerHz: Int, val minLevel: Int, val maxLevel: Int)
 
 @kotlinx.serialization.Serializable
 data class EqualizerCapabilities(

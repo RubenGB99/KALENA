@@ -81,19 +81,19 @@ internal fun OneUiNowPlaying(
     val sub = Sonora.colors.textSecondary
     Row(
         Modifier.oneUiAppear().padding(start = side, end = side, top = 4.dp, bottom = 8.dp).fillMaxWidth()
-            .oneUiGlass(shape, radius = 30.dp).clip(shape).clickable(onClick = onOpen).padding(18.dp),
+            .oneUiGlass(shape, radius = 30.dp).clip(shape).clickable(onClickLabel = "Abrir el reproductor", onClick = onOpen).padding(18.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(Modifier.weight(1f)) {
             Text("Ahora suena", style = MaterialTheme.typography.labelLarge, color = sub)
             Spacer(Modifier.height(6.dp))
-            Text(song.title, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold, color = text, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            Text(song.title, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold, color = text, minLines = 2, maxLines = 2, overflow = TextOverflow.Ellipsis)
             Text(song.artistLine, style = MaterialTheme.typography.bodyLarge, color = sub, maxLines = 1, overflow = TextOverflow.Ellipsis)
             Spacer(Modifier.height(10.dp))
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 IconButton(onClick = onPrevious) { Icon(Icons.Rounded.SkipPrevious, "Anterior", tint = text) }
                 Box(
-                    Modifier.size(48.dp).clip(CircleShape).background(text).clickable(onClick = onPlayPause),
+                    Modifier.size(48.dp).clip(CircleShape).background(text).clickable(role = androidx.compose.ui.semantics.Role.Button, onClick = onPlayPause),
                     contentAlignment = Alignment.Center,
                 ) { Icon(if (playing) Icons.Rounded.Pause else Icons.Rounded.PlayArrow, if (playing) "Pausa" else "Reproducir", tint = Sonora.colors.background, modifier = Modifier.size(28.dp)) }
                 IconButton(onClick = onNext) { Icon(Icons.Rounded.SkipNext, "Siguiente", tint = text) }

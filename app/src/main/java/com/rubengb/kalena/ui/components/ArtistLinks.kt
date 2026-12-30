@@ -16,7 +16,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Person
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
@@ -24,55 +23,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.text.LinkAnnotation
-import androidx.compose.ui.text.SpanStyle
-import androidx.compose.ui.text.TextLinkStyles
 import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.text.withLink
 import androidx.compose.ui.unit.dp
 import com.rubengb.kalena.domain.model.ArtistRef
 import com.rubengb.kalena.domain.model.ArtworkRef
 import com.rubengb.kalena.ui.theme.Sonora
-
-/**
- * The artists of a song as in Spotify: each name opens its own artist page (not only the first
- * one). Names Jellyfin does not know as an artist are plain text. [fallback] is shown when the
- * song has no artists (the album artist, for instance).
- */
-@Composable
-fun ArtistLinksText(
-    artists: List<ArtistRef>,
-    fallback: String,
-    style: TextStyle,
-    color: Color,
-    onArtist: (String) -> Unit,
-    modifier: Modifier = Modifier,
-    maxLines: Int = 1,
-    /** One line that moves when it does not fit (Galaxy, 22-oct, G8). */
-    marquee: Boolean = false,
-) {
-    val text = remember(artists, fallback, onArtist) {
-        buildAnnotatedString {
-            if (artists.isEmpty()) append(fallback)
-            artists.forEachIndexed { i, artist ->
-                if (i > 0) append(", ")
-                val id = artist.id
-                if (id == null) {
-                    append(artist.name)
-                } else {
-                    // No underline when pressed (Rubén, 15-oct). Its own plain style: without one,
-                    // Material (since Compose 1.12) paints links in the accent colour and underlined.
-                    val link = LinkAnnotation.Clickable(tag = id, styles = PlainLink) { onArtist(id) }
-                    withLink(link) { append(artist.name) }
-                }
-            }
-        }
-    }
-    if (marquee) MarqueeText(text, style, color, modifier)
-    else Text(text, style = style, color = color, maxLines = maxLines, overflow = TextOverflow.Ellipsis, modifier = modifier)
-}
 
 /**
  * The player's artist line (Jorge, 10-nov, Material and Galaxy): a touch goes to the artist's page,
@@ -100,9 +56,6 @@ fun PlayerArtistLine(
     if (marquee) MarqueeText(text, style, color, modifier, textModifier = tap)
     else Text(text, style = style, color = color, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = modifier.then(tap))
 }
-
-/** A link that looks like the text around it, also when focused, hovered or pressed. */
-private val PlainLink = TextLinkStyles(style = SpanStyle(), focusedStyle = SpanStyle(), hoveredStyle = SpanStyle(), pressedStyle = SpanStyle())
 
 /** The artists of a song (or album) that have a page in Jellyfin. */
 fun List<ArtistRef>.withPages(): List<ArtistRef> = filter { it.id != null }.distinctBy { it.id }

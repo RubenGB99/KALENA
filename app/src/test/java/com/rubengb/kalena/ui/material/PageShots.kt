@@ -12,67 +12,9 @@ import org.junit.Test
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.graphics.asAndroidBitmap
-import androidx.compose.ui.test.performTouchInput
-import androidx.compose.ui.test.swipe
 
 /** The album page's collapsing header, step by step. */
 open class PageShots : MaterialShots() {
-    @Test fun album() {
-        assumeTrue(System.getProperty("shots") != null)
-        fakeServerCovers()
-        val cover = art("romance", 350f)
-        val songs = listOf("Shameless", "Living Proof", "Should've Said It", "My Oh My (feat. DaBaby)", "Liar", "Easy", "Señorita", "Cry for Me", "Bad Kind of Butterflies", "First Man")
-            .mapIndexed { i, t -> song(t, "Camila Cabello").copy(id = "r$i", durationMs = 180_000L + i * 7_000) }
-        val page = androidx.compose.foundation.lazy.LazyListState()
-        setMaterial(0xFFB0485C.toInt()) {
-            val nav = rememberNavController()
-            val navigator = remember(nav) { AppNavigator(nav) {} }
-            CompositionLocalProvider(LocalNavigator provides navigator) {
-                MaterialCollectionPage(
-                    title = "Romance", who = "Camila Cabello", meta = "Álbum · 2019 · 14 canciones", cover = cover, localCover = null, songs = songs,
-                    onBack = {}, onPlay = {}, onShuffle = {}, onWho = {}, menu = listOf(MenuEntry("push_pin", "Fijar arriba") {}), contentPadding = PaddingValues(bottom = 184.dp),
-                    listState = page,
-                )
-            }
-        }
-        compose.waitForIdle()
-        repeat(15) { Thread.sleep(120); org.robolectric.shadows.ShadowLooper.idleMainLooper(); compose.mainClock.advanceTimeBy(100); compose.waitForIdle() }
-        var done = 0f
-        for ((name, to) in listOf("page_0" to 0f, "page_1" to 60f, "page_2" to 150f, "page_3" to 260f, "page_4" to 400f, "page_5" to 900f)) {
-            val px = to * 3f - done
-            compose.runOnIdle { page.dispatchRawDelta(px) }
-            done += px
-            compose.waitForIdle()
-            shot(name)
-        }
-    }
-
-    /** Let go half-way (a short, slow drag and a quick flick): the header settles open or collapsed. */
-    @Test fun albumSettles() {
-        assumeTrue(System.getProperty("shots") != null)
-        val songs = (1..14).map { song("Song $it", "Camila Cabello").copy(id = "s$it", durationMs = 180_000L) }
-        val page = androidx.compose.foundation.lazy.LazyListState()
-        compose.mainClock.autoAdvance = false
-        setMaterial(0xFFB0485C.toInt()) {
-            val nav = rememberNavController()
-            val navigator = remember(nav) { AppNavigator(nav) {} }
-            CompositionLocalProvider(LocalNavigator provides navigator) {
-                MaterialCollectionPage(
-                    title = "Romance", who = "Camila Cabello", meta = "Álbum · 2019 · 14 canciones", cover = null, localCover = null, songs = songs,
-                    onBack = {}, onPlay = {}, onShuffle = {}, onWho = {}, menu = emptyList(), contentPadding = PaddingValues(bottom = 184.dp), listState = page,
-                )
-            }
-        }
-        repeat(10) { compose.mainClock.advanceTimeBy(100) }
-        val out = StringBuilder()
-        for ((label, dy, ms) in listOf(Triple("slow", 150f, 600L), Triple("flick", 220f, 80L), Triple("back", -120f, 500L))) {
-            compose.onRoot().performTouchInput { swipe(center, center.copy(y = center.y - dy), ms) }
-            val trace = ArrayList<Int>()
-            repeat(40) { compose.mainClock.advanceTimeBy(16); trace += if (page.firstVisibleItemIndex == 0) page.firstVisibleItemScrollOffset else -page.firstVisibleItemIndex }
-            out.append(label).append(": ").append(trace.joinToString(",")).append('\n')
-        }
-        java.io.File(System.getProperty("shots.dir") ?: "build/material-shots", "settle.txt").writeText(out.toString())
-    }
 
     @Test fun artist() {
         assumeTrue(System.getProperty("shots") != null)

@@ -33,7 +33,6 @@ import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
 import kotlin.math.roundToInt
-import androidx.compose.foundation.layout.statusBars
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithContent
@@ -114,8 +113,6 @@ private val MaterialOpenEasing = androidx.compose.animation.core.LinearEasing
  * so letting the gesture go halfway changes nothing.
  */
 private const val PART_END_SLOPE = 0.6f
-/** Going back in Material: nearly one to one with the finger, ending softly. */
-internal val FollowEasing = CubicBezierEasing(0.3f, 0.3f, 0.5f, 1f)
 
 /** The covers inside the pages, while the transformation is on (null otherwise: nothing is kept). */
 val LocalArtSpots = staticCompositionLocalOf<CardTransform?> { null }
@@ -1109,10 +1106,6 @@ private const val SHELL_FADE_TO = 0.25f
 /** How far what is shown may go in a frame (of the whole way), see CardPage. */
 private const val MAX_STEP_PER_16MS = 0.035f
 private const val WINDOW_FROM = 0.35f
-
-/** Album and playlist pages' header cover (MaterialCollectionPage): its size and how far below the status bar. */
-internal const val COLLECTION_COVER_DP = 260
-internal const val COLLECTION_COVER_TOP_DP = 60
 
 /**
  * The earlier way (the prototype's `makeMorph`), now only when the card is not on screen: a box

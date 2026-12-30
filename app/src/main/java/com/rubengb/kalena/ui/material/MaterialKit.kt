@@ -47,9 +47,6 @@ import androidx.compose.ui.window.Popup
 import androidx.compose.ui.window.PopupPositionProvider
 import androidx.compose.ui.window.PopupProperties
 
-/** The prototype's standard curve (`cubic-bezier(.2,0,0,1)`). */
-val StandardEasing = CubicBezierEasing(0.2f, 0f, 0f, 1f)
-
 /** The prototype's emphasized-accelerate curve (`cubic-bezier(.3,0,.8,.15)`), for what leaves. */
 val EmphasizedAccelerate = CubicBezierEasing(0.3f, 0f, 0.8f, 0.15f)
 

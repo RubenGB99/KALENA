@@ -134,13 +134,5 @@ fun CollectionMenuSheet(state: CollectionMenuState) {
     state.item?.let { CollectionActionsSheet(it) { state.item = null } }
 }
 
-/** For a screen on its own (tests): its own state and sheet, drawn here. */
-@Composable
-fun rememberCollectionMenu(): (CollectionRef) -> Unit {
-    val state = androidx.compose.runtime.remember { CollectionMenuState() }
-    CollectionMenuSheet(state)
-    return state.open
-}
-
 /** The app's long-press menu for cards (given by MainScaffold); nothing where it is not given. */
 val LocalCollectionMenu = androidx.compose.runtime.staticCompositionLocalOf<((CollectionRef) -> Unit)?> { null }

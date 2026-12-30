@@ -89,9 +89,15 @@ class LyricsRepository(
      * once while [lyricsFor] checks them with Jellyfin.
      */
     suspend fun onDevice(song: Song): Lyrics? {
-        val online = if (settings.current.onlineLyrics) onlineStored(song.id)?.lyrics else null
+        val s = settings.current
+        val online = if (keepsCopy(s)) onlineStored(song.id)?.lyrics else null
         (memory.get(song.id)?.result as? LyricsResult.Found)?.lyrics?.let { return Lyrics.withVoicesOf(it, online).cleaned() }
         val stored = stored(song.id)
+        // Material: Jellyfin's, and this device's edit only when it is those same words by syllables (or all there is).
+        if (!s.lyricsFromInternet) {
+            val own = online?.takeIf { it.edited && (stored == null || (it.sameWordsAs(stored) && it.sameTimesAs(stored))) }
+            return (own ?: stored)?.let { Lyrics.withVoicesOf(it, online) }?.cleaned()
+        }
         // Edited by hand: never the internet's for a moment first (Rubén, 20-oct).
         val pick = if (stored?.edited == true && online?.edited != true) stored else online ?: stored
         return pick?.let { Lyrics.withVoicesOf(it, online) }?.cleaned()
@@ -123,7 +129,7 @@ class LyricsRepository(
             }
         }
         // Who sings each line (duets): Jellyfin's file does not keep it, the copy from lrc.red does.
-        val voiced = if (result is LyricsResult.Found && settings.current.onlineLyrics) {
+        val voiced = if (result is LyricsResult.Found && keepsCopy(settings.current)) {
             LyricsResult.Found(Lyrics.withVoicesOf(result.lyrics, onlineStored(song.id)?.lyrics))
         } else result
         if (voiced !is LyricsResult.Error) memory.put(song.id, Entry(voiced, System.currentTimeMillis()))
@@ -150,14 +156,14 @@ class LyricsRepository(
      */
     private suspend fun betterOrNot(song: Song, current: Lyrics?, wait: Boolean): Pair<Lyrics?, Boolean>? {
         val s = settings.current
-        if (!s.onlineLyrics) return null to false
+        if (!keepsCopy(s)) return null to false
         // Edited or picked by hand: they stay, on every device (3.6.10, Jorge, 30-nov: the phone kept
         // Morenito's he had picked and the tablet showed lrc.red's, which had gone over them; «es la
         // misma canción, tiene que tener la misma letra», and the one picked by hand). Until 3.6.10
         // lrc.red's went over them (Rubén, 11-nov: «prioriza lrc.red… incluso las editadas por mí»).
         // This device's own copy only when it has the same words (it keeps the syllables).
         if (current?.edited == true) {
-            val same = onlineStored(song.id)?.lyrics?.takeIf { it.edited && it.lines.map { l -> l.text } == current.lines.map { l -> l.text } }
+            val same = onlineStored(song.id)?.lyrics?.takeIf { it.edited && it.sameWordsAs(current) && (s.lyricsFromInternet || it.sameTimesAs(current)) }
             // This device has them by syllables and Jellyfin only by words: kept with the mark for
             // the other devices (once per session; marks from before 3.6.11 have none).
             if (same != null && same.syllables && !current.syllables && shareSyllablesDone.add(song.id)) {
@@ -168,6 +174,12 @@ class LyricsRepository(
         // Picked or edited here and Jellyfin no longer has them (lrc.red went over them on another
         // device before 3.6.10): put back there, so every device shows them again.
         val mine = onlineStored(song.id)?.lyrics?.takeIf { it.edited }
+        // Material (Rubén, 29-dic: «usaré letras puestas manualmente»): what is in Jellyfin rules, so
+        // an old edit of this device never goes over a file put there since. The edit shows when
+        // Jellyfin has none, or when this user may not save it there (it lives only here).
+        if (!s.lyricsFromInternet) {
+            return mine?.takeIf { current == null || maySaveInJellyfin() == false }?.cleaned() to false
+        }
         if (mine != null) {
             // Whether Jellyfin has a newer edit could not be read: Jellyfin's, as before.
             if (song.id in unknownMarks) return (if (current != null) null else mine.cleaned()) to false
@@ -202,7 +214,7 @@ class LyricsRepository(
      */
     suspend fun improve(song: Song) {
         if (com.rubengb.kalena.data.radio.Radio.isRadio(song.id)) return
-        if (!settings.current.onlineLyrics) return
+        if (!keepsCopy(settings.current)) return
         val current = when (val r = lyricsFor(song)) {
             is LyricsResult.Found -> r.lyrics
             LyricsResult.NotFound -> null
@@ -278,7 +290,7 @@ class LyricsRepository(
      * so Jellyfin's are compared with lrc.red's for the song, word by word.
      */
     suspend fun sourceOf(song: Song, lyrics: Lyrics): String {
-        if (lyrics.source != JELLYFIN || !settings.current.onlineLyrics) return lyrics.source
+        if (lyrics.source != JELLYFIN || !settings.current.lyricsFromInternet) return lyrics.source
         val red = onlineFor(song)?.lyrics?.takeIf { it.source == OnlineLyrics.LRC_RED } ?: return lyrics.source
         return if (savedFrom(lyrics, red)) "lrc.red (guardada en Jellyfin)" else lyrics.source
     }
@@ -358,6 +370,21 @@ class LyricsRepository(
     private suspend fun remember(songId: String, entry: OnlineEntry) {
         onlineMemory.put(songId, entry)
         onlineStore?.put(songId, OnlineEntry.serializer(), entry)
+    }
+
+    /**
+     * Whether this device's own copy of the lyrics is looked at (who sings each line, the syllables
+     * of an edit): asks nobody. In Material always, as «Buscar letras en lrc.red» is not there.
+     */
+    private fun keepsCopy(s: com.rubengb.kalena.data.settings.AppSettings) =
+        s.onlineLyrics || s.playerStyle == com.rubengb.kalena.data.settings.PlayerStyle.IMMERSIVE
+
+    private fun Lyrics.sameWordsAs(other: Lyrics) = lines.map { it.text } == other.lines.map { it.text }
+
+    /** Timed as [other]: each line and, if [other] has them, each word (a file with its times put right is another). */
+    private fun Lyrics.sameTimesAs(other: Lyrics): Boolean {
+        val a = wordTimes(this); val b = wordTimes(other)
+        return if (other.sync == com.rubengb.kalena.domain.model.LyricsSync.WORD) a == b else a.map { it.first } == b.map { it.first }
     }
 
     private suspend fun onlineStored(songId: String): OnlineEntry? =
@@ -443,9 +470,12 @@ class LyricsRepository(
         unknownMarks -= songId
         if (mark.text.isEmpty()) return lyrics
         if (matches(mark)) return lyrics?.let { mark.bySyllables(it) ?: it.copy(edited = true) }
+        // Material: others put in Jellyfin since then are the ones wanted (Rubén, 29-dic); the copy only when there are none.
+        if (lyrics != null && !settings.current.lyricsFromInternet) return lyrics
         // Edited, but Jellyfin has others (or none) now: the copy, and saved there again.
         val copy = (mark.syl ?: mark.lrc)?.let(LrcParser::fromFile)?.copy(edited = true, source = JELLYFIN)?.cleaned() ?: return lyrics
-        scope?.launch { restore(song, copy) }
+        // (In Material it is only shown: another may be about to be put there.)
+        if (settings.current.lyricsFromInternet) scope?.launch { restore(song, copy) }
         return copy
     }
 
@@ -653,7 +683,7 @@ class LyricsRepository(
         }
         serverLevels[song.id] = (result as? LyricsResult.Found)?.lyrics?.level ?: -1
         // With who sings each line, as lyricsFor keeps them (opened soon after, they came from here).
-        val voiced = if (result is LyricsResult.Found && s.onlineLyrics) LyricsResult.Found(Lyrics.withVoicesOf(result.lyrics, onlineStored(song.id)?.lyrics)) else result
+        val voiced = if (result is LyricsResult.Found && keepsCopy(s)) LyricsResult.Found(Lyrics.withVoicesOf(result.lyrics, onlineStored(song.id)?.lyrics)) else result
         memory.put(song.id, Entry(voiced, System.currentTimeMillis()))
         keep(song.id, stored, (result as? LyricsResult.Found)?.lyrics)
     }
@@ -687,13 +717,6 @@ class LyricsRepository(
 
     fun invalidate(songId: String? = null) {
         if (songId == null) memory.evictAll() else memory.remove(songId)
-    }
-
-    /** Forgets what the internet said (looked for again next time). */
-    suspend fun forgetOnline() {
-        memory.evictAll()
-        onlineMemory.evictAll()
-        onlineStore?.clear()
     }
 
     companion object {
