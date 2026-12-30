@@ -429,6 +429,7 @@ fun SearchScreen(contentPadding: PaddingValues) {
                     shown.forEach { f -> com.rubengb.kalena.ui.components.FilterChip(selected = filter == f, onClick = { filter = f }, label = { Text(f.label) }, colors = chipColors) }
                 }
                 val all = filter == SearchFilter.ALL
+                val gNew = Sonora.visual.galaxyNew
                 LazyColumn(Modifier.fillMaxSize(), contentPadding = contentPadding) {
                     if (all) {
                         val artist = results.bestArtist()
@@ -470,10 +471,10 @@ fun SearchScreen(contentPadding: PaddingValues) {
                             SectionHeader("Canciones", onSeeAll = if (all) ({ navigator.openLibrary(results.query) }) else null)
                         }
                         // Galaxy: the first five in a block (as Material's five; «Ver todo» for the rest).
-                        val songsShown = if (all && Sonora.visual.galaxyNew) results.songs.take(5) else results.songs
+                        val songsShown = if (all && gNew) results.songs.take(5) else results.songs
                         itemsIndexed(songsShown, key = { _, s -> "s" + s.id }) { index, song ->
                             val fav = favorites[song.id] ?: song.isFavorite
-                            val inBlock = all && Sonora.visual.galaxyNew
+                            val inBlock = all && gNew
                             Box(if (!inBlock) Modifier else Modifier.padding(horizontal = 12.dp).clip(
                                 RoundedCornerShape(topStart = if (index == 0) 26.dp else 0.dp, topEnd = if (index == 0) 26.dp else 0.dp,
                                     bottomStart = if (index == songsShown.lastIndex) 26.dp else 0.dp, bottomEnd = if (index == songsShown.lastIndex) 26.dp else 0.dp),

@@ -402,7 +402,7 @@ internal fun GalaxyDock(
                             .semantics { contentDescription = "Mostrar las pestañas" },
                         contentAlignment = Alignment.Center,
                     ) {
-                        Icon((section?.selectedIcon ?: section?.icon) ?: androidx.compose.material.icons.Icons.Rounded.Menu, contentDescription = null, tint = Sonora.colors.accent, modifier = Modifier.size(24.dp))
+                        Icon((section?.selectedIcon ?: section?.icon) ?: NavIcons.HomeFilled, contentDescription = null, tint = Sonora.colors.accent, modifier = Modifier.size(24.dp))
                     }
                 }
                 Box(Modifier.weight(1f)) { MiniPlayer(onExpand = onExpandPlayer, bare = true) }
