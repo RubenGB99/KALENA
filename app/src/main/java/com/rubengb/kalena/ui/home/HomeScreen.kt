@@ -336,7 +336,13 @@ private fun androidx.compose.foundation.lazy.LazyListScope.oneUiWidgetHome(
         if (newOn) item(key = "w_new") { OneUiAlbumBento(HomeSection.NEW_FOR_YOU.title, "Últimas incorporaciones de tus artistas", feed.newForYou, wide = !compact, onAlbum = onAlbum) }
         if (weekCell != null) item(key = "w_week") { OneUiRow(listOf(weekCell to 1f)) }
         if (essentials.isNotEmpty()) item(key = "w_essentials") { OneUiEssentials(essentials, onPlayMix) }
-        if (dayCell != null || stationsCell != null) item(key = "w_pair2") { OneUiPair(dayCell, stationsCell, height = scaled(196.dp)) }
+        // Both: two squares. «Tus emisoras» alone: its wide row (a square stretched across looked odd).
+        if (dayCell != null && stationsCell != null) item(key = "w_pair2") { OneUiPair(dayCell, stationsCell, height = scaled(196.dp)) }
+        else if (dayCell != null) item(key = "w_pair2") { OneUiPair(dayCell, null, height = scaled(196.dp)) }
+        else if (myStations != null) item(key = "w_stations") {
+            val wideCell: @Composable (Modifier) -> Unit = { m -> OneUiStationsWide(HomeSection.STATIONS.title, myStations, m, onStation, onAllStations) }
+            OneUiRow(listOf(wideCell to 1f))
+        }
     } else {
         // A tablet: four shares across, two squares and a wide one in a row.
         if (favCell != null || discoverCell != null || radioCell != null) item(key = "w_row1") { OneUiRow(listOf(favCell to 1f, discoverCell to 1f, radioCell to 2f), height = scaled(214.dp)) }

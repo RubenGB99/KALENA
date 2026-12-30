@@ -345,6 +345,50 @@ internal fun OneUiStationsSquare(
     }
 }
 
+/**
+ * «Tus emisoras» alone across the page («Un día como hoy» off or empty; Jorge, 30-dic: «la sección de radio está
+ * rara», the square's 2×2 stretched): the logos in one row with their names, «+N» at its end opening Radio.
+ */
+@Composable
+internal fun OneUiStationsWide(
+    title: String, stations: List<com.rubengb.kalena.data.radio.RadioStation>, modifier: Modifier,
+    onStation: (com.rubengb.kalena.data.radio.RadioStation) -> Unit, onAll: () -> Unit,
+) {
+    BoxWithConstraints(modifier.widget(glass = false).padding(vertical = 14.dp)) {
+        // As many as fit at 76 dp each (four on a phone), the last place «+N» when there are more.
+        val fit = ((maxWidth - 28.dp) / 76.dp).toInt().coerceAtLeast(3)
+        val more = stations.size > fit
+        val shown = if (more) stations.take(fit - 1) else stations
+        Column {
+            Text(title, style = MaterialTheme.typography.labelLarge, color = Sonora.colors.textSecondary, modifier = Modifier.padding(horizontal = 16.dp))
+            Spacer(Modifier.height(12.dp))
+            Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp), horizontalArrangement = Arrangement.SpaceEvenly) {
+                shown.forEach { st ->
+                    Column(
+                        Modifier.width(76.dp).clip(RoundedCornerShape(16.dp)).clickable(role = Role.Button, onClickLabel = "Poner") { onStation(st) }.semantics(mergeDescendants = true) {},
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                    ) {
+                        Artwork(
+                            com.rubengb.kalena.data.radio.Radio.song(st).artwork, contentDescription = null, size = ArtSize.SMALL, shape = CircleShape,
+                            placeholderIcon = Icons.Rounded.Radio, iconBehind = false, modifier = Modifier.size(60.dp),
+                        )
+                        Text(st.shownName, style = MaterialTheme.typography.labelMedium, color = Sonora.colors.textPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 6.dp))
+                    }
+                }
+                if (more) Column(
+                    Modifier.width(76.dp).clip(RoundedCornerShape(16.dp)).clickable(role = Role.Button, onClickLabel = "Ver todas las emisoras", onClick = onAll),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                ) {
+                    Box(Modifier.size(60.dp).clip(CircleShape).background(Sonora.colors.textPrimary.copy(alpha = 0.1f)), contentAlignment = Alignment.Center) {
+                        Text("+${stations.size - shown.size}", style = MaterialTheme.typography.labelLarge, color = Sonora.colors.textPrimary)
+                    }
+                    Text("Todas", style = MaterialTheme.typography.labelMedium, color = Sonora.colors.textSecondary, modifier = Modifier.padding(top = 6.dp))
+                }
+            }
+        }
+    }
+}
+
 /** «Tus playlists» as squares at full picture, two in view, sliding; a touch opens one. */
 @Composable
 internal fun OneUiPlaylistTiles(playlists: List<Playlist>, onPlaylist: (String) -> Unit) {
