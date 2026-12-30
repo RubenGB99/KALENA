@@ -198,7 +198,7 @@ internal fun OneUiRadioWide(title: String, mixes: List<SmartMix>, modifier: Modi
 /** «Novedades para ti» as a bento: one big and two small per page; slide for the next three; a touch opens it. */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-internal fun OneUiAlbumBento(title: String, subtitle: String, albums: List<Album>, onAlbum: (String) -> Unit) {
+internal fun OneUiAlbumBento(title: String, subtitle: String, albums: List<Album>, wide: Boolean, onAlbum: (String) -> Unit) {
     val pages = remember(albums) { albums.chunked(3) }
     val pager = rememberPagerState { pages.size }
     OneUiWide { m ->
@@ -206,7 +206,13 @@ internal fun OneUiAlbumBento(title: String, subtitle: String, albums: List<Album
             Text(title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = Sonora.colors.textPrimary, modifier = Modifier.padding(horizontal = 16.dp))
             Text(subtitle, style = MaterialTheme.typography.bodySmall, color = Sonora.colors.textSecondary, modifier = Modifier.padding(horizontal = 16.dp))
             Spacer(Modifier.height(12.dp))
-            HorizontalPager(pager, Modifier.fillMaxWidth(), pageSpacing = 12.dp, contentPadding = PaddingValues(horizontal = 16.dp)) { p ->
+            // A tablet: two pages in view (one alone ran across the whole width, a strip).
+            HorizontalPager(
+                pager, Modifier.fillMaxWidth(), pageSpacing = 12.dp, contentPadding = PaddingValues(horizontal = 16.dp),
+                pageSize = if (wide) object : androidx.compose.foundation.pager.PageSize {
+                    override fun androidx.compose.ui.unit.Density.calculateMainAxisPageSize(availableSpace: Int, pageSpacing: Int) = (availableSpace - pageSpacing) / 2
+                } else androidx.compose.foundation.pager.PageSize.Fill,
+            ) { p ->
                 val page = pages[p]
                 Row(Modifier.fillMaxWidth().height(230.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     page.getOrNull(0)?.let { a -> AlbumTile(a, Modifier.weight(2f).fillMaxSize(), big = true, onAlbum = onAlbum) }
@@ -386,5 +392,19 @@ internal fun OneUiQuickIcons(items: List<QuickItem>, wide: Boolean, playingConte
                 repeat(across - row.size) { Spacer(Modifier.weight(1f)) }
             }
         }
+    }
+}
+
+/** «Esenciales de tus artistas» in One UI's widgets: each artist in a circle with the name under it; a touch plays their essentials. */
+@Composable
+internal fun OneUiEssentialRound(mix: SmartMix, onClick: () -> Unit) {
+    val name = mix.title.removePrefix("Esenciales de ")
+    Column(
+        Modifier.width(112.dp).clip(RoundedCornerShape(18.dp)).clickable(role = Role.Button, onClickLabel = "Reproducir", onClick = onClick).semantics(mergeDescendants = true) {}.padding(bottom = 4.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Artwork(ref = mix.covers.firstOrNull(), contentDescription = null, modifier = Modifier.size(104.dp), shape = CircleShape, monogram = name, size = ArtSize.MEDIUM)
+        Spacer(Modifier.height(8.dp))
+        Text(name, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold, color = Sonora.colors.textPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center)
     }
 }

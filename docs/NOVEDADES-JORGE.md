@@ -7,6 +7,12 @@ versión y lo que cambia, sin detalles técnicos.
 
 ## Versiones nuevas
 
+### 3.20.0 — Inicio en widgets (30-dic)
+- Inicio de Galaxy como el boceto que aprobaste: accesos como iconos de apps, bloques cuadrados de dos en dos, la radio a lo ancho y a color, Novedades con una grande y dos pequeñas, Tu semana con la nº 1 en grande, Esenciales en redondo y las playlists a foto completa.
+- Las mismas secciones que Material y lo mismo que hacer en cada una; donde el bloque es pequeño, se desliza para elegir.
+- Fuera «Ahora suena» (lo que suena sigue abajo, en el mini reproductor).
+- En tablet, los bloques van de cuatro en cuatro.
+
 ### 3.19.50 — Inicio como Samsung Health (30-dic)
 - Fondo oscuro con un degradado suave del color de lo que suena (también en Biblioteca).
 - Arriba, «Ahora suena» en cristal con la portada y los botones.
