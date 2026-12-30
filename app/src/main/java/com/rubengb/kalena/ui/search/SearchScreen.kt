@@ -86,6 +86,7 @@ import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import com.rubengb.kalena.ui.home.oneUiGlass
 
 data class SearchUiState(
     val query: String = "",
@@ -181,6 +182,8 @@ fun SearchScreen(contentPadding: PaddingValues) {
 
     var focused by remember { mutableStateOf(false) }
     val searching = focused || state.query.isNotEmpty()
+    // The microphone (Jorge, 30-dic): what is said is searched.
+    val voice = com.rubengb.kalena.ui.components.rememberVoiceSearch { vm.onQuery(it) }
     val focusManager = androidx.compose.ui.platform.LocalFocusManager.current
     // Back with the keyboard open closes it but leaves the box focused: that ends the suggestions too,
     // and every result shows (review of 3.11.0).
@@ -207,7 +210,7 @@ fun SearchScreen(contentPadding: PaddingValues) {
                 label = "searchTitle",
             ) {
             androidx.compose.foundation.layout.Row(Modifier.focusBlur(this).padding(start = 20.dp, end = 8.dp, bottom = 10.dp), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
-                Text("Buscar", style = com.rubengb.kalena.ui.theme.headerStyle(MaterialTheme.typography.headlineLarge, "Buscar"), color = Sonora.colors.textPrimary, modifier = Modifier.weight(1f))
+                Text("Buscar", style = if (Sonora.visual.galaxyNew) MaterialTheme.typography.headlineMedium.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.Bold) else com.rubengb.kalena.ui.theme.headerStyle(MaterialTheme.typography.headlineLarge, "Buscar"), color = Sonora.colors.textPrimary, modifier = Modifier.weight(1f))
                 // «Identificar canción» lives here when chosen in Ajustes → Inicio y barra (Jorge, 3-nov).
                 if (identifyHere) com.rubengb.kalena.ui.components.IconButton(onClick = { appNavigator?.openIdentify() }) {
                     androidx.compose.material3.Icon(androidx.compose.material.icons.Icons.Rounded.GraphicEq, contentDescription = "Identificar canción", tint = Sonora.colors.accent)
@@ -216,7 +219,7 @@ fun SearchScreen(contentPadding: PaddingValues) {
             }
             androidx.compose.foundation.layout.Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
                 Box(Modifier.weight(1f).onFocusChanged { focused = it.hasFocus }) {
-                    SearchField(state.query, vm::onQuery, placeholder = "Canciones, álbumes, artistas, playlists…")
+                    SearchField(state.query, vm::onQuery, placeholder = "Canciones, álbumes, artistas, playlists…", onVoice = voice)
                 }
                 // Identificar stays at hand while the title is gone (it lived in the title's row).
                 androidx.compose.animation.AnimatedVisibility(
@@ -249,7 +252,81 @@ fun SearchScreen(contentPadding: PaddingValues) {
         val results = k.results
         // Each list keeps its own filter, born in «Todo» (the one going does not jump while it fades).
         var filter by remember { mutableStateOf(SearchFilter.ALL) }
+        // Galaxy (Jorge, 30-dic, option A): each part in its block; on a tablet the recent and the identified beside the genres.
+        val openRecent: (com.rubengb.kalena.data.search.RecentSearches.Item) -> Unit = { r ->
+            keep(r)
+            when (r.kind) {
+                "artist" -> navigator.openArtist(r.id)
+                "album" -> navigator.openAlbum(r.id)
+                "playlist" -> navigator.openPlaylist(r.id)
+                else -> scope.launch { com.rubengb.kalena.ui.search.playRecentSong(container, r) { messenger.show(it) } }
+            }
+        }
+        val recentBlock: @Composable (Modifier) -> Unit = { m ->
+            GalaxySearchBlock(m, glass = true) {
+                SectionHeaderAction("Recientes", "Borrar todo") { scope.launch { container.recentSearches.clear() } }
+                @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+                androidx.compose.foundation.layout.FlowRow(
+                    Modifier.fillMaxWidth().padding(start = 14.dp, end = 14.dp, bottom = 14.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    recents.forEach { r -> GalaxyRecentChip(r, onClick = { openRecent(r) }, onRemove = { scope.launch { container.recentSearches.remove(r) } }) }
+                }
+            }
+        }
+        val identifiedBlock: @Composable (Modifier) -> Unit = { m ->
+            GalaxySearchBlock(m, glass = false) {
+                SectionHeader("Identificadas", onSeeAll = { appNavigator?.openIdentify() })
+                identified.take(if (tablet) 4 else 5).forEach { item ->
+                    GalaxyIdentifiedRow(item, onPlay = { song -> container.player.play(listOf(song), 0, PlaybackContext(ContextType.SEARCH, title = song.title)) }, onMissing = {
+                        messenger.show("«${item.title}» no está en tu biblioteca")
+                    })
+                }
+                Spacer(Modifier.height(8.dp))
+            }
+        }
+        val exploreBlock: @Composable (Modifier, Int) -> Unit = { m, cols ->
+            GalaxySearchBlock(m, glass = false) {
+                com.rubengb.kalena.ui.material.SearchExplore(
+                    cols, genres, decades,
+                    onExplore = { e -> appNavigator?.openExplore(e.kind, e.id, e.title) },
+                    gutter = 14.dp, head = { SectionHeader(it) }, animate = !explored, reading = exploreReading, sorting = genreSorting,
+                )
+                Spacer(Modifier.height(10.dp))
+            }
+        }
+        val categoryOpen: (com.rubengb.kalena.ui.material.SearchCategory) -> Unit = { c ->
+            when {
+                c.id.startsWith("playlist:") -> navigator.openPlaylist(c.id.removePrefix("playlist:"))
+                c.id == "favorites" -> appNavigator?.openFavorites()
+                c.id == "recent" -> { com.rubengb.kalena.ui.library.GalaxyLibraryLaunch.albumsByAdded = true; navigator.openLibrary() }
+            }
+        }
         when {
+            k.kind == "start" && Sonora.visual.galaxyNew ->
+                LazyColumn(Modifier.fillMaxSize(), contentPadding = contentPadding) {
+                    val side = if (tablet) 20.dp else 12.dp
+                    val exploreOn = genres.isNotEmpty() || decades.isNotEmpty() || exploreReading
+                    if (tablet && exploreOn && (recents.isNotEmpty() || identified.isNotEmpty())) item(key = "g_top") {
+                        androidx.compose.foundation.layout.Row(Modifier.fillMaxWidth().padding(horizontal = side, vertical = 6.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                            exploreBlock(Modifier.weight(2f), 4)
+                            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                                if (recents.isNotEmpty()) recentBlock(Modifier.fillMaxWidth())
+                                if (identified.isNotEmpty()) identifiedBlock(Modifier.fillMaxWidth())
+                            }
+                        }
+                    } else {
+                        if (recents.isNotEmpty()) item(key = "g_recents") { recentBlock(Modifier.padding(horizontal = side, vertical = 6.dp)) }
+                        if (exploreOn) item(key = "g_explore") { exploreBlock(Modifier.padding(horizontal = side, vertical = 6.dp), if (tablet) 4 else 2) }
+                        if (identified.isNotEmpty()) item(key = "g_identified") { identifiedBlock(Modifier.padding(horizontal = side, vertical = 6.dp)) }
+                    }
+                    if (categories.isNotEmpty()) item(key = "g_categories") {
+                        GalaxySearchBlock(Modifier.padding(horizontal = side, vertical = 6.dp), glass = false) {
+                            SectionHeader("Explorar")
+                            com.rubengb.kalena.ui.material.SearchCategoryGrid(categories, columns = if (tablet) 4 else 2, onOpen = categoryOpen, modifier = Modifier.padding(start = 14.dp, end = 14.dp, bottom = 14.dp))
+                        }
+                    }
+                }
             k.kind == "start" ->
                 LazyColumn(Modifier.fillMaxSize(), contentPadding = contentPadding) {
                     if (recents.isNotEmpty()) {
@@ -352,18 +429,26 @@ fun SearchScreen(contentPadding: PaddingValues) {
                     shown.forEach { f -> com.rubengb.kalena.ui.components.FilterChip(selected = filter == f, onClick = { filter = f }, label = { Text(f.label) }, colors = chipColors) }
                 }
                 val all = filter == SearchFilter.ALL
+                val gNew = Sonora.visual.galaxyNew
                 LazyColumn(Modifier.fillMaxSize(), contentPadding = contentPadding) {
                     if (all) {
                         val artist = results.bestArtist()
                         item(key = "top") {
-                            if (artist != null) GalaxyTopHit(artist.artwork, "Artista", artist.name, null, round = true) {
+                            if (artist != null) GalaxyTopHit(artist.artwork, "Artista", artist.name, null, round = true, onPlay = {
+                                scope.launch {
+                                    runCatching { container.library.artistSongs(artist.id, shuffle = false) }.getOrNull()?.takeIf { it.isNotEmpty() }
+                                        ?.let { container.player.play(it, 0, PlaybackContext(ContextType.ARTIST, artist.id, artist.name)) }
+                                }
+                            }) {
                                 keep(com.rubengb.kalena.data.search.RecentSearches.Item("artist", artist.id, artist.name, artist.artwork?.itemId, artist.artwork?.tag, artist.artwork?.type ?: "Primary"))
                                 navigator.openArtist(artist.id)
                             } else results.songs.firstOrNull()?.let { s ->
-                                GalaxyTopHit(s.artwork, "Canción", s.title, s.artistLine, round = false) {
+                                val play = {
                                     keep(com.rubengb.kalena.data.search.RecentSearches.Item("song", s.id, s.title, s.artwork?.itemId, s.artwork?.tag, albumId = s.albumId))
                                     container.player.play(results.songs, 0, PlaybackContext(ContextType.SEARCH, title = "Búsqueda: ${results.query}"))
                                 }
+                                GalaxyTopHit(s.artwork, "Canción", s.title, s.artistLine, round = false, onPlay = play, onOpenLabel = s.albumId?.let { "Ver álbum" },
+                                    onOpenAlt = s.albumId?.let { id -> { navigator.openAlbum(id) } }) { play() }
                             }
                         }
                     }
@@ -385,8 +470,15 @@ fun SearchScreen(contentPadding: PaddingValues) {
                         item(key = "songs_header") {
                             SectionHeader("Canciones", onSeeAll = if (all) ({ navigator.openLibrary(results.query) }) else null)
                         }
-                        itemsIndexed(results.songs, key = { _, s -> "s" + s.id }) { index, song ->
+                        // Galaxy: the first five in a block (as Material's five; «Ver todo» for the rest).
+                        val songsShown = if (all && gNew) results.songs.take(5) else results.songs
+                        itemsIndexed(songsShown, key = { _, s -> "s" + s.id }) { index, song ->
                             val fav = favorites[song.id] ?: song.isFavorite
+                            val inBlock = all && gNew
+                            Box(if (!inBlock) Modifier else Modifier.padding(horizontal = 12.dp).clip(
+                                RoundedCornerShape(topStart = if (index == 0) 26.dp else 0.dp, topEnd = if (index == 0) 26.dp else 0.dp,
+                                    bottomStart = if (index == songsShown.lastIndex) 26.dp else 0.dp, bottomEnd = if (index == songsShown.lastIndex) 26.dp else 0.dp),
+                            ).background(com.rubengb.kalena.ui.home.OneUi.card).padding(top = if (index == 0) 6.dp else 0.dp, bottom = if (index == songsShown.lastIndex) 6.dp else 0.dp)) {
                             SongRow(
                                 song = song,
                                 onClick = {
@@ -401,6 +493,7 @@ fun SearchScreen(contentPadding: PaddingValues) {
                                 onQueue = { container.player.addToQueue(listOf(song)) },
                                 onToggleFavorite = { toggleFavorite(song.id, fav) },
                             )
+                            }
                         }
                     }
                     if ((all || filter == SearchFilter.ALBUMS) && results.albums.isNotEmpty()) {
@@ -517,27 +610,58 @@ private fun GalaxyIdentifiedRow(item: com.rubengb.kalena.data.recognition.Identi
     }
 }
 
-/** The best match in Galaxy's look: a glass card with its picture, what it is and a play button. */
+/**
+ * The best match in Galaxy's look (Jorge, 30-dic, option A): a big glass card, its picture, what it is, and
+ * «Reproducir» and «Abrir» (a song: «Reproducir» and its album).
+ */
 @Composable
-private fun GalaxyTopHit(art: com.rubengb.kalena.domain.model.ArtworkRef?, kind: String, title: String, subtitle: String?, round: Boolean, onClick: () -> Unit) {
+private fun GalaxyTopHit(
+    art: com.rubengb.kalena.domain.model.ArtworkRef?, kind: String, title: String, subtitle: String?, round: Boolean,
+    onPlay: (() -> Unit)? = null, onOpenLabel: String? = "Abrir", onOpenAlt: (() -> Unit)? = null, onClick: () -> Unit,
+) {
     androidx.compose.foundation.layout.Row(
-        Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp).glass(com.rubengb.kalena.ui.theme.KalenaShapes.container)
-            .clip(com.rubengb.kalena.ui.theme.KalenaShapes.container).clickable(role = Role.Button, onClick = onClick).padding(14.dp),
+        Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp).then(Modifier.oneUiGlass(RoundedCornerShape(26.dp)))
+            .clip(RoundedCornerShape(26.dp)).clickable(role = Role.Button, onClick = onClick).padding(14.dp),
         verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
     ) {
         com.rubengb.kalena.ui.components.Artwork(
-            art, contentDescription = null, modifier = Modifier.size(76.dp), size = com.rubengb.kalena.ui.components.ArtSize.SMALL,
-            shape = if (round) CircleShape else com.rubengb.kalena.ui.theme.KalenaShapes.art, monogram = if (round) title else null,
+            art, contentDescription = null, modifier = Modifier.size(96.dp), size = com.rubengb.kalena.ui.components.ArtSize.MEDIUM,
+            shape = if (round) CircleShape else RoundedCornerShape(18.dp), monogram = if (round) title else null,
         )
-        Column(Modifier.weight(1f).padding(horizontal = 14.dp)) {
-            Text(kind, style = MaterialTheme.typography.labelMedium, color = Sonora.colors.accent)
-            Text(title, style = MaterialTheme.typography.titleLarge, color = Sonora.colors.textPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Column(Modifier.weight(1f).padding(start = 14.dp)) {
+            Text("Mejor resultado · $kind", style = MaterialTheme.typography.labelMedium, color = Sonora.colors.textSecondary)
+            Text(title, style = MaterialTheme.typography.headlineSmall.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.Bold), color = Sonora.colors.textPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis)
             if (subtitle != null) Text(subtitle, style = MaterialTheme.typography.bodyMedium, color = Sonora.colors.textSecondary, maxLines = 1, overflow = TextOverflow.Ellipsis)
-        }
-        Box(Modifier.size(48.dp).clip(CircleShape).background(Sonora.colors.accent), contentAlignment = androidx.compose.ui.Alignment.Center) {
-            androidx.compose.material3.Icon(Icons.Rounded.PlayArrow, contentDescription = null, tint = Color.White)
+            Spacer(Modifier.height(10.dp))
+            androidx.compose.foundation.layout.Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                if (onPlay != null) androidx.compose.foundation.layout.Row(
+                    Modifier.height(38.dp).clip(RoundedCornerShape(50)).background(if (Sonora.colors.isDark) Color.White else Sonora.colors.textPrimary)
+                        .clickable(role = Role.Button, onClick = onPlay).padding(horizontal = 14.dp),
+                    verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
+                ) {
+                    androidx.compose.material3.Icon(Icons.Rounded.PlayArrow, contentDescription = null, tint = Sonora.colors.background, modifier = Modifier.size(20.dp))
+                    Text("Reproducir", style = MaterialTheme.typography.labelLarge, color = Sonora.colors.background, modifier = Modifier.padding(start = 4.dp))
+                }
+                val open = onOpenAlt ?: onClick.takeIf { onPlay != null }
+                if (open != null && onOpenLabel != null) Box(
+                    Modifier.height(38.dp).clip(RoundedCornerShape(50)).background(Sonora.colors.textPrimary.copy(alpha = 0.12f))
+                        .clickable(role = Role.Button, onClick = open).padding(horizontal = 14.dp),
+                    contentAlignment = androidx.compose.ui.Alignment.Center,
+                ) { Text(onOpenLabel, style = MaterialTheme.typography.labelLarge, color = Sonora.colors.textPrimary) }
+            }
         }
     }
+}
+
+/** A block of Galaxy's Buscar (as Inicio's): glass, or a dark card. */
+@Composable
+private fun GalaxySearchBlock(modifier: Modifier, glass: Boolean, content: @Composable androidx.compose.foundation.layout.ColumnScope.() -> Unit) {
+    val shape = RoundedCornerShape(26.dp)
+    Column(
+        modifier.fillMaxWidth().then(if (glass) Modifier.oneUiGlass(shape) else Modifier).clip(shape)
+            .then(if (glass) Modifier else Modifier.background(com.rubengb.kalena.ui.home.OneUi.card)).padding(top = 4.dp),
+        content = content,
+    )
 }
 
 /** Galaxy's tablet: how wide Buscar's column is (a 720 dp bar and its 20 dp sides). */

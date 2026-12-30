@@ -78,8 +78,10 @@ fun SectionHeader(
                     .padding(horizontal = 10.dp, vertical = 6.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Text("Ver todo", style = MaterialTheme.typography.labelLarge, color = Sonora.colors.accent)
-                Icon(Icons.Rounded.ChevronRight, contentDescription = null, tint = Sonora.colors.accent, modifier = Modifier.size(18.dp))
+                // One UI over the cover's aurora (3.20.10): the page's text colour; the accent (red) was lost on a red cover.
+                val seeAll = if (com.rubengb.kalena.ui.home.LocalGalaxyHomeLook.current == com.rubengb.kalena.ui.home.GalaxyHomeLook.ONEUI) Sonora.colors.textPrimary else Sonora.colors.accent
+                Text("Ver todo", style = MaterialTheme.typography.labelLarge, color = seeAll)
+                Icon(Icons.Rounded.ChevronRight, contentDescription = null, tint = seeAll, modifier = Modifier.size(18.dp))
             }
         }
     }
@@ -127,14 +129,11 @@ fun AlbumCard(
         )
         Spacer(Modifier.height(8.dp))
         // Album names in Kalena's own font only in Galaxy; in Inmersivo the app's font (Rubén, 19-oct).
-        Text(album.title, style = if (Sonora.visual.galaxy) com.rubengb.kalena.ui.theme.headerStyle(MaterialTheme.typography.titleSmall, album.title) else MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis, color = Sonora.colors.textPrimary)
-        Text(
-            listOfNotNull(album.artistLine.ifBlank { null }, album.year?.toString()).joinToString(" · "),
-            style = MaterialTheme.typography.bodySmall,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-            color = Sonora.colors.textSecondary,
-        )
+        // What does not fit moves in a loop, both lines together (Jorge, 30-dic).
+        SyncedLines(album.id) {
+            LoopText(album.title, if (Sonora.visual.galaxy) com.rubengb.kalena.ui.theme.headerStyle(MaterialTheme.typography.titleSmall, album.title) else MaterialTheme.typography.titleSmall, Sonora.colors.textPrimary)
+            LoopText(listOfNotNull(album.artistLine.ifBlank { null }, album.year?.toString()).joinToString(" · "), MaterialTheme.typography.bodySmall, Sonora.colors.textSecondary)
+        }
     }
 }
 
@@ -197,7 +196,7 @@ fun PlaylistCard(
         val names = Sonora.visual.playlistNames
         if (names.nameBelow || (names.countBelow && playlist.songCount != null)) Spacer(Modifier.height(8.dp))
         if (names.nameBelow) {
-            Text(playlist.name, style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis, color = Sonora.colors.textPrimary)
+            LoopText(playlist.name, MaterialTheme.typography.titleSmall, Sonora.colors.textPrimary)
         }
         if (names.countBelow) playlist.songCount?.let {
             Text(com.rubengb.kalena.core.pluralEs(it, "canción", "canciones"), style = MaterialTheme.typography.bodySmall, color = Sonora.colors.textSecondary)
@@ -227,8 +226,10 @@ fun SongCard(
             shape = KalenaShapes.art,
         )
         Spacer(Modifier.height(8.dp))
-        Text(song.title, style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis, color = Sonora.colors.textPrimary)
-        Text(song.artistLine, style = MaterialTheme.typography.bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis, color = Sonora.colors.textSecondary)
+        SyncedLines(song.id) {
+            LoopText(song.title, MaterialTheme.typography.titleSmall, Sonora.colors.textPrimary)
+            LoopText(song.artistLine, MaterialTheme.typography.bodySmall, Sonora.colors.textSecondary)
+        }
     }
 }
 

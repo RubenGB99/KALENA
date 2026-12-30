@@ -84,7 +84,7 @@ import androidx.compose.animation.togetherWith
  * the controls' see-through white, white text and the app's own letters.
  */
 @androidx.compose.runtime.Immutable
-data class LyricsCardLook(val background: androidx.compose.ui.graphics.Color, val fg: androidx.compose.ui.graphics.Color, val fgVariant: androidx.compose.ui.graphics.Color, val corner: androidx.compose.ui.unit.Dp, val family: androidx.compose.ui.text.font.FontFamily?, val vertical: androidx.compose.ui.unit.Dp = 17.dp, val glass: Boolean = false)
+data class LyricsCardLook(val background: androidx.compose.ui.graphics.Color, val fg: androidx.compose.ui.graphics.Color, val fgVariant: androidx.compose.ui.graphics.Color, val corner: androidx.compose.ui.unit.Dp, val family: androidx.compose.ui.text.font.FontFamily?, val vertical: androidx.compose.ui.unit.Dp = 17.dp, val glass: Boolean = false, val horizontal: androidx.compose.ui.unit.Dp = 16.dp)
 
 val GalaxyLyricsCardLook = LyricsCardLook(
     background = androidx.compose.ui.graphics.Color.White.copy(alpha = 0.1f),
@@ -98,6 +98,9 @@ val GalaxyLyricsCardLook = LyricsCardLook(
     // Frosted glass, as the tab bar and the mini-player (Jorge, 10-nov).
     glass = true,
 )
+
+/** Galaxy's player since 3.21.0 (Jorge, 30-dic: «la vista previa sin tarjeta»): the two lines over the aurora, no card. */
+val GalaxyLyricsBareLook = GalaxyLyricsCardLook.copy(background = androidx.compose.ui.graphics.Color.Transparent, glass = false, vertical = 4.dp, horizontal = 2.dp)
 
 @Composable
 fun MaterialLyricsCard(song: Song, onOpen: () -> Unit, modifier: Modifier = Modifier, look: LyricsCardLook? = null) {
@@ -168,7 +171,7 @@ fun MaterialLyricsCard(song: Song, onOpen: () -> Unit, modifier: Modifier = Modi
             )
             .clickable(enabled = found != null, role = Role.Button, onClickLabel = "Ver la letra", onClick = onOpen)
             // Jorge, 9-nov: without «LETRA» and 90 high (56 of text and 17 above and below).
-            .padding(horizontal = 16.dp, vertical = look?.vertical ?: 12.dp),
+            .padding(horizontal = look?.horizontal ?: 16.dp, vertical = look?.vertical ?: 12.dp),
     ) {
         val l = found
         val i = index.coerceAtLeast(0)

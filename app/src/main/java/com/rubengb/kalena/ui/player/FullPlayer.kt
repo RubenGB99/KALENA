@@ -134,6 +134,7 @@ import com.rubengb.kalena.data.settings.PlayerBackground
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import com.rubengb.kalena.ui.theme.liquidGlass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -435,7 +436,7 @@ fun FullPlayer(
                                 val side = minOf(maxWidth * 0.78f, maxHeight * 0.9f, if (reform) maxWidth else 420.dp) * look.artworkSize.factor
                                 ArtworkView(song, state.isPlaying, Modifier.size(side), animate = !tabletFull)
                             }
-                            NowPlayingInfo(state, song, heardFile, onQuality = { showQuality = true })
+                            GalaxyControlsCard { NowPlayingInfo(state, song, heardFile, onQuality = { showQuality = true }) }
                             Spacer(Modifier.height(8.dp))
                             BottomActions(panel = PlayerPanel.NONE, onPanel = {}, onQuality = { showDevices = true }, showPanelToggles = false)
                         }
@@ -714,13 +715,15 @@ fun FullPlayer(
                                     modifier = Modifier.fillMaxWidth().wrapContentWidth(Alignment.CenterHorizontally)
                                         .then(if (coverSide != androidx.compose.ui.unit.Dp.Unspecified) Modifier.width(coverSide) else Modifier)
                                         .padding(top = 10.dp, bottom = 4.dp),
-                                    look = com.rubengb.kalena.ui.material.GalaxyLyricsCardLook,
+                                    look = if (Sonora.visual.galaxyNew) com.rubengb.kalena.ui.material.GalaxyLyricsBareLook else com.rubengb.kalena.ui.material.GalaxyLyricsCardLook,
                                 )
                             }
-                            if (panel == PlayerPanel.NONE) {
-                                NowPlayingInfo(state, song, heardFile, onQuality = { showQuality = true }, tight = lyricsBar)
-                            } else {
-                                PlaybackBlock(state, song, heardFile, onQuality = { showQuality = true })
+                            GalaxyControlsCard {
+                                if (panel == PlayerPanel.NONE) {
+                                    NowPlayingInfo(state, song, heardFile, onQuality = { showQuality = true }, tight = lyricsBar)
+                                } else {
+                                    PlaybackBlock(state, song, heardFile, onQuality = { showQuality = true })
+                                }
                             }
                             BottomActions(
                                 panel = panel,
@@ -1658,6 +1661,24 @@ private fun PlaybackBlock(
     }
 }
 
+/**
+ * Galaxy's player (Jorge, 30-dic, option A): the title, the bar and the controls in one glass card over the
+ * aurora. Elsewhere, as they were.
+ */
+/** Frosted glass over the full player's background (its own blur source), as the tab bar's. */
+@Composable
+private fun Modifier.liquidGlassOver(shape: androidx.compose.ui.graphics.Shape): Modifier =
+    // Dark glass in both themes: the player's text is white over its aurora (the light theme's white glass hid it).
+    liquidGlass(shape, state = com.rubengb.kalena.ui.theme.LocalPlayerHaze.current, tint = Color(0xFF26262B))
+
+@Composable
+private fun GalaxyControlsCard(content: @Composable () -> Unit) {
+    if (!LocalGalaxyPlayer.current || !Sonora.visual.galaxyNew) { content(); return }
+    val shape = RoundedCornerShape(28.dp)
+    // (Docked: it comes in with its blocks, never an empty glass first.)
+    Box(Modifier.fillMaxWidth().dockedBlock(2).padding(top = 8.dp).liquidGlassOver(shape).padding(start = 16.dp, end = 16.dp, bottom = 12.dp)) { content() }
+}
+
 @Composable
 private fun BottomActions(
     panel: PlayerPanel,
@@ -1685,6 +1706,10 @@ private fun BottomActions(
             showShuffleRepeat = look.showShuffleRepeat && !radio,
             modifier = Modifier.dockedBlock(4).padding(top = 16.dp),
         )
+        return
+    }
+    if (LocalGalaxyPlayer.current && Sonora.visual.galaxyNew) {
+        GalaxyActionsPill(panel, onPanel, onQuality, showLyrics = showPanelToggles && showLyricsButton && look.showLyrics, showQueue = showPanelToggles && showQueue)
         return
     }
     Row(
@@ -1746,6 +1771,37 @@ private fun BottomActions(
                 )
             }
         } else Spacer(Modifier.size(48.dp))
+    }
+}
+
+/** Galaxy's player (option A): «Letra», where it sounds and «Cola» in one glass pill, centred. */
+@Composable
+private fun GalaxyActionsPill(panel: PlayerPanel, onPanel: (PlayerPanel) -> Unit, onOutput: () -> Unit, showLyrics: Boolean, showQueue: Boolean) {
+    val container = LocalAppContainer.current
+    val diagnostics by container.playerState.diagnostics.collectAsStateWithLifecycle()
+    val controlling by container.connect.controlling.collectAsStateWithLifecycle()
+    val device = diagnostics.device
+    val (icon, label) = controlling?.let { connectDeviceIcon(it) to it.name } ?: outputChip(device?.kind, device?.name)
+    // «Mostrar salida de audio» off: no output (unless it sounds on another device); nothing at all, no pill.
+    val output = playerLook().showOutputChip || controlling != null
+    if (!showLyrics && !showQueue && !output) return
+    Box(Modifier.fillMaxWidth().dockedBlock(4).padding(top = 12.dp + LocalPlayerGap.current * 0.6f), contentAlignment = Alignment.Center) {
+        Row(Modifier.height(44.dp).liquidGlassOver(RoundedCornerShape(50)).padding(horizontal = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+            @Composable
+            fun Item(i: ImageVector, text: String, on: Boolean, desc: String, onClick: () -> Unit) {
+                val tint = if (on) Sonora.colors.accent else Color.White.copy(alpha = 0.9f)
+                Row(
+                    Modifier.height(44.dp).clip(RoundedCornerShape(50)).clickable(role = Role.Button, onClick = onClick).semantics { contentDescription = desc }.padding(horizontal = 12.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Icon(i, contentDescription = null, tint = tint, modifier = Modifier.size(18.dp))
+                    Text(text, style = MaterialTheme.typography.labelLarge, color = tint, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(start = 6.dp).widthIn(max = 140.dp))
+                }
+            }
+            if (showLyrics) Item(Icons.Rounded.FormatQuote, "Letra", panel == PlayerPanel.LYRICS, if (panel == PlayerPanel.LYRICS) "Ocultar letra" else "Mostrar letra") { onPanel(PlayerPanel.LYRICS) }
+            if (output) Item(icon, label, controlling != null, if (controlling != null) "Sonando en $label" else "Elegir dispositivo de salida: $label", onOutput)
+            if (showQueue) Item(Icons.AutoMirrored.Rounded.QueueMusic, "Cola", panel == PlayerPanel.QUEUE, if (panel == PlayerPanel.QUEUE) "Ocultar cola" else "Mostrar cola") { onPanel(PlayerPanel.QUEUE) }
+        }
     }
 }
 

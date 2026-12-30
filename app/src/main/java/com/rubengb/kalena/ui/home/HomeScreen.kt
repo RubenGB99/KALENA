@@ -175,7 +175,8 @@ fun HomeScreen(contentPadding: PaddingValues) {
         )
         // The new Material (Rubén, 16-nov): the colours of what plays as a light at the top of
         // Inicio, standing still behind the page: MainScaffold's, behind every tab (its route is lit).
-        LazyColumn(Modifier.fillMaxSize().then(if (oneUi) Modifier.oneUiTopMask(scrolled) else Modifier), state = vm.listState, contentPadding = contentPadding) {
+        // (No fade at the top since 3.21.0: Jorge, 30-dic, «este difuminado quítalo».)
+        LazyColumn(Modifier.fillMaxSize(), state = vm.listState, contentPadding = contentPadding) {
             item(key = "header") {
                 // Profile is reached from its tab (the user's photo in the bar), not from here.
                 HomeHeader(if (Sonora.visual.material) settings.materialHomeHeader else settings.homeHeader)
@@ -233,7 +234,7 @@ fun HomeScreen(contentPadding: PaddingValues) {
                 }
             }
         }
-        // (No band over the aurora: the list itself fades at the top, oneUiTopMask.)
+        // (No band over the aurora, nor a fade at the top: Jorge, 30-dic.)
         }
         }
     }
@@ -323,9 +324,9 @@ private fun androidx.compose.foundation.lazy.LazyListScope.oneUiWidgetHome(
     val radioCell: (@Composable (Modifier) -> Unit)? = feed.radios.takeIf { on(HomeSection.RADIOS) && it.isNotEmpty() }?.let { r ->
         { m: Modifier -> OneUiRadioWide(HomeSection.RADIOS.title, r.map { it.mix }, m, onPlayMix) } }
     val weekCell: (@Composable (Modifier) -> Unit)? = extras.week.takeIf { on(HomeSection.WEEK) && it.isNotEmpty() }?.let { w ->
-        { m: Modifier -> OneUiWeekWidget(HomeSection.WEEK.title, w, m, onPlayWeek, onSongMore) } }
+        { m: Modifier -> OneUiWeekWidget(HomeSection.WEEK.title, w, m, onPlayWeek, onSongMore, wide = !compact) } }
     val dayCell: (@Composable (Modifier) -> Unit)? = day?.let { d -> { m: Modifier -> OneUiDaySquare(HomeSection.ON_THIS_DAY.title, d.year, d.album, d.art, m) { onAlbum(d.albumId) } } }
-    val stationsCell: (@Composable (Modifier) -> Unit)? = myStations?.let { list -> { m: Modifier -> OneUiStationsSquare(HomeSection.STATIONS.title, list, m, onStation, onAllStations) } }
+    val stationsCell: (@Composable (Modifier) -> Unit)? = myStations?.let { list -> { m: Modifier -> OneUiStations(HomeSection.STATIONS.title, list, m, onStation, onAllStations) } }
     val newOn = on(HomeSection.NEW_FOR_YOU) && feed.newForYou.isNotEmpty()
     val essentials = if (on(HomeSection.ESSENTIALS)) feed.essentials.map { essentialsMix(it) } else emptyList()
 
@@ -336,7 +337,10 @@ private fun androidx.compose.foundation.lazy.LazyListScope.oneUiWidgetHome(
         if (newOn) item(key = "w_new") { OneUiAlbumBento(HomeSection.NEW_FOR_YOU.title, "Últimas incorporaciones de tus artistas", feed.newForYou, wide = !compact, onAlbum = onAlbum) }
         if (weekCell != null) item(key = "w_week") { OneUiRow(listOf(weekCell to 1f)) }
         if (essentials.isNotEmpty()) item(key = "w_essentials") { OneUiEssentials(essentials, onPlayMix) }
-        if (dayCell != null || stationsCell != null) item(key = "w_pair2") { OneUiPair(dayCell, stationsCell, height = scaled(196.dp)) }
+        // Both: two squares. «Tus emisoras» alone: its wide row (a square stretched across looked odd).
+        if (dayCell != null && stationsCell != null) item(key = "w_pair2") { OneUiPair(dayCell, stationsCell, height = scaled(196.dp)) }
+        else if (dayCell != null) item(key = "w_pair2") { OneUiPair(dayCell, null, height = scaled(196.dp)) }
+        else if (stationsCell != null) item(key = "w_stations") { OneUiRow(listOf(stationsCell to 1f)) }
     } else {
         // A tablet: four shares across, two squares and a wide one in a row.
         if (favCell != null || discoverCell != null || radioCell != null) item(key = "w_row1") { OneUiRow(listOf(favCell to 1f, discoverCell to 1f, radioCell to 2f), height = scaled(214.dp)) }
@@ -380,7 +384,14 @@ private fun scaled(h: androidx.compose.ui.unit.Dp) = h * androidx.compose.ui.pla
 private fun OneUiEssentials(mixes: List<SmartMix>, onPlayMix: (SmartMix) -> Unit) {
     Column(Modifier.homePanel()) {
         SectionHeader(HomeSection.ESSENTIALS.title, subtitle = "Los éxitos de tus artistas más escuchados")
-        Carousel(mixes, key = { it.key }, spacing = 14.dp) { OneUiEssentialRound(it, onClick = { onPlayMix(it) }) }
+        // All of them fit (a tablet): spread across the card (Jorge, 30-dic), else the carousel.
+        androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxWidth()) {
+            if (112.dp * mixes.size + 14.dp * (mixes.size - 1) + 40.dp <= maxWidth) {
+                androidx.compose.foundation.layout.Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp), horizontalArrangement = androidx.compose.foundation.layout.Arrangement.SpaceEvenly) {
+                    mixes.forEach { OneUiEssentialRound(it, onClick = { onPlayMix(it) }) }
+                }
+            } else Carousel(mixes, key = { it.key }, spacing = 14.dp) { OneUiEssentialRound(it, onClick = { onPlayMix(it) }) }
+        }
         Spacer(Modifier.height(16.dp))
     }
 }

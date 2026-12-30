@@ -4,6 +4,7 @@ import com.rubengb.kalena.ui.material.barCard
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
@@ -358,3 +359,64 @@ private const val FOLD_MS = 560
 private fun step(p: Float, from: Float, to: Float): Float = ((p - from) / (to - from)).coerceIn(0f, 1f)
 private fun lerp(a: Int, b: Int, t: Float): Int = (a + (b - a) * t).roundToInt()
 private fun lerpF(a: Float, b: Float, t: Float): Float = a + (b - a) * t
+
+/**
+ * Galaxy's bottom (Jorge, 30-dic, bars option C): one glass card, what plays on top (its cover, title and
+ * artists, ⏮ ⏯ ⏭) and the tabs with their names under it, the profile at the end. Nothing playing: only the
+ * tabs. «Compactar barras al desplazar» ([collapse]): going down the list the tabs fold away and the card is
+ * only what plays, the page's icon on its left; a touch on it, or going back up, brings the tabs again.
+ */
+@Composable
+internal fun GalaxyDock(
+    collapse: TabBarCollapse,
+    showMini: Boolean,
+    destination: NavDestination?,
+    navigator: AppNavigator,
+    onExpandPlayer: () -> Unit,
+) {
+    val folded by remember { derivedStateOf { collapse.progress.floatValue >= 0.5f } }
+    val tabsShown = !showMini || !folded
+    val reduceMotion = Sonora.visual.reduceMotion
+    val shape = RoundedCornerShape(30.dp)
+    androidx.compose.foundation.layout.Column(
+        Modifier.fillMaxWidth()
+            .then(if (reduceMotion) Modifier else Modifier.animateContentSize(androidx.compose.animation.core.tween(320, easing = KalenaMotion.Standard)))
+            .liquidGlass(shape, elevation = 18.dp).clip(shape),
+    ) {
+        AnimatedVisibility(
+            visible = showMini,
+            enter = fadeIn(KalenaMotion.enter(KalenaMotion.MEDIUM, 80)) + androidx.compose.animation.expandVertically(KalenaMotion.enter()),
+            exit = fadeOut(KalenaMotion.exit(140)) + androidx.compose.animation.shrinkVertically(KalenaMotion.exit()),
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                // Folded: the page's icon on the left; a touch unfolds the tabs.
+                AnimatedVisibility(
+                    visible = folded,
+                    enter = fadeIn(tween(200)) + androidx.compose.animation.expandHorizontally(),
+                    exit = fadeOut(tween(120)) + androidx.compose.animation.shrinkHorizontally(),
+                ) {
+                    val section = rememberTopLevels().firstOrNull { item -> item.openPage == null && destination?.hierarchy?.any { item.matches(it) } == true }
+                    Box(
+                        Modifier.padding(start = 8.dp).size(46.dp).clip(CircleShape).background(Sonora.colors.textPrimary.copy(alpha = 0.1f))
+                            .clickable(role = Role.Button, onClickLabel = "Mostrar las pestañas") { collapse.expand() }
+                            .semantics { contentDescription = "Mostrar las pestañas" },
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Icon((section?.selectedIcon ?: section?.icon) ?: NavIcons.HomeFilled, contentDescription = null, tint = Sonora.colors.accent, modifier = Modifier.size(24.dp))
+                    }
+                }
+                Box(Modifier.weight(1f)) { MiniPlayer(onExpand = onExpandPlayer, bare = true) }
+            }
+        }
+        AnimatedVisibility(
+            visible = tabsShown,
+            enter = fadeIn(tween(220, 60)) + androidx.compose.animation.expandVertically(tween(320, easing = KalenaMotion.Standard)),
+            exit = fadeOut(tween(120)) + androidx.compose.animation.shrinkVertically(tween(320, easing = KalenaMotion.Standard)),
+        ) {
+            androidx.compose.foundation.layout.Column {
+                if (showMini) androidx.compose.material3.HorizontalDivider(Modifier.padding(horizontal = 16.dp), color = Sonora.colors.textPrimary.copy(alpha = 0.1f))
+                FloatingTabBar(destination, navigator, bare = true)
+            }
+        }
+    }
+}

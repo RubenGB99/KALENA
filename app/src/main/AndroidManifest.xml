@@ -19,6 +19,13 @@
     <!-- In-app updates: Android still asks the user to confirm every installation. -->
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
 
+    <!-- Buscar by voice (3.21.0): the phone's speech recogniser must be visible to Kalena. -->
+    <queries>
+        <intent>
+            <action android:name="android.speech.action.RECOGNIZE_SPEECH" />
+        </intent>
+    </queries>
+
     <application
         android:name=".KalenaApp"
         android:allowBackup="false"

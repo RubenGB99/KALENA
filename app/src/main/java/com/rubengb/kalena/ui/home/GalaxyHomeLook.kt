@@ -296,6 +296,34 @@ private fun OneUiHeroPages(mixes: List<SmartMix>, wide: Boolean, loop: Boolean, 
             if (!pager.isScrollInProgress && !pressed) pager.animateScrollToPage(if (!pager.canScrollForward) 0 else pager.currentPage + 1)
         }
     }
+    // Which cover each card shows (its page → the cover's place in its mix, and whether it changed in view).
+    val turns = androidx.compose.runtime.remember(mixes) { androidx.compose.runtime.mutableStateMapOf<Int, Pair<Int, Boolean>>() }
+    val context = androidx.compose.ui.platform.LocalContext.current
+    if (!Sonora.visual.reduceMotion && !talkBack) androidx.compose.runtime.LaunchedEffect(mixes) {
+        var next = 0
+        while (true) {
+            // About every 15 s for each card in view, one at a time.
+            kotlinx.coroutines.delay((15_000L / pager.layoutInfo.visiblePagesInfo.size.coerceAtLeast(1)).coerceAtLeast(4_000L))
+            if (pager.isScrollInProgress) continue
+            // What is in view now, even a card only peeping in (it never changes at once where it is seen).
+            val size = pager.layoutInfo.pageSize
+            val inView = pager.layoutInfo.visiblePagesInfo.map { it.index }
+            val whole = pager.layoutInfo.visiblePagesInfo.filter { it.offset >= -size / 4 && it.offset + size <= pager.layoutInfo.viewportSize.width + size / 4 }.map { it.index }
+            // Out of view (the ones next to the screen): a new cover at once, unseen.
+            val near = (pager.currentPage - 3..pager.currentPage + 6).filter { it in 0 until pages && it !in inView }
+            near.forEach { k -> val c = mixes[k % mixes.size].covers.size; if (c > 1) turns[k] = ((turns[k]?.first ?: 0) + 1) % c to false }
+            val k = whole.filter { mixes[it % mixes.size].covers.size > 1 }.let { if (it.isEmpty()) null else it[next++ % it.size] } ?: continue
+            val covers = mixes[k % mixes.size].covers
+            val want = ((turns[k]?.first ?: 0) + 1) % covers.size
+            // The next one read first (never a frame with no cover while it loads); one that cannot be read is passed over.
+            val ready = try {
+                coil3.SingletonImageLoader.get(context).execute(
+                    coil3.request.ImageRequest.Builder(context).data(com.rubengb.kalena.data.artwork.ArtworkPrefetch.url(covers[want], ArtSize.LARGE.px)).build(),
+                ) is coil3.request.SuccessResult
+            } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (_: Exception) { false }
+            turns[k] = (if (ready) want else (want + 1) % covers.size) to true
+        }
+    }
     BoxWithConstraints(Modifier.fillMaxWidth()) {
         val settled = maxWidth + LocalWidthToCome.current
         // Samsung TV Plus's tall cards (Jorge, 28-dic, «Vevo Navidad», «Mr Bean»): one picture, 3:4.
@@ -314,28 +342,15 @@ private fun OneUiHeroPages(mixes: List<SmartMix>, wide: Boolean, loop: Boolean, 
                     .clickable(role = Role.Button, onClickLabel = "Reproducir") { onPlay(mix) }.semantics(mergeDescendants = true) {},
             ) {
                 // One picture to the edges, as TV Plus's (the four in a square read as Material's).
-                // Its covers one after another (Jorge, 29-dic: «que también vaya cambiando la imagen»), softly, each card
-                // at its own time; still with «Reducir movimiento» or TalkBack.
+                // Its covers one after another (Jorge, 29-dic: «que también vaya cambiando la imagen»); since 3.21.0
+                // (Jorge, 30-dic: «que las portadas tengan un cambio más prolongado o que cambien cuando no están
+                // visibles, así parece que hay más variedad») the cards in view one at a time, a long fade, and the
+                // ones out of view at once (see the turn above). Still with «Reducir movimiento» or TalkBack.
                 val covers = mix.covers.ifEmpty { listOfNotNull(cover) }
-                val shownAtState = androidx.compose.runtime.remember(mix.key) { androidx.compose.runtime.mutableIntStateOf(0) }
-                val context = androidx.compose.ui.platform.LocalContext.current
-                if (covers.size > 1 && !Sonora.visual.reduceMotion && !talkBack) androidx.compose.runtime.LaunchedEffect(mix.key, covers.size) {
-                    kotlinx.coroutines.delay(2_500L + (i % mixes.size) * 900L)
-                    while (true) {
-                        kotlinx.coroutines.delay(5_000)
-                        // The next one read first (the review: never a frame with no cover while it loads); one that
-                        // cannot be read is passed over at the next turn.
-                        val next = (shownAtState.intValue + 1) % covers.size
-                        val ready = try {
-                            coil3.SingletonImageLoader.get(context).execute(
-                                coil3.request.ImageRequest.Builder(context).data(com.rubengb.kalena.data.artwork.ArtworkPrefetch.url(covers[next], ArtSize.LARGE.px)).build(),
-                            ) is coil3.request.SuccessResult
-                        } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (_: Exception) { false }
-                        shownAtState.intValue = if (ready) next else (next + 1) % covers.size
-                    }
-                }
-                androidx.compose.animation.Crossfade(covers.getOrNull(shownAtState.intValue % covers.size.coerceAtLeast(1)) ?: cover, Modifier.fillMaxSize(), androidx.compose.animation.core.tween(800), label = "mixCover") { ref ->
-                    if (ref != null) Artwork(ref = ref, contentDescription = null, modifier = Modifier.fillMaxSize(), shape = RoundedCornerShape(0.dp), size = ArtSize.LARGE)
+                val turn = turns[i]
+                val ref = covers.getOrNull((turn?.first ?: 0) % covers.size.coerceAtLeast(1)) ?: cover
+                androidx.compose.animation.Crossfade(ref, Modifier.fillMaxSize(), if (turn?.second == false) androidx.compose.animation.core.snap() else androidx.compose.animation.core.tween(1_600), label = "mixCover") { r ->
+                    if (r != null) Artwork(ref = r, contentDescription = null, modifier = Modifier.fillMaxSize(), shape = RoundedCornerShape(0.dp), size = ArtSize.LARGE)
                 }
                 // Dark enough under the text even on a white cover (the review: from 55 % the title sat on 9–25 % black).
                 // Darkened in the card's own deep tone, never pure black, and a fine light edge: the whole shape of the card

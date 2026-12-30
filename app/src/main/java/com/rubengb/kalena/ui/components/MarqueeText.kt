@@ -125,9 +125,10 @@ fun rememberMarqueeSync(key: Any?): MarqueeSync {
             sync.scrolled = 0f
             sync.alpha = 1f
             kotlinx.coroutines.delay(MARQUEE_WAIT_MS.toLong())
-            val start = androidx.compose.runtime.withFrameMillis { it }
+            // (Endless: an infinite animation's frames, which the tests do not wait for.)
+            val start = androidx.compose.animation.core.withInfiniteAnimationFrameMillis { it }
             while (sync.scrolled < longest) {
-                val now = androidx.compose.runtime.withFrameMillis { it }
+                val now = androidx.compose.animation.core.withInfiniteAnimationFrameMillis { it }
                 sync.scrolled = ((now - start) / 1000f * speed).coerceAtMost(longest)
             }
             kotlinx.coroutines.delay(MARQUEE_END_WAIT_MS)
@@ -139,6 +140,27 @@ fun rememberMarqueeSync(key: Any?): MarqueeSync {
         }
     }
     return sync
+}
+
+/**
+ * A line that loops when it does not fit in Galaxy and Material (Jorge, 30-dic); in Kalena's own style (and
+ * the car), cut with «…» as before.
+ */
+@Composable
+fun LoopText(text: String, style: TextStyle, color: Color, modifier: Modifier = Modifier) {
+    if ((Sonora.visual.galaxy || Sonora.visual.material) && !Sonora.visual.car) MarqueeText(text, style, color, modifier)
+    else Text(text, style = style, color = color, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = modifier)
+}
+
+/**
+ * The lines of one thing (a song's title and artists, an album's name and artist) moving together (Jorge, 30-dic,
+ * both styles: «que se muevan los dos a la vez paralelamente; si uno de los dos es corto solo se mueve el que no
+ * entra»): the [MarqueeText]s inside share one [MarqueeSync], started again when [key] changes.
+ */
+@Composable
+fun SyncedLines(key: Any?, content: @Composable () -> Unit) {
+    if (LocalMarqueeSync.current != null || Sonora.visual.reduceMotion) { content(); return }
+    androidx.compose.runtime.CompositionLocalProvider(LocalMarqueeSync provides rememberMarqueeSync(key), content = content)
 }
 
 @Composable

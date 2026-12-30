@@ -1,44 +1,65 @@
 package com.rubengb.kalena.ui.theme
 
 import android.os.Build
-import androidx.compose.animation.core.LinearEasing
-import androidx.compose.animation.core.RepeatMode
-import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.requiredSize
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.wrapContentSize
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.State
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.setValue
-import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
-import androidx.compose.ui.graphics.BlurEffect
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.TileMode
+import androidx.compose.ui.graphics.asComposeRenderEffect
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.findRootCoordinates
+import androidx.compose.ui.layout.layout
+import androidx.compose.ui.layout.onPlaced
+import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import com.rubengb.kalena.domain.model.ArtworkRef
 import com.rubengb.kalena.ui.components.ArtSize
 import com.rubengb.kalena.ui.components.Artwork
+import kotlin.math.roundToInt
 
 /**
- * Galaxy's aurora since 3.20.5 (Jorge, 30-dic, of four ways, after seeing it move with his covers: «nos
- * quedamos con la aurora C»): the cover of what plays itself, very blurred, two copies turning slowly one
- * against the other (as Apple Music's), fading to the next cover when the song changes. Inicio, Biblioteca,
- * the player and the Radio. No cover: [fallback] (the page's own gradient).
+ * Galaxy's aurora. Since 3.20.5 the cover of what plays, blurred (Jorge, 30-dic: «nos quedamos con la aurora
+ * C»); since 3.21.0 the whole cover, not its centre (Jorge, 30-dic, with Sia's «This Is Acting»: «la imagen
+ * que coge la aurora es esta del centro y un foco muy reducido»; approved moving in `docs/bocetos/aurora-nueva.html`):
+ * - a ground: the whole cover, very blurred, over the whole screen (never a black corner);
+ * - four pieces: each quarter of the cover in its corner of the screen, less blurred and more saturated,
+ *   drifting and turning slowly, each at its own pace (as Apple Music's);
+ * - two patches of the cover's two most vivid colours ([ArtworkColors.vivid]), drifting too;
+ * - a lighter veil than before.
+ * It fades to the next cover when the song changes, once that cover's picture is there.
  *
- * The blur is Android 12's; before it, the cover's smallest size stretched over the screen is soft enough by
- * itself. The turning is an infinite transition (stopped by «Reducir movimiento», by [paused] when nothing
- * sees it, and in the tests, which do not wait for an endless animation).
+ * One aurora for the whole window (Jorge, 30-dic: «que en el reproductor la aurora sea una continuación de la
+ * biblioteca»): whatever part of the screen it fills, it draws its piece of one aurora laid over the whole
+ * window, moving by the clock; so the page and the tablet's player panel beside it, or the player rising
+ * over the page, meet with no seam.
+ *
+ * The blur is Android 12's; before it, only the ground (the cover's smallest size, soft by itself) and the
+ * patches. Still with «Reducir movimiento», with [paused], and in the tests (an infinite animation's frames).
  */
 @Composable
 fun CoverAurora(
@@ -51,63 +72,178 @@ fun CoverAurora(
     fallback: @Composable () -> Unit = { Box(Modifier.fillMaxSize().background(GalaxyBlack)) },
 ) {
     val motion = !Sonora.visual.reduceMotion && !paused
-    val turn = if (motion) rememberInfiniteTransition(label = "coverAurora") else null
-    val still = remember { mutableFloatStateOf(0f) }
-    val a: State<Float> = turn?.animateFloat(0f, 360f, infiniteRepeatable(tween(38_000, easing = LinearEasing), RepeatMode.Restart), label = "a") ?: still
-    val b: State<Float> = turn?.animateFloat(360f, 0f, infiniteRepeatable(tween(52_000, easing = LinearEasing), RepeatMode.Restart), label = "b") ?: still
-    val breathe: State<Float> = turn?.animateFloat(0f, 1f, infiniteRepeatable(tween(19_000, easing = LinearEasing), RepeatMode.Reverse), label = "c") ?: still
-    val blur = with(LocalDensity.current) { 55.dp.toPx() }
+    // The clock every aurora reads (the same moment in all of them: the page's and the panel's match).
+    val clock = remember { mutableLongStateOf(android.os.SystemClock.uptimeMillis()) }
+    // Still: the same still moment in every aurora (their pieces meet at the seam all the same).
+    val now: () -> Long = if (motion) ({ clock.longValue }) else ({ 0L })
+    if (motion) LaunchedEffect(Unit) {
+        while (true) androidx.compose.animation.core.withInfiniteAnimationFrameMillis { clock.longValue = android.os.SystemClock.uptimeMillis() }
+    }
+    // Where this aurora sits in the window, and the window's size: it draws its piece of the window's aurora.
+    var at by remember { mutableStateOf(Offset.Zero) }
+    // (Until it is placed, the screen's size: no first frame laid out at its own size.)
+    val config = androidx.compose.ui.platform.LocalConfiguration.current
+    val screen = with(LocalDensity.current) { IntSize(config.screenWidthDp.dp.roundToPx(), config.screenHeightDp.dp.roundToPx()) }
+    var window by remember { mutableStateOf(IntSize.Zero) }
     // (Not cards to open an album from: the whole screen would be the cover the album flies from.)
     androidx.compose.runtime.CompositionLocalProvider(com.rubengb.kalena.ui.navigation.LocalArtSpots provides null) {
-    Box(modifier.fillMaxSize().clipToBounds().background(if (light) Color.White else GalaxyBlack)) {
-        // The cover on show stays whole; the next fades in over it only once its picture is there (never a
-        // flash of the ground between two songs, nor the grey of a cover still loading).
-        val want = art to localPath
-        var base by remember { androidx.compose.runtime.mutableStateOf(want) }
-        CoverPair(base, blur, a, b, breathe, fallback, onPicture = {})
-        if (want != base) androidx.compose.runtime.key(want) {
-            val fade = remember { androidx.compose.animation.core.Animatable(0f) }
-            var loaded by remember { androidx.compose.runtime.mutableStateOf(want.first == null && want.second == null) }
-            androidx.compose.runtime.LaunchedEffect(loaded) {
-                if (loaded) { fade.animateTo(1f, tween(1200)); base = want }
+    Box(
+        modifier.fillMaxSize().clipToBounds().background(if (light) Color.White else GalaxyBlack)
+            .onPlaced { c -> at = c.positionInRoot(); window = c.findRootCoordinates().size },
+    ) {
+        Box(
+            Modifier.layout { measurable, constraints ->
+                val w = if (window.width > 0) window.width else maxOf(screen.width, constraints.maxWidth)
+                val h = if (window.height > 0) window.height else maxOf(screen.height, constraints.maxHeight)
+                val p = measurable.measure(androidx.compose.ui.unit.Constraints.fixed(w, h))
+                layout(constraints.maxWidth, constraints.maxHeight) { p.place(-at.x.roundToInt(), -at.y.roundToInt()) }
+            },
+        ) {
+            // The cover on show stays whole; the next fades in over it only once its picture is there (never a
+            // flash of the ground between two songs, nor the grey of a cover still loading).
+            val want = art to localPath
+            var base by remember { mutableStateOf(want) }
+            CoverPieces(base, now, fallback, onPicture = {})
+            if (want != base) key(want) {
+                val fade = remember { Animatable(0f) }
+                var loaded by remember { mutableStateOf(want.first == null && want.second == null) }
+                LaunchedEffect(loaded) {
+                    if (loaded) { fade.animateTo(1f, tween(1200)); base = want }
+                }
+                Box(Modifier.fillMaxSize().graphicsLayer { alpha = fade.value }) { CoverPieces(want, now, fallback, onPicture = { loaded = true }) }
             }
-            Box(Modifier.fillMaxSize().graphicsLayer { alpha = fade.value }) { CoverPair(want, blur, a, b, breathe, fallback, onPicture = { loaded = true }) }
         }
-        // The veil the text reads on (at least 0.35 at the top: white titles over a pale cover).
+        // The veil the text reads on: lighter than 3.20.5's (more colour), still 0.18 at the top for white titles.
         Box(
             Modifier.fillMaxSize().background(
-                if (light) Brush.verticalGradient(0f to Color.White.copy(alpha = 0.55f), 1f to Color.White.copy(alpha = 0.7f))
-                else Brush.verticalGradient(0f to Color.Black.copy(alpha = 0.36f), 1f to Color.Black.copy(alpha = 0.52f)),
+                if (light) Brush.verticalGradient(0f to Color.White.copy(alpha = 0.5f), 1f to Color.White.copy(alpha = 0.66f))
+                else Brush.verticalGradient(0f to Color.Black.copy(alpha = 0.18f), 1f to Color.Black.copy(alpha = 0.38f)),
             ),
         )
     }
     }
 }
 
-/** The two turning copies of one cover (or the fallback with none). Scaled 2.6× at least: turned, they still cover a 20:9 phone's corners. */
+/** One drift of the aurora: back and forth over [ms], eased, read from the shared clock (0..1). */
+private fun drift(now: Long, ms: Int): Float {
+    val t = (now % (2L * ms)).toFloat() / ms
+    val x = if (t <= 1f) t else 2f - t
+    return androidx.compose.animation.core.FastOutSlowInEasing.transform(x)
+}
+
+/** How each quarter of the cover moves (as the approved sketch): where it goes (fractions of its size), how far it turns, its scale at both ends. */
+private class Piece(val align: Alignment, val ms: Int, val dx: Float, val dy: Float, val turn: Float, val s0: Float, val s1: Float)
+
+private val Pieces = listOf(
+    Piece(Alignment.TopStart, 23_000, 0.18f, 0.22f, 70f, 1f, 1.2f),
+    Piece(Alignment.TopEnd, 29_000, -0.20f, 0.18f, -80f, 1.1f, 0.95f),
+    Piece(Alignment.BottomStart, 26_000, 0.22f, -0.20f, -60f, 1f, 1.15f),
+    Piece(Alignment.BottomEnd, 31_000, -0.18f, -0.24f, 75f, 1.15f, 1f),
+)
+
+/** The aurora of one cover over the whole window (or the fallback with none). */
 @Composable
-private fun CoverPair(
-    which: kotlin.Pair<ArtworkRef?, String?>, blur: Float, a: State<Float>, b: State<Float>, breathe: State<Float>,
-    fallback: @Composable () -> Unit, onPicture: () -> Unit,
-) {
+private fun CoverPieces(which: kotlin.Pair<ArtworkRef?, String?>, clock: () -> Long, fallback: @Composable () -> Unit, onPicture: () -> Unit) {
     val (ref, path) = which
     if (ref == null && path == null) { fallback(); return }
-    Box(Modifier.fillMaxSize()) {
-        Layer(ref, path, blur, onPicture) { rotationZ = a.value; val s = 2.6f + 0.25f * breathe.value; scaleX = s; scaleY = s; translationX = size.width * 0.05f * breathe.value }
-        Layer(ref, path, blur, onPicture) { rotationZ = b.value; val s = 2.85f - 0.25f * breathe.value; scaleX = s; scaleY = s; alpha = 0.55f; translationY = size.height * 0.04f * breathe.value }
+    val density = LocalDensity.current
+    val blurs = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
+    val vivid = rememberKnownArtworkColors(ref, path)?.vivid.orEmpty()
+    // Made once (a new effect each frame would blur everything anew).
+    val groundEffect = remember(density) { auroraEffect(with(density) { 60.dp.toPx() }, saturation = 1.8f, brightness = 0.9f) }
+    val pieceEffect = remember(density) { auroraEffect(with(density) { 34.dp.toPx() }, saturation = 1.9f, brightness = 1f) }
+    BoxWithConstraints(Modifier.fillMaxSize()) {
+        val w = constraints.maxWidth.toFloat()
+        val h = constraints.maxHeight.toFloat()
+        val wide = w > h
+        // The ground: the whole cover, very blurred, a little larger than the window (a blur's edge never shows).
+        Artwork(
+            ref, localPath = path, contentDescription = null, size = ArtSize.SMALL, shape = RoundedCornerShape(0.dp),
+            transparentPlaceholder = true, onPicture = { onPicture() },
+            modifier = Modifier.fillMaxSize().graphicsLayer {
+                scaleX = 1.4f; scaleY = 1.4f
+                if (blurs) renderEffect = groundEffect
+            },
+        )
+        if (blurs) {
+            // Each piece: 95 % × 62 % of a phone (62 % × 95 % of a landscape tablet), past the screen's edge in its corner.
+            val pw = if (wide) w * 0.62f else w * 0.95f
+            val ph = if (wide) h * 0.95f else h * 0.62f
+            Pieces.forEach { piece ->
+                val (x, y) = when (piece.align) {
+                    Alignment.TopStart -> -0.25f * w to -0.15f * h
+                    Alignment.TopEnd -> w - pw + 0.25f * w to -0.05f * h
+                    Alignment.BottomStart -> -0.20f * w to h - ph + 0.12f * h
+                    else -> w - pw + 0.22f * w to h - ph + 0.18f * h
+                }
+                Box(
+                    Modifier.offset { IntOffset(x.roundToInt(), y.roundToInt()) }
+                        .size(with(density) { pw.toDp() }, with(density) { ph.toDp() })
+                        .graphicsLayer {
+                            val d = drift(clock(), piece.ms)
+                            translationX = piece.dx * pw * d
+                            translationY = piece.dy * ph * d
+                            rotationZ = piece.turn * d
+                            val sc = piece.s0 + (piece.s1 - piece.s0) * d
+                            scaleX = sc; scaleY = sc
+                            renderEffect = pieceEffect
+                        },
+                ) {
+                    // A quarter of the cover: the cover twice the piece's size, the piece showing its corner.
+                    Box(Modifier.fillMaxSize().clip(RoundedCornerShape(40)).clipToBounds()) {
+                        Artwork(
+                            ref, localPath = path, contentDescription = null, size = ArtSize.SMALL, shape = RoundedCornerShape(0.dp),
+                            transparentPlaceholder = true,
+                            modifier = Modifier.wrapContentSize(piece.align, unbounded = true)
+                                .requiredSize(with(density) { (pw * 2).toDp() }, with(density) { (ph * 2).toDp() }),
+                        )
+                    }
+                }
+            }
+        }
+        // The cover's two most vivid colours, as soft patches drifting (even a cover mostly grey has its colour).
+        vivid.take(2).forEachIndexed { i, colour ->
+            val bw = if (wide) w * 0.4f else w * 0.7f
+            val bh = if (wide) h * 0.7f else h * 0.45f
+            val x = if (i == 0) 0.05f * w else w - bw
+            val y = if (i == 0) 0.30f * h else 0.05f * h
+            val piece = if (i == 0) Pieces[2] else Pieces[1]
+            Box(
+                Modifier.offset { IntOffset(x.roundToInt(), y.roundToInt()) }
+                    .size(with(density) { bw.toDp() }, with(density) { bh.toDp() })
+                    .graphicsLayer {
+                        val d = drift(clock(), piece.ms - 2_000)
+                        translationX = piece.dx * bw * d
+                        translationY = piece.dy * bh * d
+                        alpha = 0.75f
+                    }
+                    .background(Brush.radialGradient(listOf(colour, colour.copy(alpha = 0.55f), Color.Transparent))),
+            )
+        }
     }
 }
 
+/** Blur [radius] px, with the colour made [saturation] times as vivid and [brightness] times as bright (Android 12+). */
+private fun auroraEffect(radius: Float, saturation: Float, brightness: Float): androidx.compose.ui.graphics.RenderEffect? {
+    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return null
+    val m = android.graphics.ColorMatrix().apply {
+        setSaturation(saturation)
+        if (brightness != 1f) postConcat(android.graphics.ColorMatrix().apply { setScale(brightness, brightness, brightness, 1f) })
+    }
+    val colour = android.graphics.RenderEffect.createColorFilterEffect(android.graphics.ColorMatrixColorFilter(m))
+    val blur = android.graphics.RenderEffect.createBlurEffect(radius, radius, android.graphics.Shader.TileMode.DECAL)
+    return android.graphics.RenderEffect.createChainEffect(blur, colour).asComposeRenderEffect()
+}
+
+/**
+ * Galaxy's album, artist and playlist pages (Jorge, 30-dic): the aurora of their own cover behind the whole
+ * page, standing behind the list as it scrolls (nothing in the other styles). On a dark ground in both themes,
+ * as those pages were.
+ */
 @Composable
-private fun Layer(ref: ArtworkRef?, path: String?, blur: Float, onPicture: () -> Unit, transform: androidx.compose.ui.graphics.GraphicsLayerScope.() -> Unit) {
-    Artwork(
-        ref, localPath = path, contentDescription = null, size = ArtSize.SMALL, shape = RoundedCornerShape(0.dp),
-        transparentPlaceholder = true, onPicture = { onPicture() },
-        modifier = Modifier.fillMaxSize().graphicsLayer {
-            transform()
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) renderEffect = BlurEffect(blur, blur, TileMode.Clamp)
-        },
-    )
+fun GalaxyCoverGround(art: ArtworkRef?, localPath: String? = null) {
+    if (!Sonora.visual.galaxyNew) return
+    CoverAurora(art, localPath = localPath, paused = coverAuroraPaused())
 }
 
 /** True while the full player covers the page (its aurora need not turn); read without recomposing every frame. */

@@ -1,5 +1,6 @@
 package com.rubengb.kalena.ui.navigation
 
+import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.AnimatedVisibility
 import kotlinx.coroutines.launch
 import androidx.compose.foundation.layout.offset
@@ -700,6 +701,11 @@ fun MainScaffold(
                 )
                 androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxSize().background(gutter)) {
                     val fullWidth = maxWidth
+                    // Galaxy (Jorge, 30-dic): one aurora for the whole tablet, the gaps between the windows too
+                    // (each window draws its piece of the same aurora: CoverAurora).
+                    if (Sonora.visual.galaxyNew && player.current != null) com.rubengb.kalena.ui.theme.CoverAurora(
+                        player.current?.artwork, light = !Sonora.colors.isDark, paused = com.rubengb.kalena.ui.theme.coverAuroraPaused(),
+                    )
                     // The content and the integrated player are two windows side by side, framed
                     // the same at the top and at the bottom: they start just under the status bar
                     // and end just above the gesture bar (which falls in the dark strip below them),
@@ -759,7 +765,34 @@ fun MainScaffold(
                             if (reduceMotion) tween(160) else tween(PANEL_SLIDE_MS, easing = KalenaMotion.Standard),
                             label = "tabletBarCentre",
                         )
-                        androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxWidth()) {
+                        // Galaxy (Jorge, 30-dic, bars option C): what plays and the tabs in one card, one row, centred in
+                        // the page's part (the panel beside, when open, already shows what plays).
+                        if (Sonora.visual.galaxyNew) androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxWidth()) {
+                            val tabsW = minOf(maxWidth * 0.62f, TABLET_BAR_MAX_WIDTH)
+                            val miniW = minOf((maxWidth - tabsW - 24.dp).coerceAtLeast(0.dp), TABLET_MINI_WIDTH)
+                            androidx.compose.animation.AnimatedVisibility(
+                                visible = !onProfile, enter = barEnter, exit = barExit,
+                                modifier = Modifier.align(Alignment.BottomCenter),
+                            ) {
+                                Row(
+                                    Modifier.then(if (reduceMotion) Modifier else Modifier.animateContentSize(tween(PANEL_SLIDE_MS, easing = KalenaMotion.Standard)))
+                                        .liquidGlass(RoundedCornerShape(50), elevation = 18.dp).clip(RoundedCornerShape(50)),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                ) {
+                                    androidx.compose.animation.AnimatedVisibility(
+                                        visible = miniShown,
+                                        enter = if (panelShown) EnterTransition.None else fadeIn(KalenaMotion.enter(KalenaMotion.MEDIUM, 80)) + androidx.compose.animation.expandHorizontally(KalenaMotion.enter()),
+                                        exit = if (panelOpen || panelShown) ExitTransition.None else fadeOut(KalenaMotion.exit(140)) + androidx.compose.animation.shrinkHorizontally(KalenaMotion.exit()),
+                                    ) {
+                                        Row(verticalAlignment = Alignment.CenterVertically) {
+                                            Box(Modifier.width(miniW)) { MiniPlayer(onExpand = expandPlayer, bare = true) }
+                                            Box(Modifier.width(1.dp).height(36.dp).background(Sonora.colors.textPrimary.copy(alpha = 0.12f)))
+                                        }
+                                    }
+                                    Box(Modifier.width(tabsW)) { FloatingTabBar(destination, navigator, height = TABLET_BAR_HEIGHT, bare = true) }
+                                }
+                            }
+                        } else androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxWidth()) {
                             val half = (maxWidth - 20.dp) / 2
                             val short = minOf(half, TABLET_BAR_MAX_WIDTH)
                             val compact = minOf(maxWidth * 0.7f, short)
@@ -915,7 +948,8 @@ fun MainScaffold(
                         enter = barEnter,
                         exit = barExit,
                     ) {
-                        CollapsingTabBar(barCollapse, miniVisible, destination, navigator, onExpandPlayer = expandPlayer)
+                        if (Sonora.visual.galaxyNew) GalaxyDock(barCollapse, miniVisible, destination, navigator, onExpandPlayer = expandPlayer)
+                        else CollapsingTabBar(barCollapse, miniVisible, destination, navigator, onExpandPlayer = expandPlayer)
                     }
                 }
             } else {
@@ -1149,12 +1183,12 @@ internal val MATERIAL_SIDE_GAP = 16.dp
 
 /** Floating capsule tab bar; the selected tab sits on a tinted glass "bubble". */
 @Composable
-private fun FloatingTabBar(destination: androidx.navigation.NavDestination?, navigator: AppNavigator, height: androidx.compose.ui.unit.Dp = BAR_HEIGHT) {
+internal fun FloatingTabBar(destination: androidx.navigation.NavDestination?, navigator: AppNavigator, height: androidx.compose.ui.unit.Dp = BAR_HEIGHT, bare: Boolean = false) {
     Row(
         Modifier
             .fillMaxWidth()
             .height(height)
-            .liquidGlass(RoundedCornerShape(50), elevation = 18.dp)
+            .then(if (bare) Modifier else Modifier.liquidGlass(RoundedCornerShape(50), elevation = 18.dp))
             // A taller bar (the tablet's, as Material's) keeps its tabs as they are: the room goes around them.
             .padding(horizontal = 6.dp, vertical = 6.dp + (height - BAR_HEIGHT).coerceAtLeast(0.dp) / 2),
         verticalAlignment = Alignment.CenterVertically,
@@ -1228,8 +1262,17 @@ private fun TabItem(item: TopLevel, selected: Boolean, navigator: AppNavigator, 
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center,
     ) {
-        // The photo as big as the mini-player's cover (48), ring included (Jorge, 4-nov).
-        TabIcon(item, selected, tint, avatar = 48.dp)
+        // Galaxy (Jorge, 30-dic, bars option C): each tab with its name under its icon; the profile, its photo.
+        if (Sonora.visual.galaxyNew && !item.isProfile) {
+            Icon(if (selected) item.selectedIcon else item.icon, contentDescription = null, tint = tint, modifier = Modifier.size(24.dp))
+            Text(
+                item.label, style = androidx.compose.material3.MaterialTheme.typography.labelSmall, color = tint, maxLines = 1,
+                overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis, modifier = Modifier.padding(top = 2.dp, start = 2.dp, end = 2.dp),
+            )
+        } else {
+            // The photo as big as the mini-player's cover (48), ring included (Jorge, 4-nov).
+            TabIcon(item, selected, tint, avatar = if (Sonora.visual.galaxyNew) 40.dp else 48.dp)
+        }
     }
 }
 

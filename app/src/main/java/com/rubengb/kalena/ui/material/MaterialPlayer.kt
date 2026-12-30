@@ -1281,6 +1281,8 @@ private fun SongTitle(state: PlayerUiState, song: Song, radio: Boolean) {
 @Composable
 private fun TitleTexts(song: Song, modifier: Modifier) {
     val scheme = MaterialTheme.colorScheme
+    // Title and artists move together (Jorge, 30-dic, both styles).
+    com.rubengb.kalena.ui.components.SyncedLines(song.id) {
     Column(modifier) {
         // What does not fit moves, as in Galaxy (Jorge's list of 8-nov).
         com.rubengb.kalena.ui.components.MarqueeText(song.title, MaterialTheme.typography.headlineMedium.copy(fontWeight = FontWeight(750), fontSize = 27.sp, lineHeight = 34.sp, letterSpacing = (-0.3).sp), scheme.onSurface, Modifier.fillMaxWidth())
@@ -1288,6 +1290,7 @@ private fun TitleTexts(song: Song, modifier: Modifier) {
         // title does nothing.
         if (com.rubengb.kalena.data.radio.Radio.isRadio(song.id)) com.rubengb.kalena.ui.components.MarqueeText(song.artistLine, MaterialTheme.typography.titleMedium, scheme.onSurfaceVariant, Modifier.fillMaxWidth())
         else com.rubengb.kalena.ui.components.PlayerArtistLine(song.artists, song.artistLine, MaterialTheme.typography.titleMedium, scheme.onSurfaceVariant, Modifier.fillMaxWidth())
+    }
     }
 }
 
