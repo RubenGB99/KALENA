@@ -116,8 +116,11 @@ open class GalaxyInicioShots : MaterialShots() {
               // As HomeScreen: the page, the colour behind the list moving with it, the list, the soft top edge.
               val (pageScroll, scrolled) = com.rubengb.kalena.ui.home.rememberPageScroll(st)
               androidx.compose.foundation.layout.Box(Modifier.fillMaxSize().then(if (oneUi) Modifier.background(com.rubengb.kalena.ui.home.OneUi.page).nestedScroll(pageScroll) else Modifier)) {
+                // As HomeScreen (3.19.45): Samsung Health's page in the colour of what plays, and what plays on top.
+                if (oneUi) com.rubengb.kalena.ui.home.OneUiHealthBackdrop(androidx.compose.ui.graphics.Color(0xFF9D4EDD))
                 LazyColumn(Modifier.fillMaxSize(), state = st) {
                     item { HomeHeader(com.rubengb.kalena.data.settings.HomeHeaderStyle.LEFT) }
+                    if (oneUi) item { com.rubengb.kalena.ui.home.OneUiNowPlaying(week[0], playing = true, onOpen = {}, onPlayPause = {}, onNext = {}, onPrevious = {}) }
                     galaxyHome(feed, extras, stations, HomeSection.entries.toSet(), favorites = true, compact = !tablet,
                         onPlaySongs = { _, _, _ -> }, onSongMore = {}, onAlbum = {}, onArtist = {}, onPlaylist = {}, onSeeAllPlaylists = {}, onPlayMix = {},
                         onQuick = {}, onPlayWeek = {}, onStation = {}, playingContextId = null, playingId = null)

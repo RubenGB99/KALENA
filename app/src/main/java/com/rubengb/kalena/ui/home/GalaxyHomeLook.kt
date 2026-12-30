@@ -70,14 +70,22 @@ internal object OneUi {
     val tile @Composable get() = if (Sonora.colors.isDark) Color(0xFF2C2C2F) else Color(0xFFE6E6EA)
     val line @Composable get() = if (Sonora.colors.isDark) Color.White.copy(alpha = 0.08f) else Color.Black.copy(alpha = 0.07f)
     val shape = RoundedCornerShape(26.dp)
+    /** A section's card over the coloured page (3.19.45, as Samsung Health's): dark, barely see-through. */
+    val card @Composable get() = if (Sonora.colors.isDark) Color(0xE6151119) else Color.White.copy(alpha = 0.82f)
 }
 
 val LocalGalaxyHomeLook = staticCompositionLocalOf { GalaxyHomeLook.TODAY }
 
 /** A section of Inicio: in One UI, coming in with a small rise; otherwise as it was. */
 @Composable
-internal fun Modifier.homePanel(): Modifier = when (LocalGalaxyHomeLook.current) {
-    GalaxyHomeLook.ONEUI -> oneUiAppear().padding(top = 6.dp)
+internal fun Modifier.homePanel(card: Boolean = true): Modifier = when (LocalGalaxyHomeLook.current) {
+    // As Samsung Health (Jorge, 30-dic): each section on its own dark card over the coloured page; [card] false for
+    // the ones that are already glass (songs, playlists) or full pictures («Hecho para ti», the bands).
+    GalaxyHomeLook.ONEUI -> if (!card) oneUiAppear().padding(top = 6.dp) else {
+        val side = if (LocalLayoutClassIsWide()) 24.dp else 12.dp
+        oneUiAppear().padding(start = side, end = side, top = 6.dp, bottom = 6.dp)
+            .clip(RoundedCornerShape(28.dp)).background(OneUi.card).padding(top = 6.dp, bottom = 2.dp)
+    }
     else -> this
 }
 
@@ -452,7 +460,9 @@ internal fun HomeBlock(cover: com.rubengb.kalena.domain.model.ArtworkRef?, conte
     val ground = if (dark) Color(0xFF151518) else Color(0xFFE6E6EB)
     // The picture taller, as TV Plus's stadium (Jorge, 29-dic: «el fondo un poco más alto/grande»).
     val bandTall = if (LocalLayoutClassIsWide()) 300.dp else 250.dp
-    Box(Modifier.fillMaxWidth().homePanel().padding(vertical = 8.dp).background(ground)) {
+    // A card as the others over the coloured page (3.19.45), not a band from edge to edge.
+    val side = if (LocalLayoutClassIsWide()) 24.dp else 12.dp
+    Box(Modifier.fillMaxWidth().homePanel(card = false).padding(start = side, end = side, top = 8.dp, bottom = 8.dp).clip(RoundedCornerShape(28.dp)).background(ground)) {
         BoxWithConstraints(Modifier.fillMaxWidth().height(bandTall).clipToBounds(), contentAlignment = Alignment.Center) {
             // At the width the window settles at (the player's panel may be opening), so it never grows and
             // shrinks frame by frame; softly blurred, so a square cover widened this much shows no grain.
