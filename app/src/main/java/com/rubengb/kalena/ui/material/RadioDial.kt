@@ -309,7 +309,7 @@ private fun Stage(
         // (Clipped: the aurora spread below the stage, over «Descubre más».)
         // The aurora C (Jorge, 30-dic): the station's own picture, blurred and turning, melting into the page below.
         if (galaxy) Box(Modifier.matchParentSize().clipToBounds().hazeSource(haze)) {
-            com.rubengb.kalena.ui.theme.CoverAurora(com.rubengb.kalena.data.radio.Radio.song(front).artwork, paused = morph.progress.value >= 1f)
+            com.rubengb.kalena.ui.theme.CoverAurora(com.rubengb.kalena.data.radio.Radio.song(front).artwork, paused = com.rubengb.kalena.ui.theme.coverAuroraPaused())
             Box(Modifier.matchParentSize().drawBehind { drawRect(Brush.verticalGradient(0.55f to Color.Transparent, 1f to page)) })
         }
         androidx.compose.runtime.CompositionLocalProvider(com.rubengb.kalena.ui.theme.LocalPlayerHaze provides haze.takeIf { galaxy }, com.rubengb.kalena.ui.player.LocalGalaxyPlayer provides galaxy) {

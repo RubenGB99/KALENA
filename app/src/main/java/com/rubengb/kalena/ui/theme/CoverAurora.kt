@@ -1,7 +1,6 @@
 package com.rubengb.kalena.ui.theme
 
 import android.os.Build
-import androidx.compose.animation.Crossfade
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
@@ -15,6 +14,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
@@ -57,31 +57,63 @@ fun CoverAurora(
     val b: State<Float> = turn?.animateFloat(360f, 0f, infiniteRepeatable(tween(52_000, easing = LinearEasing), RepeatMode.Restart), label = "b") ?: still
     val breathe: State<Float> = turn?.animateFloat(0f, 1f, infiniteRepeatable(tween(19_000, easing = LinearEasing), RepeatMode.Reverse), label = "c") ?: still
     val blur = with(LocalDensity.current) { 55.dp.toPx() }
+    // (Not cards to open an album from: the whole screen would be the cover the album flies from.)
+    androidx.compose.runtime.CompositionLocalProvider(com.rubengb.kalena.ui.navigation.LocalArtSpots provides null) {
     Box(modifier.fillMaxSize().clipToBounds().background(if (light) Color.White else GalaxyBlack)) {
-        Crossfade(art to localPath, animationSpec = tween(1600), label = "coverAuroraArt") { (ref, path) ->
-            if (ref == null && path == null) fallback()
-            else Box(Modifier.fillMaxSize()) {
-                Layer(ref, path, blur) { rotationZ = a.value; val s = 2.3f + 0.25f * breathe.value; scaleX = s; scaleY = s; translationX = size.width * 0.05f * breathe.value }
-                Layer(ref, path, blur) { rotationZ = b.value; val s = 2.6f - 0.25f * breathe.value; scaleX = s; scaleY = s; alpha = 0.55f; translationY = size.height * 0.04f * breathe.value }
+        // The cover on show stays whole; the next fades in over it only once its picture is there (never a
+        // flash of the ground between two songs, nor the grey of a cover still loading).
+        val want = art to localPath
+        var base by remember { androidx.compose.runtime.mutableStateOf(want) }
+        CoverPair(base, blur, a, b, breathe, fallback, onPicture = {})
+        if (want != base) androidx.compose.runtime.key(want) {
+            val fade = remember { androidx.compose.animation.core.Animatable(0f) }
+            var loaded by remember { androidx.compose.runtime.mutableStateOf(want.first == null && want.second == null) }
+            androidx.compose.runtime.LaunchedEffect(loaded) {
+                if (loaded) { fade.animateTo(1f, tween(1200)); base = want }
             }
+            Box(Modifier.fillMaxSize().graphicsLayer { alpha = fade.value }) { CoverPair(want, blur, a, b, breathe, fallback, onPicture = { loaded = true }) }
         }
-        // The veil the text reads on.
+        // The veil the text reads on (at least 0.35 at the top: white titles over a pale cover).
         Box(
             Modifier.fillMaxSize().background(
                 if (light) Brush.verticalGradient(0f to Color.White.copy(alpha = 0.55f), 1f to Color.White.copy(alpha = 0.7f))
-                else Brush.verticalGradient(0f to Color.Black.copy(alpha = 0.22f), 1f to Color.Black.copy(alpha = 0.48f)),
+                else Brush.verticalGradient(0f to Color.Black.copy(alpha = 0.36f), 1f to Color.Black.copy(alpha = 0.52f)),
             ),
         )
+    }
+    }
+}
+
+/** The two turning copies of one cover (or the fallback with none). Scaled 2.6× at least: turned, they still cover a 20:9 phone's corners. */
+@Composable
+private fun CoverPair(
+    which: kotlin.Pair<ArtworkRef?, String?>, blur: Float, a: State<Float>, b: State<Float>, breathe: State<Float>,
+    fallback: @Composable () -> Unit, onPicture: () -> Unit,
+) {
+    val (ref, path) = which
+    if (ref == null && path == null) { fallback(); return }
+    Box(Modifier.fillMaxSize()) {
+        Layer(ref, path, blur, onPicture) { rotationZ = a.value; val s = 2.6f + 0.25f * breathe.value; scaleX = s; scaleY = s; translationX = size.width * 0.05f * breathe.value }
+        Layer(ref, path, blur, onPicture) { rotationZ = b.value; val s = 2.85f - 0.25f * breathe.value; scaleX = s; scaleY = s; alpha = 0.55f; translationY = size.height * 0.04f * breathe.value }
     }
 }
 
 @Composable
-private fun Layer(ref: ArtworkRef?, path: String?, blur: Float, transform: androidx.compose.ui.graphics.GraphicsLayerScope.() -> Unit) {
+private fun Layer(ref: ArtworkRef?, path: String?, blur: Float, onPicture: () -> Unit, transform: androidx.compose.ui.graphics.GraphicsLayerScope.() -> Unit) {
     Artwork(
         ref, localPath = path, contentDescription = null, size = ArtSize.SMALL, shape = RoundedCornerShape(0.dp),
+        transparentPlaceholder = true, onPicture = { onPicture() },
         modifier = Modifier.fillMaxSize().graphicsLayer {
             transform()
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) renderEffect = BlurEffect(blur, blur, TileMode.Clamp)
         },
     )
+}
+
+/** True while the full player covers the page (its aurora need not turn); read without recomposing every frame. */
+@Composable
+fun coverAuroraPaused(): Boolean {
+    val morph = com.rubengb.kalena.ui.player.LocalPlayerMorph.current
+    val paused by remember(morph) { androidx.compose.runtime.derivedStateOf { morph.progress.value >= 1f } }
+    return paused
 }

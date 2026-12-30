@@ -324,6 +324,7 @@ ver la lista de comprobación manual más abajo.
 ## 3.20.5 — Galaxy: la aurora C, la portada desenfocada (30-dic)
 Jorge, 30-dic: «la aurora hay que darle una vuelta… de todas las que hay»; de cuatro bocetos (luz suave, boreal, portada en movimiento, sin aurora), tras verla moverse con sus portadas en Inicio, Biblioteca y reproductor: «nos quedamos con la aurora C».
 - `CoverAurora(art, light, paused, fallback)` (`ui/theme/CoverAurora.kt`): dos copias de la portada (`ArtSize.SMALL`) a 2,3–2,6×, giro de 38 s y 52 s en sentidos contrarios, respiración de 19 s, desenfoque `BlurEffect` 55 dp en Android 12+ (antes, la portada pequeña estirada); `Crossfade` de 1,6 s al cambiar; velo oscuro (o blanco en tema claro). Transición infinita (se para con «Reducir movimiento», con `paused` bajo el reproductor completo y en las pruebas).
+- Revisión: la portada nueva solo aparece sobre la anterior cuando ya está cargada (sin destellos), sin relleno gris de carga, escala 2,6× (cubre las esquinas al girar), velo 0,36 arriba, no cuenta como «carta» para abrir álbumes (`LocalArtSpots` a null), pausa con `derivedStateOf`.
 - Inicio y Biblioteca (sin nada sonando, el degradado de la 3.19.50), reproductor de Galaxy (Coche sigue con el suyo) y escenario de la Radio de Galaxy (el logo de la emisora; se funde con la página abajo).
 
 ## 3.20.0 — Galaxy: Inicio en widgets (30-dic)

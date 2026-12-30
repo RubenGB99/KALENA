@@ -252,7 +252,7 @@ fun LibraryScreen(
         val playing by container.player.state.collectAsStateWithLifecycle()
         com.rubengb.kalena.ui.theme.CoverAurora(
             playing.current?.artwork, light = !com.rubengb.kalena.ui.theme.Sonora.colors.isDark,
-            paused = com.rubengb.kalena.ui.player.LocalPlayerMorph.current.progress.value >= 1f,
+            paused = com.rubengb.kalena.ui.theme.coverAuroraPaused(),
             fallback = { com.rubengb.kalena.ui.home.OneUiHealthBackdrop(com.rubengb.kalena.ui.theme.rememberArtworkColors(playing.current?.artwork).vibrant) },
         )
     }
