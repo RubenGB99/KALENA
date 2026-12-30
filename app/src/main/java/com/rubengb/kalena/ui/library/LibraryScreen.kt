@@ -412,7 +412,8 @@ fun LibraryScreen(
         // instead of being cut straight. Only once the list has moved, so at rest the first row is clear.
         val listScrolled = remember { mutableStateOf(false) }
         LaunchedEffect(tab, onlyDown, allShown) { listScrolled.value = false }
-        val galaxyFade = Sonora.visual.galaxy
+        // Not in One UI's Galaxy (Jorge, 30-dic: no fade at the top, as Inicio).
+        val galaxyFade = Sonora.visual.galaxy && !Sonora.visual.galaxyNew
         val libFade by androidx.compose.animation.core.animateFloatAsState(
             if (galaxyFade && listScrolled.value) 1f else 0f, androidx.compose.animation.core.tween(200), label = "libFade",
         )
