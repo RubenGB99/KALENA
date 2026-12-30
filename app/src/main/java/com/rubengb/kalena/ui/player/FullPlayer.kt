@@ -319,8 +319,10 @@ fun FullPlayer(
         Box(Modifier.fillMaxSize().graphicsLayer { alpha = backdropAlpha() }.then(if (galaxy) Modifier.hazeSource(playerHaze) else Modifier)) {
         androidx.compose.animation.Crossfade(galaxy, animationSpec = tween(KalenaMotion.LONG), label = "playerStyle") { isGalaxy ->
             if (isGalaxy) {
+                // The aurora C (Jorge, 30-dic): the cover itself, blurred and turning. Coche as it was.
+                if (!carMode) com.rubengb.kalena.ui.theme.CoverAurora(song.artwork)
                 // Coche is landscape on a phone: the glows laid out as on the tablet.
-                com.rubengb.kalena.ui.theme.GalaxyBackdrop(
+                else com.rubengb.kalena.ui.theme.GalaxyBackdrop(
                     colors.glows,
                     if (wide || carMode) com.rubengb.kalena.ui.theme.GalaxyLayout.TABLET else com.rubengb.kalena.ui.theme.GalaxyLayout.PHONE,
                     motion = !Sonora.visual.reduceMotion,
