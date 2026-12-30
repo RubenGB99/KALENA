@@ -1,7 +1,6 @@
 package com.rubengb.kalena.ui.material
 
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -12,7 +11,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.navigation.compose.rememberNavController
 import com.rubengb.kalena.data.repository.QuickItem
-import com.rubengb.kalena.domain.model.ArtworkRef
 import com.rubengb.kalena.domain.model.ContextType
 import com.rubengb.kalena.ui.home.materialHome
 import com.rubengb.kalena.ui.navigation.AppNavigator
@@ -66,7 +64,6 @@ open class PropuestaShots : MaterialShots() {
             CompositionLocalProvider(LocalNavigator provides navigator) {
               Box {
                 // As Inicio draws it (HomeScreen): the light of what plays behind the page.
-                MaterialAura()
                 androidx.compose.foundation.lazy.LazyColumn(state = st) {
                     item { Box(Modifier.fillMaxWidth().height(64.dp), contentAlignment = androidx.compose.ui.Alignment.Center) { com.rubengb.kalena.ui.components.ThemedKalenaLogo(size = 31.dp) } }
                     materialHome(feed, extras, emptyList(), compact = !tablet, onQuick = {}, playingContextId = null, onPlayMix = {}, onPlayWeek = {}, onAlbum = {}, onArtist = {}, onStation = {})
@@ -133,28 +130,6 @@ open class PropuestaShots : MaterialShots() {
         }
         settle()
         shot("biblioteca")
-    }
-
-    @Test fun album() {
-        assumeTrue(System.getProperty("shots") != null)
-        fakeServerCovers()
-        val tracks = listOf("Taste", "Please Please Please", "Good Graces", "Sharpest Tool", "Coincidence", "Bed Chem", "Espresso", "Dumb & Poetic", "Slim Pickins", "Juno", "Lie to Girls", "Don't Smile")
-        val songs = tracks.mapIndexed { i, t -> song(t, "Sabrina Carpenter").copy(id = "sns$i", durationMs = 150_000L + i * 7_000L) }
-        val cover = real("sns", 220f)
-        setMaterial(0xFF3060C0.toInt()) {
-            val nav = rememberNavController()
-            val navigator = remember(nav) { AppNavigator(nav) {} }
-            CompositionLocalProvider(LocalNavigator provides navigator) {
-                MaterialCollectionPage(
-                    title = "Short n' Sweet", who = "Sabrina Carpenter", meta = "Álbum · 2024 · 12 canciones",
-                    cover = ArtworkRef(cover.itemId, "t"), localCover = null, songs = songs,
-                    onBack = {}, onPlay = {}, onShuffle = {}, onWho = {}, menu = emptyList(),
-                    contentPadding = PaddingValues(bottom = 160.dp), onAlbumPage = true,
-                )
-            }
-        }
-        settle()
-        shot("album")
     }
 }
 

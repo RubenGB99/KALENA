@@ -29,7 +29,6 @@ object ExpressiveShapes {
     val circle: RoundedPolygon = RoundedPolygon.circle(numVertices = 9).normalized()
 
     val Cookie9: Shape = PolygonShape(cookie9)
-    val Cookie12: Shape = PolygonShape(cookie12)
     val Clover4: Shape = PolygonShape(clover4)
     val Sunny: Shape = PolygonShape(sunny)
     val SoftBurst: Shape = PolygonShape(softBurst)

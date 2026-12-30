@@ -1,7 +1,6 @@
 package com.rubengb.kalena.ui.material
 
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Shapes
 import androidx.compose.material3.Typography
 import androidx.compose.runtime.Composable
@@ -15,7 +14,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.unit.em
 import com.rubengb.kalena.R
-import com.rubengb.kalena.domain.model.ArtworkRef
 
 /**
  * Google Sans Flex, the typeface of the prototype (variable: weight and optical size; Latin
@@ -96,8 +94,6 @@ private fun baseMaterialTypography(f: FontFamily) = Typography(
 object MaterialTitles {
     @androidx.compose.runtime.Composable
     fun screen(tablet: Boolean) = TextStyle(fontFamily = materialFamily, fontWeight = FontWeight(750), fontSize = if (tablet) 36.sp else 32.sp, lineHeight = if (tablet) 44.sp else 40.sp, letterSpacing = (-0.4).sp).kalenaTitle(materialFamily)
-    val navSelected: TextStyle
-        @androidx.compose.runtime.Composable get() = TextStyle(fontFamily = materialFamily, fontWeight = FontWeight(760), fontSize = 12.sp, lineHeight = 16.sp)
 }
 
 /** Material 3 Expressive's corner scale (the prototype's cards 16–28, sheets 28). */
@@ -108,17 +104,3 @@ val MaterialShapes = Shapes(
     large = RoundedCornerShape(24.dp),
     extraLarge = RoundedCornerShape(28.dp),
 )
-
-/**
- * Style Material's theme: the colours of [playing] (see [rememberCoverColorScheme]), Google Sans
- * Flex and Expressive's shapes. Galaxy and the other modes never come in here.
- */
-@Composable
-fun KalenaMaterialTheme(playing: ArtworkRef?, content: @Composable () -> Unit) {
-    MaterialTheme(
-        colorScheme = rememberCoverColorScheme(playing),
-        typography = materialTypography(),
-        shapes = MaterialShapes,
-        content = content,
-    )
-}

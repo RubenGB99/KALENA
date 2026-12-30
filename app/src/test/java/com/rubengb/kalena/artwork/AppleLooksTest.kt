@@ -7,7 +7,6 @@ import com.rubengb.kalena.domain.model.LyricCue
 import com.rubengb.kalena.domain.model.LyricLine
 import com.rubengb.kalena.domain.model.Lyrics
 import com.rubengb.kalena.domain.model.LyricsSync
-import com.rubengb.kalena.ui.artist.keyTone
 import com.rubengb.kalena.ui.artist.pageTone
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonPrimitive
@@ -102,13 +101,6 @@ class AppleLooksTest {
         assertTrue("dark enough for white text", luminance < 0.35f)
         assertTrue("not near-black", luminance > 0.15f)
         assertTrue("still blue", page.blue > page.red)
-    }
-
-    @Test
-    fun buttonsOnlyWithABrightEnoughColour() {
-        assertNotNull(keyTone("bbe4ff"))
-        assertNull(keyTone("101010"))
-        assertNull(keyTone(null))
     }
 
     @Test

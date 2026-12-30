@@ -1,48 +1,15 @@
 package com.rubengb.kalena.ui.navigation
 
-import com.rubengb.kalena.ui.material.chosen
-import com.rubengb.kalena.ui.material.onChosen
-
-import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.CubicBezierEasing
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.tween
-import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxHeight
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.selection.selectable
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
-import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.layout.layout
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
-import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.dp
 import com.rubengb.kalena.ui.material.MaterialSprings
-import com.rubengb.kalena.ui.material.MaterialTitles
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 
@@ -50,53 +17,6 @@ import kotlinx.coroutines.launch
 private val Standard = CubicBezierEasing(0.2f, 0f, 0f, 1f)
 
 private fun lerpDp(a: Dp, b: Dp, t: Float): Dp = a + (b - a) * t
-
-/**
- * Style Material's tab, the prototype's `#nav button`: the icon in a 56 × 32 pill whose tonal
- * fill (secondary-container) grows from its middle when the tab is chosen (scaleX 0 → 1 in 350 ms
- * on the standard curve, fading in in 200), the icon filled and on-secondary-container then; its
- * label under it, 4 below (label-m 580, the chosen one 760 in on-surface). Perfil is your photo
- * (26) in a 36 round selection that grows from 40 % (`.pill.round`).
- *
- * While the bar folds ([fold] 0 → 1), the gap and the label go (the label fades 2.2 × as fast) and
- * the chosen tab's pill becomes the 44 round button of the folded bar (16 → 22 corners).
- */
-@Composable
-internal fun MaterialTabItem(item: TopLevel, selected: Boolean, navigator: AppNavigator, modifier: Modifier, fold: () -> Float = { 0f }) {
-    val scheme = MaterialTheme.colorScheme
-    val grow by animateFloatAsState(if (selected) 1f else if (item.isProfile) 0.4f else 0f, com.rubengb.kalena.ui.theme.Expressive.spatial(), label = "pillGrow")
-    val shown by animateFloatAsState(if (selected) 1f else 0f, com.rubengb.kalena.ui.theme.Expressive.effects(), label = "pillShown")
-    val tint by animateColorAsState(if (selected) scheme.onChosen else scheme.onSurfaceVariant, com.rubengb.kalena.ui.theme.Expressive.effects(), label = "tabTint")
-    val f = fold().coerceIn(0f, 1f)
-    Column(
-        modifier
-            .fillMaxHeight()
-            .selectable(selected = selected, role = Role.Tab, onClick = { item.openPage?.invoke(navigator) ?: navigator.openTab(item.route) })
-            .semantics { contentDescription = item.label },
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = androidx.compose.foundation.layout.Arrangement.Center,
-    ) {
-        // No labels and bigger icons since Jorge's list of 8-nov («quitar texto y ampliar iconos»,
-        // the look as it was): the icons as big as Galaxy's (30, the photo 40), the pill with them.
-        if (item.isProfile) {
-            Box(Modifier.size(48.dp), contentAlignment = Alignment.Center) {
-                Box(Modifier.fillMaxSize().graphicsLayer { scaleX = grow; scaleY = grow; alpha = shown }.clip(CircleShape).background(scheme.chosen))
-                com.rubengb.kalena.ui.profile.UserAvatar(size = 40.dp, decorative = true)
-            }
-        } else {
-            val w = if (selected) lerpDp(64.dp, 48.dp, f) else 64.dp
-            val h = if (selected) lerpDp(40.dp, 48.dp, f) else 40.dp
-            val r = lerpDp(20.dp, 24.dp, f)
-            Box(Modifier.width(w).height(h), contentAlignment = Alignment.Center) {
-                Box(Modifier.fillMaxSize().graphicsLayer { scaleX = grow; alpha = shown }.clip(RoundedCornerShape(r)).background(scheme.chosen))
-                // Material Symbols, as the prototype: outlined, the chosen one filled at weight 500.
-                val sym = materialSymbolOf(item)
-                if (sym != null) com.rubengb.kalena.ui.material.MSym(sym, size = 30.dp, fill = selected, weight = if (selected) 500 else 400, tint = tint)
-                else Icon(if (selected) item.selectedIcon else item.icon, contentDescription = null, tint = tint, modifier = Modifier.size(30.dp))
-            }
-        }
-    }
-}
 
 /**
  * How folded style Material's bar is ([progress] 0 = whole, 1 = folded), as the prototype's

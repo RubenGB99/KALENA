@@ -29,7 +29,9 @@ class LyricsUpgradeTest {
         upgradeSong = { asked += it.id; answer(it) },
         internetAsked = { internet },
         pauseMs = pauseMs,
+        allowed = { may },
     )
+    private var may = true
 
     /** Rubén, 12-nov, 02:24: «al entrar después de actualizar que se ponga a buscar todas las letras». */
     @Test fun startsByItselfAfterTheUpdate() = runBlocking {
@@ -53,6 +55,19 @@ class LyricsUpgradeTest {
         library = library + song(9)
         assertEquals(Outcome.OFF, upgrade(paused).run(Long.MAX_VALUE))
         assertTrue(asked.isEmpty())
+    }
+
+    /** Changed to Material half way: it stops, and the songs left are not taken for done. */
+    @Test fun stopsWhenItMayNotGoOn() = runBlocking {
+        library = (1..5).map(::song)
+        val u = upgrade(tmp.newFolder("material"))
+        u.start()
+        answer = { if (it.id == "s2") may = false; Upgrade.KEPT }
+        assertEquals(Outcome.OFF, u.run(Long.MAX_VALUE))
+        assertEquals(listOf("s1", "s2"), asked)
+        may = true; asked.clear()
+        assertEquals(Outcome.FINISHED, u.run(Long.MAX_VALUE))
+        assertEquals(listOf("s3", "s4", "s5"), asked)
     }
 
     @Test fun everySongOnceAndThenItIsFinished() = runBlocking {

@@ -84,14 +84,10 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Home
-import androidx.compose.material.icons.rounded.LibraryMusic
 import androidx.compose.material.icons.rounded.Person
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.NavigationBar
-import androidx.compose.material3.NavigationBarItem
-import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.NavigationRail
 import androidx.compose.material3.NavigationRailItem
 import androidx.compose.material3.NavigationRailItemDefaults
@@ -108,7 +104,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -127,13 +122,11 @@ import com.rubengb.kalena.ui.library.LibraryScreen
 import com.rubengb.kalena.ui.library.LibraryTab
 import com.rubengb.kalena.data.settings.NavSection
 import com.rubengb.kalena.data.settings.identifyLivesInSearch
-import androidx.compose.material.icons.automirrored.rounded.QueueMusic
 import androidx.compose.material.icons.rounded.Album
 import androidx.compose.material.icons.rounded.DownloadDone
 import androidx.compose.material.icons.rounded.CloudOff
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.collectLatest
 import androidx.compose.material.icons.rounded.Favorite
 import androidx.compose.material.icons.rounded.Mic
@@ -149,7 +142,6 @@ import com.rubengb.kalena.ui.settings.SettingsScreen
 import com.rubengb.kalena.ui.song.SongScreen
 import com.rubengb.kalena.ui.theme.Sonora
 import com.rubengb.kalena.ui.theme.steady
-import com.rubengb.kalena.ui.material.materialGlass
 import kotlinx.coroutines.flow.StateFlow
 
 internal data class TopLevel(
@@ -583,7 +575,7 @@ fun MainScaffold(
             if (mode == com.rubengb.kalena.data.settings.ScreenMode.TABLET && materialStyle) {
                 // Style Material on the tablet, the prototype's (Jorge, 4-nov: «haz la distribución»):
                 // the screens edge to edge, no windows nor gutter; at the bottom the floating bar
-                // and the mini-player centred together (MaterialTabletBottom), folding as you scroll
+                // and the mini-player centred together (CiderBottomArea), folding as you scroll
                 // down; the player opens on the right (400 wide, 16 from the edges, as `SIDE_W`)
                 // and the screens make room for it (`.side-open .screen { right: 432px }`).
                 val foldScope = androidx.compose.runtime.rememberCoroutineScope()
@@ -598,7 +590,6 @@ fun MainScaffold(
                     fold.enabled = !offlineMode && collapseBars && !onRadioPage
                 }
                 LaunchedEffect(entry?.id, offlineMode, collapseBars, onRadioPage) { fold.expand() }
-                val railNav = LocalCiderTrial.current.nav == CiderTabletNav.RAIL
                 // With the player on the side there is no mini (brief, section 7).
                 val tabletMini = miniVisible && !(panelOpen && !tabletFull)
                 // How open the side is: the player on the side, not on the whole screen.
@@ -612,19 +603,17 @@ fun MainScaffold(
                     Box(Modifier.fillMaxSize().background(Sonora.colors.background))
                     val fullWidth = maxWidth
                     val room = MATERIAL_SIDE_WIDTH + MATERIAL_SIDE_GAP * 2
-                    val rail = if (railNav) CIDER_RAIL_W else 0.dp
                     val statusTop = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
                     // (Measured from the page's card: with the player on the side its bottom is already
                     // the bar's inset plus 16 up — the review of 3.2.6.)
                     val bottomPadding = PaddingValues(
-                        bottom = (navInsets.calculateBottomPadding() + (if (railNav || TabletBars.sideBySide) (CIDER_BOTTOM + CIDER_MINI_H + 24f).dp else CIDER_BOTTOM_SPACE) -
+                        bottom = (navInsets.calculateBottomPadding() + (if (TabletBars.sideBySide) (CIDER_BOTTOM + CIDER_MINI_H + 24f).dp else CIDER_BOTTOM_SPACE) -
                             (navInsets.calculateBottomPadding() + MATERIAL_SIDE_GAP) * sideK()).coerceAtLeast(0.dp),
                     )
                     Box(
                         Modifier
-                            .padding(start = rail)
                             .fillMaxHeight()
-                            .width(fullWidth - rail - room * sideK())
+                            .width(fullWidth - room * sideK())
                             // Jorge, 13-nov (tablet, an artist with the lyrics on the side): the header's
                             // blurred photo bled past the page's edge, a grey band across the gap and
                             // under the player, as if one screen lay over the other. Nothing of the
@@ -646,49 +635,20 @@ fun MainScaffold(
                             AppNavHost(nav, navigator, layout, bottomPadding, startRoute)
                         }
                     }
-                    if (railNav) {
-                        // A: the rail on the left, under the status bar; the mini floating at the
-                        // bottom of the content, docking at the rail's foot when it folds.
-                        CiderRail(
-                            destination, navigator,
-                            Modifier.align(Alignment.TopStart).windowInsetsPadding(WindowInsets.systemBars.union(WindowInsets.displayCutout).only(WindowInsetsSides.Vertical + WindowInsetsSides.Start)),
-                            dockRoom = (CIDER_BOTTOM + CIDER_FOLDED_COVER + 12f).dp,
+                    // The phone's pill, centred in the content's room, at most 560, the mini over it.
+                    Column(Modifier.align(Alignment.BottomStart).width(fullWidth - room * sideK()).navigationBarsPadding().hideUnderKeyboard()) {
+                        OfflineChip(showOfflineChip, Modifier.align(Alignment.CenterHorizontally).padding(bottom = 8.dp))
+                        com.rubengb.kalena.ui.material.PlayingColours {
+                        // Choosing several songs: its buttons take this place (3.19.25).
+                        AnimatedVisibility(visible = !picks.active, enter = barEnter, exit = barExit) {
+                        CiderBottomArea(
+                            fold, tabletMini, destination, navigator, onExpandPlayer = expandPlayer,
+                            modifier = Modifier.fillMaxWidth(), maxWidth = 560.dp, reduceMotion = reduceMotion,
+                            sideBySide = TabletBars.sideBySide, miniRoom = miniVisible,
+                            miniRoomK = { 1f - sideK() },
+                            widths = { with(dens) { fullWidth.toPx() to (fullWidth - room).toPx() } },
                         )
-                        Column(Modifier.align(Alignment.BottomStart).width(fullWidth).navigationBarsPadding().hideUnderKeyboard()) {
-                            Box(Modifier.padding(start = rail).width(fullWidth - rail - room * sideK())) {
-                                OfflineChip(showOfflineChip, Modifier.align(Alignment.Center).padding(bottom = 8.dp))
-                            }
-                            val railPx = with(dens) { rail.toPx() }
-                            val fullPx = with(dens) { fullWidth.toPx() }
-                            val roomPx = with(dens) { room.toPx() }
-                            com.rubengb.kalena.ui.material.PlayingColours {
-                            AnimatedVisibility(visible = !picks.active, enter = barEnter, exit = barExit) {
-                            CiderRailMini(
-                                fold, tabletMini, onExpandPlayer = expandPlayer,
-                                contentLeft = { railPx },
-                                contentWidth = { fullPx - railPx - roomPx * sideK() },
-                                modifier = Modifier.fillMaxWidth(),
-                                reduceMotion = reduceMotion,
-                            )
-                            }
-                            }
                         }
-                    } else {
-                        // B: the phone's pill, centred in the content's room, at most 560, the mini over it.
-                        Column(Modifier.align(Alignment.BottomStart).width(fullWidth - room * sideK()).navigationBarsPadding().hideUnderKeyboard()) {
-                            OfflineChip(showOfflineChip, Modifier.align(Alignment.CenterHorizontally).padding(bottom = 8.dp))
-                            com.rubengb.kalena.ui.material.PlayingColours {
-                            // Choosing several songs: its buttons take this place (3.19.25).
-                            AnimatedVisibility(visible = !picks.active, enter = barEnter, exit = barExit) {
-                            CiderBottomArea(
-                                fold, tabletMini, destination, navigator, onExpandPlayer = expandPlayer,
-                                modifier = Modifier.fillMaxWidth(), maxWidth = 560.dp, reduceMotion = reduceMotion,
-                                sideBySide = TabletBars.sideBySide, miniRoom = miniVisible,
-                                miniRoomK = { 1f - sideK() },
-                                widths = { with(dens) { fullWidth.toPx() to (fullWidth - room).toPx() } },
-                            )
-                            }
-                            }
                         }
                     }
                     // Where Material's player sits open on the side (MaterialPlayerOverlay draws it).
@@ -724,7 +684,6 @@ fun MainScaffold(
                 val nearMini by remember { androidx.compose.runtime.derivedStateOf { panelMorph.value < PANEL_HANDOFF } }
                 val panelMoving by remember { androidx.compose.runtime.derivedStateOf { panelMorph.value > 0f && panelMorph.value < 1f } }
                 val miniShown = miniVisible && nearMini
-                val miniUnder by remember { androidx.compose.runtime.derivedStateOf { morph.progress.value < 0.55f } }
                 var panelOrigin by remember { mutableStateOf(androidx.compose.ui.geometry.Offset.Zero) }
                 val miniRadius = with(androidx.compose.ui.platform.LocalDensity.current) { (com.rubengb.kalena.ui.player.MINI_PLAYER_HEIGHT / 2).toPx() }
                 val panelRadius = with(androidx.compose.ui.platform.LocalDensity.current) { com.rubengb.kalena.ui.theme.KalenaShapes.CONTAINER_RADIUS.toPx() }
@@ -748,18 +707,11 @@ fun MainScaffold(
                     // The bar and the mini-player float inside the content window.
                     // Inmersivo (Rubén's reform, 26-oct): the library narrows with the panel as it unfolds.
                     val tabletReform = !galaxyStyle
-                    // 3.8.5: how much wider (or narrower) the window will be once the panel stops moving, so
-                    // what lays itself out by its width (Inicio's mixes) picks its end layout once, not halfway.
-                    androidx.compose.runtime.CompositionLocalProvider(
-                        com.rubengb.kalena.ui.home.LocalWidthToCome provides
-                            if (materialStyle) panelWidth * (morph.progress.value.coerceIn(0f, 1f) - morph.progress.targetValue.coerceIn(0f, 1f)) else 0.dp,
-                    ) {
                     Box(
                         Modifier
                             .fillMaxHeight()
                             .width(
-                                if (materialStyle) fullWidth - panelWidth * morph.progress.value.coerceIn(0f, 1f)
-                                else if (tabletReform) fullWidth - panelWidth * panelMorph.value.coerceIn(0f, 1f)
+                                if (tabletReform) fullWidth - panelWidth * panelMorph.value.coerceIn(0f, 1f)
                                 else if (panelOpen) fullWidth - panelWidth else fullWidth,
                             )
                             // The window takes the status bar (screens inside do not add it again).
@@ -785,7 +737,6 @@ fun MainScaffold(
                         Box(Modifier.fillMaxSize().hazeSource(hazeState)) {
                             AppNavHost(nav, navigator, layout, bottomPadding, startRoute)
                         }
-                    }
                     }
                     Column(
                         Modifier
@@ -831,8 +782,7 @@ fun MainScaffold(
                             Box(Modifier.align(Alignment.CenterStart).offset(x = groupX + barWidth + TABLET_BARS_GAP).width(miniWidth)) {
                                 androidx.compose.animation.AnimatedVisibility(
                                     // The docked panel already shows what is playing.
-                                    // Material: under the player while it opens or closes (it is opaque from 55 %).
-                                    visible = if (materialStyle) miniVisible && miniUnder else miniShown,
+                                    visible = miniShown,
                                     enter = if (panelShown) EnterTransition.None else fadeIn(KalenaMotion.enter(KalenaMotion.MEDIUM, 80)) + scaleIn(KalenaMotion.enter(), initialScale = 0.92f),
                                     exit = if (panelOpen || panelShown) ExitTransition.None else fadeOut(KalenaMotion.exit(140)) + scaleOut(KalenaMotion.exit(), targetScale = 0.96f),
                                 ) {
@@ -841,18 +791,7 @@ fun MainScaffold(
                             }
                         }
                     }
-                    if (materialStyle) {
-                        // Where Material's player sits open on the side (MaterialPlayerOverlay draws it):
-                        // clear of the bars but not of the keyboard (with the keyboard up the panel
-                        // shrank and its cover jumped: Rubén's video, 3-nov).
-                        Box(
-                            Modifier.fillMaxHeight().width(panelWidth)
-                                .windowInsetsPadding(WindowInsets.systemBars.union(WindowInsets.displayCutout).only(WindowInsetsSides.Vertical + WindowInsetsSides.End))
-                                .padding(top = TABLET_TOP_GAP, bottom = TABLET_TOP_GAP, start = PANEL_GAP)
-                                .align(Alignment.TopEnd)
-                                .onGloballyPositioned { c -> materialPanelRect = androidx.compose.ui.geometry.Rect(c.positionInRoot(), androidx.compose.ui.geometry.Size(c.size.width.toFloat(), c.size.height.toFloat())) },
-                        )
-                    } else if (panelShown) {
+                    if (panelShown) {
                         // Pulling the panel down (from the top of whatever scrolls in it) closes it
                         // like its close button, with the same animation.
                         val pullThreshold = with(density) { PULL_TO_CLOSE.toPx() }
@@ -893,7 +832,7 @@ fun MainScaffold(
                         }
                     }
                     // The cover travels between the round mini cover and the panel's cover.
-                    if (panelMoving && !materialStyle) PanelTravellingCover(morph, { panelMorph.value }, androidx.compose.ui.geometry.Offset.Zero)
+                    if (panelMoving) PanelTravellingCover(morph, { panelMorph.value }, androidx.compose.ui.geometry.Offset.Zero)
                 }
             } else if (mode == com.rubengb.kalena.data.settings.ScreenMode.CAR) {
                 // Car (3.6.30, Jorge, 4-dic): Android Auto's layout — the side bar with Sonando,
@@ -914,7 +853,7 @@ fun MainScaffold(
                     }
                 }
             } else if (layout == LayoutClass.COMPACT && Sonora.visual.material) {
-                // Style Material: the prototype's bar, mini-player and folding (MaterialBottomArea).
+                // Style Material: the prototype's bar, mini-player and folding (CiderBottomArea).
                 val bottomPadding = PaddingValues(bottom = navInsets.calculateBottomPadding() + if (onProfile) 16.dp else CIDER_BOTTOM_SPACE)
                 val foldScope = androidx.compose.runtime.rememberCoroutineScope()
                 val fold = remember { MaterialNavFold(foldScope) }
@@ -1056,9 +995,6 @@ val LocalStatusScale = androidx.compose.runtime.compositionLocalOf<() -> Float> 
 @Composable
 fun pageStatusTop(density: androidx.compose.ui.unit.Density): Float =
     WindowInsets.statusBars.getTop(density) * LocalStatusScale.current().coerceIn(0f, 1f)
-
-/** Material's light is drawn behind the pages already, across the whole screen (the tablet). */
-internal val LocalAuraBehind = androidx.compose.runtime.staticCompositionLocalOf { false }
 
 internal val BAR_HEIGHT = 64.dp
 
@@ -1210,7 +1146,6 @@ private val BAR_MARGIN = 10.dp
 /** Style Material on the tablet (prototype): the side player's width, its gap to the edges, and the room left under the screens for the bottom row. */
 internal val MATERIAL_SIDE_WIDTH = 400.dp
 internal val MATERIAL_SIDE_GAP = 16.dp
-private val MATERIAL_TABLET_BOTTOM_SPACE = 72.dp + 12.dp + 32.dp
 
 /** Floating capsule tab bar; the selected tab sits on a tinted glass "bubble". */
 @Composable
@@ -1219,7 +1154,7 @@ private fun FloatingTabBar(destination: androidx.navigation.NavDestination?, nav
         Modifier
             .fillMaxWidth()
             .height(height)
-            .then(if (Sonora.visual.material) Modifier.materialGlass(RoundedCornerShape(50)) else Modifier.liquidGlass(RoundedCornerShape(50), elevation = 18.dp))
+            .liquidGlass(RoundedCornerShape(50), elevation = 18.dp)
             // A taller bar (the tablet's, as Material's) keeps its tabs as they are: the room goes around them.
             .padding(horizontal = 6.dp, vertical = 6.dp + (height - BAR_HEIGHT).coerceAtLeast(0.dp) / 2),
         verticalAlignment = Alignment.CenterVertically,
@@ -1242,7 +1177,7 @@ internal fun androidx.compose.foundation.layout.RowScope.TabBarItems(destination
     // Galaxy (Jorge, 8-dic, «Floating Pill»): one bubble that slides from tab to tab, drawn first
     // so it stays under the icons. Material's bar has its own (CiderTabs).
     val bubble = remember { TabBubble() }
-    if (!Sonora.visual.material) SlidingBubble(bubble, (pages.flatten() + bar.profile).firstOrNull(::selected)?.label)
+    SlidingBubble(bubble, (pages.flatten() + bar.profile).firstOrNull(::selected)?.label)
     if (pages.size <= 1) {
         pages.firstOrNull().orEmpty().forEach { TabItem(it, selected(it), navigator, Modifier.weight(1f), bubble) }
     } else {
@@ -1279,10 +1214,6 @@ internal fun androidx.compose.foundation.layout.RowScope.TabBarItems(destination
 
 @Composable
 private fun TabItem(item: TopLevel, selected: Boolean, navigator: AppNavigator, modifier: Modifier, bubble: TabBubble) {
-    if (Sonora.visual.material) {
-        MaterialTabItem(item, selected, navigator, modifier)
-        return
-    }
     val colors = Sonora.colors
     val tint by animateColorAsState(if (selected) colors.accent else colors.textSecondary, label = "tabTint")
     // Where it is, for the sliding bubble (as seen: a tab on the other page of the bar is not).
@@ -1389,7 +1320,6 @@ private fun AppNavHost(nav: NavHostController, navigator: AppNavigator, layout: 
     // goes 12 % left fading out (300, emphasized-accelerate); back the other way (380 / 220).
     val mat = Sonora.visual.material
     val emDec = androidx.compose.animation.core.CubicBezierEasing(0.05f, 0.7f, 0.1f, 1f)
-    val emAcc = androidx.compose.animation.core.CubicBezierEasing(0.3f, 0f, 0.8f, 0.15f)
     val std = androidx.compose.animation.core.CubicBezierEasing(0.2f, 0f, 0f, 1f)
     val mTabIn: EnterTransition = fadeIn(steady(tween(260, delayMillis = 90, easing = std))) + androidx.compose.animation.scaleIn(steady(com.rubengb.kalena.ui.theme.Expressive.spatial()), initialScale = 0.94f)
     val mTabOut: ExitTransition = fadeOut(steady(tween(90, easing = androidx.compose.animation.core.LinearEasing)))
@@ -1515,11 +1445,9 @@ private fun AppNavHost(nav: NavHostController, navigator: AppNavigator, layout: 
     }
     val popEnter = popEnterOf(spring = false)
     val popExit = popExitOf(spring = false)
-    val startSettings = LocalAppContainer.current.settings.current
     CompositionLocalProvider(LocalArtSpots provides cardTransform) {
-    // The new Material's light behind the tabs (see [screen]'s lit): the colours of what plays, still.
     Box(Modifier.fillMaxSize()) {
-    if (Sonora.visual.material && !LocalAuraBehind.current) Box(Modifier.fillMaxSize().background(Sonora.colors.background)) { com.rubengb.kalena.ui.material.MaterialAura() }
+    if (Sonora.visual.material) Box(Modifier.fillMaxSize().background(Sonora.colors.background))
     NavHost(
         navController = nav,
         modifier = Modifier.cardTaps(cardTransform),

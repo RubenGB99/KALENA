@@ -641,43 +641,6 @@ private fun ArtistName(artist: Artist, look: ArtistLook?) {
 fun artistLogoUrl(artist: Artist, look: ArtistLook?): String? =
     look?.logo?.url(1200, png = true) ?: artist.logo?.let { JellyfinUrls.image(it.itemId, it.tag, 1200, it.type) }
 
-/**
- * The colour of the artist's logo (Rubén, 13-oct: the play button in it): the average of its
- * visible pixels, read from a small copy. Null while it loads or when there is no logo.
- */
-@Composable
-fun rememberLogoColor(url: String?): Color? {
-    val context = LocalContext.current
-    var color by remember(url) { mutableStateOf<Color?>(null) }
-    androidx.compose.runtime.LaunchedEffect(url) {
-        if (url == null) return@LaunchedEffect
-        val request = ImageRequest.Builder(context).data(url).size(96).allowHardware(false).build()
-        val bitmap = (coil3.SingletonImageLoader.get(context).execute(request) as? coil3.request.SuccessResult)
-            ?.image?.asDrawable(context.resources)?.let { (it as? android.graphics.drawable.BitmapDrawable)?.bitmap } ?: return@LaunchedEffect
-        color = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) { logoColor(bitmap) }
-    }
-    return color
-}
-
-/** Average colour of the visible pixels of [bitmap] (a logo on a transparent background). */
-internal fun logoColor(bitmap: android.graphics.Bitmap): Color? {
-    var r = 0.0
-    var g = 0.0
-    var b = 0.0
-    var weight = 0.0
-    for (y in 0 until bitmap.height step 2) for (x in 0 until bitmap.width step 2) {
-        val p = bitmap.getPixel(x, y)
-        val a = (p ushr 24) / 255.0
-        if (a < 0.5) continue
-        r += ((p shr 16) and 0xFF) * a
-        g += ((p shr 8) and 0xFF) * a
-        b += (p and 0xFF) * a
-        weight += a
-    }
-    if (weight < 20) return null
-    return Color((r / weight / 255).toFloat(), (g / weight / 255).toFloat(), (b / weight / 255).toFloat())
-}
-
 /** A round glass button beside play under the artist's logo (shuffle, the heart). */
 @Composable
 fun HeroRoundButton(label: String, onClick: () -> Unit, content: @Composable () -> Unit) {
@@ -740,14 +703,6 @@ fun pageTone(color: Color): Color {
     val saturation = if (max == 0f) 0f else delta / max
     // As Apple Music's pages (2.17.3): a colour you can see (a mauve, a petrol blue…), not near-black.
     return Color.hsv(hue, (saturation * 0.9f).coerceAtMost(0.55f), 0.32f)
-}
-
-/** Apple Music's colour for the buttons ([hex]), when bright enough to show on the page; else null. */
-fun keyTone(hex: String?): Color? {
-    val rgb = hex?.toLongOrNull(16) ?: return null
-    val c = Color((0xFF000000 or rgb).toInt())
-    val luminance = 0.2126f * c.red + 0.7152f * c.green + 0.0722f * c.blue
-    return c.takeIf { luminance > 0.35f }
 }
 
 /** Tablet: the photo's band, twice as wide as tall (16:7 before cut too much of it). */

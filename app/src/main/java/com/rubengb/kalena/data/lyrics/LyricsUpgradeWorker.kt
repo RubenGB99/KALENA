@@ -51,9 +51,11 @@ class LyricsUpgradeWorker(context: Context, params: WorkerParameters) : Coroutin
         val s = upgrade.status.value
         if (!s.started || s.paused) return Result.success()
         if (container.sessionManager.activeSession() == null) return Result.success()
-        val settings = container.settings.settings.first()
-        if (!settings.onlineLyrics || !settings.saveOnlineLyrics) return Result.success()
+        // As saved: Android may have just started Kalena for this, with the defaults still in place.
+        val settings = container.settings.load()
+        if (!settings.lyricsFromInternet || !settings.saveOnlineLyrics) return Result.success()
         if (container.lyrics.maySaveInJellyfin() != true) return Result.success()
+        kotlinx.coroutines.withTimeoutOrNull(10_000) { container.settings.settings.first { it.lyricsFromInternet && it.saveOnlineLyrics } }
 
         // Long work in the foreground; if not allowed, a turn under Android's 10 minutes.
         val foreground = !s.finished && inForeground(s)
