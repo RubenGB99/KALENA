@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -79,11 +80,22 @@ internal fun widgetSide() = if (com.rubengb.kalena.ui.navigation.LocalLayoutClas
 
 /** Two half-width widgets side by side (or one across when the other is off). */
 @Composable
-internal fun OneUiPair(first: (@Composable (Modifier) -> Unit)?, second: (@Composable (Modifier) -> Unit)?) {
+internal fun OneUiPair(first: (@Composable (Modifier) -> Unit)?, second: (@Composable (Modifier) -> Unit)?, height: androidx.compose.ui.unit.Dp) =
+    OneUiRow(listOf(first to 1f, second to 1f), height)
+
+/**
+ * A row of widgets, each with its share of the width (a tablet's: two squares and a wide one of two shares),
+ * all as tall as the tallest; the ones off are left out and the others take the room.
+ */
+@Composable
+internal fun OneUiRow(cells: List<Pair<(@Composable (Modifier) -> Unit)?, Float>>, height: androidx.compose.ui.unit.Dp? = null) {
     val side = widgetSide()
-    Row(Modifier.oneUiAppear().fillMaxWidth().padding(start = side, end = side, top = 6.dp, bottom = 6.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-        first?.invoke(Modifier.weight(1f))
-        second?.invoke(Modifier.weight(1f))
+    // A set height, never an intrinsic one (the sliding widgets cannot be asked for theirs).
+    Row(
+        Modifier.oneUiAppear().fillMaxWidth().padding(start = side, end = side, top = 6.dp, bottom = 6.dp).then(if (height != null) Modifier.height(height) else Modifier),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        cells.forEach { (cell, share) -> cell?.invoke(Modifier.weight(share).then(if (height != null) Modifier.fillMaxHeight() else Modifier)) }
     }
 }
 
@@ -118,7 +130,7 @@ private fun PlayDot(onClick: () -> Unit, size: androidx.compose.ui.unit.Dp = 40.
 @Composable
 internal fun OneUiSongSquare(title: String, songs: List<Song>, modifier: Modifier, onPlay: (Int) -> Unit, onLongClick: (Song) -> Unit) {
     val pager = rememberPagerState { songs.size }
-    Column(modifier.height(214.dp).widget(glass = true)) {
+    Column(modifier.heightIn(min = 214.dp).widget(glass = true)) {
         Text(title, style = MaterialTheme.typography.labelLarge, color = Sonora.colors.textSecondary, modifier = Modifier.padding(start = 16.dp, top = 14.dp, end = 16.dp))
         HorizontalPager(pager, Modifier.weight(1f).fillMaxWidth(), key = { songs[it].id }) { i ->
             val s = songs[i]
@@ -142,10 +154,10 @@ internal fun OneUiSongSquare(title: String, songs: List<Song>, modifier: Modifie
 /** A mix as a square at full colour (its cover across it): «Descubre en tu biblioteca». */
 @Composable
 internal fun OneUiMixSquare(kicker: String, mix: SmartMix, modifier: Modifier, onPlay: (SmartMix) -> Unit) {
-    Box(modifier.height(214.dp).clip(Block).clickable(role = Role.Button, onClickLabel = "Reproducir") { onPlay(mix) }) {
+    Box(modifier.heightIn(min = 214.dp).clip(Block).clickable(role = Role.Button, onClickLabel = "Reproducir") { onPlay(mix) }) {
         Artwork(mix.covers.firstOrNull(), contentDescription = null, size = ArtSize.LARGE, shape = RoundedCornerShape(0.dp), modifier = Modifier.fillMaxSize())
         Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0f to Color.Black.copy(alpha = 0.5f), 0.4f to Color.Transparent, 1f to Color.Black.copy(alpha = 0.75f))))
-        Text(kicker, style = MaterialTheme.typography.labelLarge, color = Color.White, maxLines = 2, modifier = Modifier.padding(16.dp))
+        if (!mix.title.equals(kicker, ignoreCase = true)) Text(kicker, style = MaterialTheme.typography.labelLarge, color = Color.White, maxLines = 2, modifier = Modifier.padding(16.dp))
         Column(Modifier.align(Alignment.BottomStart).padding(16.dp)) {
             Text(mix.title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = Color.White, maxLines = 2, overflow = TextOverflow.Ellipsis)
             mix.subtitle?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = Color.White.copy(alpha = 0.8f), maxLines = 1, overflow = TextOverflow.Ellipsis) }
@@ -164,7 +176,7 @@ internal fun OneUiRadioWide(title: String, mixes: List<SmartMix>, modifier: Modi
     )
     val deep = androidx.compose.ui.graphics.lerp(tone, Color.Black, 0.55f)
     val mid = androidx.compose.ui.graphics.lerp(tone, Color.Black, 0.25f)
-    Column(modifier.clip(Block).background(Brush.horizontalGradient(listOf(deep, mid))).padding(vertical = 14.dp)) {
+    Column(modifier.clip(Block).background(Brush.horizontalGradient(listOf(deep, mid))).padding(vertical = 14.dp), verticalArrangement = Arrangement.Center) {
         HorizontalPager(pager, Modifier.fillMaxWidth(), key = { mixes[it].key }) { i ->
             val m = mixes[i]
             Row(Modifier.fillMaxWidth().clickable(role = Role.Button, onClickLabel = "Reproducir") { onPlay(m) }.padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -226,10 +238,10 @@ private fun AlbumTile(a: Album, modifier: Modifier, big: Boolean, onAlbum: (Stri
 
 /** «Tu semana» as a glass widget: number one big, the next four two by two; a touch plays any. */
 @Composable
-internal fun OneUiWeekWidget(title: String, songs: List<Song>, onPlay: (Int) -> Unit, onLongClick: (Song) -> Unit) {
+internal fun OneUiWeekWidget(title: String, songs: List<Song>, modifier: Modifier, onPlay: (Int) -> Unit, onLongClick: (Song) -> Unit) {
     if (songs.isEmpty()) return
-    OneUiWide { m ->
-        Column(m.widget(glass = true).padding(16.dp)) {
+    run {
+        Column(modifier.widget(glass = true).padding(16.dp)) {
             Text(title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = Sonora.colors.textPrimary)
             Spacer(Modifier.height(12.dp))
             val top = songs[0]
@@ -272,7 +284,7 @@ internal fun OneUiWeekWidget(title: String, songs: List<Song>, onPlay: (Int) -> 
 /** «Un día como hoy» as a square of glass: the year, and what played; a touch opens it. */
 @Composable
 internal fun OneUiDaySquare(title: String, year: Int, album: String, art: com.rubengb.kalena.domain.model.ArtworkRef?, modifier: Modifier, onOpen: () -> Unit) {
-    Column(modifier.height(196.dp).widget(glass = true).clickable(role = Role.Button, onClickLabel = "Abrir", onClick = onOpen).padding(16.dp)) {
+    Column(modifier.heightIn(min = 196.dp).widget(glass = true).clickable(role = Role.Button, onClickLabel = "Abrir", onClick = onOpen).padding(16.dp)) {
         Text(title, style = MaterialTheme.typography.labelLarge, color = Sonora.colors.textSecondary)
         Text(year.toString(), style = MaterialTheme.typography.displaySmall, fontWeight = FontWeight.Bold, color = Sonora.colors.textPrimary)
         Text("escuchabas", style = MaterialTheme.typography.bodySmall, color = Sonora.colors.textSecondary)
@@ -293,7 +305,7 @@ internal fun OneUiStationsSquare(
 ) {
     val more = stations.size > 4
     val shown = if (more) stations.take(3) else stations
-    Column(modifier.height(196.dp).widget(glass = false).padding(14.dp)) {
+    Column(modifier.heightIn(min = 196.dp).widget(glass = false).padding(14.dp)) {
         Text(title, style = MaterialTheme.typography.labelLarge, color = Sonora.colors.textSecondary)
         Spacer(Modifier.height(10.dp))
         // Cells: a station, or (last, when there are more) «+N».
@@ -329,8 +341,11 @@ internal fun OneUiPlaylistTiles(playlists: List<Playlist>, onPlaylist: (String) 
                 Box(Modifier.width(w).aspectRatio(1f).clip(Block).clickable(role = Role.Button, onClickLabel = "Abrir") { onPlaylist(p.id) }.semantics(mergeDescendants = true) {}) {
                     Artwork(p.artwork, localPath = p.localCoverPath, contentDescription = p.name, size = ArtSize.LARGE, shape = RoundedCornerShape(0.dp), modifier = Modifier.fillMaxSize(),
                         mark = com.rubengb.kalena.ui.components.CoverMark(p.name))
-                    Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0.6f to Color.Transparent, 1f to Color.Black.copy(alpha = 0.7f))))
-                    p.songCount?.let { Text("$it canciones", style = MaterialTheme.typography.labelLarge, color = Color.White, modifier = Modifier.align(Alignment.BottomStart).padding(14.dp)) }
+                    // (At the top: the cover's own name is at its foot.)
+                    p.songCount?.let {
+                        Text("$it canciones", style = MaterialTheme.typography.labelMedium, color = Color.White, modifier = Modifier.align(Alignment.TopStart).padding(10.dp)
+                            .clip(CircleShape).background(Color.Black.copy(alpha = 0.45f)).padding(horizontal = 10.dp, vertical = 4.dp))
+                    }
                 }
             }
         }

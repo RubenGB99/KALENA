@@ -310,29 +310,34 @@ private fun androidx.compose.foundation.lazy.LazyListScope.oneUiWidgetHome(
             Spacer(Modifier.height(10.dp))
         }
     }
-    if (forgotten != null || discover != null) item(key = "w_pair1") {
-        OneUiPair(
-            forgotten?.let { list -> { m: Modifier -> OneUiSongSquare(HomeSection.FORGOTTEN_FAVORITES.title, list, m,
-                onPlay = { k -> onPlaySongs(list, k, PlaybackContext(ContextType.QUEUE, title = HomeSection.FORGOTTEN_FAVORITES.title)) }, onLongClick = onSongMore) } },
-            discover?.let { d -> { m: Modifier -> OneUiMixSquare(HomeSection.DISCOVER.title, d, m, onPlayMix) } },
-        )
-    }
-    if (on(HomeSection.RADIOS) && feed.radios.isNotEmpty()) item(key = "w_radios") {
-        OneUiWide { m -> OneUiRadioWide(HomeSection.RADIOS.title, feed.radios.map { it.mix }, m, onPlayMix) }
-    }
-    if (on(HomeSection.NEW_FOR_YOU) && feed.newForYou.isNotEmpty()) item(key = "w_new") {
-        OneUiAlbumBento(HomeSection.NEW_FOR_YOU.title, "Últimas incorporaciones de tus artistas", feed.newForYou, onAlbum)
-    }
-    if (on(HomeSection.WEEK) && extras.week.isNotEmpty()) item(key = "w_week") {
-        OneUiWeekWidget(HomeSection.WEEK.title, extras.week, onPlayWeek, onSongMore)
-    }
-    if (on(HomeSection.ESSENTIALS)) homeSection(HomeSection.ESSENTIALS, shown, favorites, onPlaySongs, onSongMore, onAlbum, onArtist, onPlaylist,
-        onSeeAllPlaylists, onPlayMix, onQuick, playingContextId, if (compact) 2 else 4)
-    if (day != null || myStations != null) item(key = "w_pair2") {
-        OneUiPair(
-            day?.let { d -> { m: Modifier -> OneUiDaySquare(HomeSection.ON_THIS_DAY.title, d.year, d.album, d.art, m) { onAlbum(d.albumId) } } },
-            myStations?.let { list -> { m: Modifier -> OneUiStationsSquare(HomeSection.STATIONS.title, list, m, onStation, onAllStations) } },
-        )
+    // The widgets' cells (null: that section off or empty).
+    val favCell: (@Composable (Modifier) -> Unit)? = forgotten?.let { list -> { m: Modifier -> OneUiSongSquare(HomeSection.FORGOTTEN_FAVORITES.title, list, m,
+        onPlay = { k -> onPlaySongs(list, k, PlaybackContext(ContextType.QUEUE, title = HomeSection.FORGOTTEN_FAVORITES.title)) }, onLongClick = onSongMore) } }
+    val discoverCell: (@Composable (Modifier) -> Unit)? = discover?.let { d -> { m: Modifier -> OneUiMixSquare(HomeSection.DISCOVER.title, d, m, onPlayMix) } }
+    val radioCell: (@Composable (Modifier) -> Unit)? = feed.radios.takeIf { on(HomeSection.RADIOS) && it.isNotEmpty() }?.let { r ->
+        { m: Modifier -> OneUiRadioWide(HomeSection.RADIOS.title, r.map { it.mix }, m, onPlayMix) } }
+    val weekCell: (@Composable (Modifier) -> Unit)? = extras.week.takeIf { on(HomeSection.WEEK) && it.isNotEmpty() }?.let { w ->
+        { m: Modifier -> OneUiWeekWidget(HomeSection.WEEK.title, w, m, onPlayWeek, onSongMore) } }
+    val dayCell: (@Composable (Modifier) -> Unit)? = day?.let { d -> { m: Modifier -> OneUiDaySquare(HomeSection.ON_THIS_DAY.title, d.year, d.album, d.art, m) { onAlbum(d.albumId) } } }
+    val stationsCell: (@Composable (Modifier) -> Unit)? = myStations?.let { list -> { m: Modifier -> OneUiStationsSquare(HomeSection.STATIONS.title, list, m, onStation, onAllStations) } }
+    val newOn = on(HomeSection.NEW_FOR_YOU) && feed.newForYou.isNotEmpty()
+
+    if (compact) {
+        // A phone: two small ones side by side, the wide ones across (Jorge's mock-up).
+        if (favCell != null || discoverCell != null) item(key = "w_pair1") { OneUiPair(favCell, discoverCell, height = 214.dp) }
+        if (radioCell != null) item(key = "w_radios") { OneUiRow(listOf(radioCell to 1f)) }
+        if (newOn) item(key = "w_new") { OneUiAlbumBento(HomeSection.NEW_FOR_YOU.title, "Últimas incorporaciones de tus artistas", feed.newForYou, onAlbum) }
+        if (weekCell != null) item(key = "w_week") { OneUiRow(listOf(weekCell to 1f)) }
+        if (on(HomeSection.ESSENTIALS)) homeSection(HomeSection.ESSENTIALS, shown, favorites, onPlaySongs, onSongMore, onAlbum, onArtist, onPlaylist,
+            onSeeAllPlaylists, onPlayMix, onQuick, playingContextId, if (compact) 2 else 4)
+        if (dayCell != null || stationsCell != null) item(key = "w_pair2") { OneUiPair(dayCell, stationsCell, height = 196.dp) }
+    } else {
+        // A tablet: four shares across, two squares and a wide one in a row.
+        if (favCell != null || discoverCell != null || radioCell != null) item(key = "w_row1") { OneUiRow(listOf(favCell to 1f, discoverCell to 1f, radioCell to 2f), height = 214.dp) }
+        if (newOn) item(key = "w_new") { OneUiAlbumBento(HomeSection.NEW_FOR_YOU.title, "Últimas incorporaciones de tus artistas", feed.newForYou, onAlbum) }
+        if (weekCell != null || dayCell != null || stationsCell != null) item(key = "w_row2") { OneUiRow(listOf(weekCell to 2f, dayCell to 1f, stationsCell to 1f), height = 276.dp) }
+        if (on(HomeSection.ESSENTIALS)) homeSection(HomeSection.ESSENTIALS, shown, favorites, onPlaySongs, onSongMore, onAlbum, onArtist, onPlaylist,
+            onSeeAllPlaylists, onPlayMix, onQuick, playingContextId, if (compact) 2 else 4)
     }
     if (on(HomeSection.PLAYLISTS) && feed.playlists.isNotEmpty()) item(key = "w_playlists") {
         Column {
