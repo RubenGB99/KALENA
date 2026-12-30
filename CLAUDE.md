@@ -46,6 +46,9 @@ y el resto: diseño, arreglos, versiones y publicar). Desde entonces:
   ver con el aspecto se aplica en ambos estilos»). Toda función nueva, quitada o cambiada (órdenes,
   filtros, botones con acción, menús, gestos, opciones de Ajustes) va a los dos estilos a la vez, cada
   uno con su aspecto. Lo que falta hoy en Material: `docs/PARIDAD-3.3.0.md`.
+  **Aclaración de Jorge (30-dic):** «tienen que tener las mismas secciones/apartados pero diseño/forma
+  diferente a Material». Iguales: las secciones y lo que se puede hacer en cada una. Libre en Galaxy: la
+  forma y la disposición (bloque, widget, cartel, deslizador…), aunque en Material sea un carrusel o una lista.
 - Fallos claros: arreglarlos directamente. Decisiones de diseño: decidir por sus criterios
   conocidos y avisar, o preguntar si cambian el diseño.
 - No tocar nada que no se haya pedido.
