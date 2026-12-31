@@ -7,6 +7,14 @@ versión y lo que cambia, sin detalles técnicos.
 
 ## Versiones nuevas
 
+### 3.23.0 — Tu segunda lista del 31-dic (31-dic)
+- **Bucle de cinta:** los textos que se mueven ya no rebobinan; dan la vuelta siempre hacia el mismo lado.
+- **Tablet, Inicio:** sin huecos: Favoritos olvidados de tres en tres, Radios con sus artistas en medio, Tu semana en dos columnas y emisoras grandes en dos filas.
+- **Tablet, barra de abajo:** pestañas a la izquierda y lo que suena a la derecha.
+- **Biblioteca:** la cabecera sube con la lista y vuelve al bajar (sin el corte); Artistas y Playlists llenos cuando crecen; la pestaña centrada en su píldora.
+- **Listas:** número, duración y marcas que se leen; en el álbum los nombres largos se mueven.
+- **Inicio:** los nombres de los accesos en bucle y la Nº 1 de Tu semana entera.
+
 ### 3.22.0 — Tu lista del 31-dic (31-dic)
 - **Aurora:** la del punto medio que elegiste, más tranquila, y con un velo que se oscurece con las portadas claras para que se lean los textos. En tablet, la página y el reproductor son dos ventanas sobre un marco negro.
 - **Tarjetas:** en toda la app se van turnando oscuras, de cristal, de color y la aurora sola; nunca dos iguales seguidas.
