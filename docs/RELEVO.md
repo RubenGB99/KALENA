@@ -1,4 +1,7 @@
-# Relevo — Galaxy 3.22.0 publicada (31-dic)
+# Relevo — Galaxy 3.23.0 publicada (31-dic)
+
+3.23.0 publicada (PR #495): la segunda lista de Jorge del 31-dic (8 puntos). Pendiente de ver con Jorge en su móvil/tablet: el bucle de cinta, la cabecera de Biblioteca que sube con la lista, y las tarjetas de tablet con sus datos (la tira de Radios solo sale si la radio trae varias portadas). Sigue pendiente de 3.22.0: «¿Buscas algo más?»/⌕ en los dos estilos, «Vuelve a escuchar»/«Nuevo en tu biblioteca» seguidas oscuras, portada negra de «GODFATHER 2.0», el ‹ que a veces falta.
+
 
 3.22.0 publicada el 31-dic (PR #494). Hecha la lista de 25 de Jorge (abajo, como referencia). Pendiente de Jorge:
 - Ver en su móvil: aurora y batería, Ajustes, Identificar y el equilibrio de tarjetas; retocar Ajustes según lo vea.
