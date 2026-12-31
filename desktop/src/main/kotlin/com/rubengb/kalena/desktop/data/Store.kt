@@ -18,6 +18,8 @@ data class Prefs(
     val reduceMotion: Boolean = false,
     /** Material's window: what is open at the right («COLA», «LETRA» or nothing). */
     val sidePanel: String = "COLA",
+    /** Inicio's sections put away (names of [HomeSection]). */
+    val homeHidden: Set<String> = emptySet(),
     /** Material's window: how «Canciones» is ordered (a [com.rubengb.kalena.desktop.ui.pc.Col] and «+» or «-»). */
     val songsOrder: String = "ADDED-",
     /** Material's window (29-dic): how wide its menu and its panel are (dp), dragged by their edges. */

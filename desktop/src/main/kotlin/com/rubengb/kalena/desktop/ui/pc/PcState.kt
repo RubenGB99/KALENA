@@ -10,6 +10,9 @@ import com.rubengb.kalena.desktop.AppState
 import com.rubengb.kalena.desktop.Route
 import com.rubengb.kalena.desktop.data.Album
 import com.rubengb.kalena.desktop.data.Art
+import com.rubengb.kalena.desktop.data.ForYou
+import com.rubengb.kalena.desktop.data.Listens
+import com.rubengb.kalena.desktop.data.ThisDay
 import com.rubengb.kalena.desktop.data.Artist
 import com.rubengb.kalena.desktop.data.PlayContext
 import com.rubengb.kalena.desktop.data.Playlist
@@ -21,8 +24,12 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
 import java.time.Instant
-import java.time.temporal.ChronoUnit
+import java.time.LocalDate
+import java.time.YearMonth
+import java.time.ZoneId
+import kotlin.random.Random
 
 /** Something to play or open from Inicio. */
 sealed interface Pick {
@@ -34,9 +41,11 @@ sealed interface Pick {
 }
 
 /** A mix of «Hecho para ti»: made when it is played, so it is never the same. */
-data class Mix(val title: String, val text: String, val art: Art?, val songs: suspend () -> List<Song>)
+data class Mix(val title: String, val text: String, val art: Art?, val round: Boolean = false, val songs: suspend () -> List<Song>)
 
-data class HomeData(val quick: List<Pick>, val mixes: List<Mix>, val week: List<Song>, val albums: List<Album>)
+data class HomeData(
+    val quick: List<Pick>, val mixes: List<Mix>, val albums: List<Album>, val essentials: List<Mix>, val radios: List<Mix>, val week: List<Song>, val forgotten: List<Song>, val thisDay: ThisDay?,
+)
 
 /** The menu of the right button: where, over which songs and what list they are in. */
 data class MenuAt(val at: Offset, val songs: List<Song>, val table: TableActions?)
@@ -67,6 +76,11 @@ class PcState(private val app: AppState) {
     /** Favourites changed here, over what Jellyfin said when each list was read. */
     private val favourites = mutableStateMapOf<String, Boolean>()
 
+    /** The picture of an album or an artist on its way to its page, or back. */
+    internal val flights = Flights(app)
+    /** Apple Music's wide picture of an artist, if it is here already. */
+    internal fun bandOf(id: String): androidx.compose.ui.graphics.ImageBitmap? = if (!app.prefs.applePictures) null else wideOf(app.looks.peek(id))?.let { app.images.cached(art(it, 1600), 1600) }
+
     var searching by mutableStateOf(false)
     var menu by mutableStateOf<MenuAt?>(null)
     var info by mutableStateOf<Song?>(null)
@@ -77,7 +91,11 @@ class PcState(private val app: AppState) {
     /** The heads' menu: where, and the columns that page does not have. */
     var columnsAt by mutableStateOf<Pair<Offset, Set<Col>>?>(null)
     /** Ajustes → «Ventana» is open (a page only this window has). */
-    var windowPage by mutableStateOf(false)
+    /** Ajustes' pages of this window's own: «VENTANA», «INICIO» or none. */
+    var ownPage by mutableStateOf("")
+    var windowPage: Boolean
+        get() = ownPage == "VENTANA"
+        set(v) { ownPage = if (v) "VENTANA" else "" }
     var keysShown by mutableStateOf(false)
     /** An album whose songs are not alike: the quality of each («Calidad mixta»). */
     var mixed by mutableStateOf<List<Song>?>(null)
@@ -161,7 +179,7 @@ class PcState(private val app: AppState) {
     fun forget() {
         songsJob?.cancel(); homeJob?.cancel(); app.looks.forget(); listsJob?.cancel(); artistsJob?.cancel(); changes.clear(); songsProblem = null
         songs = null; names = null; playlists = null; home = null; homeProblem = null; favourites.clear(); kept.clear()
-        songsAt = 0; homeAt = 0; searching = false; menu = null; carry = null; columnsAt = null; keysShown = false; mixed = null; files.clear(); filesAsked.clear(); shelves.clear(); info = null; newPlaylist = null; songsLoading = false
+        flights.clear(); seed = System.nanoTime(); songsAt = 0; homeAt = 0; searching = false; menu = null; carry = null; columnsAt = null; keysShown = false; mixed = null; files.clear(); filesAsked.clear(); shelves.clear(); info = null; newPlaylist = null; songsLoading = false
     }
 
     /** The library's songs, read in parts; read again quietly if they are more than five minutes old. */
@@ -211,7 +229,9 @@ class PcState(private val app: AppState) {
         homeJob = app.scope.launch {
             homeProblem = null
             try {
-                home = readHome()
+                val here = coroutineContext[kotlin.coroutines.ContinuationInterceptor]!!
+                // (Counted apart: with much music it is not little.) The first time, what is there already is shown while the rest comes.
+                home = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) { readHome(if (home != null) null else ({ h -> kotlinx.coroutines.withContext(here) { home = h } })) }
                 homeAt = System.currentTimeMillis()
             } catch (e: CancellationException) {
                 throw e
@@ -221,36 +241,75 @@ class PcState(private val app: AppState) {
         }
     }
 
-    private suspend fun readHome(): HomeData = coroutineScope {
+    /** What is drawn by lot stays the same while Kalena is open: Inicio read again does not change under the mouse. */
+    private var seed = System.nanoTime()
+
+    /** Everything of Inicio; [early]: what there is of it, if the listening of the other devices takes long. */
+    private suspend fun readHome(early: (suspend (HomeData) -> Unit)?): HomeData = coroutineScope {
         val j = app.jellyfin
+        val zone = ZoneId.systemDefault(); val today = LocalDate.now(zone); val now = Instant.now(); val month = YearMonth.from(today)
+        // What only fills a section never leaves Inicio without the others.
+        fun <T> some(read: suspend () -> List<T>) = async { runCatching { read() }.getOrElse { if (it is CancellationException) throw it; emptyList() } }
         val recent = async { j.songsBy("DatePlayed", 200, played = true) }
-        val most = async { j.songsBy("PlayCount", 200, played = true) }
-        val unheard = async { j.songsBy("Random", 50, played = false) }
-        val fresh = async { j.newAlbums(12) }
-        val lists = async { runCatching { j.playlists() }.getOrElse { if (it is CancellationException) throw it; emptyList() } }
-        val heard = recent.await()
+        val most = async { j.songsBy("PlayCount", 300, played = true) }
+        val unheard = some { j.songsBy("Random", 200, played = false) }
+        val fresh = async { j.newAlbums(80) }
+        val any = some { j.someAlbums(60) }
+        val lists = some { j.playlists() }
+        val loved = some { j.songsOf(favorites = true, limit = 20) }
+        val listens = some { Listens(j).of(listOf(month, month.minusMonths(1)) + (Listens.FIRST_YEAR until today.year).map { YearMonth.of(it, month.month) }.filter { it.isBefore(month.minusMonths(1)) }) }
+        val heard = recent.await(); val top = most.await()
+        val rnd = Random(seed)
+        val ranked = ForYou.artists(top)
+        val covers = HashMap<String, MutableList<Song>>(); top.filter { it.art != null }.forEach { s -> s.artistIds.forEach { covers.getOrPut(it) { ArrayList() } += s } }
+        // The same cover does not stand for two mixes in a row while there is another.
+        val used = HashSet<Art>()
+        fun cover(from: List<Song>): Art? = (from.firstOrNull { it.art != null && it.art !in used } ?: from.firstOrNull { it.art != null })?.art?.also { used += it }
+
         val order = app.playlistOrder.lastPlayed
         val quickLists = lists.await().sortedByDescending { order[it.id] ?: 0L }.take(4).map(Pick::OfPlaylist)
         val quickAlbums = heard.filter { it.albumId != null }.distinctBy { it.albumId }.map { Pick.OfAlbum(it.albumId!!, it.album ?: it.title, it.art) }
         // Playlists and albums in turns; what one lacks, the other fills.
         val quick = ArrayList<Pick>()
         for (i in 0 until 8) { quickLists.getOrNull(i)?.let(quick::add); quickAlbums.getOrNull(i)?.let(quick::add) }
+
         val mixes = ArrayList<Mix>()
-        val new = unheard.await()
-        val top = most.await()
-        top.groupBy { it.artists.firstOrNull().orEmpty() }.filterKeys { it.isNotBlank() }.entries
-            .sortedByDescending { (_, l) -> l.sumOf { it.plays } }.take(4).forEach { (name, l) ->
-                mixes += Mix("Mezcla de $name", "Sus canciones y otras parecidas", l.first().art) {
-                    val from = l.take(10).random()
-                    (listOf(from) + app.jellyfin.instantMix(from.id)).distinctBy { it.id }
-                }
+        val new = ForYou.discover(unheard.await(), ranked, rnd)
+        if (new.size >= 10) mixes += Mix("Descubre", "${new.size} canciones sin escuchar, según tu estilo", cover(new)) { new }
+        ForYou.groups(ranked, rnd).forEach { g ->
+            val ids = g.map { it.id }
+            mixes += Mix("Mezcla de ${g.first().name}", ForYou.groupText(g), cover(ids.flatMap { covers[it].orEmpty() })) {
+                // Half theirs, half music like theirs.
+                val theirs = j.songsOf(artists = ids); val like = runCatching { j.instantMix(ids.first()) }.getOrDefault(emptyList()).filter { s -> s.artistIds.none { it in ids } }.shuffled()
+                val a = theirs.take(maxOf(25, 50 - like.size)); val b = like.take(50 - a.size)
+                (0 until maxOf(a.size, b.size)).flatMap { listOfNotNull(a.getOrNull(it), b.getOrNull(it)) }.distinctBy { it.id }
             }
-        if (new.isNotEmpty()) mixes.add(minOf(1, mixes.size), Mix("Descubre", "Lo que aún no has escuchado", new.first().art) { new.shuffled() })
-        if (top.size >= 10) mixes += Mix("Lo que más escuchas", "Tus canciones de siempre", top.first().art) { top.take(100).shuffled() }
-        val since = Instant.now().minus(7, ChronoUnit.DAYS)
-        val week = heard.filter { s -> s.lastPlayed?.let { runCatching { Instant.parse(it) }.getOrNull() }?.isAfter(since) == true }
-            .sortedByDescending { it.plays }.take(10)
-        HomeData(quick.take(8), mixes, week, fresh.await())
+        }
+        val favourites = loved.await()
+        if (favourites.isNotEmpty()) mixes += Mix("Tus favoritas al azar", "Tus canciones favoritas", cover(favourites)) { j.songsOf(favorites = true, limit = 300) }
+        ForYou.decade(any.await(), rnd)?.let { (from, albums) ->
+            mixes += Mix("Viaje a ${ForYou.decadeName(from)}", "Canciones de $from a ${from + 9}", albums.firstNotNullOfOrNull { it.art }) { j.songsOf(years = from..from + 9) }
+        }
+
+        val photos = runCatching { j.artistsOf(ranked.take(15).map { it.id }) }.getOrElse { if (it is CancellationException) throw it; emptyList() }.associateBy { it.id }
+        fun face(r: ForYou.Ranked) = photos[r.id]?.art ?: covers[r.id]?.firstOrNull()?.art
+        val essentials = ranked.take(12).shuffled(rnd).take(8).sortedByDescending { it.plays }.map { r ->
+            Mix(r.name, "Esenciales", face(r), round = true) {
+                val (played, never) = j.songsOf(artists = listOf(r.id), sort = "PlayCount,SortName", limit = 200).partition { it.plays > 0 }
+                (played.take(30) + never.shuffled()).distinctBy { it.title.lowercase() }.take(40)
+            }
+        }
+        val radios = (ranked.take(15).shuffled(rnd).take(4).map { r -> Mix("Radio de ${r.name}", "Artistas similares", face(r)) { j.instantMix(r.id) } } +
+            (favourites + top.take(20)).distinctBy { it.id }.shuffled(rnd).take(4).map { s -> Mix("Radio de «${s.title}»", "Canciones similares", s.art) { (listOf(s) + j.instantMix(s.id)).distinctBy { it.id } } }).shuffled(rnd)
+
+        val news = ForYou.news(fresh.await(), ranked); val forgotten = ForYou.forgotten(top, now, rnd)
+        fun all(week: List<Song>, day: ThisDay?) = HomeData(quick.take(8), mixes, news, essentials, radios, week, forgotten, day)
+        val plays = (if (early == null) null else withTimeoutOrNull(900) { listens.await() }) ?: run { early?.invoke(all(emptyList(), null)); listens.await() }
+        val ids = ForYou.week(plays, heard, now)
+        val known = (heard + top).associateBy { it.id }
+        val rest = ids.filter { it !in known }.let { l -> if (l.isEmpty()) emptyMap() else runCatching { j.songsByIds(l) }.getOrElse { if (it is CancellationException) throw it; emptyList() }.associateBy { it.id } }
+        val thisDay = ForYou.thisDay(plays, today, zone)?.let { (id, year) -> runCatching { ThisDay(j.album(id), year) }.getOrElse { if (it is CancellationException) throw it; null } }
+        all(ids.mapNotNull { known[it] ?: rest[it] }, thisDay)
     }
 
     // ------------------------------------------------------------------ Órdenes

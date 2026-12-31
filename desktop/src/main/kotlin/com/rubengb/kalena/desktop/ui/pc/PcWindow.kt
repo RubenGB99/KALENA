@@ -2,6 +2,7 @@ package com.rubengb.kalena.desktop.ui.pc
 
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.LinearOutSlowInEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.expandHorizontally
 import androidx.compose.animation.fadeIn
@@ -81,6 +82,8 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.input.pointer.onPointerEvent
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.contentDescription
@@ -353,10 +356,14 @@ private fun Rail(app: AppState) = Column(Modifier.width(52.dp).fillMaxHeight(), 
 private fun Pages(app: AppState) {
     val holder = rememberSaveableStateHolder()
     val r = app.route
-    // Artistas and an artist are the same page: choosing another one does not start it again.
-    val key = if (r is Route.Artist || r == Route.Library(LibraryTab.ARTISTS)) "artists" else r.toString()
+    val key = r.toString()
     val seen = remember(key) { Animatable(if (app.look.reduceMotion) 1f else 0f) }
-    LaunchedEffect(seen) { seen.animateTo(1f, tween(130)) }
+    val flights = app.pc.flights
+    LaunchedEffect(seen) { seen.animateTo(1f, if (flights.now != null) tween(260, easing = LinearOutSlowInEasing) else tween(130)) }
+    var area by remember { mutableStateOf<androidx.compose.ui.layout.LayoutCoordinates?>(null) }
+    Box(Modifier.fillMaxSize().onGloballyPositioned { area = it }.pointerInput(Unit) {
+        awaitPointerEventScope { while (true) { val e = awaitPointerEvent(androidx.compose.ui.input.pointer.PointerEventPass.Initial); if (e.type == androidx.compose.ui.input.pointer.PointerEventType.Press) flights.pressed = area?.takeIf { it.isAttached }?.localToRoot(e.changes.first().position) } }
+    }) {
     Box(Modifier.fillMaxSize().graphicsLayer { alpha = seen.value }) {
         CompositionLocalProvider(LocalBottomInset provides 16.dp) {
             holder.SaveableStateProvider(key) {
@@ -364,7 +371,7 @@ private fun Pages(app: AppState) {
                     Route.Home, Route.Search -> PcHome(app)
                     is Route.Library -> when (r.tab) {
                         LibraryTab.ALBUMS -> PcAlbums(app)
-                        LibraryTab.ARTISTS -> PcArtists(app, null)
+                        LibraryTab.ARTISTS -> PcArtists(app)
                         LibraryTab.SONGS, LibraryTab.PLAYLISTS -> PcSongs(app)
                     }
                     Route.Playlists -> PcSongs(app)
@@ -372,11 +379,13 @@ private fun Pages(app: AppState) {
                     Route.Radio -> PcRadio(app)
                     Route.Settings, Route.Updates, Route.Profile -> PcSettings(app)
                     is Route.Album -> PcAlbum(app, r.id)
-                    is Route.Artist -> PcArtists(app, r)
+                    is Route.Artist -> PcArtist(app, r)
                     is Route.Playlist -> PcPlaylist(app, r.id, r.name)
                 }
             }
         }
+    }
+    FlightOver(app) { area }
     }
 }
 
@@ -388,11 +397,19 @@ private fun Panel(app: AppState) {
     var shown by remember { mutableStateOf(open.ifBlank { "COLA" }) }
     if (open.isNotBlank()) shown = open
     val ms = if (app.look.reduceMotion) 0 else 190
-    // (Its content keeps its width while it opens and closes: nothing is squeezed.)
-    AnimatedVisibility(open.isNotBlank(), enter = expandHorizontally(tween(ms), Alignment.Start) + fadeIn(tween(ms)), exit = shrinkHorizontally(tween(ms), Alignment.Start) + fadeOut(tween(ms))) {
+    val here = open.isNotBlank()
+    val p = remember { Animatable(if (here) 1f else 0f) }
+    LaunchedEffect(here) { p.animateTo(if (here) 1f else 0f, tween(if (here) ms else ms * 2 / 3, easing = Arrive)) }
+    val gone by remember { androidx.compose.runtime.derivedStateOf { p.value == 0f } }
+    // The page beside takes its new width at once and the panel comes in over its place. (Narrowing little by little, the
+    // covers of Inicio grew and shrank as fewer fitted, and everything under them with them: Rubén, 31-dic, «la pantalla como que tiembla».)
+    if (here || !gone) Box(Modifier.layout { m, c ->
+        val it = m.measure(c.copy(minWidth = 0)); val w = if (here) it.width else 0
+        layout(w, it.height) { it.place(w - it.width, 0) }
+    }.graphicsLayer { if (!here) { alpha = p.value; translationX = (1f - p.value) * 36.dp.toPx() } }) {
         Row {
         Edge("Ancho del panel", { by -> app.pc.pull(panel = -by) }, app.pc::pulled) { app.pc.pull(panel = 300f - app.pc.panelWidth) }
-        Column(Modifier.width(app.pc.panelWidth.dp).fillMaxHeight().clip(RoundedCornerShape(12.dp)).background(S.surfaceContainerLow)) {
+        Column(Modifier.width(app.pc.panelWidth.dp).fillMaxHeight().clip(RoundedCornerShape(12.dp)).background(S.surfaceContainerLow).graphicsLayer { if (here) { alpha = p.value; translationX = (1f - p.value) * 36.dp.toPx() } }) {
             Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 8.dp, top = 8.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(18.dp)) {
                 listOf("COLA" to "Cola", "LETRA" to "Letra").forEach { (k, l) ->
                     val on = k == shown

@@ -116,9 +116,9 @@ class Jellyfin(
     suspend fun artistNamed(name: String): Artist? =
         list(get("Artists", mapOf("userId" to uid(), "searchTerm" to name, "limit" to "20") + images())).map(::artist).firstOrNull { it.name.equals(name, ignoreCase = true) }
 
-    suspend fun artistSongs(artistId: String): List<Song> =
+    suspend fun artistSongs(artistId: String, limit: Int = 100): List<Song> =
         items(mapOf("userId" to uid(), "artistIds" to artistId, "includeItemTypes" to "Audio", "recursive" to "true", "sortBy" to "PlayCount,SortName",
-            "sortOrder" to "Descending", "limit" to "100") + images()).map(::song)
+            "sortOrder" to "Descending", "limit" to limit.toString()) + images()).map(::song)
 
     // ------------------------------------------------------------- Material's window (29-dic)
 
@@ -130,7 +130,20 @@ class Jellyfin(
     /** Songs by [sort] («DatePlayed», «PlayCount», «Random»); [played] true: only the ones heard; false: only the ones not. */
     suspend fun songsBy(sort: String, limit: Int, played: Boolean): List<Song> =
         items(mapOf("userId" to uid(), "includeItemTypes" to "Audio", "recursive" to "true", "sortBy" to sort, "sortOrder" to "Descending",
-            "isPlayed" to played.toString(), "limit" to limit.toString()) + images()).map(::song)
+            "isPlayed" to played.toString(), "limit" to limit.toString(), "fields" to "Genres") + images()).map(::song)
+
+    /** Songs of Inicio's mixes: of some [artists], of some [years], or the favourites; by [sort]. */
+    suspend fun songsOf(artists: List<String> = emptyList(), years: IntRange? = null, favorites: Boolean = false, sort: String = "Random", limit: Int = 50): List<Song> =
+        items(mapOf("userId" to uid(), "includeItemTypes" to "Audio", "recursive" to "true", "sortBy" to sort, "sortOrder" to "Descending", "limit" to limit.toString()) + images() +
+            (if (artists.isNotEmpty()) mapOf("artistIds" to artists.joinToString(",")) else emptyMap()) + (if (years != null) mapOf("years" to years.joinToString(",")) else emptyMap()) +
+            (if (favorites) mapOf("isFavorite" to "true") else emptyMap())).map(::song)
+
+    /** Some albums, by chance. */
+    suspend fun someAlbums(limit: Int): List<Album> =
+        items(mapOf("userId" to uid(), "includeItemTypes" to "MusicAlbum", "recursive" to "true", "sortBy" to "Random", "limit" to limit.toString()) + images()).map(::album)
+
+    /** Artists by their ids, with their photos. */
+    suspend fun artistsOf(ids: List<String>): List<Artist> = if (ids.isEmpty()) emptyList() else items(mapOf("userId" to uid(), "ids" to ids.joinToString(",")) + images()).map(::artist)
 
     /** The file of each of [ids], as Jellyfin analysed it: format, resolution, Dolby Atmos… (the phone's «Información»). */
     suspend fun files(ids: List<String>): Map<String, SongFile> = ids.distinct().chunked(50).flatMap { part ->

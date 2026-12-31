@@ -1,6 +1,10 @@
 package com.rubengb.kalena.desktop.ui.pc
 
+import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.togetherWith
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
@@ -69,17 +73,17 @@ import org.jetbrains.skia.SamplingMode
  * over the picture, its moving loop. Without a wide one, the photo big with the logo beside it.
  */
 
-private fun art(a: AppleArt, width: Int, png: Boolean = false) = Art(APPLE, a.url(width, png))
+internal fun art(a: AppleArt, width: Int, png: Boolean = false) = Art(APPLE, a.url(width, png))
 
 /** The wide picture (the first of the video, if it moves), good enough to fill the page: the tablet's rule. */
 internal fun wideOf(look: ArtistLook?): AppleArt? = look?.wideVideo?.preview ?: (look?.wide ?: look?.header)?.takeIf { it.width >= it.height * 1.5f && it.width >= 1000 }
 
 /**
  * [id] as Apple Music has them, with its pictures read, so the page opens already as it will stay: nothing
- * moves under the pointer when they come. Waited for a moment only; what comes later is for the next visit.
+ * moves under the pointer when they come. Waited for a moment only: what is still on its way ([kotlinx.coroutines.Job]) comes in later, over what there was.
  */
-internal suspend fun readLook(app: AppState, id: String, name: String, albums: List<String>, songs: List<String>) {
-    if (!app.prefs.applePictures) return
+internal suspend fun readLook(app: AppState, id: String, name: String, albums: List<String>, songs: List<String>): kotlinx.coroutines.Job? {
+    if (!app.prefs.applePictures) return null
     val job = app.scope.async {
         runCatching {
             val look = app.looks.of(id, name, albums, songs) ?: return@runCatching
@@ -88,6 +92,7 @@ internal suspend fun readLook(app: AppState, id: String, name: String, albums: L
         }
     }
     withTimeoutOrNull(1_500) { job.await() }
+    return job.takeIf { it.isActive }
 }
 
 /** The artist's logo, or [name] while there is none. */
@@ -96,31 +101,47 @@ internal fun LogoOrName(app: AppState, look: ArtistLook?, name: String, high: Dp
     val a = look?.logo?.let { art(it, 700, png = true) }
     val logo by produceState<ImageBitmap?>(a?.let { app.images.cached(it, 700) }, a) { value = a?.let { app.images.load(it, 700) } }
     Box(modifier, contentAlignment = Alignment.BottomStart) {
-        logo?.let { Image(it, name, Modifier.widthIn(max = high * 3.4f).heightIn(max = high), alignment = Alignment.BottomStart, contentScale = ContentScale.Fit) }
-            ?: T(name, size, FontWeight.ExtraBold, lines = 2)
-    }
-}
-
-/** The band across the page: the picture, the video over it, both melting into the page; the logo and [buttons] at its foot. */
-@Composable
-internal fun ArtistHero(app: AppState, look: ArtistLook, name: String, page: Color, onFail: () -> Unit, buttons: @Composable () -> Unit) = BoxWithConstraints(Modifier.fillMaxWidth()) {
-    val high = (maxWidth * 0.5f).coerceIn(260.dp, 400.dp)
-    val still = wideOf(look)!!
-    Box(Modifier.fillMaxWidth().height(high).clipToBounds()) {
-        val a = art(still, 1600)
-        val picture by produceState<ImageBitmap?>(app.images.cached(a, 1600), a) { value = app.images.load(a, 1600).also { if (it == null) onFail() } }
-        val seen by animateFloatAsState(if (picture != null) 1f else 0f, tween(if (app.look.reduceMotion) 0 else 250), label = "picture")
-        picture?.let { Image(it, "Foto de $name", Modifier.fillMaxSize().graphicsLayer { alpha = seen }, alignment = BiasAlignment(0f, KEEP_TOP), contentScale = ContentScale.Crop) }
-        look.wideVideo?.let { if (!app.look.reduceMotion) LoopingVideo(app, it, Modifier.fillMaxSize()) }
-        Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0.4f to page.copy(alpha = 0f), 0.8f to page.copy(alpha = 0.62f), 1f to page)))
-        Row(Modifier.align(Alignment.BottomStart).fillMaxWidth().padding(horizontal = 24.dp, vertical = 14.dp), verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(20.dp)) {
-            LogoOrName(app, look, name, 104.dp, 40, Modifier.weight(1f)); buttons()
+        val calm = app.look.reduceMotion
+        AnimatedContent(logo, transitionSpec = { fadeIn(tween(if (calm) 0 else 240)) togetherWith fadeOut(tween(if (calm) 0 else 160)) using null }, contentAlignment = Alignment.BottomStart, label = "logo") { l ->
+            if (l != null) Image(l, name, Modifier.widthIn(max = high * 3.4f).heightIn(max = high), alignment = Alignment.BottomStart, contentScale = ContentScale.Fit)
+            else T(name, size, FontWeight.ExtraBold, lines = 2)
         }
     }
 }
 
-/** How much of what does not fit is cut above (the tablet's): the faces are up there. */
-private const val KEEP_TOP = -0.6f
+/**
+ * The band across an artist's page, always as high, whatever there is of them: Apple Music's wide picture and
+ * its video, or their photo, melting into the page; the logo (or the name) and [buttons] at its foot. What comes
+ * late goes over what there was, and nothing moves.
+ */
+@Composable
+internal fun ArtistHero(app: AppState, id: String, look: ArtistLook?, photo: Art?, name: String, text: String, named: Boolean, page: Color, buttons: @Composable () -> Unit) = BoxWithConstraints(Modifier.fillMaxWidth()) {
+    val high = (maxWidth * 0.42f).coerceIn(260.dp, 400.dp)
+    val still = wideOf(look)
+    val calm = app.look.reduceMotion
+    // (Its words wait for the picture flying to its place, and the name a moment for the logo.)
+    val words by animateFloatAsState(if (app.pc.flights.now == null) 1f else 0f, tween(if (calm) 0 else 180), label = "words")
+    val title by animateFloatAsState(if (named) 1f else 0f, tween(if (calm) 0 else 180), label = "title")
+    Box(Modifier.fillMaxWidth().height(high).clipToBounds()) {
+        Box(Modifier.fillMaxSize().flies(app, "artist:$id", photo, 0.dp, stage = true)) {
+            val mine by produceState<ImageBitmap?>(photo?.let { app.images.cached(it, 1200) ?: app.images.cached(it, 400) }, photo) { value = photo?.let { app.images.load(it, 1200) ?: app.images.load(it, 400) } }
+            mine?.let { Image(it, "Foto de $name", Modifier.fillMaxSize(), alignment = BiasAlignment(0f, KEEP_TOP), contentScale = ContentScale.Crop, filterQuality = androidx.compose.ui.graphics.FilterQuality.Medium) }
+            if (still != null) {
+                val a = art(still, 1600)
+                val picture by produceState<ImageBitmap?>(app.images.cached(a, 1600), a) { value = app.images.load(a, 1600) }
+                val first = remember(a) { app.images.cached(a, 1600) != null }
+                val seen by animateFloatAsState(if (picture != null) 1f else 0f, tween(if (calm || first) 0 else 300), label = "picture")
+                picture?.let { Image(it, "Foto de $name", Modifier.fillMaxSize().graphicsLayer { alpha = seen }, alignment = BiasAlignment(0f, KEEP_TOP), contentScale = ContentScale.Crop) }
+                look?.wideVideo?.let { if (!calm && app.pc.flights.now == null) LoopingVideo(app, it, Modifier.fillMaxSize()) }
+            }
+            Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0.4f to page.copy(alpha = 0f), 0.8f to page.copy(alpha = 0.62f), 1f to page)))
+        }
+        Row(Modifier.align(Alignment.BottomStart).fillMaxWidth().graphicsLayer { alpha = words }.padding(horizontal = 28.dp, vertical = 14.dp), verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(20.dp)) {
+            androidx.compose.foundation.layout.Column(Modifier.weight(1f)) { LogoOrName(app, look, name, 104.dp, 46, Modifier.graphicsLayer { alpha = title }); if (text.isNotEmpty()) T(text, 13, c = S.onSurface.copy(alpha = 0.8f), m = Modifier.padding(top = 6.dp)) }
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) { buttons() }
+        }
+    }
+}
 
 /**
  * [video] going round over its first picture, without sound. mpv (the one that plays the music, another of
