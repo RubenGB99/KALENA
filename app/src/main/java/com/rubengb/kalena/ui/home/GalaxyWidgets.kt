@@ -42,6 +42,7 @@ import kotlinx.coroutines.launch
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
@@ -359,8 +360,10 @@ internal fun OneUiWeekWidget(title: String, songs: List<Song>, modifier: Modifie
             // A phone: Nº 1 big on the left, the next four beside it (the row of Nº 1 with its text
             // alone left a hole on its right; Jorge, 31-dic).
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                // (Not clipped as a whole: the rounded corner ate the first letters of the name and artist; the
+                // cover is rounded by itself. Jorge, 31-dic: «Emilia» without its E.)
                 Column(
-                    Modifier.weight(1f).clip(RoundedCornerShape(18.dp))
+                    Modifier.weight(1f)
                         .combinedClickable(onClickLabel = "Reproducir", onLongClickLabel = "Más opciones", onLongClick = { onLongClick(top) }, onClick = { onPlay(0) }),
                 ) {
                     Artwork(top.artwork, contentDescription = null, size = ArtSize.MEDIUM, shape = RoundedCornerShape(18.dp), modifier = Modifier.fillMaxWidth().aspectRatio(1f))
@@ -536,10 +539,13 @@ internal fun OneUiQuickIcons(items: List<QuickItem>, wide: Boolean, playingConte
                                     .then(if (playing) Modifier.border(2.5.dp, Sonora.colors.accent, shape) else Modifier),
                             )
                             Spacer(Modifier.height(6.dp))
-                            Text(
-                                q.title, style = MaterialTheme.typography.labelLarge.copy(fontSize = 13.sp), color = if (playing) Sonora.colors.accent else Sonora.colors.textPrimary,
-                                maxLines = 1, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center, modifier = Modifier.padding(horizontal = 2.dp),
-                            )
+                            // In a loop when it does not fit (Jorge, 31-dic: «GTAVI: The Al…» did not move), within its own
+                            // column (it went past it: «Ciao Adios» cut at the edge, «Ultimate» under the next cover).
+                            Box(Modifier.fillMaxWidth().padding(horizontal = 4.dp).clipToBounds(), contentAlignment = Alignment.Center) {
+                                com.rubengb.kalena.ui.components.LoopText(
+                                    q.title, MaterialTheme.typography.labelLarge.copy(fontSize = 13.sp), if (playing) Sonora.colors.accent else Sonora.colors.textPrimary,
+                                )
+                            }
                         }
                     }
                 }
