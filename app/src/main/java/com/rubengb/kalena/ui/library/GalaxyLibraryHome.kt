@@ -155,7 +155,7 @@ private fun ArtistsWidget(overview: LibraryRepository.LibraryOverview?, modifier
         WidgetTitle("Artistas", overview?.artistCount?.let { count(it, "artista", "artistas") })
         Spacer(Modifier.weight(1f))
         Box(Modifier.height(44.dp).fillMaxWidth()) {
-            overview?.artists.orEmpty().take(5).forEachIndexed { i, a ->
+            overview?.artists.orEmpty().take(4).forEachIndexed { i, a ->
                 Artwork(
                     a.artwork, contentDescription = null, size = ArtSize.SMALL, shape = CircleShape, monogram = a.name,
                     modifier = Modifier.offset(x = 30.dp * i).size(44.dp).clip(CircleShape).background(OneUi.page),

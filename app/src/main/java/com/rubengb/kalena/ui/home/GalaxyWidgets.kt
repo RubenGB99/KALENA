@@ -371,7 +371,8 @@ internal fun OneUiWeekWidget(title: String, songs: List<Song>, modifier: Modifie
                         com.rubengb.kalena.ui.components.MarqueeText(top.artistLine, MaterialTheme.typography.bodySmall, Sonora.colors.textSecondary)
                     }
                 }
-                if (rest.isNotEmpty()) Column(Modifier.weight(1.3f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                // (Only one this week: the room beside it stays, so its cover is not as wide as the card.)
+                Column(Modifier.weight(1.3f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     rest.forEachIndexed { k, s -> Small(1 + k, s, Modifier.fillMaxWidth()) }
                 }
             }

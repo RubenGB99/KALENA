@@ -117,11 +117,9 @@ private fun GalaxySettingsIndex(contentPadding: PaddingValues, chosen: SettingsC
     var query by rememberSaveable { mutableStateOf("") }
     SettingsSearchBack(query) { query = "" }
     val results = settingsSearchResults(query)
-    // ⌕ inside a section comes here with the field ready to type.
-    val typeNow = remember { GalaxySettingsSearch.pending.also { GalaxySettingsSearch.pending = false } }
     Column(modifier.verticalScroll(rememberScrollState()).statusBarsPadding().padding(bottom = contentPadding.calculateBottomPadding() + 24.dp)) {
         SettingsTopBar("Ajustes", onBack = navigator::back, searchable = false)
-        com.rubengb.kalena.ui.library.SearchField(query, { query = it }, placeholder = "Buscar un ajuste", horizontalPadding = 12.dp, autoFocus = typeNow)
+        com.rubengb.kalena.ui.library.SearchField(query, { query = it }, placeholder = "Buscar un ajuste", horizontalPadding = 12.dp)
         Spacer(Modifier.height(6.dp))
         if (results != null) GalaxySettingsResults(query, results)
         else groups.forEach { group ->
@@ -154,48 +152,9 @@ private fun GalaxyCategoryRow(row: SettingsHomeRow, selected: Boolean, onOpen: (
     }
 }
 
-/** «¿Buscas algo más?» at the end of a section: options of other sections that go with it, as the watch's. */
-@Composable
-internal fun GalaxyMoreLinks(category: SettingsCategory) {
-    val navigator = LocalNavigator.current
-    val context = rememberSettingsSearchContext()
-    val links = remember(category, context) {
-        RELATED[category].orEmpty().mapNotNull { title -> SettingsIndex.entries.firstOrNull { it.title == title && it.category != category && it.shown(context) } }
-    }
-    if (links.isEmpty()) return
-    Column(Modifier.fillMaxWidth().padding(start = 26.dp, end = 26.dp, top = 18.dp)) {
-        Text("¿Buscas algo más?", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, color = Sonora.colors.textPrimary)
-        Spacer(Modifier.height(4.dp))
-        links.forEach { e ->
-            Text(
-                e.title, style = MaterialTheme.typography.bodyMedium, color = Sonora.colors.accent,
-                modifier = Modifier.clip(RoundedCornerShape(8.dp)).clickable(role = Role.Button) { navigator.openSetting(e.category.name, e.title) }.padding(vertical = 6.dp),
-            )
-        }
-    }
-}
-
-/** Galaxy's ⌕ in a section: the list's search opens ready to type. */
-internal object GalaxySettingsSearch {
-    var pending = false
-}
-
 /** A dark card of options (the watch's): rounded 22, almost black, over the aurora. */
 internal fun Modifier.galaxySettingsCard(): Modifier =
     padding(horizontal = 12.dp, vertical = 6.dp).clip(RoundedCornerShape(22.dp)).background(GalaxySettingsCardColour)
 
 internal val GalaxySettingsCardColour = Color(0xE01C1C20)
 private val GalaxySettingsGround = Color(0xFF0B0B0D)
-
-/** For each section, options of the others that go with it (every title is one of [SettingsIndex]'s). */
-private val RELATED: Map<SettingsCategory, List<String>> = mapOf(
-    SettingsCategory.SOUND to listOf("Calidad de descarga", "Salida de audio", "Reanudar al reconectar"),
-    SettingsCategory.PLAYBACK to listOf("Crossfade", "Igualar volumen", "Botones aleatorio y repetir"),
-    SettingsCategory.LYRICS to listOf("Tipografía", "Guardar en Jellyfin"),
-    SettingsCategory.CACHE to listOf("Con datos móviles", "Guardar letras en el dispositivo"),
-    SettingsCategory.APPEARANCE to listOf("Tamaño de la portada", "Logo de Kalena", "Aspecto de la letra"),
-    SettingsCategory.PLAYER to listOf("Estilo", "Aspecto de la letra", "Mostrar letras"),
-    SettingsCategory.HOME to listOf("Estilo", "Favoritos"),
-    SettingsCategory.LIBRARY to listOf("Calidad de descarga", "Portadas animadas"),
-    SettingsCategory.CONNECTION to listOf("Con datos móviles", "Descargar solo con Wi-Fi"),
-)

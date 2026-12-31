@@ -929,7 +929,6 @@ private fun SettingsCategoryScreen(category: SettingsCategory, contentPadding: P
                     if (licenses) LicensesSheet(onDismiss = { licenses = false })
                 }
             }
-            if (Sonora.visual.galaxyNew) GalaxyMoreLinks(category)
           }
 
             Spacer(Modifier.height(16.dp))

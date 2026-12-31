@@ -57,7 +57,8 @@ fun MarqueeText(text: AnnotatedString, style: TextStyle, color: Color, modifier:
             Text(text, style = style, color = color, maxLines = 1, modifier = textModifier)
             return@BoxWithConstraints
         }
-        val fade = with(LocalDensity.current) { MARQUEE_FADE.toPx() }
+        // Galaxy a wider soft edge (Jorge, 31-dic); the others as they were.
+        val fade = with(LocalDensity.current) { (if (com.rubengb.kalena.ui.theme.Sonora.visual.galaxyNew) MARQUEE_FADE else 14.dp).toPx() }
         val sync = LocalMarqueeSync.current
         if (sync != null) {
             SyncedMarquee(text, style, color, textModifier, sync, overflow = (width - constraints.maxWidth).toFloat(), fade = fade)

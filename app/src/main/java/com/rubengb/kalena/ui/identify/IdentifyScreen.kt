@@ -297,6 +297,11 @@ fun IdentifyScreen(contentPadding: PaddingValues) {
         }
     }
     // The glows over the whole screen (under the status bar too): never cut at a column's edge.
+    // Galaxy's new look: dark in both themes, as Ajustes (the aurora and its white waves are for a dark page).
+    val darkPage = galaxy && Sonora.visual.galaxyNew
+    androidx.compose.runtime.CompositionLocalProvider(
+        com.rubengb.kalena.ui.theme.LocalSonoraColors provides if (darkPage) com.rubengb.kalena.ui.theme.DarkSonoraColors.copy(accent = Sonora.colors.accent) else Sonora.colors,
+    ) {
     Box(Modifier.fillMaxSize()) {
     // Galaxy's new look (option A, Jorge 31-dic): the aurora of what plays behind, as the other pages; the
     // button over it in glass with its waves. The old Galaxy keeps its glows.
@@ -349,6 +354,7 @@ fun IdentifyScreen(contentPadding: PaddingValues) {
                 lists(false)
             }
         }
+    }
     }
     }
 }

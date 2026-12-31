@@ -1280,7 +1280,8 @@ private fun TabItem(item: TopLevel, selected: Boolean, navigator: AppNavigator, 
                 val measurer = androidx.compose.ui.text.rememberTextMeasurer()
                 val style = androidx.compose.material3.LocalTextStyle.current.merge(androidx.compose.material3.MaterialTheme.typography.labelSmall)
                 val short = item.label.substringBefore(' ')
-                val label = if (measurer.measure(item.label, style, maxLines = 1, softWrap = false).size.width <= constraints.maxWidth) item.label else short
+                val room = constraints.maxWidth
+                val label = androidx.compose.runtime.remember(item.label, style, room) { if (measurer.measure(item.label, style, maxLines = 1, softWrap = false).size.width <= room) item.label else short }
                 Text(
                     label, style = androidx.compose.material3.MaterialTheme.typography.labelSmall, color = tint, maxLines = 1, softWrap = false,
                     overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis, textAlign = androidx.compose.ui.text.style.TextAlign.Center,

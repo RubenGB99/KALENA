@@ -8,7 +8,6 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.clickable
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowLeft
-import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material3.Icon
 import androidx.compose.foundation.layout.size
 import com.rubengb.kalena.ui.theme.KalenaShapes
@@ -44,7 +43,8 @@ import com.rubengb.kalena.ui.components.pressScale
 
 @Composable
 fun SettingsGroup(title: String, modifier: Modifier = Modifier, content: @Composable () -> Unit) {
-    if (Sonora.visual.galaxyNew) {
+    // (Dark pages only: Ajustes is always dark in Galaxy; the equalizer or «Sin poder revisar» in the light theme keep the glass.)
+    if (Sonora.visual.galaxyNew && Sonora.colors.isDark) {
         // The watch's (Jorge, 31-dic): a small grey heading and the options on a dark card.
         Column(modifier.fillMaxWidth().padding(top = 6.dp)) {
             if (title.isNotBlank()) Text(title, style = MaterialTheme.typography.labelMedium, color = Sonora.colors.textSecondary, modifier = Modifier.padding(start = 26.dp, top = 8.dp, bottom = 2.dp))
@@ -72,7 +72,7 @@ fun SettingsGroup(title: String, modifier: Modifier = Modifier, content: @Compos
 /** The hairline between two options: Material's lines have none (Rubén, 27-dic). */
 @Composable
 internal fun SettingDivider() {
-    if (Sonora.visual.galaxyNew) androidx.compose.material3.HorizontalDivider(Modifier.padding(horizontal = 16.dp), thickness = 0.5.dp, color = androidx.compose.ui.graphics.Color.White.copy(alpha = 0.09f))
+    if (Sonora.visual.galaxyNew && Sonora.colors.isDark) androidx.compose.material3.HorizontalDivider(Modifier.padding(horizontal = 16.dp), thickness = 0.5.dp, color = androidx.compose.ui.graphics.Color.White.copy(alpha = 0.09f))
     else if (!Sonora.visual.material) androidx.compose.material3.HorizontalDivider(color = Sonora.colors.divider)
 }
 
@@ -301,13 +301,12 @@ fun SettingsTopBar(
     title: String,
     onBack: () -> Unit,
     behavior: androidx.compose.material3.TopAppBarScrollBehavior? = null,
-    /** Galaxy: ⌕ at the right, to the list's search (not on the list itself). */
+    /** (Kept for the list's call; Galaxy's ⌕ is not shown: Material has no such way to the search, the norm of 18-nov.) */
     searchable: Boolean = true,
 ) {
     if (Sonora.visual.galaxyNew) {
-        // The watch's (Jorge, 31-dic): ‹, the title and ⌕; beside the list (a tablet) only the title.
+        // The watch's (Jorge, 31-dic): ‹ and the title; beside the list (a tablet) only the title.
         val beside = com.rubengb.kalena.ui.material.LocalSettingsBeside.current
-        val navigator = com.rubengb.kalena.ui.navigation.LocalNavigator.current
         Row(
             Modifier.fillMaxWidth().padding(start = if (beside) 22.dp else 6.dp, end = 8.dp, top = 8.dp, bottom = 6.dp).heightIn(min = 48.dp),
             verticalAlignment = Alignment.CenterVertically,
@@ -319,9 +318,6 @@ fun SettingsTopBar(
                 title, style = MaterialTheme.typography.headlineSmall, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold, color = Sonora.colors.textPrimary,
                 maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis, modifier = Modifier.weight(1f),
             )
-            if (searchable && !beside) androidx.compose.material3.IconButton(onClick = { GalaxySettingsSearch.pending = true; navigator.openSettings(null) }) {
-                Icon(androidx.compose.material.icons.Icons.Rounded.Search, contentDescription = "Buscar un ajuste", tint = Sonora.colors.textPrimary)
-            }
         }
         return
     }

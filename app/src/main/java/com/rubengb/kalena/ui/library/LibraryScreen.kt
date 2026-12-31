@@ -323,8 +323,14 @@ fun LibraryScreen(
     }
     // Pins to show under the widgets (none, and no «Todo» under them: the widgets fill the screen).
     val pins by container.libraryPins.pins.collectAsStateWithLifecycle()
-    LaunchedEffect(Unit) { runCatching { container.libraryPins.load() } }
-    val pinsShown = com.rubengb.kalena.data.settings.LibrarySection.PINNED in settings.librarySections && pins.isNotEmpty()
+    // Until the pins are read, as if there were some: never the full-screen widgets first and a jump after.
+    var pinsRead by remember { mutableStateOf(false) }
+    LaunchedEffect(Unit) { runCatching { container.libraryPins.load() }; pinsRead = true }
+    val pinsOn = com.rubengb.kalena.data.settings.LibrarySection.PINNED in settings.librarySections
+    val pinsShown = pinsOn && pins.isNotEmpty()
+    val fillScreen = !(pinsOn && (!pinsRead || pins.isNotEmpty()))
+    // Room for the widgets to grow (not lying down, split screen or a big font: then the usual list that scrolls).
+    val roomy = androidx.compose.ui.platform.LocalConfiguration.current.let { it.screenHeightDp >= 640 * it.fontScale.coerceAtLeast(1f) }
     val homeWidgets: @Composable (Boolean, Boolean, Modifier) -> Unit = { tablet, fill, m ->
         val overview = rememberLibraryOverview()
         val downloadedIds = LocalDownloadedIds.current
@@ -354,7 +360,7 @@ fun LibraryScreen(
         }
         // (Where it was kept when a section opens and back.)
         tabsState.SaveableStateProvider("home") {
-            if (!hasAll && !pinsShown) Column(Modifier.fillMaxSize().padding(bottom = contentPadding.calculateBottomPadding() + 8.dp)) {
+            if (!hasAll && fillScreen && roomy) Column(Modifier.fillMaxSize().padding(bottom = contentPadding.calculateBottomPadding() + 8.dp)) {
                 homeHeader()
                 Spacer(Modifier.height(8.dp))
                 homeWidgets(false, true, Modifier.weight(1f))
@@ -365,12 +371,12 @@ fun LibraryScreen(
         }
     } else Row(Modifier.fillMaxSize()) {
     if (tabletHome) Column(
-        Modifier.width(paneList).fillMaxHeight().then(if (pinsShown) Modifier.verticalScroll(androidx.compose.foundation.rememberScrollState()) else Modifier)
+        Modifier.width(paneList).fillMaxHeight().then(if (!(fillScreen && roomy)) Modifier.verticalScroll(androidx.compose.foundation.rememberScrollState()) else Modifier)
             .padding(bottom = contentPadding.calculateBottomPadding()),
     ) {
         homeHeader()
         Spacer(Modifier.height(8.dp))
-        homeWidgets(true, !pinsShown, if (pinsShown) Modifier else Modifier.weight(1f))
+        homeWidgets(true, fillScreen && roomy, if (fillScreen && roomy) Modifier.weight(1f) else Modifier)
     }
     Column(
         if (tabletHome) Modifier.weight(1f).fillMaxHeight().statusBarsPadding().padding(top = 8.dp, end = 24.dp, bottom = (contentPadding.calculateBottomPadding() - 8.dp).coerceAtLeast(0.dp))

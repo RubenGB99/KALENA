@@ -47,7 +47,7 @@ open class GalaxySongWindowShots : MaterialShots() {
     @Test fun complete() {
         val name = "galaxy_ventana"
         window(song("Sports car", "Tate McRae").copy(album = "So Close To What"))
-        listOf("Sports car", "Tate McRae", "Pop", "2:45", "Reproducir completa").forEach { t ->
+        listOf("Sports car", "Tate McRae", "Pop", "2:45", "Reproducir").forEach { t ->
             compose.onNode(hasText(t, substring = true) and hasAnyAncestor(isDialog())).assertExists()
         }
         assertEquals(0, compose.onAllNodesWithText("Spotify", substring = true).fetchSemanticsNodes().size)
@@ -68,14 +68,14 @@ open class GalaxySongWindowShots : MaterialShots() {
         pull(60 * px); assertEquals(true, open)
         pull(260 * px); assertEquals(false, open)
         open = true; settle()
-        compose.onNodeWithText("Reproducir completa").performClick(); settle()
+        compose.onNodeWithText("Reproducir").performClick(); settle()
         assertEquals("Sports car", played?.title); assertEquals(false, open)
     }
 
     @Test fun notYours() {
         window(null, missing = true)
         compose.onNodeWithText("No está en tu biblioteca").assertExists()
-        assertEquals(0, compose.onAllNodesWithText("Reproducir completa").fetchSemanticsNodes().size)
+        assertEquals(0, compose.onAllNodesWithText("Reproducir").fetchSemanticsNodes().size)
         if (shots) shotWindow("galaxy_ventana_noesta")
     }
 
@@ -102,7 +102,7 @@ open class GalaxySongWindowShots : MaterialShots() {
         assertEquals(0, compose.onAllNodesWithContentDescription("Abrir en Spotify").fetchSemanticsNodes().size)
         compose.onNodeWithText("Sports car").performScrollTo().performClick(); settle(20)
         compose.onNode(isDialog()).assertExists()
-        compose.onNode(hasAnyAncestor(isDialog()) and hasText("Reproducir completa")).assertExists()
+        compose.onNode(hasAnyAncestor(isDialog()) and hasText("Reproducir")).assertExists()
         if (shots) shotWindow("galaxy_ventana_desde_lista")
         compose.onNodeWithContentDescription("Cerrar").performTouchInput { click(androidx.compose.ui.geometry.Offset(4f, 4f)) }; settle()
         assertEquals(0, compose.onAllNodes(isDialog()).fetchSemanticsNodes().size)

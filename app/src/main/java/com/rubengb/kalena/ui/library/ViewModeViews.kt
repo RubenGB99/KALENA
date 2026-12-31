@@ -193,7 +193,7 @@ fun LibItemView(item: LibItem, mode: ViewMode, modifier: Modifier = Modifier) {
                 com.rubengb.kalena.ui.components.SyncedLines(item.title) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     if (titleBelow && !round) {
-                        com.rubengb.kalena.ui.components.LoopText(item.title, item.titleStyle(MaterialTheme.typography.titleSmall), colors.textPrimary, Modifier.weight(1f, fill = false))
+                        GridLine(item.title, item.titleStyle(MaterialTheme.typography.titleSmall), colors.textPrimary, Modifier.weight(1f, fill = false))
                         if (item.offline) Spacer(Modifier.width(4.dp))
                     } else if (titleBelow) {
                         Text(
@@ -209,7 +209,7 @@ fun LibItemView(item: LibItem, mode: ViewMode, modifier: Modifier = Modifier) {
                     }
                     OfflineMark()
                 }
-                subtitle?.let { com.rubengb.kalena.ui.components.LoopText(it, MaterialTheme.typography.bodySmall, colors.textSecondary) }
+                subtitle?.let { GridLine(it, MaterialTheme.typography.bodySmall, colors.textSecondary) }
                 }
             }
         }
@@ -220,9 +220,9 @@ fun LibItemView(item: LibItem, mode: ViewMode, modifier: Modifier = Modifier) {
                 Art(Modifier.fillMaxWidth().aspectRatio(1f), if (item.round && !Sonora.visual.galaxyNew) CircleShape else KalenaShapes.art)
                 if (titleBelow || countBelow || item.offline) Spacer(Modifier.height(8.dp))
                 com.rubengb.kalena.ui.components.SyncedLines(item.title) {
-                if (titleBelow) com.rubengb.kalena.ui.components.LoopText(item.title, item.titleStyle(MaterialTheme.typography.titleSmall), cardText)
+                if (titleBelow) GridLine(item.title, item.titleStyle(MaterialTheme.typography.titleSmall), cardText)
                 if (countBelow || item.offline) Row(verticalAlignment = Alignment.CenterVertically) {
-                    com.rubengb.kalena.ui.components.LoopText(if (countBelow) item.subtitle.orEmpty() else "", MaterialTheme.typography.bodySmall, cardText2, Modifier.weight(1f))
+                    GridLine(if (countBelow) item.subtitle.orEmpty() else "", MaterialTheme.typography.bodySmall, cardText2, Modifier.weight(1f))
                     OfflineMark()
                 }
                 }
@@ -504,4 +504,11 @@ private fun MaterialViewOptionsSheet(section: ViewSection, config: ViewConfig, o
             )
         }
     }
+}
+
+/** A name under a cover: in Galaxy it moves in a loop when it does not fit (Jorge, 31-dic); elsewhere «…», as it was. */
+@Composable
+private fun GridLine(text: String, style: androidx.compose.ui.text.TextStyle, color: androidx.compose.ui.graphics.Color, modifier: Modifier = Modifier) {
+    if (Sonora.visual.galaxyNew) com.rubengb.kalena.ui.components.LoopText(text, style, color, modifier)
+    else Text(text, style = style, color = color, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = modifier)
 }
