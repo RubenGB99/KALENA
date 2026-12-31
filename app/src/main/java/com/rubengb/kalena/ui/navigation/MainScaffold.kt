@@ -1256,7 +1256,9 @@ internal fun androidx.compose.foundation.layout.RowScope.TabBarItems(destination
 @Composable
 private fun TabItem(item: TopLevel, selected: Boolean, navigator: AppNavigator, modifier: Modifier, bubble: TabBubble) {
     val colors = Sonora.colors
-    val tint by animateColorAsState(if (selected) colors.accent else colors.textSecondary, label = "tabTint")
+    // Galaxy (Jorge, 31-dic: a dark blue accent on the blue glass was not seen): the tab on show in the page's
+    // text colour over its bubble, always readable whatever the cover's accent.
+    val tint by animateColorAsState(if (selected) (if (Sonora.visual.galaxyNew) colors.textPrimary else colors.accent) else colors.textSecondary, label = "tabTint")
     // Where it is, for the sliding bubble (as seen: a tab on the other page of the bar is not).
     androidx.compose.runtime.DisposableEffect(item.label) { onDispose { bubble.rects.remove(item.label) } }
     Column(
@@ -1272,10 +1274,18 @@ private fun TabItem(item: TopLevel, selected: Boolean, navigator: AppNavigator, 
         // Galaxy (Jorge, 30-dic, bars option C): each tab with its name under its icon; the profile, its photo.
         if (Sonora.visual.galaxyNew && !item.isProfile) {
             Icon(if (selected) item.selectedIcon else item.icon, contentDescription = null, tint = tint, modifier = Modifier.size(24.dp))
-            Text(
-                item.label, style = androidx.compose.material3.MaterialTheme.typography.labelSmall, color = tint, maxLines = 1,
-                overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis, modifier = Modifier.padding(top = 2.dp, start = 2.dp, end = 2.dp),
-            )
+            // (Its name in the room the tab has, centred and whole: «Identificar canción» was cut at both ends —
+            // Jorge, 31-dic — so the short name where it does not fit.)
+            androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxWidth().padding(top = 2.dp, start = 2.dp, end = 2.dp), contentAlignment = Alignment.Center) {
+                val measurer = androidx.compose.ui.text.rememberTextMeasurer()
+                val style = androidx.compose.material3.LocalTextStyle.current.merge(androidx.compose.material3.MaterialTheme.typography.labelSmall)
+                val short = item.label.substringBefore(' ')
+                val label = if (measurer.measure(item.label, style, maxLines = 1, softWrap = false).size.width <= constraints.maxWidth) item.label else short
+                Text(
+                    label, style = androidx.compose.material3.MaterialTheme.typography.labelSmall, color = tint, maxLines = 1, softWrap = false,
+                    overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis, textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                )
+            }
         } else {
             // The photo as big as the mini-player's cover (48), ring included (Jorge, 4-nov).
             TabIcon(item, selected, tint, avatar = if (Sonora.visual.galaxyNew) 40.dp else 48.dp)

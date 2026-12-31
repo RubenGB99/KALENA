@@ -45,7 +45,11 @@ fun MarqueeText(text: AnnotatedString, style: TextStyle, color: Color, modifier:
     }
     BoxWithConstraints(modifier) {
         val measurer = rememberTextMeasurer()
-        val width = remember(text, style) { measurer.measure(text, style, maxLines = 1, softWrap = false).size.width }
+        // Measured as it is drawn: with the theme's own text style under it (its font). Measured with [style]
+        // alone, a wider font than the default «fitted» and was cut at both edges, still (Jorge, 31-dic:
+        // «LOS40 Classic», «Grand Theft Auto VI»).
+        val drawn = androidx.compose.material3.LocalTextStyle.current.merge(style)
+        val width = remember(text, drawn) { measurer.measure(text, drawn, maxLines = 1, softWrap = false).size.width }
         val fits = width <= constraints.maxWidth
         // With (almost) no room it does not move: a marquee in no width loops on nothing and froze
         // the app (the new Material's mini folding to its cover, 15-nov: measured, the test hung).
@@ -201,4 +205,4 @@ private fun SyncedMarquee(text: AnnotatedString, style: TextStyle, color: Color,
 private const val MARQUEE_WAIT_MS = 2_500
 private const val MARQUEE_END_WAIT_MS = 2_000L
 private val MARQUEE_SPEED = 30.dp
-private val MARQUEE_FADE = 14.dp
+private val MARQUEE_FADE = 20.dp

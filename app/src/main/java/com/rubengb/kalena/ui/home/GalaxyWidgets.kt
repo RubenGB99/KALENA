@@ -456,7 +456,7 @@ internal fun OneUiStationsWide(
                             com.rubengb.kalena.data.radio.Radio.song(st).artwork, contentDescription = null, size = ArtSize.SMALL, shape = CircleShape,
                             placeholderIcon = Icons.Rounded.Radio, iconBehind = false, modifier = Modifier.size(60.dp),
                         )
-                        Text(st.shownName, style = MaterialTheme.typography.labelMedium, color = Sonora.colors.textPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 6.dp))
+                        com.rubengb.kalena.ui.components.LoopText(st.shownName, MaterialTheme.typography.labelMedium, Sonora.colors.textPrimary, Modifier.padding(top = 6.dp))
                     }
                 }
                 if (more) Column(
@@ -546,6 +546,6 @@ internal fun OneUiEssentialRound(mix: SmartMix, onClick: () -> Unit) {
     ) {
         Artwork(ref = mix.covers.firstOrNull(), contentDescription = null, modifier = Modifier.size(104.dp), shape = CircleShape, monogram = name, size = ArtSize.MEDIUM)
         Spacer(Modifier.height(8.dp))
-        Text(name, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold, color = Sonora.colors.textPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center)
+        com.rubengb.kalena.ui.components.LoopText(name, MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold), Sonora.colors.textPrimary)
     }
 }
