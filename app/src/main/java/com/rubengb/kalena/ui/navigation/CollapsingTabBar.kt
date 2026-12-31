@@ -414,7 +414,7 @@ internal fun GalaxyDock(
             exit = fadeOut(tween(120)) + androidx.compose.animation.shrinkVertically(tween(320, easing = KalenaMotion.Standard)),
         ) {
             androidx.compose.foundation.layout.Column {
-                if (showMini) androidx.compose.material3.HorizontalDivider(Modifier.padding(horizontal = 16.dp), color = Sonora.colors.textPrimary.copy(alpha = 0.1f))
+                // (No line of its own: what plays ends in its progress line, the one line between the two — Jorge, 31-dic.)
                 FloatingTabBar(destination, navigator, bare = true)
             }
         }
