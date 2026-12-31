@@ -50,6 +50,8 @@ data class ArtworkColors(
     val signature: Color = bars.first(),
     /** Galaxy's aurora (Jorge, 30-dic): the picture's two most vivid colours, none if it has no colour (see [auroraVivid]). */
     val vivid: List<Color> = emptyList(),
+    /** How light the picture is overall, 0 (black) to 1 (white): Galaxy's aurora darkens its veil over light covers (3.22.0). */
+    val brightness: Float = 0.4f,
 ) {
     companion object {
         val Default = ArtworkColors(Color(0xFF2A1B3D), Color(0xFFFF4F7B), Color(0xFF0B0B10))
@@ -162,7 +164,7 @@ private fun rememberColors(key: String?, data: Any?, fallback: ArtworkColors): A
     val bar2 by animateColorAsState(target.bars[2], fade(GLOW_FADE_MS), label = "bar2")
     val bar3 by animateColorAsState(target.bars[3], fade(GLOW_FADE_MS), label = "bar3")
     val signature by animateColorAsState(target.bars[0], fade(600), label = "signature")
-    return ArtworkColors(dominant, vibrant, dark, tone, listOf(glow0, glow1, glow2), listOf(bar0, bar1, bar2, bar3), signature, target.vivid)
+    return ArtworkColors(dominant, vibrant, dark, tone, listOf(glow0, glow1, glow2), listOf(bar0, bar1, bar2, bar3), signature, target.vivid, target.brightness)
 }
 
 /**
@@ -223,7 +225,7 @@ internal fun extract(bitmap: Bitmap): ArtworkColors {
     val tone = pickTone(swatches)?.let { Color(it) } ?: dominant
     val glows = glowColours(swatches).map { Color(it) }
     val bars = barTones(swatches, vibrant.toArgbInt()).map { Color(it) }
-    return ArtworkColors(dominant = darken(dominant, 0.18f), vibrant = ensureVisible(vibrant), dark = dark, tone = tone, glows = glows, bars = bars, vivid = auroraVivid(swatches).map { Color(it) })
+    return ArtworkColors(dominant = darken(dominant, 0.18f), vibrant = ensureVisible(vibrant), dark = dark, tone = tone, glows = glows, bars = bars, vivid = auroraVivid(swatches).map { Color(it) }, brightness = coverBrightness(swatches))
 }
 
 /**
@@ -476,4 +478,14 @@ fun lighterTone(c: Color, amount: Float = 0.3f): Color = androidx.compose.ui.gra
 fun deepTone(c: Color): Color {
     val hsv = hsvOf(c.toArgbInt())
     return Color(rgbOf(hsv[0], hsv[1].coerceAtMost(0.85f), 0.16f))
+}
+
+/** How light a picture is overall ([swatches]: ARGB and pixel count), 0 black to 1 white. */
+internal fun coverBrightness(swatches: List<Pair<Int, Int>>): Float {
+    var sum = 0.0; var n = 0L
+    for ((rgb, population) in swatches) {
+        val r = (rgb shr 16 and 0xFF) / 255.0; val g = (rgb shr 8 and 0xFF) / 255.0; val b = (rgb and 0xFF) / 255.0
+        sum += (0.2126 * r + 0.7152 * g + 0.0722 * b) * population; n += population
+    }
+    return if (n == 0L) 0.4f else (sum / n).toFloat()
 }

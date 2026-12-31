@@ -65,9 +65,10 @@ fun SectionHeader(
         Column(Modifier.weight(1f)) {
             // Galaxy's Inicio in One UI (3.17.5, Jorge 27-dic): bold titles without the line under them, as Samsung's apps.
             val oneUi = com.rubengb.kalena.ui.home.LocalGalaxyHomeLook.current == com.rubengb.kalena.ui.home.GalaxyHomeLook.ONEUI
-            Text(title, style = if (oneUi) MaterialTheme.typography.titleLarge.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.Bold, fontSize = 21.sp) else MaterialTheme.typography.titleLarge, color = Sonora.colors.textPrimary)
+            // Over the aurora (Galaxy): a soft shadow, so a light patch never swallows the title (Jorge, 31-dic).
+            Text(title, style = if (oneUi) MaterialTheme.typography.titleLarge.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.Bold, fontSize = 21.sp, shadow = AuroraTextShadow) else MaterialTheme.typography.titleLarge, color = Sonora.colors.textPrimary)
             if (subtitle != null && !material) {
-                Text(subtitle, style = MaterialTheme.typography.bodySmall, color = Sonora.colors.textSecondary)
+                Text(subtitle, style = if (oneUi) MaterialTheme.typography.bodySmall.copy(shadow = AuroraTextShadow) else MaterialTheme.typography.bodySmall, color = Sonora.colors.textSecondary)
             }
         }
         if (onSeeAll != null) {
@@ -239,3 +240,6 @@ private fun Modifier.matchParentSizeCompat(): Modifier = this.then(Modifier.fill
 fun LazyListScope.header(title: String, subtitle: String? = null, onSeeAll: (() -> Unit)? = null) {
     item(key = "header_$title") { SectionHeader(title, subtitle = subtitle, onSeeAll = onSeeAll) }
 }
+
+/** A soft shadow for text right on Galaxy's aurora (only in the dark theme: dark text in the light one needs none). */
+val AuroraTextShadow = androidx.compose.ui.graphics.Shadow(color = androidx.compose.ui.graphics.Color.Black.copy(alpha = 0.45f), offset = androidx.compose.ui.geometry.Offset(0f, 1f), blurRadius = 8f)
