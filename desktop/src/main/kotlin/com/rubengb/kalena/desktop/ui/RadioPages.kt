@@ -280,7 +280,8 @@ fun RadioSettings(app: AppState) {
         if (app.look.galaxy) Text("Radio", style = Fluent.style(20, FontWeight.SemiBold), modifier = Modifier.padding(top = 32.dp, bottom = 8.dp))
         Text("Tus emisoras", style = Fluent.style(14, FontWeight.SemiBold), modifier = Modifier.padding(top = 8.dp, bottom = 4.dp))
         if (saved.isEmpty()) Text("Todavía no hay ninguna. Añádelas abajo con ＋.", style = Fluent.style(13, color = Fluent.textSecondary))
-        drag.items.mapNotNull(byId::get).forEach { s ->
+        // (Each one with its own name: without it, on crossing another the row dragged became that other and let go at once.)
+        drag.items.mapNotNull(byId::get).forEach { s -> androidx.compose.runtime.key(s.uuid) {
             Box(Modifier.dragToOrder(drag, s.uuid, enabled = true) { order -> app.orderStations(order) }) {
                 SettingsCard {
                     Row(Modifier.fillMaxWidth().heightIn(min = 56.dp).padding(horizontal = 12.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -296,7 +297,7 @@ fun RadioSettings(app: AppState) {
                     }
                 }
             }
-        }
+        } }
         // «Emisoras de Kalena»: official addresses and good logos, kept by Rubén and Jorge (the phone's list).
         val kalena = app.kalenaStations
         if (kalena.isNotEmpty()) {

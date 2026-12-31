@@ -81,6 +81,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.input.pointer.onPointerEvent
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.contentDescription
@@ -388,11 +389,19 @@ private fun Panel(app: AppState) {
     var shown by remember { mutableStateOf(open.ifBlank { "COLA" }) }
     if (open.isNotBlank()) shown = open
     val ms = if (app.look.reduceMotion) 0 else 190
-    // (Its content keeps its width while it opens and closes: nothing is squeezed.)
-    AnimatedVisibility(open.isNotBlank(), enter = expandHorizontally(tween(ms), Alignment.Start) + fadeIn(tween(ms)), exit = shrinkHorizontally(tween(ms), Alignment.Start) + fadeOut(tween(ms))) {
+    val here = open.isNotBlank()
+    val p = remember { Animatable(if (here) 1f else 0f) }
+    LaunchedEffect(here) { p.animateTo(if (here) 1f else 0f, tween(if (here) ms else ms * 2 / 3, easing = Arrive)) }
+    val gone by remember { androidx.compose.runtime.derivedStateOf { p.value == 0f } }
+    // The page beside takes its new width at once and the panel comes in over its place. (Narrowing little by little, the
+    // covers of Inicio grew and shrank as fewer fitted, and everything under them with them: Rubén, 31-dic, «la pantalla como que tiembla».)
+    if (here || !gone) Box(Modifier.layout { m, c ->
+        val it = m.measure(c.copy(minWidth = 0)); val w = if (here) it.width else 0
+        layout(w, it.height) { it.place(w - it.width, 0) }
+    }.graphicsLayer { if (!here) { alpha = p.value; translationX = (1f - p.value) * 36.dp.toPx() } }) {
         Row {
         Edge("Ancho del panel", { by -> app.pc.pull(panel = -by) }, app.pc::pulled) { app.pc.pull(panel = 300f - app.pc.panelWidth) }
-        Column(Modifier.width(app.pc.panelWidth.dp).fillMaxHeight().clip(RoundedCornerShape(12.dp)).background(S.surfaceContainerLow)) {
+        Column(Modifier.width(app.pc.panelWidth.dp).fillMaxHeight().clip(RoundedCornerShape(12.dp)).background(S.surfaceContainerLow).graphicsLayer { if (here) { alpha = p.value; translationX = (1f - p.value) * 36.dp.toPx() } }) {
             Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 8.dp, top = 8.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(18.dp)) {
                 listOf("COLA" to "Cola", "LETRA" to "Letra").forEach { (k, l) ->
                     val on = k == shown

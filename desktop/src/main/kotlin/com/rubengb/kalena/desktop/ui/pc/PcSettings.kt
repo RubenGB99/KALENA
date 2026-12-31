@@ -22,6 +22,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.Logout
 import androidx.compose.material.icons.rounded.DesktopWindows
+import androidx.compose.material.icons.rounded.Home
 import androidx.compose.material.icons.rounded.Person
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.runtime.Composable
@@ -58,7 +59,8 @@ private val PAGES = SettingsSection.entries - setOf(SettingsSection.BAR, Setting
 /** Ajustes: its pages at the left, the one open beside (the same settings as in Galaxy, that this window has). */
 @Composable
 internal fun PcSettings(app: AppState) {
-    val window = app.pc.windowPage
+    val own = app.pc.ownPage
+    val window = own.isNotEmpty()
     val on = app.settingsSection.takeIf { it in PAGES } ?: SettingsSection.HOME
     // Opened at a page of its own (Actualizaciones, from its notice; Radio, from Radio).
     val first = remember { app.settingsSection }
@@ -67,16 +69,19 @@ internal fun PcSettings(app: AppState) {
         Column(Modifier.width(226.dp).fillMaxHeight().verticalScroll(rememberScrollState()).padding(horizontal = 10.dp, vertical = 14.dp)) {
             T("Ajustes", 24, FontWeight.ExtraBold, m = Modifier.padding(start = 8.dp, bottom = 10.dp))
             PAGES.forEach { p ->
-                if (p == SettingsSection.DESIGN) Page(Icons.Rounded.DesktopWindows, "Ventana", window) { app.pc.windowPage = true }
+                if (p == SettingsSection.DESIGN) {
+                    Page(Icons.Rounded.DesktopWindows, "Ventana", own == "VENTANA") { app.pc.ownPage = "VENTANA" }
+                    Page(Icons.Rounded.Home, "Inicio", own == "INICIO") { app.pc.ownPage = "INICIO" }
+                }
                 Page(if (p == SettingsSection.HOME) Icons.Rounded.Person else p.icon(), if (p == SettingsSection.HOME) "Cuenta" else p.title, !window && p == on) { app.settingsSection = p; app.pc.windowPage = false }
             }
         }
         Box(Modifier.width(1.dp).fillMaxHeight().background(S.outlineVariant))
-        androidx.compose.runtime.key(on, window) {
+        androidx.compose.runtime.key(on, own) {
             ScrollList(app, Modifier.fillMaxSize().padding(start = 24.dp, end = 10.dp)) {
                 item {
                     Box(Modifier.padding(end = 14.dp, top = 14.dp, bottom = 20.dp).widthIn(max = 860.dp)) {
-                        if (window) Column { T("Ventana", 28, FontWeight.ExtraBold, m = Modifier.padding(bottom = 14.dp)); WindowPage(app) } else when (on) {
+                        if (own == "INICIO") Column { T("Inicio", 28, FontWeight.ExtraBold, m = Modifier.padding(bottom = 14.dp)); HomePage(app) } else if (window) Column { T("Ventana", 28, FontWeight.ExtraBold, m = Modifier.padding(bottom = 14.dp)); WindowPage(app) } else when (on) {
                             SettingsSection.HOME -> Account(app)
                             SettingsSection.UPDATES -> UpdatePanel(app)
                             else -> Column { T(on.title, 28, FontWeight.ExtraBold, m = Modifier.padding(bottom = 14.dp)); SettingsPage(app, on) }
@@ -131,6 +136,14 @@ private val SIZES = listOf(90, 100, 110, 125, 150)
 private val ROWS = listOf("COMPACT" to "Compactas", "NORMAL" to "Normales", "WIDE" to "Amplias")
 
 /** What a program for a computer needs and the phone's does not (Rubén, 29-dic). */
+/** Which sections Inicio shows, as on the phone. */
+@Composable
+private fun HomePage(app: AppState) = Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+    com.rubengb.kalena.desktop.data.HomeSection.entries.forEach { s ->
+        SettingRow(s.title, s.text) { Toggle(s.name !in app.prefs.homeHidden) { v -> app.updatePrefs { it.copy(homeHidden = if (v) it.homeHidden - s.name else it.homeHidden + s.name) } } }
+    }
+}
+
 @Composable
 private fun WindowPage(app: AppState) = Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
     val p = app.prefs

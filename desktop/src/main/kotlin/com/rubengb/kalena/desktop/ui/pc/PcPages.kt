@@ -1,5 +1,6 @@
 package com.rubengb.kalena.desktop.ui.pc
 
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -39,6 +40,8 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.ChevronLeft
+import androidx.compose.material.icons.rounded.ChevronRight
 import androidx.compose.material.icons.rounded.Favorite
 import androidx.compose.material.icons.rounded.FavoriteBorder
 import androidx.compose.material.icons.rounded.FilterList
@@ -83,6 +86,7 @@ import com.rubengb.kalena.desktop.AppState
 import com.rubengb.kalena.desktop.Route
 import com.rubengb.kalena.desktop.SettingsSection
 import com.rubengb.kalena.desktop.data.Album
+import com.rubengb.kalena.desktop.data.HomeSection
 import com.rubengb.kalena.desktop.data.Art
 import com.rubengb.kalena.desktop.data.Artist
 import com.rubengb.kalena.desktop.data.Images
@@ -160,6 +164,8 @@ internal fun PcHome(app: AppState) {
     val pc = app.pc
     LaunchedEffect(Unit) { pc.loadHome() }
     val h = pc.home ?: run { if (pc.homeProblem != null) Empty(pc.homeProblem!!, button = "Reintentar") { pc.loadHome() } else Waiting(); return }
+    val hidden = app.prefs.homeHidden
+    fun shows(s: HomeSection) = s.name !in hidden
     val scroll = rememberScrollState()
     KeyScroll(app, scroll, { 0 }, { scroll.viewportSize }) { scroll.animateScrollTo(if (it == 0) 0 else scroll.maxValue) }
     BoxWithConstraints(Modifier.fillMaxSize()) {
@@ -167,29 +173,25 @@ internal fun PcHome(app: AppState) {
         val cards = (w / 160.dp).toInt().coerceIn(3, 8)
         val cols = if (w >= 760.dp) 4 else 3
         Column(Modifier.fillMaxSize().verticalScroll(scroll).padding(horizontal = SIDE, vertical = 20.dp)) {
-            h.quick.take(cols * 2).chunked(cols).forEach { r ->
+            if (shows(HomeSection.QUICK)) h.quick.take(cols * 2).chunked(cols).forEach { r ->
                 Row(Modifier.padding(bottom = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     r.forEach { q -> Quick(app, q, Modifier.weight(1f)) }
                     repeat(cols - r.size) { Spacer(Modifier.weight(1f)) }
                 }
             }
-            if (h.mixes.isNotEmpty()) {
-                Title("Hecho para ti")
-                Shelf(h.mixes, cards) { m, mod ->
-                    CoverCard(app, m.art, m.title, m.text, mod, onPlay = { pc.play(m.title, PlayContext.Kind.LIBRARY) { m.songs() } }) { pc.play(m.title, PlayContext.Kind.LIBRARY) { m.songs() } }
-                }
+            if (shows(HomeSection.MADE)) MixShelf(app, HomeSection.MADE, h.mixes, cards)
+            if (h.albums.isNotEmpty() && shows(HomeSection.NEW)) Shelf(HomeSection.NEW, h.albums, cards, "Ver todo", { app.open(Route.Library(com.rubengb.kalena.desktop.LibraryTab.ALBUMS)) }) { a, m -> AlbumCard(app, a, m) }
+            if (shows(HomeSection.ESSENTIALS)) MixShelf(app, HomeSection.ESSENTIALS, h.essentials, cards)
+            if (shows(HomeSection.RADIOS)) MixShelf(app, HomeSection.RADIOS, h.radios, cards)
+            if (shows(HomeSection.WEEK)) SongColumns(app, HomeSection.WEEK, h.week, w >= 640.dp)
+            if (shows(HomeSection.FORGOTTEN)) SongColumns(app, HomeSection.FORGOTTEN, h.forgotten, w >= 640.dp)
+            h.thisDay?.takeIf { shows(HomeSection.THIS_DAY) }?.let { d -> Title(HomeSection.THIS_DAY.title, "Lo que escuchabas este día en ${d.year}"); DayCard(app, d) }
+            val lists = playlists(app)
+            if (lists.isNotEmpty() && shows(HomeSection.PLAYLISTS)) Shelf(HomeSection.PLAYLISTS, lists, cards) { p, m ->
+                CoverCard(app, p.art ?: app.playlistArt[p.id], p.name, p.songCount?.let(::countText), m, onPlay = { pc.play(p) }) { app.open(Route.Playlist(p.id, p.name)) }
             }
-            if (h.week.isNotEmpty()) {
-                Title("Tu semana")
-                val half = if (w >= 640.dp) (h.week.size + 1) / 2 else h.week.size
-                Row(horizontalArrangement = Arrangement.spacedBy(20.dp)) {
-                    h.week.chunked(half).forEach { c -> Column(Modifier.weight(1f)) { c.forEach { s -> SmallSong(app, s, dayText(s.lastPlayed)) { app.player?.play(h.week, h.week.indexOf(s), PlayContext(PlayContext.Kind.LIBRARY, "Tu semana")) } } } }
-                }
-            }
-            if (h.albums.isNotEmpty()) {
-                Title("Nuevo en tu biblioteca", "Ver todo") { app.open(Route.Library(com.rubengb.kalena.desktop.LibraryTab.ALBUMS)) }
-                Shelf(h.albums, cards) { a, m -> AlbumCard(app, a, m) }
-            }
+            val stations = app.stations
+            if (stations.isNotEmpty() && shows(HomeSection.STATIONS)) Shelf(HomeSection.STATIONS, stations, cards) { st, m -> StationCard(app, st, stations.indexOf(st), m) }
             if (h.quick.isEmpty() && h.mixes.isEmpty() && h.albums.isEmpty()) Empty("Tu biblioteca está vacía", "Añade música a tu servidor Jellyfin y aparecerá aquí.")
         }
         ListScrollbar(rememberScrollbarAdapter(scroll))
@@ -212,19 +214,93 @@ private fun Quick(app: AppState, q: Pick, m: Modifier) {
 }
 
 @Composable
-private fun Title(t: String, more: String? = null, onMore: () -> Unit = {}) = Row(Modifier.fillMaxWidth().padding(top = 22.dp, bottom = 10.dp), verticalAlignment = Alignment.Bottom) {
-    T(t, 21, FontWeight.ExtraBold, m = Modifier.weight(1f))
-    if (more != null) LinkText(more, 12, w = FontWeight.SemiBold, onClick = onMore)
+private fun Title(t: String, text: String? = null, end: @Composable () -> Unit = {}) = Row(Modifier.fillMaxWidth().padding(top = 26.dp, bottom = 10.dp), verticalAlignment = Alignment.Bottom) {
+    Column(Modifier.weight(1f)) { T(t, 21, FontWeight.ExtraBold); if (text != null) T(text, 12, c = S.onSurfaceVariant) }
+    end()
+}
+
+/** A row of [n] cards; what does not fit comes with the arrows at its title. */
+@Composable
+private fun <T> Shelf(of: HomeSection, items: List<T>, n: Int, more: String? = null, onMore: () -> Unit = {}, card: @Composable (T, Modifier) -> Unit) {
+    val parts = (items.size + n - 1) / n
+    var at by rememberSaveable(of.name) { mutableStateOf(0) }
+    val part = at.coerceIn(0, (parts - 1).coerceAtLeast(0))
+    Title(of.title, of.text) {
+        if (more != null) LinkText(more, 12, w = FontWeight.SemiBold, onClick = onMore)
+        if (parts > 1) {
+            Spacer(Modifier.width(10.dp))
+            Tool(Icons.Rounded.ChevronLeft, "Anteriores de ${of.title}", 20, 30.dp, enabled = part > 0) { at = part - 1 }
+            Tool(Icons.Rounded.ChevronRight, "Siguientes de ${of.title}", 20, 30.dp, enabled = part < parts - 1) { at = part + 1 }
+        }
+    }
+    val calm = com.rubengb.kalena.desktop.ui.LocalLook.current.reduceMotion
+    androidx.compose.animation.AnimatedContent(part, transitionSpec = {
+        val to = if (targetState > initialState) 1 else -1
+        (androidx.compose.animation.slideInHorizontally(androidx.compose.animation.core.tween(if (calm) 0 else 260)) { it * to } togetherWith androidx.compose.animation.slideOutHorizontally(androidx.compose.animation.core.tween(if (calm) 0 else 260)) { -it * to })
+    }, label = "shelf") { p ->
+        // The last part is as full as the others.
+        val from = (p * n).coerceAtMost((items.size - n).coerceAtLeast(0))
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+            val l = items.drop(from).take(n)
+            l.forEach { card(it, Modifier.weight(1f)) }
+            repeat(n - l.size) { Spacer(Modifier.weight(1f)) }
+        }
+    }
 }
 
 @Composable
-private fun <T> Shelf(items: List<T>, n: Int, card: @Composable (T, Modifier) -> Unit) = Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-    items.take(n).forEach { card(it, Modifier.weight(1f)) }
-    repeat(n - items.size) { Spacer(Modifier.weight(1f)) }
+private fun MixShelf(app: AppState, of: HomeSection, mixes: List<Mix>, n: Int) {
+    if (mixes.isNotEmpty()) Shelf(of, mixes, n) { m, mod ->
+        val name = if (m.round) "${m.text} de ${m.title}" else m.title
+        val play = { app.pc.play(name, PlayContext.Kind.LIBRARY) { m.songs() } }
+        CoverCard(app, m.art, m.title, m.text, mod, if (m.round) CircleShape else RoundedCornerShape(12.dp), onPlay = play, titles = 2, onClick = play)
+    }
+}
+
+/** Songs in rows, in two columns if they fit. */
+@Composable
+private fun SongColumns(app: AppState, of: HomeSection, songs: List<Song>, two: Boolean) {
+    if (songs.isEmpty()) return
+    Title(of.title, of.text)
+    Row(horizontalArrangement = Arrangement.spacedBy(20.dp)) {
+        songs.chunked(if (two) (songs.size + 1) / 2 else songs.size).forEach { c -> Column(Modifier.weight(1f)) { c.forEach { s -> SmallSong(app, s, dayText(s.lastPlayed)) { app.player?.play(songs, songs.indexOf(s), PlayContext(PlayContext.Kind.LIBRARY, of.title)) } } } }
+        if (two && songs.size == 1) Spacer(Modifier.weight(1f))
+    }
 }
 
 @Composable
-private fun CoverCard(app: AppState, art: Art?, title: String, sub: String?, m: Modifier = Modifier, shape: Shape = RoundedCornerShape(12.dp), onPlay: (() -> Unit)?, onRight: ((Offset) -> Unit)? = null, onClick: () -> Unit) {
+private fun DayCard(app: AppState, d: com.rubengb.kalena.desktop.data.ThisDay) {
+    val source = remember { MutableInteractionSource() }
+    val hover by source.collectIsHoveredAsState()
+    Row(
+        Modifier.widthIn(max = 560.dp).fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(if (hover) S.surfaceContainerHighest else S.surfaceContainerHigh).hoverable(source)
+            .rightClick { at -> app.pc.menuOf(at, d.album.title) { app.jellyfin.albumSongs(d.album.id) } }.tap(d.album.title, source = source) { app.open(Route.Album(d.album.id)) }.padding(12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Cover(app.images, d.album.art, 400, Modifier.size(92.dp), RoundedCornerShape(10.dp)); Spacer(Modifier.width(16.dp))
+        Column(Modifier.weight(1f)) { T("${d.year}", 12, FontWeight.Bold, S.primary); T(d.album.title, 18, FontWeight.ExtraBold, lines = 2); T(d.album.artist, 13, c = S.onSurfaceVariant) }
+        if (hover) PlayDot("Reproducir ${d.album.title}", Icons.Rounded.PlayArrow, 40.dp, Modifier.padding(horizontal = 8.dp)) { app.pc.playAlbum(d.album.id, d.album.title) }
+    }
+}
+
+@Composable
+private fun StationCard(app: AppState, s: com.rubengb.kalena.desktop.data.RadioStation, i: Int, m: Modifier) {
+    val state = LocalStill.current
+    val on = state.current?.id == Radio.PREFIX + s.uuid
+    val source = remember { MutableInteractionSource() }
+    val hover by source.collectIsHoveredAsState()
+    val go = { if (on) { app.player?.togglePause(); Unit } else app.playRadio(i) }
+    Column(m.hoverable(source).tap("Escuchar ${s.name}", source = source, onClick = go)) {
+        Box(Modifier.fillMaxWidth().aspectRatio(1f)) {
+            StationLogo(app, s, Modifier.fillMaxSize())
+            if (hover) PlayDot(if (on && state.playing) "Parar ${s.name}" else "Escuchar ${s.name}", if (on && state.playing) Icons.Rounded.Stop else Icons.Rounded.PlayArrow, 38.dp, Modifier.align(Alignment.BottomEnd).padding(8.dp), go)
+        }
+        Spacer(Modifier.height(7.dp)); T(s.name, 13, FontWeight.SemiBold, if (on) S.primary else S.onSurface)
+    }
+}
+
+@Composable
+private fun CoverCard(app: AppState, art: Art?, title: String, sub: String?, m: Modifier = Modifier, shape: Shape = RoundedCornerShape(12.dp), onPlay: (() -> Unit)?, onRight: ((Offset) -> Unit)? = null, titles: Int = 1, onClick: () -> Unit) {
     val source = remember { MutableInteractionSource() }
     val hover by source.collectIsHoveredAsState()
     Column(m.hoverable(source).then(if (onRight != null) Modifier.rightClick(onRight) else Modifier).tap(title, source = source, onClick = onClick)) {
@@ -232,7 +308,7 @@ private fun CoverCard(app: AppState, art: Art?, title: String, sub: String?, m: 
             Cover(app.images, art, 400, Modifier.fillMaxWidth().aspectRatio(1f), shape)
             if (hover && onPlay != null) PlayDot("Reproducir $title", Icons.Rounded.PlayArrow, 40.dp, Modifier.align(Alignment.BottomEnd).padding(8.dp), onPlay)
         }
-        Spacer(Modifier.height(8.dp)); T(title, 13, FontWeight.SemiBold)
+        Spacer(Modifier.height(8.dp)); T(title, 13, FontWeight.SemiBold, lines = titles)
         if (sub != null) T(sub, 12, c = S.onSurfaceVariant, lines = if (sub.length > 60 || onRight != null) 1 else 2)
     }
 }

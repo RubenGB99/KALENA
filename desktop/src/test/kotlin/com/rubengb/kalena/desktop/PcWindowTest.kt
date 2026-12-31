@@ -150,6 +150,9 @@ class PcWindowTest {
                     path.startsWith("/Items?") && "MusicAlbum" in path -> json(items(albums.indices.map(::albumJson).part()))
                     path.startsWith("/Items?") && "Playlist" in path -> json(items(names.mapIndexed { i, n -> """{"Id":"pl$i","Name":"$n","ChildCount":${12 + i * 7},"DateCreated":"2026-0${i % 9 + 1}-01T00:00:00Z","ImageTags":{"Primary":"k${(i * 3 + 8) % albums.size}"}}""" }))
                     path.startsWith("/Items?") && "MediaSources" in path -> json(items(q.queryParameter("ids")!!.split(",").map(::fileJson)))
+                    path.startsWith("/Items?") && "ids=ar-" in path -> json(items(q.queryParameter("ids")!!.split(",").mapNotNull { id -> albums.indexOfFirst { al -> al.a.split(", ").any { "ar-${it.hashCode()}" == id } }.takeIf { it >= 0 }?.let { """{"Id":"$id","Name":"${albums[it].a}","Type":"MusicArtist","ImageTags":{"Primary":"k$it"}}""" } }))
+                    path.startsWith("/DisplayPreferences/kalena-listen-index") -> json("""{"CustomPrefs":{"devices":"movil"}}""")
+                    path.startsWith("/DisplayPreferences/kalena-listen-movil-${java.time.YearMonth.now().minusYears(1)}") -> json("""{"CustomPrefs":{"parts":"1","part.0":"[{\"t\":${java.time.LocalDate.now().minusYears(1).atTime(12, 0).atZone(java.time.ZoneId.systemDefault()).toInstant().toEpochMilli()},\"id\":\"s6\",\"title\":\"x\",\"artists\":[],\"albumId\":\"al6\",\"ms\":90000}]"}}""")
                     path.startsWith("/Items?") && "ids=" in path -> json(items(listOf(albumJson(q.queryParameter("ids")!!.removePrefix("al").toIntOrNull() ?: 0))))
                     path.startsWith("/Items?") && "parentId=" in path -> json(items((0 until 9).map { songJson(it * 10 + q.queryParameter("parentId")!!.removePrefix("al").toInt()) }))
                     path.startsWith("/Items?") && "isPlayed=false" in path -> json(items((45 until 60).map { songJson(it) }))
@@ -325,6 +328,40 @@ class PcWindowTest {
     // ---------------------------------------------------------------- El ratón y las teclas
 
     private val row = { i: Int -> 172 + i * 38 }
+
+    /** Inicio has the phone's sections (Rubén, 31-dic), each can be put away, and what does not fit comes with the arrows. */
+    @Test
+    fun theSectionsOfHome() {
+        val app = newApp(); app.updatePrefs { it.copy(sidePanel = "") }
+        kotlinx.coroutines.runBlocking { app.seedStations() }
+        shown(app, 1440, 2150, if (real.isEmpty()) 1f else 1.5f) {
+            frames(60); save("inicio_entero")
+            val h = app.pc.home!!
+            assertTrue(h.mixes.size > 3); assertTrue(h.albums.isNotEmpty()); assertTrue(h.essentials.all { it.round }); assertTrue(h.radios.size > 4); assertTrue(h.week.isNotEmpty())
+            assertEquals("al6", h.thisDay?.album?.id); assertEquals(java.time.LocalDate.now().year - 1, h.thisDay?.year)
+            // A mix sounds.
+            val songs = kotlinx.coroutines.runBlocking { h.mixes.first { it.title.startsWith("Mezcla de") }.songs() }; assertTrue(songs.isNotEmpty())
+            ui { app.updatePrefs { it.copy(homeHidden = com.rubengb.kalena.desktop.data.HomeSection.entries.map { s -> s.name }.toSet() - "STATIONS") } }; frames(10); save("inicio_emisoras")
+        }
+        app.pc.ownPage = "INICIO"; app.open(Route.Settings); shown(app) { frames(20); save("ajustes_inicio") }
+    }
+
+    /** The stations are placed by hand (Rubén, 31-dic: «al moverlas no me hace caso»): over several others, and kept. */
+    @Test
+    fun theStationsAreOrdered() {
+        val app = newApp(play = false); app.updatePrefs { it.copy(sidePanel = "") }
+        kotlinx.coroutines.runBlocking { app.seedStations() }; app.kalenaStations.filter { k -> app.stations.none { it.uuid == k.uuid } }.take(6 - app.stations.size).forEach(app::addStation)
+        val u = app.stations.map { it.uuid }
+        app.settingsSection = SettingsSection.RADIO; app.open(Route.Settings); app.settingsSection = SettingsSection.RADIO
+        shown(app) {
+            frames(20); save("ajustes_radio")
+            drag(700, 165, 165 + 62 * 3)
+            assertEquals(listOf(u[1], u[2], u[3], u[0], u[4], u[5]), app.stations.map { it.uuid })
+            drag(700, 165 + 62 * 5, 165 + 62)
+            assertEquals(listOf(u[1], u[5], u[2], u[3], u[0], u[4]), app.stations.map { it.uuid })
+        }
+        com.rubengb.kalena.desktop.data.Store.settle(); assertEquals(u[1], Store(dir).prefs().radio.first().uuid)
+    }
 
     /** A long list is ordered apart and starts empty: «Reproducir» of its menu plays the row pressed, also ordered another way (30-dic). */
     @Test
@@ -566,6 +603,32 @@ class PcWindowTest {
             }
         } finally { pcNow = System::nanoTime }
         File(d, "log.txt").writeText(log.toString())
+    }
+
+    /** The panel opening with the lyrics, over Inicio, a list and the whole player (Rubén, 31-dic: «al abrir la letra, la pantalla como que tiembla»). */
+    @Test
+    fun filmOpening() {
+        org.junit.Assume.assumeTrue(System.getenv("KALENA_FILM") != null)
+        val d = File("build/screens/film").apply { deleteRecursively(); mkdirs() }
+        for ((k, words) in listOf("a" to false, "b" to true)) {
+            byWords = words
+            val app = newApp(); app.updatePrefs { it.copy(sidePanel = "") }; app.player!!.seek(81_000); var n = 0
+            try {
+                shown(app) {
+                    pcNow = { t * 1_000_000 }; val from = t
+                    fun roll(c: Int) = repeat(c) {
+                        if (n % 15 == 0) ui { app.player.seek(81_000 + t - from) }
+                        ui { File(d, "$k%04d.png".format(n)).writeBytes(scene.render(t * 1_000_000).encodeToData(EncodedImageFormat.PNG, 100)!!.bytes) }; n++; t += 16
+                    }
+                    frames(40); roll(5)
+                    ui { app.updatePrefs { it.copy(sidePanel = "LETRA") } }; roll(95)
+                    ui { app.updatePrefs { it.copy(sidePanel = "") } }; roll(30)
+                    ui { app.open(Route.Library(LibraryTab.SONGS)) }; roll(30)
+                    ui { app.updatePrefs { it.copy(sidePanel = "LETRA") } }; roll(60)
+                    ui { app.fullPlayer = true }; roll(100)
+                }
+            } finally { pcNow = System::nanoTime }
+        }
     }
 
     /** The new version's card (Rubén, 29-dic): one button does it all; put away, its button stays up by the search. */
