@@ -405,7 +405,7 @@ internal fun OneUiWeekWidget(title: String, songs: List<Song>, modifier: Modifie
             }
             Row(Modifier.fillMaxWidth().weight(1f), horizontalArrangement = Arrangement.spacedBy(20.dp)) {
                 BoxWithConstraints(Modifier.weight(1f).fillMaxHeight()) {
-                    val side = maxHeight.coerceAtMost(maxWidth * 0.55f).coerceAtLeast(64.dp)
+                    val side = maxHeight.coerceAtMost(maxWidth * 0.62f).coerceAtLeast(64.dp)
                     Row(
                         Modifier.fillMaxSize().combinedClickable(onClickLabel = "Reproducir", onLongClickLabel = "Más opciones", onLongClick = { onLongClick(top) }, onClick = { onPlay(0) }),
                         verticalAlignment = Alignment.Bottom,
