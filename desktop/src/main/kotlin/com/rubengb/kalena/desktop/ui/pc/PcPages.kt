@@ -505,8 +505,8 @@ internal fun PcArtist(app: AppState, a: Route.Artist) {
             item(key = "band") {
                 ArtistHero(app, a.id, look, photo ?: look?.photo?.let { art(it, 1200) }, a.name, if (d == null) "" else listOfNotNull(albumsText(d.albums.size), songs.sumOf { it.plays }.takeIf { it > 0 }?.let { "${"%,d".format(java.util.Locale.forLanguageTag("es-ES"), it)} reproducciones" }).joinToString(" · "), named, S.surfaceContainerLow) {
                     Btn(Icons.Rounded.PlayArrow, "Reproducir", true, songs.isNotEmpty()) { app.player?.play(songs, 0, context) }
-                    Spacer(Modifier.width(6.dp)); Btn(Icons.Rounded.Shuffle, "Aleatorio", enabled = songs.isNotEmpty()) { app.player?.play(songs, -1, context, shuffle = true) }
-                    Spacer(Modifier.width(6.dp)); Btn(Icons.Rounded.Radio, "Radio", enabled = songs.isNotEmpty()) {
+                    Btn(Icons.Rounded.Shuffle, "Aleatorio", enabled = songs.isNotEmpty()) { app.player?.play(songs, -1, context, shuffle = true) }
+                    Btn(Icons.Rounded.Radio, "Radio", enabled = songs.isNotEmpty()) {
                         app.pc.play("Radio de ${a.name}", PlayContext.Kind.ARTIST) { val s = songs.take(10).random(); (listOf(s) + app.jellyfin.instantMix(s.id)).distinctBy { it.id } }
                     }
                 }

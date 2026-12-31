@@ -138,7 +138,7 @@ internal fun ArtistHero(app: AppState, id: String, look: ArtistLook?, photo: Art
         }
         Row(Modifier.align(Alignment.BottomStart).fillMaxWidth().graphicsLayer { alpha = words }.padding(horizontal = 28.dp, vertical = 14.dp), verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(20.dp)) {
             androidx.compose.foundation.layout.Column(Modifier.weight(1f)) { LogoOrName(app, look, name, 104.dp, 46, Modifier.graphicsLayer { alpha = title }); if (text.isNotEmpty()) T(text, 13, c = S.onSurface.copy(alpha = 0.8f), m = Modifier.padding(top = 6.dp)) }
-            buttons()
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) { buttons() }
         }
     }
 }
