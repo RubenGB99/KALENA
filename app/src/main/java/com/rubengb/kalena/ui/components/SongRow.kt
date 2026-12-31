@@ -130,6 +130,12 @@ fun SongRow(
                 },
             verticalAlignment = Alignment.CenterVertically,
         ) {
+            // Galaxy over the aurora (Jorge, 31-dic: «textos ilegibles»): the number, the time and the marks as the
+            // line under the title, not the faint grey, which did not read on a light aurora.
+            val gNew = Sonora.visual.galaxyNew
+            val faint = if (gNew) colors.textSecondary else colors.textTertiary
+            val markTint = if (gNew) colors.textPrimary else colors.accent
+            val markSize = if (gNew) 18.dp else 16.dp
             when {
                 showArtwork -> Box(Modifier.size(if (compact) 40.dp else 52.dp)) {
                     Artwork(song.artwork, contentDescription = null, modifier = Modifier.fillMaxSize(), size = ArtSize.SMALL, shape = KalenaShapes.art)
@@ -145,7 +151,7 @@ fun SongRow(
                 }
                 leadingNumber != null -> Box(Modifier.width(32.dp), contentAlignment = Alignment.Center) {
                     if (isCurrent) PlayingIndicator(isPlaying, color = colors.accent)
-                    else Text(leadingNumber.toString(), style = MaterialTheme.typography.bodyMedium, color = colors.textTertiary)
+                    else Text(leadingNumber.toString(), style = MaterialTheme.typography.bodyMedium, color = faint)
                 }
             }
             Spacer(Modifier.width(14.dp))
@@ -170,7 +176,8 @@ fun SongRow(
                 Spacer(Modifier.width(8.dp))
             }
             if (song.durationMs > 0 && !bare) {
-                Text(formatDuration(song.durationMs), style = MaterialTheme.typography.bodySmall, color = colors.textTertiary)
+                if (gNew) Spacer(Modifier.width(10.dp))
+                Text(formatDuration(song.durationMs), style = MaterialTheme.typography.bodySmall, color = faint)
             }
             IconButton(onClick = onMore) {
                 Icon(Icons.Rounded.MoreVert, contentDescription = "Más opciones para ${song.title}", tint = colors.textSecondary)
@@ -178,13 +185,13 @@ fun SongRow(
             // After «⋮»: in some playlist (Jorge's review of 2.57.0); it only tells. Its room is
             // kept in every row, so «⋮» stays in line from one row to the next.
             if (marks) {
-                Box(Modifier.width(16.dp), contentAlignment = Alignment.Center) {
+                Box(Modifier.width(markSize), contentAlignment = Alignment.Center) {
                     // ✓ in one, ✓✓ in two, the number from three (Jorge's list of 8-nov).
                     val n = if (!inPlaylist) 0 else LocalPlaylistSongCounts.current[song.id] ?: 1
                     when {
-                        n >= 3 -> Text("$n", style = MaterialTheme.typography.labelMedium.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.Bold), color = colors.accent, maxLines = 1, modifier = Modifier.semantics { contentDescription = inPlaylistsLabel(n) })
-                        n == 2 -> Icon(Icons.Rounded.DoneAll, contentDescription = inPlaylistsLabel(n), tint = colors.accent, modifier = Modifier.size(16.dp))
-                        n == 1 -> Icon(Icons.Rounded.Check, contentDescription = inPlaylistsLabel(n), tint = colors.accent, modifier = Modifier.size(16.dp))
+                        n >= 3 -> Text("$n", style = MaterialTheme.typography.labelMedium.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.Bold), color = markTint, maxLines = 1, modifier = Modifier.semantics { contentDescription = inPlaylistsLabel(n) })
+                        n == 2 -> Icon(Icons.Rounded.DoneAll, contentDescription = inPlaylistsLabel(n), tint = markTint, modifier = Modifier.size(markSize))
+                        n == 1 -> Icon(Icons.Rounded.Check, contentDescription = inPlaylistsLabel(n), tint = markTint, modifier = Modifier.size(markSize))
                     }
                 }
             }
