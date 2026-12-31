@@ -10,7 +10,7 @@ versión y lo que cambia, sin detalles técnicos.
 ### 3.22.0 — Tu lista del 31-dic (31-dic)
 - **Aurora:** la del punto medio que elegiste, más tranquila, y con un velo que se oscurece con las portadas claras para que se lean los textos. En tablet, la página y el reproductor son dos ventanas sobre un marco negro.
 - **Tarjetas:** en toda la app se van turnando oscuras, de cristal, de color y la aurora sola; nunca dos iguales seguidas.
-- **Ajustes:** como los de tu reloj: la aurora por la izquierda, tarjetas oscuras, iconos grises, el valor debajo en el color de la aurora, «Buscar un ajuste», la lupa en cada apartado y «¿Buscas algo más?». En tablet, apartados a la izquierda.
+- **Ajustes:** como los de tu reloj: la aurora por la izquierda, tarjetas oscuras, iconos grises, el valor debajo en el color de la aurora, y «Buscar un ajuste». En tablet, apartados a la izquierda. (La lupa de cada apartado y «¿Buscas algo más?» se quedan fuera de momento: serían funciones nuevas y, por tu norma, tendrían que ir también a Material.)
 - **Identificar:** la aurora detrás, botón grande de cristal con ondas, resultado con «Reproducir» y «Ver álbum» y las identificadas por días en bloques.
 - **Biblioteca:** sin fijados ni «Todo», los widgets llenan la pantalla; en tablet, sin píldoras al lado de los widgets.
 - **Inicio:** Radios antes que Descubre, y Novedades y Tu semana sin huecos en el móvil.
