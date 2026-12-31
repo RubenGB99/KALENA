@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -87,12 +88,19 @@ internal fun GalaxyLibraryWidgets(
     allRow: Boolean,
     side: androidx.compose.ui.unit.Dp,
     onSpot: (LibrarySpot) -> Unit,
+    /** Nothing under them (no pins, no «Todo»): they grow to fill the screen (Jorge, 31-dic, option A). */
+    fill: Boolean = false,
+    modifier: Modifier = Modifier,
 ) {
-    Column(Modifier.fillMaxWidth().padding(horizontal = side), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    Column(modifier.fillMaxWidth().padding(horizontal = side), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         val albums = LibrarySpot.ALBUMS in spots
         val right = listOfNotNull(LibrarySpot.ARTISTS.takeIf { it in spots }, LibrarySpot.PLAYLISTS.takeIf { it in spots })
-        if (albums || right.isNotEmpty()) Row(Modifier.fillMaxWidth().height(scaledHeight(236.dp)), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            if (albums) AlbumsWidget(overview, Modifier.weight(1f).fillMaxHeight()) { onSpot(LibrarySpot.ALBUMS) }
+        val top = scaledHeight(236.dp)
+        if (albums || right.isNotEmpty()) Row(
+            Modifier.fillMaxWidth().then(if (fill) Modifier.weight(1f).heightIn(min = top) else Modifier.height(top)),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            if (albums) AlbumsWidget(overview, Modifier.weight(1f).fillMaxHeight(), rows = if (fill) 4 else 3) { onSpot(LibrarySpot.ALBUMS) }
             if (right.isNotEmpty()) Column(Modifier.weight(1f).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 right.forEach { s ->
                     val m = Modifier.weight(1f).fillMaxWidth()
@@ -121,13 +129,13 @@ private fun Modifier.open(label: String, onClick: () -> Unit) =
 
 /** «Álbumes»: the newest six covers in a mosaic, two by three. */
 @Composable
-private fun AlbumsWidget(overview: LibraryRepository.LibraryOverview?, modifier: Modifier, onClick: () -> Unit) {
+private fun AlbumsWidget(overview: LibraryRepository.LibraryOverview?, modifier: Modifier, rows: Int = 3, onClick: () -> Unit) {
     Column(modifier.clip(Widget).background(OneUi.card).open("álbumes", onClick).padding(12.dp)) {
         WidgetTitle("Álbumes", overview?.albumCount?.let { count(it, "álbum", "álbumes") })
         Spacer(Modifier.height(8.dp))
         val covers = overview?.albums.orEmpty()
         Column(Modifier.weight(1f).fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            for (r in 0 until 3) Row(Modifier.weight(1f).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            for (r in 0 until rows) Row(Modifier.weight(1f).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 for (c in 0 until 2) {
                     val a = covers.getOrNull(r * 2 + c)
                     Box(Modifier.weight(1f).fillMaxHeight().clip(RoundedCornerShape(10.dp)).background(OneUi.tile)) {
@@ -146,7 +154,7 @@ private fun ArtistsWidget(overview: LibraryRepository.LibraryOverview?, modifier
         WidgetTitle("Artistas", overview?.artistCount?.let { count(it, "artista", "artistas") })
         Spacer(Modifier.weight(1f))
         Box(Modifier.height(44.dp).fillMaxWidth()) {
-            overview?.artists.orEmpty().take(4).forEachIndexed { i, a ->
+            overview?.artists.orEmpty().take(5).forEachIndexed { i, a ->
                 Artwork(
                     a.artwork, contentDescription = null, size = ArtSize.SMALL, shape = CircleShape, monogram = a.name,
                     modifier = Modifier.offset(x = 30.dp * i).size(44.dp).clip(CircleShape).background(OneUi.page),

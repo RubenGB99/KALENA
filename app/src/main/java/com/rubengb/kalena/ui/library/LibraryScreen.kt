@@ -321,12 +321,16 @@ fun LibraryScreen(
             IconButton(onClick = { creatingPlaylist = true }) { Icon(Icons.Rounded.Add, contentDescription = "Nueva playlist", tint = Sonora.colors.textSecondary) }
         }
     }
-    val homeWidgets: @Composable (Boolean) -> Unit = { tablet ->
+    // Pins to show under the widgets (none, and no «Todo» under them: the widgets fill the screen).
+    val pins by container.libraryPins.pins.collectAsStateWithLifecycle()
+    LaunchedEffect(Unit) { runCatching { container.libraryPins.load() } }
+    val pinsShown = com.rubengb.kalena.data.settings.LibrarySection.PINNED in settings.librarySections && pins.isNotEmpty()
+    val homeWidgets: @Composable (Boolean, Boolean, Modifier) -> Unit = { tablet, fill, m ->
         val overview = rememberLibraryOverview()
         val downloadedIds = LocalDownloadedIds.current
         val down = remember(downloadedIds) { container.offline.completedSongs().size }
-        GalaxyLibraryWidgets(overview, state.playlists?.let { here(it) }, down, spots, allRow = tablet, side = if (wideLib) 24.dp else 16.dp, onSpot = openSpot)
-        if (com.rubengb.kalena.data.settings.LibrarySection.PINNED in settings.librarySections) {
+        GalaxyLibraryWidgets(overview, state.playlists?.let { here(it) }, down, spots, allRow = tablet, side = if (wideLib) 24.dp else 16.dp, onSpot = openSpot, fill = fill, modifier = m)
+        if (pinsShown) {
             Spacer(Modifier.height(16.dp))
             PinnedRow(onOpen, heading = "Fijados")
         }
@@ -340,7 +344,7 @@ fun LibraryScreen(
         val (allVm, list) = rememberGalaxyAll(false, "", allSort, kinds, favCount)
         val phoneHeader: androidx.compose.foundation.lazy.LazyListScope.() -> Unit = {
                 item(key = "libHead") { homeHeader() }
-                item(key = "libWidgets") { Column(Modifier.padding(top = 8.dp)) { homeWidgets(false) } }
+                item(key = "libWidgets") { Column(Modifier.padding(top = 8.dp)) { homeWidgets(false, false, Modifier) } }
                 if (hasAll) item(key = "libAll") {
                     Column(Modifier.padding(top = 12.dp)) {
                         Text("Todo", style = MaterialTheme.typography.titleMedium, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold, color = Sonora.colors.textPrimary, modifier = Modifier.padding(horizontal = 20.dp))
@@ -350,16 +354,23 @@ fun LibraryScreen(
         }
         // (Where it was kept when a section opens and back.)
         tabsState.SaveableStateProvider("home") {
-            if (hasAll) GalaxyAllTab(
+            if (!hasAll && !pinsShown) Column(Modifier.fillMaxSize().padding(bottom = contentPadding.calculateBottomPadding() + 8.dp)) {
+                homeHeader()
+                Spacer(Modifier.height(8.dp))
+                homeWidgets(false, true, Modifier.weight(1f))
+            } else if (hasAll) GalaxyAllTab(
                 allVm, list, allGrid, false, "", 0, LibraryTab.SONGS in shown, contentPadding,
                 onOpen = openEntry, onSongs = { openSpot(LibrarySpot.SONGS) }, header = phoneHeader,
             ) else androidx.compose.foundation.lazy.LazyColumn(Modifier.fillMaxSize(), contentPadding = contentPadding) { phoneHeader() }
         }
     } else Row(Modifier.fillMaxSize()) {
-    if (tabletHome) Column(Modifier.width(paneList).fillMaxHeight().verticalScroll(androidx.compose.foundation.rememberScrollState()).padding(bottom = contentPadding.calculateBottomPadding())) {
+    if (tabletHome) Column(
+        Modifier.width(paneList).fillMaxHeight().then(if (pinsShown) Modifier.verticalScroll(androidx.compose.foundation.rememberScrollState()) else Modifier)
+            .padding(bottom = contentPadding.calculateBottomPadding()),
+    ) {
         homeHeader()
         Spacer(Modifier.height(8.dp))
-        homeWidgets(true)
+        homeWidgets(true, !pinsShown, if (pinsShown) Modifier else Modifier.weight(1f))
     }
     Column(
         if (tabletHome) Modifier.weight(1f).fillMaxHeight().statusBarsPadding().padding(top = 8.dp, end = 24.dp, bottom = (contentPadding.calculateBottomPadding() - 8.dp).coerceAtLeast(0.dp))

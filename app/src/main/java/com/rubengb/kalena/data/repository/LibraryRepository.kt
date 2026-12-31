@@ -1110,7 +1110,7 @@ class LibraryRepository(
      * their photo and how many, and how many songs. Asked once per opening of Kalena (kept in memory).
      */
     suspend fun libraryOverview(): LibraryOverview = overview?.takeIf { System.currentTimeMillis() - overviewAt < 10 * 60_000L } ?: coroutineScope {
-        val albums = async { api.items(query().types(ItemQuery.MUSIC_ALBUM).recursive().sort(ItemQuery.DATE_CREATED, descending = true).page(0, 6).totalCount(true).images().build()) }
+        val albums = async { api.items(query().types(ItemQuery.MUSIC_ALBUM).recursive().sort(ItemQuery.DATE_CREATED, descending = true).page(0, 8).totalCount(true).images().build()) }
         val artists = async { api.albumArtists(query().sort(ItemQuery.PLAY_COUNT, descending = true).page(0, 8).totalCount(true).images().build()) }
         val songs = async { api.items(query().types(ItemQuery.AUDIO).recursive().page(0, 1).totalCount(true).build()) }
         val a = albums.await(); val ar = artists.await(); val so = songs.await()
