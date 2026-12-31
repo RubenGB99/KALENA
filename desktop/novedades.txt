@@ -1,5 +1,6 @@
-1.11.5
-Los botones responden siempre al primer clic: menús, buscador, cola, playlists y reproductor entero
-La ventana ya no se para mientras el reproductor abre una canción
-«Reproducir» vuelve a funcionar cuando se acaba la cola
-Los artistas con su foto ancha, su logo y su vídeo de Apple Music, como en la tablet
+1.12.0
+Inicio con las mismas secciones que en el móvil y la tablet; elige cuáles se ven en Ajustes › Inicio
+Páginas nuevas de álbum y de artista, con el vídeo y el logo de Apple Music en los artistas que los tienen
+La portada se mueve hasta su sitio al abrir un álbum o un artista, y vuelve a su tarjeta al cerrarlo
+La pantalla ya no tiembla al abrir la letra o la cola
+Las emisoras de la radio se pueden ordenar arrastrándolas en Ajustes

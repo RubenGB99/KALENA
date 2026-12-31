@@ -24,6 +24,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
 import java.time.Instant
 import java.time.LocalDate
 import java.time.YearMonth
@@ -178,7 +179,7 @@ class PcState(private val app: AppState) {
     fun forget() {
         songsJob?.cancel(); homeJob?.cancel(); app.looks.forget(); listsJob?.cancel(); artistsJob?.cancel(); changes.clear(); songsProblem = null
         songs = null; names = null; playlists = null; home = null; homeProblem = null; favourites.clear(); kept.clear()
-        songsAt = 0; homeAt = 0; searching = false; menu = null; carry = null; columnsAt = null; keysShown = false; mixed = null; files.clear(); filesAsked.clear(); shelves.clear(); info = null; newPlaylist = null; songsLoading = false
+        flights.clear(); seed = System.nanoTime(); songsAt = 0; homeAt = 0; searching = false; menu = null; carry = null; columnsAt = null; keysShown = false; mixed = null; files.clear(); filesAsked.clear(); shelves.clear(); info = null; newPlaylist = null; songsLoading = false
     }
 
     /** The library's songs, read in parts; read again quietly if they are more than five minutes old. */
@@ -228,7 +229,9 @@ class PcState(private val app: AppState) {
         homeJob = app.scope.launch {
             homeProblem = null
             try {
-                home = readHome()
+                val here = coroutineContext[kotlin.coroutines.ContinuationInterceptor]!!
+                // (Counted apart: with much music it is not little.) The first time, what is there already is shown while the rest comes.
+                home = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) { readHome(if (home != null) null else ({ h -> kotlinx.coroutines.withContext(here) { home = h } })) }
                 homeAt = System.currentTimeMillis()
             } catch (e: CancellationException) {
                 throw e
@@ -238,7 +241,11 @@ class PcState(private val app: AppState) {
         }
     }
 
-    private suspend fun readHome(): HomeData = coroutineScope {
+    /** What is drawn by lot stays the same while Kalena is open: Inicio read again does not change under the mouse. */
+    private var seed = System.nanoTime()
+
+    /** Everything of Inicio; [early]: what there is of it, if the listening of the other devices takes long. */
+    private suspend fun readHome(early: (suspend (HomeData) -> Unit)?): HomeData = coroutineScope {
         val j = app.jellyfin
         val zone = ZoneId.systemDefault(); val today = LocalDate.now(zone); val now = Instant.now(); val month = YearMonth.from(today)
         // What only fills a section never leaves Inicio without the others.
@@ -251,8 +258,8 @@ class PcState(private val app: AppState) {
         val lists = some { j.playlists() }
         val loved = some { j.songsOf(favorites = true, limit = 20) }
         val listens = some { Listens(j).of(listOf(month, month.minusMonths(1)) + (Listens.FIRST_YEAR until today.year).map { YearMonth.of(it, month.month) }.filter { it.isBefore(month.minusMonths(1)) }) }
-        val heard = recent.await(); val top = most.await(); val plays = listens.await()
-        val rnd = Random(System.nanoTime())
+        val heard = recent.await(); val top = most.await()
+        val rnd = Random(seed)
         val ranked = ForYou.artists(top)
         val covers = HashMap<String, MutableList<Song>>(); top.filter { it.art != null }.forEach { s -> s.artistIds.forEach { covers.getOrPut(it) { ArrayList() } += s } }
         // The same cover does not stand for two mixes in a row while there is another.
@@ -295,11 +302,14 @@ class PcState(private val app: AppState) {
         val radios = (ranked.take(15).shuffled(rnd).take(4).map { r -> Mix("Radio de ${r.name}", "Artistas similares", face(r)) { j.instantMix(r.id) } } +
             (favourites + top.take(20)).distinctBy { it.id }.shuffled(rnd).take(4).map { s -> Mix("Radio de «${s.title}»", "Canciones similares", s.art) { (listOf(s) + j.instantMix(s.id)).distinctBy { it.id } } }).shuffled(rnd)
 
+        val news = ForYou.news(fresh.await(), ranked); val forgotten = ForYou.forgotten(top, now, rnd)
+        fun all(week: List<Song>, day: ThisDay?) = HomeData(quick.take(8), mixes, news, essentials, radios, week, forgotten, day)
+        val plays = (if (early == null) null else withTimeoutOrNull(900) { listens.await() }) ?: run { early?.invoke(all(emptyList(), null)); listens.await() }
         val ids = ForYou.week(plays, heard, now)
         val known = (heard + top).associateBy { it.id }
         val rest = ids.filter { it !in known }.let { l -> if (l.isEmpty()) emptyMap() else runCatching { j.songsByIds(l) }.getOrElse { if (it is CancellationException) throw it; emptyList() }.associateBy { it.id } }
         val thisDay = ForYou.thisDay(plays, today, zone)?.let { (id, year) -> runCatching { ThisDay(j.album(id), year) }.getOrElse { if (it is CancellationException) throw it; null } }
-        HomeData(quick.take(8), mixes, ForYou.news(fresh.await(), ranked), essentials, radios, ids.mapNotNull { known[it] ?: rest[it] }, ForYou.forgotten(top, now, rnd), thisDay)
+        all(ids.mapNotNull { known[it] ?: rest[it] }, thisDay)
     }
 
     // ------------------------------------------------------------------ Órdenes

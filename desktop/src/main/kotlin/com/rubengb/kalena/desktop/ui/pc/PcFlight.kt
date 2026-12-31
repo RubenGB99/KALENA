@@ -51,7 +51,7 @@ internal class Spot(val key: String, val art: Art?, val corner: Dp, val round: B
     fun rect(): Rect? = at?.takeIf { it.isAttached }?.let { Rect(it.positionInRoot(), it.size.toSize()) }
 }
 
-internal class Flight(val key: String, val art: Art?, val from: Rect, val fromCorner: Dp, val fromRound: Boolean, val opening: Boolean) {
+internal class Flight(val key: String, val art: Art?, val from: Rect, val fromCorner: Dp, val fromRound: Boolean, val opening: Boolean, val origin: Rect? = null) {
     val p = Animatable(0f)
     var to by mutableStateOf<Spot?>(null)
 }
@@ -62,38 +62,45 @@ internal class Flights(private val app: AppState) {
     var now by mutableStateOf<Flight?>(null)
     /** Where the mouse was pressed last (the window's pixels): which of an album's covers was meant. */
     var pressed: Offset? = null
-    /** Where each one was opened from, to go back to that one. */
-    private val origins = HashMap<String, Rect>()
+        set(v) { field = v; pressedAt = System.nanoTime() }
+    private var pressedAt = 0L
+    /** Where each page of the way back was opened from (by its place in it), to go back to that one. */
+    private val origins = HashMap<Int, Rect>()
     /** The album or the artist of the card pressed: its page has something to show from the first picture. */
     val hints = HashMap<String, Any>()
 
     fun add(s: Spot, stage: Boolean) { if (stage) stages[s.key] = s else cards.getOrPut(s.key) { ArrayList() } += s }
     fun remove(s: Spot, stage: Boolean) { if (stage) { if (stages[s.key] === s) stages.remove(s.key) } else cards[s.key]?.let { it -= s; if (it.isEmpty()) cards.remove(s.key) } }
 
+    fun clear() { now = null; pressed = null; origins.clear(); hints.clear() }
+
     private fun Route.key() = when (this) { is Route.Album -> "album:$id"; is Route.Artist -> "artist:$id"; else -> null }
 
-    /** Going from one page to another: before the first one goes. */
-    fun leave(from: Route, to: Route, back: Boolean) {
+    /** Going from one page to another: before the first one goes. [depth]: the place in the way back of the album's or the artist's. */
+    fun leave(from: Route, to: Route, back: Boolean, depth: Int) {
         now = null
         if (app.look.reduceMotion || app.look.galaxy || from == to) return
         if (back) {
             val key = from.key() ?: return
             val s = stages[key] ?: return
             val r = s.rect() ?: return
-            now = Flight(key, s.art, r, s.corner, s.round, opening = false)
+            now = Flight(key, s.art, r, s.corner, s.round, opening = false, origin = origins.remove(depth))
         } else {
+            origins.remove(depth)
             val key = to.key() ?: return
-            val at = pressed
-            val s = cards[key]?.firstOrNull { c -> at != null && c.rect()?.contains(at) == true } ?: cards[key]?.singleOrNull() ?: return
-            s.what?.let { hints[key] = it }
-            val r = s.rect() ?: return
-            origins[key] = r
+            val here = cards[key].orEmpty()
+            here.firstNotNullOfOrNull { it.what }?.let { hints[key] = it }
+            // The card pressed: on its cover or on what is written by it. (Opened from the search or from a song's text far from it, nothing flies.)
+            val at = pressed?.takeIf { System.nanoTime() - pressedAt < 1_500_000_000 } ?: return
+            val s = here.minByOrNull { it.rect()?.far(at) ?: Float.MAX_VALUE } ?: return
+            val r = s.rect()?.takeIf { it.far(at) < 320f } ?: return
+            origins[depth] = r
             now = Flight(key, s.art, r, s.corner, s.round, opening = true)
         }
     }
 
     fun landing(f: Flight): Spot? = if (f.opening) stages[f.key]?.takeIf { it.rect() != null } else {
-        val from = origins[f.key]
+        val from = f.origin
         cards[f.key]?.filter { it.rect() != null }?.minByOrNull { c -> if (from == null) 0f else (c.rect()!!.center - from.center).getDistance() }
     }
 
@@ -152,6 +159,9 @@ internal fun FlightOver(app: AppState, area: () -> LayoutCoordinates?) {
         }
     }
 }
+
+/** How far [p] is from this place; inside, nothing. */
+private fun Rect.far(p: Offset) = Offset(maxOf(left - p.x, 0f, p.x - right), maxOf(top - p.y, 0f, p.y - bottom)).getDistance()
 
 private fun mix(a: Float, b: Float, p: Float) = a + (b - a) * p
 

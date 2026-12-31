@@ -2518,6 +2518,13 @@ Programado sin poder compilar (sin presupuesto de Actions); el detalle de cada p
   junto a la barra en la tablet); la copia del mini dentro de la caja se va al 12 % (`GHOST_GONE`,
   antes 25 %, la carátula que vuela la cruzaba) y el reproductor entra del 8 % al 45 % (antes 20–60 %).
 
+## Windows 1.12.0 — Inicio completo y páginas nuevas de álbum y artista (Rubén, 31-dic)
+Rubén, 31-dic: «Faltan secciones en Inicio de PC…», «Al abrir la letra, la pantalla como que tiembla», «Falta remodelar la pantalla de artistas y álbumes», «La radio no me deja ordenarlas en ajustes»; de los ejemplos, «me gusta más la última imagen con sus animaciones al abrir y cerrar álbumes y artistas» y «en artistas usar el video de Apple Music y el logo… para los artistas que lo tengan».
+- **Inicio** (`data/HomeFeed.kt`, `PcState.readHome`, `PcHome`): las secciones del teléfono con sus reglas. Las escuchas de los otros aparatos se leen de Jellyfin (`kalena-listen-*`); si tardan más de 0,9 s, Inicio sale sin «Tu semana» ni «Un día como hoy» y se añaden al llegar. El sorteo usa la misma semilla mientras Kalena esté abierta. Lo apagado, en la preferencia `homeHidden`.
+- **Vuelo de la portada** (`ui/pc/PcFlight.kt`): `Modifier.flies` marca las tarjetas y el sitio de la página (`stage`); `AppState.open/back/forward` avisan a `Flights.leave`. Vuela solo desde la tarjeta pulsada (o su texto) y vuelve a la misma: el origen se guarda por posición en el historial. Con menos movimiento no hay vuelo. Una sola imagen se dibuja encima; la página no se recompone en cada fotograma.
+- **Álbum** en dos paneles desde 780 dp de página; con menos, la cabecera de antes. **Artista:** `ArtistHero` de alto fijo; si Apple tarda, logo y vídeo entran después con fundido, sin mover nada. Sin foto en Jellyfin, la de Apple Music.
+- **El temblor:** la página toma su ancho nuevo de una vez y el panel entra encima (antes las portadas cambiaban de tamaño fotograma a fotograma). **Emisoras:** cada fila con `key`, si no el arrastre se perdía al recolocarse.
+
 ## Windows 1.11.5 — Los clics del ratón y los artistas con Apple Music (Rubén, 30-dic; publicada el 30-dic)
 **«Al pulsar con el ratón tiene como retraso de respuesta o a veces no hace caso»** (con Kalena de verdad, mpv y un ratón de verdad en
 una pantalla virtual; con 1 px de movimiento entre pulsar y soltar, 0 aciertos de cada 6):

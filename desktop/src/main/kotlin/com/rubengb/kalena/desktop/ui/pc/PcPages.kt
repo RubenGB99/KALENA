@@ -484,11 +484,12 @@ internal fun PcArtist(app: AppState, a: Route.Artist) {
     val apple = app.prefs.applePictures
     var look by remember(a.id, apple) { mutableStateOf(if (apple) app.looks.peek(a.id) else null) }
     var named by remember(a.id) { mutableStateOf(!apple || look != null) }
+    LaunchedEffect(a.id) { kotlinx.coroutines.delay(1_100); named = true }
     LaunchedEffect(d, apple) {
         if (d == null || !apple) return@LaunchedEffect
-        launch { kotlinx.coroutines.delay(900); named = true }
-        readLook(app, a.id, a.name, d.albums.map { it.title }, d.songs.take(20).map { it.title })
+        val late = readLook(app, a.id, a.name, d.albums.map { it.title }, d.songs.take(20).map { it.title })
         look = app.looks.peek(a.id); named = true
+        if (late != null) { late.join(); look = app.looks.peek(a.id) }
     }
     var order by remember { mutableStateOf<Order?>(null) }
     val songs = d?.songs.orEmpty()
@@ -502,7 +503,7 @@ internal fun PcArtist(app: AppState, a: Route.Artist) {
         app, songs, context, order = order, onOrder = { order = it }, without = setOf(Col.ADDED), state = state, side = SIDE, headItems = 2,
         head = {
             item(key = "band") {
-                ArtistHero(app, a.id, look, photo, a.name, if (d == null) "" else listOfNotNull(albumsText(d.albums.size), songs.sumOf { it.plays }.takeIf { it > 0 }?.let { "${"%,d".format(java.util.Locale.forLanguageTag("es-ES"), it)} reproducciones" }).joinToString(" · "), named, S.surfaceContainerLow) {
+                ArtistHero(app, a.id, look, photo ?: look?.photo?.let { art(it, 1200) }, a.name, if (d == null) "" else listOfNotNull(albumsText(d.albums.size), songs.sumOf { it.plays }.takeIf { it > 0 }?.let { "${"%,d".format(java.util.Locale.forLanguageTag("es-ES"), it)} reproducciones" }).joinToString(" · "), named, S.surfaceContainerLow) {
                     Btn(Icons.Rounded.PlayArrow, "Reproducir", true, songs.isNotEmpty()) { app.player?.play(songs, 0, context) }
                     Spacer(Modifier.width(6.dp)); Btn(Icons.Rounded.Shuffle, "Aleatorio", enabled = songs.isNotEmpty()) { app.player?.play(songs, -1, context, shuffle = true) }
                     Spacer(Modifier.width(6.dp)); Btn(Icons.Rounded.Radio, "Radio", enabled = songs.isNotEmpty()) {
@@ -597,9 +598,11 @@ internal fun PcAlbum(app: AppState, id: String) {
     val artist = @Composable { size: Int, c: Color -> LinkText(a.artist, size, c, FontWeight.SemiBold) { val s = songs.firstOrNull(); if (a.artistId != null) app.open(Route.Artist(a.artistId, a.artist)) else if (s != null) app.pc.openArtist(s) } }
     val about = listOfNotNull(kindOf(a.title), a.year?.toString(), if (d != null) countText(songs.size) else null, if (d != null) lengthText(songs.sumOf { it.durationMs }) else null).joinToString(" · ")
     val heart = @Composable { val fav = app.pc.isFavourite(a); Tool(if (fav) Icons.Rounded.Favorite else Icons.Rounded.FavoriteBorder, if (fav) "Quitar el álbum de favoritos" else "Añadir el álbum a favoritos", 19, on = fav) { app.pc.favouriteAlbum(a) } }
+    // (The panel opening can change one look for the other: the list stays where it was.)
+    val state = rememberLazyListState()
     val table = @Composable { head: Boolean ->
         PcTable(
-            app, songs, context, order = order, onOrder = { order = it }, covers = false, side = if (head) SIDE else 22.dp, headItems = 1, modifier = Modifier.graphicsLayer { alpha = if (head) 1f else come },
+            app, songs, context, state = state, order = order, onOrder = { order = it }, covers = false, side = if (head) SIDE else 22.dp, headItems = 1, modifier = Modifier.graphicsLayer { alpha = if (head) 1f else come },
             // Who sings each one, only if they are not all of the same.
             without = setOf(Col.ALBUM, Col.ADDED) + (if (songs.all { it.artistLine.equals(a.artist, ignoreCase = true) }) setOf(Col.ARTIST) else emptySet()),
             // With several discs, which one goes before the song's number.

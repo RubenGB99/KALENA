@@ -641,7 +641,7 @@ class PcWindowTest {
             fun roll(c: Int, say: String = "") { log.append("$n $say\n"); repeat(c) { ui { File(d, "%04d.png".format(n)).writeBytes(scene.render(t * 1_000_000).encodeToData(EncodedImageFormat.PNG, 100)!!.bytes) }; n++; t += 16 } }
             frames(40); roll(20, "albumes"); click(700, 250); roll(75, "album"); ui { app.back() }; roll(60, "vuelta")
             click(870, 520); roll(75, "album 2"); ui { app.back() }; roll(50, "vuelta 2")
-            ui { app.open(Route.Library(LibraryTab.ARTISTS)) }; frames(20); roll(20, "artistas"); click(700, 200); roll(80, "artista"); click(370, 760); roll(75, "su album"); ui { app.back() }; roll(60, "al artista"); ui { app.back() }; roll(60, "vuelta artistas")
+            ui { app.open(Route.Library(LibraryTab.ARTISTS)) }; frames(20); roll(20, "artistas"); click(360, 420); roll(80, "artista"); click(1110, 640); roll(75, "su album"); ui { app.back() }; roll(60, "al artista"); ui { app.back() }; roll(60, "vuelta artistas")
         }
         File(d, "log.txt").writeText(log.toString())
     }
