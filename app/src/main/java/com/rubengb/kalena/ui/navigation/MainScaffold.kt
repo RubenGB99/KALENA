@@ -790,8 +790,8 @@ fun MainScaffold(
                                     Box(Modifier.width(tabsW)) { FloatingTabBar(destination, navigator, height = TABLET_BAR_HEIGHT, bare = true) }
                                     androidx.compose.animation.AnimatedVisibility(
                                         visible = miniShown,
-                                        enter = if (panelShown) EnterTransition.None else fadeIn(KalenaMotion.enter(KalenaMotion.MEDIUM, 80)) + androidx.compose.animation.expandHorizontally(KalenaMotion.enter()),
-                                        exit = if (panelOpen || panelShown) ExitTransition.None else fadeOut(KalenaMotion.exit(140)) + androidx.compose.animation.shrinkHorizontally(KalenaMotion.exit()),
+                                        enter = if (panelShown) EnterTransition.None else fadeIn(KalenaMotion.enter(KalenaMotion.MEDIUM, 80)) + androidx.compose.animation.expandHorizontally(KalenaMotion.enter(), expandFrom = Alignment.Start),
+                                        exit = if (panelOpen || panelShown) ExitTransition.None else fadeOut(KalenaMotion.exit(140)) + androidx.compose.animation.shrinkHorizontally(KalenaMotion.exit(), shrinkTowards = Alignment.Start),
                                     ) {
                                         Row(verticalAlignment = Alignment.CenterVertically) {
                                             Box(Modifier.width(1.dp).height(36.dp).background(Sonora.colors.textPrimary.copy(alpha = 0.12f)))

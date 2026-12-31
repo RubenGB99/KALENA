@@ -96,11 +96,10 @@ internal fun OneUiSegmented(labels: List<String>, selected: Int, onSelect: (Int)
             // 48 to touch, the pill 40 centred in it, and the name centred in the pill (Jorge, 31-dic: it sat off
             // centre: the font's own padding above and below, and the text at the top of the 48).
             Box(
-                Modifier.heightIn(min = 48.dp).clip(CircleShape).clickable(role = Role.Tab) { onSelect(i) }
-                    .semantics { this.selected = on },
+                Modifier.heightIn(min = 48.dp).semantics { this.selected = on },
                 contentAlignment = Alignment.Center,
             ) {
-                Box(Modifier.heightIn(min = 40.dp).clip(CircleShape).background(bg).padding(horizontal = 18.dp), contentAlignment = Alignment.Center) {
+                Box(Modifier.heightIn(min = 40.dp).clip(CircleShape).background(bg).clickable(role = Role.Tab) { onSelect(i) }.padding(horizontal = 18.dp), contentAlignment = Alignment.Center) {
                     Text(
                         t,
                         style = MaterialTheme.typography.titleSmall.copy(

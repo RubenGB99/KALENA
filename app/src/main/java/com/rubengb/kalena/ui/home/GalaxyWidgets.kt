@@ -178,8 +178,9 @@ private fun PlayDot(onClick: () -> Unit, size: androidx.compose.ui.unit.Dp = 40.
 @Composable
 internal fun OneUiSongSquare(title: String, songs: List<Song>, modifier: Modifier, onPlay: (Int) -> Unit, onLongClick: (Song) -> Unit) {
     // Wide (a tablet; Jorge, 31-dic, approved mock-up): two or three at a time side by side, a page each three.
+    val tablet = com.rubengb.kalena.ui.navigation.LocalLayoutClass.current != com.rubengb.kalena.ui.navigation.LayoutClass.COMPACT
     BoxWithConstraints(modifier) {
-        val per = ((maxWidth - 32.dp) / 150.dp).toInt().coerceIn(1, 3)
+        val per = if (!tablet) 1 else ((maxWidth - 32.dp) / 84.dp).toInt().coerceIn(1, 3)
         if (per > 1 && songs.size > 1) { OneUiSongStrip(title, songs, per, Modifier.fillMaxSize(), onPlay, onLongClick); return@BoxWithConstraints }
         OneUiSongSquareOne(title, songs, Modifier.fillMaxSize(), onPlay, onLongClick)
     }
@@ -278,7 +279,7 @@ internal fun OneUiRadioWide(title: String, mixes: List<SmartMix>, modifier: Modi
             val m = mixes[i]
             BoxWithConstraints(Modifier.fillMaxWidth()) {
             // Wide (a tablet; Jorge, 31-dic, approved mock-up): in the middle, a strip of the radio's artists.
-            val strip = if (maxWidth >= 560.dp) m.covers.drop(1).distinct().take(((maxWidth - 520.dp) / 92.dp).toInt().coerceIn(0, 5)) else emptyList()
+            val strip = if (maxWidth >= 480.dp) m.covers.drop(1).distinct().take(((maxWidth - 430.dp) / 92.dp).toInt().coerceIn(0, 5)) else emptyList()
             Row(Modifier.fillMaxWidth().clickable(role = Role.Button, onClickLabel = "Reproducir") { onPlay(m) }.padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
                 Artwork(m.covers.firstOrNull(), contentDescription = null, size = ArtSize.SMALL, shape = CircleShape, modifier = Modifier.size(70.dp))
                 Spacer(Modifier.width(14.dp))
@@ -420,9 +421,14 @@ internal fun OneUiWeekWidget(title: String, songs: List<Song>, modifier: Modifie
                         }
                     }
                 }
-                Row(Modifier.weight(1.15f).fillMaxHeight(), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                    for (c in 0 until 2) Column(Modifier.weight(1f).fillMaxHeight(), verticalArrangement = Arrangement.SpaceEvenly) {
-                        for (r in 0 until 2) rest.getOrNull(c * 2 + r)?.let { s -> Big(1 + c * 2 + r, s, Modifier.fillMaxWidth()) }
+                // Two columns when each has room for a cover and its text (a tablet standing or with the panel open: one).
+                BoxWithConstraints(Modifier.weight(1.15f).fillMaxHeight()) {
+                    if (maxWidth >= 330.dp) Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                        for (c in 0 until 2) Column(Modifier.weight(1f).fillMaxHeight(), verticalArrangement = Arrangement.SpaceEvenly) {
+                            for (r in 0 until 2) rest.getOrNull(c * 2 + r)?.let { s -> Big(1 + c * 2 + r, s, Modifier.fillMaxWidth()) }
+                        }
+                    } else Column(Modifier.fillMaxSize(), verticalArrangement = if (rest.size == 4) Arrangement.SpaceBetween else Arrangement.spacedBy(10.dp)) {
+                        rest.forEachIndexed { k, s -> Small(1 + k, s, Modifier.fillMaxWidth()) }
                     }
                 }
             }
@@ -526,7 +532,7 @@ internal fun OneUiStationsWide(
 ) {
     BoxWithConstraints(modifier.widget(glass = false).padding(vertical = 14.dp), contentAlignment = Alignment.CenterStart) {
         // Tall enough (a tablet, beside «Tu semana»; Jorge, 31-dic, approved mock-up): two rows of big logos.
-        if (maxHeight >= 240.dp) { StationsTwoRows(title, stations, maxWidth, maxHeight, onStation, onAll); return@BoxWithConstraints }
+        if (maxHeight != androidx.compose.ui.unit.Dp.Infinity && maxHeight >= 240.dp && maxWidth >= 280.dp) { StationsTwoRows(title, stations, maxWidth, maxHeight, onStation, onAll); return@BoxWithConstraints }
         // As many as fit at 76 dp each (four on a phone), the last place «+N» when there are more.
         val fit = ((maxWidth - 28.dp) / 76.dp).toInt().coerceAtLeast(3)
         val more = stations.size > fit
@@ -571,7 +577,7 @@ private fun StationsTwoRows(
     val cells = across * 2
     val shown = if (stations.size >= cells) stations.take(cells - 1) else stations
     val nameRoom = 24.dp * androidx.compose.ui.platform.LocalDensity.current.fontScale.coerceAtLeast(1f)
-    val logo = minOf((width - 28.dp) / across - 12.dp, (height - 28.dp - 34.dp) / 2 - nameRoom - 10.dp).coerceIn(56.dp, 124.dp)
+    val logo = minOf((width - 28.dp) / across - 12.dp, (height - 34.dp) / 2 - nameRoom - 10.dp).coerceIn(56.dp, 124.dp)
     Column(Modifier.fillMaxSize()) {
         Text(title, style = MaterialTheme.typography.labelLarge, color = Sonora.colors.textSecondary, modifier = Modifier.padding(horizontal = 16.dp))
         Spacer(Modifier.height(8.dp))

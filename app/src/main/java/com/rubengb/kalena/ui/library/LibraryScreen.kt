@@ -391,10 +391,18 @@ fun LibraryScreen(
     LaunchedEffect(sliding, tab, all, onlyDown) { headOffset = 0f }
     val slide = remember {
         object : androidx.compose.ui.input.nestedscroll.NestedScrollConnection {
+            // Back as soon as the list goes down (before the list moves)…
             override fun onPreScroll(available: androidx.compose.ui.geometry.Offset, source: androidx.compose.ui.input.nestedscroll.NestedScrollSource): androidx.compose.ui.geometry.Offset {
-                val was = headOffset
+                if (available.y <= 0f) return androidx.compose.ui.geometry.Offset.Zero
+                val was = headOffset.coerceIn(-headHeight[0].toFloat(), 0f)
                 headOffset = (was + available.y).coerceIn(-headHeight[0].toFloat(), 0f)
                 return androidx.compose.ui.geometry.Offset(0f, headOffset - was)
+            }
+            // …and away only with what the list moves (a short list that does not move keeps it).
+            override fun onPostScroll(consumed: androidx.compose.ui.geometry.Offset, available: androidx.compose.ui.geometry.Offset, source: androidx.compose.ui.input.nestedscroll.NestedScrollSource): androidx.compose.ui.geometry.Offset {
+                if (consumed.y >= 0f) return androidx.compose.ui.geometry.Offset.Zero
+                headOffset = (headOffset.coerceIn(-headHeight[0].toFloat(), 0f) + consumed.y).coerceIn(-headHeight[0].toFloat(), 0f)
+                return androidx.compose.ui.geometry.Offset.Zero
             }
         }
     }
@@ -402,7 +410,8 @@ fun LibraryScreen(
         (if (tabletHome) Modifier.weight(1f).fillMaxHeight().statusBarsPadding().padding(top = 8.dp, end = 24.dp, bottom = (contentPadding.calculateBottomPadding() - 8.dp).coerceAtLeast(0.dp))
             .oneUiGlass(RoundedCornerShape(28.dp)).clip(RoundedCornerShape(28.dp))
         else if (canPane) Modifier.width(paneList).fillMaxHeight() else Modifier.fillMaxSize())
-            .then(if (sliding) Modifier.nestedScroll(slide) else Modifier),
+            // (Sliding: the clock's room stays above, the list never under the status bar.)
+            .then(if (sliding) Modifier.statusBarsPadding().nestedScroll(slide) else Modifier),
     ) {
         Column(
             Modifier.then(
@@ -412,7 +421,7 @@ fun LibraryScreen(
                     val shown = (placeable.height + headOffset).toInt().coerceIn(0, placeable.height)
                     layout(placeable.width, shown) { placeable.placeRelative(0, shown - placeable.height) }
                 },
-            ).then(if (tabletHome) Modifier else Modifier.statusBarsPadding()).padding(top = 8.dp),
+            ).then(if (tabletHome || sliding) Modifier else Modifier.statusBarsPadding()).padding(top = 8.dp),
         ) {
             // The title ⇄ the search bar with «Blur Focus», as in Buscar (Jorge, 10-dic: «la barra de
             // búsqueda no tiene la animación que te dije»).

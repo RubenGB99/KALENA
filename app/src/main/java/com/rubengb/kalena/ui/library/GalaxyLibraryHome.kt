@@ -159,7 +159,7 @@ private fun ArtistsWidget(overview: LibraryRepository.LibraryOverview?, modifier
             TwoByTwo(Modifier.weight(1f)) { i, cell ->
                 overview?.artists?.getOrNull(i)?.let { a ->
                     androidx.compose.foundation.layout.BoxWithConstraints(cell, contentAlignment = Alignment.Center) {
-                        Artwork(a.artwork, contentDescription = null, size = ArtSize.SMALL, shape = CircleShape, monogram = a.name,
+                        Artwork(a.artwork, contentDescription = null, size = if (minOf(maxWidth, maxHeight) > 100.dp) ArtSize.MEDIUM else ArtSize.SMALL, shape = CircleShape, monogram = a.name,
                             modifier = Modifier.size(minOf(maxWidth, maxHeight)).clip(CircleShape).background(OneUi.page))
                     }
                 }
@@ -190,9 +190,10 @@ private fun PlaylistsWidget(playlists: List<Playlist>?, modifier: Modifier, grid
             val list = playlists.orEmpty()
             TwoByTwo(Modifier.weight(1f)) { i, cell ->
                 val p = list.getOrNull(i)
-                if (i < 3 && p != null) Artwork(p.artwork, localPath = p.localCoverPath, contentDescription = null, size = ArtSize.SMALL, shape = RoundedCornerShape(12.dp), modifier = cell)
-                else if (i == 3 && list.isNotEmpty()) Box(cell.clip(RoundedCornerShape(12.dp)).background(Color.White.copy(alpha = 0.14f)), contentAlignment = Alignment.Center) {
-                    Text("Ver todas", style = MaterialTheme.typography.labelLarge, color = Color.White, maxLines = 1)
+                // «Ver todas» right after the covers (with one or two playlists, no holes between).
+                if (i < 3 && p != null) Artwork(p.artwork, localPath = p.localCoverPath, contentDescription = null, size = ArtSize.MEDIUM, shape = RoundedCornerShape(12.dp), modifier = cell)
+                else if (i == minOf(list.size, 3) && list.isNotEmpty()) Box(cell.clip(RoundedCornerShape(12.dp)).background(Color.White.copy(alpha = 0.14f)), contentAlignment = Alignment.Center) {
+                    Text("Ver todas", style = MaterialTheme.typography.labelLarge, color = Color.White, maxLines = 2, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
                 }
             }
             return@Column

@@ -63,7 +63,7 @@ fun MarqueeText(text: AnnotatedString, style: TextStyle, color: Color, modifier:
         val fade = with(LocalDensity.current) { (if (com.rubengb.kalena.ui.theme.Sonora.visual.galaxyNew) MARQUEE_FADE else 14.dp).toPx() }
         val sync = LocalMarqueeSync.current
         if (sync != null) {
-            SyncedMarquee(text, style, color, textModifier, sync, width = width.toFloat(), gap = constraints.maxWidth / 3f, fade = fade)
+            SyncedMarquee(text, style, color, textModifier, sync, width = width.toFloat(), gap = (constraints.maxWidth / 3).toFloat(), fade = fade)
             return@BoxWithConstraints
         }
         // Still at the start (the wait before it moves) the first letters are not faded: they were
@@ -197,8 +197,8 @@ private fun SyncedMarquee(text: AnnotatedString, style: TextStyle, color: Color,
                 .graphicsLayer { translationX = -sync.scrolled.coerceAtMost(turn) },
         ) {
             Text(text, style = style, color = color, maxLines = 1, softWrap = false, modifier = textModifier)
-            androidx.compose.foundation.layout.Spacer(Modifier.width(with(LocalDensity.current) { gap.toDp() }))
-            Text(text, style = style, color = color, maxLines = 1, softWrap = false, modifier = Modifier.clearAndSetSemantics {})
+            androidx.compose.foundation.layout.Spacer(Modifier.width(with(LocalDensity.current) { gap.toInt().toDp() }))
+            Text(text, style = style, color = color, maxLines = 1, softWrap = false, modifier = Modifier.clearAndSetSemantics {}.then(textModifier))
         }
     }
 }
