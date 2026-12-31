@@ -1,5 +1,6 @@
 package com.rubengb.kalena.ui.identify
 
+import com.rubengb.kalena.ui.home.oneUiGlass
 import android.Manifest
 import kotlinx.coroutines.sync.withPermit
 import android.app.Activity
@@ -297,7 +298,12 @@ fun IdentifyScreen(contentPadding: PaddingValues) {
     }
     // The glows over the whole screen (under the status bar too): never cut at a column's edge.
     Box(Modifier.fillMaxSize()) {
-    if (galaxy) GalaxyGlowLayer(state, found?.song?.artworkUrl, anchor)
+    // Galaxy's new look (option A, Jorge 31-dic): the aurora of what plays behind, as the other pages; the
+    // button over it in glass with its waves. The old Galaxy keeps its glows.
+    if (galaxy && Sonora.visual.galaxyNew) {
+        val playing by container.player.state.collectAsStateWithLifecycle()
+        com.rubengb.kalena.ui.theme.CoverAurora(playing.current?.artwork, paused = com.rubengb.kalena.ui.theme.coverAuroraPaused())
+    } else if (galaxy) GalaxyGlowLayer(state, found?.song?.artworkUrl, anchor)
     BoxWithConstraints(Modifier.fillMaxSize().statusBarsPadding()) {
         val wide = maxWidth >= 700.dp && maxWidth > maxHeight
         // Nothing to put on the right (no history yet): the button in the middle, not in the left
@@ -1064,6 +1070,46 @@ private fun HistorySection(
     val colors = Sonora.colors
     var confirmClear by remember { mutableStateOf(false) }
     val today = remember { java.time.LocalDate.now() }
+    if (Sonora.visual.galaxyNew && !Sonora.visual.material) {
+        // Option A (Jorge, 31-dic): one block per day, glass and colour taking turns (never two alike in a row).
+        val checkSlot = items.withIndex().any { (i, it) ->
+            val justFound = i == 0 && highlighted != null && it.title.equals(highlighted.title, ignoreCase = true) && it.artist.equals(highlighted.artist, ignoreCase = true)
+            !justFound && com.rubengb.kalena.ui.material.libraryMatches[it.title + "|" + it.artist] != null
+        }
+        val days = remember(items, today) { items.withIndex().groupBy { dayGroup(it.value.time, today) }.toList() }
+        val accent = colors.accent
+        Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            days.forEachIndexed { b, (day, rows) ->
+                val shape = RoundedCornerShape(24.dp)
+                val ground = if (b % 2 == 0) Modifier.oneUiGlass(shape).clip(shape)
+                    else Modifier.clip(shape).background(androidx.compose.ui.graphics.Brush.horizontalGradient(listOf(
+                        androidx.compose.ui.graphics.lerp(accent, Color.Black, 0.62f), androidx.compose.ui.graphics.lerp(accent, Color.Black, 0.4f))))
+                androidx.compose.runtime.CompositionLocalProvider(
+                    com.rubengb.kalena.ui.theme.LocalSonoraColors provides com.rubengb.kalena.ui.theme.DarkSonoraColors.copy(accent = if (b % 2 == 0) accent else Color.White),
+                ) {
+                    Column(Modifier.fillMaxWidth().then(ground).padding(8.dp)) {
+                        Row(Modifier.fillMaxWidth().padding(start = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Text(day, style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold), color = Color.White, modifier = Modifier.weight(1f).semantics { heading() })
+                            if (b == 0) TextButton(onClick = { confirmClear = true }) { Text("Borrar", color = Color.White.copy(alpha = 0.75f)) }
+                            else Spacer(Modifier.height(40.dp))
+                        }
+                        rows.forEach { (i, item) ->
+                            val isNew = i == 0 && highlighted != null && item.title.equals(highlighted.title, ignoreCase = true) && item.artist.equals(highlighted.artist, ignoreCase = true)
+                            HistoryRow(item, preview, isNew, mine, onRemove, checkSlot, onOpen)
+                        }
+                    }
+                }
+            }
+        }
+        if (confirmClear) ConfirmDialog(
+            title = "Borrar historial",
+            message = "Se borrarán todas las canciones identificadas de este dispositivo.",
+            confirmLabel = "Borrar",
+            onConfirm = onClear,
+            onDismiss = { confirmClear = false },
+        )
+        return
+    }
     Column(Modifier.fillMaxWidth()) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Text(
