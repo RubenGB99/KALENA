@@ -124,6 +124,8 @@ fun SettingsScreen(contentPadding: PaddingValues, category: String? = null, focu
         }
         if (cat == null) { com.rubengb.kalena.ui.material.MaterialSettingsHome(contentPadding); return }
     }
+    // Galaxy (Jorge, 31-dic): the watch's settings over the aurora; on a tablet, the list beside.
+    if (Sonora.visual.galaxyNew) { GalaxySettings(contentPadding, cat, focus) { c, f -> SettingsSection(c, contentPadding, f) }; return }
     if (cat == null) SettingsHome(contentPadding) else SettingsSection(cat, contentPadding, focus)
 }
 
@@ -927,6 +929,7 @@ private fun SettingsCategoryScreen(category: SettingsCategory, contentPadding: P
                     if (licenses) LicensesSheet(onDismiss = { licenses = false })
                 }
             }
+            if (Sonora.visual.galaxyNew) GalaxyMoreLinks(category)
           }
 
             Spacer(Modifier.height(16.dp))
