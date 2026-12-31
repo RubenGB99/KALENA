@@ -1800,7 +1800,8 @@ private fun GalaxyActionsPill(panel: PlayerPanel, onPanel: (PlayerPanel) -> Unit
     // room left, looping when long (it pushed «Cola» out: «C…»).
     Row(
         Modifier.fillMaxWidth().dockedBlock(4).padding(top = 12.dp + LocalPlayerGap.current * 0.6f).height(46.dp)
-            .liquidGlassOver(RoundedCornerShape(50)).padding(horizontal = 6.dp),
+            // Dark under the glass card of the controls (the balance of 31-dic: never two of a kind in a row).
+            .clip(RoundedCornerShape(50)).background(Color(0xE01C1C20)).padding(horizontal = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         @Composable

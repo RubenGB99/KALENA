@@ -77,6 +77,20 @@ private val Block = RoundedCornerShape(28.dp)
 private fun Modifier.widget(glass: Boolean): Modifier =
     if (glass) oneUiGlass(Block, radius = 28.dp).clip(Block) else clip(Block).background(OneUi.card)
 
+/**
+ * A «colour» card (the balance of 31-dic): the tone of what it shows, deepened so white reads on it.
+ * One of the four kinds — dark, glass, colour, the bare aurora — never two of a kind in a row.
+ */
+@Composable
+internal fun Modifier.oneUiTone(art: com.rubengb.kalena.domain.model.ArtworkRef?, shape: androidx.compose.ui.graphics.Shape = Block): Modifier {
+    val tone by androidx.compose.animation.animateColorAsState(
+        com.rubengb.kalena.ui.theme.rememberArtworkColors(art).vibrant, androidx.compose.animation.core.tween(500), label = "cardTone",
+    )
+    val deep = androidx.compose.ui.graphics.lerp(tone, Color.Black, 0.55f)
+    val mid = androidx.compose.ui.graphics.lerp(tone, Color.Black, 0.28f)
+    return clip(shape).background(Brush.horizontalGradient(listOf(deep, mid)))
+}
+
 /** The page's sides for the widgets: 12 dp on a phone, the tablet's 24. */
 @Composable
 internal fun widgetSide() = if (com.rubengb.kalena.ui.navigation.LocalLayoutClass.current != com.rubengb.kalena.ui.navigation.LayoutClass.COMPACT) 24.dp else 12.dp
@@ -213,12 +227,7 @@ internal fun OneUiRadioWide(title: String, mixes: List<SmartMix>, modifier: Modi
     val pager = rememberPagerState { mixes.size }
     AutoTurn(pager, mixes.size)
     val shown = mixes.getOrNull(pager.currentPage)
-    val tone by androidx.compose.animation.animateColorAsState(
-        com.rubengb.kalena.ui.theme.rememberArtworkColors(shown?.covers?.firstOrNull()).vibrant, androidx.compose.animation.core.tween(500), label = "radioTone",
-    )
-    val deep = androidx.compose.ui.graphics.lerp(tone, Color.Black, 0.55f)
-    val mid = androidx.compose.ui.graphics.lerp(tone, Color.Black, 0.25f)
-    Column(modifier.clip(Block).background(Brush.horizontalGradient(listOf(deep, mid))).padding(vertical = 14.dp), verticalArrangement = Arrangement.Center) {
+    Column(modifier.oneUiTone(shown?.covers?.firstOrNull()).padding(vertical = 14.dp), verticalArrangement = Arrangement.Center) {
         HorizontalPager(pager, Modifier.fillMaxWidth(), key = { mixes[it].key }) { i ->
             val m = mixes[i]
             Row(Modifier.fillMaxWidth().clickable(role = Role.Button, onClickLabel = "Reproducir") { onPlay(m) }.padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
