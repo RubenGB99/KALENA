@@ -1,5 +1,6 @@
 package com.rubengb.kalena.desktop.ui.pc
 
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -207,7 +208,7 @@ private fun Quick(app: AppState, q: Pick, m: Modifier) {
             .tap(q.title, source = source) { app.open(when (q) { is Pick.OfPlaylist -> Route.Playlist(q.p.id, q.p.name); is Pick.OfAlbum -> Route.Album(q.id) }) },
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Cover(app.images, q.art, 128, Modifier.padding(start = 6.dp).size(36.dp), RoundedCornerShape(7.dp))
+        Cover(app.images, q.art, 128, Modifier.padding(start = 6.dp).size(36.dp).flies(app, (q as? Pick.OfAlbum)?.let { "album:${it.id}" }, q.art, 7.dp), RoundedCornerShape(7.dp))
         T(q.title, 13, FontWeight.SemiBold, m = Modifier.weight(1f).padding(horizontal = 12.dp))
         if (hover) PlayDot("Reproducir ${q.title}", Icons.Rounded.PlayArrow, 30.dp, Modifier.padding(end = 9.dp)) { when (q) { is Pick.OfPlaylist -> app.pc.play(q.p); is Pick.OfAlbum -> app.pc.playAlbum(q.id, q.title) } }
     }
@@ -221,16 +222,19 @@ private fun Title(t: String, text: String? = null, end: @Composable () -> Unit =
 
 /** A row of [n] cards; what does not fit comes with the arrows at its title. */
 @Composable
-private fun <T> Shelf(of: HomeSection, items: List<T>, n: Int, more: String? = null, onMore: () -> Unit = {}, card: @Composable (T, Modifier) -> Unit) {
+private fun <T> Shelf(of: HomeSection, items: List<T>, n: Int, more: String? = null, onMore: () -> Unit = {}, card: @Composable (T, Modifier) -> Unit) = Shelf(of.title, of.text, items, n, more, onMore, card)
+
+@Composable
+private fun <T> Shelf(title: String, text: String?, items: List<T>, n: Int, more: String? = null, onMore: () -> Unit = {}, card: @Composable (T, Modifier) -> Unit) {
     val parts = (items.size + n - 1) / n
-    var at by rememberSaveable(of.name) { mutableStateOf(0) }
+    var at by rememberSaveable(title) { mutableStateOf(0) }
     val part = at.coerceIn(0, (parts - 1).coerceAtLeast(0))
-    Title(of.title, of.text) {
+    Title(title, text) {
         if (more != null) LinkText(more, 12, w = FontWeight.SemiBold, onClick = onMore)
         if (parts > 1) {
             Spacer(Modifier.width(10.dp))
-            Tool(Icons.Rounded.ChevronLeft, "Anteriores de ${of.title}", 20, 30.dp, enabled = part > 0) { at = part - 1 }
-            Tool(Icons.Rounded.ChevronRight, "Siguientes de ${of.title}", 20, 30.dp, enabled = part < parts - 1) { at = part + 1 }
+            Tool(Icons.Rounded.ChevronLeft, "Anteriores de $title", 20, 30.dp, enabled = part > 0) { at = part - 1 }
+            Tool(Icons.Rounded.ChevronRight, "Siguientes de $title", 20, 30.dp, enabled = part < parts - 1) { at = part + 1 }
         }
     }
     val calm = com.rubengb.kalena.desktop.ui.LocalLook.current.reduceMotion
@@ -277,7 +281,7 @@ private fun DayCard(app: AppState, d: com.rubengb.kalena.desktop.data.ThisDay) {
             .rightClick { at -> app.pc.menuOf(at, d.album.title) { app.jellyfin.albumSongs(d.album.id) } }.tap(d.album.title, source = source) { app.open(Route.Album(d.album.id)) }.padding(12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Cover(app.images, d.album.art, 400, Modifier.size(92.dp), RoundedCornerShape(10.dp)); Spacer(Modifier.width(16.dp))
+        Cover(app.images, d.album.art, 400, Modifier.size(92.dp).flies(app, "album:${d.album.id}", d.album.art, 10.dp, what = d.album), RoundedCornerShape(10.dp)); Spacer(Modifier.width(16.dp))
         Column(Modifier.weight(1f)) { T("${d.year}", 12, FontWeight.Bold, S.primary); T(d.album.title, 18, FontWeight.ExtraBold, lines = 2); T(d.album.artist, 13, c = S.onSurfaceVariant) }
         if (hover) PlayDot("Reproducir ${d.album.title}", Icons.Rounded.PlayArrow, 40.dp, Modifier.padding(horizontal = 8.dp)) { app.pc.playAlbum(d.album.id, d.album.title) }
     }
@@ -300,12 +304,12 @@ private fun StationCard(app: AppState, s: com.rubengb.kalena.desktop.data.RadioS
 }
 
 @Composable
-private fun CoverCard(app: AppState, art: Art?, title: String, sub: String?, m: Modifier = Modifier, shape: Shape = RoundedCornerShape(12.dp), onPlay: (() -> Unit)?, onRight: ((Offset) -> Unit)? = null, titles: Int = 1, onClick: () -> Unit) {
+private fun CoverCard(app: AppState, art: Art?, title: String, sub: String?, m: Modifier = Modifier, shape: Shape = RoundedCornerShape(12.dp), onPlay: (() -> Unit)?, onRight: ((Offset) -> Unit)? = null, titles: Int = 1, flies: String? = null, what: Any? = null, onClick: () -> Unit) {
     val source = remember { MutableInteractionSource() }
     val hover by source.collectIsHoveredAsState()
     Column(m.hoverable(source).then(if (onRight != null) Modifier.rightClick(onRight) else Modifier).tap(title, source = source, onClick = onClick)) {
         Box {
-            Cover(app.images, art, 400, Modifier.fillMaxWidth().aspectRatio(1f), shape)
+            Cover(app.images, art, 400, Modifier.fillMaxWidth().aspectRatio(1f).flies(app, flies, art, 12.dp, shape == CircleShape, what = what), shape)
             if (hover && onPlay != null) PlayDot("Reproducir $title", Icons.Rounded.PlayArrow, 40.dp, Modifier.align(Alignment.BottomEnd).padding(8.dp), onPlay)
         }
         Spacer(Modifier.height(8.dp)); T(title, 13, FontWeight.SemiBold, lines = titles)
@@ -314,7 +318,7 @@ private fun CoverCard(app: AppState, art: Art?, title: String, sub: String?, m: 
 }
 
 @Composable
-private fun AlbumCard(app: AppState, a: Album, m: Modifier = Modifier) = CoverCard(app, a.art, a.title, a.artist, m, onPlay = { app.pc.playAlbum(a.id, a.title) },
+private fun AlbumCard(app: AppState, a: Album, m: Modifier = Modifier, text: String = a.artist) = CoverCard(app, a.art, a.title, text, m, flies = "album:${a.id}", what = a, onPlay = { app.pc.playAlbum(a.id, a.title) },
     onRight = { at -> app.pc.menuOf(at, a.title) { app.jellyfin.albumSongs(a.id) } }) { app.open(Route.Album(a.id)) }
 
 @Composable
@@ -430,122 +434,143 @@ internal fun Choices(options: List<String>, on: Int, onPick: (Int) -> Unit) = Ro
 
 // -------------------------------------------------------------------------------- Artistas
 
-/** Every artist at the left; the one chosen beside, with the albums and the songs, without leaving the page. */
+/** Every artist, with their photo. */
 @Composable
-internal fun PcArtists(app: AppState, open: Route.Artist?) {
+internal fun PcArtists(app: AppState) {
     val all = read(app, "artists", "No se han podido cargar los artistas.") { app.pc.readArtists() }.orWait() ?: return
-    if (all.isEmpty() && open == null) return Empty("No hay artistas en tu biblioteca")
+    if (all.isEmpty()) return Empty("No hay artistas en tu biblioteca")
     var filter by rememberSaveable { mutableStateOf("") }
-    var firstId by rememberSaveable { mutableStateOf<String?>(null) }
-    val first = all.firstOrNull { it.id == firstId } ?: all.firstOrNull()
-    val on = open ?: first!!.let { Route.Artist(it.id, it.name) }
-    LaunchedEffect(open?.id) { if (open != null) firstId = open.id }
     val shown = remember(all, filter) { matching(all, filter) { it.name } }
-    val state = rememberLazyListState()
-    // Opened from a song: the list goes to the artist.
-    LaunchedEffect(on.id) {
-        val i = shown.indexOfFirst { it.id == on.id }
-        if (i >= 0 && state.layoutInfo.visibleItemsInfo.none { it.index == i }) state.scrollToItem((i - 3).coerceAtLeast(0))
-    }
-    Row(Modifier.fillMaxSize()) {
-        Column(Modifier.width(226.dp).fillMaxHeight().padding(top = 14.dp)) {
-            T("Artistas", 24, FontWeight.ExtraBold, m = Modifier.padding(start = 18.dp, bottom = 10.dp))
-            FilterField(filter, "Filtrar artistas", Icons.Rounded.FilterList, app.pc.filterAsked, Modifier.fillMaxWidth().padding(start = 14.dp, end = 14.dp, bottom = 8.dp), { app.pc.writing = it }) { filter = it }
-            Box(Modifier.weight(1f)) {
-                LazyColumn(Modifier.fillMaxSize(), state, contentPadding = PaddingValues(start = 10.dp, end = 10.dp, bottom = 12.dp)) {
-                    items(shown, key = { it.id }) { a ->
-                        val source = remember { MutableInteractionSource() }
-                        val hover by source.collectIsHoveredAsState()
-                        val here = a.id == on.id
-                        Row(Modifier.fillMaxWidth().height(44.dp).rowBack(hover, here, 9.dp).hoverable(source).tap(a.name, source = source) { if (open == null) app.open(Route.Artist(a.id, a.name)) else app.replace(Route.Artist(a.id, a.name)) }.padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                            Cover(app.images, a.art, 128, Modifier.size(32.dp), CircleShape); Spacer(Modifier.width(11.dp)); T(a.name, 13, FontWeight.SemiBold, if (here) S.onPrimaryContainer else S.onSurface)
-                        }
-                    }
-                }
-                ListScrollbar(rememberScrollbarAdapter(state))
-            }
+    val grid = rememberLazyGridState()
+    KeyScroll(app, grid)
+    Column(Modifier.fillMaxSize().padding(top = 14.dp)) {
+        Row(Modifier.fillMaxWidth().padding(start = SIDE, end = 20.dp, bottom = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+            T("Artistas", 28, FontWeight.ExtraBold); Spacer(Modifier.width(12.dp)); T("${shown.size}", 12, c = S.onSurfaceVariant, m = Modifier.padding(top = 9.dp).weight(1f))
+            FilterField(filter, "Filtrar artistas", Icons.Rounded.FilterList, app.pc.filterAsked, Modifier.width(200.dp), { app.pc.writing = it }) { filter = it }
         }
-        Box(Modifier.width(1.dp).fillMaxHeight().background(S.outlineVariant))
-        androidx.compose.runtime.key(on.id) { ArtistBeside(app, on, all.firstOrNull { it.id == on.id }?.art) }
+        Box(Modifier.weight(1f)) {
+            LazyVerticalGrid(GridCells.Adaptive(150.dp), Modifier.fillMaxSize(), grid, PaddingValues(start = SIDE, end = SIDE, top = 6.dp, bottom = 20.dp), horizontalArrangement = Arrangement.spacedBy(22.dp), verticalArrangement = Arrangement.spacedBy(22.dp)) {
+                items(shown, key = { it.id }) { a -> ArtistCard(app, a) }
+            }
+            ListScrollbar(rememberScrollbarAdapter(grid))
+        }
+    }
+}
+
+@Composable
+private fun ArtistCard(app: AppState, a: Artist) {
+    val source = remember { MutableInteractionSource() }
+    val hover by source.collectIsHoveredAsState()
+    Column(Modifier.hoverable(source).tap(a.name, source = source) { app.open(Route.Artist(a.id, a.name)) }, horizontalAlignment = Alignment.CenterHorizontally) {
+        Box {
+            Cover(app.images, a.art, 400, Modifier.fillMaxWidth().aspectRatio(1f).flies(app, "artist:${a.id}", a.art, 0.dp, round = true, what = a), CircleShape)
+            if (hover) PlayDot("Reproducir ${a.name}", Icons.Rounded.PlayArrow, 40.dp, Modifier.align(Alignment.BottomEnd).padding(8.dp)) { app.pc.playArtist(a) }
+        }
+        Spacer(Modifier.height(9.dp)); T(a.name, 13, FontWeight.SemiBold, lines = 2, align = androidx.compose.ui.text.style.TextAlign.Center)
     }
 }
 
 private class ArtistData(val albums: List<Album>, val songs: List<Song>)
 
+/** An artist's page (Rubén, 31-dic, the look he chose): the band with Apple Music's video and logo, what is heard most of them beside the last they brought out, their albums, their singles, and all their songs. */
 @Composable
-private fun ArtistBeside(app: AppState, a: Route.Artist, art: Art?) = Box(Modifier.fillMaxSize()) {
-    val d = read(app, "artist:${a.id}", "No se ha podido cargar el artista.") {
-        ArtistData(app.jellyfin.artistAlbums(a.id), app.jellyfin.artistSongs(a.id)).also { r -> readLook(app, a.id, a.name, r.albums.map { it.title }, r.songs.take(20).map { it.title }) }
-    }.orWait() ?: return@Box
-    var chosen by rememberSaveable { mutableStateOf<String?>(null) }
-    var order by remember { mutableStateOf<Order?>(null) }
-    val album = d.albums.firstOrNull { it.id == chosen }
-    val inAlbum by produceState<List<Song>?>(album?.let { app.pc.page("album:${it.id}:songs") }, album?.id) {
-        value = album?.let { app.pc.page("album:${it.id}:songs") }
-        if (album != null && value == null) value = try {
-            app.jellyfin.albumSongs(album.id).also { app.pc.keep("album:${album.id}:songs", it) }
-        } catch (e: CancellationException) { throw e } catch (e: Exception) { app.say("No se ha podido cargar el álbum."); chosen = null; null }
-    }
-    val songs = if (album == null) d.songs else inAlbum.orEmpty()
-    val context = if (album == null) PlayContext(PlayContext.Kind.ARTIST, a.name) else PlayContext(PlayContext.Kind.ALBUM, album.title)
-    // Apple Music's picture, logo and video, by the phone's rules. The page does not change while it is open.
+internal fun PcArtist(app: AppState, a: Route.Artist) {
+    val r = read(app, "artist:${a.id}", "No se ha podido cargar el artista.") { ArtistData(app.jellyfin.artistAlbums(a.id), app.jellyfin.artistSongs(a.id, 1_000)) }
+    val d = r.value
+    if (d == null && r.problem != null) { r.orWait(); return }
+    val known = app.pc.flights.hints["artist:${a.id}"] as? Artist ?: app.pc.page<List<Artist>>("artists")?.firstOrNull { it.id == a.id }
+    val photo by produceState(known?.art, a.id) { if (value == null) value = try { app.jellyfin.artistArt(a.id) } catch (e: CancellationException) { throw e } catch (_: Exception) { null } }
+    // Apple Music's picture, logo and video, by the phone's rules; the name waits for the logo a moment, not to be changed for it.
     val apple = app.prefs.applePictures
-    val look = remember(d, apple) { if (apple) app.looks.peek(a.id) else null }
-    var plain by remember(look) { mutableStateOf(false) }
+    var look by remember(a.id, apple) { mutableStateOf(if (apple) app.looks.peek(a.id) else null) }
+    var named by remember(a.id) { mutableStateOf(!apple || look != null) }
+    LaunchedEffect(d, apple) {
+        if (d == null || !apple) return@LaunchedEffect
+        launch { kotlinx.coroutines.delay(900); named = true }
+        readLook(app, a.id, a.name, d.albums.map { it.title }, d.songs.take(20).map { it.title })
+        look = app.looks.peek(a.id); named = true
+    }
+    var order by remember { mutableStateOf<Order?>(null) }
+    val songs = d?.songs.orEmpty()
+    val context = PlayContext(PlayContext.Kind.ARTIST, a.name)
+    val state = rememberLazyListState()
+    val scope = androidx.compose.runtime.rememberCoroutineScope()
+    val top = remember(songs) { songs.filter { it.plays > 0 }.ifEmpty { songs }.take(5) }
+    val (albums, small) = remember(d) { d?.albums.orEmpty().partition { kindOf(it.title) == "Álbum" } }
+    val come by animateFloatAsState(if (d != null) 1f else 0f, androidx.compose.animation.core.tween(if (app.look.reduceMotion) 0 else 180), label = "come")
     PcTable(
-        app, songs, context, order = order, onOrder = { order = it }, covers = album == null, without = if (album != null) setOf(Col.ALBUM, Col.ADDED, Col.ARTIST) else setOf(Col.ARTIST, Col.ADDED),
-        numbers = { s, i -> if (album != null) "${s.track ?: (i + 1)}" else "${i + 1}" }, headItems = 1,
+        app, songs, context, order = order, onOrder = { order = it }, without = setOf(Col.ADDED), state = state, side = SIDE, headItems = 2,
         head = {
-            item(key = "head") {
-                val wide = !plain && wideOf(look) != null
-                val buttons = @Composable {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Btn(Icons.Rounded.PlayArrow, "Reproducir", true, d.songs.isNotEmpty()) { app.player?.play(d.songs, 0, PlayContext(PlayContext.Kind.ARTIST, a.name)) }
-                        Spacer(Modifier.width(6.dp))
-                        Btn(Icons.Rounded.Radio, "Radio", enabled = d.songs.isNotEmpty()) {
-                            app.pc.play("Radio de ${a.name}", PlayContext.Kind.ARTIST) { val s = d.songs.take(10).random(); (listOf(s) + app.jellyfin.instantMix(s.id)).distinctBy { it.id } }
-                        }
+            item(key = "band") {
+                ArtistHero(app, a.id, look, photo, a.name, if (d == null) "" else listOfNotNull(albumsText(d.albums.size), songs.sumOf { it.plays }.takeIf { it > 0 }?.let { "${"%,d".format(java.util.Locale.forLanguageTag("es-ES"), it)} reproducciones" }).joinToString(" · "), named, S.surfaceContainerLow) {
+                    Btn(Icons.Rounded.PlayArrow, "Reproducir", true, songs.isNotEmpty()) { app.player?.play(songs, 0, context) }
+                    Spacer(Modifier.width(6.dp)); Btn(Icons.Rounded.Shuffle, "Aleatorio", enabled = songs.isNotEmpty()) { app.player?.play(songs, -1, context, shuffle = true) }
+                    Spacer(Modifier.width(6.dp)); Btn(Icons.Rounded.Radio, "Radio", enabled = songs.isNotEmpty()) {
+                        app.pc.play("Radio de ${a.name}", PlayContext.Kind.ARTIST) { val s = songs.take(10).random(); (listOf(s) + app.jellyfin.instantMix(s.id)).distinctBy { it.id } }
                     }
                 }
-                Column(Modifier.fillMaxWidth()) {
-                    if (wide) ArtistHero(app, look!!, a.name, S.surfaceContainerLow, { plain = true }, buttons)
-                    else Row(Modifier.padding(start = 20.dp, end = 20.dp, top = 20.dp), verticalAlignment = Alignment.CenterVertically) {
-                        val photo = art ?: look?.photo?.let { Art(com.rubengb.kalena.desktop.data.APPLE, it.url(600)) }
-                        if (photo != null) { Box(Modifier.tap("Ver la foto en grande") { app.zoomed = ZoomedPicture(photo, a.name, round = true) }) { Cover(app.images, photo, 400, Modifier.size(124.dp), CircleShape, "Foto de ${a.name}") }; Spacer(Modifier.width(20.dp)) }
-                        LogoOrName(app, look, a.name, 76.dp, 32, Modifier.weight(1f)); Spacer(Modifier.width(16.dp)); buttons()
-                    }
-                    if (d.albums.isNotEmpty()) {
-                        Spacer(Modifier.height(14.dp))
-                        val row = rememberLazyListState()
-                        Box {
-                            LazyRow(Modifier.fillMaxWidth(), row, PaddingValues(horizontal = 12.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                                items(d.albums, key = { it.id }) { al ->
-                                    val source = remember { MutableInteractionSource() }
-                                    val hover by source.collectIsHoveredAsState()
-                                    Column(
-                                        Modifier.width(140.dp).clip(RoundedCornerShape(12.dp)).background(if (al.id == chosen) S.surfaceContainerHighest else if (hover) S.surfaceContainerHigh else Color.Transparent).hoverable(source)
-                                            .rightClick { at -> app.pc.menuOf(at, al.title) { app.jellyfin.albumSongs(al.id) } }.tap(al.title, source = source) { chosen = if (chosen == al.id) null else al.id; order = null }.padding(8.dp),
-                                    ) {
-                                        Box {
-                                            Cover(app.images, al.art, 400, Modifier.fillMaxWidth().aspectRatio(1f), RoundedCornerShape(8.dp))
-                                            if (hover) PlayDot("Reproducir ${al.title}", Icons.Rounded.PlayArrow, 34.dp, Modifier.align(Alignment.BottomEnd).padding(6.dp)) { app.pc.playAlbum(al.id, al.title) }
-                                        }
-                                        Spacer(Modifier.height(7.dp)); T(al.title, 12, FontWeight.SemiBold); T(al.year?.toString().orEmpty(), 11, c = S.onSurfaceVariant)
-                                    }
-                                }
+            }
+            item(key = "works") {
+                BoxWithConstraints(Modifier.fillMaxWidth().graphicsLayer { alpha = come }.padding(horizontal = SIDE)) {
+                    val n = ((maxWidth + 16.dp) / 176.dp).toInt().coerceIn(3, 8)
+                    val beside = maxWidth >= 720.dp
+                    Column {
+                        val last = d?.albums?.maxByOrNull { it.year ?: 0 }
+                        val heard = @Composable { m: Modifier ->
+                            if (top.isNotEmpty()) Column(m) {
+                                Title("Más escuchadas") { if (songs.size > top.size) LinkText("Ver todas", 12, w = FontWeight.SemiBold) { scope.launch { if (app.look.reduceMotion) state.scrollToItem(2) else state.animateScrollToItem(2) } } }
+                                top.forEachIndexed { i, s -> TopSong(app, i + 1, s) { app.player?.play(songs, songs.indexOf(s), context) } }
                             }
-                            if (row.canScrollForward || row.canScrollBackward) androidx.compose.foundation.HorizontalScrollbar(rememberScrollbarAdapter(row), Modifier.align(Alignment.BottomCenter).fillMaxWidth().padding(horizontal = 20.dp),
-                                style = androidx.compose.foundation.ScrollbarStyle(32.dp, 5.dp, RoundedCornerShape(3.dp), 250, Color.White.copy(alpha = 0.1f), Color.White.copy(alpha = 0.35f)))
                         }
-                    }
-                    Row(Modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, top = 16.dp, bottom = 4.dp), verticalAlignment = Alignment.Bottom) {
-                        T(album?.title ?: "Más escuchadas", 17, FontWeight.Bold, m = Modifier.weight(1f))
-                        if (album != null) LinkText("Abrir el álbum", 12, w = FontWeight.SemiBold) { app.open(Route.Album(album.id)) }
+                        val newest = @Composable { m: Modifier -> if (last != null) Column(m) { Title("Lo último"); LastOne(app, last) } }
+                        if (beside) Row(horizontalArrangement = Arrangement.spacedBy(30.dp)) { heard(Modifier.weight(1.7f)); newest(Modifier.weight(1f)) } else { newest(Modifier); heard(Modifier) }
+                        if (albums.isNotEmpty()) Shelf("Álbumes", null, albums, n) { al, m -> AlbumCard(app, al, m, al.year?.toString().orEmpty()) }
+                        if (small.isNotEmpty()) Shelf("Singles y EP", null, small, n) { al, m -> AlbumCard(app, al, m, al.year?.toString().orEmpty()) }
+                        if (songs.isNotEmpty()) Title("Todas las canciones")
                     }
                 }
             }
         },
     )
+}
+
+private fun albumsText(n: Int) = if (n == 1) "1 álbum" else "$n álbumes"
+
+@Composable
+private fun TopSong(app: AppState, n: Int, s: Song, onPlay: () -> Unit) {
+    val source = remember { MutableInteractionSource() }
+    val hover by source.collectIsHoveredAsState()
+    val still = LocalStill.current
+    val on = still.current?.id == s.id
+    var before by remember { mutableStateOf(0L) }
+    val once = { val now = System.currentTimeMillis(); if (now - before > 400) onPlay(); before = now }
+    Row(Modifier.fillMaxWidth().height(50.dp).rowBack(hover, false).hoverable(source).rightClick { app.pc.menu = MenuAt(it, listOf(s), null) }.tap("Reproducir ${s.title}", source = source, onClick = once).padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+        Box(Modifier.width(26.dp)) { if (on && still.playing) I(Icons.Rounded.GraphicEq, 15, S.primary) else if (hover) I(Icons.Rounded.PlayArrow, 17, S.onSurface) else T("$n", 12, c = S.onSurfaceVariant) }
+        Cover(app.images, s.art, 128, Modifier.size(38.dp), RoundedCornerShape(7.dp)); Spacer(Modifier.width(12.dp))
+        Column(Modifier.weight(1f)) { T(s.title, 13, FontWeight.SemiBold, if (on) S.primary else S.onSurface); LinkText(s.album.orEmpty(), 12, onClick = if (s.albumId != null) ({ app.pc.openAlbum(s) }) else null) }
+        if (app.pc.isFavourite(s)) { I(Icons.Rounded.Favorite, 14, S.primary); Spacer(Modifier.width(14.dp)) }
+        T(if (s.plays > 0) "${s.plays}" else "", 12, c = S.onSurfaceVariant, m = Modifier.width(46.dp), align = androidx.compose.ui.text.style.TextAlign.End); Spacer(Modifier.width(16.dp))
+        T("%d:%02d".format(s.durationMs / 60_000, s.durationMs / 1_000 % 60), 12, c = S.onSurfaceVariant)
+    }
+}
+
+/** The last album or single they brought out. */
+@Composable
+private fun LastOne(app: AppState, a: Album) {
+    val source = remember { MutableInteractionSource() }
+    val hover by source.collectIsHoveredAsState()
+    Row(
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(if (hover) S.surfaceContainerHighest else S.surfaceContainerHigh).hoverable(source)
+            .rightClick { at -> app.pc.menuOf(at, a.title) { app.jellyfin.albumSongs(a.id) } }.tap(a.title, source = source) { app.open(Route.Album(a.id)) }.padding(14.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Cover(app.images, a.art, 400, Modifier.size(132.dp).flies(app, "album:${a.id}", a.art, 12.dp, what = a), RoundedCornerShape(12.dp)); Spacer(Modifier.width(16.dp))
+        Column(Modifier.weight(1f)) {
+            T(listOfNotNull(kindOf(a.title), a.year?.toString()).joinToString(" · "), 12, FontWeight.Bold, S.primary); T(a.title, 18, FontWeight.ExtraBold, lines = 3)
+            if ((a.songCount ?: 0) > 0) T(countText(a.songCount!!), 12, c = S.onSurfaceVariant); Spacer(Modifier.height(10.dp))
+            PlayDot("Reproducir ${a.title}", Icons.Rounded.PlayArrow, 38.dp) { app.pc.playAlbum(a.id, a.title) }
+        }
+    }
 }
 
 // ------------------------------------------------------------------------ Álbum y playlist
@@ -554,45 +579,82 @@ private class AlbumData(val album: Album, val songs: List<Song>)
 
 @Composable
 internal fun PcAlbum(app: AppState, id: String) {
-    val d = read(app, "album:$id", "No se ha podido cargar el álbum.") { AlbumData(app.jellyfin.album(id), app.jellyfin.albumSongs(id)) }.orWait() ?: return
-    val a = d.album
+    val r = read(app, "album:$id", "No se ha podido cargar el álbum.") { AlbumData(app.jellyfin.album(id), app.jellyfin.albumSongs(id)) }
+    val d = r.value
+    if (d == null && r.problem != null) { r.orWait(); return }
+    // Opened from its card, its cover and its name are there from the first moment; its songs come in when they are read.
+    val a = d?.album ?: app.pc.flights.hints["album:$id"] as? Album ?: return Waiting()
+    val songs = d?.songs.orEmpty()
     var order by remember { mutableStateOf<Order?>(null) }
     val context = PlayContext(PlayContext.Kind.ALBUM, a.title)
-    val discs = d.songs.mapNotNull { it.disc }.distinct().size > 1
-    LaunchedEffect(d) { app.pc.askFiles(d.songs) }
-    val more by produceState<List<Album>>(emptyList(), id) {
+    val discs = songs.mapNotNull { it.disc }.distinct().size > 1
+    LaunchedEffect(d) { if (d != null) app.pc.askFiles(d.songs) }
+    val more by produceState<List<Album>>(emptyList(), id, a.artistId) {
         value = if (a.artistId == null) emptyList() else try { app.jellyfin.artistAlbums(a.artistId).filter { it.id != id } } catch (e: CancellationException) { throw e } catch (_: Exception) { emptyList() }
     }
-    PcTable(
-        app, d.songs, context, order = order, onOrder = { order = it }, covers = false, without = setOf(Col.ALBUM, Col.ADDED), side = SIDE, headItems = 1,
-        // With several discs, which one goes before the song's number.
-        numbers = { s, i -> (s.track ?: (i + 1)).let { n -> if (discs) "${s.disc ?: 1}.$n" else "$n" } },
-        head = {
-            item(key = "head") {
-                Header(app, a.art, a.title, moves = true, onPlay = { app.player?.play(d.songs, 0, context) }, onShuffle = { app.player?.play(d.songs, -1, context, shuffle = true) }, onMenu = { app.pc.menu = MenuAt(it, d.songs, null) }, some = d.songs.isNotEmpty(),
-                    under = {
-                        LinkText(a.artist, 14, S.onSurface, FontWeight.SemiBold) { val s = d.songs.firstOrNull(); if (a.artistId != null) app.open(Route.Artist(a.artistId, a.artist)) else if (s != null) app.pc.openArtist(s) }
-                        T("  ·  " + listOfNotNull(kindOf(a.title), a.year?.toString(), countText(d.songs.size), lengthText(d.songs.sumOf { it.durationMs })).joinToString(" · "), 13, c = S.onSurfaceVariant)
-                    },
-                    extra = { val fav = app.pc.isFavourite(a); Tool(if (fav) Icons.Rounded.Favorite else Icons.Rounded.FavoriteBorder, if (fav) "Quitar el álbum de favoritos" else "Añadir el álbum a favoritos", 19, on = fav) { app.pc.favouriteAlbum(a) } },
-                    end = { AlbumQualityTags(app, d.songs) })
-            }
-        },
-        foot = {
-            if (a.overview != null) item(key = "about") {
-                Column(Modifier.padding(start = SIDE, end = SIDE, top = 26.dp)) { T("Información", 18, FontWeight.ExtraBold); Spacer(Modifier.height(6.dp)); T(a.overview, 13, c = S.onSurfaceVariant, m = Modifier.widthIn(max = 760.dp), lines = 40) }
-            }
-            if (more.isNotEmpty()) item(key = "more") {
-                Column(Modifier.padding(top = 26.dp)) {
-                    T("Más de ${a.artist}", 18, FontWeight.ExtraBold, m = Modifier.padding(start = SIDE, bottom = 10.dp))
-                    BoxWithConstraints(Modifier.fillMaxWidth().padding(horizontal = SIDE)) {
-                        val n = (maxWidth / 168.dp).toInt().coerceAtLeast(2)
-                        Column(verticalArrangement = Arrangement.spacedBy(20.dp)) { more.take(n * 2).chunked(n).forEach { row -> Row(horizontalArrangement = Arrangement.spacedBy(18.dp)) { row.forEach { AlbumCard(app, it, Modifier.weight(1f)) }; repeat(n - row.size) { Spacer(Modifier.weight(1f)) } } } }
+    val come by animateFloatAsState(if (d != null) 1f else 0f, androidx.compose.animation.core.tween(if (app.look.reduceMotion) 0 else 180), label = "come")
+    val play = { app.player?.play(songs, 0, context); Unit }; val shuffle = { app.player?.play(songs, -1, context, shuffle = true); Unit }
+    val artist = @Composable { size: Int, c: Color -> LinkText(a.artist, size, c, FontWeight.SemiBold) { val s = songs.firstOrNull(); if (a.artistId != null) app.open(Route.Artist(a.artistId, a.artist)) else if (s != null) app.pc.openArtist(s) } }
+    val about = listOfNotNull(kindOf(a.title), a.year?.toString(), if (d != null) countText(songs.size) else null, if (d != null) lengthText(songs.sumOf { it.durationMs }) else null).joinToString(" · ")
+    val heart = @Composable { val fav = app.pc.isFavourite(a); Tool(if (fav) Icons.Rounded.Favorite else Icons.Rounded.FavoriteBorder, if (fav) "Quitar el álbum de favoritos" else "Añadir el álbum a favoritos", 19, on = fav) { app.pc.favouriteAlbum(a) } }
+    val table = @Composable { head: Boolean ->
+        PcTable(
+            app, songs, context, order = order, onOrder = { order = it }, covers = false, side = if (head) SIDE else 22.dp, headItems = 1, modifier = Modifier.graphicsLayer { alpha = if (head) 1f else come },
+            // Who sings each one, only if they are not all of the same.
+            without = setOf(Col.ALBUM, Col.ADDED) + (if (songs.all { it.artistLine.equals(a.artist, ignoreCase = true) }) setOf(Col.ARTIST) else emptySet()),
+            // With several discs, which one goes before the song's number.
+            numbers = { s, i -> (s.track ?: (i + 1)).let { n -> if (discs) "${s.disc ?: 1}.$n" else "$n" } },
+            head = {
+                item(key = "head") {
+                    if (!head) Spacer(Modifier.height(10.dp))
+                    else Header(app, a.art, a.title, moves = true, flies = "album:$id", onPlay = play, onShuffle = shuffle, onMenu = { app.pc.menu = MenuAt(it, songs, null) }, some = songs.isNotEmpty(),
+                        under = { artist(14, S.onSurface); T("  ·  $about", 13, c = S.onSurfaceVariant) }, extra = heart, end = { AlbumQualityTags(app, songs) })
+                }
+            },
+            foot = {
+                if (a.overview != null) item(key = "about") {
+                    Column(Modifier.padding(start = SIDE, end = SIDE, top = 26.dp)) { T("Información", 18, FontWeight.ExtraBold); Spacer(Modifier.height(6.dp)); T(a.overview, 13, c = S.onSurfaceVariant, m = Modifier.widthIn(max = 760.dp), lines = 40) }
+                }
+                if (more.isNotEmpty() && d != null) item(key = "more") {
+                    BoxWithConstraints(Modifier.fillMaxWidth().padding(horizontal = if (head) SIDE else 22.dp)) {
+                        val n = ((maxWidth + 16.dp) / 166.dp).toInt().coerceIn(2, 8)
+                        Column { Shelf("Más de ${a.artist}", null, more, n) { al, m -> AlbumCard(app, al, m, al.year?.toString().orEmpty()) } }
                     }
                 }
+            },
+        )
+    }
+    BoxWithConstraints(Modifier.fillMaxSize()) {
+        // Little room (a narrow window, or the panel open in a small one): the album at the head of its songs.
+        if (maxWidth < 780.dp) table(true)
+        else {
+            val side = (maxWidth * 0.3f).coerceIn(270.dp, 350.dp); val high = maxHeight
+            Row(Modifier.fillMaxSize()) {
+                Box(Modifier.width(side).fillMaxHeight()) {
+                    Glow(app.images, a.art, 0.8f, S.surfaceContainerLow)
+                    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(26.dp)) {
+                        val cover = minOf(side - 52.dp, (high - 300.dp).coerceAtLeast(140.dp)); val shape = RoundedCornerShape(20.dp)
+                        Box(Modifier.size(cover).flies(app, "album:$id", a.art, 20.dp, stage = true).tap("Ver la portada en grande", a.art != null) { app.zoomed = ZoomedPicture(a.art, "Portada de ${a.title}") }) {
+                            SoftCover(app, a.art, 800, Modifier.fillMaxSize(), shape, "Portada de ${a.title}", small = 400); MovingCover(app, a.art, Modifier.fillMaxSize(), shape)
+                        }
+                        Spacer(Modifier.height(20.dp))
+                        T(a.title, if (a.title.length > 40) 20 else if (a.title.length > 18) 25 else 30, FontWeight.ExtraBold, lines = 4); Spacer(Modifier.height(2.dp)); artist(16, S.primary)
+                        Spacer(Modifier.height(5.dp)); T(about, 13, c = S.onSurfaceVariant, lines = 2); Spacer(Modifier.height(18.dp))
+                        androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                            Btn(Icons.Rounded.PlayArrow, "Reproducir", true, songs.isNotEmpty(), play); Btn(Icons.Rounded.Shuffle, "Aleatorio", enabled = songs.isNotEmpty(), onClick = shuffle)
+                        }
+                        Row(Modifier.padding(top = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+                            heart()
+                            var at by remember { mutableStateOf(Offset.Zero) }
+                            Tool(Icons.Rounded.MoreHoriz, "Más", 20, enabled = songs.isNotEmpty(), modifier = Modifier.onGloballyPositioned { if (it.isAttached) at = it.localToWindow(Offset(0f, it.size.height.toFloat())) }) { app.pc.menu = MenuAt(at, songs, null) }
+                            Spacer(Modifier.width(10.dp)); AlbumQualityTags(app, songs)
+                        }
+                    }
+                }
+                Box(Modifier.weight(1f)) { table(false) }
             }
-        },
-    )
+        }
+    }
 }
 
 @Composable
@@ -646,11 +708,11 @@ internal fun kindOf(title: String): String {
 @Composable
 private fun Header(
     app: AppState, art: Art?, title: String, onPlay: () -> Unit, onShuffle: () -> Unit, onMenu: (Offset) -> Unit, some: Boolean,
-    under: @Composable () -> Unit, extra: @Composable () -> Unit = {}, end: @Composable () -> Unit = {}, moves: Boolean = false,
+    under: @Composable () -> Unit, extra: @Composable () -> Unit = {}, end: @Composable () -> Unit = {}, moves: Boolean = false, flies: String? = null,
 ) = Box(Modifier.fillMaxWidth().height(204.dp)) {
     Glow(app.images, art, 0.5f, S.surfaceContainerLow)
     Row(Modifier.fillMaxSize().padding(horizontal = SIDE), verticalAlignment = Alignment.CenterVertically) {
-        Box(Modifier.tap("Ver la portada en grande", art != null) { app.zoomed = ZoomedPicture(art, "Portada de $title") }) { Cover(app.images, art, 400, Modifier.size(152.dp), RoundedCornerShape(14.dp), "Portada de $title"); if (moves) MovingCover(app, art, Modifier.size(152.dp), RoundedCornerShape(14.dp)) }
+        Box(Modifier.flies(app, flies, art, 14.dp, stage = true).tap("Ver la portada en grande", art != null) { app.zoomed = ZoomedPicture(art, "Portada de $title") }) { Cover(app.images, art, 400, Modifier.size(152.dp), RoundedCornerShape(14.dp), "Portada de $title"); if (moves) MovingCover(app, art, Modifier.size(152.dp), RoundedCornerShape(14.dp)) }
         Spacer(Modifier.width(24.dp))
         Column(Modifier.weight(1f)) {
             // A long name goes smaller rather than being cut.

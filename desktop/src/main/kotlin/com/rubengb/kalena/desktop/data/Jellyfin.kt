@@ -116,9 +116,9 @@ class Jellyfin(
     suspend fun artistNamed(name: String): Artist? =
         list(get("Artists", mapOf("userId" to uid(), "searchTerm" to name, "limit" to "20") + images())).map(::artist).firstOrNull { it.name.equals(name, ignoreCase = true) }
 
-    suspend fun artistSongs(artistId: String): List<Song> =
+    suspend fun artistSongs(artistId: String, limit: Int = 100): List<Song> =
         items(mapOf("userId" to uid(), "artistIds" to artistId, "includeItemTypes" to "Audio", "recursive" to "true", "sortBy" to "PlayCount,SortName",
-            "sortOrder" to "Descending", "limit" to "100") + images()).map(::song)
+            "sortOrder" to "Descending", "limit" to limit.toString()) + images()).map(::song)
 
     // ------------------------------------------------------------- Material's window (29-dic)
 

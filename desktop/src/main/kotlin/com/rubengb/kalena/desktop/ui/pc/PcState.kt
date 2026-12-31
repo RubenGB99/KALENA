@@ -75,6 +75,11 @@ class PcState(private val app: AppState) {
     /** Favourites changed here, over what Jellyfin said when each list was read. */
     private val favourites = mutableStateMapOf<String, Boolean>()
 
+    /** The picture of an album or an artist on its way to its page, or back. */
+    internal val flights = Flights(app)
+    /** Apple Music's wide picture of an artist, if it is here already. */
+    internal fun bandOf(id: String): androidx.compose.ui.graphics.ImageBitmap? = if (!app.prefs.applePictures) null else wideOf(app.looks.peek(id))?.let { app.images.cached(art(it, 1600), 1600) }
+
     var searching by mutableStateOf(false)
     var menu by mutableStateOf<MenuAt?>(null)
     var info by mutableStateOf<Song?>(null)

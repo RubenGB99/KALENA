@@ -103,7 +103,7 @@ internal fun AlbumQualityTags(app: AppState, songs: List<Song>) {
     val known = files.filterNotNull()
     if (known.isEmpty() || songs.any { it.id !in app.pc.files }) return
     val alike = known.size == songs.size && known.mapNotNull { AudioQualityFormatter.compactLabel(it, null) }.distinct().size == 1
-    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+    androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
         if (alike) Tag(known.first(), null) { app.pc.info = songs.first() }
         else {
             Pill("Calidad mixta", "Calidad mixta: ver la de cada canción", false, { app.pc.mixed = songs }) { I(Icons.Rounded.Layers, 15, it) }

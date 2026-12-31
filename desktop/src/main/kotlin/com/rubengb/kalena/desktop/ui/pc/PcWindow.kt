@@ -2,6 +2,7 @@ package com.rubengb.kalena.desktop.ui.pc
 
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.LinearOutSlowInEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.expandHorizontally
 import androidx.compose.animation.fadeIn
@@ -81,6 +82,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.input.pointer.onPointerEvent
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.res.painterResource
@@ -354,10 +356,14 @@ private fun Rail(app: AppState) = Column(Modifier.width(52.dp).fillMaxHeight(), 
 private fun Pages(app: AppState) {
     val holder = rememberSaveableStateHolder()
     val r = app.route
-    // Artistas and an artist are the same page: choosing another one does not start it again.
-    val key = if (r is Route.Artist || r == Route.Library(LibraryTab.ARTISTS)) "artists" else r.toString()
+    val key = r.toString()
     val seen = remember(key) { Animatable(if (app.look.reduceMotion) 1f else 0f) }
-    LaunchedEffect(seen) { seen.animateTo(1f, tween(130)) }
+    val flights = app.pc.flights
+    LaunchedEffect(seen) { seen.animateTo(1f, if (flights.now != null) tween(260, easing = LinearOutSlowInEasing) else tween(130)) }
+    var area by remember { mutableStateOf<androidx.compose.ui.layout.LayoutCoordinates?>(null) }
+    Box(Modifier.fillMaxSize().onGloballyPositioned { area = it }.pointerInput(Unit) {
+        awaitPointerEventScope { while (true) { val e = awaitPointerEvent(androidx.compose.ui.input.pointer.PointerEventPass.Initial); if (e.type == androidx.compose.ui.input.pointer.PointerEventType.Press) flights.pressed = area?.takeIf { it.isAttached }?.localToRoot(e.changes.first().position) } }
+    }) {
     Box(Modifier.fillMaxSize().graphicsLayer { alpha = seen.value }) {
         CompositionLocalProvider(LocalBottomInset provides 16.dp) {
             holder.SaveableStateProvider(key) {
@@ -365,7 +371,7 @@ private fun Pages(app: AppState) {
                     Route.Home, Route.Search -> PcHome(app)
                     is Route.Library -> when (r.tab) {
                         LibraryTab.ALBUMS -> PcAlbums(app)
-                        LibraryTab.ARTISTS -> PcArtists(app, null)
+                        LibraryTab.ARTISTS -> PcArtists(app)
                         LibraryTab.SONGS, LibraryTab.PLAYLISTS -> PcSongs(app)
                     }
                     Route.Playlists -> PcSongs(app)
@@ -373,11 +379,13 @@ private fun Pages(app: AppState) {
                     Route.Radio -> PcRadio(app)
                     Route.Settings, Route.Updates, Route.Profile -> PcSettings(app)
                     is Route.Album -> PcAlbum(app, r.id)
-                    is Route.Artist -> PcArtists(app, r)
+                    is Route.Artist -> PcArtist(app, r)
                     is Route.Playlist -> PcPlaylist(app, r.id, r.name)
                 }
             }
         }
+    }
+    FlightOver(app) { area }
     }
 }
 

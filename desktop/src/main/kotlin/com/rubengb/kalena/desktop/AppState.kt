@@ -303,7 +303,9 @@ class AppState(
     }
 
     fun back() {
-        if (stack.size > 1) forward.add(stack.removeAt(stack.lastIndex))
+        if (stack.size < 2) return
+        pc.flights.leave(route, stack[stack.lastIndex - 1], back = true)
+        forward.add(stack.removeAt(stack.lastIndex))
     }
 
     // ------------------------------------------------------ Material's window, a PC's (29-dic)
@@ -311,21 +313,19 @@ class AppState(
     /** The pages left with «Atrás», for «Adelante». */
     private val forward = mutableStateListOf<Route>()
     val canGoForward: Boolean get() = forward.isNotEmpty()
-    fun forward() { if (forward.isNotEmpty()) { fullPlayer = false; stack.add(forward.removeAt(forward.lastIndex)) } }
+    fun forward() { if (forward.isNotEmpty()) { fullPlayer = false; pc.flights.leave(route, forward.last(), back = false); stack.add(forward.removeAt(forward.lastIndex)) } }
 
     /** Opens [r] over what there is, whatever it is: in a PC's window nothing clears the way back. */
     fun open(r: Route) {
         fullPlayer = false
         if (route == r) return
+        pc.flights.leave(route, r, back = false)
         if (r == Route.Home || r == Route.Radio) {
             forward.clear()
             stack.add(r)
         } else go(r)
         while (stack.size > 60) stack.removeAt(0)
     }
-
-    /** The page open takes another's place (the artist chosen in the list of Artistas). */
-    fun replace(r: Route) { stack[stack.lastIndex] = r }
 
     /** What Material's window keeps between pages: the library's songs, the playlists. */
     val pc = com.rubengb.kalena.desktop.ui.pc.PcState(this)

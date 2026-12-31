@@ -329,6 +329,31 @@ class PcWindowTest {
 
     private val row = { i: Int -> 172 + i * 38 }
 
+    /** The picture flies to its page and back to the card it came from (31-dic), and nothing is left hidden or half way. */
+    @Test
+    fun thePictureFliesAndComesBack() {
+        val app = newApp(); app.updatePrefs { it.copy(sidePanel = "") }; app.open(Route.Library(LibraryTab.ALBUMS)); val f = app.pc.flights
+        shown(app) {
+            frames(20)
+            click(700, 250); assertEquals(Route.Album("al2"), app.route)
+            val go = f.now!!; assertTrue(go.opening); assertEquals("album:al2", go.key); val from = go.from
+            frames(25); assertEquals(null, f.now); assertEquals("its place in the page", 1f, go.p.value); assertTrue(go.to!!.rect()!!.width > from.width * 1.3f)
+            ui { app.back() }; val back = f.now!!; assertFalse(back.opening)
+            frames(25); assertEquals(null, f.now); assertEquals("the same card", from, back.to!!.rect())
+            // Opened from a name, or going elsewhere: nothing flies.
+            ui { app.open(Route.Album("al5")) }; frames(2)
+            ui { app.open(Route.Home) }; assertEquals(null, f.now); frames(20)
+            // In the middle of a flight, somewhere else.
+            ui { app.open(Route.Library(LibraryTab.ARTISTS)) }; frames(20); click(700, 200); assertTrue(f.now != null); ui { app.back() }; frames(3); ui { app.open(Route.Library(LibraryTab.SONGS)) }; frames(25); assertEquals(null, f.now)
+            // An album from the artist's page, and back to it.
+            ui { app.open(Route.Artist("ar-${"Taylor Swift".hashCode()}", "Taylor Swift")) }; frames(30); save("artista_nuevo")
+            click(1110, 640); assertTrue("${app.route}", app.route is Route.Album); frames(25); save("album_nuevo"); ui { app.back() }; assertTrue(f.now != null); frames(25); assertEquals(null, f.now)
+        }
+        app.open(Route.Album("al1")); shown(app, 1000, 640) { frames(25); save("album_pequeno") }
+        app.open(Route.Artist("ar-${"Taylor Swift".hashCode()}", "Taylor Swift")); shown(app, 1000, 640) { frames(25); save("artista_pequeno") }
+        app.open(Route.Library(LibraryTab.ARTISTS)); shown(app) { frames(25); save("artistas_todos") }
+    }
+
     /** Inicio has the phone's sections (Rubén, 31-dic), each can be put away, and what does not fit comes with the arrows. */
     @Test
     fun theSectionsOfHome() {
@@ -602,6 +627,22 @@ class PcWindowTest {
                 roll(230); ui { app.fullPlayer = true }; roll(330)
             }
         } finally { pcNow = System::nanoTime }
+        File(d, "log.txt").writeText(log.toString())
+    }
+
+    /** An album and an artist opened from their cards and closed again (Rubén, 31-dic), picture by picture. */
+    @Test
+    fun filmAlbumsAndArtists() {
+        org.junit.Assume.assumeTrue(System.getenv("KALENA_FILM") != null)
+        val d = File("build/screens/film").apply { deleteRecursively(); mkdirs() }
+        val app = newApp(); app.updatePrefs { it.copy(sidePanel = "") }; app.open(Route.Library(LibraryTab.ALBUMS)); var n = 0
+        val log = StringBuilder()
+        shown(app, 1440, 900, 1f) {
+            fun roll(c: Int, say: String = "") { log.append("$n $say\n"); repeat(c) { ui { File(d, "%04d.png".format(n)).writeBytes(scene.render(t * 1_000_000).encodeToData(EncodedImageFormat.PNG, 100)!!.bytes) }; n++; t += 16 } }
+            frames(40); roll(20, "albumes"); click(700, 250); roll(75, "album"); ui { app.back() }; roll(60, "vuelta")
+            click(870, 520); roll(75, "album 2"); ui { app.back() }; roll(50, "vuelta 2")
+            ui { app.open(Route.Library(LibraryTab.ARTISTS)) }; frames(20); roll(20, "artistas"); click(700, 200); roll(80, "artista"); click(370, 760); roll(75, "su album"); ui { app.back() }; roll(60, "al artista"); ui { app.back() }; roll(60, "vuelta artistas")
+        }
         File(d, "log.txt").writeText(log.toString())
     }
 
