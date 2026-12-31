@@ -13,7 +13,7 @@ Forma de trabajar: lista → bocetos rápidos de lo que sea diseño → hacerlo 
 8. Reproductor: falta el corazón junto al título (¿por Kalena Connect?). Mirar antes de tocar.
 9. Tablet: no se nota el cristal de la ventana (se confunde con la aurora y la barra de estado).
 10. Pestaña «Identificar canción» con letras cortadas (móvil y tablet).
-11. Hueco vacío bajo los widgets de Biblioteca (tablet y móvil): no salen los fijados; si no hay, que no quede hueco.
+11. Hueco vacío bajo los widgets de Biblioteca (tablet y móvil): no salen los fijados. Jorge eligió A (31-dic 13:26): sin fijados ni «Todo», los widgets crecen hasta llenar la pantalla (Álbumes 3×4 portadas, Artistas y Playlists con más caras/portadas, Canciones y Descargadas al final); con fijados o «Todo», tamaño normal.
 12. Píldora del reproductor igual de ancha que la tarjeta de controles.
 13. Tablet: con los widgets a la vista, la tarjeta de al lado sin píldoras de apartados (solo en páginas a pantalla completa y móvil).
 14. Inicio: intercambiar «Radios para ti» (izquierda) y «Descubre» (derecha), móvil y tablet.
