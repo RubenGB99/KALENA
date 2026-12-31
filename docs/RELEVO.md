@@ -3,7 +3,7 @@
 3.21.0 publicada el 30-dic (PR #492). Jorge la probó y cerró esta lista el 31-dic a las 11:26. Rama: `leo/galaxy-arreglos`.
 Forma de trabajar: lista → bocetos rápidos de lo que sea diseño → hacerlo todo → revisión independiente → completa → publicar una versión.
 
-1. Aurora: todavía se nota que es una foto desenfocada → mucho más desenfoque en los trozos (manchas de color, no formas). BOCETO antes.
+1. Aurora: se nota la foto y «parece LSD» (demasiado color). APROBADO el «punto medio» (31-dic 13:55, `bocetos/Aurora punto medio.html`): base blur ~76 dp sat 1.4 brillo 0.92; tres trozos (sin el inferior izquierdo) blur ~64 dp sat 1.5 opacidad 0.75, lentos (46/52/58 s); sin manchas de colores vivos; velo según luminancia de la portada (arriba 0.24→0.52, abajo 0.44→0.66).
 2. Listas sobre negro sólido (Canciones, columna derecha de álbum/artista/playlist en tablet) con corte brusco → sobre cristal, sin negro.
 3. Playlist en tablet: debajo de la portada pone «Playlist» en vez del nombre.
 4. Al abrir álbum/playlist: un momento toda negra (aurora tarda) y sin el ‹.
@@ -11,7 +11,7 @@ Forma de trabajar: lista → bocetos rápidos de lo que sea diseño → hacerlo 
 6. Vista previa de la letra: primera letra cortada (margen).
 7. Píldora del reproductor: «Cola» cortada por un nombre de dispositivo largo.
 8. Reproductor: falta el corazón junto al título (¿por Kalena Connect?). Mirar antes de tocar.
-9. Tablet: no se nota el cristal de la ventana (se confunde con la aurora y la barra de estado).
+9. Tablet: no se nota la ventana. Jorge (31-dic 13:55, dibujo): la página y el panel del reproductor como dos ventanas redondeadas separadas por un marco NEGRO (arriba, entre las dos y alrededor); la aurora solo dentro de las ventanas (la misma aurora continua en las dos, cortada por el marco).
 10. Pestaña «Identificar canción» con letras cortadas (móvil y tablet).
 11. Hueco vacío bajo los widgets de Biblioteca (tablet y móvil): no salen los fijados. Jorge eligió A (31-dic 13:26): sin fijados ni «Todo», los widgets crecen hasta llenar la pantalla (Álbumes 3×4 portadas, Artistas y Playlists con más caras/portadas, Canciones y Descargadas al final); con fijados o «Todo», tamaño normal.
 12. Píldora del reproductor igual de ancha que la tarjeta de controles.
@@ -24,5 +24,7 @@ Forma de trabajar: lista → bocetos rápidos de lo que sea diseño → hacerlo 
 19. Textos blancos ilegibles con auroras claras → velo según lo clara que sea la portada + sombra suave en títulos sueltos.
 20. Novedades (móvil): hueco a la derecha en la última página.
 21. Tu semana (móvil): hueco a la derecha del Nº 1.
-22. Equilibrio entre tarjetas oscuras, de color, de cristal y aurora libre en TODA la app (Inicio, Biblioteca, Buscar, álbum/artista/playlist, reproductor). BOCETO antes.
+22. Equilibrio entre tarjetas oscuras, de color, de cristal y aurora libre en TODA la app. APROBADO (31-dic 13:55) el boceto `bocetos/Equilibrio de tarjetas.html`: nunca dos iguales seguidas; color = tono de su contenido; aurora = sin tarjeta.
 23. Pestaña seleccionada ilegible (acento sobre cristal) → contraste asegurado; igual para acentos sobre la aurora.
+24. Identificar nuevo para Galaxy (aurora, ondas al escuchar, resultado con portada grande y cristal, identificadas en bloques); portada negra en el resultado de «GODFATHER 2.0» (¿no carga?). BOCETO antes.
+25. Ajustes nuevo para Galaxy (aurora detrás, grupos en bloques cristal/oscuro, cabeceras claras). BOCETO antes.
