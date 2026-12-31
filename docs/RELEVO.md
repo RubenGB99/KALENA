@@ -1,36 +1,32 @@
-# Relevo (Leo, 30-dic, tarde)
+# Relevo — Galaxy 3.21.x (lista de Jorge, 31-dic)
 
-Forma de trabajar con Jorge (30-dic): 1) lista de cambios/añadidos/fallos sin tocar nada; 2) bocetos al momento (HTML renderizado con sus portadas, o en movimiento) para lo de diseño; 3) con todo aprobado, montarlo de una vez; 4) una completa y publicar. Lo ya visto en boceto va directo a la completa.
+3.21.0 publicada el 30-dic (PR #492). Jorge la probó y cerró esta lista el 31-dic a las 11:26. Rama: `leo/galaxy-arreglos`.
+Forma de trabajar: lista → bocetos rápidos de lo que sea diseño → hacerlo todo → revisión independiente → completa → publicar una versión.
 
-Rama `leo/galaxy-siguiente` (sale de main tras la 3.20.5). Hechos ya en la rama: nº 1 y 2.
+1. Aurora: se nota la foto y «parece LSD» (demasiado color). APROBADO el «punto medio» (31-dic 13:55, `bocetos/Aurora punto medio.html`): base blur ~76 dp sat 1.4 brillo 0.92; tres trozos (sin el inferior izquierdo) blur ~64 dp sat 1.5 opacidad 0.75, lentos (46/52/58 s); sin manchas de colores vivos; velo según luminancia de la portada (arriba 0.24→0.52, abajo 0.44→0.66).
+2. Listas sobre negro sólido (Canciones, columna derecha de álbum/artista/playlist en tablet) con corte brusco → sobre cristal, sin negro.
+3. Playlist en tablet: debajo de la portada pone «Playlist» en vez del nombre.
+4. Al abrir álbum/playlist: un momento toda negra (aurora tarda) y sin el ‹.
+5. Cuadrículas de Biblioteca: nombres cortados con «…» → en bucle.
+6. Vista previa de la letra: primera letra cortada (margen).
+7. Píldora del reproductor: «Cola» cortada por un nombre de dispositivo largo.
+8. Reproductor: falta el corazón junto al título (¿por Kalena Connect?). Mirar antes de tocar.
+9. Tablet: no se nota la ventana. Jorge (31-dic 13:55, dibujo): la página y el panel del reproductor como dos ventanas redondeadas separadas por un marco NEGRO (arriba, entre las dos y alrededor); la aurora solo dentro de las ventanas (la misma aurora continua en las dos, cortada por el marco).
+10. Pestaña «Identificar canción» con letras cortadas (móvil y tablet).
+11. Hueco vacío bajo los widgets de Biblioteca (tablet y móvil): no salen los fijados. Jorge eligió A (31-dic 13:26): sin fijados ni «Todo», los widgets crecen hasta llenar la pantalla (Álbumes 3×4 portadas, Artistas y Playlists con más caras/portadas, Canciones y Descargadas al final); con fijados o «Todo», tamaño normal.
+12. Píldora del reproductor igual de ancha que la tarjeta de controles.
+13. Tablet: con los widgets a la vista, la tarjeta de al lado sin píldoras de apartados (solo en páginas a pantalla completa y móvil).
+14. Inicio: intercambiar «Radios para ti» (izquierda) y «Descubre» (derecha), móvil y tablet.
+15. Aviso «Sin conexión · Usando lo guardado» encima de los bloques: que no tape.
+16. Barra de progreso de la tarjeta de abajo: dos líneas que no casan → una sola línea limpia.
+17. Textos en bucle que recortan la primera/última letra aunque estén quietos («LOS40 Classic», «Grand Theft Auto VI»); bordes sin desvanecido al moverse; título de lo que suena cortado sin moverse.
+18. Reproductor con la cola: aleatorio/repetir duplicados, hueco en la tarjeta, la cola suelta con textos apagados y cortes bruscos → bloque de cristal.
+19. Textos blancos ilegibles con auroras claras → velo según lo clara que sea la portada + sombra suave en títulos sueltos.
+20. Novedades (móvil): hueco a la derecha en la última página.
+21. Tu semana (móvil): hueco a la derecha del Nº 1.
+22. Equilibrio entre tarjetas oscuras, de color, de cristal y aurora libre en TODA la app. APROBADO (31-dic 13:55) el boceto `bocetos/Equilibrio de tarjetas.html`: nunca dos iguales seguidas; color = tono de su contenido; aurora = sin tarjeta.
+23. Pestaña seleccionada ilegible (acento sobre cristal) → contraste asegurado; igual para acentos sobre la aurora.
+24. Identificar nuevo para Galaxy. APROBADO opción A (31-dic 14:09, `docs/bocetos/identificar.html`): botón grande de cristal sobre la aurora, ondas al escuchar, resultado con portada grande + Reproducir/Ver álbum/⋯ + «Está en tu biblioteca» oscuro; identificadas por días en bloques (cristal / color). Portada negra en «GODFATHER 2.0»: mirar.
+25. Ajustes nuevo para Galaxy. APROBADO (31-dic 14:07, `docs/bocetos/ajustes.html`, se retoca al verlo en la app): estilo de los ajustes del reloj Samsung; fondo casi negro con la aurora (misma que el resto) entrando por la IZQUIERDA y apagándose a la derecha (blur ~70, sat 1.3, brillo 0.75; velo horizontal 0.35→0.78→0.93); grupos de 2-3 opciones en tarjetas oscuras con separador fino; icono en círculo gris; barra-píldora «Buscar un ajuste» + ⋮; dentro: ‹ título ⌕; valor debajo del nombre en el acento de la aurora (aclarado, legible), NADA de azul; interruptores con el acento; cabeceras pequeñas grises; «¿Buscas algo más?» con enlaces; tablet: categorías izquierda, contenido derecha.
 
-## Lista (Galaxy salvo nº 10)
-1. Inicio: «Tus emisoras» sola → fila ancha con nombres y «+N» (HECHO, sin probar).
-2. «Ver todo» en One UI con el color del texto, no el acento (HECHO, sin probar).
-3. Tablet: Tu semana sin hueco; el bloque se ajusta a las canciones (nº 1 grande a la izquierda, el resto en columna).
-4. Tablet: Tus emisoras en fila con nombres cuando el bloque es ancho.
-5. Tablet: Esenciales repartidos a lo ancho cuando caben.
-6. Favoritos olvidados, Radios para ti y Novedades pasan de página solos (~6 s), se paran un rato al tocarlos; quietos con Reducir movimiento/TalkBack.
-7. Inicio: fuera el difuminado de arriba al desplazar (`oneUiTopMask`).
-8. Aurora C: que use toda la portada (cuatro trozos en zonas de la pantalla, girando/moviéndose, como Apple Music), menos desenfoque, más saturación, velo más ligero. Boceto en movimiento antes (portadas de Sia «This Is Acting», Los del Espacio, Meghan Trainor «Takin' It Back»).
-9. Tablet: una sola aurora detrás de la página y del panel del reproductor (continua en la junta). Boceto antes.
-10. Los dos estilos: textos que no caben se mueven en bucle; parejas (título/artista) sincronizadas, solo se mueve el que no cabe. Siempre en tarjetas, bloques, mini reproductor, reproductor y cabeceras; en listas largas solo la fila que suena.
-11. Hecho para ti: las tarjetas que no se ven cambian de portada sin animación; las visibles cada ~15 s, de una en una, fundido más largo.
-12. Biblioteca nueva (boceto aprobado, `bocetos/bib3.html`, `bib6.html`, `bib7.html`, `bib8.html` en la sesión): widgets Álbumes (mosaico), Artistas (caras), Playlists, Canciones, Descargadas y Todo; fijados; en móvil, «Todo» al bajar. Cada apartado su página con píldoras. Tablet: al entrar widgets izquierda + Álbumes derecha; Álbumes/Artistas/Playlists se abren a la derecha; Canciones/Descargadas/Todo a pantalla completa con ‹. Al abrir álbum/artista/playlist en tablet: portada y botones a la izquierda (en el sitio de los widgets), contenido en toda la derecha; ‹ vuelve. Móvil: portada arriba, contenido debajo.
-13. En páginas de álbum, artista y playlist la aurora usa su portada.
-14. Buscar nuevo, opción A (boceto `bocetos/bus.html`): buscador arriba con micro, Identificar en el botón ≋; bloques: Recientes (píldoras con portada, «Borrar todo»), Géneros (cuadrados de color con portada asomando), Décadas (píldoras), Añadido recientemente, Tus favoritos, Identificadas. Resultados: filtros, mejor resultado grande con «Reproducir» y «Abrir», canciones en tarjeta, álbumes/artistas/playlists en fila. Tablet: géneros de cuatro en cuatro, Recientes e Identificadas en columna al lado.
-
-15. Barras, opción C (boceto `bocetos/bar.html`): barra y mini reproductor en una sola tarjeta de cristal; arriba lo que suena (portada, título, artista, anterior/pausa/siguiente), abajo las pestañas con nombre (Inicio, Biblioteca, Radio, Identificar) y el perfil. Sin nada sonando, solo las pestañas. Compactada (ajuste de Jorge, hoy apagado): se esconden las pestañas, queda la fila de lo que suena con el icono de la página a la izquierda; tocarlo las muestra. Tablet: la misma tarjeta en una fila (lo que suena a la izquierda, pestañas a la derecha), centrada; con el panel del reproductor abierto, en la parte de la página.
-
-16. Reproductor, opción A (boceto `bocetos/rep2.html`): portada grande; debajo la vista previa de la letra SIN tarjeta (frase actual y la siguiente más tenue, tocar abre la letra); tarjeta de cristal con título, favorito, progreso, aleatorio/anterior/pausa (blanco grande)/siguiente/repetir; abajo una píldora con Letra, Salida y Cola. Tablet panel: igual en el panel, aurora continua (nº 9). Tablet pantalla completa: izquierda portada+tarjeta+píldora, derecha la letra grande (o la cola).
-
-17. Biblioteca: fuera también el difuminado de arriba al desplazar (Jorge: sí).
-18. Tablet: «Favoritos olvidados» con la portada más grande, ocupando el hueco (Jorge: sí).
-
-Aurora nº 8/9 APROBADA (Jorge 👍, 30-dic 19:59), boceto `docs/bocetos/aurora-nueva.html`: capa base = portada entera muy difuminada (sin zonas negras); encima cuatro trozos (cada cuarto de la portada, ~95%×62% de la pantalla, desenfoque ~34 dp, saturación 1.9) en las cuatro esquinas, moviéndose y girando (23/29/26/31 s ida y vuelta); más dos manchas con los dos colores más vivos de la portada (Palette: tonos con saturación ≥0,45 y brillo ≥0,35, los dos grupos de tono más fuertes); velo negro 0,18→0,38. Tablet: una sola aurora a todo el ancho.
-
-LISTA CERRADA (30-dic 19:59). Siguiente: construir todo en esta rama, revisión independiente, completa y publicar 3.21.0.
-Lista de diseño completa (Inicio, Biblioteca, Buscar, barras, reproductor). Falta el boceto en movimiento de la aurora (nº 8 y 9).
-
-
-**3.21.0 PUBLICADA (30-dic, PR #492, publicación 52845337259).** Lista cerrada entera. Siguiente: lo que diga Jorge al probarla.
+LISTA CERRADA Y APROBADA (31-dic 14:09): «Ya está todo, puedes ponerte a trabajar y publicar».

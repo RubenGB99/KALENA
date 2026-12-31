@@ -1,5 +1,6 @@
 package com.rubengb.kalena.ui.album
 
+import com.rubengb.kalena.ui.home.oneUiTone
 import com.rubengb.kalena.ui.home.oneUiGlass
 import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -372,7 +373,7 @@ fun AlbumScreen(albumId: String, contentPadding: PaddingValues, showBack: Boolea
                                 subtitle = if (song.artistLine != album.artistLine) song.artistLine else album.artistLine,
                                 onQueue = { container.player.addToQueue(listOf(song)) },
                                 onToggleFavorite = { toggleFavorite(song.id, fav) },
-                                background = if (galaxy || settings.appleLooks) page else com.rubengb.kalena.ui.theme.Sonora.colors.background,
+                                background = if (com.rubengb.kalena.ui.theme.Sonora.visual.galaxyNew) androidx.compose.ui.graphics.Color.Transparent else if (galaxy || settings.appleLooks) page else com.rubengb.kalena.ui.theme.Sonora.colors.background,
                             )
                         }
                     }
@@ -404,9 +405,15 @@ fun AlbumScreen(albumId: String, contentPadding: PaddingValues, showBack: Boolea
                     }
                     if (detail.moreFromArtist.isNotEmpty()) {
                         item(key = "more") {
-                            Column {
+                            // Galaxy: a «colour» block in the tone of the album (the balance of 31-dic).
+                            val gTone = com.rubengb.kalena.ui.theme.Sonora.visual.galaxyNew
+                            Column(if (gTone) Modifier.padding(horizontal = 12.dp, vertical = 8.dp).oneUiTone(album.artwork).padding(bottom = 12.dp) else Modifier) {
+                                androidx.compose.runtime.CompositionLocalProvider(
+                                    com.rubengb.kalena.ui.theme.LocalSonoraColors provides if (gTone) com.rubengb.kalena.ui.theme.DarkSonoraColors.copy(accent = com.rubengb.kalena.ui.theme.Sonora.colors.accent) else com.rubengb.kalena.ui.theme.Sonora.colors,
+                                ) {
                                 SectionHeader("Más de ${album.artistLine}")
                                 Carousel(detail.moreFromArtist, key = { it.id }) { AlbumCard(it, onClick = { navigator.openAlbum(it.id) }) }
+                                }
                             }
                         }
                     }

@@ -332,8 +332,9 @@ private fun androidx.compose.foundation.lazy.LazyListScope.oneUiWidgetHome(
 
     if (compact) {
         // A phone: two small ones side by side, the wide ones across (Jorge's mock-up).
-        if (favCell != null || discoverCell != null) item(key = "w_pair1") { OneUiPair(favCell, discoverCell, height = scaled(214.dp)) }
+        // «Radios para ti» before «Descubre», as on a tablet (Jorge, 31-dic: swap them).
         if (radioCell != null) item(key = "w_radios") { OneUiRow(listOf(radioCell to 1f)) }
+        if (favCell != null || discoverCell != null) item(key = "w_pair1") { OneUiPair(favCell, discoverCell, height = scaled(214.dp)) }
         if (newOn) item(key = "w_new") { OneUiAlbumBento(HomeSection.NEW_FOR_YOU.title, "Últimas incorporaciones de tus artistas", feed.newForYou, wide = !compact, onAlbum = onAlbum) }
         if (weekCell != null) item(key = "w_week") { OneUiRow(listOf(weekCell to 1f)) }
         if (essentials.isNotEmpty()) item(key = "w_essentials") { OneUiEssentials(essentials, onPlayMix) }
@@ -343,7 +344,7 @@ private fun androidx.compose.foundation.lazy.LazyListScope.oneUiWidgetHome(
         else if (stationsCell != null) item(key = "w_stations") { OneUiRow(listOf(stationsCell to 1f)) }
     } else {
         // A tablet: four shares across, two squares and a wide one in a row.
-        if (favCell != null || discoverCell != null || radioCell != null) item(key = "w_row1") { OneUiRow(listOf(favCell to 1f, discoverCell to 1f, radioCell to 2f), height = scaled(214.dp)) }
+        if (favCell != null || discoverCell != null || radioCell != null) item(key = "w_row1") { OneUiRow(listOf(favCell to 1f, radioCell to 2f, discoverCell to 1f), height = scaled(214.dp)) /* Radios beside Favoritos, Descubre at the end (Jorge, 31-dic) */ }
         if (newOn) item(key = "w_new") { OneUiAlbumBento(HomeSection.NEW_FOR_YOU.title, "Últimas incorporaciones de tus artistas", feed.newForYou, wide = !compact, onAlbum = onAlbum) }
         if (weekCell != null || dayCell != null || stationsCell != null) item(key = "w_row2") { OneUiRow(listOf(weekCell to 2f, dayCell to 1f, stationsCell to 1f), height = scaled(290.dp)) }
         if (essentials.isNotEmpty()) item(key = "w_essentials") { OneUiEssentials(essentials, onPlayMix) }
@@ -382,7 +383,11 @@ private fun scaled(h: androidx.compose.ui.unit.Dp) = h * androidx.compose.ui.pla
 /** «Esenciales de tus artistas» in the widgets: its card, the artists in circles (the approved mock-up). */
 @Composable
 private fun OneUiEssentials(mixes: List<SmartMix>, onPlayMix: (SmartMix) -> Unit) {
-    Column(Modifier.homePanel()) {
+    // A «colour» card in the tone of the first artist (between «Tu semana», glass, and the squares).
+    val side = widgetSide()
+    Column(Modifier.oneUiAppear().padding(start = side, end = side, top = 6.dp, bottom = 6.dp).oneUiTone(mixes.firstOrNull()?.covers?.firstOrNull()).padding(top = 6.dp, bottom = 2.dp)) {
+    // White on the deep tone, in the light theme too.
+    androidx.compose.runtime.CompositionLocalProvider(com.rubengb.kalena.ui.theme.LocalSonoraColors provides com.rubengb.kalena.ui.theme.DarkSonoraColors.copy(accent = com.rubengb.kalena.ui.theme.Sonora.colors.accent)) {
         SectionHeader(HomeSection.ESSENTIALS.title, subtitle = "Los éxitos de tus artistas más escuchados")
         // All of them fit (a tablet): spread across the card (Jorge, 30-dic), else the carousel.
         androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxWidth()) {
@@ -393,6 +398,7 @@ private fun OneUiEssentials(mixes: List<SmartMix>, onPlayMix: (SmartMix) -> Unit
             } else Carousel(mixes, key = { it.key }, spacing = 14.dp) { OneUiEssentialRound(it, onClick = { onPlayMix(it) }) }
         }
         Spacer(Modifier.height(16.dp))
+    }
     }
 }
 

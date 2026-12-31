@@ -77,6 +77,20 @@ private val Block = RoundedCornerShape(28.dp)
 private fun Modifier.widget(glass: Boolean): Modifier =
     if (glass) oneUiGlass(Block, radius = 28.dp).clip(Block) else clip(Block).background(OneUi.card)
 
+/**
+ * A «colour» card (the balance of 31-dic): the tone of what it shows, deepened so white reads on it.
+ * One of the four kinds — dark, glass, colour, the bare aurora — never two of a kind in a row.
+ */
+@Composable
+internal fun Modifier.oneUiTone(art: com.rubengb.kalena.domain.model.ArtworkRef?, shape: androidx.compose.ui.graphics.Shape = Block): Modifier {
+    val tone by androidx.compose.animation.animateColorAsState(
+        com.rubengb.kalena.ui.theme.rememberArtworkColors(art).vibrant, androidx.compose.animation.core.tween(500), label = "cardTone",
+    )
+    val deep = androidx.compose.ui.graphics.lerp(tone, Color.Black, 0.55f)
+    val mid = androidx.compose.ui.graphics.lerp(tone, Color.Black, 0.28f)
+    return clip(shape).background(Brush.horizontalGradient(listOf(deep, mid)))
+}
+
 /** The page's sides for the widgets: 12 dp on a phone, the tablet's 24. */
 @Composable
 internal fun widgetSide() = if (com.rubengb.kalena.ui.navigation.LocalLayoutClass.current != com.rubengb.kalena.ui.navigation.LayoutClass.COMPACT) 24.dp else 12.dp
@@ -213,12 +227,7 @@ internal fun OneUiRadioWide(title: String, mixes: List<SmartMix>, modifier: Modi
     val pager = rememberPagerState { mixes.size }
     AutoTurn(pager, mixes.size)
     val shown = mixes.getOrNull(pager.currentPage)
-    val tone by androidx.compose.animation.animateColorAsState(
-        com.rubengb.kalena.ui.theme.rememberArtworkColors(shown?.covers?.firstOrNull()).vibrant, androidx.compose.animation.core.tween(500), label = "radioTone",
-    )
-    val deep = androidx.compose.ui.graphics.lerp(tone, Color.Black, 0.55f)
-    val mid = androidx.compose.ui.graphics.lerp(tone, Color.Black, 0.25f)
-    Column(modifier.clip(Block).background(Brush.horizontalGradient(listOf(deep, mid))).padding(vertical = 14.dp), verticalArrangement = Arrangement.Center) {
+    Column(modifier.oneUiTone(shown?.covers?.firstOrNull()).padding(vertical = 14.dp), verticalArrangement = Arrangement.Center) {
         HorizontalPager(pager, Modifier.fillMaxWidth(), key = { mixes[it].key }) { i ->
             val m = mixes[i]
             Row(Modifier.fillMaxWidth().clickable(role = Role.Button, onClickLabel = "Reproducir") { onPlay(m) }.padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -241,7 +250,9 @@ internal fun OneUiRadioWide(title: String, mixes: List<SmartMix>, modifier: Modi
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 internal fun OneUiAlbumBento(title: String, subtitle: String, albums: List<Album>, wide: Boolean, onAlbum: (String) -> Unit) {
-    val pages = remember(albums) { albums.chunked(3) }
+    // Only full pages (a last page of one or two left a hole beside them; Jorge, 31-dic). With fewer
+    // than three in all, the one page shares its width out among them.
+    val pages = remember(albums) { if (albums.size >= 3) albums.take(albums.size / 3 * 3).chunked(3) else listOf(albums).filter { it.isNotEmpty() } }
     val pager = rememberPagerState { pages.size }
     // (Two in view on a tablet: it turns until the last pair is in view.)
     AutoTurn(pager, if (wide && pages.size > 1) pages.size - 1 else pages.size)
@@ -263,7 +274,8 @@ internal fun OneUiAlbumBento(title: String, subtitle: String, albums: List<Album
                 val page = pages[p]
                 Row(Modifier.fillMaxWidth().height(230.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     page.getOrNull(0)?.let { a -> AlbumTile(a, Modifier.weight(2f).fillMaxSize(), big = true, onAlbum = onAlbum) }
-                    Column(Modifier.weight(1f).fillMaxSize(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    if (page.size == 2) AlbumTile(page[1], Modifier.weight(1f).fillMaxSize(), big = true, onAlbum = onAlbum)
+                    else if (page.size > 2) Column(Modifier.weight(1f).fillMaxSize(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                         page.getOrNull(1)?.let { a -> AlbumTile(a, Modifier.weight(1f).fillMaxWidth(), big = false, onAlbum = onAlbum) } ?: Spacer(Modifier.weight(1f))
                         page.getOrNull(2)?.let { a -> AlbumTile(a, Modifier.weight(1f).fillMaxWidth(), big = false, onAlbum = onAlbum) } ?: Spacer(Modifier.weight(1f))
                     }
@@ -344,23 +356,24 @@ internal fun OneUiWeekWidget(title: String, songs: List<Song>, modifier: Modifie
                 }
             }
         } else {
-            Row(
-                Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).combinedClickable(onClickLabel = "Reproducir", onLongClickLabel = "Más opciones", onLongClick = { onLongClick(top) }, onClick = { onPlay(0) }),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Artwork(top.artwork, contentDescription = null, size = ArtSize.MEDIUM, shape = RoundedCornerShape(18.dp), modifier = Modifier.size(88.dp))
-                Spacer(Modifier.width(14.dp))
-                Column(Modifier.weight(1f)) {
+            // A phone: Nº 1 big on the left, the next four beside it (the row of Nº 1 with its text
+            // alone left a hole on its right; Jorge, 31-dic).
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                Column(
+                    Modifier.weight(1f).clip(RoundedCornerShape(18.dp))
+                        .combinedClickable(onClickLabel = "Reproducir", onLongClickLabel = "Más opciones", onLongClick = { onLongClick(top) }, onClick = { onPlay(0) }),
+                ) {
+                    Artwork(top.artwork, contentDescription = null, size = ArtSize.MEDIUM, shape = RoundedCornerShape(18.dp), modifier = Modifier.fillMaxWidth().aspectRatio(1f))
+                    Spacer(Modifier.height(8.dp))
                     Text("Nº 1", style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold, color = Sonora.colors.accent)
-                    Text(top.title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = Sonora.colors.textPrimary, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                    Text(top.artistLine, style = MaterialTheme.typography.bodySmall, color = Sonora.colors.textSecondary, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    com.rubengb.kalena.ui.components.SyncedLines(top.id) {
+                        com.rubengb.kalena.ui.components.MarqueeText(top.title, MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold), Sonora.colors.textPrimary)
+                        com.rubengb.kalena.ui.components.MarqueeText(top.artistLine, MaterialTheme.typography.bodySmall, Sonora.colors.textSecondary)
+                    }
                 }
-            }
-            rest.chunked(2).forEachIndexed { r, row ->
-                Spacer(Modifier.height(10.dp))
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    row.forEachIndexed { c, s -> Small(1 + r * 2 + c, s, Modifier.weight(1f)) }
-                    if (row.size == 1) Spacer(Modifier.weight(1f))
+                // (Only one this week: the room beside it stays, so its cover is not as wide as the card.)
+                Column(Modifier.weight(1.3f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    rest.forEachIndexed { k, s -> Small(1 + k, s, Modifier.fillMaxWidth()) }
                 }
             }
         }
@@ -456,7 +469,7 @@ internal fun OneUiStationsWide(
                             com.rubengb.kalena.data.radio.Radio.song(st).artwork, contentDescription = null, size = ArtSize.SMALL, shape = CircleShape,
                             placeholderIcon = Icons.Rounded.Radio, iconBehind = false, modifier = Modifier.size(60.dp),
                         )
-                        Text(st.shownName, style = MaterialTheme.typography.labelMedium, color = Sonora.colors.textPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 6.dp))
+                        com.rubengb.kalena.ui.components.LoopText(st.shownName, MaterialTheme.typography.labelMedium, Sonora.colors.textPrimary, Modifier.padding(top = 6.dp))
                     }
                 }
                 if (more) Column(
@@ -546,6 +559,6 @@ internal fun OneUiEssentialRound(mix: SmartMix, onClick: () -> Unit) {
     ) {
         Artwork(ref = mix.covers.firstOrNull(), contentDescription = null, modifier = Modifier.size(104.dp), shape = CircleShape, monogram = name, size = ArtSize.MEDIUM)
         Spacer(Modifier.height(8.dp))
-        Text(name, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold, color = Sonora.colors.textPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center)
+        com.rubengb.kalena.ui.components.LoopText(name, MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold), Sonora.colors.textPrimary)
     }
 }

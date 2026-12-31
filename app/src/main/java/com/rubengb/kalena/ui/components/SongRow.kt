@@ -96,7 +96,7 @@ fun SongRow(
     /** Denser row (smaller artwork, less padding) for the "compact list" view mode. */
     compact: Boolean = false,
     /** The row's own background (it covers what a swipe reveals): the page's colour on tinted pages. */
-    background: Color = Sonora.colors.background,
+    background: Color = if (Sonora.visual.galaxyNew) Color.Transparent else Sonora.colors.background,
     /** Only the title, the line under it and «⋮» (no duration, heart or download mark). */
     bare: Boolean = false,
     /** The check after «⋮» when the song is in some playlist (not inside a playlist itself). */
@@ -191,7 +191,9 @@ fun SongRow(
         }
     }
 
-    SongSwipe(song, isFavorite, onQueue, onToggleFavorite, modifier, content = content)
+    // Galaxy (Jorge, 31-dic: the lists sat on a black block): no ground of its own over the aurora and glass, so the
+    // swipe's colour shows only in the room the row leaves.
+    SongSwipe(song, isFavorite, onQueue, onToggleFavorite, modifier, reveal = background.alpha < 1f, content = content)
 }
 
 /**

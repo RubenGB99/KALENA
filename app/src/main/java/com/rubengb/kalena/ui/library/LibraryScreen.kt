@@ -321,12 +321,22 @@ fun LibraryScreen(
             IconButton(onClick = { creatingPlaylist = true }) { Icon(Icons.Rounded.Add, contentDescription = "Nueva playlist", tint = Sonora.colors.textSecondary) }
         }
     }
-    val homeWidgets: @Composable (Boolean) -> Unit = { tablet ->
+    // Pins to show under the widgets (none, and no «Todo» under them: the widgets fill the screen).
+    val pins by container.libraryPins.pins.collectAsStateWithLifecycle()
+    // Until the pins are read, as if there were some: never the full-screen widgets first and a jump after.
+    var pinsRead by remember { mutableStateOf(false) }
+    LaunchedEffect(Unit) { runCatching { container.libraryPins.load() }; pinsRead = true }
+    val pinsOn = com.rubengb.kalena.data.settings.LibrarySection.PINNED in settings.librarySections
+    val pinsShown = pinsOn && pins.isNotEmpty()
+    val fillScreen = !(pinsOn && (!pinsRead || pins.isNotEmpty()))
+    // Room for the widgets to grow (not lying down, split screen or a big font: then the usual list that scrolls).
+    val roomy = androidx.compose.ui.platform.LocalConfiguration.current.let { it.screenHeightDp >= 640 * it.fontScale.coerceAtLeast(1f) }
+    val homeWidgets: @Composable (Boolean, Boolean, Modifier) -> Unit = { tablet, fill, m ->
         val overview = rememberLibraryOverview()
         val downloadedIds = LocalDownloadedIds.current
         val down = remember(downloadedIds) { container.offline.completedSongs().size }
-        GalaxyLibraryWidgets(overview, state.playlists?.let { here(it) }, down, spots, allRow = tablet, side = if (wideLib) 24.dp else 16.dp, onSpot = openSpot)
-        if (com.rubengb.kalena.data.settings.LibrarySection.PINNED in settings.librarySections) {
+        GalaxyLibraryWidgets(overview, state.playlists?.let { here(it) }, down, spots, allRow = tablet, side = if (wideLib) 24.dp else 16.dp, onSpot = openSpot, fill = fill, modifier = m)
+        if (pinsShown) {
             Spacer(Modifier.height(16.dp))
             PinnedRow(onOpen, heading = "Fijados")
         }
@@ -340,7 +350,7 @@ fun LibraryScreen(
         val (allVm, list) = rememberGalaxyAll(false, "", allSort, kinds, favCount)
         val phoneHeader: androidx.compose.foundation.lazy.LazyListScope.() -> Unit = {
                 item(key = "libHead") { homeHeader() }
-                item(key = "libWidgets") { Column(Modifier.padding(top = 8.dp)) { homeWidgets(false) } }
+                item(key = "libWidgets") { Column(Modifier.padding(top = 8.dp)) { homeWidgets(false, false, Modifier) } }
                 if (hasAll) item(key = "libAll") {
                     Column(Modifier.padding(top = 12.dp)) {
                         Text("Todo", style = MaterialTheme.typography.titleMedium, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold, color = Sonora.colors.textPrimary, modifier = Modifier.padding(horizontal = 20.dp))
@@ -350,16 +360,23 @@ fun LibraryScreen(
         }
         // (Where it was kept when a section opens and back.)
         tabsState.SaveableStateProvider("home") {
-            if (hasAll) GalaxyAllTab(
+            if (!hasAll && fillScreen && roomy) Column(Modifier.fillMaxSize().padding(bottom = contentPadding.calculateBottomPadding() + 8.dp)) {
+                homeHeader()
+                Spacer(Modifier.height(8.dp))
+                homeWidgets(false, true, Modifier.weight(1f))
+            } else if (hasAll) GalaxyAllTab(
                 allVm, list, allGrid, false, "", 0, LibraryTab.SONGS in shown, contentPadding,
                 onOpen = openEntry, onSongs = { openSpot(LibrarySpot.SONGS) }, header = phoneHeader,
             ) else androidx.compose.foundation.lazy.LazyColumn(Modifier.fillMaxSize(), contentPadding = contentPadding) { phoneHeader() }
         }
     } else Row(Modifier.fillMaxSize()) {
-    if (tabletHome) Column(Modifier.width(paneList).fillMaxHeight().verticalScroll(androidx.compose.foundation.rememberScrollState()).padding(bottom = contentPadding.calculateBottomPadding())) {
+    if (tabletHome) Column(
+        Modifier.width(paneList).fillMaxHeight().then(if (!(fillScreen && roomy)) Modifier.verticalScroll(androidx.compose.foundation.rememberScrollState()) else Modifier)
+            .padding(bottom = contentPadding.calculateBottomPadding()),
+    ) {
         homeHeader()
         Spacer(Modifier.height(8.dp))
-        homeWidgets(true)
+        homeWidgets(true, fillScreen && roomy, if (fillScreen && roomy) Modifier.weight(1f) else Modifier)
     }
     Column(
         if (tabletHome) Modifier.weight(1f).fillMaxHeight().statusBarsPadding().padding(top = 8.dp, end = 24.dp, bottom = (contentPadding.calculateBottomPadding() - 8.dp).coerceAtLeast(0.dp))
@@ -449,7 +466,9 @@ fun LibraryScreen(
                     if (hasAll && n == 0) all = true else { all = false; shown.getOrNull(n - if (hasAll) 1 else 0)?.let { vm.selectTab(it) } }
                 }
             }
-            if (oneUi) OneUiSegmented((if (hasAll) listOf("Todo") else emptyList()) + shown.map { it.label } + "Descargadas", pageIndex, goPage, side = if (wideLib) 24.dp else 16.dp)
+            // (Beside the widgets — a tablet — no pills: the widgets change the section; Jorge, 31-dic.)
+            if (oneUi && tabletHome) Unit
+            else if (oneUi) OneUiSegmented((if (hasAll) listOf("Todo") else emptyList()) + shown.map { it.label } + "Descargadas", pageIndex, goPage, side = if (wideLib) 24.dp else 16.dp)
             else if (shown.size > 1) {
                 val selectedIndex = shown.indexOf(tab)
                 ScrollableTabRow(

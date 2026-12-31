@@ -320,7 +320,8 @@ fun MiniPlayer(
                 .align(Alignment.BottomCenter)
                 // Goes away as the mini-player narrows (Móvil's folded bar), like «next».
                 .graphicsLayer { alpha = (1f - compact() * 2f).coerceIn(0f, 1f) }
-                .padding(horizontal = 32.dp)
+                // In Galaxy's card it is the line between what plays and the tabs: card to card, 16 dp in (Jorge, 31-dic).
+                .padding(horizontal = if (bare) 16.dp else 32.dp)
                 .fillMaxWidth()
                 .height(2.dp)
                 .clip(RoundedCornerShape(2.dp))

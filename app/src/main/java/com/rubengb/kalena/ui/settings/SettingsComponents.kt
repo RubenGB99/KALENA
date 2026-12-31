@@ -7,6 +7,9 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.clickable
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowLeft
+import androidx.compose.material3.Icon
+import androidx.compose.foundation.layout.size
 import com.rubengb.kalena.ui.theme.KalenaShapes
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -40,6 +43,15 @@ import com.rubengb.kalena.ui.components.pressScale
 
 @Composable
 fun SettingsGroup(title: String, modifier: Modifier = Modifier, content: @Composable () -> Unit) {
+    // (Dark pages only: Ajustes is always dark in Galaxy; the equalizer or «Sin poder revisar» in the light theme keep the glass.)
+    if (Sonora.visual.galaxyNew && Sonora.colors.isDark) {
+        // The watch's (Jorge, 31-dic): a small grey heading and the options on a dark card.
+        Column(modifier.fillMaxWidth().padding(top = 6.dp)) {
+            if (title.isNotBlank()) Text(title, style = MaterialTheme.typography.labelMedium, color = Sonora.colors.textSecondary, modifier = Modifier.padding(start = 26.dp, top = 8.dp, bottom = 2.dp))
+            Column(Modifier.fillMaxWidth().galaxySettingsCard()) { content() }
+        }
+        return
+    }
     if (Sonora.visual.material) {
         // The mix Rubén chose (27-dic): a heading and lines, no box (MaterialSettingLines).
         com.rubengb.kalena.ui.material.MaterialSettingsSection(title, modifier, content)
@@ -59,7 +71,10 @@ fun SettingsGroup(title: String, modifier: Modifier = Modifier, content: @Compos
 
 /** The hairline between two options: Material's lines have none (Rubén, 27-dic). */
 @Composable
-internal fun SettingDivider() { if (!Sonora.visual.material) androidx.compose.material3.HorizontalDivider(color = Sonora.colors.divider) }
+internal fun SettingDivider() {
+    if (Sonora.visual.galaxyNew && Sonora.colors.isDark) androidx.compose.material3.HorizontalDivider(Modifier.padding(horizontal = 16.dp), thickness = 0.5.dp, color = androidx.compose.ui.graphics.Color.White.copy(alpha = 0.09f))
+    else if (!Sonora.visual.material) androidx.compose.material3.HorizontalDivider(color = Sonora.colors.divider)
+}
 
 /** Several switches one after another: tiles in Material ([across] in a row on a wide page), the usual rows in the others. */
 @Composable
@@ -282,7 +297,30 @@ fun <T> ChoiceDialog(
  * style as the album/artist pages) and the title.
  */
 @Composable
-fun SettingsTopBar(title: String, onBack: () -> Unit, behavior: androidx.compose.material3.TopAppBarScrollBehavior? = null) {
+fun SettingsTopBar(
+    title: String,
+    onBack: () -> Unit,
+    behavior: androidx.compose.material3.TopAppBarScrollBehavior? = null,
+    /** (Kept for the list's call; Galaxy's ⌕ is not shown: Material has no such way to the search, the norm of 18-nov.) */
+    searchable: Boolean = true,
+) {
+    if (Sonora.visual.galaxyNew) {
+        // The watch's (Jorge, 31-dic): ‹ and the title; beside the list (a tablet) only the title.
+        val beside = com.rubengb.kalena.ui.material.LocalSettingsBeside.current
+        Row(
+            Modifier.fillMaxWidth().padding(start = if (beside) 22.dp else 6.dp, end = 8.dp, top = 8.dp, bottom = 6.dp).heightIn(min = 48.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            if (!beside) androidx.compose.material3.IconButton(onClick = onBack) {
+                Icon(androidx.compose.material.icons.Icons.AutoMirrored.Rounded.KeyboardArrowLeft, contentDescription = "Atrás", tint = Sonora.colors.textPrimary, modifier = Modifier.size(30.dp))
+            }
+            Text(
+                title, style = MaterialTheme.typography.headlineSmall, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold, color = Sonora.colors.textPrimary,
+                maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis, modifier = Modifier.weight(1f),
+            )
+        }
+        return
+    }
     if (Sonora.visual.material) {
         // Beside the list (3.16.5): no arrow, the list is there.
         if (com.rubengb.kalena.ui.material.LocalSettingsBeside.current) { com.rubengb.kalena.ui.material.MaterialPaneTitle(title); return }

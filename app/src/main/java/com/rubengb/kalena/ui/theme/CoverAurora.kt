@@ -24,6 +24,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -49,7 +50,7 @@ import kotlin.math.roundToInt
  * - a ground: the whole cover, very blurred, over the whole screen (never a black corner);
  * - four pieces: each quarter of the cover in its corner of the screen, less blurred and more saturated,
  *   drifting and turning slowly, each at its own pace (as Apple Music's);
- * - two patches of the cover's two most vivid colours ([ArtworkColors.vivid]), drifting too;
+ * - (3.22.0, Jorge «parece LSD»: three slow pieces, far more blur, no patches of vivid colour; the veil darker over a light cover);
  * - a lighter veil than before.
  * It fades to the next cover when the song changes, once that cover's picture is there.
  *
@@ -69,6 +70,8 @@ fun CoverAurora(
     /** Over a light page: a white veil instead of the dark one, so the page's dark text reads. */
     light: Boolean = false,
     paused: Boolean = false,
+    /** Ajustes (Jorge, 31-dic, as his watch's settings): the aurora coming in from the left, fading to near black on the right. */
+    side: Boolean = false,
     fallback: @Composable () -> Unit = { Box(Modifier.fillMaxSize().background(GalaxyBlack)) },
 ) {
     val motion = !Sonora.visual.reduceMotion && !paused
@@ -87,8 +90,11 @@ fun CoverAurora(
     var window by remember { mutableStateOf(IntSize.Zero) }
     // (Not cards to open an album from: the whole screen would be the cover the album flies from.)
     androidx.compose.runtime.CompositionLocalProvider(com.rubengb.kalena.ui.navigation.LocalArtSpots provides null) {
+    // Under it, until the picture is there, the cover's own dark tone when known (Jorge, 31-dic: opening an album
+    // was black for a moment).
+    val known = rememberKnownArtworkColors(art, localPath)
     Box(
-        modifier.fillMaxSize().clipToBounds().background(if (light) Color.White else GalaxyBlack)
+        modifier.fillMaxSize().clipToBounds().background(if (light) Color.White else known?.dark ?: GalaxyBlack)
             .onPlaced { c -> at = c.positionInRoot(); window = c.findRootCoordinates().size },
     ) {
         Box(
@@ -113,12 +119,16 @@ fun CoverAurora(
                 Box(Modifier.fillMaxSize().graphicsLayer { alpha = fade.value }) { CoverPieces(want, now, fallback, onPicture = { loaded = true }) }
             }
         }
-        // The veil the text reads on: lighter than 3.20.5's (more colour), still 0.18 at the top for white titles.
+        // The veil the text reads on, darker over a light cover (Jorge, 31-dic: white text on a light aurora did
+        // not read): 0.24 → 0.52 at the top and 0.44 → 0.66 at the bottom, from a dark cover to a light one.
+        val light01 = known?.brightness ?: 0.4f
+        val k by androidx.compose.animation.core.animateFloatAsState(((light01 - 0.35f) / 0.35f).coerceIn(0f, 1f), tween(1200), label = "veil")
         Box(
-            Modifier.fillMaxSize().background(
-                if (light) Brush.verticalGradient(0f to Color.White.copy(alpha = 0.5f), 1f to Color.White.copy(alpha = 0.66f))
-                else Brush.verticalGradient(0f to Color.Black.copy(alpha = 0.18f), 1f to Color.Black.copy(alpha = 0.38f)),
-            ),
+            Modifier.fillMaxSize().drawBehind {
+                if (side) drawRect(Brush.horizontalGradient(0f to Color.Black.copy(alpha = 0.35f), 0.45f to Color.Black.copy(alpha = 0.78f), 0.75f to Color.Black.copy(alpha = 0.93f), 1f to Color.Black.copy(alpha = 0.93f)))
+                else if (light) drawRect(Brush.verticalGradient(0f to Color.White.copy(alpha = 0.5f), 1f to Color.White.copy(alpha = 0.66f)))
+                else drawRect(Brush.verticalGradient(0f to Color.Black.copy(alpha = 0.24f + 0.28f * k), 1f to Color.Black.copy(alpha = 0.44f + 0.22f * k)))
+            },
         )
     }
     }
@@ -134,11 +144,11 @@ private fun drift(now: Long, ms: Int): Float {
 /** How each quarter of the cover moves (as the approved sketch): where it goes (fractions of its size), how far it turns, its scale at both ends. */
 private class Piece(val align: Alignment, val ms: Int, val dx: Float, val dy: Float, val turn: Float, val s0: Float, val s1: Float)
 
+// 3.22.0 (Jorge, 31-dic: «parece LSD»; the approved «punto medio»): three pieces, slow.
 private val Pieces = listOf(
-    Piece(Alignment.TopStart, 23_000, 0.18f, 0.22f, 70f, 1f, 1.2f),
-    Piece(Alignment.TopEnd, 29_000, -0.20f, 0.18f, -80f, 1.1f, 0.95f),
-    Piece(Alignment.BottomStart, 26_000, 0.22f, -0.20f, -60f, 1f, 1.15f),
-    Piece(Alignment.BottomEnd, 31_000, -0.18f, -0.24f, 75f, 1.15f, 1f),
+    Piece(Alignment.TopStart, 46_000, 0.18f, 0.22f, 50f, 1f, 1.15f),
+    Piece(Alignment.TopEnd, 52_000, -0.20f, 0.18f, -55f, 1.1f, 0.95f),
+    Piece(Alignment.BottomEnd, 58_000, -0.18f, -0.24f, 50f, 1.15f, 1f),
 )
 
 /** The aurora of one cover over the whole window (or the fallback with none). */
@@ -148,10 +158,9 @@ private fun CoverPieces(which: kotlin.Pair<ArtworkRef?, String?>, clock: () -> L
     if (ref == null && path == null) { fallback(); return }
     val density = LocalDensity.current
     val blurs = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
-    val vivid = rememberKnownArtworkColors(ref, path)?.vivid.orEmpty()
     // Made once (a new effect each frame would blur everything anew).
-    val groundEffect = remember(density) { auroraEffect(with(density) { 60.dp.toPx() }, saturation = 1.8f, brightness = 0.9f) }
-    val pieceEffect = remember(density) { auroraEffect(with(density) { 34.dp.toPx() }, saturation = 1.9f, brightness = 1f) }
+    val groundEffect = remember(density) { auroraEffect(with(density) { 76.dp.toPx() }, saturation = 1.4f, brightness = 0.92f) }
+    val pieceEffect = remember(density) { auroraEffect(with(density) { 64.dp.toPx() }, saturation = 1.5f, brightness = 1f) }
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val w = constraints.maxWidth.toFloat()
         val h = constraints.maxHeight.toFloat()
@@ -187,6 +196,7 @@ private fun CoverPieces(which: kotlin.Pair<ArtworkRef?, String?>, clock: () -> L
                             val sc = piece.s0 + (piece.s1 - piece.s0) * d
                             scaleX = sc; scaleY = sc
                             renderEffect = pieceEffect
+                            alpha = 0.75f
                         },
                 ) {
                     // A quarter of the cover: the cover twice the piece's size, the piece showing its corner.
@@ -200,25 +210,6 @@ private fun CoverPieces(which: kotlin.Pair<ArtworkRef?, String?>, clock: () -> L
                     }
                 }
             }
-        }
-        // The cover's two most vivid colours, as soft patches drifting (even a cover mostly grey has its colour).
-        vivid.take(2).forEachIndexed { i, colour ->
-            val bw = if (wide) w * 0.4f else w * 0.7f
-            val bh = if (wide) h * 0.7f else h * 0.45f
-            val x = if (i == 0) 0.05f * w else w - bw
-            val y = if (i == 0) 0.30f * h else 0.05f * h
-            val piece = if (i == 0) Pieces[2] else Pieces[1]
-            Box(
-                Modifier.offset { IntOffset(x.roundToInt(), y.roundToInt()) }
-                    .size(with(density) { bw.toDp() }, with(density) { bh.toDp() })
-                    .graphicsLayer {
-                        val d = drift(clock(), piece.ms - 2_000)
-                        translationX = piece.dx * bw * d
-                        translationY = piece.dy * bh * d
-                        alpha = 0.75f
-                    }
-                    .background(Brush.radialGradient(listOf(colour, colour.copy(alpha = 0.55f), Color.Transparent))),
-            )
         }
     }
 }

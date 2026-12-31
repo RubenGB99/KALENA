@@ -317,7 +317,8 @@ fun PlaylistScreen(playlistId: String, contentPadding: PaddingValues, showBack: 
                     run {
                         DetailHero(
                             galaxy = galaxy,
-                            titleOnCover = true,
+                            // (Galaxy on a tablet: its name under the cover too — Jorge, 31-dic, it only said «Playlist».)
+                            titleOnCover = !twoPane,
                             artwork = playlist.artwork,
                             localCover = playlist.localCoverPath,
                             colors = colors,
@@ -520,7 +521,7 @@ private fun EditableRow(
     Row(
         modifier
             .fillMaxWidth()
-            .background(if (dragged) Sonora.colors.backgroundElevated else Sonora.colors.background)
+            .background(if (dragged) Sonora.colors.backgroundElevated else if (Sonora.visual.galaxyNew) androidx.compose.ui.graphics.Color.Transparent else Sonora.colors.background)
             .padding(start = 8.dp, end = 8.dp, top = 2.dp, bottom = 2.dp)
             .semantics {
                 customActions = listOfNotNull(

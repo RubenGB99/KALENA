@@ -100,7 +100,7 @@ val GalaxyLyricsCardLook = LyricsCardLook(
 )
 
 /** Galaxy's player since 3.21.0 (Jorge, 30-dic: «la vista previa sin tarjeta»): the two lines over the aurora, no card. */
-val GalaxyLyricsBareLook = GalaxyLyricsCardLook.copy(background = androidx.compose.ui.graphics.Color.Transparent, glass = false, vertical = 4.dp, horizontal = 2.dp)
+val GalaxyLyricsBareLook = GalaxyLyricsCardLook.copy(background = androidx.compose.ui.graphics.Color.Transparent, glass = false, vertical = 4.dp, horizontal = 16.dp)
 
 @Composable
 fun MaterialLyricsCard(song: Song, onOpen: () -> Unit, modifier: Modifier = Modifier, look: LyricsCardLook? = null) {

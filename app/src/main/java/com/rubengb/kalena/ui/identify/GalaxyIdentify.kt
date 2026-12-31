@@ -3,6 +3,7 @@ package com.rubengb.kalena.ui.identify
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -184,7 +185,28 @@ fun GalaxyIdentifyButton(
     val reduceMotion = Sonora.visual.reduceMotion
     val swell by animateFloatAsState(if (active && !reduceMotion) level.coerceIn(0f, 1f) else 0f, tween(GalaxyGlows.LEVEL_MS), label = "idButtonSwell")
     val size = orbSize * GalaxyGlows.BUTTON
-    Box(Modifier.size(orbSize * 1.7f), contentAlignment = Alignment.Center) {
+    // The new look (option A, Jorge 31-dic): over the aurora, a stronger glass and, while it listens, waves
+    // leaving it (three rings growing and fading out); with «Reducir movimiento» three still rings.
+    val waves = Sonora.visual.galaxyNew
+    val buttonSize = size
+    val wave = if (waves && active && !reduceMotion) {
+        val t = androidx.compose.animation.core.rememberInfiniteTransition(label = "idWaves")
+        t.animateFloat(0f, 1f, androidx.compose.animation.core.infiniteRepeatable(androidx.compose.animation.core.tween(2400, easing = androidx.compose.animation.core.LinearEasing)), label = "idWave")
+    } else null
+    Box(
+        Modifier.size(orbSize * 1.7f).then(
+            if (!waves || !active) Modifier else Modifier.drawBehind {
+                val r = buttonSize.toPx() / 2f
+                val c = androidx.compose.ui.geometry.Offset(this.size.width / 2f, this.size.height / 2f)
+                for (k in 0 until 3) {
+                    val p = wave?.value?.let { (it + k / 3f) % 1f } ?: (k + 1) / 3.5f
+                    val radius = r * (1.08f + 0.36f * p)
+                    drawCircle(Color.White.copy(alpha = 0.38f * (1f - p)), radius = radius, center = c, style = androidx.compose.ui.graphics.drawscope.Stroke(width = 2.dp.toPx()))
+                }
+            },
+        ),
+        contentAlignment = Alignment.Center,
+    ) {
         Box(
             Modifier
                 .size(size)
@@ -195,8 +217,8 @@ fun GalaxyIdentifyButton(
                     scaleY = s
                 }
                 .clip(CircleShape)
-                .background(Color.White.copy(alpha = if (active) 0.12f else 0.08f))
-                .border(1.dp, Color.White.copy(alpha = if (active) 0.22f else 0.12f), CircleShape)
+                .background(Color.White.copy(alpha = if (waves) (if (active) 0.18f else 0.13f) else if (active) 0.12f else 0.08f))
+                .border(1.dp, Color.White.copy(alpha = if (waves) 0.24f else if (active) 0.22f else 0.12f), CircleShape)
                 .clickable(enabled = canStart, role = Role.Button, onClickLabel = "Identificar canción", onClick = onTap)
                 .semantics { contentDescription = "Empezar a identificar" },
             contentAlignment = Alignment.Center,

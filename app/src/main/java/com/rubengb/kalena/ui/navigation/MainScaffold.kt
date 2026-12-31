@@ -322,8 +322,15 @@ internal const val OFFLINE_CHIP = "Sin conexión · Usando lo guardado"
 /** Discreet "working offline" capsule: Kalena keeps showing what is saved on the phone. */
 @Composable
 internal fun OfflineChip(visible: Boolean, modifier: Modifier = Modifier) {
+    // Galaxy (Jorge, 31-dic: it sat over the blocks): it says it for five seconds and goes, back when it changes.
+    val brief = Sonora.visual.galaxyNew
+    var told by remember { mutableStateOf(false) }
+    LaunchedEffect(visible, brief) {
+        told = visible
+        if (visible && brief) { kotlinx.coroutines.delay(5_000); told = false }
+    }
     androidx.compose.animation.AnimatedVisibility(
-        visible = visible,
+        visible = if (brief) told else visible,
         enter = fadeIn(KalenaMotion.enter()) + scaleIn(KalenaMotion.enter(), initialScale = 0.9f),
         exit = fadeOut(KalenaMotion.exit()) + scaleOut(KalenaMotion.exit(), targetScale = 0.9f),
         modifier = modifier,
@@ -689,7 +696,8 @@ fun MainScaffold(
                 val miniRadius = with(androidx.compose.ui.platform.LocalDensity.current) { (com.rubengb.kalena.ui.player.MINI_PLAYER_HEIGHT / 2).toPx() }
                 val panelRadius = with(androidx.compose.ui.platform.LocalDensity.current) { com.rubengb.kalena.ui.theme.KalenaShapes.CONTAINER_RADIUS.toPx() }
                 val panelWidth = (androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp * 0.3f).dp.coerceIn(PANEL_MIN_WIDTH, PANEL_MAX_WIDTH)
-                val gutter = if (Sonora.colors.isDark) Color.Black else Color(0xFFE4E3E9)
+                // Galaxy (Jorge, 31-dic, his drawing): the windows on a black frame, in both themes.
+                val gutter = if (Sonora.colors.isDark || Sonora.visual.galaxyNew) Color.Black else Color(0xFFE4E3E9)
                 val divider = Sonora.colors.divider
                 val density = androidx.compose.ui.platform.LocalDensity.current
                 val panelWidthPx = with(density) { panelWidth.toPx() }
@@ -701,11 +709,8 @@ fun MainScaffold(
                 )
                 androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxSize().background(gutter)) {
                     val fullWidth = maxWidth
-                    // Galaxy (Jorge, 30-dic): one aurora for the whole tablet, the gaps between the windows too
-                    // (each window draws its piece of the same aurora: CoverAurora).
-                    if (Sonora.visual.galaxyNew && player.current != null) com.rubengb.kalena.ui.theme.CoverAurora(
-                        player.current?.artwork, light = !Sonora.colors.isDark, paused = com.rubengb.kalena.ui.theme.coverAuroraPaused(),
-                    )
+                    // (Galaxy: the aurora only inside the windows, the frame black — Jorge, 31-dic; each window still
+                    // draws its piece of one aurora, so the page's and the panel's continue across the frame.)
                     // The content and the integrated player are two windows side by side, framed
                     // the same at the top and at the bottom: they start just under the status bar
                     // and end just above the gesture bar (which falls in the dark strip below them),
@@ -727,6 +732,8 @@ fun MainScaffold(
                                 ),
                             )
                             .padding(top = TABLET_TOP_GAP, bottom = TABLET_TOP_GAP)
+                            // Galaxy: a black edge at the sides too, as at the top and between the windows.
+                            .then(if (Sonora.visual.galaxyNew) Modifier.padding(start = PANEL_GAP, end = if (panelOpen) 0.dp else PANEL_GAP) else Modifier)
                             .graphicsLayer {
                                 clip = true
                                 shape = TabletWindowShape
@@ -1060,7 +1067,7 @@ private fun panelModifier(width: androidx.compose.ui.unit.Dp): Modifier = Modifi
     .width(width)
     // Same frame as the content window: under the status bar, above the gesture bar.
     .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Vertical + WindowInsetsSides.End))
-    .padding(top = TABLET_TOP_GAP, bottom = TABLET_TOP_GAP, start = PANEL_GAP)
+    .padding(top = TABLET_TOP_GAP, bottom = TABLET_TOP_GAP, start = PANEL_GAP, end = if (Sonora.visual.galaxyNew) PANEL_GAP else 0.dp)
 
 /** Tablet: how far the integrated player has to be pulled down (past the top of its content) to close. */
 private val PULL_TO_CLOSE = 96.dp
@@ -1249,7 +1256,9 @@ internal fun androidx.compose.foundation.layout.RowScope.TabBarItems(destination
 @Composable
 private fun TabItem(item: TopLevel, selected: Boolean, navigator: AppNavigator, modifier: Modifier, bubble: TabBubble) {
     val colors = Sonora.colors
-    val tint by animateColorAsState(if (selected) colors.accent else colors.textSecondary, label = "tabTint")
+    // Galaxy (Jorge, 31-dic: a dark blue accent on the blue glass was not seen): the tab on show in the page's
+    // text colour over its bubble, always readable whatever the cover's accent.
+    val tint by animateColorAsState(if (selected) (if (Sonora.visual.galaxyNew) colors.textPrimary else colors.accent) else colors.textSecondary, label = "tabTint")
     // Where it is, for the sliding bubble (as seen: a tab on the other page of the bar is not).
     androidx.compose.runtime.DisposableEffect(item.label) { onDispose { bubble.rects.remove(item.label) } }
     Column(
@@ -1265,10 +1274,19 @@ private fun TabItem(item: TopLevel, selected: Boolean, navigator: AppNavigator, 
         // Galaxy (Jorge, 30-dic, bars option C): each tab with its name under its icon; the profile, its photo.
         if (Sonora.visual.galaxyNew && !item.isProfile) {
             Icon(if (selected) item.selectedIcon else item.icon, contentDescription = null, tint = tint, modifier = Modifier.size(24.dp))
-            Text(
-                item.label, style = androidx.compose.material3.MaterialTheme.typography.labelSmall, color = tint, maxLines = 1,
-                overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis, modifier = Modifier.padding(top = 2.dp, start = 2.dp, end = 2.dp),
-            )
+            // (Its name in the room the tab has, centred and whole: «Identificar canción» was cut at both ends —
+            // Jorge, 31-dic — so the short name where it does not fit.)
+            androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxWidth().padding(top = 2.dp, start = 2.dp, end = 2.dp), contentAlignment = Alignment.Center) {
+                val measurer = androidx.compose.ui.text.rememberTextMeasurer()
+                val style = androidx.compose.material3.LocalTextStyle.current.merge(androidx.compose.material3.MaterialTheme.typography.labelSmall)
+                val short = item.label.substringBefore(' ')
+                val room = constraints.maxWidth
+                val label = androidx.compose.runtime.remember(item.label, style, room) { if (measurer.measure(item.label, style, maxLines = 1, softWrap = false).size.width <= room) item.label else short }
+                Text(
+                    label, style = androidx.compose.material3.MaterialTheme.typography.labelSmall, color = tint, maxLines = 1, softWrap = false,
+                    overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis, textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                )
+            }
         } else {
             // The photo as big as the mini-player's cover (48), ring included (Jorge, 4-nov).
             TabIcon(item, selected, tint, avatar = if (Sonora.visual.galaxyNew) 40.dp else 48.dp)

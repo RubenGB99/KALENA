@@ -275,7 +275,7 @@ fun SearchScreen(contentPadding: PaddingValues) {
             }
         }
         val identifiedBlock: @Composable (Modifier) -> Unit = { m ->
-            GalaxySearchBlock(m, glass = false) {
+            GalaxySearchBlock(m, glass = false, colour = true) {
                 SectionHeader("Identificadas", onSeeAll = { appNavigator?.openIdentify() })
                 identified.take(if (tablet) 4 else 5).forEach { item ->
                     GalaxyIdentifiedRow(item, onPlay = { song -> container.player.play(listOf(song), 0, PlaybackContext(ContextType.SEARCH, title = song.title)) }, onMissing = {
@@ -321,7 +321,7 @@ fun SearchScreen(contentPadding: PaddingValues) {
                         if (identified.isNotEmpty()) item(key = "g_identified") { identifiedBlock(Modifier.padding(horizontal = side, vertical = 6.dp)) }
                     }
                     if (categories.isNotEmpty()) item(key = "g_categories") {
-                        GalaxySearchBlock(Modifier.padding(horizontal = side, vertical = 6.dp), glass = false) {
+                        GalaxySearchBlock(Modifier.padding(horizontal = side, vertical = 6.dp), glass = false, bare = true) {
                             SectionHeader("Explorar")
                             com.rubengb.kalena.ui.material.SearchCategoryGrid(categories, columns = if (tablet) 4 else 2, onOpen = categoryOpen, modifier = Modifier.padding(start = 14.dp, end = 14.dp, bottom = 14.dp))
                         }
@@ -655,13 +655,29 @@ private fun GalaxyTopHit(
 
 /** A block of Galaxy's Buscar (as Inicio's): glass, or a dark card. */
 @Composable
-private fun GalaxySearchBlock(modifier: Modifier, glass: Boolean, content: @Composable androidx.compose.foundation.layout.ColumnScope.() -> Unit) {
+private fun GalaxySearchBlock(
+    modifier: Modifier,
+    glass: Boolean,
+    /** A «colour» block (the balance of 31-dic): the accent of the aurora, deepened, white text on it. */
+    colour: Boolean = false,
+    /** The bare aurora: no block at all. */
+    bare: Boolean = false,
+    content: @Composable androidx.compose.foundation.layout.ColumnScope.() -> Unit,
+) {
     val shape = RoundedCornerShape(26.dp)
-    Column(
-        modifier.fillMaxWidth().then(if (glass) Modifier.oneUiGlass(shape) else Modifier).clip(shape)
-            .then(if (glass) Modifier else Modifier.background(com.rubengb.kalena.ui.home.OneUi.card)).padding(top = 4.dp),
-        content = content,
-    )
+    val accent = Sonora.colors.accent
+    val ground = when {
+        bare -> Modifier
+        colour -> Modifier.clip(shape).background(androidx.compose.ui.graphics.Brush.horizontalGradient(listOf(
+            androidx.compose.ui.graphics.lerp(accent, Color.Black, 0.62f), androidx.compose.ui.graphics.lerp(accent, Color.Black, 0.4f))))
+        glass -> Modifier.oneUiGlass(shape).clip(shape)
+        else -> Modifier.clip(shape).background(com.rubengb.kalena.ui.home.OneUi.card)
+    }
+    Column(modifier.fillMaxWidth().then(ground).padding(top = 4.dp)) {
+        if (colour) androidx.compose.runtime.CompositionLocalProvider(
+            com.rubengb.kalena.ui.theme.LocalSonoraColors provides com.rubengb.kalena.ui.theme.DarkSonoraColors.copy(accent = Color.White),
+        ) { content() } else content()
+    }
 }
 
 /** Galaxy's tablet: how wide Buscar's column is (a 720 dp bar and its 20 dp sides). */

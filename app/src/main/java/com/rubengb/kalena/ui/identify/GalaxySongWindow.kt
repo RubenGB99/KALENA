@@ -22,6 +22,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.LibraryMusic
 import androidx.compose.material.icons.rounded.MusicNote
 import androidx.compose.material.icons.rounded.Pause
+import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -204,14 +205,36 @@ internal fun GalaxySongWindow(
                             Text("No está en tu biblioteca", style = MaterialTheme.typography.titleMedium, color = Color.White.copy(alpha = 0.72f))
                         }
                     }
+                    // Option A (Jorge, 31-dic): «Reproducir» white and «Ver álbum» in glass side by side, and under
+                    // them, on a dark card, that it is in your library (and in which album).
                     AnimatedVisibility(yours != null, enter = fadeIn(tween(220)) + expandVertically(tween(260)), exit = fadeOut(tween(120)) + shrinkVertically(tween(200))) {
-                        Row(
-                            Modifier.padding(top = 20.dp).fillMaxWidth().height(56.dp).clip(CircleShape).background(accent)
-                                .clickable(role = Role.Button) { yours?.let { s -> close { onPlay(s) } } },
-                            horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            Icon(Icons.Rounded.PlayArrow, null, tint = Color.White); Spacer(Modifier.width(8.dp))
-                            Text("Reproducir completa", style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold), color = Color.White)
+                        Column(Modifier.fillMaxWidth()) {
+                            Row(Modifier.padding(top = 20.dp).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.CenterHorizontally)) {
+                                Row(
+                                    Modifier.height(48.dp).clip(CircleShape).background(Color.White)
+                                        .clickable(role = Role.Button) { yours?.let { s -> close { onPlay(s) } } }.padding(horizontal = 22.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                ) {
+                                    Icon(Icons.Rounded.PlayArrow, null, tint = Color.Black); Spacer(Modifier.width(6.dp))
+                                    Text("Reproducir", style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold), color = Color.Black)
+                                }
+                                yours?.albumId?.let { id ->
+                                    Box(
+                                        Modifier.height(48.dp).winGlass(CircleShape).clickable(role = Role.Button) { close { onAlbum(id) } }.padding(horizontal = 20.dp),
+                                        contentAlignment = Alignment.Center,
+                                    ) { Text("Ver álbum", style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold), color = Color.White) }
+                                }
+                            }
+                            Row(
+                                Modifier.padding(top = 14.dp).fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(Color(0xE6141418)).padding(horizontal = 16.dp, vertical = 12.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                Icon(Icons.Rounded.Check, null, tint = Color.White, modifier = Modifier.size(20.dp)); Spacer(Modifier.width(10.dp))
+                                Column {
+                                    Text("Está en tu biblioteca", style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold), color = Color.White)
+                                    yours?.album?.takeIf { it.isNotBlank() }?.let { Text("En «$it»", style = MaterialTheme.typography.bodySmall, color = Color.White.copy(alpha = 0.7f), maxLines = 1, overflow = TextOverflow.Ellipsis) }
+                                }
+                            }
                         }
                     }
                 }

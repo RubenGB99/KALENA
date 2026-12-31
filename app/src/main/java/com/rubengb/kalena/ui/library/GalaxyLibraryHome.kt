@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -48,6 +49,7 @@ import com.rubengb.kalena.ui.components.ArtSize
 import com.rubengb.kalena.ui.components.Artwork
 import com.rubengb.kalena.ui.home.OneUi
 import com.rubengb.kalena.ui.home.oneUiGlass
+import com.rubengb.kalena.ui.home.oneUiTone
 import com.rubengb.kalena.ui.navigation.LocalAppContainer
 import com.rubengb.kalena.ui.theme.Sonora
 
@@ -87,12 +89,19 @@ internal fun GalaxyLibraryWidgets(
     allRow: Boolean,
     side: androidx.compose.ui.unit.Dp,
     onSpot: (LibrarySpot) -> Unit,
+    /** Nothing under them (no pins, no «Todo»): they grow to fill the screen (Jorge, 31-dic, option A). */
+    fill: Boolean = false,
+    modifier: Modifier = Modifier,
 ) {
-    Column(Modifier.fillMaxWidth().padding(horizontal = side), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    Column(modifier.fillMaxWidth().padding(horizontal = side), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         val albums = LibrarySpot.ALBUMS in spots
         val right = listOfNotNull(LibrarySpot.ARTISTS.takeIf { it in spots }, LibrarySpot.PLAYLISTS.takeIf { it in spots })
-        if (albums || right.isNotEmpty()) Row(Modifier.fillMaxWidth().height(scaledHeight(236.dp)), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            if (albums) AlbumsWidget(overview, Modifier.weight(1f).fillMaxHeight()) { onSpot(LibrarySpot.ALBUMS) }
+        val top = scaledHeight(236.dp)
+        if (albums || right.isNotEmpty()) Row(
+            Modifier.fillMaxWidth().then(if (fill) Modifier.weight(1f).heightIn(min = top) else Modifier.height(top)),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            if (albums) AlbumsWidget(overview, Modifier.weight(1f).fillMaxHeight(), rows = if (fill) 4 else 3) { onSpot(LibrarySpot.ALBUMS) }
             if (right.isNotEmpty()) Column(Modifier.weight(1f).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 right.forEach { s ->
                     val m = Modifier.weight(1f).fillMaxWidth()
@@ -100,9 +109,9 @@ internal fun GalaxyLibraryWidgets(
                 }
             }
         }
-        if (LibrarySpot.SONGS in spots) RowWidget(Icons.Rounded.MusicNote, Color(0xFFFF5A6E), "Canciones", overview?.songCount?.let { count(it, "canción", "canciones") } ?: " ", glass = true) { onSpot(LibrarySpot.SONGS) }
-        if (LibrarySpot.DOWNLOADED in spots) RowWidget(Icons.Rounded.DownloadDone, Color(0xFF3DBE5C), "Descargadas", if (downloaded == 0) "Nada descargado" else count(downloaded, "canción", "canciones"), glass = false) { onSpot(LibrarySpot.DOWNLOADED) }
-        if (allRow && LibrarySpot.ALL in spots) RowWidget(Icons.AutoMirrored.Rounded.ViewList, Color(0xFF8E6CFF), "Todo", "Playlists, artistas y álbumes", glass = true) { onSpot(LibrarySpot.ALL) }
+        if (LibrarySpot.SONGS in spots) RowWidget(Icons.Rounded.MusicNote, Color(0xFFFF5A6E), "Canciones", overview?.songCount?.let { count(it, "canción", "canciones") } ?: " ", kind = Kind.COLOUR) { onSpot(LibrarySpot.SONGS) }
+        if (LibrarySpot.DOWNLOADED in spots) RowWidget(Icons.Rounded.DownloadDone, Color(0xFF3DBE5C), "Descargadas", if (downloaded == 0) "Nada descargado" else count(downloaded, "canción", "canciones"), kind = Kind.GLASS) { onSpot(LibrarySpot.DOWNLOADED) }
+        if (allRow && LibrarySpot.ALL in spots) RowWidget(Icons.AutoMirrored.Rounded.ViewList, Color(0xFF8E6CFF), "Todo", "Playlists, artistas y álbumes", kind = Kind.DARK) { onSpot(LibrarySpot.ALL) }
     }
 }
 
@@ -121,13 +130,13 @@ private fun Modifier.open(label: String, onClick: () -> Unit) =
 
 /** «Álbumes»: the newest six covers in a mosaic, two by three. */
 @Composable
-private fun AlbumsWidget(overview: LibraryRepository.LibraryOverview?, modifier: Modifier, onClick: () -> Unit) {
+private fun AlbumsWidget(overview: LibraryRepository.LibraryOverview?, modifier: Modifier, rows: Int = 3, onClick: () -> Unit) {
     Column(modifier.clip(Widget).background(OneUi.card).open("álbumes", onClick).padding(12.dp)) {
         WidgetTitle("Álbumes", overview?.albumCount?.let { count(it, "álbum", "álbumes") })
         Spacer(Modifier.height(8.dp))
         val covers = overview?.albums.orEmpty()
         Column(Modifier.weight(1f).fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            for (r in 0 until 3) Row(Modifier.weight(1f).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            for (r in 0 until rows) Row(Modifier.weight(1f).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 for (c in 0 until 2) {
                     val a = covers.getOrNull(r * 2 + c)
                     Box(Modifier.weight(1f).fillMaxHeight().clip(RoundedCornerShape(10.dp)).background(OneUi.tile)) {
@@ -159,8 +168,9 @@ private fun ArtistsWidget(overview: LibraryRepository.LibraryOverview?, modifier
 /** «Playlists»: how many, and the first covers. */
 @Composable
 private fun PlaylistsWidget(playlists: List<Playlist>?, modifier: Modifier, onClick: () -> Unit) {
-    Column(modifier.oneUiGlass(Widget).clip(Widget).open("playlists", onClick).padding(12.dp)) {
-        WidgetTitle("Playlists", playlists?.size?.let { count(it, "playlist", "playlists") })
+    // A «colour» card in the tone of the first playlist (the balance of 31-dic: dark, glass, colour).
+    Column(modifier.oneUiTone(playlists?.firstOrNull()?.artwork, Widget).open("playlists", onClick).padding(12.dp)) {
+        WidgetTitle("Playlists", playlists?.size?.let { count(it, "playlist", "playlists") }, light = true)
         Spacer(Modifier.weight(1f))
         Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             playlists.orEmpty().take(3).forEach { p ->
@@ -170,11 +180,23 @@ private fun PlaylistsWidget(playlists: List<Playlist>?, modifier: Modifier, onCl
     }
 }
 
+/** The four kinds of card of the balance (31-dic); the fourth, the bare aurora, has no card. */
+private enum class Kind { DARK, GLASS, COLOUR }
+
 /** A section as a row: its coloured icon, its name and how many, and «›». */
 @Composable
-private fun RowWidget(icon: ImageVector, tint: Color, title: String, sub: String, glass: Boolean, onClick: () -> Unit) {
+private fun RowWidget(icon: ImageVector, tint: Color, title: String, sub: String, kind: Kind, onClick: () -> Unit) {
+    val light = kind == Kind.COLOUR
     Row(
-        Modifier.fillMaxWidth().then(if (glass) Modifier.oneUiGlass(Widget) else Modifier.clip(Widget).background(OneUi.card)).clip(Widget)
+        Modifier.fillMaxWidth().then(
+            when (kind) {
+                Kind.GLASS -> Modifier.oneUiGlass(Widget)
+                Kind.DARK -> Modifier.clip(Widget).background(OneUi.card)
+                // Its colour: the tone of its icon, deepened so white reads on it.
+                Kind.COLOUR -> Modifier.clip(Widget).background(androidx.compose.ui.graphics.Brush.horizontalGradient(listOf(
+                    androidx.compose.ui.graphics.lerp(tint, Color.Black, 0.6f), androidx.compose.ui.graphics.lerp(tint, Color.Black, 0.35f))))
+            },
+        ).clip(Widget)
             .open(title.lowercase(), onClick).padding(horizontal = 14.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -182,7 +204,7 @@ private fun RowWidget(icon: ImageVector, tint: Color, title: String, sub: String
             Icon(icon, contentDescription = null, tint = Color.White, modifier = Modifier.size(22.dp))
         }
         Spacer(Modifier.width(12.dp))
-        Column(Modifier.weight(1f)) { WidgetTitle(title, sub) }
-        Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, contentDescription = null, tint = Sonora.colors.textSecondary)
+        Column(Modifier.weight(1f)) { WidgetTitle(title, sub, light) }
+        Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, contentDescription = null, tint = if (light) Color.White.copy(alpha = 0.75f) else Sonora.colors.textSecondary)
     }
 }
