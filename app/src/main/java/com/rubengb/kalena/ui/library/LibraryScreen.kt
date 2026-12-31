@@ -36,6 +36,10 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.zIndex
+import androidx.compose.ui.layout.layout
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.grid.GridCells
@@ -378,12 +382,47 @@ fun LibraryScreen(
         Spacer(Modifier.height(8.dp))
         homeWidgets(true, fillScreen && roomy, if (fillScreen && roomy) Modifier.weight(1f) else Modifier)
     }
+    // Galaxy (Jorge, 31-dic, option A: «el corte que tiene la lista»): the title, the pills and the filters go up with
+    // the list and come back as soon as it goes down a little, as Inicio, where everything slides together: no
+    // line where the list is cut. (Not beside the widgets, nor searching.)
+    val sliding = oneUi && Sonora.visual.galaxyNew && !tabletHome && !searching
+    val headHeight = remember { intArrayOf(0) }
+    var headOffset by remember { androidx.compose.runtime.mutableFloatStateOf(0f) }
+    LaunchedEffect(sliding, tab, all, onlyDown) { headOffset = 0f }
+    val slide = remember {
+        object : androidx.compose.ui.input.nestedscroll.NestedScrollConnection {
+            // Back as soon as the list goes down (before the list moves)…
+            override fun onPreScroll(available: androidx.compose.ui.geometry.Offset, source: androidx.compose.ui.input.nestedscroll.NestedScrollSource): androidx.compose.ui.geometry.Offset {
+                if (available.y <= 0f) return androidx.compose.ui.geometry.Offset.Zero
+                val was = headOffset.coerceIn(-headHeight[0].toFloat(), 0f)
+                headOffset = (was + available.y).coerceIn(-headHeight[0].toFloat(), 0f)
+                return androidx.compose.ui.geometry.Offset(0f, headOffset - was)
+            }
+            // …and away only with what the list moves (a short list that does not move keeps it).
+            override fun onPostScroll(consumed: androidx.compose.ui.geometry.Offset, available: androidx.compose.ui.geometry.Offset, source: androidx.compose.ui.input.nestedscroll.NestedScrollSource): androidx.compose.ui.geometry.Offset {
+                if (consumed.y >= 0f) return androidx.compose.ui.geometry.Offset.Zero
+                headOffset = (headOffset.coerceIn(-headHeight[0].toFloat(), 0f) + consumed.y).coerceIn(-headHeight[0].toFloat(), 0f)
+                return androidx.compose.ui.geometry.Offset.Zero
+            }
+        }
+    }
     Column(
-        if (tabletHome) Modifier.weight(1f).fillMaxHeight().statusBarsPadding().padding(top = 8.dp, end = 24.dp, bottom = (contentPadding.calculateBottomPadding() - 8.dp).coerceAtLeast(0.dp))
+        (if (tabletHome) Modifier.weight(1f).fillMaxHeight().statusBarsPadding().padding(top = 8.dp, end = 24.dp, bottom = (contentPadding.calculateBottomPadding() - 8.dp).coerceAtLeast(0.dp))
             .oneUiGlass(RoundedCornerShape(28.dp)).clip(RoundedCornerShape(28.dp))
-        else if (canPane) Modifier.width(paneList).fillMaxHeight() else Modifier.fillMaxSize(),
+        else if (canPane) Modifier.width(paneList).fillMaxHeight() else Modifier.fillMaxSize())
+            // (Sliding: the clock's room stays above, the list never under the status bar.)
+            .then(if (sliding) Modifier.statusBarsPadding().nestedScroll(slide) else Modifier),
     ) {
-        Column(Modifier.then(if (tabletHome) Modifier else Modifier.statusBarsPadding()).padding(top = 8.dp)) {
+        Column(
+            Modifier.then(
+                if (!sliding) Modifier else Modifier.zIndex(1f).clipToBounds().layout { measurable, constraints ->
+                    val placeable = measurable.measure(constraints.copy(minHeight = 0, maxHeight = androidx.compose.ui.unit.Constraints.Infinity))
+                    headHeight[0] = placeable.height
+                    val shown = (placeable.height + headOffset).toInt().coerceIn(0, placeable.height)
+                    layout(placeable.width, shown) { placeable.placeRelative(0, shown - placeable.height) }
+                },
+            ).then(if (tabletHome || sliding) Modifier else Modifier.statusBarsPadding()).padding(top = 8.dp),
+        ) {
             // The title ⇄ the search bar with «Blur Focus», as in Buscar (Jorge, 10-dic: «la barra de
             // búsqueda no tiene la animación que te dije»).
             com.rubengb.kalena.ui.components.FocusSwap(searching) { searchingNow ->

@@ -105,7 +105,7 @@ internal fun GalaxyLibraryWidgets(
             if (right.isNotEmpty()) Column(Modifier.weight(1f).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 right.forEach { s ->
                     val m = Modifier.weight(1f).fillMaxWidth()
-                    if (s == LibrarySpot.ARTISTS) ArtistsWidget(overview, m) { onSpot(s) } else PlaylistsWidget(playlists, m) { onSpot(s) }
+                    if (s == LibrarySpot.ARTISTS) ArtistsWidget(overview, m, grid = fill) { onSpot(s) } else PlaylistsWidget(playlists, m, grid = fill) { onSpot(s) }
                 }
             }
         }
@@ -150,9 +150,22 @@ private fun AlbumsWidget(overview: LibraryRepository.LibraryOverview?, modifier:
 
 /** «Artistas»: their faces in a row, overlapping. */
 @Composable
-private fun ArtistsWidget(overview: LibraryRepository.LibraryOverview?, modifier: Modifier, onClick: () -> Unit) {
+private fun ArtistsWidget(overview: LibraryRepository.LibraryOverview?, modifier: Modifier, grid: Boolean = false, onClick: () -> Unit) {
     Column(modifier.oneUiGlass(Widget).clip(Widget).open("artistas", onClick).padding(12.dp)) {
         WidgetTitle("Artistas", overview?.artistCount?.let { count(it, "artista", "artistas") })
+        // Grown (no pins nor «Todo» under them; Jorge, 31-dic, option A): four big faces, two by two.
+        if (grid) {
+            Spacer(Modifier.height(8.dp))
+            TwoByTwo(Modifier.weight(1f)) { i, cell ->
+                overview?.artists?.getOrNull(i)?.let { a ->
+                    androidx.compose.foundation.layout.BoxWithConstraints(cell, contentAlignment = Alignment.Center) {
+                        Artwork(a.artwork, contentDescription = null, size = if (minOf(maxWidth, maxHeight) > 100.dp) ArtSize.MEDIUM else ArtSize.SMALL, shape = CircleShape, monogram = a.name,
+                            modifier = Modifier.size(minOf(maxWidth, maxHeight)).clip(CircleShape).background(OneUi.page))
+                    }
+                }
+            }
+            return@Column
+        }
         Spacer(Modifier.weight(1f))
         Box(Modifier.height(44.dp).fillMaxWidth()) {
             overview?.artists.orEmpty().take(4).forEachIndexed { i, a ->
@@ -167,10 +180,24 @@ private fun ArtistsWidget(overview: LibraryRepository.LibraryOverview?, modifier
 
 /** «Playlists»: how many, and the first covers. */
 @Composable
-private fun PlaylistsWidget(playlists: List<Playlist>?, modifier: Modifier, onClick: () -> Unit) {
+private fun PlaylistsWidget(playlists: List<Playlist>?, modifier: Modifier, grid: Boolean = false, onClick: () -> Unit) {
     // A «colour» card in the tone of the first playlist (the balance of 31-dic: dark, glass, colour).
     Column(modifier.oneUiTone(playlists?.firstOrNull()?.artwork, Widget).open("playlists", onClick).padding(12.dp)) {
         WidgetTitle("Playlists", playlists?.size?.let { count(it, "playlist", "playlists") }, light = true)
+        // Grown: three big covers and «Ver todas», two by two (option A).
+        if (grid) {
+            Spacer(Modifier.height(8.dp))
+            val list = playlists.orEmpty()
+            TwoByTwo(Modifier.weight(1f)) { i, cell ->
+                val p = list.getOrNull(i)
+                // «Ver todas» right after the covers (with one or two playlists, no holes between).
+                if (i < 3 && p != null) Artwork(p.artwork, localPath = p.localCoverPath, contentDescription = null, size = ArtSize.MEDIUM, shape = RoundedCornerShape(12.dp), modifier = cell)
+                else if (i == minOf(list.size, 3) && list.isNotEmpty()) Box(cell.clip(RoundedCornerShape(12.dp)).background(Color.White.copy(alpha = 0.14f)), contentAlignment = Alignment.Center) {
+                    Text("Ver todas", style = MaterialTheme.typography.labelLarge, color = Color.White, maxLines = 2, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+                }
+            }
+            return@Column
+        }
         Spacer(Modifier.weight(1f))
         Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             playlists.orEmpty().take(3).forEach { p ->
@@ -206,5 +233,15 @@ private fun RowWidget(icon: ImageVector, tint: Color, title: String, sub: String
         Spacer(Modifier.width(12.dp))
         Column(Modifier.weight(1f)) { WidgetTitle(title, sub, light) }
         Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, contentDescription = null, tint = if (light) Color.White.copy(alpha = 0.75f) else Sonora.colors.textSecondary)
+    }
+}
+
+/** Four cells, two by two, filling [modifier]; [cell] draws the i-th in the modifier it is given. */
+@Composable
+private fun TwoByTwo(modifier: Modifier, cell: @Composable (Int, Modifier) -> Unit) {
+    Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        for (r in 0 until 2) Row(Modifier.weight(1f).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            for (c in 0 until 2) Box(Modifier.weight(1f).fillMaxHeight(), contentAlignment = Alignment.Center) { cell(r * 2 + c, Modifier.fillMaxSize()) }
+        }
     }
 }

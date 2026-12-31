@@ -786,17 +786,18 @@ fun MainScaffold(
                                         .liquidGlass(RoundedCornerShape(50), elevation = 18.dp).clip(RoundedCornerShape(50)),
                                     verticalAlignment = Alignment.CenterVertically,
                                 ) {
+                                    // The tabs first and what plays at the right (Jorge, 31-dic: «intercambia las posiciones»).
+                                    Box(Modifier.width(tabsW)) { FloatingTabBar(destination, navigator, height = TABLET_BAR_HEIGHT, bare = true) }
                                     androidx.compose.animation.AnimatedVisibility(
                                         visible = miniShown,
-                                        enter = if (panelShown) EnterTransition.None else fadeIn(KalenaMotion.enter(KalenaMotion.MEDIUM, 80)) + androidx.compose.animation.expandHorizontally(KalenaMotion.enter()),
-                                        exit = if (panelOpen || panelShown) ExitTransition.None else fadeOut(KalenaMotion.exit(140)) + androidx.compose.animation.shrinkHorizontally(KalenaMotion.exit()),
+                                        enter = if (panelShown) EnterTransition.None else fadeIn(KalenaMotion.enter(KalenaMotion.MEDIUM, 80)) + androidx.compose.animation.expandHorizontally(KalenaMotion.enter(), expandFrom = Alignment.Start),
+                                        exit = if (panelOpen || panelShown) ExitTransition.None else fadeOut(KalenaMotion.exit(140)) + androidx.compose.animation.shrinkHorizontally(KalenaMotion.exit(), shrinkTowards = Alignment.Start),
                                     ) {
                                         Row(verticalAlignment = Alignment.CenterVertically) {
-                                            Box(Modifier.width(miniW)) { MiniPlayer(onExpand = expandPlayer, bare = true) }
                                             Box(Modifier.width(1.dp).height(36.dp).background(Sonora.colors.textPrimary.copy(alpha = 0.12f)))
+                                            Box(Modifier.width(miniW)) { MiniPlayer(onExpand = expandPlayer, bare = true) }
                                         }
                                     }
-                                    Box(Modifier.width(tabsW)) { FloatingTabBar(destination, navigator, height = TABLET_BAR_HEIGHT, bare = true) }
                                 }
                             }
                         } else androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxWidth()) {

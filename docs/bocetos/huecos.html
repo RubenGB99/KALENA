@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8"><title>Huecos — puntos 1 y 7</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:#111;font-family:"Plus Jakarta Sans",Roboto,system-ui,sans-serif;color:#fff;padding:40px;width:2600px}
+h1{font-size:44px;margin-bottom:8px} h2{font-size:34px;margin:50px 0 6px} .note{color:#bbb;font-size:22px;margin-bottom:22px}
+.aur{position:relative;border-radius:40px;overflow:hidden;background:#2a2036}
+.aur::before{content:"";position:absolute;inset:-20%;background:
+ radial-gradient(40% 50% at 15% 20%,#6d4d9a 0,transparent 70%),radial-gradient(45% 50% at 85% 30%,#a8566e 0,transparent 70%),
+ radial-gradient(50% 60% at 50% 95%,#4a3b78 0,transparent 70%),#2d2440;filter:blur(40px)}
+.aur>*{position:relative}
+.tab{width:2400px;padding:30px;display:flex;flex-direction:column;gap:22px}
+.row{display:flex;gap:22px}
+.glass{background:rgba(255,255,255,.12);border:1.5px solid rgba(255,255,255,.18);border-radius:34px}
+.dark{background:rgba(22,20,28,.92);border-radius:34px}
+.col{border-radius:34px}
+.lab{position:absolute;top:-16px;left:24px;background:#ff5a7a;color:#fff;font-size:20px;font-weight:700;padding:4px 14px;border-radius:20px;z-index:5}
+.w{position:relative}
+.t{font-size:26px;font-weight:600;color:rgba(255,255,255,.75)} .big{font-size:34px;font-weight:700}
+.s{font-size:21px;color:rgba(255,255,255,.65)}
+img{display:block;object-fit:cover}
+.play{width:62px;height:62px;border-radius:50%;background:#fff;display:flex;align-items:center;justify-content:center;flex:none}
+.play::after{content:"";border-left:20px solid #000;border-top:12px solid transparent;border-bottom:12px solid transparent;margin-left:5px}
+.dots{display:flex;gap:7px;margin-top:14px}.dots i{width:9px;height:9px;border-radius:5px;background:rgba(255,255,255,.5)}.dots i.on{width:28px;background:#fff}
+.phone{width:540px;padding:22px;display:flex;flex-direction:column;gap:16px}
+</style></head><body>
+<h1>Huecos: punto 7 (Inicio en tablet) y punto 1 (Biblioteca)</h1>
+<div class="note">Bocetos con portadas tuyas; los colores de las tarjetas siguen el equilibrio (oscura · cristal · color · aurora).</div>
+
+<h2>Punto 7 — Inicio en tablet</h2>
+<div class="note">Favoritos olvidados con 3 a la vez · Radios con la tira de sus artistas · Tu semana con la Nº 1 grande y 2–5 en dos columnas · Tus emisoras grandes en dos filas.</div>
+<div class="aur tab">
+ <div class="row" style="height:380px">
+  <div class="glass w" style="width:620px;padding:26px"><span class="lab">Favoritos olvidados · 3 a la vez</span>
+   <div class="t">Favoritos olvidados</div>
+   <div style="display:flex;gap:18px;margin-top:18px">
+    <div><img src="img/white.jpg" style="width:170px;height:170px;border-radius:22px"><div style="font-size:22px;font-weight:600;margin-top:10px">Amazing</div><div class="s">INNA</div></div>
+    <div><img src="img/sos.jpg" style="width:170px;height:170px;border-radius:22px"><div style="font-size:22px;font-weight:600;margin-top:10px">Snooze</div><div class="s">SZA</div></div>
+    <div><img src="img/meghan.jpg" style="width:170px;height:170px;border-radius:22px"><div style="font-size:22px;font-weight:600;margin-top:10px">Made You Look</div><div class="s">Meghan Trainor</div></div>
+   </div>
+   <div class="dots"><i class="on"></i><i></i><i></i></div>
+  </div>
+  <div class="col w" style="flex:1;padding:30px;display:flex;align-items:center;gap:26px;background:linear-gradient(90deg,#3d2b45,#6e4a63)"><span class="lab">Radios · tira de sus artistas</span>
+   <img src="img/casanova.jpg" style="width:130px;height:130px;border-radius:50%">
+   <div style="width:300px"><div class="s">Radios para ti</div><div class="big">Radio de Farruko</div><div class="s">Artistas similares</div><div class="dots"><i></i><i></i><i class="on"></i><i></i></div></div>
+   <div style="flex:1;display:flex;gap:-10px;justify-content:center">
+    <img src="img/lola.jpg" style="width:120px;height:120px;border-radius:20px;margin-right:14px"><img src="img/belen.jpg" style="width:120px;height:120px;border-radius:20px;margin-right:14px"><img src="img/x100.jpg" style="width:120px;height:120px;border-radius:20px;margin-right:14px"><img src="img/bachaton.jpg" style="width:120px;height:120px;border-radius:20px;margin-right:14px"><img src="img/quiero.jpg" style="width:120px;height:120px;border-radius:20px">
+   </div>
+   <div class="play"></div>
+  </div>
+  <div class="col" style="width:560px;overflow:hidden;position:relative"><img src="img/meghan.jpg" style="width:100%;height:100%"><div style="position:absolute;left:26px;bottom:24px"><div class="big" style="font-size:30px">Descubre en tu biblioteca</div><div class="s" style="color:#fff">50 canciones sin escuchar</div></div></div>
+ </div>
+ <div class="row" style="height:440px">
+  <div class="glass w" style="flex:1;padding:26px"><span class="lab">Tu semana · Nº 1 grande, 2–5 en dos columnas</span>
+   <div class="t" style="color:#fff">Tu semana</div>
+   <div style="display:flex;gap:34px;margin-top:16px;height:330px">
+    <div style="display:flex;gap:22px;align-items:flex-end">
+     <img src="img/gta.jpg" style="width:330px;height:330px;border-radius:26px">
+     <div style="width:250px;padding-bottom:6px"><div style="color:#ff8fb1;font-weight:700;font-size:24px">Nº 1</div><div class="big">Sweet Like Candy</div><div class="s">Grand Theft Auto VI, Camila Cabello</div></div>
+    </div>
+    <div style="flex:1;display:grid;grid-template-columns:1fr 1fr;gap:20px;align-content:center">
+     <div style="display:flex;gap:16px;align-items:center"><img src="img/gta.jpg" style="width:130px;height:130px;border-radius:18px"><div><div style="font-size:24px;font-weight:700">2 · Go Easy</div><div class="s">GTA VI, Dua Lipa</div></div></div>
+     <div style="display:flex;gap:16px;align-items:center"><img src="img/white.jpg" style="width:130px;height:130px;border-radius:18px"><div><div style="font-size:24px;font-weight:700">4 · Yalla</div><div class="s">INNA</div></div></div>
+     <div style="display:flex;gap:16px;align-items:center"><img src="img/whatever.jpg" style="width:130px;height:130px;border-radius:18px"><div><div style="font-size:24px;font-weight:700">3 · FEVER DREAM</div><div class="s">Alex Warren</div></div></div>
+     <div style="display:flex;gap:16px;align-items:center"><img src="img/sia.jpg" style="width:130px;height:130px;border-radius:18px"><div><div style="font-size:24px;font-weight:700">5 · The Greatest</div><div class="s">Sia</div></div></div>
+    </div>
+   </div>
+  </div>
+  <div class="dark w" style="width:760px;padding:26px"><span class="lab">Tus emisoras · grandes en dos filas</span>
+   <div class="t">Tus emisoras</div>
+   <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:18px 10px;margin-top:22px;justify-items:center">
+    <div style="text-align:center"><img src="img/los40.jpg" style="width:120px;height:120px;border-radius:50%"><div style="font-size:21px;margin-top:8px">Europa FM</div></div>
+    <div style="text-align:center"><img src="img/melodia.jpg" style="width:120px;height:120px;border-radius:50%"><div style="font-size:21px;margin-top:8px">Melodía FM</div></div>
+    <div style="text-align:center"><img src="img/los40.jpg" style="width:120px;height:120px;border-radius:50%"><div style="font-size:21px;margin-top:8px">LOS40</div></div>
+    <div style="text-align:center"><img src="img/los40c.jpg" style="width:120px;height:120px;border-radius:50%"><div style="font-size:21px;margin-top:8px">LOS40 Classic</div></div>
+    <div style="text-align:center"><img src="img/classicfest.jpg" style="width:120px;height:120px;border-radius:50%"><div style="font-size:21px;margin-top:8px">LOS40 Urban</div></div>
+    <div style="text-align:center"><img src="img/mimusica.jpg" style="width:120px;height:120px;border-radius:50%"><div style="font-size:21px;margin-top:8px">Cadena 100</div></div>
+    <div style="text-align:center"><img src="img/data.jpg" style="width:120px;height:120px;border-radius:50%"><div style="font-size:21px;margin-top:8px">Kiss FM</div></div>
+    <div style="text-align:center"><div style="width:120px;height:120px;border-radius:50%;background:rgba(255,255,255,.12);display:flex;align-items:center;justify-content:center;font-size:30px;font-weight:700">Todas</div><div style="font-size:21px;margin-top:8px">&nbsp;</div></div>
+   </div>
+  </div>
+ </div>
+</div>
+
+<h2>Punto 1 — Biblioteca en el móvil, Artistas y Playlists cuando crecen</h2>
+<div class="note">A: más caras y portadas (2×3 caras, 2×2 playlists) · B: una grande arriba y la fila pequeña debajo.</div>
+<div style="display:flex;gap:60px">
+ <div><div class="big" style="margin-bottom:14px">A</div>
+ <div class="aur phone">
+  <div style="display:flex;gap:16px;height:560px">
+   <div class="dark" style="flex:1;padding:18px"><div style="font-size:24px;font-weight:700">Álbumes</div><div class="s">412 álbumes</div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px">
+     <img src="img/white.jpg" style="width:100%;aspect-ratio:1;border-radius:14px"><img src="img/lucho.jpg" style="width:100%;aspect-ratio:1;border-radius:14px"><img src="img/gta.jpg" style="width:100%;aspect-ratio:1;border-radius:14px"><img src="img/sos.jpg" style="width:100%;aspect-ratio:1;border-radius:14px"><img src="img/x100.jpg" style="width:100%;aspect-ratio:1;border-radius:14px"><img src="img/queen.jpg" style="width:100%;aspect-ratio:1;border-radius:14px"><img src="img/espacio.jpg" style="width:100%;aspect-ratio:1;border-radius:14px"><img src="img/party.jpg" style="width:100%;aspect-ratio:1;border-radius:14px">
+    </div></div>
+   <div style="flex:1;display:flex;flex-direction:column;gap:16px">
+    <div class="glass" style="flex:1;padding:18px"><div style="font-size:24px;font-weight:700">Artistas</div><div class="s">299 artistas</div>
+     <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:14px;justify-items:center">
+      <img src="img/emilia.jpg" style="width:92px;height:92px;border-radius:50%"><img src="img/lola.jpg" style="width:92px;height:92px;border-radius:50%"><img src="img/belen.jpg" style="width:92px;height:92px;border-radius:50%"><img src="img/sia.jpg" style="width:92px;height:92px;border-radius:50%">
+     </div></div>
+    <div class="col" style="flex:1;padding:18px;background:linear-gradient(90deg,#4f1f45,#7d2f6a)"><div style="font-size:24px;font-weight:700">Playlists</div><div class="s">3 playlists</div>
+     <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px">
+      <img src="img/mimusica.jpg" style="width:100%;aspect-ratio:1.4;border-radius:12px"><img src="img/classicfest.jpg" style="width:100%;aspect-ratio:1.4;border-radius:12px"><img src="img/party.jpg" style="width:100%;aspect-ratio:1.4;border-radius:12px"><div style="border-radius:12px;background:rgba(255,255,255,.14);display:flex;align-items:center;justify-content:center;font-size:20px">Ver todas</div>
+     </div></div>
+   </div>
+  </div>
+ </div></div>
+ <div><div class="big" style="margin-bottom:14px">B</div>
+ <div class="aur phone">
+  <div style="display:flex;gap:16px;height:560px">
+   <div class="dark" style="flex:1;padding:18px"><div style="font-size:24px;font-weight:700">Álbumes</div><div class="s">412 álbumes</div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px">
+     <img src="img/white.jpg" style="width:100%;aspect-ratio:1;border-radius:14px"><img src="img/lucho.jpg" style="width:100%;aspect-ratio:1;border-radius:14px"><img src="img/gta.jpg" style="width:100%;aspect-ratio:1;border-radius:14px"><img src="img/sos.jpg" style="width:100%;aspect-ratio:1;border-radius:14px"><img src="img/x100.jpg" style="width:100%;aspect-ratio:1;border-radius:14px"><img src="img/queen.jpg" style="width:100%;aspect-ratio:1;border-radius:14px"><img src="img/espacio.jpg" style="width:100%;aspect-ratio:1;border-radius:14px"><img src="img/party.jpg" style="width:100%;aspect-ratio:1;border-radius:14px">
+    </div></div>
+   <div style="flex:1;display:flex;flex-direction:column;gap:16px">
+    <div class="glass" style="flex:1;padding:18px;position:relative;overflow:hidden"><div style="font-size:24px;font-weight:700">Artistas</div><div class="s">299 artistas</div>
+     <div style="display:flex;flex-direction:column;align-items:center;margin-top:8px"><img src="img/emilia.jpg" style="width:120px;height:120px;border-radius:50%"><div style="font-size:18px;margin-top:4px">El que más escuchas</div></div>
+     <div style="display:flex;margin-top:8px;justify-content:center"><img src="img/lola.jpg" style="width:46px;height:46px;border-radius:50%;margin-right:-10px;border:2px solid #333"><img src="img/belen.jpg" style="width:46px;height:46px;border-radius:50%;margin-right:-10px;border:2px solid #333"><img src="img/sia.jpg" style="width:46px;height:46px;border-radius:50%;border:2px solid #333"></div></div>
+    <div class="col" style="flex:1;padding:18px;background:linear-gradient(90deg,#4f1f45,#7d2f6a)"><div style="font-size:24px;font-weight:700">Playlists</div><div class="s">3 playlists</div>
+     <img src="img/mimusica.jpg" style="width:100%;height:110px;border-radius:14px;margin-top:10px">
+     <div style="display:flex;gap:8px;margin-top:8px"><img src="img/classicfest.jpg" style="width:58px;height:44px;border-radius:10px"><img src="img/party.jpg" style="width:58px;height:44px;border-radius:10px"></div></div>
+   </div>
+  </div>
+ </div></div>
+</div>
+</body></html>

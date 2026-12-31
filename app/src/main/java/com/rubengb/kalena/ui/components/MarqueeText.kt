@@ -5,6 +5,8 @@ import androidx.compose.foundation.basicMarquee
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.wrapContentWidth
+import androidx.compose.foundation.layout.width
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.draw.clipToBounds
@@ -61,7 +63,7 @@ fun MarqueeText(text: AnnotatedString, style: TextStyle, color: Color, modifier:
         val fade = with(LocalDensity.current) { (if (com.rubengb.kalena.ui.theme.Sonora.visual.galaxyNew) MARQUEE_FADE else 14.dp).toPx() }
         val sync = LocalMarqueeSync.current
         if (sync != null) {
-            SyncedMarquee(text, style, color, textModifier, sync, overflow = (width - constraints.maxWidth).toFloat(), fade = fade)
+            SyncedMarquee(text, style, color, textModifier, sync, width = width.toFloat(), gap = (constraints.maxWidth / 3).toFloat(), fade = fade)
             return@BoxWithConstraints
         }
         // Still at the start (the wait before it moves) the first letters are not faded: they were
@@ -104,14 +106,15 @@ fun MarqueeText(text: AnnotatedString, style: TextStyle, color: Color, modifier:
 }
 
 /**
- * The lines that move together (Jorge, 11-nov: the player's title and artists «no van a la vez»,
- * and between turns the end of one copy and the start of the next showed at once). Inside, every
- * long line waits, then all move left at the same speed from the same moment, each stops at its
- * own end, and when the longest gets there they all wait, fade and start again from the beginning:
- * one copy of the text, never two.
+ * The lines that move together (Jorge, 11-nov: the player's title and artists «no van a la vez»).
+ * Inside, every long line waits, then all move left at the same speed from the same moment, as a tape
+ * (Jorge, 31-dic, option A: «¿qué es ese rebobinado? ni que fuera una película VHS»): each goes out at
+ * the left and comes in again at the right after a gap, always the same way, and stops when it is back
+ * at its start; when the longest is back, they all wait and go round again. Never sliding backwards.
  */
 @androidx.compose.runtime.Stable
 class MarqueeSync {
+    /** For each line, how far it goes round: its width and the gap before it comes in again. */
     internal val overflows = androidx.compose.runtime.mutableStateMapOf<Any, Float>()
     internal var scrolled by androidx.compose.runtime.mutableFloatStateOf(0f)
     internal var alpha by androidx.compose.runtime.mutableFloatStateOf(1f)
@@ -136,12 +139,8 @@ fun rememberMarqueeSync(key: Any?): MarqueeSync {
                 val now = androidx.compose.animation.core.withInfiniteAnimationFrameMillis { it }
                 sync.scrolled = ((now - start) / 1000f * speed).coerceAtMost(longest)
             }
-            kotlinx.coroutines.delay(MARQUEE_END_WAIT_MS)
-            // Back to the start sliding, not fading out and in (Jorge, 11-nov: it blinked).
-            androidx.compose.animation.core.animate(
-                sync.scrolled, 0f,
-                animationSpec = androidx.compose.animation.core.tween(650, easing = androidx.compose.animation.core.FastOutSlowInEasing),
-            ) { v, _ -> sync.scrolled = v }
+            // Every line is back at its start (a full turn looks the same as none): the next turn begins at 0
+            // without anything moving, after the usual wait at the top of the loop.
         }
     }
     return sync
@@ -169,10 +168,11 @@ fun SyncedLines(key: Any?, content: @Composable () -> Unit) {
 }
 
 @Composable
-private fun SyncedMarquee(text: AnnotatedString, style: TextStyle, color: Color, textModifier: Modifier, sync: MarqueeSync, overflow: Float, fade: Float) {
+private fun SyncedMarquee(text: AnnotatedString, style: TextStyle, color: Color, textModifier: Modifier, sync: MarqueeSync, width: Float, gap: Float, fade: Float) {
     val id = remember { Any() }
-    androidx.compose.runtime.DisposableEffect(sync, overflow) {
-        sync.overflows[id] = overflow
+    val turn = width + gap
+    androidx.compose.runtime.DisposableEffect(sync, turn) {
+        sync.overflows[id] = turn
         onDispose { sync.overflows.remove(id) }
     }
     androidx.compose.foundation.layout.Box(
@@ -181,29 +181,28 @@ private fun SyncedMarquee(text: AnnotatedString, style: TextStyle, color: Color,
             .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen; alpha = sync.alpha }
             .drawWithContent {
                 drawContent()
-                val moved = sync.scrolled.coerceAtMost(overflow)
+                val moved = sync.scrolled.coerceAtMost(turn)
                 val f = (fade / size.width).coerceAtMost(0.3f)
-                // Faded only on the side that has more text.
-                val left = if (moved > 0.5f) Color.Transparent else Color.Black
-                val right = if (moved < overflow - 0.5f) Color.Transparent else Color.Black
+                // At rest (at the start, or a whole turn later) only the right side fades: the first letters
+                // are whole. Going round, both.
+                val left = if (moved > 0.5f && moved < turn - 0.5f) Color.Transparent else Color.Black
+                val right = Color.Transparent
                 drawRect(Brush.horizontalGradient(0f to left, f to Color.Black, 1f - f to Color.Black, 1f to right), blendMode = BlendMode.DstIn)
             },
     ) {
-        Text(
-            text,
-            style = style,
-            color = color,
-            maxLines = 1,
-            softWrap = false,
-            modifier = Modifier
+        // The text, the gap and the text again: as the first goes out at the left, the second comes in.
+        androidx.compose.foundation.layout.Row(
+            Modifier
                 .wrapContentWidth(androidx.compose.ui.Alignment.Start, unbounded = true)
-                .graphicsLayer { translationX = -sync.scrolled.coerceAtMost(overflow) }
-                .then(textModifier),
-        )
+                .graphicsLayer { translationX = -sync.scrolled.coerceAtMost(turn) },
+        ) {
+            Text(text, style = style, color = color, maxLines = 1, softWrap = false, modifier = textModifier)
+            androidx.compose.foundation.layout.Spacer(Modifier.width(with(LocalDensity.current) { gap.toInt().toDp() }))
+            Text(text, style = style, color = color, maxLines = 1, softWrap = false, modifier = Modifier.clearAndSetSemantics {}.then(textModifier))
+        }
     }
 }
 
 private const val MARQUEE_WAIT_MS = 2_500
-private const val MARQUEE_END_WAIT_MS = 2_000L
 private val MARQUEE_SPEED = 30.dp
 private val MARQUEE_FADE = 20.dp

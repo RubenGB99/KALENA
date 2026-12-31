@@ -369,6 +369,8 @@ fun AlbumScreen(albumId: String, contentPadding: PaddingValues, showBack: Boolea
                                 isPlaying = player.isPlaying,
                                 isFavorite = fav,
                                 showArtwork = false,
+                                // Galaxy: an album's (short) list moves the long names, not «…» (Jorge, 31-dic).
+                                marquee = Sonora.visual.galaxyNew && detail.songs.size <= 40,
                                 leadingNumber = song.trackNumber ?: (index + 1),
                                 subtitle = if (song.artistLine != album.artistLine) song.artistLine else album.artistLine,
                                 onQueue = { container.player.addToQueue(listOf(song)) },
