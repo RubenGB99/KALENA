@@ -322,8 +322,15 @@ internal const val OFFLINE_CHIP = "Sin conexión · Usando lo guardado"
 /** Discreet "working offline" capsule: Kalena keeps showing what is saved on the phone. */
 @Composable
 internal fun OfflineChip(visible: Boolean, modifier: Modifier = Modifier) {
+    // Galaxy (Jorge, 31-dic: it sat over the blocks): it says it for five seconds and goes, back when it changes.
+    val brief = Sonora.visual.galaxyNew
+    var told by remember { mutableStateOf(false) }
+    LaunchedEffect(visible, brief) {
+        told = visible
+        if (visible && brief) { kotlinx.coroutines.delay(5_000); told = false }
+    }
     androidx.compose.animation.AnimatedVisibility(
-        visible = visible,
+        visible = if (brief) told else visible,
         enter = fadeIn(KalenaMotion.enter()) + scaleIn(KalenaMotion.enter(), initialScale = 0.9f),
         exit = fadeOut(KalenaMotion.exit()) + scaleOut(KalenaMotion.exit(), targetScale = 0.9f),
         modifier = modifier,
@@ -689,7 +696,8 @@ fun MainScaffold(
                 val miniRadius = with(androidx.compose.ui.platform.LocalDensity.current) { (com.rubengb.kalena.ui.player.MINI_PLAYER_HEIGHT / 2).toPx() }
                 val panelRadius = with(androidx.compose.ui.platform.LocalDensity.current) { com.rubengb.kalena.ui.theme.KalenaShapes.CONTAINER_RADIUS.toPx() }
                 val panelWidth = (androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp * 0.3f).dp.coerceIn(PANEL_MIN_WIDTH, PANEL_MAX_WIDTH)
-                val gutter = if (Sonora.colors.isDark) Color.Black else Color(0xFFE4E3E9)
+                // Galaxy (Jorge, 31-dic, his drawing): the windows on a black frame, in both themes.
+                val gutter = if (Sonora.colors.isDark || Sonora.visual.galaxyNew) Color.Black else Color(0xFFE4E3E9)
                 val divider = Sonora.colors.divider
                 val density = androidx.compose.ui.platform.LocalDensity.current
                 val panelWidthPx = with(density) { panelWidth.toPx() }
@@ -701,11 +709,8 @@ fun MainScaffold(
                 )
                 androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxSize().background(gutter)) {
                     val fullWidth = maxWidth
-                    // Galaxy (Jorge, 30-dic): one aurora for the whole tablet, the gaps between the windows too
-                    // (each window draws its piece of the same aurora: CoverAurora).
-                    if (Sonora.visual.galaxyNew && player.current != null) com.rubengb.kalena.ui.theme.CoverAurora(
-                        player.current?.artwork, light = !Sonora.colors.isDark, paused = com.rubengb.kalena.ui.theme.coverAuroraPaused(),
-                    )
+                    // (Galaxy: the aurora only inside the windows, the frame black — Jorge, 31-dic; each window still
+                    // draws its piece of one aurora, so the page's and the panel's continue across the frame.)
                     // The content and the integrated player are two windows side by side, framed
                     // the same at the top and at the bottom: they start just under the status bar
                     // and end just above the gesture bar (which falls in the dark strip below them),
@@ -727,6 +732,8 @@ fun MainScaffold(
                                 ),
                             )
                             .padding(top = TABLET_TOP_GAP, bottom = TABLET_TOP_GAP)
+                            // Galaxy: a black edge at the sides too, as at the top and between the windows.
+                            .then(if (Sonora.visual.galaxyNew) Modifier.padding(start = PANEL_GAP, end = if (panelOpen) 0.dp else PANEL_GAP) else Modifier)
                             .graphicsLayer {
                                 clip = true
                                 shape = TabletWindowShape
@@ -1060,7 +1067,7 @@ private fun panelModifier(width: androidx.compose.ui.unit.Dp): Modifier = Modifi
     .width(width)
     // Same frame as the content window: under the status bar, above the gesture bar.
     .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Vertical + WindowInsetsSides.End))
-    .padding(top = TABLET_TOP_GAP, bottom = TABLET_TOP_GAP, start = PANEL_GAP)
+    .padding(top = TABLET_TOP_GAP, bottom = TABLET_TOP_GAP, start = PANEL_GAP, end = if (Sonora.visual.galaxyNew) PANEL_GAP else 0.dp)
 
 /** Tablet: how far the integrated player has to be pulled down (past the top of its content) to close. */
 private val PULL_TO_CLOSE = 96.dp
