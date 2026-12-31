@@ -685,7 +685,15 @@ fun FullPlayer(
                             }
                             PlayerPanel.QUEUE -> Column {
                                 MiniHeader(song, onCover = { panel = PlayerPanel.NONE })
-                                QueuePanel(state, Modifier.weight(1f))
+                                // Galaxy (Jorge, 31-dic: the queue loose on the aurora, faint and cut sharp): in its own
+                                // dark glass block.
+                                QueuePanel(
+                                    state,
+                                    Modifier.weight(1f).then(
+                                        if (galaxy && Sonora.visual.galaxyNew) Modifier.padding(top = 6.dp).liquidGlassOver(RoundedCornerShape(26.dp)).clip(RoundedCornerShape(26.dp))
+                                        else Modifier,
+                                    ),
+                                )
                             }
                         }
                         }
@@ -722,7 +730,8 @@ fun FullPlayer(
                                 if (panel == PlayerPanel.NONE) {
                                     NowPlayingInfo(state, song, heardFile, onQuality = { showQuality = true }, tight = lyricsBar)
                                 } else {
-                                    PlaybackBlock(state, song, heardFile, onQuality = { showQuality = true })
+                                    // (With the queue open its own row has shuffle and repeat: not twice, and no hollow.)
+                                    PlaybackBlock(state, song, heardFile, onQuality = { showQuality = true }, tight = Sonora.visual.galaxyNew, modes = !(Sonora.visual.galaxyNew && panel == PlayerPanel.QUEUE))
                                 }
                             }
                             BottomActions(
@@ -1585,6 +1594,8 @@ private fun PlaybackBlock(
     onQuality: () -> Unit,
     modifier: Modifier = Modifier,
     tight: Boolean = false,
+    /** Shuffle and repeat beside the controls (not when the queue above already has them). */
+    modes: Boolean = true,
 ) {
     val container = LocalAppContainer.current
     val position by container.player.position.collectAsStateWithLifecycle()
@@ -1592,7 +1603,7 @@ private fun PlaybackBlock(
     val gap = LocalPlayerGap.current
     val material = Sonora.visual.material
     Column(modifier.fillMaxWidth()) {
-        Spacer(Modifier.height(8.dp + gap * 0.7f))
+        Spacer(Modifier.height(if (tight && Sonora.visual.galaxyNew) 12.dp else 8.dp + gap * 0.7f))
         val badge: @Composable () -> Unit = {
             // Changing with the song as Apple Music's (Jorge's video, 8-dic): the old tag goes and
             // the new one comes (this replaces Inmersivo's entrance of this pill, not to move twice).
@@ -1647,7 +1658,7 @@ private fun PlaybackBlock(
         TransportControls(
             modifier = Modifier.dockedBlock(3),
             scale = look.controlsSize.factor,
-            showShuffleRepeat = look.showShuffleRepeat && !song.isRadio,
+            showShuffleRepeat = modes && look.showShuffleRepeat && !song.isRadio,
             state = state,
             onShuffle = { container.player.setShuffle(!state.shuffle) },
             onPrevious = if (song.isRadio) container.player::previousSong else container.player::previous,
@@ -1785,23 +1796,29 @@ private fun GalaxyActionsPill(panel: PlayerPanel, onPanel: (PlayerPanel) -> Unit
     // «Mostrar salida de audio» off: no output (unless it sounds on another device); nothing at all, no pill.
     val output = playerLook().showOutputChip || controlling != null
     if (!showLyrics && !showQueue && !output) return
-    Box(Modifier.fillMaxWidth().dockedBlock(4).padding(top = 12.dp + LocalPlayerGap.current * 0.6f), contentAlignment = Alignment.Center) {
-        Row(Modifier.height(44.dp).liquidGlassOver(RoundedCornerShape(50)).padding(horizontal = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-            @Composable
-            fun Item(i: ImageVector, text: String, on: Boolean, desc: String, onClick: () -> Unit) {
-                val tint = if (on) Sonora.colors.accent else Color.White.copy(alpha = 0.9f)
-                Row(
-                    Modifier.height(44.dp).clip(RoundedCornerShape(50)).clickable(role = Role.Button, onClick = onClick).semantics { contentDescription = desc }.padding(horizontal = 12.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Icon(i, contentDescription = null, tint = tint, modifier = Modifier.size(18.dp))
-                    Text(text, style = MaterialTheme.typography.labelLarge, color = tint, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(start = 6.dp).widthIn(max = 140.dp))
-                }
+    // As wide as the card above it (Jorge, 31-dic); «Letra» and «Cola» always whole, the device's name in the
+    // room left, looping when long (it pushed «Cola» out: «C…»).
+    Row(
+        Modifier.fillMaxWidth().dockedBlock(4).padding(top = 12.dp + LocalPlayerGap.current * 0.6f).height(46.dp)
+            .liquidGlassOver(RoundedCornerShape(50)).padding(horizontal = 6.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        @Composable
+        fun Item(i: ImageVector, text: String, on: Boolean, desc: String, m: Modifier, onClick: () -> Unit) {
+            val tint = if (on) Sonora.colors.accent else Color.White.copy(alpha = 0.9f)
+            Row(
+                m.height(44.dp).clip(RoundedCornerShape(50)).clickable(role = Role.Button, onClick = onClick).semantics { contentDescription = desc }.padding(horizontal = 12.dp),
+                verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center,
+            ) {
+                Icon(i, contentDescription = null, tint = tint, modifier = Modifier.size(18.dp))
+                Spacer(Modifier.width(6.dp))
+                com.rubengb.kalena.ui.components.MarqueeText(text, MaterialTheme.typography.labelLarge, tint, Modifier.weight(1f, fill = false))
             }
-            if (showLyrics) Item(Icons.Rounded.FormatQuote, "Letra", panel == PlayerPanel.LYRICS, if (panel == PlayerPanel.LYRICS) "Ocultar letra" else "Mostrar letra") { onPanel(PlayerPanel.LYRICS) }
-            if (output) Item(icon, label, controlling != null, if (controlling != null) "Sonando en $label" else "Elegir dispositivo de salida: $label", onOutput)
-            if (showQueue) Item(Icons.AutoMirrored.Rounded.QueueMusic, "Cola", panel == PlayerPanel.QUEUE, if (panel == PlayerPanel.QUEUE) "Ocultar cola" else "Mostrar cola") { onPanel(PlayerPanel.QUEUE) }
         }
+        if (showLyrics) Item(Icons.Rounded.FormatQuote, "Letra", panel == PlayerPanel.LYRICS, if (panel == PlayerPanel.LYRICS) "Ocultar letra" else "Mostrar letra", Modifier) { onPanel(PlayerPanel.LYRICS) }
+        if (output) Item(icon, label, controlling != null, if (controlling != null) "Sonando en $label" else "Elegir dispositivo de salida: $label", Modifier.weight(1f), onOutput)
+        else Spacer(Modifier.weight(1f))
+        if (showQueue) Item(Icons.AutoMirrored.Rounded.QueueMusic, "Cola", panel == PlayerPanel.QUEUE, if (panel == PlayerPanel.QUEUE) "Ocultar cola" else "Mostrar cola", Modifier) { onPanel(PlayerPanel.QUEUE) }
     }
 }
 
