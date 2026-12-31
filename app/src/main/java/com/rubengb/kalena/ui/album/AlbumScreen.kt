@@ -372,7 +372,7 @@ fun AlbumScreen(albumId: String, contentPadding: PaddingValues, showBack: Boolea
                                 subtitle = if (song.artistLine != album.artistLine) song.artistLine else album.artistLine,
                                 onQueue = { container.player.addToQueue(listOf(song)) },
                                 onToggleFavorite = { toggleFavorite(song.id, fav) },
-                                background = if (galaxy || settings.appleLooks) page else com.rubengb.kalena.ui.theme.Sonora.colors.background,
+                                background = if (com.rubengb.kalena.ui.theme.Sonora.visual.galaxyNew) androidx.compose.ui.graphics.Color.Transparent else if (galaxy || settings.appleLooks) page else com.rubengb.kalena.ui.theme.Sonora.colors.background,
                             )
                         }
                     }

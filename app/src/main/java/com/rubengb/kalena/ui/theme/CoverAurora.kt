@@ -90,8 +90,11 @@ fun CoverAurora(
     var window by remember { mutableStateOf(IntSize.Zero) }
     // (Not cards to open an album from: the whole screen would be the cover the album flies from.)
     androidx.compose.runtime.CompositionLocalProvider(com.rubengb.kalena.ui.navigation.LocalArtSpots provides null) {
+    // Under it, until the picture is there, the cover's own dark tone when known (Jorge, 31-dic: opening an album
+    // was black for a moment).
+    val known = rememberKnownArtworkColors(art, localPath)
     Box(
-        modifier.fillMaxSize().clipToBounds().background(if (light) Color.White else GalaxyBlack)
+        modifier.fillMaxSize().clipToBounds().background(if (light) Color.White else known?.dark ?: GalaxyBlack)
             .onPlaced { c -> at = c.positionInRoot(); window = c.findRootCoordinates().size },
     ) {
         Box(
@@ -118,7 +121,7 @@ fun CoverAurora(
         }
         // The veil the text reads on, darker over a light cover (Jorge, 31-dic: white text on a light aurora did
         // not read): 0.24 → 0.52 at the top and 0.44 → 0.66 at the bottom, from a dark cover to a light one.
-        val light01 = rememberKnownArtworkColors(art, localPath)?.brightness ?: 0.4f
+        val light01 = known?.brightness ?: 0.4f
         val k by androidx.compose.animation.core.animateFloatAsState(((light01 - 0.35f) / 0.35f).coerceIn(0f, 1f), tween(1200), label = "veil")
         Box(
             Modifier.fillMaxSize().drawBehind {

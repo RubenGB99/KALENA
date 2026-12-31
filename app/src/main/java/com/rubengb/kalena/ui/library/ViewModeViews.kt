@@ -189,8 +189,13 @@ fun LibItemView(item: LibItem, mode: ViewMode, modifier: Modifier = Modifier) {
                 // Round covers show only the name under them; the count only when the name is not there.
                 val subtitle = item.subtitle?.takeIf { countBelow && (!round || !titleBelow) }
                 if (titleBelow || subtitle != null || item.offline) Spacer(Modifier.height(8.dp))
+                // Square covers: names that do not fit move in a loop, title and line under it together (Jorge, 31-dic).
+                com.rubengb.kalena.ui.components.SyncedLines(item.title) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    if (titleBelow) {
+                    if (titleBelow && !round) {
+                        com.rubengb.kalena.ui.components.LoopText(item.title, item.titleStyle(MaterialTheme.typography.titleSmall), colors.textPrimary, Modifier.weight(1f, fill = false))
+                        if (item.offline) Spacer(Modifier.width(4.dp))
+                    } else if (titleBelow) {
                         Text(
                             item.title,
                             style = item.titleStyle(MaterialTheme.typography.titleSmall),
@@ -204,7 +209,8 @@ fun LibItemView(item: LibItem, mode: ViewMode, modifier: Modifier = Modifier) {
                     }
                     OfflineMark()
                 }
-                subtitle?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = colors.textSecondary, maxLines = 1, overflow = TextOverflow.Ellipsis) }
+                subtitle?.let { com.rubengb.kalena.ui.components.LoopText(it, MaterialTheme.typography.bodySmall, colors.textSecondary) }
+                }
             }
         }
         ViewMode.GRID_CARDS -> {
@@ -213,10 +219,12 @@ fun LibItemView(item: LibItem, mode: ViewMode, modifier: Modifier = Modifier) {
             ) {
                 Art(Modifier.fillMaxWidth().aspectRatio(1f), if (item.round && !Sonora.visual.galaxyNew) CircleShape else KalenaShapes.art)
                 if (titleBelow || countBelow || item.offline) Spacer(Modifier.height(8.dp))
-                if (titleBelow) Text(item.title, style = item.titleStyle(MaterialTheme.typography.titleSmall), color = cardText, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                com.rubengb.kalena.ui.components.SyncedLines(item.title) {
+                if (titleBelow) com.rubengb.kalena.ui.components.LoopText(item.title, item.titleStyle(MaterialTheme.typography.titleSmall), cardText)
                 if (countBelow || item.offline) Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(if (countBelow) item.subtitle.orEmpty() else "", style = MaterialTheme.typography.bodySmall, color = cardText2, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+                    com.rubengb.kalena.ui.components.LoopText(if (countBelow) item.subtitle.orEmpty() else "", MaterialTheme.typography.bodySmall, cardText2, Modifier.weight(1f))
                     OfflineMark()
+                }
                 }
             }
         }
