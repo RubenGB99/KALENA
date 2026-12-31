@@ -93,17 +93,28 @@ internal fun OneUiSegmented(labels: List<String>, selected: Int, onSelect: (Int)
         itemsIndexed(labels) { i, t ->
             val on = i == selected
             val bg by androidx.compose.animation.animateColorAsState(if (on) selectedPill else Color.Transparent, androidx.compose.animation.core.tween(180), label = "pill")
-            Text(
-                t,
-                style = MaterialTheme.typography.titleSmall.copy(fontWeight = if (on) FontWeight.SemiBold else FontWeight.Medium),
-                color = if (on) Sonora.colors.textPrimary else Sonora.colors.textSecondary,
-                maxLines = 1,
-                // 48 to touch (the pill itself 40, centred in it).
-                modifier = Modifier.heightIn(min = 48.dp).padding(vertical = 4.dp).clip(CircleShape).background(bg)
-                    .clickable(role = Role.Tab) { onSelect(i) }
-                    .semantics { this.selected = on }
-                    .padding(horizontal = 18.dp, vertical = 10.dp),
-            )
+            // 48 to touch, the pill 40 centred in it, and the name centred in the pill (Jorge, 31-dic: it sat off
+            // centre: the font's own padding above and below, and the text at the top of the 48).
+            Box(
+                Modifier.heightIn(min = 48.dp).clip(CircleShape).clickable(role = Role.Tab) { onSelect(i) }
+                    .semantics { this.selected = on },
+                contentAlignment = Alignment.Center,
+            ) {
+                Box(Modifier.heightIn(min = 40.dp).clip(CircleShape).background(bg).padding(horizontal = 18.dp), contentAlignment = Alignment.Center) {
+                    Text(
+                        t,
+                        style = MaterialTheme.typography.titleSmall.copy(
+                            fontWeight = if (on) FontWeight.SemiBold else FontWeight.Medium,
+                            platformStyle = androidx.compose.ui.text.PlatformTextStyle(includeFontPadding = false),
+                            lineHeightStyle = androidx.compose.ui.text.style.LineHeightStyle(
+                                androidx.compose.ui.text.style.LineHeightStyle.Alignment.Center, androidx.compose.ui.text.style.LineHeightStyle.Trim.Both,
+                            ),
+                        ),
+                        color = if (on) Sonora.colors.textPrimary else Sonora.colors.textSecondary,
+                        maxLines = 1, textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                    )
+                }
+            }
         }
     }
 }
