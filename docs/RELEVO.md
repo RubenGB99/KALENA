@@ -1,4 +1,12 @@
-# Relevo — Galaxy 3.21.x (lista de Jorge, 31-dic)
+# Relevo — Galaxy 3.22.0 publicada (31-dic)
+
+3.22.0 publicada el 31-dic (PR #494). Hecha la lista de 25 de Jorge (abajo, como referencia). Pendiente de Jorge:
+- Ver en su móvil: aurora y batería, Ajustes, Identificar y el equilibrio de tarjetas; retocar Ajustes según lo vea.
+- Decidir si «¿Buscas algo más?» y la ⌕ de cada apartado de Ajustes (estaban en el boceto) van a los DOS estilos; se dejaron fuera por la norma de paridad.
+- «Vuelve a escuchar» y «Nuevo en tu biblioteca» de Inicio salen seguidas como tarjetas oscuras (secciones de debajo de los widgets): revisar con él.
+- Portada negra de «GODFATHER 2.0» en Identificar: sin reproducir aquí (sin sus datos).
+- El ‹ que a veces falta al abrir una página: sin reproducir.
+
 
 3.21.0 publicada el 30-dic (PR #492). Jorge la probó y cerró esta lista el 31-dic a las 11:26. Rama: `leo/galaxy-arreglos`.
 Forma de trabajar: lista → bocetos rápidos de lo que sea diseño → hacerlo todo → revisión independiente → completa → publicar una versión.
