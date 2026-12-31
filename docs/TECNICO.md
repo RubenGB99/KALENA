@@ -2518,7 +2518,7 @@ Programado sin poder compilar (sin presupuesto de Actions); el detalle de cada p
   junto a la barra en la tablet); la copia del mini dentro de la caja se va al 12 % (`GHOST_GONE`,
   antes 25 %, la carátula que vuela la cruzaba) y el reproductor entra del 8 % al 45 % (antes 20–60 %).
 
-## Windows 1.12.0 — Inicio completo y páginas nuevas de álbum y artista (Rubén, 31-dic)
+## Windows 1.12.0 — Inicio completo y páginas nuevas de álbum y artista (Rubén, 31-dic; publicada el 31-dic)
 Rubén, 31-dic: «Faltan secciones en Inicio de PC…», «Al abrir la letra, la pantalla como que tiembla», «Falta remodelar la pantalla de artistas y álbumes», «La radio no me deja ordenarlas en ajustes»; de los ejemplos, «me gusta más la última imagen con sus animaciones al abrir y cerrar álbumes y artistas» y «en artistas usar el video de Apple Music y el logo… para los artistas que lo tengan».
 - **Inicio** (`data/HomeFeed.kt`, `PcState.readHome`, `PcHome`): las secciones del teléfono con sus reglas. Las escuchas de los otros aparatos se leen de Jellyfin (`kalena-listen-*`); si tardan más de 0,9 s, Inicio sale sin «Tu semana» ni «Un día como hoy» y se añaden al llegar. El sorteo usa la misma semilla mientras Kalena esté abierta. Lo apagado, en la preferencia `homeHidden`.
 - **Vuelo de la portada** (`ui/pc/PcFlight.kt`): `Modifier.flies` marca las tarjetas y el sitio de la página (`stage`); `AppState.open/back/forward` avisan a `Flights.leave`. Vuela solo desde la tarjeta pulsada (o su texto) y vuelve a la misma: el origen se guarda por posición en el historial. Con menos movimiento no hay vuelo. Una sola imagen se dibuja encima; la página no se recompone en cada fotograma.
