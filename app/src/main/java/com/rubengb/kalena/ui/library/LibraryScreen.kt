@@ -460,7 +460,9 @@ fun LibraryScreen(
                     if (hasAll && n == 0) all = true else { all = false; shown.getOrNull(n - if (hasAll) 1 else 0)?.let { vm.selectTab(it) } }
                 }
             }
-            if (oneUi) OneUiSegmented((if (hasAll) listOf("Todo") else emptyList()) + shown.map { it.label } + "Descargadas", pageIndex, goPage, side = if (wideLib) 24.dp else 16.dp)
+            // (Beside the widgets — a tablet — no pills: the widgets change the section; Jorge, 31-dic.)
+            if (oneUi && tabletHome) Unit
+            else if (oneUi) OneUiSegmented((if (hasAll) listOf("Todo") else emptyList()) + shown.map { it.label } + "Descargadas", pageIndex, goPage, side = if (wideLib) 24.dp else 16.dp)
             else if (shown.size > 1) {
                 val selectedIndex = shown.indexOf(tab)
                 ScrollableTabRow(

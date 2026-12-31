@@ -241,7 +241,9 @@ internal fun OneUiRadioWide(title: String, mixes: List<SmartMix>, modifier: Modi
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 internal fun OneUiAlbumBento(title: String, subtitle: String, albums: List<Album>, wide: Boolean, onAlbum: (String) -> Unit) {
-    val pages = remember(albums) { albums.chunked(3) }
+    // Only full pages (a last page of one or two left a hole beside them; Jorge, 31-dic). With fewer
+    // than three in all, the one page shares its width out among them.
+    val pages = remember(albums) { if (albums.size >= 3) albums.take(albums.size / 3 * 3).chunked(3) else listOf(albums).filter { it.isNotEmpty() } }
     val pager = rememberPagerState { pages.size }
     // (Two in view on a tablet: it turns until the last pair is in view.)
     AutoTurn(pager, if (wide && pages.size > 1) pages.size - 1 else pages.size)
@@ -263,7 +265,8 @@ internal fun OneUiAlbumBento(title: String, subtitle: String, albums: List<Album
                 val page = pages[p]
                 Row(Modifier.fillMaxWidth().height(230.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     page.getOrNull(0)?.let { a -> AlbumTile(a, Modifier.weight(2f).fillMaxSize(), big = true, onAlbum = onAlbum) }
-                    Column(Modifier.weight(1f).fillMaxSize(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    if (page.size == 2) AlbumTile(page[1], Modifier.weight(1f).fillMaxSize(), big = true, onAlbum = onAlbum)
+                    else if (page.size > 2) Column(Modifier.weight(1f).fillMaxSize(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                         page.getOrNull(1)?.let { a -> AlbumTile(a, Modifier.weight(1f).fillMaxWidth(), big = false, onAlbum = onAlbum) } ?: Spacer(Modifier.weight(1f))
                         page.getOrNull(2)?.let { a -> AlbumTile(a, Modifier.weight(1f).fillMaxWidth(), big = false, onAlbum = onAlbum) } ?: Spacer(Modifier.weight(1f))
                     }
@@ -344,23 +347,23 @@ internal fun OneUiWeekWidget(title: String, songs: List<Song>, modifier: Modifie
                 }
             }
         } else {
-            Row(
-                Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).combinedClickable(onClickLabel = "Reproducir", onLongClickLabel = "Más opciones", onLongClick = { onLongClick(top) }, onClick = { onPlay(0) }),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Artwork(top.artwork, contentDescription = null, size = ArtSize.MEDIUM, shape = RoundedCornerShape(18.dp), modifier = Modifier.size(88.dp))
-                Spacer(Modifier.width(14.dp))
-                Column(Modifier.weight(1f)) {
+            // A phone: Nº 1 big on the left, the next four beside it (the row of Nº 1 with its text
+            // alone left a hole on its right; Jorge, 31-dic).
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                Column(
+                    Modifier.weight(1f).clip(RoundedCornerShape(18.dp))
+                        .combinedClickable(onClickLabel = "Reproducir", onLongClickLabel = "Más opciones", onLongClick = { onLongClick(top) }, onClick = { onPlay(0) }),
+                ) {
+                    Artwork(top.artwork, contentDescription = null, size = ArtSize.MEDIUM, shape = RoundedCornerShape(18.dp), modifier = Modifier.fillMaxWidth().aspectRatio(1f))
+                    Spacer(Modifier.height(8.dp))
                     Text("Nº 1", style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold, color = Sonora.colors.accent)
-                    Text(top.title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = Sonora.colors.textPrimary, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                    Text(top.artistLine, style = MaterialTheme.typography.bodySmall, color = Sonora.colors.textSecondary, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    com.rubengb.kalena.ui.components.SyncedLines(top.id) {
+                        com.rubengb.kalena.ui.components.MarqueeText(top.title, MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold), Sonora.colors.textPrimary)
+                        com.rubengb.kalena.ui.components.MarqueeText(top.artistLine, MaterialTheme.typography.bodySmall, Sonora.colors.textSecondary)
+                    }
                 }
-            }
-            rest.chunked(2).forEachIndexed { r, row ->
-                Spacer(Modifier.height(10.dp))
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    row.forEachIndexed { c, s -> Small(1 + r * 2 + c, s, Modifier.weight(1f)) }
-                    if (row.size == 1) Spacer(Modifier.weight(1f))
+                if (rest.isNotEmpty()) Column(Modifier.weight(1.3f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    rest.forEachIndexed { k, s -> Small(1 + k, s, Modifier.fillMaxWidth()) }
                 }
             }
         }
