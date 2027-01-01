@@ -122,8 +122,13 @@ fun AlbumCard(
             .combinedClickable(onClick = onClick, onLongClick = onLongClick ?: LocalCollectionMenu.current?.let { m -> { m(album.asCollection()) } }, onLongClickLabel = "Más opciones", role = Role.Button)
             .semantics(mergeDescendants = true) {}
     ) {
+        // No picture in Jellyfin: one of its songs' (Jorge, 1-ene).
+        val container = com.rubengb.kalena.ui.navigation.LocalAppContainer.current
+        val ref = album.artwork ?: androidx.compose.runtime.produceState<com.rubengb.kalena.domain.model.ArtworkRef?>(null, album.id) {
+            value = runCatching { container.library.fallbackCover(album.id) }.getOrNull()
+        }.value
         Artwork(
-            ref = album.artwork,
+            ref = ref,
             contentDescription = "Portada de ${album.title}",
             modifier = Modifier.fillMaxWidth().aspectRatio(1f),
             shape = if (Sonora.visual.material) RoundedCornerShape(16.dp) else KalenaShapes.art,

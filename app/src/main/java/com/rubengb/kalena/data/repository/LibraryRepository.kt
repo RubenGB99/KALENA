@@ -582,6 +582,25 @@ class LibraryRepository(
 
     // ---------------------------------------------------------------- Details
 
+    private val fallbackCovers = java.util.concurrent.ConcurrentHashMap<String, java.util.Optional<com.rubengb.kalena.domain.model.ArtworkRef>>()
+
+    /**
+     * An album with no picture of its own in Jellyfin (Jorge, 1-ene: Karol G's albums with Kalena's «K»): the
+     * picture of one of its songs, when one has it (asked once per album, kept in memory).
+     */
+    suspend fun fallbackCover(albumId: String): com.rubengb.kalena.domain.model.ArtworkRef? {
+        fallbackCovers[albumId]?.let { return it.orElse(null) }
+        val found = try {
+            api.items(query().parent(albumId).types(ItemQuery.AUDIO).recursive().limit(8).images().build())
+                .items.asSequence().map { it.toSong().artwork }.firstOrNull { it != null }
+        } catch (e: Exception) {
+            if (e is kotlinx.coroutines.CancellationException) throw e
+            return null
+        }
+        fallbackCovers[albumId] = java.util.Optional.ofNullable(found)
+        return found
+    }
+
     fun album(albumId: String): Flow<Outcome<AlbumDetail>> = cachedDetail(
         key = "album:$albumId",
         load = {
@@ -620,6 +639,8 @@ class LibraryRepository(
                     a.copy(
                         songCount = a.songCount ?: songs.size,
                         durationMs = a.durationMs ?: songs.sumOf { it.durationMs },
+                        // No picture of its own: one of its songs' (Jorge, 1-ene).
+                        artwork = a.artwork ?: songs.firstNotNullOfOrNull { it.artwork },
                     )
                 },
                 songs = songs,
