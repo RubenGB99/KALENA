@@ -45,6 +45,7 @@ object WidgetLink {
     )
 
     interface Orders {
+        fun toggle()
         fun favorite()
         fun lyrics()
         fun open()
@@ -117,12 +118,25 @@ object WidgetLink {
             sender.execute { clients += c; last?.let { send(c, it) } }
             while (true) {
                 val line = reader.readLine() ?: break
-                val order = runCatching { json.parseToJsonElement(line) as? JsonObject }.getOrNull()?.get("cmd")?.jsonPrimitive?.content
-                java.awt.EventQueue.invokeLater {
-                    when (order) {
-                        "favorite" -> orders?.favorite()
-                        "lyrics" -> orders?.lyrics()
-                        "open" -> orders?.open()
+                val msg = runCatching { json.parseToJsonElement(line) as? JsonObject }.getOrNull()
+                val order = msg?.get("cmd")?.jsonPrimitive?.content
+                val arg = msg?.get("arg")?.jsonPrimitive?.content
+                // The player's buttons straight to Kalena (Jorge, 1-ene: «los botones no funcionan» going through
+                // Windows' media panel), with the same orders as that panel.
+                val media = WindowsMedia.handler
+                when (order) {
+                    "toggle" -> java.awt.EventQueue.invokeLater { orders?.toggle() }
+                    "next" -> media?.next()
+                    "previous" -> media?.previous()
+                    "seek" -> arg?.toLongOrNull()?.let { media?.seek(it) }
+                    "shuffle" -> arg?.toBooleanStrictOrNull()?.let { media?.shuffle(it) }
+                    "repeat" -> arg?.toIntOrNull()?.let { media?.repeat(it) }
+                    else -> java.awt.EventQueue.invokeLater {
+                        when (order) {
+                            "favorite" -> orders?.favorite()
+                            "lyrics" -> orders?.lyrics()
+                            "open" -> orders?.open()
+                        }
                     }
                 }
             }

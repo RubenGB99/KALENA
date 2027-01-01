@@ -100,6 +100,7 @@ fun main(args: Array<String>) {
         val widgetFavorites = androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateMapOf<String, Boolean>() }
         androidx.compose.runtime.DisposableEffect(Unit) {
             WidgetLink.orders = object : WidgetLink.Orders {
+                override fun toggle() { app.player?.togglePause() }
                 override fun favorite() {
                     val s = app.player?.state?.value?.current ?: return
                     if (com.rubengb.kalena.desktop.data.Radio.isRadio(s.id)) return
