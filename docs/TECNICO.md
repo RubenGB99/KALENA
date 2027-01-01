@@ -327,6 +327,7 @@ ver la lista de comprobación manual más abajo.
 - `States.kt`: `DetailSkeleton` en `galaxyNew` dibuja `CoverAurora` de lo que suena y bloques claros (`DetailSkeletonBlocks`).
 - `ArtistScreen.kt`: `fillUp` (dos paneles, ≤ `SONGS_PER_COLUMN` canciones y ≤ 3 álbumes/sencillos) muestra «Aparece en» y «Artistas similares» en Galaxy.
 - `LibraryRepository.album`: si ≤ `SHORT_ALBUM` (8) canciones y < 3 de «Más de», `Items/{id}/Similar` → `AlbumDetail.similar` («Álbumes parecidos», todos los estilos). Portada de reserva: la de la primera canción que tenga (`album` y `fallbackCover`, en memoria; `AlbumCard` la pide si falta).
+- `GalaxyLibraryHome.kt`: disposición B (boceto `docs/bocetos/biblioteca-disposicion.html`): fila de arriba Álbumes 2×2 (peso 1,6) + `SquareWidget` de Canciones (`SONGS_TINT`) y Descargadas; `ArtistsWidget` y `PlaylistsWidget` como tiras (`StripTitle`, 118 dp o peso 0,62 con `fill`); fuera `TwoByTwo`.
 - `libraryOverview` se guarda en `JsonDiskCache` (`library-overview`, no se borra al refrescar); `savedOverview()` en `GalaxyLibraryHome` antes de pedirlo.
 - `recentFirst`: `recentlyHeard()` guarda 2 min las 400 canciones oídas (antes, en cada letra de la búsqueda con «Recientes»).
 

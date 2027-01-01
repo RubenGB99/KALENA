@@ -19,6 +19,7 @@ versión y lo que cambia, sin detalles técnicos.
 - **Artista:** mientras carga se ve la aurora, no una pantalla negra; si tiene poco, salen «Aparece en» y «Artistas similares».
 - **Álbumes cortos:** debajo, «Álbumes parecidos» para que no quede hueco.
 - **Sin portada:** los álbumes sin imagen (los de Karol G) usan la de una de sus canciones.
+- **Biblioteca en mosaico (la B):** Álbumes grande con Canciones y Descargadas al lado, y Artistas y Playlists en tiras anchas; Canciones con su color nuevo.
 - **Biblioteca:** los widgets salen al momento al abrir, y buscar con el orden «Recientes» va mucho más rápido.
 
 ### 3.23.0 — Tu segunda lista del 31-dic (31-dic)

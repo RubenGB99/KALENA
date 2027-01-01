@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8"><title>Biblioteca · disposición</title>
+<style>
+*{box-sizing:border-box;margin:0}
+body{background:#0b1416;font-family:"Segoe UI",Roboto,sans-serif;color:#fff;padding:28px;display:flex;gap:28px}
+.col{width:372px}
+.lbl{font:700 22px/1.2 sans-serif;margin-bottom:4px}
+.sub{font-size:13px;color:#9fb3b6;margin-bottom:12px;height:34px}
+.pane{height:520px;border-radius:28px;padding:16px;background:radial-gradient(120% 80% at 10% 0%,#1f4a52 0,#13292e 55%,#0e1d21 100%);display:flex;flex-direction:column;gap:10px;overflow:hidden}
+.h{display:flex;justify-content:space-between;align-items:center;font:700 24px sans-serif;margin-bottom:4px}
+.h i{font-style:normal;font-size:16px;color:#cfe;letter-spacing:10px}
+.w{border-radius:22px;padding:10px;display:flex;flex-direction:column;gap:6px;min-height:0}
+.t{font:600 14px sans-serif}.c{font-size:11px;color:#cdd;margin-top:-5px}
+.dark{background:#15151c}.glass{background:rgba(255,255,255,.10);border:1px solid rgba(255,255,255,.14)}
+.pink{background:linear-gradient(135deg,#5b1a4c,#8a2463)}.red{background:linear-gradient(90deg,#5a1b1f,#8a2a2f)}
+.g{display:grid;gap:6px;flex:1;min-height:0}
+.g img{width:100%;height:100%;object-fit:cover;border-radius:10px;min-height:0;display:block}
+.face img{border-radius:50%;aspect-ratio:1}
+.row{display:flex;align-items:center;gap:10px;border-radius:20px;padding:10px 12px}
+.ic{width:30px;height:30px;border-radius:9px;display:grid;place-items:center;font-size:16px}
+.more{border-radius:10px;background:rgba(255,255,255,.18);display:grid;place-items:center;font-size:12px}
+.sq{flex:1;border-radius:20px;padding:10px;display:flex;flex-direction:column;justify-content:space-between}
+</style></head><body>
+
+<!-- ACTUAL -->
+<div class="col"><div class="lbl">Ahora</div><div class="sub">Álbumes alto a la izquierda, Artistas y Playlists apilados, dos barras abajo.</div>
+<div class="pane"><div class="h">Biblioteca<i>✓⌕+</i></div>
+ <div style="display:flex;gap:10px;flex:1;min-height:0">
+  <div class="w dark" style="flex:1"><div class="t">Álbumes</div><div class="c">412 álbumes</div>
+   <div class="g" style="grid-template-columns:1fr 1fr;grid-template-rows:repeat(4,1fr)"><img src="img/gta.jpg"><img src="img/queen.jpg"><img src="img/lola.jpg"><img src="img/sia.jpg"><img src="img/letit.jpg"><img src="img/data.jpg"><img src="img/emilia.jpg"><img src="img/toto.jpg"></div></div>
+  <div style="flex:1;display:flex;flex-direction:column;gap:10px">
+   <div class="w glass" style="flex:1"><div class="t">Artistas</div><div class="c">299 artistas</div><div class="g face" style="grid-template-columns:1fr 1fr"><img src="img/belen.jpg"><img src="img/meghan.jpg"><img src="img/lucho.jpg"><img src="img/casanova.jpg"></div></div>
+   <div class="w pink" style="flex:1"><div class="t">Playlists</div><div class="c">4 playlists</div><div class="g" style="grid-template-columns:1fr 1fr"><img src="img/classicfest.jpg"><img src="img/mimusica.jpg"><img src="img/party.jpg"><div class="more">Ver todas</div></div></div>
+  </div></div>
+ <div class="row red"><div class="ic" style="background:#f25a6b">♪</div><div><div class="t">Canciones</div><div class="c" style="margin:0">588 canciones</div></div></div>
+ <div class="row glass"><div class="ic" style="background:#2fbf60">✓</div><div><div class="t">Descargadas</div><div class="c" style="margin:0">Nada descargado</div></div></div>
+</div></div>
+
+<!-- A -->
+<div class="col"><div class="lbl">A · Álbumes arriba</div><div class="sub">Álbumes ancho arriba; Artistas y Playlists lado a lado; Canciones y Descargadas en dos cuadrados.</div>
+<div class="pane"><div class="h">Biblioteca<i>✓⌕+</i></div>
+ <div class="w dark" style="flex:1.15"><div class="t">Álbumes</div><div class="c">412 álbumes</div>
+  <div class="g" style="grid-template-columns:repeat(4,1fr);grid-template-rows:1fr 1fr"><img src="img/gta.jpg"><img src="img/queen.jpg"><img src="img/lola.jpg"><img src="img/sia.jpg"><img src="img/letit.jpg"><img src="img/data.jpg"><img src="img/emilia.jpg"><img src="img/toto.jpg"></div></div>
+ <div style="display:flex;gap:10px;flex:1">
+  <div class="w glass" style="flex:1"><div class="t">Artistas</div><div class="c">299 artistas</div><div class="g face" style="grid-template-columns:1fr 1fr"><img src="img/belen.jpg"><img src="img/meghan.jpg"><img src="img/lucho.jpg"><img src="img/casanova.jpg"></div></div>
+  <div class="w pink" style="flex:1"><div class="t">Playlists</div><div class="c">4 playlists</div><div class="g" style="grid-template-columns:1fr 1fr"><img src="img/classicfest.jpg"><img src="img/mimusica.jpg"><img src="img/party.jpg"><div class="more">Ver todas</div></div></div>
+ </div>
+ <div style="display:flex;gap:10px;height:74px">
+  <div class="sq red"><div class="ic" style="background:#f25a6b">♪</div><div><div class="t">Canciones</div><div class="c" style="margin:0">588</div></div></div>
+  <div class="sq glass"><div class="ic" style="background:#2fbf60">✓</div><div><div class="t">Descargadas</div><div class="c" style="margin:0">Nada</div></div></div>
+ </div>
+</div></div>
+
+<!-- B -->
+<div class="col"><div class="lbl">B · Mosaico (bento)</div><div class="sub">Álbumes grande con Canciones y Descargadas al lado; Artistas y Playlists como tiras anchas.</div>
+<div class="pane"><div class="h">Biblioteca<i>✓⌕+</i></div>
+ <div style="display:flex;gap:10px;flex:1.3;min-height:0">
+  <div class="w dark" style="flex:1.6"><div class="t">Álbumes</div><div class="c">412 álbumes</div>
+   <div class="g" style="grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr"><img src="img/gta.jpg"><img src="img/queen.jpg"><img src="img/lola.jpg"><img src="img/sia.jpg"></div></div>
+  <div style="flex:1;display:flex;flex-direction:column;gap:10px">
+   <div class="sq red"><div class="ic" style="background:#f25a6b">♪</div><div><div class="t">Canciones</div><div class="c" style="margin:0">588</div></div></div>
+   <div class="sq glass"><div class="ic" style="background:#2fbf60">✓</div><div><div class="t">Descargadas</div><div class="c" style="margin:0">Nada</div></div></div>
+  </div></div>
+ <div class="w glass" style="flex:.62"><div class="t">Artistas · 299</div><div class="g face" style="grid-template-columns:repeat(5,1fr);align-items:center"><img src="img/belen.jpg"><img src="img/meghan.jpg"><img src="img/lucho.jpg"><img src="img/casanova.jpg"><img src="img/emilia.jpg"></div></div>
+ <div class="w pink" style="flex:.62"><div class="t">Playlists · 4</div><div class="g" style="grid-template-columns:repeat(4,1fr)"><img src="img/classicfest.jpg"><img src="img/mimusica.jpg"><img src="img/party.jpg"><div class="more">Ver todas</div></div></div>
+</div></div>
+
+<!-- C -->
+<div class="col"><div class="lbl">C · Dos columnas parejas</div><div class="sub">Izquierda Álbumes y Canciones; derecha Artistas, Playlists y Descargadas. Todo alineado por arriba y por abajo.</div>
+<div class="pane"><div class="h">Biblioteca<i>✓⌕+</i></div>
+ <div style="display:flex;gap:10px;flex:1;min-height:0">
+  <div style="flex:1;display:flex;flex-direction:column;gap:10px">
+   <div class="w dark" style="flex:1"><div class="t">Álbumes</div><div class="c">412 álbumes</div><div class="g" style="grid-template-columns:1fr 1fr;grid-template-rows:repeat(3,1fr)"><img src="img/gta.jpg"><img src="img/queen.jpg"><img src="img/lola.jpg"><img src="img/sia.jpg"><img src="img/letit.jpg"><img src="img/data.jpg"></div></div>
+   <div class="sq red" style="flex:0 0 74px"><div class="ic" style="background:#f25a6b">♪</div><div class="t">Canciones · 588</div></div>
+  </div>
+  <div style="flex:1;display:flex;flex-direction:column;gap:10px">
+   <div class="w glass" style="flex:1"><div class="t">Artistas</div><div class="c">299 artistas</div><div class="g face" style="grid-template-columns:1fr 1fr"><img src="img/belen.jpg"><img src="img/meghan.jpg"><img src="img/lucho.jpg"><img src="img/casanova.jpg"></div></div>
+   <div class="w pink" style="flex:1"><div class="t">Playlists</div><div class="c">4 playlists</div><div class="g" style="grid-template-columns:1fr 1fr"><img src="img/classicfest.jpg"><img src="img/mimusica.jpg"><img src="img/party.jpg"><div class="more">Ver todas</div></div></div>
+   <div class="sq glass" style="flex:0 0 74px"><div class="ic" style="background:#2fbf60">✓</div><div class="t">Descargadas</div></div>
+  </div></div>
+</div></div>
+</body></html>
