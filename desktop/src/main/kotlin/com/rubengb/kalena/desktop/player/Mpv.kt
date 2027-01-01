@@ -88,7 +88,7 @@ interface Engine {
  * after), one only for the changes it reports. It runs with no configuration of its own, no
  * window and no log, so nothing (the song addresses, the session's header) is written anywhere.
  */
-class MpvEngine(mpvPath: File, volume: Int) : Engine {
+class MpvEngine(mpvPath: File, volume: Int, /** mpv tells Windows' media panel (false: Kalena does, [com.rubengb.kalena.desktop.WindowsMedia]). */ mediaPanel: Boolean = true) : Engine {
     private val json = Json { ignoreUnknownKeys = true }
     private val windows = System.getProperty("os.name").orEmpty().startsWith("Windows")
     private val ipc = if (windows) "\\\\.\\pipe\\kalena-mpv-${ProcessHandle.current().pid()}"
@@ -113,7 +113,8 @@ class MpvEngine(mpvPath: File, volume: Int) : Engine {
         )
         // Windows' media panel (the song with its cover over the volume) and the keyboard's media
         // keys, through mpv's own support of them; an older mpv without it starts without it.
-        val media = if (windows) listOf("--media-controls=yes") else emptyList()
+        // (Kalena tells it itself when it can: Jorge, 1-ene, WindLion's island with Kalena's names and controls.)
+        val media = if (windows) listOf(if (mediaPanel) "--media-controls=yes" else "--media-controls=no") else emptyList()
         process = start(base + media)
         val first = runCatching { connect() }
         orders = first.getOrElse {
