@@ -45,6 +45,9 @@ object WidgetLink {
     }
 
     @Volatile var orders: Orders? = null
+    /** WindLion's widget is listening (so its island is Kalena's floating player). */
+    val connected: Boolean get() = clients.isNotEmpty()
+    private val sender = java.util.concurrent.Executors.newSingleThreadExecutor { Thread(it, "kalena-widget-send").apply { isDaemon = true } }
     private val clients = CopyOnWriteArrayList<Socket>()
     @Volatile private var last: String? = null
     private var server: ServerSocket? = null
@@ -58,7 +61,10 @@ object WidgetLink {
             val key = ByteArray(24).also { SecureRandom().nextBytes(it) }.joinToString("") { "%02x".format(it) }
             val dir = File(System.getenv("LOCALAPPDATA") ?: return, "Kalena").apply { mkdirs() }
             val file = File(dir, "widget.json")
-            file.writeText(buildJsonObject { put("port", s.localPort); put("key", key); put("pid", ProcessHandle.current().pid()) }.toString())
+            // Written whole (a temporary file moved over it), never half.
+            val tmp = File(dir, "widget.json.tmp")
+            tmp.writeText(buildJsonObject { put("port", s.localPort); put("key", key); put("pid", ProcessHandle.current().pid()) }.toString())
+            java.nio.file.Files.move(tmp.toPath(), file.toPath(), java.nio.file.StandardCopyOption.REPLACE_EXISTING, java.nio.file.StandardCopyOption.ATOMIC_MOVE)
             file.deleteOnExit()
             server = s
             Thread({ accept(s, key) }, "kalena-widget-link").apply { isDaemon = true }.start()
@@ -75,9 +81,11 @@ object WidgetLink {
             state.lyric?.let { put("lyric", it) }
             put("radio", state.radio)
         }.toString()
-        if (line == last) return
-        last = line
-        clients.forEach { send(it, line) }
+        sender.execute {
+            if (line == last) return@execute
+            last = line
+            clients.forEach { send(it, line) }
+        }
     }
 
     private fun accept(s: ServerSocket, key: String) {
@@ -89,13 +97,12 @@ object WidgetLink {
 
     private fun serve(c: Socket, key: String) {
         runCatching {
-            c.soTimeout = 0
             val reader = BufferedReader(InputStreamReader(c.getInputStream(), Charsets.UTF_8))
             c.soTimeout = 5_000
             if (reader.readLine()?.trim() != key) { c.close(); return }
             c.soTimeout = 0
-            clients += c
-            last?.let { send(c, it) }
+            // On the sender's thread: the state it gets first is never older than one sent meanwhile.
+            sender.execute { clients += c; last?.let { send(c, it) } }
             while (true) {
                 val line = reader.readLine() ?: break
                 val order = runCatching { json.parseToJsonElement(line) as? JsonObject }.getOrNull()?.get("cmd")?.jsonPrimitive?.content

@@ -96,14 +96,16 @@ object WindowsMedia {
      */
     fun available(): Boolean {
         if (!windows) return false
+        availableCache?.let { return it }
         return runCatching {
             thread.submit<Boolean> {
                 val api = combase ?: return@submit false
                 api.RoInitialize(RO_INIT_MULTITHREADED)
                 factory(api, "Windows.Media.SystemMediaTransportControls", IID_SMTC_INTEROP)?.let { release(it); true } ?: false
-            }.get()
-        }.getOrDefault(false)
+            }.get(3, java.util.concurrent.TimeUnit.SECONDS)
+        }.getOrDefault(false).also { availableCache = it }
     }
+    @Volatile private var availableCache: Boolean? = null
 
     /** For the tests on Windows: which of Windows' pieces answer with the ids written here. */
     internal fun selfCheck(): Map<String, Boolean> = runCatching {
@@ -132,14 +134,24 @@ object WindowsMedia {
      */
     fun install(hwnd: WinDef.HWND): Boolean {
         if (!windows || ready) return ready
-        return runCatching { thread.submit<Boolean> { runCatching { setUp(hwnd) }.getOrDefault(false) }.get() }.getOrDefault(false)
+        tried?.let { return it }
+        val ok = runCatching { thread.submit<Boolean> { runCatching { setUp(hwnd) }.getOrDefault(false) }.get(3, java.util.concurrent.TimeUnit.SECONDS) }.getOrDefault(false)
+        tried = ok
+        if (ok) pending?.let { p -> thread.execute { runCatching { tell(p) } } }
+        return ok
     }
 
     /** Tells the panel what plays now (null: nothing). */
     fun show(now: Now?) {
+        pending = now
         if (!ready) return
         thread.execute { runCatching { tell(now) } }
     }
+
+    /** The last asked before the panel was ready: told as soon as it is. */
+    @Volatile private var pending: Now? = null
+    /** [install] already tried (its result), so it is not asked again. */
+    @Volatile private var tried: Boolean? = null
 
     private fun setUp(hwnd: WinDef.HWND): Boolean {
         val api = combase ?: return false
@@ -152,11 +164,10 @@ object WindowsMedia {
         val s = out.value
         val s2 = query(s, IID_SMTC2)
         val up = PointerByReference()
-        if (call(s, SMTC_GET_DISPLAY_UPDATER, up) != 0 || up.value == null) return false
+        if (call(s, SMTC_GET_DISPLAY_UPDATER, up) != 0 || up.value == null) { s2?.let { release(it) }; release(s); return false }
         val u = up.value
-        val mp = PointerByReference()
-        if (call(u, DU_GET_MUSIC_PROPERTIES, mp) != 0 || mp.value == null) return false
-        smtc = s; smtc2 = s2; updater = u; music = mp.value; music2 = query(mp.value, IID_MUSIC2)
+        smtc = s; smtc2 = s2; updater = u
+        musicNow()
         uriFactory = factory(api, "Windows.Foundation.Uri", IID_URI_FACTORY)
         streams = factory(api, "Windows.Storage.Streams.RandomAccessStreamReference", IID_STREAM_REFERENCE_STATICS)
         call(s, SMTC_PUT_IS_ENABLED, 1)
@@ -211,6 +222,7 @@ object WindowsMedia {
         val words = before == null || before.title != now.title || before.artist != now.artist || before.album != now.album || now.cover != lastCover
         if (words) {
             call(u, DU_PUT_TYPE, TYPE_MUSIC)
+            musicNow()
             music?.let { m ->
                 text(m, MUSIC_PUT_TITLE, now.title)
                 text(m, MUSIC_PUT_ARTIST, now.artist)
@@ -219,15 +231,29 @@ object WindowsMedia {
             music2?.let { m -> text(m, MUSIC2_PUT_ALBUM_TITLE, now.album.orEmpty()) }
             if (now.cover != lastCover) {
                 lastCover = now.cover
-                call(u, DU_PUT_THUMBNAIL, now.cover?.let { picture(it) })
+                val pic = now.cover?.let { picture(it) }
+                call(u, DU_PUT_THUMBNAIL, pic)
+                pic?.let { release(it) }
             }
             call(u, DU_UPDATE)
         }
         smtc2?.let { s2 ->
-            if (before?.shuffle != now.shuffle) call(s2, SMTC2_PUT_SHUFFLE, if (now.shuffle && !now.live) 1 else 0)
-            if (before?.repeat != now.repeat) call(s2, SMTC2_PUT_REPEAT, if (now.live) 0 else now.repeat)
+            val sh = now.shuffle && !now.live
+            val rp = if (now.live) 0 else now.repeat
+            if (before == null || (before.shuffle && !before.live) != sh) call(s2, SMTC2_PUT_SHUFFLE, if (sh) 1 else 0)
+            if (before == null || (if (before.live) 0 else before.repeat) != rp) call(s2, SMTC2_PUT_REPEAT, rp)
             timeline(s2, now)
         }
+    }
+
+    /** The display updater's music properties, asked again after each «type» (Windows may give a new object after ClearAll). */
+    private fun musicNow() {
+        val u = updater ?: return
+        val mp = PointerByReference()
+        if (call(u, DU_GET_MUSIC_PROPERTIES, mp) != 0 || mp.value == null) return
+        music?.let { release(it) }; music2?.let { release(it) }
+        music = mp.value
+        music2 = query(mp.value, IID_MUSIC2)
     }
 
     /** How far the song is, for the island's bar (a radio: none). */

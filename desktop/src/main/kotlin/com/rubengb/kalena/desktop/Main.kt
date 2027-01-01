@@ -214,7 +214,7 @@ fun main(args: Array<String>) {
                 WindowsTaskbar.install()
                 // Windows' media panel is Kalena's (its window, names, cover, bar, shuffle and repeat); if it cannot
                 // be, mpv tells it as before.
-                WindowChrome.hwnd?.let { h ->
+                (WindowChrome.hwnd ?: runCatching { com.sun.jna.platform.win32.WinDef.HWND(com.sun.jna.Native.getComponentPointer(window)) }.getOrNull())?.let { h ->
                     WindowsMedia.handler = mediaOrders(app)
                     if (!WindowsMedia.install(h) && WindowsMedia.available()) app.engineOption("media-controls", "yes")
                 }
@@ -292,12 +292,13 @@ fun main(args: Array<String>) {
         LaunchedEffect(away) { if (!away) { floats = false; putAway = false } }
         LaunchedEffect(away, sounding.first) { if (away && sounding.first) floats = true }
         // WindLion open: its island is Kalena's floating player (Jorge, 1-ene), looked at every few seconds while away.
-        var island by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
+        // (null: not known yet, so nothing shows meanwhile: it never peeks out for a moment.)
+        var island by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf<Boolean?>(null) }
         LaunchedEffect(away, app.prefs.islandYield) {
-            island = false
-            while (away && app.prefs.islandYield) { island = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { IslandApps.running() }; kotlinx.coroutines.delay(4_000) }
+            island = if (app.prefs.islandYield) null else false
+            while (away && app.prefs.islandYield) { island = WidgetLink.connected || kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { IslandApps.running() }; kotlinx.coroutines.delay(4_000) }
         }
-        val wanted = away && floats && !putAway && !app.look.galaxy && app.prefs.floating && !island && sounding.second != null
+        val wanted = away && floats && !putAway && !app.look.galaxy && app.prefs.floating && island == false && sounding.second != null
         // Something over the whole screen (a game, a video): out of its way until it ends.
         // (Not known yet: not shown, so it never blinks over a game.)
         var covered by androidx.compose.runtime.remember(wanted) { androidx.compose.runtime.mutableStateOf<Boolean?>(null) }
@@ -394,17 +395,21 @@ private fun onScreen(b: WindowBounds, minWidth: Int = 400, minHeight: Int = 300)
 
 /** What Windows' media panel (and WindLion's island, the keys, the lock screen) asks, done by Kalena's player. */
 private fun mediaOrders(app: AppState) = object : WindowsMedia.Handler {
-    private fun p() = app.player
-    override fun play() { p()?.let { if (!it.state.value.playing) it.togglePause() } }
-    override fun pause() { p()?.let { if (it.state.value.playing) it.togglePause() } }
-    override fun stop() { p()?.let { if (it.state.value.playing) it.togglePause() } }
-    override fun next() { p()?.next() }
-    override fun previous() { p()?.previous() }
-    override fun seek(ms: Long) { p()?.seek(ms) }
-    override fun shuffle(on: Boolean) { p()?.let { if (it.state.value.shuffle != on) it.toggleShuffle() } }
-    override fun repeat(mode: Int) {
-        val want = when (mode) { 1 -> com.rubengb.kalena.desktop.player.Repeat.ONE; 2 -> com.rubengb.kalena.desktop.player.Repeat.ALL; else -> com.rubengb.kalena.desktop.player.Repeat.OFF }
-        p()?.let { pl -> repeat(3) { if (pl.state.value.repeat != want) pl.cycleRepeat() } }
+    // (Windows asks on its own threads: everything is done on the window's, as the rest of Kalena.)
+    private fun on(block: (com.rubengb.kalena.desktop.player.Player) -> Unit) { java.awt.EventQueue.invokeLater { app.player?.let(block) } }
+    override fun play() = on { if (!it.state.value.playing) it.togglePause() }
+    override fun pause() = on { if (it.state.value.playing) it.togglePause() }
+    override fun stop() = on { if (it.state.value.playing) it.togglePause() }
+    override fun next() = on { it.next() }
+    override fun previous() = on { it.previous() }
+    override fun seek(ms: Long) = on { it.seek(ms) }
+    override fun shuffle(on: Boolean) = on { if (it.state.value.shuffle != on) it.toggleShuffle() }
+    override fun repeat(mode: Int) = on { pl ->
+        // Kalena's cycle is OFF → ALL → ONE: as many steps as it takes, counted from now (Connect answers later).
+        val order = listOf(com.rubengb.kalena.desktop.player.Repeat.OFF, com.rubengb.kalena.desktop.player.Repeat.ALL, com.rubengb.kalena.desktop.player.Repeat.ONE)
+        val want = when (mode) { 1 -> 2; 2 -> 1; else -> 0 }
+        val steps = (want - order.indexOf(pl.state.value.repeat) + 3) % 3
+        repeat(steps) { pl.cycleRepeat() }
     }
 }
 
@@ -441,7 +446,7 @@ private fun MediaPanelFeed(app: AppState) {
 
 /** Tells WindLion's widget Kalena's style, the cover's colour, the favourite and the line of the lyrics that sounds. */
 @androidx.compose.runtime.Composable
-private fun WidgetFeed(app: AppState, favorites: Map<String, Boolean>) {
+private fun WidgetFeed(app: AppState, favorites: MutableMap<String, Boolean>) {
     val flow = app.player?.state ?: return
     val state by flow.collectAsState()
     val song = state.current
@@ -461,6 +466,8 @@ private fun WidgetFeed(app: AppState, favorites: Map<String, Boolean>) {
         timed.lastOrNull { it.startMs!! <= at + 200 }?.text
     }
     val fav = song?.let { favorites[it.id] ?: it.favorite } ?: false
+    // Changed in Kalena itself since: Kalena's word counts again.
+    LaunchedEffect(song?.id, song?.favorite) { song?.let { favorites.remove(it.id) } }
     LaunchedEffect(app.look.galaxy, accent, fav, lyric, radio, song?.id) {
         WidgetLink.show(WidgetLink.State(galaxy = app.look.galaxy, accent = accent, favorite = fav, canFavorite = song != null && !radio, lyric = lyric, radio = radio))
     }
