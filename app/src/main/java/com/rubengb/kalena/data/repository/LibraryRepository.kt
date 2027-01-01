@@ -509,6 +509,20 @@ class LibraryRepository(
      * order comes from the songs heard last: their albums or artists first, in that order, and
      * then everything else from A to Z (the paging source drops the ones already shown).
      */
+    @Volatile private var heardKept: Pair<Long, List<BaseItemDto>>? = null
+
+    /**
+     * The songs heard last, for «Recientes» of albums and artists: kept two minutes, so each letter typed in the search
+     * does not ask Jellyfin for 400 songs again (Jorge, 1-ene: Álbumes slow while searching).
+     */
+    private suspend fun recentlyHeard(): List<BaseItemDto> {
+        heardKept?.let { (at, list) -> if (System.currentTimeMillis() - at < 2 * 60_000L) return list }
+        return api.items(
+            songQuery().sort(ItemQuery.DATE_PLAYED, descending = true).filters("IsPlayed").limit(RECENT_SONGS)
+                .userData(false).build()
+        ).items.also { heardKept = System.currentTimeMillis() to it }
+    }
+
     private fun recentFirst(
         head: (List<String>) -> ItemQuery,
         headIds: (List<BaseItemDto>) -> List<String>,
@@ -518,9 +532,7 @@ class LibraryRepository(
         val lock = kotlinx.coroutines.sync.Mutex()
         suspend fun first(): List<BaseItemDto> = lock.withLock {
             resolved ?: run {
-                val heard = api.items(
-                    songQuery().sort(ItemQuery.DATE_PLAYED, descending = true).filters("IsPlayed").limit(RECENT_SONGS).build()
-                ).items
+                val heard = recentlyHeard()
                 val ids = headIds(heard).distinct().take(RECENT_HEAD)
                 val byId = ids.chunked(100).flatMap { api.items(head(it).build()).items }.associateBy { it.id }
                 ids.mapNotNull { byId[it] }
