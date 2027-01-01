@@ -13,6 +13,14 @@ versión y lo que cambia, sin detalles técnicos.
 - El panel de Windows (volumen, pantalla de bloqueo) dice «Kalena», con los artistas bien escritos, el álbum y la portada grande.
 - Con WindLion abierto, Kalena no saca su portada flotante.
 
+### 3.23.5 — Tu vídeo de la tablet (1-ene)
+- **Textos que se mueven:** título y artista van juntos, en paralelo, y se paran a la vez.
+- **Tu semana (tablet):** la Nº 1 con su título y artista enteros.
+- **Artista:** mientras carga se ve la aurora, no una pantalla negra; si tiene poco, salen «Aparece en» y «Artistas similares».
+- **Álbumes cortos:** debajo, «Álbumes parecidos» para que no quede hueco.
+- **Sin portada:** los álbumes sin imagen (los de Karol G) usan la de una de sus canciones.
+- **Biblioteca:** los widgets salen al momento al abrir, y buscar con el orden «Recientes» va mucho más rápido.
+
 ### 3.23.0 — Tu segunda lista del 31-dic (31-dic)
 - **Bucle de cinta:** los textos que se mueven ya no rebobinan; dan la vuelta siempre hacia el mismo lado.
 - **Tablet, Inicio:** sin huecos: Favoritos olvidados de tres en tres, Radios con sus artistas en medio, Tu semana en dos columnas y emisoras grandes en dos filas.
