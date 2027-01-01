@@ -1,3 +1,2 @@
-1.13.1
-Con el widget de Kalena de WindLion encendido, «Minirreproductor» minimiza Kalena y sube el widget encima de las ventanas
-En Material, el widget de WindLion tiene el aspecto del minirreproductor de Material, con los colores de la portada
+1.13.2
+Los botones del widget de Kalena de WindLion (pausa, siguiente, anterior, aleatorio, repetir y la barra) van directos a Kalena y ya funcionan

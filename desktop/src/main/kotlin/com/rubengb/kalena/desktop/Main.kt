@@ -100,6 +100,7 @@ fun main(args: Array<String>) {
         val widgetFavorites = androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateMapOf<String, Boolean>() }
         androidx.compose.runtime.DisposableEffect(Unit) {
             WidgetLink.orders = object : WidgetLink.Orders {
+                override fun toggle() { app.player?.togglePause() }
                 override fun favorite() {
                     val s = app.player?.state?.value?.current ?: return
                     if (com.rubengb.kalena.desktop.data.Radio.isRadio(s.id)) return
@@ -225,8 +226,9 @@ fun main(args: Array<String>) {
                 WindowsTaskbar.install()
                 // Windows' media panel is Kalena's (its window, names, cover, bar, shuffle and repeat); if it cannot
                 // be, mpv tells it as before.
+                // Always: WindLion's widget sends its buttons through it too, even when the panel cannot be Kalena's.
+                WindowsMedia.handler = mediaOrders(app)
                 (WindowChrome.hwnd ?: runCatching { com.sun.jna.platform.win32.WinDef.HWND(com.sun.jna.Native.getComponentPointer(window)) }.getOrNull())?.let { h ->
-                    WindowsMedia.handler = mediaOrders(app)
                     if (!WindowsMedia.install(h) && WindowsMedia.available()) app.engineOption("media-controls", "yes")
                 }
             }

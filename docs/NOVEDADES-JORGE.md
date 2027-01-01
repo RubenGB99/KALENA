@@ -13,6 +13,11 @@ versión y lo que cambia, sin detalles técnicos.
 - El panel de Windows (volumen, pantalla de bloqueo) dice «Kalena», con los artistas bien escritos, el álbum y la portada grande.
 - Con WindLion abierto, Kalena no saca su portada flotante.
 
+### Windows 1.13.2 + WindLion 0.13.6 — El widget como el minirreproductor (1-ene)
+- El widget de WindLion tiene el diseño del minirreproductor de Kalena y solo sus botones: aleatorio, anterior, pausa, siguiente, repetir, la chincheta (siempre encima) y volver a Kalena, con el tiempo y la barra (en Material, la onda).
+- Los botones ya funcionan: van directos a Kalena.
+- Clic derecho en el widget: vertical u horizontal, y siempre encima.
+
 ### 3.23.5 — Tu vídeo de la tablet (1-ene)
 - **Textos que se mueven:** título y artista van juntos, en paralelo, y se paran a la vez.
 - **Tu semana (tablet):** la Nº 1 con su título y artista enteros.
