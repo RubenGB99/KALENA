@@ -3,7 +3,6 @@ package com.rubengb.kalena.desktop
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.buildJsonObject
-import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.put
 import java.io.BufferedReader
 import java.io.File
@@ -19,8 +18,8 @@ import java.util.concurrent.CopyOnWriteArrayList
  * Kalena's widget in WindLion (Jorge, 1-ene, approved mock-up `docs/bocetos/widget-windlion.html`): what Windows'
  * media panel cannot carry goes here, straight to WindLion on this computer: Kalena's style (Galaxy or PC) and the
  * cover's colour, whether the song is a favourite, the line of the lyrics that sounds, the station. WindLion asks
- * back: favourite, open the lyrics, open Kalena. (Play, pause, next, seek, shuffle and repeat go through Windows'
- * panel: [WindowsMedia].)
+ * back: favourite, open the lyrics, open Kalena, and (1.13.2, Jorge: «los botones no funcionan» through Windows' panel)
+ * the player's buttons: toggle, next, previous, seek (ms), shuffle (true/false) and repeat (0 off, 1 one, 2 all).
  *
  * A connection on this computer only (127.0.0.1, a port of the moment), one JSON object per line. The port and a
  * key made now are written to `%LOCALAPPDATA%\Kalena\widget.json`, readable only by this user; a program that does
@@ -119,8 +118,8 @@ object WidgetLink {
             while (true) {
                 val line = reader.readLine() ?: break
                 val msg = runCatching { json.parseToJsonElement(line) as? JsonObject }.getOrNull()
-                val order = msg?.get("cmd")?.jsonPrimitive?.content
-                val arg = msg?.get("arg")?.jsonPrimitive?.content
+                val order = (msg?.get("cmd") as? kotlinx.serialization.json.JsonPrimitive)?.content
+                val arg = (msg?.get("arg") as? kotlinx.serialization.json.JsonPrimitive)?.content
                 // The player's buttons straight to Kalena (Jorge, 1-ene: «los botones no funcionan» going through
                 // Windows' media panel), with the same orders as that panel.
                 val media = WindowsMedia.handler
