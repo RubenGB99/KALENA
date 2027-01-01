@@ -2536,6 +2536,9 @@ Programado sin poder compilar (sin presupuesto de Actions); el detalle de cada p
   junto a la barra en la tablet); la copia del mini dentro de la caja se va al 12 % (`GHOST_GONE`,
   antes 25 %, la carátula que vuela la cruzaba) y el reproductor entra del 8 % al 45 % (antes 20–60 %).
 
+## Windows 1.13.1 — el widget de WindLion es el minirreproductor (Jorge, 1-ene)
+- `Main.kt`: con `WidgetLink.connected`, `app.miniShown = true` se deshace: la ventana se minimiza y, 350 ms después, `WidgetLink.raise()` (`{"raise":true}`); WindLion 0.13.1 sube el widget hasta que se cambia de ventana.
+
 ## Windows 1.13.0 — Kalena y WindLion como uno solo (Jorge, 1-ene)
 - `WindowsMedia.kt`: Kalena publica el panel multimedia de Windows (SMTC) para su propia ventana por el interop de WinRT
   (`ISystemMediaTransportControlsInterop.GetForWindow`, JNA, hilo MTA propio): título, artistas de Kalena (comas), álbum,

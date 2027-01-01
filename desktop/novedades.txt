@@ -1,4 +1,2 @@
-1.13.0
-Kalena y el widget de WindLion van juntos: el widget tiene el estilo de Kalena (Galaxy o PC), favorito, letra, aleatorio y repetir
-El panel multimedia de Windows dice «Kalena», con los artistas bien escritos, el álbum, la portada grande y la barra de progreso
-Con WindLion abierto, Kalena no saca su portada flotante (se puede cambiar en Ajustes)
+1.13.1
+Con el widget de Kalena de WindLion encendido, «Minirreproductor» minimiza Kalena y sube el widget encima de las ventanas

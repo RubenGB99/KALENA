@@ -114,6 +114,17 @@ fun main(args: Array<String>) {
             onDispose { WidgetLink.orders = null }
         }
         WidgetFeed(app, widgetFavorites)
+        // With WindLion's widget listening, it is Kalena's mini player (Jorge, 1-ene: «que el widget de WindLion haga
+        // también de mini reproductor de Kalena»): «Minirreproductor» puts Kalena away and brings the widget over the
+        // windows, instead of Kalena's own small window.
+        LaunchedEffect(app.miniShown) {
+            if (app.miniShown && WidgetLink.connected) {
+                app.miniShown = false
+                windowState.isMinimized = true
+                kotlinx.coroutines.delay(350)
+                WidgetLink.raise()
+            }
+        }
         // Another Kalena opened from Inicio asks this one to come forward.
         LaunchedEffect(Unit) { instance.listen { bringBack() } }
         val trayState = androidx.compose.ui.window.rememberTrayState()

@@ -88,6 +88,11 @@ object WidgetLink {
         }
     }
 
+    /** Asks the widget to come over the windows now (Kalena's mini player is WindLion's widget; Jorge, 1-ene). */
+    fun raise() {
+        sender.execute { clients.forEach { send(it, """{"raise":true}""") } }
+    }
+
     private fun accept(s: ServerSocket, key: String) {
         while (!s.isClosed) {
             val c = runCatching { s.accept() }.getOrNull() ?: continue
