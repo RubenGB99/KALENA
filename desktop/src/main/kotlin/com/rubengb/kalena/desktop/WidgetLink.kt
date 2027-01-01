@@ -1,0 +1,124 @@
+package com.rubengb.kalena.desktop
+
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.jsonPrimitive
+import kotlinx.serialization.json.put
+import java.io.BufferedReader
+import java.io.File
+import java.io.InputStreamReader
+import java.io.OutputStreamWriter
+import java.net.InetAddress
+import java.net.ServerSocket
+import java.net.Socket
+import java.security.SecureRandom
+import java.util.concurrent.CopyOnWriteArrayList
+
+/**
+ * Kalena's widget in WindLion (Jorge, 1-ene, approved mock-up `docs/bocetos/widget-windlion.html`): what Windows'
+ * media panel cannot carry goes here, straight to WindLion on this computer: Kalena's style (Galaxy or PC) and the
+ * cover's colour, whether the song is a favourite, the line of the lyrics that sounds, the station. WindLion asks
+ * back: favourite, open the lyrics, open Kalena. (Play, pause, next, seek, shuffle and repeat go through Windows'
+ * panel: [WindowsMedia].)
+ *
+ * A connection on this computer only (127.0.0.1, a port of the moment), one JSON object per line. The port and a
+ * key made now are written to `%LOCALAPPDATA%\Kalena\widget.json`, readable only by this user; a program that does
+ * not send that key first is dropped. Nothing of the session (no token, no server address) ever goes through it.
+ */
+object WidgetLink {
+    /** What the widget shows from Kalena (beyond Windows' panel). */
+    data class State(
+        val galaxy: Boolean,
+        /** The cover's colour, as #RRGGBB (null: none yet). */
+        val accent: String?,
+        val favorite: Boolean,
+        val canFavorite: Boolean,
+        val lyric: String?,
+        val radio: Boolean,
+    )
+
+    interface Orders {
+        fun favorite()
+        fun lyrics()
+        fun open()
+    }
+
+    @Volatile var orders: Orders? = null
+    private val clients = CopyOnWriteArrayList<Socket>()
+    @Volatile private var last: String? = null
+    private var server: ServerSocket? = null
+    private val json = Json { ignoreUnknownKeys = true }
+
+    /** Opens the door for WindLion (once; nothing happens off Windows or if it cannot). */
+    fun start() {
+        if (server != null || !System.getProperty("os.name").orEmpty().startsWith("Windows")) return
+        runCatching {
+            val s = ServerSocket(0, 4, InetAddress.getLoopbackAddress())
+            val key = ByteArray(24).also { SecureRandom().nextBytes(it) }.joinToString("") { "%02x".format(it) }
+            val dir = File(System.getenv("LOCALAPPDATA") ?: return, "Kalena").apply { mkdirs() }
+            val file = File(dir, "widget.json")
+            file.writeText(buildJsonObject { put("port", s.localPort); put("key", key); put("pid", ProcessHandle.current().pid()) }.toString())
+            file.deleteOnExit()
+            server = s
+            Thread({ accept(s, key) }, "kalena-widget-link").apply { isDaemon = true }.start()
+        }
+    }
+
+    /** What the widget should show now; sent only when it changed. */
+    fun show(state: State) {
+        val line = buildJsonObject {
+            put("style", if (state.galaxy) "galaxy" else "pc")
+            state.accent?.let { put("accent", it) }
+            put("favorite", state.favorite)
+            put("canFavorite", state.canFavorite)
+            state.lyric?.let { put("lyric", it) }
+            put("radio", state.radio)
+        }.toString()
+        if (line == last) return
+        last = line
+        clients.forEach { send(it, line) }
+    }
+
+    private fun accept(s: ServerSocket, key: String) {
+        while (!s.isClosed) {
+            val c = runCatching { s.accept() }.getOrNull() ?: continue
+            Thread({ serve(c, key) }, "kalena-widget-client").apply { isDaemon = true }.start()
+        }
+    }
+
+    private fun serve(c: Socket, key: String) {
+        runCatching {
+            c.soTimeout = 0
+            val reader = BufferedReader(InputStreamReader(c.getInputStream(), Charsets.UTF_8))
+            c.soTimeout = 5_000
+            if (reader.readLine()?.trim() != key) { c.close(); return }
+            c.soTimeout = 0
+            clients += c
+            last?.let { send(c, it) }
+            while (true) {
+                val line = reader.readLine() ?: break
+                val order = runCatching { json.parseToJsonElement(line) as? JsonObject }.getOrNull()?.get("cmd")?.jsonPrimitive?.content
+                java.awt.EventQueue.invokeLater {
+                    when (order) {
+                        "favorite" -> orders?.favorite()
+                        "lyrics" -> orders?.lyrics()
+                        "open" -> orders?.open()
+                    }
+                }
+            }
+        }
+        clients -= c
+        runCatching { c.close() }
+    }
+
+    private fun send(c: Socket, line: String) {
+        runCatching {
+            synchronized(c) {
+                val w = OutputStreamWriter(c.getOutputStream(), Charsets.UTF_8)
+                w.write(line); w.write("\n"); w.flush()
+            }
+        }.onFailure { clients -= c; runCatching { c.close() } }
+    }
+
+}

@@ -5,6 +5,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.input.key.Key
@@ -95,6 +96,24 @@ fun main(args: Array<String>) {
             windowState.isMinimized = false
             mainWindow?.let { w -> java.awt.EventQueue.invokeLater { w.toFront(); w.requestFocus() } }
         }
+        // WindLion's widget of Kalena (Jorge, 1-ene): favourite, the lyrics and Kalena itself, asked from the widget.
+        val widgetFavorites = androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateMapOf<String, Boolean>() }
+        androidx.compose.runtime.DisposableEffect(Unit) {
+            WidgetLink.orders = object : WidgetLink.Orders {
+                override fun favorite() {
+                    val s = app.player?.state?.value?.current ?: return
+                    if (com.rubengb.kalena.desktop.data.Radio.isRadio(s.id)) return
+                    val now = widgetFavorites[s.id] ?: s.favorite
+                    widgetFavorites[s.id] = !now
+                    app.favorite(s.id, !now) { widgetFavorites[s.id] = it }
+                }
+                override fun lyrics() { bringBack(); app.fullPlayer = true }
+                override fun open() { bringBack() }
+            }
+            WidgetLink.start()
+            onDispose { WidgetLink.orders = null }
+        }
+        WidgetFeed(app, widgetFavorites)
         // Another Kalena opened from Inicio asks this one to come forward.
         LaunchedEffect(Unit) { instance.listen { bringBack() } }
         val trayState = androidx.compose.ui.window.rememberTrayState()
@@ -418,4 +437,31 @@ private fun MediaPanelFeed(app: AppState) {
     val second = state.positionMs / 1000
     var told by remember { androidx.compose.runtime.mutableLongStateOf(second) }
     LaunchedEffect(second) { if (kotlin.math.abs(second - told) > 2) WindowsMedia.show(now()); told = second }
+}
+
+/** Tells WindLion's widget Kalena's style, the cover's colour, the favourite and the line of the lyrics that sounds. */
+@androidx.compose.runtime.Composable
+private fun WidgetFeed(app: AppState, favorites: Map<String, Boolean>) {
+    val flow = app.player?.state ?: return
+    val state by flow.collectAsState()
+    val song = state.current
+    val radio = com.rubengb.kalena.desktop.data.Radio.isRadio(song?.id)
+    val accent by androidx.compose.runtime.produceState<String?>(null, song?.art) {
+        value = runCatching { app.images.colour(song?.art) }.getOrNull()?.let { c ->
+            val argb = c.toArgb()
+            "#%06X".format(argb and 0xFFFFFF)
+        }
+    }
+    val lines by androidx.compose.runtime.produceState<List<com.rubengb.kalena.desktop.data.LyricLine>>(emptyList(), song?.id, radio) {
+        value = if (song == null || radio) emptyList() else runCatching { app.jellyfin.lyrics(song.id) }.getOrDefault(emptyList())
+    }
+    val at = state.positionMs
+    val lyric = remember(lines, at / 250) {
+        val timed = lines.filter { it.startMs != null && it.text.isNotBlank() }
+        timed.lastOrNull { it.startMs!! <= at + 200 }?.text
+    }
+    val fav = song?.let { favorites[it.id] ?: it.favorite } ?: false
+    LaunchedEffect(app.look.galaxy, accent, fav, lyric, radio, song?.id) {
+        WidgetLink.show(WidgetLink.State(galaxy = app.look.galaxy, accent = accent, favorite = fav, canFavorite = song != null && !radio, lyric = lyric, radio = radio))
+    }
 }
