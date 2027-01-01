@@ -74,6 +74,8 @@ data class Prefs(
     /** Material: the artists with Apple Music's picture, logo and moving picture. */
     val applePictures: Boolean = true,
     val floatingPlace: WindowBounds? = null,
+    /** With WindLion open (its island is Kalena's mini player), no floating cover of Kalena's (Jorge, 1-ene). */
+    val islandYield: Boolean = true,
     /** Galaxy's «Visualización» of each section (Windows list 2, G6), by the section's name. */
     val views: Map<String, ViewPref> = emptyMap(),
     /** The order of the playlists (Windows list 3, point 10), shared with the phone through Jellyfin. */

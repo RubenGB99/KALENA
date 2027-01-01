@@ -248,6 +248,9 @@ class AppState(
     }
 
     /** mpv sends the session's header with each song (the token never goes in an address). */
+    /** An option of the player's at run time (Windows' media panel back to mpv when Kalena cannot tell it). */
+    fun engineOption(name: String, value: String) { runCatching { engine?.setOption(name, value) } }
+
     private fun engineHeaders() {
         runCatching { engine?.setHeaders(jellyfin.streamHeaders()) }
     }
