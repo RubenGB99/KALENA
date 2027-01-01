@@ -330,7 +330,7 @@ object WindowsMedia {
         val table = Memory(4L * Native.POINTER_SIZE)
         listOf<Callback>(query, count, count, invoke).forEachIndexed { i, cb -> table.setPointer(i.toLong() * Native.POINTER_SIZE, CallbackReference.getFunctionPointer(cb)) }
         val obj = Memory(Native.POINTER_SIZE.toLong()).apply { setPointer(0, table) }
-        kept += listOf(query, count, invoke, table, obj)
+        kept.addAll(listOf(query, count, invoke, table, obj))
         val token = Memory(8)
         call(source, addIndex, obj, token)
     }
