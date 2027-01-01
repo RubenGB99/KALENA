@@ -625,13 +625,25 @@ class LibraryRepository(
                         emptyList()
                     }
                 }.orEmpty()
-                listOf(album) + songs.await() + more.map { it.copy(type = MORE_MARKER) }
+                val songList = songs.await()
+                // A short album with little more from its artist: albums like it, so the page is not left empty.
+                val similar = if (songList.size <= SHORT_ALBUM && more.size < 3) {
+                    try {
+                        api.similar(albumId, query().limit(12).images().build()).items
+                            .filter { it.id != albumId && it.type == "MusicAlbum" && more.none { m -> m.id == it.id } }
+                    } catch (e: Exception) {
+                        if (e is kotlinx.coroutines.CancellationException) throw e
+                        emptyList()
+                    }
+                } else emptyList()
+                listOf(album) + songList + more.map { it.copy(type = MORE_MARKER) } + similar.map { it.copy(type = SIMILAR_MARKER) }
             }
         },
         map = { items ->
             val albumDto = items.first()
-            val songDtos = items.drop(1).filter { it.type != MORE_MARKER }
+            val songDtos = items.drop(1).filter { it.type != MORE_MARKER && it.type != SIMILAR_MARKER }
             val more = items.drop(1).filter { it.type == MORE_MARKER }
+            val similar = items.drop(1).filter { it.type == SIMILAR_MARKER }
             songDtos.forEach { dto -> FileAudioInfo.from(dto)?.let { fileInfoCache.put(dto.id, it) } }
             val songs = songDtos.map { it.toSong() }
             AlbumDetail(
@@ -648,6 +660,7 @@ class LibraryRepository(
                 quality = summarizeQuality(songDtos.map { FileAudioInfo.from(it) }),
                 songFiles = songDtos.mapNotNull { dto -> FileAudioInfo.from(dto)?.let { dto.id to it } }.toMap(),
                 moreFromArtist = more.map { it.toAlbum() },
+                similar = similar.map { it.toAlbum() },
             )
         },
     )
@@ -1449,6 +1462,9 @@ class LibraryRepository(
         /** «Todo» of Biblioteca: its last copy stays until it is read again (or the session is closed). */
         const val ENTRIES_KEY = "library-entries"
         private const val MORE_MARKER = "__more__"
+        private const val SIMILAR_MARKER = "__similar__"
+        /** Up to this many songs, an album counts as short (for «Álbumes parecidos»). */
+        const val SHORT_ALBUM = 8
 
         fun summarizeQuality(files: List<FileAudioInfo?>): AlbumQuality? {
             val known = files.filterNotNull()
