@@ -7,6 +7,12 @@ versión y lo que cambia, sin detalles técnicos.
 
 ## Versiones nuevas
 
+### Windows 1.13.0 + WindLion 0.13.0 — Kalena y WindLion, uno solo (1-ene)
+- El widget de Kalena de WindLion tiene el estilo de Kalena (Galaxy o PC) y cambia solo; vertical u horizontal desde el menú de la isla.
+- Aleatorio, repetir, favorito, la línea de la letra y la barra que se arrastra; al pasar el ratón, «Letra» y «Abrir Kalena».
+- El panel de Windows (volumen, pantalla de bloqueo) dice «Kalena», con los artistas bien escritos, el álbum y la portada grande.
+- Con WindLion abierto, Kalena no saca su portada flotante.
+
 ### 3.23.0 — Tu segunda lista del 31-dic (31-dic)
 - **Bucle de cinta:** los textos que se mueven ya no rebobinan; dan la vuelta siempre hacia el mismo lado.
 - **Tablet, Inicio:** sin huecos: Favoritos olvidados de tres en tres, Radios con sus artistas en medio, Tu semana en dos columnas y emisoras grandes en dos filas.
