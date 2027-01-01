@@ -37,6 +37,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.semantics
@@ -104,14 +105,21 @@ internal fun GalaxyLibraryWidgets(
         val downOn = LibrarySpot.DOWNLOADED in spots
         val top = scaledHeight(236.dp)
         val strip = scaledHeight(118.dp)
+        // Jorge, 1-ene, option 4: Canciones and Descargadas' icon follow Playlists' colour (the first playlist's cover),
+        // a little towards violet and a little towards pink, so the three go together and change together.
+        val tone by androidx.compose.animation.animateColorAsState(
+            com.rubengb.kalena.ui.theme.rememberArtworkColors(playlists?.firstOrNull()?.artwork).vibrant, androidx.compose.animation.core.tween(500), label = "libTone",
+        )
+        val songsTint = shifted(tone, hue = -40f, lighter = 0.10f)
+        val downTint = shifted(tone, hue = 15f, lighter = 0.25f)
         if (albums || songsOn || downOn) Row(
             Modifier.fillMaxWidth().then(if (fill) Modifier.weight(1.3f).heightIn(min = top) else Modifier.height(top)),
             horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             if (albums) AlbumsWidget(overview, Modifier.weight(1.6f).fillMaxHeight(), rows = 2) { onSpot(LibrarySpot.ALBUMS) }
             if (songsOn || downOn) Column(Modifier.weight(1f).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                if (songsOn) SquareWidget(Icons.Rounded.MusicNote, SONGS_TINT, "Canciones", overview?.songCount?.let { "%,d".format(it).replace(',', '.') } ?: " ", Kind.COLOUR, Modifier.weight(1f)) { onSpot(LibrarySpot.SONGS) }
-                if (downOn) SquareWidget(Icons.Rounded.DownloadDone, Color(0xFF3DBE5C), "Descargadas", if (downloaded == 0) "Nada" else "%,d".format(downloaded).replace(',', '.'), Kind.GLASS, Modifier.weight(1f)) { onSpot(LibrarySpot.DOWNLOADED) }
+                if (songsOn) SquareWidget(Icons.Rounded.MusicNote, songsTint, "Canciones", overview?.songCount?.let { "%,d".format(it).replace(',', '.') } ?: " ", Kind.COLOUR, Modifier.weight(1f)) { onSpot(LibrarySpot.SONGS) }
+                if (downOn) SquareWidget(Icons.Rounded.DownloadDone, downTint, "Descargadas", if (downloaded == 0) "Nada" else "%,d".format(downloaded).replace(',', '.'), Kind.GLASS, Modifier.weight(1f)) { onSpot(LibrarySpot.DOWNLOADED) }
             }
         }
         val stripMod = Modifier.fillMaxWidth().then(if (fill) Modifier.weight(0.62f).heightIn(min = strip) else Modifier.height(strip))
@@ -121,8 +129,15 @@ internal fun GalaxyLibraryWidgets(
     }
 }
 
-/** Canciones' colour (Jorge, 1-ene: «el color de Canciones cámbialo también»). */
-private val SONGS_TINT = Color(0xFF5B8CFF)
+/** [c] turned [hue] degrees round the colour wheel and brought [lighter] towards white (a tone of the same family). */
+internal fun shifted(c: Color, hue: Float, lighter: Float): Color {
+    val hsv = FloatArray(3)
+    android.graphics.Color.colorToHSV(c.toArgb(), hsv)
+    hsv[0] = (hsv[0] + hue + 360f) % 360f
+    hsv[1] = hsv[1].coerceAtLeast(0.45f)
+    hsv[2] = hsv[2].coerceIn(0.55f, 0.9f)
+    return androidx.compose.ui.graphics.lerp(Color(android.graphics.Color.HSVToColor(hsv)), Color.White, lighter)
+}
 
 /** A section as a square (Canciones, Descargadas): its icon at the top, its name and how many at the bottom. */
 @Composable
