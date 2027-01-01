@@ -404,8 +404,10 @@ internal fun OneUiWeekWidget(title: String, songs: List<Song>, modifier: Modifie
                 }
             }
             Row(Modifier.fillMaxWidth().weight(1f), horizontalArrangement = Arrangement.spacedBy(20.dp)) {
-                BoxWithConstraints(Modifier.weight(1f).fillMaxHeight()) {
-                    val side = maxHeight.coerceAtMost(maxWidth * 0.62f).coerceAtLeast(64.dp)
+                BoxWithConstraints(Modifier.weight(1.25f).fillMaxHeight()) {
+                    // The cover leaves its texts room to be read (Jorge, 1-ene: «Sweet Like Can…» in a thin strip).
+                    val textRoom = 170.dp * androidx.compose.ui.platform.LocalDensity.current.fontScale.coerceAtLeast(1f)
+                    val side = maxHeight.coerceAtMost(maxWidth - textRoom).coerceAtLeast(64.dp)
                     Row(
                         Modifier.fillMaxSize().combinedClickable(onClickLabel = "Reproducir", onLongClickLabel = "Más opciones", onLongClick = { onLongClick(top) }, onClick = { onPlay(0) }),
                         verticalAlignment = Alignment.Bottom,
