@@ -1148,8 +1148,26 @@ class LibraryRepository(
         val artists = async { api.albumArtists(query().sort(ItemQuery.PLAY_COUNT, descending = true).page(0, 8).totalCount(true).images().build()) }
         val songs = async { api.items(query().types(ItemQuery.AUDIO).recursive().page(0, 1).totalCount(true).build()) }
         val a = albums.await(); val ar = artists.await(); val so = songs.await()
-        LibraryOverview(a.items.map { it.toAlbum() }, a.totalRecordCount, ar.items.map { it.toArtist() }.filter { it.artwork != null }.take(5), ar.totalRecordCount, so.totalRecordCount)
+        val artistDtos = ar.items.filter { it.toArtist().artwork != null }.take(5)
+        // Kept on disk too, so the widgets come at once on the next opening (Jorge, 1-ene: grey boxes at first).
+        runCatching {
+            cache.put(OVERVIEW_KEY, itemListSerializer,
+                listOf(BaseItemDto(id = OVERVIEW_COUNTS, childCount = a.totalRecordCount, albumCount = ar.totalRecordCount, songCount = so.totalRecordCount)) +
+                    a.items.map { it.copy(type = OVERVIEW_ALBUM) } + artistDtos.map { it.copy(type = OVERVIEW_ARTIST) })
+        }
+        LibraryOverview(a.items.map { it.toAlbum() }, a.totalRecordCount, artistDtos.map { it.toArtist() }, ar.totalRecordCount, so.totalRecordCount)
     }.also { overview = it; overviewAt = System.currentTimeMillis() }
+
+    /** The overview of the last opening of Kalena, from disk (null if there is none). */
+    suspend fun savedOverview(): LibraryOverview? = overview ?: runCatching {
+        val items = cache.get(OVERVIEW_KEY, itemListSerializer) ?: return null
+        val counts = items.firstOrNull { it.id == OVERVIEW_COUNTS } ?: return null
+        LibraryOverview(
+            items.filter { it.type == OVERVIEW_ALBUM }.map { it.copy(type = ItemQuery.MUSIC_ALBUM).toAlbum() }, counts.childCount ?: 0,
+            items.filter { it.type == OVERVIEW_ARTIST }.map { it.copy(type = "MusicArtist").toArtist() }, counts.albumCount ?: 0,
+            counts.songCount ?: 0,
+        )
+    }.getOrNull()
 
     @Volatile private var overview: LibraryOverview? = null
     @Volatile private var overviewAt = 0L
@@ -1426,7 +1444,7 @@ class LibraryRepository(
     }
 
     suspend fun invalidate() {
-        cache.clear(keep = setOf(ENTRIES_KEY))
+        cache.clear(keep = setOf(ENTRIES_KEY, OVERVIEW_KEY))
         fileInfoCache.evictAll()
     }
 
@@ -1463,6 +1481,10 @@ class LibraryRepository(
         const val ENTRIES_KEY = "library-entries"
         private const val MORE_MARKER = "__more__"
         private const val SIMILAR_MARKER = "__similar__"
+        private const val OVERVIEW_KEY = "library-overview"
+        private const val OVERVIEW_COUNTS = "__overview_counts__"
+        private const val OVERVIEW_ALBUM = "__overview_album__"
+        private const val OVERVIEW_ARTIST = "__overview_artist__"
         /** Up to this many songs, an album counts as short (for «Álbumes parecidos»). */
         const val SHORT_ALBUM = 8
 

@@ -70,7 +70,10 @@ internal fun rememberLibraryOverview(): LibraryRepository.LibraryOverview? {
     val library = LocalAppContainer.current.library
     var overview by remember { mutableStateOf(library.keptOverview()) }
     // What it showed last comes at once; read again when it is more than ten minutes old.
-    LaunchedEffect(Unit) { runCatching { library.libraryOverview() }.getOrNull()?.let { overview = it } }
+    LaunchedEffect(Unit) {
+        if (overview == null) library.savedOverview()?.let { overview = it }
+        runCatching { library.libraryOverview() }.getOrNull()?.let { overview = it }
+    }
     return overview
 }
 
