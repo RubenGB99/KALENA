@@ -114,6 +114,17 @@ fun main(args: Array<String>) {
             onDispose { WidgetLink.orders = null }
         }
         WidgetFeed(app, widgetFavorites)
+        // With WindLion's widget listening, it is Kalena's mini player (Jorge, 1-ene: «que el widget de WindLion haga
+        // también de mini reproductor de Kalena»): «Minirreproductor» puts Kalena away and brings the widget over the
+        // windows, instead of Kalena's own small window.
+        LaunchedEffect(app.miniShown) {
+            if (app.miniShown && WidgetLink.connected) {
+                app.miniShown = false
+                windowState.isMinimized = true
+                kotlinx.coroutines.delay(350)
+                WidgetLink.raise()
+            }
+        }
         // Another Kalena opened from Inicio asks this one to come forward.
         LaunchedEffect(Unit) { instance.listen { bringBack() } }
         val trayState = androidx.compose.ui.window.rememberTrayState()
@@ -465,10 +476,18 @@ private fun WidgetFeed(app: AppState, favorites: MutableMap<String, Boolean>) {
         val timed = lines.filter { it.startMs != null && it.text.isNotBlank() }
         timed.lastOrNull { it.startMs!! <= at + 200 }?.text
     }
+    // Material: the same colours as Kalena's own mini player (surfaceContainer, primary…), from the cover that plays.
+    val galaxy = app.look.galaxy
+    val scheme = if (galaxy) null else com.rubengb.kalena.desktop.ui.rememberCoverScheme(app.images, song?.art)
+    fun hex(c: androidx.compose.ui.graphics.Color) = "#%06X".format(c.toArgb() and 0xFFFFFF)
+    val colours = scheme?.let { s ->
+        mapOf("surface" to hex(s.surfaceContainer), "primary" to hex(s.primary), "onPrimary" to hex(s.onPrimary),
+            "onSurface" to hex(s.onSurface), "onSurfaceVariant" to hex(s.onSurfaceVariant), "track" to hex(s.secondaryContainer))
+    } ?: emptyMap()
     val fav = song?.let { favorites[it.id] ?: it.favorite } ?: false
     // Changed in Kalena itself since: Kalena's word counts again.
     LaunchedEffect(song?.id, song?.favorite) { song?.let { favorites.remove(it.id) } }
-    LaunchedEffect(app.look.galaxy, accent, fav, lyric, radio, song?.id) {
-        WidgetLink.show(WidgetLink.State(galaxy = app.look.galaxy, accent = accent, favorite = fav, canFavorite = song != null && !radio, lyric = lyric, radio = radio))
+    LaunchedEffect(galaxy, accent, fav, lyric, radio, song?.id, colours) {
+        WidgetLink.show(WidgetLink.State(galaxy = galaxy, accent = accent, favorite = fav, canFavorite = song != null && !radio, lyric = lyric, radio = radio, scheme = colours))
     }
 }

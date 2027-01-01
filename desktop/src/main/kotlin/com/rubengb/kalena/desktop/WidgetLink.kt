@@ -36,6 +36,12 @@ object WidgetLink {
         val canFavorite: Boolean,
         val lyric: String?,
         val radio: Boolean,
+        /**
+         * Material (Jorge, 1-ene: «si yo estoy en Material el widget tiene que tener el aspecto del minirreproductor de
+         * Material»): the cover's Material colours, as #RRGGBB, by name (surface, primary, onPrimary, onSurface,
+         * onSurfaceVariant, track). Empty in Galaxy.
+         */
+        val scheme: Map<String, String> = emptyMap(),
     )
 
     interface Orders {
@@ -80,12 +86,18 @@ object WidgetLink {
             put("canFavorite", state.canFavorite)
             state.lyric?.let { put("lyric", it) }
             put("radio", state.radio)
+            if (state.scheme.isNotEmpty()) put("scheme", buildJsonObject { state.scheme.forEach { (k, v) -> put(k, v) } })
         }.toString()
         sender.execute {
             if (line == last) return@execute
             last = line
             clients.forEach { send(it, line) }
         }
+    }
+
+    /** Asks the widget to come over the windows now (Kalena's mini player is WindLion's widget; Jorge, 1-ene). */
+    fun raise() {
+        sender.execute { clients.forEach { send(it, """{"raise":true}""") } }
     }
 
     private fun accept(s: ServerSocket, key: String) {
