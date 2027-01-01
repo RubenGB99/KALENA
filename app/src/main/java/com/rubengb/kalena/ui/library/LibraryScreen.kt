@@ -1040,7 +1040,8 @@ private fun AlbumsTab(vm: LibraryViewModel, contentPadding: PaddingValues, confi
         LibItem(
             title = album.title,
             subtitle = listOfNotNull(album.artistLine.ifBlank { null }, album.year?.toString()).joinToString(" · ").ifBlank { null },
-            artwork = com.rubengb.kalena.ui.components.rememberAlbumArtwork(album.id, album.artwork),
+            artwork = album.artwork,
+            albumId = album.id,
             placeholder = Icons.Rounded.Album,
             onClick = { onOpen(LibraryTarget.Album(album.id)) },
             onLongClick = pin?.let { p -> { p(com.rubengb.kalena.data.library.LibraryPins.Pin("album", album.id, album.title, album.artwork?.itemId, album.artwork?.tag, album.artwork?.type ?: "Primary")) } },
