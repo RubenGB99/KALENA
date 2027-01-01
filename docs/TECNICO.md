@@ -2536,6 +2536,19 @@ Programado sin poder compilar (sin presupuesto de Actions); el detalle de cada p
   junto a la barra en la tablet); la copia del mini dentro de la caja se va al 12 % (`GHOST_GONE`,
   antes 25 %, la carátula que vuela la cruzaba) y el reproductor entra del 8 % al 45 % (antes 20–60 %).
 
+## Windows 1.13.0 — Kalena y WindLion como uno solo (Jorge, 1-ene)
+- `WindowsMedia.kt`: Kalena publica el panel multimedia de Windows (SMTC) para su propia ventana por el interop de WinRT
+  (`ISystemMediaTransportControlsInterop.GetForWindow`, JNA, hilo MTA propio): título, artistas de Kalena (comas), álbum,
+  portada 800 px en JPG, estado, línea de tiempo (barra arrastrable), aleatorio y repetir, y sus órdenes (botones,
+  posición, aleatorio, repetir) a `Player` (que ya va al dispositivo controlado con Kalena Connect). Si Windows lo
+  permite, mpv arranca con `--media-controls=no`; si falla al cogerlo, se le devuelve a mpv. Prueba en Windows:
+  `WindowsMediaTest` (ids de las piezas de Windows).
+- `WidgetLink.kt`: canal con el widget de WindLion (127.0.0.1, puerto del momento y llave en
+  `%LOCALAPPDATA%\Kalena\widget.json`): estilo, color de la portada, favorito, línea de la letra, radio; órdenes
+  favorito, letra (abre el reproductor entero) y abrir.
+- `IslandApps.kt` + `islandYield` (Ajustes › PC): con WindLion abierto no sale la portada flotante.
+- WindLion 0.13.0 (repo de Jorge): el widget usa todo esto (boceto aprobado `docs/bocetos/widget-windlion.html`).
+
 ## Windows 1.12.0 — Inicio completo y páginas nuevas de álbum y artista (Rubén, 31-dic; publicada el 31-dic)
 Rubén, 31-dic: «Faltan secciones en Inicio de PC…», «Al abrir la letra, la pantalla como que tiembla», «Falta remodelar la pantalla de artistas y álbumes», «La radio no me deja ordenarlas en ajustes»; de los ejemplos, «me gusta más la última imagen con sus animaciones al abrir y cerrar álbumes y artistas» y «en artistas usar el video de Apple Music y el logo… para los artistas que lo tengan».
 - **Inicio** (`data/HomeFeed.kt`, `PcState.readHome`, `PcHome`): las secciones del teléfono con sus reglas. Las escuchas de los otros aparatos se leen de Jellyfin (`kalena-listen-*`); si tardan más de 0,9 s, Inicio sale sin «Tu semana» ni «Un día como hoy» y se añaden al llegar. El sorteo usa la misma semilla mientras Kalena esté abierta. Lo apagado, en la preferencia `homeHidden`.

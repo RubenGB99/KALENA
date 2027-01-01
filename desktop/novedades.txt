@@ -1,6 +1,4 @@
-1.12.0
-Inicio con las mismas secciones que en el móvil y la tablet; elige cuáles se ven en Ajustes › Inicio
-Páginas nuevas de álbum y de artista, con el vídeo y el logo de Apple Music en los artistas que los tienen
-La portada se mueve hasta su sitio al abrir un álbum o un artista, y vuelve a su tarjeta al cerrarlo
-La pantalla ya no tiembla al abrir la letra o la cola
-Las emisoras de la radio se pueden ordenar arrastrándolas en Ajustes
+1.13.0
+Kalena y el widget de WindLion van juntos: el widget tiene el estilo de Kalena (Galaxy o PC), favorito, letra, aleatorio y repetir
+El panel multimedia de Windows dice «Kalena», con los artistas bien escritos, el álbum, la portada grande y la barra de progreso
+Con WindLion abierto, Kalena no saca su portada flotante (se puede cambiar en Ajustes)
