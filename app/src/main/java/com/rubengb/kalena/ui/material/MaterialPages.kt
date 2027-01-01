@@ -177,6 +177,18 @@ fun MaterialAlbumScreen(albumId: String, contentPadding: PaddingValues) {
                     }
                 }
             }
+            // Short albums: albums like it (Jorge, 1-ene; as Galaxy's, with Material's shelf).
+            if (d.similar.isNotEmpty()) {
+                item(key = "similar_h") { Box(Modifier.padding(horizontal = LocalCollectionSide.current)) { MaterialShelfHead("Álbumes parecidos") } }
+                item(key = "similar") {
+                    FadingRow(contentPadding = PaddingValues(horizontal = 16.dp + LocalCollectionSide.current), horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp)) {
+                        items(d.similar.size, key = { d.similar[it].id }) { k ->
+                            val m = d.similar[k]
+                            MaterialAlbumCard(m.title, m.year?.toString(), m.artwork, com.rubengb.kalena.ui.components.CollectionRef(com.rubengb.kalena.ui.components.CollectionRef.Kind.ALBUM, m.id, m.title, m.artistLine.ifBlank { null }, m.artwork, m.artists.firstOrNull()?.id)) { navigator.openAlbum(m.id) }
+                        }
+                    }
+                }
+            }
         }
     val overCover: @Composable (Modifier) -> Unit = { m -> com.rubengb.kalena.ui.components.AppleAlbumMotion(a.id, a.title, a.artists.firstOrNull()?.name.orEmpty(), a.artwork, m) }
     val notice = state.error?.let { "Mostrando datos guardados: ${it.message}" }

@@ -109,8 +109,9 @@ fun MarqueeText(text: AnnotatedString, style: TextStyle, color: Color, modifier:
  * The lines that move together (Jorge, 11-nov: the player's title and artists «no van a la vez»).
  * Inside, every long line waits, then all move left at the same speed from the same moment, as a tape
  * (Jorge, 31-dic, option A: «¿qué es ese rebobinado? ni que fuera una película VHS»): each goes out at
- * the left and comes in again at the right after a gap, always the same way, and stops when it is back
- * at its start; when the longest is back, they all wait and go round again. Never sliding backwards.
+ * the left and comes in again at the right after a gap, always the same way; the gap of the shorter ones
+ * is wider so all go round together, side by side, and stop at the same moment (Jorge, 1-ene). Then they
+ * wait and go round again. Never sliding backwards.
  */
 @androidx.compose.runtime.Stable
 class MarqueeSync {
@@ -135,9 +136,11 @@ fun rememberMarqueeSync(key: Any?): MarqueeSync {
             kotlinx.coroutines.delay(MARQUEE_WAIT_MS.toLong())
             // (Endless: an infinite animation's frames, which the tests do not wait for.)
             val start = androidx.compose.animation.core.withInfiniteAnimationFrameMillis { it }
-            while (sync.scrolled < longest) {
+            // The longest read again every frame: a line that changes width (turning the tablet) never leaves them halfway.
+            fun longestNow() = sync.overflows.values.maxOrNull() ?: longest
+            while (sync.scrolled < longestNow()) {
                 val now = androidx.compose.animation.core.withInfiniteAnimationFrameMillis { it }
-                sync.scrolled = ((now - start) / 1000f * speed).coerceAtMost(longest)
+                sync.scrolled = ((now - start) / 1000f * speed).coerceAtMost(longestNow())
             }
             // Every line is back at its start (a full turn looks the same as none): the next turn begins at 0
             // without anything moving, after the usual wait at the top of the loop.
@@ -170,11 +173,15 @@ fun SyncedLines(key: Any?, content: @Composable () -> Unit) {
 @Composable
 private fun SyncedMarquee(text: AnnotatedString, style: TextStyle, color: Color, textModifier: Modifier, sync: MarqueeSync, width: Float, gap: Float, fade: Float) {
     val id = remember { Any() }
-    val turn = width + gap
-    androidx.compose.runtime.DisposableEffect(sync, turn) {
-        sync.overflows[id] = turn
+    val own = width + gap
+    androidx.compose.runtime.DisposableEffect(sync, own) {
+        sync.overflows[id] = own
         onDispose { sync.overflows.remove(id) }
     }
+    // Side by side the whole way (Jorge, 1-ene: «no se mueven a la vez de forma paralela»): every long line goes
+    // round as far as the longest, its own gap a little wider, so they move and come back at the same moment.
+    val turn = maxOf(own, sync.overflows.values.maxOrNull() ?: own)
+    val wideGap = turn - width
     androidx.compose.foundation.layout.Box(
         Modifier
             .fillMaxWidth().clipToBounds()
@@ -197,7 +204,7 @@ private fun SyncedMarquee(text: AnnotatedString, style: TextStyle, color: Color,
                 .graphicsLayer { translationX = -sync.scrolled.coerceAtMost(turn) },
         ) {
             Text(text, style = style, color = color, maxLines = 1, softWrap = false, modifier = textModifier)
-            androidx.compose.foundation.layout.Spacer(Modifier.width(with(LocalDensity.current) { gap.toInt().toDp() }))
+            androidx.compose.foundation.layout.Spacer(Modifier.width(with(LocalDensity.current) { wideGap.toInt().toDp() }))
             Text(text, style = style, color = color, maxLines = 1, softWrap = false, modifier = Modifier.clearAndSetSemantics {}.then(textModifier))
         }
     }

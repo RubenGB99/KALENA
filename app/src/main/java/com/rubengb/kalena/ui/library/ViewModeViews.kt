@@ -85,6 +85,8 @@ data class LibItem(
     val titleFont: Boolean = false,
     /** Material's «Favoritas»: its own drawing instead of a cover (3.14.5). */
     val art: (@Composable (Modifier, androidx.compose.ui.graphics.Shape) -> Unit)? = null,
+    /** Albums: with no picture, one of its songs' is looked for by this id (Jorge, 1-ene). */
+    val albumId: String? = null,
 )
 
 /** [style] for [LibItem.title]: Kalena's own font for albums. */
@@ -116,7 +118,8 @@ fun gridMetrics(config: ViewConfig): GridMetrics =
     else GridMetrics(0.dp, 0.dp, 0.dp)
 
 @Composable
-fun LibItemView(item: LibItem, mode: ViewMode, modifier: Modifier = Modifier) {
+fun LibItemView(itemIn: LibItem, mode: ViewMode, modifier: Modifier = Modifier) {
+    val item = if (itemIn.artwork == null && itemIn.albumId != null) itemIn.copy(artwork = com.rubengb.kalena.ui.components.rememberAlbumArtwork(itemIn.albumId, null)) else itemIn
     val colors = Sonora.colors
     val clickable = Modifier
         .combinedClickable(role = Role.Button, onClick = item.onClick, onLongClick = item.onLongClick)

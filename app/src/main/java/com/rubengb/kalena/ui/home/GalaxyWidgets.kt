@@ -346,7 +346,7 @@ private fun AlbumTile(a: Album, modifier: Modifier, big: Boolean, onAlbum: (Stri
     val menu = com.rubengb.kalena.ui.components.LocalCollectionMenu.current
     Box(modifier.clip(shape).combinedClickable(role = Role.Button, onClickLabel = "Abrir", onClick = { onAlbum(a.id) },
         onLongClick = menu?.let { m -> { m(a.asCollection()) } }, onLongClickLabel = "Más opciones").semantics(mergeDescendants = true) {}) {
-        Artwork(a.artwork, contentDescription = a.title, size = if (big) ArtSize.LARGE else ArtSize.MEDIUM, shape = RoundedCornerShape(0.dp), modifier = Modifier.fillMaxSize())
+        Artwork(com.rubengb.kalena.ui.components.rememberAlbumArtwork(a.id, a.artwork), contentDescription = a.title, size = if (big) ArtSize.LARGE else ArtSize.MEDIUM, shape = RoundedCornerShape(0.dp), modifier = Modifier.fillMaxSize())
         if (big) {
             Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0.55f to Color.Transparent, 1f to Color.Black.copy(alpha = 0.8f))))
             Column(Modifier.align(Alignment.BottomStart).padding(12.dp)) {
@@ -404,8 +404,10 @@ internal fun OneUiWeekWidget(title: String, songs: List<Song>, modifier: Modifie
                 }
             }
             Row(Modifier.fillMaxWidth().weight(1f), horizontalArrangement = Arrangement.spacedBy(20.dp)) {
-                BoxWithConstraints(Modifier.weight(1f).fillMaxHeight()) {
-                    val side = maxHeight.coerceAtMost(maxWidth * 0.62f).coerceAtLeast(64.dp)
+                BoxWithConstraints(Modifier.weight(1.25f).fillMaxHeight()) {
+                    // The cover leaves its texts room to be read (Jorge, 1-ene: «Sweet Like Can…» in a thin strip).
+                    val textRoom = 170.dp * androidx.compose.ui.platform.LocalDensity.current.fontScale.coerceAtLeast(1f)
+                    val side = maxHeight.coerceAtMost(maxWidth - textRoom).coerceAtLeast(64.dp)
                     Row(
                         Modifier.fillMaxSize().combinedClickable(onClickLabel = "Reproducir", onLongClickLabel = "Más opciones", onLongClick = { onLongClick(top) }, onClick = { onPlay(0) }),
                         verticalAlignment = Alignment.Bottom,

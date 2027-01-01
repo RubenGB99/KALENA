@@ -419,6 +419,16 @@ fun AlbumScreen(albumId: String, contentPadding: PaddingValues, showBack: Boolea
                             }
                         }
                     }
+                    // Short albums: albums like it, so the page (the tablet's right card) is not left hollow (Jorge, 1-ene, A).
+                    if (detail.similar.isNotEmpty()) {
+                        item(key = "similar") {
+                            val gGlass = com.rubengb.kalena.ui.theme.Sonora.visual.galaxyNew
+                            Column(if (gGlass) Modifier.padding(horizontal = 12.dp, vertical = 8.dp).padding(bottom = 12.dp) else Modifier) {
+                                SectionHeader("Álbumes parecidos")
+                                Carousel(detail.similar, key = { it.id }) { AlbumCard(it, onClick = { navigator.openAlbum(it.id) }) }
+                            }
+                        }
+                    }
                 }
                 }
             }

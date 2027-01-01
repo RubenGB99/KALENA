@@ -509,6 +509,21 @@ class LibraryRepository(
      * order comes from the songs heard last: their albums or artists first, in that order, and
      * then everything else from A to Z (the paging source drops the ones already shown).
      */
+    /**
+     * The songs heard last, for «Recientes» of albums and artists: kept two minutes, so each letter typed in the search
+     * does not ask Jellyfin for 400 songs again (Jorge, 1-ene: Álbumes slow while searching).
+     */
+    private suspend fun recentlyHeard(): List<BaseItemDto> = heardLock.withLock {
+        heardKept?.let { (at, list) -> if (System.currentTimeMillis() - at < 2 * 60_000L) return@withLock list }
+        api.items(
+            songQuery().sort(ItemQuery.DATE_PLAYED, descending = true).filters("IsPlayed").limit(RECENT_SONGS)
+                .userData(false).build()
+        ).items.also { heardKept = System.currentTimeMillis() to it }
+    }
+
+    @Volatile private var heardKept: Pair<Long, List<BaseItemDto>>? = null
+    private val heardLock = kotlinx.coroutines.sync.Mutex()
+
     private fun recentFirst(
         head: (List<String>) -> ItemQuery,
         headIds: (List<BaseItemDto>) -> List<String>,
@@ -518,9 +533,7 @@ class LibraryRepository(
         val lock = kotlinx.coroutines.sync.Mutex()
         suspend fun first(): List<BaseItemDto> = lock.withLock {
             resolved ?: run {
-                val heard = api.items(
-                    songQuery().sort(ItemQuery.DATE_PLAYED, descending = true).filters("IsPlayed").limit(RECENT_SONGS).build()
-                ).items
+                val heard = recentlyHeard()
                 val ids = headIds(heard).distinct().take(RECENT_HEAD)
                 val byId = ids.chunked(100).flatMap { api.items(head(it).build()).items }.associateBy { it.id }
                 ids.mapNotNull { byId[it] }
@@ -582,6 +595,38 @@ class LibraryRepository(
 
     // ---------------------------------------------------------------- Details
 
+    private val fallbackCovers = java.util.concurrent.ConcurrentHashMap<String, java.util.Optional<com.rubengb.kalena.domain.model.ArtworkRef>>()
+
+    /**
+     * An album with no picture of its own in Jellyfin (Jorge, 1-ene: Karol G's albums with Kalena's «K»): the
+     * picture of one of its songs, when one has it (asked once per album, kept in memory).
+     */
+    suspend fun fallbackCover(albumId: String): com.rubengb.kalena.domain.model.ArtworkRef? {
+        fallbackCovers[albumId]?.let { return it.orElse(null) }
+        // One question per album at a time (the same album in two rows, a fast scroll).
+        val asking = fallbackAsks.computeIfAbsent(albumId) {
+            backgroundScope.async {
+                try {
+                    api.items(query().parent(albumId).types(ItemQuery.AUDIO).recursive().limit(8).images().build())
+                        .items.asSequence().map { it.toSong().artwork }.firstOrNull { it != null }
+                        .also { fallbackCovers[albumId] = java.util.Optional.ofNullable(it) }
+                } catch (e: Exception) {
+                    if (e is kotlinx.coroutines.CancellationException) throw e
+                    null
+                } finally {
+                    fallbackAsks.remove(albumId)
+                }
+            }
+        }
+        return asking.await()
+    }
+
+    /** What [fallbackCover] already knows: null if not asked yet, an empty Optional if the album has none. */
+    fun keptFallbackCover(albumId: String): java.util.Optional<com.rubengb.kalena.domain.model.ArtworkRef>? = fallbackCovers[albumId]
+
+    private val fallbackAsks = java.util.concurrent.ConcurrentHashMap<String, kotlinx.coroutines.Deferred<com.rubengb.kalena.domain.model.ArtworkRef?>>()
+    private val backgroundScope = kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.SupervisorJob() + kotlinx.coroutines.Dispatchers.IO)
+
     fun album(albumId: String): Flow<Outcome<AlbumDetail>> = cachedDetail(
         key = "album:$albumId",
         load = {
@@ -606,13 +651,25 @@ class LibraryRepository(
                         emptyList()
                     }
                 }.orEmpty()
-                listOf(album) + songs.await() + more.map { it.copy(type = MORE_MARKER) }
+                val songList = songs.await()
+                // A short album with little more from its artist: albums like it, so the page is not left empty.
+                val similar = if (songList.size <= SHORT_ALBUM && more.size < 3) {
+                    try {
+                        api.similar(albumId, query().limit(12).images().build()).items
+                            .filter { it.id != albumId && it.type == "MusicAlbum" && more.none { m -> m.id == it.id } }
+                    } catch (e: Exception) {
+                        if (e is kotlinx.coroutines.CancellationException) throw e
+                        emptyList()
+                    }
+                } else emptyList()
+                listOf(album) + songList + more.map { it.copy(type = MORE_MARKER) } + similar.map { it.copy(type = SIMILAR_MARKER) }
             }
         },
         map = { items ->
             val albumDto = items.first()
-            val songDtos = items.drop(1).filter { it.type != MORE_MARKER }
+            val songDtos = items.drop(1).filter { it.type != MORE_MARKER && it.type != SIMILAR_MARKER }
             val more = items.drop(1).filter { it.type == MORE_MARKER }
+            val similar = items.drop(1).filter { it.type == SIMILAR_MARKER }
             songDtos.forEach { dto -> FileAudioInfo.from(dto)?.let { fileInfoCache.put(dto.id, it) } }
             val songs = songDtos.map { it.toSong() }
             AlbumDetail(
@@ -620,6 +677,8 @@ class LibraryRepository(
                     a.copy(
                         songCount = a.songCount ?: songs.size,
                         durationMs = a.durationMs ?: songs.sumOf { it.durationMs },
+                        // No picture of its own: one of its songs' (Jorge, 1-ene).
+                        artwork = a.artwork ?: songs.firstNotNullOfOrNull { it.artwork },
                     )
                 },
                 songs = songs,
@@ -627,6 +686,7 @@ class LibraryRepository(
                 quality = summarizeQuality(songDtos.map { FileAudioInfo.from(it) }),
                 songFiles = songDtos.mapNotNull { dto -> FileAudioInfo.from(dto)?.let { dto.id to it } }.toMap(),
                 moreFromArtist = more.map { it.toAlbum() },
+                similar = similar.map { it.toAlbum() },
             )
         },
     )
@@ -1114,8 +1174,26 @@ class LibraryRepository(
         val artists = async { api.albumArtists(query().sort(ItemQuery.PLAY_COUNT, descending = true).page(0, 8).totalCount(true).images().build()) }
         val songs = async { api.items(query().types(ItemQuery.AUDIO).recursive().page(0, 1).totalCount(true).build()) }
         val a = albums.await(); val ar = artists.await(); val so = songs.await()
-        LibraryOverview(a.items.map { it.toAlbum() }, a.totalRecordCount, ar.items.map { it.toArtist() }.filter { it.artwork != null }.take(5), ar.totalRecordCount, so.totalRecordCount)
+        val artistDtos = ar.items.filter { it.toArtist().artwork != null }.take(5)
+        // Kept on disk too, so the widgets come at once on the next opening (Jorge, 1-ene: grey boxes at first).
+        runCatching {
+            cache.put(OVERVIEW_KEY, itemListSerializer,
+                listOf(BaseItemDto(id = OVERVIEW_COUNTS, childCount = a.totalRecordCount, albumCount = ar.totalRecordCount, songCount = so.totalRecordCount)) +
+                    a.items.map { it.copy(type = OVERVIEW_ALBUM) } + artistDtos.map { it.copy(type = OVERVIEW_ARTIST) })
+        }
+        LibraryOverview(a.items.map { it.toAlbum() }, a.totalRecordCount, artistDtos.map { it.toArtist() }, ar.totalRecordCount, so.totalRecordCount)
     }.also { overview = it; overviewAt = System.currentTimeMillis() }
+
+    /** The overview of the last opening of Kalena, from disk (null if there is none). */
+    suspend fun savedOverview(): LibraryOverview? = overview ?: runCatching {
+        val items = cache.get(OVERVIEW_KEY, itemListSerializer) ?: return null
+        val counts = items.firstOrNull { it.id == OVERVIEW_COUNTS } ?: return null
+        LibraryOverview(
+            items.filter { it.type == OVERVIEW_ALBUM }.map { it.copy(type = ItemQuery.MUSIC_ALBUM).toAlbum() }, counts.childCount ?: 0,
+            items.filter { it.type == OVERVIEW_ARTIST }.map { it.copy(type = "MusicArtist").toArtist() }, counts.albumCount ?: 0,
+            counts.songCount ?: 0,
+        )
+    }.getOrNull()
 
     @Volatile private var overview: LibraryOverview? = null
     @Volatile private var overviewAt = 0L
@@ -1392,7 +1470,9 @@ class LibraryRepository(
     }
 
     suspend fun invalidate() {
-        cache.clear(keep = setOf(ENTRIES_KEY))
+        cache.clear(keep = setOf(ENTRIES_KEY, OVERVIEW_KEY))
+        fallbackCovers.clear()
+        heardKept = null
         fileInfoCache.evictAll()
     }
 
@@ -1428,6 +1508,13 @@ class LibraryRepository(
         /** «Todo» of Biblioteca: its last copy stays until it is read again (or the session is closed). */
         const val ENTRIES_KEY = "library-entries"
         private const val MORE_MARKER = "__more__"
+        private const val SIMILAR_MARKER = "__similar__"
+        const val OVERVIEW_KEY = "library-overview"
+        private const val OVERVIEW_COUNTS = "__overview_counts__"
+        private const val OVERVIEW_ALBUM = "__overview_album__"
+        private const val OVERVIEW_ARTIST = "__overview_artist__"
+        /** Up to this many songs, an album counts as short (for «Álbumes parecidos»). */
+        const val SHORT_ALBUM = 8
 
         fun summarizeQuality(files: List<FileAudioInfo?>): AlbumQuality? {
             val known = files.filterNotNull()

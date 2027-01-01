@@ -1,5 +1,6 @@
 package com.rubengb.kalena.ui.components
 
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
@@ -221,8 +222,8 @@ fun HomeSkeleton(modifier: Modifier = Modifier) {
 
 /** List of songs/items while loading. */
 @Composable
-fun ListSkeleton(modifier: Modifier = Modifier, rows: Int = 8, circular: Boolean = false) {
-    val brush = skeletonBrush()
+fun ListSkeleton(modifier: Modifier = Modifier, rows: Int = 8, circular: Boolean = false, onDark: Boolean = false) {
+    val brush = skeletonBrush(onDark = onDark)
     Column(modifier.fillMaxWidth().padding(vertical = 8.dp).semantics { contentDescription = "Cargando" }) {
         repeat(rows) { i ->
             Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -241,7 +242,23 @@ fun ListSkeleton(modifier: Modifier = Modifier, rows: Int = 8, circular: Boolean
 /** Album / artist / playlist page while loading: hero cover, titles, buttons and rows. */
 @Composable
 fun DetailSkeleton(modifier: Modifier = Modifier, circular: Boolean = false) {
-    val brush = skeletonBrush()
+    // Galaxy (Jorge, 1-ene: a page opening went black until it loaded): the aurora of what plays behind the
+    // blocks from the first moment, so the page never jumps from black to colour.
+    if (com.rubengb.kalena.ui.theme.Sonora.visual.galaxyNew) {
+        val container = com.rubengb.kalena.ui.navigation.LocalAppContainer.current
+        val playing = container.player.state.collectAsStateWithLifecycle().value
+        androidx.compose.foundation.layout.Box(modifier.fillMaxSize()) {
+            com.rubengb.kalena.ui.theme.CoverAurora(playing.current?.artwork, paused = com.rubengb.kalena.ui.theme.coverAuroraPaused())
+            DetailSkeletonBlocks(Modifier, circular)
+        }
+        return
+    }
+    DetailSkeletonBlocks(modifier, circular)
+}
+
+@Composable
+private fun DetailSkeletonBlocks(modifier: Modifier, circular: Boolean) {
+    val brush = skeletonBrush(onDark = com.rubengb.kalena.ui.theme.Sonora.visual.galaxyNew)
     Column(
         modifier.fillMaxWidth().statusBarsPadding().padding(top = 56.dp).semantics { contentDescription = "Cargando" },
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -257,7 +274,7 @@ fun DetailSkeleton(modifier: Modifier = Modifier, circular: Boolean = false) {
             SkeletonBox(Modifier.width(120.dp).height(48.dp), KalenaShapes.pill, brush)
         }
         Spacer(Modifier.height(12.dp))
-        ListSkeleton(rows = 5)
+        ListSkeleton(rows = 5, onDark = com.rubengb.kalena.ui.theme.Sonora.visual.galaxyNew)
     }
 }
 

@@ -214,6 +214,8 @@ data class AlbumDetail(
     val moreFromArtist: List<Album>,
     /** The file of each song (by its id), for «Calidad mixta» (Rubén, 15-oct). */
     val songFiles: Map<String, FileAudioInfo> = emptyMap(),
+    /** Albums like this one, only for short albums with little «Más de» (Jorge, 1-ene: the empty card on the tablet). */
+    val similar: List<Album> = emptyList(),
 )
 
 data class ArtistDetail(
