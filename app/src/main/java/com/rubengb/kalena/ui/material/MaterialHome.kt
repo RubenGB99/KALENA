@@ -120,7 +120,9 @@ fun MaterialShelfHead(title: String, action: String? = null, onAction: () -> Uni
 
 /** The prototype's album card: 148 wide, cover 16 corners, title-m 14/20 and the artist. */
 @Composable
-fun MaterialAlbumCard(title: String, subtitle: String?, art: ArtworkRef?, collection: com.rubengb.kalena.ui.components.CollectionRef? = null, onClick: () -> Unit) {
+fun MaterialAlbumCard(title: String, subtitle: String?, artIn: ArtworkRef?, collection: com.rubengb.kalena.ui.components.CollectionRef? = null, onClick: () -> Unit) {
+    // An album with no picture: one of its songs' (Jorge, 1-ene).
+    val art = if (artIn == null && collection?.kind == com.rubengb.kalena.ui.components.CollectionRef.Kind.ALBUM) com.rubengb.kalena.ui.components.rememberAlbumArtwork(collection.id, null) else artIn
     // 3.8.10 (Rubén, 21-dic): held, the album's (playlist's) menu.
     val menu = com.rubengb.kalena.ui.components.LocalCollectionMenu.current
     val longClick: (() -> Unit)? = if (collection != null && menu != null) ({ menu(collection) }) else null

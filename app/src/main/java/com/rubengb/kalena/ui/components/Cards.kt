@@ -107,6 +107,20 @@ fun <T> Carousel(
     }
 }
 
+/**
+ * An album's picture; with none in Jellyfin, one of its songs' (Jorge, 1-ene: Karol G's albums with the «K»), in every
+ * style and every place an album is drawn. What is already known comes in the first frame (no frame without a cover).
+ */
+@Composable
+fun rememberAlbumArtwork(albumId: String, artwork: com.rubengb.kalena.domain.model.ArtworkRef?): com.rubengb.kalena.domain.model.ArtworkRef? {
+    if (artwork != null) return artwork
+    val container = com.rubengb.kalena.ui.navigation.LocalAppContainer.current
+    val kept = container.library.keptFallbackCover(albumId)
+    return androidx.compose.runtime.produceState(kept?.orElse(null), albumId) {
+        if (kept == null) value = runCatching { container.library.fallbackCover(albumId) }.getOrNull()
+    }.value
+}
+
 @Composable
 fun AlbumCard(
     album: Album,
@@ -122,11 +136,7 @@ fun AlbumCard(
             .combinedClickable(onClick = onClick, onLongClick = onLongClick ?: LocalCollectionMenu.current?.let { m -> { m(album.asCollection()) } }, onLongClickLabel = "Más opciones", role = Role.Button)
             .semantics(mergeDescendants = true) {}
     ) {
-        // No picture in Jellyfin: one of its songs' (Jorge, 1-ene).
-        val container = com.rubengb.kalena.ui.navigation.LocalAppContainer.current
-        val ref = album.artwork ?: androidx.compose.runtime.produceState<com.rubengb.kalena.domain.model.ArtworkRef?>(null, album.id) {
-            value = runCatching { container.library.fallbackCover(album.id) }.getOrNull()
-        }.value
+        val ref = rememberAlbumArtwork(album.id, album.artwork)
         Artwork(
             ref = ref,
             contentDescription = "Portada de ${album.title}",

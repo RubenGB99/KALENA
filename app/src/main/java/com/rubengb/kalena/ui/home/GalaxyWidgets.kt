@@ -346,7 +346,7 @@ private fun AlbumTile(a: Album, modifier: Modifier, big: Boolean, onAlbum: (Stri
     val menu = com.rubengb.kalena.ui.components.LocalCollectionMenu.current
     Box(modifier.clip(shape).combinedClickable(role = Role.Button, onClickLabel = "Abrir", onClick = { onAlbum(a.id) },
         onLongClick = menu?.let { m -> { m(a.asCollection()) } }, onLongClickLabel = "Más opciones").semantics(mergeDescendants = true) {}) {
-        Artwork(a.artwork, contentDescription = a.title, size = if (big) ArtSize.LARGE else ArtSize.MEDIUM, shape = RoundedCornerShape(0.dp), modifier = Modifier.fillMaxSize())
+        Artwork(com.rubengb.kalena.ui.components.rememberAlbumArtwork(a.id, a.artwork), contentDescription = a.title, size = if (big) ArtSize.LARGE else ArtSize.MEDIUM, shape = RoundedCornerShape(0.dp), modifier = Modifier.fillMaxSize())
         if (big) {
             Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0.55f to Color.Transparent, 1f to Color.Black.copy(alpha = 0.8f))))
             Column(Modifier.align(Alignment.BottomStart).padding(12.dp)) {

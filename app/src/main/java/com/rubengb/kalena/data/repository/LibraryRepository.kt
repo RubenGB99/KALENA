@@ -509,19 +509,20 @@ class LibraryRepository(
      * order comes from the songs heard last: their albums or artists first, in that order, and
      * then everything else from A to Z (the paging source drops the ones already shown).
      */
-    @Volatile private var heardKept: Pair<Long, List<BaseItemDto>>? = null
-
     /**
      * The songs heard last, for «Recientes» of albums and artists: kept two minutes, so each letter typed in the search
      * does not ask Jellyfin for 400 songs again (Jorge, 1-ene: Álbumes slow while searching).
      */
-    private suspend fun recentlyHeard(): List<BaseItemDto> {
-        heardKept?.let { (at, list) -> if (System.currentTimeMillis() - at < 2 * 60_000L) return list }
-        return api.items(
+    private suspend fun recentlyHeard(): List<BaseItemDto> = heardLock.withLock {
+        heardKept?.let { (at, list) -> if (System.currentTimeMillis() - at < 2 * 60_000L) return@withLock list }
+        api.items(
             songQuery().sort(ItemQuery.DATE_PLAYED, descending = true).filters("IsPlayed").limit(RECENT_SONGS)
                 .userData(false).build()
         ).items.also { heardKept = System.currentTimeMillis() to it }
     }
+
+    @Volatile private var heardKept: Pair<Long, List<BaseItemDto>>? = null
+    private val heardLock = kotlinx.coroutines.sync.Mutex()
 
     private fun recentFirst(
         head: (List<String>) -> ItemQuery,
@@ -602,16 +603,29 @@ class LibraryRepository(
      */
     suspend fun fallbackCover(albumId: String): com.rubengb.kalena.domain.model.ArtworkRef? {
         fallbackCovers[albumId]?.let { return it.orElse(null) }
-        val found = try {
-            api.items(query().parent(albumId).types(ItemQuery.AUDIO).recursive().limit(8).images().build())
-                .items.asSequence().map { it.toSong().artwork }.firstOrNull { it != null }
-        } catch (e: Exception) {
-            if (e is kotlinx.coroutines.CancellationException) throw e
-            return null
+        // One question per album at a time (the same album in two rows, a fast scroll).
+        val asking = fallbackAsks.computeIfAbsent(albumId) {
+            backgroundScope.async {
+                try {
+                    api.items(query().parent(albumId).types(ItemQuery.AUDIO).recursive().limit(8).images().build())
+                        .items.asSequence().map { it.toSong().artwork }.firstOrNull { it != null }
+                        .also { fallbackCovers[albumId] = java.util.Optional.ofNullable(it) }
+                } catch (e: Exception) {
+                    if (e is kotlinx.coroutines.CancellationException) throw e
+                    null
+                } finally {
+                    fallbackAsks.remove(albumId)
+                }
+            }
         }
-        fallbackCovers[albumId] = java.util.Optional.ofNullable(found)
-        return found
+        return asking.await()
     }
+
+    /** What [fallbackCover] already knows: null if not asked yet, an empty Optional if the album has none. */
+    fun keptFallbackCover(albumId: String): java.util.Optional<com.rubengb.kalena.domain.model.ArtworkRef>? = fallbackCovers[albumId]
+
+    private val fallbackAsks = java.util.concurrent.ConcurrentHashMap<String, kotlinx.coroutines.Deferred<com.rubengb.kalena.domain.model.ArtworkRef?>>()
+    private val backgroundScope = kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.SupervisorJob() + kotlinx.coroutines.Dispatchers.IO)
 
     fun album(albumId: String): Flow<Outcome<AlbumDetail>> = cachedDetail(
         key = "album:$albumId",
@@ -1457,6 +1471,8 @@ class LibraryRepository(
 
     suspend fun invalidate() {
         cache.clear(keep = setOf(ENTRIES_KEY, OVERVIEW_KEY))
+        fallbackCovers.clear()
+        heardKept = null
         fileInfoCache.evictAll()
     }
 
@@ -1493,7 +1509,7 @@ class LibraryRepository(
         const val ENTRIES_KEY = "library-entries"
         private const val MORE_MARKER = "__more__"
         private const val SIMILAR_MARKER = "__similar__"
-        private const val OVERVIEW_KEY = "library-overview"
+        const val OVERVIEW_KEY = "library-overview"
         private const val OVERVIEW_COUNTS = "__overview_counts__"
         private const val OVERVIEW_ALBUM = "__overview_album__"
         private const val OVERVIEW_ARTIST = "__overview_artist__"

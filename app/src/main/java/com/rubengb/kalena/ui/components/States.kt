@@ -222,8 +222,8 @@ fun HomeSkeleton(modifier: Modifier = Modifier) {
 
 /** List of songs/items while loading. */
 @Composable
-fun ListSkeleton(modifier: Modifier = Modifier, rows: Int = 8, circular: Boolean = false) {
-    val brush = skeletonBrush()
+fun ListSkeleton(modifier: Modifier = Modifier, rows: Int = 8, circular: Boolean = false, onDark: Boolean = false) {
+    val brush = skeletonBrush(onDark = onDark)
     Column(modifier.fillMaxWidth().padding(vertical = 8.dp).semantics { contentDescription = "Cargando" }) {
         repeat(rows) { i ->
             Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -274,7 +274,7 @@ private fun DetailSkeletonBlocks(modifier: Modifier, circular: Boolean) {
             SkeletonBox(Modifier.width(120.dp).height(48.dp), KalenaShapes.pill, brush)
         }
         Spacer(Modifier.height(12.dp))
-        ListSkeleton(rows = 5)
+        ListSkeleton(rows = 5, onDark = com.rubengb.kalena.ui.theme.Sonora.visual.galaxyNew)
     }
 }
 

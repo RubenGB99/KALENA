@@ -136,9 +136,11 @@ fun rememberMarqueeSync(key: Any?): MarqueeSync {
             kotlinx.coroutines.delay(MARQUEE_WAIT_MS.toLong())
             // (Endless: an infinite animation's frames, which the tests do not wait for.)
             val start = androidx.compose.animation.core.withInfiniteAnimationFrameMillis { it }
-            while (sync.scrolled < longest) {
+            // The longest read again every frame: a line that changes width (turning the tablet) never leaves them halfway.
+            fun longestNow() = sync.overflows.values.maxOrNull() ?: longest
+            while (sync.scrolled < longestNow()) {
                 val now = androidx.compose.animation.core.withInfiniteAnimationFrameMillis { it }
-                sync.scrolled = ((now - start) / 1000f * speed).coerceAtMost(longest)
+                sync.scrolled = ((now - start) / 1000f * speed).coerceAtMost(longestNow())
             }
             // Every line is back at its start (a full turn looks the same as none): the next turn begins at 0
             // without anything moving, after the usual wait at the top of the loop.

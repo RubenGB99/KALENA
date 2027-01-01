@@ -42,7 +42,7 @@ class PlaylistRepository(
 
     suspend fun create(name: String, songIds: List<String>): Outcome<String> = outcome {
         val result = api.createPlaylist(CreatePlaylistRequest(name = name.trim(), ids = songIds, userId = uid()))
-        cache.clear(keep = setOf(LibraryRepository.ENTRIES_KEY))
+        cache.clear(keep = setOf(LibraryRepository.ENTRIES_KEY, LibraryRepository.OVERVIEW_KEY))
         _changes.tryEmit(result.id)
         result.id
     }
@@ -234,7 +234,7 @@ class PlaylistRepository(
     }
 
     private suspend fun changed(playlistId: String) {
-        cache.clear(keep = setOf(LibraryRepository.ENTRIES_KEY))
+        cache.clear(keep = setOf(LibraryRepository.ENTRIES_KEY, LibraryRepository.OVERVIEW_KEY))
         _changes.tryEmit(playlistId)
     }
 

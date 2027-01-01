@@ -305,7 +305,7 @@ fun ArtistScreen(artistId: String, contentPadding: PaddingValues, showBack: Bool
                 }
                 // Galaxy on a tablet with little to show (Jorge, 1-ene, option A: «Demi Lovato» left the right card
                 // almost empty): «Aparece en» and «Artistas similares» fill it (not on a phone: Jorge, 11-nov).
-                val fillUp = twoPane && songs.size <= SONGS_PER_COLUMN && (detail.albums.size + detail.singlesAndEps.size) <= 3
+                val fillUp = twoPane && ownSongs.first && songs.size <= SONGS_PER_COLUMN && (detail.albums.size + detail.singlesAndEps.size) <= 3
                 androidx.compose.foundation.layout.Row(Modifier.fillMaxSize()) {
                 if (twoPane) androidx.compose.foundation.layout.Column(Modifier.width(380.dp).fillMaxHeight().verticalScroll(androidx.compose.foundation.rememberScrollState()).padding(bottom = contentPadding.calculateBottomPadding())) {
                     androidx.compose.runtime.CompositionLocalProvider(com.rubengb.kalena.ui.navigation.LocalLayoutClass provides com.rubengb.kalena.ui.navigation.LayoutClass.COMPACT) { heroPane() }
