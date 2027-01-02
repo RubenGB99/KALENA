@@ -629,7 +629,7 @@ private fun SettingsCategoryScreen(category: SettingsCategory, contentPadding: P
                         PaletteSetting(s, material = materialStyle) { t -> update(t) }
                         Divider()
                         // Galaxy only (Jorge's look; Material has its own colours from the cover).
-                        if (!materialStyle) {
+                        if (!materialStyle && screenMode != com.rubengb.kalena.data.settings.ScreenMode.CAR) {
                             SettingClick("Colores de Galaxy", s.galaxyColors.label, onClick = { dialog = Dialog.GALAXY_COLORS }, subtitle = s.galaxyColors.description)
                             Divider()
                         }

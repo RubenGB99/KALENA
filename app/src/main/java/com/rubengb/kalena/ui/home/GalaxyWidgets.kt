@@ -98,7 +98,8 @@ internal fun Modifier.oneUiTone(
     return when (colours) {
         // Grey; the hero with a fine border in the accent.
         com.rubengb.kalena.data.settings.GalaxyColors.NEUTRO -> {
-            val base = clip(shape).background(OneUi.card)
+            // Always the dark grey, in the light theme too: these cards write in white.
+            val base = clip(shape).background(com.rubengb.kalena.ui.theme.GalaxyGrey)
             if (hero) base.border(1.5.dp, com.rubengb.kalena.ui.theme.galaxyAccent(), shape) else base
         }
         // Only the hero in colour; the others nearly dark, barely tinted.

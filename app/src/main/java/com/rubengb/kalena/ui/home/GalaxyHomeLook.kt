@@ -242,7 +242,13 @@ internal fun OneUiPoster(album: com.rubengb.kalena.domain.model.Album, onClick: 
 internal fun OneUiWideCard(mix: SmartMix, onClick: () -> Unit) {
     val c = com.rubengb.kalena.ui.theme.rememberArtworkColors(mix.covers.firstOrNull())
     Row(
-        Modifier.size(280.dp, 108.dp).clip(RoundedCornerShape(22.dp)).background(Brush.horizontalGradient(listOf(c.dark, c.vibrant)))
+        // Galaxy's colours (2-ene): in «Sobrio» and «Neutro y acento» not a colour card of its own.
+        Modifier.size(280.dp, 108.dp).clip(RoundedCornerShape(22.dp)).background(
+            when (com.rubengb.kalena.ui.theme.galaxyColorsNow) {
+                com.rubengb.kalena.data.settings.GalaxyColors.NEUTRO -> Brush.horizontalGradient(listOf(com.rubengb.kalena.ui.theme.GalaxyGrey, com.rubengb.kalena.ui.theme.GalaxyGrey))
+                com.rubengb.kalena.data.settings.GalaxyColors.SOBRIO -> Brush.horizontalGradient(listOf(androidx.compose.ui.graphics.lerp(c.dark, Color.Black, 0.6f), androidx.compose.ui.graphics.lerp(c.vibrant, Color.Black, 0.72f)))
+                else -> Brush.horizontalGradient(listOf(c.dark, c.vibrant))
+            })
             .clickable(role = Role.Button, onClick = onClick).semantics(mergeDescendants = true) {}.padding(14.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {

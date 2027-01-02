@@ -97,6 +97,7 @@ object SettingsIndex {
         SettingsEntry(APPEARANCE, "Apariencia", "Estilo", null),
         SettingsEntry(APPEARANCE, "Apariencia", "Tema", null),
         SettingsEntry(APPEARANCE, "Apariencia", "Paleta de colores", "En Material, para las pantallas sin portada propia."),
+        SettingsEntry(APPEARANCE, "Apariencia", "Colores de Galaxy", "Sobrio, un solo tono o neutro y acento.", shown = { it.galaxy && !it.car }),
         SettingsEntry(APPEARANCE, "Apariencia", "Tipografía", "Incluye fuentes importadas."),
         SettingsEntry(APPEARANCE, "Pantalla y movimiento", "Modo de pantalla", null),
         SettingsEntry(APPEARANCE, "Portadas y vídeos", "Portadas animadas", null),

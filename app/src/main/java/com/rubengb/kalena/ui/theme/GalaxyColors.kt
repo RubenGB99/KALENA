@@ -1,7 +1,5 @@
 package com.rubengb.kalena.ui.theme
 
-import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.core.tween
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.graphics.Color
@@ -18,33 +16,31 @@ import com.rubengb.kalena.domain.model.ArtworkRef
  * - «Neutro y acento»: no aurora, graphite and grey cards; the one accent in icons, buttons and borders.
  */
 val GalaxyGraphite = Color(0xFF17181B)
-val GalaxyGrey = Color(0xFF1F2024)
+val GalaxyGrey = Color(0xFF26272B)
 
 /** The cover of the song that sounds (null with nothing). */
 @Composable
 fun galaxyPlayingArt(): ArtworkRef? {
     val container = com.rubengb.kalena.ui.navigation.LocalAppContainer.current
-    val state by container.player.state.collectAsStateWithLifecycle()
-    return state.current?.artwork
+    val state = container.player.state.collectAsStateWithLifecycle()
+    // Only the cover: no recomposition on every pause or queue change.
+    val art by androidx.compose.runtime.remember(state) { androidx.compose.runtime.derivedStateOf { state.value.current?.artwork } }
+    return art
 }
 
 /**
- * Galaxy's one accent: the colour of the song that sounds, bright enough for icons and buttons on dark. [fallback]
- * with nothing sounding.
+ * Galaxy's one accent: the app's (the palette chosen; in «Un solo tono» that is the colour of the song that sounds),
+ * so there are never two accents at once.
  */
 @Composable
-fun galaxyAccent(fallback: Color = Color(0xFFD05A99)): Color {
-    val vibrant = rememberArtworkColors(galaxyPlayingArt()).vibrant
-    val want = if (galaxyPlayingArt() == null) fallback else brightened(vibrant)
-    val c by animateColorAsState(want, tween(600), label = "galaxyAccent")
-    return c
-}
+fun galaxyAccent(): Color = Sonora.colors.accent
 
 /** A colour lifted so it reads on dark (icons, a button): saturation at least 0.45, value 0.78..0.95. */
 fun brightened(c: Color): Color {
     val hsv = FloatArray(3)
     android.graphics.Color.colorToHSV(android.graphics.Color.argb(255, (c.red * 255).toInt(), (c.green * 255).toInt(), (c.blue * 255).toInt()), hsv)
-    hsv[1] = hsv[1].coerceAtLeast(0.45f)
+    // A grey stays grey (its hue means nothing: it would come out red).
+    if (hsv[1] >= 0.12f) hsv[1] = hsv[1].coerceAtLeast(0.45f)
     hsv[2] = hsv[2].coerceIn(0.78f, 0.95f)
     return Color(android.graphics.Color.HSVToColor(hsv))
 }

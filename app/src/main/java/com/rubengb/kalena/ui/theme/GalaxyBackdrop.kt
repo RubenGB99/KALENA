@@ -46,6 +46,11 @@ fun GalaxyBackdrop(
     /** The player's aurora over the whole screen, no black at the top (Jorge, 29-dic: «fondo completo de aurora»). */
     full: Boolean = false,
 ) {
+    // «Neutro y acento»: only the graphite, no aurora worked out under it.
+    if (galaxyColorsNow == com.rubengb.kalena.data.settings.GalaxyColors.NEUTRO) {
+        Spacer(modifier.fillMaxSize().drawWithContent { drawRect(GalaxyGraphite) })
+        return
+    }
     var time by remember { mutableLongStateOf(0L) }
     LaunchedEffect(motion) {
         if (!motion) return@LaunchedEffect

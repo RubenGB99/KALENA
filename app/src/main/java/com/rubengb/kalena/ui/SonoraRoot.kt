@@ -64,8 +64,10 @@ fun SonoraRoot(
     val importedFonts by container.fonts.fonts.collectAsStateWithLifecycle()
     val lyricsFonts by container.lyricsFonts.fonts.collectAsStateWithLifecycle()
     val lyricsFamilies = remember(lyricsFonts) { com.rubengb.kalena.ui.theme.lyricsFamiliesFor(lyricsFonts) }
+    val carMode = settings.effectiveScreenMode(androidx.compose.ui.platform.LocalConfiguration.current.smallestScreenWidthDp >= 600) ==
+        com.rubengb.kalena.data.settings.ScreenMode.CAR
     // Galaxy «Un solo tono» (2-ene): the accent from the song that sounds too, whatever the palette.
-    val oneTone = settings.playerStyle == com.rubengb.kalena.data.settings.PlayerStyle.GALAXY && settings.galaxyColors == com.rubengb.kalena.data.settings.GalaxyColors.TONO
+    val oneTone = settings.playerStyle == com.rubengb.kalena.data.settings.PlayerStyle.GALAXY && settings.galaxyColors == com.rubengb.kalena.data.settings.GalaxyColors.TONO && !carMode
     val accents: List<Color> = when (if (oneTone) AccentPalette.ARTWORK else settings.palette) {
         AccentPalette.ARTWORK -> {
             // Held while the opening animation moves: new colours would redraw the whole app under it.
@@ -81,8 +83,6 @@ fun SonoraRoot(
         else -> settings.palette.colors.map { Color(it) }
     }
     // Animated covers never move in the car (Jorge, 10-oct): the road comes first.
-    val carMode = settings.effectiveScreenMode(androidx.compose.ui.platform.LocalConfiguration.current.smallestScreenWidthDp >= 600) ==
-        com.rubengb.kalena.data.settings.ScreenMode.CAR
     // The app's font everywhere; ZunekiKalena only in the screens' headers and on playlists'
     // covers (Jorge's note of 13-oct, which undoes «ZunekiKalena en toda la app»).
     val fontFamily = remember(settings.font, importedFonts) { fontFamilyFor(settings.font, importedFonts) }
