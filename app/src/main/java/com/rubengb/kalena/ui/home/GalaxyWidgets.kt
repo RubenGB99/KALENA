@@ -83,13 +83,30 @@ private fun Modifier.widget(glass: Boolean): Modifier =
  * One of the four kinds — dark, glass, colour, the bare aurora — never two of a kind in a row.
  */
 @Composable
-internal fun Modifier.oneUiTone(art: com.rubengb.kalena.domain.model.ArtworkRef?, shape: androidx.compose.ui.graphics.Shape = Block): Modifier {
-    val tone by androidx.compose.animation.animateColorAsState(
-        com.rubengb.kalena.ui.theme.rememberArtworkColors(art).vibrant, androidx.compose.animation.core.tween(500), label = "cardTone",
-    )
-    val deep = androidx.compose.ui.graphics.lerp(tone, Color.Black, 0.55f)
-    val mid = androidx.compose.ui.graphics.lerp(tone, Color.Black, 0.28f)
-    return clip(shape).background(Brush.horizontalGradient(listOf(deep, mid)))
+@Suppress("UNUSED_PARAMETER")
+internal fun Modifier.oneUiTone(art: com.rubengb.kalena.domain.model.ArtworkRef?, shape: androidx.compose.ui.graphics.Shape = Block): Modifier =
+    // 3.24.0 (Jorge, 2-ene: «parece que ha vomitado un unicornio»): no colour cards any more; One UI's grey
+    // (#161616). The colour lives in the one card with the aurora inside ([OneUiAuroraCard]).
+    // (The dark grey in the light theme too: these cards write in white.)
+    clip(shape).background(Color(0xFF161616))
+
+/**
+ * The card that leads a screen (Jorge, 2-ene, «estas con la aurora»: «Radios para ti» in Inicio, Playlists in
+ * Biblioteca): the aurora of [art] inside it, the same as the pages' (the cover in slow pieces), white on it.
+ */
+@Composable
+internal fun OneUiAuroraCard(
+    art: com.rubengb.kalena.domain.model.ArtworkRef?,
+    modifier: Modifier = Modifier,
+    shape: androidx.compose.ui.graphics.Shape = Block,
+    content: @Composable androidx.compose.foundation.layout.BoxScope.() -> Unit,
+) {
+    Box(modifier.clip(shape)) {
+        com.rubengb.kalena.ui.theme.CoverAurora(art, Modifier.matchParentSize(), paused = com.rubengb.kalena.ui.theme.coverAuroraPaused())
+        androidx.compose.runtime.CompositionLocalProvider(com.rubengb.kalena.ui.theme.LocalSonoraColors provides com.rubengb.kalena.ui.theme.DarkSonoraColors.copy(accent = com.rubengb.kalena.ui.theme.Sonora.colors.accent)) {
+            content()
+        }
+    }
 }
 
 /** The page's sides for the widgets: 12 dp on a phone, the tablet's 24. */
@@ -274,7 +291,9 @@ internal fun OneUiRadioWide(title: String, mixes: List<SmartMix>, modifier: Modi
     val pager = rememberPagerState { mixes.size }
     AutoTurn(pager, mixes.size)
     val shown = mixes.getOrNull(pager.currentPage)
-    Column(modifier.oneUiTone(shown?.covers?.firstOrNull()).padding(vertical = 14.dp), verticalArrangement = Arrangement.Center) {
+    // «Radios para ti»: Inicio's card with the aurora (Jorge, 2-ene).
+    OneUiAuroraCard(shown?.covers?.firstOrNull(), modifier) {
+    Column(Modifier.fillMaxSize().padding(vertical = 14.dp), verticalArrangement = Arrangement.Center) {
         HorizontalPager(pager, Modifier.fillMaxWidth(), key = { mixes[it].key }) { i ->
             val m = mixes[i]
             BoxWithConstraints(Modifier.fillMaxWidth()) {
@@ -297,6 +316,7 @@ internal fun OneUiRadioWide(title: String, mixes: List<SmartMix>, modifier: Modi
             }
         }
         Box(Modifier.padding(start = 100.dp, top = 8.dp)) { Dots(mixes.size, pager.currentPage, light = true) }
+    }
     }
 }
 

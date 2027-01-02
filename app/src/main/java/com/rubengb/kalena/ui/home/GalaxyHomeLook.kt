@@ -241,7 +241,8 @@ internal fun OneUiPoster(album: com.rubengb.kalena.domain.model.Album, onClick: 
 internal fun OneUiWideCard(mix: SmartMix, onClick: () -> Unit) {
     val c = com.rubengb.kalena.ui.theme.rememberArtworkColors(mix.covers.firstOrNull())
     Row(
-        Modifier.size(280.dp, 108.dp).clip(RoundedCornerShape(22.dp)).background(Brush.horizontalGradient(listOf(c.dark, c.vibrant)))
+        // 3.24.0 (Jorge, 2-ene): One UI's grey, not a colour card of its own (the cover round at the side gives the colour).
+        Modifier.size(280.dp, 108.dp).clip(RoundedCornerShape(22.dp)).background(Color(0xFF161616))
             .clickable(role = Role.Button, onClick = onClick).semantics(mergeDescendants = true) {}.padding(14.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
