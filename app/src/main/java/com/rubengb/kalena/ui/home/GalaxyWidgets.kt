@@ -99,10 +99,13 @@ internal fun OneUiAuroraCard(
     art: com.rubengb.kalena.domain.model.ArtworkRef?,
     modifier: Modifier = Modifier,
     shape: androidx.compose.ui.graphics.Shape = Block,
+    localPath: String? = null,
     content: @Composable androidx.compose.foundation.layout.BoxScope.() -> Unit,
 ) {
     Box(modifier.clip(shape)) {
-        com.rubengb.kalena.ui.theme.CoverAurora(art, Modifier.matchParentSize(), paused = com.rubengb.kalena.ui.theme.coverAuroraPaused())
+        // (No picture yet: One UI's grey, never black on the black page.)
+        com.rubengb.kalena.ui.theme.CoverAurora(art, Modifier.matchParentSize(), localPath = localPath, paused = com.rubengb.kalena.ui.theme.coverAuroraPaused(),
+            fallback = { Box(Modifier.fillMaxSize().background(Color(0xFF161616))) })
         androidx.compose.runtime.CompositionLocalProvider(com.rubengb.kalena.ui.theme.LocalSonoraColors provides com.rubengb.kalena.ui.theme.DarkSonoraColors.copy(accent = com.rubengb.kalena.ui.theme.Sonora.colors.accent)) {
             content()
         }

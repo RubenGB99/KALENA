@@ -359,7 +359,7 @@ fun ArtistScreen(artistId: String, contentPadding: PaddingValues, showBack: Bool
                                     val column = pages[p]
                                     // 3.24.0 (Jorge, 2-ene): each column a grey group with fine lines (One UI's SmartThings).
                                     val gGroup = com.rubengb.kalena.ui.theme.Sonora.visual.galaxyNew
-                                    Column(Modifier.width(columnWidth).then(if (gGroup) Modifier.padding(horizontal = 8.dp).clip(androidx.compose.foundation.shape.RoundedCornerShape(26.dp)).background(com.rubengb.kalena.ui.home.OneUi.card).padding(vertical = 4.dp) else Modifier)) {
+                                    Column(Modifier.width(columnWidth).then(if (gGroup && !twoPane) Modifier.padding(horizontal = 8.dp).clip(androidx.compose.foundation.shape.RoundedCornerShape(26.dp)).background(com.rubengb.kalena.ui.home.OneUi.card).padding(vertical = 4.dp) else Modifier)) {
                                         column.forEachIndexed { i, song ->
                                             val index = p * SONGS_PER_COLUMN + i
                                             // No swipe actions here: a sideways swipe moves the columns

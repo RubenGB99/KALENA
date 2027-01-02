@@ -305,7 +305,7 @@ fun IdentifyScreen(contentPadding: PaddingValues) {
     Box(Modifier.fillMaxSize()) {
     // Galaxy's new look (option A, Jorge 31-dic): the aurora of what plays behind, as the other pages; the
     // button over it in glass with its waves. The old Galaxy keeps its glows.
-    // 3.24.0 (Jorge, 2-ene: «el fondo negro»): One UI's black; the last song found keeps its aurora in its card.
+    // 3.24.0 (Jorge, 2-ene: «el fondo negro»): One UI's black (no aurora behind).
     if (galaxy && Sonora.visual.galaxyNew) Box(Modifier.fillMaxSize().background(com.rubengb.kalena.ui.home.OneUi.page))
     else if (galaxy) GalaxyGlowLayer(state, found?.song?.artworkUrl, anchor)
     BoxWithConstraints(Modifier.fillMaxSize().statusBarsPadding()) {

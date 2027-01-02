@@ -131,8 +131,8 @@ private fun PillWidget(icon: ImageVector, accent: Color, filled: Boolean, title:
             .clip(pill).open(title.lowercase(), onClick).padding(horizontal = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxHeight().aspectRatio(1f).padding(vertical = 6.dp), contentAlignment = Alignment.Center) {
-            Box(Modifier.fillMaxSize().clip(CircleShape).background(if (filled) accent else Color.White.copy(alpha = 0.10f)), contentAlignment = Alignment.Center) {
+        Box(Modifier.fillMaxHeight().padding(vertical = 6.dp).aspectRatio(1f, matchHeightConstraintsFirst = true), contentAlignment = Alignment.Center) {
+            Box(Modifier.fillMaxSize().clip(CircleShape).background(if (filled) accent else accent.copy(alpha = 0.16f)), contentAlignment = Alignment.Center) {
                 Icon(icon, contentDescription = null, tint = if (filled) Color.White else accent, modifier = Modifier.size(22.dp))
             }
         }
@@ -171,17 +171,21 @@ private fun AlbumsWidget(overview: LibraryRepository.LibraryOverview?, modifier:
         Text(overview?.albumCount?.let { "Álbumes · ${"%,d".format(it).replace(',', '.')}" } ?: "Álbumes", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, color = Sonora.colors.textPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis)
         Spacer(Modifier.height(6.dp))
         val covers = overview?.albums.orEmpty()
-        Column(Modifier.weight(1f).fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(5.dp)) {
-            for (r in 0 until 2) Row(Modifier.weight(1f).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(5.dp, Alignment.CenterHorizontally)) {
+        // Square covers as big as both the width and the height let them be (never squeezed).
+        androidx.compose.foundation.layout.BoxWithConstraints(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
+        val cell = minOf((maxWidth - 10.dp) / 3, (maxHeight - 5.dp) / 2).coerceAtLeast(0.dp)
+        Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
+            for (r in 0 until 2) Row(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
                 for (c in 0 until 3) {
                     val a = covers.getOrNull(r * 3 + c)
-                    Box(Modifier.fillMaxHeight().aspectRatio(1f, matchHeightConstraintsFirst = true).clip(RoundedCornerShape(9.dp)).background(OneUi.tile)) {
+                    Box(Modifier.size(cell).clip(RoundedCornerShape(9.dp)).background(OneUi.tile)) {
                         if (a != null) Artwork(com.rubengb.kalena.ui.components.rememberAlbumArtwork(a.id, a.artwork), contentDescription = null, size = ArtSize.SMALL, shape = RoundedCornerShape(0.dp), modifier = Modifier.fillMaxSize())
                     }
                 }
             }
         }
     }
+        }
 }
 
 /** «Artistas»: «Artistas · N» and up to five round faces, with no card (Jorge, 2-ene). */
@@ -212,26 +216,32 @@ private fun StripTitle(title: String, n: String?, light: Boolean) {
 /** «Playlists»: the card that leads Biblioteca (Jorge, 2-ene), the aurora inside; three covers and «Ver todas», two by two. */
 @Composable
 private fun PlaylistsWidget(playlists: List<Playlist>?, modifier: Modifier, onClick: () -> Unit) {
-    com.rubengb.kalena.ui.home.OneUiAuroraCard(playlists?.firstOrNull()?.artwork, modifier, Widget) {
+    com.rubengb.kalena.ui.home.OneUiAuroraCard(playlists?.firstOrNull()?.artwork, modifier, Widget, localPath = playlists?.firstOrNull()?.localCoverPath) {
     Column(Modifier.fillMaxWidth().open("playlists", onClick).padding(12.dp)) {
         StripTitle("Playlists", playlists?.size?.toString(), light = true)
         Spacer(Modifier.height(10.dp))
         val list = playlists.orEmpty()
         // «Ver todas» right after the covers (with one or two playlists, no holes between).
         val cells = list.take(3).map { it as Playlist? } + listOf(null)
+        // Square cells as big as the room lets them be (a tablet in landscape has less height than width).
+        androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+        val rows = (cells.size + 1) / 2
+        val byWidth = (maxWidth - 10.dp) / 2
+        val side = if (maxHeight != androidx.compose.ui.unit.Dp.Infinity) minOf(byWidth, (maxHeight - 10.dp * (rows - 1)) / rows).coerceAtLeast(0.dp) else byWidth
         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
             cells.chunked(2).forEach { pair ->
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     pair.forEach { p ->
-                        val cell = Modifier.weight(1f).aspectRatio(1f).clip(RoundedCornerShape(18.dp))
+                        val cell = Modifier.size(side).clip(RoundedCornerShape(18.dp))
                         if (p != null) Artwork(p.artwork, localPath = p.localCoverPath, contentDescription = null, size = ArtSize.MEDIUM, shape = RoundedCornerShape(18.dp), modifier = cell)
                         else if (list.isNotEmpty()) Box(cell.background(Color.White.copy(alpha = 0.14f)), contentAlignment = Alignment.Center) {
                             Text("Ver todas", style = MaterialTheme.typography.labelLarge, color = Color.White, maxLines = 2, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
                         }
                     }
-                    if (pair.size == 1) Spacer(Modifier.weight(1f))
+                    if (pair.size == 1) Spacer(Modifier.size(side))
                 }
             }
+        }
         }
     }
     }
