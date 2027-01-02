@@ -13,6 +13,12 @@ versión y lo que cambia, sin detalles técnicos.
 - El panel de Windows (volumen, pantalla de bloqueo) dice «Kalena», con los artistas bien escritos, el álbum y la portada grande.
 - Con WindLion abierto, Kalena no saca su portada flotante.
 
+### 3.24.0 — Galaxy en negro (2-ene)
+- **Tu idea:** fondo negro y tarjetas gris oscuro, como los Ajustes de SmartThings; la aurora solo dentro de «Radios para ti» y de Playlists.
+- **Álbum, artista y playlist:** la aurora de arriba abajo como la de Ajustes, y las canciones en grupos grises con líneas finas.
+- **Biblioteca:** Canciones y Descargadas en píldoras con Álbumes al lado, Artistas en círculos sin tarjeta y Playlists más grande.
+- El reproductor, la Radio, Ajustes y las barras de abajo siguen igual.
+
 ### Windows 1.13.2 + WindLion 0.13.6 — El widget como el minirreproductor (1-ene)
 - El widget de WindLion tiene el diseño del minirreproductor de Kalena y solo sus botones: aleatorio, anterior, pausa, siguiente, repetir, la chincheta (siempre encima) y volver a Kalena, con el tiempo y la barra (en Material, la onda).
 - Los botones ya funcionan: van directos a Kalena.
