@@ -65,13 +65,15 @@ enum class GalaxyHomeLook {
 
 /** One UI 9's colours for Galaxy (from Jorge's phone, 27-dic): the page, its cards, the tiles, the fine lines. */
 internal object OneUi {
-    val page @Composable get() = if (Sonora.colors.isDark) Color(0xFF000000) else Color(0xFFF2F2F4)
+    // 3.24.0 (Jorge, 2-ene: «el fondo negro», the black and dark grey of One UI's SmartThings settings, measured):
+    // the page #010101, the cards #161616, the lines between rows #323232.
+    val page @Composable get() = if (Sonora.colors.isDark) Color(0xFF010101) else Color(0xFFF2F2F4)
     val block @Composable get() = if (Sonora.colors.isDark) Color(0xFF1C1C1E) else Color(0xFFFFFFFF)
     val tile @Composable get() = if (Sonora.colors.isDark) Color(0xFF2C2C2F) else Color(0xFFE6E6EA)
-    val line @Composable get() = if (Sonora.colors.isDark) Color.White.copy(alpha = 0.08f) else Color.Black.copy(alpha = 0.07f)
+    val line @Composable get() = if (Sonora.colors.isDark) Color(0xFF323232) else Color.Black.copy(alpha = 0.07f)
     val shape = RoundedCornerShape(26.dp)
     /** A section's card over the coloured page (3.19.45, as Samsung Health's): dark, barely see-through. */
-    val card @Composable get() = if (Sonora.colors.isDark) Color(0xE6151119) else Color.White.copy(alpha = 0.82f)
+    val card @Composable get() = if (Sonora.colors.isDark) Color(0xFF161616) else Color.White.copy(alpha = 0.82f)
 }
 
 val LocalGalaxyHomeLook = staticCompositionLocalOf { GalaxyHomeLook.TODAY }
@@ -456,6 +458,27 @@ internal fun Modifier.oneUiGlass(shape: androidx.compose.ui.graphics.Shape, part
             drawPath(edgePath, edgeBrush, style = androidx.compose.ui.graphics.drawscope.Stroke(width = w))
         }
     }
+}
+
+/**
+ * One row of a grey group, as the lists of One UI's SmartThings settings (Jorge, 2-ene): #161616 with big corners on
+ * the first and the last, a #323232 line between rows from [lineStart]. [card] false when the group's card is
+ * already drawn round the whole list (the tablet's right side): only the lines.
+ */
+@Composable
+internal fun Modifier.oneUiGroupRow(first: Boolean, last: Boolean, card: Boolean = true, lineStart: Dp = 20.dp, side: Dp = 12.dp): Modifier {
+    val fill = OneUi.card
+    val line = OneUi.line
+    val r = 26.dp
+    val shape = RoundedCornerShape(topStart = if (first) r else 0.dp, topEnd = if (first) r else 0.dp, bottomStart = if (last) r else 0.dp, bottomEnd = if (last) r else 0.dp)
+    val base = if (card) this.padding(horizontal = side).clip(shape).background(fill) else this
+    return base.drawWithContent {
+        drawContent()
+        if (!first) {
+            val x = lineStart.toPx()
+            drawLine(line, androidx.compose.ui.geometry.Offset(x, 0f), androidx.compose.ui.geometry.Offset(size.width - 16.dp.toPx(), 0f), strokeWidth = 1.dp.toPx())
+        }
+    }.then(if (card && last) Modifier.padding(bottom = 6.dp) else Modifier)
 }
 
 /** Which piece of a glass card a row is (a card of several rows draws one edge round all of them). */

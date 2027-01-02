@@ -2,6 +2,7 @@ package com.rubengb.kalena.ui.album
 
 import com.rubengb.kalena.ui.home.oneUiTone
 import com.rubengb.kalena.ui.home.oneUiGlass
+import com.rubengb.kalena.ui.home.oneUiGroupRow
 import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.verticalScroll
@@ -327,7 +328,7 @@ fun AlbumScreen(albumId: String, contentPadding: PaddingValues, showBack: Boolea
                     androidx.compose.runtime.CompositionLocalProvider(com.rubengb.kalena.ui.navigation.LocalLayoutClass provides com.rubengb.kalena.ui.navigation.LayoutClass.COMPACT) { heroPane() }
                 }
                 LazyColumn(
-                    Modifier.weight(1f).then(if (twoPane) Modifier.statusBarsPadding().padding(top = 8.dp, end = 24.dp, bottom = 12.dp).oneUiGlass(androidx.compose.foundation.shape.RoundedCornerShape(28.dp)).clip(androidx.compose.foundation.shape.RoundedCornerShape(28.dp)) else Modifier).fillMaxSize().then(
+                    Modifier.weight(1f).then(if (twoPane) Modifier.statusBarsPadding().padding(top = 8.dp, end = 24.dp, bottom = 12.dp).clip(androidx.compose.foundation.shape.RoundedCornerShape(28.dp)).background(com.rubengb.kalena.ui.home.OneUi.card) else Modifier).fillMaxSize().then(
                         if ((galaxy && !com.rubengb.kalena.ui.theme.Sonora.visual.galaxyNew) || (!galaxy && settings.appleLooks)) Modifier.background(page) else Modifier,
                     ),
                     state = listState,
@@ -361,6 +362,11 @@ fun AlbumScreen(albumId: String, contentPadding: PaddingValues, showBack: Boolea
                         }
                         item(key = "song_${song.id}") {
                             val fav = favorites[song.id] ?: song.isFavorite
+                            // 3.24.0 (Jorge, 2-ene): the songs in a grey group with fine lines, as One UI's SmartThings settings.
+                            val gGroup = com.rubengb.kalena.ui.theme.Sonora.visual.galaxyNew
+                            val firstOfGroup = index == 0 || (multiDisc && song.discNumber != detail.songs[index - 1].discNumber)
+                            val lastOfGroup = index == detail.songs.lastIndex || (multiDisc && song.discNumber != detail.songs[index + 1].discNumber)
+                            androidx.compose.foundation.layout.Box(if (gGroup) Modifier.oneUiGroupRow(firstOfGroup, lastOfGroup, card = !twoPane) else Modifier) {
                             SongRow(
                                 song = song,
                                 onClick = { container.player.play(detail.songs, index, context, keepShuffle = true) },
@@ -377,6 +383,7 @@ fun AlbumScreen(albumId: String, contentPadding: PaddingValues, showBack: Boolea
                                 onToggleFavorite = { toggleFavorite(song.id, fav) },
                                 background = if (com.rubengb.kalena.ui.theme.Sonora.visual.galaxyNew) androidx.compose.ui.graphics.Color.Transparent else if (galaxy || settings.appleLooks) page else com.rubengb.kalena.ui.theme.Sonora.colors.background,
                             )
+                            }
                         }
                     }
                     // Galaxy is not changed without Jorge.

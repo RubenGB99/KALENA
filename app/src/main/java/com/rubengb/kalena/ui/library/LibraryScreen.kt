@@ -292,14 +292,8 @@ fun LibraryScreen(
         })
     }
     // As Inicio (3.19.45, Samsung Health): dark, in a soft gradient of the colour of what plays.
-    if (oneUi) {
-        val playing by container.player.state.collectAsStateWithLifecycle()
-        com.rubengb.kalena.ui.theme.CoverAurora(
-            playing.current?.artwork, light = !com.rubengb.kalena.ui.theme.Sonora.colors.isDark,
-            paused = com.rubengb.kalena.ui.theme.coverAuroraPaused(),
-            fallback = { com.rubengb.kalena.ui.home.OneUiHealthBackdrop(com.rubengb.kalena.ui.theme.rememberArtworkColors(playing.current?.artwork).vibrant) },
-        )
-    }
+    // 3.24.0 (Jorge, 2-ene): One UI's black, no aurora behind (it lives inside Playlists' card).
+    if (oneUi) Box(Modifier.fillMaxSize().background(com.rubengb.kalena.ui.home.OneUi.page))
     // The right side never empty: the first of «Todo» opens by itself, whatever tab the list is on (as Material's).
     if (canPane) {
         val firstAll = rememberGalaxyAll(false, "", allSort, remember(shown) { shown.map { when (it) { LibraryTab.PLAYLISTS -> "playlist"; LibraryTab.ARTISTS -> "artist"; LibraryTab.ALBUMS -> "album"; LibraryTab.SONGS -> "song" } }.toSet() }, favCount).second?.firstOrNull()

@@ -311,7 +311,7 @@ fun ArtistScreen(artistId: String, contentPadding: PaddingValues, showBack: Bool
                     androidx.compose.runtime.CompositionLocalProvider(com.rubengb.kalena.ui.navigation.LocalLayoutClass provides com.rubengb.kalena.ui.navigation.LayoutClass.COMPACT) { heroPane() }
                 }
                 LazyColumn(
-                    Modifier.weight(1f).then(if (twoPane) Modifier.statusBarsPadding().padding(top = 8.dp, end = 24.dp, bottom = 12.dp).oneUiGlass(androidx.compose.foundation.shape.RoundedCornerShape(28.dp)).clip(androidx.compose.foundation.shape.RoundedCornerShape(28.dp)) else Modifier).fillMaxSize().then(
+                    Modifier.weight(1f).then(if (twoPane) Modifier.statusBarsPadding().padding(top = 8.dp, end = 24.dp, bottom = 12.dp).clip(androidx.compose.foundation.shape.RoundedCornerShape(28.dp)).background(com.rubengb.kalena.ui.home.OneUi.card) else Modifier).fillMaxSize().then(
                         if ((galaxy && !com.rubengb.kalena.ui.theme.Sonora.visual.galaxyNew) || (!galaxy && apple)) Modifier.background(page) else Modifier,
                     ),
                     contentPadding = PaddingValues(bottom = contentPadding.calculateBottomPadding() + 16.dp),
@@ -357,7 +357,9 @@ fun ArtistScreen(artistId: String, contentPadding: PaddingValues, showBack: Bool
                                     key = { "top_page_$it" },
                                 ) { p ->
                                     val column = pages[p]
-                                    Column(Modifier.width(columnWidth)) {
+                                    // 3.24.0 (Jorge, 2-ene): each column a grey group with fine lines (One UI's SmartThings).
+                                    val gGroup = com.rubengb.kalena.ui.theme.Sonora.visual.galaxyNew
+                                    Column(Modifier.width(columnWidth).then(if (gGroup) Modifier.padding(horizontal = 8.dp).clip(androidx.compose.foundation.shape.RoundedCornerShape(26.dp)).background(com.rubengb.kalena.ui.home.OneUi.card).padding(vertical = 4.dp) else Modifier)) {
                                         column.forEachIndexed { i, song ->
                                             val index = p * SONGS_PER_COLUMN + i
                                             // No swipe actions here: a sideways swipe moves the columns
@@ -380,14 +382,14 @@ fun ArtistScreen(artistId: String, contentPadding: PaddingValues, showBack: Bool
                                                 // names move instead of «…».
                                                 marksWhenBare = true,
                                                 marquee = true,
-                                                background = if (galaxy || apple) page else Sonora.colors.background,
+                                                background = if (gGroup) androidx.compose.ui.graphics.Color.Transparent else if (galaxy || apple) page else Sonora.colors.background,
                                             )
                                             // A thin line between songs, from where the text starts.
                                             if (i < column.lastIndex) {
                                                 androidx.compose.material3.HorizontalDivider(
                                                     Modifier.padding(start = 74.dp, end = 20.dp),
-                                                    thickness = 0.5.dp,
-                                                    color = Sonora.colors.divider,
+                                                    thickness = if (gGroup) 1.dp else 0.5.dp,
+                                                    color = if (gGroup) com.rubengb.kalena.ui.home.OneUi.line else Sonora.colors.divider,
                                                 )
                                             }
                                         }

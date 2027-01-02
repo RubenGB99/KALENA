@@ -1,6 +1,7 @@
 package com.rubengb.kalena.ui.playlist
 
 import com.rubengb.kalena.ui.home.oneUiGlass
+import com.rubengb.kalena.ui.home.oneUiGroupRow
 import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -415,7 +416,7 @@ fun PlaylistScreen(playlistId: String, contentPadding: PaddingValues, showBack: 
                     androidx.compose.runtime.CompositionLocalProvider(com.rubengb.kalena.ui.navigation.LocalLayoutClass provides com.rubengb.kalena.ui.navigation.LayoutClass.COMPACT) { heroPane() }
                 }
                 LazyColumn(
-                    Modifier.weight(1f).then(if (twoPane) Modifier.statusBarsPadding().padding(top = 8.dp, end = 24.dp, bottom = 12.dp).oneUiGlass(androidx.compose.foundation.shape.RoundedCornerShape(28.dp)).clip(androidx.compose.foundation.shape.RoundedCornerShape(28.dp)) else Modifier).fillMaxSize().then(if (galaxy && !com.rubengb.kalena.ui.theme.Sonora.visual.galaxyNew) Modifier.background(com.rubengb.kalena.ui.theme.GalaxyBlack) else Modifier),
+                    Modifier.weight(1f).then(if (twoPane) Modifier.statusBarsPadding().padding(top = 8.dp, end = 24.dp, bottom = 12.dp).clip(androidx.compose.foundation.shape.RoundedCornerShape(28.dp)).background(com.rubengb.kalena.ui.home.OneUi.card) else Modifier).fillMaxSize().then(if (galaxy && !com.rubengb.kalena.ui.theme.Sonora.visual.galaxyNew) Modifier.background(com.rubengb.kalena.ui.theme.GalaxyBlack) else Modifier),
                     state = listState,
                     contentPadding = PaddingValues(bottom = contentPadding.calculateBottomPadding() + 16.dp),
                 ) {
@@ -475,6 +476,8 @@ fun PlaylistScreen(playlistId: String, contentPadding: PaddingValues, showBack: 
                             )
                         } else {
                             val fav = favorites[song.id] ?: song.isFavorite
+                            // 3.24.0 (Jorge, 2-ene): in a grey group with fine lines, as the album's.
+                            androidx.compose.foundation.layout.Box(if (com.rubengb.kalena.ui.theme.Sonora.visual.galaxyNew) Modifier.oneUiGroupRow(index == 0, index == songs.lastIndex, card = !twoPane) else Modifier) {
                             SongRow(
                                 song = song,
                                 // Inside a playlist the check says nothing new.
@@ -487,6 +490,7 @@ fun PlaylistScreen(playlistId: String, contentPadding: PaddingValues, showBack: 
                                 onQueue = { container.player.addToQueue(listOf(song)) },
                                 onToggleFavorite = { toggleFavorite(song.id, fav) },
                             )
+                            }
                         }
                     }
                 }

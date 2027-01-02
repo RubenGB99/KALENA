@@ -248,7 +248,7 @@ fun DetailSkeleton(modifier: Modifier = Modifier, circular: Boolean = false) {
         val container = com.rubengb.kalena.ui.navigation.LocalAppContainer.current
         val playing = container.player.state.collectAsStateWithLifecycle().value
         androidx.compose.foundation.layout.Box(modifier.fillMaxSize()) {
-            com.rubengb.kalena.ui.theme.CoverAurora(playing.current?.artwork, paused = com.rubengb.kalena.ui.theme.coverAuroraPaused())
+            com.rubengb.kalena.ui.theme.CoverAurora(playing.current?.artwork, paused = com.rubengb.kalena.ui.theme.coverAuroraPaused(), top = true)
             DetailSkeletonBlocks(Modifier, circular)
         }
         return

@@ -305,10 +305,9 @@ fun IdentifyScreen(contentPadding: PaddingValues) {
     Box(Modifier.fillMaxSize()) {
     // Galaxy's new look (option A, Jorge 31-dic): the aurora of what plays behind, as the other pages; the
     // button over it in glass with its waves. The old Galaxy keeps its glows.
-    if (galaxy && Sonora.visual.galaxyNew) {
-        val playing by container.player.state.collectAsStateWithLifecycle()
-        com.rubengb.kalena.ui.theme.CoverAurora(playing.current?.artwork, paused = com.rubengb.kalena.ui.theme.coverAuroraPaused())
-    } else if (galaxy) GalaxyGlowLayer(state, found?.song?.artworkUrl, anchor)
+    // 3.24.0 (Jorge, 2-ene: «el fondo negro»): One UI's black; the last song found keeps its aurora in its card.
+    if (galaxy && Sonora.visual.galaxyNew) Box(Modifier.fillMaxSize().background(com.rubengb.kalena.ui.home.OneUi.page))
+    else if (galaxy) GalaxyGlowLayer(state, found?.song?.artworkUrl, anchor)
     BoxWithConstraints(Modifier.fillMaxSize().statusBarsPadding()) {
         val wide = maxWidth >= 700.dp && maxWidth > maxHeight
         // Nothing to put on the right (no history yet): the button in the middle, not in the left

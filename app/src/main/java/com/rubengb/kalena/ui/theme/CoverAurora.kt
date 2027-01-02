@@ -72,6 +72,8 @@ fun CoverAurora(
     paused: Boolean = false,
     /** Ajustes (Jorge, 31-dic, as his watch's settings): the aurora coming in from the left, fading to near black on the right. */
     side: Boolean = false,
+    /** Album and artist pages (Jorge, 2-ene: «como la de Ajustes pero de arriba hacia abajo»): whole at the top, near black below. */
+    top: Boolean = false,
     fallback: @Composable () -> Unit = { Box(Modifier.fillMaxSize().background(GalaxyBlack)) },
 ) {
     val motion = !Sonora.visual.reduceMotion && !paused
@@ -126,6 +128,11 @@ fun CoverAurora(
         Box(
             Modifier.fillMaxSize().drawBehind {
                 if (side) drawRect(Brush.horizontalGradient(0f to Color.Black.copy(alpha = 0.35f), 0.45f to Color.Black.copy(alpha = 0.78f), 0.75f to Color.Black.copy(alpha = 0.93f), 1f to Color.Black.copy(alpha = 0.93f)))
+                // The same steps as Ajustes', from the top of the window down (its piece of them, wherever it sits).
+                else if (top) {
+                    val h = (if (window.height > 0) window.height else size.height.toInt()).toFloat()
+                    drawRect(Brush.verticalGradient(0f to Color.Black.copy(alpha = 0.35f), 0.45f to Color.Black.copy(alpha = 0.78f), 0.75f to Color.Black.copy(alpha = 0.93f), 1f to Color.Black.copy(alpha = 0.93f), startY = -at.y, endY = h - at.y))
+                }
                 else if (light) drawRect(Brush.verticalGradient(0f to Color.White.copy(alpha = 0.5f), 1f to Color.White.copy(alpha = 0.66f)))
                 else drawRect(Brush.verticalGradient(0f to Color.Black.copy(alpha = 0.24f + 0.28f * k), 1f to Color.Black.copy(alpha = 0.44f + 0.22f * k)))
             },
@@ -232,9 +239,9 @@ private fun auroraEffect(radius: Float, saturation: Float, brightness: Float): a
  * as those pages were.
  */
 @Composable
-fun GalaxyCoverGround(art: ArtworkRef?, localPath: String? = null) {
+fun GalaxyCoverGround(art: ArtworkRef?, localPath: String? = null, top: Boolean = true) {
     if (!Sonora.visual.galaxyNew) return
-    CoverAurora(art, localPath = localPath, paused = coverAuroraPaused())
+    CoverAurora(art, localPath = localPath, paused = coverAuroraPaused(), top = top)
 }
 
 /** True while the full player covers the page (its aurora need not turn); read without recomposing every frame. */
