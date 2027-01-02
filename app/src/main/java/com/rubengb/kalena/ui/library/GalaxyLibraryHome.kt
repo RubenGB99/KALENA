@@ -97,35 +97,47 @@ internal fun GalaxyLibraryWidgets(
     fill: Boolean = false,
     modifier: Modifier = Modifier,
 ) {
-    // Option B of Jorge (1-ene, `docs/bocetos/biblioteca-disposicion.html`): a bento. Álbumes big with Canciones and
-    // Descargadas as two squares beside it; Artistas and Playlists as wide strips; then Todo as a row.
+    // 3.24.0 (Jorge, 2-ene, `docs/bocetos/galaxy-oneui-panel.html`): One UI's black. Canciones and Descargadas as
+    // short pills (as the quick panel's Wi-Fi and Bluetooth) with Álbumes beside them; Artistas, round faces with no
+    // card; Playlists, the card that leads, with the aurora inside and its covers big; then Todo as a row.
     Column(modifier.fillMaxWidth().padding(horizontal = side), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         val albums = LibrarySpot.ALBUMS in spots
         val songsOn = LibrarySpot.SONGS in spots
         val downOn = LibrarySpot.DOWNLOADED in spots
-        val top = scaledHeight(236.dp)
-        val strip = scaledHeight(118.dp)
-        // Jorge, 1-ene, option 4: Canciones and Descargadas' icon follow Playlists' colour (the first playlist's cover),
-        // a little towards violet and a little towards pink, so the three go together and change together.
-        val tone by androidx.compose.animation.animateColorAsState(
-            com.rubengb.kalena.ui.theme.rememberArtworkColors(playlists?.firstOrNull()?.artwork).vibrant, androidx.compose.animation.core.tween(500), label = "libTone",
-        )
-        val songsTint = shifted(tone, hue = -40f, lighter = 0.10f)
-        val downTint = shifted(tone, hue = 15f, lighter = 0.25f)
-        if (albums || songsOn || downOn) Row(
-            Modifier.fillMaxWidth().then(if (fill) Modifier.weight(1.3f).heightIn(min = top) else Modifier.height(top)),
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            if (albums) AlbumsWidget(overview, Modifier.weight(1.6f).fillMaxHeight(), rows = 2) { onSpot(LibrarySpot.ALBUMS) }
-            if (songsOn || downOn) Column(Modifier.weight(1f).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                if (songsOn) SquareWidget(Icons.Rounded.MusicNote, songsTint, "Canciones", overview?.songCount?.let { "%,d".format(it).replace(',', '.') } ?: " ", Kind.COLOUR, Modifier.weight(1f)) { onSpot(LibrarySpot.SONGS) }
-                if (downOn) SquareWidget(Icons.Rounded.DownloadDone, downTint, "Descargadas", if (downloaded == 0) "Nada" else "%,d".format(downloaded).replace(',', '.'), Kind.GLASS, Modifier.weight(1f)) { onSpot(LibrarySpot.DOWNLOADED) }
+        val pill = scaledHeight(64.dp)
+        val accent = Sonora.colors.accent
+        if (albums || songsOn || downOn) Row(Modifier.fillMaxWidth().height(if ((songsOn && downOn) || albums) pill * 2 + 12.dp else pill), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            if (songsOn || downOn) Column(Modifier.weight(1f).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterVertically)) {
+                if (songsOn) PillWidget(Icons.Rounded.MusicNote, accent, filled = true, "Canciones", overview?.songCount?.let { "%,d".format(it).replace(',', '.') } ?: " ", glass = false, Modifier.height(pill)) { onSpot(LibrarySpot.SONGS) }
+                if (downOn) PillWidget(Icons.Rounded.DownloadDone, accent, filled = false, "Descargadas", if (downloaded == 0) "Nada" else "%,d".format(downloaded).replace(',', '.'), glass = true, Modifier.height(pill)) { onSpot(LibrarySpot.DOWNLOADED) }
+            }
+            if (albums) AlbumsWidget(overview, Modifier.weight(1.1f).fillMaxHeight()) { onSpot(LibrarySpot.ALBUMS) }
+        }
+        if (LibrarySpot.ARTISTS in spots) ArtistsWidget(overview, Modifier.fillMaxWidth()) { onSpot(LibrarySpot.ARTISTS) }
+        if (LibrarySpot.PLAYLISTS in spots) PlaylistsWidget(playlists, Modifier.fillMaxWidth().then(if (fill) Modifier.weight(1f, fill = false) else Modifier)) { onSpot(LibrarySpot.PLAYLISTS) }
+        if (allRow && LibrarySpot.ALL in spots) RowWidget(Icons.AutoMirrored.Rounded.ViewList, accent, "Todo", "Playlists, artistas y álbumes", kind = Kind.DARK) { onSpot(LibrarySpot.ALL) }
+    }
+}
+
+/**
+ * A section as a pill of One UI's quick panel (Wi-Fi, Bluetooth): a round icon at the start, its name and how many;
+ * grey or glass. The icon filled with the accent ([filled]) or in the accent on a soft round.
+ */
+@Composable
+private fun PillWidget(icon: ImageVector, accent: Color, filled: Boolean, title: String, sub: String, glass: Boolean, modifier: Modifier, onClick: () -> Unit) {
+    val pill = RoundedCornerShape(50)
+    Row(
+        modifier.fillMaxWidth().then(if (glass) Modifier.oneUiGlass(pill, radius = 40.dp) else Modifier.clip(pill).background(OneUi.card))
+            .clip(pill).open(title.lowercase(), onClick).padding(horizontal = 6.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxHeight().aspectRatio(1f).padding(vertical = 6.dp), contentAlignment = Alignment.Center) {
+            Box(Modifier.fillMaxSize().clip(CircleShape).background(if (filled) accent else Color.White.copy(alpha = 0.10f)), contentAlignment = Alignment.Center) {
+                Icon(icon, contentDescription = null, tint = if (filled) Color.White else accent, modifier = Modifier.size(22.dp))
             }
         }
-        val stripMod = Modifier.fillMaxWidth().then(if (fill) Modifier.weight(0.62f).heightIn(min = strip) else Modifier.height(strip))
-        if (LibrarySpot.ARTISTS in spots) ArtistsWidget(overview, stripMod) { onSpot(LibrarySpot.ARTISTS) }
-        if (LibrarySpot.PLAYLISTS in spots) PlaylistsWidget(playlists, stripMod) { onSpot(LibrarySpot.PLAYLISTS) }
-        if (allRow && LibrarySpot.ALL in spots) RowWidget(Icons.AutoMirrored.Rounded.ViewList, Color(0xFF8E6CFF), "Todo", "Playlists, artistas y álbumes", kind = Kind.DARK) { onSpot(LibrarySpot.ALL) }
+        Spacer(Modifier.width(10.dp))
+        Column(Modifier.weight(1f)) { WidgetTitle(title, sub) }
     }
 }
 
@@ -137,28 +149,6 @@ internal fun shifted(c: Color, hue: Float, lighter: Float): Color {
     hsv[1] = hsv[1].coerceAtLeast(0.45f)
     hsv[2] = hsv[2].coerceIn(0.55f, 0.9f)
     return androidx.compose.ui.graphics.lerp(Color(android.graphics.Color.HSVToColor(hsv)), Color.White, lighter)
-}
-
-/** A section as a square (Canciones, Descargadas): its icon at the top, its name and how many at the bottom. */
-@Composable
-private fun SquareWidget(icon: ImageVector, tint: Color, title: String, sub: String, kind: Kind, modifier: Modifier, onClick: () -> Unit) {
-    val light = kind == Kind.COLOUR
-    Column(
-        modifier.fillMaxWidth().then(
-            when (kind) {
-                Kind.GLASS -> Modifier.oneUiGlass(Widget)
-                Kind.DARK -> Modifier.clip(Widget).background(OneUi.card)
-                Kind.COLOUR -> Modifier.clip(Widget).background(androidx.compose.ui.graphics.Brush.linearGradient(listOf(
-                    androidx.compose.ui.graphics.lerp(tint, Color.Black, 0.6f), androidx.compose.ui.graphics.lerp(tint, Color.Black, 0.35f))))
-            },
-        ).clip(Widget).open(title.lowercase(), onClick).padding(12.dp),
-    ) {
-        Box(Modifier.size(36.dp).clip(RoundedCornerShape(11.dp)).background(tint), contentAlignment = Alignment.Center) {
-            Icon(icon, contentDescription = null, tint = Color.White, modifier = Modifier.size(20.dp))
-        }
-        Spacer(Modifier.weight(1f))
-        WidgetTitle(title, sub, light)
-    }
 }
 
 /** A widget's height grown with the system's text size (its two lines of title and count). */
@@ -174,19 +164,19 @@ private fun WidgetTitle(title: String, sub: String?, light: Boolean = false) {
 private fun Modifier.open(label: String, onClick: () -> Unit) =
     clickable(role = Role.Button, onClickLabel = "Abrir $label", onClick = onClick).semantics(mergeDescendants = true) {}
 
-/** «Álbumes»: the newest covers in a mosaic, two across and [rows] down. */
+/** «Álbumes»: the newest six covers, three by two, in One UI's grey. */
 @Composable
-private fun AlbumsWidget(overview: LibraryRepository.LibraryOverview?, modifier: Modifier, rows: Int = 3, onClick: () -> Unit) {
-    Column(modifier.clip(Widget).background(OneUi.card).open("álbumes", onClick).padding(12.dp)) {
-        WidgetTitle("Álbumes", overview?.albumCount?.let { count(it, "álbum", "álbumes") })
-        Spacer(Modifier.height(8.dp))
+private fun AlbumsWidget(overview: LibraryRepository.LibraryOverview?, modifier: Modifier, onClick: () -> Unit) {
+    Column(modifier.clip(Widget).background(OneUi.card).open("álbumes", onClick).padding(horizontal = 12.dp, vertical = 10.dp)) {
+        Text(overview?.albumCount?.let { "Álbumes · ${"%,d".format(it).replace(',', '.')}" } ?: "Álbumes", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, color = Sonora.colors.textPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Spacer(Modifier.height(6.dp))
         val covers = overview?.albums.orEmpty()
-        Column(Modifier.weight(1f).fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            for (r in 0 until rows) Row(Modifier.weight(1f).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                for (c in 0 until 2) {
-                    val a = covers.getOrNull(r * 2 + c)
-                    Box(Modifier.weight(1f).fillMaxHeight().clip(RoundedCornerShape(10.dp)).background(OneUi.tile)) {
-                        if (a != null) Artwork(a.artwork, contentDescription = null, size = ArtSize.SMALL, shape = RoundedCornerShape(0.dp), modifier = Modifier.fillMaxSize())
+        Column(Modifier.weight(1f).fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+            for (r in 0 until 2) Row(Modifier.weight(1f).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(5.dp, Alignment.CenterHorizontally)) {
+                for (c in 0 until 3) {
+                    val a = covers.getOrNull(r * 3 + c)
+                    Box(Modifier.fillMaxHeight().aspectRatio(1f, matchHeightConstraintsFirst = true).clip(RoundedCornerShape(9.dp)).background(OneUi.tile)) {
+                        if (a != null) Artwork(com.rubengb.kalena.ui.components.rememberAlbumArtwork(a.id, a.artwork), contentDescription = null, size = ArtSize.SMALL, shape = RoundedCornerShape(0.dp), modifier = Modifier.fillMaxSize())
                     }
                 }
             }
@@ -194,13 +184,13 @@ private fun AlbumsWidget(overview: LibraryRepository.LibraryOverview?, modifier:
     }
 }
 
-/** «Artistas» as a strip: «Artistas · N» and up to five faces in a row, as big as the strip lets them be. */
+/** «Artistas»: «Artistas · N» and up to five round faces, with no card (Jorge, 2-ene). */
 @Composable
 private fun ArtistsWidget(overview: LibraryRepository.LibraryOverview?, modifier: Modifier, onClick: () -> Unit) {
-    Column(modifier.oneUiGlass(Widget).clip(Widget).open("artistas", onClick).padding(12.dp)) {
+    Column(modifier.clip(Widget).open("artistas", onClick).padding(horizontal = 4.dp, vertical = 4.dp)) {
         StripTitle("Artistas", overview?.artistCount?.let { "%,d".format(it).replace(',', '.') }, light = false)
         Spacer(Modifier.height(8.dp))
-        Row(Modifier.weight(1f).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Row(Modifier.fillMaxWidth().height(scaledHeight(64.dp).coerceAtMost(76.dp)), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             for (i in 0 until 5) androidx.compose.foundation.layout.BoxWithConstraints(Modifier.weight(1f).fillMaxHeight(), contentAlignment = Alignment.Center) {
                 overview?.artists?.getOrNull(i)?.let { a ->
                     val d = minOf(maxWidth, maxHeight)
@@ -219,25 +209,31 @@ private fun StripTitle(title: String, n: String?, light: Boolean) {
         color = if (light) Color.White else Sonora.colors.textPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis)
 }
 
-/** «Playlists» as a strip: «Playlists · N», the first three covers and «Ver todas». */
+/** «Playlists»: the card that leads Biblioteca (Jorge, 2-ene), the aurora inside; three covers and «Ver todas», two by two. */
 @Composable
 private fun PlaylistsWidget(playlists: List<Playlist>?, modifier: Modifier, onClick: () -> Unit) {
-    // A «colour» card in the tone of the first playlist (the balance of 31-dic: dark, glass, colour).
-    Column(modifier.oneUiTone(playlists?.firstOrNull()?.artwork, Widget).open("playlists", onClick).padding(12.dp)) {
+    com.rubengb.kalena.ui.home.OneUiAuroraCard(playlists?.firstOrNull()?.artwork, modifier, Widget) {
+    Column(Modifier.fillMaxWidth().open("playlists", onClick).padding(12.dp)) {
         StripTitle("Playlists", playlists?.size?.toString(), light = true)
-        Spacer(Modifier.height(8.dp))
+        Spacer(Modifier.height(10.dp))
         val list = playlists.orEmpty()
-        Row(Modifier.weight(1f).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            for (i in 0 until 4) Box(Modifier.weight(1f).fillMaxHeight(), contentAlignment = Alignment.Center) {
-                val p = list.getOrNull(i)
-                val cell = Modifier.fillMaxHeight().aspectRatio(1f, matchHeightConstraintsFirst = true)
-                // «Ver todas» right after the covers (with one or two playlists, no holes between).
-                if (i < 3 && p != null) Artwork(p.artwork, localPath = p.localCoverPath, contentDescription = null, size = ArtSize.SMALL, shape = RoundedCornerShape(10.dp), modifier = cell)
-                else if (i == minOf(list.size, 3) && list.isNotEmpty()) Box(cell.clip(RoundedCornerShape(10.dp)).background(Color.White.copy(alpha = 0.14f)), contentAlignment = Alignment.Center) {
-                    Text("Ver todas", style = MaterialTheme.typography.labelMedium, color = Color.White, maxLines = 2, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+        // «Ver todas» right after the covers (with one or two playlists, no holes between).
+        val cells = list.take(3).map { it as Playlist? } + listOf(null)
+        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            cells.chunked(2).forEach { pair ->
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    pair.forEach { p ->
+                        val cell = Modifier.weight(1f).aspectRatio(1f).clip(RoundedCornerShape(18.dp))
+                        if (p != null) Artwork(p.artwork, localPath = p.localCoverPath, contentDescription = null, size = ArtSize.MEDIUM, shape = RoundedCornerShape(18.dp), modifier = cell)
+                        else if (list.isNotEmpty()) Box(cell.background(Color.White.copy(alpha = 0.14f)), contentAlignment = Alignment.Center) {
+                            Text("Ver todas", style = MaterialTheme.typography.labelLarge, color = Color.White, maxLines = 2, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+                        }
+                    }
+                    if (pair.size == 1) Spacer(Modifier.weight(1f))
                 }
             }
         }
+    }
     }
 }
 
