@@ -64,7 +64,9 @@ fun SonoraRoot(
     val importedFonts by container.fonts.fonts.collectAsStateWithLifecycle()
     val lyricsFonts by container.lyricsFonts.fonts.collectAsStateWithLifecycle()
     val lyricsFamilies = remember(lyricsFonts) { com.rubengb.kalena.ui.theme.lyricsFamiliesFor(lyricsFonts) }
-    val accents: List<Color> = when (settings.palette) {
+    // Galaxy «Un solo tono» (2-ene): the accent from the song that sounds too, whatever the palette.
+    val oneTone = settings.playerStyle == com.rubengb.kalena.data.settings.PlayerStyle.GALAXY && settings.galaxyColors == com.rubengb.kalena.data.settings.GalaxyColors.TONO
+    val accents: List<Color> = when (if (oneTone) AccentPalette.ARTWORK else settings.palette) {
         AccentPalette.ARTWORK -> {
             // Held while the opening animation moves: new colours would redraw the whole app under it.
             val playing = com.rubengb.kalena.ui.components.heldDuringIntro(container.player.state.collectAsStateWithLifecycle().value)
