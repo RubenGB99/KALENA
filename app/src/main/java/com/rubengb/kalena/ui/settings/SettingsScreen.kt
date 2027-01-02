@@ -107,7 +107,7 @@ enum class SettingsCategory(val title: String, val icon: ImageVector, val symbol
     }
 }
 
-private enum class Dialog { NONE, SWIPE_RIGHT, SWIPE_LEFT, ENDPOINTS, MODE, WIFI_Q, MOBILE_Q, NORMALIZATION, THEME, HOME_HEADER, SCREEN_MODE, PLAYLIST_NAMES, APPLE_PHOTOS, MOTION_COVERS, PLAYS_RESET, COLLABORATIONS, GENRES_RESTORE, CONNECTION_LOG, SOUND_LOG }
+private enum class Dialog { NONE, SWIPE_RIGHT, SWIPE_LEFT, ENDPOINTS, MODE, WIFI_Q, MOBILE_Q, NORMALIZATION, THEME, GALAXY_COLORS, HOME_HEADER, SCREEN_MODE, PLAYLIST_NAMES, APPLE_PHOTOS, MOTION_COVERS, PLAYS_RESET, COLLABORATIONS, GENRES_RESTORE, CONNECTION_LOG, SOUND_LOG }
 
 @Composable
 fun SettingsScreen(contentPadding: PaddingValues, category: String? = null, focus: String? = null) {
@@ -398,6 +398,10 @@ private fun SettingsCategoryScreen(category: SettingsCategory, contentPadding: P
             "Tema", if (s.materialNoBlack(screenMode == com.rubengb.kalena.data.settings.ScreenMode.CAR)) ThemeMode.entries - ThemeMode.BLACK else ThemeMode.entries, s.shownTheme(screenMode == com.rubengb.kalena.data.settings.ScreenMode.CAR), { it.label },
             onSelect = { t -> update { it.copy(theme = t) } }, onDismiss = { dialog = Dialog.NONE },
         )
+        Dialog.GALAXY_COLORS -> ChoiceDialog(
+            "Colores de Galaxy", com.rubengb.kalena.data.settings.GalaxyColors.entries, s.galaxyColors, { it.label }, { it.description },
+            onSelect = { c -> update { it.copy(galaxyColors = c) } }, onDismiss = { dialog = Dialog.NONE },
+        )
         Dialog.SCREEN_MODE -> ChoiceDialog(
             "Modo de pantalla", com.rubengb.kalena.data.settings.ScreenMode.entries, screenMode, { it.label }, { it.description },
             onSelect = { m -> update { it.copy(screenMode = m) } }, onDismiss = { dialog = Dialog.NONE },
@@ -624,6 +628,11 @@ private fun SettingsCategoryScreen(category: SettingsCategory, contentPadding: P
                         Divider()
                         PaletteSetting(s, material = materialStyle) { t -> update(t) }
                         Divider()
+                        // Galaxy only (Jorge's look; Material has its own colours from the cover).
+                        if (!materialStyle) {
+                            SettingClick("Colores de Galaxy", s.galaxyColors.label, onClick = { dialog = Dialog.GALAXY_COLORS }, subtitle = s.galaxyColors.description)
+                            Divider()
+                        }
                         FontSetting(s, material = materialStyle) { t -> update(t) }
                         if (materialStyle) {
                             Divider()

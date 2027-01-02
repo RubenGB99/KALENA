@@ -71,7 +71,10 @@ internal object OneUi {
     val line @Composable get() = if (Sonora.colors.isDark) Color.White.copy(alpha = 0.08f) else Color.Black.copy(alpha = 0.07f)
     val shape = RoundedCornerShape(26.dp)
     /** A section's card over the coloured page (3.19.45, as Samsung Health's): dark, barely see-through. */
-    val card @Composable get() = if (Sonora.colors.isDark) Color(0xE6151119) else Color.White.copy(alpha = 0.82f)
+    val card @Composable get() = if (!Sonora.colors.isDark) Color.White.copy(alpha = 0.82f)
+        // «Neutro y acento» (2-ene): grey cards on graphite.
+        else if (com.rubengb.kalena.ui.theme.galaxyColorsNow == com.rubengb.kalena.data.settings.GalaxyColors.NEUTRO) com.rubengb.kalena.ui.theme.GalaxyGrey
+        else Color(0xE6151119)
 }
 
 val LocalGalaxyHomeLook = staticCompositionLocalOf { GalaxyHomeLook.TODAY }
@@ -434,7 +437,14 @@ internal fun Modifier.oneUiGlass(shape: androidx.compose.ui.graphics.Shape, part
     // tienen las barras inferiores y con su borde finito»): the same grey veil and top light as `liquidGlass` in
     // Galaxy, and a fine edge. [part]: one piece of a card made of several rows (the edge only where it goes).
     val dark = Sonora.colors.isDark
-    val fill = if (dark) Color(0xFF66666C).copy(alpha = 0.40f) else Color.White.copy(alpha = 0.62f)
+    // «Neutro y acento» (2-ene): no glass over graphite, a grey card with the same fine edge; «Sobrio», a darker veil.
+    val colours = com.rubengb.kalena.ui.theme.galaxyColorsNow
+    val fill = if (!dark) Color.White.copy(alpha = 0.62f)
+        else when (colours) {
+            com.rubengb.kalena.data.settings.GalaxyColors.NEUTRO -> com.rubengb.kalena.ui.theme.GalaxyGrey
+            com.rubengb.kalena.data.settings.GalaxyColors.SOBRIO -> Color(0xFF55555B).copy(alpha = 0.30f)
+            else -> Color(0xFF66666C).copy(alpha = 0.40f)
+        }
     val top = part == GlassPart.WHOLE || part == GlassPart.TOP
     val bottom = part == GlassPart.WHOLE || part == GlassPart.BOTTOM
     return this.clip(shape).background(fill).drawWithCache {

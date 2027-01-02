@@ -68,6 +68,13 @@ fun GalaxyBackdrop(
     }
     val first = glows.firstOrNull() ?: GalaxyNeutral[0]
     val fullAurora = remember(full, first) { if (full) pageAurora(first, dark = true) else null }
+    // Galaxy's colours (Jorge, 2-ene): «Neutro y acento» graphite, «Sobrio» much dimmer, «Un solo tono» a little.
+    val calm = when (galaxyColorsNow) {
+        com.rubengb.kalena.data.settings.GalaxyColors.NEUTRO -> 1f
+        com.rubengb.kalena.data.settings.GalaxyColors.SOBRIO -> 0.58f
+        com.rubengb.kalena.data.settings.GalaxyColors.TONO -> 0.25f
+        null -> 0f
+    }
     Spacer(
         modifier
             .fillMaxSize()
@@ -101,6 +108,7 @@ fun GalaxyBackdrop(
                         ),
                     )
                 }
+                if (calm > 0f) drawRect(GalaxyGraphite.copy(alpha = calm))
                 if (fadeEnd != null) {
                     // Black (the page) from the buttons down, after a short fade.
                     val end = fadeEnd.toPx()

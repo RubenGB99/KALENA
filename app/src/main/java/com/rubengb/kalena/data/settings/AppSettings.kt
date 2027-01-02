@@ -16,6 +16,16 @@ enum class NormalizationMode(val label: String, val description: String) {
     SMART("Inteligente", "Por álbum al escuchar un álbum en orden; por pista en el resto."),
 }
 
+/**
+ * Galaxy's colours in the whole app (Jorge, 2-ene: «parece que ha vomitado un unicornio… lo digo en general»; he
+ * liked the three of `docs/bocetos/galaxy-color.html`, so the three are offered).
+ */
+enum class GalaxyColors(val label: String, val description: String) {
+    SOBRIO("Sobrio", "Aurora apagada; casi todo oscuro o de cristal y una sola tarjeta de color por pantalla"),
+    TONO("Un solo tono", "Todo sale del color de lo que suena, en claros y oscuros"),
+    NEUTRO("Neutro y acento", "Sin aurora: gris grafito y un único color en iconos, botones y bordes"),
+}
+
 enum class ThemeMode(val label: String) { SYSTEM("Según el sistema"), DARK("Oscuro"), BLACK("Negro (AMOLED)"), LIGHT("Claro") }
 
 // ---- Full player look
@@ -371,6 +381,8 @@ data class AppSettings(
     val lyricsPosition: LyricsPosition = LyricsPosition.RIGHT,
     val lyricsHighlight: Boolean = true,
     val lyricsLook: LyricsLook = LyricsLook.APPLE,
+    /** Galaxy's colours (Ajustes → Apariencia, only with Galaxy). */
+    val galaxyColors: GalaxyColors = GalaxyColors.SOBRIO,
     val lyricsSmoothScroll: Boolean = true,
     /** Karaoke: the line being sung lights up word by word (full lyrics and preview). */
     val lyricsKaraoke: Boolean = true,

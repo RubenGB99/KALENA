@@ -74,6 +74,16 @@ fun CoverAurora(
     side: Boolean = false,
     fallback: @Composable () -> Unit = { Box(Modifier.fillMaxSize().background(GalaxyBlack)) },
 ) {
+    // Galaxy's colours (Jorge, 2-ene): «Neutro y acento», no aurora, graphite; «Un solo tono», every aurora from the
+    // song that sounds; «Sobrio», the aurora dimmed.
+    val colours = if (Sonora.visual.galaxyNew) Sonora.visual.galaxyColors else null
+    if (colours == com.rubengb.kalena.data.settings.GalaxyColors.NEUTRO) {
+        Box(modifier.fillMaxSize().background(if (light) Color(0xFFF2F2F4) else GalaxyGraphite))
+        return
+    }
+    val playingArt = if (colours == com.rubengb.kalena.data.settings.GalaxyColors.TONO) galaxyPlayingArt() else null
+    val shownArt = playingArt ?: art
+    val shownPath = if (playingArt != null) null else localPath
     val motion = !Sonora.visual.reduceMotion && !paused
     // The clock every aurora reads (the same moment in all of them: the page's and the panel's match).
     val clock = remember { mutableLongStateOf(android.os.SystemClock.uptimeMillis()) }
@@ -92,7 +102,7 @@ fun CoverAurora(
     androidx.compose.runtime.CompositionLocalProvider(com.rubengb.kalena.ui.navigation.LocalArtSpots provides null) {
     // Under it, until the picture is there, the cover's own dark tone when known (Jorge, 31-dic: opening an album
     // was black for a moment).
-    val known = rememberKnownArtworkColors(art, localPath)
+    val known = rememberKnownArtworkColors(shownArt, shownPath)
     Box(
         modifier.fillMaxSize().clipToBounds().background(if (light) Color.White else known?.dark ?: GalaxyBlack)
             .onPlaced { c -> at = c.positionInRoot(); window = c.findRootCoordinates().size },
@@ -107,7 +117,7 @@ fun CoverAurora(
         ) {
             // The cover on show stays whole; the next fades in over it only once its picture is there (never a
             // flash of the ground between two songs, nor the grey of a cover still loading).
-            val want = art to localPath
+            val want = shownArt to shownPath
             var base by remember { mutableStateOf(want) }
             CoverPieces(base, now, fallback, onPicture = {})
             if (want != base) key(want) {
@@ -128,6 +138,12 @@ fun CoverAurora(
                 if (side) drawRect(Brush.horizontalGradient(0f to Color.Black.copy(alpha = 0.35f), 0.45f to Color.Black.copy(alpha = 0.78f), 0.75f to Color.Black.copy(alpha = 0.93f), 1f to Color.Black.copy(alpha = 0.93f)))
                 else if (light) drawRect(Brush.verticalGradient(0f to Color.White.copy(alpha = 0.5f), 1f to Color.White.copy(alpha = 0.66f)))
                 else drawRect(Brush.verticalGradient(0f to Color.Black.copy(alpha = 0.24f + 0.28f * k), 1f to Color.Black.copy(alpha = 0.44f + 0.22f * k)))
+                // «Sobrio»: much dimmer, towards graphite; «Un solo tono»: a little.
+                if (!light) when (colours) {
+                    com.rubengb.kalena.data.settings.GalaxyColors.SOBRIO -> drawRect(GalaxyGraphite.copy(alpha = 0.62f))
+                    com.rubengb.kalena.data.settings.GalaxyColors.TONO -> drawRect(GalaxyGraphite.copy(alpha = 0.3f))
+                    else -> Unit
+                }
             },
         )
     }

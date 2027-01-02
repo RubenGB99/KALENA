@@ -148,6 +148,7 @@ fun SonoraRoot(
             galaxy = settings.playerStyle == com.rubengb.kalena.data.settings.PlayerStyle.GALAXY,
             material = material,
             car = carMode,
+            galaxyColors = settings.galaxyColors,
         ),
         accents = accents,
         fontFamily = fontFamily,

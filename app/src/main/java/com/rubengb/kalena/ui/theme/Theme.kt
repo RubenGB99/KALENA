@@ -95,6 +95,8 @@ data class VisualPrefs(
     val material: Boolean = false,
     /** Coche (it keeps its look in every style): what Galaxy takes from Material (21-dic) stays out of it. */
     val car: Boolean = false,
+    /** Galaxy's colours in the whole app (2-ene). */
+    val galaxyColors: com.rubengb.kalena.data.settings.GalaxyColors = com.rubengb.kalena.data.settings.GalaxyColors.SOBRIO,
 ) {
     /** Galaxy, not in the car: where what Galaxy takes from Material on 21-dic (Jorge) applies. */
     val galaxyNew: Boolean get() = galaxy && !car

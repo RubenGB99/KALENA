@@ -385,7 +385,7 @@ private fun scaled(h: androidx.compose.ui.unit.Dp) = h * androidx.compose.ui.pla
 private fun OneUiEssentials(mixes: List<SmartMix>, onPlayMix: (SmartMix) -> Unit) {
     // A «colour» card in the tone of the first artist (between «Tu semana», glass, and the squares).
     val side = widgetSide()
-    Column(Modifier.oneUiAppear().padding(start = side, end = side, top = 6.dp, bottom = 6.dp).oneUiTone(mixes.firstOrNull()?.covers?.firstOrNull()).padding(top = 6.dp, bottom = 2.dp)) {
+    Column(Modifier.oneUiAppear().padding(start = side, end = side, top = 6.dp, bottom = 6.dp).oneUiTone(mixes.firstOrNull()?.covers?.firstOrNull(), hero = true).padding(top = 6.dp, bottom = 2.dp)) {
     // White on the deep tone, in the light theme too.
     androidx.compose.runtime.CompositionLocalProvider(com.rubengb.kalena.ui.theme.LocalSonoraColors provides com.rubengb.kalena.ui.theme.DarkSonoraColors.copy(accent = com.rubengb.kalena.ui.theme.Sonora.colors.accent)) {
         SectionHeader(HomeSection.ESSENTIALS.title, subtitle = "Los éxitos de tus artistas más escuchados")

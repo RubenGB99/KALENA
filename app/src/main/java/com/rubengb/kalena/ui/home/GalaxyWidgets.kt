@@ -83,13 +83,39 @@ private fun Modifier.widget(glass: Boolean): Modifier =
  * One of the four kinds — dark, glass, colour, the bare aurora — never two of a kind in a row.
  */
 @Composable
-internal fun Modifier.oneUiTone(art: com.rubengb.kalena.domain.model.ArtworkRef?, shape: androidx.compose.ui.graphics.Shape = Block): Modifier {
+internal fun Modifier.oneUiTone(
+    art: com.rubengb.kalena.domain.model.ArtworkRef?,
+    shape: androidx.compose.ui.graphics.Shape = Block,
+    /** The screen's one colour card (Galaxy's colours «Sobrio» and «Neutro y acento», 2-ene). */
+    hero: Boolean = false,
+): Modifier {
+    val colours = com.rubengb.kalena.ui.theme.galaxyColorsNow
+    // «Un solo tono»: every colour card from the song that sounds.
+    val source = if (colours == com.rubengb.kalena.data.settings.GalaxyColors.TONO) com.rubengb.kalena.ui.theme.galaxyPlayingArt() ?: art else art
     val tone by androidx.compose.animation.animateColorAsState(
-        com.rubengb.kalena.ui.theme.rememberArtworkColors(art).vibrant, androidx.compose.animation.core.tween(500), label = "cardTone",
+        com.rubengb.kalena.ui.theme.rememberArtworkColors(source).vibrant, androidx.compose.animation.core.tween(500), label = "cardTone",
     )
-    val deep = androidx.compose.ui.graphics.lerp(tone, Color.Black, 0.55f)
-    val mid = androidx.compose.ui.graphics.lerp(tone, Color.Black, 0.28f)
-    return clip(shape).background(Brush.horizontalGradient(listOf(deep, mid)))
+    return when (colours) {
+        // Grey; the hero with a fine border in the accent.
+        com.rubengb.kalena.data.settings.GalaxyColors.NEUTRO -> {
+            val base = clip(shape).background(OneUi.card)
+            if (hero) base.border(1.5.dp, com.rubengb.kalena.ui.theme.galaxyAccent(), shape) else base
+        }
+        // Only the hero in colour; the others nearly dark, barely tinted.
+        com.rubengb.kalena.data.settings.GalaxyColors.SOBRIO -> if (hero) {
+            val (deep, mid) = com.rubengb.kalena.ui.theme.toneCard(tone, 0.08f)
+            clip(shape).background(Brush.horizontalGradient(listOf(deep, mid)))
+        } else clip(shape).background(Brush.horizontalGradient(listOf(androidx.compose.ui.graphics.lerp(tone, Color.Black, 0.86f), androidx.compose.ui.graphics.lerp(tone, Color.Black, 0.78f))))
+        // The same tone for all, the hero a shade brighter.
+        com.rubengb.kalena.data.settings.GalaxyColors.TONO -> {
+            val (deep, mid) = com.rubengb.kalena.ui.theme.toneCard(tone, if (hero) 0f else 0.14f)
+            clip(shape).background(Brush.horizontalGradient(listOf(deep, mid)))
+        }
+        null -> {
+            val (deep, mid) = com.rubengb.kalena.ui.theme.toneCard(tone)
+            clip(shape).background(Brush.horizontalGradient(listOf(deep, mid)))
+        }
+    }
 }
 
 /** The page's sides for the widgets: 12 dp on a phone, the tablet's 24. */

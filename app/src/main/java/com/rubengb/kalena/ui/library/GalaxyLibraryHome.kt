@@ -107,25 +107,26 @@ internal fun GalaxyLibraryWidgets(
         val strip = scaledHeight(118.dp)
         // Jorge, 1-ene, option 4: Canciones and Descargadas' icon follow Playlists' colour (the first playlist's cover),
         // a little towards violet and a little towards pink, so the three go together and change together.
-        val tone by androidx.compose.animation.animateColorAsState(
-            com.rubengb.kalena.ui.theme.rememberArtworkColors(playlists?.firstOrNull()?.artwork).vibrant, androidx.compose.animation.core.tween(500), label = "libTone",
-        )
-        val songsTint = shifted(tone, hue = -40f, lighter = 0.10f)
-        val downTint = shifted(tone, hue = 15f, lighter = 0.25f)
+        // Galaxy's colours (2-ene): one accent for the app, from the song that sounds; Canciones a colour card only in
+        // «Un solo tono» (in «Sobrio» the colour card of the screen is Playlists).
+        val tone = com.rubengb.kalena.ui.theme.galaxyAccent()
+        val songsTint = shifted(tone, hue = -12f, lighter = 0.0f)
+        val downTint = shifted(tone, hue = 12f, lighter = 0.2f)
+        val songsKind = if (com.rubengb.kalena.ui.theme.galaxyColorsNow == com.rubengb.kalena.data.settings.GalaxyColors.TONO) Kind.COLOUR else Kind.GLASS
         if (albums || songsOn || downOn) Row(
             Modifier.fillMaxWidth().then(if (fill) Modifier.weight(1.3f).heightIn(min = top) else Modifier.height(top)),
             horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             if (albums) AlbumsWidget(overview, Modifier.weight(1.6f).fillMaxHeight(), rows = 2) { onSpot(LibrarySpot.ALBUMS) }
             if (songsOn || downOn) Column(Modifier.weight(1f).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                if (songsOn) SquareWidget(Icons.Rounded.MusicNote, songsTint, "Canciones", overview?.songCount?.let { "%,d".format(it).replace(',', '.') } ?: " ", Kind.COLOUR, Modifier.weight(1f)) { onSpot(LibrarySpot.SONGS) }
+                if (songsOn) SquareWidget(Icons.Rounded.MusicNote, songsTint, "Canciones", overview?.songCount?.let { "%,d".format(it).replace(',', '.') } ?: " ", songsKind, Modifier.weight(1f)) { onSpot(LibrarySpot.SONGS) }
                 if (downOn) SquareWidget(Icons.Rounded.DownloadDone, downTint, "Descargadas", if (downloaded == 0) "Nada" else "%,d".format(downloaded).replace(',', '.'), Kind.GLASS, Modifier.weight(1f)) { onSpot(LibrarySpot.DOWNLOADED) }
             }
         }
         val stripMod = Modifier.fillMaxWidth().then(if (fill) Modifier.weight(0.62f).heightIn(min = strip) else Modifier.height(strip))
         if (LibrarySpot.ARTISTS in spots) ArtistsWidget(overview, stripMod) { onSpot(LibrarySpot.ARTISTS) }
         if (LibrarySpot.PLAYLISTS in spots) PlaylistsWidget(playlists, stripMod) { onSpot(LibrarySpot.PLAYLISTS) }
-        if (allRow && LibrarySpot.ALL in spots) RowWidget(Icons.AutoMirrored.Rounded.ViewList, Color(0xFF8E6CFF), "Todo", "Playlists, artistas y álbumes", kind = Kind.DARK) { onSpot(LibrarySpot.ALL) }
+        if (allRow && LibrarySpot.ALL in spots) RowWidget(Icons.AutoMirrored.Rounded.ViewList, tone, "Todo", "Playlists, artistas y álbumes", kind = Kind.DARK) { onSpot(LibrarySpot.ALL) }
     }
 }
 
@@ -223,7 +224,7 @@ private fun StripTitle(title: String, n: String?, light: Boolean) {
 @Composable
 private fun PlaylistsWidget(playlists: List<Playlist>?, modifier: Modifier, onClick: () -> Unit) {
     // A «colour» card in the tone of the first playlist (the balance of 31-dic: dark, glass, colour).
-    Column(modifier.oneUiTone(playlists?.firstOrNull()?.artwork, Widget).open("playlists", onClick).padding(12.dp)) {
+    Column(modifier.oneUiTone(playlists?.firstOrNull()?.artwork, Widget, hero = true).open("playlists", onClick).padding(12.dp)) {
         StripTitle("Playlists", playlists?.size?.toString(), light = true)
         Spacer(Modifier.height(8.dp))
         val list = playlists.orEmpty()
