@@ -382,9 +382,9 @@ private fun scaled(h: androidx.compose.ui.unit.Dp) = h * androidx.compose.ui.pla
 private fun OneUiEssentials(mixes: List<SmartMix>, onPlayMix: (SmartMix) -> Unit) {
     // A «colour» card in the tone of the first artist (between «Tu semana», glass, and the squares).
     val side = widgetSide()
-    Column(Modifier.oneUiAppear().padding(start = side, end = side, top = 6.dp, bottom = 6.dp).oneUiTone(mixes.firstOrNull()?.covers?.firstOrNull()).padding(top = 6.dp, bottom = 2.dp)) {
-    // White on the deep tone, in the light theme too.
-    androidx.compose.runtime.CompositionLocalProvider(com.rubengb.kalena.ui.theme.LocalSonoraColors provides com.rubengb.kalena.ui.theme.DarkSonoraColors.copy(accent = com.rubengb.kalena.ui.theme.Sonora.colors.accent)) {
+    // 3.24.0 (Jorge, 2-ene: round pictures with no card): the artists in circles straight on the page.
+    Column(Modifier.oneUiAppear().padding(start = side, end = side, top = 6.dp, bottom = 6.dp).padding(top = 6.dp, bottom = 2.dp)) {
+    run {
         SectionHeader(HomeSection.ESSENTIALS.title, subtitle = "Los éxitos de tus artistas más escuchados")
         // All of them fit (a tablet): spread across the card (Jorge, 30-dic), else the carousel.
         androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxWidth()) {

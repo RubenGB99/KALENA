@@ -520,7 +520,8 @@ internal fun OneUiStationsSquare(
 ) {
     val more = stations.size > 4
     val shown = if (more) stations.take(3) else stations
-    Column(modifier.heightIn(min = 196.dp).widget(glass = false).padding(14.dp)) {
+    // Round logos with no card (Jorge, 2-ene: «las que son imágenes redondas ponlas sin tarjeta»).
+    Column(modifier.heightIn(min = 196.dp).padding(14.dp)) {
         Text(title, style = MaterialTheme.typography.labelLarge, color = Sonora.colors.textSecondary)
         Spacer(Modifier.height(10.dp))
         // Cells: a station, or (last, when there are more) «+N».
@@ -552,7 +553,8 @@ internal fun OneUiStationsWide(
     title: String, stations: List<com.rubengb.kalena.data.radio.RadioStation>, modifier: Modifier,
     onStation: (com.rubengb.kalena.data.radio.RadioStation) -> Unit, onAll: () -> Unit,
 ) {
-    BoxWithConstraints(modifier.widget(glass = false).padding(vertical = 14.dp), contentAlignment = Alignment.CenterStart) {
+    // Round logos with no card (Jorge, 2-ene).
+    BoxWithConstraints(modifier.padding(vertical = 14.dp), contentAlignment = Alignment.CenterStart) {
         // Tall enough (a tablet, beside «Tu semana»; Jorge, 31-dic, approved mock-up): two rows of big logos.
         if (maxHeight != androidx.compose.ui.unit.Dp.Infinity && maxHeight >= 240.dp && maxWidth >= 280.dp) { StationsTwoRows(title, stations, maxWidth, maxHeight, onStation, onAll); return@BoxWithConstraints }
         // As many as fit at 76 dp each (four on a phone), the last place «+N» when there are more.
